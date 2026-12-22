@@ -11,6 +11,8 @@ export interface IntentSave<Intent extends string> {
   payload?: unknown;
   /** The `updatedAt` of the record as last read, for an edit. */
   version?: string;
+  /** A receipt to save with the record, or "remove" to take its saved one off. */
+  receipt?: File | "remove" | null;
 }
 
 /** Where the last save got to. `count` goes up by one each time a save finishes well. */
@@ -24,6 +26,10 @@ export interface SaveState {
   /** Goes up by one each time a save is answered, well or not. */
   answers: number;
   count: number;
+  /** The record was saved, but this went wrong with its receipt. */
+  receiptError?: string | null;
+  /** The record was saved without its receipt, as the free plan's are used up. */
+  receiptLimit?: boolean;
 }
 
 interface ActionAnswer {
@@ -31,14 +37,18 @@ interface ActionAnswer {
   error?: string;
   conflict?: boolean;
   keyUsed?: boolean;
+  receiptError?: string;
+  plusPrompt?: string;
 }
 
 /**
  * Sends a page's saves to its route, one at a time, and says how the last one went. `savedWords` is
- * the toast for each intent that stays on the page.
+ * the toast for each intent that stays on the page, and `receiptWords` takes its place when the
+ * record was saved but its receipt was not.
  */
 export function useIntentSave<Intent extends string>(
   savedWords: Partial<Record<Intent, string>>,
+  receiptWords?: string,
 ): { save: (request: IntentSave<Intent>) => void; state: SaveState } {
   const fetcher = useFetcher<ActionAnswer>();
   const { toast } = useToast();
@@ -46,25 +56,31 @@ export function useIntentSave<Intent extends string>(
   const answer = fetcher.state === "idle" ? fetcher.data : undefined;
 
   // Each answer is a new object: count it once, in the render that brings the page's new figures.
-  const [last, setLast] = useState<{ answer?: ActionAnswer; count: number; answers: number }>({
-    count: 0,
-    answers: 0,
-  });
+  const [last, setLast] = useState<{
+    answer?: ActionAnswer;
+    count: number;
+    answers: number;
+    /** Of the last save that finished well. */
+    receiptWrong: boolean;
+  }>({ count: 0, answers: 0, receiptWrong: false });
   if (answer && answer !== last.answer) {
     setLast({
       answer,
       count: last.count + (answer.success ? 1 : 0),
       answers: last.answers + 1,
+      receiptWrong: answer.success
+        ? Boolean(answer.receiptError ?? answer.plusPrompt)
+        : last.receiptWrong,
     });
   }
 
   useEffect(() => {
     if (last.count > 0 && lastWords.current) {
-      toast(lastWords.current);
+      toast(last.receiptWrong && receiptWords ? receiptWords : lastWords.current);
     }
-  }, [last.count, toast]);
+  }, [last.count, last.receiptWrong, receiptWords, toast]);
 
-  const save = ({ intent, id, payload, version }: IntentSave<Intent>) => {
+  const save = ({ intent, id, payload, version, receipt }: IntentSave<Intent>) => {
     lastWords.current = savedWords[intent];
     const form = new FormData();
     form.set("intent", intent);
@@ -77,7 +93,16 @@ export function useIntentSave<Intent extends string>(
     if (version !== undefined) {
       form.set(VERSION_FIELD, version);
     }
-    void fetcher.submit(form, { method: "post" });
+    if (receipt === "remove") {
+      form.set("receiptClear", "1");
+    } else if (receipt) {
+      form.set("receiptFile", receipt);
+    }
+    void fetcher.submit(form, {
+      method: "post",
+      encType:
+        receipt instanceof File ? "multipart/form-data" : "application/x-www-form-urlencoded",
+    });
   };
 
   return {
@@ -89,6 +114,8 @@ export function useIntentSave<Intent extends string>(
       keyUsed: answer?.keyUsed === true,
       count: last.count,
       answers: last.answers,
+      receiptError: answer?.receiptError ?? null,
+      receiptLimit: answer?.plusPrompt === "receipts",
     },
   };
 }

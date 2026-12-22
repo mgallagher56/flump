@@ -594,6 +594,9 @@ Component: `BusinessView`. Status: Closed (`business` rollout flag, off). On the
 A person names one company and lists what it pays for: monthly, yearly, once or pay as you go, and active, planned or ended.
 The page leads with the active monthly and yearly costs in a year and a month (`businessCostTotals` in the finance engine), then each cost with its next date, worked out from any one date it is due.
 A cost can be priced in another currency at a typed rate or at what the bank charged, and can be partly for the business, when only that share counts.
+A person also lists each payment, on its own or for one of the costs, with who made it and its receipt (`/app/business/receipts/:id` serves the file).
+What the owner paid and has not had back is added up as "Owed back to you" (`businessPaymentTotals`), and can be marked as paid back in one go or payment by payment.
+Receipts count towards the same free 20 a tax year as Self Assessment ones, and share their space.
 It is a record, not the company's accounts: nothing here counts towards the budget, net worth or Self Assessment, and Flump works out no tax for it and never says what can be claimed.
 
 ### 3.6 Imports, invites, settings, redirects, and system routes

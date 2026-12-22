@@ -1,11 +1,10 @@
 import {
   broughtForwardRuleError,
   LEGACY_PAYE_SALARY_CATEGORY,
-  RECEIPT_ALLOWANCE_BYTES,
   RECEIPT_ERROR_CODES,
   taxCategoryError,
 } from "@flump/api-contract";
-import type { ReceiptMimeType, UpdateTaxRecordRequest } from "@flump/api-contract";
+import type { UpdateTaxRecordRequest } from "@flump/api-contract";
 import { categorizeAccountType, getAnnualRecordEndDate } from "@flump/finance-engine";
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import type { EntityManager, Repository } from "typeorm";
@@ -15,6 +14,8 @@ import { claimVersion, preconditionFailed } from "../../contract/etag";
 import { Account } from "../../entities/account.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
 import { TAX_RECORD_ACCOUNT_FOREIGN_KEY } from "../../migrations/TaxRecordAccountLink1795550000000";
+import { assertReceiptAllowance, lockReceiptUploads } from "../../receipts/receipt-allowance";
+import type { StoredReceipt } from "../../receipts/receipt-files";
 import { validateReceiptFilename } from "../../security/receipt-validation";
 
 /**
@@ -459,54 +460,6 @@ export async function deleteAddedTaxRecordsIn(
   return removed;
 }
 
-/** A receipt file already written to object storage, to be saved on its record. */
-export interface StoredReceiptRef {
-  key: string;
-  size: number;
-  mimeType: ReceiptMimeType;
-  filename: string;
-  /** The Google Drive file the person picked it from, else null (it clears any earlier link). */
-  driveFileId: string | null;
-}
-
-const allowanceFull = (): ConflictException =>
-  new ConflictException({
-    code: RECEIPT_ERROR_CODES.allowanceFull,
-    message: "This file would take you past your receipt space.",
-  });
-
-/**
- * Bytes of receipt files the user keeps on records other than `exceptId`. Receipts still in the
- * legacy `receipt_data` column have no size and count as nothing until the move job stores them.
- */
-async function receiptBytesUsed(
-  em: Pick<EntityManager, "query">,
-  userId: string,
-  exceptId: string | null = null,
-): Promise<number> {
-  const [row] = await em.query<Array<{ used: string }>>(
-    `SELECT COALESCE(SUM("receipt_size"), 0)::bigint AS "used" FROM "tax_records"
-     WHERE "user_id" = $1 AND "receipt_key" IS NOT NULL AND ($2::uuid IS NULL OR "id" <> $2::uuid)`,
-    [userId, exceptId],
-  );
-  return Number(row?.used ?? 0);
-}
-
-/**
- * Refuses a receipt of `size` bytes on record `id` when it would take the user past
- * RECEIPT_ALLOWANCE_BYTES. The record's own current receipt does not count: it is replaced.
- */
-export async function assertReceiptAllowance(
-  em: Pick<EntityManager, "query">,
-  userId: string,
-  id: string,
-  size: number,
-): Promise<void> {
-  if ((await receiptBytesUsed(em, userId, id)) + size > RECEIPT_ALLOWANCE_BYTES) {
-    throw allowanceFull();
-  }
-}
-
 /**
  * Saves an uploaded receipt on the user's record (`PUT tax-records/:id/receipt`), at `expected`
  * only when given (412 otherwise), inside the caller's transaction. One upload per user at a time
@@ -518,13 +471,13 @@ export async function saveTaxRecordReceiptIn(
   em: EntityManager,
   userId: string,
   id: string,
-  receipt: StoredReceiptRef,
+  receipt: StoredReceipt,
   expected: Date | undefined,
   beforeSave?: (em: EntityManager) => Promise<void>,
 ): Promise<{ record: TaxRecord; replaced: boolean }> {
   // Lock order: the user's upload lock first, then the record row (the If-Match claim or the
   // row lock below), on both paths, so two uploads never hold one each and wait on the other.
-  await em.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`tax_receipts:${userId}`]);
+  await lockReceiptUploads(em, userId);
   if (expected) {
     await claimTaxRecord(em, userId, id, expected);
   }

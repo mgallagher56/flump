@@ -64,9 +64,10 @@ const planLimitReachedException = (limit: PlanLimitKind, message: string) =>
  * Race safety:
  * - Invoice issuance takes `pg_advisory_xact_lock(hashtext('invoice_issue:' || userId))` inside
  *   its transaction before counting and issuing.
- * - Receipt upload takes `pg_advisory_xact_lock(hashtext('tax_receipts:' || userId))` inside
- *   `saveTaxRecordReceiptIn` before counting and saving.
- * - We also run a pre-upload check in `TaxService.uploadReceipt` so a user at the 20-receipt
+ * - Receipt upload takes `pg_advisory_xact_lock(hashtext('tax_receipts:' || userId))` in
+ *   `lockReceiptUploads` before counting and saving. Self Assessment and business receipts count
+ *   together.
+ * - We also run a pre-upload check in each upload so a user at the 20-receipt
  *   limit is refused before bytes are written to object storage.
  */
 @Injectable()
@@ -170,13 +171,13 @@ export class PlanService {
   /**
    * Refuses with `403 plan_limit_reached` when `plus` is enforced for `userId`, they lack Plus,
    * and adding one more item would exceed the free allowance.
-   * For `receipts_per_tax_year`, passing `taxRecordId` lets a replacement on a record that
-   * already has a receipt pass without counting against the limit.
+   * For `receipts_per_tax_year`, passing `receiptOn` (the id of the tax record or business payment)
+   * lets a replacement on a row that already has a receipt pass without counting against the limit.
    */
   async assertWithinLimit(
     userId: string,
     limit: PlanLimitKind,
-    options: { manager?: EntityManager; taxRecordId?: string; now?: Date } = {},
+    options: { manager?: EntityManager; receiptOn?: string; now?: Date } = {},
   ): Promise<void> {
     if (!(await this.isPlusEnforcedFor(userId))) {
       return;
@@ -213,15 +214,19 @@ export class PlanService {
       return;
     }
 
-    // Replacing an existing receipt on the same record counts as no new receipt.
-    if (options.taxRecordId) {
+    // Replacing an existing receipt on the same row counts as no new receipt.
+    if (options.receiptOn) {
       const existing = await db.query(
         `SELECT 1 AS "found"
          FROM "tax_records"
          WHERE "id" = $1 AND "user_id" = $2
            AND ("receipt_key" IS NOT NULL OR "receipt_data" IS NOT NULL)
+         UNION ALL
+         SELECT 1
+         FROM "business_payments"
+         WHERE "id" = $1 AND "user_id" = $2 AND "receipt_key" IS NOT NULL
          LIMIT 1`,
-        [options.taxRecordId, userId],
+        [options.receiptOn, userId],
       );
       if (Array.isArray(existing) && existing.length > 0) {
         return;
@@ -234,11 +239,16 @@ export class PlanService {
       CountRow,
       await db.query(
         `SELECT COUNT(*)::int AS "n"
-         FROM "tax_records"
-         WHERE "user_id" = $1
-           AND ("receipt_key" IS NOT NULL OR "receipt_data" IS NOT NULL)
-           AND "receipt_attached_at" >= $2
-           AND "receipt_attached_at" < $3`,
+         FROM (
+           SELECT "receipt_attached_at"
+           FROM "tax_records"
+           WHERE "user_id" = $1 AND ("receipt_key" IS NOT NULL OR "receipt_data" IS NOT NULL)
+           UNION ALL
+           SELECT "receipt_attached_at"
+           FROM "business_payments"
+           WHERE "user_id" = $1 AND "receipt_key" IS NOT NULL
+         ) AS "receipts"
+         WHERE "receipt_attached_at" >= $2 AND "receipt_attached_at" < $3`,
         [userId, taxWindow.startUtc, taxWindow.endUtc],
       ),
     );

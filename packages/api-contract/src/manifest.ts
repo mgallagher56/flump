@@ -37,6 +37,11 @@ import {
 } from "./domains/budget.js";
 import {
   BusinessCostRemovedResponse,
+  BusinessPaymentRemovedResponse,
+  BusinessPaymentResponse,
+  RepayBusinessPaymentsRequest,
+  RepayBusinessPaymentsResponse,
+  SaveBusinessPaymentRequest,
   BusinessCostResponse,
   BusinessOverviewResponse,
   BusinessResponse,
@@ -2697,6 +2702,88 @@ export const routes = {
       group: "business",
       response: BusinessCostRemovedResponse,
     }),
+    addPayment: defineRoute({
+      id: "business.addPayment",
+      method: "POST",
+      status: 201,
+      path: "business/payments",
+      auth: "user",
+      ownership: "user",
+      body: SaveBusinessPaymentRequest,
+      feature: "business",
+      group: "business",
+      response: BusinessPaymentResponse,
+    }),
+    repayPayments: defineRoute({
+      id: "business.repayPayments",
+      method: "POST",
+      status: 200,
+      path: "business/payments/repaid",
+      auth: "user",
+      ownership: "user",
+      body: RepayBusinessPaymentsRequest,
+      feature: "business",
+      group: "business",
+      response: RepayBusinessPaymentsResponse,
+    }),
+    updatePayment: defineRoute({
+      id: "business.updatePayment",
+      method: "PATCH",
+      path: "business/payments/:id",
+      auth: "user",
+      ownership: "user",
+      params: IdParams,
+      body: SaveBusinessPaymentRequest,
+      etag: "conditional",
+      feature: "business",
+      group: "business",
+      response: BusinessPaymentResponse,
+    }),
+    deletePayment: defineRoute({
+      id: "business.deletePayment",
+      method: "DELETE",
+      path: "business/payments/:id",
+      auth: "user",
+      ownership: "user",
+      params: IdParams,
+      feature: "business",
+      group: "business",
+      response: BusinessPaymentRemovedResponse,
+    }),
+    receipt: defineRoute({
+      id: "business.receipt",
+      method: "GET",
+      path: "business/payments/:id/receipt",
+      auth: "user",
+      ownership: "user",
+      params: IdParams,
+      feature: "business",
+      group: "business",
+    }),
+    uploadReceipt: defineRoute({
+      id: "business.uploadReceipt",
+      method: "PUT",
+      path: "business/payments/:id/receipt",
+      auth: "user",
+      ownership: "user",
+      params: IdParams,
+      rawBody: { contentTypes: RECEIPT_MIME_TYPES, maxBytes: RECEIPT_MAX_PDF_BYTES },
+      etag: "conditional",
+      feature: "business",
+      group: "business",
+      response: BusinessPaymentResponse,
+    }),
+    deleteReceipt: defineRoute({
+      id: "business.deleteReceipt",
+      method: "DELETE",
+      path: "business/payments/:id/receipt",
+      auth: "user",
+      ownership: "user",
+      params: IdParams,
+      feature: "business",
+      group: "business",
+      response: BusinessPaymentResponse,
+    }),
   },
   /** The world's exchange rates by day, for a cost paid abroad in Group expenses. */
   exchangeRates: {
@@ -2716,13 +2803,14 @@ export const routes = {
 
 /**
  * Routes whose 2xx body is not JSON, so they carry no response schema. Shrink-only.
- * - `tax.receipt`: the receipt file bytes.
+ * - `business.receipt`, `tax.receipt`: the receipt file bytes.
  * - `mcp.post`, `mcp.get`: JSON-RPC over the MCP streamable transport, written to the raw response.
  * - `profile.export`, `profile.exportCsv`: streamed JSON/CSV download attachments.
  * - `app.hello`: a plain-text banner.
  */
 export const NON_JSON_RESPONSE_ROUTES = [
   "app.hello",
+  "business.receipt",
   "mcp.get",
   "mcp.post",
   "profile.export",

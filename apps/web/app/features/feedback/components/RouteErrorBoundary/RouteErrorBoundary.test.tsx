@@ -330,6 +330,10 @@ describe("routeKeyFor covers every dynamic route", () => {
       ["/app/accounts/acc_123", "/app/accounts/:id"],
       ["/app/accounts/savings", "/app/accounts/:id"],
     ],
+    "app.business.receipts.$id": [
+      ["/app/business/receipts/rcpt-42", "/app/business/receipts/:id"],
+      ["/app/business/receipts/plain", "/app/business/receipts/:id"],
+    ],
     "app.imports.$id": [["/app/imports/b0000000-0000-4000-8000-000000000001", "/app/imports/:id"]],
     "app.self-assessment_.$source": [
       ["/app/self-assessment/self-employed", "/app/self-assessment/self-employed"],

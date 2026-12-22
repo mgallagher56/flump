@@ -831,6 +831,8 @@ The owner asked on 22 December 2026 for "features for managing our business cost
 - **Kept apart.** The company's money has its own tables. Budget, net worth, breathing room, Self Assessment, the household, the AI connections and the in-app AI questions never read them.
 - **No tax.** Flump works out no Corporation Tax, VAT or payroll here, and never says whether a cost can be claimed.
 - **Sums.** The finance engine's `business-costs` works out the totals and each next date from what was typed. Only active monthly and yearly costs count. Flump never assumes that a cost was paid.
+- **Payments.** Each payment is typed in, with the day, who paid and, if there is one, a receipt. When the owner paid with their own money, the company owes them its share until they mark it as repaid. That figure shows only in the Business area.
+- **Receipts.** A payment's receipt is kept as a Self Assessment one is: encrypted in receipt storage against its own row, deleted with it, and in the data export. Both kinds share the 250 MiB of space and, as the owner chose on 22 December 2026, the free plan's 20 receipts a tax year. No AI reads a business receipt.
 - **Currency.** Amounts are in the person's own currency. A price in another keeps both, with a typed rate, as in Group expenses. No rates are looked up.
 - **Leaving.** The rows are in the data export, and go with a financial reset or a deleted account.
 - **Rollout.** The `business` area, off by default, then on for testers only (the owner). The privacy notice, terms and data protection records are updated before it opens to anyone else.

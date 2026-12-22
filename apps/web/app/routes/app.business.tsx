@@ -1,4 +1,4 @@
-import { BUSINESS_PAGE, BUSINESS_SAVED } from "@flump/copy/business";
+import { BUSINESS_PAGE, BUSINESS_RECEIPT_CHECK, BUSINESS_SAVED } from "@flump/copy/business";
 import { displayCurrency } from "@flump/format";
 import type { ReactElement } from "react";
 import type { MetaFunction } from "react-router";
@@ -17,13 +17,14 @@ export const action = businessAction;
 export const shouldRevalidate = revalidateOnRefusal;
 
 export default function BusinessRoute(): ReactElement {
-  const { business, costs, today } = useLoaderData<typeof loader>();
-  const { save, state } = useIntentSave<BusinessIntent>(BUSINESS_SAVED);
+  const { business, costs, payments, today } = useLoaderData<typeof loader>();
+  const { save, state } = useIntentSave<BusinessIntent>(BUSINESS_SAVED, BUSINESS_RECEIPT_CHECK);
   return (
     <BusinessView
       business={business}
       costs={costs}
       currency={displayCurrency()}
+      payments={payments}
       save={save}
       state={state}
       today={today}

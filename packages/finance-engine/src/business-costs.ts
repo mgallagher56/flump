@@ -148,3 +148,45 @@ export function groupBusinessCosts<T extends BusinessCostInput>(
   groups.ended.sort(byNextDate);
   return groups;
 }
+
+export interface BusinessPaymentInput {
+  /** What was paid, in the person's currency. */
+  amount: number;
+  /** `owner` when they paid with their own money. */
+  paidBy: "business" | "owner";
+  /** How much of the payment was for the business, 1 to 99. Null when all of it was. */
+  sharePercent?: number | null;
+  /** The day the business paid its owner back. Null until it has. */
+  repaidOn?: string | null;
+}
+
+/** Whether the business still owes its owner for a payment. */
+export const isOwedBack = (payment: BusinessPaymentInput): boolean =>
+  payment.paidBy === "owner" && typeof payment.repaidOn !== "string";
+
+export interface BusinessPaymentTotals {
+  /** The business's part of every payment, whoever paid. */
+  paid: number;
+  /** The business's part of what its owner paid and has not had back. */
+  owedBack: number;
+  /** How many payments are in `owedBack`. */
+  owedCount: number;
+}
+
+/** What the payments add up to. Each one is rounded to the penny before it is added. */
+export function businessPaymentTotals(
+  payments: ReadonlyArray<BusinessPaymentInput>,
+): BusinessPaymentTotals {
+  let paid = 0;
+  let owed = 0;
+  let owedCount = 0;
+  for (const payment of payments) {
+    const pennies = Math.round(businessShare(payment.amount, payment.sharePercent) * 100);
+    paid += pennies;
+    if (isOwedBack(payment)) {
+      owed += pennies;
+      owedCount += 1;
+    }
+  }
+  return { paid: paid / 100, owedBack: owed / 100, owedCount };
+}

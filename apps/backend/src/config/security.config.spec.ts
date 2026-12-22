@@ -153,6 +153,7 @@ describe("receipt files", () => {
 
   it("reads the file on each route that takes one", async () => {
     expect(await reads("put", `/tax-records/${id}/receipt`)).toBe(true);
+    expect(await reads("put", `/business/payments/${id}/receipt`)).toBe(true);
     expect(await reads("post", "/tax-records/read-receipt")).toBe(true);
     expect(await reads("post", "/v1/tax-records/read-receipt")).toBe(true);
   });

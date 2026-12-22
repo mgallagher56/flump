@@ -2841,6 +2841,26 @@ facts:
     verdict: holds
     note: "Owner, 22 Dec 2026: the company's money, never read by Budget, net worth, breathing room or Self Assessment. Rollout area `business`, off."
 
+  - id: business-payments
+    name: What was paid for the company (which cost, name, who it was paid to, amount, price in another currency, day, who paid, business share, day repaid, notes, receipt)
+    area: business
+    source_of_truth:
+      {
+        ref: "business_payments.cost_id, name, paid_to, amount, original_amount, original_currency, rate, paid_on, paid_by, share_percent, repaid_on, notes, receipt_filename, receipt_mime_type",
+        path: apps/backend/src/entities/business-payment.entity.ts,
+      }
+    writers:
+      - { surface: business, path: apps/backend/src/modules/business/business.service.ts }
+    readers:
+      - {
+          surface: business,
+          path: apps/backend/src/modules/business/business.service.ts,
+          note: "packages/finance-engine/src/business-costs.ts: what the company owes its owner, worked out when shown and never stored",
+        }
+      - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
+    verdict: holds
+    note: "Owner, 22 Dec 2026: the company's money, never read by Budget, net worth, breathing room or Self Assessment. The receipt file is in object storage, encrypted against the payment. Rollout area `business`, off."
+
   - id: work-timer
     name: Running work timer (one per person; start time, task, client, rate and the entry it adds to)
     area: tax

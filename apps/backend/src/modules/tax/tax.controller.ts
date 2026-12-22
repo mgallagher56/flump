@@ -20,14 +20,15 @@ import {
   Query,
   Req,
   Res,
-  StreamableFile,
   UseGuards,
 } from "@nestjs/common";
+import type { StreamableFile } from "@nestjs/common";
 import type { Response } from "express";
 import { AuthGuard } from "../../auth/auth.guard";
 import type { AuthenticatedRequest } from "../../auth/authenticated-request";
 import { expectedVersion, setEtag } from "../../contract/etag";
 import { resolvePage, sendPage } from "../../contract/pagination";
+import { receiptDownload } from "../../receipts/receipt-files";
 import { RateLimit } from "../../security/rate-limit.decorator";
 import { TaxService, toTaxRecordResponse as toResponse } from "./tax.service";
 import type { TaxRecordResponse } from "./tax.service";
@@ -74,16 +75,7 @@ export class TaxController {
     @Req() req: AuthenticatedRequest,
     @Param("id", new ParseUUIDPipe()) id: string,
   ): Promise<StreamableFile> {
-    const { bytes, type, filename } = await this.taxService.readReceipt(req.user.id, id);
-    const encodedName = encodeURIComponent(filename ?? "receipt").replaceAll(
-      /['()*]/g,
-      (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
-    );
-    return new StreamableFile(bytes, {
-      type,
-      length: bytes.length,
-      disposition: `attachment; filename*=UTF-8''${encodedName}`,
-    });
+    return receiptDownload(await this.taxService.readReceipt(req.user.id, id));
   }
 
   /**

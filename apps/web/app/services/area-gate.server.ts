@@ -17,8 +17,8 @@ import { loadRootProfile } from "./root-profile.server";
  *
  * Only paths that draw a page belong here: a refusal is drawn by the page's error boundary, and a
  * route with a loader and no page would send the raw payload instead. So `/app/tax` and
- * `/app/forecast` (redirects to listed pages) and the receipt files under `/app/tax` (refused by the
- * backend's own gate) are not.
+ * `/app/forecast` (redirects to listed pages) and the receipt files under `/app/tax` and
+ * `/app/business` (refused by the backend's own gate) are not.
  */
 const AREA_PAGES: ReadonlyArray<readonly [RegExp, FeatureKey]> = [
   [/^\/app\/accounts\/history(\/|$)/, "netWorthHistory"],
@@ -26,7 +26,7 @@ const AREA_PAGES: ReadonlyArray<readonly [RegExp, FeatureKey]> = [
   [/^\/app\/accounts(\/|$)/, "accountsList"],
   [/^\/app\/budget(\/|$)/, "budget"],
   [/^\/app\/split-costs(\/|$)/, "splitCosts"],
-  [/^\/app\/business(\/|$)/, "business"],
+  [/^\/app\/business(?!\/receipts\/)(\/|$)/, "business"],
   [/^\/app\/take-home(\/|$)/, "pay"],
   [/^\/app\/savings(\/|$)/, "savings"],
   [/^\/app\/pension(\/|$)/, "pension"],

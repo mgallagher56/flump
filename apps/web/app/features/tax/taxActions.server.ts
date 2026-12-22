@@ -1,16 +1,11 @@
 import {
   DeleteTaxRecordResponse,
   DRIVE_FILE_ID_PATTERN,
-  RECEIPT_DRIVE_FILE_ID_HEADER,
-  RECEIPT_ERROR_CODES,
-  RECEIPT_FILENAME_HEADER,
   TaxRecordListResponse,
   TaxRecordResponse,
   UpdateAccountResponse,
   UpdateProfileResponse,
 } from "@flump/api-contract";
-import type { ErrorCode } from "@flump/api-contract";
-import { RECEIPT } from "@flump/copy/selfAssessment";
 import type { ActionFunctionArgs } from "react-router";
 import { data } from "react-router";
 import { isPlusRefusal } from "~/features/plus/plusPrompt";
@@ -18,6 +13,7 @@ import { isDriveReceiptsOn } from "~/features/tax/driveReceipts";
 import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { ifMatchFromForm, PROFILE_VERSION_FIELD, versionEtag } from "~/services/conflict";
+import { receiptFileFrom, receiptUpload, receiptUploadError } from "~/services/receipts.server";
 import { loadRootFeatures } from "~/services/root-features.server";
 import { actionErrorResponse } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
@@ -57,12 +53,6 @@ const accountIdFrom = (formData: FormData): string | null | undefined => {
   return typeof accountId === "string" && accountId !== "" ? accountId : null;
 };
 
-/** The receipt file a form sent (a multipart file part), or null when it sent none. */
-const receiptFileFrom = (formData: FormData): File | null => {
-  const file = formData.get("receiptFile");
-  return file instanceof File && file.size > 0 ? file : null;
-};
-
 /** A posted Drive file id that is not of a Drive file id's shape, or sent while Drive is off. */
 class RefusedDriveFileIdError extends Error {
   constructor() {
@@ -96,36 +86,6 @@ const receiptDriveFileIdFrom = async (
   return id;
 };
 
-/** Why a receipt upload failed, for a record that did save. Never a code or a server message. */
-const receiptUploadError = (error: unknown): string => {
-  const code = error instanceof BackendError ? error.code : undefined;
-  const tooLarge: ErrorCode = "payload_too_large";
-  const unreadable: ErrorCode = "unsupported_media_type";
-  if (code === RECEIPT_ERROR_CODES.tooLarge || code === tooLarge) {
-    return RECEIPT.uploadTooLarge;
-  }
-  if (code === RECEIPT_ERROR_CODES.allowanceFull) {
-    return RECEIPT.uploadAllowanceFull;
-  }
-  if (code === unreadable) {
-    return RECEIPT.uploadUnreadable;
-  }
-  return RECEIPT.uploadFailed;
-};
-
-/**
- * The receipt upload's own headers: the file name, percent-encoded so any name fits in a header,
- * and the Drive file id for a file copied from Google Drive. A plain upload sends no id, which
- * clears any the record had.
- */
-const receiptHeaders = (file: File, driveFileId: string | null) => {
-  const named = { [RECEIPT_FILENAME_HEADER]: encodeURIComponent(file.name) };
-  return driveFileId ? { ...named, [RECEIPT_DRIVE_FILE_ID_HEADER]: driveFileId } : named;
-};
-
-/** A receipt of up to 4 MB on a slow connection to the bucket takes longer than a JSON write. */
-const RECEIPT_UPLOAD_TIMEOUT_MS = 30_000;
-
 /**
  * Sends a receipt's bytes to the record's receipt route (`PUT /tax-records/:id/receipt`), for the
  * version of the record this action just saved (`If-Match`), so a change made elsewhere since is
@@ -144,14 +104,8 @@ const uploadReceipt = async (
       schema: TaxRecordResponse,
       accessToken,
       method: "PUT",
-      upload: {
-        bytes: await file.arrayBuffer(),
-        contentType: file.type,
-        // Percent-encoded, so any file name fits in a header.
-        headers: receiptHeaders(file, driveFileId),
-      },
+      ...(await receiptUpload(file, driveFileId)),
       ifMatch: versionEtag(saved.updatedAt),
-      timeoutMs: RECEIPT_UPLOAD_TIMEOUT_MS,
     });
     return null;
   } catch (error) {

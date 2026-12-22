@@ -81,10 +81,10 @@ describe("Business", () => {
   });
 
   it("names the business the first time, with no version", async () => {
-    held = { business: null, costs: [] };
+    held = { business: null, costs: [], payments: [] };
     const { sent, user } = await show({
       "PUT /business": () => {
-        held = { ...ACME, costs: [] };
+        held = { ...ACME, costs: [], payments: [] };
         return { business: ACME.business };
       },
     });

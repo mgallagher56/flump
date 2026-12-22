@@ -1,34 +1,33 @@
 // @vitest-environment node
+import { RouterContextProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { BackendError } from "~/services/backend-error";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
-const getAuthSession = vi.fn();
 vi.mock("~/utils/auth.server", () => ({
-  getAuthSession: (...a: Array<unknown>) => getAuthSession(...a),
+  getAuthSession: async () => ({ accessToken: "tok" }),
   requireAccessToken: ({ accessToken }: { accessToken?: string }) => accessToken,
 }));
-const backendFetchBytes = vi.fn();
+const backendFetchBytes = vi.fn<(path: string, options: object) => Promise<object>>();
 vi.mock("~/services/backend-client.server", () => ({
-  backendFetchBytes: (...a: Array<unknown>) => backendFetchBytes(...a),
+  backendFetchBytes: (...a: Parameters<typeof backendFetchBytes>) => backendFetchBytes(...a),
 }));
 
-import { loader } from "./app.tax.receipts.$id";
+import { loader as businessReceipt } from "~/routes/app.business.receipts.$id";
+import { loader as taxReceipt } from "~/routes/app.tax.receipts.$id";
 
-const run = (id: string) =>
-  loader({
-    request: new Request(`http://localhost/app/tax/receipts/${id}`),
-    params: { id },
-    context: {},
-  } as never);
+const run = (id: string, loader = taxReceipt) => {
+  const request = new Request(`http://localhost/app/tax/receipts/${encodeURIComponent(id)}`);
+  const context = new RouterContextProvider();
+  return loader({ request, url: new URL(request.url), pattern: "/", params: { id }, context });
+};
 
 const bytes = (...b: Array<number>) => new Uint8Array(b).buffer;
 
-describe("app.tax.receipts.$id loader", () => {
+describe("the receipt routes", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    getAuthSession.mockResolvedValue({ accessToken: "tok" });
   });
 
   it("serves a raster image inline with the hardening headers", async () => {
@@ -52,6 +51,12 @@ describe("app.tax.receipts.$id loader", () => {
     expect(res.headers.get("Cache-Control")).toBe("private, no-store");
     expect(res.headers.get("Cross-Origin-Resource-Policy")).toBe("same-origin");
     expect(new Uint8Array(await res.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
+  });
+
+  it("reads a business payment's receipt from its own route", async () => {
+    backendFetchBytes.mockResolvedValue({ body: bytes(1), contentType: "image/png" });
+    await run("a/b", businessReceipt);
+    expect(backendFetchBytes.mock.lastCall?.[0]).toBe("/business/payments/a%2Fb/receipt");
   });
 
   it("serves a PDF as an attachment", async () => {

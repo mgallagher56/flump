@@ -85,28 +85,39 @@ export function isAccountExportKey(value: string): value is AccountExportKey {
 }
 
 /**
- * The data sections' keys, in document order: the contract's order, but `taxRecords` last, so its
- * receipt files can follow once the read transaction has ended (see writeExport).
+ * The sections with receipt files in object storage, written last: `taxRecords` is left open when
+ * the read transaction ends, for the rows whose files are fetched after it, and `businessPayments`
+ * follows whole (see writeExport).
  */
+const RECEIPT_KEYS: ReadonlyArray<AccountExportKey> = ["taxRecords", "businessPayments"];
+
+/** The data sections' keys, in document order: the contract's order, then those with receipts. */
 const EXPORT_KEYS: ReadonlyArray<AccountExportKey> = [
   ...Object.keys(ACCOUNT_EXPORT_SECTIONS).filter(
     (key): key is AccountExportKey =>
-      Object.hasOwn(ACCOUNT_EXPORT_SECTIONS, key) && key !== "taxRecords",
+      Object.hasOwn(ACCOUNT_EXPORT_SECTIONS, key) &&
+      !RECEIPT_KEYS.some((receiptKey) => receiptKey === key),
   ),
-  "taxRecords",
+  ...RECEIPT_KEYS,
 ];
 
 /** One row as the export writes it: column name to value, already shaped by `exportRow`. */
 type ExportRow = Record<string, unknown>;
 
 /**
- * A tax record whose receipt file is in object storage: its row is read in the snapshot, its file
+ * A row whose receipt file is in object storage: the row itself is read in the snapshot, its file
  * fetched and written after the read transaction ends, so a slow bucket never holds a connection.
  */
 interface PendingReceiptRow {
   row: ExportRow;
   key: string;
   recordId: string;
+}
+
+/** A section read in the snapshot and written after it: its rows, then those with a file to fetch. */
+interface HeldSection {
+  rows: Array<ExportRow>;
+  pending: Array<PendingReceiptRow>;
 }
 
 /**
@@ -144,6 +155,7 @@ export const EXPORT_SECTION_KIND: Record<AccountExportKey, "data" | "bookkeeping
   payHours: "data",
   workTimers: "data",
   businessCosts: "data",
+  businessPayments: "data",
   businesses: "data",
   askAnswers: "data",
   askUsage: "bookkeeping",
@@ -186,6 +198,7 @@ export class AccountExportService {
     const byKey = this.registryByKey();
     const write = this.withDeadline(rawWrite, deadlineMs);
     const pending: Array<PendingReceiptRow> = [];
+    const payments: HeldSection = { rows: [], pending: [] };
     let first = true;
     await this.runReadOnlyExport(userId, async (manager) => {
       const head = {
@@ -201,12 +214,16 @@ export class AccountExportService {
         if (!table) {
           throw new Error(`export section ${key} has no registry table`);
         }
+        if (key === "businessPayments") {
+          await this.holdSection(manager, table, userId, payments);
+          continue;
+        }
         await write(`,${JSON.stringify(key)}:`);
         if (key !== "taxRecords") {
           await this.writeSection(manager, table, userId, write, pending);
           continue;
         }
-        // The last section: left open for the rows whose files come after the transaction.
+        // Left open for the rows whose files come after the transaction.
         await write("[");
         await this.forEachExportRow(manager, table, userId, pending, async (row) => {
           await write(`${first ? "" : ","}${JSON.stringify(row)}`);
@@ -216,6 +233,12 @@ export class AccountExportService {
     });
     const late = this.withDeadline(rawWrite, receiptsDeadlineMs);
     await this.forEachPendingReceipt(pending, async (row) => {
+      await late(`${first ? "" : ","}${JSON.stringify(row)}`);
+      first = false;
+    });
+    await late('],"businessPayments":[');
+    first = true;
+    await this.forEachHeldRow(payments, async (row) => {
       await late(`${first ? "" : ","}${JSON.stringify(row)}`);
       first = false;
     });
@@ -246,8 +269,6 @@ export class AccountExportService {
     }
     const write = this.withDeadline(rawWrite, deadlineMs);
     const pending: Array<PendingReceiptRow> = [];
-    // taxRecords is the last section written (EXPORT_KEYS), so its pending rows end the file.
-    const taxRecords = byKey.get("taxRecords");
     await this.runReadOnlyExport(userId, async (manager) => {
       if (section) {
         const table = byKey.get(section);
@@ -267,22 +288,20 @@ export class AccountExportService {
           throw new Error(`export section ${key} has no registry table`);
         }
         await write(`\r\n${formatCsvRow(["section", key])}`);
-        await this.writeCsvSection(manager, table, userId, write, pending, spreadsheetRow);
-      }
-    });
-    if (!section) {
-      // No file is fetched from object storage: a spreadsheet has nowhere to put it.
-      for (const { row } of pending) {
-        const cells = spreadsheetRow({ ...row, receiptData: RECEIPT_IN_JSON_FILE });
-        await write(formatCsvRow((taxRecords?.export.columns ?? []).map((c) => cells[c])));
+        // No file is fetched from object storage: a spreadsheet has nowhere to put it.
+        const withFile: Array<PendingReceiptRow> = [];
+        await this.writeCsvSection(manager, table, userId, write, withFile, spreadsheetRow);
+        for (const { row } of withFile) {
+          const cells = spreadsheetRow({ ...row, receiptData: RECEIPT_IN_JSON_FILE });
+          await write(formatCsvRow(table.export.columns.map((c) => cells[c])));
+        }
       }
       // Unlike cut JSON, a cut CSV still opens: this row shows that the file arrived whole.
       await write(`\r\n${formatCsvRow(["section", "end of file"])}`);
-      return;
-    }
-    if (pending.length > 0 && taxRecords) {
+    });
+    const columns = section && byKey.get(section)?.export.columns;
+    if (columns && pending.length > 0) {
       const late = this.withDeadline(rawWrite, receiptsDeadlineMs);
-      const { columns } = taxRecords.export;
       await this.forEachPendingReceipt(pending, async (row) => {
         await late(formatCsvRow(columns.map((c) => row[c])));
       });
@@ -384,15 +403,16 @@ export class AccountExportService {
     const select: Record<string, boolean> = Object.fromEntries(
       storedExportColumns(table).map((c) => [c, true]),
     );
-    // A tax record's receipt file is read from object storage by its key (not itself exported).
-    if (table.key === "taxRecords") {
+    // A receipt file is read from object storage by its key (not itself exported).
+    const hasReceipts = RECEIPT_KEYS.includes(table.key);
+    if (hasReceipts) {
       select.receiptKey = true;
     }
     // A row with a stored object waits in `pending` for its file; every other row goes now.
     const emit = async (row: ExportRow) => {
       const shaped = exportRow(table, row);
       const { receiptKey: key, id: recordId } = row;
-      if (table.key === "taxRecords" && typeof key === "string" && typeof recordId === "string") {
+      if (hasReceipts && typeof key === "string" && typeof recordId === "string") {
         pending.push({ row: shaped, key, recordId });
         return;
       }
@@ -420,7 +440,7 @@ export class AccountExportService {
   }
 
   /**
-   * After the read transaction: each pending tax record with its receipt file, one at a time (one
+   * After the read transaction: each pending row with its receipt file, one at a time (one
    * file in memory at once), in the order they were read.
    */
   private async forEachPendingReceipt(
@@ -433,9 +453,9 @@ export class AccountExportService {
   }
 
   /**
-   * A tax record's receipt file from object storage, decrypted for the record, as the base64 data
+   * A row's receipt file from object storage, decrypted for that row, as the base64 data
    * URL the export's `receiptData` has always carried. An object that is missing, does not decrypt
-   * for this record or is of no allowed type gives null and is logged (no ids): the file is gone or
+   * for this row or is of no allowed type gives null and is logged (no ids): the file is gone or
    * damaged for good, and the rest of the export still reaches the person. A bucket that fails or
    * times out is thrown, so the export aborts rather than arrive looking complete without files.
    */
@@ -447,6 +467,28 @@ export class AccountExportService {
       return null;
     }
     return `data:${mime};base64,${bytes.toString("base64")}`;
+  }
+
+  /** Reads a section in the snapshot, to be written once the read transaction has ended. */
+  private async holdSection(
+    manager: EntityManager,
+    table: UserDataTable,
+    userId: string,
+    { rows, pending }: HeldSection,
+  ): Promise<void> {
+    await this.forEachExportRow(manager, table, userId, pending, async (row) => {
+      rows.push(row);
+    });
+  }
+
+  private async forEachHeldRow(
+    { rows, pending }: HeldSection,
+    onRow: (row: ExportRow) => Promise<void>,
+  ): Promise<void> {
+    for (const row of rows) {
+      await onRow(row);
+    }
+    await this.forEachPendingReceipt(pending, onRow);
   }
 
   private async writeSection(

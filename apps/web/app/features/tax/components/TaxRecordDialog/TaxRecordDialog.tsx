@@ -25,7 +25,9 @@ import {
 } from "@repo/ui";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ChangeEvent, FC, FormEvent } from "react";
-import { prepareReceiptFile, RECEIPT_ACCEPT, RECEIPT_HINT } from "~/containers/tax/receipt-file";
+import { ReceiptField } from "~/components/receipts/ReceiptField/ReceiptField";
+import { useReceiptFocus } from "~/components/receipts/ReceiptField/useReceiptFocus";
+import { prepareReceiptFile } from "~/containers/tax/receipt-file";
 import { oneOf, optionValue } from "~/utils/optionValue";
 import type { DriveReceiptsConfig } from "../../driveReceipts";
 import { isDriveFileId } from "../../driveReceipts";
@@ -46,15 +48,8 @@ import {
   fieldRow,
   form,
   moreDetails,
-  receiptBox,
-  receiptChosen,
-  receiptHint,
-  receiptLabel,
-  receiptName,
   savedLine,
   saveErrorText,
-  uploadLabel,
-  uploadRow,
 } from "./TaxRecordDialog.styles";
 
 export interface TaxRecordDraft {
@@ -121,9 +116,7 @@ export interface TaxRecordDialogProps {
 
 /** The Name field's id, so the focus can return to it for the next record. */
 const NAME_FIELD_ID = "tax-record-name";
-const RECEIPT_UPLOAD_ID = "tax-receipt-upload";
-const RECEIPT_REMOVE_ID = "tax-receipt-remove";
-const RECEIPT_ERROR_ID = "tax-receipt-error";
+const RECEIPT_ID = "tax-receipt";
 const RECEIPT_DRIVE_ID = "tax-receipt-drive";
 
 type Errors = Partial<Record<"name" | "amount" | "date" | "receipt" | "category", string>>;
@@ -191,8 +184,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
   const focusFirstNext = useRef(false);
   // Counts file picks: a result that arrives after a later pick (or a reset) is dropped.
   const receiptPick = useRef(0);
-  // Where focus goes once the receipt part has redrawn: "Remove receipt" or "Upload a file".
-  const receiptFocus = useRef<"remove" | "upload" | null>(null);
+  const focusReceipt = useReceiptFocus(RECEIPT_ID, draft.receiptFilename);
   // Set when a Drive pick ends with no file (cancelled or failed): focus goes back to "Choose
   // from Google Drive", where the receipt's error is read out with it.
   const focusDriveNext = useRef(false);
@@ -271,7 +263,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
       return false;
     }
     const { file: ready } = prepared;
-    receiptFocus.current = "remove";
+    focusReceipt("remove");
     setDraft((d) => ({
       ...d,
       receiptFilename: ready.name,
@@ -363,7 +355,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
   };
 
   const clearReceipt = () => {
-    receiptFocus.current = "upload";
+    focusReceipt("upload");
     setDraft((d) => ({
       ...d,
       receiptFilename: null,
@@ -373,15 +365,6 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
       receiptDriveFileId: null,
     }));
   };
-
-  // After a file is accepted, focus moves to "Remove receipt"; after removing, to "Upload a file".
-  useEffect(() => {
-    const target = receiptFocus.current;
-    receiptFocus.current = null;
-    if (target) {
-      document.getElementById(target === "remove" ? RECEIPT_REMOVE_ID : RECEIPT_UPLOAD_ID)?.focus();
-    }
-  }, [draft.receiptFilename]);
 
   // A Drive pick that ended with no file while the dialog stayed up (Google's sign-in window, or a
   // failed copy): "Choose from Google Drive" is enabled again, so focus returns to it. When the
@@ -449,13 +432,9 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
       return;
     }
     focusFirstNext.current = false;
-    document.getElementById(receiptFirst ? RECEIPT_UPLOAD_ID : NAME_FIELD_ID)?.focus();
+    document.getElementById(receiptFirst ? `${RECEIPT_ID}-upload` : NAME_FIELD_ID)?.focus();
   }, [savedName, lastInitial, receiptFirst]);
 
-  const isPdf = draft.receiptMimeType?.includes("pdf");
-  const receiptDescribedBy = errors.receipt
-    ? `tax-receipt-label ${RECEIPT_ERROR_ID}`
-    : "tax-receipt-label";
   // Open "Category and notes" when editing a record that already has notes, so they are never hidden.
   // Also open it when the saved category is not on the list, so its error is never hidden.
   const initialUnlisted = !selectableCategories(initial.source, initial.type, keptCategory).some(
@@ -466,70 +445,32 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
 
   // Goes first or last: see `receiptFirst`.
   const receiptPart = (
-    <div className={receiptBox()}>
-      <span className={receiptLabel()} id="tax-receipt-label">
-        {RECORD_FORM.receipt}
-      </span>
-      <p className={receiptHint()}>{RECEIPT_HINT}</p>
-      {draft.receiptFilename ? (
-        <div className={receiptChosen()}>
-          <span className={receiptName()}>
-            <Icon icon={isPdf ? FileText : ImageIcon} size="sm" />
-            <span>{draft.receiptFilename}</span>
-          </span>
-          <Button
-            id={RECEIPT_REMOVE_ID}
-            size="sm"
-            type="button"
-            variant="dangerSubtle"
-            onClick={clearReceipt}
-          >
-            {RECEIPT.remove}
-          </Button>
-        </div>
-      ) : (
-        <div className={uploadRow()}>
-          <label className={uploadLabel()}>
-            <Icon icon={Upload} size="sm" />
-            Upload a file
-            <input
-              accept={RECEIPT_ACCEPT}
-              aria-describedby={receiptDescribedBy}
-              aria-invalid={errors.receipt ? true : undefined}
-              disabled={preparingReceipt || choosingFromDrive}
-              id={RECEIPT_UPLOAD_ID}
-              type="file"
-              onChange={(e) => void onFile(e)}
-            />
-          </label>
-          <label className={uploadLabel()}>
-            <Icon icon={Camera} size="sm" />
-            {RECEIPT.takePhoto}
-            <input
-              accept={RECEIPT_ACCEPT}
-              aria-describedby={receiptDescribedBy}
-              aria-invalid={errors.receipt ? true : undefined}
-              capture="environment"
-              disabled={preparingReceipt || choosingFromDrive}
-              type="file"
-              onChange={(e) => void onFile(e)}
-            />
-          </label>
-          {driveReceipts ? (
-            <button
-              aria-describedby={receiptDescribedBy}
-              className={uploadLabel()}
-              disabled={preparingReceipt || choosingFromDrive}
-              id={RECEIPT_DRIVE_ID}
-              type="button"
-              onClick={() => void onChooseFromDrive()}
-            >
-              <Icon icon={Folder} size="sm" />
-              {RECEIPT.chooseFromDrive}
-            </button>
-          ) : null}
-        </div>
-      )}
+    <ReceiptField
+      busy={preparingReceipt || choosingFromDrive}
+      error={errors.receipt}
+      filename={draft.receiptFilename}
+      idPrefix={RECEIPT_ID}
+      label={RECORD_FORM.receipt}
+      mimeType={draft.receiptMimeType}
+      moreSources={
+        driveReceipts
+          ? (field) => (
+              <button
+                {...field}
+                id={RECEIPT_DRIVE_ID}
+                type="button"
+                onClick={() => void onChooseFromDrive()}
+              >
+                <Icon icon={Folder} size="sm" />
+                {RECEIPT.chooseFromDrive}
+              </button>
+            )
+          : undefined
+      }
+      preparing={preparingReceipt}
+      onFile={(e) => void onFile(e)}
+      onRemove={clearReceipt}
+    >
       {receiptReading && draft.receiptFile && readSource ? (
         <ReceiptReader
           key={readSource}
@@ -540,14 +481,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
           onReadingChange={setReadingReceipt}
         />
       ) : null}
-      {/* Always present, so a screen reader hears its text change. */}
-      <output className={receiptHint()}>{preparingReceipt ? RECEIPT.preparing : ""}</output>
-      {errors.receipt ? (
-        <p className={receiptHint()} id={RECEIPT_ERROR_ID} role="alert">
-          {errors.receipt}
-        </p>
-      ) : null}
-    </div>
+    </ReceiptField>
   );
 
   return (

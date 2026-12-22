@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
-import { SaveBusinessCostRequest, SaveBusinessRequest } from "./business.js";
+import {
+  BusinessOverviewResponse,
+  RepayBusinessPaymentsRequest,
+  SaveBusinessCostRequest,
+  SaveBusinessPaymentRequest,
+  SaveBusinessRequest,
+} from "./business.js";
 
 const cost = {
   name: "Domain",
@@ -55,5 +61,59 @@ describe("business requests", () => {
   it("refuses a date that is not one, and a field it does not know", () => {
     expect(ok({ dueDate: "2027-02-30" })).toBe(false);
     expect(ok({ claimable: true })).toBe(false);
+  });
+});
+
+describe("business payment requests", () => {
+  const ID = "5f0c6a1e-6f0b-4a37-9d0e-0a3c1f1f8a10";
+  const payment = {
+    costId: ID,
+    name: "Domain",
+    paidTo: null,
+    amount: 59.99,
+    original: null,
+    paidOn: "2026-12-07",
+    paidBy: "owner",
+    sharePercent: null,
+    repaidOn: null,
+    notes: null,
+  };
+  const pays = (over: object) =>
+    SaveBusinessPaymentRequest.safeParse({ ...payment, ...over }).success;
+
+  it("takes a payment for a cost or for none, and always has an amount and a day", () => {
+    expect(SaveBusinessPaymentRequest.parse(payment)).toEqual(payment);
+    expect(pays({ costId: null })).toBe(true);
+    expect(pays({ amount: null })).toBe(false);
+    expect(pays({ paidOn: null })).toBe(false);
+    expect(pays({ receiptKey: "receipts/x" })).toBe(false);
+  });
+
+  it("can be repaid only when the owner paid", () => {
+    expect(pays({ repaidOn: "2026-12-22" })).toBe(true);
+    expect(pays({ repaidOn: "2026-12-22", paidBy: "business" })).toBe(false);
+    expect(pays({ paidBy: "business" })).toBe(true);
+  });
+
+  it("repays each payment once, against the total that was shown", () => {
+    const repay = (over: object) =>
+      RepayBusinessPaymentsRequest.safeParse({
+        paymentIds: [ID],
+        total: 59.99,
+        repaidOn: "2026-12-22",
+        ...over,
+      }).success;
+    expect(repay({})).toBe(true);
+    expect(repay({ paymentIds: [] })).toBe(false);
+    expect(repay({ paymentIds: [ID, ID] })).toBe(false);
+    expect(repay({ total: 0 })).toBe(false);
+  });
+});
+
+it("reads the overview of a backend that has costs but no payments yet", () => {
+  expect(BusinessOverviewResponse.parse({ business: null, costs: [] })).toEqual({
+    business: null,
+    costs: [],
+    payments: [],
   });
 });

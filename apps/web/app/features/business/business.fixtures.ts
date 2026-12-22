@@ -1,4 +1,8 @@
-import type { BusinessCostDto, BusinessOverviewResponse } from "@flump/api-contract";
+import type {
+  BusinessCostDto,
+  BusinessOverviewResponse,
+  BusinessPaymentDto,
+} from "@flump/api-contract";
 import type { SaveState } from "~/hooks/useIntentSave";
 
 /** A business for the tests and stories, with sums worked by hand. */
@@ -20,6 +24,52 @@ const cost = (change: Partial<BusinessCostDto> & { id: string; name: string }) =
   updatedAt: VERSION,
   ...change,
 });
+
+const payment = (change: Partial<BusinessPaymentDto> & { id: string; name: string }) => ({
+  costId: null,
+  paidTo: null,
+  amount: 10,
+  original: null,
+  paidOn: "2026-12-03",
+  paidBy: "business" as const,
+  sharePercent: null,
+  repaidOn: null,
+  notes: null,
+  receiptFilename: null,
+  receiptMimeType: null,
+  createdAt: "2026-12-20T10:00:00.000Z",
+  updatedAt: VERSION,
+  ...change,
+});
+export const HOSTING_BILL = id(21);
+export const LAPTOP = id(22);
+
+/**
+ * Owed: hosting 4.60 and 60% of a 1,000.00 laptop (600.00), so 604.60 for 2 payments. With the
+ * insurance and the fee already paid back, 604.60 + 103.40 + 50.00 = 758.00 paid.
+ */
+const PAYMENTS = [
+  payment({
+    id: HOSTING_BILL,
+    costId: HOSTING,
+    name: "December hosting",
+    paidTo: "Railway",
+    amount: 4.6,
+    paidBy: "owner",
+    receiptFilename: "hosting december.pdf",
+    receiptMimeType: "application/pdf",
+  }),
+  payment({ id: LAPTOP, name: "Laptop", amount: 1000, sharePercent: 60, paidBy: "owner" }),
+  payment({ id: id(23), costId: id(3), name: "Insurance", amount: 103.4, paidOn: "2026-11-20" }),
+  payment({
+    id: id(24),
+    name: "Company formation",
+    amount: 50,
+    paidOn: "2026-10-01",
+    paidBy: "owner",
+    repaidOn: "2026-11-01",
+  }),
+];
 
 /**
  * Active: hosting 4.60 a month, software 60% of 180.00 (108.00) a month, insurance 103.40 a year.
@@ -43,6 +93,7 @@ export const ACME = {
     }),
     cost({ id: id(6), name: "Old host", amount: 5, status: "ended", dueDate: "2026-06-01" }),
   ],
+  payments: PAYMENTS,
 } satisfies BusinessOverviewResponse;
 
 export const IDLE: SaveState = {

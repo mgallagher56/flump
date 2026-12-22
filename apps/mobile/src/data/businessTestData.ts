@@ -42,4 +42,5 @@ export const ACME = {
     }),
     cost({ id: id(6), name: "Old host", amount: 5, status: "ended", dueDate: "2026-06-01" }),
   ],
+  payments: [],
 } satisfies BusinessOverviewResponse;

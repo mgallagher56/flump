@@ -47,6 +47,7 @@ describe("areaOfPath", () => {
     "/app/forecast",
     "/app/tax",
     "/app/tax/receipts/abc",
+    "/app/business/receipts/abc",
   ])("%s belongs to no area", (path) => {
     expect(areaOfPath(path)).toBeUndefined();
   });
