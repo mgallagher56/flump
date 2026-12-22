@@ -1,8 +1,7 @@
-import { usePrefersReducedMotion } from "@repo/ui";
-import { ViewTransition } from "react";
+import { useCarriedFigure } from "@repo/ui";
+import { useRef } from "react";
 import type { FC, ReactNode } from "react";
-import { PAGE_FIGURE } from "../PageTransition/PageTransition.styles";
-import { sharedFigure } from "./SharedFigure.styles";
+import { carriedFigure, sharedFigure } from "./SharedFigure.styles";
 
 export interface SharedFigureProps {
   /**
@@ -20,12 +19,11 @@ export interface SharedFigureProps {
  * with no partner on the other page, or with reduced motion, the figure changes with its page.
  */
 export const SharedFigure: FC<SharedFigureProps> = ({ name, children }) => {
-  const still = usePrefersReducedMotion();
+  const ref = useRef<HTMLSpanElement>(null);
+  useCarriedFigure(ref, name, carriedFigure());
   return (
-    <ViewTransition default="none" name={`figure-${name}`} share={still ? "none" : PAGE_FIGURE}>
-      <span className={sharedFigure()} data-shared-figure={name}>
-        {children}
-      </span>
-    </ViewTransition>
+    <span className={sharedFigure()} data-shared-figure={name} ref={ref}>
+      {children}
+    </span>
   );
 };

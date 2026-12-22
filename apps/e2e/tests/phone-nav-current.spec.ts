@@ -117,6 +117,33 @@ test.describe("phone navigation marks the current page", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Your mortgage" })).toBeVisible();
   });
 
+  test("a tap on More while the next page fades in opens the menu", async ({ page }) => {
+    await page.goto("/");
+    await waitForHydration(page);
+    // Notes on <html> that the page itself was faded in, so this keeps testing a tap during it.
+    await page.evaluate(() => {
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (...args) {
+        if (this.tagName === "MAIN") {
+          document.documentElement.dataset.pageFaded = "true";
+        }
+        return animate.apply(this, args);
+      };
+    });
+    const bar = page.locator(BAR);
+    const more = await bar.getByRole("button", { name: "More pages" }).boundingBox();
+    if (!more) {
+      throw new Error("The bottom bar has no More button");
+    }
+    await bar.getByRole("link", { name: "Budget" }).tap();
+    await expect(page).toHaveURL(/\/app\/budget$/);
+    // A finger, not `locator.tap()`, which would wait for the page to stop fading and try again.
+    // Browser view transitions lost this tap: it landed on the page under the bar.
+    await page.touchscreen.tap(more.x + more.width / 2, more.y + more.height / 2);
+    await expect(page.locator(DRAWER)).toBeVisible();
+    await expect(page.locator("html[data-page-faded]")).toHaveCount(1);
+  });
+
   test("a tab tapped on one page does not look current on the next", async ({ page }) => {
     await page.goto("/");
     await waitForHydration(page);
