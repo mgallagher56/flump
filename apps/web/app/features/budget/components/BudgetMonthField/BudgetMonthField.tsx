@@ -1,13 +1,9 @@
 import { budgetMonthLabel, DATES } from "@flump/copy/budget";
+import { budgetYearChoices, pickBudgetMonth } from "@flump/finance-engine";
 import type { BudgetMonth } from "@flump/finance-engine";
 import { controlProps, FormField, InfoTip, Select } from "@repo/ui";
 import type { FC } from "react";
 import { monthAndYear } from "./BudgetMonthField.styles";
-
-/** How far ahead a month can be picked: past the longest child or loan cost a budget holds. */
-const YEARS_AHEAD = 30;
-/** How far back, for a line that has already started, changed or ended. */
-const YEARS_BACK = 10;
 
 const MONTH_OPTIONS = Array.from({ length: 12 }, (_, index) => {
   const value = String(index + 1).padStart(2, "0");
@@ -50,22 +46,7 @@ export const BudgetMonthField: FC<BudgetMonthFieldProps> = ({
 }) => {
   const month = value?.slice(5) ?? "";
   const year = value?.slice(0, 4) ?? "";
-  const thisYear = Number(today.slice(0, 4));
-  const saved = value === null ? thisYear : Number(year);
-  const firstYear = Math.min(thisYear - YEARS_BACK, saved);
-  const lastYear = Math.max(thisYear + YEARS_AHEAD, saved);
-  const years = Array.from({ length: lastYear - firstYear + 1 }, (_, index) => {
-    const option = String(firstYear + index);
-    return { value: option, label: option };
-  });
-  const pickMonth = (next: string) => {
-    if (!next) {
-      onChange(null);
-      return;
-    }
-    const nextYear = year || String(next < today.slice(5) ? thisYear + 1 : thisYear);
-    onChange(`${nextYear}-${next}`);
-  };
+  const years = budgetYearChoices(value, today).map((option) => ({ value: option, label: option }));
 
   const infoId = `${id}-info`;
 
@@ -95,7 +76,10 @@ export const BudgetMonthField: FC<BudgetMonthFieldProps> = ({
             options={MONTH_OPTIONS}
             placeholder={emptyLabel}
             value={month}
-            onChange={(event) => pickMonth(event.target.value)}
+            onChange={(event) => {
+              const next = event.target.value;
+              onChange(next ? pickBudgetMonth(next, value, today) : null);
+            }}
           />
           <Select
             {...controlProps(field)}

@@ -1,6 +1,7 @@
+import { NO_BUDGET_DATES } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, screen, userEvent } from "storybook/test";
-import { BudgetDatesDialog, NO_BUDGET_DATES } from "./BudgetDatesDialog";
+import { BudgetDatesDialog } from "./BudgetDatesDialog";
 
 const meta: Meta<typeof BudgetDatesDialog> = {
   title: "3. Patterns/Budget/BudgetDatesDialog",

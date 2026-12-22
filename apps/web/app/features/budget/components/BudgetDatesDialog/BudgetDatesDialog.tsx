@@ -1,10 +1,16 @@
 import { DATES, DATES_PROBLEM } from "@flump/copy/budget";
 import {
-  budgetDatesProblem,
+  budgetDatesDraftProblems,
+  firstBudgetDatesProblem,
   MAX_BUDGET_AMOUNT_CHANGES,
   sortedAmountChanges,
 } from "@flump/finance-engine";
-import type { BudgetAmountChange, BudgetMonth } from "@flump/finance-engine";
+import type {
+  BudgetChangeDraft,
+  BudgetDatesProblem,
+  BudgetDatesValues,
+  BudgetMonth,
+} from "@flump/finance-engine";
 import { Plus } from "@flump/icons/web";
 import {
   Button,
@@ -21,19 +27,6 @@ import type { FC, FormEvent } from "react";
 import { BudgetMonthField } from "../BudgetMonthField/BudgetMonthField";
 import { changesPart, datesForm } from "./BudgetDatesDialog.styles";
 
-/** The dates as a line saves them: every part said, so a cleared one is cleared. */
-export interface BudgetDatesValues {
-  startMonth: BudgetMonth | null;
-  endMonth: BudgetMonth | null;
-  amountChanges: Array<BudgetAmountChange>;
-}
-
-export const NO_BUDGET_DATES: BudgetDatesValues = {
-  startMonth: null,
-  endMonth: null,
-  amountChanges: [],
-};
-
 export interface BudgetDatesDialogProps {
   /** The entry's name, empty while a new entry has none. */
   entryName: string;
@@ -47,65 +40,19 @@ export interface BudgetDatesDialogProps {
   onClose: () => void;
 }
 
-interface ChangeDraft {
-  key: number;
-  month: BudgetMonth | null;
-  amount: number | null;
-}
+const monthError = (problem: BudgetDatesProblem | undefined) => problem && DATES_PROBLEM[problem];
 
-interface DatesErrors {
-  end?: string;
-  /** By the draft's key. */
-  months: Map<number, string>;
-  amounts: Map<number, string>;
-}
-
-/** The id of the first control with an error, in the order they show. */
-function firstErrorId(errors: DatesErrors, drafts: ReadonlyArray<ChangeDraft>): string | null {
-  if (errors.end) {
-    return "budget-dates-end-month";
+/** The id of the first control with a problem, or null. */
+function firstErrorId(...args: Parameters<typeof firstBudgetDatesProblem>): string | null {
+  const first = firstBudgetDatesProblem(...args);
+  if (!first) {
+    return null;
   }
-  for (const { key } of drafts) {
-    if (errors.months.has(key)) {
-      return `budget-dates-change-${key}-month`;
-    }
-    if (errors.amounts.has(key)) {
-      return `budget-dates-amount-${key}`;
-    }
-  }
-  return null;
-}
-
-/** What stops the dates from being saved, each beside its own field, by the engine's one rule. */
-function findErrors(
-  startMonth: BudgetMonth | null,
-  endMonth: BudgetMonth | null,
-  drafts: ReadonlyArray<ChangeDraft>,
-): DatesErrors {
-  const errors: DatesErrors = { months: new Map(), amounts: new Map() };
-  const rangeProblem = budgetDatesProblem({ startMonth, endMonth });
-  if (rangeProblem) {
-    errors.end = DATES_PROBLEM[rangeProblem];
-  }
-  // The range's own problem is said once, on the last month.
-  const range = rangeProblem ? {} : { startMonth, endMonth };
-  const seen: Array<BudgetAmountChange> = [];
-  for (const { key, month, amount } of drafts) {
-    if (amount === null) {
-      errors.amounts.set(key, DATES_PROBLEM.amount);
-    }
-    if (month === null) {
-      errors.months.set(key, DATES_PROBLEM.month);
-      continue;
-    }
-    seen.push({ month, amount: amount ?? 0 });
-    const problem = budgetDatesProblem({ ...range, amountChanges: seen });
-    if (problem) {
-      errors.months.set(key, DATES_PROBLEM[problem]);
-      seen.pop();
-    }
-  }
-  return errors;
+  return first.field === "end"
+    ? "budget-dates-end-month"
+    : first.field === "month"
+      ? `budget-dates-change-${first.key}-month`
+      : `budget-dates-amount-${first.key}`;
 }
 
 /**
@@ -124,19 +71,19 @@ export const BudgetDatesDialog: FC<BudgetDatesDialogProps> = ({
   const slots = changesPart();
   const [startMonth, setStartMonth] = useState(initial.startMonth);
   const [endMonth, setEndMonth] = useState(initial.endMonth);
-  const [drafts, setDrafts] = useState<Array<ChangeDraft>>(() =>
+  const [drafts, setDrafts] = useState<Array<BudgetChangeDraft>>(() =>
     initial.amountChanges.map((change, key) => ({ key, ...change })),
   );
   const nextKey = useRef(initial.amountChanges.length);
   // Errors show once Save was pressed, then follow each edit, so one goes when it is put right and
   // the others stay. A change added since is not told off before it is filled in.
   const [checked, setChecked] = useState<ReadonlySet<number> | null>(null);
-  const errors = findErrors(
+  const errors = budgetDatesDraftProblems(
     startMonth,
     endMonth,
     checked ? drafts.filter(({ key }) => checked.has(key)) : [],
   );
-  const endError = checked ? errors.end : undefined;
+  const endError = checked && errors.end ? DATES_PROBLEM[errors.end] : undefined;
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   // The control to focus once it is on the page: a new change's month, or "Add a change" after one
@@ -155,7 +102,7 @@ export const BudgetDatesDialog: FC<BudgetDatesDialogProps> = ({
     setDrafts((prev) => [...prev, { key, month: null, amount: null }]);
   };
 
-  const editChange = (key: number, update: Partial<ChangeDraft>) => {
+  const editChange = (key: number, update: Partial<BudgetChangeDraft>) => {
     setDrafts((prev) => prev.map((draft) => (draft.key === key ? { ...draft, ...update } : draft)));
   };
 
@@ -172,7 +119,7 @@ export const BudgetDatesDialog: FC<BudgetDatesDialogProps> = ({
     if (saving) {
       return;
     }
-    const found = findErrors(startMonth, endMonth, drafts);
+    const found = budgetDatesDraftProblems(startMonth, endMonth, drafts);
     setChecked(new Set(drafts.map(({ key }) => key)));
     const firstError = firstErrorId(found, drafts);
     if (firstError) {
@@ -249,7 +196,7 @@ export const BudgetDatesDialog: FC<BudgetDatesDialogProps> = ({
                       <fieldset aria-label={DATES.changeNumber(index + 1)} className={slots.item}>
                         <BudgetMonthField
                           emptyLabel={DATES.chooseMonth}
-                          error={errors.months.get(key)}
+                          error={monthError(errors.months.get(key))}
                           id={`budget-dates-change-${key}`}
                           label={DATES.from}
                           today={today}
@@ -257,7 +204,7 @@ export const BudgetDatesDialog: FC<BudgetDatesDialogProps> = ({
                           onChange={(next) => editChange(key, { month: next })}
                         />
                         <FormField
-                          error={errors.amounts.get(key)}
+                          error={errors.amounts.has(key) ? DATES_PROBLEM.amount : undefined}
                           id={`budget-dates-amount-${key}`}
                           label={DATES.newAmount}
                         >

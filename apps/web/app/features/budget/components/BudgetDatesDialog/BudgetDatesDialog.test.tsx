@@ -1,6 +1,7 @@
+import { NO_BUDGET_DATES } from "@flump/finance-engine";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { BudgetDatesDialog, NO_BUDGET_DATES } from "./BudgetDatesDialog";
+import { BudgetDatesDialog } from "./BudgetDatesDialog";
 import type { BudgetDatesDialogProps } from "./BudgetDatesDialog";
 
 const setup = (props: Partial<BudgetDatesDialogProps> = {}) => {

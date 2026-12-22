@@ -35,6 +35,16 @@ export {
   MAX_BUDGET_AMOUNT_CHANGES,
 } from "./budget-dates.js";
 export {
+  type BudgetChangeDraft,
+  budgetDatesDraftProblems,
+  type BudgetDatesValues,
+  budgetYearChoices,
+  firstBudgetDatesProblem,
+  NO_BUDGET_DATES,
+  pickBudgetMonth,
+} from "./budget-dates-form.js";
+export { linkedLineToKeep } from "./budget-kept-line.js";
+export {
   type BreathingRoomBasisFacts,
   type BreathingRoomFixedReason,
   type BudgetCategoryEntryFigure,
@@ -64,6 +74,7 @@ export {
   type LinkedBudgetSource,
   linkedAccountFor,
   linkedBudgetSource,
+  listedEntryDates,
   pageBudgetRows,
   RUNWAY_LUMP_MAX,
   type RunwayIllustration,
