@@ -1,6 +1,4 @@
-import type { SplitGroupResponse, SplitPersonDto } from "@flump/api-contract";
-import { SPLIT_COST_FORM, SPLIT_GROUP_PAGE } from "@flump/copy/splitCosts";
-import { formatCurrency } from "@flump/format";
+import { SPLIT_COST_FORM } from "@flump/copy/splitCosts";
 
 export const SPLIT_COSTS_ROUTE = "/app/split-costs";
 
@@ -45,34 +43,6 @@ export interface SaveState {
   count: number;
 }
 
-export const nameOf = (person: Pick<SplitPersonDto, "name"> | undefined): string =>
-  person?.name ?? SPLIT_GROUP_PAGE.formerMember;
-
-/** Writes an amount in the group's own currency, pennies always shown. */
-export const moneyIn =
-  (currency: string) =>
-  (amount: number): string =>
-    formatCurrency(amount, currency, { fractionDigits: 2 });
-
-/** The contract's ceiling for an amount. */
-const AMOUNT_BELOW = 1e10;
-
-/** What is wrong with the amount of a cost or a payment, if anything. */
-export function amountProblem(value: number | null): string | undefined {
-  if (value === null || value <= 0 || Math.round(value * 100) / 100 !== value) {
-    return SPLIT_COST_FORM.amountMissing;
-  }
-  return value < AMOUNT_BELOW ? undefined : SPLIT_COST_FORM.amountTooBig;
-}
-
 /** A date box can hold a year of five or six digits, which no date here can be. */
 export const dateProblem = (value: string): string | undefined =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) ? undefined : SPLIT_COST_FORM.dateMissing;
-
-/** The rate last typed for a currency in this group, so it is typed once a trip. */
-export function lastRate(group: Pick<SplitGroupResponse, "costs">, currency: string) {
-  const withRate = group.costs
-    .filter((cost) => cost.original?.currency === currency && cost.original.rate !== null)
-    .toSorted((a, b) => b.createdAt.localeCompare(a.createdAt));
-  return withRate[0]?.original?.rate ?? null;
-}

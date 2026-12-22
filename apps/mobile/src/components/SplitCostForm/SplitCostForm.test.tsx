@@ -1,0 +1,204 @@
+import { render, screen, userEvent } from "@testing-library/react-native";
+import { DINNER, LISBON, PRIYA, SAM, TODAY, TOM } from "../../data/splitCostsTestData";
+import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { SplitCostForm } from "./SplitCostForm";
+import type { SplitCostFormProps } from "./SplitCostForm";
+import { splitCostFormStates } from "./SplitCostForm.states";
+
+const f = (name: string) => `split-cost-form-${name}`;
+
+async function show(over: Partial<SplitCostFormProps> = {}) {
+  const props = {
+    ...splitCostFormStates.add,
+    onSave: jest.fn(),
+    onDelete: jest.fn(),
+    onInvalid: jest.fn(),
+    onCancel: jest.fn(),
+    ...over,
+  };
+  await render(
+    <ThemeProvider scheme="light">
+      <SplitCostForm {...props} />
+    </ThemeProvider>,
+  );
+  return { props, user: userEvent.setup() };
+}
+
+const figures = () =>
+  [SAM, PRIYA, TOM].map((id) => {
+    const text: unknown = screen.queryByTestId(f(`figure-${id}`))?.props.children;
+    return typeof text === "string" ? text : null;
+  });
+
+const sent = (props: Pick<SplitCostFormProps, "onSave">) =>
+  jest.mocked(props.onSave).mock.calls.at(-1) ?? [];
+
+describe("SplitCostForm", () => {
+  it("needs an amount and a name: paid by the reader, today, split equally between everyone", async () => {
+    const { props, user } = await show();
+    await user.type(screen.getByTestId(f("amount")), "30");
+    await user.type(screen.getByTestId(f("what")), "  Train ");
+    // 30.00 between three is 10.00 each.
+    expect(figures()).toEqual(["£10.00", "£10.00", "£10.00"]);
+    await user.press(screen.getByTestId(f("submit")));
+    expect(sent(props)).toEqual([
+      {
+        id: splitCostFormStates.add.newId,
+        what: "Train",
+        amount: 30,
+        paidBy: SAM,
+        date: TODAY,
+        method: "equal",
+        people: [{ personId: SAM }, { personId: PRIYA }, { personId: TOM }],
+        original: null,
+      },
+      false,
+    ]);
+  });
+
+  it("splits between the ticked people only, and says when nobody is left", async () => {
+    const { props, user } = await show();
+    await user.type(screen.getByTestId(f("amount")), "30");
+    await user.press(screen.getByTestId(f(`person-${TOM}`)));
+    expect(figures()).toEqual(["£15.00", "£15.00", null]);
+    await user.press(screen.getByTestId(f(`person-${SAM}`)));
+    await user.press(screen.getByTestId(f(`person-${PRIYA}`)));
+    expect(screen.getByTestId(f("split"))).toHaveTextContent("Choose at least one person.");
+    await user.press(screen.getByTestId(f("submit")));
+    expect(props.onSave).not.toHaveBeenCalled();
+  });
+
+  it("splits by shares, and sends each person's", async () => {
+    const { props, user } = await show();
+    await user.type(screen.getByTestId(f("amount")), "40");
+    await user.type(screen.getByTestId(f("what")), "Boat");
+    await user.press(screen.getByTestId(f("method-shares")));
+    await user.clear(screen.getByTestId(f(`shares-${PRIYA}`)));
+    await user.type(screen.getByTestId(f(`shares-${PRIYA}`)), "2");
+    // Four shares of 10.00: Priya has two of them.
+    expect(figures()).toEqual(["£10.00", "£20.00", "£10.00"]);
+    await user.press(screen.getByTestId(f("another")));
+    expect(sent(props)[0]).toMatchObject({
+      method: "shares",
+      people: [
+        { personId: SAM, shares: 1 },
+        { personId: PRIYA, shares: 2 },
+        { personId: TOM, shares: 1 },
+      ],
+    });
+    expect(sent(props)[1]).toBe(true);
+  });
+
+  it("holds an exact split until it adds up, saying what is left", async () => {
+    const { props, user } = await show();
+    await user.type(screen.getByTestId(f("amount")), "40");
+    await user.type(screen.getByTestId(f("what")), "Shopping");
+    await user.press(screen.getByTestId(f("method-exact")));
+    await user.type(screen.getByTestId(f(`part-${SAM}`)), "10");
+    await user.type(screen.getByTestId(f(`part-${PRIYA}`)), "25.50");
+    await user.type(screen.getByTestId(f(`part-${TOM}`)), "0");
+    expect(screen.getByTestId(f("split"))).toHaveTextContent("£4.50 is still to be shared out.");
+    await user.press(screen.getByTestId(f("submit")));
+    expect(props.onSave).not.toHaveBeenCalled();
+    expect(props.onInvalid).toHaveBeenCalled();
+    await user.clear(screen.getByTestId(f(`part-${TOM}`)));
+    await user.type(screen.getByTestId(f(`part-${TOM}`)), "4.50");
+    await user.press(screen.getByTestId(f("submit")));
+    expect(sent(props)[0]?.people).toEqual([
+      { personId: SAM, amount: 10 },
+      { personId: PRIYA, amount: 25.5 },
+      { personId: TOM, amount: 4.5 },
+    ]);
+  });
+
+  it("starts another currency with the rate last typed for it, and shows the converted amount", async () => {
+    const { props, user } = await show();
+    await user.press(screen.getByTestId(f("currency")));
+    await user.press(screen.getByTestId(f("currency-option-EUR")));
+    expect(screen.getByTestId(f("rate")).props.value).toBe("1.16");
+    await user.type(screen.getByTestId(f("amount")), "29");
+    await user.type(screen.getByTestId(f("what")), "Lunch");
+    // 29.00 euros at 1.16 euros a pound is 25.00 pounds.
+    expect(screen.getByText("That is £25.00.")).toBeOnTheScreen();
+    await user.press(screen.getByTestId(f("submit")));
+    expect(sent(props)[0]).toMatchObject({
+      amount: 25,
+      original: { amount: 29, currency: "EUR", rate: 1.16 },
+    });
+  });
+
+  it("takes what the bank charged in place of a rate", async () => {
+    const { props, user } = await show();
+    await user.press(screen.getByTestId(f("currency")));
+    await user.press(screen.getByTestId(f("currency-option-USD")));
+    // No dollar rate has been typed in this group.
+    expect(screen.getByTestId(f("rate")).props.value).toBe("");
+    await user.type(screen.getByTestId(f("amount")), "20");
+    await user.type(screen.getByTestId(f("what")), "Taxi");
+    await user.press(screen.getByTestId(f("submit")));
+    expect(
+      screen.getByText("Enter a rate above zero, with up to 6 decimal places."),
+    ).toBeOnTheScreen();
+    await user.press(screen.getByTestId(f("rate-choice-charged")));
+    await user.type(screen.getByTestId(f("charged")), "16.20");
+    await user.press(screen.getByTestId(f("submit")));
+    expect(sent(props)[0]).toMatchObject({
+      amount: 16.2,
+      original: { amount: 20, currency: "USD", rate: null },
+    });
+  });
+
+  it("says what is missing only once Save is pressed, and sends nothing", async () => {
+    const { props, user } = await show();
+    expect(screen.queryByText("Enter what it was for.")).toBeNull();
+    await user.press(screen.getByTestId(f("submit")));
+    expect(screen.getByText("Enter an amount above zero, such as 12.50.")).toBeOnTheScreen();
+    expect(screen.getByText("Enter what it was for.")).toBeOnTheScreen();
+    await user.clear(screen.getByTestId(f("date-day")));
+    expect(screen.getByText("Enter a date.")).toBeOnTheScreen();
+    expect(props.onSave).not.toHaveBeenCalled();
+    expect(props.onInvalid).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens a saved cost as it was, keeps its id and offers Delete", async () => {
+    const { props, user } = await show({ cost: LISBON.costs[0] ?? null });
+    expect(screen.getByTestId(f("amount")).props.value).toBe("58");
+    expect(screen.getByTestId(f("rate")).props.value).toBe("1.16");
+    // Tom was not in it.
+    expect(figures()).toEqual(["£25.00", "£25.00", null]);
+    expect(screen.queryByTestId(f("another"))).toBeNull();
+    await user.press(screen.getByTestId(f("submit")));
+    expect(sent(props)[0]).toEqual({
+      id: DINNER,
+      what: "Dinner",
+      amount: 50,
+      paidBy: PRIYA,
+      date: "2026-12-19",
+      method: "equal",
+      people: [{ personId: SAM }, { personId: PRIYA }],
+      original: { amount: 58, currency: "EUR", rate: 1.16 },
+    });
+    await user.press(screen.getByTestId(f("delete")));
+    expect(props.onDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves out of a new cost whoever has left, and keeps them on a cost they were in", async () => {
+    const people = LISBON.people.map((p) => (p.id === TOM ? { ...p, hasLeft: true } : p));
+    const group = { ...LISBON, people };
+    await show({ group });
+    expect(screen.queryByTestId(f(`person-${TOM}`))).toBeNull();
+    await show({ group, cost: LISBON.costs[1] ?? null });
+    expect(screen.getByTestId(f(`person-${TOM}`))).toBeOnTheScreen();
+  });
+
+  it("sends nothing while a save is on its way", async () => {
+    const { props, user } = await show({ cost: LISBON.costs[0] ?? null, saving: true });
+    await user.press(screen.getByTestId(f("submit")));
+    expect(props.onSave).not.toHaveBeenCalled();
+  });
+
+  it.each(Object.entries(splitCostFormStates))("holds at 200% text: %s", async (_name, props) => {
+    await expectHoldsAtDoubleText(<SplitCostForm {...props} />);
+  });
+});

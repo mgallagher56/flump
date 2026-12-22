@@ -16,12 +16,7 @@ import {
   UpdateSplitGroupRequest,
   UpdateSplitPersonRequest,
 } from "@flump/api-contract";
-import {
-  SPLIT_GROUP_REFUSED,
-  SPLIT_PAYMENT_RECORDED,
-  SPLIT_PERSON_IN_USE,
-  SPLIT_REFUSED,
-} from "@flump/copy/splitCosts";
+import { splitRefusedLine } from "@flump/copy/splitCosts";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { data, redirect } from "react-router";
 import { londonDate } from "~/features/snapshot/snapshotModel";
@@ -31,7 +26,6 @@ import { ifMatchFromForm } from "~/services/conflict";
 import { actionErrorResponse, throwRouteError } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
 import { SPLIT_COSTS_INTENTS, SPLIT_COSTS_ROUTE, SPLIT_REFUSED_STATUS } from "./splitCosts";
-import type { SplitCostsIntent } from "./splitCosts";
 
 async function tokenOf(args: LoaderFunctionArgs | ActionFunctionArgs): Promise<string> {
   const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
@@ -75,17 +69,6 @@ export async function loadSplitGroup(args: LoaderFunctionArgs) {
 /** The form's JSON `payload`, checked by the request schema of its route. */
 function payloadOf<T>(formData: FormData, schema: { parse: (input: unknown) => T }): T {
   return schema.parse(JSON.parse(String(formData.get("payload"))));
-}
-
-/** Why a save was refused, in words that fit what was being done. */
-function refusedWords(intent: SplitCostsIntent | undefined, status: number | undefined): string {
-  if (intent === "create-group") {
-    return SPLIT_GROUP_REFUSED;
-  }
-  if (status === 409 && intent === "remove-person") {
-    return SPLIT_PERSON_IN_USE;
-  }
-  return status === 409 && intent === "add-payment" ? SPLIT_PAYMENT_RECORDED : SPLIT_REFUSED;
 }
 
 export async function splitCostsAction(args: ActionFunctionArgs) {
@@ -224,13 +207,16 @@ export async function splitCostsAction(args: ActionFunctionArgs) {
   } catch (error) {
     if (error instanceof BackendError && SPLIT_REFUSED_STATUS.has(error.status ?? 0)) {
       return data(
-        { success: false as const, error: refusedWords(intent, error.status) },
+        { success: false as const, error: splitRefusedLine(intent, error.status) },
         { status: error.status },
       );
     }
     // The forms check first, so this is a value one of them let through. Keep the form open.
     if (error instanceof Error && error.name === "ZodError") {
-      return data({ success: false as const, error: refusedWords(intent, 400) }, { status: 400 });
+      return data(
+        { success: false as const, error: splitRefusedLine(intent, 400) },
+        { status: 400 },
+      );
     }
     return actionErrorResponse(error);
   }

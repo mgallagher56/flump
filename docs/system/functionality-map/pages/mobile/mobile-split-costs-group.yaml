@@ -1,0 +1,23 @@
+id: mobile-split-costs-group
+app: mobile
+route: /split-costs/:id
+title: Split costs group
+auth: required
+purpose: See your balance and your own cost in one group, one way to settle up, every cost, the people, the payments and what changed. Add and edit costs (equally, by shares or exact amounts, in any currency), record payments, and leave or delete the group. The figures come from the group alone and count towards nothing else in Flump. Online only for now, and closed until the splitCosts rollout flag is on.
+route_file: apps/mobile/app/(app)/split-costs/[id].tsx
+
+sections:
+  - id: group
+    component: apps/mobile/src/screens/SplitGroup/SplitGroup.tsx
+
+  - id: cost-form
+    component: apps/mobile/src/components/SplitCostForm/SplitCostForm.tsx
+
+  - id: payment-form
+    component: apps/mobile/src/components/SplitPaymentForm/SplitPaymentForm.tsx
+
+  - id: person-form
+    component: apps/mobile/src/components/SplitPersonForm/SplitPersonForm.tsx
+
+  - id: group-form
+    component: apps/mobile/src/components/SplitEditGroupForm/SplitEditGroupForm.tsx

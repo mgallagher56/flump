@@ -1,9 +1,9 @@
 import type { CreateSplitGroupRequest, SplitGroupSummaryDto } from "@flump/api-contract";
 import {
   costCount,
+  groupBalanceWord,
   peopleCount,
   SPLIT_COSTS_PAGE as COPY,
-  SPLIT_GROUP_PAGE,
 } from "@flump/copy/splitCosts";
 import { Plus, Users } from "@flump/icons/web";
 import {
@@ -38,16 +38,6 @@ export interface SplitGroupListProps {
   onCreate: (group: CreateSplitGroupRequest) => void;
 }
 
-const balanceWord = (balance: number, costs: number): string => {
-  if (costs === 0) {
-    return SPLIT_GROUP_PAGE.noCostsTitle;
-  }
-  if (balance === 0) {
-    return SPLIT_GROUP_PAGE.settled;
-  }
-  return balance > 0 ? SPLIT_GROUP_PAGE.youAreOwed : SPLIT_GROUP_PAGE.youOwe;
-};
-
 const rowOf = (group: SplitGroupSummaryDto): DataListItem => ({
   id: group.id,
   label: (
@@ -61,11 +51,11 @@ const rowOf = (group: SplitGroupSummaryDto): DataListItem => ({
   ),
   secondary: `${peopleCount(group.peopleCount)}, ${costCount(group.costCount)}`,
   ...(group.yourBalance === 0
-    ? { valueDisplay: balanceWord(0, group.costCount) }
+    ? { valueDisplay: groupBalanceWord(0, group.costCount) }
     : {
         value: Math.abs(group.yourBalance),
         valueProps: { currency: group.currency, fractionDigits: 2 as const },
-        valueSecondary: balanceWord(group.yourBalance, group.costCount),
+        valueSecondary: groupBalanceWord(group.yourBalance, group.costCount),
       }),
 });
 

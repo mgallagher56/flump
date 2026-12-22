@@ -22,6 +22,8 @@ export interface CurrencyInputProps {
   onValueChange: (value: number | null, text: string) => void;
   accessibilityLabel: string;
   accessibilityHint?: string;
+  /** The currency typed in ("EUR"). Defaults to the person's own. It changes the symbol only. */
+  currency?: string;
   /** Defaults to true. */
   editable?: boolean;
   /**
@@ -76,8 +78,12 @@ function isAmount(digits: string): boolean {
  * two decimal places. Blank, non-numeric or three or more decimals give `null`, and so does a
  * negative amount unless `allowNegative` is set.
  */
-export function parseMoneyInput(text: string, allowNegative = false): number | null {
-  const symbol = currencySymbol();
+export function parseMoneyInput(
+  text: string,
+  allowNegative = false,
+  currency?: string,
+): number | null {
+  const symbol = currencySymbol(currency);
   const plain = [...text].filter((c) => !IGNORED.has(c) && c !== symbol).join("");
   const negative = plain.length > 0 && MINUS.has(plain.charAt(0));
   if (negative && !allowNegative) {
@@ -109,6 +115,7 @@ export function CurrencyInput({
   onValueChange,
   accessibilityLabel,
   accessibilityHint,
+  currency,
   editable = true,
   allowNegative = false,
   testID,
@@ -157,7 +164,7 @@ export function CurrencyInput({
   const handleChange = (next: string) => {
     markEdited();
     setText(next);
-    const parsed = parseMoneyInput(next, allowNegative);
+    const parsed = parseMoneyInput(next, allowNegative, currency);
     reported.current = parsed;
     onValueChange(parsed, next);
   };
@@ -177,7 +184,7 @@ export function CurrencyInput({
       setText(display(value));
       return;
     }
-    const parsed = parseMoneyInput(text, allowNegative);
+    const parsed = parseMoneyInput(text, allowNegative, currency);
     if (parsed === null) {
       return;
     }
@@ -203,7 +210,7 @@ export function CurrencyInput({
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        {currencySymbol()}
+        {currencySymbol(currency)}
       </Text>
       <TextInput
         ref={input}
