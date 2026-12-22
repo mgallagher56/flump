@@ -13,8 +13,11 @@ import type { PlusPurchases } from "./plusPurchases";
 const SIGNED_OUT_STATES: ReadonlySet<SessionState["status"]> = new Set([
   "signedOut",
   "sessionEnded",
+]);
+
+/** The account is erased (in `deletionPending` only the sign-in is left to remove). */
+const ERASED_STATES: ReadonlySet<SessionState["status"]> = new Set([
   "accountDeleted",
-  // The account is erased and only the sign-in is left to remove.
   "deletionPending",
 ]);
 
@@ -46,6 +49,10 @@ export function usePlusIdentity(
         // try it again first, and refuse only if it still fails.
         plus.logIn(userId).catch(() => {});
       }
+      return;
+    }
+    if (ERASED_STATES.has(status)) {
+      void plus.logOut({ erased: true });
       return;
     }
     if (SIGNED_OUT_STATES.has(status)) {

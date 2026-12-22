@@ -53,12 +53,18 @@ describe("usePlusIdentity", () => {
     expect(plus.logOut).toHaveBeenCalledTimes(1);
   });
 
-  it.each(["sessionEnded", "accountDeleted", "deletionPending"] as const)(
-    "logs out on %s",
+  it("logs out on sessionEnded", async () => {
+    const plus = fakePlus();
+    await renderHook(() => usePlusIdentity("sessionEnded", () => token, plus));
+    expect(plus.logOut.mock.calls).toEqual([[]]);
+  });
+
+  it.each(["accountDeleted", "deletionPending"] as const)(
+    "forgets a saved id too on %s",
     async (status) => {
       const plus = fakePlus();
       await renderHook(() => usePlusIdentity(status, () => token, plus));
-      expect(plus.logOut).toHaveBeenCalledTimes(1);
+      expect(plus.logOut.mock.calls).toEqual([[{ erased: true }]]);
     },
   );
 
