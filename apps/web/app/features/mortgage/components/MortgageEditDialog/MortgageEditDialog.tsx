@@ -1,3 +1,4 @@
+import { accountOption, MORTGAGE } from "@flump/copy/mortgage";
 import {
   Button,
   CurrencyInput,
@@ -16,7 +17,6 @@ import {
 import type { FormFieldControlState } from "@repo/ui";
 import type { FC } from "react";
 import { HomeEquityLine } from "~/features/mortgage/components/HomeEquityLine/HomeEquityLine";
-import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { optionValue } from "~/utils/optionValue";
 import {
   dialogBody,
@@ -160,7 +160,6 @@ export const MortgageEditDialog: FC<MortgageEditDialogProps> = ({
   homeSharePercent = null,
   mortgageSharePercent = null,
 }) => {
-  const { formatCurrency } = useFormatCurrency();
   const rateValue = editInterestRate.trim() === "" ? null : Number(editInterestRate);
   const hasEnteredPayment = editMonthlyPayment !== null && editMonthlyPayment > 0;
   const isBtl = propertyCategory === "btl";
@@ -189,14 +188,14 @@ export const MortgageEditDialog: FC<MortgageEditDialogProps> = ({
         {errorText ? <InlineAlert tone="danger">{errorText}</InlineAlert> : null}
 
         {mortgageAccounts.length > 0 && onSelectAccount ? (
-          <FormField label="Mortgage account">
+          <FormField label={MORTGAGE.account}>
             {(field) => (
               <Select
                 {...controlProps(field)}
                 data-testid="mortgage-account-select"
                 options={mortgageAccounts.map((account) => ({
                   value: account.id,
-                  label: `${account.name ?? "Mortgage"} (${formatCurrency(Math.abs(account.balance ?? 0))})`,
+                  label: accountOption(account.name, Math.abs(account.balance ?? 0)),
                 }))}
                 value={selectedAccountId ?? ""}
                 onChange={(event) => onSelectAccount(event.target.value || null)}

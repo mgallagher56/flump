@@ -1,3 +1,4 @@
+import { STARTING, ZONE } from "@flump/copy/mortgage";
 import { rateFractionDigits } from "@flump/finance-engine";
 import { InfoTip, SliderField } from "@repo/ui";
 import type { FC } from "react";
@@ -31,7 +32,7 @@ const plural = (n: number, unit: string): string => `${n} ${unit}${n === 1 ? "" 
 const MAX_TERM_YEARS = 40;
 
 const EditedNote: FC<{ show: boolean }> = ({ show }) =>
-  show ? <p className={editedMark()}>Changed from your saved figure</p> : null;
+  show ? <p className={editedMark()}>{STARTING.edited}</p> : null;
 
 /**
  * What-if starting figures, behind "Starting figures" in the scenario zone. They start at the saved
@@ -54,17 +55,13 @@ export const MortgageScenarioInputs: FC<MortgageScenarioInputsProps> = ({
   return (
     <div className={inputsBody()}>
       <p className={inputsHint()}>
-        Illustration only{" "}
-        <InfoTip term="Starting figures">
-          Try a different balance, rate or term. This only changes the illustration. To change what
-          is saved, edit your details.
-        </InfoTip>
+        {STARTING.hint} <InfoTip term={ZONE.startingFigures}>{STARTING.info}</InfoTip>
       </p>
       <div className={inputsGrid()}>
         <div>
           <SliderField
             format="currency"
-            label="Balance to try"
+            label={STARTING.balance}
             max={Math.max(1_000_000, values.loanAmount)}
             min={0}
             step={5000}
@@ -77,7 +74,7 @@ export const MortgageScenarioInputs: FC<MortgageScenarioInputsProps> = ({
           <SliderField
             format="percent"
             fractionDigits={rateFractionDigits(values.interestRate)}
-            label="Rate to try"
+            label={STARTING.rate}
             max={Math.max(15, values.interestRate)}
             min={0}
             step={0.05}
@@ -90,7 +87,7 @@ export const MortgageScenarioInputs: FC<MortgageScenarioInputsProps> = ({
           <div className={termPair()}>
             <SliderField
               formatValue={(v) => plural(v, "year")}
-              label="Years left to try"
+              label={STARTING.years}
               max={Math.max(MAX_TERM_YEARS, years)}
               min={0}
               step={1}
@@ -100,7 +97,7 @@ export const MortgageScenarioInputs: FC<MortgageScenarioInputsProps> = ({
             />
             <SliderField
               formatValue={(v) => plural(v, "month")}
-              label="Months"
+              label={STARTING.months}
               max={11}
               min={0}
               step={1}

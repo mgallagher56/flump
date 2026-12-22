@@ -1,9 +1,9 @@
+import { DETAILS, equityShareSubline, MORTGAGE, savedWithDetail } from "@flump/copy/mortgage";
 import { estimateHomeEquity, formatYearsLeft } from "@flump/finance-engine";
 import { ClipboardList } from "@flump/icons/web";
 import { Button, Icon, Money, PageSection } from "@repo/ui";
 import { Check } from "lucide-react";
 import type { FC } from "react";
-import { equityShareSubline } from "~/features/mortgage/components/HomeEquityLine/HomeEquityLine";
 import {
   detailLabel,
   detailRow,
@@ -81,48 +81,48 @@ export const MortgageSummary: FC<MortgageSummaryProps> = ({
             </span>
           ) : null}
           <Button size="sm" variant="outline" onClick={onEdit}>
-            Edit
+            {DETAILS.edit}
           </Button>
         </div>
       }
       className={stackedHeaderSection()}
-      description="The saved details behind your mortgage figures."
+      description={DETAILS.description}
       domain="mortgage"
       headingId="mortgage-summary-title"
       icon={ClipboardList}
       id="mortgage-summary"
-      title="Your details"
+      title={DETAILS.title}
     >
       <div className={summaryCard()}>
         <p className={savedLine()} id="mortgage-saved-line">
           <Icon icon={Check} size="sm" />
-          Saved{lastUpdated ? `. ${lastUpdated}` : ""}
+          {savedWithDetail(lastUpdated)}
         </p>
 
         <dl className={detailsList()}>
           <div className={detailRow()}>
-            <dt className={detailLabel()}>Type</dt>
-            <dd className={detailValue()}>{isBtl ? "Buy to let" : "Residential"}</dd>
+            <dt className={detailLabel()}>{DETAILS.type}</dt>
+            <dd className={detailValue()}>{isBtl ? MORTGAGE.btl : MORTGAGE.residential}</dd>
           </div>
           <div className={detailRow()}>
-            <dt className={detailLabel()}>Mortgage account</dt>
-            <dd className={detailValue()}>{accountName ?? "None linked"}</dd>
+            <dt className={detailLabel()}>{DETAILS.account}</dt>
+            <dd className={detailValue()}>{accountName ?? DETAILS.noneLinked}</dd>
           </div>
           <div className={detailRow()}>
-            <dt className={detailLabel()}>Repayment type</dt>
+            <dt className={detailLabel()}>{DETAILS.repaymentType}</dt>
             <dd className={detailValue()}>
-              {mortgageType === "repayment" ? "Repayment" : "Interest-only"}
+              {mortgageType === "repayment" ? DETAILS.repayment : DETAILS.interestOnly}
             </dd>
           </div>
           {!isBtl && remainingTerm > 0 ? (
             <div className={detailRow()}>
-              <dt className={detailLabel()}>Years left</dt>
+              <dt className={detailLabel()}>{DETAILS.yearsLeft}</dt>
               <dd className={detailValue()}>{formatYearsLeft(remainingTerm)}</dd>
             </div>
           ) : null}
           {equity ? (
             <div className={detailRow()} data-testid="mortgage-equity">
-              <dt className={detailLabel()}>Your equity</dt>
+              <dt className={detailLabel()}>{DETAILS.equity}</dt>
               <dd className={detailValue()}>
                 <Money size="md" value={equity.yours} />
                 {equityShare ? <span className={detailSubline()}>{equityShare}</span> : null}

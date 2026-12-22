@@ -1,9 +1,8 @@
 /**
- * The Mortgage screen's words (E12 S11, plan 9.10c), copied from web's Mortgage page so both apps
- * say the same: `MortgageContainer`, `MortgageAlerts`, `MortgageSummary`, `HomeEquityLine`,
- * `OverpaymentSimulator`, `RateChangeTool`, `MortgageScenarioInputs`, `MortgageTracker` and the
- * edit dialog's account choice. Web's `mortgageCopyParity.test.tsx` pins each one to web's own.
- * Where a web link opens a page the app does not have, the words say "on the website".
+ * The Mortgage page's words, read by web's Mortgage page (`MortgageContainer` and the components in
+ * `features/mortgage`) and the phone's Mortgage screen, so one edit here changes both. Words only one
+ * app shows say "Web." or "Phone." on their line. Where a web link opens a page the phone app does
+ * not have, the phone's words say "on the website".
  *
  * Copy guide rules: plain en-GB, sentence case, no exclamation marks or em dashes. Facts only: the
  * fixed rate line states when it ends with no alarm, and a renter's screen assumes nothing (advice
@@ -19,10 +18,10 @@ import type {
 } from "@flump/finance-engine/mortgage";
 import { formatCurrency } from "@flump/format";
 
-/** Whole pounds, as web's `formatCurrency`: "£186,000". */
+/** Whole pounds: "£186,000". */
 const pounds = (value: number) => formatCurrency(value);
 
-/** Web's "balance, interest rate and years left". */
+/** "balance, interest rate and years left". */
 const formatList = (items: ReadonlyArray<string>): string =>
   items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 
@@ -30,14 +29,14 @@ const formatList = (items: ReadonlyArray<string>): string =>
 const RATE = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
 const rateNumber = (rate: number) => RATE.format(rate);
 
-/** Loan to value as web's `Num`: 60%, 38.7%, to the engine's fraction digits. */
+/** Phone. Loan to value: 60%, 38.7%, to the engine's fraction digits, as web's `Num` writes it. */
 export const ltvPercent = (percent: number, fractionDigits: number) =>
   `${new Intl.NumberFormat("en-GB", {
     minimumFractionDigits: fractionDigits,
     maximumFractionDigits: fractionDigits,
   }).format(percent)}%`;
 
-/** Web's `PageHeader` and tabs. */
+/** The page header and tabs. */
 export const MORTGAGE = {
   title: "Your mortgage",
   description: "What you owe on your mortgage, what it costs each month and when the term ends.",
@@ -48,9 +47,9 @@ export const MORTGAGE = {
   /** The edit dialog's account choice, above the hero with two or more of a kind. */
   account: "Mortgage account",
   accountFallback: "Mortgage",
-  /** Read out while the figures load. Mobile only. */
+  /** Read out while the figures load. Phone. */
   loading: "Loading your mortgage",
-  /** When the page's reads fail. Mobile only. */
+  /** When the page's reads fail. Phone. */
   loadErrorHeading: "We could not show your mortgage",
 } as const;
 
@@ -58,7 +57,7 @@ export const MORTGAGE = {
 export const accountOption = (name: string | null | undefined, balance: number) =>
   `${name ?? MORTGAGE.accountFallback} (${pounds(balance)})`;
 
-/** Web's three empty wordings: buy to let, nothing on record, or a mortgage with no account. */
+/** The three empty wordings: buy to let, nothing on record, or a mortgage with no account. */
 type EmptyWords = {
   title: string;
   description: string;
@@ -89,7 +88,7 @@ export function emptyWords(kind: "btl" | "none" | "noAccount"): EmptyWords {
   };
 }
 
-/** Web's figure labels, in the partial state and the strip. */
+/** The figure labels, in the partial state and the strip. */
 export const FIGURES = {
   balance: "Remaining balance",
   payment: "Monthly payment",
@@ -137,19 +136,19 @@ export function partialPrompt(isBtl: boolean, missing: ReadonlyArray<string>): s
 
 export const ADD_DETAILS = "Add mortgage details";
 
-/** Web's `MortgageAlerts`: the stored fact, then what a fixed rate ending means, no alarm. */
+/** Beside the stored fixed rate fact, then what a fixed rate ending means, no alarm. */
 export const FIXED_RATE = {
   after: "After a fixed rate ends, the rate your lender charges can change.",
   model: "Model a rate change",
 } as const;
 
 /**
- * Web's buy to let overview on the website: the link offline or when the tax records do not load,
+ * Phone. The link to the buy to let overview on the website, shown offline or when the tax records do not load,
  * since its yields read them and they are never kept for offline reading (S13, S22 PR D).
  */
 export const BTL_PROPERTIES_ON_WEBSITE = "Your buy to let properties on the website";
 
-/** Web's `BtlOverview`: the properties the person lets, each with its gross yield (S22 PR D). */
+/** The buy to let overview: the properties the person lets, each with its gross yield (S22 PR D). */
 export const BTL_OVERVIEW = {
   title: "Your buy to let properties",
   description: "The properties you let, as saved on Accounts.",
@@ -165,7 +164,7 @@ export const BTL_OVERVIEW = {
 export const btlPropertyCount = (count: number) =>
   `${count} ${count === 1 ? "property" : "properties"}`;
 
-/** One decimal place, en-GB, as web's `yieldFormat`. */
+/** One decimal place, en-GB. */
 const YIELD = new Intl.NumberFormat("en-GB", {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
@@ -174,7 +173,7 @@ const YIELD = new Intl.NumberFormat("en-GB", {
 /** "Gross yield 6.0%": the engine's figure in words. */
 export const grossYieldLine = (yieldPct: number) => `Gross yield ${YIELD.format(yieldPct)}%`;
 
-/** Web's `MortgageSummary`: "Your details". */
+/** "Your details". */
 export const DETAILS = {
   title: "Your details",
   description: "The saved details behind your mortgage figures.",
@@ -189,6 +188,13 @@ export const DETAILS = {
   yearsLeft: "Years left",
   equity: "Your equity",
 } as const;
+
+/** "Last updated 2 December 2026", from a date already written out. */
+export const lastUpdatedWords = (when: string) => `Last updated ${when}`;
+
+/** "Saved", with the last updated words after it when a date is known. */
+export const savedWithDetail = (detail: string | null) =>
+  detail ? `${DETAILS.saved}. ${detail}` : DETAILS.saved;
 
 /** "Saved. Last updated November 2026", or "Saved". */
 export function savedLine(lastUpdated: MortgageLastUpdated | null): string {
@@ -208,14 +214,14 @@ export function savedLine(lastUpdated: MortgageLastUpdated | null): string {
     timeZone: "UTC",
     ...options,
   });
-  return `${DETAILS.saved}. Last updated ${when}`;
+  return savedWithDetail(lastUpdatedWords(when));
 }
 
 const SHARE = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
 const shareOf = (share: number | null | undefined): number =>
   typeof share === "number" && Number.isFinite(share) ? share : 100;
 
-/** Web's `equityShareSubline`: one share when both match, a general line when they differ. */
+/** Under "Your equity": one share when both match, a general line when they differ. */
 export function equityShareSubline(
   homeSharePercent: number | null | undefined,
   mortgageSharePercent: number | null | undefined,
@@ -229,19 +235,17 @@ export function equityShareSubline(
   return "At your share of the home and of the mortgage";
 }
 
-/** Web's mortgage `ScenarioZone`. */
+/** The what-if zone. */
 export const ZONE = {
   title: "Estimate a change",
-  /** Web's zone `intro`: the invitation under the heading, open or closed. */
+  /** The invitation under the heading, open or closed. */
   intro: "See how a new rate or an overpayment would change your mortgage.",
   show: "Show estimate: overpay or a new rate",
   tools: "Mortgage change tools",
   overpay: "Overpay",
   rateChange: "Rate change",
-  /** Web's third tool: the app's own "Mortgage overpayment or ISA" calculator since S14. */
+  /** The third tool: the phone opens its "Mortgage overpayment or ISA" calculator. */
   overpayOrSave: "Overpay or save",
-  /** Unused since S14 opened the tool in the app; kept while web's mortgage parity test pins it. */
-  overpayOrSaveOnWebsite: "Overpay or save on the website",
   startingFigures: "Starting figures",
 } as const;
 
@@ -257,7 +261,7 @@ export const zoneSummaryModified = (announcement: string) => `Your illustration:
 export const zoneSummarySaved = (loan: number, rate: number, termYears: number) =>
   `Starting from your mortgage of ${pounds(loan)} at ${rateNumber(rate)}% with ${formatYearsLeft(termYears)} left.`;
 
-/** Web's `MortgageScenarioInputs`, typed in place of sliders. */
+/** "Starting figures": sliders on web, typed on the phone. */
 export const STARTING = {
   hint: "Illustration only",
   info: "Try a different balance, rate or term. This only changes the illustration. To change what is saved, edit your details.",
@@ -268,17 +272,16 @@ export const STARTING = {
   edited: "Changed from your saved figure",
 } as const;
 
-/** Web's `OverpaymentSimulator`, with a typed amount in place of the slider. */
+/** Overpaying: a slider on web, a typed amount on the phone. */
 export const OVERPAY = {
   extra: "Extra each month",
   limitsTerm: "Overpayment limits",
   limitsLabel: "About overpayment limits",
   ercNote:
     "Many fixed-rate deals allow overpayments of up to 10% of the balance a year with no charge. Above that, an early repayment charge (ERC) may apply. Your lender's terms set out the limit.",
-  /**
-   * Web's "Move the slider to see what changes": the app has a typed amount in place of the slider
-   * (coordinator, S11), so the prompt names that. Mobile only.
-   */
+  /** Web, where the amount is a slider. */
+  emptyPromptSlider: "Move the slider to see what changes",
+  /** Phone, where the amount is typed. */
   emptyPrompt: "Type an amount to see what changes",
   soonerBy: "Paid off sooner by",
   lessAtEnd: "Less to repay at the end of the term",
@@ -292,7 +295,7 @@ export const OVERPAY = {
   withOverpayment: "Balance owed, with overpayment",
 } as const;
 
-/** Web's `overpayEmptyPrompt`: names only the figures still missing. */
+/** The empty prompt: names only the figures still missing. */
 export function overpayEmptyPrompt(
   loanAmount: number,
   interestRate: number,
@@ -354,13 +357,13 @@ export function overpaySummary(input: {
     : `Illustration: the mortgage is paid off over ${formatDuration(input.totalMonths)}.`;
 }
 
-/** The table's caption, as web's. */
+/** The balance table's caption. */
 export const overpayTableCaption = (hasOverpayment: boolean) =>
   hasOverpayment
     ? "Mortgage balance by year, no overpayment and with overpayment"
     : "Mortgage balance by year";
 
-/** "June 2028" for a stored ISO date, read in UTC as web's `RateChangeTool`. */
+/** "June 2028" for a stored ISO date, read in UTC. */
 function longMonthYear(iso: string): string | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   if (!match) {
@@ -373,7 +376,7 @@ function longMonthYear(iso: string): string | null {
   return date.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 }
 
-/** Web's `RateChangeTool`, with a typed change in place of the slider. */
+/** The rate change tool: a slider on web, a typed change on the phone. */
 export const RATE_CHANGE = {
   delta: "Rate change, in percentage points",
   deltaHint: "Shows payments if rates rise or fall by this amount.",
@@ -418,7 +421,7 @@ export const higherValue = (payment: number, change: number) =>
 export const lowerValue = (payment: number, change: number, same: boolean) =>
   `${pounds(payment)} (${same ? pounds(0) : `−${pounds(change)}`})`;
 
-/** Web's `MortgageTracker`, behind "Show cost details". */
+/** Behind "Show cost details". */
 export const COST = {
   show: "Show cost details",
   totalInterest: "Total interest (estimate)",

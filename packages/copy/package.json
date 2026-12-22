@@ -40,6 +40,12 @@
       "bun": "./src/pay.ts",
       "import": "./dist/pay.js",
       "default": "./src/pay.ts"
+    },
+    "./mortgage": {
+      "types": "./dist/mortgage.d.ts",
+      "bun": "./src/mortgage.ts",
+      "import": "./dist/mortgage.js",
+      "default": "./src/mortgage.ts"
     }
   },
   "scripts": {

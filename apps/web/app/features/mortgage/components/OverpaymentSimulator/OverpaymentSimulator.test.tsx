@@ -1,11 +1,8 @@
+import { OVERPAY, overpayEmptyPrompt } from "@flump/copy/mortgage";
 import { fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
-import {
-  OVERPAYMENT_ERC_NOTE,
-  OverpaymentSimulator,
-  overpayEmptyPrompt,
-} from "./OverpaymentSimulator";
+import { OverpaymentSimulator } from "./OverpaymentSimulator";
 
 const props = {
   loanAmount: 200_000,
@@ -198,17 +195,17 @@ describe("<OverpaymentSimulator />", () => {
     const { getByLabelText, getByRole, findByRole, container } = customRender(
       <OverpaymentSimulator {...props} />,
     );
-    expect(OVERPAYMENT_ERC_NOTE).toMatch(/^Many fixed-rate deals allow overpayments/);
+    expect(OVERPAY.ercNote).toMatch(/^Many fixed-rate deals allow overpayments/);
     // No visible paragraph: only the hidden copy the slider names, and the popover once opened.
     const hidden = Array.from(container.querySelectorAll("[id^='overpayment-erc-note-']"));
     expect(hidden).toHaveLength(1);
-    expect(hidden[0]?.textContent).toBe(OVERPAYMENT_ERC_NOTE);
+    expect(hidden[0]?.textContent).toBe(OVERPAY.ercNote);
     const describedBy = getByLabelText("Extra each month").getAttribute("aria-describedby") ?? "";
     expect(describedBy.split(" ")).toContain(hidden[0]?.id);
     expect(container.textContent).not.toMatch(/Model an extra payment each month/);
     fireEvent.click(getByRole("button", { name: "About overpayment limits" }));
     const popover = await findByRole("dialog", { name: "Overpayment limits" });
-    expect(popover.textContent).toContain(OVERPAYMENT_ERC_NOTE);
+    expect(popover.textContent).toContain(OVERPAY.ercNote);
     expect(container.querySelectorAll("[data-notice='projection']")).toHaveLength(0);
   });
 

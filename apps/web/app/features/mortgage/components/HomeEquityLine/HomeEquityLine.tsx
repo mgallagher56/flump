@@ -1,3 +1,4 @@
+import { DETAILS, equityShareSubline } from "@flump/copy/mortgage";
 import { estimateHomeEquity } from "@flump/finance-engine";
 import { Money } from "@repo/ui";
 import type { FC } from "react";
@@ -14,26 +15,6 @@ export interface HomeEquityLineProps {
   mortgageSharePercent?: number | null;
   id?: string;
 }
-
-const formatShare = (share: number): string =>
-  new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 }).format(share);
-
-const shareOf = (share: number | null | undefined): number =>
-  typeof share === "number" && Number.isFinite(share) ? share : 100;
-
-/** The share subline: one share when both match, a general line when they differ, none when sole. */
-export const equityShareSubline = (
-  homeSharePercent: number | null | undefined,
-  mortgageSharePercent: number | null | undefined,
-  hasMortgage: boolean,
-): string | null => {
-  const home = shareOf(homeSharePercent);
-  const mortgage = hasMortgage ? shareOf(mortgageSharePercent) : home;
-  if (home === mortgage) {
-    return home < 100 ? `At your ${formatShare(home)}% share` : null;
-  }
-  return "At your share of the home and of the mortgage";
-};
 
 /**
  * "Your equity": the home value less the mortgage, worked out by the finance engine
@@ -63,7 +44,7 @@ export const HomeEquityLine: FC<HomeEquityLineProps> = ({
   return (
     <div className={classes.root} data-testid={id} id={id}>
       <div className={classes.row}>
-        <span className={classes.label}>Your equity</span>
+        <span className={classes.label}>{DETAILS.equity}</span>
         <Money className={classes.value} size="md" value={equity.yours} />
       </div>
       {subline ? <p className={classes.subline}>{subline}</p> : null}

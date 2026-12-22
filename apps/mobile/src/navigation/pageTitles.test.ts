@@ -1,7 +1,7 @@
+import { MORTGAGE } from "@flump/copy/mortgage";
 import { PAY } from "@flump/copy/pay";
 import { ACCOUNTS } from "../copy/accounts";
 import { CALCULATORS } from "../copy/calculators";
-import { MORTGAGE } from "../copy/mortgage";
 import { pageTitleFor } from "./pageTitles";
 
 describe("pageTitleFor", () => {

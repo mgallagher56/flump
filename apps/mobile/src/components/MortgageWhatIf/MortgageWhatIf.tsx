@@ -1,13 +1,3 @@
-import { selectOverpayment } from "@flump/finance-engine/mortgage";
-import type {
-  FixedRateEndFact,
-  MortgageScenarioValues,
-  RepaymentType,
-} from "@flump/finance-engine/mortgage";
-import { useContext, useMemo, useState } from "react";
-import type { ReactNode } from "react";
-import { View } from "react-native";
-import { SHOW_DATA } from "../../copy/accounts";
 import {
   OVERPAY,
   overpayEmptyPrompt,
@@ -18,7 +8,17 @@ import {
   rateAssumption,
   STARTING,
   ZONE,
-} from "../../copy/mortgage";
+} from "@flump/copy/mortgage";
+import { selectOverpayment } from "@flump/finance-engine/mortgage";
+import type {
+  FixedRateEndFact,
+  MortgageScenarioValues,
+  RepaymentType,
+} from "@flump/finance-engine/mortgage";
+import { useContext, useMemo, useState } from "react";
+import type { ReactNode } from "react";
+import { View } from "react-native";
+import { SHOW_DATA } from "../../copy/accounts";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
