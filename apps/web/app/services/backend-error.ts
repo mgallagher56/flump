@@ -22,6 +22,8 @@ export interface RouteErrorPayload {
    * flags), so the page says it is coming soon rather than missing.
    */
   comingSoon?: FeatureKey;
+  /** With `comingSoon`: the area works from UK rules and the person lives in another country. */
+  ukOnly?: boolean;
 }
 
 /**

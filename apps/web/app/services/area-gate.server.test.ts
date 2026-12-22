@@ -1,5 +1,17 @@
-import { describe, expect, it } from "vite-plus/test";
-import { areaOfPath } from "./area-gate.server";
+// @vitest-environment node
+import type { FeatureKey } from "@flump/api-contract";
+import { RouterContextProvider } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+vi.mock("~/utils/auth.server", () => ({ getAuthSession: vi.fn() }));
+vi.mock("./root-features.server", () => ({ loadRootFeatures: vi.fn() }));
+vi.mock("./root-profile.server", () => ({ loadRootProfile: vi.fn() }));
+
+import { DEFAULT_PROFILE } from "~/hooks/useUserProfile";
+import { getAuthSession } from "~/utils/auth.server";
+import { areaGateMiddleware, areaOfPath } from "./area-gate.server";
+import { loadRootFeatures } from "./root-features.server";
+import { loadRootProfile } from "./root-profile.server";
 
 describe("areaOfPath", () => {
   it.each([
@@ -27,7 +39,104 @@ describe("areaOfPath", () => {
     "/app/onboarding",
     "/app/budgeting",
     "/app/plusses",
+    // Routes with a loader and no page: a refusal here would reach the browser as raw JSON.
+    "/app/tax",
+    "/app/tax/receipts/abc",
   ])("%s belongs to no area", (path) => {
     expect(areaOfPath(path)).toBeUndefined();
+  });
+});
+
+/** Runs the gate for one page load: what it threw, if anything, and whether the page went ahead. */
+async function runGate(path: string, method = "GET") {
+  const next = vi.fn(async () => new Response("page"));
+  const url = new URL(`https://localhost${path}`);
+  let thrown: unknown;
+  try {
+    await areaGateMiddleware(
+      {
+        request: new Request(url, { method }),
+        url,
+        params: {},
+        pattern: url.pathname,
+        context: new RouterContextProvider(),
+      },
+      next,
+    );
+  } catch (error) {
+    thrown = error;
+  }
+  return { thrown, wentAhead: next.mock.calls.length === 1 };
+}
+
+/** The person's country, and the areas on for them. */
+function person(country: string, features: Array<FeatureKey>) {
+  vi.mocked(loadRootProfile).mockResolvedValue({ ...DEFAULT_PROFILE, country });
+  vi.mocked(loadRootFeatures).mockResolvedValue(features);
+}
+
+describe("areaGateMiddleware", () => {
+  beforeEach(() => {
+    vi.mocked(getAuthSession).mockResolvedValue({
+      user: { id: "user_1" },
+      accessToken: "tok",
+      headers: undefined,
+    });
+  });
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("refuses a UK-only page to a person outside the UK, saying it is only for the UK", async () => {
+    person("IE", ["budget"]);
+    const { thrown, wentAhead } = await runGate("/app/pension");
+    expect(thrown).toMatchObject({
+      data: { kind: "not-found", comingSoon: "pension", ukOnly: true },
+      init: { status: 404 },
+    });
+    expect(wentAhead).toBe(false);
+  });
+
+  it.each([
+    ["the same area, closed for a person in the UK", "GB", "/app/pension", "pension"],
+    ["an area that is not UK only, closed for a person outside it", "IE", "/app/debt", "debt"],
+  ])("says coming soon for %s", async (_case, country, path, area) => {
+    person(country, ["budget"]);
+    const { thrown, wentAhead } = await runGate(path);
+    // The whole payload: nothing says "only for the UK".
+    expect(thrown).toHaveProperty("data", { kind: "not-found", comingSoon: area });
+    expect(wentAhead).toBe(false);
+  });
+
+  it("still refuses, as coming soon, when the profile cannot be read", async () => {
+    person("IE", ["budget"]);
+    vi.mocked(loadRootProfile).mockRejectedValue(new Error("down"));
+    const { thrown, wentAhead } = await runGate("/app/pension");
+    expect(thrown).toHaveProperty("data", { kind: "not-found", comingSoon: "pension" });
+    expect(wentAhead).toBe(false);
+  });
+
+  it("lets an open area, a page of no area, a save and unknown flags through", async () => {
+    person("IE", ["budget"]);
+    for (const [path, method] of [
+      ["/app/budget", "GET"],
+      ["/app/settings", "GET"],
+      ["/app/pension", "POST"],
+    ] as const) {
+      expect(await runGate(path, method), path).toEqual({ thrown: undefined, wentAhead: true });
+    }
+    vi.mocked(loadRootFeatures).mockResolvedValue(null);
+    expect(await runGate("/app/pension")).toEqual({ thrown: undefined, wentAhead: true });
+  });
+
+  it("lets a signed-out visitor through, reading nothing", async () => {
+    vi.mocked(getAuthSession).mockResolvedValue({
+      user: null,
+      accessToken: null,
+      headers: undefined,
+    });
+    expect(await runGate("/tools")).toEqual({ thrown: undefined, wentAhead: true });
+    expect(loadRootFeatures).not.toHaveBeenCalled();
+    expect(loadRootProfile).not.toHaveBeenCalled();
   });
 });

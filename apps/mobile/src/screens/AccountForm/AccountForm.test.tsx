@@ -544,7 +544,7 @@ describe("AccountForm: edit and delete", () => {
     await form(api, { kind: "edit", id });
     expect(screen.getByText("Pot status")).toBeOnTheScreen();
     expect(screen.getByTestId("account-form-pot-status-detail")).toHaveTextContent(
-      "Active workplace pension or SIPP",
+      "Active workplace or personal pension",
     );
     await press("account-form-pot-status-past");
     expect(screen.getByTestId("account-form-pot-status-detail")).toHaveTextContent(

@@ -22,6 +22,8 @@ const NEW_USER_SPEC = /new-user-[^/]*\.spec\.ts$/;
 // order: the homeowner specs ("L…", the persona global setup leaves) first, then the renter specs
 // ("renter-…"), so the project switches persona, and spends a reset, once.
 const LINK_SPECS = /tests\/links\/.*\.spec\.ts$/;
+// The journeys of a person outside the UK (plan "Opening Flump beyond the UK", step 10).
+const OUTSIDE_UK_SPEC = /outside-uk\.spec\.ts$/;
 
 // The CI smoke job runs in three shards, split by spec file because the links project depends on
 // the whole chromium project, which Playwright's --shard would run in each shard (coordinator,
@@ -97,6 +99,7 @@ export default defineConfig({
             testIgnore: [
               NEW_USER_SPEC,
               LINK_SPECS,
+              OUTSIDE_UK_SPEC,
               ...(specs === "rest" ? Object.values(SOLO_SPECS) : []),
             ],
           }),
@@ -143,11 +146,26 @@ export default defineConfig({
             workers: 1,
             dependencies: ["links"],
           },
+          // The person outside the UK. It moves the one user to Ireland, so it runs alone and last; it
+          // moves them back at the end, and the next run's persona sends its own country anyway.
+          {
+            name: "outside-uk",
+            use: {
+              ...devices["Desktop Chrome"],
+              extraHTTPHeaders: clientAddressHeaders("outside-uk"),
+            },
+            testMatch: OUTSIDE_UK_SPEC,
+            fullyParallel: false,
+            workers: 1,
+            dependencies: ["new-user"],
+          },
         ]),
   ],
   webServer: webServers(
     {},
-    {},
+    // Ireland is open here only, so a persona can live there. It stays closed everywhere else until
+    // the owner opens it.
+    { OPEN_COUNTRIES: "IE" },
     // A timestamped copy of the backend's output, for the read budget and its 429s.
     { backendLog: BACKEND_LOG },
   ),

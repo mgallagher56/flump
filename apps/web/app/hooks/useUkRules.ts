@@ -8,7 +8,7 @@ import { createContext, useContext } from "react";
 export const CountryContext = createContext<string | null>(null);
 
 /** The person's country, or null when not known. */
-export function useCountry(): string | null {
+function useCountry(): string | null {
   return useContext(CountryContext);
 }
 

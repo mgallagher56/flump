@@ -13,6 +13,7 @@ import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { allowAllPlanService } from "../../testing/billingDeps";
+import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { InvoicingController } from "./invoicing.controller";
 import { INVOICE_RESTORE_REFUSALS, InvoicingService } from "./invoicing.service";
 
@@ -267,7 +268,7 @@ function createInMemoryHarness(planService: PlanService = allowAllPlanService())
     wrapForList(invoiceRepo) as never,
     planService,
   );
-  const controller = new InvoicingController(service);
+  const controller = new InvoicingController(service, ALL_AREAS_ON);
 
   return { service, controller, settingsRows, workLogRows, invoiceRows, taxRecordRows };
 }

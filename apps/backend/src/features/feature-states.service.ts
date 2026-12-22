@@ -48,9 +48,10 @@ export class FeatureStatesService {
     return Date.now();
   }
 
-  /** Drops the reused read, so the next caller reads `feature_states` again. */
+  /** Drops the reused reads, so the next caller reads the states and their country again. */
   forget(): void {
     this.cached = null;
+    this.countries.clear();
   }
 
   /**

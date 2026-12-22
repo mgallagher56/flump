@@ -11,8 +11,9 @@ import { paceReads } from "../support/read-budget";
  * Runs in the `new-user` project straight after new-user-journey.spec.ts (one worker, files in
  * name order: "journey" sorts before "then", playwright.config.ts), on the state the journey left:
  * one account, "Everyday account" with £1,250, and its budget entries. The same dev user as the
- * journey, signed in with the session global setup saved. Nothing runs after this project, so
- * the accounts are left in place: no delete, no reset.
+ * journey, signed in with the session global setup saved. Only the
+ * outside-uk project runs after this one, and it seeds its own persona, so the accounts are left in
+ * place: no delete, no reset.
  */
 test.use({ storageState: AUTH_STATE });
 

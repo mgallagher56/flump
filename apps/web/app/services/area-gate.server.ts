@@ -1,3 +1,4 @@
+import { featureAllowedInCountry } from "@flump/api-contract";
 import type { FeatureKey } from "@flump/api-contract";
 import type { MiddlewareFunction } from "react-router";
 import { data } from "react-router";
@@ -5,11 +6,16 @@ import { getAuthSession } from "~/utils/auth.server";
 import { isFeatureOn } from "~/utils/rollout";
 import type { RouteErrorPayload } from "./backend-error";
 import { loadRootFeatures } from "./root-features.server";
+import { loadRootProfile } from "./root-profile.server";
 
 /**
  * The page paths each rollout flag closes, most specific first. Only page loads (GET, documents
  * and their `.data` reads) are matched: a save goes to the backend, whose own gate refuses an area
  * that is off, and the accounts list's action saves the account forms of every area.
+ *
+ * Only paths that draw a page belong here: a refusal is drawn by the page's error boundary, and a
+ * route with a loader and no page would send the raw payload instead. So `/app/tax` (a redirect to
+ * Self Assessment, which is listed) and its receipt files (refused by the backend's own gate) are not.
  */
 const AREA_PAGES: ReadonlyArray<readonly [RegExp, FeatureKey]> = [
   [/^\/app\/accounts\/history(\/|$)/, "netWorthHistory"],
@@ -24,7 +30,6 @@ const AREA_PAGES: ReadonlyArray<readonly [RegExp, FeatureKey]> = [
   [/^\/app\/mortgage-estimates(\/|$)/, "mortgageEstimates"],
   [/^\/app\/mortgage(\/|$)/, "mortgage"],
   [/^\/app\/self-assessment(\/|$)/, "selfAssessment"],
-  [/^\/app\/tax(\/|$)/, "selfAssessment"],
   [/^\/app\/invoicing(\/|$)/, "workLog"],
   [/^\/app\/imports(\/|$)/, "imports"],
   [/^\/app\/plus(\/|$)/, "plus"],
@@ -42,6 +47,8 @@ export function areaOfPath(pathname: string): FeatureKey | undefined {
  * coming soon (status 404, the area named for the "Coming soon" page), before any loader runs, as
  * the backend answers its routes. Signed out, or with the flags unknown, the
  * page goes ahead: the backend still refuses an area that is off, so this is never the only lock.
+ * The refusal says itself when the area is closed for good by the person's country: no loader has
+ * run, so the error page has no saved profile to work that out from.
  */
 export const areaGateMiddleware: MiddlewareFunction<Response> = async (args, next) => {
   const { request, url } = args;
@@ -59,7 +66,16 @@ export const areaGateMiddleware: MiddlewareFunction<Response> = async (args, nex
   }
   const features = await loadRootFeatures(session.accessToken, request.signal);
   if (!isFeatureOn(features, area)) {
-    const payload: RouteErrorPayload = { kind: "not-found", comingSoon: area };
+    // The same read the terms gate made for this request. Not known: "coming soon", as in the UK.
+    const profile = await loadRootProfile(args.context, session.accessToken, request.signal).catch(
+      (): null => null,
+    );
+    const ukOnly = !featureAllowedInCountry(area, profile?.country);
+    const payload: RouteErrorPayload = {
+      kind: "not-found",
+      comingSoon: area,
+      ...(ukOnly && { ukOnly }),
+    };
     throw data(payload, { status: 404 });
   }
   return next();
