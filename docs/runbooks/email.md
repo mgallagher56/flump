@@ -23,7 +23,7 @@ Unset either variable to turn email off again. The backend never fails to start 
 
 ## 2. Sending a legal change notice
 
-1. Publish the new terms or privacy version first: a new entry at the top of its `history` in `packages/business-details/src/index.ts`, and its change line in `packages/business-details/src/legalChangeSummaries.ts` (kept apart so the marketing site does not bundle it). The send refuses a version with no summary.
+1. Publish the new terms or privacy version first: a new entry at the top of its `history` in `packages/business-details/src/index.ts`, and its change line in `packages/business-details/src/legalChangeSummaries.ts` (kept apart so the marketing site does not bundle it). The send refuses a version with no summary. **Known gap, fix before Flump has real users:** a send covers only the newest version, so when two versions were published since the last send, the earlier one's change is in no email. Until then, word the newest version's change line to carry the earlier changes too.
 2. Sign in as an admin (`BETA_ADMIN_USER_IDS`) and open Settings > Security > "Legal change emails".
 3. Pick the document and choose "Check who gets it". This sends nothing and shows how many people are due the email.
 4. Choose "Send", then confirm. Each send emails one batch (up to 20 people, paced under Resend's 2 requests a second). Send again until nobody is left.
