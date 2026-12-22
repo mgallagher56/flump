@@ -22,15 +22,16 @@ export default meta;
 type Story = StoryObj<typeof OverpayVsSaveCompare>;
 
 export const Populated: Story = {
+  tags: ["visual"],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     // The Storybook decorator renders a light and a dark copy, so take the first of each.
-    await expect(canvasElement.textContent).toMatch(/overpaying the mortgage gives a total/);
-
     const [slider] = canvas.getAllByLabelText("Savings interest rate");
     fireEvent.change(slider, { target: { value: "6" } });
     await expect(canvas.getAllByLabelText("Savings interest rate")[0]).toHaveValue("6");
-    await expect(canvasElement.textContent).toMatch(/saving the money gives a total/);
+    // Saving is now the larger total, and nothing says so.
+    await expect(canvasElement.textContent).not.toMatch(/gives more|higher in this estimate/);
+    await fireEvent.change(slider, { target: { value: "4.8" } });
   },
 };
 
@@ -43,7 +44,7 @@ export const YearsCompared: Story = {
     fireEvent.click(toggle);
     const [years] = canvas.getAllByLabelText("Years to compare");
     fireEvent.change(years, { target: { value: "5" } });
-    await expect(canvasElement.textContent).toMatch(/over 5 years \(estimate\)/);
+    await expect(canvasElement.textContent).toMatch(/Worth after 5 years \(estimate\)/);
   },
 };
 

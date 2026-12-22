@@ -7,7 +7,6 @@ import {
   calculateMortgageCostSummary,
   calculateMortgagePayment,
   calculateMortgageVsIsa,
-  compareMortgageOverpayVsSave,
   compareMortgageRates,
   estimateMortgageAtFixEnd,
   simulateMortgageOverpayment,
@@ -178,23 +177,6 @@ describe("mortgage module", () => {
       expect(sim).not.toBeNull();
       expect(sim?.principalReduced).toBeGreaterThan(0);
       expect(sim?.interestSaved).toBeGreaterThan(0);
-    });
-  });
-
-  describe("compareMortgageOverpayVsSave", () => {
-    it("compares overpaying against saving the same monthly amount", () => {
-      const res = compareMortgageOverpayVsSave({
-        loanAmount: 200_000,
-        annualRatePct: 5,
-        termYears: 20,
-        overpayment: 200,
-        netSavingsRatePct: 3,
-        horizonYears: 5,
-      });
-      expect(res.totalInvested).toBe(12_000);
-      expect(res.debtReduction).toBeGreaterThan(12_000);
-      expect(res.savingsBalance).toBeGreaterThan(12_000);
-      expect(res.isOverpayBetter).toBe(true);
     });
   });
 

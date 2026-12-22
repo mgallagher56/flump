@@ -708,6 +708,61 @@ export function simulateMortgageOverpayment(
   };
 }
 
+/** Whole pounds that add up: paidIn + interest = total. */
+export interface OverpaySide {
+  paidIn: number;
+  /** Interest not paid. Interest-only: the lower interest payments, cash kept along the way. */
+  interest: number;
+  /** Repayment: less owed. Interest-only: less owed (`paidIn`) and the lower payments together. */
+  total: number;
+}
+
+interface OverpayMortgageComparison {
+  /** The months compared: those asked for, or fewer when the overpaid mortgage ends first. */
+  months: number;
+  /** It stops short of the months asked for because the overpaid mortgage would end. */
+  endsWithMortgage: boolean;
+  overpay: OverpaySide;
+}
+
+/**
+ * What overpaying is worth after `askedMonths`: the mortgage side of an "overpay beside
+ * something else" comparison. In the month the overpaid mortgage clears only part of the amount is
+ * needed, and after it none is, so the last month both sides spend all of it is the one before.
+ * Past that the gap between the two balances shrinks to nothing and would understate overpaying.
+ * Null when the mortgage's details are not known; "cleared" when the first month clears it.
+ */
+function compareOverpaidMortgage(
+  input: MortgageOverpaymentScheduleInput & { askedMonths: number },
+): OverpayMortgageComparison | "cleared" | null {
+  const { overpayment, annualRatePct, mortgageType, askedMonths } = input;
+  const mortgage = simulateMortgageOverpayment(input);
+  if (!mortgage) {
+    return null;
+  }
+  const clears = (mortgage.overpayBalances.at(-1) ?? 0) <= 0;
+  const lastMonth = clears ? mortgage.newTermMonths - 1 : mortgage.totalMonths;
+  if (lastMonth < 1) {
+    return "cleared";
+  }
+  const months = Math.min(askedMonths, lastMonth);
+  const paidIn = Math.round(overpayment * months);
+  const gapAfter = (month: number) =>
+    (mortgage.standardBalances[month] ?? 0) - (mortgage.overpayBalances[month] ?? 0);
+  let lowerInterest = 0;
+  for (let month = 0; month < months; month++) {
+    lowerInterest += (gapAfter(month) * annualRatePct) / 1200;
+  }
+  const total = Math.round(
+    mortgageType === "interest-only" ? gapAfter(months) + lowerInterest : gapAfter(months),
+  );
+  return {
+    months,
+    endsWithMortgage: months < askedMonths,
+    overpay: { paidIn, interest: total - paidIn, total },
+  };
+}
+
 export interface MortgageOverpayVsSaveInput {
   loanAmount: number;
   annualRatePct: number;
@@ -719,100 +774,42 @@ export interface MortgageOverpayVsSaveInput {
 }
 
 export interface MortgageOverpayVsSaveResult {
-  debtReduction: number;
-  savingsBalance: number;
-  totalInvested: number;
-  mortgageInterestSaved: number;
-  savingsInterestEarned: number;
-  difference: number;
-  isOverpayBetter: boolean;
-  actualHorizon: number;
+  months: number;
+  /** It stops short of the years asked for because the overpaid mortgage would end. */
+  endsWithMortgage: boolean;
+  overpay: OverpaySide;
+  /** Whole pounds that add up: paidIn + interest = total. */
+  save: OverpaySide;
 }
 
 /**
- * Compares overpaying a mortgage against putting the same monthly amount into savings over
- * `horizonYears`.
+ * Compares overpaying a mortgage against putting the same monthly amount into savings, over the
+ * same months. It gives both totals and never which is larger (advice policy R1). Null and
+ * "cleared" as `compareOverpaidMortgage`.
  */
 export function compareMortgageOverpayVsSave(
   input: MortgageOverpayVsSaveInput,
-): MortgageOverpayVsSaveResult {
-  const {
-    loanAmount,
-    annualRatePct,
-    termYears,
-    overpayment,
-    netSavingsRatePct,
-    horizonYears,
-    mortgageType = "repayment",
-  } = input;
-
-  const isInterestOnly = mortgageType === "interest-only";
-  const totalMonths = horizonYears * 12;
-  const im = annualRatePct / 100 / 12;
-  const is = netSavingsRatePct / 100 / 12;
-  const monthlyScheduled = calculateMortgagePayment(
-    loanAmount,
-    annualRatePct,
-    termYears,
-    mortgageType,
-  );
-
-  let standardBalance = loanAmount;
-  let standardCumulativeInterest = 0;
-  for (let m = 1; m <= totalMonths; m++) {
-    const interest = standardBalance * im;
-    standardCumulativeInterest += interest;
-    if (!isInterestOnly) {
-      const principal = Math.min(standardBalance, monthlyScheduled - interest);
-      standardBalance = Math.max(0, standardBalance - principal);
-    }
+): MortgageOverpayVsSaveResult | "cleared" | null {
+  const { overpayment, netSavingsRatePct, horizonYears } = input;
+  const compared = compareOverpaidMortgage({
+    ...input,
+    askedMonths: Math.max(1, Math.round(horizonYears * 12)),
+  });
+  if (compared === null || compared === "cleared") {
+    return compared;
   }
-
-  let overpayBalance = loanAmount;
-  let overpayCumulativeInterest = 0;
-  for (let m = 1; m <= totalMonths; m++) {
-    const interest = overpayBalance * im;
-    overpayCumulativeInterest += interest;
-    if (isInterestOnly) {
-      const principal = Math.min(overpayBalance, overpayment);
-      overpayBalance = Math.max(0, overpayBalance - principal);
-    } else {
-      const principal = Math.min(overpayBalance, monthlyScheduled + overpayment - interest);
-      overpayBalance = Math.max(0, overpayBalance - principal);
-    }
+  const { months, endsWithMortgage, overpay } = compared;
+  const monthlyRate = netSavingsRatePct / 1200;
+  let savings = 0;
+  for (let month = 1; month <= months; month++) {
+    savings = savings * (1 + monthlyRate) + overpayment;
   }
-
-  const principalReduced = Math.max(0, standardBalance - overpayBalance);
-  const cumulativeInterestSaved = Math.max(
-    0,
-    standardCumulativeInterest - overpayCumulativeInterest,
-  );
-  const debtReduction = isInterestOnly
-    ? principalReduced + cumulativeInterestSaved
-    : principalReduced;
-
-  let savingsBalance = 0;
-  for (let m = 1; m <= totalMonths; m++) {
-    savingsBalance = savingsBalance * (1 + is) + overpayment;
-  }
-
-  const totalInvested = overpayment * totalMonths;
-  const mortgageInterestSaved = isInterestOnly
-    ? cumulativeInterestSaved
-    : Math.max(0, debtReduction - totalInvested);
-  const savingsInterestEarned = Math.max(0, savingsBalance - totalInvested);
-  const difference = Math.abs(debtReduction - savingsBalance);
-  const isOverpayBetter = debtReduction > savingsBalance;
-
+  const total = Math.round(savings);
   return {
-    debtReduction,
-    savingsBalance,
-    totalInvested,
-    mortgageInterestSaved,
-    savingsInterestEarned,
-    difference,
-    isOverpayBetter,
-    actualHorizon: horizonYears,
+    months,
+    endsWithMortgage,
+    overpay,
+    save: { paidIn: overpay.paidIn, interest: total - overpay.paidIn, total },
   };
 }
 

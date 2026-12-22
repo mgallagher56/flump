@@ -11,12 +11,19 @@ export const resultsBody = cva({
   base: { display: "flex", flexDirection: "column", gap: "16px", minWidth: 0, ...numeric },
 });
 
-/** The savings rate after the chosen tax, one quiet line under the tax choice. */
-export const netRateLine = css({
+/** One quiet line: the rate after the chosen tax, and when the mortgage ends the comparison. */
+export const quietLine = css({
   textStyle: "body.sm",
   color: "text.secondary",
   m: 0,
   ...numeric,
+});
+
+/** Both totals at one size, side by side where both fit, else one under the other. */
+export const totals = css({
+  display: "grid",
+  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 15rem), 1fr))",
+  gap: "4",
 });
 
 export const chartWrapper = css({

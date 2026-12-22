@@ -3,6 +3,7 @@ import {
   accountOption,
   btlPropertyCount,
   emptyWords,
+  endsWithMortgageLine,
   equityShareSubline,
   grossYieldLine,
   higherLabel,
@@ -198,6 +199,12 @@ describe("the Mortgage page's words", () => {
     expect(higherValue(1343, 93)).toBe("£1,343 (+£93)");
     expect(lowerValue(1162, 89, false)).toBe("£1,162 (−£89)");
     expect(lowerValue(1251, 0, true)).toBe("£1,251 (£0)");
+  });
+
+  it("when the overpaid mortgage ends a comparison", () => {
+    expect(endsWithMortgageLine(34)).toBe(
+      "Compared over 2 years 10 months, up to when the overpaid mortgage would end.",
+    );
   });
 
   it("the cost details", () => {

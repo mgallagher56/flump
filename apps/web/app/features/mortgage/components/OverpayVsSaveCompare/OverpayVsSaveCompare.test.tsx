@@ -13,6 +13,9 @@ const OverpayVsSaveCompare = (
 const openYears = () =>
   fireEvent.click(screen.getByRole("button", { name: "Show the years compared" }));
 
+/** The two totals, in the order drawn. */
+const outcome = () => screen.getByTestId("overpay-compare-outcome").textContent ?? "";
+
 describe("<OverpayVsSaveCompare />", () => {
   const defaultProps = {
     loanAmount: 250_000,
@@ -30,9 +33,6 @@ describe("<OverpayVsSaveCompare />", () => {
     expect(document.body.textContent).not.toMatch(/Assumptions you can change/);
     expect(getAllByRole("slider")).toHaveLength(2);
     expect(queryByLabelText("Years to compare")).toBeNull();
-    expect(document.body.textContent).toMatch(
-      /overpaying the mortgage gives a total £[\d,.]+ higher/i,
-    );
     expect(document.body.textContent).not.toMatch(/verdict|emergency fund|liquid|vs\.|parameters/i);
     expect(getByText("Savings interest rate")).toBeDefined();
     expect(getByText("Tax on your savings interest")).toBeDefined();
@@ -40,11 +40,8 @@ describe("<OverpayVsSaveCompare />", () => {
     expect(getByText("Years to compare")).toBeDefined();
     // No neutral fact takes a danger or positive tone.
     expect(getByTestId("overpay-compare-net-rate").outerHTML).not.toMatch(/danger|positive/);
-    // One outcome: the label names the higher total, and no extra sentence restates it.
-    expect(getByText("Overpaying the mortgage gives more over 10 years (estimate)")).toBeDefined();
-    // The horizon is said once, in the headline: no lead line repeats it.
-    expect(document.body.textContent?.match(/over 10 years/g)).toHaveLength(1);
-    expect(document.body.textContent).not.toMatch(/gives the higher total/);
+    // Both totals carry the years they cover.
+    expect(outcome().match(/Worth after 10 years \(estimate\)\./g)).toHaveLength(2);
   });
 
   test("allows changing savings rate slider and tax wrapper select", () => {
@@ -65,18 +62,21 @@ describe("<OverpayVsSaveCompare />", () => {
     expect(horizon.value).toBe("15");
   });
 
-  test("renders interest-only mortgage variation and when saving beats overpaying", () => {
-    const { getByText } = customRender(
-      <OverpayVsSaveCompare
-        {...defaultProps}
-        interestRate={3.0}
-        mortgageType="interest-only"
-        overpayment={400}
-      />,
+  test("shows both totals in one order and names no winner, whichever is larger", () => {
+    const banned = /gives more|higher (in|total)|better|difference|about the same|£495/i;
+    const { rerender } = customRender(<OverpayVsSaveCompare {...defaultProps} />);
+    // £300 a month for 120 months, each pound growing at a monthly rate r: 300 x ((1 + r)^120 - 1) / r.
+    // Overpaying at 5%, r = 0.0041667: 300 x 155.2823 = £46,585. Saving at 4.8%, r = 0.004:
+    // 300 x 153.6320 = £46,090.
+    expect(outcome()).toMatch(/^Overpaying the mortgage.*£46,585.*Saving the money.*£46,090/);
+    expect(document.body.textContent).not.toMatch(banned);
+    expect(document.body.textContent).toContain(
+      "After 10 years in this estimate, overpaying the mortgage is worth £46,585 and saving the money is worth £46,090.",
     );
-
-    expect(document.body.textContent).toMatch(/saving the money gives a total £[\d,.]+ higher/i);
-    expect(getByText("Saving the money gives more over 10 years (estimate)")).toBeDefined();
+    // At 3% the mortgage side is the smaller, 300 x 139.7414 = £41,922: same order, same words.
+    rerender(<OverpayVsSaveCompare {...defaultProps} interestRate={3} />);
+    expect(outcome()).toMatch(/^Overpaying the mortgage.*£41,922.*Saving the money.*£46,090/);
+    expect(document.body.textContent).not.toMatch(banned);
   });
 
   test("handles zero parameters cleanly, with no pointer to another tab", () => {
@@ -147,8 +147,8 @@ describe("<OverpayVsSaveCompare /> unknown inputs and caveats", () => {
     );
     // No visible paragraph under the result.
     expect(container.textContent).not.toMatch(/usually cannot be taken back out/);
-    fireEvent.click(getByRole("button", { name: "About this estimate" }));
-    const popover = await findByRole("dialog", { name: "What this estimate assumes" });
+    fireEvent.click(getByRole("button", { name: "About Overpaying the mortgage" }));
+    const popover = await findByRole("dialog", { name: "Overpaying the mortgage" });
     expect(popover.textContent).toMatch(/usually cannot be taken back out/);
     expect(popover.textContent).not.toMatch(/early repayment charge|Always keep/);
   });
@@ -196,7 +196,7 @@ describe("<OverpayVsSaveCompare /> unknown inputs and caveats", () => {
 });
 
 describe("<OverpayVsSaveCompare /> chart accessibility", () => {
-  test("exposes the comparison as a named figure with the formatted net gain", () => {
+  test("exposes the comparison as a named figure with both totals", () => {
     const { getByRole } = customRender(
       <OverpayVsSaveCompare
         loanAmount={250_000}
@@ -207,14 +207,14 @@ describe("<OverpayVsSaveCompare /> chart accessibility", () => {
     );
 
     const figure = getByRole("figure", { name: "Overpay or save comparison" });
-    expect(figure.textContent).toMatch(/gives a total £[\d,]+ higher in this estimate/);
+    expect(figure.textContent).toMatch(/is worth £46,585 and saving the money is worth £46,090\./);
   });
 });
 
 describe("<OverpayVsSaveCompare /> horizon rule", () => {
   const props = { loanAmount: 250_000, interestRate: 5, overpayment: 300 };
 
-  test("a remaining term under a year gives a 1-year slider and a 1-year simulation", () => {
+  test("a remaining term under a year gives a 1-year slider and compares the months left", () => {
     const { getByLabelText, container } = customRender(
       <OverpayVsSaveCompare {...props} remainingTerm={0.5} />,
     );
@@ -223,7 +223,7 @@ describe("<OverpayVsSaveCompare /> horizon rule", () => {
     expect(horizon.min).toBe("1");
     expect(horizon.max).toBe("1");
     expect(horizon.value).toBe("1");
-    expect(container.textContent ?? "").toMatch(/over 1 year \(estimate\)/);
+    expect(container.textContent ?? "").toMatch(/Worth after 5 months \(estimate\)/);
     expect(container.textContent ?? "").not.toMatch(/NaN|Infinity/);
   });
 
@@ -235,8 +235,75 @@ describe("<OverpayVsSaveCompare /> horizon rule", () => {
     const horizon = getByLabelText("Years to compare") as HTMLInputElement;
     expect(horizon.max).toBe("7");
     fireEvent.change(horizon, { target: { value: "5" } });
-    expect(container.textContent ?? "").toMatch(/over 5 years \(estimate\)/);
+    expect(container.textContent ?? "").toMatch(/Worth after 5 years \(estimate\)/);
   });
+});
+
+describe("<OverpayVsSaveCompare /> when the overpaid mortgage ends", () => {
+  const props = { loanAmount: 250_000, interestRate: 5, overpayment: 300 };
+
+  test("compares up to then, and says so", () => {
+    customRender(<OverpayVsSaveCompare {...props} remainingTerm={10} />);
+    // £2,651.64 a month over 10 years, £2,951.64 with £300 more, clears it in month 105. After 104
+    // months: 300 x (1.0041667^104 - 1) / 0.0041667 = £38,952. At month 120 the gap would be £0.
+    expect(outcome()).toMatch(
+      /^Overpaying the mortgage.*£38,95\d.*Worth after 8 years 8 months \(estimate\)\./,
+    );
+    expect(
+      screen.getByText(
+        "Compared over 8 years 8 months, up to when the overpaid mortgage would end.",
+      ),
+    ).toBeDefined();
+  });
+
+  test("says nothing about it when the years chosen end first", () => {
+    customRender(<OverpayVsSaveCompare {...props} remainingTerm={25} />);
+    expect(screen.queryByText(/^Compared over/)).toBeNull();
+  });
+
+  test("an amount that clears it within a month has nothing to compare", () => {
+    customRender(
+      <OverpayVsSaveCompare
+        interestRate={5}
+        loanAmount={5000}
+        overpayment={6000}
+        remainingTerm={10}
+      />,
+    );
+    expect(screen.getByText(/would pay off the mortgage within a month/)).toBeDefined();
+  });
+
+  test("with a month left and no amount chosen it still asks for one", () => {
+    customRender(
+      <OverpayVsSaveCompare
+        interestRate={5}
+        loanAmount={500}
+        overpayment={0}
+        remainingTerm={0.08}
+      />,
+    );
+    expect(screen.getByText(/^Choose an amount each month/)).toBeDefined();
+  });
+});
+
+test("an interest-only mortgage counts the lower interest payments, and says what they are", async () => {
+  customRender(
+    <OverpayVsSaveCompare
+      interestRate={5}
+      loanAmount={250_000}
+      mortgageType="interest-only"
+      overpayment={300}
+      remainingTerm={25}
+    />,
+  );
+  // £36,000 paid in, and interest lower by 300 x 0.05 / 12 x (0 + 1 + ... + 119) = £8,925.
+  expect(outcome()).toContain("£44,925");
+  expect(outcome()).toContain("Less owed and lower interest payments after 10 years (estimate).");
+  fireEvent.click(screen.getByRole("button", { name: "About Overpaying the mortgage" }));
+  const popover = await screen.findByRole("dialog", { name: "Overpaying the mortgage" });
+  expect(popover.textContent).toContain(
+    "the lower interest payments along the way, added up with no interest earned on them",
+  );
 });
 
 describe("<OverpayVsSaveCompare /> outside the UK", () => {
@@ -248,10 +315,18 @@ describe("<OverpayVsSaveCompare /> outside the UK", () => {
     expect(screen.queryByLabelText("Tax on your savings interest")).toBeNull();
     expect(screen.queryByTestId("overpay-compare-net-rate")).toBeNull();
     expect(document.body.textContent).toMatch(
-      /Saving is worth \(estimate\): £[\d,]+, before any tax on the interest\./,
+      /Worth after 10 years \(estimate\), before any tax on the interest\./,
     );
     expect(document.body.textContent).toContain("Interest saved, or earned before tax");
     expect(document.body.textContent).not.toMatch(/after tax|ISA/i);
+  });
+
+  test("the overpaying card makes no claim about tax", async () => {
+    customRender(<OverpayVsSaveCompare {...props} ukRules={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "About Overpaying the mortgage" }));
+    const popover = await screen.findByRole("dialog", { name: "Overpaying the mortgage" });
+    expect(popover.textContent).toMatch(/usually cannot be taken back out/);
+    expect(popover.textContent).not.toMatch(/tax/i);
   });
 
   test("in the UK the tax choice stays and nothing says before tax", () => {
