@@ -89,7 +89,7 @@ export const dialogHeaderRecipe = cva({
     display: "flex",
     alignItems: "flex-start",
     justifyContent: "space-between",
-    gap: "3",
+    gap: "4",
     position: "sticky",
     top: "0",
     zIndex: 1,
@@ -109,8 +109,17 @@ export const dialogTitleRecipe = cva({
 });
 
 export const dialogDescriptionRecipe = cva({
-  // 4px under the title: the header's own 20px gap, taken back.
-  base: { textStyle: "body.sm", color: "text.muted", marginTop: "-4", marginBottom: 0 },
+  base: {
+    textStyle: "body.sm",
+    color: "text.muted",
+    // 4px under the title: the header's own 20px gap, taken back.
+    marginTop: "-4",
+    marginBottom: 0,
+    // As wide as the title. It sits outside the header's row, so it scrolls away under the title,
+    // and has to keep the close button's column clear itself: the button's 24px in the row (44px
+    // less its margins) and the row's 16px gap. The focus ring reaches 38px in.
+    paddingInlineEnd: "10",
+  },
 });
 
 /** Space above the footer's action row; the row itself is `FormActions`. */

@@ -102,7 +102,7 @@ export const sheetHeaderRecipe = cva({
     display: "flex",
     alignItems: "flex-start",
     justifyContent: "space-between",
-    gap: "3",
+    gap: "4",
     flexShrink: 0,
   },
 });
