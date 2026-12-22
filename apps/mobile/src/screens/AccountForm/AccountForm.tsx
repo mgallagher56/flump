@@ -507,7 +507,11 @@ function Fields({
           />
         </FormField>
         {fieldSet.interestRate ? (
-          <FormField label={fieldSet.interestRate.label} error={errors.interestRate}>
+          <FormField
+            label={fieldSet.interestRate.label}
+            hint={fieldSet.interestRate.hint}
+            error={errors.interestRate}
+          >
             <PercentInput
               value={values.interestRate === "" ? null : Number(values.interestRate)}
               onValueChange={(v, text) => form.setFigure("interestRate", v, text)}

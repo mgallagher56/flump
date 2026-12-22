@@ -2,9 +2,11 @@ import type { HouseholdViewAccount } from "@flump/api-contract";
 import { ACCOUNTS } from "@flump/copy/accounts";
 import { accountCategory } from "@flump/finance-engine";
 import { CreditCard, Sprout, Wallet } from "@flump/icons/web";
-import { Button, Card, EmptyState, HeroFigure, InlineAlert, Money, PageSection } from "@repo/ui";
+import { Button, EmptyState, HeroFigure, InlineAlert, Money, PageSection } from "@repo/ui";
 import type { FC } from "react";
 import { Link } from "react-router";
+import { AccountRows } from "~/features/accounts/components/AccountRows/AccountRows";
+import type { AccountRowsItem } from "~/features/accounts/components/AccountRows/AccountRows";
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
 import type { HouseholdPageViewData } from "../../household";
 import { HouseholdCurrencyNotice } from "../HouseholdCurrencyNotice/HouseholdCurrencyNotice";
@@ -12,15 +14,8 @@ import { HouseholdPensionsSideBySide } from "../HouseholdPensionsSideBySide/Hous
 import { DUPLICATE_NOTE } from "../JointSummaryList/JointSummaryList";
 import {
   accountsViewStack,
-  groupBalances,
-  groupFigure,
   groupFooter,
-  groupList,
-  groupMeta,
-  groupName,
   groupNote,
-  groupRow,
-  groupShare,
   groupsGrid,
 } from "./HouseholdAccountsView.styles";
 
@@ -43,45 +38,28 @@ const isOwedAccount = (account: HouseholdViewAccount): boolean =>
 const addedByLabel = (addedBy: HouseholdViewAccount["addedBy"], otherName: string | null) =>
   addedBy === "you" ? "Added by you" : `Added by ${otherName ?? "the other person"}`;
 
-const renderAccountRows = (
-  accounts: ReadonlyArray<HouseholdViewAccount>,
+const toRow = (
+  account: HouseholdViewAccount,
+  index: number,
   otherName: string | null,
-  ariaLabel: string,
-) => (
-  <ul aria-label={ariaLabel} className={groupList()}>
-    {accounts.map((account, index) => {
-      const typeLabel = TYPE_LABEL[account.type] ?? account.type;
-      const ownershipPart = account.ownership === "joint" ? ", joint" : "";
-      return (
-        <li
-          className={groupRow()}
-          key={account.accountId ?? `${account.addedBy}-${account.name}-${index}`}
-        >
-          <div>
-            <p className={groupName()}>{account.name}</p>
-            <p className={groupMeta()}>
-              {typeLabel}
-              {ownershipPart} · {addedByLabel(account.addedBy, otherName)}
-            </p>
-          </div>
-          <div className={groupBalances()}>
-            <Money
-              className={groupFigure()}
-              fractionDigits={2}
-              size="sm"
-              value={account.wholeBalance}
-            />
-            {account.myShare !== null ? (
-              <p className={groupShare()}>
-                Your share: <Money fractionDigits={2} size="sm" value={account.myShare} />
-              </p>
-            ) : null}
-          </div>
-        </li>
-      );
-    })}
-  </ul>
-);
+): AccountRowsItem => {
+  const typeLabel = TYPE_LABEL[account.type] ?? account.type;
+  const ownershipPart = account.ownership === "joint" ? ", joint" : "";
+  return {
+    id: account.accountId ?? `${account.addedBy}-${account.name}-${index}`,
+    name: account.name,
+    type: account.type,
+    detail: `${typeLabel}${ownershipPart} · ${addedByLabel(account.addedBy, otherName)}`,
+    value: account.wholeBalance,
+    fractionDigits: 2,
+    valueDetail:
+      account.myShare === null ? undefined : (
+        <>
+          Your share: <Money fractionDigits={2} size="sm" value={account.myShare} />
+        </>
+      ),
+  };
+};
 
 /**
  * Household mode on Accounts (E34 C4). Reads only `GET /household/view`. Splits shared accounts
@@ -150,9 +128,11 @@ export const HouseholdAccountsView: FC<HouseholdAccountsViewProps> = ({ data }) 
               title="What is owned"
               tone="neutral"
             >
-              <Card grain="standard">
-                {renderAccountRows(owned, data.withName, "Shared accounts owned")}
-              </Card>
+              <AccountRows
+                label="Shared accounts owned"
+                opens={false}
+                rows={owned.map((account, index) => toRow(account, index, data.withName))}
+              />
             </PageSection>
           ) : null}
 
@@ -164,9 +144,11 @@ export const HouseholdAccountsView: FC<HouseholdAccountsViewProps> = ({ data }) 
               title="What is owed"
               tone="neutral"
             >
-              <Card grain="standard">
-                {renderAccountRows(owed, data.withName, "Shared accounts owed")}
-              </Card>
+              <AccountRows
+                label="Shared accounts owed"
+                opens={false}
+                rows={owed.map((account, index) => toRow(account, index, data.withName))}
+              />
             </PageSection>
           ) : null}
         </div>
@@ -180,9 +162,11 @@ export const HouseholdAccountsView: FC<HouseholdAccountsViewProps> = ({ data }) 
           title={ACCOUNTS.childrenTitle}
           tone="neutral"
         >
-          <Card grain="standard">
-            {renderAccountRows(children, data.withName, ACCOUNTS.childrenTitle)}
-          </Card>
+          <AccountRows
+            label={ACCOUNTS.childrenTitle}
+            opens={false}
+            rows={children.map((account, index) => toRow(account, index, data.withName))}
+          />
         </PageSection>
       ) : null}
 

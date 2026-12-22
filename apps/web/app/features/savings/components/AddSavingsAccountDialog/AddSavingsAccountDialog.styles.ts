@@ -25,8 +25,3 @@ export const formActions = cva({
     "& > *": { width: { base: "100%", sm: "auto" } },
   },
 });
-
-/** "Delete account" sits at the start of the action row, apart from Cancel and Save. */
-export const deleteAction = cva({
-  base: { marginInlineEnd: { base: "0", sm: "auto" }, display: "flex" },
-});

@@ -9,6 +9,7 @@ import { isOwedAccountType } from "./account-balance.js";
 import { categorizeAccountType, takesChildMoney } from "./account-category.js";
 import { isOverdrawableAccountType } from "./account-type-change.js";
 import { BUY_TO_LET_PROPERTY_LABEL, isBuyToLetAccount } from "./buy-to-let.js";
+import { INVESTMENT_RISK_NOTICE } from "./disclaimers.js";
 import {
   canAccountBeJoint,
   DEFAULT_JOINT_SHARE_PERCENT,
@@ -175,7 +176,7 @@ export interface AccountFieldSet {
   /** The kind select (the account subtype), or null when the type has no kinds. */
   kind: { label: string; options: ReadonlyArray<FieldOption> } | null;
   /** The interest rate or growth field, with the label for this type, or null. */
-  interestRate: { label: string } | null;
+  interestRate: { label: string; hint?: string } | null;
   /** The monthly amount (saved, paid in or paid off), with the label for this type, or null. */
   monthlyContribution: { label: string } | null;
   /** Credit limit and the 0% interest end date (Credit Card). */
@@ -261,7 +262,7 @@ const BY_TYPE: Record<string, Omit<AccountFieldSet, "joint" | "childMoney">> = {
   }),
   Investment: base({
     kind: { label: "Kind of account (optional)", options: INVESTMENT_SUBTYPE_OPTIONS },
-    interestRate: { label: "Estimated annual return (%)" },
+    interestRate: { label: "Estimated annual return (%)", hint: INVESTMENT_RISK_NOTICE },
     monthlyContribution: { label: "Saved each month" },
   }),
   Pension: base({

@@ -11,7 +11,11 @@ import type { BrandTokens } from "../tokens";
 
 export function renderLayoutChapter(tokens: BrandTokens): string {
   const readingOrder = [
-    { label: "Page header", note: "Title and one plain sentence", dashed: false },
+    {
+      label: "Page header",
+      note: "Title and one plain sentence, at the same height on every page",
+      dashed: false,
+    },
     { label: "Headline figure", note: "One saved fact, never an estimate", dashed: false },
     { label: "Supporting cards", note: "Figures worked out from saved records", dashed: false },
     {

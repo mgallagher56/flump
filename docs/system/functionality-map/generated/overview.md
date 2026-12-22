@@ -17,7 +17,7 @@
 ### account-detail: The account's name
 
 - Route: `/app/accounts/:account` (auth: `required`, file: `apps/web/app/routes/app.accounts.$account.tsx`)
-- Purpose: View an account's current balance (or amount owed), update its balance quickly, set and manage a savings or investment account's goals (progress, estimated time to reach each, savings with it spent), set a card's, loan's or mortgage's paid-off-by month and see the monthly payment it takes against the saved payment (other account types keep goals saved earlier but take no new ones), inspect its monthly balance history, edit or delete the account, and jump to the mortgage or debt page for those account types.
+- Purpose: View an account's current balance (or amount owed), update its balance quickly, set and manage a savings or investment account's goals (progress, estimated time to reach each, savings with it spent), set a card's, loan's or mortgage's paid-off-by month and see the monthly payment it takes against the saved payment (other account types keep goals saved earlier but take no new ones), inspect its monthly balance history, edit or delete the account (a pension also says whether it is a current or past pot), and jump to the mortgage or debt page for those account types.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -101,7 +101,7 @@
 ### debt: Cards and loans
 
 - Route: `/app/debt` (auth: `required`, file: `apps/web/app/routes/app.debt.tsx`)
-- Purpose: Track saved credit cards and loans, list overdrawn current accounts read-only, see each debt's paid-off-by month (or a link to set one on its account page), see estimated minimum-payment debt-free date, and model extra monthly payments with avalanche or snowball payoff order, open the UK debt calculators drawer, and follow a link to the overpay or save calculator.
+- Purpose: Track saved credit cards and loans and overdrawn current accounts in one list, open an account's page from its row (where it is edited or deleted), add a debt, add a missing rate, see each debt's paid-off-by month (or a link to set one on its account page), see estimated minimum-payment debt-free date, and model extra monthly payments with avalanche or snowball payoff order, open the UK debt calculators drawer, and follow a link to the overpay or save calculator.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -346,7 +346,7 @@
 ### pension: Your pension
 
 - Route: `/app/pension` (auth: `required`, file: `apps/web/app/routes/app.pension.tsx`)
-- Purpose: View total pension pot value and what goes in each month, edit workplace pension rates and how they are paid, manage pension pots, read UK pension rules, model how changing contribution percentages affects take-home pay, see a Personal Allowance taper note when it applies, and open the retirement plan.
+- Purpose: View total pension pot value and what goes in each month, edit workplace pension rates and how they are paid, add a pension pot, open a pot's page from its row (where it is edited or deleted), read UK pension rules, model how changing contribution percentages affects take-home pay, see a Personal Allowance taper note when it applies, and open the retirement plan.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -443,7 +443,7 @@
 ### savings: Your savings
 
 - Route: `/app/savings` (auth: `required`, file: `apps/web/app/routes/app.savings.tsx`)
-- Purpose: View saved savings and investment balances, estimated interest earned over the next year, ISA allowance used, breathing room as Budget shows it with a link to Budget's "How long your money lasts" (only while Budget is on and its area is open; the link opens that section), set goals for things being saved for (progress, estimated time to reach each and savings with it spent), and test what-if growth (at the #forecast anchor) or the time to a target, with interest added monthly at the accounts' rate weighted by balance, with a link to mortgage estimates.
+- Purpose: View saved savings and investment balances, open an account's page from its row (where it is edited or deleted), add an account, estimated interest earned over the next year, ISA allowance used, breathing room as Budget shows it with a link to Budget's "How long your money lasts" (only while Budget is on and its area is open; the link opens that section), set goals for things being saved for (progress, estimated time to reach each and savings with it spent), and test what-if growth (at the #forecast anchor) or the time to a target, with interest added monthly at the accounts' rate weighted by balance, with a link to mortgage estimates.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |

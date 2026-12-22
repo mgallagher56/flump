@@ -65,8 +65,8 @@ vi.mock("react-router", () => ({
     submit: fetcherState.submit,
   }),
   useNavigate: () => vi.fn(),
-  Link: ({ children, to, className }: { children: ReactNode; to: string; className?: string }) => (
-    <a className={className} href={to}>
+  Link: ({ children, to, ...rest }: { children: ReactNode; to: string }) => (
+    <a {...rest} href={to}>
       {children}
     </a>
   ),
@@ -133,14 +133,39 @@ const byDataTestId = (id: string): HTMLElement => {
   return el;
 };
 
-/** Delete lives in the edit dialog: open the row's one Edit control, then "Delete debt". */
-const openDeleteFor = (name: string) => {
-  fireEvent.click(screen.getByRole("button", { name: `Edit ${name}` }));
-  fireEvent.click(
-    within(screen.getByRole("dialog", { name: "Edit debt" })).getByRole("button", {
-      name: "Delete debt",
-    }),
-  );
+/** The page's own edit form opens from its "Add a rate" prompt, on the first debt without one. */
+const editDialog = (name: string) => {
+  fireEvent.click(screen.getByRole("button", { name: "Add a rate" }));
+  const dialog = within(screen.getByRole("dialog", { name: "Edit debt" }));
+  expect(dialog.getByLabelText(/^Name of the debt/)).toHaveProperty("value", name);
+  return dialog;
+};
+
+/** Two debts, the car loan with no rate saved, so the page's edit form opens on it. */
+const LOAN_WITHOUT_RATE = [
+  {
+    id: "acc-cc",
+    name: "Everyday credit card",
+    type: "Credit Card",
+    balance: 3000,
+    interestRate: 22.9,
+    monthlyContribution: 90,
+    monthlyContributionKnown: true,
+  },
+  {
+    id: "acc-loan",
+    name: "Car loan",
+    type: "Loan",
+    balance: 4500,
+    interestRate: null,
+    monthlyContribution: 150,
+    monthlyContributionKnown: true,
+  },
+];
+
+/** Delete lives in the edit form: open it on the car loan, then "Delete debt". */
+const openDeleteLoan = () => {
+  fireEvent.click(editDialog("Car loan").getByRole("button", { name: "Delete debt" }));
 };
 
 const add = () => screen.getByRole("button", { name: "Add a debt" });
@@ -236,7 +261,7 @@ describe("DebtContainer", () => {
         ).toBeDefined();
         // One prompt only: rows say "Rate not added" with no button of their own.
         expect(screen.getAllByRole("button", { name: /Add (a|the) rate/ })).toHaveLength(1);
-        expect(screen.getAllByText("Rate not added")).toHaveLength(2);
+        expect(screen.getAllByText(/ · Rate not added$/)).toHaveLength(2);
         const notices = document.querySelectorAll("[data-notice='projection']");
         expect(notices).toHaveLength(1);
         expect(notices[0]?.textContent).toContain(
@@ -409,9 +434,10 @@ describe("DebtContainer", () => {
   });
 
   it("asks for confirmation before deleting and only submits after confirming", () => {
+    loaderState.accountsOverride = LOAN_WITHOUT_RATE;
     render(<DebtContainer />);
     expect(screen.queryByRole("button", { name: /^Delete Car loan/ })).toBeNull();
-    openDeleteFor("Car loan");
+    openDeleteLoan();
     expect(screen.queryByRole("dialog", { name: "Edit debt" })).toBeNull();
 
     const dialog = screen.getByRole("alertdialog");
@@ -429,29 +455,32 @@ describe("DebtContainer", () => {
   });
 
   it("edits a debt, sending only the changed APR and never the balance", () => {
+    loaderState.accountsOverride = LOAN_WITHOUT_RATE;
     render(<DebtContainer />);
-    fireEvent.click(screen.getByRole("button", { name: "Edit Everyday credit card" }));
-    fireEvent.change(screen.getByLabelText(/^Interest rate/), { target: { value: "" } });
+    editDialog("Car loan");
+    fireEvent.change(screen.getByLabelText(/^Interest rate/), { target: { value: "7.9" } });
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     expect(fetcherState.submit).toHaveBeenCalledWith(
-      { intent: "updateDebt", accountId: "acc-cc", interestRate: "" },
+      { intent: "updateDebt", accountId: "acc-loan", interestRate: "7.9" },
       { method: "POST", action: "/app/debt" },
     );
   });
 
   it("does not submit when the delete confirmation is cancelled", () => {
+    loaderState.accountsOverride = LOAN_WITHOUT_RATE;
     render(<DebtContainer />);
-    openDeleteFor("Car loan");
+    openDeleteLoan();
     fireEvent.click(
       within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancel" }),
     );
     expect(fetcherState.submit).not.toHaveBeenCalled();
   });
 
-  it("returns focus to that debt's Edit button when the delete confirmation is cancelled", async () => {
+  it("returns focus to that debt's row when the delete confirmation is cancelled", async () => {
+    loaderState.accountsOverride = LOAN_WITHOUT_RATE;
     render(<DebtContainer />);
     // As in a browser, each button takes focus when it is clicked.
-    const edit = screen.getByRole("button", { name: "Edit Car loan" });
+    const edit = screen.getByRole("button", { name: "Add a rate" });
     edit.focus();
     fireEvent.click(edit);
     const remove = within(screen.getByRole("dialog", { name: "Edit debt" })).getByRole("button", {
@@ -468,18 +497,19 @@ describe("DebtContainer", () => {
     cancel.focus();
     fireEvent.click(cancel);
     await waitFor(() =>
-      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit Car loan" })),
+      expect(document.activeElement).toBe(screen.getByRole("link", { name: /^Car loan/ })),
     );
     // Still there after the dialog's own focus return has run.
     await new Promise((resolve) => {
       setTimeout(resolve, 20);
     });
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit Car loan" }));
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: /^Car loan/ }));
   });
 
   it("after a successful delete, focus lands on the Your debts heading", async () => {
+    loaderState.accountsOverride = LOAN_WITHOUT_RATE;
     const { rerender } = render(<DebtContainer />);
-    openDeleteFor("Car loan");
+    openDeleteLoan();
     fireEvent.click(
       within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete debt" }),
     );
@@ -512,13 +542,13 @@ describe("DebtContainer", () => {
         name: "Car loan",
         type: "Loan",
         balance: 4500,
-        interestRate: 7.9,
+        interestRate: null,
         monthlyContribution: 150,
         monthlyContributionKnown: true,
       },
     ];
     const { rerender } = render(<DebtContainer />);
-    openDeleteFor("Car loan");
+    openDeleteLoan();
     fireEvent.click(
       within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete debt" }),
     );
@@ -550,8 +580,9 @@ describe("DebtContainer", () => {
   });
 
   it("surfaces a failed delete inline and keeps the dialog open", () => {
+    loaderState.accountsOverride = LOAN_WITHOUT_RATE;
     const { rerender } = render(<DebtContainer />);
-    openDeleteFor("Car loan");
+    openDeleteLoan();
     fireEvent.click(
       within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete debt" }),
     );
@@ -708,7 +739,7 @@ describe("DebtContainer editing a joint loan (SD-7)", () => {
           name: "Joint loan",
           type: "Loan",
           balance: 6000,
-          interestRate: 6,
+          interestRate: null,
           monthlyContribution: 300,
           ownership: "joint",
           sharePercent: 50,
@@ -716,7 +747,7 @@ describe("DebtContainer editing a joint loan (SD-7)", () => {
       ],
       () => {
         render(<DebtContainer />);
-        fireEvent.click(screen.getByRole("button", { name: "Edit Joint loan" }));
+        editDialog("Joint loan");
         const minimum = screen.getByLabelText(/^Minimum payment each month/) as HTMLInputElement;
         expect(minimum.value.replaceAll(/[^0-9.]/g, "")).toBe("300");
         fireEvent.change(minimum, { target: { value: "320" } });
@@ -1035,8 +1066,9 @@ describe("DebtContainer saved figures and loader data", () => {
   });
 
   it("a failed delete shows its message once, in the confirmation", () => {
+    loaderState.accountsOverride = LOAN_WITHOUT_RATE;
     const { rerender } = render(<DebtContainer />);
-    openDeleteFor("Car loan");
+    openDeleteLoan();
     fireEvent.click(
       within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete debt" }),
     );
@@ -1116,11 +1148,6 @@ const sent = (): Record<string, string> => {
 const save = (dialog: ReturnType<typeof within>) =>
   fireEvent.click(dialog.getByRole("button", { name: "Save changes" }));
 
-const editDialog = (name: string) => {
-  fireEvent.click(screen.getByRole("button", { name: `Edit ${name}` }));
-  return within(screen.getByRole("dialog", { name: "Edit debt" }));
-};
-
 describe("DebtContainer adding and editing", () => {
   beforeEach(() => {
     fetcherState.submit.mockReset();
@@ -1152,6 +1179,8 @@ describe("DebtContainer adding and editing", () => {
     sharePercent: 40,
     updatedAt: "2026-11-02T10:00:00.000Z",
   };
+  const cardNoRate = { ...card, interestRate: null };
+  const jointLoanNoRate = { ...jointLoan, interestRate: null };
 
   it("adds a debt with its rate, minimum, credit limit and 0% end date", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -1216,7 +1245,7 @@ describe("DebtContainer adding and editing", () => {
   });
 
   it("the edit form opens on a joint debt's whole balance, payment, ownership and share", () => {
-    withAccounts([card, jointLoan], () => {
+    withAccounts([card, jointLoanNoRate], () => {
       render(<DebtContainer />);
       const dialog = editDialog("Joint loan");
       const number = (label: RegExp) =>
@@ -1230,13 +1259,16 @@ describe("DebtContainer adding and editing", () => {
   });
 
   it("a stored minimum of £0 opens as no minimum saved", () => {
-    withAccounts([{ ...card, monthlyContribution: 0, monthlyContributionKnown: false }], () => {
-      render(<DebtContainer />);
-      const dialog = editDialog("Everyday card");
-      expect((dialog.getByLabelText(/^Minimum payment each month/) as HTMLInputElement).value).toBe(
-        "",
-      );
-    });
+    withAccounts(
+      [{ ...cardNoRate, monthlyContribution: 0, monthlyContributionKnown: false }],
+      () => {
+        render(<DebtContainer />);
+        const dialog = editDialog("Everyday card");
+        expect(
+          (dialog.getByLabelText(/^Minimum payment each month/) as HTMLInputElement).value,
+        ).toBe("");
+      },
+    );
   });
 
   it("a plain add sends blank optional fields", () => {
@@ -1268,7 +1300,7 @@ describe("DebtContainer adding and editing", () => {
   });
 
   it("an edit with nothing changed sends nothing", () => {
-    withAccounts([card], () => {
+    withAccounts([cardNoRate], () => {
       render(<DebtContainer />);
       save(editDialog("Everyday card"));
       expect(fetcherState.submit).not.toHaveBeenCalled();
@@ -1276,7 +1308,7 @@ describe("DebtContainer adding and editing", () => {
   });
 
   it("an edited name is sent alone, with the saved version", () => {
-    withAccounts([jointLoan, card], () => {
+    withAccounts([jointLoan, cardNoRate], () => {
       render(<DebtContainer />);
       const dialog = editDialog("Everyday card");
       fireEvent.change(dialog.getByLabelText(/^Name of the debt/), {
@@ -1295,7 +1327,7 @@ describe("DebtContainer adding and editing", () => {
   });
 
   it("an edited balance is sent as the amount owed, stored negative", () => {
-    withAccounts([card], () => {
+    withAccounts([cardNoRate], () => {
       render(<DebtContainer />);
       const dialog = editDialog("Everyday card");
       fireEvent.change(dialog.getByLabelText(/^Balance you owe/), { target: { value: "2500" } });
@@ -1306,7 +1338,7 @@ describe("DebtContainer adding and editing", () => {
   });
 
   it("an edited rate and minimum are sent as typed, and cleared ones as blanks", () => {
-    withAccounts([card], () => {
+    withAccounts([cardNoRate], () => {
       render(<DebtContainer />);
       const dialog = editDialog("Everyday card");
       fireEvent.change(dialog.getByLabelText(/^Interest rate/), { target: { value: "18.5" } });
@@ -1317,7 +1349,7 @@ describe("DebtContainer adding and editing", () => {
       expect(sent()).toMatchObject({ interestRate: "18.5", monthlyContribution: "120" });
     });
     fetcherState.submit.mockReset();
-    withAccounts([card], () => {
+    withAccounts([cardNoRate], () => {
       cleanupAndRender();
       const dialog = editDialog("Everyday card");
       fireEvent.change(dialog.getByLabelText(/^Minimum payment each month/), {
@@ -1329,7 +1361,7 @@ describe("DebtContainer adding and editing", () => {
   });
 
   it("an edited credit limit and 0% end date are sent; a cleared limit is sent blank", () => {
-    withAccounts([card], () => {
+    withAccounts([cardNoRate], () => {
       render(<DebtContainer />);
       const dialog = editDialog("Everyday card");
       fireEvent.change(dialog.getByLabelText(/^Credit limit/), { target: { value: "6000" } });
@@ -1339,7 +1371,7 @@ describe("DebtContainer adding and editing", () => {
       expect(sent()).toMatchObject({ creditLimit: "6000", promoZeroPercentUntil: "2027-06-15" });
     });
     fetcherState.submit.mockReset();
-    withAccounts([card], () => {
+    withAccounts([cardNoRate], () => {
       cleanupAndRender();
       const dialog = editDialog("Everyday card");
       fireEvent.change(dialog.getByLabelText(/^Credit limit/), { target: { value: "" } });
@@ -1351,7 +1383,7 @@ describe("DebtContainer adding and editing", () => {
   it("making a debt joint sends the ownership and share; making it sole sends no share", () => {
     loaderState.partnerMode = true;
     try {
-      withAccounts([card], () => {
+      withAccounts([cardNoRate], () => {
         render(<DebtContainer />);
         const dialog = editDialog("Everyday card");
         fireEvent.change(dialog.getByLabelText("Ownership"), { target: { value: "joint" } });
@@ -1360,7 +1392,7 @@ describe("DebtContainer adding and editing", () => {
         expect(sent()).toMatchObject({ ownership: "joint", sharePercent: "40" });
       });
       fetcherState.submit.mockReset();
-      withAccounts([jointLoan], () => {
+      withAccounts([jointLoanNoRate], () => {
         cleanupAndRender();
         const dialog = editDialog("Joint loan");
         fireEvent.change(dialog.getByLabelText("Ownership"), { target: { value: "sole" } });
@@ -1374,7 +1406,7 @@ describe("DebtContainer adding and editing", () => {
   });
 
   it("a saved edit closes the dialog; a failed one keeps it open with the message", async () => {
-    loaderState.accountsOverride = [card];
+    loaderState.accountsOverride = [cardNoRate];
     const { rerender } = render(<DebtContainer />);
     let dialog = editDialog("Everyday card");
     fireEvent.change(dialog.getByLabelText(/^Name of the debt/), { target: { value: "A" } });
@@ -1407,9 +1439,9 @@ describe("DebtContainer adding and editing", () => {
   });
 
   it("a cancelled failed delete does not carry its message to the next one", () => {
-    loaderState.accountsOverride = null;
+    loaderState.accountsOverride = LOAN_WITHOUT_RATE;
     const { rerender } = render(<DebtContainer />);
-    openDeleteFor("Car loan");
+    openDeleteLoan();
     fireEvent.click(
       within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete debt" }),
     );
@@ -1418,7 +1450,7 @@ describe("DebtContainer adding and editing", () => {
     fireEvent.click(
       within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancel" }),
     );
-    openDeleteFor("Everyday credit card");
+    openDeleteLoan();
     expect(
       within(screen.getByRole("alertdialog")).queryByText("We couldn't reach the server."),
     ).toBeNull();

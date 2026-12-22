@@ -1,22 +1,15 @@
 import { fireEvent, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
+import type { ReactNode } from "react";
+import { describe, expect, test, vi } from "vite-plus/test";
 import type { Account } from "~/containers/accounts/types";
 import customRender from "~/testUtils/customRender";
 import { SavingsAccountsList } from "./SavingsAccountsList";
 
-const mockSubmit = vi.fn();
-const fetcherData = { current: null as unknown };
 vi.mock("react-router", async () => {
-  const actual = await vi.importActual<any>("react-router");
+  const actual = await vi.importActual<typeof import("react-router")>("react-router");
   return {
     ...actual,
-    useFetcher: () => ({
-      submit: mockSubmit,
-      state: "idle",
-      data: fetcherData.current,
-    }),
-    useNavigate: () => vi.fn(),
-    Link: ({ to, children, ...rest }: any) => (
+    Link: ({ to, children, ...rest }: { to: string; children?: ReactNode }) => (
       <a href={to} {...rest}>
         {children}
       </a>
@@ -62,123 +55,40 @@ describe("<SavingsAccountsList />", () => {
     expect(container.querySelector('input[type="number"]')).toBeNull();
   });
 
-  test("keeps accounts past the eighth behind a drawer", () => {
+  test("the row opens the account and carries no button of its own", () => {
+    customRender(<SavingsAccountsList accounts={mockAccounts} />);
+    expect(within(screen.getByRole("listitem")).queryByRole("button")).toBeNull();
+  });
+
+  test("says the kind under the name, and a joint account's share", () => {
+    customRender(
+      <SavingsAccountsList
+        accounts={[
+          {
+            id: "ea1",
+            name: "Rainy day",
+            type: "Saving",
+            accountSubtype: "easy_access",
+            balance: 3040,
+            ownership: "joint",
+            sharePercent: 40,
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByRole("listitem").textContent).toContain("Easy access savings · Joint, 40%");
+  });
+
+  test("keeps accounts past the eighth behind Show all", () => {
     const many = Array.from({ length: 10 }, (_, i) => ({
       ...mockAccounts[0],
       id: `acc-${i}`,
       name: `Account ${i}`,
     }));
     customRender(<SavingsAccountsList accounts={many} />);
-    expect(screen.getByText("2 more accounts")).toBeDefined();
-  });
-
-  test("opens the edit form for an account", () => {
-    customRender(<SavingsAccountsList accounts={mockAccounts} />);
-    fireEvent.click(screen.getByRole("button", { name: "Edit High Yield Saver" }));
-    expect(screen.getByRole("dialog", { name: "Edit savings account" })).toBeDefined();
-  });
-
-  const ui = () => <SavingsAccountsList accounts={mockAccounts} />;
-
-  describe("delete confirmation", () => {
-    // Delete lives inside the account's edit dialog: Edit, then "Delete account", then confirm.
-    const openDelete = () => {
-      fireEvent.click(screen.getByRole("button", { name: "Edit High Yield Saver" }));
-      fireEvent.click(
-        within(screen.getByRole("dialog", { name: "Edit savings account" })).getByRole("button", {
-          name: "Delete account",
-        }),
-      );
-    };
-
-    test("each row has one Edit button and no delete button", () => {
-      customRender(<SavingsAccountsList accounts={mockAccounts} />);
-      expect(screen.getByRole("button", { name: "Edit High Yield Saver" })).toBeDefined();
-      expect(screen.queryByRole("button", { name: /^Delete / })).toBeNull();
-    });
-
-    beforeEach(() => {
-      mockSubmit.mockClear();
-      fetcherData.current = null;
-    });
-
-    test("a failed delete shows the error inline and keeps the dialog open; success closes it", () => {
-      const { rerender } = customRender(ui());
-      openDelete();
-      fireEvent.click(screen.getByRole("button", { name: "Delete account" }));
-      expect(screen.getByRole("button", { name: "Delete account" }).hasAttribute("disabled")).toBe(
-        true,
-      );
-
-      fetcherData.current = {
-        success: false,
-        error: "We couldn't reach the server. Please try again.",
-      };
-      rerender(ui());
-      expect(within(screen.getByRole("alertdialog")).getByRole("alert").textContent).toBe(
-        "We couldn't reach the server. Please try again.",
-      );
-
-      fireEvent.click(screen.getByRole("button", { name: "Delete account" }));
-      fetcherData.current = { success: true };
-      rerender(ui());
-      expect(screen.queryByRole("alertdialog")).toBeNull();
-    });
-
-    test("Delete account in the edit dialog opens the confirm and submits nothing", () => {
-      const confirmSpy = vi.fn();
-      vi.stubGlobal("confirm", confirmSpy);
-      customRender(<SavingsAccountsList accounts={mockAccounts} />);
-      openDelete();
-      const dialog = screen.getByRole("alertdialog", { name: "Delete High Yield Saver?" });
-      expect(
-        within(dialog).getByText("Its balance history will be deleted too. This cannot be undone."),
-      ).toBeDefined();
-      expect(mockSubmit).not.toHaveBeenCalled();
-      expect(confirmSpy).not.toHaveBeenCalled();
-    });
-
-    test("confirm deletes once", () => {
-      customRender(<SavingsAccountsList accounts={mockAccounts} />);
-      openDelete();
-      fireEvent.click(screen.getByRole("button", { name: "Delete account" }));
-      expect(mockSubmit).toHaveBeenCalledTimes(1);
-      expect(mockSubmit).toHaveBeenCalledWith(
-        { intent: "deleteAccount", accountId: "acc-1" },
-        { method: "POST", action: "/app/savings" },
-      );
-    });
-
-    test("cancel does nothing", () => {
-      customRender(<SavingsAccountsList accounts={mockAccounts} />);
-      openDelete();
-      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-      expect(mockSubmit).not.toHaveBeenCalled();
-    });
-  });
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
-
-describe("<SavingsAccountsList /> editing a joint account (SD-1, JO-1)", () => {
-  // £7,600 stored, joint at 40%: the page row shows the share, 7,600 x 0.4 = £3,040.
-  const saved: Account = {
-    id: "ea1",
-    name: "Easy access savings",
-    type: "Saving",
-    balance: 7600,
-    ownership: "joint",
-    sharePercent: 40,
-  };
-  const shareRow: Account = { ...saved, balance: 3040 };
-
-  test("the edit form starts from the whole stored balance, not the share on the row", () => {
-    customRender(<SavingsAccountsList accounts={[shareRow]} savedAccounts={[saved]} />);
-    fireEvent.click(screen.getByRole("button", { name: "Edit Easy access savings" }));
-    const balance = screen.getByLabelText("Current balance") as HTMLInputElement;
-    expect(balance.value.replaceAll(/[^0-9.]/g, "")).toBe("7600");
+    expect(screen.getAllByRole("listitem")).toHaveLength(8);
+    fireEvent.click(screen.getByRole("button", { name: "Show all 10 accounts" }));
+    expect(screen.getAllByRole("listitem")).toHaveLength(10);
   });
 
   test("lists the children's savings under their own heading, with a total for more than one", () => {

@@ -152,13 +152,13 @@ export const DebtContainer: FC = () => {
 
   const fetcher = useFetcher();
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const returnFocusToEdit = useRef<string | null>(null);
+  const returnFocusToRow = useRef<string | null>(null);
   const confirmDeleteIdRef = useRef<string | null>(null);
   confirmDeleteIdRef.current = confirmDeleteId;
   const deleteOutcome = useFetcherOutcome(fetcher, {
     onSuccess: () => {
-      // The deleted debt's Edit button is gone, so focus falls back to the list heading.
-      returnFocusToEdit.current = confirmDeleteIdRef.current;
+      // The deleted debt's row is gone, so focus falls back to the list heading.
+      returnFocusToRow.current = confirmDeleteIdRef.current;
       setConfirmDeleteId(null);
     },
   });
@@ -178,26 +178,29 @@ export const DebtContainer: FC = () => {
     settleUpdate.current?.(updateOutcome.error);
     settleUpdate.current = null;
   }, [updateOutcome.error]);
+  // The debt whose missing rate is being added, from the prompt above the list. Every other change
+  // is made on the debt's own page, which its row opens.
+  const editingDebt = debts.find((d) => d.id === editingId);
   const debtToDelete = debts.find((d) => d.id === confirmDeleteId);
   // The confirm dialog opens from the edit dialog's "Delete debt", which is gone by then, so a
-  // cancelled delete returns focus to that debt's Edit button instead of the page.
+  // cancelled delete returns focus to that debt's row instead of the page.
   useEffect(() => {
     if (confirmDeleteId !== null) {
       return;
     }
-    const id = returnFocusToEdit.current;
+    const id = returnFocusToRow.current;
     if (!id) {
       return;
     }
-    returnFocusToEdit.current = null;
+    returnFocusToRow.current = null;
     // After the dialog's own focus return, which runs on a zero timeout as it unmounts.
     const timer = setTimeout(() => {
-      const edit = document.querySelector<HTMLElement>(`[data-debt-edit="${CSS.escape(id)}"]`);
+      const row = document.querySelector<HTMLElement>(`[data-account-row="${CSS.escape(id)}"]`);
       // The last debt deleted: the empty state's "Add a debt" takes focus.
       const fallback =
         document.getElementById("debt-accounts-heading") ??
         document.querySelector<HTMLElement>("[data-debt-empty-action]");
-      (edit ?? fallback)?.focus();
+      (row ?? fallback)?.focus();
     }, 0);
     return () => clearTimeout(timer);
   }, [confirmDeleteId]);
@@ -343,14 +346,9 @@ export const DebtContainer: FC = () => {
           />
 
           <DebtAccountsList
-            partnerMode={partnerMode}
             debts={debts}
             overdrawnAccounts={overdrawnAccounts}
             payoffMonths={payoffMonths}
-            editingId={editingId}
-            onDeleteDebt={(id) => setConfirmDeleteId(id)}
-            onEditingIdChange={setEditingId}
-            onUpdateDebt={handleUpdateDebt}
             pageActions={pageActions}
           />
 
@@ -462,12 +460,25 @@ export const DebtContainer: FC = () => {
         }}
         onOpenChange={(open) => {
           if (!open) {
-            returnFocusToEdit.current = confirmDeleteId;
+            returnFocusToRow.current = confirmDeleteId;
             setConfirmDeleteId(null);
             deleteOutcome.dismiss();
           }
         }}
       />
+
+      {editingDebt ? (
+        <AddDebtDialog
+          key={editingDebt.id}
+          partnerMode={partnerMode}
+          debt={editingDebt}
+          isOpen
+          onAddDebt={() => undefined}
+          onClose={() => setEditingId(null)}
+          onDeleteDebt={(id) => setConfirmDeleteId(id)}
+          onEditDebt={handleUpdateDebt}
+        />
+      ) : null}
 
       <AddDebtDialog
         partnerMode={partnerMode}

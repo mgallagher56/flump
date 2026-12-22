@@ -42,7 +42,7 @@ const findEasy = async (page: Page) => {
   return easy;
 };
 
-// L67 (SD-1, JO-1): editing only the rate of a joint savings account on Savings leaves its
+// L67 (SD-1, JO-1): editing only the rate of a joint savings account, opened from its Savings row, leaves its
 // balance alone. The edit form holds the whole balance (7,600), never the 40% share (3,040).
 test("L67 a rate-only edit of a joint savings account keeps its balance", async ({ page }) => {
   await page.goto("/app");
@@ -69,16 +69,21 @@ test("L67 a rate-only edit of a joint savings account keeps its balance", async 
     const row = page.locator("[data-list-row]").filter({ hasText: "Easy access savings" });
     await expect(row).toContainText(share);
 
-    await page.getByRole("button", { name: "Edit Easy access savings" }).click();
-    const dialog = page.getByRole("dialog", { name: "Edit savings account" });
-    await expect(dialog.getByLabel("Current balance")).toHaveValue(
+    await row.getByRole("link", { name: "Easy access savings" }).click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Easy access savings" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Edit account" });
+    await expect(dialog.getByLabel("Balance", { exact: true })).toHaveValue(
       new RegExp(whole.toLocaleString("en-GB")),
     );
     await expect(dialog).toContainText("This is the whole balance. Your share is 40% of it.");
     await dialog.getByLabel("Interest rate (AER)").fill("4.1");
-    await dialog.getByRole("button", { name: "Save changes" }).click();
+    await dialog.getByRole("button", { name: "Save", exact: true }).click();
     await expect(dialog).toBeHidden();
 
+    await page.goto("/app/savings");
     await expect(row).toContainText(share);
     expect(Number((await findEasy(page)).balance)).toBe(whole);
   } finally {

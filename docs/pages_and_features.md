@@ -485,7 +485,8 @@ For household members when the household switch is on, `HouseholdViewSwitch` tog
 
 Component: `DebtContainer`. Status: Usable.
 
-- **Saved debts**: `DebtSummary` and `DebtAccountsList` for credit cards and loans, with `AddDebtDialog` (`Add`/`Edit`/`Delete`).
+- **Saved debts**: `DebtSummary` and `DebtAccountsList` for credit cards and loans, with `AddDebtDialog` to add one, or to add a missing rate.
+  A row opens the account's page, where it is edited or deleted.
   Each debt's row links to its paid-off-by month on its account page, or offers to set one.
   Overdrawn current accounts are listed read-only after the debts and link to the account; an arranged overdraft is set on its current account.
 - **Pay extra model**: `PayExtraTool` comparing highest rate first (avalanche) and smallest balance first (snowball) with `ProjectionNotice`.

@@ -195,7 +195,9 @@ describe("Savings", () => {
       expect(
         screen.getByText("Add what you save each month and your interest rates to see more here"),
       ).toBeOnTheScreen();
-      expect(screen.getByText("Edit an account in the list below to add them.")).toBeOnTheScreen();
+      expect(
+        screen.getByText("Select an account in the list below to add them."),
+      ).toBeOnTheScreen();
       expect(screen.queryByText("£0")).toBeNull();
       expect(screen.queryByText("Saved each month")).toBeNull();
     });

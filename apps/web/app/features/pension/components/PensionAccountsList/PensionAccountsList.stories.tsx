@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, within } from "storybook/test";
 import { PensionAccountsList } from "./PensionAccountsList";
 
 const accounts = [
@@ -37,15 +37,10 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvasElement.querySelectorAll("[data-list-row]").length).toBeGreaterThan(1);
-    await userEvent.click(canvas.getAllByRole("button", { name: "Edit Old employer pot" })[0]);
-    const dialog = (await within(document.body).findAllByRole("dialog"))[0];
-    await expect(dialog).toBeDefined();
-    // Delete lives inside the edit dialog and always asks first; Cancel keeps the pot.
-    await userEvent.click(within(dialog).getByRole("button", { name: "Delete pot" }));
-    const confirm = await within(document.body).findByRole("alertdialog");
-    await userEvent.click(within(confirm).getByRole("button", { name: "Cancel" }));
-    // The confirm plays its closing movement before it leaves the page.
-    await waitFor(() => expect(within(document.body).queryByRole("alertdialog")).toBeNull());
+    await expect(canvas.getAllByRole("link", { name: "Old employer pot" })[0]).toHaveProperty(
+      "pathname",
+      "/app/accounts/p2",
+    );
   },
 };
 

@@ -3,6 +3,7 @@ import { SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
 import { fireEvent, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, vi } from "vite-plus/test";
+import { accountLinkState } from "~/features/accounts/accountWayBack";
 import customRender from "~/testUtils/customRender";
 import AccountDetailContainer, {
   accountCounts,
@@ -52,6 +53,7 @@ const payoffGoal = (over: Partial<NonNullable<DetailLoaderData["goals"]>[number]
 
 const mocks = vi.hoisted(() => ({
   mockFetcherSubmit: vi.fn(),
+  locationState: null as unknown,
   mockUseRouteLoaderData: vi.fn(() => undefined as unknown),
   mockUseLoaderData: vi.fn((): DetailLoaderData => ({
     account: {
@@ -189,6 +191,7 @@ vi.mock("react-router", async () => {
   const actual = await vi.importActual<typeof import("react-router")>("react-router");
   return {
     ...actual,
+    useLocation: () => ({ state: mocks.locationState }),
     useLoaderData: mocks.mockUseLoaderData,
     useRouteLoaderData: mocks.mockUseRouteLoaderData,
     useRevalidator: () => ({ revalidate: vi.fn() }),
@@ -291,6 +294,18 @@ describe("<AccountDetailContainer />", () => {
     const { getByTestId, queryByText } = customRender(<AccountDetailContainer />);
     expect(queryByText(/Not counted/)).toBeNull();
     expect(getByTestId("hero-figure").textContent).toContain("No monthly balances recorded yet");
+  });
+
+  test("leads back to the page whose list it was opened from", () => {
+    mocks.locationState = accountLinkState("savings");
+    try {
+      const { getByRole } = customRender(<AccountDetailContainer />);
+      expect(getByRole("link", { name: "Back to savings" }).getAttribute("href")).toBe(
+        "/app/savings",
+      );
+    } finally {
+      mocks.locationState = null;
+    }
   });
 
   test("back to accounts is a real link", () => {

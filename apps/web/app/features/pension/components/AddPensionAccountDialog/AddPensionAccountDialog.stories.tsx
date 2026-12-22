@@ -20,19 +20,10 @@ export const Add: Story = {
   },
 };
 
-export const EditPastPot: Story = {
-  args: {
-    accountToEdit: {
-      id: "p2",
-      name: "Old Employer Pension",
-      type: "Pension",
-      balance: 12_000,
-      interestRate: 4.5,
-      isCurrent: false,
-    },
-  },
+export const PastPot: Story = {
   play: async () => {
     const dialog = within(await within(document.body).findByRole("dialog"));
+    await userEvent.click(dialog.getByRole("radio", { name: /Past pot/ }));
     await expect(dialog.getByLabelText(/Extra paid in each month/)).toHaveProperty(
       "disabled",
       true,

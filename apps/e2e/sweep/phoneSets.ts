@@ -94,16 +94,19 @@ const firstAccount = (match: RegExp) => async (page: Page) => {
   await page.waitForURL(/\/app\/accounts\/[^/]+$/);
 };
 
+/** An account is edited on its own page, which its row opens from any list. */
+const editFromRow = (match: RegExp) => async (page: Page) => {
+  await firstAccount(match)(page);
+  await page.getByRole("button", { name: /^Edit/ }).first().click();
+};
+
 const ACCOUNT_OVERLAYS: Array<PhoneOverlay> = [
   { name: "add-account", url: "/app/accounts", open: button(/^Add account$/), walkFields: true },
   {
     name: "edit-account",
     url: "/app/accounts",
     walkFields: true,
-    open: async (page) => {
-      await firstAccount(/Current account/)(page);
-      await page.getByRole("button", { name: /^Edit/ }).first().click();
-    },
+    open: editFromRow(/Current account/),
   },
   {
     name: "check-in",
@@ -192,7 +195,7 @@ const EVERYTHING_OVERLAYS: Array<PhoneOverlay> = [
     walkFields: true,
   },
   { name: "add-debt", url: "/app/debt", open: button(/^Add a debt$/), walkFields: true },
-  { name: "edit-debt", url: "/app/debt", open: button(/^Edit Car finance/), walkFields: true },
+  { name: "edit-debt", url: "/app/debt", open: editFromRow(/Car finance/), walkFields: true },
   {
     name: "edit-mortgage",
     url: "/app/mortgage",
@@ -330,7 +333,7 @@ export const PHONE_SETS: Array<PhoneSet> = [
       {
         name: "edit-debt",
         url: "/app/debt",
-        open: button(/^Edit Personal loan/),
+        open: editFromRow(/Personal loan/),
         walkFields: true,
       },
       {

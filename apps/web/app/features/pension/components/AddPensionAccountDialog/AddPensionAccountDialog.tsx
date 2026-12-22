@@ -1,6 +1,5 @@
 import { PAST_POT_MONTHLY } from "@flump/copy/pension";
 import { accountFieldSet, POT_STATUS_OPTIONS } from "@flump/finance-engine";
-import { Trash2 } from "@flump/icons/web";
 import {
   Button,
   CurrencyInput,
@@ -9,7 +8,6 @@ import {
   FormActions,
   FormField,
   formFieldRowRecipe,
-  Icon,
   InlineAlert,
   PercentInput,
   RadioCardGroup,
@@ -18,13 +16,10 @@ import {
 import { useState } from "react";
 import type { FC, FormEvent, ReactNode } from "react";
 import { useFetcher } from "react-router";
-import type { Account } from "~/containers/accounts/types";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
-import { versionField } from "~/services/conflict";
 import { accountForm } from "./AddPensionAccountDialog.styles";
 
 export interface AddPensionAccountDialogProps {
-  accountToEdit?: Account | null;
   isOpen: boolean;
   onClose: () => void;
   /**
@@ -32,11 +27,6 @@ export interface AddPensionAccountDialogProps {
    * dialog. There is no default trigger: the page header owns "Add pension pot".
    */
   triggerButton?: ReactNode;
-  /**
-   * Editing only: shows "Delete pot" in the dialog. The caller closes the dialog and asks for
-   * confirmation before anything is deleted.
-   */
-  onDeleteRequest?: () => void;
 }
 
 const COMMON_PROVIDERS = [
@@ -52,42 +42,22 @@ const COMMON_PROVIDERS = [
   "Fidelity",
 ];
 
-const toNumberOrNull = (value: unknown): number | null =>
-  value !== undefined && value !== null && Number.isFinite(Number(value)) ? Number(value) : null;
-
 interface PotFormProps {
-  accountToEdit?: Account | null;
   onClose: () => void;
-  onDeleteRequest?: () => void;
 }
 
-/** Mounted only while the dialog is open, so the fields restart from the pot being edited. */
-const PotForm: FC<PotFormProps> = ({ accountToEdit, onClose, onDeleteRequest }) => {
+/** Mounted only while the dialog is open, so the fields start empty each time. */
+const PotForm: FC<PotFormProps> = ({ onClose }) => {
   const fetcher = useFetcher();
   // The dialog closes only once the save lands, so a refused save keeps what was typed.
   const saveOutcome = useFetcherOutcome(fetcher, { onSuccess: onClose });
-  const isEditing = !!accountToEdit;
 
-  // What the form opened with, so an edit sends only what the user changed: a re-sent value
-  // writes a history row for this month, so an untouched one is never sent (slice 4).
-  const [opened] = useState(() => ({
-    name: accountToEdit?.name || "",
-    balance: toNumberOrNull(accountToEdit?.balance),
-    // Blank by default: no rate means the page asks for one, never an assumed figure.
-    interestRate: toNumberOrNull(accountToEdit?.interestRate),
-    isCurrent: accountToEdit?.isCurrent !== false,
-    monthlyContribution:
-      accountToEdit?.isCurrent !== false
-        ? toNumberOrNull(accountToEdit?.monthlyContribution)
-        : null,
-  }));
-  const [name, setName] = useState(opened.name);
-  const [balance, setBalance] = useState<number | null>(opened.balance);
-  const [interestRate, setInterestRate] = useState<number | null>(opened.interestRate);
-  const [isCurrent, setIsCurrent] = useState<boolean>(opened.isCurrent);
-  const [monthlyContribution, setMonthlyContribution] = useState<number | null>(
-    opened.monthlyContribution,
-  );
+  const [name, setName] = useState("");
+  const [balance, setBalance] = useState<number | null>(null);
+  // Blank by default: no rate means the page asks for one, never an assumed figure.
+  const [interestRate, setInterestRate] = useState<number | null>(null);
+  const [isCurrent, setIsCurrent] = useState(true);
+  const [monthlyContribution, setMonthlyContribution] = useState<number | null>(null);
   // The labels come from the one field set for a pension, shared with the Accounts dialog.
   const fieldSet = accountFieldSet({ type: "Pension" });
 
@@ -99,33 +69,15 @@ const PotForm: FC<PotFormProps> = ({ accountToEdit, onClose, onDeleteRequest }) 
       return;
     }
     const monthly = isCurrent ? monthlyContribution : null;
-    const values = {
-      name: name.trim(),
-      // A cleared value on an add is £0; a cleared value on an edit is not sent.
-      balance: balance === null ? (isEditing ? "" : "0") : String(balance),
-      // A cleared rate is saved as unset, never as an assumed figure.
-      interestRate: interestRate === null ? "" : String(interestRate),
-      isCurrent: String(isCurrent),
-      monthlyContribution: monthly === null ? "" : String(monthly),
-    };
-    const changed = isEditing
-      ? {
-          ...(values.name !== opened.name && { name: values.name }),
-          ...(balance !== null && balance !== opened.balance && { balance: values.balance }),
-          ...(interestRate !== opened.interestRate && { interestRate: values.interestRate }),
-          ...(isCurrent !== opened.isCurrent && { isCurrent: values.isCurrent }),
-          ...(monthly !== opened.monthlyContribution && {
-            monthlyContribution: values.monthlyContribution,
-          }),
-        }
-      : values;
     saveOutcome.begin();
     void fetcher.submit(
       {
-        intent: isEditing ? "updatePensionAccount" : "createPensionAccount",
-        ...(isEditing &&
-          accountToEdit?.id && { accountId: accountToEdit.id, ...versionField(accountToEdit) }),
-        ...changed,
+        intent: "createPensionAccount",
+        name: name.trim(),
+        balance: balance === null ? "0" : String(balance),
+        interestRate: interestRate === null ? "" : String(interestRate),
+        isCurrent: String(isCurrent),
+        monthlyContribution: monthly === null ? "" : String(monthly),
       },
       { method: "POST", action: "/app/pension" },
     );
@@ -216,21 +168,12 @@ const PotForm: FC<PotFormProps> = ({ accountToEdit, onClose, onDeleteRequest }) 
 
       {saveOutcome.error ? <InlineAlert tone="danger">{saveOutcome.error}</InlineAlert> : null}
 
-      <FormActions
-        leading={
-          isEditing && onDeleteRequest ? (
-            <Button type="button" variant="dangerSubtle" onClick={onDeleteRequest}>
-              <Icon icon={Trash2} size="sm" stamp="small" />
-              Delete pot
-            </Button>
-          ) : null
-        }
-      >
+      <FormActions>
         <Button type="button" variant="ghost" onClick={onClose}>
           Cancel
         </Button>
         <Button disabled={!canSave || saveOutcome.pending} type="submit">
-          {isEditing ? "Save changes" : "Add pot"}
+          Add pot
         </Button>
       </FormActions>
     </form>
@@ -238,32 +181,23 @@ const PotForm: FC<PotFormProps> = ({ accountToEdit, onClose, onDeleteRequest }) 
 };
 
 export const AddPensionAccountDialog: FC<AddPensionAccountDialogProps> = ({
-  accountToEdit,
   isOpen,
   onClose,
   triggerButton,
-  onDeleteRequest,
 }) => (
   <>
     {triggerButton}
     <Dialog
       id="pension-account-dialog"
       open={isOpen}
-      title={accountToEdit ? "Edit pension pot" : "Add a pension pot"}
+      title="Add a pension pot"
       onOpenChange={(open) => {
         if (!open) {
           onClose();
         }
       }}
     >
-      {isOpen && (
-        <PotForm
-          key={accountToEdit?.id ?? "new"}
-          accountToEdit={accountToEdit}
-          onClose={onClose}
-          onDeleteRequest={onDeleteRequest}
-        />
-      )}
+      {isOpen && <PotForm onClose={onClose} />}
     </Dialog>
   </>
 );

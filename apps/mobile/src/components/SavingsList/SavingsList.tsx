@@ -44,7 +44,7 @@ export function SavingsList({ accounts, onEdit, testID = "savings-list" }: Savin
       typeLine={showKinds ? account.kind : null}
       balance={account.balance}
       onPress={onEdit ? () => onEdit(account.id) : undefined}
-      // Web's edit button is named "Edit Cash ISA"; the row is that control here.
+      // Read out as "Edit Cash ISA": the row opens the edit form here; web's opens the account's page.
       accessibilityHint={onEdit ? editAccount(account.name) : undefined}
       testID={`${testID}-row-${account.id}`}
     />

@@ -321,7 +321,44 @@ describe("<EditAccountDialogBtn", () => {
   });
 });
 
-describe("a past pension pot in the generic dialog (no Pot status, S12)", () => {
+describe("a rate-only edit of a joint savings account", () => {
+  test("sends the rate and the version it was opened at, and never the balance", async () => {
+    mocks.mockUseLoaderData.mockReturnValue({
+      accounts: [
+        {
+          id: "j3",
+          name: "Joint saver",
+          type: "Saving",
+          balance: 7600,
+          interestRate: 4,
+          ownership: "joint",
+          sharePercent: 40,
+          updatedAt: "2026-12-01T10:00:00.000Z",
+        },
+      ],
+    });
+    mocks.mockFetcherSubmit.mockClear();
+    const { getByText, getByLabelText, user } = customRender(
+      <AddEditAccountsDialogBtn isEditAccount accountId="j3" />,
+    );
+    await user.click(getByText("Edit"));
+    const rate = getByLabelText("Interest rate (AER)");
+    await user.clear(rate);
+    await user.type(rate, "4.1");
+    await user.tab();
+    await user.click(getByText("Save"));
+    expect(lastSubmit()).toMatchObject({
+      intent: "update",
+      accountId: "j3",
+      interestRate: "4.1",
+      version: "2026-12-01T10:00:00.000Z",
+    });
+    expect(lastSubmit()).not.toHaveProperty("balance");
+    expect(lastSubmit()).not.toHaveProperty("sharePercent");
+  });
+});
+
+describe("a past pension pot", () => {
   beforeEach(() => {
     mocks.mockUseLoaderData.mockReturnValue({
       accounts: [
@@ -338,20 +375,25 @@ describe("a past pension pot in the generic dialog (no Pot status, S12)", () => 
     mocks.mockFetcherSubmit.mockClear();
   });
 
-  test("shows the monthly amount, and a typed one is sent with no status", async () => {
-    const { getByText, getByLabelText, getByDisplayValue, queryByText, user } = customRender(
+  test("shows its status, with the monthly amount off until it is a current pot", async () => {
+    const { getByText, getByLabelText, getByRole, user } = customRender(
       <AddEditAccountsDialogBtn isEditAccount accountId="p1" />,
     );
     await user.click(getByText("Edit"));
-    expect(queryByText("Pot status")).toBeNull();
-    const monthly = getByLabelText("Extra paid in each month (optional)");
-    expect(getByDisplayValue("40")).toBe(monthly);
-    await user.clear(monthly);
-    await user.type(monthly, "60");
+    expect(getByRole("radio", { name: /Past pot/ })).toHaveProperty("checked", true);
+    const monthly = () => getByLabelText("Extra paid in each month (optional)");
+    expect(monthly()).toHaveProperty("disabled", true);
+    await user.click(getByRole("radio", { name: /Current pot/ }));
+    expect(monthly()).toHaveProperty("disabled", false);
+    await user.clear(monthly());
+    await user.type(monthly(), "60");
     await user.tab();
     await user.click(getByText("Save"));
-    expect(lastSubmit()).toMatchObject({ intent: "update", monthlyContribution: "60" });
-    expect(lastSubmit()).not.toHaveProperty("isCurrent");
+    expect(lastSubmit()).toMatchObject({
+      intent: "update",
+      isCurrent: "true",
+      monthlyContribution: "60",
+    });
   });
 
   test("saved untouched, it sends neither the amount nor a status", async () => {

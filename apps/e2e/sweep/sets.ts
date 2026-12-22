@@ -79,7 +79,18 @@ const DIALOGS: Array<SweepDialog> = [
     },
   },
   { name: "add-debt", url: "/app/debt", open: button(/^Add a debt$/) },
-  { name: "edit-debt", url: "/app/debt", open: button(/^Edit Car loan/) },
+  {
+    name: "edit-debt",
+    url: "/app/debt",
+    open: async (p) => {
+      await p
+        .getByRole("link", { name: /Car loan/ })
+        .first()
+        .click();
+      await p.waitForURL(/\/app\/accounts\/[^/]+$/);
+      await p.getByRole("button", { name: /^Edit/ }).first().click();
+    },
+  },
   {
     name: "budget-wizard",
     url: "/app/budget",

@@ -151,6 +151,10 @@ export const ACCOUNT = {
   seeDebts: "See your debts",
   notFound: "We cannot find that account.",
   backToAccounts: "Back to accounts",
+  /** Web: the way back to the list the account was opened from. */
+  backToSavings: "Back to savings",
+  backToDebts: "Back to debts",
+  backToPension: "Back to pension",
   /** The header while the account's name is not known. */
   titleFallback: "Account",
   loading: "Loading this account",
