@@ -115,6 +115,7 @@ describe("ParentalLeavePlanner", () => {
     expect(within(outcome()).getByText("Less than usual during leave")).toBeOnTheScreen();
     await user.press(screen.getByRole("switch", { name: /Statutory pay is added on top/ }));
     expect(within(outcome()).getByText("The same as usual during leave")).toBeOnTheScreen();
+    expect(screen.getByRole("link", { name: "Go to Savings goals" })).toBeOnTheScreen();
   });
 
   it("a self-employed person types their Maternity Allowance, with no employer pay to add", async () => {

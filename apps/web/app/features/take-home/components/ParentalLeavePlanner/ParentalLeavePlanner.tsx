@@ -82,6 +82,8 @@ export const ParentalLeavePlanner: FC<ParentalLeavePlannerProps> = ({ page, toda
   );
   const [typed, setChanged] = useState<ParentalLeaveChoices | null>(null);
   const changed = keptLeaveChoices(typed, employmentType);
+  // Each reset draws the fields afresh, so words they could not read go with the figures.
+  const [resets, setResets] = useState(0);
   const choices = changed ?? start;
   const plan = useMemo(
     () => selectParentalLeavePlan(page, parentalLeaveInputFrom(choices), today),
@@ -95,7 +97,10 @@ export const ParentalLeavePlanner: FC<ParentalLeavePlannerProps> = ({ page, toda
       id="parental-leave"
       intro={PARENTAL_LEAVE.intro}
       isModified={changed !== null}
-      onReset={() => setChanged(null)}
+      onReset={() => {
+        setChanged(null);
+        setResets((n) => n + 1);
+      }}
       showLabel={PARENTAL_LEAVE.show}
       // The page's one notice sits after the zones.
       showNotice={false}
@@ -109,6 +114,7 @@ export const ParentalLeavePlanner: FC<ParentalLeavePlannerProps> = ({ page, toda
           <LeaveFields
             choices={choices}
             employmentType={employmentType}
+            key={`${employmentType}-${resets}`}
             onChange={setChanged}
             today={today}
           />
@@ -132,6 +138,8 @@ function useUnusable() {
     onChangeCapture: () => {
       reported.current = false;
     },
+    /** For a change that swaps or refills the fields: what was wrong before no longer applies. */
+    clear: () => setUnusable(new Set()),
     error: (key: string, words: string) => (unusable.has(key) ? words : undefined),
     on: (key: string, apply: (value: number | null) => void) => ({
       onInvalid: () => {
@@ -183,6 +191,7 @@ const LeaveFields: FC<{
             onChange={(event) => {
               const next = types.find((id) => id === event.target.value);
               if (next) {
+                unusable.clear();
                 onChange(withLeaveType(choices, next));
               }
             }}
@@ -250,7 +259,10 @@ const LeaveFields: FC<{
         <Switch
           checked={choices.employerPaysMore}
           label={PARENTAL_LEAVE.employerPaysMore}
-          onChange={(event) => onChange({ ...choices, employerPaysMore: event.target.checked })}
+          onChange={(event) => {
+            unusable.clear();
+            onChange({ ...choices, employerPaysMore: event.target.checked });
+          }}
         />
       )}
       {type.pay.kind === "statutory" && choices.employerPaysMore ? (
