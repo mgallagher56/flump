@@ -10,6 +10,7 @@ import {
   FormActions,
   FormField,
   formFieldRowRecipe,
+  InlineAlert,
   Select,
   TextInput,
 } from "@repo/ui";
@@ -18,7 +19,7 @@ import type { FC, FormEvent } from "react";
 import type { BudgetEntry } from "~/types/budget";
 import { oneOf } from "~/utils/optionValue";
 import { BUDGET_FREQUENCY_OPTIONS } from "../../budgetLabels";
-import { entryForm } from "./BudgetEntryDialog.styles";
+import { entryForm, entryNote } from "./BudgetEntryDialog.styles";
 
 export interface EntryFormValues {
   name: string;
@@ -47,6 +48,10 @@ export interface BudgetEntryDialogProps {
   /** Bills can carry a contract end date for the renewal reminders. */
   showContractDate: boolean;
   saving: boolean;
+  /** One line above the fields, such as where the filled-in amount comes from. */
+  note?: string;
+  /** What went wrong with the last save; what was typed stays. */
+  error?: string | null;
   onSave: (values: EntryFormValues) => void;
   onClose: () => void;
 }
@@ -59,6 +64,8 @@ export const BudgetEntryDialog: FC<BudgetEntryDialogProps> = ({
   isIncome,
   showContractDate,
   saving,
+  note,
+  error = null,
   onSave,
   onClose,
 }) => {
@@ -87,6 +94,8 @@ export const BudgetEntryDialog: FC<BudgetEntryDialogProps> = ({
       }}
     >
       <form className={entryForm()} onSubmit={submit}>
+        {note ? <p className={entryNote()}>{note}</p> : null}
+        {error ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
         <FormField label={EDITOR.name} required>
           {(field) => (
             <TextInput

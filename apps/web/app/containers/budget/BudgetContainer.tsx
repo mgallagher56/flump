@@ -45,6 +45,7 @@ import type { PageAction } from "@repo/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FC } from "react";
 import { useLoaderData, useRevalidator, useSearchParams } from "react-router";
+import { clearChildcareHandOver, peekChildcareHandOver } from "~/features/budget/childcareHandOver";
 import { AccountLinkNotice } from "~/features/budget/components/AccountLinkNotice/AccountLinkNotice";
 import { AddCategoryModal } from "~/features/budget/components/AddCategoryModal/AddCategoryModal";
 import { BreathingRoom } from "~/features/budget/components/BreathingRoom/BreathingRoom";
@@ -54,6 +55,7 @@ import { BudgetEditor } from "~/features/budget/components/BudgetEditor/BudgetEd
 import { BudgetLinkNotice } from "~/features/budget/components/BudgetLinkNotice/BudgetLinkNotice";
 import { BudgetOverview } from "~/features/budget/components/BudgetOverview/BudgetOverview";
 import { useLateBudgetSetupWizard } from "~/features/budget/components/BudgetSetupWizard/useLateBudgetSetupWizard";
+import { ChildcareEntryDialog } from "~/features/budget/components/ChildcareEntryDialog/ChildcareEntryDialog";
 import { DatedBudgetLines } from "~/features/budget/components/DatedBudgetLines/DatedBudgetLines";
 import { GoingOutShareLabel } from "~/features/budget/components/GoingOutShareLabel/GoingOutShareLabel";
 import { goingOutShareWithAmount } from "~/features/budget/components/GoingOutShareLabel/GoingOutShareLabel.styles";
@@ -351,7 +353,19 @@ const BudgetContainer: FC = () => {
   // number, so a request made while the editor is already open opens the row too. The other ways
   // into the editor set it back to 0. An empty budget has no editor yet: the wizard opens.
   const [addRequest, setAddRequest] = useState(0);
+  // The childcare calculator's cost a month, handed over in memory: its own form opens, filled in.
+  const [childcareMonthly, setChildcareMonthly] = useState<number | null>(null);
+  useEffect(() => {
+    if (childcareMonthly !== null) {
+      clearChildcareHandOver();
+    }
+  }, [childcareMonthly]);
   useAddParam(() => {
+    const handedOver = peekChildcareHandOver();
+    if (handedOver !== undefined) {
+      setChildcareMonthly(handedOver);
+      return;
+    }
     if (isBudgetEmpty) {
       openWizard();
       return;
@@ -842,6 +856,22 @@ const BudgetContainer: FC = () => {
               MoneyHelper is the UK's service, so it is left out elsewhere. */}
           {ukRules ? <DebtHelpLink /> : null}
         </>
+      )}
+
+      {childcareMonthly === null ? null : (
+        <ChildcareEntryDialog
+          entries={entries}
+          monthly={childcareMonthly}
+          onAdd={addOwnEntry}
+          onClose={() => setChildcareMonthly(null)}
+          onSaved={(category) => {
+            setChildcareMonthly(null);
+            setOpenCategory(category);
+            toastApi?.toast({ title: EDITOR.saved });
+            focusCategoryRow(category);
+          }}
+          onUpdate={updateEntry}
+        />
       )}
 
       <AddCategoryModal

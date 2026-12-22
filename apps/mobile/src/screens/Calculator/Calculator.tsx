@@ -63,6 +63,7 @@ import {
 } from "@flump/copy/childcare";
 import { asAtTaxYear } from "@flump/copy/pension";
 import {
+  childcareBudgetAmount,
   CHILDCARE_EXAMPLE,
   CHILDCARE_LIMITS,
   CHILDCARE_NATIONS,
@@ -175,6 +176,11 @@ export interface CalculatorProps {
    * while Child Benefit is on. Null or left out (no household, offline), no switch shows.
    */
   incomeComparison?: IncomeComparisonSharingProps | null;
+  /**
+   * The childcare tool, signed in with Budget open: "Add to budget" hands over the cost a month in
+   * whole pounds. Left out, there is no button. Never pass it signed out.
+   */
+  onAddToBudget?: (monthly: number) => void;
   /** Shown at the foot of the screen (used by signed-out routes for the sign-in prompt). */
   footer?: ReactNode;
 }
@@ -214,6 +220,7 @@ export function Calculator({
   fromPay,
   householdHigherIncome = null,
   incomeComparison = null,
+  onAddToBudget,
   footer,
 }: CalculatorProps) {
   const page: Page = { slug, guide, footer };
@@ -225,7 +232,7 @@ export function Calculator({
     case "overdraft-cost-and-payoff-calculator":
       return <Overdraft page={page} />;
     case "childcare-cost-calculator":
-      return <ChildcareCost page={page} />;
+      return <ChildcareCost page={page} onAddToBudget={onAddToBudget} />;
     case "mortgage-overpayment-vs-isa-calculator":
       return <MortgageOrIsa page={page} />;
     case "uk-student-loan-overpay-or-invest-calculator":
@@ -812,7 +819,10 @@ function ChildcareConditions({
  * Web's `ChildcareCostCalculator`: the same engine tool and the same words. The support choices sit
  * in a drawer that starts open, since they are part of the figure shown. Nothing typed is saved.
  */
-function ChildcareCost({ page }: { page: Page }) {
+function ChildcareCost({
+  page,
+  onAddToBudget,
+}: { page: Page } & Pick<CalculatorProps, "onAddToBudget">) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [values, setValues] = useState<ChildcareToolInput>(CHILDCARE_EXAMPLE);
@@ -821,6 +831,7 @@ function ChildcareCost({ page }: { page: Page }) {
   const set = (change: Partial<ChildcareToolInput>) => setValues((was) => ({ ...was, ...change }));
   const tool = useMemo(() => childcareTool(values), [values]);
   const { rules, rulesYear, calendarYear, isFallback } = tool.context;
+  const budgetAmount = childcareBudgetAmount(tool);
   const field = (
     key: ChildcareKey,
     label: string,
@@ -950,6 +961,14 @@ function ChildcareCost({ page }: { page: Page }) {
       }
       drawers={
         <>
+          {/* Under the inputs, not in the held outcome, which stays small enough to hold. */}
+          {onAddToBudget && budgetAmount !== null ? (
+            <Button
+              label={CHILDCARE.addToBudget}
+              testID="childcare-add-to-budget"
+              onPress={() => onAddToBudget(budgetAmount)}
+            />
+          ) : null}
           <CollapsibleDrawer
             label={CHILDCARE.workingTitle}
             openLabel={CHILDCARE.workingTitle}

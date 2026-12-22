@@ -3,16 +3,23 @@ import { expectPageRules } from "@repo/ui/testing";
 import { getToolEntry, getToolGuide, TOOL_CATALOGUE, TOOL_SLUGS } from "@repo/ui/tools";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { CSSProperties, ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { clearChildcareHandOver, peekChildcareHandOver } from "~/features/budget/childcareHandOver";
+import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
+import { resetRememberedRootUser } from "~/hooks/useRootUser";
+import { OutsideUk } from "~/testUtils/outsideUk";
 import { loader as slugLoader, meta as slugMeta, ToolDetailPage } from "./tools.$slug";
 import ToolsIndex, { meta as indexMeta } from "./tools._index";
 
+const navigate = vi.fn();
+const rootData =
+  vi.fn<() => { user: unknown; userProfile?: { enabledPages: Array<string> } } | undefined>();
 vi.mock("react-router", async (importOriginal) => ({
   redirect: (await importOriginal<typeof import("react-router")>()).redirect,
-  useNavigate: () => vi.fn(),
+  useNavigate: () => navigate,
   useLoaderData: vi.fn(),
-  // The signed-out footer reads the beta mode from the root data; none here.
-  useRouteLoaderData: () => undefined,
+  // The root data: none (signed out) unless a test says otherwise.
+  useRouteLoaderData: () => rootData(),
   Link: ({
     children,
     to,
@@ -377,5 +384,74 @@ describe("Pay rise calculator: the household's Child Benefit answer (E34 C6)", (
     fireEvent.click(screen.getByRole("button", { name: "Salary and deduction options" }));
     fireEvent.click(screen.getByRole("switch", { name: "Include Child Benefit" }));
     expect(householdLine()).toBeNull();
+  });
+});
+
+const withBudget = (enabledPages = ["accounts", "budget"]) =>
+  rootData.mockReturnValue({ user: { id: "u1" }, userProfile: { enabledPages } });
+const addButton = () => screen.queryByRole("button", { name: "Add to budget" });
+
+describe("Childcare calculator: Add to budget", () => {
+  const CHILDCARE = "childcare-cost-calculator";
+
+  beforeEach(() => {
+    navigate.mockClear();
+    resetRememberedRootUser();
+    clearChildcareHandOver();
+  });
+  afterEach(() => {
+    rootData.mockReset();
+  });
+
+  it("signed in, hands the shown cost a month to Budget and saves nothing itself", async () => {
+    withBudget();
+    await renderTool(CHILDCARE);
+    expect(screen.queryByRole("button", { name: "Join the waitlist" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add to budget" }));
+    expect(navigate.mock.calls).toEqual([["/app/budget?add=1"]]);
+    expect(peekChildcareHandOver()).toBe(401);
+    expect(backendFetch).not.toHaveBeenCalled();
+  });
+
+  it("offers nothing to add while there is no cost", async () => {
+    withBudget();
+    await renderTool(CHILDCARE);
+    fireEvent.change(screen.getByRole("slider", { name: "Hours of childcare a week" }), {
+      target: { value: "0" },
+    });
+    expect(addButton()).toBeNull();
+  });
+
+  it("signed out, or with Budget switched off, keeps Join the waitlist", async () => {
+    const { unmount } = await renderTool(CHILDCARE);
+    expect(addButton()).toBeNull();
+    expect(screen.getByRole("button", { name: "Join the waitlist" })).toBeDefined();
+    unmount();
+    withBudget(["accounts"]);
+    await renderTool(CHILDCARE);
+    expect(addButton()).toBeNull();
+  });
+
+  it("with Budget not open yet, or outside the UK, it is not offered", async () => {
+    withBudget();
+    const loaderData = await slugLoader(
+      loaderArgs(new Request(`http://localhost/tools/${CHILDCARE}`), { slug: CHILDCARE }),
+    );
+    vi.mocked(useLoaderData).mockReturnValue(loaderData);
+    const { unmount } = render(
+      <RolloutFeaturesContext.Provider value={["pay"]}>
+        <ToolDetailPage />
+      </RolloutFeaturesContext.Provider>,
+    );
+    expect(addButton()).toBeNull();
+    unmount();
+    render(<ToolDetailPage />, { wrapper: OutsideUk });
+    expect(addButton()).toBeNull();
+  });
+
+  it("no other calculator offers it", async () => {
+    withBudget();
+    await renderTool("overdraft-cost-and-payoff-calculator");
+    expect(addButton()).toBeNull();
   });
 });

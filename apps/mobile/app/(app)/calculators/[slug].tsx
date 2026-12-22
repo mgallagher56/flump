@@ -1,6 +1,7 @@
 import { usesUkRules } from "@flump/api-contract";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
+import { useUkRules } from "../../../src/country/ukRules";
 import { useHouseholdChildBenefit } from "../../../src/data/household";
 import { useProfile } from "../../../src/data/profile";
 import { useOpenTab } from "../../../src/navigation/openTab";
@@ -9,6 +10,11 @@ import {
   PAY_RISE_SLUG,
   peekPayRiseHandOver,
 } from "../../../src/navigation/payRiseHandOver";
+import { usePhoneTabs } from "../../../src/navigation/phoneTabs";
+import {
+  isQuickActionAvailable,
+  useAddChildcareToBudget,
+} from "../../../src/navigation/quickActions";
 import { useShell, webLink } from "../../../src/navigation/shell";
 import { findTool, toolWebRoute } from "../../../src/navigation/toolItems";
 import { Calculator } from "../../../src/screens/Calculator/Calculator";
@@ -23,6 +29,7 @@ import { PageNotFound } from "../../../src/screens/PageNotFound/PageNotFound";
  * answer it is as it is for one person. An unknown slug gets the not-found page
  * with one way back, to More, where the Calculators list is. Opened from Pay, the pay rise tool
  * takes the saved pay details Pay left in memory, once (ruling 6); a link's params never seed it.
+ * The childcare tool alone can hand its cost to Budget's add sheet, for the person to save there.
  */
 export default function CalculatorRoute() {
   const shell = useShell();
@@ -39,6 +46,16 @@ export default function CalculatorRoute() {
   const profile = useProfile({ enabled }).data;
   const offered = profile !== undefined && usesUkRules(profile?.country);
   const sharing = offered || household.sharing?.shares ? household.sharing : null;
+  const addChildcare = useAddChildcareToBudget();
+  // Budget is open to this person and not switched off, as for the "Add an expense" quick action.
+  // It takes no add from a link while offline, and the rules and pounds here are the UK's.
+  const tabs = usePhoneTabs();
+  const canAddExpense = isQuickActionAvailable(tabs.profile.data?.enabledPages, "addExpense", {
+    features: tabs.features,
+    country: tabs.profile.data?.country,
+  });
+  const ukRules = useUkRules();
+  const canAddToBudget = !shell.offline && canAddExpense && ukRules;
   useEffect(() => {
     if (isPayRise) {
       clearPayRiseHandOver();
@@ -62,6 +79,7 @@ export default function CalculatorRoute() {
         fromPay={fromPay}
         householdHigherIncome={household.higherIncome}
         incomeComparison={sharing}
+        onAddToBudget={canAddToBudget ? addChildcare : undefined}
       />
     </>
   );

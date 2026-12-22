@@ -9,6 +9,7 @@ import { router } from "expo-router";
 import { useCallback } from "react";
 import type { RolloutFeatures } from "../data/features";
 import { profileEmploymentType } from "../data/profile";
+import { leaveChildcareHandOver } from "./childcareHandOver";
 import { useOpenTab } from "./openTab";
 import { isAreaOpen, isPageShown, isSelfEmployedWorkVisible, pageArea } from "./pageSwitches";
 import type { MoreNavFacts, PageKey } from "./pageSwitches";
@@ -163,10 +164,29 @@ export function quickActionLabel(key: QuickActionKey): string {
   return QUICK_ACTION_LABELS[key];
 }
 
+/** Budget at its add sheet (`/budget?add=`, a fresh value each time, as Work log's `log`). */
+const budgetAddHref = () =>
+  ({
+    pathname: "/budget",
+    params: { add: `${ADD_EXPENSE_REQUEST_PREFIX}-${freshRequest()}` },
+  }) as const;
+
+/** Opens Budget's add sheet filled in with the childcare calculator's cost a month, to check and save. */
+export function useAddChildcareToBudget(): (monthly: number) => void {
+  const openTab = useOpenTab();
+  return useCallback(
+    (monthly: number) => {
+      leaveChildcareHandOver(monthly);
+      openTab(budgetAddHref());
+    },
+    [openTab],
+  );
+}
+
 /**
  * Opens a quick action's add flow: the account form (on a starting type for a debt, a pension pot
  * or savings), the check-in, Work log and invoicing at its add sheet, or Budget at its add sheet on
- * everyday expenses (`/budget?add=`, a fresh value each time, as Work log's `log`).
+ * everyday expenses.
  */
 export function useOpenQuickAction(): (key: QuickActionKey) => void {
   const openTab = useOpenTab();
@@ -183,10 +203,7 @@ export function useOpenQuickAction(): (key: QuickActionKey) => void {
           openLogWork();
           return;
         case "addExpense":
-          openTab({
-            pathname: "/budget",
-            params: { add: `${ADD_EXPENSE_REQUEST_PREFIX}-${freshRequest()}` },
-          });
+          openTab(budgetAddHref());
           return;
         case "addDebt":
           openAddAccount(ADD_ACCOUNT_TYPE.debt);

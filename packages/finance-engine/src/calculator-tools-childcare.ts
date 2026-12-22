@@ -90,3 +90,12 @@ export function childcareTool(input: ChildcareToolInput, now?: Date): ChildcareT
     showTaxFreeRow: input.includeTaxFree,
   };
 }
+
+/**
+ * What "Add to budget" hands over: the cost a month in whole pounds, as the figure shows it, or null
+ * when there is no cost to add.
+ */
+export function childcareBudgetAmount(tool: ChildcareTool): number | null {
+  const monthly = Math.round(tool.monthlyCost);
+  return monthly > 0 ? monthly : null;
+}

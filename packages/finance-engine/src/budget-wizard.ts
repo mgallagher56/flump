@@ -143,6 +143,9 @@ const childCost = (
   entry: commonItem(name, BUDGET_CHILDREN_CATEGORY, isEssential, frequency),
 });
 
+/** The line childcare goes in, whether picked from the list below or worked out by the calculator. */
+const CHILDCARE_ITEM = childCost("Childcare or nursery", true);
+
 /**
  * The costs for children a person can add, one at a time and never with the common entries: Flump
  * offers them to everyone and never asks who has children. Each starts at 0, as the common entries
@@ -150,7 +153,7 @@ const childCost = (
  */
 export const CHILD_COST_ITEMS: ReadonlyArray<{ label: string; entry: WizardCommonEntryTemplate }> =
   [
-    childCost("Childcare or nursery", true),
+    CHILDCARE_ITEM,
     childCost("After-school club", false),
     childCost("School meals", true),
     childCost("School uniform", false, "annual"),
@@ -174,6 +177,48 @@ export const missingChildCostItems = (
   );
   return CHILD_COST_ITEMS.filter((item) => !hasCommonEntry(spending, item.entry));
 };
+
+/** Where a childcare estimate goes in a budget, for a form the person checks and saves. */
+export interface ChildcareBudgetPlan<Row> {
+  /** The person's own childcare line with no amount yet, which the estimate fills. Null to add one. */
+  fill: Row | null;
+  /** The line to add when there is none to fill. */
+  entry: WizardCommonEntryTemplate;
+  /** Childcare a month already in the budget when a line is added beside it, else 0. */
+  alreadyMonthly: number;
+}
+
+/**
+ * Where a calculator's childcare estimate goes among the saved rows. "Costs for children" adds the
+ * line at 0, so a line like that is filled in rather than doubled. A line with an amount is never
+ * written over: the calculator works out one child at a time, so it may be another child's.
+ * Nor is a joint line filled: only a share of what is typed there counts, and the form cannot say so.
+ */
+export function childcareBudgetPlan<Row extends BudgetRowLike>(
+  rows: ReadonlyArray<Row>,
+): ChildcareBudgetPlan<Row> {
+  const childcare = rows.flatMap((row) => {
+    const entry = budgetEntryFromRow(row);
+    // A linked line reads its amount from somewhere else, and money coming in is not a cost.
+    return entry.linkKind === undefined &&
+      categoryOf(entry) !== BUDGET_INCOME_CATEGORY &&
+      isSameCommonEntry(
+        { name: entry.name, category: BUDGET_CHILDREN_CATEGORY },
+        CHILDCARE_ITEM.entry,
+      )
+      ? [{ row, entry }]
+      : [];
+  });
+  const fill =
+    childcare.find(({ entry }) => entry.amount === 0 && entry.ownership === "sole")?.row ?? null;
+  return {
+    fill,
+    entry: CHILDCARE_ITEM.entry,
+    alreadyMonthly: fill
+      ? 0
+      : childcare.reduce((sum, { entry }) => sum + budgetRowMonthly(entry), 0),
+  };
+}
 
 /**
  * Builds the entry payload for adding a common item in the wizard, linking the housing item to

@@ -12,11 +12,11 @@ import { Calculator } from "./Calculator";
 /** The childcare tool: web's `ChildcareCostCalculator`, with the same engine figures and words. */
 const NOW = new Date("2026-12-22T12:00:00Z");
 
-async function show() {
+async function show(onAddToBudget?: (monthly: number) => void) {
   // No ApiProvider and no ShellContext: a tool that read anything would throw here.
   await render(
     <ThemeProvider scheme="light">
-      <Calculator slug="childcare-cost-calculator" guide={null} />
+      <Calculator slug="childcare-cost-calculator" guide={null} onAddToBudget={onAddToBudget} />
     </ThemeProvider>,
   );
 }
@@ -44,6 +44,18 @@ describe("the childcare cost calculator", () => {
   afterEach(() => {
     jest.useRealTimers();
     jest.restoreAllMocks();
+  });
+
+  it("hands the shown cost a month to Budget, only when Budget can take it and there is one", async () => {
+    const add = jest.fn();
+    await show(add);
+    await fireEvent.press(screen.getByRole("button", { name: "Add to budget" }));
+    expect(add.mock.calls).toEqual([[401]]);
+    await retype("hoursPerWeek", "0");
+    expect(screen.queryByRole("button", { name: "Add to budget" })).toBeNull();
+    await screen.unmount();
+    await show();
+    expect(screen.queryByRole("button", { name: "Add to budget" })).toBeNull();
   });
 
   it("starts from web's worked example, with the support choices open", async () => {

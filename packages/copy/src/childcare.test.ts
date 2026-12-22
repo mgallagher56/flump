@@ -7,6 +7,7 @@ import type { ChildcareToolInput } from "@flump/finance-engine/calculators";
 import { describe, expect, it } from "vite-plus/test";
 import {
   childcareAnnouncement,
+  childcareBudgetNote,
   childcareFundedConditions,
   childcareFundedHint,
   childcareHoursLine,
@@ -136,6 +137,15 @@ describe("childcare calculator words", () => {
     );
     expect(childcareRulesOutOfDate("2026/27", "2027/28")).toBe(
       "This uses the 2026/27 rules. The 2027/28 rules are not in Flump yet, so the estimate may be out of date.",
+    );
+  });
+
+  it("says on the budget form what is there already, only when there is some", () => {
+    expect(childcareBudgetNote(0)).toBe(
+      "This is the calculator's estimate for one child. Change it to what is paid, then save.",
+    );
+    expect(childcareBudgetNote(300)).toBe(
+      "This is the calculator's estimate for one child. Change it to what is paid, then save. Your budget already has £300 a month for childcare. Saving adds another entry.",
     );
   });
 });

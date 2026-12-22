@@ -91,6 +91,10 @@ import { budgetMonthLabel } from "@flump/copy/budget";
 import { addBudgetMonths } from "@flump/finance-engine";
 import { getUkMonth } from "@flump/finance-engine/budget";
 import { ToastProvider } from "@repo/ui";
+import {
+  openBudgetWithChildcare,
+  peekChildcareHandOver,
+} from "~/features/budget/childcareHandOver";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { apiFetch, apiFetchAll } from "~/services/api-client";
 import { BackendError, kindFromStatus } from "~/services/backend-error";
@@ -615,6 +619,29 @@ describe("BudgetContainer", () => {
       render(<BudgetContainer />);
       expect(screen.queryByTestId("budget-editor")).toBeNull();
       expect(screen.getByText("Step 1 of 8")).toBeDefined();
+    });
+
+    it("?add=1 from the childcare calculator opens its entry filled in, on an empty budget too, once", async () => {
+      openBudgetWithChildcare(vi.fn(), 401);
+      mockSearchParams = new URLSearchParams("add=1");
+      vi.mocked(apiFetch).mockResolvedValueOnce(
+        row({ id: "c-1", name: "Childcare or nursery", category: "children", amount: 401 }),
+      );
+      render(<BudgetContainer />);
+      const dialog = within(screen.getByRole("dialog"));
+      expect(dialog.getByLabelText<HTMLInputElement>(/Amount/).value).toBe("401");
+      expect(screen.queryByText("Step 1 of 8")).toBeNull();
+      expect(peekChildcareHandOver()).toBeUndefined();
+      fireEvent.click(dialog.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(apiFetch).toHaveBeenCalledWith(
+        "/budget-entries",
+        expect.objectContaining({
+          method: "POST",
+          body: expect.objectContaining({ category: "children", amount: 401 }),
+        }),
+      );
+      expect(document.getElementById("budget-category-children")).not.toBeNull();
     });
 
     it("the editor opened as usual has no add row open", () => {

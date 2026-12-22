@@ -18,9 +18,11 @@ import {
   runwaySummarySaved,
   safeToSpendLine,
 } from "@flump/copy/budget";
+import { childcareBudgetNote } from "@flump/copy/childcare";
 import {
   budgetAmountInMonth,
   breathingRoomPhrase,
+  childcareBudgetPlan,
   clampRunwayCut,
   clampRunwayLump,
   describeBreathingRoom,
@@ -99,6 +101,7 @@ import type {
   BudgetPageRow,
   BudgetPageState,
 } from "../../features/budget/useBudgetData";
+import { clearChildcareHandOver, peekChildcareHandOver } from "../../navigation/childcareHandOver";
 import { usePageActions } from "../../navigation/pageActions";
 import { ShellContext } from "../../navigation/shell";
 import type { WebLink } from "../../navigation/shell";
@@ -301,13 +304,20 @@ function Body({
 type ReadyData = Extract<BudgetDataState, { status: "ready" }>;
 
 /** The sheet over the page: adding to a category, or editing one saved row. */
+/** What a sheet opens filled in with, over an empty form or a saved entry's own values. */
+interface SheetPrefill {
+  values: Partial<EntryValues>;
+  /** Where the values come from, in words. */
+  note: string;
+}
+
 type Sheet =
   /**
    * `requestKey` is the add's Idempotency-Key, made when the sheet opens (expo-crypto: Hermes has no
    * global `crypto.randomUUID`), so a retry of the same add is one entry and the next add is new.
    */
-  | { mode: "add"; category: string; requestKey: string }
-  | { mode: "edit"; id: string; row: AppBudgetEntry }
+  | { mode: "add"; category: string; requestKey: string; prefill?: SheetPrefill }
+  | { mode: "edit"; id: string; row: AppBudgetEntry; prefill?: SheetPrefill }
   | null;
 
 /** "Saved" or "Entry deleted", with a count so the same words are read again. */
@@ -404,12 +414,18 @@ function Ready({
   if (addRequest !== undefined && addRequest !== handledAdd) {
     setHandledAdd(addRequest);
     if (!offline && sheet === null) {
-      setSheet({ mode: "add", category: ADD_EXPENSE_CATEGORY, requestKey: Crypto.randomUUID() });
+      const childcare = peekChildcareHandOver();
+      setSheet(
+        childcare === undefined
+          ? { mode: "add", category: ADD_EXPENSE_CATEGORY, requestKey: Crypto.randomUUID() }
+          : childcareSheet(childcare, [...saved.values()]),
+      );
     }
   }
   // Dropped from the route once taken, so the tab coming back never reopens the sheet.
   useEffect(() => {
     if (handledAdd !== undefined) {
+      clearChildcareHandOver();
       onAddHandled?.();
     }
   }, [handledAdd, onAddHandled]);
@@ -794,6 +810,24 @@ function useReduceMotion(): boolean {
   return reduce;
 }
 
+/**
+ * The sheet for the childcare calculator's cost a month: a childcare entry with no amount yet is
+ * filled in, else a new one is added beside what is there. The person checks and saves it.
+ */
+function childcareSheet(monthly: number, rows: ReadonlyArray<AppBudgetEntry>): Sheet {
+  const { fill, entry, alreadyMonthly } = childcareBudgetPlan(rows);
+  const cost = { amount: monthly, frequency: "monthly" } as const;
+  const note = childcareBudgetNote(alreadyMonthly);
+  return fill?.id
+    ? { mode: "edit", id: fill.id, row: fill, prefill: { values: cost, note } }
+    : {
+        mode: "add",
+        category: entry.category,
+        requestKey: Crypto.randomUUID(),
+        prefill: { values: { ...cost, name: entry.name, isEssential: entry.isEssential }, note },
+      };
+}
+
 /** The add and edit form in a native sheet, with the delete confirmation. */
 function EntrySheet({
   page,
@@ -910,7 +944,7 @@ function EntrySheet({
     finish(result, EDITOR.deleteFailed, EDITOR.deleted);
   };
 
-  const initial: EntryValues | null = !sheet
+  const base: EntryValues | null = !sheet
     ? null
     : sheet.mode === "add"
       ? {
@@ -928,6 +962,7 @@ function EntrySheet({
           isEssential: sheet.row.isEssential === true,
           dates: savedDates(sheet.row),
         };
+  const initial = base && { ...base, ...sheet?.prefill?.values };
 
   return (
     <SheetModal
@@ -946,6 +981,7 @@ function EntrySheet({
             canSetDates={canSetDates}
             categories={categories}
             saving={saving}
+            note={sheet.prefill?.note}
             error={error}
             offline={offline}
             savesLater={savesLater}

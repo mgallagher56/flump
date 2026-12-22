@@ -788,6 +788,31 @@ describe("the signed-in routes", () => {
     expect(screen.getByTestId("calculator-overdraft-cost-and-payoff-calculator")).toBeOnTheScreen();
   });
 
+  it("the childcare calculator's Add to budget opens Budget's add sheet filled in, with no amount in the link", async () => {
+    const { router, api } = await openApp("/calculators/childcare-cost-calculator");
+    await userEvent.setup().press(await screen.findByRole("button", { name: "Add to budget" }));
+    expect(router.getPathname()).toBe("/budget");
+    expect(JSON.stringify(router.getSearchParams())).not.toContain("401");
+    expect(await screen.findByTestId("budget-entry-form-amount")).toHaveDisplayValue("401");
+    expect(api.calls.filter((call) => call.method === "POST")).toEqual([]);
+  });
+
+  it.each([
+    ["offline", "restoredOffline", ["calculators", "budget"]],
+    ["with Budget not open yet", "signedIn", ["calculators"]],
+  ] as const)(
+    "%s, the childcare calculator has no Add to budget",
+    async (_when, status, features) => {
+      await openApp("/calculators/childcare-cost-calculator", { status }, data, undefined, {
+        "GET /features": () => ({ features }),
+      });
+      expect(await screen.findByTestId("childcare-support")).toBeOnTheScreen();
+      await waitFor(() =>
+        expect(screen.queryByRole("button", { name: "Add to budget" })).toBeNull(),
+      );
+    },
+  );
+
   it.each(["/page/tools", "/calculators/overdraft-cost-and-payoff-calculator"])(
     "restored offline, %s still works: it reads nothing (S14 ruling 7)",
     async (url) => {
