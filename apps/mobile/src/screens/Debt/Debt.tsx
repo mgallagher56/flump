@@ -24,7 +24,7 @@ import {
 } from "@flump/finance-engine/debt";
 import type { PayoffOrder } from "@flump/finance-engine/debt";
 import { useContext, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, findNodeHandle, View } from "react-native";
+import { View } from "react-native";
 import type { ScrollViewInstance } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { DebtHelpLink } from "../../components/DebtHelpLink/DebtHelpLink";
@@ -46,6 +46,7 @@ import { useAccountGoalsQuery } from "../../data/accountGoals";
 import { useBudgetEntriesQuery } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
+import { focusScreenReader } from "../../device/focusScreenReader";
 import { useDebtData } from "../../features/debt/useDebtData";
 import type { DebtDataState, DebtPageState } from "../../features/debt/useDebtData";
 import { useKeptAccountNotice } from "../../features/offline/useKeptAccountNotice";
@@ -160,17 +161,7 @@ function showDebts({ scroll, listY, heading }: DebtJump) {
   if (listY.current !== null) {
     scroll.current?.scrollTo({ y: listY.current, animated: false });
   }
-  const title = heading.current;
-  if (!title) {
-    return;
-  }
-  // As SelectField: where the new architecture gives no node handle, the focus event goes to the view.
-  const node = findNodeHandle(title);
-  if (node != null) {
-    AccessibilityInfo.setAccessibilityFocus(node);
-  } else {
-    AccessibilityInfo.sendAccessibilityEvent(title, "focus");
-  }
+  focusScreenReader(heading.current);
 }
 
 function Body({

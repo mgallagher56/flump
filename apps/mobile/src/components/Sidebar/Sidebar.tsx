@@ -3,12 +3,13 @@ import { APP_NAME } from "@flump/copy/brand";
 import { SETTINGS } from "@flump/copy/settings";
 import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ComponentRef, ReactNode } from "react";
-import { AccessibilityInfo, BackHandler, findNodeHandle, ScrollView, View } from "react-native";
+import { BackHandler, ScrollView, View } from "react-native";
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { SIGN_OUT } from "../../copy/auth";
 import { COMING_SOON_TAG, SEND_FEEDBACK, SIDEBAR } from "../../copy/navigation";
+import { focusScreenReader } from "../../device/focusScreenReader";
 import { HOME_TAB_ITEM, MORE_FOOTER, MORE_GROUPS } from "../../navigation/navItems";
 import type { IconName, MorePage } from "../../navigation/navItems";
 import { groupHolding } from "../../navigation/pageSwitches";
@@ -86,19 +87,6 @@ export interface SidebarProps {
   onChooseQuickActions: () => void;
   /** Starts with the menu open (the dev gallery). */
   initiallyMenuOpen?: boolean;
-}
-
-/** Moves a screen reader's focus to `view`, or sends the focus event where there is no handle. */
-function focus(view: ComponentRef<typeof View> | null) {
-  if (!view) {
-    return;
-  }
-  const node = findNodeHandle(view);
-  if (node != null) {
-    AccessibilityInfo.setAccessibilityFocus(node);
-  } else {
-    AccessibilityInfo.sendAccessibilityEvent(view, "focus");
-  }
 }
 
 /**
@@ -323,12 +311,12 @@ export function Sidebar({
   };
   useEffect(() => {
     if (open) {
-      focus(titleRef.current);
+      focusScreenReader(titleRef.current);
       return;
     }
     if (refocus.current) {
       refocus.current = false;
-      focus(addRef.current);
+      focusScreenReader(addRef.current);
     }
   }, [open]);
   useEffect(() => {

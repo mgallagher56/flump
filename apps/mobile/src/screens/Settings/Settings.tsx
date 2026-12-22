@@ -1,13 +1,14 @@
 import { SETTINGS } from "@flump/copy/settings";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { AccessibilityInfo, findNodeHandle, useWindowDimensions, View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { Card } from "../../components/Card/Card";
 import { ListDetailLayout } from "../../components/ListDetailLayout/ListDetailLayout";
 import { ListRow } from "../../components/ListRow/ListRow";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
 import type { TextRef } from "../../components/Text/Text";
+import { focusScreenReader } from "../../device/focusScreenReader";
 import { useScreenFocused } from "../../navigation/screenFocus";
 import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -134,16 +135,8 @@ function SettingsBody({ onOpen, pane, picked, onPick, onSplit }: SettingsBodyPro
   // heading so the change is announced. Not on first draw, and not when the page only widens.
   const heading = useRef<TextRef>(null);
   useEffect(() => {
-    const title = heading.current;
-    if (picked === null || !title) {
-      return;
-    }
-    // As SelectField: where the new architecture gives no node handle, the focus event goes to the view.
-    const node = findNodeHandle(title);
-    if (node != null) {
-      AccessibilityInfo.setAccessibilityFocus(node);
-    } else {
-      AccessibilityInfo.sendAccessibilityEvent(title, "focus");
+    if (picked !== null) {
+      focusScreenReader(heading.current);
     }
   }, [picked]);
   const list = (

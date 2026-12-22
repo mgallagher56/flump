@@ -93,4 +93,13 @@ describe("the FlumpDevice native module's sources", () => {
       expect(source).toMatch(/Function\(\s*"elapsedRealtimeMs"\s*\)/);
     }
   });
+
+  it("has focusScreenReader on Android, on the main thread, as focusScreenReader.ts calls it", () => {
+    const folder = "android/src/main/java/expo/modules/flumpdevice";
+    const read = (file: string) => readFileSync(join(moduleDir, folder, file), "utf8");
+    expect(read("FlumpDeviceModule.kt")).toMatch(
+      /AsyncFunction\("focusScreenReader"\) \{ viewTag: Int ->[\s\S]*?ScreenReaderFocus\.moveTo\([\s\S]*?\}\.runOnQueue\(Queues\.MAIN\)/,
+    );
+    expect(read("ScreenReaderFocus.kt")).toContain("ACTION_ACCESSIBILITY_FOCUS");
+  });
 });

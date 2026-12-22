@@ -1,14 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentRef } from "react";
-import {
-  AccessibilityInfo,
-  Animated,
-  findNodeHandle,
-  Platform,
-  ScrollView,
-  View,
-} from "react-native";
+import { AccessibilityInfo, Animated, Platform, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { focusScreenReader } from "../../device/focusScreenReader";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { pressedStyle } from "../Button/Button.styles";
@@ -102,20 +96,8 @@ export function SelectField<T extends string>({
   // Busy dims the row as not editable does: neither takes a press.
   const usable = editable && !busy;
 
-  // Screen readers start on the sheet's title, so the person hears where they are. Where there is
-  // no node handle to give (the new architecture may return none), the focus event goes to the view.
-  const focusTitle = () => {
-    const title = titleRef.current;
-    if (!title) {
-      return;
-    }
-    const node = findNodeHandle(title);
-    if (node != null) {
-      AccessibilityInfo.setAccessibilityFocus(node);
-    } else {
-      AccessibilityInfo.sendAccessibilityEvent(title, "focus");
-    }
-  };
+  // Screen readers start on the sheet's title, so the person hears where they are.
+  const focusTitle = () => focusScreenReader(titleRef.current);
 
   const sheet = (
     <SafeAreaView
