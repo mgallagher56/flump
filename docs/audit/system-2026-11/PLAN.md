@@ -6,7 +6,7 @@ This plan turns the audit's findings into nine slices. Each slice is one pull re
 
 - Findings: [FINDINGS.md](./FINDINGS.md). Target model: [TARGET-MODEL.md](./TARGET-MODEL.md). Today's map: [docs/system/value-map.yaml](../../system/value-map.yaml).
 - A slice is implemented only in the parts that open decisions do not touch (AGENTS.md section 13). Each slice lists its decisions.
-- Every slice follows the laws in AGENTS.md: an independent reviewer, hand-worked values for any changed calculation, a "Guard changes" heading, and a parity log row where a shared flow changes.
+- Every slice follows the laws in AGENTS.md: an independent reviewer, hand-worked values for any changed calculation, a "Guard changes" heading, and a file in `docs/audit/plans/mobile-parity/` where a shared flow changes and the phone does not match yet.
 - Every migration adds first, back-fills, switches readers, and drops a release later. Each data rewrite keeps a before-image table, as `LiabilitySignRule1794358050000` did.
 - Effort: S is under a day of agent work, M is one to two days, L is three or more.
 

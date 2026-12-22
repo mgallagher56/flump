@@ -8,15 +8,33 @@ What each page, tool and service writes, reads and shows.
 
 - Kind: flow, route `/app/onboarding`
 - Code: `apps/web/app/features/onboarding/useFinishOnboarding.ts`
-- Writes: [Salary (yearly pay before tax)](by-fact.md#salary), [Monthly take-home pay as typed in onboarding](by-fact.md#typed-take-home), [Employment type](by-fact.md#employment-type), [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates), [Year of birth](by-fact.md#birth-year), [Tax region](by-fact.md#tax-region), [Student loan plan](by-fact.md#student-loan-plan), [Account balance today](by-fact.md#account-balance), [Balance for each past month](by-fact.md#balance-history), [Value of a property](by-fact.md#home-value), [Housing status, has a mortgage, and mortgage type](by-fact.md#housing-status), [Monthly housing cost (rent or mortgage payment)](by-fact.md#housing-cost), [Budget lines](by-fact.md#budget-entries), [Other monthly outgoings as typed in onboarding](by-fact.md#other-outgoings), [Enabled pages and dashboard widgets](by-fact.md#enabled-pages-and-widgets)
+- Writes:
+  - [Salary (yearly pay before tax)](by-fact.md#salary)
+  - [Monthly take-home pay as typed in onboarding](by-fact.md#typed-take-home)
+  - [Employment type](by-fact.md#employment-type)
+  - [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates)
+  - [Year of birth](by-fact.md#birth-year)
+  - [Tax region](by-fact.md#tax-region)
+  - [Student loan plan](by-fact.md#student-loan-plan)
+  - [Account balance today](by-fact.md#account-balance)
+  - [Balance for each past month](by-fact.md#balance-history)
+  - [Value of a property](by-fact.md#home-value)
+  - [Housing status, has a mortgage, and mortgage type](by-fact.md#housing-status)
+  - [Monthly housing cost (rent or mortgage payment)](by-fact.md#housing-cost)
+  - [Budget lines](by-fact.md#budget-entries)
+  - [Other monthly outgoings as typed in onboarding](by-fact.md#other-outgoings)
+  - [Enabled pages and dashboard widgets](by-fact.md#enabled-pages-and-widgets)
 - Reads: none
-- Shows figures: [Take-home pay](by-fact.md#take-home), [Onboarding live summary (take-home, housing, left over before saving)](by-fact.md#onboarding-summary)
+- Shows figures:
+  - [Take-home pay](by-fact.md#take-home)
+  - [Onboarding live summary (take-home, housing, left over before saving)](by-fact.md#onboarding-summary)
 
 ## Welcome tour
 
 - Kind: flow, route `/app/welcome`
 - Code: `apps/web/app/features/intro/useFinishTour.ts`
-- Writes: [Enabled pages and dashboard widgets](by-fact.md#enabled-pages-and-widgets)
+- Writes:
+  - [Enabled pages and dashboard widgets](by-fact.md#enabled-pages-and-widgets)
 - Reads: none
 - Shows figures: none
 
@@ -24,48 +42,148 @@ What each page, tool and service writes, reads and shows.
 
 - Kind: page, route `/`
 - Code: `apps/web/app/routes/_index.tsx`
-- Writes: [Enabled pages and dashboard widgets](by-fact.md#enabled-pages-and-widgets), [Setup checklist progress](by-fact.md#setup-checklist)
-- Reads: [Salary (yearly pay before tax)](by-fact.md#salary), [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates), [Account balance today](by-fact.md#account-balance), [Balance for each past month](by-fact.md#balance-history), [Whether a month's check-in was started or finished](by-fact.md#check-in-done), [Value of a property](by-fact.md#home-value), [Buy-to-let mortgage balance, rate and type](by-fact.md#buy-to-let-mortgage), [Budget lines](by-fact.md#budget-entries), [Self Assessment income and expense records](by-fact.md#tax-records), [Check-in day of the month](by-fact.md#check-in-day), [Enabled pages and dashboard widgets](by-fact.md#enabled-pages-and-widgets), [Setup checklist progress](by-fact.md#setup-checklist)
-- Shows figures: [Net worth today](by-fact.md#net-worth), [Net worth over time](by-fact.md#net-worth-over-time), [Net worth change since last month](by-fact.md#net-worth-change), [Total debts](by-fact.md#total-debts), [Debt-free date and interest](by-fact.md#debt-free-date), [Take-home pay](by-fact.md#take-home), [Left over each month and budget totals](by-fact.md#left-over), [Safe to spend](by-fact.md#safe-to-spend), [Breathing room (months of cover)](by-fact.md#months-of-cover), [Savings total and saved each month](by-fact.md#savings-total), [Estimated Self Assessment tax](by-fact.md#estimated-tax), [Net worth trend bars (recent months)](by-fact.md#net-worth-trend)
+- Writes:
+  - [Enabled pages and dashboard widgets](by-fact.md#enabled-pages-and-widgets)
+  - [Setup checklist progress](by-fact.md#setup-checklist)
+- Reads:
+  - [Salary (yearly pay before tax)](by-fact.md#salary)
+  - [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates)
+  - [Account balance today](by-fact.md#account-balance)
+  - [Balance for each past month](by-fact.md#balance-history)
+  - [Whether a month's check-in was started or finished](by-fact.md#check-in-done)
+  - [Value of a property](by-fact.md#home-value)
+  - [Buy-to-let mortgage balance, rate and type](by-fact.md#buy-to-let-mortgage)
+  - [Budget lines](by-fact.md#budget-entries)
+  - [Self Assessment income and expense records](by-fact.md#tax-records)
+  - [Check-in day of the month](by-fact.md#check-in-day)
+  - [Enabled pages and dashboard widgets](by-fact.md#enabled-pages-and-widgets)
+  - [Setup checklist progress](by-fact.md#setup-checklist)
+- Shows figures:
+  - [Net worth today](by-fact.md#net-worth)
+  - [Net worth over time](by-fact.md#net-worth-over-time)
+  - [Net worth change since last month](by-fact.md#net-worth-change)
+  - [Total debts](by-fact.md#total-debts)
+  - [Debt-free date and interest](by-fact.md#debt-free-date)
+  - [Take-home pay](by-fact.md#take-home)
+  - [Left over each month and budget totals](by-fact.md#left-over)
+  - [Safe to spend](by-fact.md#safe-to-spend)
+  - [Breathing room (months of cover)](by-fact.md#months-of-cover)
+  - [Savings total and saved each month](by-fact.md#savings-total)
+  - [Estimated Self Assessment tax](by-fact.md#estimated-tax)
+  - [Net worth trend bars (recent months)](by-fact.md#net-worth-trend)
 
 ## Mobile app Home
 
 - Kind: page
 - Code: `apps/mobile/src/features/home/useHomeData.ts`
-- Writes: [Setup checklist progress](by-fact.md#setup-checklist)
-- Reads: [Salary (yearly pay before tax)](by-fact.md#salary), [Monthly take-home pay as typed in onboarding](by-fact.md#typed-take-home), [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates), [Student loan plan](by-fact.md#student-loan-plan), [Account balance today](by-fact.md#account-balance), [Balance for each past month](by-fact.md#balance-history), [Whether a month's check-in was started or finished](by-fact.md#check-in-done), [Value of a property](by-fact.md#home-value), [Monthly housing cost (rent or mortgage payment)](by-fact.md#housing-cost), [Budget lines](by-fact.md#budget-entries), [Self Assessment income and expense records](by-fact.md#tax-records), [Net worth choices (count the home, count the student loan, count pensions)](by-fact.md#net-worth-choices), [Check-in day of the month](by-fact.md#check-in-day), [Enabled pages and dashboard widgets](by-fact.md#enabled-pages-and-widgets), [Setup checklist progress](by-fact.md#setup-checklist)
-- Shows figures: [Net worth today](by-fact.md#net-worth), [Net worth over time](by-fact.md#net-worth-over-time), [Net worth change since last month](by-fact.md#net-worth-change), [Home's two-figure strip (left over each month, what you owe or pension pots)](by-fact.md#home-strip), [Take-home pay](by-fact.md#take-home), [Left over each month and budget totals](by-fact.md#left-over), [Net worth trend bars (recent months)](by-fact.md#net-worth-trend)
+- Writes:
+  - [Setup checklist progress](by-fact.md#setup-checklist)
+- Reads:
+  - [Salary (yearly pay before tax)](by-fact.md#salary)
+  - [Monthly take-home pay as typed in onboarding](by-fact.md#typed-take-home)
+  - [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates)
+  - [Student loan plan](by-fact.md#student-loan-plan)
+  - [Account balance today](by-fact.md#account-balance)
+  - [Balance for each past month](by-fact.md#balance-history)
+  - [Whether a month's check-in was started or finished](by-fact.md#check-in-done)
+  - [Value of a property](by-fact.md#home-value)
+  - [Monthly housing cost (rent or mortgage payment)](by-fact.md#housing-cost)
+  - [Budget lines](by-fact.md#budget-entries)
+  - [Self Assessment income and expense records](by-fact.md#tax-records)
+  - [Net worth choices (count the home, count the student loan, count pensions)](by-fact.md#net-worth-choices)
+  - [Check-in day of the month](by-fact.md#check-in-day)
+  - [Enabled pages and dashboard widgets](by-fact.md#enabled-pages-and-widgets)
+  - [Setup checklist progress](by-fact.md#setup-checklist)
+- Shows figures:
+  - [Net worth today](by-fact.md#net-worth)
+  - [Net worth over time](by-fact.md#net-worth-over-time)
+  - [Net worth change since last month](by-fact.md#net-worth-change)
+  - [Home's two-figure strip (left over each month, what you owe or pension pots)](by-fact.md#home-strip)
+  - [Take-home pay](by-fact.md#take-home)
+  - [Left over each month and budget totals](by-fact.md#left-over)
+  - [Net worth trend bars (recent months)](by-fact.md#net-worth-trend)
 
 ## Mobile app Onboarding
 
 - Kind: flow
 - Code: `apps/mobile/src/data/onboarding.ts`
-- Writes: [Salary (yearly pay before tax)](by-fact.md#salary), [Monthly take-home pay as typed in onboarding](by-fact.md#typed-take-home), [Employment type](by-fact.md#employment-type), [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates), [Year of birth](by-fact.md#birth-year), [Tax region](by-fact.md#tax-region), [Student loan plan](by-fact.md#student-loan-plan), [Account balance today](by-fact.md#account-balance), [Value of a property](by-fact.md#home-value), [Housing status, has a mortgage, and mortgage type](by-fact.md#housing-status), [Monthly housing cost (rent or mortgage payment)](by-fact.md#housing-cost), [Budget lines](by-fact.md#budget-entries), [Other monthly outgoings as typed in onboarding](by-fact.md#other-outgoings), [Enabled pages and dashboard widgets](by-fact.md#enabled-pages-and-widgets)
-- Reads: [Salary (yearly pay before tax)](by-fact.md#salary)
-- Shows figures: [Take-home pay](by-fact.md#take-home), [Onboarding live summary (take-home, housing, left over before saving)](by-fact.md#onboarding-summary)
+- Writes:
+  - [Salary (yearly pay before tax)](by-fact.md#salary)
+  - [Monthly take-home pay as typed in onboarding](by-fact.md#typed-take-home)
+  - [Employment type](by-fact.md#employment-type)
+  - [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates)
+  - [Year of birth](by-fact.md#birth-year)
+  - [Tax region](by-fact.md#tax-region)
+  - [Student loan plan](by-fact.md#student-loan-plan)
+  - [Account balance today](by-fact.md#account-balance)
+  - [Value of a property](by-fact.md#home-value)
+  - [Housing status, has a mortgage, and mortgage type](by-fact.md#housing-status)
+  - [Monthly housing cost (rent or mortgage payment)](by-fact.md#housing-cost)
+  - [Budget lines](by-fact.md#budget-entries)
+  - [Other monthly outgoings as typed in onboarding](by-fact.md#other-outgoings)
+  - [Enabled pages and dashboard widgets](by-fact.md#enabled-pages-and-widgets)
+- Reads:
+  - [Salary (yearly pay before tax)](by-fact.md#salary)
+- Shows figures:
+  - [Take-home pay](by-fact.md#take-home)
+  - [Onboarding live summary (take-home, housing, left over before saving)](by-fact.md#onboarding-summary)
 
 ## Mobile app Accounts
 
 - Kind: page
 - Code: `apps/mobile/src/features/accounts/useAccountsData.ts`
 - Writes: none
-- Reads: [Account balance today](by-fact.md#account-balance), [Joint ownership and the user's share of an account](by-fact.md#ownership-share), [Value of a property](by-fact.md#home-value), [Account type and kind](by-fact.md#account-type), [Net worth choices (count the home, count the student loan, count pensions)](by-fact.md#net-worth-choices), [Check-in day of the month](by-fact.md#check-in-day), [Account name](by-fact.md#account-name)
-- Shows figures: [Net worth today](by-fact.md#net-worth), [An account's balance as shown, and its change since last month](by-fact.md#account-shown-balance), [What you own, what you owe and what is not counted, by account](by-fact.md#account-groups), [Net worth trend bars (recent months)](by-fact.md#net-worth-trend)
+- Reads:
+  - [Account balance today](by-fact.md#account-balance)
+  - [Joint ownership and the user's share of an account](by-fact.md#ownership-share)
+  - [Value of a property](by-fact.md#home-value)
+  - [Account type and kind](by-fact.md#account-type)
+  - [Net worth choices (count the home, count the student loan, count pensions)](by-fact.md#net-worth-choices)
+  - [Check-in day of the month](by-fact.md#check-in-day)
+  - [Account name](by-fact.md#account-name)
+- Shows figures:
+  - [Net worth today](by-fact.md#net-worth)
+  - [An account's balance as shown, and its change since last month](by-fact.md#account-shown-balance)
+  - [What you own, what you owe and what is not counted, by account](by-fact.md#account-groups)
+  - [Net worth trend bars (recent months)](by-fact.md#net-worth-trend)
 
 ## Mobile app Account page
 
 - Kind: page
 - Code: `apps/mobile/src/screens/AccountDetail/AccountDetail.tsx`
-- Writes: [Account balance today](by-fact.md#account-balance)
-- Reads: [Account balance today](by-fact.md#account-balance), [Balance for each past month](by-fact.md#balance-history)
-- Shows figures: [An account's balance as shown, and its change since last month](by-fact.md#account-shown-balance), [An account's balance each month](by-fact.md#account-balance-series), [Change since the first month on a chart](by-fact.md#series-change)
+- Writes:
+  - [Account balance today](by-fact.md#account-balance)
+- Reads:
+  - [Account balance today](by-fact.md#account-balance)
+  - [Balance for each past month](by-fact.md#balance-history)
+- Shows figures:
+  - [An account's balance as shown, and its change since last month](by-fact.md#account-shown-balance)
+  - [An account's balance each month](by-fact.md#account-balance-series)
+  - [Change since the first month on a chart](by-fact.md#series-change)
 
 ## Mobile app Add or edit account
 
 - Kind: flow
 - Code: `apps/mobile/src/features/accounts/useAccountForm.ts`
-- Writes: [Student loan plan](by-fact.md#student-loan-plan), [Account balance today](by-fact.md#account-balance), [Joint ownership and the user's share of an account](by-fact.md#ownership-share), [Interest rate on an account](by-fact.md#account-rate), [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount), [Credit limit (or arranged overdraft limit) and 0% end date](by-fact.md#card-limit-and-zero-percent-end), [Mortgage term left and fix end date](by-fact.md#mortgage-term-and-fix-end), [Value of a property](by-fact.md#home-value), [Whether a property is the home or a rental](by-fact.md#property-kind), [Which property a mortgage is on](by-fact.md#mortgage-property-link), [How a mortgage is repaid](by-fact.md#repayment-type), [Buy-to-let mortgage balance, rate and type](by-fact.md#buy-to-let-mortgage), [Account type and kind](by-fact.md#account-type), [Estimated yearly return on an investment account](by-fact.md#investment-return), [Share of a rental property, as used for tax](by-fact.md#rental-share-for-tax), [Account name](by-fact.md#account-name)
-- Reads: [Partner mode toggle](by-fact.md#partner-mode)
+- Writes:
+  - [Student loan plan](by-fact.md#student-loan-plan)
+  - [Account balance today](by-fact.md#account-balance)
+  - [Joint ownership and the user's share of an account](by-fact.md#ownership-share)
+  - [Interest rate on an account](by-fact.md#account-rate)
+  - [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount)
+  - [Credit limit (or arranged overdraft limit) and 0% end date](by-fact.md#card-limit-and-zero-percent-end)
+  - [Mortgage term left and fix end date](by-fact.md#mortgage-term-and-fix-end)
+  - [Value of a property](by-fact.md#home-value)
+  - [Whether a property is the home or a rental](by-fact.md#property-kind)
+  - [Which property a mortgage is on](by-fact.md#mortgage-property-link)
+  - [How a mortgage is repaid](by-fact.md#repayment-type)
+  - [Buy-to-let mortgage balance, rate and type](by-fact.md#buy-to-let-mortgage)
+  - [Account type and kind](by-fact.md#account-type)
+  - [Estimated yearly return on an investment account](by-fact.md#investment-return)
+  - [Share of a rental property, as used for tax](by-fact.md#rental-share-for-tax)
+  - [Account name](by-fact.md#account-name)
+- Reads:
+  - [Partner mode toggle](by-fact.md#partner-mode)
 - Shows figures: none
 
 ## Mobile app Net worth history
@@ -73,24 +191,53 @@ What each page, tool and service writes, reads and shows.
 - Kind: page
 - Code: `apps/mobile/src/screens/NetWorthHistory/NetWorthHistory.tsx`
 - Writes: none
-- Reads: [Balance for each past month](by-fact.md#balance-history), [Net worth choices (count the home, count the student loan, count pensions)](by-fact.md#net-worth-choices)
-- Shows figures: [Net worth over time](by-fact.md#net-worth-over-time), [Change since the first month on a chart](by-fact.md#series-change)
+- Reads:
+  - [Balance for each past month](by-fact.md#balance-history)
+  - [Net worth choices (count the home, count the student loan, count pensions)](by-fact.md#net-worth-choices)
+- Shows figures:
+  - [Net worth over time](by-fact.md#net-worth-over-time)
+  - [Change since the first month on a chart](by-fact.md#series-change)
 
 ## Mobile app Monthly check-in
 
 - Kind: flow
 - Code: `apps/mobile/src/features/check-in/useSaveCheckIn.ts`
-- Writes: [Account balance today](by-fact.md#account-balance), [Balance for each past month](by-fact.md#balance-history), [Whether a month's check-in was started or finished](by-fact.md#check-in-done), [Value of a property](by-fact.md#home-value)
-- Reads: [Whether a month's check-in was started or finished](by-fact.md#check-in-done), [Interest rate on an account](by-fact.md#account-rate), [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount)
-- Shows figures: [Calculated balance offered in the check-in](by-fact.md#check-in-calculated-balance)
+- Writes:
+  - [Account balance today](by-fact.md#account-balance)
+  - [Balance for each past month](by-fact.md#balance-history)
+  - [Whether a month's check-in was started or finished](by-fact.md#check-in-done)
+  - [Value of a property](by-fact.md#home-value)
+- Reads:
+  - [Whether a month's check-in was started or finished](by-fact.md#check-in-done)
+  - [Interest rate on an account](by-fact.md#account-rate)
+  - [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount)
+- Shows figures:
+  - [Calculated balance offered in the check-in](by-fact.md#check-in-calculated-balance)
 
 ## Mobile app Budget
 
 - Kind: page
 - Code: `apps/mobile/src/features/budget/useBudgetData.ts`
-- Writes: [Budget lines](by-fact.md#budget-entries), [Which saved fact a budget line is linked to](by-fact.md#budget-entry-link-kind), [Setup checklist progress](by-fact.md#setup-checklist)
-- Reads: [Salary (yearly pay before tax)](by-fact.md#salary), [Monthly take-home pay as typed in onboarding](by-fact.md#typed-take-home), [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount), [Housing status, has a mortgage, and mortgage type](by-fact.md#housing-status), [Monthly housing cost (rent or mortgage payment)](by-fact.md#housing-cost), [Budget categories the user added](by-fact.md#custom-budget-categories), [Budget lines](by-fact.md#budget-entries), [Which saved fact a budget line is linked to](by-fact.md#budget-entry-link-kind), [Breathing room choices (accounts left out, income kept)](by-fact.md#breathing-room-choices)
-- Shows figures: [The Budget page's overview facts, ranked categories, breathing room basis and illustration](by-fact.md#budget-page), [Take-home pay](by-fact.md#take-home), [Left over each month and budget totals](by-fact.md#left-over), [Safe to spend](by-fact.md#safe-to-spend), [Breathing room (months of cover)](by-fact.md#months-of-cover)
+- Writes:
+  - [Budget lines](by-fact.md#budget-entries)
+  - [Which saved fact a budget line is linked to](by-fact.md#budget-entry-link-kind)
+  - [Setup checklist progress](by-fact.md#setup-checklist)
+- Reads:
+  - [Salary (yearly pay before tax)](by-fact.md#salary)
+  - [Monthly take-home pay as typed in onboarding](by-fact.md#typed-take-home)
+  - [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount)
+  - [Housing status, has a mortgage, and mortgage type](by-fact.md#housing-status)
+  - [Monthly housing cost (rent or mortgage payment)](by-fact.md#housing-cost)
+  - [Budget categories the user added](by-fact.md#custom-budget-categories)
+  - [Budget lines](by-fact.md#budget-entries)
+  - [Which saved fact a budget line is linked to](by-fact.md#budget-entry-link-kind)
+  - [Breathing room choices (accounts left out, income kept)](by-fact.md#breathing-room-choices)
+- Shows figures:
+  - [The Budget page's overview facts, ranked categories, breathing room basis and illustration](by-fact.md#budget-page)
+  - [Take-home pay](by-fact.md#take-home)
+  - [Left over each month and budget totals](by-fact.md#left-over)
+  - [Safe to spend](by-fact.md#safe-to-spend)
+  - [Breathing room (months of cover)](by-fact.md#months-of-cover)
 
 ## Mobile calculators
 
@@ -98,119 +245,314 @@ What each page, tool and service writes, reads and shows.
 - Code: `apps/mobile/app/(app)/calculators/[slug].tsx`
 - Writes: none
 - Reads: none
-- Shows figures: [Whose saved income is higher in a household, for the Child Benefit charge](by-fact.md#household-income-comparison)
+- Shows figures:
+  - [Whose saved income is higher in a household, for the Child Benefit charge](by-fact.md#household-income-comparison)
 
 ## Mobile app Cards and loans
 
 - Kind: page
 - Code: `apps/mobile/src/features/debt/useDebtData.ts`
 - Writes: none
-- Reads: [Account balance today](by-fact.md#account-balance), [Interest rate on an account](by-fact.md#account-rate), [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount), [Credit limit (or arranged overdraft limit) and 0% end date](by-fact.md#card-limit-and-zero-percent-end), [Budget lines](by-fact.md#budget-entries)
-- Shows figures: [The Debt page's saved figures, flags and pay-extra what-if](by-fact.md#debt-page), [Total debts](by-fact.md#total-debts), [Debt-free date and interest](by-fact.md#debt-free-date), [Left over each month and budget totals](by-fact.md#left-over)
+- Reads:
+  - [Account balance today](by-fact.md#account-balance)
+  - [Interest rate on an account](by-fact.md#account-rate)
+  - [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount)
+  - [Credit limit (or arranged overdraft limit) and 0% end date](by-fact.md#card-limit-and-zero-percent-end)
+  - [Budget lines](by-fact.md#budget-entries)
+- Shows figures:
+  - [The Debt page's saved figures, flags and pay-extra what-if](by-fact.md#debt-page)
+  - [Total debts](by-fact.md#total-debts)
+  - [Debt-free date and interest](by-fact.md#debt-free-date)
+  - [Left over each month and budget totals](by-fact.md#left-over)
 
 ## Mobile app Mortgage
 
 - Kind: page
 - Code: `apps/mobile/src/features/mortgage/useMortgageData.ts`
 - Writes: none
-- Reads: [Account balance today](by-fact.md#account-balance), [Balance for each past month](by-fact.md#balance-history), [Joint ownership and the user's share of an account](by-fact.md#ownership-share), [Interest rate on an account](by-fact.md#account-rate), [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount), [Mortgage term left and fix end date](by-fact.md#mortgage-term-and-fix-end), [Value of a property](by-fact.md#home-value), [Whether a property is the home or a rental](by-fact.md#property-kind), [Which property a mortgage is on](by-fact.md#mortgage-property-link), [How a mortgage is repaid](by-fact.md#repayment-type), [Buy-to-let mortgage balance, rate and type](by-fact.md#buy-to-let-mortgage)
-- Shows figures: [The Mortgage page's saved figures, hero, missing details and rate change](by-fact.md#mortgage-page), [Home equity](by-fact.md#home-equity), [Loan to value](by-fact.md#loan-to-value), [Mortgage monthly payment (calculated)](by-fact.md#mortgage-payment), [Mortgage payment rate comparison](by-fact.md#mortgage-rate-comparison), [Mortgage balance and payment at fix end](by-fact.md#mortgage-fix-end-estimate)
+- Reads:
+  - [Account balance today](by-fact.md#account-balance)
+  - [Balance for each past month](by-fact.md#balance-history)
+  - [Joint ownership and the user's share of an account](by-fact.md#ownership-share)
+  - [Interest rate on an account](by-fact.md#account-rate)
+  - [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount)
+  - [Mortgage term left and fix end date](by-fact.md#mortgage-term-and-fix-end)
+  - [Value of a property](by-fact.md#home-value)
+  - [Whether a property is the home or a rental](by-fact.md#property-kind)
+  - [Which property a mortgage is on](by-fact.md#mortgage-property-link)
+  - [How a mortgage is repaid](by-fact.md#repayment-type)
+  - [Buy-to-let mortgage balance, rate and type](by-fact.md#buy-to-let-mortgage)
+- Shows figures:
+  - [The Mortgage page's saved figures, hero, missing details and rate change](by-fact.md#mortgage-page)
+  - [Home equity](by-fact.md#home-equity)
+  - [Loan to value](by-fact.md#loan-to-value)
+  - [Mortgage monthly payment (calculated)](by-fact.md#mortgage-payment)
+  - [Mortgage payment rate comparison](by-fact.md#mortgage-rate-comparison)
+  - [Mortgage balance and payment at fix end](by-fact.md#mortgage-fix-end-estimate)
 
 ## Mobile app Mortgage estimates
 
 - Kind: page
 - Code: `apps/mobile/src/features/mortgage/useMortgageEstimatesData.ts`
 - Writes: none
-- Reads: [Salary (yearly pay before tax)](by-fact.md#salary), [Housing status, has a mortgage, and mortgage type](by-fact.md#housing-status), [Monthly housing cost (rent or mortgage payment)](by-fact.md#housing-cost), [Budget lines](by-fact.md#budget-entries)
-- Shows figures: [Left each month before housing](by-fact.md#housing-room), [Estimated loan from monthly payment](by-fact.md#mortgage-budget-loan-estimate), [Estimated borrowing range from income](by-fact.md#mortgage-income-multiple-range), [Mortgage payment rate comparison](by-fact.md#mortgage-rate-comparison), [Mortgage balance and payment at fix end](by-fact.md#mortgage-fix-end-estimate), [Property price after stamp duty and other buying costs](by-fact.md#property-price-after-buying-costs), [Estimated stamp duty (SDLT, LBTT, LTT)](by-fact.md#property-transaction-tax), [Mortgage estimates starting figures (left before housing, saved salary, residential mortgage)](by-fact.md#mortgage-estimates-saved)
+- Reads:
+  - [Salary (yearly pay before tax)](by-fact.md#salary)
+  - [Housing status, has a mortgage, and mortgage type](by-fact.md#housing-status)
+  - [Monthly housing cost (rent or mortgage payment)](by-fact.md#housing-cost)
+  - [Budget lines](by-fact.md#budget-entries)
+- Shows figures:
+  - [Left each month before housing](by-fact.md#housing-room)
+  - [Estimated loan from monthly payment](by-fact.md#mortgage-budget-loan-estimate)
+  - [Estimated borrowing range from income](by-fact.md#mortgage-income-multiple-range)
+  - [Mortgage payment rate comparison](by-fact.md#mortgage-rate-comparison)
+  - [Mortgage balance and payment at fix end](by-fact.md#mortgage-fix-end-estimate)
+  - [Property price after stamp duty and other buying costs](by-fact.md#property-price-after-buying-costs)
+  - [Estimated stamp duty (SDLT, LBTT, LTT)](by-fact.md#property-transaction-tax)
+  - [Mortgage estimates starting figures (left before housing, saved salary, residential mortgage)](by-fact.md#mortgage-estimates-saved)
 
 ## Mobile app Savings
 
 - Kind: page
 - Code: `apps/mobile/src/features/savings/useSavingsData.ts`
 - Writes: none
-- Reads: [Account balance today](by-fact.md#account-balance), [Joint ownership and the user's share of an account](by-fact.md#ownership-share), [Interest rate on an account](by-fact.md#account-rate), [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount), [Estimated yearly return on an investment account](by-fact.md#investment-return)
-- Shows figures: [Savings total and saved each month](by-fact.md#savings-total), [Savings interest over the next 12 months](by-fact.md#savings-interest), [ISA allowance used this tax year](by-fact.md#isa-allowance-used), [Savings page (totals, interest, ISA allowance, recorded returns, forecast)](by-fact.md#savings-page)
+- Reads:
+  - [Account balance today](by-fact.md#account-balance)
+  - [Joint ownership and the user's share of an account](by-fact.md#ownership-share)
+  - [Interest rate on an account](by-fact.md#account-rate)
+  - [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount)
+  - [Estimated yearly return on an investment account](by-fact.md#investment-return)
+- Shows figures:
+  - [Savings total and saved each month](by-fact.md#savings-total)
+  - [Savings interest over the next 12 months](by-fact.md#savings-interest)
+  - [ISA allowance used this tax year](by-fact.md#isa-allowance-used)
+  - [Savings page (totals, interest, ISA allowance, recorded returns, forecast)](by-fact.md#savings-page)
 
 ## Mobile app Pension
 
 - Kind: page
 - Code: `apps/mobile/src/features/pension/usePensionData.ts`
-- Writes: [Salary (yearly pay before tax)](by-fact.md#salary), [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates)
-- Reads: [Salary (yearly pay before tax)](by-fact.md#salary), [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates), [Tax region](by-fact.md#tax-region), [Account balance today](by-fact.md#account-balance), [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount)
-- Shows figures: [Take-home pay](by-fact.md#take-home), [Paid into pensions each month](by-fact.md#pension-going-in), [Pension page (pots total, going in, contribution what-if, tax trap)](by-fact.md#pension-page)
+- Writes:
+  - [Salary (yearly pay before tax)](by-fact.md#salary)
+  - [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates)
+- Reads:
+  - [Salary (yearly pay before tax)](by-fact.md#salary)
+  - [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates)
+  - [Tax region](by-fact.md#tax-region)
+  - [Account balance today](by-fact.md#account-balance)
+  - [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount)
+- Shows figures:
+  - [Take-home pay](by-fact.md#take-home)
+  - [Paid into pensions each month](by-fact.md#pension-going-in)
+  - [Pension page (pots total, going in, contribution what-if, tax trap)](by-fact.md#pension-page)
 
 ## Mobile app Retirement
 
 - Kind: page
 - Code: `apps/mobile/src/features/retirement/useRetirementData.ts`
-- Writes: [Retirement plan (ages, target, State Pension inputs, growth cases, excluded accounts)](by-fact.md#retirement-plan)
-- Reads: [Salary (yearly pay before tax)](by-fact.md#salary), [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates), [Year of birth](by-fact.md#birth-year), [Account balance today](by-fact.md#account-balance), [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount), [Mortgage term left and fix end date](by-fact.md#mortgage-term-and-fix-end), [Housing status, has a mortgage, and mortgage type](by-fact.md#housing-status), [Monthly housing cost (rent or mortgage payment)](by-fact.md#housing-cost), [Budget lines](by-fact.md#budget-entries), [Retirement plan (ages, target, State Pension inputs, growth cases, excluded accounts)](by-fact.md#retirement-plan)
-- Shows figures: [Estimated income in retirement](by-fact.md#retirement-income)
+- Writes:
+  - [Retirement plan (ages, target, State Pension inputs, growth cases, excluded accounts)](by-fact.md#retirement-plan)
+- Reads:
+  - [Salary (yearly pay before tax)](by-fact.md#salary)
+  - [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates)
+  - [Year of birth](by-fact.md#birth-year)
+  - [Account balance today](by-fact.md#account-balance)
+  - [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount)
+  - [Mortgage term left and fix end date](by-fact.md#mortgage-term-and-fix-end)
+  - [Housing status, has a mortgage, and mortgage type](by-fact.md#housing-status)
+  - [Monthly housing cost (rent or mortgage payment)](by-fact.md#housing-cost)
+  - [Budget lines](by-fact.md#budget-entries)
+  - [Retirement plan (ages, target, State Pension inputs, growth cases, excluded accounts)](by-fact.md#retirement-plan)
+- Shows figures:
+  - [Estimated income in retirement](by-fact.md#retirement-income)
 
 ## Mobile app Pay
 
 - Kind: page
 - Code: `apps/mobile/src/features/pay/usePayData.ts`
-- Writes: [Salary (yearly pay before tax)](by-fact.md#salary), [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency), [Hourly pay (pay basis, hourly rate and usual hours a week)](by-fact.md#hourly-pay), [Hours log for hourly pay (weeks or months of hours worked)](by-fact.md#hours-log), [Employment type](by-fact.md#employment-type), [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates), [Tax region](by-fact.md#tax-region), [Student loan plan](by-fact.md#student-loan-plan)
-- Reads: [Salary (yearly pay before tax)](by-fact.md#salary), [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency), [Hourly pay (pay basis, hourly rate and usual hours a week)](by-fact.md#hourly-pay), [Hours log for hourly pay (weeks or months of hours worked)](by-fact.md#hours-log), [Monthly take-home pay as typed in onboarding](by-fact.md#typed-take-home), [Employment type](by-fact.md#employment-type), [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates), [Tax region](by-fact.md#tax-region), [Student loan plan](by-fact.md#student-loan-plan)
-- Shows figures: [Take-home and pay before tax on one pay day (pay every week, 2 weeks or 4 weeks)](by-fact.md#pay-day-figures), [Take-home pay](by-fact.md#take-home), [Pay page (take-home breakdown and pay rise what-if)](by-fact.md#pay-page)
+- Writes:
+  - [Salary (yearly pay before tax)](by-fact.md#salary)
+  - [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency)
+  - [Hourly pay (pay basis, hourly rate and usual hours a week)](by-fact.md#hourly-pay)
+  - [Hours log for hourly pay (weeks or months of hours worked)](by-fact.md#hours-log)
+  - [Employment type](by-fact.md#employment-type)
+  - [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates)
+  - [Tax region](by-fact.md#tax-region)
+  - [Student loan plan](by-fact.md#student-loan-plan)
+- Reads:
+  - [Salary (yearly pay before tax)](by-fact.md#salary)
+  - [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency)
+  - [Hourly pay (pay basis, hourly rate and usual hours a week)](by-fact.md#hourly-pay)
+  - [Hours log for hourly pay (weeks or months of hours worked)](by-fact.md#hours-log)
+  - [Monthly take-home pay as typed in onboarding](by-fact.md#typed-take-home)
+  - [Employment type](by-fact.md#employment-type)
+  - [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates)
+  - [Tax region](by-fact.md#tax-region)
+  - [Student loan plan](by-fact.md#student-loan-plan)
+- Shows figures:
+  - [Take-home and pay before tax on one pay day (pay every week, 2 weeks or 4 weeks)](by-fact.md#pay-day-figures)
+  - [Take-home pay](by-fact.md#take-home)
+  - [Pay page (take-home breakdown and pay rise what-if)](by-fact.md#pay-page)
 
 ## Mobile app Self Assessment
 
 - Kind: page
 - Code: `apps/mobile/src/features/tax/useSelfAssessmentData.ts`
-- Writes: [Rent received on a rental property](by-fact.md#buy-to-let-rent), [Self Assessment income and expense records](by-fact.md#tax-records), [Enabled pages and dashboard widgets](by-fact.md#enabled-pages-and-widgets)
-- Reads: [Salary (yearly pay before tax)](by-fact.md#salary), [Employment type](by-fact.md#employment-type), [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates), [Tax region](by-fact.md#tax-region), [Rent received on a rental property](by-fact.md#buy-to-let-rent), [Self Assessment income and expense records](by-fact.md#tax-records), [Share of a rental property, as used for tax](by-fact.md#rental-share-for-tax)
-- Shows figures: [Estimated Self Assessment tax](by-fact.md#estimated-tax), [Income Tax taken through PAYE on the salary (estimate)](by-fact.md#paye-tax-estimate), [Mortgage interest carried forward to next year](by-fact.md#finance-costs-carried-forward), [Making Tax Digital qualifying income against its threshold](by-fact.md#mtd-qualifying-income), [Self Assessment page (sources, estimate, payments on account, workings)](by-fact.md#self-assessment-page), [One Self Assessment source (records, totals and allowance comparison)](by-fact.md#self-assessment-source)
+- Writes:
+  - [Rent received on a rental property](by-fact.md#buy-to-let-rent)
+  - [Self Assessment income and expense records](by-fact.md#tax-records)
+  - [Enabled pages and dashboard widgets](by-fact.md#enabled-pages-and-widgets)
+- Reads:
+  - [Salary (yearly pay before tax)](by-fact.md#salary)
+  - [Employment type](by-fact.md#employment-type)
+  - [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates)
+  - [Tax region](by-fact.md#tax-region)
+  - [Rent received on a rental property](by-fact.md#buy-to-let-rent)
+  - [Self Assessment income and expense records](by-fact.md#tax-records)
+  - [Share of a rental property, as used for tax](by-fact.md#rental-share-for-tax)
+- Shows figures:
+  - [Estimated Self Assessment tax](by-fact.md#estimated-tax)
+  - [Income Tax taken through PAYE on the salary (estimate)](by-fact.md#paye-tax-estimate)
+  - [Mortgage interest carried forward to next year](by-fact.md#finance-costs-carried-forward)
+  - [Making Tax Digital qualifying income against its threshold](by-fact.md#mtd-qualifying-income)
+  - [Self Assessment page (sources, estimate, payments on account, workings)](by-fact.md#self-assessment-page)
+  - [One Self Assessment source (records, totals and allowance comparison)](by-fact.md#self-assessment-source)
 
 ## Mobile app Settings (Profile)
 
 - Kind: page
 - Code: `apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx`
-- Writes: [Name and profile picture](by-fact.md#name-and-avatar), [Net worth choices (count the home, count the student loan, count pensions)](by-fact.md#net-worth-choices), [Check-in day of the month](by-fact.md#check-in-day), [Enabled pages and dashboard widgets](by-fact.md#enabled-pages-and-widgets)
-- Reads: [Name and profile picture](by-fact.md#name-and-avatar), [Check-in reminder email consent](by-fact.md#check-in-reminder-consent)
+- Writes:
+  - [Name and profile picture](by-fact.md#name-and-avatar)
+  - [Net worth choices (count the home, count the student loan, count pensions)](by-fact.md#net-worth-choices)
+  - [Check-in day of the month](by-fact.md#check-in-day)
+  - [Enabled pages and dashboard widgets](by-fact.md#enabled-pages-and-widgets)
+- Reads:
+  - [Name and profile picture](by-fact.md#name-and-avatar)
+  - [Check-in reminder email consent](by-fact.md#check-in-reminder-consent)
 - Shows figures: none
 
 ## Accounts
 
 - Kind: page, route `/app/accounts`
 - Code: `apps/web/app/routes/app.accounts._index.tsx`
-- Writes: [Student loan plan](by-fact.md#student-loan-plan), [Account balance today](by-fact.md#account-balance), [Joint ownership and the user's share of an account](by-fact.md#ownership-share), [Interest rate on an account](by-fact.md#account-rate), [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount), [Credit limit (or arranged overdraft limit) and 0% end date](by-fact.md#card-limit-and-zero-percent-end), [Mortgage term left and fix end date](by-fact.md#mortgage-term-and-fix-end), [Value of a property](by-fact.md#home-value), [Whether a property is the home or a rental](by-fact.md#property-kind), [Which property a mortgage is on](by-fact.md#mortgage-property-link), [How a mortgage is repaid](by-fact.md#repayment-type), [Buy-to-let mortgage balance, rate and type](by-fact.md#buy-to-let-mortgage), [Account type and kind](by-fact.md#account-type), [Estimated yearly return on an investment account](by-fact.md#investment-return), [Share of a rental property, as used for tax](by-fact.md#rental-share-for-tax), [Account name](by-fact.md#account-name)
-- Reads: [Account balance today](by-fact.md#account-balance), [Joint ownership and the user's share of an account](by-fact.md#ownership-share), [Value of a property](by-fact.md#home-value), [Partner mode toggle](by-fact.md#partner-mode), [Account name](by-fact.md#account-name)
-- Shows figures: [Net worth today](by-fact.md#net-worth), [An account's balance as shown, and its change since last month](by-fact.md#account-shown-balance), [What you own, what you owe and what is not counted, by account](by-fact.md#account-groups), [Net worth trend bars (recent months)](by-fact.md#net-worth-trend)
+- Writes:
+  - [Student loan plan](by-fact.md#student-loan-plan)
+  - [Account balance today](by-fact.md#account-balance)
+  - [Joint ownership and the user's share of an account](by-fact.md#ownership-share)
+  - [Interest rate on an account](by-fact.md#account-rate)
+  - [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount)
+  - [Credit limit (or arranged overdraft limit) and 0% end date](by-fact.md#card-limit-and-zero-percent-end)
+  - [Mortgage term left and fix end date](by-fact.md#mortgage-term-and-fix-end)
+  - [Value of a property](by-fact.md#home-value)
+  - [Whether a property is the home or a rental](by-fact.md#property-kind)
+  - [Which property a mortgage is on](by-fact.md#mortgage-property-link)
+  - [How a mortgage is repaid](by-fact.md#repayment-type)
+  - [Buy-to-let mortgage balance, rate and type](by-fact.md#buy-to-let-mortgage)
+  - [Account type and kind](by-fact.md#account-type)
+  - [Estimated yearly return on an investment account](by-fact.md#investment-return)
+  - [Share of a rental property, as used for tax](by-fact.md#rental-share-for-tax)
+  - [Account name](by-fact.md#account-name)
+- Reads:
+  - [Account balance today](by-fact.md#account-balance)
+  - [Joint ownership and the user's share of an account](by-fact.md#ownership-share)
+  - [Value of a property](by-fact.md#home-value)
+  - [Partner mode toggle](by-fact.md#partner-mode)
+  - [Account name](by-fact.md#account-name)
+- Shows figures:
+  - [Net worth today](by-fact.md#net-worth)
+  - [An account's balance as shown, and its change since last month](by-fact.md#account-shown-balance)
+  - [What you own, what you owe and what is not counted, by account](by-fact.md#account-groups)
+  - [Net worth trend bars (recent months)](by-fact.md#net-worth-trend)
 
 ## Account page
 
 - Kind: page, route `/app/accounts/:account`
 - Code: `apps/web/app/routes/app.accounts.$account.tsx`
-- Writes: [Account balance today](by-fact.md#account-balance), [Optional user-set goals on an account (several per account), such as a holiday or a purchase](by-fact.md#account-goal)
-- Reads: [Balance for each past month](by-fact.md#balance-history), [Optional user-set goals on an account (several per account), such as a holiday or a purchase](by-fact.md#account-goal)
-- Shows figures: [An account's balance as shown, and its change since last month](by-fact.md#account-shown-balance), [An account's balance each month](by-fact.md#account-balance-series), [Change since the first month on a chart](by-fact.md#series-change), [A savings goal's progress, estimated time to reach it and savings with it spent](by-fact.md#savings-goal-progress), [The monthly payment that clears a card, loan or mortgage by its paid-off-by month, against the saved payment](by-fact.md#debt-payoff-goal)
+- Writes:
+  - [Account balance today](by-fact.md#account-balance)
+  - [Optional user-set goals on an account (several per account), such as a holiday or a purchase](by-fact.md#account-goal)
+- Reads:
+  - [Balance for each past month](by-fact.md#balance-history)
+  - [Optional user-set goals on an account (several per account), such as a holiday or a purchase](by-fact.md#account-goal)
+- Shows figures:
+  - [An account's balance as shown, and its change since last month](by-fact.md#account-shown-balance)
+  - [An account's balance each month](by-fact.md#account-balance-series)
+  - [Change since the first month on a chart](by-fact.md#series-change)
+  - [A savings goal's progress, estimated time to reach it and savings with it spent](by-fact.md#savings-goal-progress)
+  - [The monthly payment that clears a card, loan or mortgage by its paid-off-by month, against the saved payment](by-fact.md#debt-payoff-goal)
 
 ## History
 
 - Kind: page, route `/app/accounts/history`
 - Code: `apps/web/app/routes/app.accounts.history.tsx`
 - Writes: none
-- Reads: [Account balance today](by-fact.md#account-balance), [Balance for each past month](by-fact.md#balance-history), [Interest rate on an account](by-fact.md#account-rate), [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount), [Net worth choices (count the home, count the student loan, count pensions)](by-fact.md#net-worth-choices), [Check-in day of the month](by-fact.md#check-in-day)
-- Shows figures: [Net worth today](by-fact.md#net-worth), [Net worth over time](by-fact.md#net-worth-over-time), [Where your money is held each month, by group and share](by-fact.md#holdings-over-time), [What you owe each month, by debts, mortgages and student loans](by-fact.md#debts-over-time), [Recorded net worth against the estimate from saved rates](by-fact.md#net-worth-against-estimate), [Change since the first month on a chart](by-fact.md#series-change)
+- Reads:
+  - [Account balance today](by-fact.md#account-balance)
+  - [Balance for each past month](by-fact.md#balance-history)
+  - [Interest rate on an account](by-fact.md#account-rate)
+  - [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount)
+  - [Net worth choices (count the home, count the student loan, count pensions)](by-fact.md#net-worth-choices)
+  - [Check-in day of the month](by-fact.md#check-in-day)
+- Shows figures:
+  - [Net worth today](by-fact.md#net-worth)
+  - [Net worth over time](by-fact.md#net-worth-over-time)
+  - [Where your money is held each month, by group and share](by-fact.md#holdings-over-time)
+  - [What you owe each month, by debts, mortgages and student loans](by-fact.md#debts-over-time)
+  - [Recorded net worth against the estimate from saved rates](by-fact.md#net-worth-against-estimate)
+  - [Change since the first month on a chart](by-fact.md#series-change)
 
 ## Monthly check-in
 
 - Kind: flow
 - Code: `apps/web/app/features/snapshot/useSaveSnapshot.ts`
-- Writes: [Account balance today](by-fact.md#account-balance), [Balance for each past month](by-fact.md#balance-history), [Whether a month's check-in was started or finished](by-fact.md#check-in-done), [Value of a property](by-fact.md#home-value)
-- Reads: [Interest rate on an account](by-fact.md#account-rate), [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount), [Mortgage term left and fix end date](by-fact.md#mortgage-term-and-fix-end)
-- Shows figures: [Calculated balance offered in the check-in](by-fact.md#check-in-calculated-balance)
+- Writes:
+  - [Account balance today](by-fact.md#account-balance)
+  - [Balance for each past month](by-fact.md#balance-history)
+  - [Whether a month's check-in was started or finished](by-fact.md#check-in-done)
+  - [Value of a property](by-fact.md#home-value)
+- Reads:
+  - [Interest rate on an account](by-fact.md#account-rate)
+  - [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount)
+  - [Mortgage term left and fix end date](by-fact.md#mortgage-term-and-fix-end)
+- Shows figures:
+  - [Calculated balance offered in the check-in](by-fact.md#check-in-calculated-balance)
 
 ## Mortgage
 
 - Kind: page, route `/app/mortgage`
 - Code: `apps/web/app/containers/mortgage/MortgageContainer.tsx`
-- Writes: [Account balance today](by-fact.md#account-balance), [Interest rate on an account](by-fact.md#account-rate), [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount), [Mortgage term left and fix end date](by-fact.md#mortgage-term-and-fix-end), [Value of a property](by-fact.md#home-value), [Which property a mortgage is on](by-fact.md#mortgage-property-link), [How a mortgage is repaid](by-fact.md#repayment-type), [Buy-to-let mortgage balance, rate and type](by-fact.md#buy-to-let-mortgage), [Housing status, has a mortgage, and mortgage type](by-fact.md#housing-status), [Monthly housing cost (rent or mortgage payment)](by-fact.md#housing-cost)
-- Reads: [Account balance today](by-fact.md#account-balance), [Joint ownership and the user's share of an account](by-fact.md#ownership-share), [Interest rate on an account](by-fact.md#account-rate), [Mortgage term left and fix end date](by-fact.md#mortgage-term-and-fix-end), [Value of a property](by-fact.md#home-value), [Whether a property is the home or a rental](by-fact.md#property-kind), [Which property a mortgage is on](by-fact.md#mortgage-property-link), [How a mortgage is repaid](by-fact.md#repayment-type), [Buy-to-let mortgage balance, rate and type](by-fact.md#buy-to-let-mortgage), [Rent received on a rental property](by-fact.md#buy-to-let-rent), [Housing status, has a mortgage, and mortgage type](by-fact.md#housing-status)
-- Shows figures: [The Mortgage page's saved figures, hero, missing details and rate change](by-fact.md#mortgage-page), [Home equity](by-fact.md#home-equity), [Recorded mortgage balance against its repayment schedule, equity and savings over time](by-fact.md#mortgage-recorded-history), [Loan to value](by-fact.md#loan-to-value), [Mortgage monthly payment (calculated)](by-fact.md#mortgage-payment), [Mortgage payment rate comparison](by-fact.md#mortgage-rate-comparison), [Mortgage balance and payment at fix end](by-fact.md#mortgage-fix-end-estimate), [Default mortgage rate band by LTV](by-fact.md#mortgage-ltv-rate-band)
+- Writes:
+  - [Account balance today](by-fact.md#account-balance)
+  - [Interest rate on an account](by-fact.md#account-rate)
+  - [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount)
+  - [Mortgage term left and fix end date](by-fact.md#mortgage-term-and-fix-end)
+  - [Value of a property](by-fact.md#home-value)
+  - [Which property a mortgage is on](by-fact.md#mortgage-property-link)
+  - [How a mortgage is repaid](by-fact.md#repayment-type)
+  - [Buy-to-let mortgage balance, rate and type](by-fact.md#buy-to-let-mortgage)
+  - [Housing status, has a mortgage, and mortgage type](by-fact.md#housing-status)
+  - [Monthly housing cost (rent or mortgage payment)](by-fact.md#housing-cost)
+- Reads:
+  - [Account balance today](by-fact.md#account-balance)
+  - [Joint ownership and the user's share of an account](by-fact.md#ownership-share)
+  - [Interest rate on an account](by-fact.md#account-rate)
+  - [Mortgage term left and fix end date](by-fact.md#mortgage-term-and-fix-end)
+  - [Value of a property](by-fact.md#home-value)
+  - [Whether a property is the home or a rental](by-fact.md#property-kind)
+  - [Which property a mortgage is on](by-fact.md#mortgage-property-link)
+  - [How a mortgage is repaid](by-fact.md#repayment-type)
+  - [Buy-to-let mortgage balance, rate and type](by-fact.md#buy-to-let-mortgage)
+  - [Rent received on a rental property](by-fact.md#buy-to-let-rent)
+  - [Housing status, has a mortgage, and mortgage type](by-fact.md#housing-status)
+- Shows figures:
+  - [The Mortgage page's saved figures, hero, missing details and rate change](by-fact.md#mortgage-page)
+  - [Home equity](by-fact.md#home-equity)
+  - [Recorded mortgage balance against its repayment schedule, equity and savings over time](by-fact.md#mortgage-recorded-history)
+  - [Loan to value](by-fact.md#loan-to-value)
+  - [Mortgage monthly payment (calculated)](by-fact.md#mortgage-payment)
+  - [Mortgage payment rate comparison](by-fact.md#mortgage-rate-comparison)
+  - [Mortgage balance and payment at fix end](by-fact.md#mortgage-fix-end-estimate)
+  - [Default mortgage rate band by LTV](by-fact.md#mortgage-ltv-rate-band)
 
 ## Mortgage estimates
 
@@ -218,102 +560,257 @@ What each page, tool and service writes, reads and shows.
 - Code: `apps/web/app/containers/mortgage/MortgageEstimatesContainer.tsx`
 - Writes: none
 - Reads: none
-- Shows figures: [Left each month before housing](by-fact.md#housing-room), [Estimated loan from monthly payment](by-fact.md#mortgage-budget-loan-estimate), [Estimated borrowing range from income](by-fact.md#mortgage-income-multiple-range), [Property price after stamp duty and other buying costs](by-fact.md#property-price-after-buying-costs), [Estimated stamp duty (SDLT, LBTT, LTT)](by-fact.md#property-transaction-tax), [Mortgage estimates starting figures (left before housing, saved salary, residential mortgage)](by-fact.md#mortgage-estimates-saved)
+- Shows figures:
+  - [Left each month before housing](by-fact.md#housing-room)
+  - [Estimated loan from monthly payment](by-fact.md#mortgage-budget-loan-estimate)
+  - [Estimated borrowing range from income](by-fact.md#mortgage-income-multiple-range)
+  - [Property price after stamp duty and other buying costs](by-fact.md#property-price-after-buying-costs)
+  - [Estimated stamp duty (SDLT, LBTT, LTT)](by-fact.md#property-transaction-tax)
+  - [Mortgage estimates starting figures (left before housing, saved salary, residential mortgage)](by-fact.md#mortgage-estimates-saved)
 
 ## Budget
 
 - Kind: page, route `/app/budget`
 - Code: `apps/web/app/containers/budget/BudgetContainer.tsx`
-- Writes: [Housing status, has a mortgage, and mortgage type](by-fact.md#housing-status), [Monthly housing cost (rent or mortgage payment)](by-fact.md#housing-cost), [Budget categories the user added](by-fact.md#custom-budget-categories), [Budget lines](by-fact.md#budget-entries), [Which saved fact a budget line is linked to](by-fact.md#budget-entry-link-kind), [The months a budget line counts, and its later amounts](by-fact.md#budget-entry-dates), [Which account a savings or debt budget line reads](by-fact.md#budget-entry-link-account), [Breathing room choices (accounts left out, income kept)](by-fact.md#breathing-room-choices), [Setup checklist progress](by-fact.md#setup-checklist)
-- Reads: [Housing status, has a mortgage, and mortgage type](by-fact.md#housing-status), [Monthly housing cost (rent or mortgage payment)](by-fact.md#housing-cost), [Budget categories the user added](by-fact.md#custom-budget-categories), [Budget lines](by-fact.md#budget-entries), [Which saved fact a budget line is linked to](by-fact.md#budget-entry-link-kind), [Which account a savings or debt budget line reads](by-fact.md#budget-entry-link-account), [Partner mode toggle](by-fact.md#partner-mode)
-- Shows figures: [The Budget page's overview facts, ranked categories, breathing room basis and illustration](by-fact.md#budget-page), [Take-home pay](by-fact.md#take-home), [Left over each month and budget totals](by-fact.md#left-over), [Breathing room (months of cover)](by-fact.md#months-of-cover)
+- Writes:
+  - [Housing status, has a mortgage, and mortgage type](by-fact.md#housing-status)
+  - [Monthly housing cost (rent or mortgage payment)](by-fact.md#housing-cost)
+  - [Budget categories the user added](by-fact.md#custom-budget-categories)
+  - [Budget lines](by-fact.md#budget-entries)
+  - [Which saved fact a budget line is linked to](by-fact.md#budget-entry-link-kind)
+  - [The months a budget line counts, and its later amounts](by-fact.md#budget-entry-dates)
+  - [Which account a savings or debt budget line reads](by-fact.md#budget-entry-link-account)
+  - [Breathing room choices (accounts left out, income kept)](by-fact.md#breathing-room-choices)
+  - [Setup checklist progress](by-fact.md#setup-checklist)
+- Reads:
+  - [Housing status, has a mortgage, and mortgage type](by-fact.md#housing-status)
+  - [Monthly housing cost (rent or mortgage payment)](by-fact.md#housing-cost)
+  - [Budget categories the user added](by-fact.md#custom-budget-categories)
+  - [Budget lines](by-fact.md#budget-entries)
+  - [Which saved fact a budget line is linked to](by-fact.md#budget-entry-link-kind)
+  - [Which account a savings or debt budget line reads](by-fact.md#budget-entry-link-account)
+  - [Partner mode toggle](by-fact.md#partner-mode)
+- Shows figures:
+  - [The Budget page's overview facts, ranked categories, breathing room basis and illustration](by-fact.md#budget-page)
+  - [Take-home pay](by-fact.md#take-home)
+  - [Left over each month and budget totals](by-fact.md#left-over)
+  - [Breathing room (months of cover)](by-fact.md#months-of-cover)
 
 ## Savings
 
 - Kind: page, route `/app/savings`
 - Code: `apps/web/app/routes/app.savings.tsx`
-- Writes: [Account balance today](by-fact.md#account-balance), [Interest rate on an account](by-fact.md#account-rate), [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount), [Account type and kind](by-fact.md#account-type), [Estimated yearly return on an investment account](by-fact.md#investment-return)
-- Reads: [Account balance today](by-fact.md#account-balance), [Optional user-set goals on an account (several per account), such as a holiday or a purchase](by-fact.md#account-goal), [Joint ownership and the user's share of an account](by-fact.md#ownership-share), [Interest rate on an account](by-fact.md#account-rate), [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount), [Estimated yearly return on an investment account](by-fact.md#investment-return), [Partner mode toggle](by-fact.md#partner-mode)
-- Shows figures: [Breathing room (months of cover)](by-fact.md#months-of-cover), [Savings total and saved each month](by-fact.md#savings-total), [Savings interest over the next 12 months](by-fact.md#savings-interest), [A savings goal's progress, estimated time to reach it and savings with it spent](by-fact.md#savings-goal-progress), [ISA allowance used this tax year](by-fact.md#isa-allowance-used), [Savings page (totals, interest, ISA allowance, recorded returns, forecast)](by-fact.md#savings-page)
+- Writes:
+  - [Account balance today](by-fact.md#account-balance)
+  - [Interest rate on an account](by-fact.md#account-rate)
+  - [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount)
+  - [Account type and kind](by-fact.md#account-type)
+  - [Estimated yearly return on an investment account](by-fact.md#investment-return)
+- Reads:
+  - [Account balance today](by-fact.md#account-balance)
+  - [Optional user-set goals on an account (several per account), such as a holiday or a purchase](by-fact.md#account-goal)
+  - [Joint ownership and the user's share of an account](by-fact.md#ownership-share)
+  - [Interest rate on an account](by-fact.md#account-rate)
+  - [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount)
+  - [Estimated yearly return on an investment account](by-fact.md#investment-return)
+  - [Partner mode toggle](by-fact.md#partner-mode)
+- Shows figures:
+  - [Breathing room (months of cover)](by-fact.md#months-of-cover)
+  - [Savings total and saved each month](by-fact.md#savings-total)
+  - [Savings interest over the next 12 months](by-fact.md#savings-interest)
+  - [A savings goal's progress, estimated time to reach it and savings with it spent](by-fact.md#savings-goal-progress)
+  - [ISA allowance used this tax year](by-fact.md#isa-allowance-used)
+  - [Savings page (totals, interest, ISA allowance, recorded returns, forecast)](by-fact.md#savings-page)
 
 ## Debt
 
 - Kind: page, route `/app/debt`
 - Code: `apps/web/app/routes/app.debt.tsx`
-- Writes: [Account balance today](by-fact.md#account-balance), [Interest rate on an account](by-fact.md#account-rate), [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount), [Credit limit (or arranged overdraft limit) and 0% end date](by-fact.md#card-limit-and-zero-percent-end), [Account type and kind](by-fact.md#account-type)
-- Reads: [Account balance today](by-fact.md#account-balance), [Optional user-set goals on an account (several per account), such as a holiday or a purchase](by-fact.md#account-goal), [Interest rate on an account](by-fact.md#account-rate), [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount), [Credit limit (or arranged overdraft limit) and 0% end date](by-fact.md#card-limit-and-zero-percent-end), [Budget lines](by-fact.md#budget-entries), [Partner mode toggle](by-fact.md#partner-mode)
-- Shows figures: [The Debt page's saved figures, flags and pay-extra what-if](by-fact.md#debt-page), [Total debts](by-fact.md#total-debts), [Debt-free date and interest](by-fact.md#debt-free-date), [Left over each month and budget totals](by-fact.md#left-over)
+- Writes:
+  - [Account balance today](by-fact.md#account-balance)
+  - [Interest rate on an account](by-fact.md#account-rate)
+  - [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount)
+  - [Credit limit (or arranged overdraft limit) and 0% end date](by-fact.md#card-limit-and-zero-percent-end)
+  - [Account type and kind](by-fact.md#account-type)
+- Reads:
+  - [Account balance today](by-fact.md#account-balance)
+  - [Optional user-set goals on an account (several per account), such as a holiday or a purchase](by-fact.md#account-goal)
+  - [Interest rate on an account](by-fact.md#account-rate)
+  - [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount)
+  - [Credit limit (or arranged overdraft limit) and 0% end date](by-fact.md#card-limit-and-zero-percent-end)
+  - [Budget lines](by-fact.md#budget-entries)
+  - [Partner mode toggle](by-fact.md#partner-mode)
+- Shows figures:
+  - [The Debt page's saved figures, flags and pay-extra what-if](by-fact.md#debt-page)
+  - [Total debts](by-fact.md#total-debts)
+  - [Debt-free date and interest](by-fact.md#debt-free-date)
+  - [Left over each month and budget totals](by-fact.md#left-over)
 
 ## Pension
 
 - Kind: page, route `/app/pension`
 - Code: `apps/web/app/routes/app.pension.tsx`
-- Writes: [Salary (yearly pay before tax)](by-fact.md#salary), [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates), [Account balance today](by-fact.md#account-balance), [Interest rate on an account](by-fact.md#account-rate), [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount), [Account type and kind](by-fact.md#account-type)
-- Reads: [Salary (yearly pay before tax)](by-fact.md#salary), [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates), [Tax region](by-fact.md#tax-region), [Account balance today](by-fact.md#account-balance), [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount)
-- Shows figures: [Take-home pay](by-fact.md#take-home), [Paid into pensions each month](by-fact.md#pension-going-in), [Pension page (pots total, going in, contribution what-if, tax trap)](by-fact.md#pension-page)
+- Writes:
+  - [Salary (yearly pay before tax)](by-fact.md#salary)
+  - [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates)
+  - [Account balance today](by-fact.md#account-balance)
+  - [Interest rate on an account](by-fact.md#account-rate)
+  - [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount)
+  - [Account type and kind](by-fact.md#account-type)
+- Reads:
+  - [Salary (yearly pay before tax)](by-fact.md#salary)
+  - [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates)
+  - [Tax region](by-fact.md#tax-region)
+  - [Account balance today](by-fact.md#account-balance)
+  - [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount)
+- Shows figures:
+  - [Take-home pay](by-fact.md#take-home)
+  - [Paid into pensions each month](by-fact.md#pension-going-in)
+  - [Pension page (pots total, going in, contribution what-if, tax trap)](by-fact.md#pension-page)
 
 ## Retirement plan
 
 - Kind: page, route `/app/retirement`
 - Code: `apps/web/app/routes/app.retirement.tsx`
-- Writes: [Retirement plan (ages, target, State Pension inputs, growth cases, excluded accounts)](by-fact.md#retirement-plan)
-- Reads: [Salary (yearly pay before tax)](by-fact.md#salary), [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates), [Year of birth](by-fact.md#birth-year), [Tax region](by-fact.md#tax-region), [Account balance today](by-fact.md#account-balance), [Balance for each past month](by-fact.md#balance-history), [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount), [Mortgage term left and fix end date](by-fact.md#mortgage-term-and-fix-end), [Housing status, has a mortgage, and mortgage type](by-fact.md#housing-status), [Monthly housing cost (rent or mortgage payment)](by-fact.md#housing-cost), [The months a budget line counts, and its later amounts](by-fact.md#budget-entry-dates), [Retirement plan (ages, target, State Pension inputs, growth cases, excluded accounts)](by-fact.md#retirement-plan)
-- Shows figures: [Paid into pensions each month](by-fact.md#pension-going-in), [Estimated income in retirement](by-fact.md#retirement-income)
+- Writes:
+  - [Retirement plan (ages, target, State Pension inputs, growth cases, excluded accounts)](by-fact.md#retirement-plan)
+- Reads:
+  - [Salary (yearly pay before tax)](by-fact.md#salary)
+  - [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates)
+  - [Year of birth](by-fact.md#birth-year)
+  - [Tax region](by-fact.md#tax-region)
+  - [Account balance today](by-fact.md#account-balance)
+  - [Balance for each past month](by-fact.md#balance-history)
+  - [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount)
+  - [Mortgage term left and fix end date](by-fact.md#mortgage-term-and-fix-end)
+  - [Housing status, has a mortgage, and mortgage type](by-fact.md#housing-status)
+  - [Monthly housing cost (rent or mortgage payment)](by-fact.md#housing-cost)
+  - [The months a budget line counts, and its later amounts](by-fact.md#budget-entry-dates)
+  - [Retirement plan (ages, target, State Pension inputs, growth cases, excluded accounts)](by-fact.md#retirement-plan)
+- Shows figures:
+  - [Paid into pensions each month](by-fact.md#pension-going-in)
+  - [Estimated income in retirement](by-fact.md#retirement-income)
 
 ## Take-home
 
 - Kind: page, route `/app/take-home`
 - Code: `apps/web/app/routes/app.take-home.tsx`
-- Writes: [Hours log for hourly pay (weeks or months of hours worked)](by-fact.md#hours-log)
-- Reads: [Salary (yearly pay before tax)](by-fact.md#salary), [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency), [Hours log for hourly pay (weeks or months of hours worked)](by-fact.md#hours-log)
-- Shows figures: [Take-home and pay before tax on one pay day (pay every week, 2 weeks or 4 weeks)](by-fact.md#pay-day-figures), [Take-home pay](by-fact.md#take-home), [Pay page (take-home breakdown and pay rise what-if)](by-fact.md#pay-page)
+- Writes:
+  - [Hours log for hourly pay (weeks or months of hours worked)](by-fact.md#hours-log)
+- Reads:
+  - [Salary (yearly pay before tax)](by-fact.md#salary)
+  - [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency)
+  - [Hours log for hourly pay (weeks or months of hours worked)](by-fact.md#hours-log)
+- Shows figures:
+  - [Take-home and pay before tax on one pay day (pay every week, 2 weeks or 4 weeks)](by-fact.md#pay-day-figures)
+  - [Take-home pay](by-fact.md#take-home)
+  - [Pay page (take-home breakdown and pay rise what-if)](by-fact.md#pay-page)
 
 ## Self Assessment
 
 - Kind: page, route `/app/self-assessment`
 - Code: `apps/web/app/containers/tax/TaxContainer.tsx`
-- Writes: [Salary (yearly pay before tax)](by-fact.md#salary), [Mortgage rates between dates](by-fact.md#mortgage-rate-periods), [Rent received on a rental property](by-fact.md#buy-to-let-rent), [Self Assessment income and expense records](by-fact.md#tax-records), [Enabled pages and dashboard widgets](by-fact.md#enabled-pages-and-widgets)
-- Reads: [Salary (yearly pay before tax)](by-fact.md#salary), [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates), [Tax region](by-fact.md#tax-region), [Mortgage rates between dates](by-fact.md#mortgage-rate-periods), [Buy-to-let mortgage balance, rate and type](by-fact.md#buy-to-let-mortgage), [Rent received on a rental property](by-fact.md#buy-to-let-rent), [Self Assessment income and expense records](by-fact.md#tax-records), [Share of a rental property, as used for tax](by-fact.md#rental-share-for-tax)
-- Shows figures: [Estimated Self Assessment tax](by-fact.md#estimated-tax), [Income Tax taken through PAYE on the salary (estimate)](by-fact.md#paye-tax-estimate), [Mortgage interest carried forward to next year](by-fact.md#finance-costs-carried-forward), [Making Tax Digital qualifying income against its threshold](by-fact.md#mtd-qualifying-income), [Self Assessment page (sources, estimate, payments on account, workings)](by-fact.md#self-assessment-page)
+- Writes:
+  - [Salary (yearly pay before tax)](by-fact.md#salary)
+  - [Mortgage rates between dates](by-fact.md#mortgage-rate-periods)
+  - [Rent received on a rental property](by-fact.md#buy-to-let-rent)
+  - [Self Assessment income and expense records](by-fact.md#tax-records)
+  - [Enabled pages and dashboard widgets](by-fact.md#enabled-pages-and-widgets)
+- Reads:
+  - [Salary (yearly pay before tax)](by-fact.md#salary)
+  - [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates)
+  - [Tax region](by-fact.md#tax-region)
+  - [Mortgage rates between dates](by-fact.md#mortgage-rate-periods)
+  - [Buy-to-let mortgage balance, rate and type](by-fact.md#buy-to-let-mortgage)
+  - [Rent received on a rental property](by-fact.md#buy-to-let-rent)
+  - [Self Assessment income and expense records](by-fact.md#tax-records)
+  - [Share of a rental property, as used for tax](by-fact.md#rental-share-for-tax)
+- Shows figures:
+  - [Estimated Self Assessment tax](by-fact.md#estimated-tax)
+  - [Income Tax taken through PAYE on the salary (estimate)](by-fact.md#paye-tax-estimate)
+  - [Mortgage interest carried forward to next year](by-fact.md#finance-costs-carried-forward)
+  - [Making Tax Digital qualifying income against its threshold](by-fact.md#mtd-qualifying-income)
+  - [Self Assessment page (sources, estimate, payments on account, workings)](by-fact.md#self-assessment-page)
 
 ## Self Assessment source page
 
 - Kind: page, route `/app/self-assessment/:source`
 - Code: `apps/web/app/containers/tax/TaxSourceContainer.tsx`
 - Writes: none
-- Reads: [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates)
-- Shows figures: [One Self Assessment source (records, totals and allowance comparison)](by-fact.md#self-assessment-source)
+- Reads:
+  - [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates)
+- Shows figures:
+  - [One Self Assessment source (records, totals and allowance comparison)](by-fact.md#self-assessment-source)
 
 ## Invoicing and work log
 
 - Kind: page, route `/app/invoicing`
 - Code: `apps/web/app/routes/app.invoicing.tsx`
-- Writes: [Self-employed invoicing settings (default hourly rate, business details, VAT number, invoice prefix and sequence)](by-fact.md#invoicing-settings), [Self-employed billable work log entries](by-fact.md#work-log-entries), [Running work timer (one per person; start time, task, client, rate and the entry it adds to)](by-fact.md#work-timer), [Self-employed invoices (number, status, client details, dates, optional VAT rate and totals)](by-fact.md#invoices)
-- Reads: [Self-employed invoicing settings (default hourly rate, business details, VAT number, invoice prefix and sequence)](by-fact.md#invoicing-settings), [Self-employed billable work log entries](by-fact.md#work-log-entries), [Running work timer (one per person; start time, task, client, rate and the entry it adds to)](by-fact.md#work-timer), [Self-employed invoices (number, status, client details, dates, optional VAT rate and totals)](by-fact.md#invoices)
-- Shows figures: [Invoice subtotal, VAT amount and total](by-fact.md#invoice-totals), [Unbilled hours, unbilled amount, outstanding issued invoices and paid in tax year](by-fact.md#invoicing-kpis), [Making Tax Digital qualifying income against its threshold](by-fact.md#mtd-qualifying-income)
+- Writes:
+  - [Self-employed invoicing settings (default hourly rate, business details, VAT number, invoice prefix and sequence)](by-fact.md#invoicing-settings)
+  - [Self-employed billable work log entries](by-fact.md#work-log-entries)
+  - [Running work timer (one per person; start time, task, client, rate and the entry it adds to)](by-fact.md#work-timer)
+  - [Self-employed invoices (number, status, client details, dates, optional VAT rate and totals)](by-fact.md#invoices)
+- Reads:
+  - [Self-employed invoicing settings (default hourly rate, business details, VAT number, invoice prefix and sequence)](by-fact.md#invoicing-settings)
+  - [Self-employed billable work log entries](by-fact.md#work-log-entries)
+  - [Running work timer (one per person; start time, task, client, rate and the entry it adds to)](by-fact.md#work-timer)
+  - [Self-employed invoices (number, status, client details, dates, optional VAT rate and totals)](by-fact.md#invoices)
+- Shows figures:
+  - [Invoice subtotal, VAT amount and total](by-fact.md#invoice-totals)
+  - [Unbilled hours, unbilled amount, outstanding issued invoices and paid in tax year](by-fact.md#invoicing-kpis)
+  - [Making Tax Digital qualifying income against its threshold](by-fact.md#mtd-qualifying-income)
 
 ## Profile
 
 - Kind: page, route `/app/profile`
 - Code: `apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx`
-- Writes: [Salary (yearly pay before tax)](by-fact.md#salary), [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency), [Hourly pay (pay basis, hourly rate and usual hours a week)](by-fact.md#hourly-pay), [Employment type](by-fact.md#employment-type), [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates), [Year of birth](by-fact.md#birth-year), [Tax region](by-fact.md#tax-region), [Student loan plan](by-fact.md#student-loan-plan), [Name and profile picture](by-fact.md#name-and-avatar), [Partner mode toggle](by-fact.md#partner-mode)
-- Reads: [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency), [Hourly pay (pay basis, hourly rate and usual hours a week)](by-fact.md#hourly-pay), [Name and profile picture](by-fact.md#name-and-avatar)
+- Writes:
+  - [Salary (yearly pay before tax)](by-fact.md#salary)
+  - [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency)
+  - [Hourly pay (pay basis, hourly rate and usual hours a week)](by-fact.md#hourly-pay)
+  - [Employment type](by-fact.md#employment-type)
+  - [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates)
+  - [Year of birth](by-fact.md#birth-year)
+  - [Tax region](by-fact.md#tax-region)
+  - [Student loan plan](by-fact.md#student-loan-plan)
+  - [Name and profile picture](by-fact.md#name-and-avatar)
+  - [Partner mode toggle](by-fact.md#partner-mode)
+- Reads:
+  - [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency)
+  - [Hourly pay (pay basis, hourly rate and usual hours a week)](by-fact.md#hourly-pay)
+  - [Name and profile picture](by-fact.md#name-and-avatar)
 - Shows figures: none
 
 ## Settings
 
 - Kind: page, route `/app/settings`
 - Code: `apps/web/app/features/settings/components/SettingsPage/SettingsPage.tsx`
-- Writes: [Net worth choices (count the home, count the student loan, count pensions)](by-fact.md#net-worth-choices), [Check-in day of the month](by-fact.md#check-in-day), [Phone bottom bar middle tabs](by-fact.md#phone-tabs), [Phone quick actions](by-fact.md#quick-actions), [Enabled pages and dashboard widgets](by-fact.md#enabled-pages-and-widgets), [Flump Plus entitlement grants](by-fact.md#plus-entitlement), [Legal change emails sent](by-fact.md#legal-notice-sent), [Check-in reminder email consent](by-fact.md#check-in-reminder-consent), [Check-in reminder emails sent](by-fact.md#check-in-reminder-sent)
-- Reads: [Phone bottom bar middle tabs](by-fact.md#phone-tabs), [Phone quick actions](by-fact.md#quick-actions), [Check-in reminder email consent](by-fact.md#check-in-reminder-consent)
-- Shows figures: [Household joint summary](by-fact.md#household-joint-summary)
+- Writes:
+  - [Net worth choices (count the home, count the student loan, count pensions)](by-fact.md#net-worth-choices)
+  - [Check-in day of the month](by-fact.md#check-in-day)
+  - [Phone bottom bar middle tabs](by-fact.md#phone-tabs)
+  - [Phone quick actions](by-fact.md#quick-actions)
+  - [Enabled pages and dashboard widgets](by-fact.md#enabled-pages-and-widgets)
+  - [Flump Plus entitlement grants](by-fact.md#plus-entitlement)
+  - [Legal change emails sent](by-fact.md#legal-notice-sent)
+  - [Check-in reminder email consent](by-fact.md#check-in-reminder-consent)
+  - [Check-in reminder emails sent](by-fact.md#check-in-reminder-sent)
+- Reads:
+  - [Phone bottom bar middle tabs](by-fact.md#phone-tabs)
+  - [Phone quick actions](by-fact.md#quick-actions)
+  - [Check-in reminder email consent](by-fact.md#check-in-reminder-consent)
+- Shows figures:
+  - [Household joint summary](by-fact.md#household-joint-summary)
 
 ## App navigation (header
 
 - Kind: flow
 - Code: `apps/web/app/components/navigation/navConfig.ts`
 - Writes: none
-- Reads: [Phone bottom bar middle tabs](by-fact.md#phone-tabs), [Phone quick actions](by-fact.md#quick-actions)
+- Reads:
+  - [Phone bottom bar middle tabs](by-fact.md#phone-tabs)
+  - [Phone quick actions](by-fact.md#quick-actions)
 - Shows figures: none
 
 ## Engine picture (headline figures)
@@ -321,15 +818,51 @@ What each page, tool and service writes, reads and shows.
 - Kind: engine
 - Code: `packages/finance-engine/src/picture/build.ts`
 - Writes: none
-- Reads: [Salary (yearly pay before tax)](by-fact.md#salary), [Hourly pay (pay basis, hourly rate and usual hours a week)](by-fact.md#hourly-pay), [Hours log for hourly pay (weeks or months of hours worked)](by-fact.md#hours-log), [Monthly take-home pay as typed in onboarding](by-fact.md#typed-take-home), [Employment type](by-fact.md#employment-type), [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates), [Tax region](by-fact.md#tax-region), [Student loan plan](by-fact.md#student-loan-plan), [Second income and rental income on the profile](by-fact.md#second-and-rental-income), [Account balance today](by-fact.md#account-balance), [Joint ownership and the user's share of an account](by-fact.md#ownership-share), [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount), [Credit limit (or arranged overdraft limit) and 0% end date](by-fact.md#card-limit-and-zero-percent-end), [Value of a property](by-fact.md#home-value), [Whether a property is the home or a rental](by-fact.md#property-kind), [Which property a mortgage is on](by-fact.md#mortgage-property-link), [Buy-to-let mortgage balance, rate and type](by-fact.md#buy-to-let-mortgage), [Housing status, has a mortgage, and mortgage type](by-fact.md#housing-status), [Monthly housing cost (rent or mortgage payment)](by-fact.md#housing-cost), [Account type and kind](by-fact.md#account-type), [Budget lines](by-fact.md#budget-entries), [Which saved fact a budget line is linked to](by-fact.md#budget-entry-link-kind), [The months a budget line counts, and its later amounts](by-fact.md#budget-entry-dates), [Which account a savings or debt budget line reads](by-fact.md#budget-entry-link-account), [Self Assessment income and expense records](by-fact.md#tax-records), [Share of a rental property, as used for tax](by-fact.md#rental-share-for-tax), [Net worth choices (count the home, count the student loan, count pensions)](by-fact.md#net-worth-choices), [Breathing room choices (accounts left out, income kept)](by-fact.md#breathing-room-choices)
+- Reads:
+  - [Salary (yearly pay before tax)](by-fact.md#salary)
+  - [Hourly pay (pay basis, hourly rate and usual hours a week)](by-fact.md#hourly-pay)
+  - [Hours log for hourly pay (weeks or months of hours worked)](by-fact.md#hours-log)
+  - [Monthly take-home pay as typed in onboarding](by-fact.md#typed-take-home)
+  - [Employment type](by-fact.md#employment-type)
+  - [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates)
+  - [Tax region](by-fact.md#tax-region)
+  - [Student loan plan](by-fact.md#student-loan-plan)
+  - [Second income and rental income on the profile](by-fact.md#second-and-rental-income)
+  - [Account balance today](by-fact.md#account-balance)
+  - [Joint ownership and the user's share of an account](by-fact.md#ownership-share)
+  - [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount)
+  - [Credit limit (or arranged overdraft limit) and 0% end date](by-fact.md#card-limit-and-zero-percent-end)
+  - [Value of a property](by-fact.md#home-value)
+  - [Whether a property is the home or a rental](by-fact.md#property-kind)
+  - [Which property a mortgage is on](by-fact.md#mortgage-property-link)
+  - [Buy-to-let mortgage balance, rate and type](by-fact.md#buy-to-let-mortgage)
+  - [Housing status, has a mortgage, and mortgage type](by-fact.md#housing-status)
+  - [Monthly housing cost (rent or mortgage payment)](by-fact.md#housing-cost)
+  - [Account type and kind](by-fact.md#account-type)
+  - [Budget lines](by-fact.md#budget-entries)
+  - [Which saved fact a budget line is linked to](by-fact.md#budget-entry-link-kind)
+  - [The months a budget line counts, and its later amounts](by-fact.md#budget-entry-dates)
+  - [Which account a savings or debt budget line reads](by-fact.md#budget-entry-link-account)
+  - [Self Assessment income and expense records](by-fact.md#tax-records)
+  - [Share of a rental property, as used for tax](by-fact.md#rental-share-for-tax)
+  - [Net worth choices (count the home, count the student loan, count pensions)](by-fact.md#net-worth-choices)
+  - [Breathing room choices (accounts left out, income kept)](by-fact.md#breathing-room-choices)
 - Shows figures: none
 
 ## Backend account service
 
 - Kind: service
 - Code: `apps/backend/src/modules/finance/account-intake.service.ts`
-- Writes: [Balance for each past month](by-fact.md#balance-history), [Joint ownership and the user's share of an account](by-fact.md#ownership-share), [Whether a property is the home or a rental](by-fact.md#property-kind), [Which property a mortgage is on](by-fact.md#mortgage-property-link), [Account type and kind](by-fact.md#account-type)
-- Reads: [Whether a property is the home or a rental](by-fact.md#property-kind), [Account type and kind](by-fact.md#account-type), [Net worth choices (count the home, count the student loan, count pensions)](by-fact.md#net-worth-choices)
+- Writes:
+  - [Balance for each past month](by-fact.md#balance-history)
+  - [Joint ownership and the user's share of an account](by-fact.md#ownership-share)
+  - [Whether a property is the home or a rental](by-fact.md#property-kind)
+  - [Which property a mortgage is on](by-fact.md#mortgage-property-link)
+  - [Account type and kind](by-fact.md#account-type)
+- Reads:
+  - [Whether a property is the home or a rental](by-fact.md#property-kind)
+  - [Account type and kind](by-fact.md#account-type)
+  - [Net worth choices (count the home, count the student loan, count pensions)](by-fact.md#net-worth-choices)
 - Shows figures: none
 
 ## Backend snapshot writer
@@ -344,8 +877,19 @@ What each page, tool and service writes, reads and shows.
 
 - Kind: import, route `/app/imports`
 - Code: `apps/backend/src/modules/imports/imports.service.ts`
-- Writes: [Account balance today](by-fact.md#account-balance), [Balance for each past month](by-fact.md#balance-history), [What an AI connection or import proposed, waiting for review, and the undo data of what was saved](by-fact.md#staged-changes), [Account type and kind](by-fact.md#account-type), [Budget lines](by-fact.md#budget-entries), [Self Assessment income and expense records](by-fact.md#tax-records), [Self-employed invoicing settings (default hourly rate, business details, VAT number, invoice prefix and sequence)](by-fact.md#invoicing-settings), [Self-employed billable work log entries](by-fact.md#work-log-entries), [Self-employed invoices (number, status, client details, dates, optional VAT rate and totals)](by-fact.md#invoices), [Account name](by-fact.md#account-name)
-- Reads: [What an AI connection or import proposed, waiting for review, and the undo data of what was saved](by-fact.md#staged-changes)
+- Writes:
+  - [Account balance today](by-fact.md#account-balance)
+  - [Balance for each past month](by-fact.md#balance-history)
+  - [What an AI connection or import proposed, waiting for review, and the undo data of what was saved](by-fact.md#staged-changes)
+  - [Account type and kind](by-fact.md#account-type)
+  - [Budget lines](by-fact.md#budget-entries)
+  - [Self Assessment income and expense records](by-fact.md#tax-records)
+  - [Self-employed invoicing settings (default hourly rate, business details, VAT number, invoice prefix and sequence)](by-fact.md#invoicing-settings)
+  - [Self-employed billable work log entries](by-fact.md#work-log-entries)
+  - [Self-employed invoices (number, status, client details, dates, optional VAT rate and totals)](by-fact.md#invoices)
+  - [Account name](by-fact.md#account-name)
+- Reads:
+  - [What an AI connection or import proposed, waiting for review, and the undo data of what was saved](by-fact.md#staged-changes)
 - Shows figures: none
 
 ## AI read tools
@@ -353,14 +897,53 @@ What each page, tool and service writes, reads and shows.
 - Kind: tool
 - Code: `packages/mcp/src/tools/read/index.ts`
 - Writes: none
-- Reads: [Salary (yearly pay before tax)](by-fact.md#salary), [Hours log for hourly pay (weeks or months of hours worked)](by-fact.md#hours-log), [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates), [Year of birth](by-fact.md#birth-year), [Tax region](by-fact.md#tax-region), [Account balance today](by-fact.md#account-balance), [Balance for each past month](by-fact.md#balance-history), [Joint ownership and the user's share of an account](by-fact.md#ownership-share), [Interest rate on an account](by-fact.md#account-rate), [Mortgage term left and fix end date](by-fact.md#mortgage-term-and-fix-end), [Account type and kind](by-fact.md#account-type), [Budget lines](by-fact.md#budget-entries), [Which saved fact a budget line is linked to](by-fact.md#budget-entry-link-kind), [The months a budget line counts, and its later amounts](by-fact.md#budget-entry-dates), [Which account a savings or debt budget line reads](by-fact.md#budget-entry-link-account), [Self Assessment income and expense records](by-fact.md#tax-records), [Share of a rental property, as used for tax](by-fact.md#rental-share-for-tax), [Self-employed invoicing settings (default hourly rate, business details, VAT number, invoice prefix and sequence)](by-fact.md#invoicing-settings), [Self-employed invoices (number, status, client details, dates, optional VAT rate and totals)](by-fact.md#invoices), [Retirement plan (ages, target, State Pension inputs, growth cases, excluded accounts)](by-fact.md#retirement-plan), [Net worth choices (count the home, count the student loan, count pensions)](by-fact.md#net-worth-choices), [Breathing room choices (accounts left out, income kept)](by-fact.md#breathing-room-choices), [Account name](by-fact.md#account-name)
-- Shows figures: [Net worth today](by-fact.md#net-worth), [Net worth over time](by-fact.md#net-worth-over-time), [Total debts](by-fact.md#total-debts), [Debt-free date and interest](by-fact.md#debt-free-date), [Left over each month and budget totals](by-fact.md#left-over), [Breathing room (months of cover)](by-fact.md#months-of-cover), [Estimated Self Assessment tax](by-fact.md#estimated-tax), [Where the Personal Allowance is set (non-savings, savings, dividends)](by-fact.md#personal-allowance-allocation), [Mortgage interest carried forward to next year](by-fact.md#finance-costs-carried-forward), [Estimated income in retirement](by-fact.md#retirement-income)
+- Reads:
+  - [Salary (yearly pay before tax)](by-fact.md#salary)
+  - [Hours log for hourly pay (weeks or months of hours worked)](by-fact.md#hours-log)
+  - [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates)
+  - [Year of birth](by-fact.md#birth-year)
+  - [Tax region](by-fact.md#tax-region)
+  - [Account balance today](by-fact.md#account-balance)
+  - [Balance for each past month](by-fact.md#balance-history)
+  - [Joint ownership and the user's share of an account](by-fact.md#ownership-share)
+  - [Interest rate on an account](by-fact.md#account-rate)
+  - [Mortgage term left and fix end date](by-fact.md#mortgage-term-and-fix-end)
+  - [Account type and kind](by-fact.md#account-type)
+  - [Budget lines](by-fact.md#budget-entries)
+  - [Which saved fact a budget line is linked to](by-fact.md#budget-entry-link-kind)
+  - [The months a budget line counts, and its later amounts](by-fact.md#budget-entry-dates)
+  - [Which account a savings or debt budget line reads](by-fact.md#budget-entry-link-account)
+  - [Self Assessment income and expense records](by-fact.md#tax-records)
+  - [Share of a rental property, as used for tax](by-fact.md#rental-share-for-tax)
+  - [Self-employed invoicing settings (default hourly rate, business details, VAT number, invoice prefix and sequence)](by-fact.md#invoicing-settings)
+  - [Self-employed invoices (number, status, client details, dates, optional VAT rate and totals)](by-fact.md#invoices)
+  - [Retirement plan (ages, target, State Pension inputs, growth cases, excluded accounts)](by-fact.md#retirement-plan)
+  - [Net worth choices (count the home, count the student loan, count pensions)](by-fact.md#net-worth-choices)
+  - [Breathing room choices (accounts left out, income kept)](by-fact.md#breathing-room-choices)
+  - [Account name](by-fact.md#account-name)
+- Shows figures:
+  - [Net worth today](by-fact.md#net-worth)
+  - [Net worth over time](by-fact.md#net-worth-over-time)
+  - [Total debts](by-fact.md#total-debts)
+  - [Debt-free date and interest](by-fact.md#debt-free-date)
+  - [Left over each month and budget totals](by-fact.md#left-over)
+  - [Breathing room (months of cover)](by-fact.md#months-of-cover)
+  - [Estimated Self Assessment tax](by-fact.md#estimated-tax)
+  - [Where the Personal Allowance is set (non-savings, savings, dividends)](by-fact.md#personal-allowance-allocation)
+  - [Mortgage interest carried forward to next year](by-fact.md#finance-costs-carried-forward)
+  - [Estimated income in retirement](by-fact.md#retirement-income)
 
 ## AI write tools (stage an import)
 
 - Kind: tool
 - Code: `packages/mcp/src/tools/write/index.ts`
-- Writes: [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency), [Hourly pay (pay basis, hourly rate and usual hours a week)](by-fact.md#hourly-pay), [Account balance today](by-fact.md#account-balance), [Balance for each past month](by-fact.md#balance-history), [What an AI connection or import proposed, waiting for review, and the undo data of what was saved](by-fact.md#staged-changes), [Account name](by-fact.md#account-name)
+- Writes:
+  - [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency)
+  - [Hourly pay (pay basis, hourly rate and usual hours a week)](by-fact.md#hourly-pay)
+  - [Account balance today](by-fact.md#account-balance)
+  - [Balance for each past month](by-fact.md#balance-history)
+  - [What an AI connection or import proposed, waiting for review, and the undo data of what was saved](by-fact.md#staged-changes)
+  - [Account name](by-fact.md#account-name)
 - Reads: none
 - Shows figures: none
 
@@ -369,8 +952,29 @@ What each page, tool and service writes, reads and shows.
 - Kind: tool
 - Code: `packages/finance-engine/src/ai-context-pack.ts`
 - Writes: none
-- Reads: [Salary (yearly pay before tax)](by-fact.md#salary), [Monthly take-home pay as typed in onboarding](by-fact.md#typed-take-home), [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates), [Second income and rental income on the profile](by-fact.md#second-and-rental-income), [Account balance today](by-fact.md#account-balance), [Balance for each past month](by-fact.md#balance-history), [Credit limit (or arranged overdraft limit) and 0% end date](by-fact.md#card-limit-and-zero-percent-end), [Budget lines](by-fact.md#budget-entries), [Which saved fact a budget line is linked to](by-fact.md#budget-entry-link-kind), [Self Assessment income and expense records](by-fact.md#tax-records), [Share of a rental property, as used for tax](by-fact.md#rental-share-for-tax)
-- Shows figures: [Net worth today](by-fact.md#net-worth), [Net worth over time](by-fact.md#net-worth-over-time), [Total debts](by-fact.md#total-debts), [Debt-free date and interest](by-fact.md#debt-free-date), [Take-home pay](by-fact.md#take-home), [Left over each month and budget totals](by-fact.md#left-over), [Safe to spend](by-fact.md#safe-to-spend), [Savings total and saved each month](by-fact.md#savings-total), [ISA allowance used this tax year](by-fact.md#isa-allowance-used), [Estimated Self Assessment tax](by-fact.md#estimated-tax)
+- Reads:
+  - [Salary (yearly pay before tax)](by-fact.md#salary)
+  - [Monthly take-home pay as typed in onboarding](by-fact.md#typed-take-home)
+  - [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates)
+  - [Second income and rental income on the profile](by-fact.md#second-and-rental-income)
+  - [Account balance today](by-fact.md#account-balance)
+  - [Balance for each past month](by-fact.md#balance-history)
+  - [Credit limit (or arranged overdraft limit) and 0% end date](by-fact.md#card-limit-and-zero-percent-end)
+  - [Budget lines](by-fact.md#budget-entries)
+  - [Which saved fact a budget line is linked to](by-fact.md#budget-entry-link-kind)
+  - [Self Assessment income and expense records](by-fact.md#tax-records)
+  - [Share of a rental property, as used for tax](by-fact.md#rental-share-for-tax)
+- Shows figures:
+  - [Net worth today](by-fact.md#net-worth)
+  - [Net worth over time](by-fact.md#net-worth-over-time)
+  - [Total debts](by-fact.md#total-debts)
+  - [Debt-free date and interest](by-fact.md#debt-free-date)
+  - [Take-home pay](by-fact.md#take-home)
+  - [Left over each month and budget totals](by-fact.md#left-over)
+  - [Safe to spend](by-fact.md#safe-to-spend)
+  - [Savings total and saved each month](by-fact.md#savings-total)
+  - [ISA allowance used this tax year](by-fact.md#isa-allowance-used)
+  - [Estimated Self Assessment tax](by-fact.md#estimated-tax)
 
 ## Public calculators
 
@@ -378,21 +982,42 @@ What each page, tool and service writes, reads and shows.
 - Code: `apps/web/app/routes/tools.$slug.tsx`
 - Writes: none
 - Reads: none
-- Shows figures: [Estimated Self Assessment tax](by-fact.md#estimated-tax), [Mortgage interest carried forward to next year](by-fact.md#finance-costs-carried-forward), [Whose saved income is higher in a household, for the Child Benefit charge](by-fact.md#household-income-comparison)
+- Shows figures:
+  - [Estimated Self Assessment tax](by-fact.md#estimated-tax)
+  - [Mortgage interest carried forward to next year](by-fact.md#finance-costs-carried-forward)
+  - [Whose saved income is higher in a household, for the Child Benefit charge](by-fact.md#household-income-comparison)
 
 ## Data export and erasure
 
 - Kind: export
 - Code: `apps/backend/src/modules/privacy/user-data-registry.ts`
 - Writes: none
-- Reads: [Hours log for hourly pay (weeks or months of hours worked)](by-fact.md#hours-log), [Account balance today](by-fact.md#account-balance), [What an AI connection or import proposed, waiting for review, and the undo data of what was saved](by-fact.md#staged-changes), [Whether a month's check-in was started or finished](by-fact.md#check-in-done), [Optional user-set goals on an account (several per account), such as a holiday or a purchase](by-fact.md#account-goal), [Which saved fact a budget line is linked to](by-fact.md#budget-entry-link-kind), [The months a budget line counts, and its later amounts](by-fact.md#budget-entry-dates), [Which account a savings or debt budget line reads](by-fact.md#budget-entry-link-account), [Self Assessment income and expense records](by-fact.md#tax-records), [Self-employed invoicing settings (default hourly rate, business details, VAT number, invoice prefix and sequence)](by-fact.md#invoicing-settings), [Self-employed billable work log entries](by-fact.md#work-log-entries), [Running work timer (one per person; start time, task, client, rate and the entry it adds to)](by-fact.md#work-timer), [Self-employed invoices (number, status, client details, dates, optional VAT rate and totals)](by-fact.md#invoices), [Household yearly retirement target](by-fact.md#household-retirement-target), [Phone bottom bar middle tabs](by-fact.md#phone-tabs), [Phone quick actions](by-fact.md#quick-actions)
-- Shows figures: [Whose saved income is higher in a household, for the Child Benefit charge](by-fact.md#household-income-comparison)
+- Reads:
+  - [Hours log for hourly pay (weeks or months of hours worked)](by-fact.md#hours-log)
+  - [Account balance today](by-fact.md#account-balance)
+  - [What an AI connection or import proposed, waiting for review, and the undo data of what was saved](by-fact.md#staged-changes)
+  - [Whether a month's check-in was started or finished](by-fact.md#check-in-done)
+  - [Optional user-set goals on an account (several per account), such as a holiday or a purchase](by-fact.md#account-goal)
+  - [Which saved fact a budget line is linked to](by-fact.md#budget-entry-link-kind)
+  - [The months a budget line counts, and its later amounts](by-fact.md#budget-entry-dates)
+  - [Which account a savings or debt budget line reads](by-fact.md#budget-entry-link-account)
+  - [Self Assessment income and expense records](by-fact.md#tax-records)
+  - [Self-employed invoicing settings (default hourly rate, business details, VAT number, invoice prefix and sequence)](by-fact.md#invoicing-settings)
+  - [Self-employed billable work log entries](by-fact.md#work-log-entries)
+  - [Running work timer (one per person; start time, task, client, rate and the entry it adds to)](by-fact.md#work-timer)
+  - [Self-employed invoices (number, status, client details, dates, optional VAT rate and totals)](by-fact.md#invoices)
+  - [Household yearly retirement target](by-fact.md#household-retirement-target)
+  - [Phone bottom bar middle tabs](by-fact.md#phone-tabs)
+  - [Phone quick actions](by-fact.md#quick-actions)
+- Shows figures:
+  - [Whose saved income is higher in a household, for the Child Benefit charge](by-fact.md#household-income-comparison)
 
 ## Reset financial data
 
 - Kind: service
 - Code: `apps/backend/src/modules/profile/profile-view.ts`
-- Writes: [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates)
+- Writes:
+  - [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates)
 - Reads: none
 - Shows figures: none
 
@@ -401,16 +1026,24 @@ What each page, tool and service writes, reads and shows.
 - Kind: service
 - Code: `apps/backend/src/modules/household/household.service.ts`
 - Writes: none
-- Reads: [Account balance today](by-fact.md#account-balance), [Balance for each past month](by-fact.md#balance-history)
-- Shows figures: [Household net worth over shared accounts](by-fact.md#household-net-worth), [Household net worth over time over shared accounts](by-fact.md#household-net-worth-over-time)
+- Reads:
+  - [Account balance today](by-fact.md#account-balance)
+  - [Balance for each past month](by-fact.md#balance-history)
+- Shows figures:
+  - [Household net worth over shared accounts](by-fact.md#household-net-worth)
+  - [Household net worth over time over shared accounts](by-fact.md#household-net-worth-over-time)
 
 ## Backend household retirement (GET /household/retirement)
 
 - Kind: service
 - Code: `apps/backend/src/modules/household/household.service.ts`
-- Writes: [Household yearly retirement target](by-fact.md#household-retirement-target)
-- Reads: [Household yearly retirement target](by-fact.md#household-retirement-target)
-- Shows figures: [Estimated income in retirement](by-fact.md#retirement-income), [Household retirement income over shared estimates](by-fact.md#household-retirement-income)
+- Writes:
+  - [Household yearly retirement target](by-fact.md#household-retirement-target)
+- Reads:
+  - [Household yearly retirement target](by-fact.md#household-retirement-target)
+- Shows figures:
+  - [Estimated income in retirement](by-fact.md#retirement-income)
+  - [Household retirement income over shared estimates](by-fact.md#household-retirement-income)
 
 ## Backend household Child Benefit income comparison (GET /household/child-benefit-charge)
 
@@ -418,76 +1051,77 @@ What each page, tool and service writes, reads and shows.
 - Code: `apps/backend/src/modules/household/household.service.ts`
 - Writes: none
 - Reads: none
-- Shows figures: [Whose saved income is higher in a household, for the Child Benefit charge](by-fact.md#household-income-comparison)
+- Shows figures:
+  - [Whose saved income is higher in a household, for the Child Benefit charge](by-fact.md#household-income-comparison)
 
 ## Matrix
 
 W = writes, R = reads. Facts down, pages and tools across.
 
-| Fact                                                                                                              | Onboarding | Welcome tour | Dashboard | Mobile app Home | Mobile app Onboarding | Mobile app Accounts | Mobile app Account page | Mobile app Add or edit account | Mobile app Net worth history | Mobile app Monthly check-in | Mobile app Budget | Mobile calculators | Mobile app Cards and loans | Mobile app Mortgage | Mobile app Mortgage estimates | Mobile app Savings | Mobile app Pension | Mobile app Retirement | Mobile app Pay | Mobile app Self Assessment | Mobile app Settings (Profile) | Accounts | Account page | History | Monthly check-in | Mortgage | Mortgage estimates | Budget | Savings | Debt | Pension | Retirement plan | Take-home | Self Assessment | Self Assessment source page | Invoicing and work log | Profile | Settings | App navigation (header | Engine picture (headline figures) | Backend account service | Backend snapshot writer | Staged import | AI read tools | AI write tools (stage an import) | AI context pack | Public calculators | Data export and erasure | Reset financial data | Backend household view (GET /household/view) | Backend household retirement (GET /household/retirement) | Backend household Child Benefit income comparison (GET /household/child-benefit-charge) |
-| ----------------------------------------------------------------------------------------------------------------- | ---------- | ------------ | --------- | --------------- | --------------------- | ------------------- | ----------------------- | ------------------------------ | ---------------------------- | --------------------------- | ----------------- | ------------------ | -------------------------- | ------------------- | ----------------------------- | ------------------ | ------------------ | --------------------- | -------------- | -------------------------- | ----------------------------- | -------- | ------------ | ------- | ---------------- | -------- | ------------------ | ------ | ------- | ---- | ------- | --------------- | --------- | --------------- | --------------------------- | ---------------------- | ------- | -------- | ---------------------- | --------------------------------- | ----------------------- | ----------------------- | ------------- | ------------- | -------------------------------- | --------------- | ------------------ | ----------------------- | -------------------- | -------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Salary (yearly pay before tax)                                                                                    | W          |              | R         | R               | WR                    |                     |                         |                                |                              |                             | R                 |                    |                            |                     | R                             |                    | WR                 | R                     | WR             | R                          |                               |          |              |         |                  |          |                    |        |         |      | WR      | R               | R         | WR              |                             |                        | W       |          |                        | R                                 |                         |                         |               | R             |                                  | R               |                    |                         |                      |                                              |                                                          |                                                                                         |
-| How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)                                           |            |              |           |                 |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       | WR             |                            |                               |          |              |         |                  |          |                    |        |         |      |         |                 | R         |                 |                             |                        | WR      |          |                        |                                   |                         |                         |               |               | W                                |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Hourly pay (pay basis, hourly rate and usual hours a week)                                                        |            |              |           |                 |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       | WR             |                            |                               |          |              |         |                  |          |                    |        |         |      |         |                 |           |                 |                             |                        | WR      |          |                        | R                                 |                         |                         |               |               | W                                |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Hours log for hourly pay (weeks or months of hours worked)                                                        |            |              |           |                 |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       | WR             |                            |                               |          |              |         |                  |          |                    |        |         |      |         |                 | WR        |                 |                             |                        |         |          |                        | R                                 |                         |                         |               | R             |                                  |                 |                    | R                       |                      |                                              |                                                          |                                                                                         |
-| Monthly take-home pay as typed in onboarding                                                                      | W          |              |           | R               | W                     |                     |                         |                                |                              |                             | R                 |                    |                            |                     |                               |                    |                    |                       | R              |                            |                               |          |              |         |                  |          |                    |        |         |      |         |                 |           |                 |                             |                        |         |          |                        | R                                 |                         |                         |               |               |                                  | R               |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Employment type                                                                                                   | W          |              |           |                 | W                     |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       | WR             | R                          |                               |          |              |         |                  |          |                    |        |         |      |         |                 |           |                 |                             |                        | W       |          |                        | R                                 |                         |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Workplace pension rates and how the pension is paid                                                               | W          |              | R         | R               | W                     |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    | WR                 | R                     | WR             | R                          |                               |          |              |         |                  |          |                    |        |         |      | WR      | R               |           | R               | R                           |                        | W       |          |                        | R                                 |                         |                         |               | R             |                                  | R               |                    |                         | W                    |                                              |                                                          |                                                                                         |
-| Year of birth                                                                                                     | W          |              |           |                 | W                     |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    | R                     |                |                            |                               |          |              |         |                  |          |                    |        |         |      |         | R               |           |                 |                             |                        | W       |          |                        |                                   |                         |                         |               | R             |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Tax region                                                                                                        | W          |              |           |                 | W                     |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    | R                  |                       | WR             | R                          |                               |          |              |         |                  |          |                    |        |         |      | R       | R               |           | R               |                             |                        | W       |          |                        | R                                 |                         |                         |               | R             |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Student loan plan                                                                                                 | W          |              |           | R               | W                     |                     |                         | W                              |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       | WR             |                            |                               | W        |              |         |                  |          |                    |        |         |      |         |                 |           |                 |                             |                        | W       |          |                        | R                                 |                         |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Second income and rental income on the profile                                                                    |            |              |           |                 |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            |                               |          |              |         |                  |          |                    |        |         |      |         |                 |           |                 |                             |                        |         |          |                        | R                                 |                         |                         |               |               |                                  | R               |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Account balance today                                                                                             | W          |              | R         | R               | W                     | R                   | WR                      | W                              |                              | W                           |                   |                    | R                          | R                   |                               | R                  | R                  | R                     |                |                            |                               | WR       | W            | R       | W                | WR       |                    |        | WR      | WR   | WR      | R               |           |                 |                             |                        |         |          |                        | R                                 |                         |                         | W             | R             | W                                | R               |                    | R                       |                      | R                                            |                                                          |                                                                                         |
-| Balance for each past month                                                                                       | W          |              | R         | R               |                       |                     | R                       |                                | R                            | W                           |                   |                    |                            | R                   |                               |                    |                    |                       |                |                            |                               |          | R            | R       | W                |          |                    |        |         |      |         | R               |           |                 |                             |                        |         |          |                        |                                   | W                       |                         | W             | R             | W                                | R               |                    |                         |                      | R                                            |                                                          |                                                                                         |
-| What an AI connection or import proposed, waiting for review, and the undo data of what was saved                 |            |              |           |                 |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            |                               |          |              |         |                  |          |                    |        |         |      |         |                 |           |                 |                             |                        |         |          |                        |                                   |                         |                         | WR            |               | W                                |                 |                    | R                       |                      |                                              |                                                          |                                                                                         |
-| Whether a month's check-in was started or finished                                                                |            |              | R         | R               |                       |                     |                         |                                |                              | WR                          |                   |                    |                            |                     |                               |                    |                    |                       |                |                            |                               |          |              |         | W                |          |                    |        |         |      |         |                 |           |                 |                             |                        |         |          |                        |                                   |                         |                         |               |               |                                  |                 |                    | R                       |                      |                                              |                                                          |                                                                                         |
-| Optional user-set goals on an account (several per account), such as a holiday or a purchase                      |            |              |           |                 |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            |                               |          | WR           |         |                  |          |                    |        | R       | R    |         |                 |           |                 |                             |                        |         |          |                        |                                   |                         |                         |               |               |                                  |                 |                    | R                       |                      |                                              |                                                          |                                                                                         |
-| Joint ownership and the user's share of an account                                                                |            |              |           |                 |                       | R                   |                         | W                              |                              |                             |                   |                    |                            | R                   |                               | R                  |                    |                       |                |                            |                               | WR       |              |         |                  | R        |                    |        | R       |      |         |                 |           |                 |                             |                        |         |          |                        | R                                 | W                       |                         |               | R             |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Interest rate on an account                                                                                       |            |              |           |                 |                       |                     |                         | W                              |                              | R                           |                   |                    | R                          | R                   |                               | R                  |                    |                       |                |                            |                               | W        |              | R       | R                | WR       |                    |        | WR      | WR   | W       |                 |           |                 |                             |                        |         |          |                        |                                   |                         |                         |               | R             |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)                                |            |              |           |                 |                       |                     |                         | W                              |                              | R                           | R                 |                    | R                          | R                   |                               | R                  | R                  | R                     |                |                            |                               | W        |              | R       | R                | W        |                    |        | WR      | WR   | WR      | R               |           |                 |                             |                        |         |          |                        | R                                 |                         |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Credit limit (or arranged overdraft limit) and 0% end date                                                        |            |              |           |                 |                       |                     |                         | W                              |                              |                             |                   |                    | R                          |                     |                               |                    |                    |                       |                |                            |                               | W        |              |         |                  |          |                    |        |         | WR   |         |                 |           |                 |                             |                        |         |          |                        | R                                 |                         |                         |               |               |                                  | R               |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Mortgage term left and fix end date                                                                               |            |              |           |                 |                       |                     |                         | W                              |                              |                             |                   |                    |                            | R                   |                               |                    |                    | R                     |                |                            |                               | W        |              |         | R                | WR       |                    |        |         |      |         | R               |           |                 |                             |                        |         |          |                        |                                   |                         |                         |               | R             |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Value of a property                                                                                               | W          |              | R         | R               | W                     | R                   |                         | W                              |                              | W                           |                   |                    |                            | R                   |                               |                    |                    |                       |                |                            |                               | WR       |              |         | W                | WR       |                    |        |         |      |         |                 |           |                 |                             |                        |         |          |                        | R                                 |                         |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Whether a property is the home or a rental                                                                        |            |              |           |                 |                       |                     |                         | W                              |                              |                             |                   |                    |                            | R                   |                               |                    |                    |                       |                |                            |                               | W        |              |         |                  | R        |                    |        |         |      |         |                 |           |                 |                             |                        |         |          |                        | R                                 | WR                      |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Which property a mortgage is on                                                                                   |            |              |           |                 |                       |                     |                         | W                              |                              |                             |                   |                    |                            | R                   |                               |                    |                    |                       |                |                            |                               | W        |              |         |                  | WR       |                    |        |         |      |         |                 |           |                 |                             |                        |         |          |                        | R                                 | W                       |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| How a mortgage is repaid                                                                                          |            |              |           |                 |                       |                     |                         | W                              |                              |                             |                   |                    |                            | R                   |                               |                    |                    |                       |                |                            |                               | W        |              |         |                  | WR       |                    |        |         |      |         |                 |           |                 |                             |                        |         |          |                        |                                   |                         |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Mortgage rates between dates                                                                                      |            |              |           |                 |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            |                               |          |              |         |                  |          |                    |        |         |      |         |                 |           | WR              |                             |                        |         |          |                        |                                   |                         |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Buy-to-let mortgage balance, rate and type                                                                        |            |              | R         |                 |                       |                     |                         | W                              |                              |                             |                   |                    |                            | R                   |                               |                    |                    |                       |                |                            |                               | W        |              |         |                  | WR       |                    |        |         |      |         |                 |           | R               |                             |                        |         |          |                        | R                                 |                         |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Rent received on a rental property                                                                                |            |              |           |                 |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                | WR                         |                               |          |              |         |                  | R        |                    |        |         |      |         |                 |           | WR              |                             |                        |         |          |                        |                                   |                         |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Housing status, has a mortgage, and mortgage type                                                                 | W          |              |           |                 | W                     |                     |                         |                                |                              |                             | R                 |                    |                            |                     | R                             |                    |                    | R                     |                |                            |                               |          |              |         |                  | WR       |                    | WR     |         |      |         | R               |           |                 |                             |                        |         |          |                        | R                                 |                         |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Monthly housing cost (rent or mortgage payment)                                                                   | W          |              |           | R               | W                     |                     |                         |                                |                              |                             | R                 |                    |                            |                     | R                             |                    |                    | R                     |                |                            |                               |          |              |         |                  | W        |                    | WR     |         |      |         | R               |           |                 |                             |                        |         |          |                        | R                                 |                         |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Account type and kind                                                                                             |            |              |           |                 |                       | R                   |                         | W                              |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            |                               | W        |              |         |                  |          |                    |        | W       | W    | W       |                 |           |                 |                             |                        |         |          |                        | R                                 | WR                      |                         | W             | R             |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Estimated yearly return on an investment account                                                                  |            |              |           |                 |                       |                     |                         | W                              |                              |                             |                   |                    |                            |                     |                               | R                  |                    |                       |                |                            |                               | W        |              |         |                  |          |                    |        | WR      |      |         |                 |           |                 |                             |                        |         |          |                        |                                   |                         |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Name and profile picture                                                                                          |            |              |           |                 |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            | WR                            |          |              |         |                  |          |                    |        |         |      |         |                 |           |                 |                             |                        | WR      |          |                        |                                   |                         |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Budget categories the user added                                                                                  |            |              |           |                 |                       |                     |                         |                                |                              |                             | R                 |                    |                            |                     |                               |                    |                    |                       |                |                            |                               |          |              |         |                  |          |                    | WR     |         |      |         |                 |           |                 |                             |                        |         |          |                        |                                   |                         |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Budget lines                                                                                                      | W          |              | R         | R               | W                     |                     |                         |                                |                              |                             | WR                |                    | R                          |                     | R                             |                    |                    | R                     |                |                            |                               |          |              |         |                  |          |                    | WR     |         | R    |         |                 |           |                 |                             |                        |         |          |                        | R                                 |                         |                         | W             | R             |                                  | R               |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Which saved fact a budget line is linked to                                                                       |            |              |           |                 |                       |                     |                         |                                |                              |                             | WR                |                    |                            |                     |                               |                    |                    |                       |                |                            |                               |          |              |         |                  |          |                    | WR     |         |      |         |                 |           |                 |                             |                        |         |          |                        | R                                 |                         |                         |               | R             |                                  | R               |                    | R                       |                      |                                              |                                                          |                                                                                         |
-| The months a budget line counts, and its later amounts                                                            |            |              |           |                 |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            |                               |          |              |         |                  |          |                    | W      |         |      |         | R               |           |                 |                             |                        |         |          |                        | R                                 |                         |                         |               | R             |                                  |                 |                    | R                       |                      |                                              |                                                          |                                                                                         |
-| Which account a savings or debt budget line reads                                                                 |            |              |           |                 |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            |                               |          |              |         |                  |          |                    | WR     |         |      |         |                 |           |                 |                             |                        |         |          |                        | R                                 |                         |                         |               | R             |                                  |                 |                    | R                       |                      |                                              |                                                          |                                                                                         |
-| Other monthly outgoings as typed in onboarding                                                                    | W          |              |           |                 | W                     |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            |                               |          |              |         |                  |          |                    |        |         |      |         |                 |           |                 |                             |                        |         |          |                        |                                   |                         |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Self Assessment income and expense records                                                                        |            |              | R         | R               |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                | WR                         |                               |          |              |         |                  |          |                    |        |         |      |         |                 |           | WR              |                             |                        |         |          |                        | R                                 |                         |                         | W             | R             |                                  | R               |                    | R                       |                      |                                              |                                                          |                                                                                         |
-| Share of a rental property, as used for tax                                                                       |            |              |           |                 |                       |                     |                         | W                              |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                | R                          |                               | W        |              |         |                  |          |                    |        |         |      |         |                 |           | R               |                             |                        |         |          |                        | R                                 |                         |                         |               | R             |                                  | R               |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Self-employed invoicing settings (default hourly rate, business details, VAT number, invoice prefix and sequence) |            |              |           |                 |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            |                               |          |              |         |                  |          |                    |        |         |      |         |                 |           |                 |                             | WR                     |         |          |                        |                                   |                         |                         | W             | R             |                                  |                 |                    | R                       |                      |                                              |                                                          |                                                                                         |
-| Self-employed billable work log entries                                                                           |            |              |           |                 |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            |                               |          |              |         |                  |          |                    |        |         |      |         |                 |           |                 |                             | WR                     |         |          |                        |                                   |                         |                         | W             |               |                                  |                 |                    | R                       |                      |                                              |                                                          |                                                                                         |
-| Running work timer (one per person; start time, task, client, rate and the entry it adds to)                      |            |              |           |                 |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            |                               |          |              |         |                  |          |                    |        |         |      |         |                 |           |                 |                             | WR                     |         |          |                        |                                   |                         |                         |               |               |                                  |                 |                    | R                       |                      |                                              |                                                          |                                                                                         |
-| Self-employed invoices (number, status, client details, dates, optional VAT rate and totals)                      |            |              |           |                 |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            |                               |          |              |         |                  |          |                    |        |         |      |         |                 |           |                 |                             | WR                     |         |          |                        |                                   |                         |                         | W             | R             |                                  |                 |                    | R                       |                      |                                              |                                                          |                                                                                         |
-| Retirement plan (ages, target, State Pension inputs, growth cases, excluded accounts)                             |            |              |           |                 |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    | WR                    |                |                            |                               |          |              |         |                  |          |                    |        |         |      |         | WR              |           |                 |                             |                        |         |          |                        |                                   |                         |                         |               | R             |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Household yearly retirement target                                                                                |            |              |           |                 |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            |                               |          |              |         |                  |          |                    |        |         |      |         |                 |           |                 |                             |                        |         |          |                        |                                   |                         |                         |               |               |                                  |                 |                    | R                       |                      |                                              | WR                                                       |                                                                                         |
-| Partner mode toggle                                                                                               |            |              |           |                 |                       |                     |                         | R                              |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            |                               | R        |              |         |                  |          |                    | R      | R       | R    |         |                 |           |                 |                             |                        | W       |          |                        |                                   |                         |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Net worth choices (count the home, count the student loan, count pensions)                                        |            |              |           | R               |                       | R                   |                         |                                | R                            |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            | W                             |          |              | R       |                  |          |                    |        |         |      |         |                 |           |                 |                             |                        |         | W        |                        | R                                 | R                       |                         |               | R             |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Breathing room choices (accounts left out, income kept)                                                           |            |              |           |                 |                       |                     |                         |                                |                              |                             | R                 |                    |                            |                     |                               |                    |                    |                       |                |                            |                               |          |              |         |                  |          |                    | W      |         |      |         |                 |           |                 |                             |                        |         |          |                        | R                                 |                         |                         |               | R             |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Check-in day of the month                                                                                         |            |              | R         | R               |                       | R                   |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            | W                             |          |              | R       |                  |          |                    |        |         |      |         |                 |           |                 |                             |                        |         | W        |                        |                                   |                         |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Phone bottom bar middle tabs                                                                                      |            |              |           |                 |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            |                               |          |              |         |                  |          |                    |        |         |      |         |                 |           |                 |                             |                        |         | WR       | R                      |                                   |                         |                         |               |               |                                  |                 |                    | R                       |                      |                                              |                                                          |                                                                                         |
-| Phone quick actions                                                                                               |            |              |           |                 |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            |                               |          |              |         |                  |          |                    |        |         |      |         |                 |           |                 |                             |                        |         | WR       | R                      |                                   |                         |                         |               |               |                                  |                 |                    | R                       |                      |                                              |                                                          |                                                                                         |
-| Enabled pages and dashboard widgets                                                                               | W          | W            | WR        | R               | W                     |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                | W                          | W                             |          |              |         |                  |          |                    |        |         |      |         |                 |           | W               |                             |                        |         | W        |                        |                                   |                         |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Setup checklist progress                                                                                          |            |              | WR        | WR              |                       |                     |                         |                                |                              |                             | W                 |                    |                            |                     |                               |                    |                    |                       |                |                            |                               |          |              |         |                  |          |                    | W      |         |      |         |                 |           |                 |                             |                        |         |          |                        |                                   |                         |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Account name                                                                                                      |            |              |           |                 |                       | R                   |                         | W                              |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            |                               | WR       |              |         |                  |          |                    |        |         |      |         |                 |           |                 |                             |                        |         |          |                        |                                   |                         |                         | W             | R             | W                                |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Account transactions                                                                                              |            |              |           |                 |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            |                               |          |              |         |                  |          |                    |        |         |      |         |                 |           |                 |                             |                        |         |          |                        |                                   |                         |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Currency and country                                                                                              |            |              |           |                 |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            |                               |          |              |         |                  |          |                    |        |         |      |         |                 |           |                 |                             |                        |         |          |                        |                                   |                         |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Who is signed in                                                                                                  |            |              |           |                 |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            |                               |          |              |         |                  |          |                    |        |         |      |         |                 |           |                 |                             |                        |         |          |                        |                                   |                         |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Sign-in email address                                                                                             |            |              |           |                 |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            |                               |          |              |         |                  |          |                    |        |         |      |         |                 |           |                 |                             |                        |         |          |                        |                                   |                         |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Billing Stripe customer id                                                                                        |            |              |           |                 |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            |                               |          |              |         |                  |          |                    |        |         |      |         |                 |           |                 |                             |                        |         |          |                        |                                   |                         |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Flump Plus entitlement grants                                                                                     |            |              |           |                 |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            |                               |          |              |         |                  |          |                    |        |         |      |         |                 |           |                 |                             |                        |         | W        |                        |                                   |                         |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Legal change emails sent                                                                                          |            |              |           |                 |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            |                               |          |              |         |                  |          |                    |        |         |      |         |                 |           |                 |                             |                        |         | W        |                        |                                   |                         |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Check-in reminder email consent                                                                                   |            |              |           |                 |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            | R                             |          |              |         |                  |          |                    |        |         |      |         |                 |           |                 |                             |                        |         | WR       |                        |                                   |                         |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
-| Check-in reminder emails sent                                                                                     |            |              |           |                 |                       |                     |                         |                                |                              |                             |                   |                    |                            |                     |                               |                    |                    |                       |                |                            |                               |          |              |         |                  |          |                    |        |         |      |         |                 |           |                 |                             |                        |         | W        |                        |                                   |                         |                         |               |               |                                  |                 |                    |                         |                      |                                              |                                                          |                                                                                         |
+| Fact | Onboarding | Welcome tour | Dashboard | Mobile app Home | Mobile app Onboarding | Mobile app Accounts | Mobile app Account page | Mobile app Add or edit account | Mobile app Net worth history | Mobile app Monthly check-in | Mobile app Budget | Mobile calculators | Mobile app Cards and loans | Mobile app Mortgage | Mobile app Mortgage estimates | Mobile app Savings | Mobile app Pension | Mobile app Retirement | Mobile app Pay | Mobile app Self Assessment | Mobile app Settings (Profile) | Accounts | Account page | History | Monthly check-in | Mortgage | Mortgage estimates | Budget | Savings | Debt | Pension | Retirement plan | Take-home | Self Assessment | Self Assessment source page | Invoicing and work log | Profile | Settings | App navigation (header | Engine picture (headline figures) | Backend account service | Backend snapshot writer | Staged import | AI read tools | AI write tools (stage an import) | AI context pack | Public calculators | Data export and erasure | Reset financial data | Backend household view (GET /household/view) | Backend household retirement (GET /household/retirement) | Backend household Child Benefit income comparison (GET /household/child-benefit-charge) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Salary (yearly pay before tax) | W |  | R | R | WR |  |  |  |  |  | R |  |  |  | R |  | WR | R | WR | R |  |  |  |  |  |  |  |  |  |  | WR | R | R | WR |  |  | W |  |  | R |  |  |  | R |  | R |  |  |  |  |  |  |
+| How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  | WR |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |
+| Hourly pay (pay basis, hourly rate and usual hours a week) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  | R |  |  |  |  | W |  |  |  |  |  |  |  |
+| Hours log for hourly pay (weeks or months of hours worked) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  | R |  |  |  | R |  |  |  | R |  |  |  |  |
+| Monthly take-home pay as typed in onboarding | W |  |  | R | W |  |  |  |  |  | R |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  | R |  |  |  |  |  |  |
+| Employment type | W |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  | WR | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |
+| Workplace pension rates and how the pension is paid | W |  | R | R | W |  |  |  |  |  |  |  |  |  |  |  | WR | R | WR | R |  |  |  |  |  |  |  |  |  |  | WR | R |  | R | R |  | W |  |  | R |  |  |  | R |  | R |  |  | W |  |  |  |
+| Year of birth | W |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  | W |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |
+| Tax region | W |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  | R |  | WR | R |  |  |  |  |  |  |  |  |  |  | R | R |  | R |  |  | W |  |  | R |  |  |  | R |  |  |  |  |  |  |  |  |
+| Student loan plan | W |  |  | R | W |  |  | W |  |  |  |  |  |  |  |  |  |  | WR |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |
+| Second income and rental income on the profile |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  | R |  |  |  |  |  |  |
+| Account balance today | W |  | R | R | W | R | WR | W |  | W |  |  | R | R |  | R | R | R |  |  |  | WR | W | R | W | WR |  |  | WR | WR | WR | R |  |  |  |  |  |  |  | R |  |  | W | R | W | R |  | R |  | R |  |  |
+| Balance for each past month | W |  | R | R |  |  | R |  | R | W |  |  |  | R |  |  |  |  |  |  |  |  | R | R | W |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  | W |  | W | R | W | R |  |  |  | R |  |  |
+| What an AI connection or import proposed, waiting for review, and the undo data of what was saved |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  | W |  |  | R |  |  |  |  |
+| Whether a month's check-in was started or finished |  |  | R | R |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |
+| Optional user-set goals on an account (several per account), such as a holiday or a purchase |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  | R | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |
+| Joint ownership and the user's share of an account |  |  |  |  |  | R |  | W |  |  |  |  |  | R |  | R |  |  |  |  |  | WR |  |  |  | R |  |  | R |  |  |  |  |  |  |  |  |  |  | R | W |  |  | R |  |  |  |  |  |  |  |  |
+| Interest rate on an account |  |  |  |  |  |  |  | W |  | R |  |  | R | R |  | R |  |  |  |  |  | W |  | R | R | WR |  |  | WR | WR | W |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |
+| Monthly amount on an account (saving, pot payment, debt payment, mortgage payment) |  |  |  |  |  |  |  | W |  | R | R |  | R | R |  | R | R | R |  |  |  | W |  | R | R | W |  |  | WR | WR | WR | R |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |
+| Credit limit (or arranged overdraft limit) and 0% end date |  |  |  |  |  |  |  | W |  |  |  |  | R |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  | R |  |  |  |  |  |  |
+| Mortgage term left and fix end date |  |  |  |  |  |  |  | W |  |  |  |  |  | R |  |  |  | R |  |  |  | W |  |  | R | WR |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |
+| Value of a property | W |  | R | R | W | R |  | W |  | W |  |  |  | R |  |  |  |  |  |  |  | WR |  |  | W | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |
+| Whether a property is the home or a rental |  |  |  |  |  |  |  | W |  |  |  |  |  | R |  |  |  |  |  |  |  | W |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  | R | WR |  |  |  |  |  |  |  |  |  |  |  |
+| Which property a mortgage is on |  |  |  |  |  |  |  | W |  |  |  |  |  | R |  |  |  |  |  |  |  | W |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | R | W |  |  |  |  |  |  |  |  |  |  |  |
+| How a mortgage is repaid |  |  |  |  |  |  |  | W |  |  |  |  |  | R |  |  |  |  |  |  |  | W |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Mortgage rates between dates |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Buy-to-let mortgage balance, rate and type |  |  | R |  |  |  |  | W |  |  |  |  |  | R |  |  |  |  |  |  |  | W |  |  |  | WR |  |  |  |  |  |  |  | R |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |
+| Rent received on a rental property |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  | R |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Housing status, has a mortgage, and mortgage type | W |  |  |  | W |  |  |  |  |  | R |  |  |  | R |  |  | R |  |  |  |  |  |  |  | WR |  | WR |  |  |  | R |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |
+| Monthly housing cost (rent or mortgage payment) | W |  |  | R | W |  |  |  |  |  | R |  |  |  | R |  |  | R |  |  |  |  |  |  |  | W |  | WR |  |  |  | R |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |
+| Account type and kind |  |  |  |  |  | R |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  | W | W | W |  |  |  |  |  |  |  |  | R | WR |  | W | R |  |  |  |  |  |  |  |  |
+| Estimated yearly return on an investment account |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  | R |  |  |  |  |  | W |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Name and profile picture |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Budget categories the user added |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Budget lines | W |  | R | R | W |  |  |  |  |  | WR |  | R |  | R |  |  | R |  |  |  |  |  |  |  |  |  | WR |  | R |  |  |  |  |  |  |  |  |  | R |  |  | W | R |  | R |  |  |  |  |  |  |
+| Which saved fact a budget line is linked to |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  | R |  | R |  | R |  |  |  |  |
+| The months a budget line counts, and its later amounts |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  | R |  |  |  |  |  |  |  | R |  |  |  | R |  |  |  | R |  |  |  |  |
+| Which account a savings or debt budget line reads |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  | R |  |  |  | R |  |  |  |  |
+| Other monthly outgoings as typed in onboarding | W |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Self Assessment income and expense records |  |  | R | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  | R |  |  | W | R |  | R |  | R |  |  |  |  |
+| Share of a rental property, as used for tax |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  | R |  | W |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  | R |  |  |  | R |  | R |  |  |  |  |  |  |
+| Self-employed invoicing settings (default hourly rate, business details, VAT number, invoice prefix and sequence) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  | W | R |  |  |  | R |  |  |  |  |
+| Self-employed billable work log entries |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  | W |  |  |  |  | R |  |  |  |  |
+| Running work timer (one per person; start time, task, client, rate and the entry it adds to) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |
+| Self-employed invoices (number, status, client details, dates, optional VAT rate and totals) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  | W | R |  |  |  | R |  |  |  |  |
+| Retirement plan (ages, target, State Pension inputs, growth cases, excluded accounts) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |
+| Household yearly retirement target |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  | WR |  |
+| Partner mode toggle |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  | R | R | R |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Net worth choices (count the home, count the student loan, count pensions) |  |  |  | R |  | R |  |  | R |  |  |  |  |  |  |  |  |  |  |  | W |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  | R | R |  |  | R |  |  |  |  |  |  |  |  |
+| Breathing room choices (accounts left out, income kept) |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  | R |  |  |  |  |  |  |  |  |
+| Check-in day of the month |  |  | R | R |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Phone bottom bar middle tabs |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR | R |  |  |  |  |  |  |  |  | R |  |  |  |  |
+| Phone quick actions |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR | R |  |  |  |  |  |  |  |  | R |  |  |  |  |
+| Enabled pages and dashboard widgets | W | W | WR | R | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W | W |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Setup checklist progress |  |  | WR | WR |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Account name |  |  |  |  |  | R |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W | R | W |  |  |  |  |  |  |  |
+| Account transactions |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Currency and country |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Who is signed in |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Sign-in email address |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Billing Stripe customer id |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Flump Plus entitlement grants |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Legal change emails sent |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Check-in reminder email consent |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Check-in reminder emails sent |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |

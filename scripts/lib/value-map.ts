@@ -437,6 +437,10 @@ const cell = (text: string | undefined) =>
   (text ?? "").replaceAll("|", String.raw`\|`).replaceAll("\n", " ");
 const list = (items: Array<string> | undefined) => (items?.length ? items.join(", ") : "none");
 
+// One item to a line, so PRs that add different facts to one page do not clash.
+const nestedList = (items: Array<string>) =>
+  items.length > 0 ? items.map((item) => `\n  - ${item}`).join("") : " none";
+
 function listUses(map: ValueMap, uses: Array<Use> | undefined): string {
   if (!uses?.length) {
     return "- none\n";
@@ -525,9 +529,9 @@ function byPage(map: ValueMap): string {
     out += `\n## ${surface.name}\n\n`;
     out += `- Kind: ${surface.kind}${surface.route ? `, route ${code(surface.route)}` : ""}\n`;
     out += `- Code: ${code(surface.path)}\n`;
-    out += `- Writes: ${list(writes.map((f) => `[${f.name}](by-fact.md#${f.id})`))}\n`;
-    out += `- Reads: ${list(reads.map((f) => `[${f.name}](by-fact.md#${f.id})`))}\n`;
-    out += `- Shows figures: ${list(shows.map((f) => `[${f.name}](by-fact.md#${f.id})`))}\n`;
+    out += `- Writes:${nestedList(writes.map((f) => `[${f.name}](by-fact.md#${f.id})`))}\n`;
+    out += `- Reads:${nestedList(reads.map((f) => `[${f.name}](by-fact.md#${f.id})`))}\n`;
+    out += `- Shows figures:${nestedList(shows.map((f) => `[${f.name}](by-fact.md#${f.id})`))}\n`;
   }
   out += "\n## Matrix\n\nW = writes, R = reads. Facts down, pages and tools across.\n\n";
   out += `| Fact | ${map.surfaces.map((s) => cell(s.name)).join(" | ")} |\n`;

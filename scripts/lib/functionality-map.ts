@@ -444,13 +444,11 @@ export function validateFunctionalityMap(opts: {
 const list = (items: Array<string> | undefined): string =>
   items && items.length > 0 ? items.map((i) => `\`${i}\``).join(", ") : "-";
 
-function renderOverview(pages: Array<FmPage>, index: FmIndex): string {
+function renderOverview(pages: Array<FmPage>): string {
   const sorted = [...pages].sort((a, b) => `${a.app}/${a.id}`.localeCompare(`${b.app}/${b.id}`));
-  const sectionCount = sorted.reduce((sum, p) => sum + p.sections.length, 0);
 
+  // No totals line: every PR that maps a section would change it, and so clash with the others.
   let out = `${VIEW_HEADER}# Functionality map: overview\n\n`;
-  out += `Mapped pages: ${sorted.length} | Sections: ${sectionCount} | Excluded routes: ${index.excluded_routes.length}\n`;
-
   for (const app of FM_APPS) {
     const appPages = sorted.filter((p) => p.app === app);
     out += `\n## ${app}\n`;
@@ -541,12 +539,9 @@ function renderByFact(pages: Array<FmPage>): string {
 }
 
 /** Renders the generated Markdown views before Oxfmt formatting. */
-export function renderFunctionalityViews(
-  pages: Array<FmPage>,
-  index: FmIndex,
-): Record<string, string> {
+export function renderFunctionalityViews(pages: Array<FmPage>): Record<string, string> {
   return {
-    "overview.md": renderOverview(pages, index),
+    "overview.md": renderOverview(pages),
     "by-fact.md": renderByFact(pages),
   };
 }
@@ -554,11 +549,10 @@ export function renderFunctionalityViews(
 /** Returns view filenames whose committed content differs from a freshly formatted render. */
 export function staleFunctionalityViews(
   pages: Array<FmPage>,
-  index: FmIndex,
   committed: (name: string) => string | null,
   format: (name: string, text: string) => string,
 ): Array<string> {
-  return Object.entries(renderFunctionalityViews(pages, index))
+  return Object.entries(renderFunctionalityViews(pages))
     .filter(([name, text]) => format(name, text) !== committed(name))
     .map(([name]) => name);
 }
