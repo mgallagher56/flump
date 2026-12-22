@@ -1,6 +1,6 @@
 import {
   CHECK_IN_REMINDER_CONSENT,
-  SECTION_SWITCH_KEYS,
+  SETTINGS_SWITCH_KEYS,
   UpdateCheckInRemindersRequest,
 } from "@flump/api-contract";
 import { SECTION_SWITCH_COPY } from "@flump/copy/intro";
@@ -571,15 +571,19 @@ describe("SettingsPreferences", () => {
     ).toBe(true);
   });
 
-  it("Sections you use shows all four switches with the shared words, Property and mortgage on by default", async () => {
+  it("Sections you use shows every switch with the shared words, the default pages on", async () => {
     await preferencesPage(fakeApi(routes(household(OWNER))));
     await settle();
     const group = within(screen.getByTestId("settings-sections"));
     const switches = group.getAllByRole("switch");
     expect(switches.map((node) => stringProp(node, "accessibilityLabel"))).toEqual(
-      SECTION_SWITCH_KEYS.map((key) => SECTION_SWITCH_COPY[key].label),
+      SETTINGS_SWITCH_KEYS.map((key) => SECTION_SWITCH_COPY[key].label),
     );
-    expect(group.getAllByRole("switch", { checked: true })).toEqual([switches[1]]);
+    expect(group.getAllByRole("switch", { checked: true })).toEqual([
+      switches[0],
+      switches[1],
+      switches[3],
+    ]);
     expect(group.getByText(SECTION_SWITCH_COPY.invoicing.description)).toBeOnTheScreen();
   });
 

@@ -16,8 +16,19 @@ import type { FeatureKey } from "./features.js";
 export const SECTION_SWITCH_KEYS = ["tax", "mortgage", "landlord", "invoicing"] as const;
 export type SectionSwitchKey = (typeof SECTION_SWITCH_KEYS)[number];
 
+/**
+ * The switches Settings' "Sections you use" shows: the tour's four, and the two pages set-up can
+ * leave off when a person skips its figures (`inferModules`): Cards and loans, and Pension, which
+ * Retirement follows. Those two are not on the tour and have no first-visit intro, so they stay out
+ * of SECTION_SWITCH_KEYS.
+ */
+export const SETTINGS_SWITCH_KEYS = ["debt", "pension", ...SECTION_SWITCH_KEYS] as const;
+export type SettingsSwitchKey = (typeof SETTINGS_SWITCH_KEYS)[number];
+
 /** The rollout area each switch belongs to: a switch whose area is not open yet is not offered. */
-export const SECTION_SWITCH_AREA: Readonly<Record<SectionSwitchKey, FeatureKey>> = {
+export const SECTION_SWITCH_AREA: Readonly<Record<SettingsSwitchKey, FeatureKey>> = {
+  debt: "debt",
+  pension: "pension",
   tax: "selfAssessment",
   mortgage: "mortgage",
   landlord: "mortgage",

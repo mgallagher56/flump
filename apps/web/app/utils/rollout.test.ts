@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   isFeatureOn,
   openSectionSwitches,
+  openSettingsSwitches,
   openTourAreas,
   pageFeatureOf,
   shownPages,
@@ -40,6 +41,26 @@ describe("the intro's screens and switches by area", () => {
     const noMortgage = FEATURE_KEYS.filter((key) => key !== "mortgage" && key !== "workLog");
     expect(openSectionSwitches(noMortgage)).toEqual(["tax"]);
     expect(openSectionSwitches(["pay", "budget"])).toEqual([]);
+  });
+});
+
+describe("Settings' switches", () => {
+  it("adds Cards and loans and Pension to the tour's four, each by its own area", () => {
+    expect(openSettingsSwitches(null)).toEqual([
+      "debt",
+      "pension",
+      "tax",
+      "mortgage",
+      "landlord",
+      "invoicing",
+    ]);
+    expect(openSettingsSwitches(["debt"])).toEqual(["debt"]);
+    expect(openSettingsSwitches(["pension"])).toEqual(["pension"]);
+    expect(openSettingsSwitches(["retirement"])).toEqual([]);
+  });
+
+  it("leaves Pension out outside the UK and keeps Cards and loans", () => {
+    expect(openSettingsSwitches(null, "IE")).toEqual(["debt", "mortgage", "invoicing"]);
   });
 });
 

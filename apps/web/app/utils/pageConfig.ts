@@ -1,5 +1,5 @@
-import { SECTION_SWITCH_KEYS } from "@flump/api-contract";
-import type { SectionSwitchKey } from "@flump/api-contract";
+import { SECTION_SWITCH_KEYS, SETTINGS_SWITCH_KEYS } from "@flump/api-contract";
+import type { SectionSwitchKey, SettingsSwitchKey } from "@flump/api-contract";
 
 export type AppPageKey =
   | "accounts"
@@ -192,12 +192,12 @@ export function explicitEnabledPages(
  */
 export function withSectionSwitches(
   enabledPages: ReadonlyArray<string> | null | undefined,
-  choices: Readonly<Partial<Record<SectionSwitchKey, boolean>>>,
+  choices: Readonly<Partial<Record<SettingsSwitchKey, boolean>>>,
 ): Array<string> {
   const base = explicitEnabledPages(enabledPages).filter(
-    (key) => !(SECTION_SWITCH_KEYS as ReadonlyArray<string>).includes(key) || !(key in choices),
+    (key) => !(SETTINGS_SWITCH_KEYS as ReadonlyArray<string>).includes(key) || !(key in choices),
   );
-  const added = SECTION_SWITCH_KEYS.filter((key) => choices[key] === true && !base.includes(key));
+  const added = SETTINGS_SWITCH_KEYS.filter((key) => choices[key] === true && !base.includes(key));
   return [...base, ...added];
 }
 

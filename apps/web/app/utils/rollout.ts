@@ -2,10 +2,16 @@ import {
   sectionSwitchAllowedInCountry,
   SECTION_SWITCH_AREA,
   SECTION_SWITCH_KEYS,
+  SETTINGS_SWITCH_KEYS,
   TOUR_AREA_FEATURE,
   TOUR_AREA_KEYS,
 } from "@flump/api-contract";
-import type { FeatureKey, SectionSwitchKey, TourAreaKey } from "@flump/api-contract";
+import type {
+  FeatureKey,
+  SectionSwitchKey,
+  SettingsSwitchKey,
+  TourAreaKey,
+} from "@flump/api-contract";
 import type { AppPageKey } from "~/utils/pageConfig";
 
 /**
@@ -62,6 +68,14 @@ export function openTourAreas(features: RolloutFeatures): Array<TourAreaKey> {
   return TOUR_AREA_KEYS.filter((key) => isFeatureOn(features, TOUR_AREA_FEATURE[key]));
 }
 
+/** Whether a switch's area is open to this person and their country has it. */
+const isSwitchOpen = (
+  key: SettingsSwitchKey,
+  features: RolloutFeatures,
+  country: string | null | undefined,
+): boolean =>
+  isFeatureOn(features, SECTION_SWITCH_AREA[key]) && sectionSwitchAllowedInCountry(key, country);
+
 /**
  * The section switches whose area is open to this person, in the switches' order. A switch built on
  * UK rules is left out for a person in another country.
@@ -70,9 +84,13 @@ export function openSectionSwitches(
   features: RolloutFeatures,
   country?: string | null,
 ): Array<SectionSwitchKey> {
-  return SECTION_SWITCH_KEYS.filter(
-    (key) =>
-      isFeatureOn(features, SECTION_SWITCH_AREA[key]) &&
-      sectionSwitchAllowedInCountry(key, country),
-  );
+  return SECTION_SWITCH_KEYS.filter((key) => isSwitchOpen(key, features, country));
+}
+
+/** Settings' switches: as `openSectionSwitches`, with the two pages the tour does not ask about. */
+export function openSettingsSwitches(
+  features: RolloutFeatures,
+  country?: string | null,
+): Array<SettingsSwitchKey> {
+  return SETTINGS_SWITCH_KEYS.filter((key) => isSwitchOpen(key, features, country));
 }

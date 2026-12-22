@@ -8,7 +8,7 @@
  * Copy guide rules: plain en-GB, sentence case, no exclamation marks. The net worth choices state
  * what each one does and never suggest which is better (advice policy R1).
  */
-import type { SectionSwitchKey } from "@flump/api-contract";
+import type { SettingsSwitchKey } from "@flump/api-contract";
 import { ordinalDay } from "@flump/format";
 import { CONFLICT_MESSAGE, SAVE_FAILED, SAVED } from "./conflict.js";
 import { amountMask, deviceNoun, thisDevice, thisDeviceStart, yourDevices } from "./device.js";
@@ -56,6 +56,9 @@ export const SAVE = {
   failed: SAVE_FAILED,
   /** The Sections you use errors, one per switch, each naming the switch. */
   sectionFailed: {
+    debt: "We could not change the Cards and loans section. Nothing has changed. Try again.",
+    pension:
+      "We could not change the Pension and retirement section. Nothing has changed. Try again.",
     tax: "We could not change the Self Assessment section. Nothing has changed. Try again.",
     mortgage:
       "We could not change the Property and mortgage section. Nothing has changed. Try again.",
@@ -63,7 +66,7 @@ export const SAVE = {
       "We could not change the Landlord and buy to let section. Nothing has changed. Try again.",
     invoicing:
       "We could not change the Self-employed and business invoicing section. Nothing has changed. Try again.",
-  } satisfies Record<SectionSwitchKey, string>,
+  } satisfies Record<SettingsSwitchKey, string>,
   /** Refused with 412, the saved profile read again. */
   conflict: CONFLICT_MESSAGE,
 } as const;
@@ -82,11 +85,12 @@ export const PROFILE = {
   checkInDay: "Check-in day",
   checkInDayHint: "In months with fewer days, the check-in falls on the last day of the month.",
   /**
-   * Web's "Sections you use" section. Its four switches show the shared switch copy
+   * Web's "Sections you use" section. Its switches show the shared switch copy
    * (SECTION_SWITCH_COPY) through `SectionSwitchList`, as web's do.
    */
   sectionsTitle: "Sections you use",
-  sectionsDescription: "Turn on extra sections for your menu and dashboard.",
+  sectionsDescription:
+    "Choose which sections show in your menu and dashboard. Turning one off hides it and deletes nothing.",
   /**
    * The rest of web's Profile tab that the app does not edit yet. Shown whatever the build's
    * configuration, so the page says it even when the link can only say "Open the Flump website".

@@ -1,4 +1,4 @@
-import type { SectionSwitchKey } from "@flump/api-contract";
+import type { SettingsSwitchKey } from "@flump/api-contract";
 import { PROFILE, SAVE } from "@flump/copy/settings";
 import { LayoutGrid } from "@flump/icons/web";
 import { Card, PageSection, useOptionalToast } from "@repo/ui";
@@ -14,14 +14,14 @@ const SECTIONS_SAVED_MESSAGE = SAVE.saved;
 /** What a failed save says on the card, by switch (each names the switch's label). */
 const SWITCH_FAILED = SAVE.sectionFailed;
 
-/** A switch that is also a home section (Self Assessment, Mortgage) shows or hides its section. */
+/** A switch that is also a home section (Self Assessment, Pension) shows or hides its section. */
 const isDashboardSection = (key: string): boolean =>
   (ALL_DASHBOARD_WIDGET_KEYS as ReadonlyArray<string>).includes(key);
 
 /** The dashboard list with one section shown or hidden; any other key stays as it was. */
 const withDashboardSection = (
   list: ReadonlyArray<string> | undefined,
-  key: SectionSwitchKey,
+  key: SettingsSwitchKey,
   on: boolean,
 ): Array<string> => {
   const base = (list ?? []).filter((k) => k !== key);
@@ -31,16 +31,16 @@ const withDashboardSection = (
 export interface SectionsYouUseProps {
   /** The saved profile: its page and dashboard lists decide which switches are on. */
   profile: Pick<UserProfile, "enabledPages" | "dashboardWidgets">;
-  /** The switches whose area is open to the person (`openSectionSwitches`), in order. */
-  switches: ReadonlyArray<SectionSwitchKey>;
+  /** The switches whose area is open to the person (`openSettingsSwitches`), in order. */
+  switches: ReadonlyArray<SettingsSwitchKey>;
   /** Saves a profile change (`useUserProfile().updateProfile`). */
   onSave: (update: UserProfileUpdate) => Promise<void>;
 }
 
 /**
- * Sections you use (Settings, General tab): the sections not everyone needs, the same switches as
- * the intro's last screen (owner, 16 Dec 2026): Self Assessment, Property and mortgage, Landlord
- * and buy to let, and Self-employed and business invoicing. Each saves straight away, like every
+ * Sections you use (Settings, General tab): the sections not everyone needs. The intro's last
+ * screen's four (owner, 16 Dec 2026), and Cards and loans and Pension and retirement, which set-up
+ * leaves off when its figures are skipped (owner, 22 Dec 2026). Each saves straight away, like every
  * other setting, with a short "Saved" toast; a failed save says so on the card. Switching one never
  * turns the default pages off: nothing stored stands for the default set.
  */
@@ -49,7 +49,7 @@ export const SectionsYouUse: FC<SectionsYouUseProps> = ({ profile, switches, onS
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleToggle = async (key: SectionSwitchKey, on: boolean) => {
+  const handleToggle = async (key: SettingsSwitchKey, on: boolean) => {
     setSaving(true);
     setError(null);
     try {

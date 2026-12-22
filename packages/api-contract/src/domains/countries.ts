@@ -8,7 +8,7 @@ import {
 import type { CountryFacts } from "@flump/finance-engine/countries";
 import { z } from "zod";
 import type { FeatureKey } from "./features.js";
-import type { SectionSwitchKey } from "./intro.js";
+import type { SettingsSwitchKey } from "./intro.js";
 
 // The country table is the engine's (its take-home selector reads it); this package adds the wire
 // schema and the areas each country leaves out, and is where the apps import all of it from.
@@ -56,14 +56,19 @@ export function featureAllowedInCountry(
 }
 
 /**
- * The section switches built on UK rules: Self Assessment, and buy to let, whose rent and yield come
- * from Self Assessment records. Property and mortgage works anywhere, so it stays.
+ * The section switches built on UK rules: Pension and retirement, Self Assessment, and buy to let,
+ * whose rent and yield come from Self Assessment records. Cards and loans, and Property and
+ * mortgage, work anywhere, so they stay.
  */
-export const UK_ONLY_SECTION_SWITCHES: ReadonlyArray<SectionSwitchKey> = ["tax", "landlord"];
+export const UK_ONLY_SECTION_SWITCHES: ReadonlyArray<SettingsSwitchKey> = [
+  "pension",
+  "tax",
+  "landlord",
+];
 
 /** Whether a section switch is offered to a person in `country`. */
 export function sectionSwitchAllowedInCountry(
-  key: SectionSwitchKey,
+  key: SettingsSwitchKey,
   country: string | null | undefined,
 ): boolean {
   return usesUkRules(country) || !UK_ONLY_SECTION_SWITCHES.includes(key);

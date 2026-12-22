@@ -1,18 +1,20 @@
-import { SECTION_SWITCH_KEYS } from "@flump/api-contract";
+import { SETTINGS_SWITCH_KEYS } from "@flump/api-contract";
 import { ToastProvider } from "@repo/ui";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { SectionsYouUse } from "./SectionsYouUse";
 
 const NOTHING_ON = { enabledPages: ["accounts", "budget"], dashboardWidgets: ["accounts"] };
-const ALL = SECTION_SWITCH_KEYS;
+const ALL = SETTINGS_SWITCH_KEYS;
 
 describe("<SectionsYouUse />", () => {
-  it("lists the four sections not everyone needs, with the intro's words", () => {
+  it("lists every section not everyone needs, Cards and loans and Pension among them", () => {
     render(<SectionsYouUse profile={NOTHING_ON} switches={ALL} onSave={vi.fn()} />);
     expect(screen.getByRole("heading", { name: "Sections you use" })).toBeDefined();
     expect(screen.queryByText(/module/i)).toBeNull();
     expect(screen.getAllByRole("switch").map((s) => s.getAttribute("id"))).toEqual([
+      "section-switch-debt",
+      "section-switch-pension",
       "section-switch-tax",
       "section-switch-mortgage",
       "section-switch-landlord",
@@ -47,6 +49,26 @@ describe("<SectionsYouUse />", () => {
     expect(onSave.mock.calls.at(-1)?.[0]).not.toHaveProperty("dashboardWidgetOrder");
     expect(await screen.findByText("Saved")).toBeDefined();
   });
+
+  it.each([
+    ["Cards and loans", "debt"],
+    ["Pension and retirement", "pension"],
+  ])(
+    "brings back %s after set-up left it off, on the menu and the dashboard",
+    async (name, key) => {
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      render(<SectionsYouUse profile={NOTHING_ON} switches={ALL} onSave={onSave} />);
+      const toggle = screen.getByRole<HTMLInputElement>("switch", { name });
+      expect(toggle.checked).toBe(false);
+      fireEvent.click(toggle);
+      await waitFor(() =>
+        expect(onSave).toHaveBeenCalledWith({
+          enabledPages: ["accounts", "budget", key],
+          dashboardWidgets: ["accounts", key],
+        }),
+      );
+    },
+  );
 
   it("opts out again, taking tax off both lists and nothing else", async () => {
     const onSave = vi.fn().mockResolvedValue(undefined);

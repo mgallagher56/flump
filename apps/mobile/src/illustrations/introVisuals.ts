@@ -1,4 +1,9 @@
-import type { PageHelpKey, SectionSwitchKey, TourAreaKey } from "@flump/api-contract";
+import type {
+  PageHelpKey,
+  SectionSwitchKey,
+  SettingsSwitchKey,
+  TourAreaKey,
+} from "@flump/api-contract";
 /**
  * The intro's pictures on the phone, as web's `introVisuals.ts`: each tour area's document scene
  * (the same shared scenes and sample figures web draws, `@repo/ui/illustration-data`) and stamp,
@@ -37,8 +42,10 @@ export const TOUR_AREA_VISUAL: Readonly<
   accounts: { scene: "feature-accounts", tile: TILES.netWorth },
 };
 
-/** Each section switch's stamp, on the switches and on its first-visit intro. */
-export const SECTION_SWITCH_TILE: Readonly<Record<SectionSwitchKey, IntroTile>> = {
+/** Each section switch's stamp, on the switches and on its first-visit intro where it has one. */
+export const SECTION_SWITCH_TILE: Readonly<Record<SettingsSwitchKey, IntroTile>> = {
+  debt: TILES.debts,
+  pension: TILES.pension,
   tax: TILES.tax,
   mortgage: TILES.mortgage,
   landlord: TILES.mortgage,

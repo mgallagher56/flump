@@ -4,6 +4,7 @@ import {
   hasSeenIntro,
   introsSeenWith,
   openSectionSwitches,
+  openSettingsSwitches,
   openTourAreas,
   pagesToSaveOnFinish,
   tourDue,
@@ -57,6 +58,20 @@ describe("openTourAreas and openSectionSwitches", () => {
     expect(openSectionSwitches(["mortgage"])).toEqual(["mortgage", "landlord"]);
     expect(openSectionSwitches(["selfAssessment", "workLog"])).toEqual(["tax", "invoicing"]);
     expect(openSectionSwitches([])).toEqual([]);
+  });
+
+  it("Settings adds Cards and loans and Pension, each by its own area, Pension in the UK only", () => {
+    expect(openSettingsSwitches(null)).toEqual([
+      "debt",
+      "pension",
+      "tax",
+      "mortgage",
+      "landlord",
+      "invoicing",
+    ]);
+    expect(openSettingsSwitches(["debt"])).toEqual(["debt"]);
+    expect(openSettingsSwitches(["retirement"])).toEqual([]);
+    expect(openSettingsSwitches(null, "IE")).toEqual(["debt", "mortgage", "invoicing"]);
   });
 });
 

@@ -1,16 +1,15 @@
-import type { SectionSwitchKey } from "@flump/api-contract";
+import type { SettingsSwitchKey } from "@flump/api-contract";
 import { SECTION_SWITCH_COPY } from "@flump/copy/intro";
 import { IconTile, Switch } from "@repo/ui";
-import type { FC } from "react";
 import { SECTION_SWITCH_TILE } from "../../introVisuals";
 import { sectionSwitchListRecipe } from "./SectionSwitchList.styles";
 
-export interface SectionSwitchListProps {
-  /** The switches to show, in order: those whose area is open (`openSectionSwitches`). */
-  switches: ReadonlyArray<SectionSwitchKey>;
+export interface SectionSwitchListProps<K extends SettingsSwitchKey = SettingsSwitchKey> {
+  /** The switches to show, in order: those whose area is open (`openSectionSwitches`, `openSettingsSwitches`). */
+  switches: ReadonlyArray<K>;
   /** Whether each switch is on. */
-  isOn: (key: SectionSwitchKey) => boolean;
-  onChange: (key: SectionSwitchKey, on: boolean) => void;
+  isOn: (key: K) => boolean;
+  onChange: (key: K, on: boolean) => void;
   disabled?: boolean;
   /** Prefix for each switch's id (`<idPrefix>-<key>`), so the tour and Settings never clash. */
   idPrefix: string;
@@ -18,15 +17,15 @@ export interface SectionSwitchListProps {
 
 /**
  * The sections not everyone needs, each with its stamp, name and one line (SECTION_SWITCH_COPY):
- * the intro's last screen and Settings' "Sections you use" show the same list.
+ * the intro's last screen and Settings' "Sections you use" show their switches through this list.
  */
-export const SectionSwitchList: FC<SectionSwitchListProps> = ({
+export const SectionSwitchList = <K extends SettingsSwitchKey>({
   switches,
   isOn,
   onChange,
   disabled = false,
   idPrefix,
-}) => {
+}: SectionSwitchListProps<K>) => {
   const classes = sectionSwitchListRecipe();
   return (
     <ul className={classes.list}>

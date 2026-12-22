@@ -16,7 +16,7 @@ import { tabGrid } from "~/features/settings/settings.styles";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
-import { isFeatureOn, openSectionSwitches } from "~/utils/rollout";
+import { isFeatureOn, openSettingsSwitches } from "~/utils/rollout";
 import { generalStack } from "./GeneralTab.styles";
 
 export interface GeneralTabProps {
@@ -42,7 +42,7 @@ export interface GeneralTabProps {
 export const GeneralTab: FC<GeneralTabProps> = ({ profile, netWorthChoices, checkInReminders }) => {
   const { updateProfile } = useUserProfile();
   const features = useRolloutFeatures();
-  const sectionSwitches = openSectionSwitches(features, profile.country);
+  const sectionSwitches = openSettingsSwitches(features, profile.country);
   const basis = netWorthBasisFromProfile(profile);
 
   return (
