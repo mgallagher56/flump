@@ -191,6 +191,30 @@ describe("RetirementPlanner", () => {
     expect(screen.getByText("~£15,600 a year")).toBeTruthy();
   });
 
+  it("says when pensions join, and the figure from then, when retiring before the minimum age", () => {
+    // Born 1986, 40 now, retiring at 50, plan to 97. No real growth: 100,000 over 57 to 97 is
+    // 2,500 a year, all under the personal allowance; there are no other savings before that.
+    renderPlanner({
+      planArgs: {
+        ...planArgs,
+        birthYear: 1986,
+        plan: { ...plan, retirementAge: 50, planToAge: 97 },
+      },
+    });
+    expect(within(hero()).getByText("£0")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Pensions are counted from age 57, the usual minimum age for taking them. Before then, this estimate counts your other savings and investments only. Estimate from age 57: ~£2,500 a year.",
+      ),
+    ).toBeTruthy();
+    // The what-if's two rows, in the order they start.
+    const outcome = screen.getByTestId("retirement-scenario-outcome").textContent ?? "";
+    expect(outcome.indexOf("From age 57, with pensions")).toBeGreaterThan(-1);
+    expect(outcome.indexOf("From State Pension age (67)")).toBeGreaterThan(
+      outcome.indexOf("From age 57, with pensions"),
+    );
+  });
+
   it("does not crash when the saved retirement age is below the current age", () => {
     renderPlanner({ planArgs: { ...planArgs, plan: { ...plan, retirementAge: 55 } } });
     // Raised to the current age, 60.
@@ -806,7 +830,7 @@ describe("RetirementPlanner", () => {
       const onSavePlan = vi.fn();
       renderPlanner({ planArgs: taxedArgs, onSavePlan });
       const each = screen.getByRole<HTMLInputElement>("radio", { name: "25% of each withdrawal" });
-      const lump = screen.getByRole<HTMLInputElement>("radio", { name: "Lump sum at retirement" });
+      const lump = screen.getByRole<HTMLInputElement>("radio", { name: "One lump sum" });
       expect(each.checked).toBe(true);
       expect(lump.checked).toBe(false);
       await user.click(lump);

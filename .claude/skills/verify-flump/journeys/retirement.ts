@@ -1,7 +1,7 @@
 /**
  * retirement: save a retirement plan on /app/retirement, see the estimate after income tax, check
  * that the year-by-year after-tax figures sit below the before-tax ones where tax is due, drive
- * the "Lump sum at retirement" what-if and check its 25% tax-free lump sum by hand, then change
+ * the "One lump sum" what-if and check its 25% tax-free lump sum by hand, then change
  * the saved plan and see the change survive a reload.
  * Expects the retiree persona (no saved plan, tax region Northern Ireland, three pensions:
  * £142,000 + £63,000 + £37,000 = £242,000).
@@ -35,7 +35,9 @@ await journey("retirement", async ({ page, step, save }) => {
 
   await step("fill the plan details and save", async () => {
     await details.getByRole("textbox", { name: "Retirement age" }).fill("66");
-    await details.getByRole("textbox", { name: "Plan to age" }).fill("90");
+    await details
+      .getByRole("textbox", { name: "How long should your money last? Until age" })
+      .fill("90");
     await details.getByRole("textbox", { name: "State Pension age" }).fill("67");
     await details
       .getByRole("textbox", { name: "State Pension forecast (pounds a year)" })
@@ -87,11 +89,9 @@ await journey("retirement", async ({ page, step, save }) => {
 
   await step("what-if: take a lump sum at retirement from today's age", async () => {
     const zone = page.locator("#retirement-scenario-outcome");
-    await page.getByRole("button", { name: "Lump sum at retirement" }).click();
-    await expect(page.getByRole("button", { name: "Lump sum at retirement" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    const lumpSum = page.getByRole("radio", { name: "One lump sum" });
+    await lumpSum.check();
+    await expect(lumpSum).toBeChecked();
     const slider = page.getByRole("slider", { name: "Retirement age", exact: true });
     await slider.focus();
     await slider.press("Home");
@@ -118,9 +118,13 @@ await journey("retirement", async ({ page, step, save }) => {
   );
 
   await step("reload: the saved plan is still there", async () => {
-    await page.reload();
+    await open(page, "/app/retirement");
+    // Closed to a summary once a plan makes an estimate.
+    await page.getByRole("button", { name: "Your plan details" }).click();
     await expect(details.getByRole("textbox", { name: "Retirement age" })).toHaveValue("65");
-    await expect(details.getByRole("textbox", { name: "Plan to age" })).toHaveValue("90");
+    await expect(
+      details.getByRole("textbox", { name: "How long should your money last? Until age" }),
+    ).toHaveValue("90");
     await expect(details.getByRole("textbox", { name: "State Pension age" })).toHaveValue("67");
     await expect(
       details.getByRole("textbox", { name: "State Pension forecast (pounds a year)" }),

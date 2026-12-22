@@ -10,12 +10,14 @@ import {
   retirementArgsFromContextInput,
   selectRetirementCountedSeries,
   toSnapshotRows,
+  UK_PENSION_ACCESS_RULES,
 } from "@flump/finance-engine";
 import type {
   RetirementGrowthBand,
   RetirementInputMissingField,
   RetirementStatePensionMissingField,
 } from "@flump/finance-engine";
+import { formatRuleDate } from "@flump/finance-engine/retirement";
 import { z } from "zod";
 import { dataSetOn, notSharedMissing } from "../../data-access.js";
 import { defineFlumpTool } from "../../define-tool.js";
@@ -50,13 +52,21 @@ const retirementFiguresSchema = {
   estimatedYearlyIncomeAfterTaxGbp: bandSchema.nullable(),
   /** Estimated income tax in the first year of retirement. */
   estimatedIncomeTaxYearlyGbp: bandSchema.nullable(),
-  /** Pots only, from the retirement age until State Pension age; null when there is no gap. */
+  /** Pots only, the first year of retirement before State Pension age; null when there is no gap. */
   incomeBeforeStatePensionAgeGbp: bandSchema.nullable(),
   /** Pots plus the State Pension, from State Pension age; null while the State Pension is left out. */
   incomeFromStatePensionAgeGbp: bandSchema.nullable(),
   /** The two figures above after income tax. */
   incomeBeforeStatePensionAgeAfterTaxGbp: bandSchema.nullable(),
   incomeFromStatePensionAgeAfterTaxGbp: bandSchema.nullable(),
+  /** The minimum age the estimate counts pensions from (55 or 57, from the birth year). */
+  pensionAccessAge: z.number().nullable(),
+  /**
+   * Income from that age, when it is after the retirement age and inside the plan: until then the
+   * figures from the retirement age hold no pension money. Null when there is no such gap.
+   */
+  incomeFromPensionAccessAgeGbp: bandSchema.nullable(),
+  incomeFromPensionAccessAgeAfterTaxGbp: bandSchema.nullable(),
   /** With a tax-free lump sum at retirement (not saved today, so null): the lump sum, outside yearly income. */
   taxFreeLumpSumGbp: bandSchema.nullable(),
   projectedPotAtRetirementGbp: bandSchema.nullable(),
@@ -69,6 +79,7 @@ const retirementFiguresSchema = {
   differenceYearlyAfterTaxGbp: bandSchema.nullable(),
   differenceBeforeStatePensionAgeAfterTaxGbp: bandSchema.nullable(),
   differenceFromStatePensionAgeAfterTaxGbp: bandSchema.nullable(),
+  differenceFromPensionAccessAgeAfterTaxGbp: bandSchema.nullable(),
   /** Why income tax is not estimated (Scottish rates not published for the year), or null. */
   incomeTaxNotice: z.string().nullable(),
   statePensionIncluded: z.boolean(),
@@ -287,6 +298,15 @@ export async function runRetirementPlan(
       },
     );
   }
+  if (plan) {
+    const { minimumAge, startsLater, insidePlan } = plan.pensionAccess;
+    assumptions.push({
+      field: "pensionAccessAge",
+      value: minimumAge,
+      source: "derived",
+      reason: `The usual minimum age for taking a personal or workplace pension, from the birth year: ${UK_PENSION_ACCESS_RULES.ageBefore}, rising to ${UK_PENSION_ACCESS_RULES.ageFrom} on ${formatRuleDate(UK_PENSION_ACCESS_RULES.risesOn)}. Some people can take theirs earlier.${startsLater ? (insidePlan ? ` Income from the retirement age holds no pension money until age ${minimumAge}.` : ` The plan ends before age ${minimumAge}, so it includes no pension income.`) : ""}`,
+    });
+  }
   if (built.ok && built.retirementAgeAdjusted) {
     assumptions.push({
       field: "retirementAge",
@@ -316,6 +336,13 @@ export async function runRetirementPlan(
     incomeFromStatePensionAgeAfterTaxGbp: potBand(
       plan?.estimatedYearlyIncomeFromStatePensionAgeAfterTaxGbp ?? null,
     ),
+    pensionAccessAge: plan?.pensionAccess.minimumAge ?? null,
+    incomeFromPensionAccessAgeGbp: potBand(
+      plan?.estimatedYearlyIncomeFromPensionAccessAgeGbp ?? null,
+    ),
+    incomeFromPensionAccessAgeAfterTaxGbp: potBand(
+      plan?.estimatedYearlyIncomeFromPensionAccessAgeAfterTaxGbp ?? null,
+    ),
     taxFreeLumpSumGbp: potBand(plan?.tax.taxFreeLumpSumGbp ?? null),
     projectedPotAtRetirementGbp: potBand(plan?.projectedPotAtRetirementGbp ?? null),
     targetYearlyIncomeGbp: target === null ? null : round2(target),
@@ -328,6 +355,9 @@ export async function runRetirementPlan(
     ),
     differenceFromStatePensionAgeAfterTaxGbp: targetBand(
       plan?.differenceFromStatePensionAgeYearlyAfterTax,
+    ),
+    differenceFromPensionAccessAgeAfterTaxGbp: targetBand(
+      plan?.differenceFromPensionAccessAgeYearlyAfterTax,
     ),
     incomeTaxNotice: plan?.tax.refusal?.notice ?? null,
     statePensionIncluded: plan?.statePension != null,
@@ -367,7 +397,7 @@ export const getRetirementPicture = defineFlumpTool({
   name: "get_retirement_picture",
   title: "Retirement plan estimate",
   description:
-    "Reads the user's saved retirement plan and estimates yearly retirement income in today's prices, before and after income tax, from counted accounts, saved housing details and the State Pension details the user gave, beside the user's own target. Returns income from the retirement age and, separately, from State Pension age. Never proposes a target or fills in an age: while the birth year, retirement age or plan-to age is missing, figures are null and missing lists what to ask. Includes the monthly counted-pots history. While the user has not shared Accounts and net worth, the pots, their history and every income estimate are left out.",
+    "Reads the user's saved retirement plan and estimates yearly retirement income in today's prices, before and after income tax, from counted accounts, saved housing details and the State Pension details the user gave, beside the user's own target. Returns income from the retirement age and, separately, from the minimum pension age when that is later, and from State Pension age. Never proposes a target or fills in an age: while the birth year, retirement age or plan-to age is missing, figures are null and missing lists what to ask. Includes the monthly counted-pots history. While the user has not shared Accounts and net worth, the pots, their history and every income estimate are left out.",
   input: {},
   result,
   maxTokens: 2000,

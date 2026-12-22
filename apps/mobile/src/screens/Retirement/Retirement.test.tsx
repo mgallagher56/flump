@@ -357,6 +357,17 @@ describe("Retirement", () => {
       expect(screen.queryByText("Pensions when you are self-employed")).toBeNull();
     });
 
+    it("retiring before the minimum pension age: the line saying when pensions join", async () => {
+      const base = ownerRetirementHousehold();
+      const h = { ...base, plan: { ...base.plan, retirementAge: 50 } };
+      const web = webPage(h);
+      await retirement(fakeApi(planRoutes(h)));
+      expect(await screen.findByTestId("retirement-pension-access")).toHaveTextContent(
+        web.pensionAccessLine ?? "-",
+      );
+      expect(web.pensionAccessLine).toMatch(/^Pensions are counted from age 57, .* a year\.$/);
+    });
+
     it("a Scottish taxpayer in 2027/28: the refusal line and before-tax figures, never a £0 tax", async () => {
       const base = ownerRetirementHousehold();
       const h = { ...base, profile: { ...base.profile, taxRegion: "SCOTLAND" as const } };
@@ -391,7 +402,7 @@ describe("Retirement", () => {
       const requests = api.calls.length;
       await typeIn("retirement-what-if-retirement-age", "60");
       await typeIn("retirement-what-if-plan-to-age", "95");
-      await fireEvent.press(screen.getByRole("radio", { name: "Lump sum at retirement" }));
+      await fireEvent.press(screen.getByRole("radio", { name: "One lump sum" }));
       await settle();
       expect(api.calls.length).toBe(requests);
       expect(screen.getByTestId("retirement-what-if-result")).toHaveProp(

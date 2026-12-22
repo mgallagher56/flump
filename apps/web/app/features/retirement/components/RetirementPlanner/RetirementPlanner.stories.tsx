@@ -87,6 +87,20 @@ export const Light: Story = {
   },
 };
 
+/** Retiring at 50: pensions join at 57, so the line under the hero and a second row say so. */
+export const BeforePensionAge: Story = {
+  args: {
+    ...baseArgs,
+    planArgs: { ...planArgs, plan: planArgs.plan && { ...planArgs.plan, retirementAge: 50 } },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(/^Pensions are counted from age 57/)).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Show estimate: change your plan" }));
+    await expect(canvas.getByText("From age 57, with pensions")).toBeInTheDocument();
+  },
+};
+
 export const Dark: Story = {
   args: baseArgs,
   parameters: {
@@ -204,7 +218,7 @@ export const WorkplaceSalaryNotSet: Story = {
 const lumpSumPlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   await userEvent.click(canvas.getByRole("button", { name: "Show estimate: change your plan" }));
-  const lump = canvas.getByRole("radio", { name: "Lump sum at retirement" });
+  const lump = canvas.getByRole("radio", { name: "One lump sum" });
   await userEvent.click(lump);
   await expect(lump).toBeChecked();
   await expect(canvas.getByText(/Tax-free lump sum at age 62:/)).toBeInTheDocument();

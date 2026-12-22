@@ -594,6 +594,21 @@ Measured with `--mutate "src/retirement-tax.ts,src/uk-tax-year.ts:883-918"` (18 
 | L1451 | OptionalChaining `housing.yearlySchedule[i].annualCostGbp` | Equivalent        | The line listed as L1255 above, moved: the housing schedule has one entry per retirement year, so index i always exists      |
 | L1498 | ConditionalExpression `true`                               | Equivalent        | The line listed as L1291 above, moved: an included State Pension always has a State Pension age (isStatePensionIncluded)     |
 
+### Minimum pension age (22 December 2026)
+
+Measured with `--mutate` on `src/uk-pension-access.ts` and the changed lines of `src/retirement.ts`, `src/retirement-page.ts` and `src/household-retirement.ts`.
+
+| Line                                             | Fault                                                                                                                                | Class             | Reason                                                                                             |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------- | -------------------------------------------------------------------------------------------------- |
+| `household-retirement.ts` `incomeAt`             | ConditionalExpression `true` for `member.pensionStartAge !== null` or for the income's null check                                    | Equivalent        | Both fields are null together (`householdRetirementMemberFromPlan`), so either check alone decides |
+| `household-retirement.ts` `incomeAt`             | EqualityOperator `>=`, ConditionalExpression `true` in `statePensionAge > member.pensionStartAge`                                    | Equivalent        | When the State Pension has started by the year pensions join, both figures are that year's income  |
+| `retirement.ts` `calculateRetirementPlan`        | EqualityOperator `minimumPensionAge <= 0`                                                                                            | Not worth killing | A minimum pension age of 0 is never passed                                                         |
+| `retirement.ts` `calculateRetirementPlan`        | ConditionalExpression `false` for `includedStatePensionAge === null`                                                                 | Equivalent        | `null - retirementAge` is below 0, so the index is 0, as `?? 0` gives everywhere it is read        |
+| `retirement.ts` `calculateRetirementPlan`        | OptionalChaining `housing.yearlySchedule[i].annualCostGbp`; ConditionalExpression `true` for `statePension.statePensionAge !== null` | Equivalent        | The lines listed in the S6 section above, moved                                                    |
+| `retirement-page.ts` `pensionAccessNotes`        | ConditionalExpression `true` for `typeof birthYear === "number"`                                                                     | Equivalent        | Without a birth year the sums give NaN or an early year, so the note is null either way            |
+| `uk-pension-access.ts` `pensionAccessChangeNote` | EqualityOperator `>=`                                                                                                                | Equivalent        | The equal case has already returned "gapBefore57"                                                  |
+| `uk-pension-access.ts` `UK_PENSION_ACCESS_RULES` | StringLiteral `checkedOn`, `checkedBy`                                                                                               | Not worth killing | A record of who read the sources; no code reads it                                                 |
+
 ### `src/snapshots.ts` (added)
 
 | Line | Fault                  | Class             | Reason                                                                                                                                                                                        |

@@ -46,6 +46,9 @@ describe("HouseholdRetirement (E34 C7)", () => {
     expect(screen.getByTestId("household-retirement-per-person-note")).toHaveTextContent(
       HOUSEHOLD_RETIREMENT.perPersonTaxNote,
     );
+    expect(screen.getByTestId("household-retirement-pension-access-note")).toHaveTextContent(
+      HOUSEHOLD_RETIREMENT.pensionAccessNote,
+    );
   });
 
   it("names the other person 'The other person' with no first name", async () => {

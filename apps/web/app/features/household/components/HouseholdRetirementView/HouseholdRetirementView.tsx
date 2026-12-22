@@ -266,6 +266,13 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
           >
             {HOUSEHOLD_RETIREMENT.perPersonTaxNote}
           </p>
+          <p
+            className={sectionNote()}
+            data-testid="household-retirement-pension-access-note"
+            id="household-retirement-pension-access-note"
+          >
+            {HOUSEHOLD_RETIREMENT.pensionAccessNote}
+          </p>
         </PageSection>
       )}
 

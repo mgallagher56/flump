@@ -78,6 +78,8 @@ export const HOUSEHOLD_RETIREMENT = {
   notIncluded: "Not included",
   perPersonTaxNote:
     "State Pension and income tax are worked out per person, not on a combined income.",
+  pensionAccessNote:
+    "Each person's pensions are counted only from the usual minimum age for taking them.",
   laterRetirementNote:
     "You retire in different years. The combined figure starts from the later retirement age.",
   combinedTitle: "Combined estimate",

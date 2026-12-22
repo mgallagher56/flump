@@ -4341,7 +4341,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "openWorldHint": false,
       "readOnlyHint": true,
     },
-    "description": "Reads the user's saved retirement plan and estimates yearly retirement income in today's prices, before and after income tax, from counted accounts, saved housing details and the State Pension details the user gave, beside the user's own target. Returns income from the retirement age and, separately, from State Pension age. Never proposes a target or fills in an age: while the birth year, retirement age or plan-to age is missing, figures are null and missing lists what to ask. Includes the monthly counted-pots history. While the user has not shared Accounts and net worth, the pots, their history and every income estimate are left out.",
+    "description": "Reads the user's saved retirement plan and estimates yearly retirement income in today's prices, before and after income tax, from counted accounts, saved housing details and the State Pension details the user gave, beside the user's own target. Returns income from the retirement age and, separately, from the minimum pension age when that is later, and from State Pension age. Never proposes a target or fills in an age: while the birth year, retirement age or plan-to age is missing, figures are null and missing lists what to ask. Includes the monthly counted-pots history. While the user has not shared Accounts and net worth, the pots, their history and every income estimate are left out.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -4546,6 +4546,33 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
               ],
             },
             "differenceBeforeStatePensionAgeGbp": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "higher": {
+                      "type": "number",
+                    },
+                    "lower": {
+                      "type": "number",
+                    },
+                    "middle": {
+                      "type": "number",
+                    },
+                  },
+                  "required": [
+                    "lower",
+                    "middle",
+                    "higher",
+                  ],
+                  "type": "object",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+            },
+            "differenceFromPensionAccessAgeAfterTaxGbp": {
               "anyOf": [
                 {
                   "additionalProperties": false,
@@ -4827,6 +4854,60 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                 },
               ],
             },
+            "incomeFromPensionAccessAgeAfterTaxGbp": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "higher": {
+                      "type": "number",
+                    },
+                    "lower": {
+                      "type": "number",
+                    },
+                    "middle": {
+                      "type": "number",
+                    },
+                  },
+                  "required": [
+                    "lower",
+                    "middle",
+                    "higher",
+                  ],
+                  "type": "object",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+            },
+            "incomeFromPensionAccessAgeGbp": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "higher": {
+                      "type": "number",
+                    },
+                    "lower": {
+                      "type": "number",
+                    },
+                    "middle": {
+                      "type": "number",
+                    },
+                  },
+                  "required": [
+                    "lower",
+                    "middle",
+                    "higher",
+                  ],
+                  "type": "object",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+            },
             "incomeFromStatePensionAgeAfterTaxGbp": {
               "anyOf": [
                 {
@@ -4922,6 +5003,12 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                 "type": "string",
               },
               "type": "array",
+            },
+            "pensionAccessAge": {
+              "type": [
+                "number",
+                "null",
+              ],
             },
             "planToAge": {
               "type": [
@@ -5023,6 +5110,9 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
             "incomeFromStatePensionAgeGbp",
             "incomeBeforeStatePensionAgeAfterTaxGbp",
             "incomeFromStatePensionAgeAfterTaxGbp",
+            "pensionAccessAge",
+            "incomeFromPensionAccessAgeGbp",
+            "incomeFromPensionAccessAgeAfterTaxGbp",
             "taxFreeLumpSumGbp",
             "projectedPotAtRetirementGbp",
             "targetYearlyIncomeGbp",
@@ -5032,6 +5122,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
             "differenceYearlyAfterTaxGbp",
             "differenceBeforeStatePensionAgeAfterTaxGbp",
             "differenceFromStatePensionAgeAfterTaxGbp",
+            "differenceFromPensionAccessAgeAfterTaxGbp",
             "incomeTaxNotice",
             "statePensionIncluded",
             "statePensionAnnualGbp",

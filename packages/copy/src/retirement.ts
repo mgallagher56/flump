@@ -55,7 +55,7 @@ export const ZONE = {
   growthCase: "Growth case",
   taxFreeCash: "Tax-free cash",
   ufpls: "25% of each withdrawal",
-  lumpSum: "Lump sum at retirement",
+  lumpSum: "One lump sum",
   resultEmpty: "The estimate cannot be worked out for these figures.",
 } as const;
 

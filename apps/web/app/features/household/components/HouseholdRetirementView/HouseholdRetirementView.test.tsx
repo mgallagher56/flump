@@ -74,6 +74,9 @@ describe("<HouseholdRetirementView />", () => {
     expect(screen.getByTestId("household-retirement-per-person-note").textContent).toBe(
       HOUSEHOLD_RETIREMENT.perPersonTaxNote,
     );
+    expect(screen.getByTestId("household-retirement-pension-access-note").textContent).toBe(
+      HOUSEHOLD_RETIREMENT.pensionAccessNote,
+    );
     expect(screen.getByTestId("household-retirement-later-note").textContent).toBe(
       HOUSEHOLD_RETIREMENT.laterRetirementNote,
     );

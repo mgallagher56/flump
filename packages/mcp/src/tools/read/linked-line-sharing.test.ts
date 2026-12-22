@@ -570,6 +570,7 @@ describe("balances stay behind the accounts (owner, 22 Dec 2026)", () => {
         "currentAge",
         "retirementAge",
         "planToAge",
+        "pensionAccessAge",
         "monthlySeries",
         "targetYearlyIncomeGbp",
         "statePensionIncluded",

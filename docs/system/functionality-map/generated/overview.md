@@ -407,6 +407,7 @@
 - Route: `/app/retirement` (auth: `required`, file: `apps/web/app/routes/app.retirement.tsx`)
 - Purpose:
   - See an estimate of yearly retirement income from saved pots and State Pension, test what-if changes with a pot chart and a year-by-year schedule, read UK rules on unused pension allowance (and pensions for the self-employed), and save retirement plan details, which sit above the what-if.
+  - Pension money is counted from the usual minimum pension age; when retirement starts earlier, the page says so and gives both figures.
   - The household view leaves out a member outside the UK.
 
 | Section | Component | Facts read | Figures |
@@ -1321,6 +1322,7 @@
 - Route: `/retirement` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/retirement.tsx`)
 - Purpose:
   - Your retirement when shown as a tab in the phone bottom bar, rendering the Retirement screen with estimate, strip, what-if, rule drawers, guidance and editable plan details.
+  - Pension money is counted from the usual minimum pension age; when retirement starts earlier, the page says so and gives both figures.
   - Offline, the plan details still save on a phone that keeps changes; only the fields changed are kept until Flump answers.
   - While a change to the plan, or to a profile field the estimate reads (year of birth, housing, employment, salary, pension rates and method, tax region), waits on the phone, the hero says "Not sent yet" and reads it with the estimate.
   - Restored offline, the sealed plan stays in memory for the whole offline spell.

@@ -481,6 +481,7 @@ Component: `RetirementPlanner`. Status: Usable.
 
 Follows Pension (`FOLLOWING_PAGE_KEYS.retirement = "pension"`).
 Shows your retirement target, estimated yearly retirement income in today's prices, counted accounts, budget lines (`From budget lines`), housing assumptions, pot projection chart (`RetirementPotChart`) and year-by-year table, `MoneyHelperGuidance`.
+Pension money is counted from the usual minimum age for taking it (55, or 57 for people born in 1972 or later). When the retirement age is earlier, the first figure leaves pensions out, a line under it says so and gives the estimate from that age, and the what-if adds a row for it.
 **Your plan details** (the one place that saves) sit above the what-if, closed to a summary once a plan makes an estimate; the **Estimate a change** what-if stays collapsible and its "Update your details" opens the plan details.
 For household members when the household switch is on, `HouseholdViewSwitch` toggles to `HouseholdRetirementView`, showing each shared estimate side by side, the combined total per case, the household target form (set or clear), and the per-person State Pension and tax note from `GET /household/retirement`.
 
@@ -754,7 +755,7 @@ Web's Savings page (total savings, the strip, accounts, children's savings in th
 
 Screen: `Retirement`.
 
-Web's Retirement page ("Your retirement"): the yearly income estimate with its prompts, the strip of four, the what-if, the rule drawers, the MoneyHelper line and the plan details form.
+Web's Retirement page ("Your retirement"): the yearly income estimate with its prompts, the strip of four, the what-if, the rule drawers, the MoneyHelper line and the plan details form. The line and row saying when pensions join, for a retirement age before the minimum pension age, are the same as web's.
 Online, a household member (only while the backend's household switch is on) gets web's Me / Household switch: Household shows each shared estimate, the combined figure against the household target (set or cleared here) and the person's own "Share my retirement estimate" switch, off by default (E34 C7).
 
 #### `/page/debt`, `/page/mortgage`
