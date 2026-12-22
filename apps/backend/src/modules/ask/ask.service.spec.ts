@@ -948,6 +948,49 @@ describe("AskService consent and status", () => {
     expect((await service().status(USER, NOW)).used).toBe(0);
   });
 
+  it("neither saves nor shows an answer whose set is switched off during the review", async () => {
+    model.review.mockImplementation(async () => {
+      shared = [];
+      return haiku("pass");
+    });
+    const error = await caught(ask(), ConflictException);
+    expect(error.getResponse()).toMatchObject({ code: "ai_data_access_required" });
+    expect(store.answers.size).toBe(0);
+    expect(store.rows.map((r) => r.result)).toMatchObject([
+      { outcome: "fallback", reason: "access_closed", costMicroUsd: BOTH_COST },
+    ]);
+  });
+
+  it("sends nothing and bills nothing when the choice cannot be read before a call", async () => {
+    let reads = 0;
+    const failing = new AskService(
+      store,
+      { read: async () => SOURCES },
+      { current: () => model },
+      { isEnabled: async () => true },
+      { allowance: async () => allowance },
+      {
+        enabledSets: async () => {
+          reads += 1;
+          // The question's two checks pass; the one before the first model call fails.
+          if (reads > 2) {
+            throw new Error("database down");
+          }
+          return ["budget"];
+        },
+      },
+    );
+    expect(await failing.ask(USER, { questionId: "budget-improve" }, NOW)).toEqual({
+      status: "fallback",
+      questionId: "budget-improve",
+      reason: "error",
+    });
+    expect(model.answer).not.toHaveBeenCalled();
+    expect(store.rows.map((r) => r.result)).toMatchObject([
+      { outcome: "fallback", reason: "access_unread", costMicroUsd: 0 },
+    ]);
+  });
+
   it("does not write the answer a second time once the set is switched off", async () => {
     model.review.mockImplementation(async () => {
       shared = [];
