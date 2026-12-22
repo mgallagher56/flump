@@ -619,6 +619,16 @@ export const RECEIPT = {
   preparing: "Getting the file ready.",
   remove: "Remove receipt",
   takePhoto: "Take a photo",
+  chooseFromDrive: "Choose from Google Drive",
+  openInDrive: "Open in Google Drive",
+  driveLoadError: "We could not open Google Drive. Try again, or upload a file.",
+  drivePopupClosedError:
+    "The Google window closed before you gave access. Try again, or upload a file.",
+  drivePopupBlockedError:
+    "We could not open the Google window. Allow pop-ups for Flump, then try again.",
+  drivePermissionError:
+    "Flump needs your permission to open the file you choose. Try again and allow access, or upload a file.",
+  driveDownloadError: "We could not copy this file from Google Drive. Try again, or upload a file.",
   view: "View receipt",
   pdfTile: "PDF document",
   noPreview: "No preview for this file",

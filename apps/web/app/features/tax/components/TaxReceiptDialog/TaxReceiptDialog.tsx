@@ -91,7 +91,7 @@ export const TaxReceiptDialog: FC<TaxReceiptDialogProps> = ({ record, onClose })
                 {driveUrl ? (
                   <Button asChild size="sm" variant="outline">
                     <a href={driveUrl} rel="noopener noreferrer" target="_blank">
-                      Open in Google Drive
+                      {RECEIPT.openInDrive}
                       <VisuallyHidden> (opens in a new tab)</VisuallyHidden>
                     </a>
                   </Button>

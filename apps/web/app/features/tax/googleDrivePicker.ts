@@ -1,4 +1,5 @@
 import { RECEIPT_MIME_TYPES } from "@flump/api-contract";
+import { RECEIPT } from "@flump/copy/selfAssessment";
 import { RECEIPT_TYPE_ERROR, receiptSourceLimit } from "~/containers/tax/receipt-file";
 import type { DriveReceiptsConfig } from "./driveReceipts";
 import { isDriveFileId } from "./driveReceipts";
@@ -20,15 +21,11 @@ export const DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 export const GIS_SCRIPT_URL = "https://accounts.google.com/gsi/client";
 export const PICKER_SCRIPT_URL = "https://apis.google.com/js/api.js";
 
-export const DRIVE_LOAD_ERROR = "We could not open Google Drive. Try again, or upload a file.";
-export const DRIVE_POPUP_CLOSED_ERROR =
-  "The Google window closed before you gave access. Try again, or upload a file.";
-export const DRIVE_POPUP_BLOCKED_ERROR =
-  "We could not open the Google window. Allow pop-ups for Flump, then try again.";
-export const DRIVE_PERMISSION_ERROR =
-  "Flump needs your permission to open the file you choose. Try again and allow access, or upload a file.";
-export const DRIVE_DOWNLOAD_ERROR =
-  "We could not copy this file from Google Drive. Try again, or upload a file.";
+export const DRIVE_LOAD_ERROR = RECEIPT.driveLoadError;
+export const DRIVE_POPUP_CLOSED_ERROR = RECEIPT.drivePopupClosedError;
+export const DRIVE_POPUP_BLOCKED_ERROR = RECEIPT.drivePopupBlockedError;
+export const DRIVE_PERMISSION_ERROR = RECEIPT.drivePermissionError;
+export const DRIVE_DOWNLOAD_ERROR = RECEIPT.driveDownloadError;
 
 // --- The parts of Google's browser APIs used here, typed minimally. -------------------------
 

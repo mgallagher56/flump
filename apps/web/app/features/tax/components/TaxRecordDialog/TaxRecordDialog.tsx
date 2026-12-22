@@ -643,7 +643,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
                   onClick={() => void onChooseFromDrive()}
                 >
                   <Icon icon={Folder} size="sm" />
-                  Choose from Google Drive
+                  {RECEIPT.chooseFromDrive}
                 </button>
               ) : null}
             </div>
