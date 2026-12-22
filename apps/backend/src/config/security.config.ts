@@ -1,4 +1,5 @@
 import {
+  allRoutes,
   ETAG_HEADER,
   IDEMPOTENT_REPLAYED_HEADER,
   NEXT_CURSOR_HEADER,
@@ -8,21 +9,20 @@ import {
   STRIPE_WEBHOOK_MAX_BYTES,
 } from "@flump/api-contract";
 import type { INestApplication } from "@nestjs/common";
-import { json, raw } from "express";
+import { json, raw, Router } from "express";
 import helmet from "helmet";
 import { resolveCorsOrigins } from "./cors.config";
 import { v1AliasMiddleware } from "./v1-alias.middleware";
 
 export const DEFAULT_JSON_LIMIT = "1mb";
 /**
- * A receipt upload (`PUT tax-records/:id/receipt`) is the file's own bytes, read only when the
+ * A receipt upload (see `receiptBody`) is the file's own bytes, read only when the
  * Content-Type is a receipt type, up to the largest per-type cap (a PDF). The route then holds
  * each type to its own cap. Receipts no longer travel inside JSON, so every JSON body, the tax
  * routes' included, has the default limit.
  */
 export const RECEIPT_RAW_LIMIT = RECEIPT_MAX_PDF_BYTES;
 export const STRIPE_WEBHOOK_RAW_LIMIT = STRIPE_WEBHOOK_MAX_BYTES;
-const TAX_ROUTE_PREFIX = "/tax-records";
 const STRIPE_WEBHOOK_PATH = "/webhooks/stripe";
 const REVENUECAT_WEBHOOK_RAW_LIMIT = REVENUECAT_WEBHOOK_MAX_BYTES;
 const REVENUECAT_WEBHOOK_PATH = "/webhooks/revenuecat";
@@ -66,6 +66,30 @@ export function resolveTrustProxyHops(env: Record<string, string | undefined>): 
   return env.RAILWAY_ENVIRONMENT || env.NODE_ENV === "production" ? 1 : undefined;
 }
 
+/**
+ * Reads a receipt's bytes on exactly the routes the contract says take one, matched by method and
+ * path as the routes themselves are. On any other route the file would reach a check that expects
+ * JSON fields and takes each byte for one: 4 MB held the whole server for over 10 seconds.
+ */
+function receiptBody(): Router {
+  const parse = raw({ type: [...RECEIPT_MIME_TYPES], limit: RECEIPT_RAW_LIMIT });
+  const router = Router();
+  for (const { method, path, rawBody } of allRoutes) {
+    if (rawBody?.contentTypes !== RECEIPT_MIME_TYPES) {
+      continue;
+    }
+    const route = router.route(`/${path}`);
+    if (method === "PUT") {
+      route.put(parse);
+    } else if (method === "POST") {
+      route.post(parse);
+    } else {
+      throw new Error(`receiptBody: no parser for ${method} ${path}`);
+    }
+  }
+  return router;
+}
+
 const CORS_EXPOSED_HEADERS: ReadonlyArray<string> = [
   NEXT_CURSOR_HEADER,
   ETAG_HEADER,
@@ -80,7 +104,7 @@ const CORS_EXPOSED_HEADERS: ReadonlyArray<string> = [
 /**
  * CORS, security headers, body limits and proxy trust for the JSON API.
  * The Nest app must be created with `bodyParser: false`: the parsers below
- * replace the default one (tax route first so its larger limit wins).
+ * replace the default one (receipt files first, for their larger limit).
  */
 export function applySecurity(
   app: INestApplication,
@@ -113,7 +137,7 @@ export function applySecurity(
       xPoweredBy: false,
     }),
   );
-  app.use(TAX_ROUTE_PREFIX, raw({ type: [...RECEIPT_MIME_TYPES], limit: RECEIPT_RAW_LIMIT }));
+  app.use(receiptBody());
   // Stripe signature verification requires the exact raw bytes on this path only.
   app.use(STRIPE_WEBHOOK_PATH, raw({ type: "application/json", limit: STRIPE_WEBHOOK_RAW_LIMIT }));
   // The RevenueCat webhook body is parsed only after its Authorization header is checked.

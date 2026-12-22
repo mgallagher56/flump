@@ -58,6 +58,13 @@ Source: section 2 of `docs/audit/plans/E20-plan-draft.md`. This is a living summ
 | Supply chain         | Compromised action or dependency, secret in git history                                          | E18, T2 to T4                                 |
 | Mobile auth (WorkOS) | Old refresh tokens not retired: a replay 65 s after rotation was accepted (staging, 26 Nov 2026) | Open, blocks public launch (E12 S2b, PR #951) |
 
+## Known weak points in the request check
+
+Both found on 22 Dec 2026 while fixing the receipt file parser (`receiptBody`), and both older than it. The check is `apps/backend/src/contract/contract-shadow.interceptor.ts`.
+
+- **Many unknown fields are slow to refuse.** A 1 MB JSON body of unknown field names takes about 0.2 to 0.6 seconds, because an issue is built for every one. The write limit of 120 requests a minute for each person bounds it. To do: stop after the first few.
+- **A check that throws lets the request through.** This is a written choice, so that a fault in the check cannot break the app. No request within the size limits was found that makes it throw. Refusing instead needs a review of what it would break first.
+
 ## Worst current chain (AC1)
 
 XSS, then theft of the access token from loader data, then takeover until the token expires. Phase 1 removes the token from the browser and Q7 introduces the CSP that limits XSS.

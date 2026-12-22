@@ -362,6 +362,21 @@ describe("log volume limits", () => {
       expect(allowed.next.handle).toHaveBeenCalled();
     });
 
+    it("refuses a body with more issues than a call can take, and answers with the first few", () => {
+      process.env.CONTRACT_MODE = "enforce";
+      vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+      const { error, next } = rejectionOf({
+        method: "POST",
+        route: { path: "/tax-records" },
+        params: {},
+        query: {},
+        body: Buffer.alloc(200_000),
+      });
+      expect(error?.getStatus()).toBe(400);
+      expect(error?.getResponse().issues).toHaveLength(20);
+      expect(next.handle).not.toHaveBeenCalled();
+    });
+
     it("rejects unknown keys in the body, params and query (BE-09: strict schemas)", () => {
       process.env.CONTRACT_MODE = "enforce";
       vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);

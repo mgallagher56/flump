@@ -261,7 +261,9 @@ export class ContractShadowInterceptor implements NestInterceptor {
     if (result.ok) {
       return { ok: true, data: "data" in result ? result.data : value };
     }
-    const issues = result.issues.map((issue) => ({
+    // Only the first few are ever answered or logged. Without the cut, spreading a very long list in
+    // `check` throws, and a check that throws lets the request through.
+    const issues = result.issues.slice(0, MAX_ISSUES_LOGGED).map((issue) => ({
       path: `${part}${issue.path === "(root)" ? "" : `.${issue.path}`}`.slice(0, MAX_PATH_CHARS),
       code: issue.code,
       message: issue.message ?? issue.code,
