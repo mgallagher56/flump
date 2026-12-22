@@ -1,3 +1,4 @@
+import { FIX_FIELDS } from "@flump/copy/accountForms";
 import { INVOICING_SETTINGS_FORM, nextInvoiceFormatLine } from "@flump/copy/invoicing";
 import type {
   InvoicingSettingsFieldErrors,
@@ -12,7 +13,6 @@ import {
 import { useMemo, useState } from "react";
 import type { TextInputProps } from "react-native";
 import { View } from "react-native";
-import { FIX_FIELDS } from "../../copy/accountForms";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { factGridStyles } from "../../theme/factGrid";
 import { usePageLayout } from "../../theme/pageColumn";

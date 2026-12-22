@@ -1,3 +1,5 @@
+import { ACCOUNT_FORM, DELETE_ACCOUNT } from "@flump/copy/accountForms";
+import { PAST_POT_MONTHLY } from "@flump/copy/pension";
 import {
   accountFormSections,
   describeJointLiabilityNotice,
@@ -44,7 +46,6 @@ import { Switch } from "../../components/Switch/Switch";
 import { Text } from "../../components/Text/Text";
 import { TextField } from "../../components/TextField/TextField";
 import { WholeNumberInput } from "../../components/WholeNumberInput/WholeNumberInput";
-import { ACCOUNT_FORM, DELETE_ACCOUNT } from "../../copy/accountForms";
 import { ACCOUNT, ACCOUNTS, TYPE_LABEL } from "../../copy/accounts";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
@@ -517,7 +518,7 @@ function Fields({
         {fieldSet.monthlyContribution ? (
           <FormField
             label={fieldSet.monthlyContribution.label}
-            hint={fieldSet.potStatus && !values.isCurrent ? ACCOUNT_FORM.pastPotMonthly : undefined}
+            hint={fieldSet.potStatus && !values.isCurrent ? PAST_POT_MONTHLY : undefined}
             error={errors.monthlyContribution}
           >
             <CurrencyInput

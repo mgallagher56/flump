@@ -1,5 +1,5 @@
+import { ACCOUNT_FORM } from "@flump/copy/accountForms";
 import { router, useLocalSearchParams } from "expo-router";
-import { ACCOUNT_FORM } from "../../../src/copy/accountForms";
 import { AreaGate } from "../../../src/navigation/areaGate";
 import { FocusedScreen } from "../../../src/navigation/screenFocus";
 import { NET_WORTH_SETTINGS_ROUTE, useShell } from "../../../src/navigation/shell";

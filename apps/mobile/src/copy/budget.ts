@@ -16,7 +16,7 @@ import { formatCurrency } from "@flump/format";
 /** Whole pounds, as web's `formatCurrency` with no pence: "£1,960". */
 const pounds = (value: number) => formatCurrency(value);
 
-import { FIX_FIELDS } from "./accountForms";
+import { FIX_FIELDS } from "@flump/copy/accountForms";
 
 export const BUDGET = {
   /** Web's `PageHeader` title and subtitle. */

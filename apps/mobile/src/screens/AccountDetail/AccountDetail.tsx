@@ -1,3 +1,4 @@
+import { ACCOUNT_FORM, saveFailedMessage } from "@flump/copy/accountForms";
 import {
   accountBalanceShown,
   accountBalanceStored,
@@ -37,7 +38,6 @@ import { Screen } from "../../components/Screen/Screen";
 import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
-import { ACCOUNT_FORM, saveFailedMessage } from "../../copy/accountForms";
 import {
   ACCOUNT,
   accountChartSummary,

@@ -1,3 +1,4 @@
+import { FIX_FIELDS } from "@flump/copy/accountForms";
 import {
   createDraftInvoiceTitle,
   DRAFT_INVOICE_FORM,
@@ -21,7 +22,6 @@ import {
 } from "@flump/finance-engine/invoicing";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
-import { FIX_FIELDS } from "../../copy/accountForms";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";

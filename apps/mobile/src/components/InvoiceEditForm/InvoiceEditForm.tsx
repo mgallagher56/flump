@@ -1,3 +1,4 @@
+import { FIX_FIELDS } from "@flump/copy/accountForms";
 import { editInvoiceTitle, INVOICE_EDIT_FORM } from "@flump/copy/invoicing";
 import {
   buildUpdateInvoiceRequest,
@@ -7,7 +8,6 @@ import {
 import type { InvoiceFieldErrors, UpdateInvoicePayload } from "@flump/finance-engine/invoicing";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
-import { FIX_FIELDS } from "../../copy/accountForms";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";

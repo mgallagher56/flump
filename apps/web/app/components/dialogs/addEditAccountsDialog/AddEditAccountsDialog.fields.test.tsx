@@ -31,7 +31,7 @@ describe("kind of account", () => {
     const { getByText, getByLabelText, queryByLabelText, user } = customRender(
       <AddEditAccountsDialogBtn />,
     );
-    await user.click(getByText("addAccount"));
+    await user.click(getByText("Add account"));
     expect(queryByLabelText("Kind of account (optional)")).toBeNull();
 
     await user.selectOptions(getByLabelText("Account type"), "Saving");
@@ -51,14 +51,14 @@ describe("kind of account", () => {
     const { getByText, getAllByText, getByLabelText, user } = customRender(
       <AddEditAccountsDialogBtn />,
     );
-    await user.click(getByText("addAccount"));
+    await user.click(getByText("Add account"));
     await user.type(getByLabelText("Name"), "Pot");
     await user.selectOptions(getByLabelText("Account type"), "Saving");
     await user.selectOptions(getByLabelText("Kind of account (optional)"), "notice");
     await user.selectOptions(getByLabelText("Account type"), "Investment");
     expect((getByLabelText("Kind of account (optional)") as HTMLSelectElement).value).toBe("");
 
-    await user.click(getAllByText("addAccount").at(-1));
+    await user.click(getAllByText("Add account").at(-1));
     expect(submitted()).toMatchObject({ type: "Investment", accountSubtype: "" });
   });
 });
@@ -67,7 +67,7 @@ describe("credit limit and 0% date", () => {
   test("show only on a credit card, and are sent from there", async () => {
     const { getByText, getAllByText, getByLabelText, getByRole, queryByLabelText, user } =
       customRender(<AddEditAccountsDialogBtn />);
-    await user.click(getByText("addAccount"));
+    await user.click(getByText("Add account"));
     for (const type of ["Current", "Saving", "Loan", "Property"]) {
       await user.selectOptions(getByLabelText("Account type"), type);
       expect(queryByLabelText("Credit limit (optional)")).toBeNull();
@@ -84,7 +84,7 @@ describe("credit limit and 0% date", () => {
     await user.click(getByRole("button", { name: /^Choose month/ }));
     await user.click(getByRole("button", { name: "Jun" }));
     await user.click(getByRole("button", { name: "30 Jun 2027" }));
-    await user.click(getAllByText("addAccount").at(-1));
+    await user.click(getAllByText("Add account").at(-1));
     expect(submitted()).toMatchObject({
       type: "Credit Card",
       creditLimit: "5000",
@@ -99,7 +99,7 @@ describe("a current account's overdraft", () => {
     const { getByText, getByLabelText, queryByLabelText, getByTestId, user } = customRender(
       <AddEditAccountsDialogBtn />,
     );
-    await user.click(getByText("addAccount"));
+    await user.click(getByText("Add account"));
     expect(getByTestId("account-form-section-overdraft").querySelector("legend")?.textContent).toBe(
       "Overdraft",
     );
@@ -162,7 +162,7 @@ describe("ISA kind and joint ownership", () => {
     const { getByText, getByLabelText, queryByLabelText, user } = customRender(
       <AddEditAccountsDialogBtn account={account} accountId="a1" isEditAccount />,
     );
-    await user.click(getByText("edit"));
+    await user.click(getByText("Edit"));
     expect((getByLabelText("Ownership") as HTMLSelectElement).value).toBe("joint");
 
     await user.selectOptions(getByLabelText("Kind of account (optional)"), "cash_isa");
@@ -171,7 +171,7 @@ describe("ISA kind and joint ownership", () => {
       getByText("An ISA or pension is held in one name, so this account will be saved as sole."),
     ).toBeDefined();
 
-    await user.click(getByText("save"));
+    await user.click(getByText("Save"));
     expect(submitted()).toMatchObject({ ownership: "sole", accountSubtype: "cash_isa" });
     expect(submitted()).not.toHaveProperty("sharePercent");
   });
@@ -180,7 +180,7 @@ describe("ISA kind and joint ownership", () => {
     const { getByText, getByLabelText, queryByLabelText, rerender, user } = customRender(
       <AddEditAccountsDialogBtn />,
     );
-    await user.click(getByText("addAccount"));
+    await user.click(getByText("Add account"));
     expect(queryByLabelText("Ownership")).toBeNull();
 
     rerender(<AddEditAccountsDialogBtn partnerMode />);
@@ -199,7 +199,7 @@ describe("ISA kind and joint ownership", () => {
     const { getByText, getByLabelText, queryByLabelText, user } = customRender(
       <AddEditAccountsDialogBtn account={account} accountId="a-joint" isEditAccount />,
     );
-    await user.click(getByText("edit"));
+    await user.click(getByText("Edit"));
     const ownershipSelect = getByLabelText("Ownership") as HTMLSelectElement;
     expect(ownershipSelect.value).toBe("joint");
     expect((getByLabelText("Your share") as HTMLInputElement).value).toBe("50");

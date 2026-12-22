@@ -1,6 +1,6 @@
+import { ACCOUNT_FORM } from "@flump/copy/accountForms";
 import { Stack } from "expo-router";
 import { renderAppAskSection } from "../../src/components/AskSection/AskSection";
-import { ACCOUNT_FORM } from "../../src/copy/accountForms";
 import { ACCOUNT, HISTORY } from "../../src/copy/accounts";
 import { HOME_TITLE } from "../../src/copy/brand";
 import { CHECK_IN } from "../../src/copy/checkIn";

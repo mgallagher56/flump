@@ -1,9 +1,9 @@
+import { ACCOUNT_FORM } from "@flump/copy/accountForms";
 import { displayCurrency, setDisplayCurrency } from "@flump/format";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react-native";
 import { CurrencyInput, parseMoneyInput } from "../../components/CurrencyInput/CurrencyInput";
 import { Money } from "../../components/Money/Money";
-import { ACCOUNT_FORM } from "../../copy/accountForms";
 import { queryKeys } from "../../data/queryKeys";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { DisplayCurrencyProvider } from "./DisplayCurrencyProvider";

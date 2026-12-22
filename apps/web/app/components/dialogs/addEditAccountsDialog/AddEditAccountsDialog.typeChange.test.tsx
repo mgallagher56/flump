@@ -44,7 +44,7 @@ const openEdit = async (type: string, balance: number) => {
     accounts: [{ id: "a1", name: "My account", type, balance }],
   });
   const utils = customRender(<AddEditAccountsDialogBtn isEditAccount accountId="a1" />);
-  await utils.user.click(utils.getByText("edit"));
+  await utils.user.click(utils.getByText("Edit"));
   return utils;
 };
 
@@ -91,7 +91,7 @@ describe("the shown balance follows the sign rule of the new type", () => {
     await user.selectOptions(getByLabelText("Account type"), "Current");
     expect(shown(getByLabelText("Balance"))).toBe("-500");
     // Unchanged, the stored -500 is kept: no balance is sent.
-    await user.click(getByText("save"));
+    await user.click(getByText("Save"));
     expect(submitted()).toMatchObject({ type: "Current" });
     expect(submitted()).not.toHaveProperty("balance");
   });
@@ -100,7 +100,7 @@ describe("the shown balance follows the sign rule of the new type", () => {
     const { getByLabelText, getByText, user } = await openEdit("Credit Card", -500);
     await user.selectOptions(getByLabelText("Account type"), "Current");
     fireEvent.change(getByLabelText("Balance"), { target: { value: "-600" } });
-    await user.click(getByText("save"));
+    await user.click(getByText("Save"));
     expect(submitted()).toMatchObject({ type: "Current", balance: "-600" });
   });
 
@@ -108,7 +108,7 @@ describe("the shown balance follows the sign rule of the new type", () => {
     const { getByLabelText, getByText, user } = await openEdit("Current", -500);
     await user.selectOptions(getByLabelText("Account type"), "Loan");
     expect(shown(getByLabelText("Amount owed"))).toBe("500");
-    await user.click(getByText("save"));
+    await user.click(getByText("Save"));
     expect(submitted()).toMatchObject({ type: "Loan" });
     expect(submitted()).not.toHaveProperty("balance");
   });
@@ -117,7 +117,7 @@ describe("the shown balance follows the sign rule of the new type", () => {
     const { getByLabelText, getByText, user } = await openEdit("Loan", -500);
     await user.selectOptions(getByLabelText("Account type"), "Saving");
     expect(shown(getByLabelText("Balance"))).toBe("500");
-    await user.click(getByText("save"));
+    await user.click(getByText("Save"));
     // The shown amount is unchanged, so no balance is sent: the server re-signs it positive.
     expect(submitted()).toMatchObject({ type: "Saving" });
     expect(submitted()).not.toHaveProperty("balance");

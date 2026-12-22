@@ -202,11 +202,11 @@ describe("<AccountsContainer />", () => {
   test("should open modal to add an account", async () => {
     mocks.mockUseLoaderData.mockReturnValue(loaderData({ accounts: mockAccounts }));
     const { getAllByText } = customRender(<AccountsContainer />);
-    const addAccountModalBtn = getAllByText("addAccount")[0];
+    const addAccountModalBtn = getAllByText("Add account")[0];
     expect(addAccountModalBtn).toBeDefined();
     fireEvent.click(addAccountModalBtn);
     await waitFor(() => {
-      expect(getAllByText("addAccount")[0]).toBeDefined();
+      expect(getAllByText("Add account")[0]).toBeDefined();
     });
   });
 
@@ -310,7 +310,7 @@ describe("<AccountsContainer />", () => {
     const add = getByTestId("add-account-link");
     expect(checkIn.textContent).toBe("Start monthly check-in");
     expect(checkIn.getAttribute("data-variant")).toBe("outline");
-    expect(add.textContent).toBe("addAccount");
+    expect(add.textContent).toBe("Add account");
     expect(add.getAttribute("data-variant")).toBe("primary");
     // In the links row after "See how it has changed", the check-in first: reading order.
     const history = getByTestId("accounts-view-history");
@@ -352,10 +352,10 @@ describe("<AccountsContainer />", () => {
         within(view.getByRole("list", { name: "Registered" }))
           .getAllByRole("listitem")
           .map((li) => li.textContent),
-      ).toEqual(["Start monthly check-in (checkIn)", "addAccount (addAccount)"]),
+      ).toEqual(["Start monthly check-in (checkIn)", "Add account (addAccount)"]),
     );
     // Chosen from the menu, Add account opens the same dialog in place.
-    fireEvent.click(view.getByRole("button", { name: "addAccount (addAccount)" }));
+    fireEvent.click(view.getByRole("button", { name: "Add account (addAccount)" }));
     await waitFor(() => expect(view.getAllByRole("dialog")).toHaveLength(1));
   });
 
@@ -466,7 +466,7 @@ describe("<AccountsContainer />", () => {
       await waitFor(() => expect(view.queryByRole("dialog")).toBeNull());
       withParams("add=1");
       view.rerender(<AccountsContainer />);
-      fireEvent.click(view.getAllByText("addAccount")[0]);
+      fireEvent.click(view.getAllByText("Add account")[0]);
       await waitFor(() => expect(view.getByRole("dialog")).toBeDefined());
       expect((view.getByLabelText("Account type") as HTMLSelectElement).value).not.toBe("Property");
     });

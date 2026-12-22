@@ -1,3 +1,9 @@
+import {
+  ACCOUNT_FORM,
+  FIELD_ERRORS,
+  FIX_FIELDS,
+  saveFailedMessage,
+} from "@flump/copy/accountForms";
 /**
  * The combined home form's state on mobile (owner, 10 December 2026: "Two rows, one form"), as
  * web's Accounts dialog holds it: the pair the form opened on, the typed values, what it opened
@@ -22,7 +28,6 @@ import type { HomeFormState, HomePair, HomePairAccount } from "@flump/finance-en
 import * as Crypto from "expo-crypto";
 import { useCallback, useMemo, useState } from "react";
 import { AccessibilityInfo } from "react-native";
-import { ACCOUNT_FORM, FIELD_ERRORS, FIX_FIELDS, saveFailedMessage } from "../../copy/accountForms";
 import { useUkRules } from "../../country/ukRules";
 import { useAccountWrites } from "../../data/accountWrites";
 import type { AccountWriteResult } from "../../data/accountWrites";

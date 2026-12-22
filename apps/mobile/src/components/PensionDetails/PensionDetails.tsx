@@ -1,3 +1,4 @@
+import { FIELD_ERRORS } from "@flump/copy/accountForms";
 import { DETAILS, DETAILS_FORM, NOT_SET, salaryYearly } from "@flump/copy/pension";
 import {
   contributionMonthlyFromPercent,
@@ -8,7 +9,6 @@ import type { PensionDetailsSaveValues } from "@flump/finance-engine/pension";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
-import { FIELD_ERRORS } from "../../copy/accountForms";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import { SAVE } from "../../copy/settings";
 import { factGridStyles } from "../../theme/factGrid";

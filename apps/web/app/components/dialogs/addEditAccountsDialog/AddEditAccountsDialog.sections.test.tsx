@@ -19,7 +19,7 @@ vi.mock("react-router", async () => {
 const openAdd = async (accounts: Array<unknown> = [], partnerMode = false) => {
   mocks.mockUseLoaderData.mockReturnValue({ user: mockUser, accounts });
   const utils = customRender(<AddEditAccountsDialogBtn partnerMode={partnerMode} />);
-  await utils.user.click(utils.getByText("addAccount"));
+  await utils.user.click(utils.getByText("Add account"));
   return utils;
 };
 

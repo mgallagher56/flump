@@ -1,3 +1,4 @@
+import { FIX_FIELDS } from "@flump/copy/accountForms";
 import {
   getCategoriesForSource,
   SUPPORTED_UK_TAX_YEARS,
@@ -5,7 +6,6 @@ import {
 import type { TaxSource } from "@flump/finance-engine/self-assessment";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
-import { FIX_FIELDS } from "../../copy/accountForms";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import {
   categoryHint,

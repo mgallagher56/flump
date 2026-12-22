@@ -82,6 +82,12 @@
       "bun": "./src/historyForecast.ts",
       "import": "./dist/historyForecast.js",
       "default": "./src/historyForecast.ts"
+    },
+    "./accountForms": {
+      "types": "./dist/accountForms.d.ts",
+      "bun": "./src/accountForms.ts",
+      "import": "./dist/accountForms.js",
+      "default": "./src/accountForms.ts"
     }
   },
   "scripts": {

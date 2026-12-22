@@ -916,7 +916,7 @@ describe("<AccountDetailContainer /> with changing loader data", () => {
       const name = getByLabelText("Name");
       await user.clear(name);
       await user.type(name, "Rainy day");
-      await user.click(getAllByText("save")[0]);
+      await user.click(getAllByText("Save")[0]);
       expect(mocks.mockFetcherSubmit).toHaveBeenCalledWith(
         expect.objectContaining({ intent: "update", accountId: "a1", name: "Rainy day" }),
         expect.anything(),

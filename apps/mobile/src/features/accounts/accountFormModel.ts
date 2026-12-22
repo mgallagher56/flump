@@ -8,6 +8,7 @@
  */
 
 import { Money } from "@flump/api-contract";
+import { ACCOUNT_FORM, FIELD_ERRORS } from "@flump/copy/accountForms";
 import {
   accountFieldSet,
   accountFormNeedsPlan,
@@ -16,7 +17,6 @@ import {
   isOwedAccountType,
 } from "@flump/finance-engine/account-form";
 import type { AccountFieldSet, AccountFormState } from "@flump/finance-engine/account-form";
-import { ACCOUNT_FORM, FIELD_ERRORS } from "../../copy/accountForms";
 
 /** The fields that can say what to change, keyed as the form state names them. */
 export type AccountFormField =
