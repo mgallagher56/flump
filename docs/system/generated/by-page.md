@@ -592,6 +592,7 @@ What each page, tool and service writes, reads and shows.
   - [Budget categories the user added](by-fact.md#custom-budget-categories)
   - [Budget lines](by-fact.md#budget-entries)
   - [Which saved fact a budget line is linked to](by-fact.md#budget-entry-link-kind)
+  - [The months a budget line counts, and its later amounts](by-fact.md#budget-entry-dates)
   - [Which account a savings or debt budget line reads](by-fact.md#budget-entry-link-account)
   - [Partner mode toggle](by-fact.md#partner-mode)
 - Shows figures:
@@ -1105,7 +1106,7 @@ W = writes, R = reads. Facts down, pages and tools across.
 | Budget categories the user added |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | Budget lines | W |  | R | R | W |  |  |  |  |  | WR |  | R |  | R |  |  | R |  |  |  |  |  |  |  |  |  | WR |  | R |  |  |  |  |  |  |  |  |  | R |  |  | W | R |  | R |  |  |  |  |  |  |
 | Which saved fact a budget line is linked to |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  | R |  | R |  | R |  |  |  |  |
-| The months a budget line counts, and its later amounts |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  | R |  |  |  |  |  |  |  | R |  |  |  | R |  |  |  | R |  |  |  |  |
+| The months a budget line counts, and its later amounts |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  | R |  |  |  |  |  |  |  | R |  |  |  | R |  |  |  | R |  |  |  |  |
 | Which account a savings or debt budget line reads |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  | R |  |  |  | R |  |  |  |  |
 | Other monthly outgoings as typed in onboarding | W |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | Self Assessment income and expense records |  |  | R | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  | R |  |  | W | R |  | R |  | R |  |  |  |  |

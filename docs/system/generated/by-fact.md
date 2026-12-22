@@ -2333,6 +2333,7 @@ Entered or changed by:
 Read by:
 
 - Engine picture (headline figures): `packages/finance-engine/src/picture/selectors/linked-budget-rows.ts` (the one place a budget is cut down to the lines of a month, at that month's amounts)
+- Budget: `apps/web/app/containers/budget/BudgetContainer.tsx` (the lines coming up and ended, what changes next, and each entry's dates in words)
 - Retirement plan: `packages/finance-engine/src/retirement-input.ts` (a line that has ended is left out, and one ending by the retirement year stops)
 - AI read tools: `packages/mcp/src/tools/read/listBudgetEntries.ts` (the months and later amounts as stored)
 - Data export and erasure: `apps/backend/src/modules/privacy/account-export.service.ts`

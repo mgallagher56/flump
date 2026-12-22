@@ -1,4 +1,5 @@
 import { BASE_CATEGORY_LABELS, categoryLabel } from "@flump/copy/budgetShared";
+import type { BudgetAmountChange } from "@flump/finance-engine";
 import { seriesColor } from "@repo/ui";
 
 type BudgetCategory = "housing" | "bills" | "expenses" | "savings" | "income" | string;
@@ -39,6 +40,11 @@ export interface BudgetEntry {
   linkedRowId?: string;
   /** True on a linked line whose saved fact is not set: it shows "Not set", never £0. */
   notSet?: true;
+  /** "YYYY-MM". The first and last month the line counts, in full; null for none. */
+  startMonth?: string | null;
+  endMonth?: string | null;
+  /** New amounts from later months, earliest first. A page row holds none (`pageBudgetRows`). */
+  amountChanges?: Array<BudgetAmountChange>;
   createdAt: string;
   updatedAt: string;
 }

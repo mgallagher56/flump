@@ -2520,6 +2520,11 @@ facts:
           note: "the one place a budget is cut down to the lines of a month, at that month's amounts",
         }
       - {
+          surface: budget,
+          path: apps/web/app/containers/budget/BudgetContainer.tsx,
+          note: "the lines coming up and ended, what changes next, and each entry's dates in words",
+        }
+      - {
           surface: retirement,
           path: packages/finance-engine/src/retirement-input.ts,
           note: "a line that has ended is left out, and one ending by the retirement year stops",

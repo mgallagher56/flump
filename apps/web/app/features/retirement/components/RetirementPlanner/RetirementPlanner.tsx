@@ -514,20 +514,24 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                                 {amountText}
                               </div>
                             </div>
-                            <SegmentedControl
-                              hideLegend
-                              legend={`${entry.name} in retirement`}
-                              options={[
-                                { value: "continues", label: PLAN_DETAILS.continues },
-                                { value: "stops", label: PLAN_DETAILS.stops },
-                              ]}
-                              // A line saved with a changed amount names neither option.
-                              value={typeof currentStatus === "string" ? currentStatus : null}
-                              onValueChange={(status) => {
-                                setLineStatuses((prev) => ({ ...prev, [entry.id]: status }));
-                                setDirtyAfterSave(true);
-                              }}
-                            />
+                            {entry.endsByRetirement ? (
+                              <p className={mutedNote()}>{PLAN_DETAILS.endsByRetirement}</p>
+                            ) : (
+                              <SegmentedControl
+                                hideLegend
+                                legend={`${entry.name} in retirement`}
+                                options={[
+                                  { value: "continues", label: PLAN_DETAILS.continues },
+                                  { value: "stops", label: PLAN_DETAILS.stops },
+                                ]}
+                                // A line saved with a changed amount names neither option.
+                                value={typeof currentStatus === "string" ? currentStatus : null}
+                                onValueChange={(status) => {
+                                  setLineStatuses((prev) => ({ ...prev, [entry.id]: status }));
+                                  setDirtyAfterSave(true);
+                                }}
+                              />
+                            )}
                           </div>
                         );
                       })

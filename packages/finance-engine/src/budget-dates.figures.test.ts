@@ -264,6 +264,20 @@ const rentingPicture = (budgetEntries: Array<BudgetRowLike>, day: string) =>
 const typedRent = (id: string, dates: BudgetRowLike) =>
   row({ id, name: id, category: "housing", amount: 700, ...dates });
 
+/** What the picture offers for a £200 budget line that matches a car loan's monthly payment. */
+const carLoanOffers = (amountChanges: Array<{ month: string; amount: number }>) =>
+  buildFinancialPicture(
+    financialPictureInputFromRows({
+      accounts: [
+        { id: "car", name: "Car loan", type: "Loan", balance: -5000, monthlyContribution: 200 },
+      ],
+      budgetEntries: [
+        row({ id: "car-row", name: "Car loan", category: "debt", amount: 200, amountChanges }),
+      ],
+    }),
+    { asOf: on("2027-06-01") },
+  ).budgetAccountLinkOffers;
+
 describe("linked lines with dates", () => {
   it("counts a linked line up to its last month, and does not add it back afterwards", () => {
     const budget = [row({ id: "food", name: "Food", amount: 300 }), rentLine];
@@ -322,5 +336,19 @@ describe("linked lines with dates", () => {
       "2027-06-01",
     );
     expect(picture.budgetLinkOffers).toMatchObject([{ link: "housing", rowIds: ["now"] }]);
+  });
+
+  it("never offers a saved figure for a line with later amounts, which a linked line cannot hold", () => {
+    const picture = rentingPicture(
+      [
+        typedRent("rising", { amountChanges: [{ month: "2027-09", amount: 750 }] }),
+        typedRent("flat", {}),
+      ],
+      "2027-06-01",
+    );
+    expect(picture.budgetLinkOffers).toMatchObject([{ link: "housing", rowIds: ["flat"] }]);
+
+    expect(carLoanOffers([])).toMatchObject([{ rowId: "car-row", accountId: "car" }]);
+    expect(carLoanOffers([{ month: "2027-09", amount: 220 }])).toEqual([]);
   });
 });

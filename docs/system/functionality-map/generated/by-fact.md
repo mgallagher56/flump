@@ -411,6 +411,7 @@
 | `budget-entries` | `web.budget.breathing-room-choices` | web/budget | `/app/budget` |
 | `budget-entries` | `web.budget.category-list` | web/budget | `/app/budget` |
 | `budget-entries` | `web.budget.child-costs` | web/budget | `/app/budget` |
+| `budget-entries` | `web.budget.dated-lines` | web/budget | `/app/budget` |
 | `budget-entries` | `web.budget.editor` | web/budget | `/app/budget` |
 | `budget-entries` | `web.budget.link-notice` | web/budget | `/app/budget` |
 | `budget-entries` | `web.budget.overview` | web/budget | `/app/budget` |
@@ -423,6 +424,8 @@
 | `budget-entries` | `web.retirement.hero` | web/retirement | `/app/retirement` |
 | `budget-entries` | `web.retirement.plan-details` | web/retirement | `/app/retirement` |
 | `budget-entries` | `web.savings.breathing-room-line` | web/savings | `/app/savings` |
+| `budget-entry-dates` | `web.budget.dated-lines` | web/budget | `/app/budget` |
+| `budget-entry-dates` | `web.budget.entry-dates` | web/budget | `/app/budget` |
 | `budget-entry-link-account` | `mobile.mobile-budget.category-list` | mobile/mobile-budget | `/budget` |
 | `budget-entry-link-account` | `mobile.mobile-budget.overview` | mobile/mobile-budget | `/budget` |
 | `budget-entry-link-account` | `web.budget.category-list` | web/budget | `/app/budget` |
@@ -984,6 +987,7 @@
 | `account-shown-balance` | `web.accounts.accounts-lists` | web/accounts | `/app/accounts` |
 | `budget-page` | `web.budget.breathing-room` | web/budget | `/app/budget` |
 | `budget-page` | `web.budget.category-list` | web/budget | `/app/budget` |
+| `budget-page` | `web.budget.dated-lines` | web/budget | `/app/budget` |
 | `budget-page` | `web.budget.overview` | web/budget | `/app/budget` |
 | `check-in-calculated-balance` | `mobile.check-in.cards` | mobile/check-in | `/check-in` |
 | `check-in-calculated-balance` | `web.accounts.check-in-sheet` | web/accounts | `/app/accounts` |
@@ -1052,6 +1056,7 @@
 | `left-over` | `mobile.mobile-debt.scenario-zone` | mobile/mobile-debt | `/debt` |
 | `left-over` | `mobile.mobile-more-page.debt-scenario-zone` | mobile/mobile-more-page | `/page/:key` |
 | `left-over` | `mobile.sign-in.kpis` | mobile/sign-in | `/` |
+| `left-over` | `web.budget.dated-lines` | web/budget | `/app/budget` |
 | `left-over` | `web.budget.overview` | web/budget | `/app/budget` |
 | `left-over` | `web.debt.scenario-zone` | web/debt | `/app/debt` |
 | `loan-to-value` | `mobile.mobile-more-page.mortgage-hero-and-kpis` | mobile/mobile-more-page | `/page/:key` |

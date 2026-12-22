@@ -164,7 +164,11 @@ export function buildFinancialPicture(
     shadowedBudgetRowIds: linked.shadowedRowIds,
     budgetLinkOffers: linked.offers,
     budgetAccountLinkOffers: findBudgetAccountLinkOffers(
-      budgetLinesInMonth(input.budget, month),
+      // A line with later amounts of its own cannot be linked, so it is not offered.
+      budgetLinesInMonth(
+        input.budget.filter((row) => !row.amountChanges?.length),
+        month,
+      ),
       snapshot,
       input.budget,
     ),

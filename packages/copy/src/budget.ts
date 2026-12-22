@@ -10,9 +10,19 @@
  * so plainly and nothing grades the figures or the person (advice policy R1). The figures come from
  * the engine; these functions only put them into words.
  */
-import type { BreathingRoomFixedReason, LinkedBudgetSource } from "@flump/finance-engine/budget";
+import type {
+  BreathingRoomFixedReason,
+  BudgetLineChange,
+  LinkedBudgetSource,
+} from "@flump/finance-engine/budget";
+import { budgetLineTiming, sortedAmountChanges } from "@flump/finance-engine/budget-dates";
+import type {
+  BudgetDatesProblem,
+  BudgetLineDates,
+  BudgetMonth,
+} from "@flump/finance-engine/budget-dates";
 import { PROJECTION_NOTICE, PROJECTION_NOTICE_SHORT } from "@flump/finance-engine/disclaimers";
-import { formatCurrency } from "@flump/format";
+import { formatCurrency, formatMonthYear } from "@flump/format";
 import { BREATHING_ROOM_WORDS, categoryLabel } from "./budgetShared.js";
 import { CONFLICT_MESSAGE } from "./conflict.js";
 
@@ -421,3 +431,105 @@ export const WIZARD = {
   /** Phone. An add that did not save. */
   addFailed: "We could not add these items. Nothing has changed. Try again.",
 } as const;
+
+/** An amount as the person typed it: "£950", or "£12.50" with pence. */
+const exactMoney = (value: number) =>
+  formatCurrency(value, undefined, { fractionDigits: Number.isInteger(value) ? 0 : 2 });
+
+/** "April 2027" from "2027-04". */
+export const budgetMonthLabel = (month: BudgetMonth): string =>
+  formatMonthYear(`${month}-01`, { month: "long" });
+
+/** The dates of one budget line (budget lines with dates, 22 Dec 2026): the form's words. */
+export const DATES = {
+  add: "Add dates",
+  change: "Change dates",
+  remove: "Remove dates",
+  title: (name: string) => (name ? `Dates for ${name}` : "Dates for this entry"),
+  description: "Set these only if this entry starts, ends or changes amount in a month you know.",
+  month: "Month",
+  year: "Year",
+  noMonth: "No month",
+  chooseMonth: "Choose a month",
+  starts: "Starts",
+  startsHint: "The first month it counts, in full.",
+  ends: "Ends",
+  endsHint: "The last month it counts, in full.",
+  changes: "Changes of amount",
+  addChange: "Add a change",
+  from: "From",
+  newAmount: "New amount",
+  removeChange: "Remove this change",
+  /** A linked line's amount lives on its own page, so it holds no changes here. */
+  linkedAmount: "The amount comes from your saved details, so it changes when they do.",
+  save: "Save dates",
+  saveFailed: "We could not save these dates. Nothing has changed. Try again.",
+} as const;
+
+/** What is wrong with a line's dates, beside the field it is about. */
+export const DATES_PROBLEM: Record<BudgetDatesProblem | "amount", string> = {
+  month: "Choose a month",
+  order: "The last month must be the first month or later",
+  changeOutside: "This must be after the first month and no later than the last month",
+  changeTwice: "There is already a change in this month",
+  amount: "Enter an amount",
+};
+
+/**
+ * A line's dates in one sentence for its row: "Starts September 2027. £950 a month from April
+ * 2028." Undefined for a line with none. `madeFromSavedFigure` marks a line Flump adds from a
+ * saved figure, which counts until the person's own line starts.
+ */
+export function budgetDatesText(
+  line: BudgetLineDates & { frequency: string; madeFromSavedFigure?: boolean },
+  month: BudgetMonth,
+): string | undefined {
+  const parts: Array<string> = [];
+  if (line.startMonth) {
+    parts.push(
+      `${line.startMonth > month ? "Starts" : "Started"} ${budgetMonthLabel(line.startMonth)}`,
+    );
+  }
+  if (line.endMonth && line.madeFromSavedFigure) {
+    parts.push(`Counts until ${budgetMonthLabel(line.endMonth)}, then your own entry takes over`);
+  } else if (line.endMonth) {
+    const ended = budgetLineTiming(line, month) === "ended";
+    parts.push(`${ended ? "Ended" : "Ends"} ${budgetMonthLabel(line.endMonth)}`);
+  }
+  for (const change of sortedAmountChanges(line.amountChanges ?? [])) {
+    parts.push(
+      `${exactMoney(change.amount)} ${perFrequency(line.frequency)} from ${budgetMonthLabel(change.month)}`,
+    );
+  }
+  return parts.length > 0 ? `${parts.join(". ")}.` : undefined;
+}
+
+/** The lines this month leaves out, and what changes over the next year. */
+export const DATED_LINES = {
+  changesTitle: "What changes next",
+  changesDescription: "From the dates on your entries, over the next 12 months",
+  leftOver: "Left over that month",
+  short: "Short that month",
+  upcomingTitle: "Coming up",
+  upcomingDescription: "Not counted until the month each one starts",
+  endedTitle: "Ended",
+  endedDescription: "No longer counted",
+  entry: { one: "entry", other: "entries" },
+} as const;
+
+/** How many entries a closed list holds: "2 entries". */
+export const entryCount = (count: number): string =>
+  `${count} ${count === 1 ? DATED_LINES.entry.one : DATED_LINES.entry.other}`;
+
+/** What happens to a line in a month: "Starts, £850 a month", "£900 to £950 a month". */
+export function budgetChangeText(change: BudgetLineChange): string {
+  if (change.kind === "changes") {
+    return `${exactMoney(change.monthlyBefore)} to ${exactMoney(change.monthlyAfter)} a month`;
+  }
+  const word = change.kind === "starts" ? "Starts" : "No longer counted";
+  if (change.notSet) {
+    return word;
+  }
+  const monthly = change.kind === "starts" ? change.monthlyAfter : change.monthlyBefore;
+  return `${word}, ${exactMoney(monthly)} a month`;
+}
