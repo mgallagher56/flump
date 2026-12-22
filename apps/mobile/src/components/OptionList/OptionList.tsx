@@ -1,4 +1,5 @@
 import { useMemo, useRef } from "react";
+import type { Ref } from "react";
 import { Platform, View } from "react-native";
 import { tabPosition } from "../../copy/navigation";
 import { selectionHaptic } from "../../device/haptics";
@@ -7,6 +8,7 @@ import { pressedStyle } from "../Button/Button.styles";
 import { Pressable } from "../Pressable/Pressable";
 import { useMarkSheetEdited } from "../SheetModal/sheetEdit";
 import { Text } from "../Text/Text";
+import type { TextRef } from "../Text/Text";
 import { createStyles } from "./OptionList.styles";
 
 interface Option<T extends string> {
@@ -24,6 +26,8 @@ export interface OptionListProps<T extends string> {
    * `aria-label` on its Tabs (Mortgage's "Property type"): where the options say what they choose.
    */
   labelHidden?: boolean;
+  /** The name's own ref, to take a screen reader to the group. */
+  labelRef?: Ref<TextRef>;
   /** Help under the name. */
   hint?: string;
   options: ReadonlyArray<Option<T>>;
@@ -56,6 +60,7 @@ export interface OptionListProps<T extends string> {
 export function OptionList<T extends string>({
   label,
   labelHidden = false,
+  labelRef,
   hint,
   options,
   value,
@@ -86,6 +91,7 @@ export function OptionList<T extends string>({
       testID={testID}
     >
       <Text
+        ref={labelRef}
         textStyle="label.md"
         style={labelHidden ? styles.visuallyHidden : null}
         testID={testID ? `${testID}-label` : undefined}

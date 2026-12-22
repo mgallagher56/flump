@@ -4,6 +4,8 @@ import { useFetcher } from "react-router";
 import { ADMIN_PLUS_INTENT } from "~/features/plus/adminPlus";
 import type { AdminPlusActionData } from "~/features/plus/adminPlus";
 import { PlanSection } from "~/features/plus/components/PlanSection/PlanSection";
+import { PlusForTwoSection } from "~/features/plus/components/PlusForTwoSection/PlusForTwoSection";
+import type { PlusSharingState } from "~/features/plus/plusSharing";
 import { useBillingSession } from "~/features/plus/useBillingSession";
 import { planTab } from "./PlanTab.styles";
 
@@ -15,13 +17,15 @@ export interface PlanTabProps {
    * switch's state. Null or absent: no switch.
    */
   adminPlusEnabled?: boolean | null;
+  /** The person's side of a plan for two: null when it could not be read. */
+  plusSharing?: PlusSharingState;
 }
 
 /**
  * Settings' Plan tab: the plan the account is on (Flump or Flump Plus), wired to the billing action
- * that opens Stripe's customer portal. The tab exists only while the `plus` area is on.
+ * that opens Stripe's customer portal, and a plan for two under it. The tab exists only while the `plus` area is on.
  */
-export const PlanTab: FC<PlanTabProps> = ({ plan, adminPlusEnabled = null }) => {
+export const PlanTab: FC<PlanTabProps> = ({ plan, adminPlusEnabled = null, plusSharing }) => {
   const billing = useBillingSession();
   const adminPlusFetcher = useFetcher<AdminPlusActionData>();
   const pendingEnabled = adminPlusFetcher.formData?.get("enabled");
@@ -53,6 +57,9 @@ export const PlanTab: FC<PlanTabProps> = ({ plan, adminPlusEnabled = null }) => 
         managing={billing.pending}
         onManage={() => billing.start("portal")}
       />
+      {plusSharing === undefined ? null : (
+        <PlusForTwoSection shared={plan?.shared} sharing={plusSharing} />
+      )}
     </div>
   );
 };

@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import type { InvitationLinkProps } from "~/features/invites/components/InvitationLink/InvitationLink";
 import { InvitationLinkPanel } from "./InvitationLinkPanel";
-import type { InvitationLinkPanelProps } from "./InvitationLinkPanel";
 
 const LINK = "https://app.example/household/join/abc";
 const EXPIRES = "2026-11-27T10:00:00.000Z";
 
-const renderPanel = (props: Partial<InvitationLinkPanelProps> = {}) => {
+const renderPanel = (props: Partial<InvitationLinkProps> = {}) => {
   const onCreate = vi.fn();
   const onCancel = vi.fn();
   render(
@@ -104,7 +104,7 @@ describe("<InvitationLinkPanel />", () => {
     const { onCreate, onCancel } = renderPanel({ expiresAt: EXPIRES });
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(
-      screen.getByText(/Your link works until 27 Nov 2026\. It cannot be shown again\./),
+      screen.getByText(/Your link stops working on 27 Nov 2026\. It cannot be shown again\./),
     ).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Make a new link" }));
     fireEvent.click(screen.getByRole("button", { name: "Cancel link" }));

@@ -25,6 +25,10 @@ One person pays for two accounts: £7.49 a month or £64.99 a year (owner, 22 De
    - A move to the plan for two with a card that declines (Stripe's test card `4000 0000 0000 0341`). `people` must stay 1 until the payment goes through.
    - A payment that fails for good. In Stripe's subscription settings, the last step after failed retries must be to cancel the subscription, not to leave it past due.
 
+   - What the key terms on the Plus page promise (`PLUS_MOVE_TO_TWO_KEY_TERMS`). A move that keeps the month or the year keeps the payment date and charges the difference at once. A move from monthly to yearly starts a year today and charges £64.99 less the unused part of the month. Stripe's page shows the amount before the person confirms. If any of these is not so, the wording must be signed again.
+
+**A refund after a move.** The key terms give 14 days from the move to change your mind, with a full refund of what was paid for it (owner, 23 December 2026). Nothing does it by itself: refund the move's invoice in Stripe, then switch the subscription back to the plan for one at once, without a new charge.
+
 Live prices and the live configuration: the same, only when the owner says so.
 
 ## 2. App Store and Google Play
@@ -47,6 +51,7 @@ Before the first store release with this plan, ask Apple in an App Review consul
 ## 3. Before the flag opens
 
 - The terms, privacy notice and cookies page that describe the plan are released and in force.
-- `plus` is on for the same people: `plusForTwo` never opens further than `plus`. While `plusForTwo` is `testers`, both people must be testers.
+- The terms give the refund after a move (above).
+- `plus` is on for the same people: `plusForTwo` never opens further than `plus`. While `plusForTwo` is `testers`, both people must be testers, and signed in before they open a link.
 
 Turning the flag off again stops new plans, links and joins. Nobody who has Plus loses it, and removing, leaving and cancelling a link still work.

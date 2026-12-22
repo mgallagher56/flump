@@ -10,11 +10,19 @@ import { loadRootProfile } from "./root-profile.server";
 import { throwRouteError } from "./route-error.server";
 
 /**
+ * A private link with its secret still in the address. Its loader only moves the secret into a
+ * cookie and goes on to the page, which the gates do check. Stopping here instead would leave the
+ * secret in the address bar, the history or the terms page's `next`.
+ */
+const LINK_WITH_TOKEN = /^\/(?:household|plus)\/join\/[^/]+\/?$/;
+
+/**
  * Paths the gate never checks: signing in and out, invite links (an uninvited person must reach
- * them to join), the erased-account page, the reminder email's unsubscribe page (turning emails
- * off must always work, signed in or not), the news sign-up and confirm pages (they need no
- * account, and a redirect would copy the confirm link's token), a group shared by its link (anyone
- * with the link may look), and resource routes that answer for themselves (the
+ * them to join), other private links until their secret has left the address, the erased-account
+ * page, the reminder email's unsubscribe page (turning emails off must always work, signed in or
+ * not), the news sign-up and confirm pages (they need no account, and a redirect would copy the
+ * confirm link's token), a group shared by its link (anyone with the link may look), and resource
+ * routes that answer for themselves (the
  * `/api` proxy passes the backend's own 403 on).
  */
 const UNGATED = [
@@ -23,6 +31,7 @@ const UNGATED = [
   /^\/callback\/?$/,
   /^\/signup\/?$/i,
   /^\/invite(\/|$)/,
+  LINK_WITH_TOKEN,
   /^\/account-deleted\/?$/,
   /^\/email\/(unsubscribe|confirm|news)\/?$/,
   // Looking at a Split costs group by its share link. The secret is matched by its shape, so no

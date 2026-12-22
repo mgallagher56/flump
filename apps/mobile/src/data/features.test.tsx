@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { ApiProvider } from "./ApiProvider";
 import { fail, fakeApi, testQueryClient } from "./fakeApi";
-import { isFeatureOn, useFeaturesRead } from "./features";
+import { isFeatureOn, isPlusForTwoOn, useFeaturesRead } from "./features";
 import { queryKeys } from "./queryKeys";
 
 describe("isFeatureOn", () => {
@@ -15,6 +15,14 @@ describe("isFeatureOn", () => {
     expect(isFeatureOn(["pay", "budget"], "budget")).toBe(true);
     expect(isFeatureOn(["pay", "budget"], "debt")).toBe(false);
     expect(isFeatureOn([], "pay")).toBe(false);
+  });
+});
+
+describe("isPlusForTwoOn", () => {
+  it("is off until the flags say it is on", () => {
+    expect(isPlusForTwoOn(null)).toBe(false);
+    expect(isPlusForTwoOn(["plus"])).toBe(false);
+    expect(isPlusForTwoOn(["plus", "plusForTwo"])).toBe(true);
   });
 });
 

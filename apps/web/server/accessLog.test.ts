@@ -20,6 +20,7 @@ describe("normalisePath", () => {
     expect(normalisePath(`/household/join/${token}`)).toBe("/household/join/:id");
     // A short or cut-off token is still a secret: collapsed by its place, not its shape.
     expect(normalisePath("/household/join/shortone")).toBe("/household/join/:id");
+    expect(normalisePath("/plus/join/shortone")).toBe("/plus/join/:id");
     expect(normalisePath("/invite/shortone")).toBe("/invite/:id");
     expect(normalisePath("/household/join")).toBe("/household/join");
     expect(normalisePath("/household/shortone")).toBe("/household/shortone");

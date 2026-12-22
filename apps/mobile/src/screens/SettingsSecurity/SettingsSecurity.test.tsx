@@ -245,4 +245,52 @@ describe("SettingsSecurity", () => {
       expect(api.request).not.toHaveBeenCalled();
     });
   });
+
+  it("shows somebody their place on a plan for two while it is off sale, and reads nothing offline", async () => {
+    const api = fakeApi({
+      "GET /user-profile": () => ({ email: null }),
+      "GET /user-profile/email": () => ({ email: null }),
+      "GET /features": () => ({ features: ["plus"] }),
+      "GET /me/entitlements": () => ({ plus: true, until: null, source: null, shared: true }),
+      "GET /plus-sharing": () => ({
+        paysForTwo: false,
+        canMoveTo: [],
+        secondPerson: null,
+        invitation: null,
+        paidForByOther: { endsAt: null },
+      }),
+    });
+    const { ui } = withApi(<SettingsSecurity offline={false} changePassword={LINK} />, api.client);
+    await render(ui);
+    expect(await screen.findByRole("button", { name: "Leave their plan" })).toBeOnTheScreen();
+    expect(screen.getByTestId("settings-plan-status")).toHaveTextContent(
+      "Somebody else pays for it",
+    );
+
+    const offline = fakeApi({});
+    await render(withApi(<SettingsSecurity offline changePassword={LINK} />, offline.client).ui);
+    expect(offline.calls).toEqual([]);
+  });
+
+  it.each([
+    ["to somebody whose Plus is from one", ["plus"], true, true],
+    ["while it is on sale", ["plus", "plusForTwo"], false, true],
+    ["to nobody else", ["plus"], false, false],
+  ])("says a plan for two could not be loaded %s", async (_who, features, shared, said) => {
+    const api = fakeApi({
+      "GET /user-profile": () => ({ email: null }),
+      "GET /user-profile/email": () => ({ email: null }),
+      "GET /features": () => ({ features }),
+      "GET /me/entitlements": () => ({ plus: shared, until: null, source: null, shared }),
+      "GET /plus-sharing": () => fail("client", 400),
+    });
+    await render(
+      withApi(<SettingsSecurity offline={false} changePassword={LINK} />, api.client).ui,
+    );
+    await screen.findByTestId("settings-plan-name");
+    expect(api.calls.some((c) => c.path === "/plus-sharing")).toBe(true);
+    await waitFor(() =>
+      expect(screen.queryByTestId("plus-for-two-unavailable") !== null).toBe(said),
+    );
+  });
 });

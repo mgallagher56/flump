@@ -25,6 +25,22 @@ function PlanTabWithFreePlan() {
   return <PlanTab plan={{ plus: false, until: null, source: null, shared: false }} />;
 }
 
+/** The Plan tab of somebody whose Plus another person pays for. */
+function MemberPlanTab() {
+  return (
+    <PlanTab
+      plan={{ plus: true, until: null, source: null, shared: true }}
+      plusSharing={{
+        paysForTwo: false,
+        canMoveTo: [],
+        secondPerson: null,
+        invitation: null,
+        paidForByOther: { endsAt: null },
+      }}
+    />
+  );
+}
+
 /** An admin Plan tab whose switch state could not be read. */
 function AdminPlanTabUnreadSwitch() {
   return (
@@ -77,6 +93,13 @@ describe("<PlanTab />", () => {
     fireEvent.click(screen.getByRole("button", { name: "Manage subscription" }));
     await waitFor(() => expect(screen.getByTestId("plan-manage-error")).toBeDefined());
     expect(received).toEqual([{ intent: "portal" }]);
+  });
+
+  it("shows a plan for two under the plan, with the way to leave it", async () => {
+    const Stub = createRoutesStub([{ path: "/", Component: MemberPlanTab }]);
+    render(<Stub initialEntries={["/"]} />);
+    expect(await screen.findByRole("heading", { name: "Flump Plus for two" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Leave their plan" })).toBeDefined();
   });
 
   it("hides the admin Plus switch for non-admins and when its state was not read", async () => {

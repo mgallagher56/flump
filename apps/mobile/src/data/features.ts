@@ -80,3 +80,10 @@ export function useFeaturesRead({ enabled = true }: { enabled?: boolean } = {}):
       query.failureCount === 0,
   };
 }
+
+/**
+ * Whether the plan for two is on sale to this person. Unlike an area, unknown flags count as off:
+ * nobody should be shown a price or a link the backend may refuse. The ways out do not ask this.
+ */
+export const isPlusForTwoOn = (features: RolloutFeatures): boolean =>
+  features?.includes("plusForTwo") ?? false;

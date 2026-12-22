@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useFetcher } from "react-router";
 import type { BillingActionData, BillingIntent, BillingOutcome } from "./billing";
 import { PLUS_PAGE_PATH } from "./plusCopy";
+import type { PlanPeople } from "./plusPlans";
 
 /** The Plus page's index route, which holds the billing action. */
 const BILLING_ACTION_PATH = `${PLUS_PAGE_PATH}?index`;
@@ -12,7 +13,7 @@ const goTo = (url: string) => window.location.assign(url);
 
 export interface BillingSession {
   /** Asks the backend for a Stripe page and, once it answers, sends the browser there. */
-  start: (intent: BillingIntent, plan?: BillingPlan) => void;
+  start: (intent: BillingIntent, plan?: BillingPlan, people?: PlanPeople) => void;
   /**
    * True from the click until the browser leaves for Stripe (or the call fails), and false again
    * when the page is restored from the back/forward cache after leaving.
@@ -52,12 +53,15 @@ export function useBillingSession(go: (url: string) => void = goTo): BillingSess
   }, []);
 
   return {
-    start: (intent, plan) => {
+    start: (intent, plan, people = 1) => {
       setRestored(false);
-      void fetcher.submit(plan ? { intent, plan } : { intent }, {
-        method: "post",
-        action: BILLING_ACTION_PATH,
-      });
+      void fetcher.submit(
+        { intent, ...(plan && { plan }), ...(people === 2 && { people: "2" }) },
+        {
+          method: "post",
+          action: BILLING_ACTION_PATH,
+        },
+      );
     },
     // Still pending once the address is back: the page is about to leave.
     pending: fetcher.state !== "idle" || (leaving !== null && !restored),

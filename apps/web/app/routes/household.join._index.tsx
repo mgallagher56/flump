@@ -20,10 +20,7 @@ import {
   INVITE_UNUSABLE_MESSAGE,
   JOIN_BUSY_MESSAGE,
 } from "~/features/household/household";
-import {
-  clearHouseholdInviteCookie,
-  readHouseholdInviteCookie,
-} from "~/features/household/household-cookie.server";
+import { householdInviteCookie } from "~/features/household/household-cookie.server";
 import { joinActions, joinCard, joinText } from "~/features/household/household-join.styles";
 import {
   householdNotFound,
@@ -99,13 +96,13 @@ export const loader = async (args: LoaderFunctionArgs) => {
   const accessToken = await signedInToken(args);
   const state = await probeHousehold(accessToken, request.signal);
   const cleared = {
-    "Set-Cookie": clearHouseholdInviteCookie(request),
+    "Set-Cookie": householdInviteCookie.clear(request),
     "Cache-Control": "no-store",
   };
   if (state.household) {
     return data({ outcome: "already" as JoinOutcome }, { headers: cleared });
   }
-  const token = readHouseholdInviteCookie(request);
+  const token = householdInviteCookie.read(request);
   if (!token) {
     return data({ outcome: "unusable" as JoinOutcome }, { headers: cleared });
   }
@@ -133,10 +130,10 @@ export const action = async (args: ActionFunctionArgs) => {
   const accessToken = await signedInToken(args);
   await probeHousehold(accessToken, request.signal);
   const cleared = {
-    "Set-Cookie": clearHouseholdInviteCookie(request),
+    "Set-Cookie": householdInviteCookie.clear(request),
     "Cache-Control": "no-store",
   };
-  const token = readHouseholdInviteCookie(request);
+  const token = householdInviteCookie.read(request);
   if (!token) {
     return data({ outcome: "unusable" as JoinOutcome }, { headers: cleared });
   }

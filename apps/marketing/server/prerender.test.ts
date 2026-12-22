@@ -70,6 +70,7 @@ const FINISHED: BusinessDetails = {
   supportEmail: done(BUSINESS_DETAILS.supportEmail),
   securityContact: done(BUSINESS_DETAILS.securityContact),
   price: done(BUSINESS_DETAILS.price),
+  priceForTwo: done(BUSINESS_DETAILS.priceForTwo),
 };
 
 const LAUNCH = {

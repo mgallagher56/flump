@@ -14,6 +14,7 @@ import type { PlanActionProps, PlanPackage } from "./PlanAction";
 import {
   annualPackage as annual,
   monthlyPackage as monthly,
+  packagesForTwo,
   planActionStates as states,
   storePackages,
 } from "./PlanAction.states";
@@ -253,7 +254,12 @@ describe("PlanAction", () => {
         "The store is still working on your payment. Your plan changes here once it goes through.",
       );
       expect(screen.queryByTestId("plan-action-problem")).toBeNull();
+      // A second buy button now could start a second subscription.
+      expect(screen.queryByRole("button", { name: /^Buy/ })).toBeNull();
       expect(reads()).toBe(1);
+      await userEvent.setup().press(screen.getByRole("button", { name: "Restore purchases" }));
+      await waitFor(() => expect(plus.restorePurchases).toHaveBeenCalled());
+      expect(screen.queryByRole("button", { name: /^Buy/ })).toBeNull();
     });
 
     it("shows nothing new when the person closes the store sheet", async () => {
@@ -422,4 +428,29 @@ describe("PlanAction", () => {
       await expectHoldsAtDoubleText(<PlanAction {...props} />);
     },
   );
+});
+
+describe("PlanAction: the plan for two", () => {
+  it("is not offered while the store has no such plans for this person", async () => {
+    await show(states.free);
+    expect(screen.queryByTestId("plan-action-people")).toBeNull();
+  });
+
+  it("sells it at the store's own prices once chosen", async () => {
+    const purchase = jest.fn(async (): Promise<PurchaseOutcome> => ({ kind: "cancelled" }));
+    await show({ ...states.forTwoOnSale, store: { ...states.forTwoOnSale.store, purchase } });
+    expect(screen.getByTestId("plan-action-monthly-price")).toHaveTextContent("£4.99 a month");
+    const user = userEvent.setup();
+    await user.press(screen.getByRole("radio", { name: "You and one other person" }));
+    expect(screen.getByTestId("plan-action-monthly-price")).toHaveTextContent("£7.49 a month");
+    await user.press(screen.getByRole("button", { name: "Buy Flump Plus for two annual" }));
+    expect(purchase).toHaveBeenCalledWith(packagesForTwo[1]);
+  });
+
+  it("lets somebody whose Plus another person pays for buy their own", async () => {
+    await show(states.paidForByOther);
+    expect(screen.getByText(/You do not need to pay/)).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "See plans" })).toBeOnTheScreen();
+    expect(screen.queryByText(/managed on the website/)).toBeNull();
+  });
 });

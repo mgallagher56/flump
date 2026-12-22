@@ -34,6 +34,13 @@ describe("plan words", () => {
     ).toBeNull();
   });
 
+  it("says somebody else pays, with no date, for a place on their plan", () => {
+    const until = "2027-01-16T12:00:00.000Z";
+    expect(planStatusLine({ plus: true, until, source: null, shared: true })).toBe(
+      "Somebody else pays for it",
+    );
+  });
+
   it("says No end date for Plus with no end date", () => {
     expect(planStatusLine({ plus: true, until: null, source: "stripe", shared: false })).toBe(
       "No end date",

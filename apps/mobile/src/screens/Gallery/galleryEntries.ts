@@ -273,6 +273,8 @@ import { PlanAction } from "../../components/PlanAction/PlanAction";
 import { planActionStates } from "../../components/PlanAction/PlanAction.states";
 import { PlanSection } from "../../components/PlanSection/PlanSection";
 import { planSectionStates } from "../../components/PlanSection/PlanSection.states";
+import { PlusForTwoSection } from "../../components/PlusForTwoSection/PlusForTwoSection";
+import { plusForTwoSectionStates } from "../../components/PlusForTwoSection/PlusForTwoSection.states";
 import { PotList } from "../../components/PotList/PotList";
 import { potListStates } from "../../components/PotList/PotList.states";
 import { Pressable } from "../../components/Pressable/Pressable";
@@ -862,6 +864,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("PhoneTabsSetting", PhoneTabsSetting, phoneTabsSettingStates),
   entry("PlanSection", PlanSection, planSectionStates),
   entry("PlanAction", PlanAction, planActionStates),
+  entry("PlusForTwoSection", PlusForTwoSection, plusForTwoSectionStates),
   entry("QuickActionsSetting", QuickActionsSetting, quickActionsSettingStates),
   entry("QuickActionsMenu", QuickActionsMenu, quickActionsMenuStates),
   entry("QuickActionsButton", QuickActionsButtonPreview, quickActionsButtonStates),

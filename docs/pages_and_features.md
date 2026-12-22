@@ -64,6 +64,7 @@ Web application (apps/web)
 ├── /email/news                     # Ask for news and offers by email, no account needed (404 while the mailingList rollout area is off)
 ├── /email/confirm, /email/unsubscribe  # Public pages the news confirm email and the check-in reminder email link to
 ├── /household/join, /household/join/:token  # Accept a household invitation (404 while the household switch is off)
+├── /plus/join, /plus/join/:token   # Accept a link to somebody's Flump Plus for two (plusForTwo rollout flag)
 ├── /tools, /tools/:slug            # Calculators: public signed-out calculators with guides and FAQs
 ├── /learn/help                     # Where to get help with money: UK public bodies and charities by topic
 ├── /learn, /learn/:slug            # Money guides: public guidance on everyday money, payslips, help with costs, scams, debt, renting, mortgages, savings, investing, pensions and self-employment
@@ -309,6 +310,13 @@ Component: `household.join._index.tsx`, `household.join.$token.tsx`. Status: Beh
 
 `/household/join/:token` keeps the invitation in a cookie and redirects to `/household/join`, which says joining shares nothing and that either person can stop sharing or leave at any time without Flump telling the other, and accepts the invitation (two people who use different currencies can join, and nothing is said about currency), then opens `/app/settings?tab=household`.
 The ordinary 404 while the backend's household switch is off.
+
+#### `/plus/join`, `/plus/join/:token`
+
+Component: `plus.join._index.tsx` (`PlusJoin`), `plus.join.$token.tsx`. Status: Behind a switch (`plusForTwo`).
+
+`/plus/join/:token` keeps the link's token in the `flump_plus_invite` cookie (HttpOnly, one hour) and redirects to `/plus/join`, which says what the person gets, that the two accounts share only the payment and when Plus stops, then accepts and opens the plan in Settings.
+A link that cannot be used (used, cancelled, expired, the person's own) gets one message that does not say which.
 
 ### 3.2 Signed-out calculator routes in `apps/web`
 
@@ -695,7 +703,7 @@ Settings page ("Settings") with a link back to Profile and five tabs (`?tab=gene
   News by email (`NewsEmailSetting`, `GET` and `PUT /v1/news-emails`): shown only while the `mailingList` rollout area is on for the person, or they still get the emails.
 - **What you use** (`WhatYouUseTab`, also the menus' "Add or remove features" row; the phone has the same page at `flump://page/whatYouUse`): Every feature a person can switch on and off, in three groups (Your money: Cards and loans, Home and mortgage, and in the UK Pension and retirement; Work and property: Work log and invoicing, in the UK Self Assessment and Landlord and buy to let, and Business once its area is open; With other people: Group expenses once its area is open, and Partner mode); one just switched off says what is kept, and nothing is deleted. Retirement follows Pension. Partner mode is `partnerMode`, gating sole/joint ownership and share controls across accounts, debts, savings and budget while keeping already-joint items visible.
 - **Security**: Account email, password reset email, and for beta admins only a link to `/app/invites` and a "Feedback and rollout" section linking `/app/feedback` and `/app/features`.
-- **Plan**: `PlanSection`, only while the `plus` rollout flag is on: "Flump" or "Flump Plus" with the London date it is paid until or "No end date"; "Manage subscription" opens the Stripe customer portal for a Stripe plan; Flump links to `/app/plus`; beta admins also get the "Give this account Plus" switch posting `intent=admin-plus` to `POST /v1/beta/admin/plus`, its state read by the loader from `GET /v1/beta/admin/plus` and hidden if that read fails.
+- **Plan**: `PlanSection`, only while the `plus` rollout flag is on: "Flump" or "Flump Plus" with the London date it is paid until or "No end date"; "Manage subscription" opens the Stripe customer portal for a Stripe plan; Flump links to `/app/plus`; beta admins also get the "Give this account Plus" switch posting `intent=admin-plus` to `POST /v1/beta/admin/plus`, its state read by the loader from `GET /v1/beta/admin/plus` and hidden if that read fails. Under it, the plan for two (`PlusForTwoSection`: the payer makes a link to pass on, shown once and good for 7 days, sees since when the place is taken and can remove the person, who keeps Plus for 14 days; the second person sees that somebody else pays and can leave; neither is told who the other is; making a link needs the `plusForTwo` flag, the ways out do not).
 - **Connect AI**: "What AI can use" (`AiDataAccessCard`: a switch for each kind of data, each saved as it changes; the line above says nothing is shared only while every switch is off), `McpConnectionCard` ("Connect AI") for managing scoped `flump_pat_*` tokens (read only unless "Let this connection propose changes for you to review" is turned on, which adds `write:stage`) and viewing connection steps, the summary export, plus a link to `/app/imports` (when a staging token exists).
 - **Data**: JSON export (`/account/export`) or the same data as a spreadsheet (`/account/export?format=csv`, receipt files left out), permanent financial data reset (type `RESET`), and permanent account deletion (the delete-account and household intents post to this route).
 
@@ -708,7 +716,10 @@ Facts about what Plus adds (Connect AI; banks are left off until bank connection
 Two options (monthly £4.99, annual £44.99; no lifetime option, owner 22 Dec 2026; prices in `features/plus/plusPlans.ts`).
 "Continue to payment" always shows and stays off until an option is chosen and its required tick box is ticked; choosing one shows its signed key terms (`features/plus/plusCopy.ts`) above it (the tick clears when the option changes) and opens Stripe Checkout.
 `already_plus` says so with a link to Settings; someone with Plus is told so instead.
-Its action (`intent=checkout` or `portal`) also opens the customer portal for Settings.
+While `plusForTwo` is on, a first choice asks who it is for: "Just you" or "You and one other person" (£7.49 a month, £64.99 a year, with their own signed key terms).
+Someone who pays for one through Stripe gets "Add one other person", which opens Stripe's page to confirm the move (a yearly plan moves only to the yearly plan for two).
+Someone whose Plus another person pays for can still pay for their own.
+Its action (`intent=checkout`, `change-to-two` or `portal`) also opens the customer portal for Settings.
 
 #### `/app/plus/return`
 
@@ -923,7 +934,7 @@ The childcare calculator's "Add to budget" opens Budget's add sheet filled in, t
 
 Screen: `Settings`, `SettingsProfile`, `SettingsPhone`, `SettingsWidgets`, `SettingsSecurity`, `DataSettings`, `ResetFinancialData`, `DeleteAccount`.
 
-Profile (name, net worth switches, check-in day, the Self Assessment switch), This phone (theme, **Hide amounts**, **App lock**), Security (account email; Change password opens the website; **Your plan**, Flump or Flump Plus and the date it runs to, while the `plus` area is on), Data (download your data through the share sheet, delete your financial data with the phrase RESET, delete your account with the phrase DELETE, the AI answers switch while the `ask` flag is on, and the legal pages), Household (only for someone in a household: who it is with, and Leave household).
+Profile (name, net worth switches, check-in day, the Self Assessment switch), This phone (theme, **Hide amounts**, **App lock**), Security (account email; Change password opens the website; **Your plan**, Flump or Flump Plus and the date it runs to, while the `plus` area is on, and the plan for two under it (`PlusForTwoSection`: make and share a link, remove the other person, leave, or paste a link somebody gave you; buying for two is in "See plans"; new plans and links need `plusForTwo`)), Data (download your data through the share sheet, delete your financial data with the phrase RESET, delete your account with the phrase DELETE, the AI answers switch while the `ask` flag is on, and the legal pages), Household (only for someone in a household: who it is with, and Leave household).
 
 **Date reminders** (Preferences; `dateReminders` rollout area, Off by default; phone only): notifications made on the phone itself, at 9am, before a date already saved in Flump.
 Each kind has its own switch, off until turned on, and a time before (1 or 2 weeks, 1, 3 or 6 months; 1 month to start with): when a fixed mortgage rate ends, when a card's 0% deal ends, and the Self Assessment payment dates of 31 January and 31 July (UK only, while the Self Assessment section is on).

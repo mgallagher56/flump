@@ -31,8 +31,8 @@ const ID_ROUTES: ReadonlyArray<RegExp> = [
   /^(\/app\/split-costs\/)[^/]+/,
   // An invite token: a secret, never in a feedback subject whatever it looks like.
   /^(\/invite\/)[^/]+/,
-  // A household invitation token (E34 C3): a secret too.
-  /^(\/household\/join\/)[^/]+/,
+  // A household invitation token (E34 C3) or one for a plan for two: secrets too.
+  /^(\/(?:household|plus)\/join\/)[^/]+/,
   // A Split costs share link: a secret too.
   /^(\/split\/)(?!join$)[^/]+/,
 ];

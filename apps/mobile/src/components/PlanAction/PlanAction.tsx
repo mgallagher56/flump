@@ -1,6 +1,7 @@
 import type { EntitlementsResponse } from "@flump/api-contract";
 import { PLAN_ACTION, storePriceLine } from "@flump/copy/plan";
 import type { StorePlan } from "@flump/copy/plan";
+import { PLUS_FOR_TWO_BUY, PLUS_FOR_TWO_CHOICE } from "@flump/copy/plusForTwo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Linking, Platform, View } from "react-native";
 import { useAnnounceOnIos } from "../../device/announceOnIos";
@@ -9,6 +10,7 @@ import type { UsePlusPurchaseResult } from "../../features/plus/usePlusPurchase"
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
+import { OptionList } from "../OptionList/OptionList";
 import { Text } from "../Text/Text";
 import type { TextRef } from "../Text/Text";
 import { createStyles } from "./PlanAction.styles";
@@ -63,11 +65,14 @@ export function PlanAction<Pkg extends PlanPackage>({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [notice, setNotice] = useState<Notice | null>(null);
+  // The store has a payment in hand: another buy button now could start a second subscription.
+  const [paying, setPaying] = useState(false);
   const [buying, setBuying] = useState<string | null>(null);
+  const [people, setPeople] = useState<"1" | "2">("1");
   const [localProblem, setLocalProblem] = useState<LocalProblem | null>(null);
 
   // "See plans" and "Try again" go away when pressed, so a screen reader is told of the wait and
-  // then taken to the first plan. When none load, the alert speaks for itself.
+  // then taken to the first plan, or to the choice of how many people above it. When none load, the alert speaks for itself.
   const firstPlan = useRef<TextRef>(null);
   const waiting = useRef(false);
   useAnnounceOnIos(store.asked && store.loading ? PLAN_ACTION.loading : null);
@@ -80,7 +85,8 @@ export function PlanAction<Pkg extends PlanPackage>({
     }
   }, [store.loading]);
 
-  if (entitlements.plus) {
+  // Plus from somebody else's plan: they may still buy their own.
+  if (entitlements.plus && !entitlements.shared) {
     return (
       <ManagePlus
         entitlements={entitlements}
@@ -95,10 +101,15 @@ export function PlanAction<Pkg extends PlanPackage>({
     return null;
   }
 
-  const plans = PLAN_BY_PACKAGE_TYPE.flatMap(([type, plan]) => {
-    const pkg = store.packages?.find((p) => p.packageType === type);
-    return pkg ? [{ plan, pkg }] : [];
-  });
+  const plansOf = (offered: ReadonlyArray<Pkg> | null) =>
+    PLAN_BY_PACKAGE_TYPE.flatMap(([type, plan]) => {
+      const pkg = offered?.find((p) => p.packageType === type);
+      return pkg ? [{ plan, pkg }] : [];
+    });
+  const plansForTwo = plansOf(store.packagesForTwo);
+  const forTwoOnSale = plansForTwo.length > 0;
+  const forTwo = forTwoOnSale && people === "2";
+  const plans = forTwo ? plansForTwo : plansOf(store.packages);
 
   const buy = async (pkg: Pkg) => {
     setNotice(null);
@@ -108,6 +119,7 @@ export function PlanAction<Pkg extends PlanPackage>({
       const outcome = await store.purchase(pkg);
       if (outcome.kind === "pending" || outcome.kind === "purchased") {
         setNotice(outcome.kind);
+        setPaying(true);
       } else if (outcome.kind === "unavailable") {
         setLocalProblem("storeNotReady");
       }
@@ -137,7 +149,12 @@ export function PlanAction<Pkg extends PlanPackage>({
 
   return (
     <View style={styles.root} testID={testID}>
-      {!store.asked ? (
+      {entitlements.shared ? (
+        <Text textStyle="body.sm" color="secondary">
+          {PLUS_FOR_TWO_CHOICE.ownHint}
+        </Text>
+      ) : null}
+      {paying ? null : !store.asked ? (
         <Button label={PLAN_ACTION.seePlans} variant="outline" onPress={() => store.seePlans()} />
       ) : store.loading ? (
         <Text color="secondary" accessibilityLiveRegion="polite" testID={`${testID}-loading`}>
@@ -154,16 +171,31 @@ export function PlanAction<Pkg extends PlanPackage>({
         </>
       ) : (
         <View style={styles.plans}>
+          {forTwoOnSale ? (
+            <OptionList
+              label={PLUS_FOR_TWO_CHOICE.legend}
+              hint={forTwo ? PLUS_FOR_TWO_CHOICE.twoHint : undefined}
+              options={[
+                { value: "1", label: PLUS_FOR_TWO_CHOICE.one },
+                { value: "2", label: PLUS_FOR_TWO_CHOICE.two },
+              ]}
+              value={people}
+              disabled={store.busy}
+              onChange={setPeople}
+              labelRef={firstPlan}
+              testID={`${testID}-people`}
+            />
+          ) : null}
           {plans.map(({ plan, pkg }, index) => (
             <View key={pkg.identifier} style={styles.plan} testID={`${testID}-${plan}`}>
-              <Text textStyle="body.lg" ref={index === 0 ? firstPlan : undefined}>
+              <Text textStyle="body.lg" ref={index === 0 && !forTwoOnSale ? firstPlan : undefined}>
                 {PLAN_ACTION.plans[plan].label}
               </Text>
               <Text color="secondary" tabular testID={`${testID}-${plan}-price`}>
                 {storePriceLine(pkg.product.priceString, plan)}
               </Text>
               <Button
-                label={PLAN_ACTION.plans[plan].buy}
+                label={forTwo ? PLUS_FOR_TWO_BUY[plan] : PLAN_ACTION.plans[plan].buy}
                 pending={buying === pkg.identifier}
                 disabled={store.busy && buying !== pkg.identifier}
                 onPress={() => void buy(pkg)}
