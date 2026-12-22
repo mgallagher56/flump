@@ -9,15 +9,14 @@ import type { SessionState } from "../../auth/sessionMachine";
 import { plusPurchases } from "./plusPurchases";
 import type { PlusPurchases } from "./plusPurchases";
 
-/** States in which nobody's data is on the phone: RevenueCat forgets the user. */
-const SIGNED_OUT_STATES: ReadonlySet<SessionState["status"]> = new Set([
-  "signedOut",
+/**
+ * States in which the account is erased, or may be: a session refused at launch can mean the account
+ * was deleted on another device. RevenueCat forgets the user and any id it saved.
+ */
+const FORGET_STATES: ReadonlySet<SessionState["status"]> = new Set([
   "sessionEnded",
-]);
-
-/** The account is erased (in `deletionPending` only the sign-in is left to remove). */
-const ERASED_STATES: ReadonlySet<SessionState["status"]> = new Set([
   "accountDeleted",
+  // The account is erased and only the sign-in is left to remove.
   "deletionPending",
 ]);
 
@@ -51,11 +50,9 @@ export function usePlusIdentity(
       }
       return;
     }
-    if (ERASED_STATES.has(status)) {
-      void plus.logOut({ erased: true });
-      return;
-    }
-    if (SIGNED_OUT_STATES.has(status)) {
+    if (FORGET_STATES.has(status)) {
+      void plus.logOut({ forgetSaved: true });
+    } else if (status === "signedOut") {
       void plus.logOut();
     }
   }, [status, getAccessToken, plus]);

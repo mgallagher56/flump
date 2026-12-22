@@ -86,10 +86,10 @@ export interface PlusPurchases<Pkg = PurchasesPackage> {
   currentUserId(): string | null;
   logIn(flumpUserId: string): Promise<void>;
   /**
-   * Makes RevenueCat forget the signed-in user. `erased`: the account is gone, so also forget an id
-   * the SDK saved in an earlier run of the app, which would otherwise make the deleted customer again.
+   * Makes RevenueCat forget the signed-in user. `forgetSaved`: also forget an id the SDK saved in an
+   * earlier run of the app, which could make the customer of an erased account again.
    */
-  logOut(options?: { erased?: boolean }): Promise<void>;
+  logOut(options?: { forgetSaved?: boolean }): Promise<void>;
   /** The current offering's packages, or null when unavailable. */
   getPackages(): Promise<ReadonlyArray<Pkg> | null>;
   purchase(pkg: Pkg): Promise<PurchaseOutcome>;
@@ -120,12 +120,12 @@ export function createPlusPurchases<Pkg>(deps: {
     return true;
   };
 
-  const sdkLogOut = async (): Promise<void> => {
-    try {
-      await deps.sdk.logOut();
-    } catch {
-      // Already anonymous: RevenueCat refuses logOut then, and there is nothing to undo.
-    }
+  /** The last identity call: the SDK gets them one at a time, in the order they were asked for. */
+  let last: Promise<void> = Promise.resolve();
+  const inOrder = (call: () => Promise<void>): Promise<void> => {
+    const next = last.then(call);
+    last = next.catch(() => {});
+    return next;
   };
 
   const logIn = async (flumpUserId: string): Promise<void> => {
@@ -133,16 +133,14 @@ export function createPlusPurchases<Pkg>(deps: {
       return;
     }
     wantedUserId = flumpUserId;
-    if (userId === flumpUserId) {
-      return;
-    }
-    await deps.sdk.logIn(flumpUserId);
-    if (wantedUserId === flumpUserId) {
+    await inOrder(async () => {
+      // Signed out, or in as someone else, while waiting: that call has the say now.
+      if (wantedUserId !== flumpUserId || userId === flumpUserId) {
+        return;
+      }
+      await deps.sdk.logIn(flumpUserId);
       userId = flumpUserId;
-    } else if (wantedUserId === null) {
-      // Signed out while this was in flight: that logOut had nothing to undo yet.
-      await sdkLogOut();
-    }
+    });
   };
 
   /**
@@ -167,17 +165,23 @@ export function createPlusPurchases<Pkg>(deps: {
   return {
     configure,
     isAvailable: () => apiKey !== null,
-    currentUserId: () => userId,
+    currentUserId: () => (userId === wantedUserId ? userId : null),
     logIn,
-    async logOut({ erased = false } = {}) {
+    async logOut({ forgetSaved = false } = {}) {
       wantedUserId = null;
-      // An ordinary signed-out launch never starts the SDK; an erased account is worth starting it.
-      const forgetSaved = erased && configure();
-      if (!forgetSaved && userId === null) {
-        return;
-      }
-      userId = null;
-      await sdkLogOut();
+      // An ordinary signed-out launch never starts the SDK; an ended or erased account does.
+      const forget = forgetSaved && configure();
+      await inOrder(async () => {
+        if (!forget && userId === null) {
+          return;
+        }
+        userId = null;
+        try {
+          await deps.sdk.logOut();
+        } catch {
+          // Already anonymous: RevenueCat refuses logOut then, and there is nothing to undo.
+        }
+      });
     },
     async getPackages() {
       if (!configure()) {

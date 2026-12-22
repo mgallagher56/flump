@@ -184,36 +184,57 @@ describe("createPlusPurchases", () => {
     ).resolves.toEqual({ kind: "failed" });
   });
 
-  it("starts the SDK to forget an id saved in an earlier run only when the account is erased", async () => {
+  it("starts the SDK to forget an id saved in an earlier run only when told to", async () => {
     const sdk = fakeSdk();
     const plus = createPlusPurchases({ sdk, os: "ios", source: keys });
     await plus.logOut();
     expect(sdk.configure).not.toHaveBeenCalled();
-    await plus.logOut({ erased: true });
+    await plus.logOut({ forgetSaved: true });
     expect(sdk.configure).toHaveBeenCalledTimes(1);
     expect(sdk.logOut).toHaveBeenCalledTimes(1);
 
     const noKey = fakeSdk();
-    await createPlusPurchases({ sdk: noKey, os: "ios", source: {} }).logOut({ erased: true });
+    await createPlusPurchases({ sdk: noKey, os: "ios", source: {} }).logOut({ forgetSaved: true });
     expect(noKey.logOut).not.toHaveBeenCalled();
   });
 
-  it("undoes a logIn that finishes after the person signed out", async () => {
-    const settle: Array<(value: object) => void> = [];
+  it("undoes a logIn still in flight at sign-out before the next person's, even if theirs fails", async () => {
+    const order: Array<string> = [];
+    const settle: Array<() => void> = [];
     const sdk = fakeSdk({
-      logIn: () =>
-        new Promise<object>((resolve) => {
+      logIn: async (id) => {
+        order.push(`in ${id}`);
+        if (id === "user_2") {
+          throw new Error("offline");
+        }
+        await new Promise<void>((resolve) => {
           settle.push(resolve);
-        }),
+        });
+        return {};
+      },
+      logOut: async () => {
+        order.push("out");
+        return {};
+      },
     });
     const plus = createPlusPurchases({ sdk, os: "ios", source: keys });
-    const pending = plus.logIn("user_1");
-    await plus.logOut();
-    expect(sdk.logOut).not.toHaveBeenCalled();
-    settle[0]?.({});
-    await pending;
-    expect(sdk.logOut).toHaveBeenCalledTimes(1);
+    const first = plus.logIn("user_1");
+    await Promise.resolve();
+    const out = plus.logOut();
+    const second = plus.logIn("user_2");
+    expect(order).toEqual(["in user_1"]);
+    settle[0]?.();
+    await Promise.all([first, out, expect(second).rejects.toThrow("offline")]);
+    expect(order).toEqual(["in user_1", "out", "in user_2"]);
     expect(plus.currentUserId()).toBeNull();
+  });
+
+  it("never logs in a person who signed out before their turn", async () => {
+    const sdk = fakeSdk();
+    const plus = createPlusPurchases({ sdk, os: "ios", source: keys });
+    await Promise.all([plus.logIn("user_1"), plus.logOut()]);
+    expect(sdk.logIn).not.toHaveBeenCalled();
+    expect(sdk.logOut).not.toHaveBeenCalled();
   });
 
   it("logs out only after a logIn, and swallows RevenueCat's anonymous logOut refusal", async () => {
