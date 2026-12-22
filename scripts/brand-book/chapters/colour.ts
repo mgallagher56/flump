@@ -228,9 +228,8 @@ export function renderColourChapter(tokens: BrandTokens): string {
         ${renderScreenPair({
           baseName: "web-dashboard",
           title: "Colour in the web app",
-          copy: "One solid headline figure sits beside rounded net worth trend bars above quiet off-white or charcoal summary cards. Section cards carry a four-pixel top bar, a pressed circular icon seal and a quiet fine-pointer light.",
-          desktopAlt:
-            "Flump web dashboard showing net worth, trend bars, summary cards and area sections",
+          copy: "One solid headline figure sits beside rounded net worth trend bars above quiet off-white or charcoal section cards. Each section card carries a four-pixel top bar, a pressed circular icon seal and a quiet fine-pointer light.",
+          desktopAlt: "Flump web dashboard showing net worth, trend bars and section cards",
           phoneAlt: "Flump web dashboard at phone width",
           caption:
             "Example household on the web dashboard. Debt stays in neutral ink and apricot accents rather than red, and trend bars fit positive runs cleanly between 30% and 100%.",

@@ -208,10 +208,10 @@ export function renderIllustrationChapter(tokens: BrandTokens): string {
       <div class="spread-inner">
         ${renderScreenPair({
           baseName: "marketing-ai-connection",
-          title: "Document pictures and orbs on a real marketing page",
-          copy: "Glass orbs anchor the opening hero while tilted paper document cards demonstrate how the AI connection works underneath.",
+          title: "Orbs and plain cards on a real marketing page",
+          copy: "Glass orbs anchor the opening hero while plain cards underneath say what an AI assistant can do with the figures.",
           desktopAlt:
-            "Marketing AI connection page at 1280px showing glass orbs and tilted document preview",
+            "Marketing AI connection page at 1280px showing glass orbs above cards for what an assistant can do",
           phoneAlt: "Marketing AI connection page at 375px phone width",
           caption: "AI connection page.",
           layout: "pair-reverse",

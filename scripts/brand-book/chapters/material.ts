@@ -236,12 +236,12 @@ export function renderMaterialChapter(tokens: BrandTokens): string {
         <article class="card">
           <h3 class="card-title">The phone app</h3>
           <p class="prose">
-            Grain, stamps, orbs and the Pause motion button are in the web app today. The phone app does not ship them yet: it keeps flat cards, plain glyphs and no orbs. The grain and stamp values already reach it through the shared design tokens, and its first redesign slice, now in review, is the one that draws them, with no new colours.
+            The phone app carries the same grain, stamps and pictured orbs as the web app, with its own Pause motion button in the header. Their values come from the shared design tokens, so both apps match without any new colours.
           </p>
         </article>
       </div>
     </div>
 
-    ${renderProvenanceComment("STYLE-GUIDE 2.7 (MC4, MC5, overriding the app look), 6, 7, 8.3, 14, rule C6; UX-GUIDELINES 12.1, AT3, AT8; CROSS-PLATFORM exception until M1; PRs 963, 968, 1012; Card.styles.ts; GlassOrb.styles.ts; IconTile.tsx; OrbGroup.styles.ts; PageHeader.styles.ts; packages/ui/src/assets")}
+    ${renderProvenanceComment("STYLE-GUIDE 2.7 (MC4, MC5, overriding the app look), 6, 7, 8.3, 14, rule C6; UX-GUIDELINES 12.1, AT3, AT8; CROSS-PLATFORM; PRs 963, 968, 1012; Card.styles.ts; GlassOrb.styles.ts; IconTile.tsx; OrbGroup.styles.ts; PageHeader.styles.ts; packages/ui/src/assets")}
   </section>`;
 }

@@ -25,8 +25,9 @@ export function renderCharacterChapter(_tokens: BrandTokens): string {
         ${renderScreenPair({
           baseName: "marketing-home",
           title: "One voice from first visit to daily check-in",
-          copy: "The home page opens with a plain statement of what Flump holds, paired with an illustrative monthly picture so any visitor can see how the product works at a glance.",
-          desktopAlt: "Flump marketing home page showing the headline and monthly overview card",
+          copy: "The home page opens with a plain statement of what Flump holds, paired with example statements, cards and payslips that come together into one monthly picture as the visitor scrolls.",
+          desktopAlt:
+            "Flump marketing home page showing the headline beside example cards, statements and a payslip",
           phoneAlt: "Flump marketing home page at phone width",
           caption:
             "Example household on the marketing home page. Switch Light or Dark at the top to compare Mint and Midnight.",
@@ -44,7 +45,7 @@ export function renderCharacterChapter(_tokens: BrandTokens): string {
               In light mode, Mint pairs a pale mint canvas with deep-green ink and charcoal primary buttons. In dark mode, Midnight steps cool charcoal surfaces lighter toward the viewer, with mint headline figures and warm apricot for borrowing.
             </p>
             <p class="prose">
-              The marketing site adds lit glass orbs, paper documents and unhurried scenes. Inside the web app, a still grain, pressed stamps and pictured orbs give surfaces some texture, while every figure stays on a calm, readable card so people can read their own numbers without distraction. The phone app stays flat until its own foundation work draws them.
+              The marketing site adds lit glass orbs, paper documents and unhurried scenes. Inside the web and phone apps, a still grain, pressed stamps and pictured orbs give surfaces some texture, while every figure stays on a calm, readable card so people can read their own numbers without distraction.
             </p>
           </div>
           <div class="grid-2">
