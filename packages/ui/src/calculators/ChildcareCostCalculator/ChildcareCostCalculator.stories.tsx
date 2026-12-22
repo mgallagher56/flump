@@ -35,9 +35,9 @@ const play: Story["play"] = async ({ canvasElement }) => {
 
 export const Default: Story = { play };
 
-export const Light: Story = { globals: { theme: "light" } };
+export const Light: Story = { ...Default, globals: { theme: "light" } };
 
-export const Dark: Story = { globals: { theme: "dark" } };
+export const Dark: Story = { ...Default, globals: { theme: "dark" } };
 
 /** The working and conditions open, with both Northern Ireland limits reached. */
 export const DetailsOpen: Story = {

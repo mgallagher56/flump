@@ -72,6 +72,11 @@ describe("the childcare cost calculator", () => {
     await show();
     await retype("hourlyRate", "");
     expect(screen.getByText(CHILDCARE.nothingEntered)).toBeOnTheScreen();
+    // Words on both figures, never a £0 that reads as an estimate.
+    expect(screen.getByTestId("tool-outcome-headline-text")).toHaveTextContent("No estimate yet");
+    expect(screen.getByTestId("tool-outcome-supporting-0-text")).toHaveTextContent(
+      "No estimate yet",
+    );
     await retype("weeksPerYear", "60");
     expect(screen.getByTestId("tool-inputs-weeksPerYear")).toHaveDisplayValue("52");
   });

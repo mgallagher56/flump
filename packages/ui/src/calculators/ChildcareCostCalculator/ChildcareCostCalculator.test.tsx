@@ -79,7 +79,7 @@ describe("ChildcareCostCalculator", () => {
     expect(slider(CHILDCARE.fundedHours).value).toBe("1440");
     expect(
       screen.getByText(
-        "30 hours a week for 48 weeks is 1,440 a year, counting nursery education. Enter 0 for none.",
+        "Up to 1,440 for working parents of children aged 3 and 4, counting nursery education.",
       ),
     ).toBeDefined();
     open(CHILDCARE.conditionsTitle);
@@ -116,6 +116,9 @@ describe("ChildcareCostCalculator", () => {
     expect(outcomes().getByText(CHILDCARE.fullyFunded)).toBeDefined();
     fireEvent.change(slider(CHILDCARE.hoursPerWeek), { target: { value: "0" } });
     expect(outcomes().getByText(CHILDCARE.nothingEntered)).toBeDefined();
+    // Words on both cards, never a £0 that reads as an estimate.
+    expect(outcomes().getAllByText(CHILDCARE.noEstimate)).toHaveLength(2);
+    expect(outcomes().queryByText("£0")).toBeNull();
   });
 
   it("says its rules may be out of date once the tax year has moved on", () => {

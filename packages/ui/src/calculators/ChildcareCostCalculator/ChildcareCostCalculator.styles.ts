@@ -58,6 +58,10 @@ export const childcareCta = cva({
 });
 
 /** Plain sentences: the working, the conditions and the out-of-date line. */
+export const childcareOutcomeText = cva({
+  base: { textStyle: "numeric.lg", color: "text.primary" },
+});
+
 export const childcareNote = cva({
   base: {
     display: "flex",
@@ -95,6 +99,9 @@ export const childcareStepNote = cva({
 
 export const childcareLink = cva({
   base: {
+    display: "inline-flex",
+    alignItems: "center",
+    "@media (pointer: coarse)": { minHeight: "touch" },
     color: "primary",
     textDecoration: "underline",
     _focusVisible: { outline: "2px solid", outlineColor: "border.focusRing", outlineOffset: "2px" },
