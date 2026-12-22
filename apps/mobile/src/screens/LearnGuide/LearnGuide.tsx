@@ -1,3 +1,4 @@
+import { MONEY_HELP } from "@flump/copy/moneyHelp";
 import { LEARN_CALCULATORS_HEADING, LEARN_LINKS_HEADING, learnGuideNotice } from "@repo/ui/learn";
 import type { LearnGuideEntry } from "@repo/ui/learn";
 import { useEffect, useMemo } from "react";
@@ -16,6 +17,8 @@ export interface LearnGuideProps {
   guide: LearnGuideEntry;
   /** Opens one of the topic's calculators in the app, by its slug. */
   onOpenTool: (slug: string) => void;
+  /** Opens "Where to get help with money" in the app. */
+  onOpenHelp: () => void;
   /** False while the calculators area is not open to this person (rollout flags): no links to it. */
   showCalculators?: boolean;
 }
@@ -24,11 +27,16 @@ export interface LearnGuideProps {
  * One money guide (`flump://learn/<slug>`), as web's `/learn/<slug>` and its shared `LearnGuide`:
  * the header carries the guide's title; then the line under it, each section as a heading with its
  * paragraphs and list, the topic's calculators (each opening in the app), the GOV.UK links (in the
- * browser), the topic's one fixed MoneyHelper line, and the guidance notice with the month the guide
+ * browser), the topic's one fixed MoneyHelper line, the link to the help page, and the guidance notice with the month the guide
  * was checked. Every word is web's own data (`@repo/ui/learn`), the same for every reader (advice
  * boundary R4). Nothing is read, so it shows the same offline.
  */
-export function LearnGuide({ guide, onOpenTool, showCalculators = true }: LearnGuideProps) {
+export function LearnGuide({
+  guide,
+  onOpenTool,
+  onOpenHelp,
+  showCalculators = true,
+}: LearnGuideProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const tools = showCalculators ? guide.tools.flatMap((slug) => findTool(slug) ?? []) : [];
@@ -105,6 +113,15 @@ export function LearnGuide({ guide, onOpenTool, showCalculators = true }: LearnG
         ) : null}
         {guide.help === "debt" ? <DebtHelpLink /> : null}
         {guide.help === "pension" ? <MoneyHelperGuidance /> : null}
+        <Button
+          label={MONEY_HELP.title}
+          variant="link"
+          size="sm"
+          accessibilityRole="link"
+          style={styles.link}
+          testID="learn-guide-help"
+          onPress={onOpenHelp}
+        />
         <Text textStyle="body.sm" color="secondary" testID="learn-guide-notice">
           {learnGuideNotice(guide.checked)}
         </Text>

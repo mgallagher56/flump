@@ -29,6 +29,7 @@ import { ConnectAi } from "../../../src/screens/ConnectAi/ConnectAi";
 import { Invoicing } from "../../../src/screens/Invoicing/Invoicing";
 import { Learn } from "../../../src/screens/Learn/Learn";
 import { Loading } from "../../../src/screens/Loading/Loading";
+import { MoneyHelp } from "../../../src/screens/MoneyHelp/MoneyHelp";
 import { MortgageEstimates } from "../../../src/screens/MortgageEstimates/MortgageEstimates";
 import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
 import { PageNotFound } from "../../../src/screens/PageNotFound/PageNotFound";
@@ -171,6 +172,9 @@ function MorePageBody({
       ) : page?.key === "learn" ? (
         // Money guides: public reading, open to everyone, so no rollout flag (as web's /learn).
         <Learn onOpenGuide={(slug) => router.push(learnGuidePath(slug))} />
+      ) : page?.key === "moneyHelp" ? (
+        // Public reading like the guides: one fixed list, so no rollout flag and nothing read.
+        <MoneyHelp />
       ) : page?.key === "connectAi" ? (
         // Never wrapped in OfflineReading: connection tokens are never cached offline (plan 9.11).
         <ConnectAi

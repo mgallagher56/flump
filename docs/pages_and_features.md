@@ -61,6 +61,7 @@ Web application (apps/web)
 ├── /terms-acceptance               # Agree to the terms of use before using the app, and again when they change
 ├── /household/join, /household/join/:token  # Accept a household invitation (404 while the household switch is off)
 ├── /tools, /tools/:slug            # Calculators: public signed-out calculators with guides and FAQs
+├── /learn/help                     # Where to get help with money: UK public bodies and charities by topic
 ├── /learn, /learn/:slug            # Money guides: public guidance on everyday money, payslips, help with costs, scams, debt, renting, mortgages, savings, investing, pensions and self-employment
 ├── /login, /signup, /callback, /logout, /invite, /invite/:token, /account-deleted
 └── /app/forecast, /app/tax, /:feature, /app/tax/receipts/:id, /app/onboarding/mortgage-with-property, /app/send-feedback, /api/*, /account/export, /healthz, /ping, /robots.txt, /csp-report
@@ -332,8 +333,18 @@ Linked from the account menu, the phone drawer, the signed-in footer (from 768px
 
 Component: `learn.$slug.tsx` (`LearnGuidePage`). Status: Usable.
 
-One guide from `@repo/ui/learn` rendered by `LearnGuide`: sections, the topic's calculators, GOV.UK links, the topic's fixed MoneyHelper line (debt, pensions) and the notice with the month checked.
+One guide from `@repo/ui/learn` rendered by `LearnGuide`: sections, the topic's calculators, GOV.UK links, the topic's fixed MoneyHelper line (debt, pensions), a link to `/learn/help` and the notice with the month checked.
 Mixed-case slugs 301 to lowercase; unknown slugs 404.
+
+#### `/learn/help`
+
+Component: `learn.help.tsx` (`MoneyHelpPage`). Status: Usable.
+
+Where to get help with money: a fixed list of UK public bodies and charities that give free help, by topic (`MoneyHelpList`, words in `@flump/copy/moneyHelp`).
+Each entry links to its own site and says who runs it and which nations it covers.
+The same for every reader; reads and counts nothing.
+Linked from the account menu, the phone drawer, the foot of every money guide, the signed-out footer and the marketing footer; the menu rows are hidden outside the UK.
+The phone app has the same page under More (`flump://page/moneyHelp`).
 
 ### 3.3 Onboarding and Home dashboard
 

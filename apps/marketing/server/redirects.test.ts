@@ -103,6 +103,7 @@ describe("redirectTarget", () => {
   it("sends /learn and each guide to the money guides in the web app", () => {
     expect(redirectTarget("/learn", APP)).toBe("https://app.example.test/learn");
     expect(redirectTarget("/Learn/", APP)).toBe("https://app.example.test/learn");
+    expect(redirectTarget("/learn/help", APP)).toBe("https://app.example.test/learn/help");
     for (const slug of LEARN_SLUGS) {
       expect(redirectTarget(`/learn/${slug}`, APP)).toBe(`https://app.example.test/learn/${slug}`);
     }

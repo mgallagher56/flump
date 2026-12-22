@@ -1,5 +1,6 @@
 import { ACCOUNTS } from "@flump/copy/accounts";
 import { CALCULATORS } from "@flump/copy/calculators";
+import { MONEY_HELP } from "@flump/copy/moneyHelp";
 import { MORTGAGE } from "@flump/copy/mortgage";
 import { PAY } from "@flump/copy/pay";
 import { pageTitleFor } from "./pageTitles";
@@ -10,6 +11,7 @@ describe("pageTitleFor", () => {
     expect(pageTitleFor("mortgage")).toBe(MORTGAGE.title);
     expect(pageTitleFor("tools")).toBe(CALCULATORS.title);
     expect(pageTitleFor("learn")).toBe("Money guides");
+    expect(pageTitleFor("moneyHelp")).toBe(MONEY_HELP.title);
     // The phone's own Imports row, which web's drawer does not have.
     expect(pageTitleFor("imports")).toBe("Imports");
   });

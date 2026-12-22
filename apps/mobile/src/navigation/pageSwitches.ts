@@ -241,14 +241,15 @@ const FOOTER_AREA = new Map<string, FeatureKey>([
 
 /**
  * Whether a footer tile is for this person's country (web's `isMenuRowInCountry`). Calculators work
- * from UK rules. Money guides have no rollout area; they too are written for the UK.
+ * from UK rules. Money guides and Where to get help with money have no rollout area; they too
+ * are written for the UK.
  */
 function isFooterPageInCountry(
   key: string,
   area: FeatureKey | undefined,
   country: string | null | undefined,
 ): boolean {
-  if (key === "learn") {
+  if (key === "learn" || key === "moneyHelp") {
     return usesUkRules(country);
   }
   return area === undefined || featureAllowedInCountry(area, country);

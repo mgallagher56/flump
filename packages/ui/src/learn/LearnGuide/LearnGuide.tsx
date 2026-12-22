@@ -1,3 +1,4 @@
+import { MONEY_HELP } from "@flump/copy/moneyHelp";
 import { ArrowRight, ExternalLink } from "lucide-react";
 import type { FC, ReactNode } from "react";
 import { DebtHelpLink } from "../../patterns/DebtHelpLink/DebtHelpLink";
@@ -41,8 +42,8 @@ const defaultRenderLink: LearnGuideRenderLink = (href, className, children) => (
 
 /**
  * One money guide's body, under the page's h1: each section an h2 with its paragraphs and list,
- * then the calculators for the topic, outside pages, the topic's one fixed MoneyHelper line and
- * the guidance notice with the month the guide was checked. All of it is in the server-rendered
+ * then the calculators for the topic, outside pages, the topic's one fixed MoneyHelper line,
+ * the link to the help page (the same on every guide) and the guidance notice with the month the guide was checked. All of it is in the server-rendered
  * HTML, open, with no script. The same words for every reader (advice boundary R4).
  */
 export const LearnGuide: FC<LearnGuideProps> = ({
@@ -126,6 +127,8 @@ export const LearnGuide: FC<LearnGuideProps> = ({
 
       {guide.help === "debt" && <DebtHelpLink />}
       {guide.help === "pension" && <MoneyHelperGuidance />}
+
+      <p className={learnNotice()}>{renderLink("/learn/help", learnLink(), MONEY_HELP.title)}</p>
 
       <p className={learnNotice()}>{learnGuideNotice(guide.checked)}</p>
     </article>

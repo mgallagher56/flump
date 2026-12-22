@@ -52,7 +52,8 @@ const isUnder = (pathname: string, route: string) =>
 
 /**
  * Which footer row is the current page: Accounts on any accounts page (the list, an account,
- * net worth history), Calculators under /tools and Money guides under /learn. Settings and Connect
+ * net worth history), Calculators under /tools and Money guides under /learn, but for its
+ * help page, which has a row of its own. Settings and Connect
  * AI share `/app/settings`, so the tab decides between them; a plain NavLink would mark both.
  * Profile has no row of its own: it is reached through Settings, so it marks Settings.
  */
@@ -62,6 +63,9 @@ export function currentFooterRow(pathname: string, search: string): FooterRowKey
   }
   if (isUnder(pathname, "/tools")) {
     return "tools";
+  }
+  if (isUnder(pathname, "/learn/help")) {
+    return "moneyHelp";
   }
   if (isUnder(pathname, "/learn")) {
     return "learn";

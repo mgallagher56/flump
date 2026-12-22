@@ -1,6 +1,8 @@
+import { MONEY_HELP } from "@flump/copy/moneyHelp";
 import {
   Bot,
   Calculator,
+  Landmark,
   Lightbulb,
   LogOut,
   MessageSquare,
@@ -156,6 +158,10 @@ const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
             <Link className={item()} role="menuitem" to="/learn" onClick={() => close(false)}>
               <Icon icon={Lightbulb} size="sm" />
               {t("moneyGuides", "Money guides")}
+            </Link>
+            <Link className={item()} role="menuitem" to="/learn/help" onClick={() => close(false)}>
+              <Icon icon={Landmark} size="sm" />
+              {t("moneyHelp", MONEY_HELP.title)}
             </Link>
           </>
         ) : null}

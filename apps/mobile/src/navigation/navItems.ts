@@ -312,6 +312,12 @@ export const MORE_FOOTER = [
   },
   { key: "tools", label: "Calculators", icon: "calculator", webRoute: "/tools" },
   { key: "learn", label: "Money guides", icon: "lightbulb", webRoute: "/learn" },
+  {
+    key: "moneyHelp",
+    label: "Where to get help with money",
+    icon: "landmark",
+    webRoute: "/learn/help",
+  },
 ] as const satisfies ReadonlyArray<MorePage>;
 
 /**

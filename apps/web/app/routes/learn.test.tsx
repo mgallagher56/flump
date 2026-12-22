@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { guideMeta, LearnGuidePage, loader } from "./learn.$slug";
 import LearnIndex, { LEARN_INDEX_META } from "./learn._index";
+import MoneyHelpPage, { MONEY_HELP_META } from "./learn.help";
 
 vi.mock("react-router", async (importOriginal) => ({
   redirect: (await importOriginal<typeof import("react-router")>()).redirect,
@@ -116,5 +117,14 @@ describe("money guides routes", () => {
     const res = thrownBy("Understanding-Debt", "?utm_source=mail");
     expect(res.status).toBe(301);
     expect(res.headers.get("Location")).toBe("/learn/understanding-debt?utm_source=mail");
+  });
+
+  it("the help page has its own title, h1 and line, and no guide takes its address", () => {
+    render(<MoneyHelpPage />);
+    expect(MONEY_HELP_META).toContainEqual({ title: "Where to get help with money | Flump" });
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Where to get help with money" }),
+    ).toBeDefined();
+    expect(LEARN_SLUGS).not.toContain("help");
   });
 });

@@ -72,6 +72,10 @@ const ALLOWED_PHRASES: Array<{ phrase: RegExp; reason: string }> = [
   },
   { phrase: /\bMaking Tax Digital\b/g, reason: "HMRC scheme name" },
   { phrase: /\b(Report Fraud|Police Scotland)\b/g, reason: "proper noun" },
+  {
+    phrase: /\b(Money and Pensions Service|Money Advice Trust|Housing Rights|Mental Health UK)\b/g,
+    reason: "a listed body's own name",
+  },
   { phrase: /\bStudent Loans?\b/g, reason: "product name in the copy guide" },
   { phrase: /\bPostgraduate Loan\b/g, reason: "plan name" },
   {

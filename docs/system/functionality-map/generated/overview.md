@@ -289,7 +289,7 @@
 - Route: `/learn/:slug` (auth: `public`, file: `apps/web/app/routes/learn.$slug.tsx`)
 - Purpose:
   - Read one money guide without signing in.
-  - Sections explain how things work in the UK in general, then link the topic's calculators, GOV.UK pages and the topic's fixed MoneyHelper line, and end with the guidance notice and the month the rules were checked.
+  - Sections explain how things work in the UK in general, then link the topic's calculators, GOV.UK pages and the topic's fixed MoneyHelper line, link Where to get help with money, and end with the guidance notice and the month the rules were checked.
   - A mixed-case slug redirects permanently; an unknown slug is a 404.
 
 | Section | Component | Facts read | Figures |
@@ -297,6 +297,22 @@
 | `breadcrumbs` | `packages/ui/src/tools/ToolBreadcrumbs/ToolBreadcrumbs.tsx` | - | - |
 | `header` | `apps/web/app/routes/learn.$slug.tsx` | - | - |
 | `guide` | `packages/ui/src/learn/LearnGuide/LearnGuide.tsx` | - | - |
+| `signed-out-footer` | `apps/web/app/features/signed-out/components/SignedOutFooter/SignedOutFooter.tsx` | - | - |
+
+### learn-help: Where to get help with money
+
+- Route: `/learn/help` (auth: `public`, file: `apps/web/app/routes/learn.help.tsx`)
+- Purpose:
+  - Find a UK public body or charity that gives free help with money, by topic: benefits and bills, debt, housing, money and mental health, pensions and tax, scams and complaints.
+  - Each entry links to its own site and says who runs it and which nations it covers.
+  - A fixed list, the same for every reader; it reads no figures, checks no eligibility and counts no presses.
+  - Linked from the account menu, the phone drawer's footer rows, the foot of every money guide, the signed-out footer and the marketing footer.
+  - The phone app has the same page under More.
+
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/web/app/routes/learn.help.tsx` | - | - |
+| `help-list` | `apps/web/app/features/signed-out/components/MoneyHelpList/MoneyHelpList.tsx` | - | - |
 | `signed-out-footer` | `apps/web/app/features/signed-out/components/SignedOutFooter/SignedOutFooter.tsx` | - | - |
 
 ### mortgage: Your mortgage
@@ -1153,7 +1169,7 @@
   - One of web's twelve money guides, also opened by flump://learn/<slug>, as web's /learn/<slug>; the header carries the guide's name.
   - Opened from Money guides in More (and the tablet sidebar).
   - The words are web's own data, the same for every reader.
-  - The line under the title, each section as a heading with its paragraphs and list, the topic's calculators (each opening in the app; left out while the calculators area is not open to the person), GOV.UK links in the browser, the topic's fixed MoneyHelper line (debt, pensions) and the guidance notice with the month the rules were checked.
+  - The line under the title, each section as a heading with its paragraphs and list, the topic's calculators (each opening in the app; left out while the calculators area is not open to the person), GOV.UK links in the browser, the topic's fixed MoneyHelper line (debt, pensions), a link to Where to get help with money and the guidance notice with the month the rules were checked.
   - Reads nothing, so it works the same offline.
   - An unknown slug shows not found with one way back, to More.
 
@@ -1197,6 +1213,7 @@
   - Connect AI (connectAi, S16) lists, creates (with the same off-by-default choice to let the connection propose changes for review) and revokes AI connection tokens, shows the setup steps, a Review imports button that opens the app's own Imports list (/imports) and copies a summary for any AI assistant; it is never kept offline. flump://page/imports (the Imports row in More, in Connect AI's rollout area) opens that list.
   - Calculators (tools, S14) lists web's ten calculators, each opening in the app, and reads nothing.
   - Money guides (learn) lists web's twelve money guides as equal rows, each opening in the app at /learn/:slug; public reading with no rollout flag, and it reads nothing. flump://page/settings opens the Settings list (S9).
+  - Where to get help with money (moneyHelp, web's /learn/help) lists UK public bodies and charities by topic, each opening in the browser; the same for every reader, and it reads nothing.
   - An unknown key shows not found with one way back, to More.
   - A key whose area is not open to the person yet (rollout flags) says "<Page> is coming soon" in web's words, with one way back to More (AreaComingSoon); More and the tablet sidebar list such a page marked Coming soon and open it here, never its tab.
   - Pages that read figures show the saved figures with their age when restored offline.
@@ -1254,6 +1271,7 @@
 | `connect-ai-summary` | `apps/mobile/src/screens/ConnectAi/ConnectAi.tsx` | - | - |
 | `calculators-list` | `apps/mobile/src/components/ToolList/ToolList.tsx` | - | - |
 | `learn-list` | `apps/mobile/src/screens/Learn/Learn.tsx` | - | - |
+| `money-help` | `apps/mobile/src/screens/MoneyHelp/MoneyHelp.tsx` | - | - |
 | `placeholder` | `apps/mobile/src/screens/ComingSoon/ComingSoon.tsx` | - | - |
 | `not-found` | `apps/mobile/src/screens/PageNotFound/PageNotFound.tsx` | - | - |
 

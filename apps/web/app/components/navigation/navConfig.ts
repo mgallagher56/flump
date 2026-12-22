@@ -18,6 +18,7 @@ import {
   FileText,
   HandCoins,
   House,
+  Landmark,
   Lightbulb,
   PiggyBank,
   Scale,
@@ -77,7 +78,8 @@ export const ACCOUNTS_ACTION = `${ACCOUNTS_ROUTE}?index`;
 /**
  * The rows under the pages in the phone drawer, signed in: Your accounts (shared data, not an area,
  * owner decision 12 December 2026), Settings, Connect AI (the same icon as the account menu's, P68)
- * Calculators and Money guides (public reading, so no rollout flag; the account menu's icon). The
+ * Calculators, Money guides and Where to get help with money (public reading, so no rollout flag;
+ * the account menu's icons). The
  * key names the row for `currentFooterRow`; the label is the locale key. The mobile app's More list
  * mirrors these (mobileNavParity.test.ts).
  */
@@ -87,17 +89,19 @@ export const DRAWER_FOOTER_ROUTES = [
   { key: "connectAi", route: CONNECT_AI_ROUTE, icon: Bot, feature: "connectAi" },
   { key: "tools", label: "calculators", route: "/tools", icon: Calculator, feature: "calculators" },
   { key: "learn", label: "moneyGuides", route: "/learn", icon: Lightbulb },
+  { key: "moneyHelp", label: "moneyHelp", route: "/learn/help", icon: Landmark },
 ] as const satisfies ReadonlyArray<NavRouteItem & { route: string; icon: IconComponent }>;
 
 /**
  * Whether a row under the pages (the drawer's rows, the account menu) is for this person's country.
- * Calculators work from UK rules. Money guides have no rollout flag; they too are written for the UK.
+ * Calculators work from UK rules. Money guides and Where to get help with money have no
+ * rollout flag; they too are written for the UK.
  */
 export function isMenuRowInCountry(
   row: { readonly key: string; readonly feature?: FeatureKey },
   country: string | null | undefined,
 ): boolean {
-  if (row.key === "learn") {
+  if (row.key === "learn" || row.key === "moneyHelp") {
     return usesUkRules(country);
   }
   return row.feature === undefined || featureAllowedInCountry(row.feature, country);

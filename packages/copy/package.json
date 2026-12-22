@@ -275,6 +275,12 @@
       "import": "./dist/livingCosts.js",
       "default": "./src/livingCosts.ts"
     },
+    "./moneyHelp": {
+      "types": "./dist/moneyHelp.d.ts",
+      "bun": "./src/moneyHelp.ts",
+      "import": "./dist/moneyHelp.js",
+      "default": "./src/moneyHelp.ts"
+    },
     "./savingsGoals": {
       "types": "./dist/savingsGoals.d.ts",
       "bun": "./src/savingsGoals.ts",

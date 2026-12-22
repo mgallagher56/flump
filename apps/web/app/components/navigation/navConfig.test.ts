@@ -323,10 +323,14 @@ describe("the navigation by country", () => {
     }
   });
 
-  it("leaves Calculators and Money guides out of the rows under the pages", () => {
+  it("leaves Calculators, Money guides and the help page out of the rows under the pages", () => {
     const uk = rows("GB");
     expect(uk).toEqual(DRAWER_FOOTER_ROUTES.map((row) => row.key));
     const abroad: ReadonlyArray<string> = rows("IE");
-    expect(uk.filter((key) => !abroad.includes(key)).toSorted()).toEqual(["learn", "tools"]);
+    expect(uk.filter((key) => !abroad.includes(key)).toSorted()).toEqual([
+      "learn",
+      "moneyHelp",
+      "tools",
+    ]);
   });
 });

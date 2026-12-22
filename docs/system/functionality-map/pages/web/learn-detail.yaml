@@ -5,7 +5,7 @@ title: The guide's name (from the money guides in @repo/ui/learn)
 auth: public
 purpose: |-
   Read one money guide without signing in.
-  Sections explain how things work in the UK in general, then link the topic's calculators, GOV.UK pages and the topic's fixed MoneyHelper line, and end with the guidance notice and the month the rules were checked.
+  Sections explain how things work in the UK in general, then link the topic's calculators, GOV.UK pages and the topic's fixed MoneyHelper line, link Where to get help with money, and end with the guidance notice and the month the rules were checked.
   A mixed-case slug redirects permanently; an unknown slug is a 404.
 route_file: apps/web/app/routes/learn.$slug.tsx
 
