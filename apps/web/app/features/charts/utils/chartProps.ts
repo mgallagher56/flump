@@ -6,7 +6,7 @@
  *   <CartesianGrid {...chartGridProps} />
  *   <XAxis dataKey="month" {...chartXAxisProps} />
  *   <YAxis {...chartYAxisProps} />
- *   <Line dataKey="netWorth" {...chartLineProps("primary", { animate })} />
+ *   <Line dataKey="netWorth" {...chartLineProps("primary")} />
  *
  * Nothing here imports recharts, so the presets are plain data and easy to unit test.
  */
@@ -57,8 +57,6 @@ export const chartBarCursorProps = CHART_BAR_CURSOR;
 export interface ChartLinePropsOptions {
   /** Dashed, for forecast data (never colour alone). */
   projection?: boolean;
-  /** Pass `useChartAnimation({ dragging })`. Defaults to no animation. */
-  animate?: boolean;
 }
 
 /** Props for a recharts `<Line>` or `<Area>` stroke: 3px rounded line, no dots, token colour. */
@@ -72,7 +70,9 @@ export function chartLineProps(role: ChartColorRole, options: ChartLinePropsOpti
     strokeDasharray: options.projection ? "6 6" : undefined,
     dot: false,
     activeDot: { r: 5, stroke: CHART_INK.surface, strokeWidth: 2, fill: chartColor(role) },
-    isAnimationActive: options.animate ?? false,
+    // `ChartFigure` draws the marks in, once a visit. Recharts' own animation would run on every
+    // change of a slider.
+    isAnimationActive: false,
   };
 }
 

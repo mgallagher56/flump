@@ -154,6 +154,22 @@ export const motionKeyframes = {
     from: { strokeDashoffset: "24" },
     to: { strokeDashoffset: "0" },
   },
+  // A chart drawing in over durations.draw (owner, 22 December 2026): a window opens over the
+  // finished marks, lines from the left and bars up from their baseline. The margins keep a line's
+  // own thickness and a bar's edge inside the window once it is open.
+  drawAcross: {
+    from: { clipPath: "inset(-8px 100% -8px -8px)" },
+    to: { clipPath: "inset(-8px -8px -8px -8px)" },
+  },
+  drawUp: {
+    from: { clipPath: "inset(100% -8px -8px -8px)" },
+    to: { clipPath: "inset(-8px -8px -8px -8px)" },
+  },
+  // The point a chart calls out, once the line has reached it.
+  drawEnd: {
+    "0%, 75%": { opacity: "0" },
+    "100%": { opacity: "1" },
+  },
   // E17: Demo 7 - illustration scene sprout grows and sun rises over durations.scene with easings.settle
   sceneGrow: {
     from: { transform: "scale(0.2)", opacity: "0" },

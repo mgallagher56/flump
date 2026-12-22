@@ -3,6 +3,7 @@ import type { FigureWorking } from "@flump/finance-engine";
 import { FigureWorkingGroup, HeroFigure, KpiCard, KpiStrip } from "@repo/ui";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
+import { SharedFigure } from "~/components/motion/SharedFigure/SharedFigure";
 import { promptLink } from "./PensionSummary.styles";
 
 export interface PensionSummaryProps {
@@ -62,6 +63,7 @@ export const PensionSummary: FC<PensionSummaryProps> = ({
           </button>
         }
         emptyPrompt={SUMMARY.heroEmptyPrompt}
+        frameValue={(value) => <SharedFigure name="pension-total">{value}</SharedFigure>}
         label={SUMMARY.total}
         subline={inPots(potsCount)}
         value={hasPots ? totalValue : null}

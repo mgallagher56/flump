@@ -1,6 +1,7 @@
 import type { FigureWorking } from "@flump/finance-engine";
 import { Money } from "@repo/ui";
 import type { FC } from "react";
+import { SharedFigure } from "~/components/motion/SharedFigure/SharedFigure";
 import { UnverifiedEstimateBadge } from "~/features/tax/components/UnverifiedEstimateBadge/UnverifiedEstimateBadge";
 import { sourcePagePath } from "~/features/tax/source-pages";
 import {
@@ -57,7 +58,9 @@ export const TaxWidget: FC<TaxWidgetProps> = ({ data }) => {
         known ? (
           <span className={taxFigure()}>
             <span data-figure="tax.estimatedDue">
-              <Money fractionDigits={0} size="lg" value={data.estimatedTaxDue} />
+              <SharedFigure name="tax-due">
+                <Money fractionDigits={0} size="lg" value={data.estimatedTaxDue} />
+              </SharedFigure>
             </span>
             {/* The badge opens the full fixed sentence, so it is plain which figure it is about
                 (Marc, 20 Dec 2026, H3). The words are the fixed wording, unchanged. */}

@@ -1,6 +1,5 @@
-import { ChartFigure, ChartLegend, ProjectionNotice, useChartAnimation } from "@repo/ui";
+import { ChartFigure, ChartLegend, ProjectionNotice } from "@repo/ui";
 import type { Meta, StoryObj } from "@storybook/react";
-import { useState } from "react";
 import {
   CartesianGrid,
   Line,
@@ -40,80 +39,68 @@ const LEGEND = [
   { id: "projection", label: "Projection", color: "projection", swatch: "dashed" },
 ] as const;
 
-const NetWorthChart = ({ dragging = false }: { dragging?: boolean }) => {
-  const animate = useChartAnimation({ dragging });
-  return (
-    <div className={chartKitDemoFrame}>
-      <ResponsiveContainer height="100%" width="100%">
-        <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-          <CartesianGrid {...chartGridProps} />
-          <XAxis dataKey="month" {...chartXAxisProps} />
-          <YAxis {...chartYAxisProps} />
-          <ReferenceArea x1="Oct" x2="Dec" {...chartBandProps} />
-          <Tooltip
-            content={<ChartTooltip hiddenKeys={[]} />}
-            cursor={chartCursorProps}
-            isAnimationActive={false}
-          />
-          <Line dataKey="netWorth" name="Net worth" {...chartLineProps("primary", { animate })} />
-          <Line
-            dataKey="projection"
-            name="Projection"
-            {...chartLineProps("projection", { projection: true, animate })}
-          />
-        </LineChart>
-      </ResponsiveContainer>
-    </div>
-  );
-};
+const NetWorthChart = () => (
+  <div className={chartKitDemoFrame}>
+    <ResponsiveContainer height="100%" width="100%">
+      <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+        <CartesianGrid {...chartGridProps} />
+        <XAxis dataKey="month" {...chartXAxisProps} />
+        <YAxis {...chartYAxisProps} />
+        <ReferenceArea x1="Oct" x2="Dec" {...chartBandProps} />
+        <Tooltip
+          content={<ChartTooltip hiddenKeys={[]} />}
+          cursor={chartCursorProps}
+          isAnimationActive={false}
+        />
+        <Line dataKey="netWorth" name="Net worth" {...chartLineProps("primary")} />
+        <Line
+          dataKey="projection"
+          name="Projection"
+          {...chartLineProps("projection", { projection: true })}
+        />
+      </LineChart>
+    </ResponsiveContainer>
+  </div>
+);
 
-const Demo = ({ sample = false }: { sample?: boolean }) => {
-  const [dragging, setDragging] = useState(false);
-  return (
-    <>
-      <ChartFigure
-        dataTable={
-          <table>
-            <caption>Net worth by month</caption>
-            <thead>
-              <tr>
-                <th scope="col">Month</th>
-                <th scope="col">Net worth</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">Jan 2026</th>
-                <td>£21,400</td>
-              </tr>
-              <tr>
-                <th scope="row">Dec 2026</th>
-                <td>£48,250</td>
-              </tr>
-            </tbody>
-          </table>
-        }
-        legend={<ChartLegend items={LEGEND} />}
-        notice={
-          sample ? (
-            <ProjectionNotice>
-              This is sample data. Connect an account to see your own figures.
-            </ProjectionNotice>
-          ) : undefined
-        }
-        showSummary
-        summary="Net worth rises from £21,400 in January to £48,250 in December. The last three months are a projection."
-        title="Your net worth over the past year"
-      >
-        <NetWorthChart dragging={dragging} />
-      </ChartFigure>
-      <label>
-        <input checked={dragging} onChange={(e) => setDragging(e.target.checked)} type="checkbox" />{" "}
-        Simulate dragging (animation off)
-      </label>
-    </>
-  );
-};
+const Demo = ({ sample = false }: { sample?: boolean }) => (
+  <ChartFigure
+    dataTable={
+      <table>
+        <caption>Net worth by month</caption>
+        <thead>
+          <tr>
+            <th scope="col">Month</th>
+            <th scope="col">Net worth</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Jan 2026</th>
+            <td>£21,400</td>
+          </tr>
+          <tr>
+            <th scope="row">Dec 2026</th>
+            <td>£48,250</td>
+          </tr>
+        </tbody>
+      </table>
+    }
+    legend={<ChartLegend items={LEGEND} />}
+    notice={
+      sample ? (
+        <ProjectionNotice>
+          This is sample data. Connect an account to see your own figures.
+        </ProjectionNotice>
+      ) : undefined
+    }
+    showSummary
+    summary="Net worth rises from £21,400 in January to £48,250 in December. The last three months are a projection."
+    title="Your net worth over the past year"
+  >
+    <NetWorthChart />
+  </ChartFigure>
+);
 
 const meta: Meta<typeof Demo> = {
   title: "4. Charts/Chart kit (recharts adapters)",

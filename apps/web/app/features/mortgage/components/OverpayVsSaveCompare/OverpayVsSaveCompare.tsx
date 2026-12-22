@@ -22,7 +22,6 @@ import { ChartTooltip } from "~/features/charts/components/ChartTooltip/ChartToo
 import { chartBarCursorProps } from "~/features/charts/utils/chartProps";
 import { OVERPAYMENT_RANGE } from "~/features/mortgage/components/OverpaymentSimulator/OverpaymentSimulator";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
-import { usePrefersReducedMotion } from "~/hooks/usePrefersReducedMotion";
 import {
   chartWrapper,
   controlPanel,
@@ -72,7 +71,6 @@ export const OverpayVsSaveCompare: FC<OverpayVsSaveCompareProps> = ({
   ukRules = true,
 }) => {
   const { formatCurrency } = useFormatCurrency();
-  const reducedMotion = usePrefersReducedMotion();
   const uid = useId().replaceAll(":", "");
   const savingsRateNoteId = `overpay-compare-rate-note-${uid}`;
   const horizonNoteId = `overpay-compare-years-note-${uid}`;
@@ -364,7 +362,7 @@ export const OverpayVsSaveCompare: FC<OverpayVsSaveCompareProps> = ({
                   <Bar
                     dataKey="Money paid in"
                     fill={chartColor("primary")}
-                    isAnimationActive={!reducedMotion}
+                    isAnimationActive={false}
                     radius={[4, 4, 0, 0]}
                     stackId="a"
                   />
@@ -372,7 +370,7 @@ export const OverpayVsSaveCompare: FC<OverpayVsSaveCompareProps> = ({
                     dataKey={isOverpayBetter ? "Interest saved" : "Interest earned"}
                     name={isOverpayBetter ? "Interest saved" : earnedLabel}
                     fill={chartColor("wealth")}
-                    isAnimationActive={!reducedMotion}
+                    isAnimationActive={false}
                     radius={[4, 4, 0, 0]}
                     stackId="a"
                   />

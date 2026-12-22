@@ -148,12 +148,14 @@
     box-shadow: var(--shadows-input-inset);
   }
 
-  /* ---- Top bar: the lit bar (no grain) and the current page's pill (spec 2.11). ---- */
+  /* ---- Top bar: the lit bar (no grain) and the current page's pill (spec 2.11), on
+   * the layer behind a link's words, and on a menu's current row. ---- */
   :where([data-look="app"]) header[data-top-bar] {
     background-image: var(--gradients-top-bar);
     box-shadow: var(--shadows-top-bar);
   }
-  :where([data-look="app"] [data-top-bar] li) :is(a, button)[aria-current="page"] {
+  :where([data-look="app"] [data-top-bar] li) > :is(a, button)[aria-current="page"]::before,
+  :where([data-look="app"] [data-top-bar] li div) > :is(a, button)[aria-current="page"] {
     background-image: var(--gradients-nav-pill);
     box-shadow: var(--shadows-nav-pill);
   }
@@ -432,7 +434,8 @@
         [data-variant="outline"]
       ),
     :where([data-look="app"]) header[data-top-bar],
-    :where([data-look="app"] [data-top-bar] li) :is(a, button)[aria-current="page"],
+    :where([data-look="app"] [data-top-bar] li) > :is(a, button)[aria-current="page"]::before,
+    :where([data-look="app"] [data-top-bar] li div) > :is(a, button)[aria-current="page"],
     :where([data-look="app"] #mobile-drawer-backdrop) + div[role="dialog"],
     :where([data-look="app"]) div[data-kpi-card],
     :where([data-look="app"]) div[data-hero-figure],

@@ -446,7 +446,9 @@ describe("Tabs track and current tab (app redesign 2.6)", () => {
   });
 
   it("raises the current tab with a lit top: 32% in light, 4% in Midnight", () => {
-    const active = tabTrigger.raw({})["&[data-state='active']"];
+    // A layer behind the label, so it can slide from tab to tab.
+    const active = tabTrigger.raw({})["&[data-state='active']::before"];
+    expect(active?.zIndex).toBe("-1");
     expect(active?.boxShadow).toBe("tabCurrent");
     expect(active?.backgroundColor).toBe("surface.card");
     // A token that switches with the theme.
@@ -456,6 +458,6 @@ describe("Tabs track and current tab (app redesign 2.6)", () => {
       _dark:
         "linear-gradient(180deg, color-mix(in oklab, {colors.text.onContrast} 4%, transparent), transparent)",
     });
-    expect(tabTrigger.raw({})._highContrast).toEqual({ backgroundImage: "none" });
+    expect(active?._highContrast).toEqual({ backgroundImage: "none" });
   });
 });

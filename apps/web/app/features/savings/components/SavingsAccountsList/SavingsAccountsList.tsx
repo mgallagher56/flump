@@ -10,6 +10,7 @@ import {
   Money,
   PageSection,
   VisuallyHidden,
+  RowList,
 } from "@repo/ui";
 import type { PageAction } from "@repo/ui";
 import { useState } from "react";
@@ -83,9 +84,10 @@ export const SavingsAccountsList: FC<SavingsAccountsListProps> = ({
   // A list, not a table: at 320 to 375 the name wraps onto more lines while the balance and Edit
   // stay right-aligned on the row, so nothing clips or scrolls sideways.
   const renderRows = (rows: Array<Account>) => (
-    <ul
+    <RowList
       aria-label={forChildren ? CHILD_LIST.title : "Savings and investment accounts"}
       className={rowList()}
+      ids={rows.map((acc) => acc.id)}
     >
       {rows.map((acc) => (
         <li className={row()} data-list-row="" key={acc.id}>
@@ -114,7 +116,7 @@ export const SavingsAccountsList: FC<SavingsAccountsListProps> = ({
           </span>
         </li>
       ))}
-    </ul>
+    </RowList>
   );
 
   const visible = accounts.slice(0, VISIBLE_ROWS);

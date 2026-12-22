@@ -28,7 +28,7 @@ exports[`<Header /> > renders as expected by default 1`] = `
           class="d_none navInline:d_none navWide:d_block flex_1 min-w_0 ml_3 navInline:ml_1 navWide:ml_2"
         >
           <ul
-            class="d_flex ai_center gap_1.5 flex-wrap_nowrap li-s_none p_0 m_0"
+            class="pos_relative z_1 d_flex ai_center gap_1.5 flex-wrap_nowrap li-s_none p_0 m_0"
           >
             <li
               class="pos_relative flex-sh_0"
@@ -708,7 +708,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
           class="d_none navInline:d_none navWide:d_block flex_1 min-w_0 ml_3 navInline:ml_1 navWide:ml_2"
         >
           <ul
-            class="d_flex ai_center gap_1.5 flex-wrap_nowrap li-s_none p_0 m_0"
+            class="pos_relative z_1 d_flex ai_center gap_1.5 flex-wrap_nowrap li-s_none p_0 m_0"
           >
             <li
               class="pos_relative flex-sh_0"
@@ -1034,7 +1034,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
             >
               <button
                 aria-expanded="false"
-                class="d_inline-flex ai_center gap_2 min-h_8 px_3 bdr_full [&_>_svg]:d_none bg-c_transparent bd-w_0 c_text.secondary textStyle_label.md fw_semibold white-space_nowrap td_none cursor_pointer motionSafe:trs-prop_background-color,_color motionSafe:trs-dur_fast motionSafe:trs-tmf_standard hover:bg-c_surface.sunken hover:c_text.primary focusVisible:ring_2px_solid focusVisible:ring-c_border.focusRing focusVisible:ring-o_2px [&[aria-current="page"]]:bg-c_primary.subtle [&[aria-current="page"]]:c_primary"
+                class="pos_relative d_inline-flex ai_center gap_2 min-h_8 px_3 bdr_full [&_>_svg]:d_none bg-c_transparent bd-w_0 c_text.secondary textStyle_label.md fw_semibold white-space_nowrap td_none cursor_pointer motionSafe:trs-prop_background-color,_color motionSafe:trs-dur_fast motionSafe:trs-tmf_standard hover:bg-c_surface.sunken hover:c_text.primary focusVisible:ring_2px_solid focusVisible:ring-c_border.focusRing focusVisible:ring-o_2px [&[aria-current="page"]]:c_primary [&[aria-current="page"]]:[&,_&:hover]:bg-c_transparent [&[aria-current="page"]::before]:content_"" [&[aria-current="page"]::before]:pos_absolute [&[aria-current="page"]::before]:inset_0 [&[aria-current="page"]::before]:z_-1 [&[aria-current="page"]::before]:bdr_inherit [&[aria-current="page"]::before]:bg-c_primary.subtle"
                 type="button"
               >
                 <svg
@@ -1168,7 +1168,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
             >
               <button
                 aria-expanded="false"
-                class="d_inline-flex ai_center gap_2 min-h_8 px_3 bdr_full [&_>_svg]:d_none bg-c_transparent bd-w_0 c_text.secondary textStyle_label.md fw_semibold white-space_nowrap td_none cursor_pointer motionSafe:trs-prop_background-color,_color motionSafe:trs-dur_fast motionSafe:trs-tmf_standard hover:bg-c_surface.sunken hover:c_text.primary focusVisible:ring_2px_solid focusVisible:ring-c_border.focusRing focusVisible:ring-o_2px [&[aria-current="page"]]:bg-c_primary.subtle [&[aria-current="page"]]:c_primary"
+                class="pos_relative d_inline-flex ai_center gap_2 min-h_8 px_3 bdr_full [&_>_svg]:d_none bg-c_transparent bd-w_0 c_text.secondary textStyle_label.md fw_semibold white-space_nowrap td_none cursor_pointer motionSafe:trs-prop_background-color,_color motionSafe:trs-dur_fast motionSafe:trs-tmf_standard hover:bg-c_surface.sunken hover:c_text.primary focusVisible:ring_2px_solid focusVisible:ring-c_border.focusRing focusVisible:ring-o_2px [&[aria-current="page"]]:c_primary [&[aria-current="page"]]:[&,_&:hover]:bg-c_transparent [&[aria-current="page"]::before]:content_"" [&[aria-current="page"]::before]:pos_absolute [&[aria-current="page"]::before]:inset_0 [&[aria-current="page"]::before]:z_-1 [&[aria-current="page"]::before]:bdr_inherit [&[aria-current="page"]::before]:bg-c_primary.subtle"
                 type="button"
               >
                 <svg
@@ -1985,7 +1985,7 @@ exports[`<Header /> > renders without ColorModeSwitch 1`] = `
           class="d_none navInline:d_none navWide:d_block flex_1 min-w_0 ml_3 navInline:ml_1 navWide:ml_2"
         >
           <ul
-            class="d_flex ai_center gap_1.5 flex-wrap_nowrap li-s_none p_0 m_0"
+            class="pos_relative z_1 d_flex ai_center gap_1.5 flex-wrap_nowrap li-s_none p_0 m_0"
           >
             <li
               class="pos_relative flex-sh_0"

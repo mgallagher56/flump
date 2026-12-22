@@ -417,6 +417,9 @@ describe("E15 motion", () => {
 
   it("defines the motion keyframes", () => {
     expect(Object.keys(motionKeyframes).sort()).toEqual([
+      "drawAcross",
+      "drawEnd",
+      "drawUp",
       "drift",
       "driftCross",
       "fadeIn",

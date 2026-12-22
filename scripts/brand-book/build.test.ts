@@ -378,7 +378,7 @@ describe("Flump brand book", () => {
       /\bp11b?\b/i,
       /\bPR \d+\b/i,
       /\b(?:STYLE-GUIDE|UX-GUIDELINES|COPY-GUIDE|ROLLOUT-PLAN|DECISIONS\.md)\b/,
-      /\b(?:FlumpLogo|HomeLogo|HeroFigure|KpiStrip|PageBody|PageHeader|ScenarioZone|ResultBlock|ChartFigure|ChartTooltipContent|GlassOrb|ExampleTag|CarouselDots|useChartAnimation)\b/,
+      /\b(?:FlumpLogo|HomeLogo|HeroFigure|KpiStrip|PageBody|PageHeader|ScenarioZone|ResultBlock|ChartFigure|ChartTooltipContent|GlassOrb|ExampleTag|CarouselDots|useDrawOnce)\b/,
       /\bRule (?:C\d+|MC\d+|MK\d+|T\d+|CH\d+|L\d+|R\d+|S\d+|AT\d+|IL\d+)\b/,
       /\bSources:/,
       /packages\/tokens/,

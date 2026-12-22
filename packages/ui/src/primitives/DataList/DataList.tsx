@@ -2,6 +2,7 @@ import { ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
+import { useRowsMakeRoom } from "../../hooks/useRowsMakeRoom";
 import { Button } from "../Button/Button";
 import { Icon } from "../Icon/Icon";
 import { Money } from "../Money/Money";
@@ -86,6 +87,12 @@ export const DataList: FC<DataListProps> = ({
   const firstRevealedRef = useRef<HTMLLIElement | null>(null);
   const justExpanded = useRef(false);
 
+  const listRef = useRef<HTMLUListElement>(null);
+  useRowsMakeRoom(
+    listRef,
+    items.map((item) => item.id),
+  );
+
   const cap = Math.max(1, Math.floor(limit));
   const total = items.length;
   const overflowing = total > cap;
@@ -114,6 +121,7 @@ export const DataList: FC<DataListProps> = ({
         aria-label={labelledBy ? undefined : label}
         aria-labelledby={labelledBy}
         className={dataListRecipe()}
+        ref={listRef}
       >
         {visible.map((item, index) => {
           const isFirstRevealed = index === cap && overflowing;

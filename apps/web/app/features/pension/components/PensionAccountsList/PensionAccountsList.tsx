@@ -1,6 +1,14 @@
 import { DETAILS, editPot } from "@flump/copy/pension";
 import { Pencil } from "@flump/icons/web";
-import { Button, CollapsibleDrawer, ConfirmDialog, Icon, Money, VisuallyHidden } from "@repo/ui";
+import {
+  Button,
+  CollapsibleDrawer,
+  ConfirmDialog,
+  Icon,
+  Money,
+  VisuallyHidden,
+  RowList,
+} from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
 import { useFetcher } from "react-router";
@@ -57,7 +65,7 @@ export const PensionAccountsList: FC<PensionAccountsListProps> = ({ accounts }) 
   };
 
   const renderRows = (rows: Array<Account>) => (
-    <ul className={potList()}>
+    <RowList className={potList()} ids={rows.map((acc) => acc.id ?? acc.name)}>
       {rows.map((acc) => (
         <li className={potRow()} data-list-row="" key={acc.id ?? acc.name}>
           <span className={potIdentity()}>
@@ -92,7 +100,7 @@ export const PensionAccountsList: FC<PensionAccountsListProps> = ({ accounts }) 
           </span>
         </li>
       ))}
-    </ul>
+    </RowList>
   );
 
   const rest = accounts.slice(VISIBLE_ROWS);

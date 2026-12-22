@@ -8,11 +8,12 @@ import {
   ConfirmDialog,
   FormActions,
   PageSection,
+  PendingReveal,
   Switch,
   useOptionalToast,
 } from "@repo/ui";
 import { useState } from "react";
-import type { FC } from "react";
+import type { FC, ReactNode } from "react";
 import { sectionCard, statusText } from "~/features/settings/settings.styles";
 import { useUkRules } from "~/hooks/useUkRules";
 import type { AiDataAccessChoice } from "../../useAiDataAccess";
@@ -89,7 +90,7 @@ export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
     }
   };
 
-  let body;
+  let body: ReactNode;
   if (access === null) {
     body =
       status === "failed" ? (
@@ -108,16 +109,7 @@ export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
             </Button>
           </FormActions>
         </>
-      ) : (
-        <p
-          className={statusText()}
-          aria-busy="true"
-          data-testid="ai-data-access-loading"
-          id="ai-data-access-loading"
-        >
-          {AI_DATA_ACCESS.loading}
-        </p>
-      );
+      ) : null;
   } else {
     body = (
       <>
@@ -208,7 +200,14 @@ export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
       tone="neutral"
     >
       <Card grain="standard" className={sectionCard()}>
-        {body}
+        <PendingReveal
+          className={sectionCard()}
+          fallback={<p className={statusText()}>{AI_DATA_ACCESS.loading}</p>}
+          id="ai-data-access-loading"
+          pending={access === null && status !== "failed"}
+        >
+          {body}
+        </PendingReveal>
       </Card>
 
       <ConfirmDialog

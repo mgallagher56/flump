@@ -22,6 +22,7 @@ import {
 import { useMemo, useRef, useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
+import { SharedFigure } from "~/components/motion/SharedFigure/SharedFigure";
 import { HOME_VALUE_MISSING_TEXT } from "~/features/accounts/components/NetWorthBasisLine/NetWorthBasisLine";
 import { HouseholdDashboardView } from "~/features/household/components/HouseholdDashboardView/HouseholdDashboardView";
 import { HouseholdViewSwitch } from "~/features/household/components/HouseholdViewSwitch/HouseholdViewSwitch";
@@ -511,6 +512,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
                 cardLink={historyLink}
                 cornerActions={editButton}
                 delta={delta}
+                frameValue={(value) => <SharedFigure name="net-worth">{value}</SharedFigure>}
                 label={heroLabel}
                 value={netWorth === null ? null : heroValue(netWorth)}
                 working={heroWorking}
@@ -530,6 +532,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
                   ) : undefined
                 }
                 emptyPrompt={accountsListOn ? HERO_EMPTY_PROMPT : HERO_EMPTY_PROMPT_ACCOUNTS_CLOSED}
+                frameValue={(value) => <SharedFigure name="net-worth">{value}</SharedFigure>}
                 label={heroLabel}
                 value={netWorth === null ? null : heroValue(netWorth)}
                 working={heroWorking}

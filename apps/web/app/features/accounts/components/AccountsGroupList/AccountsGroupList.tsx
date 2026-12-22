@@ -45,6 +45,7 @@ import type { DataListItem, IconTileDomain, PageAction } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
+import { SharedFigure } from "~/components/motion/SharedFigure/SharedFigure";
 import { AccountTypeEnum } from "~/containers/accounts/utils";
 import { NetWorthTrendBars } from "~/features/dashboard/components/NetWorthTrendBars/NetWorthTrendBars";
 import { useUkRules } from "~/hooks/useUkRules";
@@ -294,6 +295,7 @@ export const AccountsGroupList: FC<AccountsGroupListProps> = ({
       <div className={netWorthBlock()}>
         <HeroFigure
           id="accounts-net-worth"
+          frameValue={(value) => <SharedFigure name="net-worth">{value}</SharedFigure>}
           label={ACCOUNTS_LIST_COPY.heroLabel}
           value={netWorth}
           working={workings?.netWorth}
