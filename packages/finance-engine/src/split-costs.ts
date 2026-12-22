@@ -339,3 +339,45 @@ export function settleUp(
     pay(from, to);
   }
 }
+
+/** What a group's page needs to know about it: the API's group fits as it is. */
+export interface GroupForStanding {
+  you: string;
+  people: ReadonlyArray<{ id: string }>;
+  costs: ReadonlyArray<GroupCost>;
+  payments: ReadonlyArray<GroupPayment>;
+}
+
+export interface GroupStanding {
+  /** Everyone's balance, in the order of the group's people. */
+  balances: Array<PersonBalance>;
+  /** The reader's own line. */
+  you: PersonBalance;
+  /** Everything the group has spent. */
+  total: number;
+  /** One way to settle up. Empty when nobody owes anything. */
+  toSettle: Array<GroupPayment>;
+  /** There are costs, and everyone is at zero. */
+  allSettled: boolean;
+}
+
+/** Where a group and its reader stand, the same on every screen. */
+export function groupStanding(group: GroupForStanding): GroupStanding {
+  const balances = groupBalances(
+    group.people.map((person) => person.id),
+    group.costs,
+    group.payments,
+  );
+  const you = balances.find((row) => row.personId === group.you);
+  if (!you) {
+    throw new RangeError("Split costs: the reader is not in the group");
+  }
+  const toSettle = settleUp(balances);
+  return {
+    balances,
+    you,
+    total: toAmount(group.costs.reduce((sum, cost) => sum + requirePennies(cost.amount), 0)),
+    toSettle,
+    allSettled: group.costs.length > 0 && toSettle.length === 0,
+  };
+}

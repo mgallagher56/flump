@@ -28,6 +28,29 @@ const SAM = `sam_${randomUUID()}`;
 const PRIYA = `priya_${randomUUID()}`;
 const STRANGER = `stranger_${randomUUID()}`;
 
+const cost = (
+  paidBy: string,
+  amount: number,
+  people: Array<string>,
+  more: Partial<AddSplitCostRequest> = {},
+): AddSplitCostRequest => ({
+  id: randomUUID(),
+  what: "Dinner",
+  amount,
+  paidBy,
+  date: "2026-12-20",
+  method: "equal",
+  people: people.map((personId) => ({ personId })),
+  ...more,
+});
+const balancesOf = (group: SplitGroupResponse) =>
+  groupBalances(
+    group.people.map((p) => p.id),
+    group.costs,
+    group.payments,
+  );
+const version = (iso: string) => new Date(iso);
+
 describe.skipIf(resolveDbTestMode(process.env) === "skip")("split costs (real Postgres)", () => {
   let ds: DataSource;
   let service: SplitCostsService;
@@ -61,6 +84,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("split costs (real Po
     }
   });
 
+  const forget = (userId: string) => ds.transaction((m) => forgetSplitCosts(m, userId));
+
   /** Sam's group "Lisbon" with Priya, Tom and Jo, added by name. */
   const lisbon = async () => {
     const id = randomUUID();
@@ -80,29 +105,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("split costs (real Po
   /** Priya joins with her own account, as the invitation link will do it. */
   const joinPriya = (personId: string) =>
     ds.query(`UPDATE "split_people" SET "member_user_id" = $1 WHERE "id" = $2`, [PRIYA, personId]);
-  const cost = (
-    paidBy: string,
-    amount: number,
-    people: Array<string>,
-    more: Partial<AddSplitCostRequest> = {},
-  ): AddSplitCostRequest => ({
-    id: randomUUID(),
-    what: "Dinner",
-    amount,
-    paidBy,
-    date: "2026-12-20",
-    method: "equal",
-    people: people.map((personId) => ({ personId })),
-    ...more,
-  });
-  const balancesOf = (group: SplitGroupResponse) =>
-    groupBalances(
-      group.people.map((p) => p.id),
-      group.costs,
-      group.payments,
-    );
-  const version = (iso: string) => new Date(iso);
-
   describe("a group", () => {
     it("starts with the caller and the people they typed, in that order", async () => {
       const { group, sam, priya, tom, jo } = await lisbon();
@@ -217,7 +219,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("split costs (real Po
       await service.addPayment(SAM, id, payment);
       const before = await service.get(SAM, id);
       const { id: costId, ...body } = cost(sam, 99, [sam]);
-      const tries: Array<() => Promise<unknown>> = [
+      const tries: Array<() => Promise<object>> = [
         () => service.get(STRANGER, id),
         () => service.updateGroup(STRANGER, id, { name: "Mine" }, undefined),
         () => service.leave(STRANGER, id, { deletesGroup: true }),
@@ -263,7 +265,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("split costs (real Po
         people: [],
       });
       const { id: _, ...body } = cost(eve, 1, [eve]);
-      const refused: Array<[number, () => Promise<unknown>]> = [
+      const refused: Array<[number, () => Promise<object>]> = [
         [404, () => service.updateCost(STRANGER, own, dinner.id, body, undefined)],
         [404, () => service.deleteCost(STRANGER, own, dinner.id)],
         [404, () => service.restoreCost(STRANGER, own, dinner.id)],
@@ -677,8 +679,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("split costs (real Po
   });
 
   describe("deleting a Flump account", () => {
-    const forget = (userId: string) => ds.transaction((m) => forgetSplitCosts(m, userId));
-
     it("clears the person's name and link and leaves the others' sums alone", async () => {
       const { id, sam, priya } = await lisbon();
       await joinPriya(priya);

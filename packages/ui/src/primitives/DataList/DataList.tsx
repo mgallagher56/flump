@@ -64,6 +64,11 @@ export interface DataListProps {
    * row's link `dataListRowLink` and `data-focus-managed`; it covers the row and draws the ring.
    */
   interactive?: boolean;
+  /**
+   * Centre each row's figure on its label. Use it where rows end in a button, which is taller than
+   * a line of text, so the figure would otherwise sit below the label.
+   */
+  centred?: boolean;
   className?: string;
 }
 
@@ -78,6 +83,7 @@ export const DataList: FC<DataListProps> = ({
   labelledBy,
   defaultExpanded = false,
   interactive = false,
+  centred = false,
   className,
 }) => {
   const [expanded, setExpanded] = useState(defaultExpanded);
@@ -127,7 +133,7 @@ export const DataList: FC<DataListProps> = ({
           const isFirstRevealed = index === cap && overflowing;
           return (
             <li
-              className={dataListRow({ interactive, total: item.total || undefined })}
+              className={dataListRow({ centred, interactive, total: item.total || undefined })}
               key={item.id}
               ref={isFirstRevealed ? firstRevealedRef : undefined}
               onBlur={focusTarget === item.id ? () => setFocusTarget(null) : undefined}

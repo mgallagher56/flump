@@ -47,6 +47,7 @@ Web application (apps/web)
 ├── /app/retirement                 # Your retirement: target, yearly income estimate, counted accounts, and budget lines
 ├── /app/debt                       # Cards and loans, overdrawn current accounts, avalanche/snowball model, and UK debt tools
 ├── /app/mortgage                   # Residential and buy-to-let switcher, LTV, home equity, alerts, repayment schedule, and scenarios
+├── /app/split-costs, /app/split-costs/:group  # Split costs: groups of people sharing costs, balances and settling up (404 while the splitCosts switch is off)
 ├── /app/mortgage-estimates         # Left each month before housing, loan from a payment, 4 to 4.5x income range, and stamp duty estimates
 ├── /app/imports, /app/imports/:id  # Review, dry-run preview, commit, and undo for MCP-staged imports
 ├── /app/invites                    # Beta admin page to create/cancel invite links and manage beta members (404 to others)
@@ -502,6 +503,16 @@ Component: `MortgageEstimatesContainer`. Status: Usable.
 E39 mortgage affordability estimates from saved figures (`app.mortgage-estimates.tsx`).
 Shows "Left each month before housing" (`selectHousingRoom` with planned-savings and other-spending switches), loan-from-payment with November 2026 LTV default rate bands (`calculateBudgetLoanEstimate`), 4 to 4.5x income multiple range (`calculateIncomeMultipleRange`) and a stamp duty estimate.
 Rate changes live on Mortgage only: owners with a saved balance get a link to `/app/mortgage?tool=rate-change`.
+
+#### `/app/split-costs`, `/app/split-costs/:group`
+
+Components: `SplitGroupList`, `SplitGroupView`. Status: Closed (`splitCosts` rollout flag, off). No menu entry yet: that comes with the phone app's screens.
+
+Free for everyone, always, with no Flump Plus check.
+The list shows each group with your balance in it, keeps settled groups apart, and starts a new group from a name and the people in it.
+A group opens on your balance and your own cost, then one way to settle up (`groupStanding` in the finance engine), the costs, the people, the payments and an activity list from which a deleted cost can be put back.
+A cost is split equally, by shares or by exact amounts, and can be paid in another currency at a typed rate or at what the bank charged.
+Balances are a record only: nothing here counts towards net worth, the budget or any other page, and Flump moves no money.
 
 ### 3.6 Imports, invites, settings, redirects, and system routes
 

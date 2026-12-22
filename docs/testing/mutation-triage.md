@@ -4668,7 +4668,7 @@ The lines this work changed in `linked-budget-rows.ts`, `budget-page.ts` and `re
 
 ## Split costs (22 December 2026)
 
-Stryker on `packages/finance-engine/src/split-costs.ts`: 301 faults, 289 killed (6 by timeout), 12 survivors, all equivalent.
+Stryker on `packages/finance-engine/src/split-costs.ts`: 323 faults, 311 killed (6 by timeout), 12 survivors, all equivalent.
 
 ### `src/split-costs.ts`
 

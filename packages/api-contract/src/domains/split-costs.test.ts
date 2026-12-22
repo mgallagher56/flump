@@ -19,6 +19,9 @@ const cost = {
 };
 const payment = { id: A, from: A, to: B, amount: 10, date: "2026-12-20" };
 
+const withPart = (amount: number) =>
+  AddSplitCostRequest.safeParse({ ...cost, people: [{ personId: A, amount }] }).success;
+
 describe("split costs requests", () => {
   // Kept in numeric(12, 2): the smallest is a penny and the largest has ten digits before the point.
   it.each([0.01, 0.07, 1.15, 4.35, 19.99, 1_234_567.89, 9_999_999_999.99])("takes %s", (amount) => {
@@ -37,8 +40,6 @@ describe("split costs requests", () => {
   );
 
   it("takes a part of nothing, and refuses one that is not whole pennies", () => {
-    const withPart = (amount: number) =>
-      AddSplitCostRequest.safeParse({ ...cost, people: [{ personId: A, amount }] }).success;
     expect([withPart(0), withPart(1e-9), withPart(0.015)]).toEqual([true, false, false]);
   });
 
