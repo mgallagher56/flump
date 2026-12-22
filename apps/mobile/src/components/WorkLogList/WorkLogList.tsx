@@ -1,4 +1,13 @@
 import {
+  hoursText,
+  deleteEntryLabel,
+  editEntryLabel,
+  selectEntryLabel,
+  showAllWorkLogEntries,
+  WORK_LOG_FILTER_OPTIONS,
+  WORK_LOG_LIST,
+} from "@flump/copy/invoicing";
+import {
   filterWorkLogEntries,
   formatWorkLogHours,
   invoicingMoneyFractionDigits,
@@ -12,15 +21,6 @@ import type {
 import { formatDate } from "@flump/format";
 import { useMemo } from "react";
 import { Platform, View } from "react-native";
-import {
-  hoursText,
-  deleteEntryLabel,
-  editEntryLabel,
-  selectEntryLabel,
-  showAllWorkLogEntries,
-  WORK_LOG_FILTER_OPTIONS,
-  WORK_LOG_LIST,
-} from "../../copy/invoicing";
 import { OFFLINE_EDITS, rowNotes } from "../../copy/offline";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { pressedStyle } from "../Button/Button.styles";

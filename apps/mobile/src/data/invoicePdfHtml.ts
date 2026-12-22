@@ -1,3 +1,9 @@
+import {
+  INVOICE_PDF,
+  INVOICE_STATUS_LABELS,
+  ratePerHour,
+  subtotalWithHours,
+} from "@flump/copy/invoicing";
 /**
  * The HTML behind the phone's PDF of one invoice (S23 follow-ups ruling 3): web's print sheet
  * (`InvoicePrintSheet.tsx`, layout A) from the engine's `buildInvoicePrintModel`: the rate once when
@@ -13,12 +19,6 @@ import type { InvoicePrintModel } from "@flump/finance-engine/invoicing";
 import { formatDate } from "@flump/format";
 import { light } from "@flump/tokens/native";
 import type { ColorKey } from "@flump/tokens/native";
-import {
-  INVOICE_PDF,
-  INVOICE_STATUS_LABELS,
-  ratePerHour,
-  subtotalWithHours,
-} from "../copy/invoicing";
 
 const ESCAPES = {
   "&": "&amp;",

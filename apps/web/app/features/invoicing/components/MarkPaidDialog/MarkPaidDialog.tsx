@@ -1,3 +1,4 @@
+import { MARK_PAID_FORM, markPaidTitle } from "@flump/copy/invoicing";
 import { paidDateTaxYearLine, validatePaidDate } from "@flump/finance-engine/invoicing";
 import {
   Button,
@@ -52,8 +53,8 @@ export const MarkPaidDialog: FC<MarkPaidDialogProps> = ({
     id="mark-paid-dialog"
     open={open}
     size="sm"
-    title={invoice ? `Mark ${invoice.invoiceNumber} as paid?` : "Mark as paid"}
-    description="This cannot be undone, and the paid date cannot be changed afterwards."
+    title={invoice ? markPaidTitle(invoice.invoiceNumber) : MARK_PAID_FORM.confirm}
+    description={MARK_PAID_FORM.message}
     onOpenChange={(next) => {
       if (!next) {
         onCancel();
@@ -107,8 +108,8 @@ const MarkPaidForm: FC<MarkPaidFormProps> = ({
     <form className={markPaidForm()} noValidate onSubmit={handleSubmit}>
       <FormField
         id="mark-paid-date"
-        label="Paid date"
-        hint="The date the money reached you."
+        label={MARK_PAID_FORM.paidDateLabel}
+        hint={MARK_PAID_FORM.paidDateHint}
         error={shownLine ?? undefined}
         required
       >
@@ -141,8 +142,8 @@ const MarkPaidForm: FC<MarkPaidFormProps> = ({
             id="mark-paid-add-to-tax"
             data-testid="mark-paid-add-to-tax"
             checked={addToSelfAssessment}
-            label="Add to Self Assessment"
-            hint="Adds the subtotal before VAT to Self Assessment as one-off self-employed income."
+            label={MARK_PAID_FORM.addToSelfAssessmentLabel}
+            hint={MARK_PAID_FORM.addToSelfAssessmentHint}
             onChange={(e) => setAddToSelfAssessment(e.target.checked)}
           />
         </>
@@ -155,10 +156,10 @@ const MarkPaidForm: FC<MarkPaidFormProps> = ({
           variant="ghost"
           onClick={onCancel}
         >
-          Cancel
+          {MARK_PAID_FORM.cancel}
         </Button>
         <Button id="mark-paid-confirm" data-testid="mark-paid-confirm" type="submit">
-          Mark as paid
+          {MARK_PAID_FORM.confirm}
         </Button>
       </FormActions>
     </form>

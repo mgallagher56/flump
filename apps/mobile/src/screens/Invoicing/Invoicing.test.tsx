@@ -9,6 +9,12 @@ import {
 } from "@flump/api-contract";
 import type { InvoiceDto, InvoicingSettingsDto, WorkLogEntryDto } from "@flump/api-contract";
 import {
+  DRAFT_INVOICE_FORM,
+  INVOICE_ACTIONS,
+  INVOICING_SETTINGS_FORM,
+  WORK_LOG_FORM,
+} from "@flump/copy/invoicing";
+import {
   buildInvoicesCsvExport,
   buildWorkLogsCsvExport,
   INVOICE_RESTORE_REFUSALS,
@@ -22,12 +28,6 @@ import type { ReactNode } from "react";
 import { Alert, Dimensions, Linking } from "react-native";
 import { OFFLINE_HEADING } from "../../copy/auth";
 import { CHECK_IN } from "../../copy/checkIn";
-import {
-  DRAFT_INVOICE_FORM,
-  INVOICE_ACTIONS,
-  INVOICING_SETTINGS_FORM,
-  WORK_LOG_FORM,
-} from "../../copy/invoicing";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION, SAVED_FIGURES } from "../../copy/offline";
 import { fail, fakeApi, fakePage, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
