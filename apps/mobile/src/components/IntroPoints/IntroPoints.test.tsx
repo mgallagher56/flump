@@ -28,13 +28,11 @@ describe("IntroPoints", () => {
         <IntroPoints {...introPointsStates.tourArea} />
       </ThemeProvider>,
     );
-    const [point] = TOUR_AREA_COPY.budget.points;
-    const tick = screen.getByText(point as string).parent?.children[0];
-    expect(tick).toBeDefined();
-    await fireEvent(screen.getByText(point as string), "textLayout", {
+    const point = TOUR_AREA_COPY.budget.points[0];
+    await fireEvent(screen.getByText(point), "textLayout", {
       nativeEvent: { lines: [{ height: 31 }, { height: 31 }] },
     });
-    expect(screen.getByText(point as string).parent?.children[0]).toHaveStyle({ height: 31 });
+    expect(screen.getByText(point).parent?.children[0]).toHaveStyle({ height: 31 });
   });
 
   it("draws no chip without one", async () => {
