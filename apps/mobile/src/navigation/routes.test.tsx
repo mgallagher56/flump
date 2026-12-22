@@ -56,6 +56,7 @@ import { queryKeys } from "../data/queryKeys";
 import { household, routes } from "../features/check-in/checkInTestData";
 import { ownerHousehold } from "../features/mortgage/mortgageTestData";
 import { OWNER_PLAN, retirementPlanDto } from "../features/retirement/retirementTestData";
+import { fingerOn } from "../testing/drag";
 import { stringProp } from "../testing/hostTree";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
 import { clearPayRiseHandOver, openPayRiseFromPay } from "./payRiseHandOver";
@@ -1996,6 +1997,25 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     await userEvent.setup().press(await screen.findByRole("button", { name: /^Edit/ }));
     expect(router.getPathname()).toBe(`/accounts/${data.idOf("Easy access savings")}/edit`);
     expect(screen.getByTestId("sidebar-row-savings")).toBeSelected();
+  });
+
+  it("a swipe on an account's row opens its page ready to update, or its edit form", async () => {
+    const { router } = await openApp("/accounts");
+    const id = data.idOf("Easy access savings");
+    await screen.findByTestId(`account-row-${id}`);
+    const swipe = async () => {
+      const finger = fingerOn(`account-row-${id}-swipe-track`);
+      await finger.pull(-250, 0);
+      await finger.letGo();
+    };
+    await swipe();
+    await userEvent.setup().press(screen.getByTestId(`account-row-${id}-swipe-edit`));
+    expect(router.getPathname()).toBe(`/accounts/${id}/edit`);
+    await act(async () => appRouter.back());
+    await swipe();
+    await userEvent.setup().press(screen.getByTestId(`account-row-${id}-swipe-update`));
+    expect(router.getPathname()).toBe(`/accounts/${id}`);
+    expect(await screen.findByTestId("quick-balance-form")).toBeOnTheScreen();
   });
 
   it("net worth history opened from Home keeps Home current", async () => {

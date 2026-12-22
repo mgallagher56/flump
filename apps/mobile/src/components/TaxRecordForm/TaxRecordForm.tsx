@@ -28,6 +28,7 @@ import { DateField } from "../DateField/DateField";
 import { FormField } from "../FormField/FormField";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { OptionList } from "../OptionList/OptionList";
+import { useMarkSheetEdited } from "../SheetModal/sheetEdit";
 import { Text } from "../Text/Text";
 import { TextField } from "../TextField/TextField";
 import { createStyles } from "./TaxRecordForm.styles";
@@ -178,6 +179,7 @@ export function TaxRecordForm({
   testID = "tax-record-form",
 }: TaxRecordFormProps) {
   const theme = useTheme();
+  const markEdited = useMarkSheetEdited();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [draft, setDraft] = useState<TaxRecordDraft>(initial);
   const [amountText, setAmountText] = useState(() =>
@@ -271,6 +273,8 @@ export function TaxRecordForm({
     const current = receiptPick.current;
     setReceiptError(null);
     setPreparing(true);
+    // From here, not once it is ready: a sheet closed meanwhile would lose the photo.
+    markEdited();
     let result: ReceiptPick;
     try {
       result = await pickReceipt(source);
@@ -294,6 +298,7 @@ export function TaxRecordForm({
   };
 
   const removeReceipt = () => {
+    markEdited();
     receiptPick.current += 1;
     setPreparing(false);
     setReceiptError(null);

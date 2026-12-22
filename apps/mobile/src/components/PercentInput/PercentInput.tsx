@@ -7,6 +7,7 @@ import { useScrollFieldIntoView } from "../../device/keyboardInset";
 import { numericKeyboardProps } from "../../device/numericKeyboard";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useFieldName } from "../FormField/FormField";
+import { useMarkSheetEdited } from "../SheetModal/sheetEdit";
 import { Text } from "../Text/Text";
 import { createStyles } from "./PercentInput.styles";
 
@@ -104,6 +105,7 @@ export function PercentInput({
   keepTextWhileFocused = false,
 }: PercentInputProps) {
   const theme = useTheme();
+  const markEdited = useMarkSheetEdited();
   const spokenName = useFieldName(accessibilityLabel);
   // In a form, the field scrolls above the keyboard when it gains focus.
   const showField = useScrollFieldIntoView();
@@ -134,6 +136,7 @@ export function PercentInput({
   }, [value, decimals, keepTextWhileFocused]);
 
   const handleChange = (next: string) => {
+    markEdited();
     setText(next);
     const parsed = parsePercentInput(next, decimals, allowNegative);
     reported.current = parsed;

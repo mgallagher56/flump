@@ -1,6 +1,17 @@
 import { dark, light, sizes } from "@flump/tokens/native";
-import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  userEvent,
+  waitFor,
+  within,
+} from "@testing-library/react-native";
 import { AccessibilityInfo, Platform, StyleSheet } from "react-native";
+import { fingerOn } from "../../testing/drag";
+import { transformNow } from "../../testing/motion";
+import { onPlatform } from "../../testing/platformOs";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -37,6 +48,8 @@ function renderSelect(
 
 const row = () => screen.getByTestId("owner");
 const sheet = () => screen.queryByTestId("owner-sheet");
+
+const pulledDown = () => transformNow("owner-sheet-drag", "translateY");
 
 async function openSheet() {
   await userEvent.setup().press(row());
@@ -111,6 +124,31 @@ describe("SelectField", () => {
     await fireEvent(sheet() as NonNullable<ReturnType<typeof sheet>>, "requestClose");
     expect(sheet()).toBeNull();
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("Android: its top follows a finger pulled down, a long pull closes it, a short one does not", async () => {
+    const { onChange, ui } = renderSelect();
+    const view = await render(ui);
+    // Opened first: Jest's native views have no Android ripple for the press.
+    await openSheet();
+    await onPlatform("android", async () => {
+      await view.rerender(renderSelect({ onChange }).ui);
+      const short = fingerOn("owner-sheet-top");
+      expect(await short.pull(0, 40)).toBe(true);
+      expect(pulledDown()).toBe(40);
+      await short.letGo();
+      expect(sheet()).not.toBeNull();
+      await waitFor(() => expect(pulledDown()).toBe(0));
+      // Up, or across, is not the sheet's.
+      expect(await fingerOn("owner-sheet-top").pull(0, -40)).toBe(false);
+      expect(await fingerOn("owner-sheet-top").pull(40, 10)).toBe(false);
+
+      const long = fingerOn("owner-sheet-top");
+      await long.pull(0, 120);
+      await long.letGo();
+      expect(sheet()).toBeNull();
+      expect(onChange).not.toHaveBeenCalled();
+    });
   });
 
   it("moves screen reader focus to the title when the sheet shows", async () => {

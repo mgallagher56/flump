@@ -1,6 +1,7 @@
 import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { SheetEditContext } from "../SheetModal/sheetEdit";
 import { TaxRecordForm } from "./TaxRecordForm";
 import type { TaxRecordFormProps } from "./TaxRecordForm";
 import { taxRecordFormStates } from "./TaxRecordForm.states";
@@ -302,6 +303,28 @@ describe("TaxRecordForm", () => {
       );
       await user.press(screen.getByTestId("tax-record-form-save"));
       expect(onSave).not.toHaveBeenCalled();
+    });
+
+    it("a receipt being got ready, or removed, holds the sheet against a pull", async () => {
+      const edited = jest.fn();
+      const inSheet = (props: TaxRecordFormProps) =>
+        render(
+          <ThemeProvider scheme="light">
+            <SheetEditContext.Provider value={edited}>
+              <TaxRecordForm {...props} />
+            </SheetEditContext.Provider>
+          </ThemeProvider>,
+        );
+      const user = userEvent.setup();
+      await inSheet({ ...taxRecordFormStates.addWithReceipt, pickReceipt: jest.fn(neverSettles) });
+      await user.press(screen.getByTestId("tax-record-form-receipt-add"));
+      expect(edited).not.toHaveBeenCalled();
+      await user.press(screen.getByTestId("tax-record-form-receipt-camera"));
+      expect(edited).toHaveBeenCalledTimes(1);
+      await screen.unmount();
+      await inSheet(taxRecordFormStates.editWithReceipt);
+      await user.press(screen.getByTestId("tax-record-form-receipt-remove"));
+      expect(edited).toHaveBeenCalledTimes(2);
     });
 
     it("a stored receipt shows its name and View receipt; Remove receipt makes Save clear it", async () => {

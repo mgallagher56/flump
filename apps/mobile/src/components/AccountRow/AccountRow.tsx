@@ -10,6 +10,8 @@ import { IconTile } from "../IconTile/IconTile";
 import type { IconTileTone } from "../IconTile/IconTile.styles";
 import { formatWholePounds, Money } from "../Money/Money";
 import { Pressable } from "../Pressable/Pressable";
+import { SwipeRow } from "../SwipeRow/SwipeRow";
+import type { SwipeRowProps } from "../SwipeRow/SwipeRow";
 import { Text } from "../Text/Text";
 import { createStyles } from "./AccountRow.styles";
 
@@ -40,6 +42,11 @@ export interface AccountRowProps {
   showBalance?: boolean;
   /** What a screen reader hears after the row, saying where it goes ("Opens the edit form"). */
   accessibilityHint?: string;
+  /**
+   * What a swipe to the left shows (the Accounts list), and what a screen reader's Actions menu
+   * lists. The list holds which row is open. Only on a row that opens something.
+   */
+  swipe?: Pick<SwipeRowProps, "actions" | "open" | "onOpenChange">;
   testID?: string;
 }
 
@@ -62,6 +69,7 @@ export function AccountRow({
   chevron = true,
   showBalance = true,
   accessibilityHint,
+  swipe,
   testID,
 }: AccountRowProps) {
   const theme = useTheme();
@@ -128,11 +136,18 @@ export function AccountRow({
       </View>
     );
   }
-  return (
+  const row = (
     <Pressable
       accessibilityRole="link"
       accessibilityLabel={spoken}
       accessibilityHint={accessibilityHint}
+      accessibilityActions={swipe?.actions.map(({ id, label }) => ({ name: id, label }))}
+      onAccessibilityAction={
+        swipe
+          ? ({ nativeEvent }) =>
+              swipe.actions.find(({ id }) => id === nativeEvent.actionName)?.onPress()
+          : undefined
+      }
       testID={testID}
       style={({ pressed }) => [
         styles.row,
@@ -146,5 +161,12 @@ export function AccountRow({
         <Icon name="chevron-right" size="sm" testID={testID && `${testID}-chevron`} />
       ) : null}
     </Pressable>
+  );
+  return swipe ? (
+    <SwipeRow {...swipe} testID={testID && `${testID}-swipe`}>
+      {row}
+    </SwipeRow>
+  ) : (
+    row
   );
 }

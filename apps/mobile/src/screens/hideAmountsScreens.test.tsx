@@ -121,6 +121,8 @@ const accountsUi = (
   <Accounts
     onSignOut={jest.fn()}
     onOpenAccount={jest.fn()}
+    onUpdateBalance={jest.fn()}
+    onEditAccount={jest.fn()}
     onAddAccount={jest.fn()}
     onAddEstimate={jest.fn()}
     onOpenHistory={jest.fn()}

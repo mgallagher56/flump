@@ -4,6 +4,7 @@ import { tabPosition } from "../../copy/navigation";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { pressedStyle } from "../Button/Button.styles";
 import { Pressable } from "../Pressable/Pressable";
+import { useMarkSheetEdited } from "../SheetModal/sheetEdit";
 import { Text } from "../Text/Text";
 import { createStyles } from "./OptionList.styles";
 
@@ -60,6 +61,7 @@ export function OptionList<T extends string>({
   testID,
 }: OptionListProps<T>) {
   const theme = useTheme();
+  const markEdited = useMarkSheetEdited();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const segmented = variant === "segmented";
   return (
@@ -106,6 +108,7 @@ export function OptionList<T extends string>({
               ]}
               onPress={() => {
                 if (!chosen && !disabled) {
+                  markEdited();
                   onChange(option.value);
                 }
               }}

@@ -101,6 +101,8 @@ async function start(app: FakeApp, api = offlineApi()) {
               <Accounts
                 onSignOut={jest.fn()}
                 onOpenAccount={jest.fn()}
+                onUpdateBalance={jest.fn()}
+                onEditAccount={jest.fn()}
                 onAddAccount={jest.fn()}
                 onAddEstimate={jest.fn()}
                 onOpenHistory={jest.fn()}
@@ -930,6 +932,8 @@ async function startBoth(store: CacheStore, clock: () => number) {
               <Accounts
                 onSignOut={jest.fn()}
                 onOpenAccount={jest.fn()}
+                onUpdateBalance={jest.fn()}
+                onEditAccount={jest.fn()}
                 onAddAccount={jest.fn()}
                 onAddEstimate={jest.fn()}
                 onOpenHistory={jest.fn()}

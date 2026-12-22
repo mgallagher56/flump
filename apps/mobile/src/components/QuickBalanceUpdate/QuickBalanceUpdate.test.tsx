@@ -42,7 +42,7 @@ describe("QuickBalanceUpdate", () => {
     await rerender(ui({ onSave }));
     expect(screen.queryByTestId("quick-balance-offline")).toBeNull();
     await fireEvent.press(screen.getByTestId("quick-balance-save"));
-    await waitFor(() => expect(onSave).toHaveBeenCalledWith(1300));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(1300, undefined));
   });
 
   it("is a quiet button that says which figure it updates", async () => {
@@ -62,6 +62,38 @@ describe("QuickBalanceUpdate", () => {
     await openIt();
     expect(field().props.accessibilityLabel).toBe("Amount owed now, Credit card");
     expect(field().props.value).toBe("480.50");
+  });
+
+  it("starts open for someone who came to update it, ready to save, but not offline", async () => {
+    const onSave = jest.fn(async () => null);
+    await render(ui({ startsOpen: true, onSave }));
+    expect(field().props.value).toBe("1,250");
+    await fireEvent.press(screen.getByTestId("quick-balance-save"));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(1250, undefined));
+    await render(ui({ startsOpen: true, offline: true }));
+    expect(screen.queryByTestId("quick-balance-form")).toBeNull();
+  });
+
+  it("follows a newer saved figure until something is typed, then saves over the version typed on", async () => {
+    const onSave = jest.fn(async () => "It changed somewhere else.");
+    const { rerender } = await render(
+      ui({ startsOpen: true, current: 1250, version: "v1", onSave }),
+    );
+    // Read again while open: the field must not send the old 1,250 as if it were new.
+    await rerender(ui({ startsOpen: true, current: 1400, version: "v2", onSave }));
+    expect(field().props.value).toBe("1,400");
+    await fireEvent.changeText(field(), "1300");
+    await rerender(ui({ startsOpen: true, current: 1500, version: "v3", onSave }));
+    expect(field().props.value).toBe("1300");
+    await fireEvent.press(screen.getByTestId("quick-balance-save"));
+    await screen.findByTestId("quick-balance-error");
+    // Told, and pressed again: over the latest.
+    await fireEvent.press(screen.getByTestId("quick-balance-save"));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+    expect(onSave.mock.calls).toEqual([
+      [1300, "v2"],
+      [1300, "v3"],
+    ]);
   });
 
   it("shows the joint hint under the field", async () => {
@@ -105,7 +137,7 @@ describe("QuickBalanceUpdate", () => {
       await openIt();
       await fireEvent.changeText(field(), "1300");
       await fireEvent(field(), "submitEditing");
-      await waitFor(() => expect(onSave).toHaveBeenCalledWith(1300));
+      await waitFor(() => expect(onSave).toHaveBeenCalledWith(1300, undefined));
     });
   });
 

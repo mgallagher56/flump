@@ -5,6 +5,7 @@ import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText } from "../../theme/useTextScale";
 import { pressedStyle } from "../Button/Button.styles";
 import { Pressable } from "../Pressable/Pressable";
+import { useMarkSheetEdited } from "../SheetModal/sheetEdit";
 import { Text } from "../Text/Text";
 import { controlHeight, createStyles, labelCap } from "./Switch.styles";
 
@@ -50,6 +51,7 @@ export function Switch({
   testID,
 }: SwitchProps) {
   const theme = useTheme();
+  const markEdited = useMarkSheetEdited();
   const styles = useMemo(() => createStyles(theme, Platform.OS), [theme]);
   const showBusy = useDelayedLoading(busy && !disabled);
   // The middle of the label's first line, as drawn, measured from the top of the words. The switch
@@ -83,7 +85,14 @@ export function Switch({
         stacked ? styles.rowStacked : levelLine === null ? null : styles.rowFirstLine,
         pressedStyle(pressed && !busy, Platform.OS),
       ]}
-      onPress={busy ? undefined : () => onValueChange(!value)}
+      onPress={
+        busy
+          ? undefined
+          : () => {
+              markEdited();
+              onValueChange(!value);
+            }
+      }
     >
       <View testID="switch-words" style={[styles.words, stacked ? styles.wordsStacked : null]}>
         <Text

@@ -92,6 +92,8 @@ export interface AccountDetailProps {
   onBackToAccounts: () => void;
   /** Opens the edit form, where delete sits too (E12 S8). */
   onEdit: () => void;
+  /** Came to update the balance (a swipe on the Accounts list): the quick update starts open. */
+  updating?: boolean;
   /** The header for the account's name (the route's `Stack.Screen`). */
   header?: (title: string) => ReactNode;
   /** Injected clock for tests. */
@@ -110,6 +112,7 @@ export function AccountDetail({
   onBackToAccounts,
   onEdit,
   onOpenOwnerPage,
+  updating = false,
   header = () => null,
   now = () => new Date(),
 }: AccountDetailProps) {
@@ -152,6 +155,7 @@ export function AccountDetail({
           onBackToAccounts={onBackToAccounts}
           onEdit={onEdit}
           onOpenOwnerPage={onOpenOwnerPage}
+          updating={updating}
           now={now}
         />
       </Screen>
@@ -164,10 +168,12 @@ function Body({
   onBackToAccounts,
   onEdit,
   onOpenOwnerPage,
+  updating,
   now,
 }: {
   state: Exclude<AccountDetailState, { status: "notSetUp" }>;
   now: () => Date;
+  updating: boolean;
 } & Pick<AccountDetailProps, "onBackToAccounts" | "onEdit" | "onOpenOwnerPage">) {
   const skeleton = useDelayedLoading(state.status === "loading");
   if (state.status === "error") {
@@ -212,16 +218,26 @@ function Body({
       </Card>
     );
   }
-  return <Loaded detail={detail} onEdit={onEdit} onOpenOwnerPage={onOpenOwnerPage} now={now} />;
+  return (
+    <Loaded
+      detail={detail}
+      updating={updating}
+      onEdit={onEdit}
+      onOpenOwnerPage={onOpenOwnerPage}
+      now={now}
+    />
+  );
 }
 
 function Loaded({
   detail,
   onEdit,
   onOpenOwnerPage,
+  updating,
   now,
 }: {
   detail: Detail;
+  updating: boolean;
   now: () => Date;
   onEdit: () => void;
   onOpenOwnerPage: AccountDetailProps["onOpenOwnerPage"];
@@ -294,6 +310,7 @@ function Loaded({
       {/* Offline it offers no way in; left open when the connection drops, it keeps what was typed. */}
       <QuickBalanceUpdate
         offline={offline}
+        startsOpen={updating}
         accountName={detail.name}
         owed={owed}
         current={savedShown === "" ? null : Number(savedShown)}
@@ -303,10 +320,11 @@ function Loaded({
           const problem = amountProblem(value, text);
           return problem ? amountProblemMessage(problem, owed) : null;
         }}
-        onSave={async (shown) => {
+        version={account.updatedAt}
+        onSave={async (shown, version) => {
           // Stored as minus the amount owed for a debt, as the edit form sends it.
           const balance = Number(accountBalanceStored(account.type, String(shown)));
-          const result = await writes.update(account.id, { balance }, account.updatedAt);
+          const result = await writes.update(account.id, { balance }, version);
           // Kept on this phone closes it too; the page says it is kept (`keptHere`).
           if (result.status === "saved" || result.status === "kept") {
             return null;

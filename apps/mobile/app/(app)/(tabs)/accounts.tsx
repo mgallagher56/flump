@@ -22,6 +22,10 @@ export default function AccountsTab() {
             onSignOut={shell.signOut}
             marketingOrigin={shell.marketingOrigin}
             onOpenAccount={(id) => router.push({ pathname: "/accounts/[id]", params: { id } })}
+            onUpdateBalance={(id) =>
+              router.push({ pathname: "/accounts/[id]", params: { id, update: "1" } })
+            }
+            onEditAccount={(id) => router.push({ pathname: "/accounts/[id]/edit", params: { id } })}
             onAddAccount={() => router.push("/accounts/new")}
             onAddEstimate={() =>
               router.push({ pathname: "/accounts/new", params: { estimate: "1" } })

@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentRef } from "react";
-import { AccessibilityInfo, findNodeHandle, Platform, ScrollView, View } from "react-native";
+import {
+  AccessibilityInfo,
+  Animated,
+  findNodeHandle,
+  Platform,
+  ScrollView,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
@@ -12,6 +19,7 @@ import { Pressable } from "../Pressable/Pressable";
 import { SheetModal } from "../SheetModal/SheetModal";
 import { Text } from "../Text/Text";
 import { createStyles } from "./SelectField.styles";
+import { useDragDown } from "./useDragDown";
 
 const OPENS_LIST_HINT = "Opens a list to choose from";
 const CANCEL = "Cancel";
@@ -66,6 +74,7 @@ function useReduceMotion(): boolean {
  * One choice from a list without a native picker (CROSS-PLATFORM section 5 exception): a row at
  * least 48 high showing the chosen option, which opens a sheet holding an `OptionList`. iOS shows
  * it as a page sheet; Android as a sheet from the bottom over a scrim, closed by the back button.
+ * On Android its top can be pulled down to close it, as iOS's page sheet can (`useDragDown`).
  * The sheet is modal for screen readers and moves their focus to its title when it opens. It slides
  * in, or appears at once when the phone asks for less motion. It changes nothing itself: the caller
  * keeps the value, and wraps the row in a FormField for the label, hint and error.
@@ -89,6 +98,7 @@ export function SelectField<T extends string>({
   const ios = Platform.OS === "ios";
 
   const close = () => setOpen(false);
+  const drag = useDragDown(open, close);
   // Busy dims the row as not editable does: neither takes a press.
   const usable = editable && !busy;
 
@@ -114,7 +124,11 @@ export function SelectField<T extends string>({
       accessibilityViewIsModal
       testID={testID ? `${testID}-sheet-body` : undefined}
     >
-      <View style={styles.header}>
+      <View
+        style={styles.header}
+        testID={testID && `${testID}-sheet-top`}
+        {...(ios ? null : drag.handlers)}
+      >
         <View
           ref={titleRef}
           accessible
@@ -183,7 +197,18 @@ export function SelectField<T extends string>({
         onShow={focusTitle}
         testID={testID ? `${testID}-sheet` : undefined}
       >
-        {ios ? sheet : <View style={styles.backdrop}>{sheet}</View>}
+        {ios ? (
+          sheet
+        ) : (
+          <View style={styles.backdrop}>
+            <Animated.View
+              style={[styles.dragged, { transform: [{ translateY: drag.offset }] }]}
+              testID={testID && `${testID}-sheet-drag`}
+            >
+              {sheet}
+            </Animated.View>
+          </View>
+        )}
       </SheetModal>
     </>
   );

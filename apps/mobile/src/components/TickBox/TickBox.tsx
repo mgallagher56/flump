@@ -3,6 +3,7 @@ import { Platform, View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { pressedStyle } from "../Button/Button.styles";
 import { Pressable } from "../Pressable/Pressable";
+import { useMarkSheetEdited } from "../SheetModal/sheetEdit";
 import { Text } from "../Text/Text";
 import { createStyles } from "./TickBox.styles";
 
@@ -41,6 +42,7 @@ export function TickBox({
   testID,
 }: TickBoxProps) {
   const theme = useTheme();
+  const markEdited = useMarkSheetEdited();
   const styles = useMemo(() => createStyles(theme), [theme]);
   return (
     <Pressable
@@ -52,7 +54,10 @@ export function TickBox({
       testID={testID}
       android_ripple={{ color: theme.colors["surface.subtle"] }}
       style={({ pressed }) => [styles.row, pressedStyle(pressed, Platform.OS)]}
-      onPress={() => onChange(!checked)}
+      onPress={() => {
+        markEdited();
+        onChange(!checked);
+      }}
     >
       <View
         accessibilityElementsHidden

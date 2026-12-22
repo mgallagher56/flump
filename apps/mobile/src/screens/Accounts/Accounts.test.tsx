@@ -1,10 +1,11 @@
-import { act, render, screen, userEvent, within } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { createRef, useImperativeHandle, useState } from "react";
 import { Linking, StyleSheet } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import { HOMEOWNER, personaHousehold, RENTER } from "../../features/accounts/accountsTestData";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
 import { ShellContext } from "../../navigation/shell";
+import { fingerOn } from "../../testing/drag";
 import { stringProp } from "../../testing/hostTree";
 import { pageActionsProbe } from "../../testing/pageActions";
 import { gridLines } from "../../testing/pageGrid";
@@ -17,6 +18,8 @@ async function accounts(api: ReturnType<typeof fakeApi>, notice: string | null =
   const props = {
     onSignOut: jest.fn(),
     onOpenAccount: jest.fn(),
+    onUpdateBalance: jest.fn(),
+    onEditAccount: jest.fn(),
     onAddAccount: jest.fn(),
     onAddEstimate: jest.fn(),
     onOpenHistory: jest.fn(),
@@ -55,6 +58,12 @@ beforeAll(async () => {
   screen.unmount();
 }, 30_000);
 
+const swipe = async (id: string) => {
+  const finger = fingerOn(`account-row-${id}-swipe-track`);
+  await finger.pull(-250, 0);
+  await finger.letGo();
+};
+
 describe("Accounts", () => {
   beforeEach(() => {
     jest.useFakeTimers();
@@ -63,6 +72,25 @@ describe("Accounts", () => {
   afterEach(() => {
     jest.useRealTimers();
     jest.restoreAllMocks();
+  });
+
+  it("a swipe on a row offers its update and Edit; opening one row closes the last", async () => {
+    const h = personaHousehold(HOMEOWNER);
+    const { onUpdateBalance, onEditAccount, onOpenAccount } = await accounts(fakeApi(routes(h)));
+    await screen.findByTestId("accounts-hero");
+    const [current, mortgage] = [h.idOf("Current account"), h.idOf("Residential mortgage")];
+    await swipe(current);
+    expect(screen.getByRole("button", { name: "Update balance" })).toBeOnTheScreen();
+    await swipe(mortgage);
+    expect(screen.queryByRole("button", { name: "Update balance" })).toBeNull();
+    await act(async () =>
+      fireEvent.press(screen.getByRole("button", { name: "Update amount owed" })),
+    );
+    expect(onUpdateBalance.mock.calls).toEqual([[mortgage]]);
+    await swipe(current);
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Edit" })));
+    expect(onEditAccount.mock.calls).toEqual([[current]]);
+    expect(onOpenAccount).not.toHaveBeenCalled();
   });
 
   it("the home owner: the total, each group with its total, in web's order (acceptance 1)", async () => {
@@ -247,6 +275,8 @@ describe("Accounts", () => {
         <Accounts
           onSignOut={jest.fn()}
           onOpenAccount={jest.fn()}
+          onUpdateBalance={jest.fn()}
+          onEditAccount={jest.fn()}
           onAddAccount={jest.fn()}
           onAddEstimate={jest.fn()}
           onOpenHistory={jest.fn()}
@@ -522,6 +552,8 @@ describe("Accounts: a balance below zero to check (ruled 27 November 2026)", () 
         <Accounts
           onSignOut={jest.fn()}
           onOpenAccount={jest.fn()}
+          onUpdateBalance={jest.fn()}
+          onEditAccount={jest.fn()}
           onAddAccount={jest.fn()}
           onAddEstimate={jest.fn()}
           onOpenHistory={jest.fn()}
@@ -579,6 +611,8 @@ async function renderSwitchable() {
       <Accounts
         onSignOut={jest.fn()}
         onOpenAccount={jest.fn()}
+        onUpdateBalance={jest.fn()}
+        onEditAccount={jest.fn()}
         onAddAccount={jest.fn()}
         onAddEstimate={jest.fn()}
         onOpenHistory={jest.fn()}
@@ -665,6 +699,8 @@ describe("Accounts with saved figures offline (E12 S7 with S8)", () => {
           <Accounts
             onSignOut={jest.fn()}
             onOpenAccount={jest.fn()}
+            onUpdateBalance={jest.fn()}
+            onEditAccount={jest.fn()}
             onAddAccount={jest.fn()}
             onAddEstimate={jest.fn()}
             onOpenHistory={jest.fn()}
@@ -688,6 +724,8 @@ describe("Accounts with saved figures offline (E12 S7 with S8)", () => {
     ).toBeOnTheScreen();
     expect(screen.queryByRole("link", { name: "Add an estimate" })).toBeNull();
     expect(screen.queryByTestId("accounts-add-account")).toBeNull();
+    // Nor does a row swipe to its update and Edit, which write.
+    expect(screen.queryByTestId(/^account-row-.*-swipe$/)).toBeNull();
     jest.useRealTimers();
   });
 

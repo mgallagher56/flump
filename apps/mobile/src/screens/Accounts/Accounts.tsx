@@ -1,5 +1,7 @@
+import { ACCOUNT_FORM, QUICK_BALANCE } from "@flump/copy/accountForms";
 import { ACCOUNTS, STUDENT_LOAN_FACTS, studentLoanFootnote, typeLine } from "@flump/copy/accounts";
-import { useContext, useMemo } from "react";
+import { isOwedAccountType } from "@flump/finance-engine/accounts";
+import { useContext, useMemo, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { AccountGroup } from "../../components/AccountGroup/AccountGroup";
 import { AccountRow } from "../../components/AccountRow/AccountRow";
@@ -22,7 +24,7 @@ import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OFFLINE_EDITS, rowNotes } from "../../copy/offline";
 import { useUkRules } from "../../country/ukRules";
-import { useWaitingRows } from "../../data/OutboxProvider";
+import { useOutboxContext, useWaitingRows } from "../../data/OutboxProvider";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import type { AccountRow as Row } from "../../features/accounts/accountsModel";
 import { accountTypeTile, GROUP_TILE } from "../../features/accounts/accountTiles";
@@ -45,6 +47,10 @@ export interface AccountsProps {
   onSignOut: () => void;
   marketingOrigin: string;
   onOpenAccount: (id: string) => void;
+  /** Opens the account's page with its quick balance update open (a swipe on its row). */
+  onUpdateBalance: (id: string) => void;
+  /** Opens the account's edit form (a swipe on its row). */
+  onEditAccount: (id: string) => void;
   /** Opens the add form (E12 S8). */
   onAddAccount: () => void;
   /** Opens the add form as web's "Add an estimate" does: a home, your own estimate. */
@@ -72,6 +78,8 @@ export function Accounts({
   onSignOut,
   marketingOrigin,
   onOpenAccount,
+  onUpdateBalance,
+  onEditAccount,
   onAddAccount,
   onAddEstimate,
   notice = null,
@@ -106,6 +114,8 @@ export function Accounts({
         <Body
           state={state}
           onOpenAccount={onOpenAccount}
+          onUpdateBalance={onUpdateBalance}
+          onEditAccount={onEditAccount}
           onAddAccount={onAddAccount}
           onAddEstimate={onAddEstimate}
           onOpenHistory={onOpenHistory}
@@ -120,6 +130,8 @@ export function Accounts({
 function Body({
   state,
   onOpenAccount,
+  onUpdateBalance,
+  onEditAccount,
   onAddAccount,
   onAddEstimate,
   onOpenHistory,
@@ -130,6 +142,8 @@ function Body({
 } & Pick<
   AccountsProps,
   | "onOpenAccount"
+  | "onUpdateBalance"
+  | "onEditAccount"
   | "onAddAccount"
   | "onAddEstimate"
   | "onOpenHistory"
@@ -160,6 +174,10 @@ function Body({
   // balance's sign away, so it is left out while amounts are hidden.
   const hidden = useAmountsHidden();
   const waiting = useWaitingRows();
+  // With changes kept on the phone to send later, a balance can still be changed offline.
+  const keepsEdits = useOutboxContext() !== null;
+  // The row a swipe has open: one at a time.
+  const [swiped, setSwiped] = useState<string | null>(null);
   const layout = usePageLayout();
   const { wide } = layout;
   const { fontScale } = useWindowDimensions();
@@ -244,6 +262,25 @@ function Body({
       // Web's Accounts rows carry no chevron: the row opens the account page all the same.
       chevron={false}
       onPress={() => onOpenAccount(r.id)}
+      // The account page's own two buttons, offered when it offers them.
+      swipe={
+        offline && !keepsEdits
+          ? undefined
+          : {
+              open: swiped === r.id,
+              onOpenChange: (open) => setSwiped(open ? r.id : null),
+              actions: [
+                {
+                  id: "update",
+                  label: isOwedAccountType(r.type)
+                    ? QUICK_BALANCE.openOwed
+                    : QUICK_BALANCE.openBalance,
+                  onPress: () => onUpdateBalance(r.id),
+                },
+                { id: "edit", label: ACCOUNT_FORM.edit, onPress: () => onEditAccount(r.id) },
+              ],
+            }
+      }
     />
   );
   return (
