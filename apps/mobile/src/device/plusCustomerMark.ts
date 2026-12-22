@@ -1,7 +1,7 @@
 /**
  * Whether RevenueCat knows the signed-in person. Their Flump user id goes to RevenueCat only once
- * the app asks for the plans for sale to show them; from then on this mark makes the app log them in
- * at each launch, so a payment the store settles later still reaches their account.
+ * they press "See plans" or "Restore purchases"; from then on this mark makes the app log them in at
+ * each launch, so a payment the store settles later still reaches their account.
  *
  * It holds a one-way hash of the id, never the id, so a mark left behind (a failed clear) never
  * counts for the next person on the phone.

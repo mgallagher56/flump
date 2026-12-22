@@ -5099,7 +5099,7 @@ browser_storage:
       user_data: true,
       fact: sign-in-identity,
       path: apps/mobile/src/device/plusCustomerMark.ts,
-      note: "mobile app (Flump Plus): a SHA-256 (base64url) of the WorkOS sub once Your plan has asked RevenueCat for the plans for sale to show that person, never the raw sub; pseudonymous personal data; makes the app log them in to RevenueCat again at each launch; cleared on sign-out, session end, account deletion and by the iOS reinstall wipe",
+      note: "mobile app (Flump Plus): a SHA-256 (base64url) of the WorkOS sub once that person has pressed See plans or Restore purchases under Your plan, never the raw sub; pseudonymous personal data; makes the app log them in to RevenueCat again at each launch; cleared on sign-out, session end, account deletion and by the iOS reinstall wipe",
     }
   - {
       key: flump.check-in-reminder,

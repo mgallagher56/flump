@@ -51,6 +51,7 @@ describe("usePlusPurchase", () => {
     const { wrapper } = setUp();
     const plus = fakePlus();
     const { result } = await renderHook(() => usePlusPurchaseWith(plus), { wrapper });
+    await act(async () => result.current.seePlans());
     expect(result.current.available).toBe(true);
     await waitFor(() => expect(result.current.packages).toEqual([annual]));
     expect(result.current.loading).toBe(false);
@@ -67,16 +68,17 @@ describe("usePlusPurchase", () => {
     expect(plus.getPackages).not.toHaveBeenCalled();
   });
 
-  it("reads no packages, and so gives RevenueCat no id, for someone who has Plus", async () => {
+  it("reads no packages, and so gives RevenueCat no id, until the plans are asked for", async () => {
     const { wrapper } = setUp();
     const plus = fakePlus();
-    const { result } = await renderHook(() => usePlusPurchaseWith(plus, false), { wrapper });
+    const { result } = await renderHook(() => usePlusPurchaseWith(plus), { wrapper });
     expect(result.current.available).toBe(true);
+    expect(result.current.asked).toBe(false);
     expect(result.current.loading).toBe(false);
     expect(plus.getPackages).not.toHaveBeenCalled();
   });
 
-  it("says loadFailed when the store cannot be read, and reload tries again", async () => {
+  it("ends loading with no packages when the store cannot be read, and reload tries again", async () => {
     const { wrapper } = setUp();
     const getPackages = jest
       .fn<Promise<ReadonlyArray<FakePackage> | null>, []>()
@@ -84,7 +86,9 @@ describe("usePlusPurchase", () => {
       .mockResolvedValueOnce([annual]);
     const plus = fakePlus({ getPackages });
     const { result } = await renderHook(() => usePlusPurchaseWith(plus), { wrapper });
-    await waitFor(() => expect(result.current.problem).toBe("loadFailed"));
+    await act(async () => result.current.seePlans());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.packages).toBeNull();
     await act(async () => result.current.reload());
     await waitFor(() => expect(result.current.packages).toEqual([annual]));
     expect(result.current.problem).toBeNull();

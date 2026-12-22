@@ -26,6 +26,7 @@ export const storePackages: ReadonlyArray<PlanPackage> = [
 /** A store that answers nothing: the gallery only draws each state. */
 const idleStore: UsePlusPurchaseResult<PlanPackage> = {
   available: true,
+  asked: true,
   packages: storePackages,
   loading: false,
   busy: false,
@@ -33,6 +34,7 @@ const idleStore: UsePlusPurchaseResult<PlanPackage> = {
   purchase: async () => ({ kind: "cancelled" }),
   restore: async () => false,
   refreshEntitlements: async () => null,
+  seePlans: () => {},
   reload: () => {},
 };
 
@@ -41,11 +43,12 @@ const UNTIL = "2027-12-20T10:00:00.000Z";
 
 /** Named prop sets for the dev gallery and the tests (in place of Storybook stories). */
 export const planActionStates = {
+  notAsked: { entitlements: FREE, store: { ...idleStore, asked: false, packages: null } },
   free: { entitlements: FREE, store: idleStore },
   loading: { entitlements: FREE, store: { ...idleStore, packages: null, loading: true } },
   loadFailed: {
     entitlements: FREE,
-    store: { ...idleStore, packages: null, problem: "loadFailed" },
+    store: { ...idleStore, packages: null },
   },
   purchaseFailed: { entitlements: FREE, store: { ...idleStore, problem: "purchaseFailed" } },
   appStore: {

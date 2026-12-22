@@ -10,8 +10,8 @@ import { Platform } from "react-native";
  *   `EXPO_PUBLIC_*`). With no key for the platform everything here is a quiet no-op.
  * - RevenueCat's app user id is the Flump user id (`Purchases.logIn`): the backend grants Plus only
  *   to a known Flump user and ignores anonymous ids, so nothing is bought before `logIn`.
- * - RevenueCat gets that id only once "Your plan" asks for the plans for sale to show the person
- *   (`getPackages`), never at sign-in (22 December 2026): most people never buy.
+ * - RevenueCat gets that id only once the person presses "See plans" (`getPackages`), buys or
+ *   restores, never at sign-in (owner, 22 December 2026): most people never buy.
  * - Never link out to the web checkout from the phone (App Store rules): Plus is bought here only
  *   through the store.
  */
@@ -85,7 +85,7 @@ export interface PlusPurchases<Pkg = PurchasesPackage> {
   isAvailable(): boolean;
   /**
    * The Flump user signed in on this phone. RevenueCat hears of them now only if it knows them
-   * already; otherwise not until "Your plan" asks for the plans for sale. Never rejects.
+   * already; otherwise not until they ask for the plans. Never rejects.
    */
   signIn(flumpUserId: string): Promise<void>;
   /**
