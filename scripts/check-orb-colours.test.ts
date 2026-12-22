@@ -84,7 +84,6 @@ describe("ORB_COLOUR_ALLOW_LIST", () => {
       "apps/marketing/src/components/BubbleField/",
       "apps/marketing/src/components/GlassOrb/",
       "apps/marketing/src/components/HomeRoughFigures/HomeRoughFigures.styles.ts",
-      "apps/marketing/src/components/DrawnLineChart/DrawnLineChart.styles.ts",
       "apps/marketing/src/components/JourneySample/JourneySample.styles.ts",
       "packages/ui/src/primitives/Illustration/Illustration.styles.ts",
       "packages/ui/src/primitives/FlumpLogo/",

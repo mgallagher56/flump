@@ -45,7 +45,8 @@ export const colors = {
   },
   // Midnight and Mint (owner, 24 Nov 2026; replaces E15 Direction C). Light neutrals are a pale
   // mint family with deep-green ink; the semantic surface/text/border tokens map onto these. Slate
-  // stays for compatibility; indigo stays for status.info only.
+  // stays for compatibility; indigo is no longer used by any
+  // semantic token (information is a muted blue since 22 Dec 2026).
   mint: {
     50: { value: "#eef6f3" }, // canvas (owner, 24 Nov 2026: a subtler ground than the first #e4f4ef)
     100: { value: "#dfeee9" }, // sunken
@@ -310,6 +311,7 @@ export const semanticTokens = {
         sky: { value: { base: "#d8e8f2", _dark: "#1d3846" } },
         rose: { value: { base: "#f3e3ea", _dark: "#4d2939" } },
         violet: { value: { base: "#e3e0f4", _dark: "#353050" } },
+        petrol: { value: { base: "#c2e3ea", _dark: "#1a3f44" } },
       },
       // The primary wash (W3): the peak of the soft radial glow behind the onboarding and terms
       // screens, primary at an alpha. soft behind the onboarding page, DEFAULT on the terms welcome
@@ -359,7 +361,7 @@ export const semanticTokens = {
     },
 
     // 5. Unified Financial & System Status. Positive is a yellower leaf green (hue ~90) so it never
-    // reads as the teal primary (hue ~170); info keeps indigo. Every pair is covered by the contrast
+    // reads as the teal primary (hue ~170); info is a muted blue (owner, 22 Dec 2026). Every pair is covered by the contrast
     // matrix in tokens.a11y.test.ts.
     status: {
       positive: {
@@ -381,10 +383,10 @@ export const semanticTokens = {
         solid: { value: { base: "#b64030", _dark: "#be5337" } },
       },
       info: {
-        text: { value: { base: "#3730a3", _dark: "#a5a8ff" } },
-        bg: { value: { base: "#eef0ff", _dark: "#1b1e4a" } },
-        border: { value: { base: "#c7c9f7", _dark: "#3b3f8f" } },
-        solid: { value: { base: "#4f46e5", _dark: "#8f92ff" } },
+        text: { value: { base: "#2a4a86", _dark: "#a9c4ea" } },
+        bg: { value: { base: "#e2ebfe", _dark: "#1c2b44" } },
+        border: { value: { base: "#b7c5df", _dark: "#3d5478" } },
+        solid: { value: { base: "#4567a6", _dark: "#82a6da" } },
       },
       neutral: {
         text: { value: { base: "{colors.mint.700}", _dark: "{colors.dark.textSecondary}" } },
@@ -416,6 +418,10 @@ export const semanticTokens = {
       series6: { value: { base: "#2f7fa0", _dark: "#6db5d6" } },
       series7: { value: { base: "#94750f", _dark: "#e3b452" } },
       series8: { value: { base: "#5f7470", _dark: "#a9afb9" } },
+      // The Accounts area's own ink (STYLE-GUIDE 2.4), beside the series the other areas use: one
+      // blue-teal family in both themes. It was the accent, which is pink in dark, so Accounts looked
+      // like Budget there (owner, 22 Dec 2026). Tiles, headers and card edges only, never a series.
+      accounts: { value: { base: "#1a596c", _dark: "#84d7e4" } },
       // Forecast / projected values: draw dashed so it is not told apart by colour alone.
       projection: { value: { base: "#6b3f2a", _dark: "#ffd2a8" } },
       // Confidence band: a low-alpha teal FILL behind lines, never a line itself. Verified only as
@@ -446,6 +452,14 @@ export const semanticTokens = {
         bubble: { value: { base: "#e3e0f4", _dark: "#353050" } },
         bubbleShade: { value: { base: "#f3e3ea", _dark: "#4d2939" } },
         rim: { value: { base: "rgba(126, 103, 168, 0.22)", _dark: "rgba(169, 143, 224, 0.22)" } },
+      },
+      // The areas the two sets have no tone for, so the site can name every area in the app's own
+      // colour (STYLE-GUIDE 2.4; owner, 22 Dec 2026). The values of the area map: series2, series3
+      // and chart.accounts.
+      area: {
+        savings: { value: { base: "#64885c", _dark: "#9ad0a0" } },
+        debt: { value: { base: "#c26a18", _dark: "#eda45f" } },
+        accounts: { value: { base: "#1a596c", _dark: "#84d7e4" } },
       },
     },
 

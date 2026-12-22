@@ -1490,7 +1490,7 @@ code {
 .stamp-look [data-tile-tone="violet"] { --stamp-ink: ${colorVar("chart.series4")}; }
 .stamp-look [data-tile-tone="rose"] { --stamp-ink: ${colorVar("chart.series5")}; }
 .stamp-look [data-tile-tone="sky"] { --stamp-ink: ${colorVar("chart.series6")}; }
-.stamp-look [data-tile-tone="accent"] { --stamp-ink: ${colorVar("accent")}; }
+.stamp-look [data-tile-tone="accent"] { --stamp-ink: ${colorVar("chart.accounts")}; }
 
 .grain-swatch-grid {
   display: grid;

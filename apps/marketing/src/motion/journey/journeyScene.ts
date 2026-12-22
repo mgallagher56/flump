@@ -29,6 +29,7 @@ import {
   WebGLRenderer,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { ORB_TONES } from "../../components/GlassOrb/GlassOrb";
 import type { OrbTone } from "../../components/GlassOrb/GlassOrb";
 import type { SceneHandle, SceneVerdict } from "../../components/SceneStage/SceneStage";
 import { gpuFinished } from "./gpuFinished";
@@ -102,7 +103,7 @@ import { mulberry32, SCENE_SEEDS } from "./seededRandom";
 
 /** The page's colours the scene needs, as computed CSS colour strings. */
 export interface JourneyPalette {
-  /** The four orb colours (`orb.skyTeal.*`, `orb.violetRose.*`). */
+  /** The orb colours (`orb.skyTeal.*`, `orb.violetRose.*`, `orb.area.*`). */
   readonly tones: Readonly<Record<OrbTone, string>>;
   /** The journey's background, `surface.canvas`: the backdrop, and Midnight or Mint. */
   readonly canvas: string;
@@ -129,7 +130,8 @@ export interface JourneySceneOptions {
   readonly onFirstFrame: () => void;
 }
 
-const TONE_NAMES: ReadonlyArray<OrbTone> = ["sky", "violet", "teal", "rose"];
+/** The bead track is drawn from the two sets' four tones, the first of `ORB_TONES`. */
+const BEAD_TONES = 4;
 
 const FLOOR_VERTEX = /* glsl */ `
   attribute float aSeed;
@@ -329,8 +331,8 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
   const sections = Array.from(journey.querySelectorAll<HTMLElement>("[data-journey-stop]"));
   const stopCount = Math.max(1, sections.length);
   const stopTone = (k: number) => stopTonesAt(options.stopTones, k, stopCount);
-  const tones = TONE_NAMES.map(() => new Color());
-  const toneOf = (name: OrbTone) => tones[TONE_NAMES.indexOf(name)] ?? white;
+  const tones = ORB_TONES.map(() => new Color());
+  const toneOf = (name: OrbTone) => tones[ORB_TONES.indexOf(name)] ?? white;
   const white = new Color(1, 1, 1);
 
   // An opaque backdrop in the canvas colour, so the glass has something to refract.
@@ -444,7 +446,7 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
   const moteUniforms = {
     uPixelRatio: floorUniforms.uPixelRatio,
     uTime: { value: 0 },
-    uTones: { value: tones },
+    uTones: { value: tones.slice(0, BEAD_TONES) },
     uOpacity: { value: 0.3 },
   };
   const moteMaterial = new ShaderMaterial({
@@ -610,7 +612,7 @@ export async function createJourneyScene(options: JourneySceneOptions): Promise<
     floorUniforms.uCanvas.value.copy(canvasColour);
     toColour(palette.floor, probe, floorUniforms.uColour.value);
     floorUniforms.uOpacity.value = look.floorOpacity;
-    TONE_NAMES.forEach((name, i) => {
+    ORB_TONES.forEach((name, i) => {
       const tone = tones[i];
       if (tone) {
         toColour(palette.tones[name], probe, tone);

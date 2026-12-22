@@ -2,10 +2,10 @@ import type { OrbTone } from "../components/GlassOrb/GlassOrb";
 import type { FeatureGroup } from "./featureIndex";
 
 /*
- * The orb colours of the features and area pages (the approved prototypes, `prototypes/others`,
- * 27 Nov 2026). Pure data. Each area keeps the two colours its journey stop had in the prototype
- * (pay teal with rose, debt and borrowing violet with teal), both sets mixed. Debt is never rose
- * (STYLE-GUIDE MC2); violet there is a stop colour, not a judgement.
+ * The orb colours of the features and area pages. Pure data. An area's orb is the colour its section
+ * has in the app (`ICON_TILE_DOMAIN_TONE` in packages/ui, STYLE-GUIDE 2.4; owner, 22 Dec 2026), so
+ * colour helps people know an area on the site, on the web and on the phone. Debt is apricot, never
+ * rose (MC2). Budget and income share rose, as they do in the app.
  */
 
 /** Four hero orbs, biggest first. */
@@ -14,34 +14,30 @@ export type HeroTones = readonly [OrbTone, OrbTone, OrbTone, OrbTone];
 /** The features page's hero. */
 export const FEATURES_HERO_TONES: HeroTones = ["sky", "violet", "teal", "rose"];
 
-/**
- * Each area page's hero: its own two journey colours first. Pay and debt and borrowing are the
- * approved prototype's; accounts, budget and savings and retirement have no prototype of their own and
- * follow the same template (their journey colours first, then the two others, both sets mixed).
- */
+/** Each area page's hero: the area's own colour first and biggest, then others beside it. */
 export const AREA_HERO_TONES: Record<
   "accounts" | "budget" | "pay" | "savings-and-pension" | "debt-and-borrowing",
   HeroTones
 > = {
-  accounts: ["sky", "violet", "teal", "rose"],
-  budget: ["violet", "teal", "sky", "rose"],
-  pay: ["teal", "rose", "sky", "violet"],
-  "savings-and-pension": ["rose", "sky", "violet", "teal"],
+  accounts: ["petrol", "violet", "teal", "rose"],
+  budget: ["rose", "teal", "sky", "violet"],
+  pay: ["rose", "sky", "teal", "violet"],
+  "savings-and-pension": ["sage", "sky", "violet", "teal"],
   // Never rose on the debt page.
-  "debt-and-borrowing": ["violet", "teal", "sky", "teal"],
+  "debt-and-borrowing": ["apricot", "teal", "sky", "teal"],
 };
 
 /** The AI connection page's hero (its approved prototype); its question cards' orbs take them in turn. */
-export const AI_HERO_TONES: HeroTones = ["rose", "sky", "violet", "teal"];
+export const AI_HERO_TONES: HeroTones = ["violet", "sky", "rose", "teal"];
 
-/** Each index group's small orb: its area's journey colour; the groups that are not areas take the other set. */
+/** Each index group's small orb: its area's colour. The groups that are not areas take the rest. */
 export const GROUP_TONES: Record<FeatureGroup["key"], OrbTone> = {
-  home: "sky",
-  accounts: "sky",
-  budget: "violet",
-  pay: "teal",
-  "savings-and-pension": "rose",
-  "debt-and-borrowing": "violet",
-  "ai-connection": "rose",
+  home: "teal",
+  accounts: "petrol",
+  budget: "rose",
+  pay: "rose",
+  "savings-and-pension": "sage",
+  "debt-and-borrowing": "apricot",
+  "ai-connection": "violet",
   settings: "teal",
 };

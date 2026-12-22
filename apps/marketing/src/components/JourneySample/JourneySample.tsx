@@ -328,7 +328,7 @@ const SAVINGS_CHART: Omit<DrawnLineChartProps, "id"> = {
     label: SAMPLE_SAVINGS.points[index]?.tick ?? "",
     index,
   })),
-  tone: "sky",
+  tone: "savings",
 };
 
 const SavingsSample: FC<SampleProps> = ({ setPiece = false }) => {
@@ -424,7 +424,7 @@ const DEBT_CHART: Omit<DrawnLineChartProps, "id"> = {
   min: 0,
   max: SAMPLE_DEBT.start || 1,
   ticks: yearTicks(SAMPLE_DEBT.points),
-  tone: "violet",
+  tone: "debt",
 };
 
 /** Which line of the debt chart a fact is about: the plan's, or the dashed one with the extra. */

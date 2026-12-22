@@ -83,7 +83,7 @@ describe("Marketing AI connection page (E42 S2b)", () => {
       [...band.querySelectorAll("[data-glass-orb]")].map((orb) =>
         orb.getAttribute("data-orb-tone"),
       ),
-    ).toEqual(["rose", "sky", "violet"]);
+    ).toEqual(["violet", "sky", "rose"]);
   });
 
   it("says what a person controls, in the order the owner listed it", () => {

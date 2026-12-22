@@ -20,8 +20,8 @@ describe("GlassOrb", () => {
     expect(orb.textContent).toBe("");
   });
 
-  it("offers the four orb colours, alternating the two sets", () => {
-    expect(ORB_TONES).toEqual(["sky", "violet", "teal", "rose"]);
+  it("offers the two sets alternating, then the three areas' own colours", () => {
+    expect(ORB_TONES).toEqual(["sky", "violet", "teal", "rose", "sage", "apricot", "petrol"]);
   });
 
   it("keeps the placing class alongside its own", () => {

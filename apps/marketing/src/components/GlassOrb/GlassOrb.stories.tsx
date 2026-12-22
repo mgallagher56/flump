@@ -22,7 +22,7 @@ type Story = StoryObj<typeof GlassOrb>;
 
 const assertOrbs: Story["play"] = async ({ canvasElement }) => {
   const orbs = canvasElement.querySelectorAll("[data-glass-orb]");
-  await expect(orbs).toHaveLength(4);
+  await expect(orbs).toHaveLength(ORB_TONES.length);
   for (const orb of Array.from(orbs)) {
     await expect(orb.getAttribute("aria-hidden")).toBe("true");
   }

@@ -82,8 +82,8 @@ describe("JourneySample", () => {
   );
 
   it.each([
-    ["debt-and-borrowing", "violet"],
-    ["savings-and-pension", "sky"],
+    ["debt-and-borrowing", "debt"],
+    ["savings-and-pension", "savings"],
   ] as const)(
     "as a set piece, sizes the %s figure and chart as the area prototypes; on the journey, as before",
     (stop, tone) => {
@@ -111,10 +111,10 @@ describe("JourneySample", () => {
     );
   });
 
-  it("draws the debt line in violet as prototype 11, never rose", () => {
+  it("draws the debt line in the debt apricot, as the app does, never rose", () => {
     const { container } = render(<JourneySample stop="debt-and-borrowing" />);
     const chart = container.querySelector("[data-drawn-chart]");
-    expect(chart?.getAttribute("class")).toContain("chart.series4");
+    expect(chart?.getAttribute("class")).toContain("chart.debt");
     expect(container.innerHTML).not.toMatch(/series5|violetRose\.shade|tint\.rose/);
     expect(screen.getByText(SAMPLE_DEBT.endLabel)).toBeTruthy();
   });
@@ -132,10 +132,10 @@ describe("JourneySample", () => {
     expect(container.textContent).not.toMatch(/mortgage|fixed rate/i);
   });
 
-  it("draws the savings line in sky as prototype 11, its readout on the last month", () => {
+  it("draws the savings line in sage, as the app does, its readout on the last month", () => {
     const { container } = render(<JourneySample stop="savings-and-pension" />);
     expect(container.querySelector("[data-drawn-chart]")?.getAttribute("class")).toContain(
-      "chart.series6",
+      "chart.series2",
     );
     const last = SAMPLE_SAVINGS.points.at(-1);
     expect(container.querySelector("[data-readout-text]")?.textContent).toBe(

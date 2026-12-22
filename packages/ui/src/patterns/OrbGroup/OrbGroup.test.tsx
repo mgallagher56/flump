@@ -98,7 +98,7 @@ describe("OrbGroup", () => {
     ["onboarding", ["sky", "violet", "teal", "rose"]],
     ["accounts", ["teal", "sky", "violet", "sky"]],
     ["budget", ["rose", "sky", "teal", "violet"]],
-    ["pay", ["sky", "rose", "teal", "violet"]],
+    ["pay", ["rose", "sky", "teal", "violet"]],
     ["debt", ["violet", "teal", "sky", "teal"]],
     ["mortgage", ["teal", "sky", "violet", "teal"]],
     ["savings", ["teal", "sky", "violet", "teal"]],

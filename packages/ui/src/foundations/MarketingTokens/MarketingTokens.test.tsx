@@ -24,7 +24,7 @@ describe("MarketingTokens Foundation", () => {
       ...paths(semanticTokens.colors.material.glass, ["material", "glass"]),
       ...paths(semanticTokens.colors.material.paper, ["material", "paper"]),
     ];
-    expect(authored).toHaveLength(17);
+    expect(authored).toHaveLength(20);
     expect(Object.keys(semanticTokens.colors.material).sort()).toEqual([
       "document",
       "glass",

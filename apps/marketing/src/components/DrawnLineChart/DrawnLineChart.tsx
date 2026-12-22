@@ -14,8 +14,8 @@ export interface DrawnLineChartProps {
   max: number;
   /** Labels under the chart, at a point's index. */
   ticks: ReadonlyArray<{ label: string; index: number }>;
-  /** The line's colour, as prototype 11: sky for savings, violet for debt (never rose). */
-  tone: "sky" | "violet";
+  /** The line's colour: its area's own, as in the app. */
+  tone: "savings" | "debt";
   /** `setPiece`: an area page's set piece, taller at mid widths (the approved area prototypes). */
   size?: "journey" | "setPiece";
 }

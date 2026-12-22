@@ -3,12 +3,9 @@ import { css, cva } from "@repo/ui/styled-system/css";
 /*
  * A sample line chart that can draw itself (prototype 11's `p11-v-chart`): a faint grid, a base
  * line, the area and the line in the chart's own colour, and a marker riding the line's end with
- * that month's figure. Chart colours from the chart tokens, as prototype 11's `data-tone`: savings
- * in sky (`chart.series6`), debt in violet (`chart.series4`), never rose.
- *
- * Rule conflict for the owner: MK6 and STYLE-GUIDE MC2 keep orb colours off debt, and MC1 keeps
- * violet to orb-like elements; the approved prototype draws the debt line in violet. Built as the
- * prototype (coordinator, 27 Nov 2026).
+ * that month's figure. The line takes its area's colour, as in the app: savings in sage
+ * (`chart.series2`), debt in the debt apricot (`chart.debt`), never rose (MK6, MC2; owner,
+ * 22 Dec 2026, which replaced prototype 11's sky and violet).
  */
 
 export const chart = cva({
@@ -29,11 +26,11 @@ export const chart = cva({
       },
     },
     tone: {
-      sky: { "--tone": "{colors.chart.series6}" },
-      violet: { "--tone": "{colors.chart.series4}" },
+      savings: { "--tone": "{colors.chart.series2}" },
+      debt: { "--tone": "{colors.chart.debt}" },
     },
   },
-  defaultVariants: { size: "journey", tone: "sky" },
+  defaultVariants: { size: "journey", tone: "savings" },
 });
 
 /** The outer drawing: CSS pixels, so the marker, the readout and the ticks never stretch. */

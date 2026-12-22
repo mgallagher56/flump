@@ -264,7 +264,7 @@ const GRAINS = ["material.grain.standard", "material.grain.figure"];
  * on cards and KPI cards (surface.card, and surface.overlay where Midnight lifts them) clears
  * 4.5:1 there at both strengths in both themes; `primary` is the link and outline-button ink.
  * Small secondary text in Midnight clears 5:1. The hero's own inks clear 4.5:1 on the grained
- * hero. The stamp glyph in each area ink (chart.series1 to 6, accent) clears 3:1 on the stamp's
+ * hero. The stamp glyph in each area ink (chart.series1 to 6, chart.accounts) clears 3:1 on the stamp's
  * paper and on its lit highlight, and so does `primary`, the neutral stamp's ink on a page with
  * no area (stamp-inks.css). The InfoTip glyph, text.muted, clears 3:1 on the small stamp's disc
  * (the same highlight and paper). The stamp's ring is decoration in the area colour and carries
@@ -294,14 +294,15 @@ export const GRAIN_PAIRS: Array<Pair> = [
       role: "text",
     })),
   ),
-  ...[...CHART_SERIES.slice(0, 6), "accent", "primary", "text.muted"].flatMap((fg) =>
-    ["material.stamp.paper", "material.stamp.highlight"].map((bg): Pair => ({
-      fg,
-      bg,
-      themes: BOTH,
-      min: 3,
-      role: "graphic",
-    })),
+  ...[...CHART_SERIES.slice(0, 6), "accent", "chart.accounts", "primary", "text.muted"].flatMap(
+    (fg) =>
+      ["material.stamp.paper", "material.stamp.highlight"].map((bg): Pair => ({
+        fg,
+        bg,
+        themes: BOTH,
+        min: 3,
+        role: "graphic",
+      })),
   ),
 ];
 

@@ -31,8 +31,8 @@ export const iconTile = cva({
       sky: { backgroundColor: "surface.tint.sky" },
       rose: { backgroundColor: "surface.tint.rose" },
       violet: { backgroundColor: "surface.tint.violet" },
-      /** E17 Damson: wayfinding outside the areas (STYLE-GUIDE C7). Never beside a status. */
-      accent: { backgroundColor: "accent.subtle", color: "accent" },
+      /** Accounts and its pages (net worth history, the check-in): the area's own blue-teal. */
+      accent: { backgroundColor: "surface.tint.petrol", color: "chart.accounts" },
       neutral: {
         backgroundColor: "surface.subtle",
         borderWidth: "1px",

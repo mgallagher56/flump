@@ -137,15 +137,19 @@ describe("JourneyStop", () => {
     const kicker = container.querySelector("[data-stop-kicker]");
     expect(kicker?.textContent).toBe("3 of 6");
     expect(kicker?.querySelector("[data-orb-dot]")?.getAttribute("aria-hidden")).toBe("true");
-    expect(kicker?.querySelector("[data-orb-dot]")?.getAttribute("data-orb-dot")).toBe("violet");
+    expect(kicker?.querySelector("[data-orb-dot]")?.getAttribute("data-orb-dot")).toBe("apricot");
   });
 
-  it("marks the debt stop's kicker violet as prototype 11, never rose, and keeps its travelling orb sky (ruling B)", () => {
+  it("marks the debt stop apricot, as the app's debt section, in its kicker and its travelling orb, never rose", () => {
     // Debt is the third stop (the journey follows money from pay, feature review 9 Dec 2026).
     const { container } = render(tree(2));
     expect(stopAt(2).key).toBe("debt-and-borrowing");
-    expect(container.querySelector("[data-orb-dot]")?.getAttribute("data-orb-dot")).toBe("violet");
-    expect(stopAt(2).orbTones).toEqual(["sky", "teal"]);
+    expect(container.querySelector("[data-orb-dot]")?.getAttribute("data-orb-dot")).toBe("apricot");
+    expect(stopAt(2).orbTones).toEqual(["apricot", "sage"]);
+    // Each stop arrives in the colour the one before turned to.
+    for (let i = 1; i < JOURNEY_STOPS.length; i += 1) {
+      expect(stopAt(i).orbTones[0]).toBe(stopAt(i - 1).orbTones[1]);
+    }
   });
 
   it("shows the lead, the fact and the area link", () => {

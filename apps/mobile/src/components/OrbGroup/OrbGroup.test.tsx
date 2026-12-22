@@ -65,7 +65,7 @@ describe("OrbGroup", () => {
     // Web's ORB_TONES_BY_AREA (packages/ui OrbGroup), copied by hand: slots 1 to 3.
     ["accounts", ["teal", "sky", "violet"]],
     ["budget", ["rose", "sky", "teal"]],
-    ["pay", ["sky", "rose", "teal"]],
+    ["pay", ["rose", "sky", "teal"]],
     ["debt", ["violet", "teal", "sky"]],
     ["mortgage", ["teal", "sky", "violet"]],
     ["home", ["sky", "violet", "teal"]],

@@ -6,7 +6,7 @@ describe("ColorPalette Foundation", () => {
   it("renders header and canonical semantic tokens table", () => {
     render(<ColorPalette />);
     expect(screen.getByText("Flump colour system and semantic tokens")).toBeDefined();
-    expect(screen.getByText("Indigo (Info)")).toBeDefined();
+    expect(screen.getByText("Indigo")).toBeDefined();
     expect(screen.getByText("Slate (kept for compatibility)")).toBeDefined();
     expect(screen.getByText("Mint (light neutrals and the mint fill)")).toBeDefined();
     expect(screen.getByText("Midnight (dark mode)")).toBeDefined();

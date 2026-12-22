@@ -97,11 +97,6 @@ export const ORB_COLOUR_ALLOW_LIST: ReadonlyArray<{ path: string; reason: string
       "the rough figures steps' second and third circles wear a soft violet or rose halo, prototype 11's orb colours on round objects only (owner approved prototype 11's version, PR 980, 27 Nov 2026; STYLE-GUIDE MC1)",
   },
   {
-    path: "apps/marketing/src/components/DrawnLineChart/DrawnLineChart.styles.ts",
-    reason:
-      "the journey's sample line chart in prototype 11's two tones: savings sky, debt violet (chart.series4), never rose (owner approved prototype 11's version, PR 980, 27 Nov 2026; UX-GUIDELINES MK6, STYLE-GUIDE MC2)",
-  },
-  {
     path: "apps/marketing/src/components/JourneySample/JourneySample.styles.ts",
     reason:
       "the picture sample's net worth tile wears prototype 11's faint violet wash (chart.series4 at 18%) beside the sky one (owner approved prototype 11's version, PR 980, 27 Nov 2026; STYLE-GUIDE MC1)",

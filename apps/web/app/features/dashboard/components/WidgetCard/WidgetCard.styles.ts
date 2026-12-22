@@ -95,7 +95,7 @@ export const widgetCard = cva({
     // Every card has the same 4px top edge in its section's colour, so none looks unfinished.
     // Before, the edge came from the domain map: teal and sage were solid, apricot used its pale
     // tint (so the debt card looked edgeless) and pay and tax fell back to grey. These are the
-    // chart series colours (at least 3:1 on the card in both themes) and the damson accent.
+    // chart series colours (at least 3:1 on the card in both themes) and the Accounts petrol.
     colour: {
       teal: { borderTopColor: "chart.series1" },
       sage: { borderTopColor: "chart.series2" },
@@ -103,7 +103,7 @@ export const widgetCard = cva({
       violet: { borderTopColor: "chart.series4" },
       sky: { borderTopColor: "chart.series6" },
       rose: { borderTopColor: "chart.series5" },
-      damson: { borderTopColor: "accent" },
+      damson: { borderTopColor: "chart.accounts" },
     },
   },
   defaultVariants: {

@@ -21,6 +21,7 @@ export type ColorKey =
   | "chart.accent"
   | "chart.accentCyan"
   | "chart.accentPurple"
+  | "chart.accounts"
   | "chart.band"
   | "chart.baseline"
   | "chart.debt"
@@ -65,6 +66,9 @@ export type ColorKey =
   | "material.stamp.paper"
   | "material.stamp.press"
   | "material.stamp.shade"
+  | "orb.area.accounts"
+  | "orb.area.debt"
+  | "orb.area.savings"
   | "orb.skyTeal.bubble"
   | "orb.skyTeal.bubbleShade"
   | "orb.skyTeal.core"
@@ -119,6 +123,7 @@ export type ColorKey =
   | "surface.subtle"
   | "surface.sunken"
   | "surface.tint.apricot"
+  | "surface.tint.petrol"
   | "surface.tint.rose"
   | "surface.tint.sage"
   | "surface.tint.sky"
@@ -204,6 +209,7 @@ export const light: NativeTheme = {
     "chart.accent": "#1d5f73",
     "chart.accentCyan": "#2f7fa0",
     "chart.accentPurple": "#7e67a8",
+    "chart.accounts": "#1a596c",
     "chart.band": "rgba(11, 107, 93, 0.14)",
     "chart.baseline": "#5e837a",
     "chart.debt": "#c26a18",
@@ -248,6 +254,9 @@ export const light: NativeTheme = {
     "material.stamp.paper": "#f8fcfa",
     "material.stamp.press": "rgba(15, 42, 42, 0.16)",
     "material.stamp.shade": "rgba(15, 42, 42, 0.18)",
+    "orb.area.accounts": "#1a596c",
+    "orb.area.debt": "#c26a18",
+    "orb.area.savings": "#64885c",
     "orb.skyTeal.bubble": "#d8e8f2",
     "orb.skyTeal.bubbleShade": "#c6e6dc",
     "orb.skyTeal.core": "#2f7fa0",
@@ -272,10 +281,10 @@ export const light: NativeTheme = {
     "status.danger.border": "#e8b0a4",
     "status.danger.solid": "#b64030",
     "status.danger.text": "#a13a2b",
-    "status.info.bg": "#eef0ff",
-    "status.info.border": "#c7c9f7",
-    "status.info.solid": "#4f46e5",
-    "status.info.text": "#3730a3",
+    "status.info.bg": "#e2ebfe",
+    "status.info.border": "#b7c5df",
+    "status.info.solid": "#4567a6",
+    "status.info.text": "#2a4a86",
     "status.neutral.bg": "#dbe9e5",
     "status.neutral.border": "#a9c6be",
     "status.neutral.solid": "#5a716d",
@@ -302,6 +311,7 @@ export const light: NativeTheme = {
     "surface.subtle": "#e7f2ee",
     "surface.sunken": "#dfeee9",
     "surface.tint.apricot": "#fae5cc",
+    "surface.tint.petrol": "#c2e3ea",
     "surface.tint.rose": "#f3e3ea",
     "surface.tint.sage": "#e1edd6",
     "surface.tint.sky": "#d8e8f2",
@@ -394,6 +404,7 @@ export const dark: NativeTheme = {
     "chart.accent": "#e3b5d1",
     "chart.accentCyan": "#6db5d6",
     "chart.accentPurple": "#a98fe0",
+    "chart.accounts": "#84d7e4",
     "chart.band": "rgba(111, 208, 186, 0.15)",
     "chart.baseline": "#737c88",
     "chart.debt": "#eda45f",
@@ -438,6 +449,9 @@ export const dark: NativeTheme = {
     "material.stamp.paper": "#2a3038",
     "material.stamp.press": "rgba(0, 0, 0, 0.4)",
     "material.stamp.shade": "rgba(0, 0, 0, 0.4)",
+    "orb.area.accounts": "#84d7e4",
+    "orb.area.debt": "#eda45f",
+    "orb.area.savings": "#9ad0a0",
     "orb.skyTeal.bubble": "#1d3846",
     "orb.skyTeal.bubbleShade": "#1d3934",
     "orb.skyTeal.core": "#6db5d6",
@@ -462,10 +476,10 @@ export const dark: NativeTheme = {
     "status.danger.border": "#74403a",
     "status.danger.solid": "#be5337",
     "status.danger.text": "#f4a593",
-    "status.info.bg": "#1b1e4a",
-    "status.info.border": "#3b3f8f",
-    "status.info.solid": "#8f92ff",
-    "status.info.text": "#a5a8ff",
+    "status.info.bg": "#1c2b44",
+    "status.info.border": "#3d5478",
+    "status.info.solid": "#82a6da",
+    "status.info.text": "#a9c4ea",
     "status.neutral.bg": "#262b33",
     "status.neutral.border": "#46505c",
     "status.neutral.solid": "#a9afb9",
@@ -492,6 +506,7 @@ export const dark: NativeTheme = {
     "surface.subtle": "#262b33",
     "surface.sunken": "#0f1216",
     "surface.tint.apricot": "#42311c",
+    "surface.tint.petrol": "#1a3f44",
     "surface.tint.rose": "#4d2939",
     "surface.tint.sage": "#2b3822",
     "surface.tint.sky": "#1d3846",

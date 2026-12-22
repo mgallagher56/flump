@@ -44,8 +44,10 @@ describe("SectionHeader", () => {
     expect(screen.getByRole("heading", { level: 3 }).id).toBe("s-title");
     const tile = domAs(container.querySelector("[data-tile-tone]"), HTMLElement);
     expect(tile.getAttribute("data-tile-tone")).toBe("accent");
-    // The stamp in the accent ink (G5), no longer the accent tint.
-    expect(appLookRule('[data-tile-tone="accent"] {')["--stamp-ink"]).toBe("var(--colors-accent)");
+    // The stamp in the accounts area's ink (G5), no longer the accent tint.
+    expect(appLookRule('[data-tile-tone="accent"] {')["--stamp-ink"]).toBe(
+      "var(--colors-chart-accounts)",
+    );
   });
 
   it("pairs id and data-testid, and renders the addon and one action", () => {

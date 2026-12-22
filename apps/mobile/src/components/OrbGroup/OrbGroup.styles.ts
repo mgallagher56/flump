@@ -35,7 +35,7 @@ export const ORB_TONES_BY_AREA: Readonly<Record<OrbArea, ThreeTones>> = {
   other: DEFAULT_TONES,
   accounts: ["teal", "sky", "violet"],
   budget: ["rose", "sky", "teal"],
-  pay: ["sky", "rose", "teal"],
+  pay: ["rose", "sky", "teal"],
   debt: ["violet", "teal", "sky"],
   mortgage: ["teal", "sky", "violet"],
   savings: ["teal", "sky", "violet"],
