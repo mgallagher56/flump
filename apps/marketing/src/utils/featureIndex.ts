@@ -642,6 +642,9 @@ export const PAGES_NOT_LISTED: Readonly<Record<string, string>> = {
   "household-join": "Households are behind an off switch (owner, 26 November 2026: not listed).",
   profile: "Your details and the facts the figures use; each line names the page that uses them.",
   plus: "Choosing and paying for Flump Plus, the paid plan: what it adds is on the pricing page.",
+  "split-costs":
+    "Behind an off switch (22 December 2026): gets its line when it opens to everyone.",
+  "split-costs-group": "Part of 'split-costs': one group, its costs and settling up.",
   "plus-return":
     "Part of 'plus': where Stripe Checkout returns people while the payment is confirmed.",
 };
