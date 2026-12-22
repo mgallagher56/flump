@@ -35,6 +35,12 @@
       "import": "./dist/dateReminders.js",
       "default": "./src/dateReminders.ts"
     },
+    "./business": {
+      "types": "./dist/business.d.ts",
+      "bun": "./src/business.ts",
+      "import": "./dist/business.js",
+      "default": "./src/business.ts"
+    },
     "./splitCosts": {
       "types": "./dist/splitCosts.d.ts",
       "bun": "./src/splitCosts.ts",

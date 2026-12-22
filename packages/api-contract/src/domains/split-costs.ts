@@ -4,6 +4,7 @@ import {
   EncryptedStoreName,
   IsoDate,
   IsoDateTime,
+  PositiveMoney,
   ResponseMoney,
   Uuid,
 } from "../primitives.js";
@@ -54,15 +55,6 @@ const SentId = Uuid.toLowerCase();
 /** Exactly a number of pennies: what is accepted is what is stored, with nothing rounded away. */
 const isWholePennies = (v: number): boolean => Math.round(v * 100) / 100 === v;
 
-/** Money above zero with at most two decimal places. */
-const Amount = z
-  .number()
-  .finite()
-  .gt(0)
-  .lt(1e10)
-  .refine(isWholePennies, "at most 2 decimal places")
-  .meta({ description: "Money above zero, at most 2 decimal places." });
-
 export const SplitMethodSchema = z.enum(["equal", "shares", "exact"]);
 
 /** One person a cost is split between. `shares` for shares, `amount` for exact parts. */
@@ -83,7 +75,7 @@ export const SplitCostPersonRequest = z.strictObject({
  * unit of the group's buys (£1 is €1.16). Null when the person typed what their bank charged.
  */
 export const SplitOriginalAmount = z.strictObject({
-  amount: Amount,
+  amount: PositiveMoney,
   currency: Currency,
   rate: z.number().finite().gt(0).lt(1e9).nullable(),
 });
@@ -91,7 +83,7 @@ export type SplitOriginalAmount = z.infer<typeof SplitOriginalAmount>;
 
 const costFields = {
   what: EncryptedStoreName,
-  amount: Amount,
+  amount: PositiveMoney,
   /** The person who paid. */
   paidBy: SentId,
   date: IsoDate,
@@ -139,7 +131,7 @@ export const UpdateSplitCostRequest = z.strictObject(costFields);
 export type UpdateSplitCostRequest = z.infer<typeof UpdateSplitCostRequest>;
 
 export const AddSplitPaymentRequest = z
-  .strictObject({ id: SentId, from: SentId, to: SentId, amount: Amount, date: IsoDate })
+  .strictObject({ id: SentId, from: SentId, to: SentId, amount: PositiveMoney, date: IsoDate })
   .refine((v) => v.from !== v.to, "from and to must be two people");
 export type AddSplitPaymentRequest = z.infer<typeof AddSplitPaymentRequest>;
 

@@ -53,6 +53,8 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Share of a rental property, as used for tax](#rental-share-for-tax) | fact | tax | Holds |
 | [Self-employed invoicing settings (default hourly rate, business details, VAT number, invoice prefix and sequence)](#invoicing-settings) | fact | tax | Holds |
 | [Self-employed billable work log entries](#work-log-entries) | fact | tax | Holds |
+| [The company a person keeps costs for (its name)](#business) | fact | business | Holds |
+| [What the company pays for (name, who it is paid to, amount, price in another currency, how often, status, due date, business share, notes)](#business-costs) | fact | business | Holds |
 | [Running work timer (one per person; start time, task, client, rate and the entry it adds to)](#work-timer) | fact | tax | Holds |
 | [Self-employed invoices (number, status, client details, dates, optional VAT rate and totals)](#invoices) | fact | tax | Holds |
 | [Retirement plan (ages, target, State Pension inputs, growth cases, excluded accounts)](#retirement-plan) | fact | retirement | Holds |
@@ -2918,6 +2920,51 @@ Shown on:
 
 - Self Assessment source page: `apps/web/app/containers/tax/TaxSourceContainer.tsx`
 - Mobile app Self Assessment: `apps/mobile/src/features/tax/useSelfAssessmentData.ts` (the source screen)
+
+## Area: business
+
+### The company a person keeps costs for (its name)
+
+<a id="business"></a>
+
+- Id: `business` (stored fact)
+- Verdict: Holds. Findings: none. Links: none.
+- Source of truth: `businesses.name` in `apps/backend/src/entities/business.entity.ts`
+- Note: Owner, 22 Dec 2026: one a person. Not the business name on invoices (invoicing_settings.business_name), which is for a sole trader.
+
+Other stores:
+
+- none
+
+Entered or changed by:
+
+- Business (rollout area: `apps/web/app/features/business/business.server.ts`
+
+Read by:
+
+- Data export and erasure: `apps/backend/src/modules/privacy/user-data-registry.ts`
+
+### What the company pays for (name, who it is paid to, amount, price in another currency, how often, status, due date, business share, notes)
+
+<a id="business-costs"></a>
+
+- Id: `business-costs` (stored fact)
+- Verdict: Holds. Findings: none. Links: none.
+- Source of truth: `business_costs.name, paid_to, amount, original_amount, original_currency, rate, frequency, status, due_date, share_percent, notes` in `apps/backend/src/entities/business-cost.entity.ts`
+- Note: Owner, 22 Dec 2026: the company's money, never read by Budget, net worth, breathing room or Self Assessment. Rollout area `business`, off.
+
+Other stores:
+
+- none
+
+Entered or changed by:
+
+- Business (rollout area: `apps/web/app/features/business/business.server.ts`
+
+Read by:
+
+- Business (rollout area: `apps/web/app/features/business/components/BusinessView/BusinessView.tsx` (packages/finance-engine/src/business-costs.ts: totals a month and a year, and the next date, worked out when shown and never stored)
+- Data export and erasure: `apps/backend/src/modules/privacy/user-data-registry.ts`
 
 ## Area: retirement
 

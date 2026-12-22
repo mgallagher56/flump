@@ -35,6 +35,14 @@ import {
   UpdateBudgetEntryRequest,
 } from "./domains/budget.js";
 import {
+  BusinessCostRemovedResponse,
+  BusinessCostResponse,
+  BusinessOverviewResponse,
+  BusinessResponse,
+  SaveBusinessCostRequest,
+  SaveBusinessRequest,
+} from "./domains/business.js";
+import {
   CheckInRemindersResponse,
   UnsubscribeCheckInRemindersRequest,
   UpdateCheckInRemindersRequest,
@@ -365,6 +373,7 @@ export const CONTRACT_GROUPS = [
   "billing",
   "ask",
   "split-costs",
+  "business",
   "app",
 ] as const;
 export type ContractGroup = (typeof CONTRACT_GROUPS)[number];
@@ -2368,6 +2377,70 @@ export const routes = {
       feature: "splitCosts",
       group: "split-costs",
       response: SplitRemovedResponse,
+    }),
+  },
+  /**
+   * What a small company pays for. Its own tables and its own area: nothing here is read by Budget,
+   * net worth or Self Assessment.
+   */
+  business: {
+    get: defineRoute({
+      id: "business.get",
+      method: "GET",
+      path: "business",
+      auth: "user",
+      ownership: "user",
+      feature: "business",
+      group: "business",
+      response: BusinessOverviewResponse,
+    }),
+    save: defineRoute({
+      id: "business.save",
+      method: "PUT",
+      path: "business",
+      auth: "user",
+      ownership: "user",
+      body: SaveBusinessRequest,
+      etag: "conditional",
+      feature: "business",
+      group: "business",
+      response: BusinessResponse,
+    }),
+    addCost: defineRoute({
+      id: "business.addCost",
+      method: "POST",
+      status: 201,
+      path: "business/costs",
+      auth: "user",
+      ownership: "user",
+      body: SaveBusinessCostRequest,
+      feature: "business",
+      group: "business",
+      response: BusinessCostResponse,
+    }),
+    updateCost: defineRoute({
+      id: "business.updateCost",
+      method: "PATCH",
+      path: "business/costs/:id",
+      auth: "user",
+      ownership: "user",
+      params: IdParams,
+      body: SaveBusinessCostRequest,
+      etag: "conditional",
+      feature: "business",
+      group: "business",
+      response: BusinessCostResponse,
+    }),
+    deleteCost: defineRoute({
+      id: "business.deleteCost",
+      method: "DELETE",
+      path: "business/costs/:id",
+      auth: "user",
+      ownership: "user",
+      params: IdParams,
+      feature: "business",
+      group: "business",
+      response: BusinessCostRemovedResponse,
     }),
   },
 } as const;

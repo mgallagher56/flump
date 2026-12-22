@@ -33,7 +33,7 @@ import { z } from "zod";
 import { isUniqueViolation } from "../../changes/dry-run";
 import { parseRows } from "../../common/parse-rows";
 import { personCurrency } from "../../common/person-currency";
-import { preconditionFailed } from "../../contract/etag";
+import { assertVersion, versionAfter } from "../../contract/etag";
 import { SplitActivity } from "../../entities/split-activity.entity";
 import { SplitCostPart } from "../../entities/split-cost-part.entity";
 import { SplitCost } from "../../entities/split-cost.entity";
@@ -94,9 +94,6 @@ const SummaryRow = z.object({
   your_balance: z.string(),
   all_zero: z.boolean(),
 });
-
-/** Now, but always later than `before`, so every change gives a row a version of its own. */
-const versionAfter = (before: Date): Date => new Date(Math.max(Date.now(), before.getTime() + 1));
 
 const personDto = (row: SplitPerson): SplitPersonDto => ({
   id: row.id,
@@ -778,12 +775,5 @@ export class SplitCostsService {
     // The group's own time for this change, taken under its lock, so the list is in the right order.
     const createdAt = group.lastUsedAt;
     await repo.insert(repo.create({ groupId: group.id, byId: me.id, createdAt, ...line }));
-  }
-}
-
-/** Refuses an edit made from an older version than the one saved (412), when the app sent one. */
-function assertVersion(current: Date, expected: Date | undefined): void {
-  if (expected !== undefined && current.getTime() !== expected.getTime()) {
-    throw preconditionFailed();
   }
 }

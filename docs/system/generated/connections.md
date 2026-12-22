@@ -1180,6 +1180,21 @@ flowchart LR
   g_self_assessment_source -.-> s_mobile_self_assessment
 ```
 
+## business
+
+```mermaid
+flowchart LR
+  s_business["Business (rollout area"]
+  s_export["Data export and erasure"]
+  f_business(["The company a person keeps costs for (its name)"])
+  s_business --> f_business
+  f_business -.-> s_export
+  f_business_costs(["What the company pays for (name, who it is paid to, amount, price in another currency, how often, status, due date, business share, notes)"])
+  s_business --> f_business_costs
+  f_business_costs -.-> s_business
+  f_business_costs -.-> s_export
+```
+
 ## retirement
 
 ```mermaid

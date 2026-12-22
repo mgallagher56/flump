@@ -22,6 +22,7 @@ const OFF_BY_DEFAULT: ReadonlySet<FeatureKey> = new Set<FeatureKey>([
   "homeWidget",
   "mailingList",
   "overpayBesidePension",
+  "business",
 ]);
 
 /** Every area on by default, less those named. */

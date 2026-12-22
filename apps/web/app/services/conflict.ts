@@ -13,6 +13,12 @@ import { BackendError } from "./backend-error";
 /** The status the API answers when the version sent in `If-Match` is no longer current. */
 export const CONFLICT_STATUS = 412;
 
+/**
+ * Refused as it was sent: the record has moved on since it was read, a limit was met, or an earlier
+ * try was saved. The page reads its data again, so what it shows is what there is.
+ */
+export const REFUSED_STATUS: ReadonlySet<number> = new Set([400, 404, 409, 422]);
+
 /** Form field carrying the `updatedAt` of the record a form edits. */
 export const VERSION_FIELD = "version";
 /** Form field carrying the `updatedAt` of the profile, for forms that also save profile fields. */
@@ -80,6 +86,13 @@ export const revalidateOnConflict: ShouldRevalidateFunction = ({
   actionStatus,
   defaultShouldRevalidate,
 }) => actionStatus === CONFLICT_STATUS || defaultShouldRevalidate;
+
+/**
+ * The same, and after any refusal. Never when the server could not answer: that read would fail
+ * too, and the error page would take the place of the form and what was typed in it.
+ */
+export const revalidateOnRefusal: ShouldRevalidateFunction = (args) =>
+  revalidateOnConflict(args) || REFUSED_STATUS.has(args.actionStatus ?? 0);
 
 /**
  * The root route's `shouldRevalidate` (audit slice 8). The root loader holds the saved profile the

@@ -4,16 +4,6 @@ export const costForm = cva({
   base: { display: "flex", flexDirection: "column", gap: "4" },
 });
 
-/** Two short fields side by side, one above the other on a phone. */
-export const fieldPair = cva({
-  base: {
-    display: "grid",
-    gridTemplateColumns: { base: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))" },
-    gap: "4",
-    alignItems: "start",
-  },
-});
-
 export const peopleGroup = cva({
   base: { border: "none", margin: 0, padding: 0, minWidth: 0 },
 });

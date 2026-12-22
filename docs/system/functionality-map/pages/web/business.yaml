@@ -1,0 +1,28 @@
+id: business
+app: web
+route: /app/business
+title: Business
+auth: required
+purpose: |-
+  Name your company, list what it pays for, and see what its regular costs come to in a year and a month.
+  Planned and ended costs are kept apart and left out of the totals.
+  None of it counts in your budget, net worth or Self Assessment, and it says nothing about what can be claimed.
+  Closed until the business rollout flag is on.
+route_file: apps/web/app/routes/app.business.tsx
+
+sections:
+  - id: costs
+    component: apps/web/app/features/business/components/BusinessView/BusinessView.tsx
+    facts_read:
+      - business
+      - business-costs
+
+  - id: name
+    component: apps/web/app/features/business/components/BusinessNameDialog/BusinessNameDialog.tsx
+    facts_read:
+      - business
+
+  - id: cost-form
+    component: apps/web/app/features/business/components/BusinessCostDialog/BusinessCostDialog.tsx
+    facts_read:
+      - business-costs

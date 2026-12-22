@@ -486,6 +486,35 @@ export const AccountExportWorkTimer = z.strictObject({
 });
 export type AccountExportWorkTimer = z.infer<typeof AccountExportWorkTimer>;
 
+/** `businesses`: the company a person keeps costs for in the Business area. */
+export const AccountExportBusiness = z.strictObject({
+  id: Uuid,
+  name: z.string(),
+  createdAt: IsoDateTime,
+  updatedAt: IsoDateTime,
+});
+export type AccountExportBusiness = z.infer<typeof AccountExportBusiness>;
+
+/** `businessCosts`: what that company pays for, as typed. */
+export const AccountExportBusinessCost = z.strictObject({
+  id: Uuid,
+  businessId: Uuid,
+  name: z.string(),
+  paidTo: z.string().nullable(),
+  amount: z.number().nullable(),
+  originalAmount: z.number().nullable(),
+  originalCurrency: z.string().nullable(),
+  rate: z.number().nullable(),
+  frequency: z.string(),
+  status: z.string(),
+  dueDate: z.string().nullable(),
+  sharePercent: z.number().nullable(),
+  notes: z.string().nullable(),
+  createdAt: IsoDateTime,
+  updatedAt: IsoDateTime,
+});
+export type AccountExportBusinessCost = z.infer<typeof AccountExportBusinessCost>;
+
 export const AccountExportInvoice = z.strictObject({
   id: z.string().uuid(),
   invoiceNumber: z.string(),
@@ -646,6 +675,9 @@ export const AccountExportDocument = z.strictObject({
   workTimers: z.array(AccountExportWorkTimer).default([]),
   /** Added 22 Dec 2026 with receipt reading; empty against an older backend. */
   receiptReads: z.array(AccountExportReceiptRead).default([]),
+  /** Added 22 Dec 2026 with the Business area; empty against an older backend. */
+  businesses: z.array(AccountExportBusiness).default([]),
+  businessCosts: z.array(AccountExportBusinessCost).default([]),
 });
 export type AccountExportDocument = z.infer<typeof AccountExportDocument>;
 
@@ -694,4 +726,6 @@ export const ACCOUNT_EXPORT_SECTIONS = {
   mcpOAuthConnections: AccountExportMcpOAuthConnection,
   workTimers: AccountExportWorkTimer,
   receiptReads: AccountExportReceiptRead,
+  businesses: AccountExportBusiness,
+  businessCosts: AccountExportBusinessCost,
 } as const satisfies Record<AccountExportKey, z.ZodType>;

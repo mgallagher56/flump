@@ -439,6 +439,10 @@
 | `budget-entry-link-kind` | `mobile.mobile-budget.overview` | mobile/mobile-budget | `/budget` |
 | `budget-entry-link-kind` | `web.budget.category-list` | web/budget | `/app/budget` |
 | `budget-entry-link-kind` | `web.budget.overview` | web/budget | `/app/budget` |
+| `business` | `web.business.costs` | web/business | `/app/business` |
+| `business` | `web.business.name` | web/business | `/app/business` |
+| `business-costs` | `web.business.cost-form` | web/business | `/app/business` |
+| `business-costs` | `web.business.costs` | web/business | `/app/business` |
 | `buy-to-let-mortgage` | `mobile.mobile-more-page.mortgage-btl-overview` | mobile/mobile-more-page | `/page/:key` |
 | `buy-to-let-mortgage` | `mobile.mobile-more-page.mortgage-header` | mobile/mobile-more-page | `/page/:key` |
 | `buy-to-let-mortgage` | `mobile.mobile-mortgage.btl-overview` | mobile/mobile-mortgage | `/mortgage` |

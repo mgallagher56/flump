@@ -125,6 +125,11 @@
       "import": "./dist/imports/fixtures.js",
       "default": "./src/imports/fixtures.ts"
     },
+    "./business-costs": {
+      "types": "./dist/business-costs.d.ts",
+      "import": "./dist/business-costs.js",
+      "default": "./src/business-costs.ts"
+    },
     "./split-costs": {
       "types": "./dist/split-costs.d.ts",
       "import": "./dist/split-costs.js",

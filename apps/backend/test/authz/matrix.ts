@@ -30,7 +30,8 @@ export type MatrixRow =
         | "ask"
         | "check-in-reminders"
         | "receipt-reading"
-        | "split-costs";
+        | "split-costs"
+        | "business";
     }
   | {
       status: "public";
@@ -63,6 +64,7 @@ const receiptReading = { status: "covered", spec: "receipt-reading" } as const;
 const ask = { status: "covered", spec: "ask" } as const;
 const checkInReminders = { status: "covered", spec: "check-in-reminders" } as const;
 const splitCosts = { status: "covered", spec: "split-costs" } as const;
+const business = { status: "covered", spec: "business" } as const;
 const mcpTransport = {
   status: "public",
   reason: "MCP transport, authenticates with a PAT itself (authz.mcp.spec.ts)",
@@ -263,6 +265,11 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   "POST /split-groups/:id/costs/:costId/restore": splitCosts,
   "POST /split-groups/:id/payments": splitCosts,
   "DELETE /split-groups/:id/payments/:paymentId": splitCosts,
+  "GET /business": business,
+  "PUT /business": business,
+  "POST /business/costs": business,
+  "PATCH /business/costs/:id": business,
+  "DELETE /business/costs/:id": business,
 
   // Households (E34 C3), behind the household switch: an unknown route while it is off. Every
   // route is the caller's own; none reads or changes the other person's settings (G6).

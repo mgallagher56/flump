@@ -1,6 +1,6 @@
 import type { SplitActivityDto, SplitGroupResponse } from "@flump/api-contract";
 import { DEFAULT_CURRENCY } from "@flump/format";
-import type { SaveState } from "./splitCosts";
+import type { SaveState } from "~/hooks/useIntentSave";
 
 /** A group for the tests and stories, with sums worked by hand. */
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -89,5 +89,12 @@ export const LISBON_ACTIVITY: Array<SplitActivityDto> = [
   { ...line, id: id(22), kind: "costAdded", costId: FLAT, what: "Flat", amount: 90 },
 ];
 
-export const IDLE: SaveState = { saving: false, error: null, conflict: false, count: 0 };
+export const IDLE: SaveState = {
+  saving: false,
+  error: null,
+  conflict: false,
+  keyUsed: false,
+  count: 0,
+  answers: 0,
+};
 export const TODAY = "2026-12-22";

@@ -3,6 +3,7 @@
  * from the shapes in packages/api-contract/src/*.responses.test.ts. Tests that stub `fetch` under
  * `backendFetch` / `apiFetch` answer with these, because the clients validate every body (BE-10).
  */
+import { ACME } from "../../features/business/business.fixtures";
 import { LISBON, LISBON_ACTIVITY } from "../../features/split-costs/splitCosts.fixtures";
 
 export const ACCOUNT_ID = "6f1c2a4e-8b3d-4c5e-9f70-1a2b3c4d5e6f";
@@ -396,6 +397,9 @@ export function contractBody(method: string, path: string) {
   }
   if (p === "/bank-connections/capability") {
     return { enabled: false };
+  }
+  if (p === "/business") {
+    return ACME;
   }
   if (p === "/split-groups") {
     return { groups: [] };

@@ -12,8 +12,8 @@ import {
 } from "@repo/ui";
 import { useState } from "react";
 import type { FC, FormEvent } from "react";
-import type { SaveState } from "../../splitCosts";
-import { useFormCheck } from "../../useFormCheck";
+import { useFormCheck } from "~/hooks/useFormCheck";
+import type { SaveState } from "~/hooks/useIntentSave";
 import { editGroupForm } from "./EditGroupDialog.styles";
 
 export interface EditGroupDialogProps {

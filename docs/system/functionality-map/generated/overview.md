@@ -76,6 +76,21 @@
 | `debt-help-line` | `packages/ui/src/patterns/DebtHelpLink/DebtHelpLink.tsx` | - | - |
 | `add-category-modal` | `apps/web/app/features/budget/components/AddCategoryModal/AddCategoryModal.tsx` | - | - |
 
+### business: Business
+
+- Route: `/app/business` (auth: `required`, file: `apps/web/app/routes/app.business.tsx`)
+- Purpose:
+  - Name your company, list what it pays for, and see what its regular costs come to in a year and a month.
+  - Planned and ended costs are kept apart and left out of the totals.
+  - None of it counts in your budget, net worth or Self Assessment, and it says nothing about what can be claimed.
+  - Closed until the business rollout flag is on.
+
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `costs` | `apps/web/app/features/business/components/BusinessView/BusinessView.tsx` | `business`, `business-costs` | - |
+| `name` | `apps/web/app/features/business/components/BusinessNameDialog/BusinessNameDialog.tsx` | `business` | - |
+| `cost-form` | `apps/web/app/features/business/components/BusinessCostDialog/BusinessCostDialog.tsx` | `business-costs` | - |
+
 ### dashboard: Your money
 
 - Route: `/` (auth: `required`, file: `apps/web/app/routes/_index.tsx`)

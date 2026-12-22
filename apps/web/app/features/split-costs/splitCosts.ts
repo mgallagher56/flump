@@ -1,4 +1,5 @@
 import { SPLIT_COST_FORM } from "@flump/copy/splitCosts";
+import type { IntentSave } from "~/hooks/useIntentSave";
 
 export const SPLIT_COSTS_ROUTE = "/app/split-costs";
 
@@ -19,29 +20,7 @@ export const SPLIT_COSTS_INTENTS = [
 ] as const;
 export type SplitCostsIntent = (typeof SPLIT_COSTS_INTENTS)[number];
 
-/**
- * Refused as it was sent: the group has moved on since it was read, a limit was met, or an earlier
- * try was saved. The page reads its data again, so what it shows is what there is.
- */
-export const SPLIT_REFUSED_STATUS: ReadonlySet<number> = new Set([400, 404, 409, 422]);
-
-export interface SplitCostsSave {
-  intent: SplitCostsIntent;
-  /** The cost, person or payment it is about. */
-  id?: string;
-  payload?: unknown;
-  /** The `updatedAt` of the record as last read, for an edit. */
-  version?: string;
-}
-
-/** Where the last save got to. `count` goes up by one each time a save finishes well. */
-export interface SaveState {
-  saving: boolean;
-  error: string | null;
-  /** The save was refused because the record had changed: the page now has the latest. */
-  conflict: boolean;
-  count: number;
-}
+export type SplitCostsSave = IntentSave<SplitCostsIntent>;
 
 /** A date box can hold a year of five or six digits, which no date here can be. */
 export const dateProblem = (value: string): string | undefined =>

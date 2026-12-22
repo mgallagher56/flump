@@ -66,6 +66,8 @@ describe("UserProfileService (Deep Module)", () => {
   let mockAiDataAccessRepo: DeleteRepo;
   let mockInvoiceRepo: DeleteRepo;
   let mockInvoicingSettingsRepo: DeleteRepo;
+  let mockBusinessRepo: DeleteRepo;
+  let mockBusinessCostRepo: DeleteRepo;
 
   /** The service over the current doubles; `seams` replaces the default revoker or erased check. */
   const build = (seams: { bankConsentRevoker?: object; accountDeletion?: object } = {}) =>
@@ -161,6 +163,12 @@ describe("UserProfileService (Deep Module)", () => {
     mockInvoicingSettingsRepo = {
       delete: vi.fn().mockResolvedValue({ affected: 1 }),
     };
+    mockBusinessRepo = {
+      delete: vi.fn().mockResolvedValue({ affected: 1 }),
+    };
+    mockBusinessCostRepo = {
+      delete: vi.fn().mockResolvedValue({ affected: 1 }),
+    };
     identityAdapter = new InMemoryIdentityAdapter();
     mockManagerQuery = vi.fn().mockResolvedValue([]);
     mockDataSource = {
@@ -234,6 +242,12 @@ describe("UserProfileService (Deep Module)", () => {
             if (entityClass.name === "InvoicingSettings") {
               return mockInvoicingSettingsRepo;
             }
+            if (entityClass.name === "Business") {
+              return mockBusinessRepo;
+            }
+            if (entityClass.name === "BusinessCost") {
+              return mockBusinessCostRepo;
+            }
             if (entityClass.name === "AuditEvent") {
               return { insert: mockAuditInsert };
             }
@@ -285,6 +299,8 @@ describe("UserProfileService (Deep Module)", () => {
     );
     // Registry table (BE-09): stored create responses echo the erased rows.
     expect(mockIdempotencyRepo.delete).toHaveBeenCalledWith({ userId: "user-123" });
+    expect(mockBusinessRepo.delete).toHaveBeenCalledWith({ userId: "user-123" });
+    expect(mockBusinessCostRepo.delete).toHaveBeenCalledWith({ userId: "user-123" });
 
     expect(result.success).toBe(true);
     expect(result.profile.hasResetFinancialData).toBe(true);
