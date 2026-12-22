@@ -254,6 +254,15 @@ describe("<ParentalLeavePlanner />", () => {
     expect(document.getElementById(id)?.textContent).toBe("Up to 52. Up to 39 are paid.");
   });
 
+  test("says beside the headline, above the months, that Flump does not check who qualifies", () => {
+    open();
+    const line = screen.getByText("Flump does not check whether you qualify.");
+    const follows = Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(outcome().compareDocumentPosition(line) & follows).toBe(follows);
+    const list = screen.getByRole("list", { name: "Month by month" });
+    expect(line.compareDocumentPosition(list) & follows).toBe(follows);
+  });
+
   test("links Savings goals only while they are open to the person", () => {
     open({}, false);
     expect(screen.queryByRole("link", { name: "Go to Savings goals" })).toBeNull();

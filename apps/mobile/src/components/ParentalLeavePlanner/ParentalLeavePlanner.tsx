@@ -346,6 +346,19 @@ function LeaveResult({
         supporting={plan ? supportingFigures(plan) : []}
         testID={`${testID}-outcome`}
       />
+      {/* Always beside the figures (advice policy v1.3), so above the months, never behind them. */}
+      <Text textStyle="body.sm" color="secondary">
+        {PARENTAL_LEAVE.qualify}
+      </Text>
+      <Button
+        label={leaveGuideLabel(choices.type)}
+        variant="link"
+        size="sm"
+        accessibilityRole="link"
+        style={styles.link}
+        testID={`${testID}-guide`}
+        onPress={() => void Linking.openURL(eligibility)}
+      />
       {plan?.notes.map((note) => (
         <Text key={leaveNote(note)} textStyle="body.sm" color="secondary" tabular>
           {leaveNote(note)}
@@ -368,18 +381,6 @@ function LeaveResult({
           <DataList rows={later} testID={`${testID}-later-months`} />
         </CollapsibleDrawer>
       ) : null}
-      <Text textStyle="body.sm" color="secondary">
-        {PARENTAL_LEAVE.qualify}
-      </Text>
-      <Button
-        label={leaveGuideLabel(choices.type)}
-        variant="link"
-        size="sm"
-        accessibilityRole="link"
-        style={styles.link}
-        testID={`${testID}-guide`}
-        onPress={() => void Linking.openURL(eligibility)}
-      />
       {onOpenSavings ? (
         <Button
           label={PARENTAL_LEAVE.goals}
