@@ -428,7 +428,7 @@ export function buildPensionRateShareWorking(
   };
 }
 
-const oneDpPercent = new Intl.NumberFormat("en-GB", {
+const oneDpPercent = /* @__PURE__ */ new Intl.NumberFormat("en-GB", {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });

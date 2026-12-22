@@ -105,93 +105,117 @@ export const isFinanceCostsBroughtForwardRecord = (record: {
 }): boolean =>
   record.source === "rental" && record.category === FINANCE_COSTS_BROUGHT_FORWARD_CATEGORY;
 
-export const RENTAL_CATEGORIES = [
-  { id: "rental_income", name: "Rental income", type: "income" as const },
-  {
-    id: "rent_rates_insurance",
-    name: "Rent, rates, insurance, ground rents",
-    type: "expense" as const,
-  },
-  {
-    id: "legal_management_fees",
-    name: "Legal, management and other professional fees",
-    type: "expense" as const,
-  },
-  { id: "repairs_maintenance", name: "Property repairs and maintenance", type: "expense" as const },
-  { id: "replace_domestic_items", name: "Replace domestic items", type: "expense" as const },
-  { id: "services_costs", name: "Costs of services provided", type: "expense" as const },
-  {
-    id: "mortgage_interest",
+interface TaxCategory {
+  id: string;
+  name: string;
+  type: "income" | "expense";
+}
+
+/**
+ * A source's categories from their ids and their names. The estimate reads only the ids; the names
+ * are for the forms. Each list is marked pure, so a bundle with the estimate and no forms (the
+ * marketing site) leaves the names out.
+ */
+function namedCategories<Id extends string>(
+  ids: ReadonlyArray<Id>,
+  names: Record<NoInfer<Id>, Omit<TaxCategory, "id">>,
+): Array<TaxCategory> {
+  return ids.map((id) => ({ id, ...names[id] }));
+}
+
+const RENTAL_CATEGORY_IDS = [
+  "rental_income",
+  "rent_rates_insurance",
+  "legal_management_fees",
+  "repairs_maintenance",
+  "replace_domestic_items",
+  "services_costs",
+  "mortgage_interest",
+  FINANCE_COSTS_BROUGHT_FORWARD_CATEGORY,
+] as const;
+
+export const RENTAL_CATEGORIES = /* @__PURE__ */ namedCategories(RENTAL_CATEGORY_IDS, {
+  rental_income: { name: "Rental income", type: "income" },
+  rent_rates_insurance: { name: "Rent, rates, insurance, ground rents", type: "expense" },
+  legal_management_fees: { name: "Legal, management and other professional fees", type: "expense" },
+  repairs_maintenance: { name: "Property repairs and maintenance", type: "expense" },
+  replace_domestic_items: { name: "Replace domestic items", type: "expense" },
+  services_costs: { name: "Costs of services provided", type: "expense" },
+  mortgage_interest: {
     name: "Mortgage interest and other residential finance costs",
-    type: "expense" as const,
+    type: "expense",
   },
-  {
-    id: FINANCE_COSTS_BROUGHT_FORWARD_CATEGORY,
+  [FINANCE_COSTS_BROUGHT_FORWARD_CATEGORY]: {
     name: "Finance costs brought forward from earlier years",
-    type: "expense" as const,
+    type: "expense",
   },
-];
+});
 
 /** The self-employed turnover category: income the Self Assessment estimate counts as trading. */
 export const SELF_EMPLOYED_INCOME_CATEGORY = "self_employed_income";
 
-export const SELF_EMPLOYED_CATEGORIES = [
-  {
-    id: SELF_EMPLOYED_INCOME_CATEGORY,
-    name: "Self-employed turnover or income",
-    type: "income" as const,
-  },
-  {
-    id: "office_costs",
-    name: "Office, stationery, phone, internet, postage",
-    type: "expense" as const,
-  },
-  {
-    id: "travel_costs",
-    name: "Car, van, travel expenses, fuel, parking",
-    type: "expense" as const,
-  },
-  { id: "clothing_costs", name: "Uniforms, protective clothing", type: "expense" as const },
-  { id: "staff_costs", name: "Employee salaries, subcontractor costs", type: "expense" as const },
-  { id: "premises_costs", name: "Rent, rates, power, insurance", type: "expense" as const },
-  {
-    id: "legal_finance_fees",
-    name: "Accountant, solicitor, bank charges, business insurance",
-    type: "expense" as const,
-  },
-  { id: "advertising_marketing", name: "Website, ads, marketing", type: "expense" as const },
-  {
-    id: "stock_raw_materials",
-    name: "Cost of goods sold, stock, raw materials",
-    type: "expense" as const,
-  },
-  { id: "other_expenses", name: "Other business expenses", type: "expense" as const },
-];
+const SELF_EMPLOYED_CATEGORY_IDS = [
+  SELF_EMPLOYED_INCOME_CATEGORY,
+  "office_costs",
+  "travel_costs",
+  "clothing_costs",
+  "staff_costs",
+  "premises_costs",
+  "legal_finance_fees",
+  "advertising_marketing",
+  "stock_raw_materials",
+  "other_expenses",
+] as const;
 
-export const PAYE_CATEGORIES = [
-  { id: "paye_salary", name: "Base PAYE salary", type: "income" as const },
-  { id: "paye_bonus", name: "Bonus, commission and overtime", type: "income" as const },
-  { id: "paye_benefit", name: "Taxable benefits in kind (P11D)", type: "income" as const },
-  { id: "paye_pension", name: "Employee pension contributions", type: "expense" as const },
-];
-
-export const SAVINGS_CATEGORIES = [
-  { id: "savings_interest", name: "Taxable bank and savings interest", type: "income" as const },
-  { id: "dividend_income", name: "Dividends from shares", type: "income" as const },
-  { id: "isa_interest", name: "ISA interest and returns (tax-free)", type: "income" as const },
+export const SELF_EMPLOYED_CATEGORIES = /* @__PURE__ */ namedCategories(
+  SELF_EMPLOYED_CATEGORY_IDS,
   {
-    id: "investment_fees",
-    name: "Investment management fees (not taken off for tax)",
-    type: "expense" as const,
+    [SELF_EMPLOYED_INCOME_CATEGORY]: { name: "Self-employed turnover or income", type: "income" },
+    office_costs: { name: "Office, stationery, phone, internet, postage", type: "expense" },
+    travel_costs: { name: "Car, van, travel expenses, fuel, parking", type: "expense" },
+    clothing_costs: { name: "Uniforms, protective clothing", type: "expense" },
+    staff_costs: { name: "Employee salaries, subcontractor costs", type: "expense" },
+    premises_costs: { name: "Rent, rates, power, insurance", type: "expense" },
+    legal_finance_fees: {
+      name: "Accountant, solicitor, bank charges, business insurance",
+      type: "expense",
+    },
+    advertising_marketing: { name: "Website, ads, marketing", type: "expense" },
+    stock_raw_materials: { name: "Cost of goods sold, stock, raw materials", type: "expense" },
+    other_expenses: { name: "Other business expenses", type: "expense" },
   },
-];
+);
 
-export const ALL_TAX_CATEGORIES = [
+const PAYE_CATEGORY_IDS = ["paye_salary", "paye_bonus", "paye_benefit", "paye_pension"] as const;
+
+export const PAYE_CATEGORIES = /* @__PURE__ */ namedCategories(PAYE_CATEGORY_IDS, {
+  paye_salary: { name: "Base PAYE salary", type: "income" },
+  paye_bonus: { name: "Bonus, commission and overtime", type: "income" },
+  paye_benefit: { name: "Taxable benefits in kind (P11D)", type: "income" },
+  paye_pension: { name: "Employee pension contributions", type: "expense" },
+});
+
+const SAVINGS_CATEGORY_IDS = [
+  "savings_interest",
+  "dividend_income",
+  "isa_interest",
+  "investment_fees",
+] as const;
+
+export const SAVINGS_CATEGORIES = /* @__PURE__ */ namedCategories(SAVINGS_CATEGORY_IDS, {
+  savings_interest: { name: "Taxable bank and savings interest", type: "income" },
+  dividend_income: { name: "Dividends from shares", type: "income" },
+  isa_interest: { name: "ISA interest and returns (tax-free)", type: "income" },
+  investment_fees: { name: "Investment management fees (not taken off for tax)", type: "expense" },
+});
+
+/** Every category with its source. Pure for the same reason: a top-level spread is kept otherwise. */
+export const ALL_TAX_CATEGORIES = /* @__PURE__ */ (() => [
   ...PAYE_CATEGORIES.map((c) => ({ ...c, source: "paye" as const })),
   ...SELF_EMPLOYED_CATEGORIES.map((c) => ({ ...c, source: "self-employed" as const })),
   ...RENTAL_CATEGORIES.map((c) => ({ ...c, source: "rental" as const })),
   ...SAVINGS_CATEGORIES.map((c) => ({ ...c, source: "savings" as const })),
-];
+])();
 
 export function getCategoriesForSource(source: TaxSource, type?: "income" | "expense") {
   let list: Array<{ id: string; name: string; type: "income" | "expense" }> = [];
@@ -731,27 +755,27 @@ export function calculateUKTax(
   const savingsRecordValues = new Map<string, Array<number>>();
 
   // Setup containers
-  for (const cat of RENTAL_CATEGORIES) {
+  for (const id of RENTAL_CATEGORY_IDS) {
     rentalRecordValues.set(
-      cat.id,
+      id,
       months.map(() => 0),
     );
   }
-  for (const cat of SELF_EMPLOYED_CATEGORIES) {
+  for (const id of SELF_EMPLOYED_CATEGORY_IDS) {
     seRecordValues.set(
-      cat.id,
+      id,
       months.map(() => 0),
     );
   }
-  for (const cat of PAYE_CATEGORIES) {
+  for (const id of PAYE_CATEGORY_IDS) {
     payeRecordValues.set(
-      cat.id,
+      id,
       months.map(() => 0),
     );
   }
-  for (const cat of SAVINGS_CATEGORIES) {
+  for (const id of SAVINGS_CATEGORY_IDS) {
     savingsRecordValues.set(
-      cat.id,
+      id,
       months.map(() => 0),
     );
   }
@@ -927,7 +951,7 @@ export function calculateUKTax(
   const shareOf = (record: TaxRecordFields): number =>
     rentalShareForRecord(record, rentalShares, propertyOwnershipShare);
   const unlinkedShare = rentalShares ? rentalShares.unlinked.share : propertyOwnershipShare;
-  const rentalCategoryIds = new Set(RENTAL_CATEGORIES.map((c) => c.id));
+  const rentalCategoryIds = new Set<string>(RENTAL_CATEGORY_IDS);
   let rentalIncomeGrossShare = 0;
   let rentalExpensesExclInterestShare = 0;
   let rentalMortgageInterestShare = 0;

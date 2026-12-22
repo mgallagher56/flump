@@ -259,7 +259,9 @@ export function describeJointLiabilityNotice(input?: AccountShareInput | null): 
   return JOINT_LIABILITY_NOTICE;
 }
 
-const SHARE_PERCENT_FORMAT = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
+const SHARE_PERCENT_FORMAT = /* @__PURE__ */ new Intl.NumberFormat("en-GB", {
+  maximumFractionDigits: 2,
+});
 
 /**
  * The ownership label an account list shows: "Joint, 50%" (the share to two decimals at most), or

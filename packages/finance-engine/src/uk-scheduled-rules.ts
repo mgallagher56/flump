@@ -35,7 +35,7 @@ export const UK_SCHEDULED_RULES: Record<UkScheduledRuleId, UkScheduledRule> = {
   },
 };
 
-export const UK_SCHEDULED_RULE_IDS: ReadonlyArray<UkScheduledRuleId> = Object.keys(
+export const UK_SCHEDULED_RULE_IDS: ReadonlyArray<UkScheduledRuleId> = /* @__PURE__ */ Object.keys(
   UK_SCHEDULED_RULES,
 ) as Array<UkScheduledRuleId>;
 
