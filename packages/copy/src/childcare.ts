@@ -41,6 +41,10 @@ export const CHILDCARE = {
   nothingEntered: "Enter hours, weeks and a cost an hour to see an estimate.",
   fullyFunded: "Funded hours cover all the hours entered.",
   monthCaption: "For one child, spread evenly over the year.",
+  /** Beside the figures, always in view (advice policy v1.3). */
+  notChecked: "Flump does not check whether a family can get this support.",
+  /** The one notice's first sentence (advice policy v1.3, R6). */
+  noticeLead: "Unverified estimate.",
   workingTitle: "How this is worked out",
   workingCaption: "Estimated childcare cost for a year, step by step",
   stepColumn: "Step",

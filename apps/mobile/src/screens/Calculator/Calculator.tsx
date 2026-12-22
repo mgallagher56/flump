@@ -842,6 +842,7 @@ function ChildcareCost({ page }: { page: Page }) {
     <ToolLayout
       page={page}
       announcement={childcareAnnouncement(tool)}
+      noticeLead={CHILDCARE.noticeLead}
       outcome={
         <View style={styles.outcome}>
           <View style={styles.badge}>
@@ -865,6 +866,9 @@ function ChildcareCost({ page }: { page: Page }) {
             }}
             supporting={[{ label: CHILDCARE.kpiYear, value: figure(tool.annualCost) }]}
           />
+          <Text textStyle="body.sm" color="secondary" testID="childcare-not-checked">
+            {CHILDCARE.notChecked}
+          </Text>
         </View>
       }
       inputs={

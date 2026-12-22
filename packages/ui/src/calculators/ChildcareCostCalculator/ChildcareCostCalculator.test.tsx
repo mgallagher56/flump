@@ -134,6 +134,15 @@ describe("ChildcareCostCalculator", () => {
       expect(screen.getByRole("button", { name }).getAttribute("aria-expanded")).toBe("false");
     }
     expect(screen.getAllByTestId("projection-notice")).toHaveLength(1);
+    expect(screen.getByTestId("projection-notice").textContent).toMatch(
+      /^Unverified estimate\. Guidance, not advice\./,
+    );
+  });
+
+  it("says beside the figures, not behind a control, that it does not check who can get support", () => {
+    show({ initialValues: { includeTaxFree: false, fundedHoursPerYear: 0 } });
+    const line = screen.getByText("Flump does not check whether a family can get this support.");
+    expect(line.previousElementSibling).toBe(screen.getByTestId("childcare-outcomes"));
   });
 
   it("hides its own title when embedded, and its sections move up a heading level", () => {
