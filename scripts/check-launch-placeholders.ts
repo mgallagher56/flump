@@ -9,6 +9,7 @@ import { existsSync, statSync } from "node:fs";
 import {
   collectBuildFiles,
   isLaunchGuardActive,
+  launchFailures,
   placeholderConfigFields,
   scanDirectories,
 } from "./lib/launch-placeholders";
@@ -38,24 +39,9 @@ if (empty.length > 0) {
   process.exit(3);
 }
 
-const hits = scanDirectories(dirs);
-const unset = placeholderConfigFields();
-if (hits.length > 0 || unset.length > 0) {
-  if (hits.length > 0) {
-    console.error(`Launch placeholder guard FAILED: ${hits.length} hit(s) in the build output.`);
-    for (const h of hits) {
-      console.error(`  ${h.file}:${h.line} [${h.pattern}] ...${h.excerpt}...`);
-    }
-  }
-  if (unset.length > 0) {
-    console.error(
-      `Launch placeholder guard FAILED: ${unset.length} business detail(s) are still placeholders: ${unset
-        .map((f) => f.key)
-        .join(
-          ", ",
-        )}. Edit packages/business-details/src/index.ts (docs/runbooks/business-details.md).`,
-    );
-  }
+const failures = launchFailures(scanDirectories(dirs), placeholderConfigFields());
+if (failures.length > 0) {
+  console.error(failures.join("\n"));
   process.exit(1);
 }
 console.log(`Launch placeholder guard: clean (${dirs.join(", ")}).`);

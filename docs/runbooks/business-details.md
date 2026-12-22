@@ -1,17 +1,17 @@
-# Owner runbook: replace the placeholder business details
+# Owner runbook: the business details
 
 All business details live in ONE typed file: `packages/business-details/src/index.ts` (`BUSINESS_DETAILS`). The marketing site (footer, pricing page, security page, security.txt) and the web app (footer, feedback mailto) read from it. Nothing else holds a copy.
 
 Nothing in the site references an ICO number yet; add an `icoRegistrationNumber` field when one is shown.
 
-Each field is `{ value, isPlaceholder }`. For each real value: replace `value` and set `isPlaceholder: false`.
+Every field is real since 22 December 2026, when the company was registered. Each field is `{ value, isPlaceholder }`. To change one, replace `value`; mark a stand-in `isPlaceholder: true`. The footers and emails print the name, "Registered in England and Wales", the number and the office, which the law asks a company to show.
 
-| Field              | What it is                                            | Placeholder today                                                                             |
+| Field              | What it is                                            | Value today                                                                                   |
 | ------------------ | ----------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `legalName`        | Registered company name                               | `Flump Finance Ltd`                                                                           |
+| `legalName`        | Registered company name                               | `Flump Tech Ltd` (real since 22 Dec 2026)                                                     |
 | `tradingName`      | Name customers see                                    | `Flump` (already real)                                                                        |
-| `companyNumber`    | Companies House number                                | `00000000`                                                                                    |
-| `registeredOffice` | Registered office address                             | `Registered office address to be confirmed`                                                   |
+| `companyNumber`    | Companies House number                                | `17648881` (real)                                                                             |
+| `registeredOffice` | Registered office address                             | `124 City Road, London, EC1V 2NX` (real)                                                      |
 | `supportEmail`     | Support mailbox (footer, feedback links)              | `support@flump.io` (real since 17 Dec 2026)                                                   |
 | `securityContact`  | Vulnerability reports (security page, `security.txt`) | `security@flump.io` (real since 17 Dec 2026)                                                  |
 | `price`            | Flump Plus `monthly` and `annual` (pounds)            | £4.99, £44.99 (real since 20 Dec 2026; Stripe charges the same figures, change both together) |

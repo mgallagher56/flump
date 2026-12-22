@@ -173,7 +173,8 @@ describe("prerender", () => {
   it("refuses a launch build with placeholder business details", async () => {
     const dist = fixtureDist();
     dists.push(dist);
-    await expect(prerender({ FLUMP_LAUNCH: "true" }, NOW, { dist })).rejects.toThrow(
+    const details = { ...FINISHED, legalName: { value: "Stand-in Ltd", isPlaceholder: true } };
+    await expect(prerender({ FLUMP_LAUNCH: "true" }, NOW, { dist, details })).rejects.toThrow(
       /Launch blocked/,
     );
     expect(exists(dist, "")).toBe(false);

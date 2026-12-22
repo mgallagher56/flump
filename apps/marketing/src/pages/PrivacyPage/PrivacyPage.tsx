@@ -615,10 +615,11 @@ export const PrivacyPage: FC = () => (
           which you can choose to save. We never ask for names or ages.
         </li>
         <li>
-          Version 0.12, 22 December 2026: our phone app gives RevenueCat your account reference only
-          when you choose to see the plans or restore purchases, no longer when you open Security in
-          Settings. This replaces version 0.11&apos;s line about prices. No longer mentions a
-          lifetime plan, because Flump Plus is now monthly or annual only.
+          Version 0.12, 22 December 2026: names the company that runs Flump, Flump Tech Ltd, and its
+          address. Our phone app gives RevenueCat your account reference only when you choose to see
+          the plans or restore purchases, no longer when you open Security in Settings. This
+          replaces version 0.11&apos;s line about prices. No longer mentions a lifetime plan,
+          because Flump Plus is now monthly or annual only.
         </li>
         <li>
           Version 0.11, 21 December 2026: adds counting visits to our website, the Flump app and our

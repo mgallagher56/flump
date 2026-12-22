@@ -341,8 +341,9 @@ export const TermsPage: FC = () => (
       </p>
       <ul className={versionHistory()}>
         <li>
-          Version 0.5, 22 December 2026, applying from 12 January 2027: removes the lifetime option
-          from Flump Plus, which is now monthly or annual only.
+          Version 0.5, 22 December 2026, applying from 12 January 2027: names the company that runs
+          Flump, Flump Tech Ltd, and its address. Removes the lifetime option from Flump Plus, which
+          is now monthly or annual only.
         </li>
         <li>
           Version 0.4, 21 December 2026, applying from 5 January 2027: adds AI answers, which are

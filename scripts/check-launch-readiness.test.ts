@@ -194,14 +194,25 @@ describe("docs/launch/readiness.json", () => {
   });
 
   test("no-placeholders catches isPlaceholder business details but not the HTML attribute", () => {
-    const result = evaluateItem(
-      defined(readiness.items.find((i) => i.id === "no-placeholders")),
-      defaultContext(repoRoot),
+    const item = defined(readiness.items.find((i) => i.id === "no-placeholders"));
+    // The repository's own details are all real (company registered 22 December 2026).
+    expect(evaluateItem(item, defaultContext(repoRoot)).results[1]?.status).toBe("pass");
+    // The same check on a tree where one is a stand-in.
+    const ctx = fixtureContext();
+    mkdirSync(join(ctx.root, "packages/business-details/src"), { recursive: true });
+    writeFileSync(
+      join(ctx.root, "packages/business-details/src/index.ts"),
+      'legalName: { value: "Stand-in Ltd", isPlaceholder: true },\n',
     );
-    const absent = defined(result.results[1]);
-    expect(absent.status).toBe("fail");
-    expect(absent.detail).toContain("business-details");
-    expect(absent.detail).not.toContain("HomeFooter");
+    mkdirSync(join(ctx.root, "apps/marketing/src"), { recursive: true });
+    writeFileSync(
+      join(ctx.root, "apps/marketing/src/form.tsx"),
+      '<input placeholder="Search" />\n',
+    );
+    const [attribute, details] = evaluateItem(item, ctx).results;
+    expect(attribute?.status).toBe("pass");
+    expect(details?.status).toBe("fail");
+    expect(details?.detail).toContain("business-details");
   });
 
   test("route and header evidence points at files that exist", () => {

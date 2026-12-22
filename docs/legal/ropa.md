@@ -20,12 +20,12 @@ Sources: [`data-map.md`](./data-map.md), `apps/backend/src/modules/privacy/user-
 
 ## Controller
 
-| Field                   | Entry                                                                                                                                                                                                                                              |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Controller              | The owner of Flump. Name, address and contact mailbox are the `legalName`, `registeredOffice` and `supportEmail` fields of `packages/business-details/src/index.ts`, which are placeholders until the owner fills them (the repository is public). |
-| Trading form            | Not decided: sole trader for now (DECISIONS, legal sequence, item 15).                                                                                                                                                                             |
-| Data protection officer | None appointed. Not required at this size; the owner confirms.                                                                                                                                                                                     |
-| ICO registration        | Not evidenced in the repository. Owner step.                                                                                                                                                                                                       |
+| Field                   | Entry                                                                                                                                                                                                                   |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Controller              | Flump Tech Ltd, company number 17648881 (registered 22 December 2026). Name, address and contact mailbox are the `legalName`, `registeredOffice` and `supportEmail` fields of `packages/business-details/src/index.ts`. |
+| Trading form            | Limited company, registered in England and Wales. Before 22 December 2026 the owner ran Flump as a sole trader.                                                                                                         |
+| Data protection officer | None appointed. Not required at this size; the owner confirms.                                                                                                                                                          |
+| ICO registration        | Not evidenced in the repository. Owner step.                                                                                                                                                                            |
 
 ## Processing as controller
 

@@ -271,7 +271,7 @@ Likelihood and severity are the AI drafter's estimate on a low, medium, high sca
 
 | Role                                              | Name | Decision                              | Date | Notes |
 | ------------------------------------------------- | ---- | ------------------------------------- | ---- | ----- |
-| Owner (controller, sole trader)                   |      | Accept / Accept with changes / Reject |      |       |
+| Owner, for Flump Tech Ltd (controller)            |      | Accept / Accept with changes / Reject |      |       |
 | Solicitor                                         |      |                                       |      |       |
 | Specialist charity (view on the safety pack, CD7) |      |                                       |      |       |
 

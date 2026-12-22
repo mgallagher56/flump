@@ -12,7 +12,7 @@ const SUMMARIES: Partial<Record<LegalPageKey, Readonly<Record<string, string>>>>
     "0.13":
       "Adds the number of children you get Child Benefit for, which you can choose to save. We never ask for names or ages.",
     "0.12":
-      "Our phone app gives RevenueCat your account reference only when you choose to see the plans or restore purchases, no longer when you open Security in Settings. This replaces version 0.11's line about prices. No longer mentions a lifetime plan, because Flump Plus is now monthly or annual only.",
+      "Names the company that runs Flump, Flump Tech Ltd, and its address. Our phone app gives RevenueCat your account reference only when you choose to see the plans or restore purchases, no longer when you open Security in Settings. This replaces version 0.11's line about prices. No longer mentions a lifetime plan, because Flump Plus is now monthly or annual only.",
     "0.11":
       "Adds counting visits to our website, the Flump app and our phone app with our own tool, which sets no cookie and keeps no internet address, and how to turn it off. Says our phone app gives RevenueCat your account reference when it asks for the prices of Flump Plus to show you. Says we ask RevenueCat to delete its record when you delete your account.",
     "0.10":
@@ -21,7 +21,8 @@ const SUMMARIES: Partial<Record<LegalPageKey, Readonly<Record<string, string>>>>
       "Adds Flump Plus payments through Stripe and our phone app, what we keep about your plan and how long we keep it. Adds Resend and RevenueCat, and the emails we send about changes to our terms or this notice.",
   },
   terms: {
-    "0.5": "Removes the lifetime option from Flump Plus, which is now monthly or annual only.",
+    "0.5":
+      "Names the company that runs Flump, Flump Tech Ltd, and its address. Removes the lifetime option from Flump Plus, which is now monthly or annual only.",
     "0.4":
       "Adds AI answers, which are general ideas and not advice, and how many questions each plan includes.",
     "0.3":

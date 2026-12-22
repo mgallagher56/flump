@@ -216,6 +216,14 @@ Conditions: the notice must be live on the marketing site no later than the app 
 
 Fable decider sign-off: `fable-decider`, 22 December 2026, wording supplied by the decider and applied verbatim. It signed this as 0.12; the "See plans" change reached main first as 0.12, so this took the next number, with the same words. Not legal advice; Fable is not a solicitor.
 
+### Round 24: the company that runs Flump (terms 0.5 and privacy notice 0.12, both unreleased)
+
+Flump Tech Ltd was registered at Companies House on 22 December 2026 (company number 17648881, registered office 124 City Road, London, EC1V 2NX; details confirmed by the owner that day). The pages named a stand-in, "Flump Finance Ltd", with a note that the name and address were placeholders. They now name the real company, so the note no longer shows. Both unreleased versions say so in their version lines and email summaries. The marketing and signed-out footers and the emails show the name, the part of the UK, the number and the registered office; the signed-in app footer shows the name only. Until 22 December 2026 the owner ran Flump as a sole trader. The only account then was the owner's, so nobody else's contract or data moved to the company. The name and address show from release, before 0.5 and 0.12 apply.
+
+Condition: if anyone else has an account before release, tell them first (privacy notice, "new owner" line).
+
+Fable decider sign-off: `fable-decider`, 22 December 2026, approved with changes (applied verbatim). Not legal advice; Fable is not a solicitor.
+
 ## Judgement calls the reviewer made
 
 - **Controller and processor for client details:** the user as controller and Flump as processor is the right split.
@@ -234,7 +242,6 @@ Fable decider sign-off: `fable-decider`, 22 December 2026, wording supplied by t
 - Whether work log entries on issued invoices can be deleted.
 - An accessibility gate run covering the four new routes (it runs on the pull request, and is advisory).
 - The deployed state of AI imports.
-- Whether "Ltd" in the placeholder legal name is lawful for a sole trader.
 - The ICO fee tiers and amounts (the ICO page read gave the duty, not the figures) and whether the fee is paid.
 
 ## Sources read on 25 November 2026
@@ -244,19 +251,17 @@ Fable decider sign-off: `fable-decider`, 22 December 2026, wording supplied by t
 - The providers' own data processing terms: Railway, WorkOS and Sentry.
 - Not read: UK GDPR Articles 4 and 28 on legislation.gov.uk (Article 28(3) was applied from the reviewer's knowledge); the ICO's complaints guidance (the address tried returned 404).
 
-## Placeholders the owner fills
+## Business details on the pages
 
-All in `packages/business-details/src/index.ts`. The repository is public, so none is filled here. Each page prints a notice while any of the first three is a placeholder, and the launch guard refuses a public launch while any remains.
+All in `packages/business-details/src/index.ts`, and all real since the company was registered on 22 December 2026. Each page prints a notice while any of the first three is a placeholder, and the launch guard refuses a public launch while any remains.
 
-| Field              | Shown as                                    | Used on                                                         |
-| ------------------ | ------------------------------------------- | --------------------------------------------------------------- |
-| `legalName`        | "Flump Finance Ltd"                         | Controller name in the privacy notice and the terms; footers    |
-| `registeredOffice` | "Registered office address to be confirmed" | Controller address in the privacy notice and the terms; footers |
-| `supportEmail`     | `support@example.invalid`                   | Every contact, rights, complaint and accessibility link         |
-| `companyNumber`    | "00000000"                                  | Footers only, not the legal pages                               |
-| `securityContact`  | `security@example.invalid`                  | The security page only                                          |
-
-The stand-in name ends in "Ltd" and comes with a company number, while the trading form is a sole trader for now. The owner should replace both with what is true.
+| Field              | Shown as                          | Used on                                                         |
+| ------------------ | --------------------------------- | --------------------------------------------------------------- |
+| `legalName`        | "Flump Tech Ltd"                  | Controller name in the privacy notice and the terms; footers    |
+| `registeredOffice` | "124 City Road, London, EC1V 2NX" | Controller address in the privacy notice and the terms; footers |
+| `supportEmail`     | `support@flump.io`                | Every contact, rights, complaint and accessibility link         |
+| `companyNumber`    | "17648881"                        | Footers only, not the legal pages                               |
+| `securityContact`  | `security@flump.io`               | The security page only                                          |
 
 ## Steps only the owner can take
 

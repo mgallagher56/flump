@@ -13,7 +13,7 @@ import { isFeatureOn } from "~/utils/rollout";
 import type { RolloutFeatures } from "~/utils/rollout";
 import { appFooterFeedbackButton, appFooterSpacing } from "./AppFooter.styles";
 
-/** "© 2026 Flump Finance Ltd": on the line from 1024px, where it fits after the links. */
+/** "© 2026 Flump Tech Ltd": on the line from 1024px, where it fits after the links. */
 export const appFooterLine = shortCompanyLine;
 
 /** The footer entry that opens the "Send feedback" dialog rather than going anywhere. */
