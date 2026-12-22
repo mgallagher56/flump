@@ -29,6 +29,8 @@ const PAST_CUTOFF = "2024-11-21T03:14:59Z";
 const RECENT = "2026-12-20T10:00:00Z";
 
 const IdRow = z.object({ id: z.string() });
+const LockedRow = z.object({ locked: z.boolean() });
+const UnlockedRow = z.object({ unlocked: z.boolean() });
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
 /** One connection to the test database through the job's own data source. */
@@ -214,20 +216,40 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(report.unknownTables).toEqual(["mystery_visits"]);
     });
 
-    it("skips while another connection holds the lock", async () => {
+    // Locks are released with pg_advisory_unlock, never by closing a connection: DataSource.destroy()
+    // resolves (pg-pool's end) before the server has ended that session, so a lock held by a closed
+    // connection can outlive the close for a moment (seen in CI on PR 1440).
+    const tryLock = async (runner: QueryRunner) =>
+      parseRows(
+        "test.try-lock",
+        LockedRow,
+        await runner.query("SELECT pg_try_advisory_lock($1) AS locked", [UMAMI_RETENTION_LOCK_KEY]),
+      )[0]?.locked;
+    const unlock = async (runner: QueryRunner) =>
+      parseRows(
+        "test.unlock",
+        UnlockedRow,
+        await runner.query("SELECT pg_advisory_unlock($1) AS unlocked", [UMAMI_RETENTION_LOCK_KEY]),
+      )[0]?.unlocked;
+
+    it("skips while another connection holds the lock, and releases its own after a run", async () => {
       const other = await connectTo();
       try {
-        await other.runner.query("SELECT pg_advisory_lock($1)", [UMAMI_RETENTION_LOCK_KEY]);
+        expect(await tryLock(other.runner)).toBe(true);
         const report = await runUmamiRetention(db, NOW);
         expect(report.skipped).toBe(true);
         expect(await ids("website_event", "event_id")).toHaveLength(5);
+        expect(await unlock(other.runner)).toBe(true);
+
+        expect((await runUmamiRetention(db, NOW)).skipped).toBe(false);
+        // A run releases its lock itself: another session can take it at once. (The same session
+        // would get it anyway, as advisory locks nest within a session.)
+        expect(await tryLock(other.runner)).toBe(true);
+        expect(await unlock(other.runner)).toBe(true);
       } finally {
         await other.runner.release();
         await other.ds.destroy();
       }
-      // And releases its own lock after a run, so the next run proceeds.
-      await runUmamiRetention(db, NOW);
-      expect((await runUmamiRetention(db, NOW)).skipped).toBe(false);
     });
 
     it("fails, deleting nothing, when a table it must purge is missing", async () => {
@@ -238,8 +260,15 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       } finally {
         await db.query(`ALTER TABLE session_data_v2 RENAME TO session_data`);
       }
-      // The failed run released its lock.
-      expect((await runUmamiRetention(db, NOW, { dryRun: true })).skipped).toBe(false);
+      // The failed run released its lock: another session can take it at once.
+      const other = await connectTo();
+      try {
+        expect(await tryLock(other.runner)).toBe(true);
+        expect(await unlock(other.runner)).toBe(true);
+      } finally {
+        await other.runner.release();
+        await other.ds.destroy();
+      }
     });
 
     it("refuses a database that is not Umami's (no website_event in its schema)", async () => {
