@@ -5,6 +5,7 @@ import { of } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { UserProfile } from "../entities/user-profile.entity";
 import { formatProfileRow, PROFILE_UPDATE_DEFAULTS } from "../modules/profile/profile-view";
+import { RateLimitStore } from "../security/rate-limit.store";
 import { at } from "../testing/must";
 import {
   ContractShadowInterceptor,
@@ -56,7 +57,7 @@ describe("ContractShadowInterceptor", () => {
     const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
     const body = { name: "secret-name", type: "Current", balance: "oops", userId: "u1" };
     const req = { method: "POST", route: { path: "/accounts" }, params: {}, query: {}, body };
-    const next = run(new ContractShadowInterceptor(), req);
+    const next = run(new ContractShadowInterceptor(new RateLimitStore()), req);
 
     expect(next.handle).toHaveBeenCalledOnce();
     expect(req.body).toBe(body);
@@ -78,7 +79,7 @@ describe("ContractShadowInterceptor", () => {
 
   it("counts violations per route and stays quiet for valid requests", () => {
     const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
-    const interceptor = new ContractShadowInterceptor();
+    const interceptor = new ContractShadowInterceptor(new RateLimitStore());
     const bad = { method: "PATCH", route: { path: "/accounts/:id" }, params: { id: "nope" } };
     run(interceptor, bad);
     run(interceptor, bad);
@@ -96,16 +97,27 @@ describe("ContractShadowInterceptor", () => {
 
   it("ignores unknown routes and non-http contexts", () => {
     const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
-    run(new ContractShadowInterceptor(), { method: "POST", route: { path: "/mcp" }, body: 1 });
-    run(new ContractShadowInterceptor(), { method: "GET", route: { path: "/elsewhere" } });
-    run(new ContractShadowInterceptor(), { method: "POST", route: { path: "/accounts" } }, "rpc");
+    run(new ContractShadowInterceptor(new RateLimitStore()), {
+      method: "POST",
+      route: { path: "/mcp" },
+      body: 1,
+    });
+    run(new ContractShadowInterceptor(new RateLimitStore()), {
+      method: "GET",
+      route: { path: "/elsewhere" },
+    });
+    run(
+      new ContractShadowInterceptor(new RateLimitStore()),
+      { method: "POST", route: { path: "/accounts" } },
+      "rpc",
+    );
     expect(warn).not.toHaveBeenCalled();
   });
 
   it("does nothing when CONTRACT_MODE=off", () => {
     process.env.CONTRACT_MODE = "off";
     const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
-    const next = run(new ContractShadowInterceptor(), {
+    const next = run(new ContractShadowInterceptor(new RateLimitStore()), {
       method: "POST",
       route: { path: "/accounts" },
       body: {},
@@ -116,7 +128,7 @@ describe("ContractShadowInterceptor", () => {
 
   it("never throws, even if the request is malformed", () => {
     vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
-    const next = run(new ContractShadowInterceptor(), {
+    const next = run(new ContractShadowInterceptor(new RateLimitStore()), {
       method: "POST",
       route: { path: "/accounts" },
       get body(): unknown {
@@ -140,9 +152,11 @@ describe("response shape check", () => {
     const next = { handle: vi.fn(() => of(body)) };
     const context = { getType: () => "http", switchToHttp: () => ({ getRequest: () => req }) };
     let received: unknown;
-    new ContractShadowInterceptor().intercept(context as never, next).subscribe((value) => {
-      received = value;
-    });
+    new ContractShadowInterceptor(new RateLimitStore())
+      .intercept(context as never, next)
+      .subscribe((value) => {
+        received = value;
+      });
     return received;
   };
 
@@ -229,7 +243,7 @@ const rejectionOf = (req: Record<string, unknown>) => {
   const next = { handle: vi.fn(() => of("handled")) };
   const context = { getType: () => "http", switchToHttp: () => ({ getRequest: () => req }) };
   try {
-    new ContractShadowInterceptor().intercept(context as never, next);
+    new ContractShadowInterceptor(new RateLimitStore()).intercept(context as never, next);
   } catch (error) {
     return { error: error as ContractRejection, next };
   }
@@ -258,7 +272,7 @@ describe("log volume limits", () => {
     const body = Object.fromEntries(
       Array.from({ length: 40 }, (_, i) => [`${"k".repeat(200)}${i}`, 1]),
     );
-    run(new ContractShadowInterceptor(), {
+    run(new ContractShadowInterceptor(new RateLimitStore()), {
       method: "POST",
       route: { path: "/accounts" },
       body: { name: "x", type: "Current", balance: 1, ...body },
@@ -289,7 +303,7 @@ describe("log volume limits", () => {
       };
       let error: ContractRejection | undefined;
       try {
-        new ContractShadowInterceptor().intercept(context as never, next);
+        new ContractShadowInterceptor(new RateLimitStore()).intercept(context as never, next);
       } catch (error_) {
         error = error_ as ContractRejection;
       }
@@ -453,7 +467,7 @@ describe("log volume limits", () => {
       process.env.CONTRACT_MODE = "enforce";
       process.env.CONTRACT_ENFORCE_GROUPS = "budget";
       vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
-      const next = run(new ContractShadowInterceptor(), badAccount);
+      const next = run(new ContractShadowInterceptor(new RateLimitStore()), badAccount);
       expect(next.handle).toHaveBeenCalledOnce();
     });
 
@@ -545,15 +559,23 @@ describe("requests and responses the check skips", () => {
 
   it("does not log for a request with no matched route or no method", () => {
     const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
-    run(new ContractShadowInterceptor(), { method: "GET", params: {}, query: {} });
-    run(new ContractShadowInterceptor(), { route: { path: "/accounts" }, params: {}, query: {} });
+    run(new ContractShadowInterceptor(new RateLimitStore()), {
+      method: "GET",
+      params: {},
+      query: {},
+    });
+    run(new ContractShadowInterceptor(new RateLimitStore()), {
+      route: { path: "/accounts" },
+      params: {},
+      query: {},
+    });
     expect(warn).not.toHaveBeenCalled();
   });
 
   it("does not check a handler that returned nothing", () => {
     const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
     handled(
-      new ContractShadowInterceptor(),
+      new ContractShadowInterceptor(new RateLimitStore()),
       { method: "GET", route: { path: "/accounts" }, params: {}, query: {} },
       undefined,
     );
@@ -562,7 +584,7 @@ describe("requests and responses the check skips", () => {
 
   it("counts response violations per route, with the route's path template", () => {
     const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
-    const interceptor = new ContractShadowInterceptor();
+    const interceptor = new ContractShadowInterceptor(new RateLimitStore());
     handled(interceptor, { method: "GET", route: { path: "/accounts" }, params: {}, query: {} }, [
       { wrong: true },
     ]);
@@ -582,7 +604,7 @@ describe("requests and responses the check skips", () => {
   it("in production checks the first 20 responses per route and then every 50th", () => {
     process.env.NODE_ENV = "production";
     const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
-    const interceptor = new ContractShadowInterceptor();
+    const interceptor = new ContractShadowInterceptor(new RateLimitStore());
     // A body that fails to serialise makes every checked response log one line.
     const unserialisable = {
       toJSON() {

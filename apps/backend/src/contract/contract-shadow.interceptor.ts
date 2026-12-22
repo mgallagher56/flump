@@ -1,9 +1,11 @@
 import { CONTRACT_GROUPS, checkServerResponse, findRoute, parseAgainst } from "@flump/api-contract";
 import type { RouteDefinition, ValidationIssue } from "@flump/api-contract";
-import { BadRequestException, Injectable, Logger } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common";
 import type { CallHandler, ExecutionContext, NestInterceptor } from "@nestjs/common";
 import { tap } from "rxjs";
 import type { Observable } from "rxjs";
+import { rejectRateLimited } from "../security/rate-limit.http";
+import { RateLimitStore } from "../security/rate-limit.store";
 
 export type ContractMode = "off" | "shadow" | "enforce";
 
@@ -79,6 +81,8 @@ export interface ContractViolation {
 
 interface RequestLike {
   method?: string;
+  /** Set by the AuthGuard, which runs before every interceptor. */
+  user?: { id?: unknown };
   route?: { path?: unknown };
   params?: unknown;
   query?: unknown;
@@ -121,12 +125,39 @@ const replacePart = (req: RequestLike, part: RequestPart, value: unknown): void 
   req[part] = value;
 };
 
+const routeOf = (req: RequestLike): RouteDefinition | undefined =>
+  typeof req.route?.path === "string" && req.method
+    ? findRoute(req.method.toUpperCase(), req.route.path.replace(/^\//, ""))
+    : undefined;
+
+/**
+ * Requests one person may have refused in a minute, across every route that takes a body (a bad id
+ * or query on such a route counts too). The check runs
+ * before `UserRateLimitInterceptor` (the root module's interceptors run first), so a request it
+ * refuses never reaches that limiter, and a large bad body costs up to a quarter of a second to
+ * refuse. Counted on its own: a fault that sends bad requests uses up no allowance, such as the
+ * AI questions in an hour, and good requests never count here. Once a person reaches it, their good
+ * requests to those routes are held too, until the minute ends: the check is what tells them apart.
+ */
+export const REFUSED_BODY_LIMIT = { limit: 30, windowMs: 60_000 } as const;
+
+/** The caller's refused-body counter, or null when no one is signed in or the route takes no body. */
+const refusedBodyKey = (req: RequestLike): { key: string; userId: string; path: string } | null => {
+  const userId = req.user?.id;
+  const route = routeOf(req);
+  return typeof userId === "string" && userId !== "" && route?.body
+    ? { key: `user:${userId}:refusedBody`, userId, path: `/${route.path}` }
+    : null;
+};
+
 /**
  * Request contract check (E21, BE-09). Validates params, query and body against the route's
  * schemas from `@flump/api-contract`. In enforce mode an invalid request (including any unknown
  * key: request schemas are strict) is a 400 `validation_failed`, and a valid one reaches the
  * handler as the zod-parsed output (trimmed strings, coerced numbers), so handlers never read the
- * raw body. Shadow mode only logs (paths and codes, never values) and passes the request through.
+ * raw body. A person who has had too many bodies refused gets a 429 before the check does any work
+ * (`REFUSED_BODY_LIMIT`). Shadow mode only logs (paths and codes, never values) and passes the
+ * request through.
  */
 @Injectable()
 export class ContractShadowInterceptor implements NestInterceptor {
@@ -134,12 +165,27 @@ export class ContractShadowInterceptor implements NestInterceptor {
   private readonly counts = new Map<string, number>();
   private readonly responsesSeen = new Map<string, number>();
 
+  constructor(@Inject(RateLimitStore) private readonly limits: RateLimitStore) {}
+
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const mode = resolveContractMode();
     if (mode === "off" || context.getType() !== "http") {
       return next.handle();
     }
     const req = context.switchToHttp().getRequest<RequestLike>();
+    const refusals = mode === "enforce" ? refusedBodyKey(req) : null;
+    if (refusals) {
+      const decision = this.limits.peek(refusals.key, REFUSED_BODY_LIMIT);
+      if (!decision.allowed) {
+        const template = `${req.method} ${refusals.path}`;
+        rejectRateLimited(
+          context.switchToHttp().getResponse(),
+          decision,
+          template,
+          refusals.userId,
+        );
+      }
+    }
     let result: CheckResult | null = null;
     let enforced = false;
     try {
@@ -154,6 +200,9 @@ export class ContractShadowInterceptor implements NestInterceptor {
     }
     if (enforced && result && result.blocking.length > 0) {
       const { route, blocking } = result;
+      if (refusals) {
+        this.limits.hit(refusals.key, [REFUSED_BODY_LIMIT]);
+      }
       // Own log line so the 400 rate can be watched. Paths and codes only, never values or
       // messages. Unsampled on purpose (it is the rate meter), and it must never turn the 400
       // into a 500.
@@ -221,11 +270,7 @@ export class ContractShadowInterceptor implements NestInterceptor {
   }
 
   private check(req: RequestLike): CheckResult | null {
-    const path = typeof req.route?.path === "string" ? req.route.path.replace(/^\//, "") : null;
-    if (path === null || !req.method) {
-      return null;
-    }
-    const route = findRoute(req.method.toUpperCase(), path);
+    const route = routeOf(req);
     if (!route) {
       return null;
     }

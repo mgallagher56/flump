@@ -63,8 +63,8 @@ Source: section 2 of `docs/audit/plans/E20-plan-draft.md`. This is a living summ
 
 All found on 22 Dec 2026 while fixing the receipt file parser (`receiptBody`), and all older than it. The check is `apps/backend/src/contract/contract-shadow.interceptor.ts`.
 
-- **A 1 MB account map takes about a quarter of a second to refuse.** The import preview and commit routes take a map of any size, and zod checks every entry. Only the limit of 300 requests a minute for each address bounds it, for the reason below.
-- **A refused request does not count towards the limit for each person.** The request check runs before `UserRateLimitInterceptor`, because the root module's interceptors run first. To do: count first, then check.
+- **A 1 MB account map takes about a quarter of a second to refuse.** The import preview and commit routes take a map of any size, and zod checks every entry. `REFUSED_BODY_LIMIT` bounds it: after 30 refused requests in a minute a person gets a 429 from every route that takes a body, before any check. The usual limits for each person do not count refused requests, because the check runs before `UserRateLimitInterceptor`.
+- **A refused request to a route with no body is not counted for each person.** Only the limit of 300 requests a minute for each address applies. Checking an id or a query is cheap, and a receipt file is read before the person is known, so a limit for each person would not save that work.
 - **A check that throws lets the request through.** This is a written choice, so that a fault in the check cannot break the app. No request within the size limits was found that makes it throw. Refusing instead needs a review of what it would break first.
 
 ## Worst current chain (AC1)

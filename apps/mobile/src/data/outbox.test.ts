@@ -375,6 +375,38 @@ describe("sending", () => {
     expect(outbox.getState().edits).toEqual([]);
   });
 
+  it("a 429 loses nothing: every edit waits as typed and goes on the next run, under the same key", async () => {
+    let held = true;
+    const { outbox, api } = setup({
+      "POST /budget-entries": () =>
+        held
+          ? fail("rate-limited", 429)
+          : gym({ id: "22222222-2222-4222-8222-222222222222", ...NEW_ROW }),
+    });
+    const add = (id: string) =>
+      outbox.add({
+        id,
+        kind: "budget.add",
+        target: `local-${id}`,
+        body: NEW_ROW,
+        idempotencyKey: id,
+      });
+    await add("k1");
+    await add("k2");
+    await outbox.flush();
+    // The run stops at the first, so waiting edits do not add to the count.
+    expect(api.calls).toHaveLength(1);
+    expect(outbox.getState().edits).toEqual([
+      expect.objectContaining({ id: "k1", body: NEW_ROW }),
+      expect.objectContaining({ id: "k2", body: NEW_ROW }),
+    ]);
+    expect(outbox.getState().edits.every((edit) => edit.check === undefined)).toBe(true);
+    held = false;
+    await outbox.flush();
+    expect(api.calls.map((call) => call.idempotencyKey)).toEqual(["k1", "k1", "k2"]);
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
   it("an add first sent more than a day ago is not sent blind: the person is asked, and the list read again", async () => {
     const { outbox, api, clock } = setup({
       "POST /budget-entries": () => fail("unavailable"),
