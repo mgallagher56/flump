@@ -873,6 +873,40 @@ describe("the signed-in routes", () => {
       );
     });
 
+    it("a member who has not shared can switch the comparison on in the tool (no Settings tab)", async () => {
+      const { api } = await openApp(PAY_RISE_URL, undefined, undefined, undefined, {
+        ...householdRoutes,
+        "GET /household": () => ({
+          ...MEMBER,
+          household: { ...MEMBER.household, sharesIncomeComparison: false },
+        }),
+        "POST /household/income-comparison-sharing": () => ({ sharesIncomeComparison: true }),
+      });
+      await waitFor(() => expect(householdReads(api)).toEqual(["/household"]));
+      const name = "Compare my income for the Child Benefit charge";
+      expect(screen.queryByRole("switch", { name })).toBeNull();
+      await includeChildBenefit();
+      expect(householdLine()).toBeNull();
+      await userEvent.setup().press(await screen.findByRole("switch", { name }));
+      await waitFor(() => expect(householdLine()).toHaveTextContent(/falls on the other member/));
+      expect(screen.getByRole("switch", { name, checked: true })).toBeOnTheScreen();
+      // The switch is about Child Benefit only, so it goes when Child Benefit does.
+      await userEvent.setup().press(screen.getByTestId("pay-rise-child-benefit"));
+      expect(screen.queryByRole("switch", { name })).toBeNull();
+    });
+
+    it("outside the UK the comparison switch does not show, as in web's Settings", async () => {
+      const abroad = household();
+      const { api } = await openApp(PAY_RISE_URL, undefined, undefined, undefined, {
+        ...householdRoutes,
+        "GET /user-profile": () => ({ ...abroad.profile, country: "IE", currency: "EUR" }),
+      });
+      await waitFor(() => expect(householdReads(api)).toHaveLength(2));
+      await includeChildBenefit();
+      await waitFor(() => expect(householdLine()).not.toBeNull());
+      expect(screen.queryByTestId("income-comparison-sharing")).toBeNull();
+    });
+
     it("the backend's household switch off (404): the charge is not asked and no line shows", async () => {
       const { api } = await openApp(PAY_RISE_URL);
       await waitFor(() => expect(householdReads(api)).toEqual(["/household"]));

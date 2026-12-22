@@ -126,6 +126,8 @@ import { ImportDiffRow } from "../../components/ImportDiffRow/ImportDiffRow";
 import { importDiffRowStates } from "../../components/ImportDiffRow/ImportDiffRow.states";
 import { ImportListRow } from "../../components/ImportListRow/ImportListRow";
 import { importListRowStates } from "../../components/ImportListRow/ImportListRow.states";
+import { IncomeComparisonSharing } from "../../components/IncomeComparisonSharing/IncomeComparisonSharing";
+import { incomeComparisonSharingStates } from "../../components/IncomeComparisonSharing/IncomeComparisonSharing.states";
 import { InfoTip } from "../../components/InfoTip/InfoTip";
 import { infoTipStates } from "../../components/InfoTip/InfoTip.states";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
@@ -732,6 +734,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("VisitCountSetting", VisitCountSetting, visitCountSettingStates),
   entry("CheckInEmailReminder", CheckInEmailReminder, checkInEmailReminderStates),
   entry("HouseholdRetirement", HouseholdRetirement, householdRetirementStates),
+  entry("IncomeComparisonSharing", IncomeComparisonSharing, incomeComparisonSharingStates),
   entry("PhoneTabsSetting", PhoneTabsSetting, phoneTabsSettingStates),
   entry("PlanSection", PlanSection, planSectionStates),
   entry("PlanAction", PlanAction, planActionStates),

@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 86 | Sections: 571 | Excluded routes: 24
+Mapped pages: 86 | Sections: 572 | Excluded routes: 24
 
 ## web
 
@@ -826,15 +826,16 @@ Mapped pages: 86 | Sections: 571 | Excluded routes: 24
 ### mobile-calculator: A calculator
 
 - Route: `/calculators/:slug` (auth: `required`, file: `apps/mobile/app/(app)/calculators/[slug].tsx`)
-- Purpose: One of web's eight calculators, also opened by flump://calculators/<slug> (E12 S14), as web's /tools/<slug>; the header carries the tool's name. Opened from the Calculators list, the link under Income's "Change your pay", Mortgage's "Overpay or save" and Cards and loans' "Compare paying off early with saving". The tool's line, the outcome above typed inputs held at the engine's limits, closed drawers, the one projection notice and a website link to the tool's guide and common questions. Starts from web's examples; nothing it needs is read, and nothing is saved or sent, so it works offline. The tax tools show the tax year, the rates banner and the Unverified estimate lead where web shows them; the pay rise tool has no chart (nor does web's), and when Income opens it, it starts once from the saved pay details Income hands over in memory (never from the link). Online, the pay rise tool also says whose saved income the Child Benefit charge falls on, when the household has shared it (E34 C6), as web's does signed in. An unknown slug shows not found with one way back, to More.
+- Purpose: One of web's eight calculators, also opened by flump://calculators/<slug> (E12 S14), as web's /tools/<slug>; the header carries the tool's name. Opened from the Calculators list, the link under Income's "Change your pay", Mortgage's "Overpay or save" and Cards and loans' "Compare paying off early with saving". The tool's line, the outcome above typed inputs held at the engine's limits, closed drawers, the one projection notice and a website link to the tool's guide and common questions. Starts from web's examples; nothing it needs is read, and nothing typed is saved or sent, so it works offline. The tax tools show the tax year, the rates banner and the Unverified estimate lead where web shows them; the pay rise tool has no chart (nor does web's), and when Income opens it, it starts once from the saved pay details Income hands over in memory (never from the link). Online, the pay rise tool also says whose saved income the Child Benefit charge falls on, when the household has shared it (E34 C6), as web's does signed in, and holds the person's own "Compare my income" switch, which web has in Settings. An unknown slug shows not found with one way back, to More.
 
-| Section              | Component                                                      | Facts read                                                                      | Figures                       |
-| -------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------- |
-| `outcome`            | `apps/mobile/src/components/ToolOutcome/ToolOutcome.tsx`       | -                                                                               | -                             |
-| `inputs`             | `apps/mobile/src/components/ToolInputs/ToolInputs.tsx`         | `salary`, `employment-type`, `tax-region`, `student-loan-plan`, `pension-rates` | `household-income-comparison` |
-| `debt-rows`          | `apps/mobile/src/components/DebtRowsEditor/DebtRowsEditor.tsx` | -                                                                               | -                             |
-| `drawers-and-notice` | `apps/mobile/src/screens/Calculator/Calculator.tsx`            | -                                                                               | -                             |
-| `not-found`          | `apps/mobile/src/screens/PageNotFound/PageNotFound.tsx`        | -                                                                               | -                             |
+| Section                     | Component                                                                        | Facts read                                                                      | Figures                       |
+| --------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------- |
+| `outcome`                   | `apps/mobile/src/components/ToolOutcome/ToolOutcome.tsx`                         | -                                                                               | -                             |
+| `inputs`                    | `apps/mobile/src/components/ToolInputs/ToolInputs.tsx`                           | `salary`, `employment-type`, `tax-region`, `student-loan-plan`, `pension-rates` | `household-income-comparison` |
+| `income-comparison-sharing` | `apps/mobile/src/components/IncomeComparisonSharing/IncomeComparisonSharing.tsx` | -                                                                               | -                             |
+| `debt-rows`                 | `apps/mobile/src/components/DebtRowsEditor/DebtRowsEditor.tsx`                   | -                                                                               | -                             |
+| `drawers-and-notice`        | `apps/mobile/src/screens/Calculator/Calculator.tsx`                              | -                                                                               | -                             |
+| `not-found`                 | `apps/mobile/src/screens/PageNotFound/PageNotFound.tsx`                          | -                                                                               | -                             |
 
 ### mobile-debt: Cards and loans
 

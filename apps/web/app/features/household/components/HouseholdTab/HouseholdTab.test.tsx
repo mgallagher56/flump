@@ -1,4 +1,4 @@
-import { HOUSEHOLD_SHARING } from "@flump/copy/household";
+import { HOUSEHOLD_INCOME_COMPARISON, HOUSEHOLD_SHARING } from "@flump/copy/household";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -7,10 +7,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
 import type { HouseholdActionData, HouseholdSettingsData } from "../../household";
-import {
-  SHARE_INCOME_COMPARISON_LABEL,
-  SHARE_SWITCH_LABEL,
-} from "../WhatIShareSection/WhatIShareSection";
+import { SHARE_SWITCH_LABEL } from "../WhatIShareSection/WhatIShareSection";
 import { HouseholdTab } from "./HouseholdTab";
 
 const NOT_IN_ONE: HouseholdSettingsData = {
@@ -121,7 +118,7 @@ describe("<HouseholdTab />", () => {
       sharesIncomeComparison: true,
     }));
     const toggle = await screen.findByRole<HTMLInputElement>("switch", {
-      name: SHARE_INCOME_COMPARISON_LABEL,
+      name: HOUSEHOLD_INCOME_COMPARISON.label,
     });
     expect(toggle.checked).toBe(false);
     await act(async () => fireEvent.click(toggle));

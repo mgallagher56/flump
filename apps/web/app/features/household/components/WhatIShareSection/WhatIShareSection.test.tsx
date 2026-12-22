@@ -1,12 +1,8 @@
-import { HOUSEHOLD_SHARING } from "@flump/copy/household";
+import { HOUSEHOLD_INCOME_COMPARISON, HOUSEHOLD_SHARING } from "@flump/copy/household";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { OutsideUk } from "~/testUtils/outsideUk";
-import {
-  SHARE_INCOME_COMPARISON_LABEL,
-  SHARE_SWITCH_LABEL,
-  WhatIShareSection,
-} from "./WhatIShareSection";
+import { SHARE_SWITCH_LABEL, WhatIShareSection } from "./WhatIShareSection";
 
 const renderSection = (
   sharesJointSummary: boolean,
@@ -41,7 +37,7 @@ const renderSection = (
     onRetirementShareChange,
     onIncomeComparisonChange,
     incomeToggle: screen.getByRole<HTMLInputElement>("switch", {
-      name: SHARE_INCOME_COMPARISON_LABEL,
+      name: HOUSEHOLD_INCOME_COMPARISON.label,
     }),
     toggle: screen.getByRole<HTMLInputElement>("switch", { name: SHARE_SWITCH_LABEL }),
     retirementToggle: screen.getByRole<HTMLInputElement>("switch", {
@@ -224,7 +220,7 @@ describe("<WhatIShareSection /> outside the UK", () => {
     expect(screen.getByRole("switch", { name: SHARE_SWITCH_LABEL })).toBeDefined();
     expect(screen.queryByRole("switch", { name: HOUSEHOLD_SHARING.label })).toBeNull();
     expect(screen.queryByText(/State Pension/)).toBeNull();
-    expect(screen.queryByRole("switch", { name: SHARE_INCOME_COMPARISON_LABEL })).toBeNull();
+    expect(screen.queryByRole("switch", { name: HOUSEHOLD_INCOME_COMPARISON.label })).toBeNull();
     expect(screen.queryByText(/Child Benefit/)).toBeNull();
   });
 });

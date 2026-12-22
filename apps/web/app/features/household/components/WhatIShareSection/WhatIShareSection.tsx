@@ -1,4 +1,4 @@
-import { HOUSEHOLD_SHARING } from "@flump/copy/household";
+import { HOUSEHOLD_INCOME_COMPARISON, HOUSEHOLD_SHARING } from "@flump/copy/household";
 import { Eye } from "@flump/icons/web";
 import { Card, InlineAlert, Money, PageSection, Switch } from "@repo/ui";
 import type { FC } from "react";
@@ -18,11 +18,6 @@ import {
 
 export const SHARE_SWITCH_LABEL =
   "Show the accounts I have marked joint in the household summary: name, type and whole balance.";
-
-export const SHARE_INCOME_COMPARISON_LABEL = "Compare my income for the Child Benefit charge";
-
-const SHARE_INCOME_COMPARISON_HINT =
-  "Flump tells each of you only who has the higher income, checked at most once every 30 days. The other member can tell whether your income is higher or lower than theirs. Over many months, they could narrow yours down by changing their own saved salary. No amounts are shown.";
 
 const PENSION_SEPARATE_NOTE =
   "Pensions are always individual. Shared pensions appear side by side in the household view, never merged.";
@@ -149,9 +144,9 @@ export const WhatIShareSection: FC<WhatIShareSectionProps> = ({
               <Switch
                 checked={sharesIncomeComparison}
                 disabled={incomeComparisonPending || !onIncomeComparisonChange}
-                hint={SHARE_INCOME_COMPARISON_HINT}
+                hint={HOUSEHOLD_INCOME_COMPARISON.hint}
                 id="household-share-income-comparison"
-                label={SHARE_INCOME_COMPARISON_LABEL}
+                label={HOUSEHOLD_INCOME_COMPARISON.label}
                 onChange={(event) => onIncomeComparisonChange?.(event.currentTarget.checked)}
               />
             </div>
