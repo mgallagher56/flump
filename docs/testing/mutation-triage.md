@@ -4691,6 +4691,20 @@ The lines this work changed in `linked-budget-rows.ts`, `budget-page.ts` and `re
 | ---- | -------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | L345 | ConditionalExpression `true && row.endMonth` | Equivalent | With no retirement year the test compares a year with null, which is false, as the null test gives; the type checker needs it |
 
+## Student loan beside a pension, and the student loan outcome (22 December 2026)
+
+Measured on the changed lines on 22 December 2026, before the banner, no repayments due and exactly £0 tests were added for the faults that were real gaps.
+
+### `src/calculator-tools-student-loan-pension.ts`, `src/calculator-tools-tax.ts`, `src/debt-payoff.ts`, `src/pension-for-take-home.ts`
+
+| Fault                                                                           | Class      | Reason                                                                                                              |
+| ------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| `before.isUnverifiedEstimate && after.isUnverifiedEstimate` (student loan tool) | Equivalent | The tool only uses 2026/27 and later, where a year's rules are all signed or all not                                |
+| `const noRates = true ? checked.refusal : null`                                 | Equivalent | A known year has no `refusal`, and `undefined ?? x` gives the same as `null ?? x`                                   |
+| `currentBalance < clearedInTerm`                                                | Equivalent | The cleared amount is a power of the rate, never a whole-pound balance; the test holds the pound on each side of it |
+| `costOf(high) <= ...`, `costOf(middle) <= ...` with the half penny              | Equivalent | A cost is in whole pence, so it never equals an amount ending in half a penny                                       |
+| `i <= STEPS`                                                                    | Equivalent | One more halving after the search has reached the penny changes nothing                                             |
+
 ## Split costs (22 December 2026)
 
 Stryker on `packages/finance-engine/src/split-costs.ts`: 377 faults, 365 killed (6 by timeout), 12 survivors, all equivalent.
