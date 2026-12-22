@@ -17,6 +17,7 @@ const words = [
 /** The owner's list (22 Dec 2026). A new host here is a new name on the page: his to approve. */
 const APPROVED_HOSTS = [
   "england.shelter.org.uk",
+  "mentalhealthandmoneyadvice.org",
   "nationaldebtline.org",
   "www.citizensadvice.org.uk",
   "www.fca.org.uk",
@@ -24,7 +25,6 @@ const APPROVED_HOSTS = [
   "www.fscs.org.uk",
   "www.gov.uk",
   "www.housingrights.org.uk",
-  "www.mentalhealthandmoneyadvice.org",
   "www.moneyhelper.org.uk",
   "www.nidirect.gov.uk",
   "www.ofcom.org.uk",
