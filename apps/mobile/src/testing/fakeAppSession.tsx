@@ -19,6 +19,7 @@ import type { CheckInReminder } from "../device/checkInReminder";
 import type { Connectivity } from "../device/connectivity";
 import type { DateReminders } from "../device/dateReminders";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
+import type { HomeWidgets } from "../widgets/homeWidgets";
 
 function fakeSession(initial: SessionState = { status: "signedIn" }) {
   let state = initial;
@@ -84,6 +85,7 @@ export function fakeApp(
     connectivity?: Connectivity;
     checkInReminder?: CheckInReminder;
     dateReminders?: DateReminders;
+    homeWidgets?: HomeWidgets;
   } = {},
 ): FakeApp {
   const fake = fakeSession(initial);
@@ -103,6 +105,7 @@ export function fakeApp(
       connectivity: over.connectivity,
       checkInReminder: over.checkInReminder,
       dateReminders: over.dateReminders,
+      homeWidgets: over.homeWidgets,
     },
   };
 }

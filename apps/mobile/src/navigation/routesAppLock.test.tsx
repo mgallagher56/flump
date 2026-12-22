@@ -1,7 +1,7 @@
 import { EXPORT, LOCKED, WEB_EXPORT } from "@flump/copy/accountData";
 import { router as appRouter, Stack } from "expo-router";
 import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
-import { AppState, Dimensions } from "react-native";
+import { AppState, Dimensions, Linking } from "react-native";
 import type { AppStateStatus } from "react-native";
 import TabsLayout from "../../app/(app)/(tabs)/_layout";
 import HomeTab from "../../app/(app)/(tabs)/index";
@@ -20,6 +20,7 @@ import { household, routes } from "../features/check-in/checkInTestData";
 import { fakeApp } from "../testing/fakeAppSession";
 import type { FakeApp } from "../testing/fakeAppSession";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
+import { linkedPath } from "./nativeIntent";
 
 /**
  * App lock with the real signed-in routes (E12 S9, plan 9.10): a system sheet or prompt while
@@ -110,6 +111,26 @@ async function openLocked(initialUrl: string) {
   expect(await screen.findByText(LOCKED.heading)).toBeOnTheScreen();
   await act(async () => fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock })));
   return { app, router };
+}
+
+const unlock = () =>
+  act(async () => fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock })));
+
+/** Links go to whoever listens at that moment, then to the page they open, as Expo Router does. */
+async function openWithLinks(initialUrl: string) {
+  const live = new Set<(event: { url: string }) => void>();
+  jest.spyOn(Linking, "addEventListener").mockImplementation((_type, handler) => {
+    live.add(handler);
+    return { remove: () => void live.delete(handler) };
+  });
+  const { router } = await openLocked(initialUrl);
+  const press = (url: string) => {
+    for (const listener of live) {
+      listener({ url });
+    }
+    appRouter.navigate(linkedPath(url) ?? "/");
+  };
+  return { router, press };
 }
 
 /** Away for the lock's time, then Unlock. */
@@ -216,6 +237,45 @@ describe("app lock with the signed-in routes", () => {
     expect(router.getPathname()).toBe("/budget");
     expect(screen.getByLabelText("Main navigation")).toBeOnTheScreen();
     expect(screen.getByRole("tab", { name: /Budget/, selected: true })).toBeOnTheScreen();
+  });
+
+  describe("a link, such as a widget's button (F4)", () => {
+    it.each(["before the app is active", "while the lock shows"])(
+      "pressed %s, opens once after Unlock, on top of the page before it",
+      async (when) => {
+        const { router, press } = await openWithLinks("/settings/phone");
+        await appState("background");
+        clock += LOCK_AFTER_MS;
+        if (when === "while the lock shows") {
+          await appState("active");
+          await act(async () => press("flump://quick/addDebt"));
+        } else {
+          await act(async () => {
+            press("flump://quick/addDebt");
+            for (const listener of appStateListeners) {
+              listener("active");
+            }
+          });
+        }
+        expect(screen.getByText(LOCKED.heading)).toBeOnTheScreen();
+        await unlock();
+        expect(router.getPathname()).toBe("/accounts/new");
+        await act(async () => appRouter.back());
+        expect(router.getPathname()).toBe("/settings/phone");
+        // Used once: the next lock comes back to the page, not to the old link.
+        await timedLockThenUnlock();
+        expect(router.getPathname()).toBe("/settings/phone");
+      },
+    );
+
+    it("opened with no lock in between, is not opened again by a later lock", async () => {
+      const { router, press } = await openWithLinks("/settings/phone");
+      await act(async () => press("flump://quick/addDebt"));
+      expect(router.getPathname()).toBe("/accounts/new");
+      await act(async () => appRouter.back());
+      await timedLockThenUnlock();
+      expect(router.getPathname()).toBe("/settings/phone");
+    });
   });
 
   it("signing out from the lock screen restores nothing for the next sign-in", async () => {

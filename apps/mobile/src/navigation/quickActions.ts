@@ -222,6 +222,34 @@ export function useOpenQuickAction(): (key: QuickActionKey) => void {
   );
 }
 
+/** The account form, on a starting type when one is given. */
+const addAccountPath = (type?: string) =>
+  type === undefined ? "/accounts/new" : `/accounts/new?type=${encodeURIComponent(type)}`;
+
+/**
+ * Where a quick action's link goes (`flump://quick/<key>`, a home screen widget's button): the same
+ * forms as `useOpenQuickAction`, as a path. Work log and Budget go through `/page/<key>`, which hands
+ * their add request to the one set of tabs beneath instead of stacking a second set.
+ */
+export function quickActionPath(key: QuickActionKey): string {
+  switch (key) {
+    case "addAccount":
+      return addAccountPath();
+    case "checkIn":
+      return "/check-in";
+    case "logWork":
+      return `/page/invoicing?log=${freshRequest()}`;
+    case "addExpense":
+      return `/page/budget?add=${ADD_EXPENSE_REQUEST_PREFIX}-${freshRequest()}`;
+    case "addDebt":
+      return addAccountPath(ADD_ACCOUNT_TYPE.debt);
+    case "addPensionPot":
+      return addAccountPath(ADD_ACCOUNT_TYPE.pensionPot);
+    case "addSavingsAccount":
+      return addAccountPath(ADD_ACCOUNT_TYPE.savings);
+  }
+}
+
 /** Settings, Preferences opened at the quick actions picker. */
 export const openQuickActionsSettings = () =>
   router.push({

@@ -10,6 +10,7 @@ import type { CheckInReminder } from "../device/checkInReminder";
 import type { Connectivity } from "../device/connectivity";
 import type { DateReminders } from "../device/dateReminders";
 import type { AccountDataActions } from "../features/account-data/useAccountData";
+import type { HomeWidgets } from "../widgets/homeWidgets";
 import type { AppLock } from "./deviceLock";
 import type { HideAmounts } from "./hideAmounts";
 import type { ScreenCaptureGuard } from "./screenCaptureGuard";
@@ -56,6 +57,8 @@ export interface AppSession {
   checkInReminder?: CheckInReminder;
   /** Reminders before saved dates, on this phone only. */
   dateReminders?: DateReminders;
+  /** The home screen widgets (F4); absent in a build without them. */
+  homeWidgets?: HomeWidgets;
 }
 
 /** Why there is no session: a bad config value, or native modules this app binary lacks. */
@@ -126,6 +129,11 @@ export function useCheckInReminder(): CheckInReminder | undefined {
 /** The date reminders controller, or undefined in isolated renders. */
 export function useDateReminders(): DateReminders | undefined {
   return useContext(SessionContext)?.dateReminders;
+}
+
+/** The home screen widgets, or undefined in a build without them. */
+export function useHomeWidgets(): HomeWidgets | undefined {
+  return useContext(SessionContext)?.homeWidgets;
 }
 
 /** The session and its state, or null in a misconfigured build. */

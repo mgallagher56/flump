@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ExpoConfig } from "expo/config";
 import { AndroidConfig, withAndroidManifest, withDangerousMod } from "expo/config-plugins";
@@ -92,6 +92,80 @@ export const BACKUP_RULE_FILES: Readonly<Record<string, string>> = {
 };
 
 /**
+ * The home screen widgets (F4), off until launch. A phone lists every widget a build holds in its
+ * own picker, where the rollout flag cannot hide one, so a build has them only when this is set.
+ * src/auth/authDeps.ts reads the same switch. On iPhone they also need an App Group on the
+ * app's identifier, which the owner adds with the signing values (OS2, OS3).
+ */
+export const homeWidgetsOn = (env: Readonly<Record<string, string | undefined>>) =>
+  env.EXPO_PUBLIC_HOME_WIDGETS === "on";
+
+/**
+ * expo-widgets' options. Literals, because Expo reads this file before the workspace packages are
+ * built; appConfig.test.ts holds the name and words to src/widgets and src/copy. `initialLayout`
+ * draws a widget added before the app has ever been opened.
+ */
+export const WIDGETS_PLUGIN = {
+  enableAndroid: true,
+  widgets: [
+    {
+      name: "FlumpQuickAdd",
+      displayName: "Quick add",
+      description: "Your quick actions, one tap from your home screen.",
+      ios: {
+        supportedFamilies: ["systemSmall", "systemMedium"],
+        initialLayout: "./src/widgets/quickAddApple.tsx",
+      },
+      android: {
+        minWidth: 250,
+        minHeight: 110,
+        targetCellWidth: 4,
+        targetCellHeight: 2,
+        resizeMode: "both",
+        initialLayout: "./src/widgets/quickAddAndroid.tsx",
+      },
+    },
+  ],
+} as const;
+
+/** The packages/icons glyphs the Android widgets draw, copied in as `flump_widget_<name>`. */
+export const WIDGET_GLYPHS = [
+  "landmark",
+  "receipt",
+  "briefcase",
+  "calendar-check",
+  "credit-card",
+  "coins",
+  "piggy-bank",
+] as const;
+
+/**
+ * A packages/icons SVG as an Android vector drawable, in its line form: every part of a glyph is a
+ * `<path>`, drawn at the root's stroke weight. The widget tints it, so the colour here is not seen.
+ */
+export function vectorDrawable(svg: string): string {
+  const paths = [...svg.matchAll(/<path\b[^>]*?\sd="([^"]+)"/g)].map(
+    ([, d]) => `  <path
+    android:pathData="${d}"
+    android:strokeColor="@android:color/black"
+    android:strokeWidth="2"
+    android:strokeLineCap="round"
+    android:strokeLineJoin="round" />`,
+  );
+  return `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="24dp"
+  android:height="24dp"
+  android:viewportWidth="24"
+  android:viewportHeight="24">
+${paths.join("\n")}
+</vector>
+`;
+}
+
+const HOME_WIDGETS_ON = homeWidgetsOn(process.env);
+
+/**
  * Flump mobile app config (E12 S1a). No signing or store values yet: those are owner steps OS2 and
  * OS3 in docs/audit/plans/E12-mobile-rebuild-plan.md section 11. The EAS project is linked below
  * (`eas init` cannot write to a dynamic config, so the ID is set here by hand). The bundle
@@ -154,6 +228,7 @@ const baseConfig: ExpoConfig = {
         microphonePermission: false,
       },
     ],
+    ...(HOME_WIDGETS_ON ? [["expo-widgets", WIDGETS_PLUGIN] satisfies [string, unknown]] : []),
   ],
   experiments: {
     typedRoutes: true,
@@ -180,14 +255,22 @@ const withActivity: ExportedConfig = withAndroidManifest(baseConfig, (modConfig)
   return modConfig;
 });
 
-/** Writes `BACKUP_RULE_FILES` into the app's Android resources. */
+/** Writes `BACKUP_RULE_FILES`, and the widgets' glyphs, into the app's Android resources. */
 const config: ExportedConfig = withDangerousMod(withActivity, [
   "android",
   (modConfig) => {
-    const dir = join(modConfig.modRequest.platformProjectRoot, "app/src/main/res/xml");
-    mkdirSync(dir, { recursive: true });
+    const res = join(modConfig.modRequest.platformProjectRoot, "app/src/main/res");
+    const write = (folder: string, name: string, xml: string) => {
+      mkdirSync(join(res, folder), { recursive: true });
+      writeFileSync(join(res, folder, name), xml);
+    };
     for (const [name, xml] of Object.entries(BACKUP_RULE_FILES)) {
-      writeFileSync(join(dir, name), xml);
+      write("xml", name, xml);
+    }
+    const glyphs = join(modConfig.modRequest.projectRoot, "../../packages/icons/svg");
+    for (const glyph of HOME_WIDGETS_ON ? WIDGET_GLYPHS : []) {
+      const svg = readFileSync(join(glyphs, `${glyph}.svg`), "utf8");
+      write("drawable", `flump_widget_${glyph.replaceAll("-", "_")}.xml`, vectorDrawable(svg));
     }
     return modConfig;
   },

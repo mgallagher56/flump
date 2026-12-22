@@ -6,6 +6,7 @@ auth: required
 purpose: |-
   A page opened from the More list, also by flump://page/<key> (E12 S4); its own title and orbs start the page, scroll away with it, and the name then shows in the bar.
   Any key currently shown on the bottom tab bar redirects to its tab route so the tab bar remains visible with that tab selected; accounts, budget and takeHome redirect to /accounts, /budget and /pay.
+  Budget and Work log and invoicing take an add request with them (?add=, ?log=), which opens the add sheet; the Quick add home screen widget's flump://quick/<key> links use it.
   Pages not currently on the bar open stacked here with Back.
   Cards and loans (debt, E12 S11) and Your mortgage (mortgage, S11, S22) show web's Debt and Mortgage pages for the same rows, with their what-ifs (nothing in them is saved or sent), the in-app overpay or save calculator, Mortgage estimates, buy to let properties with their yields, and edits through the account form; Cards and loans still links the UK debt calculators to the website's Debt page.
   Your savings (savings) and Your pension (pension, S12) show web's pages with add and edit through the account form, Pension's salary and contributions saved through the profile.

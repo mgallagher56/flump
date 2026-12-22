@@ -42,6 +42,8 @@ import type { DateReminders } from "../device/dateReminders";
 import { createExpoNotificationsAdapter } from "../device/localNotifications";
 import type { ExpoNotificationsModule } from "../device/localNotifications";
 import type { AccountDataActions } from "../features/account-data/useAccountData";
+import { createHomeWidgets, isQuickAddModule } from "../widgets/homeWidgets";
+import type { HomeWidgets } from "../widgets/homeWidgets";
 import { createBrowserActivity, createDeviceHousekeeping } from "./deviceHousekeeping";
 import { deviceKeys } from "./deviceKeys";
 import { createAppLock } from "./deviceLock";
@@ -129,6 +131,26 @@ function createDeviceAppLock(screenCapture: ScreenCaptureGuard): AppLock | undef
   });
 }
 
+/**
+ * This phone's home screen widgets (F4), when the build has them. `EXPO_PUBLIC_HOME_WIDGETS=on` is
+ * the switch app.config.ts reads: a widget sits in the phone's own picker, where the rollout flag
+ * cannot hide it, so until launch no build registers one (the library itself is still linked). The drawing code is required only
+ * once the native module is known to be there, and each platform bundles its own alone.
+ */
+function createDeviceHomeWidgets(): HomeWidgets | undefined {
+  if (
+    process.env.EXPO_PUBLIC_HOME_WIDGETS !== "on" ||
+    !requireOptionalNativeModule("ExpoWidgets")
+  ) {
+    return undefined;
+  }
+  const quickAdd: unknown =
+    Platform.OS === "ios"
+      ? require("../widgets/quickAddApple")
+      : require("../widgets/quickAddAndroid");
+  return isQuickAddModule(quickAdd) ? createHomeWidgets(quickAdd.quickAddWidget) : undefined;
+}
+
 type AppSessionParts = {
   session: Session;
   api: ApiClient;
@@ -142,6 +164,7 @@ type AppSessionParts = {
   offlineCache: OfflineCache | undefined;
   edits: EditsDevice | undefined;
   connectivity: Connectivity | undefined;
+  homeWidgets: HomeWidgets | undefined;
   checkInReminder: CheckInReminder;
   dateReminders: DateReminders;
 };
@@ -254,6 +277,7 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
         },
       }
     : undefined;
+  const homeWidgets = createDeviceHomeWidgets();
   const housekeeping = createDeviceHousekeeping({
     sweepExports: () => sweepExports(files),
     sweepHttpCache: () => sweepHttpCache(createSweepFiles()),
@@ -288,6 +312,9 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
       for (const listener of editsCleared) {
         listener();
       }
+      // Theirs in the same way, and gone at the same moments: a launch with nobody signed in included,
+      // which catches a widget left by a wipe cut short or by a restored iPhone backup.
+      await homeWidgets?.clear();
     },
   });
   late.session = session;
@@ -325,5 +352,6 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
     connectivity: deviceConnectivity(),
     checkInReminder,
     dateReminders,
+    homeWidgets,
   };
 }

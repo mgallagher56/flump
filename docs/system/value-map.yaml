@@ -3136,6 +3136,11 @@ facts:
           path: apps/mobile/src/navigation/quickActions.ts,
           note: "resolveMobileQuickActions: the mobile plus menu's Your quick actions, from the live or cached profile, less switched-off pages",
         }
+      - {
+          surface: navigation,
+          path: apps/mobile/src/widgets/useHomeWidgetSync.ts,
+          note: "the Quick add home screen widget's buttons (homeWidget switch, off; in no build yet): the same list as the plus menu, copied to the phone's own widget storage, unsealed and with no figures; emptied on sign-out, session end and deletion",
+        }
       - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
     verdict: holds
     note: Marc, 10 Dec 2026 (button placement build spec). Up to four distinct keys, or null for DEFAULT_QUICK_ACTIONS; an empty list shows none. resolveQuickActions in packages/api-contract/src/domains/quick-actions.ts turns it into the list to show, dropping pages switched off and Log work unless isSelfEmployedWorkVisible. Saved through PATCH /user-profile. Web (Settings, General and the phone plus menu) and the mobile app (Settings, Preferences and the plus menu) read and write it.

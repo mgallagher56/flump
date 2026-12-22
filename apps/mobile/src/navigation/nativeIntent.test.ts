@@ -1,4 +1,4 @@
-import { redirectSystemPath } from "./nativeIntent";
+import { linkedPath, redirectSystemPath } from "./nativeIntent";
 
 describe("redirectSystemPath", () => {
   it.each([
@@ -21,6 +21,31 @@ describe("redirectSystemPath", () => {
       expect(redirectSystemPath({ path, initial: false })).toBe(path);
     },
   );
+});
+
+/** A widget button's press while the app is open. */
+const press = (key: string) =>
+  redirectSystemPath({ path: `flump://quick/${key}`, initial: false }) ?? "";
+
+describe("redirectSystemPath and the home screen widgets (F4)", () => {
+  it.each([
+    ["flump://quick/addAccount", "/accounts/new"],
+    ["flump:///quick/checkIn/", "/check-in"],
+    ["/quick/addDebt", "/accounts/new?type=Credit%20Card"],
+    ["flump://quick/addPensionPot", "/accounts/new?type=Pension"],
+    ["flump://quick/addSavingsAccount?x=1", "/accounts/new?type=Saving"],
+    // A key from a newer build, or a made-up one.
+    ["flump://quick/somethingElse", "/"],
+  ])("sends %s to %s, open or not", (path, to) => {
+    expect(redirectSystemPath({ path, initial: true })).toBe(to);
+    expect(redirectSystemPath({ path, initial: false })).toBe(to);
+  });
+
+  it("opens Work log and Budget at their add sheets, with a fresh request each press", () => {
+    expect(press("logWork")).toMatch(/^\/page\/invoicing\?log=\d+-\d+$/);
+    expect(press("addExpense")).toMatch(/^\/page\/budget\?add=expense-\d+-\d+$/);
+    expect(press("logWork")).not.toBe(press("logWork"));
+  });
 });
 
 describe("redirectSystemPath and the signed-out calculators (E12 S17)", () => {
@@ -62,4 +87,14 @@ describe("redirectSystemPath and the money guides", () => {
       expect(redirectSystemPath({ path, initial: true })).toBe(path);
     },
   );
+});
+
+describe("linkedPath, for a link pressed while the app is locked (F4)", () => {
+  it.each([
+    ["flump://quick/addDebt", "/accounts/new?type=Credit%20Card"],
+    ["flump://settings/phone", "/settings/phone"],
+    ["flump://auth/callback?code=1", null],
+    ["exp+flump://expo-development-client/?url=x", null],
+    ["https://example.invalid/accounts/new", null],
+  ])("%s is %s", (url, path) => expect(linkedPath(url)).toBe(path));
 });

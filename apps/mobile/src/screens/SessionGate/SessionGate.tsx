@@ -1,7 +1,7 @@
 import { router, useNavigationContainerRef } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { AppState, Linking, Platform, StyleSheet, View } from "react-native";
 import { useSession, useStartProblem } from "../../auth/SessionProvider";
 import { lockHidesShell, useAppLock } from "../../auth/useAppLock";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
@@ -9,6 +9,7 @@ import { SIGN_OUT, SIGN_OUT_CONFIRM_TITLE, signOutConfirmMessage } from "../../c
 import { signOutWithWaiting } from "../../copy/offline";
 import { useOutboxState } from "../../data/OutboxProvider";
 import { useSavedFigures } from "../../features/offline/useSavedFigures";
+import { linkedPath } from "../../navigation/nativeIntent";
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
 import { SwitcherCoverContext } from "../../navigation/switcherCover";
@@ -232,12 +233,15 @@ type RootState = ReturnType<ReturnType<typeof useNavigationContainerRef>["getRoo
  * before the lock. The shell is not rendered while locked, so its stack starts again at Home when it
  * comes back; the navigation state last shown while unlocked is kept here and reset back in once
  * unlocked (replacing only the page left it alone, with no Back and no tab bar, and system Back left
- * the app). Nothing is kept past signing out or the session ending, so the next sign-in starts afresh.
+ * the app). A link that brings the app back to its lock, or is pressed while the lock shows (a
+ * widget's button), opens on top of that page: the reset would otherwise throw away where the router
+ * put it. Nothing is kept past signing out or the session ending, so the next sign-in starts afresh.
  */
 function useReturnAfterUnlock(signedIn: boolean, locked: boolean) {
   const navigation = useNavigationContainerRef();
   const lastShown = useRef<RootState | null>(null);
   const returnTo = useRef<RootState | null>(null);
+  const linked = useRef<ReturnType<typeof linkedPath>>(null);
   // Each new state as it arrives: read when the pathname changes, the root state can still be the
   // one before. The lock takes its copy (below) before unmounting the shell empties the stack.
   useEffect(
@@ -249,8 +253,32 @@ function useReturnAfterUnlock(signedIn: boolean, locked: boolean) {
   );
   useEffect(() => {
     if (!signedIn) {
+      return;
+    }
+    // Held from the moment it arrives: the phone hands over the link that opens the app before it
+    // says the app is active, which is when the lock comes on.
+    const links = Linking.addEventListener("url", ({ url }) => {
+      linked.current = linkedPath(url) ?? linked.current;
+    });
+    return () => links.remove();
+  }, [signedIn]);
+  useEffect(() => {
+    if (!signedIn || locked) {
+      return;
+    }
+    // Leaving the app unlocked: the router has opened any link held so far, so no later lock may.
+    const away = AppState.addEventListener("change", (next) => {
+      if (next === "background") {
+        linked.current = null;
+      }
+    });
+    return () => away.remove();
+  }, [signedIn, locked]);
+  useEffect(() => {
+    if (!signedIn) {
       lastShown.current = null;
       returnTo.current = null;
+      linked.current = null;
       return;
     }
     if (locked) {
@@ -258,9 +286,14 @@ function useReturnAfterUnlock(signedIn: boolean, locked: boolean) {
       return;
     }
     const target = returnTo.current;
+    const link = linked.current;
     returnTo.current = null;
+    linked.current = null;
     if (target !== null) {
       navigation.reset(target);
+      if (link !== null) {
+        router.navigate(link);
+      }
     }
   }, [signedIn, locked, navigation]);
 }

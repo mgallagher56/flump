@@ -59,16 +59,19 @@ function DismissToTab({ href }: { href: Href }) {
  */
 export default function MorePageRoute() {
   // `log`: Home's "Log work" opens Work log and invoicing at its add sheet, here or on its tab.
-  const { key, log } = useLocalSearchParams<{ key: string; log?: string }>();
+  // `add`: a widget's "Add expense" opens Budget at its add sheet, on its tab.
+  const { key, log, add } = useLocalSearchParams<{ key: string; log?: string; add?: string }>();
   const { activeKeys, waiting } = usePhoneTabs();
   // The quick actions plus sits above the bottom safe area here, as there is no tab bar.
   const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
-  // On its tab, Work log and invoicing still gets the "Log work" request. Kept the same object
-  // between renders, so the dismiss runs once.
-  const dismissHref = useMemo<Href | undefined>(
-    () => (key === "invoicing" && log ? { pathname: "/invoicing", params: { log } } : undefined),
-    [key, log],
-  );
+  // On its tab, the page still gets its request. Kept the same object between renders, so the
+  // dismiss runs once.
+  const dismissHref = useMemo<Href | undefined>(() => {
+    if (key === "invoicing" && log) {
+      return { pathname: "/invoicing", params: { log } };
+    }
+    return key === "budget" && add ? { pathname: "/budget", params: { add } } : undefined;
+  }, [key, log, add]);
 
   if (key === "settings") {
     return <Redirect href="/settings" />;
