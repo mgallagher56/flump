@@ -1255,7 +1255,7 @@ test.describe("marketing home: controls", () => {
     for (const direction of [1, -1, 1, -1, 1]) {
       await scrollInSteps(page, direction * span, 8, 40);
     }
-    // Time completes every changeover (leave, beat, arrive is under 3 s at the calm scale): wait
+    // Time completes every changeover (leave and arrive are under 3 s at the calm scale): wait
     // until the journey is still, then nothing may be part-way.
     const parts = "h2, p, [data-stop-side], [data-stop-pair]";
     await untilStill(page, `#journey :is(${parts})`);

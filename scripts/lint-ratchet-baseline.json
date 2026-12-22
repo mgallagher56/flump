@@ -1357,7 +1357,7 @@
     "apps/marketing/src/components/HomeSecurity/HomeSecurity.test.tsx": 3,
     "apps/marketing/src/components/HomeStopControl/HomeStopControl.test.tsx": 3,
     "apps/marketing/src/components/JourneySample/JourneySample.test.tsx": 1,
-    "apps/marketing/src/components/JourneyStop/JourneyStop.test.tsx": 22,
+    "apps/marketing/src/components/JourneyStop/JourneyStop.test.tsx": 20,
     "apps/marketing/src/components/LitCtas/LitCtas.test.tsx": 1,
     "apps/marketing/src/components/Payslip/Payslip.test.tsx": 7,
     "apps/marketing/src/components/SceneStage/SceneStage.test.tsx": 6,

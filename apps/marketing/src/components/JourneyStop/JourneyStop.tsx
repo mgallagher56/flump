@@ -3,7 +3,13 @@ import type { FC } from "react";
 import { Link } from "react-router";
 import { SAMPLE_MOMENTS } from "../../motion/journey/sampleMoments";
 import type { GsapKit } from "../../motion/loadGsapKit";
-import { leaveSeconds, pairArrive, pairLeave, sampleArrive } from "../../motion/moments/arrive";
+import {
+  handoverSeconds,
+  leaveSeconds,
+  pairArrive,
+  pairLeave,
+  sampleArrive,
+} from "../../motion/moments/arrive";
 import { STOP_ARRIVE_EVENT } from "../../motion/moveToSection";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { WAITLIST_LABEL, waitlistHref } from "../../utils/site";
@@ -115,7 +121,7 @@ const StopCtas: FC = () => (
  * The server render, no JavaScript and reduced motion: a plain section, everything finished and
  * visible (MK1). Live: scroll triggers the changeover and time completes it (MK2). Half a beat
  * before the section's top reaches the header the previous pair leaves (lifting and fading
- * together, on time), then this pair arrives on one timeline with its sample's moment, never
+ * together, on time) and, half way through that, this pair sets off on one timeline with its sample's moment, never
  * scrubbed; scrolling back reverses it, this pair going quickly and the previous returning. At
  * rest nothing in the frame moves (MK3). The last pair does not leave, and the empty foot of its
  * frame is trimmed so no empty screen follows. A stop reached by a jump is shown finished at once.
@@ -197,6 +203,7 @@ export const JourneyStop: FC<JourneyStopProps> = ({
           ? next.offsetTop - root.offsetTop
           : root.offsetHeight - frame.offsetHeight;
       const leaveS = leaveSeconds();
+      const handoverS = handoverSeconds();
       const prev =
         root.previousElementSibling instanceof HTMLElement ? root.previousElementSibling : null;
       const prevIsStop = prev?.hasAttribute("data-journey-stop") ?? false;
@@ -206,7 +213,7 @@ export const JourneyStop: FC<JourneyStopProps> = ({
         offs.push(() => target.removeEventListener(type, fn));
       };
 
-      // Arrive: one timeline for both sides, after the previous pair has gone.
+      // Arrive: one timeline for both sides, setting off while the previous pair is still going.
       const tl = pairArrive(kit, {
         sides: Array.from(root.querySelectorAll("[data-stop-side]")),
         lines: Array.from(root.querySelectorAll("[data-stop-panel] > *")),
@@ -215,7 +222,7 @@ export const JourneyStop: FC<JourneyStopProps> = ({
           : undefined,
       });
       const arrive = gsap.timeline({ paused: true });
-      arrive.add(tl, index === 0 ? 0 : leaveS);
+      arrive.add(tl, index === 0 ? 0 : handoverS);
 
       ScrollTrigger.create({
         // The first pair has none to replace: it arrives as its frame comes up the screen.
@@ -306,10 +313,15 @@ export const JourneyStop: FC<JourneyStopProps> = ({
             pairLeaves.play();
           }
         },
-        // Wait while the next pair goes, so the two never show together.
+        // The next pair goes first, and this one sets off while it is still going. Turned back
+        // before half way, the next pair has not set off yet: this one comes straight back.
         onLeaveBack: () => {
           back?.kill();
-          back = gsap.delayedCall(leaveS, () => {
+          if (pairLeaves.progress() < 0.5) {
+            pairLeaves.reverse();
+            return;
+          }
+          back = gsap.delayedCall(handoverS, () => {
             pairLeaves.reverse();
           });
         },

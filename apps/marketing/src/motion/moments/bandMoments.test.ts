@@ -40,7 +40,8 @@ describe("arriveMoment", () => {
     expect(gsap.from).toHaveBeenCalledWith(["a", "b"], {
       y: 12,
       opacity: 0,
-      duration: 1.54,
+      // Half of 1.54
+      duration: 0.77,
       stagger: 0.196,
       ease: "calm",
       clearProps: "transform,opacity",
@@ -63,6 +64,7 @@ describe("dealInMoment and dealEachMoment", () => {
     expect(gsap.from).toHaveBeenCalledTimes(1);
     expect(gsap.from.mock.calls[0]?.[1]).toMatchObject({
       y: 12,
+      duration: 0.77,
       stagger: 0.196,
       scrollTrigger: { trigger: root, start: "top 90%", once: true },
     });
@@ -76,6 +78,9 @@ describe("dealInMoment and dealEachMoment", () => {
       "b",
       "c",
     ]);
+    for (const call of gsap.from.mock.calls) {
+      expect(call[1]).toMatchObject({ duration: 0.77 });
+    }
   });
 });
 

@@ -39,7 +39,7 @@ const timeline = () => {
   const tl = {
     fromTo: vi.fn((..._args: Array<unknown>) => tl),
     set: vi.fn(() => tl),
-    add: vi.fn(() => tl),
+    add: vi.fn((..._args: Array<unknown>) => tl),
     timeScale: vi.fn(() => tl),
     duration: vi.fn(() => 2.4),
     eventCallback: vi.fn(() => tl),
@@ -49,6 +49,14 @@ const timeline = () => {
     pause: vi.fn(() => tl),
   };
   return tl;
+};
+
+/** Runs what a scroll trigger was given to do. */
+const fire = (
+  trigger: ReturnType<typeof fakeKit>["triggers"][number] | undefined,
+  name: "onEnter" | "onLeaveBack",
+) => {
+  (trigger as { [key in typeof name]: () => void })[name]();
 };
 
 /** A GSAP stand-in that records what the stop asks for. */
@@ -218,13 +226,31 @@ describe("JourneyStop", () => {
       top: 400,
       bottom: 900,
     } as DOMRect);
-    (arriveTrigger as { onEnter: () => void }).onEnter();
+    fire(arriveTrigger, "onEnter");
     const arrive = timelines[1];
     expect(arrive?.play).toHaveBeenCalledTimes(1);
     expect(arrive?.progress).not.toHaveBeenCalled();
-    (arriveTrigger as { onLeaveBack: () => void }).onLeaveBack();
+    fire(arriveTrigger, "onLeaveBack");
     expect(arrive?.reverse).toHaveBeenCalledTimes(1);
     expect(kit.gsap.fromTo).toHaveBeenCalledTimes(1);
+  });
+
+  it("sets off half way through the pair before it going, both ways, so the frame is never empty", () => {
+    const { triggers, timelines, kit, leave } = runSetup(1, true, true);
+    leave.progress.mockReturnValue(1);
+    // The leave is 1.54 x 0.45 = 0.693 s, and half of it 0.3465.
+    expect(timelines[1]?.add.mock.calls[0]?.[1]).toBeCloseTo(0.3465, 10);
+    fire(triggers[1], "onLeaveBack");
+    expect(vi.mocked(kit.gsap.delayedCall).mock.calls[0]?.[0]).toBeCloseTo(0.3465, 10);
+    expect(leave.reverse).not.toHaveBeenCalled();
+  });
+
+  it("comes straight back when scroll turns before the pair is half gone", () => {
+    const { triggers, kit, leave } = runSetup(1, true, true);
+    leave.progress.mockReturnValue(0.3);
+    fire(triggers[1], "onLeaveBack");
+    expect(leave.reverse).toHaveBeenCalledTimes(1);
+    expect(kit.gsap.delayedCall).not.toHaveBeenCalled();
   });
 
   it("shows a stop reached by a jump finished at once, its section top already at the header", () => {
@@ -233,7 +259,7 @@ describe("JourneyStop", () => {
       top: 0,
       bottom: 900,
     } as DOMRect);
-    (triggers[0] as { onEnter: () => void }).onEnter();
+    fire(triggers[0], "onEnter");
     expect(timelines[1]?.progress).toHaveBeenCalledWith(1);
     expect(timelines[1]?.play).not.toHaveBeenCalled();
   });

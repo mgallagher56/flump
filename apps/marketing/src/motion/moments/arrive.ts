@@ -31,6 +31,14 @@ export const MOMENT_END = 2.4;
 export const arriveSeconds = () => seconds("entry") * 1.6;
 /** A pair's leave, and the quick going of a pair when the reader scrolls back. */
 export const leaveSeconds = () => seconds("entry") * 0.45;
+/**
+ * How long after one pair sets off the next one does: half way through its leave, when the leaving
+ * pair is already faint. Waiting for the whole leave left the frame nearly empty for up to 0.9s
+ * between stops (owner, 22 Dec 2026).
+ */
+export const handoverSeconds = () => leaveSeconds() * 0.5;
+/** One card, tag or line arriving further down a page: half an entry, so reading never waits. */
+export const cardSeconds = () => seconds("entry") * 0.5;
 
 export interface ArriveParts {
   /** The two sides of the pair: they rise and fade in together. */
