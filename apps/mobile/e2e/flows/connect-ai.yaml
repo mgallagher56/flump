@@ -63,10 +63,14 @@ appId: app.flump.mobile
     timeout: 10000
 - tapOn:
     id: "ai-data-access-save"
+# "Saved" shows at the foot of the page for a while, over whatever is there, and a tap on a button
+# under it does nothing: both buttons are brought to the middle first.
 - scrollUntilVisible:
     element:
       id: "generate-token-trigger"
     direction: DOWN
+    centerElement: true
+    speed: 10
     timeout: 15000
 - tapOn:
     id: "generate-token-trigger"
@@ -75,7 +79,9 @@ appId: app.flump.mobile
     element:
       id: "confirm-generate-token"
     direction: DOWN
-    timeout: 10000
+    centerElement: true
+    speed: 10
+    timeout: 15000
 - tapOn:
     id: "confirm-generate-token"
 - extendedWaitUntil:
