@@ -130,6 +130,7 @@ describe("<ParentalLeavePlanner />", () => {
     });
     expect(outcome().textContent).toContain("The same as usual during leave");
     expect(outcome().textContent).toContain("£0");
+    expect(screen.getByRole("link", { name: "Go to Savings goals" })).toBeDefined();
   });
 
   test("the second run follows the first, and statutory pay can go on top", () => {
@@ -212,6 +213,27 @@ describe("<ParentalLeavePlanner />", () => {
     expect(outcome().textContent).toContain("£10,446");
     type("Weeks off", "");
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  test("a reset or another kind of leave takes the old error with it", () => {
+    open();
+    type("Weeks off", "20");
+    type("Weeks off", "60");
+    expect(screen.getByRole("alert")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: /Reset/ }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByLabelText<HTMLInputElement>("Weeks off").value).toBe("39");
+    type("Weeks off", "60");
+    type("Type of leave", "paternity");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  test("a reset clears an amount it could not read", () => {
+    open({ employmentType: "self-employed" });
+    type("Maternity Allowance a week", "19,4");
+    fireEvent.click(screen.getByRole("button", { name: /Reset/ }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByLabelText<HTMLInputElement>("Maternity Allowance a week").value).toBe("");
   });
 
   test("announces the new figure, and what is missing", async () => {

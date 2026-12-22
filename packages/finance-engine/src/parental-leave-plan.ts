@@ -384,9 +384,13 @@ export function selectParentalLeavePlan(
   }
   const takeHomeBasis = [...inputsFor.values()].every((i) => i.refusal === null);
 
-  const sacrifices = [...inputsFor.values()].some(
-    (i) => i.refusal === null && ukPensionMethodOf(i.input) === "salary-sacrifice",
-  );
+  // From the saved answers, not a year's tax inputs: it holds in a year with no published rates too.
+  const { pensionMethod, isSalarySacrifice } = page.facts;
+  const sacrifices =
+    ukPensionMethodOf({
+      pensionMethod: pensionMethod ?? undefined,
+      isSalarySacrifice: isSalarySacrifice === true,
+    }) === "salary-sacrifice";
   const weeklyEarnings = (page.savedSalary * (sacrifices ? 1 - pensionShare : 1)) / WEEKS_IN_YEAR;
   const earningsRelated = roundUpPence(weeklyEarnings * STATUTORY_LEAVE_EARNINGS_SHARE);
 

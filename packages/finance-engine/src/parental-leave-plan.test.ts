@@ -283,6 +283,12 @@ describe("pension, student loan and region", () => {
     );
     // 32,000 x 90% / 52 x 90% = 498.4615, up to £498.47: 31 days are £2,207.51.
     expect(p.months[0]).toMatchObject({ payBeforeTax: 2208 });
+    // The same when no year of the leave has rates: April's 30 days are £2,136.30.
+    const later = planned(
+      { startMonth: "2027-04", weeksOff: 6 },
+      { pensionPercent: 10, isSalarySacrifice: true, taxRegion: "SCOTLAND" },
+    );
+    expect(later.months[0]).toMatchObject({ payBeforeTax: 2136 });
   });
 
   it("gives tax back at the rate it was paid, after the pension already paid that year", () => {
@@ -302,7 +308,7 @@ describe("pension, student loan and region", () => {
     expect(p.months[5]).toMatchObject({ payBeforeTax: 862, pay: 819 });
   });
 
-  it("takes relief at source at 4% for a 5% pension", () => {
+  it("reads the pension method over the salary sacrifice answer: relief at source and sacrifice", () => {
     const page = selectPayPage({
       profile: {
         employmentType: "employed",
@@ -315,14 +321,19 @@ describe("pension, student loan and region", () => {
       taxYear: "2026/27",
     });
     // The facts can say so; no saved answer asks for it yet.
-    const facts = { ...page.facts, pensionMethod: "relief-at-source" as const };
-    const p = selectParentalLeavePlan(
-      { ...page, facts },
-      { type: "sharedParental", startMonth: "2027-04", weeksOff: 5 },
-      TODAY,
-    );
+    const april = (pensionMethod: "relief-at-source" | "salary-sacrifice", type: UkLeaveTypeId) =>
+      selectParentalLeavePlan(
+        { ...page, facts: { ...page.facts, pensionMethod } },
+        { type, startMonth: "2027-04", weeksOff: 5 },
+        TODAY,
+      )?.months[0];
     // April: 5 days at £27.76 and 25 at £28.73 = £857.05, under the allowance, less 4% (£34.28).
-    expect(p?.months[0]).toMatchObject({ payBeforeTax: 857, pay: 823 });
+    expect(april("relief-at-source", "sharedParental")).toMatchObject({
+      payBeforeTax: 857,
+      pay: 823,
+    });
+    // 32,000 x 95% / 52 x 90%, up to £526.16 a week: April's 30 days are £2,254.97.
+    expect(april("salary-sacrifice", "maternity")).toMatchObject({ payBeforeTax: 2255 });
   });
 
   it("takes a student loan only from months above the monthly threshold", () => {

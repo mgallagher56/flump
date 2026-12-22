@@ -1,5 +1,5 @@
 import type { ParentalLeaveMonth, ParentalLeavePlan } from "@flump/finance-engine/pay";
-import { UK_LEAVE_TYPE_IDS } from "@flump/finance-engine/pay";
+import { UK_LEAVE_TYPE_IDS, UK_LEAVE_TYPES } from "@flump/finance-engine/pay";
 import { describe, expect, it } from "vite-plus/test";
 import {
   beforeLeaveFigure,
@@ -54,6 +54,13 @@ describe("the parental leave words", () => {
   it("names every kind of leave in the engine's rules", () => {
     expect(Object.keys(LEAVE_TYPE_NAME)).toEqual([...UK_LEAVE_TYPE_IDS]);
     expect(leaveGuideLabel("paternity")).toBe("Paternity leave on GOV.UK: who can get it");
+    expect(UK_LEAVE_TYPE_IDS.map((id) => UK_LEAVE_TYPES[id].eligibility)).toEqual([
+      "https://www.gov.uk/maternity-pay-leave/eligibility",
+      "https://www.gov.uk/adoption-pay-leave/eligibility",
+      "https://www.gov.uk/shared-parental-leave-and-pay",
+      "https://www.gov.uk/paternity-pay-leave/eligibility",
+      "https://www.gov.uk/maternity-allowance/eligibility",
+    ]);
     expect(leaveMonthName("2027-03")).toBe("March 2027");
   });
 
