@@ -72,6 +72,8 @@ const WEB = [
   "./taxActions.server.ts",
   "../../containers/tax/receipt-file.ts",
   "../../services/conflict.ts",
+  // The conflict message web shows, now in the shared copy package.
+  "../../../../../packages/copy/src/conflict.ts",
 ]
   .map(source)
   .join("\n")
