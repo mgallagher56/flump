@@ -274,6 +274,11 @@ export const UpdateProfileRequest = z.strictObject({
    * MAX_CHILD_BENEFIT_CHILDREN. Null clears it; there is no 0.
    */
   childBenefitChildren: z.number().int().min(1).max(12).nullish(),
+  /**
+   * The account the person keeps for their Self Assessment bill (UK). The server refuses one that
+   * is not theirs or cannot be a tax pot (finance-engine `canBeTaxPot`). Null clears it.
+   */
+  taxPotAccountId: Uuid.nullish(),
   studentLoanPlans: z
     .array(z.enum(["PLAN_1", "PLAN_2", "PLAN_4", "PLAN_5", "POSTGRAD"]))
     .max(5)
@@ -391,6 +396,7 @@ const REFUSED_PROFILE_FIELDS = {
   onboardingCompleted: refused,
   checkInDay: refused,
   childBenefitChildren: refused,
+  taxPotAccountId: refused,
   netWorthCountsProperty: refused,
   netWorthCountsStudentLoan: refused,
   netWorthCountsPension: refused,
@@ -547,6 +553,7 @@ export const UserProfileDto = z.strictObject({
   birthYear: z.number().int().nullable(),
   checkInDay: z.number().int().nullable(),
   childBenefitChildren: z.number().int().nullable().default(null),
+  taxPotAccountId: Uuid.nullable().default(null),
   studentLoanPlans: z
     .array(z.enum(["PLAN_1", "PLAN_2", "PLAN_4", "PLAN_5", "POSTGRAD"]))
     .nullable(),

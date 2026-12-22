@@ -12,6 +12,7 @@ import { TaxRecord } from "../../entities/tax-record.entity";
 import { TermsAcceptance } from "../../entities/terms-acceptance.entity";
 import { Transaction } from "../../entities/transaction.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
+import { FeaturesModule } from "../../features/features.module";
 import { IdentityModule } from "../../identity/identity.module";
 import { BankingModule } from "../banking/banking.module";
 import { PrivacyModule } from "../privacy/privacy.module";
@@ -39,6 +40,7 @@ import { UserProfileService } from "./user-profile.service";
       UserProfile,
     ]),
     BankingModule,
+    FeaturesModule,
     IdentityModule,
     PrivacyModule,
   ],

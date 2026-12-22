@@ -4732,3 +4732,13 @@ Stryker on `packages/finance-engine/src/split-costs.ts`: 512 faults, 498 killed 
 | Line | Fault                                                    | Class      | Reason                                                                             |
 | ---- | -------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------- |
 | L15  | ConditionalExpression `typeof value === "number"` → true | Equivalent | `Number.isInteger` is false for anything but a number. The test is there for types |
+
+## Tax pot (22 December 2026)
+
+Stryker on `packages/finance-engine/src/tax-pot.ts`: every fault killed but one, which is equivalent.
+
+### `src/tax-pot.ts`
+
+| Line | Fault                                          | Class      | Reason                                                                    |
+| ---- | ---------------------------------------------- | ---------- | ------------------------------------------------------------------------- |
+| L67  | StringLiteral `account.name ?? ""` → any words | Equivalent | No other words match the ISA names either. The default is there for types |

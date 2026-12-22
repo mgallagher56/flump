@@ -253,6 +253,7 @@ export function formatProfileRow(profile: UserProfile) {
     birthYear: profile.birthYear ?? null,
     checkInDay: profile.checkInDay ?? null,
     childBenefitChildren: profile.childBenefitChildren ?? null,
+    taxPotAccountId: profile.taxPotAccountId ?? null,
     phoneTabs: Array.isArray(profile.phoneTabs) ? profile.phoneTabs : null,
     quickActions: Array.isArray(profile.quickActions) ? profile.quickActions : null,
     introsSeen: Array.isArray(profile.introsSeen) ? profile.introsSeen : [],
@@ -417,6 +418,7 @@ export function clearFinancialProfileFields(profile: UserProfile): void {
   profile.taxRegion = null;
   profile.birthYear = null;
   profile.childBenefitChildren = null;
+  profile.taxPotAccountId = null;
   profile.studentLoanPlans = null;
   profile.housingStatus = null;
   profile.monthlyHousingCost = null;

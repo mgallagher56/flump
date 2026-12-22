@@ -401,6 +401,16 @@ describe("toMcpInputWire: joint shares and the saved retirement plan", () => {
     }
   });
 
+  it("never sends the tax pot account, even when it rides along on the row", () => {
+    const taxPotAccountId = "6f1c2b52-3f0a-4d0e-9a53-0f2f6f0c7a11";
+    for (const anonymise of [true, false]) {
+      const row = { ...saved, taxPotAccountId, profile: { taxPotAccountId } };
+      const sent = JSON.stringify(toMcpInputWire(row, anonymise));
+      expect(sent).not.toMatch(/taxPot/i);
+      expect(sent).not.toContain(taxPotAccountId);
+    }
+  });
+
   it("leaves them out, or sends a null plan, when nothing is saved", () => {
     const wire = toMcpInputWire({ ...raw, retirementPlan: null, birthYear: null }, false);
     expect(wire.accounts[0]).not.toHaveProperty("ownership");

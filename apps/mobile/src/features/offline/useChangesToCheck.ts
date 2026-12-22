@@ -214,10 +214,15 @@ export function clashFields(
     const owed = isCheckIn && asksOwed(field);
     const asAsked = (value: FieldValue | undefined) =>
       owed && typeof value === "number" ? Math.abs(value) : value;
-    const shown = (value: FieldValue | undefined) =>
-      money && hidden
-        ? HIDE_AMOUNTS.mask
+    const shown = (value: FieldValue | undefined) => {
+      if (money && hidden) {
+        return HIDE_AMOUNTS.mask;
+      }
+      // An account is kept by its id, which says nothing to the person: show its name.
+      return field === "taxPotAccountId" && typeof value === "string"
+        ? (accountName(value) ?? OFFLINE_EDITS.accountNotListed)
         : shownValue(isCheckIn ? "balance" : field, asAsked(value));
+    };
     const label = isCheckIn
       ? (accountName(field) ?? EDIT_FIELD_LABELS.get("balance"))
       : EDIT_FIELD_LABELS.get(field);

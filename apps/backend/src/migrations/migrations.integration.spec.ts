@@ -80,6 +80,7 @@ import {
   AddRevenueCatCustomerDeletions1798000000000,
   REVENUECAT_QUEUE_DOWN_REFUSAL,
 } from "./AddRevenueCatCustomerDeletions1798000000000";
+import { AddTaxPotAccount1798474000000 } from "./AddTaxPotAccount1798474000000";
 import { AddUserIdIndexes1794358100000, USER_ID_INDEXES } from "./AddUserIdIndexes1794358100000";
 import { AddWellbeingAnswers1795740000000 } from "./AddWellbeingAnswers1795740000000";
 import { AllowPayTwiceAMonth1798420000000 } from "./AllowPayTwiceAMonth1798420000000";
@@ -1994,6 +1995,58 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     );
     return Number(at(rows, 0)?.n);
   };
+
+  const addPotAccount = async (userId: string): Promise<string> => {
+    const rows: Array<{ id: string }> = await ds.query(
+      "INSERT INTO accounts (user_id, name, type, balance) VALUES ($1, 'Pot', 'Saving', 1) RETURNING id",
+      [userId],
+    );
+    return String(at(rows, 0)?.id);
+  };
+  const taxPots = async (): Promise<Array<{ user_id: string; pot: string | null }>> =>
+    ds.query("SELECT user_id, tax_pot_account_id AS pot FROM user_profiles ORDER BY user_id");
+  const chooseTaxPot = async (userId: string, id: string): Promise<void> => {
+    await ds.query("UPDATE user_profiles SET tax_pot_account_id = $2 WHERE user_id = $1", [
+      userId,
+      id,
+    ]);
+  };
+  const taxPotColumns = async (): Promise<Array<{ column_name: string }>> =>
+    ds.query(
+      `SELECT column_name FROM information_schema.columns
+         WHERE table_name = 'user_profiles' AND column_name = 'tax_pot_account_id'`,
+    );
+
+  describe("AddTaxPotAccount1798474000000 (Self Assessment tax pot)", () => {
+    it("leaves every existing profile with none, takes only the person's own account, and clears it with the account", async () => {
+      await ds.runMigrations();
+      await runMigrationDown(new AddTaxPotAccount1798474000000());
+      await ds.query("INSERT INTO user_profiles (user_id) VALUES ('a'), ('b')");
+      await runUpInTransaction(new AddTaxPotAccount1798474000000());
+      expect(await taxPots()).toEqual([
+        { user_id: "a", pot: null },
+        { user_id: "b", pot: null },
+      ]);
+      const own = await addPotAccount("a");
+      await chooseTaxPot("a", own);
+      await expect(chooseTaxPot("b", own)).rejects.toThrow(/FK_user_profiles_tax_pot_account/);
+      await ds.query("DELETE FROM accounts WHERE id = $1", [own]);
+      expect(await taxPots()).toEqual([
+        { user_id: "a", pot: null },
+        { user_id: "b", pot: null },
+      ]);
+    });
+
+    it("down drops the column, and up is idempotent before and after", async () => {
+      await ds.runMigrations();
+      await runUpInTransaction(new AddTaxPotAccount1798474000000());
+      expect(await taxPotColumns()).toHaveLength(1);
+      await runMigrationDown(new AddTaxPotAccount1798474000000());
+      expect(await taxPotColumns()).toHaveLength(0);
+      await runUpInTransaction(new AddTaxPotAccount1798474000000());
+      expect(await taxPotColumns()).toHaveLength(1);
+    });
+  });
 
   describe("AddChildBenefitChildren1798400000000 (Child Benefit on Income)", () => {
     it("leaves every existing profile with none saved, and takes 1 to 12 or null only", async () => {

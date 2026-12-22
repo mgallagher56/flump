@@ -154,6 +154,15 @@ describe("Self Assessment sentences", () => {
     );
   });
 
+  it("names the years when the share notice is about bills of other years", () => {
+    expect(noticeLead(false, "no-rental-property", ["2025/26"])).toBe(
+      `${UNVERIFIED} Rental records for the 2025 to 2026 tax year are counted in full. Add the property in Accounts to set your share.`,
+    );
+    expect(noticeLead(false, "shares-differ", ["2025/26", "2026/27"])).toBe(
+      `${UNVERIFIED} Your rental properties have different shares. Link each rental record for the 2025 to 2026 and 2026 to 2027 tax years to its property so the right share is used.`,
+    );
+  });
+
   it("a category hint only where there is one", () => {
     expect(categoryHint("investment_fees")).toBe(
       "Kept for your records. Fees are not taken off savings interest or dividends for Income Tax.",

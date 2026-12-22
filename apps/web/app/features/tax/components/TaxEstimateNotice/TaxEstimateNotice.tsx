@@ -1,7 +1,9 @@
+import { rentalShareWords } from "@flump/copy/selfAssessment";
+import type { RENTAL_SHARE_NOTICE } from "@flump/copy/selfAssessment";
 import { ProjectionNotice } from "@repo/ui";
 import type { FC } from "react";
 import { Link } from "react-router";
-import { ACCOUNTS_PATH, RENTAL_SHARE_NOTICE, SCOTTISH_BANDS_NOTE } from "../../tax-labels";
+import { ACCOUNTS_PATH, SCOTTISH_BANDS_NOTE } from "../../tax-labels";
 import { UnverifiedEstimateBadge } from "../UnverifiedEstimateBadge/UnverifiedEstimateBadge";
 import { badgeSlot } from "./TaxEstimateNotice.styles";
 
@@ -10,6 +12,8 @@ export interface TaxEstimateNoticeProps {
   scottish: boolean;
   /** Why unlinked rental records are counted in full (owner decision 6), when it applies. */
   shareNotice: keyof typeof RENTAL_SHARE_NOTICE | null;
+  /** The tax years it is about, when they are not the year the page shows. */
+  shareYears?: ReadonlyArray<string>;
 }
 
 /**
@@ -20,8 +24,12 @@ export interface TaxEstimateNoticeProps {
  * note and the rental share note follow the badge in full, since they say how the figures were
  * worked out.
  */
-export const TaxEstimateNotice: FC<TaxEstimateNoticeProps> = ({ scottish, shareNotice }) => {
-  const share = shareNotice ? RENTAL_SHARE_NOTICE[shareNotice] : null;
+export const TaxEstimateNotice: FC<TaxEstimateNoticeProps> = ({
+  scottish,
+  shareNotice,
+  shareYears,
+}) => {
+  const share = shareNotice ? rentalShareWords(shareNotice, shareYears) : null;
   return (
     <ProjectionNotice
       icon={false}

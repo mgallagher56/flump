@@ -23,6 +23,7 @@ import {
   selectBtlPropertyYields,
   selectSelfAssessmentPage,
   selectSelfAssessmentSource,
+  selectTaxPot,
   selfAssessmentPaymentDates,
   SUPPORTED_UK_TAX_YEARS,
   TAPER_NOTE_END,
@@ -63,6 +64,7 @@ describe("the self assessment entry", () => {
     for (const fn of [
       selectSelfAssessmentPage,
       selectSelfAssessmentSource,
+      selectTaxPot,
       availableTaxYears,
       resolveSelectedTaxYear,
       taxYearToParam,

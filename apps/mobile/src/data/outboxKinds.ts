@@ -4,6 +4,7 @@
  * and nothing the backend would refuse leaves the phone. Each kind reads its body back through
  * that schema before it touches a cached read, so a row is only ever changed to values that fit.
  */
+import { isAreaClosed } from "@flump/api-client";
 import {
   CreateBudgetEntryRequest,
   CreateWorkLogEntryRequest,
@@ -350,7 +351,15 @@ const profileUpdate: EditKindSpec = {
   oneAnswer: { fields: ["payFrequency", "paidTwiceAMonth"], of: payFrequencyFromApi },
   async send(api, edit): Promise<Sent> {
     const body = profileBody(UpdateProfileRequest.parse(edit.body), edit.base);
-    const saved = await patchProfile(api, body, edit.version);
+    const saved = await patchProfile(api, body, edit.version).catch((error: unknown) => {
+      // The tax pot's area closed while the choice waited. Edits to the profile go as one, so the
+      // others are sent without it: held together, a salary would wait for an area to open.
+      const { taxPotAccountId, ...rest } = body;
+      if (!taxPotAccountId || !isAreaClosed(error) || Object.keys(rest).length === 0) {
+        throw error;
+      }
+      return patchProfile(api, rest, edit.version);
+    });
     return { id: null, version: versionOf(saved), land: profileLands(saved) };
   },
   show: (queryClient, edit, updatedAt) => profileWith(queryClient, edit.body, updatedAt),

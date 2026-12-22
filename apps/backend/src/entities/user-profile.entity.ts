@@ -21,6 +21,10 @@ export const HOUSING_STATUSES = [
 ] as const;
 export type HousingStatus = (typeof HOUSING_STATUSES)[number];
 
+// AddTaxPotAccount1798474000000: the foreign key's delete lookup, when an account is deleted.
+@Index("IDX_user_profiles_tax_pot_account", ["taxPotAccountId", "userId"], {
+  where: '"tax_pot_account_id" IS NOT NULL',
+})
 @Entity("user_profiles")
 export class UserProfile {
   @PrimaryGeneratedColumn("uuid")
@@ -345,6 +349,15 @@ export class UserProfile {
    */
   @Column({ name: "child_benefit_children", type: "smallint", nullable: true })
   childBenefitChildren: number | null;
+
+  /**
+   * The account the person keeps for their Self Assessment bill (UK), for the tax pot card on the
+   * Self Assessment page. Null = not chosen. The database refuses another person's account and
+   * clears it when the account is deleted (AddTaxPotAccount1798474000000). Never read by the AI
+   * tools or the household.
+   */
+  @Column({ name: "tax_pot_account_id", type: "uuid", nullable: true })
+  taxPotAccountId: string | null;
 
   /**
    * Phone bottom bar (owner, 9 Dec 2026): the three middle tabs the person picked, as page keys

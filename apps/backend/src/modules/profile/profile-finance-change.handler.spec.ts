@@ -64,6 +64,7 @@ describe("profile_finance schema: a strict pick of the form's own schema", () =>
     ["checkInDay", 3],
     ["childBenefitChildren", 2],
     ["breathingRoomTargetMonths", 6],
+    ["taxPotAccountId", "6f1c2b52-3f0a-4d0e-9a53-0f2f6f0c7a11"],
     ["onboardingCompleted", true],
     ["partnerMode", true],
     ["customBudgetCategories", ["Pets"]],
@@ -110,6 +111,7 @@ describe("profile_finance schema: a strict pick of the form's own schema", () =>
       "partnerMode",
       "phoneTabs",
       "quickActions",
+      "taxPotAccountId",
       "yourYearHidden",
     ]);
     for (const key of refused) {

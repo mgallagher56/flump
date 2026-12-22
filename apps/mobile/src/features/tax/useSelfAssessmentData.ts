@@ -61,6 +61,8 @@ export type SelfAssessmentDataState =
   | (Base & {
       status: "ready";
       page: SelfAssessmentPage<AppTaxRecord>;
+      /** Today in London (YYYY-MM-DD), read once per screen with the tax year. */
+      today: string;
       mtdPosition: MtdIncomeTaxPosition;
     });
 
@@ -178,7 +180,7 @@ export function useSelfAssessmentData(
   if (state.status !== "ready") {
     return state;
   }
-  return page ? { ...state, page, mtdPosition } : { status: "loading" };
+  return page ? { ...state, page, today, mtdPosition } : { status: "loading" };
 }
 
 /** One income source's page for its `?year=` param. */

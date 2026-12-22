@@ -368,12 +368,13 @@ describe("ApiExceptionFilter", () => {
     it.each([
       ["55P03", "canceling statement due to lock timeout"],
       ["57014", "canceling statement due to statement timeout"],
+      ["40P01", "deadlock detected"],
     ])("maps %s to 503 service_unavailable with Retry-After: 2", (code, detail) => {
       const res = run(queryFailed(code, detail));
       expect(res.statusCode).toBe(503);
       expect(res.body.code).toBe("service_unavailable");
       expect(res.headers["Retry-After"]).toBe("2");
-      expect(JSON.stringify(res.body)).not.toMatch(/timeout|canceling|accounts/);
+      expect(JSON.stringify(res.body)).not.toMatch(/timeout|canceling|deadlock|accounts/);
       expect(reportException).toHaveBeenCalledTimes(1);
     });
 

@@ -1,0 +1,181 @@
+import { calculateUKTax, selectTaxPot } from "@flump/finance-engine";
+import type { TaxPotAccount } from "@flump/finance-engine";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { TaxPotCard } from "./TaxPotCard";
+import type { TaxPotCardProps } from "./TaxPotCard";
+
+const onSave = vi.fn<TaxPotCardProps["onSave"]>();
+
+const estimate = (taxYear: string, bill: number) => ({
+  ...calculateUKTax(taxYear, [], 0, 100),
+  netAdditionalTaxToPay: bill,
+  payeTaxDue: 0,
+});
+
+const saver: TaxPotAccount = { id: "saver", name: "Savings pot", type: "Saving", balance: 3650 };
+const current: TaxPotAccount = { id: "current", name: "Everyday", type: "Current", balance: 100 };
+
+const TWO_BILLS = { "2025/26": 3000, "2026/27": 2600 };
+const card = (
+  accountId: string | null,
+  {
+    bills = TWO_BILLS,
+    accounts = [saver, current],
+  }: { bills?: Record<string, number>; accounts?: Array<TaxPotAccount> } = {},
+) => (
+  <TaxPotCard
+    currentTaxYear="2026/27"
+    onSave={onSave}
+    pot={selectTaxPot({
+      years: ["2025/26", "2026/27"],
+      estimates: {
+        results: Object.fromEntries(
+          Object.entries(bills).map(([year, bill]) => [year, estimate(year, bill)]),
+        ),
+        missing: {},
+        refused: {},
+      },
+      currentTaxYear: "2026/27",
+      today: "2026-12-22",
+      accounts,
+      accountId,
+    })}
+  />
+);
+
+const picker = () => screen.getByLabelText<HTMLSelectElement>("Account to count as your tax pot");
+const choose = (value: string) => fireEvent.change(picker(), { target: { value } });
+const saveButton = () => screen.queryByRole("button", { name: "Save account" });
+const pressSave = () => fireEvent.click(screen.getByRole("button", { name: "Save account" }));
+
+describe("<TaxPotCard />", () => {
+  beforeEach(() => {
+    onSave.mockReset();
+    onSave.mockResolvedValue(undefined);
+  });
+
+  it("shows the monthly amount as an estimate, and each bill with what is counted towards it", () => {
+    render(card("saver"));
+    // 3,650: 3,000 to the first bill, 650 to the second. 2,600 - 650 = 1,950 over 13 months = 150.
+    const monthly = screen.getByTestId("tax-pot-monthly");
+    expect(monthly.textContent).toContain("Monthly amount to reach the bills");
+    expect(monthly.textContent).toContain("Estimate");
+    expect(monthly.textContent).toContain("£150");
+    expect(monthly.textContent).toContain("£150 a month until 31 January 2028.");
+    const rows = within(screen.getByRole("list", { name: "Bills still to come" }))
+      .getAllByRole("listitem")
+      .map((row) => row.textContent);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toContain("2025/26 estimated bill");
+    expect(rows[0]).toContain("Due 31 January 2027. £3,000 counted from Savings pot.");
+    expect(rows[0]).toContain("£3,000");
+    expect(rows[1]).toContain("£1,950 not yet in the pot, over 13 months.");
+    expect(rows[1]).toContain("£2,600");
+  });
+
+  it("states payments on account in the notes and that the monthly amount leaves them out", () => {
+    render(card("saver"));
+    const notes = screen.getByTestId("tax-pot-notes").textContent;
+    // Half of 3,000, twice.
+    expect(notes).toContain("£1,500 on 31 January 2027 and £1,500 on 31 July 2027");
+    expect(notes).toContain("The monthly amount does not allow for these earlier dates.");
+    expect(notes).toContain("Flump does not record payments to HMRC");
+  });
+
+  it("keeps what else the figures rest on closed until asked for", () => {
+    render(card("saver"));
+    const about = screen.getByRole("button", { name: "About these figures" });
+    expect(about.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(about);
+    expect(screen.getByText(/^Flump counts the whole balance of Savings pot/)).toBeDefined();
+    expect(
+      screen.getByText(/^The estimate for the 2026 to 2027 tax year counts monthly/),
+    ).toBeDefined();
+  });
+
+  it("keeps the picker in every state, with no figure at all while there is no estimate", () => {
+    render(card(null, { bills: {} }));
+    expect(picker().value).toBe("");
+    expect(screen.queryByTestId("tax-pot-monthly")).toBeNull();
+    expect(screen.queryByRole("list")).toBeNull();
+    expect(screen.getByTestId("tax-pot").textContent).not.toContain("£");
+    expect(
+      screen.getByText("There is no estimate for the 2026 to 2027 tax year yet."),
+    ).toBeDefined();
+  });
+
+  it("says there is nothing to choose when no account can be a tax pot", () => {
+    render(card(null, { accounts: [{ id: "p", name: "Pension", type: "Pension", balance: 1 }] }));
+    expect(
+      screen.getByText(
+        "No current or savings account in Accounts can be chosen. Closed accounts, accounts in another currency, a child's money, Junior ISAs and Lifetime ISAs are left out.",
+      ),
+    ).toBeDefined();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    // The figure still stands: nothing is counted. 3,000 over 1 month and 2,600 over 13 = 200: 3,200.
+    expect(screen.getByTestId("tax-pot-monthly").textContent).toContain("£3,200");
+  });
+
+  it("saves on Save only, then says so and takes the focus there", async () => {
+    const { rerender } = render(card(null));
+    expect(saveButton()).toBeNull();
+    choose("saver");
+    expect(onSave).not.toHaveBeenCalled();
+    onSave.mockImplementation(async () => rerender(card("saver")));
+    pressSave();
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toBe("Tax pot account saved"),
+    );
+    expect(onSave.mock.calls).toEqual([["saver"]]);
+    expect(document.activeElement).toBe(screen.getByTestId("tax-pot-status"));
+    expect(saveButton()).toBeNull();
+  });
+
+  it("saves no account as null, from a button that says so", async () => {
+    render(card("saver"));
+    choose("");
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: "Remove as tax pot" })),
+    );
+    expect(onSave.mock.calls).toEqual([[null]]);
+    expect(screen.getByRole("status").textContent).toBe("Tax pot account removed");
+  });
+
+  it("keeps the choice and says nothing changed when the save fails", async () => {
+    onSave.mockRejectedValue(new Error("no"));
+    render(card(null));
+    choose("current");
+    await act(async () => pressSave());
+    expect(screen.getByRole("alert").textContent).toContain(
+      "We could not save your tax pot account. Nothing has changed. Try again.",
+    );
+    expect(picker().value).toBe("current");
+    expect(saveButton()).not.toBeNull();
+    choose("saver");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("follows an account saved elsewhere, but keeps a choice not saved yet", () => {
+    const { rerender } = render(card(null));
+    rerender(card("saver"));
+    expect(picker().value).toBe("saver");
+    choose("current");
+    rerender(card(null));
+    expect(picker().value).toBe("current");
+    expect(saveButton()).not.toBeNull();
+    // The account waiting to be saved is gone: nothing is left to save.
+    rerender(card(null, { accounts: [saver] }));
+    expect(picker().value).toBe("");
+    expect(saveButton()).toBeNull();
+  });
+
+  it("goes back to the saved account when the one waiting to be saved is gone", () => {
+    const { rerender } = render(card("saver"));
+    choose("current");
+    rerender(card("saver", { accounts: [saver] }));
+    expect(picker().value).toBe("saver");
+    expect(screen.queryByRole("button", { name: "Remove as tax pot" })).toBeNull();
+    expect(saveButton()).toBeNull();
+  });
+});

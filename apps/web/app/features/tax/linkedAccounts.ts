@@ -30,6 +30,7 @@ export interface TaxAccount {
   linkedAccountId?: string | null;
   interestRate?: number | string | null;
   balance?: number | string | null;
+  currency?: string | null;
   details?: ReadonlyArray<MonthlyBalance> | null;
   /** Mortgage accounts: the rates it charged between dates (owner, 20 Dec 2026). */
   ratePeriods?: ReadonlyArray<MortgageRatePeriod> | null;

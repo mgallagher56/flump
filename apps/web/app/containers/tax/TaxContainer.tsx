@@ -10,14 +10,17 @@ import {
 } from "@flump/copy/selfAssessment";
 import {
   categorizeAccountType,
+  estimateShareNotice,
   getCurrentUKTaxYear,
   getPreviousTaxYear,
   getTaxYearForRecordDate,
+  getUkCalendarDate,
   getUkTaxYearContext,
   isBuyToLetAccount,
   isRecordActiveInTaxYear,
   ratesContextForYear,
   selectSelfAssessmentPage,
+  selectTaxPot,
   taxYearFromParam,
 } from "@flump/finance-engine";
 import type { MtdIncomeTaxPosition, TaxRecord, TaxSource } from "@flump/finance-engine";
@@ -50,6 +53,7 @@ import { CopyTaxYearModal } from "~/features/tax/components/CopyTaxYearModal/Cop
 import { MtdNotice } from "~/features/tax/components/MtdNotice/MtdNotice";
 import { TaxEstimateNotice } from "~/features/tax/components/TaxEstimateNotice/TaxEstimateNotice";
 import { TaxHeadline, WORKINGS_TITLE } from "~/features/tax/components/TaxHeadline/TaxHeadline";
+import { TaxPotCard } from "~/features/tax/components/TaxPotCard/TaxPotCard";
 import { TaxRecordsTable } from "~/features/tax/components/TaxRecordsTable/TaxRecordsTable";
 import { TaxReservePanel } from "~/features/tax/components/TaxReservePanel/TaxReservePanel";
 import { TaxSourcesPanel } from "~/features/tax/components/TaxSourcesPanel/TaxSourcesPanel";
@@ -69,6 +73,7 @@ import {
   SOURCE_ICON,
   SOURCE_LABEL,
 } from "~/features/tax/tax-labels";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { DEFAULT_PROFILE, useUserProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.self-assessment";
 import { PROFILE_VERSION_FIELD, versionField } from "~/services/conflict";
@@ -281,6 +286,26 @@ const SelfAssessmentPage: FC<{
   const { fetcher, saveOutcome } = editor;
   const { profile, updateProfile } = useUserProfile();
 
+  // The tax pot (rollout flag `taxPot`, UK only): every bill still to come, from the estimates
+  // above, whichever year is shown.
+  const taxPotOn = useRolloutFeatures()?.includes("taxPot") ?? false;
+  const { taxPotAccountId } = profile;
+  const [today] = useState(() => getUkCalendarDate(new Date()));
+  const taxPot = useMemo(
+    () =>
+      taxPotOn
+        ? selectTaxPot({
+            years: page.years,
+            estimates: page.estimates,
+            currentTaxYear,
+            today,
+            accounts: taxAccounts,
+            accountId: taxPotAccountId,
+          })
+        : null,
+    [taxPotOn, page.years, page.estimates, currentTaxYear, today, taxAccounts, taxPotAccountId],
+  );
+
   const [taxYearToDelete, setTaxYearToDelete] = useState<string | null>(null);
   const deleteTaxYearOutcome = useFetcherOutcome(fetcher, {
     onSuccess: () => setTaxYearToDelete(null),
@@ -378,12 +403,13 @@ const SelfAssessmentPage: FC<{
   // untaxed income outside PAYE, which the engine says by giving an estimate or naming the fact it
   // is missing. A year with expenses only, or ISA interest only, has no estimate, so no notice.
   const hasNonPayeIncome = activeYearData !== undefined || missingFact !== null;
-  const showEstimate = activeYearData !== undefined;
+  // The tax pot shows other years' estimates too, so it brings the notice with it.
+  const showEstimate = activeYearData !== undefined || (taxPot?.bills.length ?? 0) > 0;
   // The workings are offered with an estimate, and while one fact it needs is missing.
   const workingsOffered = hasNonPayeIncome && initialRecords.length > 0;
   // Rental records counted in full until they are linked (owner decision 6), and the share each
   // linked property gives, read from Accounts.
-  const shareNotice = page.shareNotice;
+  const share = estimateShareNotice(page, taxPot);
   const offers = calculatedInterestOffers({
     accounts: taxAccounts,
     records: initialRecords,
@@ -525,6 +551,14 @@ const SelfAssessmentPage: FC<{
         </Dialog>
       ) : null}
 
+      {taxPot ? (
+        <TaxPotCard
+          currentTaxYear={currentTaxYear}
+          pot={taxPot}
+          onSave={(accountId) => updateProfile({ taxPotAccountId: accountId })}
+        />
+      ) : null}
+
       <TaxSourcesPanel
         // The add menu sits in the hero or the empty state until the year has records, so it is
         // never offered twice (P25).
@@ -639,7 +673,11 @@ const SelfAssessmentPage: FC<{
 
       {/* The page's one notice, at its foot, under everything it covers. */}
       {showEstimate ? (
-        <TaxEstimateNotice scottish={taxRegion === "SCOTLAND"} shareNotice={shareNotice} />
+        <TaxEstimateNotice
+          scottish={taxRegion === "SCOTLAND"}
+          shareNotice={share?.notice ?? null}
+          shareYears={share?.years}
+        />
       ) : null}
 
       {editor.dialogs}

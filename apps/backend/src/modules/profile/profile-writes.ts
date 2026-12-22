@@ -8,6 +8,7 @@ import {
 import type { UpdateProfileRequest } from "@flump/api-contract";
 import {
   annualFromPayDay,
+  canBeTaxPot,
   MAX_HOURLY_RATE,
   MAX_HOURS_A_WEEK,
   MAX_PAY_DAY_AMOUNT,
@@ -23,6 +24,7 @@ import { openCountries } from "../../config/countries.config";
 import { claimVersion, preconditionFailed } from "../../contract/etag";
 import { Account } from "../../entities/account.entity";
 import { HOUSING_STATUSES, TAX_REGIONS, UserProfile } from "../../entities/user-profile.entity";
+import { TAX_POT_FOREIGN_KEY } from "../../migrations/AddTaxPotAccount1798474000000";
 import {
   birthYearOrNull,
   breathingRoomIdsOrNull,
@@ -417,12 +419,55 @@ export async function updateProfileIn(
   // A shallow copy: the update replaces fields (lists included), never changes one in place.
   const before = Object.assign(new UserProfile(), row);
   const wasOnboarded = applyProfileUpdate(row, body);
-  const saved = await repository.save(row);
+  if (body.taxPotAccountId !== undefined) {
+    row.taxPotAccountId = await taxPotAccountOrNull(em, userId, body.taxPotAccountId);
+  }
+  const saved = await repository.save(row).catch(rethrowTaxPotError);
   if (saved.currency !== before.currency) {
     await moveAccountsToCurrency(em, userId, before.currency, saved.currency);
   }
   return { profile: row, saved, before, wasOnboarded };
 }
+
+/**
+ * The account chosen as the tax pot: the person's own, and one the page offers (`canBeTaxPot`).
+ * Another person's account and one that does not exist get the same answer, so the refusal says
+ * nothing about anyone else's accounts. Null clears the choice. Whether the area is open for the
+ * person is the route's check.
+ */
+async function taxPotAccountOrNull(
+  em: EntityManager,
+  userId: string,
+  accountId: string | null,
+): Promise<string | null> {
+  if (accountId === null) {
+    return null;
+  }
+  const account = await em.getRepository(Account).findOne({ where: { id: accountId, userId } });
+  if (!account || !canBeTaxPot(account)) {
+    throw taxPotRefusal();
+  }
+  return account.id;
+}
+
+const taxPotRefusal = () =>
+  new BadRequestException(
+    "taxPotAccountId must be one of your current or savings accounts, or null",
+  );
+
+/**
+ * A save that raced past the check above: the account was deleted in between, so the foreign key
+ * refused it. The same 400, never a 500. The account is not locked instead: a delete locks the
+ * account and then the profile, which is locked here already, so the two could deadlock.
+ */
+const rethrowTaxPotError = (err: unknown): never => {
+  const e: { driverError?: { code?: string; constraint?: string } } =
+    err && typeof err === "object" ? err : {};
+  if (e.driverError?.code === "23503" && e.driverError.constraint === TAX_POT_FOREIGN_KEY) {
+    throw taxPotRefusal();
+  }
+  throw err;
+};
 
 /**
  * One currency per person: the accounts they keep themselves move with them, the amounts as typed,

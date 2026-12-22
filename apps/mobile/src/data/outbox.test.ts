@@ -1221,6 +1221,28 @@ describe("pay and profile details (owner, 11 December 2026)", () => {
     });
   });
 
+  it("a tax pot choice whose area has closed never holds up the other edits kept with it", async () => {
+    const { outbox, api } = setup({
+      "PATCH /user-profile": (body: unknown) =>
+        fieldValues(body)?.taxPotAccountId
+          ? fail("not-found", 404, "feature_disabled")
+          : { ...PROFILE, ...fieldValues(body), updatedAt: V2 },
+    });
+    const keep = (body: EditFields, base: EditFields) =>
+      outbox.update({ kind: "profile.update", target: "profile", body, base, version: V1 });
+    const pot = { taxPotAccountId: "11111111-1111-4111-8111-111111111111" };
+    await keep(pot, { taxPotAccountId: null });
+    await outbox.flush();
+    // On its own it waits, as any edit in a closed area does: it is never said to be saved.
+    expect(outbox.getState().edits.map((edit) => edit.body)).toEqual([pot]);
+    await keep({ annualSalary: 45_000 }, { annualSalary: 42_000 });
+    await outbox.flush();
+    expect(api.calls.filter((call) => call.method === "PATCH").at(-1)?.body).toEqual({
+      annualSalary: 45_000,
+    });
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
   it("shows at once in the profile, goes with If-Match, and merges with a salary changed elsewhere", async () => {
     let first = true;
     const { outbox, api, queryClient } = setup({
