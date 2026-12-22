@@ -265,3 +265,16 @@ describe("PayDetailsForm", () => {
     await expectHoldsAtDoubleText(<PayDetailsForm {...props} />);
   });
 });
+
+describe("PayDetailsForm outside the UK", () => {
+  it("asks for take-home pay and the job alone, and sends only what changed", async () => {
+    const onSave = jest.fn();
+    await draw({ ...payDetailsFormStates.outsideUk, onSave });
+    for (const field of ["frequency", "basis", "salary", "region", "student-loan", "pension"]) {
+      expect(screen.queryByTestId(`pay-details-${field}`)).toBeNull();
+    }
+    await user().type(screen.getByLabelText("Monthly take-home pay"), "2700");
+    await user().press(screen.getByRole("button", { name: "Save details" }));
+    expect(onSave).toHaveBeenCalledWith({ monthlyTakeHome: 2700 });
+  });
+});

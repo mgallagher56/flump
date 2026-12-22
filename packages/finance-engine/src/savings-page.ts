@@ -78,8 +78,14 @@ export const interestShownParts = (interest: SavingsInterestEstimate) => {
   return { total, isa, other: total - isa };
 };
 
-/** Says what the figure is before tax and which part is tax-free (an ISA), never a judgement. */
-export const interestSubtext = (interest: SavingsInterestEstimate): string => {
+/**
+ * Says what the figure is before tax and which part is tax-free (an ISA), never a judgement. ISAs
+ * are tax-free under UK rules only, so elsewhere no part is called tax-free.
+ */
+export const interestSubtext = (interest: SavingsInterestEstimate, ukRules = true): string => {
+  if (!ukRules) {
+    return "An estimate, before tax.";
+  }
   const shown = interestShownParts(interest);
   if (shown.isa > 0 && shown.other > 0) {
     return "An estimate, before tax. ISA interest is tax-free.";
@@ -101,6 +107,8 @@ export interface SavingsStripInput {
   interest: SavingsInterestEstimate | null;
   isaUsed: number | null;
   hasIsaAccount: boolean;
+  /** False outside the UK: no ISA card and no tax-free line. Defaults to the UK. */
+  ukRules?: boolean;
   workings?: {
     monthly?: FigureWorking | null;
     interest?: FigureWorking | null;
@@ -118,6 +126,7 @@ export function selectSavingsStrip({
   interest,
   isaUsed,
   hasIsaAccount,
+  ukRules = true,
   workings,
 }: SavingsStripInput): Array<SavingsStripCard> {
   const cards: Array<SavingsStripCard> = [];
@@ -134,11 +143,11 @@ export function selectSavingsStrip({
     cards.push({
       key: "interest",
       value: Math.round(interest.total),
-      subtext: interestSubtext(interest),
+      subtext: interestSubtext(interest, ukRules),
       working: workings?.interest ?? null,
     });
   }
-  if (cards.length > 0 && hasIsaAccount) {
+  if (cards.length > 0 && hasIsaAccount && ukRules) {
     cards.push({
       key: "isa",
       value: isRealFigure(isaUsed) ? isaUsed : null,
@@ -159,6 +168,8 @@ export interface SavingsPageInput<A extends RawAccount> {
   savingsBalanceWorking: FigureWorking | null;
   isaAllowanceUsed: number | null;
   isaAllowanceWorking: FigureWorking | null;
+  /** False outside the UK, where the ISA rules do not apply. Defaults to the UK. */
+  ukRules?: boolean;
 }
 
 export interface SavingsPageFigures<A extends RawAccount> {
@@ -192,8 +203,9 @@ export function selectSavingsPage<A extends RawAccount>(
   // the engine scales it by the share, so both are on one basis.
   const { total: monthly, working: monthlyWorking } = totalMonthlySavingWithWorking(accounts);
   const averageRate = balanceWeightedRate(accounts);
-  const interest = estimateSavingsInterestNext12Months(accounts);
-  const hasIsaAccount = accounts.some((acc) => isAdultIsaAccount(acc));
+  const ukRules = input.ukRules ?? true;
+  const interest = estimateSavingsInterestNext12Months(accounts, { ukRules });
+  const hasIsaAccount = ukRules && accounts.some((acc) => isAdultIsaAccount(acc));
   return {
     accounts,
     savedAccounts: input.accounts.filter((acc) => isSavingsAccountType(acc.type)),
@@ -213,6 +225,7 @@ export function selectSavingsPage<A extends RawAccount>(
       interest,
       isaUsed: input.isaAllowanceUsed,
       hasIsaAccount,
+      ukRules,
       workings: {
         monthly: monthlyWorking,
         interest: interest?.working ?? null,
@@ -230,6 +243,8 @@ export interface SavingsPageRows {
   today: Date;
   /** The current Europe/London month, "YYYY-MM": later recorded months are left out. */
   currentMonth: string;
+  /** False outside the UK, where the ISA rules do not apply. Defaults to the UK. */
+  ukRules?: boolean;
 }
 
 export interface SavingsPage extends SavingsPageFigures<RawAccount> {
@@ -255,6 +270,7 @@ export function selectSavingsPageFromRows(rows: SavingsPageRows): SavingsPage {
       savingsBalanceWorking: totals.working,
       isaAllowanceUsed: isa.used,
       isaAllowanceWorking: isa.working,
+      ukRules: rows.ukRules,
     }),
     recordedReturns: selectRecordedReturns(accounts, details, rows.currentMonth),
     ratesContext: getUkTaxYearContext(rows.today),

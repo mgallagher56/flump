@@ -40,9 +40,10 @@ export const AppProfile = UserProfileResponse.pick({
   firstName: true,
   lastName: true,
   email: true,
+  // Decides whether the UK parts of the app show (`useUkRules`).
+  country: true,
   enabledPages: true,
   dashboardWidgets: true,
-  country: true,
   updatedAt: true,
   currency: true,
 })

@@ -1,3 +1,4 @@
+import { usesUkRules } from "@flump/api-contract";
 import { PAY } from "@flump/copy/pay";
 import { getUkCalendarDate } from "@flump/finance-engine";
 import { PageBody, PageHeader } from "@repo/ui";
@@ -24,12 +25,13 @@ const TakeHomeContainer: FC = () => {
     [userProfile, rootProfile],
   );
   const effectiveSalary = salaryProfileFirst(profile);
+  const ukRules = usesUkRules(profile?.country);
 
   return (
     <PageBody className={pageRoot()} data-testid="take-home-page" id="take-home-page">
       <PageHeader
         titleAside={<PageHelp page="pay" />}
-        description={PAY.description}
+        description={ukRules ? PAY.description : PAY.descriptionOutsideUk}
         title={PAY.title}
       />
       <TakeHomeCalculator
@@ -37,7 +39,7 @@ const TakeHomeContainer: FC = () => {
         // The saved row from the first render.
         profile={profile}
       />
-      {profile?.payBasis === "hourly" ? (
+      {ukRules && profile?.payBasis === "hourly" ? (
         <HoursLogSection usualHoursAWeek={profile.usualHoursAWeek ?? null} />
       ) : null}
     </PageBody>

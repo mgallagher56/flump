@@ -21,6 +21,7 @@ import { Toast } from "../../components/Toast/Toast";
 import { ACCOUNTS, STUDENT_LOAN_FACTS, studentLoanFootnote, typeLine } from "../../copy/accounts";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OFFLINE_EDITS, rowNotes } from "../../copy/offline";
+import { useUkRules } from "../../country/ukRules";
 import { useWaitingRows } from "../../data/OutboxProvider";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import type { AccountRow as Row } from "../../features/accounts/accountsModel";
@@ -135,6 +136,7 @@ function Body({
   | "onOpenCheckIn"
   | "onChangeWhatCounts"
 >) {
+  const ukRules = useUkRules();
   // Saved figures shown offline (E12 S7): adding writes, so no way in is offered.
   const offline = useContext(ShellContext)?.offline ?? false;
   const theme = useTheme();
@@ -328,7 +330,7 @@ function Body({
                   }
                 : null
             }
-            footnote={list.countedStudentLoan ? studentLoanFootnote(true) : null}
+            footnote={list.countedStudentLoan ? studentLoanFootnote(true, ukRules) : null}
             testID="accounts-owe"
           >
             {owe.map(row)}
@@ -339,7 +341,7 @@ function Body({
             title={ACCOUNTS.notCountedTitle}
             description={ACCOUNTS.notCountedDescription}
             tile={GROUP_TILE.notCounted}
-            footnote={list.leftOutStudentLoan ? STUDENT_LOAN_FACTS : null}
+            footnote={list.leftOutStudentLoan && ukRules ? STUDENT_LOAN_FACTS : null}
             testID="accounts-not-counted"
           >
             {list.notCounted.map(row)}

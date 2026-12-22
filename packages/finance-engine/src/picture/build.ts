@@ -14,6 +14,7 @@ import type { PensionRateShare } from "../workplace-pension.js";
 import { selectBudgetFigures } from "./budget-figures.js";
 import { budgetEntryFromRow } from "./budget-rows.js";
 import type { BudgetRowLike } from "./budget-rows.js";
+import { figureUnknown } from "./figure.js";
 import type { Figure } from "./figure.js";
 import { profileFactsFromProfile } from "./input.js";
 import type { FinancialPictureInput } from "./input.js";
@@ -144,6 +145,8 @@ export function buildFinancialPicture(
   const asOf = opts.asOf ?? new Date();
   const debt = selectDebtTotals(snapshot);
   const isa = selectIsaAllowanceDetails(input.accounts, asOf);
+  // Outside the UK no figure is worked out from UK rules, whatever was saved while in the UK.
+  const ukRules = input.profile.ukRules !== false;
   const pensionPots = selectPensionPotsTotal(snapshot);
   return {
     takeHome,
@@ -164,19 +167,21 @@ export function buildFinancialPicture(
     ),
     fixedRateEnds: selectFixedRateEnds(input.accounts, asOf),
     loanToValue: selectLoanToValue(snapshot),
-    estimatedTaxDue: selectEstimatedTaxDue(input.profile, input.taxRecords, {
-      taxYear: opts.taxYear,
-      accounts: input.accounts,
-    }),
+    estimatedTaxDue: ukRules
+      ? selectEstimatedTaxDue(input.profile, input.taxRecords, {
+          taxYear: opts.taxYear,
+          accounts: input.accounts,
+        })
+      : figureUnknown([], "not-set"),
     savings: selectSavingsTotals(snapshot),
     debtSummary: selectDebtSummary(snapshot, asOf),
     consumerDebtTotal: selectConsumerDebtTotal(snapshot),
     consumerDebtWorking: debt.consumerDebtWorking,
-    isaAllowanceUsed: isa.used,
+    isaAllowanceUsed: ukRules ? isa.used : null,
     isaAllowanceWorking: isa.working,
     pensionPotsWorking: pensionPots.working,
     mortgageBalanceWorking: FIGURE_WORKINGS_BUILT ? buildMortgageBalanceWorking(snapshot) : null,
-    pensionContributionMonthly: selectPensionContributionMonthly(input.profile),
+    pensionContributionMonthly: ukRules ? selectPensionContributionMonthly(input.profile) : null,
     pensionRateShare: selectPensionRateShare(
       input.profile.pensionPercent,
       input.profile.pensionEmployerPercent,

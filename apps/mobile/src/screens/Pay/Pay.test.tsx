@@ -944,3 +944,41 @@ describe("Pay's 'Not sent yet' follows only the pay fields (device re-check, 16 
     }
   });
 });
+
+/** Ireland is the first country without UK rules (`COUNTRIES`). */
+describe("outside the UK", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("shows the typed take-home, never one worked out from a salary saved while in the UK", async () => {
+    await pay(fakeApi(routes(payHousehold({ ...EMPLOYEE, country: "IE", monthlyTakeHome: 2700 }))));
+    expect(await screen.findByText("£2,700")).toBeOnTheScreen();
+    expect(screen.getByText("What you take home each month.")).toBeOnTheScreen();
+    expect(treeText()).not.toMatch(/National Insurance|£2,107|Unverified estimate|pension/i);
+  });
+
+  it("with no take-home typed, asks for it, and the sheet asks for that and the job alone", async () => {
+    const h = payHousehold({ ...EMPLOYEE, country: "IE", monthlyTakeHome: null });
+    const { api, patch } = saving(h);
+    await pay(api);
+    const u = user();
+    expect(
+      await screen.findByText("Add your monthly take-home pay to use it in your budget."),
+    ).toBeOnTheScreen();
+    await u.press(screen.getByRole("link", { name: "Add take-home pay" }));
+    await settle();
+    expect(screen.queryByLabelText("Yearly salary before tax")).toBeNull();
+    expect(screen.queryByTestId("pay-details-region")).toBeNull();
+    expect(screen.queryByTestId("pay-details-student-loan")).toBeNull();
+    expect(screen.queryByTestId("pay-details-pension")).toBeNull();
+    await u.type(screen.getByLabelText("Monthly take-home pay"), "2700");
+    await u.press(screen.getByRole("button", { name: "Save details" }));
+    await settle();
+    expect(patch.mock.calls.map(([body]) => body)).toEqual([
+      expect.objectContaining({ monthlyTakeHome: 2700 }),
+    ]);
+  });
+});

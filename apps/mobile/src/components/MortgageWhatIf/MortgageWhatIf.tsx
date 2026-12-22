@@ -59,8 +59,8 @@ export interface MortgageWhatIfProps {
   /** The rate change in points, or null while blank. */
   delta: number | null;
   onDeltaChange: (delta: number | null) => void;
-  /** Web's third tool, "Overpay or save": the app's own calculator since S14. */
-  overpayOrSave: { label: string; accessibilityLabel?: string; onPress: () => void };
+  /** Web's third tool, "Overpay or save": the app's own calculator since S14. Left out outside the UK. */
+  overpayOrSave?: { label: string; accessibilityLabel?: string; onPress: () => void };
   /** The month the yearly table counts from. */
   today: Date;
   /** Defaults to "mortgage-what-if". */
@@ -106,15 +106,17 @@ export function MortgageWhatIf({
         onChange={onToolChange}
         testID={`${testID}-tool`}
       />
-      <Button
-        label={overpayOrSave.label}
-        accessibilityLabel={overpayOrSave.accessibilityLabel}
-        variant="link"
-        size="sm"
-        accessibilityRole="link"
-        testID={`${testID}-overpay-or-save`}
-        onPress={overpayOrSave.onPress}
-      />
+      {overpayOrSave ? (
+        <Button
+          label={overpayOrSave.label}
+          accessibilityLabel={overpayOrSave.accessibilityLabel}
+          variant="link"
+          size="sm"
+          accessibilityRole="link"
+          testID={`${testID}-overpay-or-save`}
+          onPress={overpayOrSave.onPress}
+        />
+      ) : null}
       {tool === "overpayment" ? (
         <Overpay
           values={values}

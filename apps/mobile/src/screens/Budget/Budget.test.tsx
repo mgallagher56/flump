@@ -1728,3 +1728,40 @@ describe("budget edits kept on this phone while offline (11 December 2026)", () 
     expect(screen.getByLabelText(HERO)).toBeOnTheScreen();
   });
 });
+
+describe("outside the UK", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("asks for the typed take-home pay, not a salary, and has no MoneyHelper link", async () => {
+    const h = renterHousehold([
+      {
+        name: "Take-home pay",
+        category: "income",
+        amount: 0,
+        isIncome: true,
+        linkKind: "take_home",
+      },
+      { name: "Rent", category: "housing", amount: 950, isEssential: true },
+    ]);
+    const { onAddSalary } = await budget(
+      fakeApi(
+        routes(h, {
+          "GET /user-profile": () => ({
+            ...h.profile,
+            country: "IE",
+            annualSalary: 32_000,
+            monthlyTakeHome: null,
+          }),
+        }),
+      ),
+    );
+    await user().press(await screen.findByRole("link", { name: "Add your take-home pay" }));
+    expect(onAddSalary).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/salary/i)).toBeNull();
+    expect(screen.queryByTestId("debt-help-link")).toBeNull();
+  });
+});

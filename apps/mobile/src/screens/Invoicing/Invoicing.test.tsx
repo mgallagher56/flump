@@ -2524,3 +2524,25 @@ describe("Invoicing screen on a tablet (tablet plan, piece 3)", () => {
     expect(await screen.findByTestId("work-timer-start")).toBeOnTheScreen();
   });
 });
+
+describe("Invoicing outside the UK", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("names no UK tax year and offers nothing about Self Assessment", async () => {
+    await renderInvoicing(
+      fakeApi(
+        routesFor({
+          overrides: { "GET /user-profile": () => ({ ...SELF_EMPLOYED, country: "IE" }) },
+        }),
+      ),
+    );
+    expect(await screen.findByTestId("invoicing-strip")).toBeOnTheScreen();
+    await openInvoices();
+    expect(screen.getByTestId(card(PAID))).toBeOnTheScreen();
+    expect(treeText()).not.toMatch(/2026\/27|Self Assessment|HMRC|GOV\.UK|Making Tax Digital/);
+  });
+});

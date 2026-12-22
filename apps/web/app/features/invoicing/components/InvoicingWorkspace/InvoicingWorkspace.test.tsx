@@ -1474,3 +1474,21 @@ describe("filterBar", () => {
     expect(filterBar()).not.toContain("ai_flex-start");
   });
 });
+
+describe("InvoicingWorkspace outside the UK", () => {
+  it("keeps the hours and invoices, and names no tax year or Self Assessment", () => {
+    const { container } = render(
+      <InvoicingWorkspace
+        invoices={invoicesFixture}
+        settings={settingsFixture}
+        settingsEtag='"2026-11-15T10:00:00.000Z"'
+        todayIso="2026-11-21"
+        ukRules={false}
+        workLogs={workLogsFixture}
+      />,
+    );
+    expect(screen.getByText("Unbilled hours")).toBeDefined();
+    expect(screen.getByText("Outstanding invoices")).toBeDefined();
+    expect(container.textContent).not.toMatch(/2026\/27|Paid in|Self Assessment/);
+  });
+});

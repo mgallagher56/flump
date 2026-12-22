@@ -586,3 +586,24 @@ describe("Savings", () => {
     });
   });
 });
+
+describe("outside the UK", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("keeps the balances and the interest, with no word of ISAs or tax-free interest", async () => {
+    const h = household([
+      { name: "Rainy day", type: "Saving", balance: 10_000, interestRate: 4.2, oct: 10_000 },
+    ]);
+    await savings(
+      fakeApi(routes(h, { "GET /user-profile": () => ({ ...h.profile, country: "IE" }) })),
+    );
+    // By hand: 10,000 x 4.2% = 420 over the year.
+    expect((await screen.findAllByText(/£420/)).length).toBeGreaterThan(0);
+    await settle();
+    expect(screen.queryByText(/\bISA|tax-free/i)).toBeNull();
+  });
+});

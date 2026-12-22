@@ -1,4 +1,9 @@
-import { DEFAULT_PHONE_TABS, resolvePhoneTabs } from "@flump/api-contract";
+import {
+  DEFAULT_PHONE_TABS,
+  featureAllowedInCountry,
+  resolvePhoneTabs,
+  usesUkRules,
+} from "@flump/api-contract";
 import type { FeatureKey, PhoneTabKey } from "@flump/api-contract";
 import {
   Bot,
@@ -81,6 +86,20 @@ export const DRAWER_FOOTER_ROUTES = [
   { key: "tools", label: "calculators", route: "/tools", icon: Calculator, feature: "calculators" },
   { key: "learn", label: "moneyGuides", route: "/learn", icon: Lightbulb },
 ] as const satisfies ReadonlyArray<NavRouteItem & { route: string; icon: IconComponent }>;
+
+/**
+ * Whether a row under the pages (the drawer's rows, the account menu) is for this person's country.
+ * Calculators work from UK rules. Money guides have no rollout flag; they too are written for the UK.
+ */
+export function isMenuRowInCountry(
+  row: { readonly key: string; readonly feature?: FeatureKey },
+  country: string | null | undefined,
+): boolean {
+  if (row.key === "learn") {
+    return usesUkRules(country);
+  }
+  return row.feature === undefined || featureAllowedInCountry(row.feature, country);
+}
 
 export const HOME_NAV_ROUTE: NavRouteItem = { key: "home", route: "/", icon: House };
 
@@ -185,15 +204,18 @@ export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
 export interface NavRouteFacts {
   /** The areas on for this person (rollout flags); absent or null shows every area. */
   features?: RolloutFeatures;
+  /** The person's country: an area it does not have is left out, never marked "Coming soon". */
+  country?: string | null;
 }
 
-/** Whether an item's area is on: its own `feature`, else its page's flag when it is a page. */
+/** An item's area: its own `feature`, else its page's flag when it is a page. */
+const areaOfNavItem = (item: NavRouteItem): FeatureKey | undefined =>
+  item.feature ?? pageFeatureOf(item.key);
+
+/** Whether an item's area is on for this person. */
 function isNavItemAreaOn(item: NavRouteItem, features: RolloutFeatures = null): boolean {
-  if (item.feature !== undefined) {
-    return isFeatureOn(features, item.feature);
-  }
-  const page = pageFeatureOf(item.key);
-  return page === undefined || isFeatureOn(features, page);
+  const area = areaOfNavItem(item);
+  return area === undefined || isFeatureOn(features, area);
 }
 
 /**
@@ -210,8 +232,9 @@ export function isSelfEmployedWorkVisible(
 
 /**
  * Drops pages the person has switched off and groups left with no pages. A page the person chose
- * whose area is not open yet stays, marked `comingSoon`. A group with exactly one page left becomes
- * a direct link to it (labelled by the group when `collapseTo` is "group").
+ * whose area is not open yet stays, marked `comingSoon`; one their country does not have goes. A
+ * group with exactly one page left becomes a direct link to it (labelled by the group when
+ * `collapseTo` is "group").
  */
 export function filterNavRoutes(
   routes: Array<NavRouteItem>,
@@ -224,8 +247,12 @@ export function filterNavRoutes(
     item.showWhen === "selfEmployedWork"
       ? isSelfEmployedWorkVisible(enabled)
       : Boolean(item.alwaysOn) || isEnabled(enabled, item.key as AppPageKey);
+  const inCountry = (item: NavRouteItem) => {
+    const area = areaOfNavItem(item);
+    return area === undefined || featureAllowedInCountry(area, facts.country);
+  };
   const marked = (item: NavRouteItem): Array<NavRouteItem> => {
-    if (!isChosen(item)) {
+    if (!isChosen(item) || !inCountry(item)) {
       return [];
     }
     return isNavItemAreaOn(item, features) ? [item] : [{ ...item, comingSoon: true }];

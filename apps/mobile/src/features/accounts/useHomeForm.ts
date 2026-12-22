@@ -23,6 +23,7 @@ import * as Crypto from "expo-crypto";
 import { useCallback, useMemo, useState } from "react";
 import { AccessibilityInfo } from "react-native";
 import { ACCOUNT_FORM, FIELD_ERRORS, FIX_FIELDS, saveFailedMessage } from "../../copy/accountForms";
+import { useUkRules } from "../../country/ukRules";
 import { useAccountWrites } from "../../data/accountWrites";
 import type { AccountWriteResult } from "../../data/accountWrites";
 import type { FormAccount } from "./useAccountForm";
@@ -122,6 +123,7 @@ export function useHomeForm({ mode, accounts, partnerMode, onSaved, onDeleted }:
   const writes = useAccountWrites();
   const editing = mode.kind === "edit";
   const [start, setStart] = useState<Start>(() => homeStartFor(mode, accounts));
+  const ukRules = useUkRules();
   const [form, setForm] = useState<HomeFormState>(start.state);
   const [requestKey] = useState(() => Crypto.randomUUID());
   const [unread, setUnread] = useState<ReadonlySet<HomeFigureField>>(new Set());
@@ -344,7 +346,7 @@ export function useHomeForm({ mode, accounts, partnerMode, onSaved, onDeleted }:
     otherMortgagesNote: otherMortgagesNote(pair),
     deleteMortgageTitle: pair.mortgage ? deleteMortgageTitle(pair.mortgage) : null,
     /** The add form's type select, as the account form lists it. */
-    typeOptions: accountFormTypeOptions(null),
+    typeOptions: accountFormTypeOptions(null, { ukRules }),
     patch,
     setFigure,
     setShare,

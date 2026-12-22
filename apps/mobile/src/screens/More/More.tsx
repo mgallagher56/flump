@@ -46,6 +46,8 @@ export interface MoreProps {
   employmentType?: string | null;
   /** The rollout flags: the areas open to this person, or null while not known (all open). */
   features?: ReadonlyArray<FeatureKey> | null;
+  /** The profile's country: pages it does not have are left out. */
+  country?: string | null;
 }
 
 /** Web's drawer rows and tiles carry a 24 point stamp in the teal ink; Sign out's is neutral. */
@@ -72,13 +74,14 @@ export function More({
   barPageKeys,
   employmentType,
   features = null,
+  country,
 }: MoreProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const tileBasis = FOOTER_TILE_MIN * Math.max(useTextScale(), 1);
   const version = appVersion();
   const trimmedName = profileName?.trim();
-  const facts = { selfEmployed: employmentType === "self-employed", features };
+  const facts = { selfEmployed: employmentType === "self-employed", features, country };
   const entries = moreEntries(enabledPages, barPageKeys, facts);
   return (
     <Screen edges={["right", "left"]}>

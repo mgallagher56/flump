@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createRoutesStub, data } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { OutsideUk } from "~/testUtils/outsideUk";
 import { RouteErrorBoundary, routeKeyFor } from "./RouteErrorBoundary";
 
 // The global test setup stubs useRevalidator and Form; this suite needs the real router behaviour.
@@ -375,5 +376,31 @@ describe("routeKeyFor covers every dynamic route", () => {
     ),
   )("%s: %s becomes %s", (_route, path, key) => {
     expect(routeKeyFor(path)).toBe(key);
+  });
+});
+
+const closedPage = () => {
+  const Stub = createRoutesStub([
+    {
+      path: "/",
+      loader: () => {
+        throw data({ kind: "not-found", comingSoon: "selfAssessment" }, { status: 404 });
+      },
+      Component: RouteContent,
+      ErrorBoundary: RouteErrorBoundary,
+    },
+  ]);
+  return <Stub initialEntries={["/"]} />;
+};
+
+describe("RouteErrorBoundary on a UK-only page", () => {
+  it("says it is only for the UK to a person elsewhere, and coming soon in the UK", async () => {
+    const { unmount } = render(closedPage(), { wrapper: OutsideUk });
+    expect(
+      await screen.findByRole("heading", { name: "This page is only for the UK" }),
+    ).toBeDefined();
+    unmount();
+    render(closedPage());
+    expect(await screen.findByRole("heading", { name: /coming soon/i })).toBeDefined();
   });
 });

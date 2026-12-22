@@ -6,6 +6,7 @@
  * their values. The two "Other" kinds keep an account with no subtype valid without guessing one.
  */
 import { INVESTMENT_SUBTYPE_OPTIONS, SAVINGS_SUBTYPE_OPTIONS } from "@flump/finance-engine";
+import { accountKindOptions } from "@flump/finance-engine/account-form";
 
 type SavingsAccountType = "Saving" | "Investment";
 
@@ -38,7 +39,7 @@ const saving = (subtype: string) =>
 const investment = (subtype: string) =>
   kind("Investment", subtype, labelOf(INVESTMENT_SUBTYPE_OPTIONS, subtype));
 
-export const SAVINGS_KIND_GROUPS: ReadonlyArray<SavingsKindGroup> = [
+const SAVINGS_KIND_GROUPS: ReadonlyArray<SavingsKindGroup> = [
   {
     label: "Savings",
     kinds: [
@@ -59,6 +60,27 @@ export const SAVINGS_KIND_GROUPS: ReadonlyArray<SavingsKindGroup> = [
     kinds: [investment("general_investment"), kind("Investment", "", "Other investment")],
   },
 ];
+
+/**
+ * The kinds offered here: outside the UK no ISAs, except the one an account is already saved as, so
+ * an ISA kept after a move still shows its kind on its own edit. A group left empty goes.
+ */
+export const savingsKindGroupsFor = (
+  ukRules: boolean,
+  savedSubtype?: string | null,
+): ReadonlyArray<SavingsKindGroup> => {
+  if (ukRules) {
+    return SAVINGS_KIND_GROUPS;
+  }
+  return SAVINGS_KIND_GROUPS.flatMap((group) => {
+    const offered = accountKindOptions(
+      group.kinds.map((k) => ({ value: k.subtype, kind: k })),
+      savedSubtype,
+      { ukRules },
+    );
+    return offered.length > 0 ? [{ ...group, kinds: offered.map((o) => o.kind) }] : [];
+  });
+};
 
 const ALL_KINDS = SAVINGS_KIND_GROUPS.flatMap((g) => g.kinds);
 

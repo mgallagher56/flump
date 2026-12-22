@@ -55,6 +55,10 @@ export const OVERVIEW = {
   addSalary: "Add your salary on the website",
   /** Opens Pay's Edit pay details sheet in the app. */
   addSalaryInApp: "Add your salary",
+  /** Web's outside the UK, where take-home pay is typed. */
+  addTakeHome: "Add your take-home pay",
+  addTakeHomeLine:
+    "Add your take-home pay to see what you have each month after essential spending.",
   /** Web's link to the housing details, which are on the website for now (S11). */
   addHousing: "Add your housing payment on the website",
   addSalaryLine: "Add your salary to see what you have each month after essential spending.",

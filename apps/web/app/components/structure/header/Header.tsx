@@ -51,9 +51,10 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
         enabledPages: profile.enabledPages || [],
         isPageEnabled,
         features,
+        country: profile.country,
         t,
       }),
-    [user, profile.enabledPages, features, t],
+    [user, profile.enabledPages, profile.country, features, t],
   );
   const renderLink = useMemo(() => createRenderNavLink(), []);
   const activeKey = findActiveNavKey(items, pathname);

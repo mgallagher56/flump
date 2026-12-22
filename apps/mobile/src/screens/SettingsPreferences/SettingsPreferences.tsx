@@ -176,7 +176,7 @@ function PreferencesForm({
   const online = useProfileSaves();
   // The rollout flags: settings for an area not open yet are left out, as on web.
   const features = useFeatures({ enabled: !offline });
-  const sectionSwitches = openSectionSwitches(features);
+  const sectionSwitches = openSectionSwitches(features, profile.country);
   const saves: ProfileSaves = offline
     ? { ...online, offline: true, save: async () => false }
     : online;
@@ -301,6 +301,7 @@ function PhoneTabs({
         enabledPages={enabledPages}
         selfEmployed={profileEmploymentType(profile) === "self-employed"}
         features={features}
+        country={profile.country}
         busy={saves.busy.has("phoneTabs")}
         disabled={saves.offline}
         onChange={(next) => void saves.save("phoneTabs", { phoneTabs: next })}
@@ -342,6 +343,7 @@ function QuickActions({
         enabledPages={enabledPages}
         selfEmployed={profileEmploymentType(profile) === "self-employed"}
         features={features}
+        country={profile.country}
         busy={saves.busy.has("quickActions")}
         disabled={saves.offline}
         onChange={(next) => void saves.save("quickActions", { quickActions: next })}

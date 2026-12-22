@@ -4,6 +4,7 @@ import {
   parseEtag,
   PROFILE_FINANCE_FIELDS,
   UpdateProfileRequest,
+  usesUkRules,
 } from "@flump/api-contract";
 import type { ProfileFinanceField } from "@flump/api-contract";
 import { salaryFromHourlyAnswers } from "@flump/finance-engine";
@@ -88,10 +89,14 @@ const PAY_FIELDS = ["annualSalary", "payBasis", "hourlyRate", "usualHoursAWeek"]
 
 /**
  * The columns read for a change set: the financial fields, the hours log's average (read, never
- * edited here, so hourly pay works out the salary the write will save) and the version.
+ * edited here, so hourly pay works out the salary the write will save), the country (whether a
+ * salary clears the typed take-home) and the version.
  */
 const SELECT = Object.fromEntries(
-  [...PROFILE_FINANCE_FIELDS, "loggedHoursAWeek", "id", "updatedAt"].map((key) => [key, true]),
+  [...PROFILE_FINANCE_FIELDS, "loggedHoursAWeek", "country", "id", "updatedAt"].map((key) => [
+    key,
+    true,
+  ]),
 ) as FindOptionsSelect<UserProfile>;
 
 const numberOrNull = (value: unknown): number | null =>
@@ -124,6 +129,8 @@ function toPrior(row: UserProfile): JsonObject {
     hasMortgage: Boolean(row.hasMortgage),
     propertyOwnershipShare: numberOrNull(row.propertyOwnershipShare) ?? 100,
     monthlyOtherOutgoings: numberOrNull(row.monthlyOtherOutgoings),
+    // Only outside the UK, where a saved salary leaves the typed take-home alone (profile-writes).
+    ...(!usesUkRules(row.country) && { keepsTakeHome: true }),
   };
 }
 
@@ -171,12 +178,15 @@ const editedKeys = (fields: Readonly<Partial<Record<ProfileFinanceField, JsonVal
 
 /**
  * The fields the write changes besides those sent: a salary saved without a take-home figure
- * clears the take-home figure (a saved salary always wins, UserProfileService slice 6).
+ * clears the take-home figure in the UK (a saved salary wins there, UserProfileService slice 6).
  */
 function derivedKeys(
   fields: Readonly<Partial<Record<ProfileFinanceField, JsonValue>>>,
+  prior: JsonObject,
 ): Array<ProfileFinanceField> {
-  return fields.annualSalary !== undefined && fields.monthlyTakeHome === undefined
+  return prior.keepsTakeHome !== true &&
+    fields.annualSalary !== undefined &&
+    fields.monthlyTakeHome === undefined
     ? ["monthlyTakeHome"]
     : [];
 }
@@ -333,7 +343,7 @@ function payDerivedValues(
     !sameValue(hourlySalary, prior.annualSalary)
   ) {
     derived.annualSalary = hourlySalary;
-    if (fields.monthlyTakeHome === undefined) {
+    if (prior.keepsTakeHome !== true && fields.monthlyTakeHome === undefined) {
       derived.monthlyTakeHome = null;
     }
   }
@@ -474,7 +484,7 @@ export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
     const derivedPay = payDerivedValues(fields, before);
     const shown = new Set<ProfileFinanceField>([
       ...editedKeys(fields),
-      ...derivedKeys(fields),
+      ...derivedKeys(fields, before),
       ...PROFILE_FINANCE_FIELDS.filter((key) => key in derivedPay),
     ]);
     const rows: Array<ReviewField> = [];

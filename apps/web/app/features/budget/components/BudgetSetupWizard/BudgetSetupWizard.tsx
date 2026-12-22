@@ -33,6 +33,7 @@ import { Link, useBlocker, useNavigate } from "react-router";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useScrollEdges } from "~/hooks/useScrollEdges";
+import { useUkRules } from "~/hooks/useUkRules";
 import type { BudgetEntry } from "~/types/budget";
 import { ESSENTIAL_SPENDING_HINT, ESSENTIAL_SPENDING_LABEL } from "../../essentialSpending";
 import { linkedSourceText } from "../../linkedEntries";
@@ -110,8 +111,6 @@ export interface BudgetSetupWizardProps {
    * as it is, then goes through each section.
    */
   mode?: "setup" | "edit" | "add";
-  /** Whether UK bills (council tax) are offered: `useUkRules()`. The UK when left out. */
-  ukRules?: boolean;
 }
 
 type WizardStep =
@@ -224,9 +223,9 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
   housingPayment = null,
   accounts = null,
   mode = "setup",
-  ukRules = true,
 }) => {
   const { formatCurrency } = useFormatCurrency();
+  const ukRules = useUkRules();
   const isEdit = mode === "edit";
   const isAdd = mode === "add";
   const steps = isEdit ? EDIT_STEPS : isAdd ? ADD_STEPS : STEPS;
@@ -545,7 +544,9 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
     const source = isBudgetAccountLink(line.linked)
       ? (linkedSourceText(line, linkableAccounts) ?? "")
       : line.linked === "take_home"
-        ? "From your salary in Profile"
+        ? ukRules
+          ? "From your salary in Profile"
+          : "From your take-home pay in Profile"
         : "From your housing details";
     return { value: line.notSet ? null : budgetRowMonthly(line), source };
   };
@@ -886,7 +887,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
                         <>
                           Your take-home pay of{" "}
                           <strong>{formatCurrency(Math.abs(monthlyTakeHome))}</strong> a month is in
-                          your budget, worked out from your salary in{" "}
+                          your budget, {ukRules ? "worked out from your salary in" : "as saved in"}{" "}
                           <Link className={tipLink()} to="/app/profile">
                             Profile
                           </Link>

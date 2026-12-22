@@ -175,6 +175,11 @@ export interface InvoicingWorkspaceProps {
   plusPrompt?: PlusPromptKind | null;
   /** One quiet notice under the figures, such as the Making Tax Digital notice (E28). */
   notice?: ReactNode;
+  /**
+   * False outside the UK: no UK tax year and no Self Assessment, on the figures, the invoices and
+   * "Mark as paid". Defaults to the UK.
+   */
+  ukRules?: boolean;
   /** The work timer above the work log entries; left out, no timer shows. */
   workTimer?: Pick<WorkTimerCardProps, "timer" | "savedLine" | "onStart" | "onStop" | "onDiscard">;
 }
@@ -330,6 +335,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   actionError,
   plusPrompt = null,
   notice,
+  ukRules = true,
   workTimer,
 }) => {
   const savedPage = useMemo(
@@ -1687,7 +1693,12 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                     <div className={sectionTitle()}>
                       {invoice.invoiceNumber}: {invoice.clientName}
                     </div>
-                    <div className={fieldHelper()}>{metaParts.map(formatMetaPart).join(" · ")}</div>
+                    <div className={fieldHelper()}>
+                      {metaParts
+                        .filter((part) => ukRules || part.kind !== "tax-year")
+                        .map(formatMetaPart)
+                        .join(" · ")}
+                    </div>
                   </div>
                   <div className={statusGroup()}>
                     <span className={statusPill({ tone: invoice.status })}>
@@ -1912,7 +1923,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                       </button>
                     ) : null}
 
-                    {invoice.status === "paid" ? (
+                    {ukRules && invoice.status === "paid" ? (
                       actions.isSyncedToTax ? (
                         <>
                           <span
@@ -2202,51 +2213,53 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           subtitle="Log self-employed hours, build numbered invoices, and track payments."
         />
 
-        <KpiStrip columns={4}>
-          {savedPage.kpiItems.map((item) => {
-            switch (item.key) {
-              case "unbilled-hours":
-                return (
-                  <KpiCard
-                    key={item.key}
-                    label="Unbilled hours"
-                    value={`${item.hoursFormatted} hrs`}
-                    subtext={`${item.entryCount} unbilled entries`}
-                  />
-                );
-              case "unbilled-amount":
-                return (
-                  <KpiCard
-                    key={item.key}
-                    label="Unbilled amount"
-                    value={money(item.amount)}
-                    subtext="Ready to add to a draft invoice"
-                  />
-                );
-              case "outstanding-invoices":
-                return (
-                  <KpiCard
-                    key={item.key}
-                    label="Outstanding invoices"
-                    value={money(item.amount)}
-                    subtext={`${item.issuedCount} issued`}
-                  />
-                );
-              case "paid-in-tax-year":
-                return (
-                  <KpiCard
-                    key={item.key}
-                    label={`Paid in ${item.taxYear}`}
-                    value={money(item.amount)}
-                    subtext={`${money(item.subtotal)} before VAT across ${item.paidCount} paid`}
-                  />
-                );
-              default: {
-                const exhaustive: never = item;
-                return exhaustive;
+        <KpiStrip columns={ukRules ? 4 : 3}>
+          {savedPage.kpiItems
+            .filter((item) => ukRules || item.key !== "paid-in-tax-year")
+            .map((item) => {
+              switch (item.key) {
+                case "unbilled-hours":
+                  return (
+                    <KpiCard
+                      key={item.key}
+                      label="Unbilled hours"
+                      value={`${item.hoursFormatted} hrs`}
+                      subtext={`${item.entryCount} unbilled entries`}
+                    />
+                  );
+                case "unbilled-amount":
+                  return (
+                    <KpiCard
+                      key={item.key}
+                      label="Unbilled amount"
+                      value={money(item.amount)}
+                      subtext="Ready to add to a draft invoice"
+                    />
+                  );
+                case "outstanding-invoices":
+                  return (
+                    <KpiCard
+                      key={item.key}
+                      label="Outstanding invoices"
+                      value={money(item.amount)}
+                      subtext={`${item.issuedCount} issued`}
+                    />
+                  );
+                case "paid-in-tax-year":
+                  return (
+                    <KpiCard
+                      key={item.key}
+                      label={`Paid in ${item.taxYear}`}
+                      value={money(item.amount)}
+                      subtext={`${money(item.subtotal)} before VAT across ${item.paidCount} paid`}
+                    />
+                  );
+                default: {
+                  const exhaustive: never = item;
+                  return exhaustive;
+                }
               }
-            }
-          })}
+            })}
         </KpiStrip>
 
         {notice}
@@ -2289,6 +2302,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           open={markPaidOpen}
           invoice={markPaidTarget}
           todayIso={markPaidToday}
+          ukRules={ukRules}
           onCancel={() => setMarkPaidOpen(false)}
           onConfirm={(paidDate, addToSelfAssessment) => {
             if (markPaidTarget) {

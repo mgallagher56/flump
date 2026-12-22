@@ -20,6 +20,7 @@ import type {
   HomeFormSectionId,
   HomeKind,
 } from "@flump/finance-engine/account-form";
+import { accountKindOptions } from "@flump/finance-engine/account-form";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
@@ -47,6 +48,7 @@ import { ACCOUNT_FORM, DELETE_ACCOUNT } from "../../copy/accountForms";
 import { ACCOUNT, ACCOUNTS, TYPE_LABEL } from "../../copy/accounts";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
+import { useUkRules } from "../../country/ukRules";
 import { useAccounts } from "../../data/checkIn";
 import { useProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
@@ -123,7 +125,7 @@ export function AccountFormScreen({ open, onBackToAccounts, ...props }: AccountF
   }
   // Read loosely, as S6 reads the home estimate: the profile pick keeps fields it does not name,
   // and an older backend without partner mode leaves it off, web's default.
-  const landlordOn = offersBuyToLet(profile.data?.enabledPages);
+  const landlordOn = offersBuyToLet(profile.data?.enabledPages, profile.data?.country);
   const partnerMode =
     typeof profile.data === "object" &&
     profile.data !== null &&
@@ -389,10 +391,15 @@ function Fields({
   const editable = form.busy === null;
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const ukRules = useUkRules();
   const kindOptions = fieldSet.kind
     ? [
         { value: "", label: ACCOUNT_FORM.notSet },
-        ...kindOptionsFor(fieldSet.kind.options, landlordOn, values.accountSubtype),
+        ...kindOptionsFor(
+          accountKindOptions(fieldSet.kind.options, form.savedKind, { ukRules }),
+          landlordOn,
+          values.accountSubtype,
+        ),
       ]
     : [];
   const balanceLabel = form.owed ? ACCOUNT_FORM.owed : ACCOUNT_FORM.balance;

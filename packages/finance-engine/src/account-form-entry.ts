@@ -27,6 +27,7 @@ export {
   accountFormToSend,
   accountFormTypeOptions,
   accountFormValues,
+  accountKindOptions,
   accountRequestFrom,
   changedFields,
   INVESTMENT_SUBTYPE_OPTIONS,

@@ -84,6 +84,7 @@ export function toMcpInputWire(raw: BuildContextPackInput, anonymise: boolean): 
       // leftovers, item 3); kept as null until the column drop removes it from the contract.
       mortgageType: null,
       propertyOwnershipShare: facts?.propertyOwnershipShare ?? null,
+      ...(facts?.ukRules === false && { ukRules: false }),
     },
     netWorthBasis: {
       countProperty: input.netWorthBasis.countProperty,

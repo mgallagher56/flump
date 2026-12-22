@@ -3,6 +3,7 @@ import { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PayHoursEntry } from "../../entities/pay-hours-entry.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
+import { deletePayHoursIn } from "./pay-hours-writes";
 import { PayHoursService } from "./pay-hours.service";
 
 /** An hourly profile: £15 an hour, 20 usual hours (£15,600 a year), with a typed take-home. */
@@ -77,7 +78,7 @@ function harness(profile: UserProfile | null, logged: Array<PayHoursEntry>, over
     transaction: vi.fn(<R>(work: (m: typeof em) => Promise<R>) => work(em)),
   });
   const service = new PayHoursService(dataSource);
-  return { service, saved, profileRepo, hoursRepo };
+  return { service, saved, profileRepo, hoursRepo, manager: Object.assign(dataSource.manager, em) };
 }
 
 describe("PayHoursService", () => {
@@ -109,6 +110,30 @@ describe("PayHoursService", () => {
       where: { userId: "user-1" },
       lock: { mode: "pessimistic_write" },
     });
+  });
+
+  it("keeps the typed take-home outside the UK, where nothing is worked out from a salary", async () => {
+    const { service, saved } = harness(hourlyProfile({ country: "IE" }), []);
+    await service.create("user-1", {
+      periodStart: "2026-12-14",
+      periodEnd: "2026-12-20",
+      hours: 40,
+    });
+    // £15 x 40 x 52 = £31,200.
+    expect(saved[0]?.annualSalary).toBe(31_200);
+    expect(saved[0]?.monthlyTakeHome).toBe(1100);
+  });
+
+  it("an undo outside the UK never brings back a take-home cleared since", async () => {
+    // £15 x 20 usual hours x 52 = £15,600, the salary before the hours were added.
+    const { manager, saved } = harness(
+      hourlyProfile({ country: "IE", annualSalary: 31_200, monthlyTakeHome: null }),
+      [row("2026-12-14", "2026-12-20", 40)],
+    );
+    const putBack = { annualSalary: 15_600, monthlyTakeHome: 1100 };
+    await deletePayHoursIn(manager, "user-1", "id-2026-12-14", { putBack });
+    expect(saved[0]?.annualSalary).toBe(15_600);
+    expect(saved[0]?.monthlyTakeHome).toBeNull();
   });
 
   it("keeps a salary-basis salary and take-home, saving only the average", async () => {

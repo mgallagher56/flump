@@ -1216,3 +1216,24 @@ describe("SettingsPreferences", () => {
     expect(emailSwitch()?.props.accessibilityState.checked).toBe(false);
   });
 });
+
+describe("SettingsPreferences outside the UK", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("offers no Self Assessment or landlord switch, and keeps the others", async () => {
+    const h = household(OWNER);
+    await preferencesPage(
+      fakeApi(routes(h, { "GET /user-profile": () => ({ ...h.profile, country: "IE" }) })),
+    );
+    await arrive();
+    expect(screen.queryByRole("switch", { name: "Self Assessment" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: /landlord/i })).toBeNull();
+    expect(
+      screen.getByRole("switch", { name: SECTION_SWITCH_COPY.invoicing.label }),
+    ).toBeOnTheScreen();
+  });
+});

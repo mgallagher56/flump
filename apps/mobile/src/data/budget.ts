@@ -100,6 +100,8 @@ const StripProfile = UserProfileResponse.pick({
   housingStatus: true,
   monthlyHousingCost: true,
   propertyOwnershipShare: true,
+  // Outside the UK take-home pay is typed, never worked out.
+  country: true,
 })
   .partial()
   .loose();

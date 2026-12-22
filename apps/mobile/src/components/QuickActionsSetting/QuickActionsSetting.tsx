@@ -5,8 +5,9 @@ import { View } from "react-native";
 import { QUICK_ACTIONS } from "../../copy/settings";
 import {
   isQuickActionAvailable,
-  quickActionLabel,
+  isQuickActionInCountry,
   quickActionsPickOf,
+  quickActionLabel,
 } from "../../navigation/quickActions";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
@@ -26,6 +27,8 @@ export interface QuickActionsSettingProps {
   enabledPages: ReadonlyArray<string> | null | undefined;
   /** The rollout flags: an option whose area is not open yet is left out. Null: all open. */
   features?: ReadonlyArray<FeatureKey> | null;
+  /** The profile's country: a page it does not have is left out. Null: the UK. */
+  country?: string | null;
   /** The profile's main work is self-employed (one way Log work is offered). */
   selfEmployed?: boolean;
   /** A save is running: pickers and the reset button ignore presses until it ends. */
@@ -46,6 +49,7 @@ export function QuickActionsSetting({
   quickActions,
   enabledPages,
   features = null,
+  country = null,
   selfEmployed = false,
   busy = false,
   disabled = false,
@@ -53,21 +57,23 @@ export function QuickActionsSetting({
 }: QuickActionsSettingProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const pick = quickActionsPickOf(quickActions);
+  const pick = quickActionsPickOf(quickActions, country);
   const isOn = (key: QuickActionKey) =>
-    isQuickActionAvailable(enabledPages, key, { selfEmployed, features });
+    isQuickActionAvailable(enabledPages, key, { selfEmployed, features, country });
   // As the phone tabs: Log work is offered only to people who work for themselves (or kept if
   // already picked); every other action is offered, marked when its page is switched off.
   const options: Array<{ value: SlotValue; label: string }> = [
     { value: NONE, label: QUICK_ACTIONS.none },
-    ...QUICK_ACTION_KEYS.filter((key) => key !== "logWork" || isOn(key) || pick.includes(key)).map(
-      (key) => ({
-        value: key,
-        label: isOn(key)
-          ? quickActionLabel(key)
-          : `${quickActionLabel(key)} ${QUICK_ACTIONS.switchedOff}`,
-      }),
-    ),
+    ...QUICK_ACTION_KEYS.filter(
+      (key) =>
+        isQuickActionInCountry(key, country) &&
+        (key !== "logWork" || isOn(key) || pick.includes(key)),
+    ).map((key) => ({
+      value: key,
+      label: isOn(key)
+        ? quickActionLabel(key)
+        : `${quickActionLabel(key)} ${QUICK_ACTIONS.switchedOff}`,
+    })),
   ];
   const isDefault = quickActions === null;
 

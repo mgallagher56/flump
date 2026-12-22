@@ -1203,3 +1203,18 @@ describe("isBudgetEmpty (E12 S10: web's empty state rule, moved so the phone rea
     ).toBe(false);
   });
 });
+
+describe("selectBudgetOverview outside the UK", () => {
+  it("asks for the typed take-home instead of a salary", () => {
+    const missing = {
+      budget: figureUnknown(["monthlyTakeHome"], "not-set"),
+      safeToSpend: figureUnknown(["annualSalary"], "not-set"),
+      takeHome: figureUnknown(["monthlyTakeHome"], "not-set"),
+    };
+    const linked = [{ linked: "take_home", notSet: true }] as const;
+    expect(selectBudgetOverview({ ...missing, budgetRows: linked }).prompt).toEqual({
+      kind: "typedTakeHomeNotSet",
+    });
+    expect(selectBudgetOverview(missing).subline).toBe("addTakeHome");
+  });
+});

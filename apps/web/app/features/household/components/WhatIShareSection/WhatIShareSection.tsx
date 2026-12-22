@@ -2,6 +2,7 @@ import { Eye } from "@flump/icons/web";
 import { Card, InlineAlert, Money, PageSection, Switch } from "@repo/ui";
 import type { FC } from "react";
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
+import { useUkRules } from "~/hooks/useUkRules";
 import type { HouseholdShareableAccount } from "../../household";
 import {
   shareBalance,
@@ -74,6 +75,7 @@ export const WhatIShareSection: FC<WhatIShareSectionProps> = ({
   onRetirementShareChange,
   onIncomeComparisonChange,
 }) => {
+  const ukRules = useUkRules();
   const hasPension = accounts?.some((a) => a.type === "Pension") ?? false;
 
   return (
@@ -134,29 +136,33 @@ export const WhatIShareSection: FC<WhatIShareSectionProps> = ({
           )
         ) : null}
 
-        <div className={accounts !== undefined ? shareDivider() : undefined}>
-          <Switch
-            checked={sharesRetirementEstimate}
-            disabled={retirementPending || !onRetirementShareChange}
-            hint={SHARE_RETIREMENT_HINT}
-            id="household-share-retirement-estimate"
-            label={SHARE_RETIREMENT_LABEL}
-            onChange={(event) => onRetirementShareChange?.(event.currentTarget.checked)}
-          />
-        </div>
+        {/* Both work from UK rules (pensions, Child Benefit); saved choices are kept elsewhere. */}
+        {ukRules ? (
+          <>
+            <div className={accounts !== undefined ? shareDivider() : undefined}>
+              <Switch
+                checked={sharesRetirementEstimate}
+                disabled={retirementPending || !onRetirementShareChange}
+                hint={SHARE_RETIREMENT_HINT}
+                id="household-share-retirement-estimate"
+                label={SHARE_RETIREMENT_LABEL}
+                onChange={(event) => onRetirementShareChange?.(event.currentTarget.checked)}
+              />
+            </div>
+            <div className={shareDivider()}>
+              <Switch
+                checked={sharesIncomeComparison}
+                disabled={incomeComparisonPending || !onIncomeComparisonChange}
+                hint={SHARE_INCOME_COMPARISON_HINT}
+                id="household-share-income-comparison"
+                label={SHARE_INCOME_COMPARISON_LABEL}
+                onChange={(event) => onIncomeComparisonChange?.(event.currentTarget.checked)}
+              />
+            </div>
+          </>
+        ) : null}
 
-        <div className={shareDivider()}>
-          <Switch
-            checked={sharesIncomeComparison}
-            disabled={incomeComparisonPending || !onIncomeComparisonChange}
-            hint={SHARE_INCOME_COMPARISON_HINT}
-            id="household-share-income-comparison"
-            label={SHARE_INCOME_COMPARISON_LABEL}
-            onChange={(event) => onIncomeComparisonChange?.(event.currentTarget.checked)}
-          />
-        </div>
-
-        <div className={shareDivider()}>
+        <div className={ukRules || accounts !== undefined ? shareDivider() : undefined}>
           <Switch
             checked={sharesJointSummary}
             disabled={pending}

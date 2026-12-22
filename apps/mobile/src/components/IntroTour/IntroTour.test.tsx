@@ -1,6 +1,7 @@
-import { SECTION_SWITCH_COPY, TOUR_AREA_COPY, TOUR_COPY } from "@flump/api-contract";
+import { SECTION_SWITCH_COPY, TOUR_AREA_COPY, TOUR_COPY, tourAreaCopy } from "@flump/api-contract";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
+import { CountryContext } from "../../country/ukRules";
 import { stringProp } from "../../testing/hostTree";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -126,5 +127,24 @@ describe("IntroTour", () => {
 
   it.each(Object.entries(introTourStates))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<IntroTour {...props} />);
+  });
+});
+
+describe("IntroTour outside the UK", () => {
+  it("words each area without UK tax or ISAs", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <CountryContext.Provider value="IE">
+          <IntroTour {...introTourStates.welcome} />
+        </CountryContext.Provider>
+      </ThemeProvider>,
+    );
+    const u = userEvent.setup();
+    await u.press(screen.getByRole("button", { name: TOUR_COPY.welcome.start }));
+    for (const area of introTourStates.welcome.areas) {
+      expect(heading()).toBe(tourAreaCopy(area, false).heading);
+      expect(screen.queryByText(/National Insurance|\bISA|\bUK\b/)).toBeNull();
+      await u.press(screen.getByRole("button", { name: TOUR_COPY.next }));
+    }
   });
 });

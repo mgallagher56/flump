@@ -1,6 +1,7 @@
 import { Building2 } from "@flump/icons/web";
 import { Button, PageSection } from "@repo/ui";
 import type { FC } from "react";
+import { useUkRules } from "~/hooks/useUkRules";
 import {
   btlCard,
   btlList,
@@ -45,6 +46,7 @@ export interface BtlOverviewProps {
  * its gross yield. Rent is entered once, in Self Assessment, linked to the property (HM-5, L22).
  */
 export const BtlOverview: FC<BtlOverviewProps> = ({ properties, onManage, onAddProperty }) => {
+  const ukRules = useUkRules();
   const count = properties.length;
   const adds = count === 0 && onAddProperty !== undefined;
   const hasYield = (property: BtlOverviewProperty) =>
@@ -91,7 +93,7 @@ export const BtlOverview: FC<BtlOverviewProps> = ({ properties, onManage, onAddP
             ))}
           </ul>
         ) : null}
-        {anyWithoutRent ? (
+        {anyWithoutRent && ukRules ? (
           <p className={btlPrompt()}>
             Add rent in Self Assessment, linked to a property, to see that property&apos;s yield.
           </p>

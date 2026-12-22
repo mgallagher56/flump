@@ -2,6 +2,7 @@ import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import customRender from "~/testUtils/customRender";
+import { OutsideUk } from "~/testUtils/outsideUk";
 import AvatarMenu from "./AvatarMenu";
 
 vi.mock("react-router", () => ({
@@ -164,5 +165,14 @@ describe("<AvatarMenu />", () => {
     // The shared i18n mock returns keys: "Connect AI" then "Coming soon" in the app.
     expect(labels).toContain("connectAicomingSoon");
     expect(labels).toContain("calculatorscomingSoon");
+  });
+});
+
+describe("<AvatarMenu /> outside the UK", () => {
+  it("lists no Calculators or Money guides", () => {
+    customRender(<AvatarMenu user={{ id: "1" }} />, { wrapper: OutsideUk });
+    open();
+    const links = screen.getAllByRole("menuitem").filter((el) => el.tagName === "A");
+    expect(links.map((l) => l.textContent)).toEqual(["profile", "settings", "connectAi"]);
   });
 });

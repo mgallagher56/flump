@@ -566,3 +566,42 @@ describe("edges the mutation run found untested", () => {
     expect(rows.map((r) => r.monthly)).toEqual([null, null]);
   });
 });
+
+const stripOf = (ukRules: boolean) =>
+  JSON.stringify(
+    selectSavingsPageFromRows({
+      accounts: [{ id: "i", name: "Cash ISA", type: "Saving", balance: 10_000, interestRate: 4 }],
+      details: null,
+      today: new Date("2026-12-04T12:00:00Z"),
+      currentMonth: "2026-12",
+      ukRules,
+    }).strip,
+  );
+
+describe("outside the UK", () => {
+  it("leaves out the ISA card and the tax-free line, and keeps the rest", () => {
+    // Monthly 200 + 100 = 300, as in the UK: only what the ISA rules add goes.
+    const page = selectSavingsPageFromRows({
+      accounts: OWNER,
+      details: null,
+      today: new Date("2026-12-04T12:00:00Z"),
+      currentMonth: "2026-12",
+      ukRules: false,
+    });
+    expect(page.hasIsaAccount).toBe(false);
+    expect(page.monthly).toBe(300);
+    expect(page.total).toBe(18_100);
+    expect(page.strip.map((c) => c.key)).toEqual(["monthly", "interest"]);
+  });
+
+  it("calls no interest tax-free", () => {
+    expect(interestSubtext(interest(100, 40), false)).toBe("An estimate, before tax.");
+    expect(interestSubtext(interest(100, 40))).toMatch(/tax-free/u);
+  });
+
+  it("the interest working of a kept ISA says nothing of tax-free interest", () => {
+    expect(stripOf(true)).toContain("Interest in an ISA is tax-free.");
+    expect(stripOf(false)).toContain("Figures are before any tax.");
+    expect(stripOf(false)).not.toMatch(/tax-free/u);
+  });
+});

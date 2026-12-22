@@ -99,7 +99,7 @@ export function useSetupChecklist({ offline }: { offline: boolean }): HomeCheckl
     return {
       ...flags,
       completedSteps,
-      enabledPages: pagesInOpenAreas(p.enabledPages, { features }),
+      enabledPages: pagesInOpenAreas(p.enabledPages, { features, country: p.country }),
     };
   }, [a, b, p, records, taxRead, skipped, features]);
 

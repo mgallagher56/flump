@@ -3,6 +3,7 @@ import { expectPageRules } from "@repo/ui/testing";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { OutsideUk } from "~/testUtils/outsideUk";
 import DebtContainer from "./DebtContainer";
 
 const fetcherState = vi.hoisted(() => ({
@@ -1421,5 +1422,22 @@ describe("DebtContainer adding and editing", () => {
     expect(
       within(screen.getByRole("alertdialog")).queryByText("We couldn't reach the server."),
     ).toBeNull();
+  });
+});
+
+const ukParts = () => [
+  screen.queryByText("UK debt calculators"),
+  screen.queryByText("Compare paying off early with saving"),
+  screen.queryByText(/MoneyHelper/),
+];
+
+describe("DebtContainer by country", () => {
+  it("shows the UK calculators and MoneyHelper in the UK only, and the debts everywhere", () => {
+    const { unmount } = render(<DebtContainer />);
+    expect(ukParts()).not.toContain(null);
+    unmount();
+    render(<DebtContainer />, { wrapper: OutsideUk });
+    expect(ukParts()).toEqual([null, null, null]);
+    expect(screen.getAllByText("Everyday credit card").length).toBeGreaterThan(0);
   });
 });

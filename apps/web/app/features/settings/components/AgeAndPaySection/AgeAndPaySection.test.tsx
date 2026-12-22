@@ -415,3 +415,27 @@ describe("<AgeAndPaySection /> pay frequency and hourly pay", () => {
     ).toBeDefined();
   });
 });
+
+describe("<AgeAndPaySection /> outside the UK", () => {
+  const abroad: UserProfile = { ...SAVED, country: "IE", monthlyTakeHome: 2500 };
+
+  it("asks for the take-home pay, and no salary, pay basis or pension contribution", () => {
+    const { container } = render(<AgeAndPaySection now={NOW} profile={abroad} onSave={vi.fn()} />);
+    expect(screen.getByLabelText<HTMLInputElement>("Monthly take-home pay").value).toBe("2,500");
+    expect(screen.getByLabelText("Year of birth")).toBeDefined();
+    expect(screen.queryByLabelText(/salary/i)).toBeNull();
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(container.textContent).not.toMatch(/pension|salary/i);
+  });
+
+  it("saves a typed take-home on its own, and nothing when it has not changed", async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(<AgeAndPaySection now={NOW} profile={abroad} onSave={onSave} />);
+    const field = screen.getByLabelText("Monthly take-home pay");
+    fireEvent.blur(field);
+    expect(onSave).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: "2700" } });
+    fireEvent.blur(field);
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ monthlyTakeHome: 2700 }));
+  });
+});

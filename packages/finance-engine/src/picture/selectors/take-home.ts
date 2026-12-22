@@ -212,8 +212,11 @@ export function selectTakeHome(
   const f: ProfileFacts = { ...facts, ...opts.overrides };
 
   // No salary saved, but a take-home typed as net pay: that is the take-home (decision 2). A
-  // saved salary always wins, since tax, pension and student loan are worked out from it.
-  const salarySaved = f.annualSalary !== null && f.annualSalary > 0;
+  // saved salary always wins, since tax, pension and student loan are worked out from it. Outside
+  // the UK nothing can be worked out from a salary, so the typed figure is the only take-home and
+  // a salary saved before a move is left alone.
+  const ukRules = f.ukRules !== false;
+  const salarySaved = ukRules && f.annualSalary !== null && f.annualSalary > 0;
   const typed = f.monthlyTakeHome;
   if (!salarySaved && typed !== null && typed !== undefined && typed > 0) {
     return figureKnown<TakeHome>(
@@ -230,6 +233,10 @@ export function selectTakeHome(
       },
       "user",
     );
+  }
+
+  if (!ukRules) {
+    return figureUnknown(["monthlyTakeHome"], "not-set");
   }
 
   const missing: Array<FactKey> = [];

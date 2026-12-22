@@ -19,6 +19,8 @@ export interface SavingsSummaryCardsProps {
   isaUsed: number | null;
   /** True when an account has ISA in its name. False hides the ISA card. */
   hasIsaAccount: boolean;
+  /** False outside the UK: no ISA card, and no part of the interest is called tax-free. */
+  ukRules?: boolean;
   /** Engine-built workings for total savings, saved each month, interest and ISA paid in (W5 / G15). */
   workings?: {
     total?: FigureWorking | null;
@@ -42,6 +44,7 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
   interest,
   isaUsed,
   hasIsaAccount,
+  ukRules = true,
   workings,
 }) => {
   // Which cards show, their rounding and the interest sentence are the engine's (E12 S12).
@@ -50,6 +53,7 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
     interest,
     isaUsed,
     hasIsaAccount,
+    ukRules,
     workings,
   }).map((card) => {
     if (card.key === "monthly") {

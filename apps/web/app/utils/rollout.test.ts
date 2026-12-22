@@ -42,3 +42,10 @@ describe("the intro's screens and switches by area", () => {
     expect(openSectionSwitches(["pay", "budget"])).toEqual([]);
   });
 });
+
+describe("the intro's switches by country", () => {
+  it("leaves out Self Assessment and landlord outside the UK", () => {
+    expect(openSectionSwitches(null, "IE")).toEqual(["mortgage", "invoicing"]);
+    expect(openSectionSwitches(null, "GB")).toEqual(["tax", "mortgage", "landlord", "invoicing"]);
+  });
+});

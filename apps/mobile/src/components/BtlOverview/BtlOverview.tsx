@@ -2,6 +2,7 @@ import type { BtlPropertyYield } from "@flump/finance-engine/self-assessment";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { BTL_OVERVIEW, btlPropertyCount, grossYieldLine } from "../../copy/mortgage";
+import { useUkRules } from "../../country/ukRules";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
@@ -42,6 +43,7 @@ export function BtlOverview({
   onAddProperty,
   testID = "btl-overview",
 }: BtlOverviewProps) {
+  const ukRules = useUkRules();
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const count = properties.length;
@@ -107,7 +109,7 @@ export function BtlOverview({
               ))}
             </View>
           ) : null}
-          {anyWithoutRent ? (
+          {anyWithoutRent && ukRules ? (
             <Text textStyle="body.sm" color="secondary" testID={`${testID}-prompt`}>
               {BTL_OVERVIEW.prompt}
             </Text>

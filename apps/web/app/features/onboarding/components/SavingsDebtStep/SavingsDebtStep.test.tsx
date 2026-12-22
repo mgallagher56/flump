@@ -54,3 +54,24 @@ describe("<SavingsDebtStep />", () => {
     expect(onSkip).toHaveBeenCalled();
   });
 });
+
+describe("<SavingsDebtStep /> outside the UK", () => {
+  it("asks about cash savings without naming an ISA", () => {
+    render(
+      <StepHarness>
+        {({ values, update }) => (
+          <SavingsDebtStep
+            onBack={vi.fn()}
+            onNext={vi.fn()}
+            onSkip={vi.fn()}
+            ukRules={false}
+            update={update}
+            values={values}
+          />
+        )}
+      </StepHarness>,
+    );
+    expect(screen.getByLabelText(/^cash savings/i)).toBeDefined();
+    expect(screen.queryByText(/ISA/)).toBeNull();
+  });
+});

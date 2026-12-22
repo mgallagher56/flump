@@ -186,4 +186,24 @@ describe("enabledPhoneTabKeys", () => {
       enabledPhoneTabKeys({ enabledPages: ["accounts", "invoicing"], employmentType: "employed" }),
     ).toEqual(["accounts", "takeHome", "invoicing"]);
   });
+
+  it("skips a saved tab that is only for the UK outside it, and offers none", () => {
+    const profile = {
+      phoneTabs: ["pension", "debt", "savings"],
+      enabledPages: ["accounts", "budget", "debt", "savings", "pension", "tax"],
+    };
+    expect(resolveMobilePhoneTabs({ ...profile, country: "GB" })).toEqual([
+      "pension",
+      "debt",
+      "savings",
+    ]);
+    expect(resolveMobilePhoneTabs({ ...profile, country: "IE" })).toEqual([
+      "debt",
+      "savings",
+      "budget",
+    ]);
+    const offered = enabledPhoneTabKeys({ ...profile, country: "IE" });
+    expect(offered).not.toContain("tax");
+    expect(offered).not.toContain("pension");
+  });
 });

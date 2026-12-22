@@ -39,6 +39,7 @@ import { RolloutFeaturesContext } from "./hooks/useRolloutFeatures";
 import { forgetRootUserOnAuthError, useRootUser } from "./hooks/useRootUser";
 import { useRouteFocus } from "./hooks/useRouteFocus";
 import { useScrollRestoreAfterGrowth } from "./hooks/useScrollRestoreAfterGrowth";
+import { CountryContext } from "./hooks/useUkRules";
 import { useSavedProfile } from "./hooks/useUserProfile";
 import type { UserProfile } from "./hooks/useUserProfile";
 import i18n from "./i18n";
@@ -290,7 +291,7 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
   // onboarding provide none, so their headers carry no orbs.
   const area = areaFor(useLocation().pathname);
   return (
-    <>
+    <CountryContext.Provider value={profile.country}>
       <VisuallyHidden as="a" focusable href="#main-content">
         Skip to content
       </VisuallyHidden>
@@ -366,7 +367,7 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
           </ToastProvider>
         </PageActionsProvider>
       </div>
-    </>
+    </CountryContext.Provider>
   );
 }
 

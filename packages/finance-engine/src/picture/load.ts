@@ -1,3 +1,4 @@
+import { COUNTRIES, COUNTRY_CODES } from "../countries.js";
 import type { NetWorthBasis } from "../net-worth-basis.js";
 import { PortfolioSnapshot } from "../portfolio.js";
 import type { RawAccount, RawAccountDetail } from "../portfolio.js";
@@ -135,6 +136,10 @@ export function profileFromFacts(
   }
   if (facts.propertyOwnershipShare != null) {
     profile.propertyOwnershipShare = facts.propertyOwnershipShare;
+  }
+  if (facts.ukRules === false) {
+    // The facts say only that UK rules do not apply, so any such country maps back to them.
+    profile.country = COUNTRY_CODES.find((code) => !COUNTRIES[code].ukRules);
   }
   return profile;
 }

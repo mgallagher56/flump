@@ -1,4 +1,4 @@
-import { SECTION_SWITCH_KEYS } from "@flump/api-contract";
+import { SECTION_SWITCH_KEYS, sectionSwitchAllowedInCountry } from "@flump/api-contract";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useUserProfile } from "~/hooks/useUserProfile";
@@ -19,11 +19,19 @@ const TOUR_SAVE_FAILED = "We could not save that change. Nothing has changed. Tr
  * (which hold `mortgage`). Every other page stays as it was (an empty list reads as the defaults).
  */
 export function tourProfileUpdate(
-  profile: (IntroProfile & { enabledPages?: ReadonlyArray<string> | null }) | null | undefined,
+  profile:
+    | (IntroProfile & { enabledPages?: ReadonlyArray<string> | null; country?: string | null })
+    | null
+    | undefined,
   choices: SwitchChoices | null,
 ): UserProfileUpdate {
   const introsSeen = introsSeenWith(profile, "tour");
-  const all = Object.fromEntries(SECTION_SWITCH_KEYS.map((key) => [key, choices?.[key] === true]));
+  // A switch the person's country does not have was never theirs to answer: it stays as saved.
+  const all = Object.fromEntries(
+    SECTION_SWITCH_KEYS.filter((key) => sectionSwitchAllowedInCountry(key, profile?.country)).map(
+      (key) => [key, choices?.[key] === true],
+    ),
+  );
   return { introsSeen, enabledPages: withSectionSwitches(profile?.enabledPages, all) };
 }
 

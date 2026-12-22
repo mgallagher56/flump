@@ -42,6 +42,7 @@ import type {
   HomePairAccount,
   SavedAccountForForm,
 } from "@flump/finance-engine";
+import { accountKindOptions } from "@flump/finance-engine/account-form";
 import { zeroAmount } from "@flump/format";
 import { Pencil } from "@flump/icons/web";
 import {
@@ -70,6 +71,7 @@ import { HomeFormFields } from "~/features/accounts/components/HomeFormFields/Ho
 import { JointOwnershipFields } from "~/features/accounts/components/JointOwnershipFields/JointOwnershipFields";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { HomeEquityLine } from "~/features/mortgage/components/HomeEquityLine/HomeEquityLine";
+import { useUkRules } from "~/hooks/useUkRules";
 import type { loader } from "~/routes/app.accounts._index";
 import { versionField } from "~/services/conflict";
 import { kindOptionsFor } from "~/utils/buyToLetOffers";
@@ -270,6 +272,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
     useLoaderData<typeof loader>() ?? {};
   const { t } = useTranslation();
   const fetcher = useFetcher();
+  const ukRules = useUkRules();
   const [modalOpen, setModalOpen] = useState(defaultOpen);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [planError, setPlanError] = useState<string | null>(null);
@@ -613,16 +616,16 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
           {...controlProps(field)}
           name="type"
           // An edit also lists Mortgage, so another debt can still become one.
-          options={accountFormTypeOptions(isEditAccount ? selectedAccount.type : null).map(
-            (type) => ({
-              value: type,
-              // The add form's one entry for a home, with or without its mortgage.
-              label:
-                !isEditAccount && type === HOME_FORM_TYPE
-                  ? HOME_FORM_TYPE_LABEL
-                  : (TYPE_LABEL[type] ?? type),
-            }),
-          )}
+          options={accountFormTypeOptions(isEditAccount ? selectedAccount.type : null, {
+            ukRules,
+          }).map((type) => ({
+            value: type,
+            // The add form's one entry for a home, with or without its mortgage.
+            label:
+              !isEditAccount && type === HOME_FORM_TYPE
+                ? HOME_FORM_TYPE_LABEL
+                : (TYPE_LABEL[type] ?? type),
+          }))}
           value={accountType ?? ""}
           onChange={(e) => changeType(e.target.value)}
         />
@@ -844,7 +847,11 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                           options={[
                             { value: "", label: "Not set" },
                             ...kindOptionsFor(
-                              fieldSet.kind?.options ?? [],
+                              accountKindOptions(
+                                fieldSet.kind?.options ?? [],
+                                isEditAccount ? selectedAccount.accountSubtype : null,
+                                { ukRules },
+                              ),
                               landlordOn,
                               formInput.accountSubtype,
                             ).map((o) => ({

@@ -417,3 +417,31 @@ describe("SettingsProfile", () => {
     expect(scrollTo).not.toHaveBeenCalled();
   });
 });
+
+describe("SettingsProfile outside the UK", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("shows the typed take-home, not a UK salary saved before, and no tax region", async () => {
+    const h = household(OWNER);
+    await profilePage(
+      fakeApi(
+        routes(h, {
+          "GET /user-profile": () => ({
+            ...h.profile,
+            country: "IE",
+            annualSalary: 48_000,
+            monthlyTakeHome: 2700,
+            taxRegion: "SCOTLAND",
+          }),
+        }),
+      ),
+    );
+    await settle();
+    expect(screen.getByLabelText("Pay, £2,700 take-home a month")).toBeOnTheScreen();
+    expect(screen.queryByText(/tax region/i)).toBeNull();
+  });
+});

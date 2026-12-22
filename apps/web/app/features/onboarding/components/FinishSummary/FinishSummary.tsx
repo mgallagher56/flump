@@ -45,6 +45,8 @@ export interface FinishSummaryProps {
   steps?: ReadonlyArray<StepId>;
   /** False while Budget is not open yet (rollout flags): no "Finish and add common budget items". */
   budgetOpen?: boolean;
+  /** False outside the UK: no student loan row, and the savings row names no ISA. */
+  ukRules?: boolean;
 }
 
 const REGIONS: Record<string, string> = {
@@ -114,6 +116,7 @@ export const FinishSummary: FC<FinishSummaryProps> = ({
   stepStates = {},
   steps = STEP_IDS,
   budgetOpen = true,
+  ukRules = true,
 }) => {
   const classes = finishSummaryRecipe();
   const { formatCurrency } = useFormatCurrency();
@@ -140,7 +143,9 @@ export const FinishSummary: FC<FinishSummaryProps> = ({
           : null,
         // An age that cannot be saved is left out, matching what Finish stores.
         birthYearFromAge(values.age) === undefined ? null : ["Age", String(values.age)],
-        ["Student loan plan", STUDENT_LOANS[values.studentLoanPlan] ?? values.studentLoanPlan],
+        ukRules
+          ? ["Student loan plan", STUDENT_LOANS[values.studentLoanPlan] ?? values.studentLoanPlan]
+          : null,
       ]),
     },
     {
@@ -158,7 +163,7 @@ export const FinishSummary: FC<FinishSummaryProps> = ({
       id: "savings",
       title: STEP_LABELS.savings,
       rows: entered([
-        money("Cash and ISA savings", values.cashSavings),
+        money(ukRules ? "Cash and ISA savings" : "Cash savings", values.cashSavings),
         money("Pension pot", values.pensionPot),
         values.pensionPercent === null
           ? null

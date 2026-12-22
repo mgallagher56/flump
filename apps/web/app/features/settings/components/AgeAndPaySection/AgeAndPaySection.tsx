@@ -1,3 +1,4 @@
+import { usesUkRules } from "@flump/api-contract";
 import {
   hourlyPayHint,
   PAY_DETAILS,
@@ -96,6 +97,8 @@ interface AgeAndPayValues {
   birthYear: number | null;
   employmentType: EmploymentType | null;
   annualSalary: number | null;
+  /** Typed only outside the UK, where no take-home is worked out from the salary. */
+  monthlyTakeHome: number | null;
   payFrequency: PayFrequency;
   payBasis: PayBasis;
   hourlyRate: number | null;
@@ -108,6 +111,7 @@ const valuesFromProfile = (profile: UserProfile): AgeAndPayValues => ({
   birthYear: profile.birthYear ?? null,
   employmentType: profile.employmentType ?? null,
   annualSalary: profile.annualSalary ?? null,
+  monthlyTakeHome: profile.monthlyTakeHome ?? null,
   payFrequency: payFrequencyOrMonthly(profile.payFrequency),
   payBasis: profile.payBasis === "hourly" ? "hourly" : "salary",
   hourlyRate: profile.hourlyRate ?? null,
@@ -131,7 +135,8 @@ export interface AgeAndPaySectionProps {
  * ask for. Same save model as the rest of the Profile page: a field saves when it is left or on
  * Enter, only if it changed, with a "Saved" toast; a failed save puts the saved value back and
  * says so on the card. Year of birth only, never a full date (E23 D-3-B), and no State Pension age
- * is worked out here (RD10: the user types their own on Retirement).
+ * is worked out here (RD10: the user types their own on Retirement). Outside the UK pay is one
+ * typed figure, the monthly take-home; the salary, pay basis and pension fields are UK ones.
  */
 export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, now }) => {
   const { updateProfile } = useUserProfile();
@@ -142,6 +147,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
   // Outside a router (unit tests, stories) the link is a plain anchor.
   const inRouter = useInRouterContext();
 
+  const ukRules = usesUkRules(profile.country);
   const currentYear = ukCalendarYear(now);
   const initial = valuesFromProfile(profile);
   // The hours log average (Pay page) the server uses over the usual hours; null with no log.
@@ -159,6 +165,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
     initial.employmentType,
   );
   const [salary, setSalary] = useState<number | null>(initial.annualSalary);
+  const [takeHome, setTakeHome] = useState<number | null>(initial.monthlyTakeHome);
   const [payFrequency, setPayFrequency] = useState<PayFrequency>(initial.payFrequency);
   const [payBasis, setPayBasis] = useState<PayBasis>(initial.payBasis);
   const [hourlyRate, setHourlyRate] = useState<number | null>(initial.hourlyRate);
@@ -166,7 +173,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
   const [employee, setEmployee] = useState<number | null>(initial.pensionPercent);
   const [employer, setEmployer] = useState<number | null>(initial.pensionEmployerPercent);
   // The latest typed figures, read on blur: the inputs emit their rounded value just before.
-  const draft = useRef({ salary, employee, employer, hourlyRate, hours });
+  const draft = useRef({ salary, takeHome, employee, employer, hourlyRate, hours });
   const [yearError, setYearError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   // How the two contributions are entered. Only the percentage is stored: a pounds amount is
@@ -195,6 +202,10 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
     if ("annualSalary" in patch) {
       setSalary(patch.annualSalary ?? null);
       draft.current.salary = patch.annualSalary ?? null;
+    }
+    if ("monthlyTakeHome" in patch) {
+      setTakeHome(patch.monthlyTakeHome ?? null);
+      draft.current.takeHome = patch.monthlyTakeHome ?? null;
     }
     if ("payFrequency" in patch && patch.payFrequency) {
       setPayFrequency(patch.payFrequency);
@@ -263,6 +274,14 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
       return;
     }
     void saveFields({ annualSalary: value });
+  };
+
+  const commitTakeHome = () => {
+    const value = draft.current.takeHome;
+    if (value === saved.current.monthlyTakeHome) {
+      return;
+    }
+    void saveFields({ monthlyTakeHome: value });
   };
 
   const commitPayFrequency = (value: PayFrequency) => {
@@ -460,7 +479,11 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
   return (
     <PageSection
       className={ageAndPayAnchor()}
-      description="Your year of birth, employment type, pay and pension. Your pension, retirement, budget and tax pages use these."
+      description={
+        ukRules
+          ? "Your year of birth, employment type, pay and pension. Your pension, retirement, budget and tax pages use these."
+          : "Your year of birth, employment type and take-home pay. Your budget uses your take-home pay."
+      }
       headingId="age-and-pay-heading"
       icon={CalendarDays}
       id={AGE_AND_PAY_SECTION_ID}
@@ -507,173 +530,201 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
               />
             )}
           </FormField>
-          <FormField id="pay-frequency-select" label={PAY_DETAILS.payFrequency}>
-            {(field) => (
-              <Select
-                {...controlProps(field)}
-                data-testid="pay-frequency-select"
-                options={PAY_FREQUENCY_OPTIONS}
-                value={payFrequency}
-                onChange={(e) => {
-                  const next = optionValue(PAY_FREQUENCY_OPTIONS, e.target.value);
-                  if (next) {
-                    commitPayFrequency(next);
-                  }
-                }}
-              />
-            )}
-          </FormField>
-          <div className={pensionUnitRow()}>
-            <p aria-hidden="true" className={pensionUnitLabel()}>
-              {PAY_DETAILS.payBasis}
-            </p>
-            <Tabs
-              aria-label={PAY_DETAILS.payBasis}
-              items={[...PAY_BASIS_ITEMS]}
-              size="sm"
-              value={payBasis}
-              onValueChange={switchPayBasis}
-            />
-          </div>
-          {payBasis === "hourly" ? (
+          {ukRules ? (
             <>
-              <FormField id="hourly-rate-input" label={PAY_DETAILS.hourlyRate}>
+              <FormField id="pay-frequency-select" label={PAY_DETAILS.payFrequency}>
                 {(field) => (
-                  <CurrencyInput
+                  <Select
                     {...controlProps(field)}
-                    className={numericField()}
-                    data-testid="hourly-rate-input"
-                    max={MAX_HOURLY_RATE}
-                    min={0}
-                    value={hourlyRate}
-                    onBlur={() => commitHourly()}
-                    onKeyDown={onEnter(() => commitHourly())}
-                    onValueChange={(value) => {
-                      draft.current.hourlyRate = value;
-                      setHourlyRate(value);
+                    data-testid="pay-frequency-select"
+                    options={PAY_FREQUENCY_OPTIONS}
+                    value={payFrequency}
+                    onChange={(e) => {
+                      const next = optionValue(PAY_FREQUENCY_OPTIONS, e.target.value);
+                      if (next) {
+                        commitPayFrequency(next);
+                      }
                     }}
                   />
                 )}
               </FormField>
-              <FormField hint={hoursHint} id="usual-hours-input" label={PAY_DETAILS.usualHours}>
-                {(field) => (
-                  // Hours take quarters and halves (37.5).
-                  <DecimalInput
-                    {...controlProps(field)}
-                    className={numericField()}
-                    data-testid="usual-hours-input"
-                    max={MAX_HOURS_A_WEEK}
-                    min={0}
-                    suffix="hours"
-                    value={hours}
-                    onBlur={() => commitHourly()}
-                    onKeyDown={onEnter(() => commitHourly())}
-                    onValueChange={(value) => {
-                      draft.current.hours = value;
-                      setHours(value);
-                    }}
-                  />
+              <div className={pensionUnitRow()}>
+                <p aria-hidden="true" className={pensionUnitLabel()}>
+                  {PAY_DETAILS.payBasis}
+                </p>
+                <Tabs
+                  aria-label={PAY_DETAILS.payBasis}
+                  items={[...PAY_BASIS_ITEMS]}
+                  size="sm"
+                  value={payBasis}
+                  onValueChange={switchPayBasis}
+                />
+              </div>
+              {payBasis === "hourly" ? (
+                <>
+                  <FormField id="hourly-rate-input" label={PAY_DETAILS.hourlyRate}>
+                    {(field) => (
+                      <CurrencyInput
+                        {...controlProps(field)}
+                        className={numericField()}
+                        data-testid="hourly-rate-input"
+                        max={MAX_HOURLY_RATE}
+                        min={0}
+                        value={hourlyRate}
+                        onBlur={() => commitHourly()}
+                        onKeyDown={onEnter(() => commitHourly())}
+                        onValueChange={(value) => {
+                          draft.current.hourlyRate = value;
+                          setHourlyRate(value);
+                        }}
+                      />
+                    )}
+                  </FormField>
+                  <FormField hint={hoursHint} id="usual-hours-input" label={PAY_DETAILS.usualHours}>
+                    {(field) => (
+                      // Hours take quarters and halves (37.5).
+                      <DecimalInput
+                        {...controlProps(field)}
+                        className={numericField()}
+                        data-testid="usual-hours-input"
+                        max={MAX_HOURS_A_WEEK}
+                        min={0}
+                        suffix="hours"
+                        value={hours}
+                        onBlur={() => commitHourly()}
+                        onKeyDown={onEnter(() => commitHourly())}
+                        onValueChange={(value) => {
+                          draft.current.hours = value;
+                          setHours(value);
+                        }}
+                      />
+                    )}
+                  </FormField>
+                </>
+              ) : (
+                <FormField hint={salaryHint} id="annual-salary-input" label={PAY_DETAILS.salary}>
+                  {(field) => (
+                    <CurrencyInput
+                      {...controlProps(field)}
+                      className={numericField()}
+                      data-testid="annual-salary-input"
+                      min={0}
+                      value={salary}
+                      onBlur={commitSalary}
+                      onKeyDown={onEnter(commitSalary)}
+                      onValueChange={(value) => {
+                        draft.current.salary = value;
+                        setSalary(value);
+                      }}
+                    />
+                  )}
+                </FormField>
+              )}
+              <div className={pensionUnitRow()}>
+                <p aria-hidden="true" className={pensionUnitLabel()}>
+                  {CONTRIBUTION_UNIT_LABEL}
+                </p>
+                <Tabs
+                  aria-label={CONTRIBUTION_UNIT_LABEL}
+                  items={contributionUnitItems().map((item) => ({
+                    ...item,
+                    disabled: item.value === "monthly" && !canUseMonthly,
+                  }))}
+                  size="sm"
+                  value={unit}
+                  onValueChange={switchUnit}
+                />
+                {canUseMonthly ? null : (
+                  <p
+                    className={pensionUnitNote()}
+                    data-testid="pension-unit-note"
+                    id="pension-unit-note"
+                  >
+                    {noSalaryForMonthly()}
+                  </p>
                 )}
+              </div>
+              <FormField
+                hint={contributionHint(ratesNotSet, employee)}
+                id="pension-percent-input"
+                label={pensionContributionLabel(unitLabel)}
+              >
+                {(field) =>
+                  renderContributionInput(
+                    "employee",
+                    field,
+                    "pension-percent-input",
+                    employee,
+                    setEmployee,
+                  )
+                }
+              </FormField>
+              <FormField
+                hint={contributionHint(employerNotSet, employer)}
+                id="pension-employer-percent-input"
+                label={`Employer contribution (${unitLabel})`}
+              >
+                {(field) =>
+                  renderContributionInput(
+                    "employer",
+                    field,
+                    "pension-employer-percent-input",
+                    employer,
+                    setEmployer,
+                  )
+                }
               </FormField>
             </>
           ) : (
-            <FormField hint={salaryHint} id="annual-salary-input" label={PAY_DETAILS.salary}>
+            <FormField
+              hint={PAY_DETAILS.takeHomeHint}
+              id="monthly-take-home-input"
+              label={PAY_DETAILS.takeHome}
+            >
               {(field) => (
                 <CurrencyInput
                   {...controlProps(field)}
                   className={numericField()}
-                  data-testid="annual-salary-input"
+                  data-testid="monthly-take-home-input"
                   min={0}
-                  value={salary}
-                  onBlur={commitSalary}
-                  onKeyDown={onEnter(commitSalary)}
+                  value={takeHome}
+                  onBlur={commitTakeHome}
+                  onKeyDown={onEnter(commitTakeHome)}
                   onValueChange={(value) => {
-                    draft.current.salary = value;
-                    setSalary(value);
+                    draft.current.takeHome = value;
+                    setTakeHome(value);
                   }}
                 />
               )}
             </FormField>
           )}
-          <div className={pensionUnitRow()}>
-            <p aria-hidden="true" className={pensionUnitLabel()}>
-              {CONTRIBUTION_UNIT_LABEL}
-            </p>
-            <Tabs
-              aria-label={CONTRIBUTION_UNIT_LABEL}
-              items={contributionUnitItems().map((item) => ({
-                ...item,
-                disabled: item.value === "monthly" && !canUseMonthly,
-              }))}
-              size="sm"
-              value={unit}
-              onValueChange={switchUnit}
-            />
-            {canUseMonthly ? null : (
-              <p
-                className={pensionUnitNote()}
-                data-testid="pension-unit-note"
-                id="pension-unit-note"
-              >
-                {noSalaryForMonthly()}
-              </p>
-            )}
-          </div>
-          <FormField
-            hint={contributionHint(ratesNotSet, employee)}
-            id="pension-percent-input"
-            label={pensionContributionLabel(unitLabel)}
-          >
-            {(field) =>
-              renderContributionInput(
-                "employee",
-                field,
-                "pension-percent-input",
-                employee,
-                setEmployee,
-              )
-            }
-          </FormField>
-          <FormField
-            hint={contributionHint(employerNotSet, employer)}
-            id="pension-employer-percent-input"
-            label={`Employer contribution (${unitLabel})`}
-          >
-            {(field) =>
-              renderContributionInput(
-                "employer",
-                field,
-                "pension-employer-percent-input",
-                employer,
-                setEmployer,
-              )
-            }
-          </FormField>
         </div>
-        <p className={pensionLinkRow()}>
-          Contribution method and pots:
-          {inRouter ? (
-            <ButtonLink
-              asChild
-              data-testid="age-and-pay-pension-link"
-              id="age-and-pay-pension-link"
-              size="sm"
-              variant="link"
-            >
-              <Link to={PENSION_HREF}>Your pension</Link>
-            </ButtonLink>
-          ) : (
-            <ButtonLink
-              data-testid="age-and-pay-pension-link"
-              href={PENSION_HREF}
-              id="age-and-pay-pension-link"
-              size="sm"
-              variant="link"
-            >
-              Your pension
-            </ButtonLink>
-          )}
-        </p>
+        {ukRules ? (
+          <p className={pensionLinkRow()}>
+            Contribution method and pots:
+            {inRouter ? (
+              <ButtonLink
+                asChild
+                data-testid="age-and-pay-pension-link"
+                id="age-and-pay-pension-link"
+                size="sm"
+                variant="link"
+              >
+                <Link to={PENSION_HREF}>Your pension</Link>
+              </ButtonLink>
+            ) : (
+              <ButtonLink
+                data-testid="age-and-pay-pension-link"
+                href={PENSION_HREF}
+                id="age-and-pay-pension-link"
+                size="sm"
+                variant="link"
+              >
+                Your pension
+              </ButtonLink>
+            )}
+          </p>
+        ) : null}
         {saveError ? (
           <p
             className={statusText({ tone: "danger" })}

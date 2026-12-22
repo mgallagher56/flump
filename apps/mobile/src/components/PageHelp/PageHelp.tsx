@@ -1,12 +1,13 @@
 import {
   PAGE_HELP_BUTTON,
-  PAGE_HELP_COPY,
+  pageHelpCopy,
   PAGE_HELP_NOTE,
   SECTION_INTRO_CLOSE,
 } from "@flump/api-contract";
 import type { PageHelpKey } from "@flump/api-contract";
 import { useContext, useMemo, useState } from "react";
 import { View } from "react-native";
+import { useUkRules } from "../../country/ukRules";
 import {
   PAGE_HELP_VISUAL,
   pageHelpChip,
@@ -44,7 +45,8 @@ export function PageHelp({ page }: PageHelpProps) {
   const reduceMotion = motion.system !== false || motion.chosen;
   const [open, setOpen] = useState(false);
   const renderAsk = useContext(PageHelpAskContext);
-  const copy = PAGE_HELP_COPY[page];
+  const ukRules = useUkRules();
+  const copy = pageHelpCopy(page, ukRules);
   const visual = PAGE_HELP_VISUAL[page];
   return (
     <>
@@ -75,7 +77,11 @@ export function PageHelp({ page }: PageHelpProps) {
                 ]}
               />
             )}
-            <IntroPoints chip={pageHelpChip(visual)} heading={copy.heading} points={copy.points} />
+            <IntroPoints
+              chip={pageHelpChip(visual, ukRules)}
+              heading={copy.heading}
+              points={copy.points}
+            />
             {renderAsk && isAskPage(page) ? renderAsk(page) : null}
             <Button
               label={SECTION_INTRO_CLOSE}

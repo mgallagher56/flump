@@ -53,6 +53,7 @@ export {
   stepperStates,
   valuesFromProfile,
   withoutClosedAreaAnswers,
+  withoutUkAnswers,
 } from "./onboarding.js";
 export {
   buildSetupChecklistSteps,

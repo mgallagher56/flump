@@ -60,7 +60,7 @@ const AccountsContainer: FC = () => {
     householdView = null,
   } = useLoaderData<typeof loader>();
   const [viewMode, setViewMode] = useState<HouseholdViewMode>("me");
-  const { partnerMode, enabledPages } = useSavedProfile();
+  const { partnerMode, enabledPages, country } = useSavedProfile();
   // Before hydration the buttons are plain links (#701): "?add=1" and "?checkIn=1" open the add
   // dialog or the check-in on arrival, then the parameter is removed so a reload does not reopen.
   const [params, setParams] = useSearchParams();
@@ -203,7 +203,7 @@ const AccountsContainer: FC = () => {
       */}
       <AddEditAccountsDialogBtn
         {...addDialogProps}
-        offersBuyToLet={offersBuyToLet(enabledPages)}
+        offersBuyToLet={offersBuyToLet(enabledPages, country)}
         partnerMode={partnerMode}
         defaultOpen={arrivedToAdd}
         openRequestKey={openRequestKey}

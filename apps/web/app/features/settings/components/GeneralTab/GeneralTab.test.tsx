@@ -139,3 +139,13 @@ describe("<GeneralTab />", () => {
     expect(isChecked()).toBe(false);
   });
 });
+
+describe("<GeneralTab /> outside the UK", () => {
+  it("offers no Self Assessment or landlord switch, and keeps the others", () => {
+    render(<GeneralTab profile={{ ...DEFAULT_PROFILE, country: "IE" }} />);
+    expect(screen.queryByRole("switch", { name: "Self Assessment" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: /landlord|buy to let/i })).toBeNull();
+    expect(screen.getByRole("switch", { name: "Property and mortgage" })).toBeDefined();
+    expect(screen.getByRole("switch", { name: /invoicing/i })).toBeDefined();
+  });
+});

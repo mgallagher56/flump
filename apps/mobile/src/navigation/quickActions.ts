@@ -1,4 +1,5 @@
 import {
+  featureAllowedInCountry,
   DEFAULT_QUICK_ACTIONS,
   QUICK_ACTION_LABELS,
   resolveQuickActions,
@@ -9,7 +10,7 @@ import { useCallback } from "react";
 import type { RolloutFeatures } from "../data/features";
 import { profileEmploymentType } from "../data/profile";
 import { useOpenTab } from "./openTab";
-import { isAreaOpen, isPageShown, isSelfEmployedWorkVisible } from "./pageSwitches";
+import { isAreaOpen, isPageShown, isSelfEmployedWorkVisible, pageArea } from "./pageSwitches";
 import type { MoreNavFacts, PageKey } from "./pageSwitches";
 import { OPENER_PARAM } from "./sidebarNav";
 import type { SharedPageOpener } from "./sidebarNav";
@@ -100,6 +101,15 @@ const QUICK_ACTION_PAGE: Readonly<Record<QuickActionKey, PageKey | "selfEmployed
   addSavingsAccount: "savings",
 };
 
+/** Whether this country has a quick action's page: a pension pot is only for the UK. */
+export function isQuickActionInCountry(
+  key: QuickActionKey,
+  country: string | null | undefined,
+): boolean {
+  const area = pageArea(QUICK_ACTION_PAGE[key]);
+  return area === undefined || featureAllowedInCountry(area, country);
+}
+
 /** Whether a quick action's page is on for this person, so the menu may offer it. */
 export function isQuickActionAvailable(
   enabledPages: ReadonlyArray<string> | null | undefined,
@@ -127,6 +137,7 @@ export function resolveMobileQuickActions(
         readonly quickActions?: ReadonlyArray<string> | null;
         readonly enabledPages?: ReadonlyArray<string> | null;
         readonly employmentType?: unknown;
+        readonly country?: string | null;
       }
     | null
     | undefined,
@@ -137,7 +148,11 @@ export function resolveMobileQuickActions(
       isQuickActionAvailable(null, key, { features }),
     );
   }
-  const facts = { selfEmployed: profileEmploymentType(profile) === "self-employed", features };
+  const facts = {
+    selfEmployed: profileEmploymentType(profile) === "self-employed",
+    features,
+    country: profile.country,
+  };
   return resolveQuickActions(profile.quickActions, (key) =>
     isQuickActionAvailable(profile.enabledPages, key, facts),
   );
@@ -196,6 +211,9 @@ export const openQuickActionsSettings = () =>
   });
 
 /** The saved pick (or the defaults) as distinct known keys, available or not, for Settings. */
-export function quickActionsPickOf(saved: ReadonlyArray<string> | null | undefined) {
-  return resolveQuickActions(saved, () => true);
+export function quickActionsPickOf(
+  saved: ReadonlyArray<string> | null | undefined,
+  country?: string | null,
+) {
+  return resolveQuickActions(saved, (key) => isQuickActionInCountry(key, country));
 }

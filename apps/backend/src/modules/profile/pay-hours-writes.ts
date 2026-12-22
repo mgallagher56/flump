@@ -1,4 +1,4 @@
-import { isValidPayHoursStretch, PAY_HOURS_LIST_LIMIT } from "@flump/api-contract";
+import { isValidPayHoursStretch, PAY_HOURS_LIST_LIMIT, usesUkRules } from "@flump/api-contract";
 import type { CreatePayHoursRequest, PayHoursListResponse } from "@flump/api-contract";
 import {
   averageLoggedHoursAWeek,
@@ -120,7 +120,7 @@ async function overlapsLogged(
 
 /**
  * Works the logged average out again and saves it; for hourly pay also the salary it sets. A
- * salary that moves clears a typed take-home, as a saved salary always does (profile-writes).
+ * salary that moves clears a typed take-home, as a saved salary does in the UK (profile-writes).
  *
  * `putBack` (an undo): when the salary comes back to the one it held before the write being
  * undone, the typed take-home that write cleared comes back too, so the undo leaves the profile
@@ -157,10 +157,14 @@ async function recomputeIn(
     (profile.annualSalary === null || salary !== Number(profile.annualSalary))
   ) {
     profile.annualSalary = salary;
-    profile.monthlyTakeHome = null;
+    if (usesUkRules(profile.country)) {
+      profile.monthlyTakeHome = null;
+    }
   }
+  // Outside the UK the write kept the typed take-home, so there is nothing of its to put back.
   if (
     putBack &&
+    usesUkRules(profile.country) &&
     putBack.monthlyTakeHome !== null &&
     profile.monthlyTakeHome === null &&
     numberOrNull(profile.annualSalary) === putBack.annualSalary

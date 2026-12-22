@@ -43,6 +43,7 @@ import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner/TaxR
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
+import { useUkRules } from "../../country/ukRules";
 import { useAccountGoalWrites, useRefreshAccountGoals } from "../../data/accountGoals";
 import { useCheckInQueries } from "../../data/checkIn";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
@@ -241,7 +242,8 @@ function Ready({
           },
         ],
   );
-  const banner = <TaxRatesStatusBanner rates={page.ratesContext} />;
+  const ukRules = useUkRules();
+  const banner = ukRules ? <TaxRatesStatusBanner rates={page.ratesContext} /> : null;
   if (page.accountCount === 0) {
     return (
       <>
@@ -384,6 +386,7 @@ function WhatIf({
     }),
     [page.monthly, page.total],
   );
+  const ukRules = useUkRules();
   const [tool, setTool] = useState<SavingsTool>("forecast");
   const [forecastValues, setForecastValues] = useState(savedForecast);
   const [depositValues, setDepositValues] = useState(savedDeposit);
@@ -419,7 +422,8 @@ function WhatIf({
       }}
       announcement={announcement}
       footer={
-        tool === "deposit" ? (
+        // Mortgage estimates work from UK lending and tax rules.
+        tool === "deposit" && ukRules ? (
           <Button
             label={ZONE.estimates}
             variant="link"

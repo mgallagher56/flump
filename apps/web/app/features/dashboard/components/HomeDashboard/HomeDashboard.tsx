@@ -1,3 +1,4 @@
+import { usesUkRules } from "@flump/api-contract";
 import { getUkTaxYearContext, netWorthBasisFromProfile } from "@flump/finance-engine";
 import type {
   FigureWorking,
@@ -215,6 +216,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
       : (budgetData?.monthlyIncome ?? 0) > 0 || (budgetData?.monthlyExpenses ?? 0) > 0;
 
   const features = useRolloutFeatures();
+  const ukRules = usesUkRules(profile?.country);
   // Enabled pages according to UserProfile, in the fixed canonical order, less any whose area is
   // not open yet (rollout flags): the choice itself is kept for when it opens.
   const enabledPages = useMemo<Array<AppPageKey>>(
@@ -477,7 +479,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
           {/* The monthly check-in, when due, first under the page header (H2). */}
           {checkInShows && checkIn ? <CheckInRow {...checkIn} /> : null}
 
-          <TaxRatesStatusBanner {...ratesContext} />
+          {ukRules ? <TaxRatesStatusBanner {...ratesContext} /> : null}
 
           <div className={housekeepingGroup()}>
             <SetupChecklist

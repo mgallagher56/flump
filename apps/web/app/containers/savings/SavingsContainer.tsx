@@ -53,6 +53,7 @@ import { useAddParam } from "~/hooks/useAddParam";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useScenarioState } from "~/hooks/useScenarioState";
+import { useUkRules } from "~/hooks/useUkRules";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import { isPageEnabled } from "~/utils/pageConfig";
 import { isFeatureOn } from "~/utils/rollout";
@@ -87,6 +88,7 @@ const SavingsContainer: FC = () => {
   // The breathing room line links to Budget's section, so it shows only while Budget is shown:
   // the person has Budget on and its rollout area is open.
   const features = useRolloutFeatures();
+  const ukRules = useUkRules();
   const budgetShown =
     isPageEnabled(profile?.enabledPages, "budget") && isFeatureOn(features, "budget");
   const accounts: Array<Account> = loaderData?.accounts ?? NO_ROWS;
@@ -124,8 +126,10 @@ const SavingsContainer: FC = () => {
         savingsBalanceWorking,
         isaAllowanceUsed,
         isaAllowanceWorking,
+        ukRules,
       }),
     [
+      ukRules,
       accounts,
       accountDetails,
       savingsBalance,
@@ -221,7 +225,7 @@ const SavingsContainer: FC = () => {
         title={SAVINGS.title}
       />
 
-      <TaxRatesStatusBanner {...ratesContext} />
+      {ukRules ? <TaxRatesStatusBanner {...ratesContext} /> : null}
 
       {hasAccounts ? (
         <>
@@ -230,6 +234,7 @@ const SavingsContainer: FC = () => {
             interest={saved.interest}
             hasIsaAccount={saved.hasIsaAccount}
             isaUsed={saved.isaUsed}
+            ukRules={ukRules}
             monthlySaving={saved.monthly}
             totalSavingsBalance={saved.total}
             workings={{
@@ -272,7 +277,8 @@ const SavingsContainer: FC = () => {
             announcement={announcement}
             collapsible
             footer={
-              tool === "deposit" ? (
+              // Mortgage estimates work from UK lending and tax rules.
+              tool === "deposit" && ukRules ? (
                 <Link to="/app/mortgage-estimates">{ZONE.estimates}</Link>
               ) : undefined
             }

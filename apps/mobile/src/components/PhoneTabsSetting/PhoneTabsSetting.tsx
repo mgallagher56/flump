@@ -5,8 +5,9 @@ import { View } from "react-native";
 import { PHONE_TABS } from "../../copy/settings";
 import {
   isPhoneTabEnabled,
-  phoneTabLabel,
+  isPhoneTabInCountry,
   pickOf,
+  phoneTabLabel,
   placePhoneTab,
 } from "../../navigation/phoneTabs";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -22,6 +23,8 @@ export interface PhoneTabsSettingProps {
   enabledPages: ReadonlyArray<string> | null | undefined;
   /** The rollout flags: an option whose area is not open yet is left out. Null: all open. */
   features?: ReadonlyArray<FeatureKey> | null;
+  /** The profile's country: a page it does not have is left out. Null: the UK. */
+  country?: string | null;
   /** The profile's main work is self-employed (one way Work log and invoicing is offered). */
   selfEmployed?: boolean;
   /** A save is running: pickers and the reset button ignore presses until it ends. */
@@ -42,6 +45,7 @@ export function PhoneTabsSetting({
   phoneTabs,
   enabledPages,
   features = null,
+  country = null,
   selfEmployed = false,
   busy = false,
   disabled = false,
@@ -49,13 +53,15 @@ export function PhoneTabsSetting({
 }: PhoneTabsSettingProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const pick = pickOf(phoneTabs);
+  // A saved tab the country does not have shows as the page that takes its place on the bar.
+  const pick = pickOf(phoneTabs, country);
   const isOn = (key: PhoneTabKey) =>
-    isPhoneTabEnabled(enabledPages, key, { selfEmployed, features });
+    isPhoneTabEnabled(enabledPages, key, { selfEmployed, features, country });
   // As web: Work log is offered only to people who work for themselves (or kept if already
   // picked); every other page is offered, marked when switched off.
   const options = PHONE_TAB_KEYS.filter(
-    (key) => key !== "invoicing" || isOn(key) || pick.includes(key),
+    (key) =>
+      isPhoneTabInCountry(key, country) && (key !== "invoicing" || isOn(key) || pick.includes(key)),
   ).map((key) => ({
     value: key,
     label: isOn(key) ? phoneTabLabel(key) : `${phoneTabLabel(key)} ${PHONE_TABS.switchedOff}`,

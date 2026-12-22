@@ -12,6 +12,7 @@ import {
   DEFAULT_BOTTOM_BAR_TABS,
   DRAWER_FOOTER_ROUTES,
   filterNavRoutes,
+  isMenuRowInCountry,
   HOME_NAV_ROUTE,
   PROFILE_ROUTE,
   SETTINGS_ROUTE,
@@ -124,8 +125,15 @@ const IN_HEADER_FROM_NAV_INLINE: ReadonlySet<FooterRowKey> = new Set(["accounts"
  * header already shows it. Accounts shows in the header from the nav breakpoint, and in the phone
  * bar when the person picked it as a tab; where both hold it is left out altogether.
  */
-export function drawerFooterRows(barRoutes: ReadonlySet<string>, features: RolloutFeatures = null) {
+export function drawerFooterRows(
+  barRoutes: ReadonlySet<string>,
+  features: RolloutFeatures = null,
+  country?: string | null,
+) {
   return DRAWER_FOOTER_ROUTES.flatMap((row) => {
+    if (!isMenuRowInCountry(row, country)) {
+      return [];
+    }
     // A row whose area is not open yet (rollout flags) is marked "Coming soon", as the header's
     // Accounts link is; the phone bar never shows a closed area.
     const comingSoon = "feature" in row && !isFeatureOn(features, row.feature);
@@ -161,7 +169,10 @@ const MobileNavDrawer: FC<MobileNavDrawerProps> = ({ isOpen, onClose, user }) =>
   // no `showWhen` item (Work log and invoicing) ever shows there.
   const signedInDrawer = user
     ? drawerLayout(
-        filterNavRoutes(AUTH_NAV_ROUTES, enabled, isPageEnabled, { features }),
+        filterNavRoutes(AUTH_NAV_ROUTES, enabled, isPageEnabled, {
+          features,
+          country: profile.country,
+        }),
         barRoutes,
       )
     : undefined;
@@ -179,7 +190,7 @@ const MobileNavDrawer: FC<MobileNavDrawerProps> = ({ isOpen, onClose, user }) =>
               data-testid="mobile-drawer-footer-grid"
               id="mobile-drawer-footer-grid"
             >
-              {drawerFooterRows(barRoutes, features).map((row) => (
+              {drawerFooterRows(barRoutes, features, profile.country).map((row) => (
                 <Link
                   key={row.key}
                   {...rowProps(row.key, row.hide)}

@@ -350,10 +350,12 @@ export function linkedBudgetSource(
 export type BudgetOverviewPrompt =
   | { kind: "refused"; notice: string }
   | { kind: "takeHomeNotSet" }
+  /** Outside the UK: the take-home is only ever typed, so there is no salary to ask for. */
+  | { kind: "typedTakeHomeNotSet" }
   | { kind: "housingNotSet" };
 
 /** The line under the headline: safe to spend, or what to add to see it. */
-export type BudgetOverviewSubline = "safeToSpend" | "addSalary" | "addEssentials";
+export type BudgetOverviewSubline = "safeToSpend" | "addSalary" | "addTakeHome" | "addEssentials";
 
 export interface BudgetOverviewFacts {
   hasIncome: boolean;
@@ -405,6 +407,11 @@ export function selectBudgetOverview(picture: {
   const salaryMissing =
     !isFigureKnown(picture.safeToSpend) &&
     picture.safeToSpend.missing.some((key) => !key.startsWith("budget"));
+  // Outside the UK the missing pay fact is the typed take-home, never a salary.
+  const typesTakeHome =
+    picture.takeHome !== undefined &&
+    !isFigureKnown(picture.takeHome) &&
+    picture.takeHome.missing.includes("monthlyTakeHome");
   // Without an income row, income and what is left over are unknown.
   const hasIncome = budget?.hasIncome === true;
   const surplus = budget?.surplus ?? 0;
@@ -424,7 +431,7 @@ export function selectBudgetOverview(picture: {
     notSetLinks.has("take_home") && takeHomeRefusal
       ? { kind: "refused", notice: takeHomeRefusal }
       : notSetLinks.has("take_home")
-        ? { kind: "takeHomeNotSet" }
+        ? { kind: typesTakeHome ? "typedTakeHomeNotSet" : "takeHomeNotSet" }
         : notSetLinks.has("housing")
           ? { kind: "housingNotSet" }
           : null;
@@ -433,7 +440,9 @@ export function selectBudgetOverview(picture: {
     : safeToSpend
       ? "safeToSpend"
       : salaryMissing
-        ? "addSalary"
+        ? typesTakeHome
+          ? "addTakeHome"
+          : "addSalary"
         : "addEssentials";
   return {
     hasIncome,

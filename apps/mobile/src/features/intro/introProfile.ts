@@ -8,6 +8,7 @@ import {
   isIntroKey,
   SECTION_SWITCH_AREA,
   SECTION_SWITCH_KEYS,
+  sectionSwitchAllowedInCountry,
   TOUR_AREA_FEATURE,
   TOUR_AREA_KEYS,
 } from "@flump/api-contract";
@@ -22,6 +23,7 @@ import { withSectionSwitches } from "../../navigation/pageSwitches";
 export interface IntroProfile {
   readonly introsSeen?: ReadonlyArray<string> | null;
   readonly enabledPages?: ReadonlyArray<string> | null;
+  readonly country?: string | null;
 }
 
 /**
@@ -61,9 +63,19 @@ export function openTourAreas(features: RolloutFeatures): Array<TourAreaKey> {
   return TOUR_AREA_KEYS.filter((key) => isFeatureOn(features, TOUR_AREA_FEATURE[key]));
 }
 
-/** The section switches whose area is open to this person, in order (web's `openSectionSwitches`). */
-export function openSectionSwitches(features: RolloutFeatures): Array<SectionSwitchKey> {
-  return SECTION_SWITCH_KEYS.filter((key) => isFeatureOn(features, SECTION_SWITCH_AREA[key]));
+/**
+ * The section switches whose area is open to this person and that their country has, in order (web's
+ * `openSectionSwitches`).
+ */
+export function openSectionSwitches(
+  features: RolloutFeatures,
+  country?: string | null,
+): Array<SectionSwitchKey> {
+  return SECTION_SWITCH_KEYS.filter(
+    (key) =>
+      sectionSwitchAllowedInCountry(key, country) &&
+      isFeatureOn(features, SECTION_SWITCH_AREA[key]),
+  );
 }
 
 /** Each switch the tour offers, on or off; a switch not offered is off. */
@@ -80,7 +92,12 @@ export function tourProfileUpdate(
   profile: IntroProfile | null | undefined,
   choices: SwitchChoices | null,
 ) {
-  const all = Object.fromEntries(SECTION_SWITCH_KEYS.map((key) => [key, choices?.[key] === true]));
+  // A switch the person's country does not have was never theirs to answer: it stays as saved.
+  const all = Object.fromEntries(
+    SECTION_SWITCH_KEYS.filter((key) => sectionSwitchAllowedInCountry(key, profile?.country)).map(
+      (key) => [key, choices?.[key] === true],
+    ),
+  );
   return {
     introsSeen: introsSeenWith(profile, "tour"),
     enabledPages: withSectionSwitches(profile?.enabledPages, all),
@@ -97,9 +114,18 @@ export function tourProfileUpdate(
  */
 export function pagesToSaveOnFinish(
   values: OnboardingValues,
-  saved: (IntroProfile & { readonly hasRentalIncome?: boolean | null }) | null | undefined,
+  saved:
+    | (IntroProfile & {
+        readonly hasRentalIncome?: boolean | null;
+        readonly country?: string | null;
+      })
+    | null
+    | undefined,
 ): Array<OnboardingPageKey> {
-  const inferred = inferModules(values, { hasRentalIncome: saved?.hasRentalIncome ?? false });
+  const inferred = inferModules(values, {
+    hasRentalIncome: saved?.hasRentalIncome ?? false,
+    country: saved?.country,
+  });
   const chosen = hasSeenIntro(saved, "tour") ? (saved?.enabledPages ?? []) : [];
   const kept = SECTION_SWITCH_KEYS.filter((key) => chosen.includes(key) && !inferred.includes(key));
   return [...inferred, ...kept];

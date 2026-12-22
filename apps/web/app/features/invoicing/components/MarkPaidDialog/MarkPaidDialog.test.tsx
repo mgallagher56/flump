@@ -122,3 +122,13 @@ describe("MarkPaidDialog", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
+
+describe("MarkPaidDialog outside the UK", () => {
+  it("shows no tax year or Self Assessment, and never asks to add the income there", () => {
+    const { dialog, onConfirm } = renderDialog({ ukRules: false });
+    expect(screen.queryByTestId("mark-paid-tax-year")).toBeNull();
+    expect(within(dialog).queryByText(/tax year|Self Assessment/)).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mark as paid" }));
+    expect(onConfirm).toHaveBeenCalledWith("2026-04-10", false);
+  });
+});

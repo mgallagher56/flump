@@ -442,3 +442,12 @@ describe("profile_finance target", () => {
     expect(await profileFinanceHandler.loadForStage(em, "user-1", "user-2")).toBeNull();
   });
 });
+
+describe("profile_finance outside the UK, where a salary clears nothing", () => {
+  const abroad: JsonObject = { ...prior, keepsTakeHome: true };
+
+  it("shows no take-home change with a new salary", () => {
+    const view = profileFinanceHandler.project(change({ annualSalary: 48_000 }), abroad);
+    expect(view.fields.map((f) => f.name)).toEqual(["annualSalary"]);
+  });
+});

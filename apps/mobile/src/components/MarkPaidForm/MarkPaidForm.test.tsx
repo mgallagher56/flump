@@ -134,3 +134,18 @@ describe("MarkPaidForm", () => {
     },
   );
 });
+
+describe("MarkPaidForm outside the UK", () => {
+  it("shows no tax year or Self Assessment switch, and never asks to add a record", async () => {
+    const onConfirm = jest.fn();
+    await render(
+      <ThemeProvider scheme="light">
+        <MarkPaidForm {...markPaidFormStates.outsideUk} onConfirm={onConfirm} />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByTestId("mark-paid-form-tax-year")).toBeNull();
+    expect(screen.queryByRole("switch")).toBeNull();
+    await userEvent.setup().press(screen.getByTestId("mark-paid-form-submit"));
+    expect(onConfirm).toHaveBeenCalledWith("2026-11-21", false);
+  });
+});

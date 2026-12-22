@@ -539,3 +539,26 @@ describe("toMcpInputWire carries the unsaved-figure list (PR 785 review, item 6)
     expect(wire.workplacePension).not.toHaveProperty("notSet");
   });
 });
+
+describe("toMcpInputWire: the country's rules", () => {
+  const facts = {
+    annualSalary: null,
+    employmentType: null,
+    taxRegion: null,
+    studentLoanPlans: null,
+    pensionPercent: null,
+    isSalarySacrifice: null,
+    monthlyTakeHome: 2500,
+    housingStatus: null,
+    monthlyHousingCost: null,
+    mortgageType: null,
+    propertyOwnershipShare: null,
+  };
+
+  it("says a person outside the UK does not use UK rules, and nothing for the UK", () => {
+    const abroad = toMcpInputWire({ ...raw, profileFacts: { ...facts, ukRules: false } }, false);
+    expect(McpInputResponse.shape.input.parse(abroad).profileFacts.ukRules).toBe(false);
+    const uk = toMcpInputWire({ ...raw, profileFacts: facts }, false);
+    expect(McpInputResponse.shape.input.parse(uk).profileFacts).not.toHaveProperty("ukRules");
+  });
+});

@@ -136,3 +136,15 @@ describe("PhoneTabsSetting", () => {
     },
   );
 });
+
+describe("PhoneTabsSetting outside the UK", () => {
+  it("offers no UK-only page, and shows what takes a saved one's place", async () => {
+    await render(renderSetting({ country: "IE", phoneTabs: ["pension", "debt", "savings"] }).ui);
+    expect(screen.getByRole("button", { name: "Second tab, Debt" })).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByTestId("settings-phone-tab-2"));
+    for (const label of [/^Tax/, /^Pension/, /^Retirement/]) {
+      expect(screen.queryByRole("radio", { name: label })).toBeNull();
+    }
+    expect(screen.getByRole("radio", { name: "Savings" })).toBeOnTheScreen();
+  });
+});

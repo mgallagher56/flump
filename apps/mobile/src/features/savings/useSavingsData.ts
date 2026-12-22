@@ -8,6 +8,7 @@
 import { selectSavingsPageFromRows } from "@flump/finance-engine/savings";
 import type { SavingsPage } from "@flump/finance-engine/savings";
 import { useMemo, useState } from "react";
+import { useUkRules } from "../../country/ukRules";
 import { useCheckInQueries } from "../../data/checkIn";
 import type { ApiProblem } from "../../data/problems";
 import { londonToday, useCheckInData } from "../check-in/useCheckInData";
@@ -31,13 +32,17 @@ export function useSavingsData(now: () => Date = () => new Date()): SavingsDataS
   // The date the ISA months, the tax year and the London month are read from, once per screen.
   const [today] = useState(now);
   const [currentMonth] = useState(() => londonToday(today).month);
+  // Outside the UK there is no ISA card and no tax-free line.
+  const ukRules = useUkRules();
   const a = accounts.data;
   const d = details.data;
   const ready = checkIn.status === "ready";
   const page = useMemo(
     () =>
-      ready ? selectSavingsPageFromRows({ accounts: a, details: d, today, currentMonth }) : null,
-    [ready, a, d, today, currentMonth],
+      ready
+        ? selectSavingsPageFromRows({ accounts: a, details: d, today, currentMonth, ukRules })
+        : null,
+    [ready, a, d, today, currentMonth, ukRules],
   );
   if (checkIn.status !== "ready") {
     return checkIn;

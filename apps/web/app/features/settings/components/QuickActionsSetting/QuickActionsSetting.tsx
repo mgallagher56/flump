@@ -22,6 +22,7 @@ import type { FC } from "react";
 import { isQuickActionAreaOn, isQuickActionAvailable } from "~/components/navigation/quickActions";
 import { sectionCard, statusText } from "~/features/settings/settings.styles";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
+import { useUkRules } from "~/hooks/useUkRules";
 import { slotGrid, slotsFooter } from "./QuickActionsSetting.styles";
 
 /** The anchor the quick actions menu's "Choose quick actions" link points at. */
@@ -79,9 +80,14 @@ export const QuickActionsSetting: FC<QuickActionsSettingProps> = ({
   // The pick shown while a save is on its way, for the saved pick it started from (PhoneTabsSetting).
   const savedKey = quickActions ? `[${quickActions.join(",")}]` : "default";
   const [shown, setShown] = useState<{ from: string; pick: Array<QuickActionKey> } | null>(null);
-  const pick = shown?.from === savedKey ? shown.pick : pickOf(quickActions);
-
   const features = useRolloutFeatures();
+  const ukRules = useUkRules();
+  // Outside the UK a saved pick for a UK-only page is kept, and not shown as chosen.
+  const saved = ukRules
+    ? pickOf(quickActions)
+    : resolveQuickActions(quickActions, (key) => isQuickActionAreaOn(key, features));
+  const pick = shown?.from === savedKey ? shown.pick : saved;
+
   const facts = { features };
   const isOn = (key: QuickActionKey) => isQuickActionAvailable(enabledPages, key, facts);
   // Log work is offered only with the invoicing switch on (or kept if already picked);

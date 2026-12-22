@@ -79,6 +79,30 @@ describe("buildFinancialPicture: the tax year asked for", () => {
   });
 });
 
+const picture = (profile: ProfileFacts) =>
+  buildFinancialPicture(
+    input({
+      profile: { ...profile, monthlyTakeHome: 2500 },
+      accounts: [{ ...saver(150), name: "Cash ISA", accountSubtype: "cash_isa" }],
+    }),
+    { asOf: new Date("2026-11-19T12:00:00Z") },
+  );
+
+describe("buildFinancialPicture outside the UK", () => {
+  it("works nothing out from UK rules and keeps the balances", () => {
+    // In the UK: £40,000 x 5% / 12 = £167 a month into the pension.
+    const uk = picture(salaried);
+    expect(uk.pensionContributionMonthly).toBe(167);
+    expect(uk.isaAllowanceUsed).not.toBeNull();
+    const abroad = picture({ ...salaried, ukRules: false });
+    expect(abroad.pensionContributionMonthly).toBeNull();
+    expect(abroad.isaAllowanceUsed).toBeNull();
+    expect(abroad.estimatedTaxDue).toEqual(figureUnknown([], "not-set"));
+    expect(abroad.takeHome).toMatchObject({ status: "known", value: { monthly: 2500 } });
+    expect(abroad.savings.balance).toBe(10_000);
+  });
+});
+
 describe("linkedBudgetRowsFor", () => {
   it("builds the snapshot from the rows when none is passed", () => {
     // The linked savings line reads the account's £200 a month.

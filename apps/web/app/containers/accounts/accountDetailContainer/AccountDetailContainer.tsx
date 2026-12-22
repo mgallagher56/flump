@@ -300,7 +300,7 @@ const AccountDetailContainer: FC = () => {
               ...versionField(account, "updatedAt"),
             }}
             accountId={String(account.id ?? "")}
-            offersBuyToLet={offersBuyToLet(profile?.enabledPages)}
+            offersBuyToLet={offersBuyToLet(profile?.enabledPages, profile?.country)}
             partnerMode={Boolean(profile?.partnerMode)}
             isEditAccount
           />

@@ -1,3 +1,4 @@
+import { usesUkRules } from "@flump/api-contract";
 import { TAX_REGION_OPTIONS } from "@flump/copy/pay";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -319,8 +320,8 @@ function Details({ profile, saves }: { profile: AppProfile; saves: ProfileSaves 
   );
 }
 
-function paySummaryText(summary: ReturnType<typeof parseProfileSummary>): string {
-  if (summary?.annualSalary != null && summary.annualSalary > 0) {
+function paySummaryText(summary: ReturnType<typeof parseProfileSummary>, ukRules: boolean): string {
+  if (ukRules && summary?.annualSalary != null && summary.annualSalary > 0) {
     return PROFILE_BASICS.salaryYearly(formatWholePounds(summary.annualSalary));
   }
   if (summary?.monthlyTakeHome != null && summary.monthlyTakeHome > 0) {
@@ -349,9 +350,13 @@ function MoneyBasics({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const summary = parseProfileSummary(profile);
+  // Outside the UK pay is the typed take-home; a UK salary and tax region saved before are kept, not shown.
+  const ukRules = usesUkRules(profile.country);
   const rows = [
-    { id: "pay", label: PROFILE_BASICS.pay, figure: paySummaryText(summary) },
-    { id: "tax-region", label: PROFILE_BASICS.taxRegion, figure: taxRegionText(summary) },
+    { id: "pay", label: PROFILE_BASICS.pay, figure: paySummaryText(summary, ukRules) },
+    ...(ukRules
+      ? [{ id: "tax-region", label: PROFILE_BASICS.taxRegion, figure: taxRegionText(summary) }]
+      : []),
     {
       id: "birth-year",
       label: PROFILE_BASICS.birthYear,

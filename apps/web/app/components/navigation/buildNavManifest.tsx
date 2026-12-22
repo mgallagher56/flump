@@ -69,6 +69,8 @@ export interface NavManifestOptions {
   isPageEnabled: (enabled: Array<string>, key: never) => boolean;
   /** The areas on for this person (rollout flags); null shows every area. */
   features?: RolloutFeatures;
+  /** The person's country: an area it does not have is left out. */
+  country?: string | null;
   t: Translate;
 }
 
@@ -78,6 +80,7 @@ export function buildNavManifest({
   enabledPages,
   isPageEnabled,
   features = null,
+  country,
   t,
 }: NavManifestOptions): Array<AppNavItem> {
   // "Home" is a real nav item at every width (owner ruling): inline wherever links are inline (from
@@ -90,7 +93,7 @@ export function buildNavManifest({
     AUTH_NAV_ROUTES,
     enabledPages,
     isPageEnabled as Parameters<typeof filterNavRoutes>[2],
-    { features },
+    { features, country },
   );
   return [home, ...routes.map((route) => toItem(t, route))];
 }

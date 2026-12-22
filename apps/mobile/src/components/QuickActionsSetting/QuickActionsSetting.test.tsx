@@ -135,3 +135,15 @@ describe("QuickActionsSetting", () => {
     },
   );
 });
+
+describe("QuickActionsSetting outside the UK", () => {
+  it("offers no pension pot, even when one was saved", async () => {
+    await render(renderSetting({ country: "IE", quickActions: ["addPensionPot", "checkIn"] }).ui);
+    expect(
+      screen.getByRole("button", { name: "First action, Start monthly check-in" }),
+    ).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByTestId("settings-quick-action-1"));
+    expect(screen.queryByRole("radio", { name: /pension/i })).toBeNull();
+    expect(screen.getByRole("radio", { name: /debt/i })).toBeOnTheScreen();
+  });
+});

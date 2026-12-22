@@ -4,6 +4,7 @@ import {
   BudgetEntryResponse,
   CreateAccountResponse,
   SECTION_SWITCH_KEYS,
+  usesUkRules,
 } from "@flump/api-contract";
 import { clearOnboardingSeed } from "@flump/finance-engine";
 import { onboardingProfileUpdate } from "@flump/finance-engine/onboarding";
@@ -64,11 +65,13 @@ export function pagesToSaveOnFinish(
   saved: {
     enabledPages?: ReadonlyArray<string> | null;
     hasRentalIncome?: boolean | null;
+    country?: string | null;
     introsSeen?: ReadonlyArray<string> | null;
   } | null,
 ): Array<EnabledKey> {
   const inferred: Array<EnabledKey> = inferModules(values, {
     hasRentalIncome: saved?.hasRentalIncome ?? false,
+    country: saved?.country,
   });
   const chosen = hasSeenIntro(saved, "tour") ? (saved?.enabledPages ?? []) : [];
   const savedSwitches = SECTION_SWITCH_KEYS.filter(
@@ -138,6 +141,7 @@ export function useFinishOnboarding(
       await updateProfile({
         ...onboardingProfileUpdate(values, summary, {
           firstRun: !profile?.onboardingCompleted,
+          ukRules: usesUkRules(profile?.country),
         }),
         enabledPages: pagesToSave,
         dashboardWidgets,

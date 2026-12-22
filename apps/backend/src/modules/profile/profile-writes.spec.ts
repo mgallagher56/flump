@@ -210,3 +210,15 @@ describe("applyProfileUpdate: country and currency (one currency per person, 21 
     });
   });
 });
+
+describe("applyProfileUpdate: a typed take-home and a salary, by country", () => {
+  it.each([
+    ["GB", null],
+    ["IE", 1900],
+  ])("a saved salary in %s leaves the take-home at %s", (country, kept) => {
+    const profile = profileWith({ country, monthlyTakeHome: 1900 });
+    applyProfileUpdate(profile, { annualSalary: 35_000 });
+    expect(profile.annualSalary).toBe(35_000);
+    expect(profile.monthlyTakeHome).toBe(kept);
+  });
+});

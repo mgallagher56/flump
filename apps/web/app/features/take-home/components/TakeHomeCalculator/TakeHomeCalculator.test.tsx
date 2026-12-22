@@ -421,3 +421,25 @@ describe("<TakeHomeCalculator /> in 2027/28 (refused rates)", () => {
     );
   });
 });
+
+describe("<TakeHomeCalculator /> outside the UK", () => {
+  test("shows the typed take-home, with no salary, deductions or what-if", () => {
+    const { container } = customRender(
+      <TakeHomeCalculator initialSalary={32_000} />,
+      withProfile({ country: "IE", monthlyTakeHome: 2500, annualSalary: 32_000 }),
+    );
+    expect(hero(container)?.textContent).toContain("£2,500");
+    expect(container.textContent).not.toMatch(
+      /National Insurance|student loan|salary|Estimate a change/i,
+    );
+  });
+
+  test("asks for the take-home pay when none is typed, never a salary", () => {
+    const { container } = customRender(
+      <TakeHomeCalculator initialSalary={32_000} />,
+      withProfile({ country: "IE", monthlyTakeHome: null, annualSalary: 32_000 }),
+    );
+    expect(container.textContent).toMatch(/take-home pay/i);
+    expect(container.textContent).not.toMatch(/£|salary/i);
+  });
+});

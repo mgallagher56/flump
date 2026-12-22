@@ -1,5 +1,6 @@
 import type { BudgetEntryItem } from "../ai-context-pack.js";
 import type { BreathingRoomChoices } from "../breathing-room-choices.js";
+import { usesUkRules } from "../countries.js";
 import type { NetWorthBasis } from "../net-worth-basis.js";
 import type { RawAccount, RawAccountDetail } from "../portfolio.js";
 import type { UserProfileData } from "../profile.js";
@@ -39,6 +40,12 @@ export interface ProfileFacts {
   monthlyHousingCost?: number | null;
   /** Share of rental property the user owns, in percent (self assessment). null means 100%. */
   propertyOwnershipShare?: number | null;
+  /**
+   * False when the person's country does not use UK rules (`usesUkRules`): take-home pay is then
+   * only ever the figure they typed. Present only when false, so a UK person's facts keep their
+   * shape and facts built without it mean the UK.
+   */
+  ukRules?: false;
 }
 
 export type FactKey = keyof ProfileFacts;
@@ -169,6 +176,9 @@ export function profileFactsFromProfile(profile: StoredProfile | null | undefine
   // Present only when saved, so facts with no employer rate keep their earlier shape.
   if (pensionEmployerPercent !== null) {
     facts.pensionEmployerPercent = pensionEmployerPercent;
+  }
+  if (!usesUkRules(p.country)) {
+    facts.ukRules = false;
   }
   return facts;
 }

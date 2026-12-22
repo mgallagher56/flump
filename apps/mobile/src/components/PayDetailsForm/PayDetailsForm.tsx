@@ -41,6 +41,8 @@ type Method = "" | "sacrifice" | "noSacrifice";
 /** The saved pay facts the sheet starts from. Unanswered stays null, never a stand-in. */
 export interface PayDetailsValues {
   annualSalary: number | null;
+  /** The take-home typed; asked only outside the UK, where none is worked out. */
+  monthlyTakeHome?: number | null;
   payFrequency: PayFrequency;
   payBasis: PayBasis;
   hourlyRate: number | null;
@@ -59,6 +61,7 @@ export interface PayDetailsValues {
 export type PayDetailsUpdate = Pick<
   UpdateProfileRequest,
   | "annualSalary"
+  | "monthlyTakeHome"
   | "payFrequency"
   | "payBasis"
   | "hourlyRate"
@@ -84,6 +87,11 @@ interface ElsewhereLink {
 
 export interface PayDetailsFormProps {
   initial: PayDetailsValues;
+  /**
+   * False outside the UK: the sheet asks for the take-home pay and employment type only. The UK
+   * answers saved are neither shown nor sent, so they are kept. Defaults to the UK.
+   */
+  ukRules?: boolean;
   /** A save is running: Save says so and ignores presses. */
   saving?: boolean;
   /** What went wrong with the last save, in web's words. */
@@ -133,6 +141,7 @@ const methodChoice = (value: boolean | null): Method =>
  */
 export function PayDetailsForm({
   initial,
+  ukRules = true,
   saving = false,
   error = null,
   offline = false,
@@ -147,6 +156,10 @@ export function PayDetailsForm({
   const [salary, setSalary] = useState(initial.annualSalary);
   const [salaryText, setSalaryText] = useState(() =>
     initial.annualSalary === null ? "" : String(initial.annualSalary),
+  );
+  const [takeHome, setTakeHome] = useState(initial.monthlyTakeHome ?? null);
+  const [takeHomeText, setTakeHomeText] = useState(() =>
+    initial.monthlyTakeHome == null ? "" : String(initial.monthlyTakeHome),
   );
   const [frequency, setFrequency] = useState<PayFrequency>(initial.payFrequency);
   const [basis, setBasis] = useState<PayBasis>(initial.payBasis);
@@ -171,9 +184,12 @@ export function PayDetailsForm({
   const [tried, setTried] = useState(false);
   const touch = (key: keyof PayDetailsUpdate) => setChanged((was) => new Set(was).add(key));
 
-  const hourly = basis === "hourly";
+  const hourly = ukRules && basis === "hourly";
   // With hourly pay the salary is worked out from the rate and hours, so it is not checked.
-  const salaryProblem = hourly ? null : amountProblem(salary, salaryText);
+  const salaryProblem = hourly || !ukRules ? null : amountProblem(salary, salaryText);
+  const takeHomeProblem = ukRules ? null : amountProblem(takeHome, takeHomeText);
+  const takeHomeError =
+    tried && takeHomeProblem ? amountProblemMessage(takeHomeProblem, false) : null;
   const salaryError = tried && salaryProblem ? amountProblemMessage(salaryProblem, false) : null;
   const rateProblem = hourly ? amountProblem(rate, rateText) : null;
   const rateBad = rateProblem !== null || (hourly && rate !== null && rate > MAX_HOURLY_RATE);
@@ -237,10 +253,13 @@ export function PayDetailsForm({
       return;
     }
     setTried(true);
-    if (salaryProblem || pensionBad || rateBad || hoursBad || hourlyMissing) {
+    if (takeHomeProblem || salaryProblem || pensionBad || rateBad || hoursBad || hourlyMissing) {
       return;
     }
     const update: PayDetailsUpdate = {};
+    if (changed.has("monthlyTakeHome")) {
+      update.monthlyTakeHome = takeHome;
+    }
     if (changed.has("payFrequency")) {
       update.payFrequency = frequency;
     }
@@ -306,65 +325,86 @@ export function PayDetailsForm({
         <InlineAlert tone="info" message={OFFLINE_EDITS.formNote} testID={`${testID}-later`} />
       ) : null}
       {error ? <InlineAlert message={error} testID={`${testID}-error`} /> : null}
-      <OptionList
-        label={PAY_DETAILS.payFrequency}
-        options={PAY_FREQUENCY_OPTIONS}
-        value={frequency}
-        onChange={(value) => {
-          setFrequency(value);
-          touch("payFrequency");
-        }}
-        testID={`${testID}-frequency`}
-      />
-      <OptionList
-        label={PAY_DETAILS.payBasis}
-        options={PAY_BASIS_OPTIONS}
-        value={basis}
-        onChange={(value) => {
-          setBasis(value);
-          touch("payBasis");
-        }}
-        testID={`${testID}-basis`}
-      />
-      {hourly ? (
+      {ukRules ? (
         <>
-          <FormField label={PAY_DETAILS.hourlyRate} error={rateError ?? hourlyError}>
-            <CurrencyInput
-              value={rate}
-              onValueChange={(value, text) => {
-                setRate(value);
-                setRateText(text);
-                touch("hourlyRate");
-              }}
-              accessibilityLabel={PAY_DETAILS.hourlyRate}
-              testID={`${testID}-hourly-rate`}
-            />
-          </FormField>
-          <FormField label={PAY_DETAILS.usualHours} hint={hoursHint} error={hoursError}>
-            <PercentInput
-              value={hours}
-              suffix="hours"
-              onValueChange={(value, text) => {
-                setHours(value);
-                setHoursText(text);
-                touch("usualHoursAWeek");
-              }}
-              accessibilityLabel={PAY_DETAILS.usualHours}
-              testID={`${testID}-hours`}
-            />
-          </FormField>
+          <OptionList
+            label={PAY_DETAILS.payFrequency}
+            options={PAY_FREQUENCY_OPTIONS}
+            value={frequency}
+            onChange={(value) => {
+              setFrequency(value);
+              touch("payFrequency");
+            }}
+            testID={`${testID}-frequency`}
+          />
+          <OptionList
+            label={PAY_DETAILS.payBasis}
+            options={PAY_BASIS_OPTIONS}
+            value={basis}
+            onChange={(value) => {
+              setBasis(value);
+              touch("payBasis");
+            }}
+            testID={`${testID}-basis`}
+          />
+          {hourly ? (
+            <>
+              <FormField label={PAY_DETAILS.hourlyRate} error={rateError ?? hourlyError}>
+                <CurrencyInput
+                  value={rate}
+                  onValueChange={(value, text) => {
+                    setRate(value);
+                    setRateText(text);
+                    touch("hourlyRate");
+                  }}
+                  accessibilityLabel={PAY_DETAILS.hourlyRate}
+                  testID={`${testID}-hourly-rate`}
+                />
+              </FormField>
+              <FormField label={PAY_DETAILS.usualHours} hint={hoursHint} error={hoursError}>
+                <PercentInput
+                  value={hours}
+                  suffix="hours"
+                  onValueChange={(value, text) => {
+                    setHours(value);
+                    setHoursText(text);
+                    touch("usualHoursAWeek");
+                  }}
+                  accessibilityLabel={PAY_DETAILS.usualHours}
+                  testID={`${testID}-hours`}
+                />
+              </FormField>
+            </>
+          ) : (
+            <FormField label={PAY_DETAILS.salary} hint={salaryHint} error={salaryError}>
+              <CurrencyInput
+                value={salary}
+                onValueChange={(value, text) => {
+                  setSalary(value);
+                  setSalaryText(text);
+                  touch("annualSalary");
+                }}
+                accessibilityLabel={PAY_DETAILS.salary}
+                testID={`${testID}-salary`}
+              />
+            </FormField>
+          )}
         </>
       ) : (
-        <FormField label={PAY_DETAILS.salary} hint={salaryHint} error={salaryError}>
+        <FormField
+          label={PAY_DETAILS.takeHome}
+          hint={PAY_DETAILS.takeHomeHint}
+          error={takeHomeError}
+        >
           <CurrencyInput
-            value={salary}
+            value={takeHome}
             onValueChange={(value, text) => {
-              setSalary(value);
-              setSalaryText(text);
-              touch("annualSalary");
+              setTakeHome(value);
+              setTakeHomeText(text);
+              touch("monthlyTakeHome");
             }}
-            accessibilityLabel={PAY_DETAILS.salary}
-            testID={`${testID}-salary`}
+            accessibilityLabel={PAY_DETAILS.takeHome}
+            testID={`${testID}-take-home`}
           />
         </FormField>
       )}
@@ -378,55 +418,59 @@ export function PayDetailsForm({
         }}
         testID={`${testID}-employment`}
       />
-      <OptionList
-        label={PAY_DETAILS.taxRegion}
-        options={TAX_REGION_OPTIONS}
-        value={region}
-        onChange={(value) => {
-          setRegion(value);
-          touch("taxRegion");
-        }}
-        testID={`${testID}-region`}
-      />
-      <OptionList
-        label={PAY_DETAILS.studentLoan}
-        options={planOptions}
-        value={plan}
-        onChange={(value) => {
-          setPlan(value);
-          touch("studentLoanPlans");
-        }}
-        testID={`${testID}-student-loan`}
-      />
-      <FormField label={PAY_DETAILS.pension} error={pensionError}>
-        <PercentInput
-          value={pension}
-          // The contract's PensionPercent keeps up to 4 decimal places.
-          decimals={4}
-          onValueChange={(value, text) => {
-            setPension(value);
-            setPensionText(text);
-            touch("pensionPercent");
-          }}
-          accessibilityLabel={PAY_DETAILS.pension}
-          testID={`${testID}-pension`}
-        />
-      </FormField>
-      <OptionList
-        label={PAY_DETAILS.method}
-        hint={PAY_DETAILS.methodHint}
-        options={methodOptions}
-        value={method}
-        onChange={(value) => {
-          setMethod(value);
-          touch("isSalarySacrifice");
-        }}
-        testID={`${testID}-method`}
-      />
+      {ukRules ? (
+        <>
+          <OptionList
+            label={PAY_DETAILS.taxRegion}
+            options={TAX_REGION_OPTIONS}
+            value={region}
+            onChange={(value) => {
+              setRegion(value);
+              touch("taxRegion");
+            }}
+            testID={`${testID}-region`}
+          />
+          <OptionList
+            label={PAY_DETAILS.studentLoan}
+            options={planOptions}
+            value={plan}
+            onChange={(value) => {
+              setPlan(value);
+              touch("studentLoanPlans");
+            }}
+            testID={`${testID}-student-loan`}
+          />
+          <FormField label={PAY_DETAILS.pension} error={pensionError}>
+            <PercentInput
+              value={pension}
+              // The contract's PensionPercent keeps up to 4 decimal places.
+              decimals={4}
+              onValueChange={(value, text) => {
+                setPension(value);
+                setPensionText(text);
+                touch("pensionPercent");
+              }}
+              accessibilityLabel={PAY_DETAILS.pension}
+              testID={`${testID}-pension`}
+            />
+          </FormField>
+          <OptionList
+            label={PAY_DETAILS.method}
+            hint={PAY_DETAILS.methodHint}
+            options={methodOptions}
+            value={method}
+            onChange={(value) => {
+              setMethod(value);
+              touch("isSalarySacrifice");
+            }}
+            testID={`${testID}-method`}
+          />
+        </>
+      ) : null}
       {elsewhere.length > 0 ? (
         <View style={styles.elsewhere}>
           <Text textStyle="body.sm" color="secondary">
-            {PAY_DETAILS.elsewhere}
+            {ukRules ? PAY_DETAILS.elsewhere : PAY_DETAILS.elsewhereOutsideUk}
           </Text>
           {elsewhere.map((link) => (
             <Button

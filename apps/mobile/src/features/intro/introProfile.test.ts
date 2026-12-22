@@ -61,6 +61,21 @@ describe("openTourAreas and openSectionSwitches", () => {
 });
 
 describe("tourProfileUpdate", () => {
+  it("outside the UK leaves the switches it does not offer as they were saved", () => {
+    const profile = {
+      introsSeen: [],
+      enabledPages: ["accounts", "tax", "landlord", "mortgage"],
+    };
+    expect(tourProfileUpdate({ ...profile, country: "IE" }, null).enabledPages).toEqual([
+      "accounts",
+      "tax",
+      "landlord",
+    ]);
+    expect(tourProfileUpdate({ ...profile, country: "GB" }, null).enabledPages).toEqual([
+      "accounts",
+    ]);
+  });
+
   it("Skip saves the tour as seen with every switch off, defaults written out first", () => {
     expect(tourProfileUpdate({ introsSeen: [], enabledPages: [] }, null)).toEqual({
       introsSeen: ["tour"],

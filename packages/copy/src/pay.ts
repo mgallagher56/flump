@@ -20,6 +20,8 @@ const pounds = (value: number) => formatCurrency(value);
 export const PAY = {
   title: "Income",
   description: "What you take home each month, and what a change in pay would do to it.",
+  /** Web outside the UK, where take-home pay is typed and there is no what-if. */
+  descriptionOutsideUk: "What you take home each month.",
   /** Phone: opens the pay details sheet. Web edits these on Profile and Pension. */
   editDetails: "Edit pay details",
   /** Read out while the figures load. Phone. */
@@ -38,6 +40,10 @@ export const HERO = {
   noSalary: "Add your salary before tax to see an estimate of your take-home pay.",
   addSalary: "Add salary",
   addDetails: "Add your details",
+  /** Web's prompt outside the UK, where take-home pay is typed. */
+  noTakeHome: "Add your monthly take-home pay to use it in your budget.",
+  addTakeHome: "Add take-home pay",
+  changeTakeHome: "Change take-home pay",
   /** The line when the engine gives none for a refused year. */
   refusedFallback: "Take-home pay cannot be worked out for this tax year yet.",
 } as const;
@@ -193,6 +199,10 @@ export const PAY_DETAILS = {
     "Your employer's pension contribution is on Your pension. Your year of birth is on the Flump website for now.",
   ageAndPayOnWebsite: "Your age and pay on the website",
   openPension: "Open Your pension",
+  /** Web's `AgeAndPaySection` outside the UK: the one pay figure, typed. */
+  takeHome: "Monthly take-home pay",
+  takeHomeHint: "What reaches your bank account each month, after tax.",
+  elsewhereOutsideUk: "Your year of birth is on the Flump website for now.",
 } as const;
 
 /** How often pay arrives (finance-engine PAY_FREQUENCIES). */

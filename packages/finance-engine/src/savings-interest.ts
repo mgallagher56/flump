@@ -98,10 +98,12 @@ const isCashSavings = (account: SavingsInterestAccount): boolean => account.type
 /**
  * Interest over the next 12 months across the cash savings accounts that store a rate,
  * at each account's AER with its regular monthly saving (the same basis as each
- * account's own "interest over 12 months"). Null when no cash savings account has a rate.
+ * account's own "interest over 12 months"). Null when no cash savings account has a rate. With
+ * `ukRules: false` (outside the UK) no part of it is called tax-free, whatever the account's kind.
  */
 export function estimateSavingsInterestNext12Months(
   accounts: ReadonlyArray<SavingsInterestAccount>,
+  { ukRules = true }: { ukRules?: boolean } = {},
 ): SavingsInterestEstimate | null {
   let isa = 0;
   let outsideIsa = 0;
@@ -151,7 +153,9 @@ export function estimateSavingsInterestNext12Months(
   const taxNotes: Array<string> = [
     "Assumes each rate stays the same and monthly savings go in at the end of the month.",
   ];
-  if (isa > 0 && outsideIsa > 0) {
+  if (!ukRules) {
+    taxNotes.push("Figures are before any tax.");
+  } else if (isa > 0 && outsideIsa > 0) {
     // The split uses the parts exactly as the working shows them (pence when it is in pence), so
     // it reads the same amounts as the lines above it.
     const showPence = sumWorkingShowsPence(parts, total);

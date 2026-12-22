@@ -19,7 +19,7 @@ import {
   budgetWithoutUnsharedTakeHome,
   indexAccounts,
   loadReadModel,
-  MISSING_INCOME,
+  missingIncome,
   missingLinkedLines,
   NET_WORTH_LEFT_OUT_VALUES,
   netWorthBasisNotes,
@@ -127,7 +127,7 @@ export const getFinancialSnapshot = defineFlumpTool({
       provenance.monthlySurplusAfterStoredMinimumsGbp = "not_shared";
     } else if (income === null) {
       if (notSet.size === 0) {
-        missing.push(MISSING_INCOME);
+        missing.push(missingIncome(m.picture.takeHome));
       }
       provenance.monthlyIncomeGbp = "not_available";
       provenance.monthlySurplusAfterStoredMinimumsGbp = "not_available";

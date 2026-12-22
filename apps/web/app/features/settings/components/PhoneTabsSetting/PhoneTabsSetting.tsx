@@ -17,6 +17,7 @@ import { phoneTabLabel } from "~/components/navigation/buildNavManifest";
 import { isPhoneTabAreaOn, isPhoneTabEnabled } from "~/components/navigation/navConfig";
 import { sectionCard, statusText } from "~/features/settings/settings.styles";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
+import { useUkRules } from "~/hooks/useUkRules";
 import { slotGrid, slotsFooter } from "./PhoneTabsSetting.styles";
 
 /** The anchor a link to this setting points at (/app/settings?tab=general#settings-phone-tabs). */
@@ -84,9 +85,14 @@ export const PhoneTabsSetting: FC<PhoneTabsSettingProps> = ({
   // reloads with a new pick it no longer applies, so the setting always follows the saved value.
   const savedKey = phoneTabs ? phoneTabs.join(",") : "";
   const [shown, setShown] = useState<{ from: string; pick: Array<PhoneTabKey> } | null>(null);
-  const pick = shown?.from === savedKey ? shown.pick : pickOf(phoneTabs);
-
   const features = useRolloutFeatures();
+  const ukRules = useUkRules();
+  // Outside the UK a saved pick for a UK-only page is kept, and not shown as chosen.
+  const saved = ukRules
+    ? pickOf(phoneTabs)
+    : resolvePhoneTabs(phoneTabs, (key) => isPhoneTabAreaOn(key, features));
+  const pick = shown?.from === savedKey ? shown.pick : saved;
+
   const facts = { features };
   const isOn = (key: PhoneTabKey) => isPhoneTabEnabled(enabledPages, key, facts);
   // Work log is offered only with the invoicing switch on (or kept if already picked); every

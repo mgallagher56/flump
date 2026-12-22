@@ -37,7 +37,7 @@ import { TakeHomeBreakdown } from "../TakeHomeBreakdown/TakeHomeBreakdown";
 import { calculatorRoot } from "./TakeHomeCalculator.styles";
 
 const PROFILE_HREF = "/app/profile";
-/** Salary lives in the age and pay section of the Profile page. */
+/** Salary, or outside the UK the typed take-home pay, is in the Profile page's pay section. */
 const SALARY_HREF = "/app/profile#settings-age-and-pay";
 
 export interface TakeHomeCalculatorProps {
@@ -109,6 +109,19 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
     />
   );
 
+  // Outside the UK take-home pay is only ever typed: no salary, tax or deductions are asked for.
+  if (state.kind === "noTakeHome") {
+    return (
+      <div className={calculatorRoot()}>
+        <HeroFigure
+          emptyAction={profileLink(HERO.addTakeHome, SALARY_HREF)}
+          emptyPrompt={HERO.noTakeHome}
+          label={HERO.label}
+          value={undefined}
+        />
+      </div>
+    );
+  }
   // No estimate can be worked out, so the hero is the page's one setup prompt: with no salary it
   // asks for one; with a salary but other facts missing it says what to add, and the saved salary
   // shows beneath. No breakdown, no zone, never a £0 figure (P3, P12.2).
@@ -148,7 +161,8 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
     // No salary saved, but a take-home typed as net pay (owner decision 2 option A): that figure
     // is the hero as entered, not an estimate. Tax, National Insurance and pension need pay before
     // tax, so they are "Not set" behind one prompt to add the salary, and there is no pay-rise
-    // what-if (it needs a salary to start from).
+    // what-if (it needs a salary to start from). Outside the UK they are never worked out, so the
+    // figure stands alone with the link to change it.
     return (
       <div className={calculatorRoot()}>
         <HeroFigure
@@ -157,18 +171,22 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
           value={state.monthly}
           valueFormat={{ fractionDigits: 0 }}
         />
-        <KpiStrip
-          emptyPrompt={{
-            title: STRIP.typedPromptTitle,
-            description: STRIP.typedPromptDescription,
-            action: profileLink(HERO.addSalary, SALARY_HREF),
-          }}
-          items={[
-            salaryCard,
-            <KpiCard key="tax" label={STRIP.taxAndNi} value={null} />,
-            <KpiCard key="pension" label={STRIP.pension} value={null} />,
-          ]}
-        />
+        {page.worksOutPay ? (
+          <KpiStrip
+            emptyPrompt={{
+              title: STRIP.typedPromptTitle,
+              description: STRIP.typedPromptDescription,
+              action: profileLink(HERO.addSalary, SALARY_HREF),
+            }}
+            items={[
+              salaryCard,
+              <KpiCard key="tax" label={STRIP.taxAndNi} value={null} />,
+              <KpiCard key="pension" label={STRIP.pension} value={null} />,
+            ]}
+          />
+        ) : (
+          profileLink(HERO.changeTakeHome, SALARY_HREF)
+        )}
       </div>
     );
   }

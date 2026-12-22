@@ -41,6 +41,7 @@ import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
 import { AccountTypeEnum } from "~/containers/accounts/utils";
 import { NetWorthTrendBars } from "~/features/dashboard/components/NetWorthTrendBars/NetWorthTrendBars";
+import { useUkRules } from "~/hooks/useUkRules";
 import type { AccountRow } from "../../accountRows";
 import { NetWorthBasisLine } from "../NetWorthBasisLine/NetWorthBasisLine";
 import { basisLink } from "../NetWorthBasisLine/NetWorthBasisLine.styles";
@@ -132,10 +133,13 @@ export const STUDENT_LOAN_FACTS =
   "Repayments come out of your pay as you earn, and any balance left at the end of the repayment term is written off.";
 
 /** The student loan footnote follows the user's choice; the facts about repayment stay. */
-export const studentLoanFootnote = (counted: boolean): string =>
-  counted
-    ? `Student loans are in this total and your net worth. ${STUDENT_LOAN_FACTS}`
-    : `Student loans are not in your net worth. ${STUDENT_LOAN_FACTS}`;
+export const studentLoanFootnote = (counted: boolean, ukRules = true): string => {
+  const choice = counted
+    ? "Student loans are in this total and your net worth."
+    : "Student loans are not in your net worth.";
+  // The facts are the UK's repayment rules.
+  return ukRules ? `${choice} ${STUDENT_LOAN_FACTS}` : choice;
+};
 
 const {
   CURRENT,
@@ -209,7 +213,7 @@ export const typeLine = (row: AccountRow): string | null => {
   return baseType ?? jointLabel;
 };
 
-const toItem = (row: AccountRow & { belowZeroToCheck?: true }): DataListItem => {
+const toItem = (row: AccountRow & { belowZeroToCheck?: true }, ukRules: boolean): DataListItem => {
   const type = typeLine(row);
   return {
     id: row.id,
@@ -239,7 +243,7 @@ const toItem = (row: AccountRow & { belowZeroToCheck?: true }): DataListItem => 
               {ACCOUNTS_LIST_COPY.belowZeroToCheck}
             </span>
           ) : null}
-          {isIsa(row) ? (
+          {ukRules && isIsa(row) ? (
             <Link className={isaLink()} to="/app/savings">
               See your ISA allowance
             </Link>
@@ -264,42 +268,45 @@ interface GroupProps {
   footnote?: string;
 }
 
-const Group: FC<GroupProps> = ({ id, title, description, icon, domain, rows, total, footnote }) => (
-  <PageSection
-    description={description}
-    domain={domain}
-    headingId={id}
-    icon={icon}
-    id={id.replace(/-heading$/, "")}
-    title={title}
-    tone={domain ? undefined : "neutral"}
-  >
-    <Card grain="standard" material="glass" padding="none">
-      <DataList
-        className={listInCard()}
-        interactive
-        items={rows.map(toItem)}
-        label={title}
-        limit={VISIBLE_ROWS}
-        noun={{ one: "account", other: "accounts" }}
-      />
-      {total ? (
-        <dl className={totalRow()}>
-          <dt className={totalLabel()}>
-            {total.text}
-            {total.working ? (
-              <FigureWorking id={`${total.id}-working`} working={total.working} />
-            ) : null}
-          </dt>
-          <dd data-testid={total.id} id={total.id}>
-            <Money size="sm" value={total.value} />
-          </dd>
-        </dl>
-      ) : null}
-    </Card>
-    {footnote ? <p className={note()}>{footnote}</p> : null}
-  </PageSection>
-);
+const Group: FC<GroupProps> = ({ id, title, description, icon, domain, rows, total, footnote }) => {
+  const ukRules = useUkRules();
+  return (
+    <PageSection
+      description={description}
+      domain={domain}
+      headingId={id}
+      icon={icon}
+      id={id.replace(/-heading$/, "")}
+      title={title}
+      tone={domain ? undefined : "neutral"}
+    >
+      <Card grain="standard" material="glass" padding="none">
+        <DataList
+          className={listInCard()}
+          interactive
+          items={rows.map((row) => toItem(row, ukRules))}
+          label={title}
+          limit={VISIBLE_ROWS}
+          noun={{ one: "account", other: "accounts" }}
+        />
+        {total ? (
+          <dl className={totalRow()}>
+            <dt className={totalLabel()}>
+              {total.text}
+              {total.working ? (
+                <FigureWorking id={`${total.id}-working`} working={total.working} />
+              ) : null}
+            </dt>
+            <dd data-testid={total.id} id={total.id}>
+              <Money size="sm" value={total.value} />
+            </dd>
+          </dl>
+        ) : null}
+      </Card>
+      {footnote ? <p className={note()}>{footnote}</p> : null}
+    </PageSection>
+  );
+};
 
 /**
  * The accounts list (E16 PR 5, R2-5): what you own and what you owe, each a list with its total,
@@ -318,6 +325,7 @@ export const AccountsGroupList: FC<AccountsGroupListProps> = ({
   profileHomeValue,
   workings,
 }) => {
+  const ukRules = useUkRules();
   // Own, owe and not counted, each by type (E12 S6). The engine counts an overdrawn account (a
   // current account below zero) as money owed, not as a negative asset, so it sits under "What you
   // owe" as the amount owed and each total adds up.
@@ -395,7 +403,7 @@ export const AccountsGroupList: FC<AccountsGroupListProps> = ({
           <Group
             description={ACCOUNTS_LIST_COPY.oweDescription}
             domain="debt"
-            footnote={countedStudentLoan ? studentLoanFootnote(true) : undefined}
+            footnote={countedStudentLoan ? studentLoanFootnote(true, ukRules) : undefined}
             icon={CreditCard}
             id="accounts-owe-heading"
             rows={owe}
@@ -416,7 +424,7 @@ export const AccountsGroupList: FC<AccountsGroupListProps> = ({
           <Group
             // The heading and the line under net worth already say it is left out; keep the facts.
             description={ACCOUNTS_LIST_COPY.notCountedDescription}
-            footnote={leftOutStudentLoan ? STUDENT_LOAN_FACTS : undefined}
+            footnote={leftOutStudentLoan && ukRules ? STUDENT_LOAN_FACTS : undefined}
             icon={EyeOff}
             id="accounts-not-counted-heading"
             rows={notCounted}

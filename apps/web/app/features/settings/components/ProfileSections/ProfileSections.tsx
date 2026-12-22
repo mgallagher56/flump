@@ -1,3 +1,4 @@
+import { usesUkRules } from "@flump/api-contract";
 import { formatPlans, PAY_DETAILS, STUDENT_LOAN_NOT_SET } from "@flump/copy/pay";
 import { Camera, Landmark, Trash2, UserRound, Users } from "@flump/icons/web";
 import {
@@ -325,97 +326,100 @@ export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, user }) => 
       {/* Keyed on the profile id, so the form seeds again once the saved profile arrives. */}
       <AgeAndPaySection key={profile.id} profile={profile} />
 
-      <PageSection
-        description="Where you pay tax and your student loan plan change your take-home pay. Your salary and pension are in Your age and pay, above."
-        headingId="tax-basis-heading"
-        icon={Landmark}
-        id="settings-tax-basis"
-        title="How we work out your tax"
-        tone="neutral"
-      >
-        <Card grain="standard" className={sectionCard()}>
-          {/* E23 D06/D-4-C: region and student loan for users who onboarded before they were asked */}
-          <div className={fieldGrid()}>
-            <FormField id="tax-region-select" label={PAY_DETAILS.taxRegion}>
-              {(field) => (
-                <Select
-                  {...controlProps(field)}
-                  data-testid="tax-region-select"
-                  options={TAX_REGION_OPTIONS}
-                  value={form.taxRegion ?? ""}
-                  onChange={(e) =>
-                    void saveFields("tax", {
-                      taxRegion: (e.target.value || null) as TaxRegion | null,
-                    })
-                  }
-                />
-              )}
-            </FormField>
-            <FormField id="student-loan-select" label={PAY_DETAILS.studentLoan}>
-              {(field) => (
-                <Select
-                  {...controlProps(field)}
-                  data-testid="student-loan-select"
-                  value={
-                    form.studentLoanPlans == null
-                      ? ""
-                      : form.studentLoanPlans.length > 1
-                        ? MULTIPLE_PLANS
-                        : (form.studentLoanPlans[0] ?? "NONE")
-                  }
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    // Several stored plans are kept as they are unless the user picks one.
-                    if (v === MULTIPLE_PLANS) {
+      {/* The UK tax questions. The answers saved are kept for a person who moves back. */}
+      {usesUkRules(profile.country) ? (
+        <PageSection
+          description="Where you pay tax and your student loan plan change your take-home pay. Your salary and pension are in Your age and pay, above."
+          headingId="tax-basis-heading"
+          icon={Landmark}
+          id="settings-tax-basis"
+          title="How we work out your tax"
+          tone="neutral"
+        >
+          <Card grain="standard" className={sectionCard()}>
+            {/* E23 D06/D-4-C: region and student loan for users who onboarded before they were asked */}
+            <div className={fieldGrid()}>
+              <FormField id="tax-region-select" label={PAY_DETAILS.taxRegion}>
+                {(field) => (
+                  <Select
+                    {...controlProps(field)}
+                    data-testid="tax-region-select"
+                    options={TAX_REGION_OPTIONS}
+                    value={form.taxRegion ?? ""}
+                    onChange={(e) =>
+                      void saveFields("tax", {
+                        taxRegion: (e.target.value || null) as TaxRegion | null,
+                      })
+                    }
+                  />
+                )}
+              </FormField>
+              <FormField id="student-loan-select" label={PAY_DETAILS.studentLoan}>
+                {(field) => (
+                  <Select
+                    {...controlProps(field)}
+                    data-testid="student-loan-select"
+                    value={
+                      form.studentLoanPlans == null
+                        ? ""
+                        : form.studentLoanPlans.length > 1
+                          ? MULTIPLE_PLANS
+                          : (form.studentLoanPlans[0] ?? "NONE")
+                    }
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      // Several stored plans are kept as they are unless the user picks one.
+                      if (v === MULTIPLE_PLANS) {
+                        return;
+                      }
+                      void saveFields("tax", {
+                        studentLoanPlans: v === "" ? null : v === "NONE" ? [] : [v],
+                      });
+                    }}
+                  >
+                    <option value="">{STUDENT_LOAN_NOT_SET}</option>
+                    {(form.studentLoanPlans?.length ?? 0) > 1 && (
+                      <option value={MULTIPLE_PLANS}>
+                        {formatPlans(form.studentLoanPlans ?? [])}
+                      </option>
+                    )}
+                    {STUDENT_LOAN_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </FormField>
+            </div>
+            <div className={linkRow()}>
+              {ELSEWHERE_LINKS.filter(
+                // The mortgage page is for a home someone owns; a renter is not sent there.
+                (link) => link.href !== "/app/mortgage" || ownsHome,
+              ).map((link) => (
+                <ButtonLink
+                  data-testid={link.id}
+                  href={link.href}
+                  id={link.id}
+                  key={link.href}
+                  size="sm"
+                  variant="link"
+                  onClick={(e: MouseEvent<HTMLAnchorElement>) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) {
                       return;
                     }
-                    void saveFields("tax", {
-                      studentLoanPlans: v === "" ? null : v === "NONE" ? [] : [v],
-                    });
+                    e.preventDefault();
+                    navigate(link.href);
                   }}
                 >
-                  <option value="">{STUDENT_LOAN_NOT_SET}</option>
-                  {(form.studentLoanPlans?.length ?? 0) > 1 && (
-                    <option value={MULTIPLE_PLANS}>
-                      {formatPlans(form.studentLoanPlans ?? [])}
-                    </option>
-                  )}
-                  {STUDENT_LOAN_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </FormField>
-          </div>
-          <div className={linkRow()}>
-            {ELSEWHERE_LINKS.filter(
-              // The mortgage page is for a home someone owns; a renter is not sent there.
-              (link) => link.href !== "/app/mortgage" || ownsHome,
-            ).map((link) => (
-              <ButtonLink
-                data-testid={link.id}
-                href={link.href}
-                id={link.id}
-                key={link.href}
-                size="sm"
-                variant="link"
-                onClick={(e: MouseEvent<HTMLAnchorElement>) => {
-                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) {
-                    return;
-                  }
-                  e.preventDefault();
-                  navigate(link.href);
-                }}
-              >
-                {link.label}
-              </ButtonLink>
-            ))}
-          </div>
-          {errorLine("tax")}
-        </Card>
-      </PageSection>
+                  {link.label}
+                </ButtonLink>
+              ))}
+            </div>
+            {errorLine("tax")}
+          </Card>
+        </PageSection>
+      ) : null}
 
       <PageSection
         description="For money you share with a partner."

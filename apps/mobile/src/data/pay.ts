@@ -22,6 +22,8 @@ const PayProfile = UserProfileResponse.pick({
   isSalarySacrifice: true,
   isSalarySacrificeEmployerNi: true,
   monthlyTakeHome: true,
+  // Outside the UK take-home pay is typed, never worked out.
+  country: true,
   onboardingCompleted: true,
   updatedAt: true,
 })

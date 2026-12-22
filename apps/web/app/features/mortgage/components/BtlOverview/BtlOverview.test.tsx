@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { OutsideUk } from "~/testUtils/outsideUk";
 import { BtlOverview } from "./BtlOverview";
 
 describe("<BtlOverview />", () => {
@@ -108,5 +109,17 @@ describe("<BtlOverview />", () => {
     const section = document.getElementById("btl-overview");
     expect(section.className).toContain("flex-wrap_wrap");
     expect(section.className).toContain("flex-wrap_nowrap");
+  });
+
+  it("outside the UK keeps the property and does not point at Self Assessment", () => {
+    render(
+      <BtlOverview
+        properties={[{ id: "r1", name: "Flat 2", yieldPct: null }]}
+        onManage={vi.fn()}
+      />,
+      { wrapper: OutsideUk },
+    );
+    expect(screen.getByText("Flat 2")).toBeDefined();
+    expect(screen.queryByText(/Self Assessment/)).toBeNull();
   });
 });

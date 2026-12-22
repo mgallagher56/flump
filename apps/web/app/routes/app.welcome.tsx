@@ -7,6 +7,7 @@ import { useFinishTour } from "~/features/intro/useFinishTour";
 import { FOCUSED_SHELL_HANDLE } from "~/features/onboarding/focusedShell";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import type { UserProfile } from "~/hooks/useUserProfile";
+import { useUserProfile } from "~/hooks/useUserProfile";
 import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { throwRouteError } from "~/services/route-error.server";
@@ -49,6 +50,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
 
 export default function WelcomeRoute() {
   const features = useRolloutFeatures();
+  const { profile } = useUserProfile();
   const { skip, start, saving, error } = useFinishTour();
   return (
     <IntroTour
@@ -57,7 +59,7 @@ export default function WelcomeRoute() {
       onSkip={skip}
       onStart={start}
       saving={saving}
-      switches={openSectionSwitches(features)}
+      switches={openSectionSwitches(features, profile?.country)}
     />
   );
 }

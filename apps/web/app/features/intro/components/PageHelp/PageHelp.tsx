@@ -1,4 +1,4 @@
-import { PAGE_HELP_BUTTON, PAGE_HELP_COPY } from "@flump/api-contract";
+import { PAGE_HELP_BUTTON, pageHelpCopy } from "@flump/api-contract";
 import type { PageHelpKey } from "@flump/api-contract";
 import { Info } from "@flump/icons/web";
 import { Dialog, Icon, IconButton, IconTile } from "@repo/ui";
@@ -6,6 +6,7 @@ import { lazy, Suspense, useState } from "react";
 import type { FC } from "react";
 import { askFlagOn, isAskPage } from "~/features/ask/askClient";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
+import { useUkRules } from "~/hooks/useUkRules";
 import { PAGE_HELP_VISUAL, pageHelpChip } from "../../introVisuals";
 import { IntroPicture } from "../IntroPicture/IntroPicture";
 import { IntroPoints } from "../IntroPoints/IntroPoints";
@@ -31,12 +32,13 @@ export const PageHelp: FC<PageHelpProps> = ({ page }) => {
   const classes = pageHelpRecipe();
   const [open, setOpen] = useState(false);
   const askOn = askFlagOn(useRolloutFeatures());
-  const copy = PAGE_HELP_COPY[page];
+  const ukRules = useUkRules();
+  const copy = pageHelpCopy(page, ukRules);
   const visual = PAGE_HELP_VISUAL[page];
   // Only an area's example picture earns room; a page with none keeps one narrow column, its icon in
   // the chip (Marc, 18 Dec 2026: the half-empty two-column panel).
   const picture = visual.kind === "area" ? <IntroPicture area={visual.area} /> : null;
-  const chip = pageHelpChip(visual);
+  const chip = pageHelpChip(visual, ukRules);
   // The page's name sits level with the close button, which saves a row (Marc, 20 Dec 2026, H10).
   // A page with no chip (Home) draws its heading there instead.
   const headerStart = chip ? (

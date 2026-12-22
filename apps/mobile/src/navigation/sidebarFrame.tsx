@@ -48,14 +48,15 @@ function SidebarNav({
   const data = profile.data;
   const selfEmployed = profileEmploymentType(data) === "self-employed";
   const enabledPages = data?.enabledPages;
+  const country = data?.country;
   // As the tab bar, no pages until the profile says which are on, so the defaults never flash.
   const entries = useMemo(
-    () => (waiting ? NONE : moreEntries(enabledPages, NO_BAR, { selfEmployed, features })),
-    [waiting, enabledPages, selfEmployed, features],
+    () => (waiting ? NONE : moreEntries(enabledPages, NO_BAR, { selfEmployed, features, country })),
+    [waiting, enabledPages, selfEmployed, features, country],
   );
   const footerPages = useMemo(
-    () => moreFooterEntries(NO_BAR, { selfEmployed, features }),
-    [selfEmployed, features],
+    () => moreFooterEntries(NO_BAR, { selfEmployed, features, country }),
+    [selfEmployed, features, country],
   );
   // A shared account page is marked as the page that opened it, named by its own `opener` param.
   const opener = useGlobalSearchParams()[OPENER_PARAM];

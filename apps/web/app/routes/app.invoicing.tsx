@@ -15,6 +15,7 @@ import {
   UpdateWorkLogEntryRequest,
   WorkLogEntryListResponse,
   WorkLogEntryResponse,
+  usesUkRules,
   WorkTimerResponse,
 } from "@flump/api-contract";
 import type { StopWorkTimerRequest } from "@flump/api-contract";
@@ -397,6 +398,7 @@ export default function InvoicingRoute(): ReactElement {
   const navigate = useNavigate();
   const startLogging = location.hash === "#log-work";
   const { profile, updateProfile } = useUserProfile();
+  const ukRules = usesUkRules(profile.country);
   useEffect(() => {
     if (startLogging) {
       void navigate(
@@ -456,7 +458,8 @@ export default function InvoicingRoute(): ReactElement {
         startLogging={startLogging}
         actionError={actionError}
         plusPrompt={plusPrompt}
-        notice={<MtdNotice copy={mtdNoticeCopy(loaderData.mtdPosition)} />}
+        notice={ukRules ? <MtdNotice copy={mtdNoticeCopy(loaderData.mtdPosition)} /> : null}
+        ukRules={ukRules}
         workTimer={{
           timer: loaderData.timer,
           savedLine: timerSavedFromFetcher(fetcher.state, fetcher.data),

@@ -10,6 +10,14 @@ export const markPaidFormStates = {
     onConfirm: noop,
     onCancel: noop,
   },
+  outsideUk: {
+    invoiceNumber: "INV-0001",
+    issueDate: "2026-11-06",
+    todayIso: "2026-11-21",
+    ukRules: false,
+    onConfirm: noop,
+    onCancel: noop,
+  },
   issuedToday: {
     invoiceNumber: "INV-0006",
     issueDate: "2026-04-05",
