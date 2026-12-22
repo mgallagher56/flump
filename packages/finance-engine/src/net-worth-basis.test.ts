@@ -176,16 +176,72 @@ describe("edge cases", () => {
     expect(totals(withBtl, basis(false, false)).netWorth).toBe(0);
   });
 
-  it("records current behaviour: buy-to-let is known by name only, so a plainly named property does not cover a buy-to-let mortgage", () => {
-    // The mortgage is named buy-to-let, its property is not, so they land in different groups:
-    // the property covers the (empty) home group and the buy-to-let group has no value.
+  it("asks for no value while a property with no kind saved may be the one a buy-to-let mortgage is on", () => {
+    // "Flat in Leeds" has no kind saved and no home mortgage needs it, so it may well be the
+    // rental: saying a property is not counted would be a guess, and here a wrong one.
     const accounts: Array<RawAccount> = [
       { id: "flat", name: "Flat in Leeds", type: "Property", balance: 200_000 },
       { id: "btlm", name: "Buy-to-let mortgage", type: "Mortgage", balance: 120_000 },
     ];
     const on = totals(accounts, DEFAULT_NET_WORTH_BASIS);
     expect(on.netWorth).toBe(80_000);
-    expect(on.leftOut).toEqual(["homeValueMissing"]);
+    expect(on.leftOut).toEqual([]);
+  });
+
+  it("a home and a plainly named flat cover a home mortgage and a buy-to-let mortgage", () => {
+    // Two unsorted properties, two mortgages: one property each, so nothing is missing.
+    const accounts: Array<RawAccount> = [
+      { id: "home", name: "Home", type: "Property", balance: 310_000 },
+      { id: "flat", name: "Rental flat", type: "Property", balance: 200_000 },
+      { id: "m1", name: "Residential mortgage", type: "Mortgage", balance: 186_000 },
+      { id: "btlm", name: "Buy-to-let mortgage", type: "Mortgage", balance: 120_000 },
+    ];
+    expect(totals(accounts, DEFAULT_NET_WORTH_BASIS).leftOut).toEqual([]);
+  });
+
+  it("a property saved as the home never stands in for a buy-to-let mortgage's property", () => {
+    const btl = { id: "btlm", name: "Buy-to-let mortgage", type: "Mortgage", balance: 120_000 };
+    const home = { id: "p", name: "Flat in Leeds", type: "Property", balance: 200_000 };
+    const saved = (accountSubtype: string) =>
+      resolveNetWorthScope([{ ...home, accountSubtype }, btl], DEFAULT_NET_WORTH_BASIS).leftOut;
+    expect(saved("home")).toEqual(["homeValueMissing"]);
+    // The same property saved as a rental is the mortgage's own, whatever its name.
+    expect(saved("rental")).toEqual([]);
+  });
+
+  it("a property with no value saved stands in for nothing", () => {
+    // Two unsorted properties, but the flat is at £0, so the buy-to-let mortgage has none.
+    const accounts: Array<RawAccount> = [
+      { id: "home", name: "Home", type: "Property", balance: 310_000 },
+      { id: "flat", name: "Flat", type: "Property", balance: 0 },
+      { id: "m1", name: "Residential mortgage", type: "Mortgage", balance: 186_000 },
+      { id: "btlm", name: "Buy-to-let mortgage", type: "Mortgage", balance: 120_000 },
+    ];
+    expect(totals(accounts, DEFAULT_NET_WORTH_BASIS).leftOut).toEqual(["homeValueMissing"]);
+  });
+
+  it("a saved home leaves an unsorted property free for the buy-to-let mortgage", () => {
+    const accounts = [
+      { id: "h", name: "Home", type: "Property", balance: 310_000, accountSubtype: "home" },
+      { id: "f", name: "Flat", type: "Property", balance: 200_000 },
+      { id: "m1", name: "Mortgage", type: "Mortgage", balance: 186_000 },
+      { id: "btlm", name: "Buy-to-let mortgage", type: "Mortgage", balance: 120_000 },
+    ];
+    expect(resolveNetWorthScope(accounts, DEFAULT_NET_WORTH_BASIS).leftOut).toEqual([]);
+  });
+
+  it("the snapshot's scope reads the saved kind, not only the name", () => {
+    const accounts: Array<RawAccount> = [
+      { id: "p", name: "Flat", type: "Property", balance: 200_000, accountSubtype: "home" },
+      {
+        id: "m",
+        name: "Lloyds",
+        type: "Mortgage",
+        balance: 120_000,
+        accountSubtype: "btl_mortgage",
+      },
+    ];
+    expect(totals(accounts, DEFAULT_NET_WORTH_BASIS).leftOut).toEqual(["homeValueMissing"]);
   });
 
   it("other loans, including secured ones, always count", () => {

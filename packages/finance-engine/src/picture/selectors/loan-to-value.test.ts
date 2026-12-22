@@ -211,13 +211,79 @@ describe("selectLoanToValue with saved property kinds (system audit slice 4, L71
       balance: 400_000,
     };
     const linked: RawAccount = { ...mortgage, linkedAccountId: "h2" };
-    expect(selectLoanToValue(snap(linked, savedHome, second))).toMatchObject({
+    // Without the link there is no way to tell; with it the linked one is the home (review 4.3).
+    expect(selectLoanToValue(snap(mortgage, savedHome, second))).toMatchObject({
       reason: "ambiguous-home",
+    });
+    expect(selectLoanToValue(snap(linked, savedHome, second))).toMatchObject({
+      value: { percent: 46.5, homeValue: 400_000 },
     });
     expect(selectLoanToValue(snap(linked, savedHome, second), { mortgageAccountId: "m" })).toEqual({
       status: "known",
       value: { percent: 46.5, homeValue: 400_000, mortgageBalance: 186_000 },
       provenance: "derived",
+    });
+  });
+});
+
+describe("selectLoanToValue with two mortgages and two possible homes", () => {
+  const flat: RawAccount = { id: "f", name: "Flat in Leeds", type: "Property", balance: 200_000 };
+  const linked: RawAccount = { ...mortgage, linkedAccountId: "h" };
+  const second: RawAccount = { id: "m2", name: "Halifax", type: "Mortgage", balance: 150_000 };
+
+  it("stays unknown while one of them has no property", () => {
+    // Adding both to the linked home would read (186,000 + 150,000) / 310,000 = 108.4%.
+    const both = snap(linked, second, home, flat);
+    expect(selectLoanToValue(both)).toMatchObject({ reason: "ambiguous-home" });
+    expect(selectLoanToValue(both, { mortgageAccountId: "m2" })).toMatchObject({
+      reason: "ambiguous-home",
+    });
+    expect(selectLoanToValue(both, { mortgageAccountId: "m" })).toMatchObject({
+      value: { percent: 60, homeValue: 310_000 },
+    });
+  });
+
+  it("leaves out a mortgage linked to another property", () => {
+    // The second is on a saved rental, so only 186,000 is owed on the home: 60%.
+    const rental: RawAccount = { ...flat, accountSubtype: "rental" };
+    expect(
+      selectLoanToValue(snap(linked, { ...second, linkedAccountId: "f" }, home, rental)),
+    ).toMatchObject({ value: { percent: 60, mortgageBalance: 186_000 } });
+  });
+
+  it("still counts a mortgage whose linked property is gone", () => {
+    // (186,000 + 31,000) / 310,000 = 70%. Leaving it out would read 60%, too good.
+    const gone = { ...second, balance: 31_000, linkedAccountId: "deleted" };
+    expect(selectLoanToValue(snap(linked, gone, home))).toMatchObject({
+      value: { percent: 70, mortgageBalance: 217_000 },
+    });
+  });
+
+  it("a mortgage saved on a rental has no figure against the only home", () => {
+    // 150,000 / 310,000 = 48.4% would set the rental's loan against the home.
+    const rental: RawAccount = { ...flat, accountSubtype: "rental" };
+    const rows = snap(linked, { ...second, linkedAccountId: "f" }, home, rental);
+    expect(selectLoanToValue(rows, { mortgageAccountId: "m2" })).toMatchObject({
+      reason: "ambiguous-home",
+    });
+    expect(selectLoanToValue(rows, { mortgageAccountId: "m" })).toMatchObject({
+      value: { percent: 60 },
+    });
+  });
+
+  it("one mortgage's own figure never uses the home another mortgage is linked to", () => {
+    // Two possible homes; the first mortgage is on one, the second is saved on a rental.
+    const rental: RawAccount = { ...flat, id: "r", accountSubtype: "rental" };
+    const cottage: RawAccount = { ...flat, id: "c", name: "Cottage", accountSubtype: null };
+    const onRental = { ...second, linkedAccountId: "r" };
+    const rows = snap(linked, onRental, { ...home, accountSubtype: null }, cottage, rental);
+    expect(selectLoanToValue(rows, { mortgageAccountId: second.id })).toMatchObject({
+      status: "unknown",
+      reason: "ambiguous-home",
+    });
+    // The first is linked to its own home: 186,000 / 310,000 = 60%.
+    expect(selectLoanToValue(rows, { mortgageAccountId: linked.id })).toMatchObject({
+      value: { percent: 60 },
     });
   });
 });

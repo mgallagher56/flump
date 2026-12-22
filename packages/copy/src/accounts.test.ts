@@ -141,7 +141,7 @@ describe("the net worth history sentences", () => {
     expect(notRecordedPrompt("November")).toBe("November check-in not done yet");
     expect(basisSentence(["studentLoan"])).toBe("Not counting your student loan.");
     expect(basisSentence(["homeValueMissing"])).toBe(
-      "Your home's value is not counted until you add an estimate.",
+      "A mortgaged property is not counted until you add its value.",
     );
     expect(sentences("Up £100 since July 2026", "", "Next.")).toBe(
       "Up £100 since July 2026. Next.",

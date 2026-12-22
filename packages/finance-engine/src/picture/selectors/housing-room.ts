@@ -33,6 +33,8 @@ export interface HousingRoom {
   currentHousingMonthly: number | null;
   currentHousingKind: HousingPayment["kind"] | null;
   currentHousingEstimated: boolean;
+  /** True when that payment is the person's share of a joint one, not the whole of it. */
+  currentHousingShared: boolean;
 }
 
 export interface SelectHousingRoomOptions {
@@ -98,6 +100,13 @@ export function selectHousingRoom(
     return figureUnknown([...notSet], "not-set");
   }
 
+  const commitments = options.snapshot
+    ? essentialCommitments(picture.budgetRows, options.snapshot)
+    : picture.safeToSpend && isFigureKnown(picture.safeToSpend)
+      ? picture.safeToSpend.value.commitments
+      : null;
+  const debtPayments = new Set(commitments?.debtPaymentRowIds);
+
   let essentialsWithoutHousing = 0;
   let budgetDebtPayments = 0;
   let plannedSavings = 0;
@@ -113,7 +122,7 @@ export function selectHousingRoom(
       plannedSavings += monthly;
       continue;
     }
-    if (row.category === DEBT_CATEGORY) {
+    if (row.category === DEBT_CATEGORY || debtPayments.has(row.id)) {
       budgetDebtPayments += monthly;
       continue;
     }
@@ -134,21 +143,9 @@ export function selectHousingRoom(
     return figureUnknown(["budgetEssentials"], "not-set");
   }
 
-  let debtCommitment = round2(budgetDebtPayments);
-  let accountMinimums = 0;
-  let minimumsEstimated = false;
-
-  if (options.snapshot) {
-    const commitments = essentialCommitments(picture.budgetRows, options.snapshot);
-    debtCommitment = commitments.debtCommitment;
-    accountMinimums = commitments.accountMinimums;
-    minimumsEstimated = commitments.minimumsEstimated;
-  } else if (picture.safeToSpend && isFigureKnown(picture.safeToSpend)) {
-    const commitments = picture.safeToSpend.value.commitments;
-    debtCommitment = commitments.debtCommitment;
-    accountMinimums = commitments.accountMinimums;
-    minimumsEstimated = commitments.minimumsEstimated;
-  }
+  const debtCommitment = commitments?.debtCommitment ?? round2(budgetDebtPayments);
+  const accountMinimums = commitments?.accountMinimums ?? 0;
+  const minimumsEstimated = commitments?.minimumsEstimated ?? false;
 
   const essentialsRounded = round2(essentialsWithoutHousing);
   const savingsRounded = round2(plannedSavings);
@@ -185,6 +182,8 @@ export function selectHousingRoom(
       currentHousingMonthly: housing ? round2(housing.monthly) : null,
       currentHousingKind: housing ? housing.kind : null,
       currentHousingEstimated: housing ? housing.paymentEstimated : false,
+      // Null means the mortgages are held at different shares, so at least one is shared.
+      currentHousingShared: housing !== null && housing.sharePercent !== 100,
     },
     assumptions.length > 0 ? "assumption" : "derived",
     assumptions,

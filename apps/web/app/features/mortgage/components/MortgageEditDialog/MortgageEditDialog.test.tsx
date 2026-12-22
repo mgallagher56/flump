@@ -239,11 +239,34 @@ describe("<MortgageEditDialog />", () => {
       expect(screen.queryByLabelText(/What your home is worth/)).toBeNull();
       expect(
         screen.getByText(
-          "You have more than one property on Accounts, so we cannot tell which is your home. Change each value on Accounts.",
+          "You have more than one property on Accounts, so we cannot tell which is your home.",
         ),
       ).toBeDefined();
       // One mortgage against several homes would misstate the equity, so no line shows.
       expect(screen.queryByTestId("home-equity-line")).toBeNull();
+    });
+
+    it("with two or more homes asks which property the mortgage is on", () => {
+      const onEditPropertyChange = vi.fn();
+      customRender(
+        <MortgageEditDialog
+          {...baseProps()}
+          homeValueMode="fromAccounts"
+          propertyOptions={[
+            { id: "h1", name: "Home" },
+            { id: "h2", name: "Rental flat" },
+          ]}
+          onEditPropertyChange={onEditPropertyChange}
+        />,
+      );
+      const choice = screen.getByLabelText("Which property is this mortgage on");
+      expect([...choice.querySelectorAll("option")].map((o) => o.textContent)).toEqual([
+        "Not linked",
+        "Home",
+        "Rental flat",
+      ]);
+      fireEvent.change(choice, { target: { value: "h2" } });
+      expect(onEditPropertyChange).toHaveBeenCalledWith("h2");
     });
 
     it("asks what the property is worth for buy to let", () => {
@@ -266,7 +289,7 @@ describe("<MortgageEditDialog />", () => {
       );
       expect(
         screen.getByText(
-          "You have more than one rental property on Accounts, so we cannot tell which this mortgage is on. Change each value on Accounts.",
+          "You have more than one rental property on Accounts, so we cannot tell which this mortgage is on.",
         ),
       ).toBeDefined();
     });

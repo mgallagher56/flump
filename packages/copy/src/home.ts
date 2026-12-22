@@ -33,7 +33,7 @@ export const HOME = {
   addAccount: "Add an account",
   /** It opens the app's own Profile settings (E12 S9). */
   changeWhatCounts: "Change what counts",
-  homeValueMissing: "Your home's value is not counted until you add an estimate.",
+  homeValueMissing: "A mortgaged property is not counted until you add its value.",
   /** Opening the app's add form as a home estimate (E12 S8). */
   addEstimate: "Add an estimate",
   loading: "Loading your net worth",

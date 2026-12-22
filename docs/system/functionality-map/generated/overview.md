@@ -286,6 +286,7 @@
   - View saved residential or buy-to-let mortgage details, loan-to-value, home equity, fix-end alerts, and model overpayments, rate changes, or overpaying versus saving, with a link to mortgage estimates.
   - A mortgage, and a home value, are added here in place (?add=1 opens the add form), not on Accounts.
   - With no rental property saved, the buy to let overview adds it on the mortgage's own form ("Add the property you let"); once one is saved it offers Edit on Accounts.
+  - With more than one property the mortgage could be on, its own form asks which, and every page then reads that one as the home.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -1193,6 +1194,7 @@
   - Your mortgage when shown as a tab in the phone bottom bar, rendering the Mortgage screen with saved balances, buy-to-let overview, details, rate-change what-if and links to Mortgage estimates and Accounts (buy to let Edit on Accounts, once a rental property is saved).
   - A home value is added through the mortgage form in place, and so is a buy to let mortgage's first rental property ("Add the property you let").
   - Adding from the Buy to let tab starts the form on a rental.
+  - With more than one property the mortgage could be on, its own form asks which, and every page then reads that one as the home.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |

@@ -37,6 +37,7 @@ export const Renter: Story = {
         currentHousingMonthly: 900,
         currentHousingKind: "rent",
         currentHousingEstimated: false,
+        currentHousingShared: false,
       },
       "derived",
     ),
@@ -65,10 +66,37 @@ export const Homeowner: Story = {
         currentHousingMonthly: 1250,
         currentHousingKind: "mortgage",
         currentHousingEstimated: true,
+        currentHousingShared: false,
       },
       "assumption",
     ),
     includeSavings: true,
+  },
+};
+
+/** A joint mortgage: the payment shown is the person's own share. */
+export const SharedMortgage: Story = {
+  args: {
+    housingRoom: figureKnown<HousingRoom>(
+      {
+        monthly: 1300,
+        takeHomeMonthly: 3200,
+        essentialsWithoutHousing: 1400,
+        debtCommitment: 500,
+        plannedSavings: 300,
+        otherSpending: 250,
+        includeSavings: false,
+        includeOtherSpending: false,
+        currentHousingMonthly: 700,
+        currentHousingKind: "mortgage",
+        currentHousingEstimated: false,
+        currentHousingShared: true,
+      },
+      "derived",
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText("£700 a month, your share")).toBeInTheDocument();
   },
 };
 

@@ -119,6 +119,7 @@ describe("RunwayCalculator", () => {
               accountMinimums: 100,
               minimumsEstimated: false,
               budgetDebtPayments: 0,
+              debtPaymentRowIds: [],
               debtCommitment: 100,
               total: 1600,
               essentialSavings: 0,

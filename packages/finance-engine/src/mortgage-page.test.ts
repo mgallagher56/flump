@@ -188,6 +188,34 @@ describe("propertyForMortgage", () => {
     ).toEqual({ status: "one", account: home });
   });
 
+  it("residential: another mortgage's link does not decide this one, and its home is not offered", () => {
+    const m1 = mortgage({ id: "m1", linkedAccountId: "h1" });
+    const m2 = mortgage({ id: "m2" });
+    const first = property({ id: "h1" });
+    const other = property({ id: "h2" });
+    expect(propertyForMortgage([m1, m2, first, other], m2, "residential")).toEqual({
+      status: "ambiguous",
+      accounts: [other],
+    });
+  });
+
+  it("residential: a mortgage saved on a rental is not given another mortgage's home", () => {
+    const m1 = mortgage({ id: "m1", linkedAccountId: "h1" });
+    const m2 = mortgage({ id: "m2", linkedAccountId: "r1" });
+    const other = property({ id: "h2" });
+    const rows = [
+      m1,
+      m2,
+      property({ id: "h1" }),
+      other,
+      property({ id: "r1", accountSubtype: "rental" }),
+    ];
+    expect(propertyForMortgage(rows, m2, "residential")).toEqual({
+      status: "ambiguous",
+      accounts: [other],
+    });
+  });
+
   it("buy to let: the linked property, else the one rental no other mortgage is on", () => {
     const linked = property({ id: "any", name: "Plain" });
     const b = mortgage({ id: "b1", accountSubtype: "btl_mortgage", linkedAccountId: "any" });

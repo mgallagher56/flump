@@ -313,6 +313,7 @@ const room = (over: Partial<HousingRoom>) =>
       currentHousingMonthly: 1234.56,
       currentHousingKind: "rent",
       currentHousingEstimated: false,
+      currentHousingShared: false,
       ...over,
     },
     "derived",

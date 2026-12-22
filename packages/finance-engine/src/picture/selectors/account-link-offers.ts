@@ -20,6 +20,8 @@ export interface BudgetAccountLinkOffer {
   monthly: number;
 }
 
+const pence = (n: number): number => Math.round(n * 100);
+
 /** Lower-case words of letters and digits, so "Car loan (HSBC)" is ["car", "loan", "hsbc"]. */
 function words(text: string): Array<string> {
   return text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
@@ -68,6 +70,132 @@ function namesAccount(haystack: ReadonlyArray<string>, needle: ReadonlyArray<str
   return false;
 }
 
+/** Words that say a row is a payment on something owed. */
+const REPAYING_WORDS = new Set([
+  "payment",
+  "payments",
+  "repayment",
+  "repayments",
+  "minimum",
+  "min",
+]);
+
+/** Words in an account's name that already say it is a debt, so the bare name is its payment. */
+const DEBT_WORDS = new Set(["card", "cards", "loan", "loans", "finance", "pcp"]);
+
+/**
+ * What people call a payment on each kind of debt when they do not name the account, matched to
+ * the account's stored type. "Card" and "Loan" alone say too little, so they need a word like
+ * "payment" beside them.
+ */
+const DEBT_KIND_NAMES: ReadonlyArray<{
+  type: string;
+  names: ReadonlyArray<ReadonlyArray<string>>;
+}> = [
+  { type: "card", names: [["credit", "card"], ["credit", "cards"], ["store", "card"], ["card"]] },
+  {
+    type: "loan",
+    names: [["car", "loan"], ["personal", "loan"], ["bank", "loan"], ["car", "finance"], ["loan"]],
+  },
+];
+
+/**
+ * A row's words with the "debit" of "direct debit" taken out, or null when they name a different thing: a debit
+ * card is not a debt, and a saving is not a repayment.
+ */
+function repaymentWords(name: string): Array<string> | null {
+  const all = words(name);
+  const kept = all.filter((word, i) => !(word === "debit" && all[i - 1] === "direct"));
+  return kept.some((word) => ["debit", "saving", "savings", "into"].includes(word)) ? null : kept;
+}
+
+/** The fields of a budget row that say whether it pays a debt, and how much it is. */
+type DebtPaymentRow = Pick<BudgetEntryItem, "name" | "category" | "isIncome" | "linked"> &
+  Parameters<typeof budgetRowMonthly>[0];
+
+/**
+ * The debts a row may pay: one account's id, several when it fits more than one, or none when the
+ * row does not say which.
+ */
+export interface DebtPaymentMatch {
+  accountIds: ReadonlyArray<string>;
+}
+
+/**
+ * Which debt a budget row pays, or null when it is not a debt payment. Every row in the "debt"
+ * category, or linked to a debt, is one. The account already brings its own payment into the
+ * commitments, so a payment saved anywhere else must be known too, or it is taken off twice (page
+ * review 4.1, 22 Dec 2026). That is a guess from the row's name, and a wrong guess would make money
+ * look free to spend, so it is kept narrow. The row must be made only of payment words and
+ *
+ * - the account's name, with the account's own saved amount to the penny, or a word like
+ *   "payment", or an account name that says it is a debt ("Car loan"). So £400 of "Tesco" food is
+ *   not the payment on a card called "Tesco"; or
+ * - the kind of debt ("Credit card payment"), with the saved amount of a debt of that kind to the
+ *   penny. So "Car finance" for a car with no account stays a cost of its own.
+ *
+ * A row that fits several debts (two cards with one name) gives them all: which one it pays is
+ * never guessed.
+ */
+export function debtPaymentMatcher(
+  snapshot: Pick<PortfolioSnapshot, "getResolvedAccounts">,
+): (row: DebtPaymentRow) => DebtPaymentMatch | null {
+  const debts = snapshot
+    .getResolvedAccounts()
+    .filter((account) => accountFitsBudgetLink("debt", account.rawType))
+    .map((account) => ({
+      id: account.id,
+      words: words(account.name),
+      rawType: account.rawType.toLowerCase(),
+      monthly: budgetLinkAccountMonthly(account),
+    }));
+  return (row) => {
+    if (row.isIncome || row.category === SAVINGS_CATEGORY) {
+      return null;
+    }
+    if (row.category === DEBT_CATEGORY || row.linked === "debt") {
+      return { accountIds: [] };
+    }
+    // A line linked to something else (rent, a mortgage payment) reads that fact, not a debt.
+    const rowWords = row.linked ? null : repaymentWords(row.name);
+    if (!rowWords) {
+      return null;
+    }
+    const repaying = rowWords.some((word) => REPAYING_WORDS.has(word));
+    const monthly = pence(budgetRowMonthly(row));
+    const sameAmount = (debt: (typeof debts)[number]) =>
+      debt.monthly !== null && monthly > 0 && pence(debt.monthly) === monthly;
+    const named = debts.filter(
+      (debt) =>
+        namesAccount(rowWords, debt.words) &&
+        (repaying || sameAmount(debt) || debt.words.some((word) => DEBT_WORDS.has(word))),
+    );
+    const fits =
+      named.length > 0
+        ? named
+        : debts.filter(
+            (debt) =>
+              sameAmount(debt) &&
+              DEBT_KIND_NAMES.some(
+                (kind) =>
+                  debt.rawType.includes(kind.type) &&
+                  kind.names.some(
+                    (name) => namesAccount(rowWords, name) && (repaying || name.length > 1),
+                  ),
+              ),
+          );
+    return fits.length > 0 ? { accountIds: fits.map((debt) => debt.id) } : null;
+  };
+}
+
+/** Whether a budget row pays a debt (`debtPaymentMatcher`). */
+export function debtPaymentRowTest(
+  snapshot: Pick<PortfolioSnapshot, "getResolvedAccounts">,
+): (row: DebtPaymentRow) => boolean {
+  const match = debtPaymentMatcher(snapshot);
+  return (row) => match(row) !== null;
+}
+
 /** The words a plain savings row may be made of ("Savings", "My monthly saving"): no other pot. */
 const PLAIN_SAVING_WORDS = new Set([
   "savings",
@@ -79,8 +207,6 @@ const PLAIN_SAVING_WORDS = new Set([
   "to",
   "for",
 ]);
-
-const pence = (n: number): number => Math.round(n * 100);
 
 interface Candidate {
   id: string;

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
 import { PortfolioSnapshot } from "../../portfolio.js";
 import type { RawAccount } from "../../portfolio.js";
-import { findBudgetAccountLinkOffers } from "./account-link-offers.js";
+import { debtPaymentRowTest, findBudgetAccountLinkOffers } from "./account-link-offers.js";
 
 let nextId = 0;
 const row = (
@@ -311,5 +311,86 @@ describe("findBudgetAccountLinkOffers: names, categories and skipped rows", () =
       account("Loan B", "Loan", 180, { name: "Loan" }),
     ];
     expect(offersFor([row("Loan", 180, { category: "debt" })], twins)).toEqual([]);
+  });
+});
+
+describe("debtPaymentRowTest", () => {
+  // A card paid £40 a month and a loan paid £265, both named so that only the kind can match.
+  const paysDebt = debtPaymentRowTest(
+    new PortfolioSnapshot([
+      account("Barclaycard", "Credit Card", 40),
+      account("Hyundai", "Loan", 265),
+      account("Rainy day", "Saving", 40),
+    ]),
+  );
+
+  it.each([
+    ["Credit card", 40],
+    ["Credit cards bill", 40],
+    ["Store card", 40],
+    ["Card payment", 40],
+    ["Car loan", 265],
+    ["Personal loan", 265],
+    ["Bank loan", 265],
+    ["Car finance", 265],
+    ["Loan repayment", 265],
+  ])("knows %s, £%d, by the kind of debt and its amount", (name, amount) => {
+    expect(paysDebt(row(name, amount))).toBe(true);
+    expect(paysDebt(row(name, amount + 0.01))).toBe(false);
+  });
+
+  it.each([
+    ["Card", 40],
+    ["Loan", 265],
+    ["Credit card", 265],
+    ["Car loan", 40],
+    ["Debit card", 40],
+    ["Credit card saving", 40],
+    ["Credit card savings", 40],
+    ["Into credit card", 40],
+    ["Rainy day payment", 40],
+    ["Hyundai insurance payment", 265],
+  ])("leaves %s, £%d, as a cost", (name, amount) => {
+    expect(paysDebt(row(name, amount))).toBe(false);
+  });
+
+  it.each(["payment", "payments", "repayment", "repayments", "minimum", "min"])(
+    "takes the account's name and %s at any amount",
+    (word) => expect(paysDebt(row(`Barclaycard ${word}`, 60))).toBe(true),
+  );
+
+  it("takes the bare name of an account only at its own amount, or when the name says it is a debt", () => {
+    expect(paysDebt(row("Barclaycard", 40))).toBe(true);
+    expect(paysDebt(row("Barclaycard", 60))).toBe(false);
+    for (const name of [
+      "Tesco card",
+      "Tesco cards",
+      "Hyundai loan",
+      "Hyundai loans",
+      "Hyundai finance",
+      "Hyundai PCP",
+    ]) {
+      const named = debtPaymentRowTest(new PortfolioSnapshot([account(name, "Loan", 40)]));
+      expect(named(row(name, 60))).toBe(true);
+    }
+  });
+
+  it("reads direct debit as a way to pay, and debit alone as something else", () => {
+    expect(paysDebt(row("Direct debit Barclaycard", 40))).toBe(true);
+    expect(paysDebt(row("Direct Barclaycard", 40))).toBe(true);
+    expect(paysDebt(row("Debit Barclaycard", 40))).toBe(false);
+    expect(paysDebt(row("Debit direct Barclaycard", 40))).toBe(false);
+  });
+
+  it("never reads income or a saving as a payment", () => {
+    expect(paysDebt(row("Barclaycard payment", 40, { isIncome: true }))).toBe(false);
+    expect(paysDebt(row("Barclaycard payment", 40, { category: "savings" }))).toBe(false);
+  });
+
+  it("needs a real amount: a £0 line is not a card with no payment saved", () => {
+    const unset = debtPaymentRowTest(
+      new PortfolioSnapshot([account("Barclaycard", "Credit Card", null)]),
+    );
+    expect(unset(row("Credit card", 0))).toBe(false);
   });
 });

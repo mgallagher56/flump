@@ -32,7 +32,7 @@ export const MortgageAlerts: FC<MortgageAlertsProps> = ({
       <p className={alertText()}>
         {fixedRateEndSentence(refinanceWarning)} {FIXED_RATE.after}
       </p>
-      <Button size="sm" variant="ghost" onClick={onModelRateChange}>
+      <Button size="sm" variant="outline" onClick={onModelRateChange}>
         {FIXED_RATE.model}
       </Button>
     </div>

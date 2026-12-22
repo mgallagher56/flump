@@ -16,9 +16,21 @@ const knownRoomValue: HousingRoom = {
   currentHousingMonthly: 900,
   currentHousingKind: "rent",
   currentHousingEstimated: false,
+  currentHousingShared: false,
 };
 
 const knownRoom = figureKnown<HousingRoom>(knownRoomValue, "derived");
+
+/** The section for a housing payment that is the whole one or the person's share. */
+const summary = (currentHousingShared: boolean) => (
+  <HousingRoomSummary
+    housingRoom={figureKnown<HousingRoom>({ ...knownRoomValue, currentHousingShared }, "derived")}
+    includeOtherSpending={false}
+    includeSavings={false}
+    onIncludeOtherSpendingChange={vi.fn()}
+    onIncludeSavingsChange={vi.fn()}
+  />
+);
 
 describe("HousingRoomSummary", () => {
   it("shows planned savings, other spending, and current rent", () => {
@@ -36,6 +48,14 @@ describe("HousingRoomSummary", () => {
     expect(screen.getByTestId("other-spending-amount").textContent).toContain("£400 a month");
     expect(screen.getByTestId("current-housing-fact").textContent).toContain("Current rent");
     expect(screen.getByTestId("current-housing-fact").textContent).toContain("£900 a month");
+  });
+
+  it("says a shared housing payment is your share, and says nothing for a whole one", () => {
+    const { rerender } = render(summary(true));
+    const fact = screen.getByTestId("current-housing-fact");
+    expect(fact.textContent).toContain("£900 a month, your share");
+    rerender(summary(false));
+    expect(fact.textContent).not.toContain("your share");
   });
 
   it("calls toggle handlers when switches change", () => {
@@ -66,6 +86,7 @@ describe("HousingRoomSummary", () => {
         currentHousingMonthly: 1250,
         currentHousingKind: "mortgage",
         currentHousingEstimated: true,
+        currentHousingShared: false,
       },
       "assumption",
     );

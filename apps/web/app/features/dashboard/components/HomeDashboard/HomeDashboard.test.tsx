@@ -421,7 +421,7 @@ describe("HomeDashboard", () => {
     );
   });
 
-  it("says in the info pop-up when the home's value is not counted yet", () => {
+  it("says in the info pop-up when the mortgaged property is not counted yet", () => {
     renderDashboard({
       ...noDebt,
       accountsData: {
@@ -441,7 +441,7 @@ describe("HomeDashboard", () => {
       }),
     );
     expect(document.querySelector("[data-figure-working-body]")?.textContent).toContain(
-      "Your home's value is not counted until you add an estimate.",
+      "A mortgaged property is not counted until you add its value.",
     );
   });
 

@@ -24,7 +24,7 @@ describe("<MortgageAlerts />", () => {
     expect(line.textContent).not.toMatch(/worth comparing|usually raises|shock|alert/i);
     expect(line.className).not.toMatch(/warning|danger|info/);
     expect(line.querySelector("svg")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Model a rate change" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try a rate change" }));
     expect(onModel).toHaveBeenCalled();
   });
 

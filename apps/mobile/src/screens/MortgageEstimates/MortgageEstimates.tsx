@@ -205,8 +205,9 @@ function Ready({
         monthlyPaymentGbp: defaultPayment,
         termYears: saved.mortgageTermYears,
         salaryGbp: saved.salaryGbp,
+        ratePct: saved.mortgageRatePct,
       }),
-    [defaultPayment, saved.mortgageTermYears, saved.salaryGbp],
+    [defaultPayment, saved.mortgageTermYears, saved.salaryGbp, saved.mortgageRatePct],
   );
   // Edited inputs stay; the rest follow where the zone starts, as web's `useScenarioState`.
   const values: ZoneValues = { ...start, ...edits };

@@ -1,4 +1,5 @@
-import { accountOption, MORTGAGE } from "@flump/copy/mortgage";
+import { ACCOUNT_FORM } from "@flump/copy/accountForms";
+import { accountOption, FIGURES, MORTGAGE } from "@flump/copy/mortgage";
 import {
   Button,
   CurrencyInput,
@@ -78,13 +79,17 @@ export interface MortgageEditDialogProps {
   onEditMonthlyPaymentChange?: (value: number | null) => void;
   /**
    * How the property value is offered: "input" shows the field (one or no property the mortgage
-   * could be on), "fromAccounts" shows one line instead (two or more of them), and
+   * could be on), "fromAccounts" asks which property instead (two or more of them), and
    * "hidden" (the default) shows neither.
    */
   homeValueMode?: "input" | "fromAccounts" | "hidden";
   /** The home value being edited (or, with "fromAccounts", the saved total); `null` when empty. */
   editHomeValue?: number | null;
   onEditHomeValueChange?: (value: number | null) => void;
+  /** With "fromAccounts": the properties the mortgage could be on, and the one chosen. */
+  propertyOptions?: ReadonlyArray<{ id: string; name: string }>;
+  editPropertyId?: string;
+  onEditPropertyChange?: (id: string) => void;
   /** The user's share of a joint home, for the equity line; `null` when held solely. */
   homeSharePercent?: number | null;
   /** The user's share of a joint mortgage, for the equity line; `null` when held solely. */
@@ -155,6 +160,9 @@ export const MortgageEditDialog: FC<MortgageEditDialogProps> = ({
   onEditFixEndDateChange,
   onEditMonthlyPaymentChange,
   homeValueMode = "hidden",
+  propertyOptions = [],
+  editPropertyId = "",
+  onEditPropertyChange,
   editHomeValue = null,
   onEditHomeValueChange,
   homeSharePercent = null,
@@ -343,11 +351,28 @@ export const MortgageEditDialog: FC<MortgageEditDialogProps> = ({
           ) : null}
           {homeValueMode === "fromAccounts" ? (
             // Only with two or more possible properties: the same words as the page's line (HM-3).
-            <p className={homeValueNote()}>
-              {isBtl
-                ? "You have more than one rental property on Accounts, so we cannot tell which this mortgage is on. Change each value on Accounts."
-                : "You have more than one property on Accounts, so we cannot tell which is your home. Change each value on Accounts."}
-            </p>
+            onEditPropertyChange && propertyOptions.length > 0 ? (
+              <FormField
+                hint={isBtl ? FIGURES.ambiguousRental : FIGURES.ambiguousHome}
+                label={ACCOUNT_FORM.whichProperty}
+              >
+                {(field) => (
+                  <Select
+                    {...controlProps(field)}
+                    options={[
+                      { value: "", label: ACCOUNT_FORM.notLinked },
+                      ...propertyOptions.map((p) => ({ value: p.id, label: p.name })),
+                    ]}
+                    value={editPropertyId}
+                    onChange={(event) => onEditPropertyChange(event.target.value)}
+                  />
+                )}
+              </FormField>
+            ) : (
+              <p className={homeValueNote()}>
+                {isBtl ? FIGURES.ambiguousRental : FIGURES.ambiguousHome}
+              </p>
+            )
           ) : null}
         </div>
 

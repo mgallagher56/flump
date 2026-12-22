@@ -60,7 +60,7 @@ describe("<NetWorthEditButton />", () => {
     renderButton({ homeValueMissing: true });
     const dialog = openDialog();
     expect(dialog.textContent).toContain(
-      "Your home's value is not counted until you add an estimate.",
+      "A mortgaged property is not counted until you add its value.",
     );
     expect(within(dialog).getByRole("link", { name: "Add an estimate" }).getAttribute("href")).toBe(
       "/app/accounts?add=property",

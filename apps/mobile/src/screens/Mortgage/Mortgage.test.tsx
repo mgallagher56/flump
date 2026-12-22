@@ -145,6 +145,19 @@ beforeAll(async () => {
   screen.unmount();
 }, 30_000);
 
+/** The owner's home and a cottage, neither marked as the home and the mortgage linked to neither. */
+const withTwoPossibleHomes = (rows: ReadonlyArray<Account>): Array<Account> =>
+  rows.flatMap((a) => {
+    if (a.type === "Mortgage") {
+      return [{ ...a, linkedAccountId: null }];
+    }
+    if (a.type !== "Property") {
+      return [a];
+    }
+    const home = { ...a, accountSubtype: null };
+    return [home, { ...home, id: SECOND_ID, name: "Cottage" }];
+  });
+
 const FLAT_ID = "00000000-0000-4000-8000-0000000000a1";
 const SECOND_FLAT_ID = "00000000-0000-4000-8000-0000000000b1";
 const BTL_PROMPT =
@@ -397,6 +410,46 @@ describe("Mortgage", () => {
       expect(props.onOpenAccounts).not.toHaveBeenCalled();
     });
 
+    it("two possible homes: Choose your home opens the mortgage's form", async () => {
+      const props = await mortgage(
+        fakeApi(routes(ownerHousehold({ accounts: withTwoPossibleHomes }))),
+      );
+      await user().press(await screen.findByRole("button", { name: "Choose your home" }));
+      expect(props.onEditMortgage).toHaveBeenCalled();
+    });
+
+    it("two possible homes, but the mortgage is saved on a rental: no button, as the form offers no choice", async () => {
+      await mortgage(
+        fakeApi(
+          routes(
+            ownerHousehold({
+              accounts: (rows) => {
+                const homes = withTwoPossibleHomes(rows);
+                const home = homes.find((a) => a.type === "Property");
+                return [
+                  ...homes.map((a) =>
+                    a.type === "Mortgage" ? { ...a, linkedAccountId: FLAT_ID } : a,
+                  ),
+                  ...(home
+                    ? [{ ...home, id: FLAT_ID, name: "Flat", accountSubtype: "rental" as const }]
+                    : []),
+                ];
+              },
+            }),
+          ),
+        ),
+      );
+      await screen.findByTestId("mortgage-hero");
+      expect(screen.queryByRole("button", { name: "Choose your home" })).toBeNull();
+    });
+
+    it("a joint mortgage's payment says it is the whole loan", async () => {
+      await mortgage(fakeApi(routes(withMortgage({ ownership: "joint", sharePercent: 50 }))));
+      expect(
+        await screen.findByLabelText(/^Monthly payment, £1,250, Whole loan\./),
+      ).toBeOnTheScreen();
+    });
+
     it("no saved payment: the balance is the hero and the estimate sits in the strip", async () => {
       await mortgage(fakeApi(routes(withMortgage({ monthlyContribution: null }))));
       expect(
@@ -406,7 +459,7 @@ describe("Mortgage", () => {
       expect(screen.getByLabelText("Monthly payment, £1,250, Estimate")).toBeOnTheScreen();
     });
 
-    it("the fixed rate line within six months, and Model a rate change opens the zone on it", async () => {
+    it("the fixed rate line within six months, and Try a rate change opens the zone on it", async () => {
       await mortgage(fakeApi(routes(withMortgage({ fixedRateEndDate: "2027-03-20" }))));
       await screen.findByTestId("mortgage-hero");
       // 20 November 2026 to 20 March 2027 is 4 whole months.
@@ -416,7 +469,7 @@ describe("Mortgage", () => {
         ),
       ).toBeOnTheScreen();
       expect(screen.queryByTestId("mortgage-what-if-rate")).toBeNull();
-      await user().press(screen.getByRole("button", { name: "Model a rate change" }));
+      await user().press(screen.getByRole("button", { name: "Try a rate change" }));
       expect(screen.getByTestId("mortgage-what-if-rate")).toBeOnTheScreen();
     });
 

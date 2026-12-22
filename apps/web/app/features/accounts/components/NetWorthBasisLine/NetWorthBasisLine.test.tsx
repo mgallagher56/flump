@@ -41,7 +41,7 @@ describe("<NetWorthBasisLine />", () => {
     setup({ leftOut: ["studentLoan", "homeValueMissing"] });
     const line = screen.getByTestId("net-worth-basis-line");
     expect(line.textContent).toBe(
-      "Your home's value is not counted until you add an estimate. Add an estimate",
+      "A mortgaged property is not counted until you add its value. Add an estimate",
     );
     expect(screen.getByRole("link", { name: "Add an estimate" }).getAttribute("href")).toBe(
       "/app/accounts?add=property",

@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 import { estimateHomeEquity, isResidentialHomeAccount, pickHomeProperty } from "./home-equity.js";
 
+/** A mortgage linked to one of the properties. */
+const linkedMortgage = (over: { linkedAccountId: string; accountSubtype?: string }) => ({
+  id: "m",
+  type: "Mortgage",
+  name: "Lloyds",
+  ...over,
+});
+
 describe("estimateHomeEquity", () => {
   it("is value less mortgage for a home held solely", () => {
     // 300,000 - 200,000 = 100,000; both held solely (100%), so yours = 100,000.
@@ -110,6 +118,91 @@ describe("pickHomeProperty", () => {
       status: "ambiguous",
       accounts: [home, rental],
     });
+  });
+
+  it("takes the one a residential mortgage is linked to as the home", () => {
+    const homes = [
+      { id: "h", type: "Property", name: "Home" },
+      { id: "f", type: "Property", name: "Rental flat" },
+    ] as const;
+    expect(pickHomeProperty([...homes, linkedMortgage({ linkedAccountId: "h" })])).toEqual({
+      status: "one",
+      account: homes[0],
+    });
+    // Another mortgage with no link may be on the other property: still no way to tell.
+    expect(
+      pickHomeProperty([
+        ...homes,
+        linkedMortgage({ linkedAccountId: "h" }),
+        { id: "m2", type: "Mortgage", name: "Halifax" },
+      ]).status,
+    ).toBe("ambiguous");
+    // A buy-to-let mortgage's link names a rental, never the home.
+    expect(
+      pickHomeProperty([
+        ...homes,
+        linkedMortgage({ linkedAccountId: "f", accountSubtype: "btl_mortgage" }),
+      ]).status,
+    ).toBe("ambiguous");
+    // Two residential mortgages on two homes: still no way to tell.
+    expect(
+      pickHomeProperty([
+        ...homes,
+        linkedMortgage({ linkedAccountId: "h" }),
+        { ...linkedMortgage({ linkedAccountId: "f" }), id: "m2" },
+      ]).status,
+    ).toBe("ambiguous");
+    // One on a home and one on a rental: the home is the one with a mortgage on it.
+    expect(
+      pickHomeProperty([
+        ...homes,
+        btl,
+        linkedMortgage({ linkedAccountId: "h" }),
+        { ...linkedMortgage({ linkedAccountId: "b" }), id: "m2" },
+      ]),
+    ).toEqual({ status: "one", account: homes[0] });
+  });
+
+  it("for one mortgage, reads only that mortgage's own link", () => {
+    const second = { id: "f", name: "Flat", type: "Property" };
+    const own = { ...mortgage, linkedAccountId: "h" };
+    const other = { ...mortgage, id: "m2", linkedAccountId: "f" };
+    const accounts = [home, second, own, other];
+    expect(pickHomeProperty(accounts, { forMortgageId: "m" })).toEqual({
+      status: "one",
+      account: home,
+    });
+    expect(pickHomeProperty(accounts, { forMortgageId: "m2" })).toEqual({
+      status: "one",
+      account: second,
+    });
+    expect(pickHomeProperty([home, second, mortgage, other], { forMortgageId: "m" }).status).toBe(
+      "ambiguous",
+    );
+  });
+
+  /** The home, a rental and two mortgages: what the first mortgage's home reads as, by their links. */
+  const forOwn = (own: string, other: string) =>
+    pickHomeProperty(
+      [
+        home,
+        btl,
+        { id: "s", name: "Savings", type: "Savings" },
+        { ...mortgage, linkedAccountId: own },
+        { ...mortgage, id: "m2", linkedAccountId: other },
+      ],
+      { forMortgageId: "m" },
+    ).status;
+
+  it("with one home, leaves it out only for a mortgage on another property when the home is taken", () => {
+    // Two mortgages on the one home: it is this one's home too.
+    expect(forOwn("h", "h")).toBe("one");
+    // This one is on the rental and the home has its own mortgage.
+    expect(forOwn("b", "h")).toBe("ambiguous");
+    // Both on the rental: no mortgage claims the home.
+    expect(forOwn("b", "b")).toBe("one");
+    // A link to something that is not a property says nothing.
+    expect(forOwn("s", "h")).toBe("one");
   });
 });
 

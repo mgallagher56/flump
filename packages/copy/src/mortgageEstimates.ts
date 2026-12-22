@@ -79,9 +79,12 @@ export const DETAILS = {
 /** "£300 a month", beside each switch. */
 export const aMonth = (amount: number) => `${pounds(amount)} a month`;
 
-/** The current housing payment: "£1,250 a month", with " (estimate)" where the engine says so. */
-export const housingFactValue = (monthly: number, estimated: boolean) =>
-  `${aMonth(monthly)}${estimated ? " (estimate)" : ""}`;
+/**
+ * The current housing payment: "£1,250 a month", with ", your share" for a joint one and
+ * " (estimate)" where the engine says so.
+ */
+export const housingFactValue = (monthly: number, estimated: boolean, shared = false) =>
+  `${aMonth(monthly)}${shared ? ", your share" : ""}${estimated ? " (estimate)" : ""}`;
 
 /** The what-if zone and its tools. */
 export const ZONE = {

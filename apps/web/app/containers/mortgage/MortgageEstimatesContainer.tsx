@@ -109,8 +109,9 @@ const MortgageEstimatesContainer: FC = () => {
         monthlyPaymentGbp: defaultMonthlyPayment,
         termYears: savedMortgageTermYears,
         salaryGbp: savedSalary,
+        ratePct: saved.mortgageRatePct,
       }),
-    [defaultMonthlyPayment, savedMortgageTermYears, savedSalary],
+    [defaultMonthlyPayment, savedMortgageTermYears, savedSalary, saved.mortgageRatePct],
   );
 
   const scenario = useScenarioState(savedScenario);

@@ -106,11 +106,16 @@ export const FIGURES = {
   addHomeValue: "Add your home's value",
   ambiguousHome:
     "You have more than one property on Accounts, so we cannot tell which is your home.",
+  /** Opens the mortgage's own form, where the property it is on is chosen. */
+  chooseHome: "Choose your home",
+  chooseRental: "Choose the property",
   ambiguousRental:
     "You have more than one rental property on Accounts, so we cannot tell which this mortgage is on.",
   heroEmptyPrompt: "Add your remaining balance to see it here.",
   addBalance: "Add your balance",
   jointBalance: "Whole loan, held jointly",
+  /** Beside a payment on a joint mortgage: Mortgage estimates shows the person's own share. */
+  jointPayment: "Whole loan",
   savedFigures: "Your saved mortgage figures",
 } as const;
 
@@ -140,7 +145,7 @@ export const ADD_DETAILS = "Add mortgage details";
 /** Beside the stored fixed rate fact, then what a fixed rate ending means, no alarm. */
 export const FIXED_RATE = {
   after: "After a fixed rate ends, the rate your lender charges can change.",
-  model: "Model a rate change",
+  model: "Try a rate change",
 } as const;
 
 /**

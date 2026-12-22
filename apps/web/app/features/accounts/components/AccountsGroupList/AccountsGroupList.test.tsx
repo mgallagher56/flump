@@ -377,7 +377,7 @@ describe("<AccountsGroupList />", () => {
         ]}
       />,
     );
-    expect(queryByText(/home's value is not counted/)).toBeNull();
+    expect(queryByText(/mortgaged property is not counted/)).toBeNull();
   });
 
   test("hides the home value notice when the profile has a home value (P41)", () => {
@@ -389,7 +389,7 @@ describe("<AccountsGroupList />", () => {
         rows={[row({ id: "m1", name: "Nationwide", type: "Mortgage", balance: 150_000 })]}
       />,
     );
-    expect(queryByText(/home's value is not counted/)).toBeNull();
+    expect(queryByText(/mortgaged property is not counted/)).toBeNull();
   });
 
   test("shows the home value notice with no Property account and no profile value (P41)", () => {
@@ -400,7 +400,7 @@ describe("<AccountsGroupList />", () => {
         rows={[row({ id: "m1", name: "Nationwide", type: "Mortgage", balance: 150_000 })]}
       />,
     );
-    expect(getByText(/home's value is not counted/)).toBeDefined();
+    expect(getByText(/mortgaged property is not counted/)).toBeDefined();
   });
 
   test("gives both net worth links the same inline link style (P34)", () => {

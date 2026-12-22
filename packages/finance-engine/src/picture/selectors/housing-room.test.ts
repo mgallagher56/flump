@@ -5,7 +5,7 @@ import { PortfolioSnapshot } from "../../portfolio.js";
 import { buildFinancialPicture } from "../build.js";
 import { figureKnown, figureUnknown } from "../figure.js";
 import { selectHousingRoom } from "./housing-room.js";
-import { ESTIMATED_MINIMUMS_NOTE } from "./safe-to-spend.js";
+import { ESTIMATED_MINIMUMS_NOTE, selectSafeToSpend } from "./safe-to-spend.js";
 import type { TakeHome } from "./take-home.js";
 
 const takeHomeKnown = (monthly: number): ReturnType<typeof figureKnown<TakeHome>> =>
@@ -34,7 +34,44 @@ const row = (overrides: Partial<BudgetEntryItem>): BudgetEntryItem => ({
   ...overrides,
 });
 
+/** Whether a home mortgage held at this share reads as shared. */
+function sharedAt(sharePercent: number | null): boolean {
+  const room = selectHousingRoom({
+    takeHome: takeHomeKnown(2000),
+    budgetRows: [row({ id: "b", amount: 500, isEssential: true })],
+    housingPayment: { kind: "mortgage", monthly: 700, paymentEstimated: false, sharePercent },
+  });
+  return room.status === "known" && room.value.currentHousingShared;
+}
+
 describe("selectHousingRoom (E39 section 4b)", () => {
+  it("counts a debt payment saved under bills once, with the switches on or off (page review 4.1)", () => {
+    const snapshot = new PortfolioSnapshot([
+      { id: "car", name: "Car loan", type: "Loan", balance: 8400, monthlyContribution: 265 },
+    ]);
+    const budgetRows = [
+      row({ id: "pay", category: "income", name: "Pay", amount: 3000, isIncome: true }),
+      row({ id: "bills", amount: 500 }),
+      row({ id: "car", name: "Car loan payment", amount: 265 }),
+      row({ id: "fun", category: "expenses", name: "Dining", amount: 100, isEssential: false }),
+    ];
+    const takeHome = takeHomeKnown(3000);
+    // 3,000 - 500 bills - 265 car loan = 2,235 (it was 1,970, the loan taken off twice).
+    const saved = selectHousingRoom({ takeHome, budgetRows }, { snapshot });
+    expect(saved.status === "known" && saved.value).toMatchObject({
+      monthly: 2235,
+      essentialsWithoutHousing: 500,
+      debtCommitment: 265,
+    });
+    // The page works it out again from safe to spend when a switch is on: 2,235 - 100 = 2,135.
+    const safeToSpend = selectSafeToSpend(takeHome, budgetRows, snapshot);
+    const other = selectHousingRoom(
+      { takeHome, budgetRows, safeToSpend },
+      { includeOtherSpending: true },
+    );
+    expect(other.status === "known" && other.value.monthly).toBe(2135);
+  });
+
   it("worked case 7: £2,600 take-home - £950 essentials - £150 debt = £1,500; with savings & other spending switches", () => {
     const budgetRows: Array<BudgetEntryItem> = [
       row({ id: "rent", category: "housing", name: "Rent", amount: 1100, isEssential: true }),
@@ -292,6 +329,10 @@ describe("selectHousingRoom (E39 section 4b)", () => {
       ["not-set", ["budgetEssentials"]],
       ["not-set", ["linkedAccountMonthly"]],
     ]);
+  });
+
+  it("says a housing payment is shared at any share but the whole, or at different ones", () => {
+    expect([100, 50, null].map(sharedAt)).toEqual([false, true, true]);
   });
 
   it("uses the safe-to-spend debt commitments when no snapshot is given", () => {

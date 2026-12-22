@@ -220,14 +220,14 @@ describe("the mortgage page's saved figures (characterisation)", () => {
       tabs: ["Residential", "Buy to let"],
       empty: null,
       prompt: null,
-      hero: "Monthly payment£1,924Fixed until Apr 2027",
+      hero: "Monthly payment£1,924Whole loan. Fixed until Apr 2027",
       strip: [
         "Remaining balance£312,000Whole loan, held jointly",
         "Interest rate4.2%",
-        "Loan to valueNot setYou have more than one property on Accounts, so we cannot tell which is your home.",
+        "Loan to valueNot setYou have more than one property on Accounts, so we cannot tell which is your home.Choose your home",
       ],
       fixEnd:
-        "Your fixed rate ends in 4 months. After a fixed rate ends, the rate your lender charges can change.Model a rate change",
+        "Your fixed rate ends in 4 months. After a fixed rate ends, the rate your lender charges can change.Try a rate change",
       summary:
         "Your detailsThe saved details behind your mortgage figures.EditSaved. Last updated November 2026TypeResidentialMortgage accountResidential mortgageRepayment typeRepaymentYears left20 years",
       zone: "Starting from your mortgage of £312,000 at 4.2% with 20 years left.",
@@ -383,7 +383,7 @@ describe("the mortgage page's saved figures (characterisation)", () => {
       ],
     });
     expect(v.strip[2]).toBe(
-      "Loan to valueNot setYou have more than one property on Accounts, so we cannot tell which is your home.",
+      "Loan to valueNot setYou have more than one property on Accounts, so we cannot tell which is your home.Choose your home",
     );
     expect(v.summary).not.toContain("Your equity");
   });
@@ -402,7 +402,7 @@ describe("the mortgage page's saved figures (characterisation)", () => {
     });
     expect(v.hero).toBe("Remaining balance£100,000Fixed rate has ended");
     expect(v.fixEnd).toBe(
-      "Your fixed rate has ended. After a fixed rate ends, the rate your lender charges can change.Model a rate change",
+      "Your fixed rate has ended. After a fixed rate ends, the rate your lender charges can change.Try a rate change",
     );
   });
 
@@ -422,7 +422,7 @@ describe("the mortgage page's saved figures (characterisation)", () => {
     });
     expect(v.hero).toBe("Monthly payment£1,010Fixed until Jan 2027");
     expect(v.fixEnd).toBe(
-      "Your fixed rate ends in 1 month. After a fixed rate ends, the rate your lender charges can change.Model a rate change",
+      "Your fixed rate ends in 1 month. After a fixed rate ends, the rate your lender charges can change.Try a rate change",
     );
   });
 

@@ -56,7 +56,7 @@ export interface ScenarioZoneProps {
   collapsible?: boolean;
   /**
    * Open or closed, held by the screen, as web's `open`: a link elsewhere on the screen opens the
-   * zone (the Mortgage screen's "Model a rate change", S11). Leave out and the zone holds it.
+   * zone (the Mortgage screen's "Try a rate change", S11). Leave out and the zone holds it.
    */
   open?: boolean;
   /** Called with the new state when the show and hide control is pressed. */

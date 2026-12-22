@@ -1,6 +1,6 @@
 import { accountCategory, categorizeAccountType } from "./account-category.js";
 import type { AccountCategory } from "./account-category.js";
-import { isBuyToLetAccount } from "./picture/selectors/loan-to-value.js";
+import { hasSavedPropertyKind, isBuyToLetAccount } from "./buy-to-let.js";
 
 /**
  * The user's three choices about what net worth counts (owner ruling, net worth choices). Every
@@ -93,8 +93,10 @@ export function countsTowardNetWorth(category: AccountCategory, basis: NetWorthB
  * - `property`, `mortgage`, `studentLoan`, `pension`: accounts of that kind exist and the basis leaves them out.
  * - `childSavings`: accounts marked as a child's money, which never count.
  * - `homeValueMissing`: property counts and a mortgage with a balance has no Property value saved
- *   for it (main home and buy-to-let checked separately, buy-to-let known by name). The mortgage
- *   still counts; surfaces ask for a home value instead of showing a leave-out line.
+ *   for it, main home and buy-to-let checked separately by the saved kind. A valued property with
+ *   no kind saved may be the one the mortgage is on, so nothing is said to be missing while there
+ *   is one to spare. The mortgage still counts; surfaces ask for the value instead of showing a
+ *   leave-out line.
  */
 export type NetWorthLeftOut =
   | "property"
@@ -119,6 +121,8 @@ export interface NetWorthScopeAccount {
   name?: string | null;
   type?: string | null;
   balance?: number | string | null;
+  /** The saved kind: it, not the name, says whether a property or mortgage is buy to let. */
+  accountSubtype?: string | null;
   childMoney?: boolean | null;
 }
 
@@ -148,6 +152,10 @@ export function resolveNetWorthScope(
     home: { value: 0, mortgage: 0 },
     buyToLet: { value: 0, mortgage: 0 },
   };
+  // Valued properties with no kind saved: a plain name puts them with the home, but that is only a
+  // guess, so each may stand for either side.
+  let unsortedProperties = 0;
+  let sortedHomeValue = false;
 
   accounts.forEach((acc, index) => {
     const id = String(acc.id ?? `acc_${index}`);
@@ -159,7 +167,15 @@ export function resolveNetWorthScope(
     if (category === "property" || category === "mortgages") {
       const group = isBuyToLetAccount(acc) ? groups.buyToLet : groups.home;
       if (category === "property") {
-        group.value += positiveAmount(acc.balance);
+        const value = positiveAmount(acc.balance);
+        group.value += value;
+        if (value > 0 && group === groups.home) {
+          if (hasSavedPropertyKind(acc)) {
+            sortedHomeValue = true;
+          } else {
+            unsortedProperties += 1;
+          }
+        }
       } else {
         group.mortgage += positiveAmount(acc.balance);
       }
@@ -182,7 +198,13 @@ export function resolveNetWorthScope(
   if (present.has("childSavings")) {
     leftOut.push("childSavings");
   }
-  if (basis.countProperty && Object.values(groups).some((g) => g.mortgage > 0 && g.value <= 0)) {
+  const homeMissing = groups.home.mortgage > 0 && groups.home.value <= 0;
+  // The home's own mortgage takes one unsorted property unless a property is saved as the home.
+  const spareProperties =
+    unsortedProperties - (groups.home.mortgage > 0 && !sortedHomeValue ? 1 : 0);
+  const rentalMissing =
+    groups.buyToLet.mortgage > 0 && groups.buyToLet.value <= 0 && spareProperties <= 0;
+  if (basis.countProperty && (homeMissing || rentalMissing)) {
     leftOut.push("homeValueMissing");
   }
 

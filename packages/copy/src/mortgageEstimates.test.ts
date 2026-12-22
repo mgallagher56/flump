@@ -20,6 +20,7 @@ describe("the Mortgage estimates page's words", () => {
     expect(aMonth(300)).toBe("£300 a month");
     expect(housingFactValue(1250, true)).toBe("£1,250 a month (estimate)");
     expect(housingFactValue(950, false)).toBe("£950 a month");
+    expect(housingFactValue(700, false, true)).toBe("£700 a month, your share");
   });
 
   it("the rate helper, the stale notice and the payment note", () => {

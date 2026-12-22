@@ -48,6 +48,13 @@ test("L71 a second property does not change loan to value", async ({ page }) => 
       ),
     ).toBeVisible();
     await expect(saved).not.toContainText("36.5%");
+
+    // Choosing the home on this page links the mortgage to it, and the 60% is back.
+    await saved.getByRole("button", { name: "Choose your home" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Which property is this mortgage on").selectOption({ label: "Home" });
+    await dialog.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(saved).toContainText("60%");
   } finally {
     // No delete (the suite shares 10 destructive calls an hour): the property becomes the next
     // test's subject, a rental called "Flat 2", and the renter switch's reset clears it later.

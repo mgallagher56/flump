@@ -10,6 +10,11 @@ export function isBuyToLetAccountName(name: string): boolean {
 /** The name a rental property gets when the user gives none (system audit slice 4). */
 export const BUY_TO_LET_PROPERTY_LABEL = "Buy-to-let property";
 
+/** True when a property is saved as the home or a rental, so no name has to be read. */
+export function hasSavedPropertyKind(account: { accountSubtype?: string | null }): boolean {
+  return account.accountSubtype === "rental" || account.accountSubtype === "home";
+}
+
 /**
  * True when an account is a buy-to-let property or mortgage. A saved kind decides it, whatever
  * the name says: `btl_mortgage` and `rental` yes, `residential_mortgage` and `home` no (system
