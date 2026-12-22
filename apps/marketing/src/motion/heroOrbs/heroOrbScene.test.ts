@@ -2,9 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 /*
  * The hero scene's lifecycle, with three.js stood in by small fakes (the real renderer needs WebGL):
- * it places one glass orb per still orb, in the same place; draws a first frame and says so; runs
- * only on screen and while ambient motion plays; drops to a pixel ratio of 1, then reports a slow
- * device; reports a lost context; and gives everything back on dispose.
+ * it places one glass orb per still orb, in the same place; draws a first frame and says so once the
+ * graphics side has finished it, asking for no frame meanwhile; runs only on screen and while ambient
+ * motion plays; drops to a pixel ratio of 1, then reports a slow device; reports a lost context; and
+ * gives everything back on dispose.
  */
 
 const three = vi.hoisted(() => {
@@ -85,6 +86,18 @@ const three = vi.hoisted(() => {
       }
     };
   const renderers: Array<Renderer> = [];
+  /** Whether the graphics side has finished what was drawn: `gpuFinished` asks through a fence. */
+  const gpu = { done: true };
+  const context = {
+    SYNC_GPU_COMMANDS_COMPLETE: 1,
+    SYNC_STATUS: 2,
+    SIGNALED: 3,
+    fenceSync: () => ({}),
+    flush: () => {},
+    getSyncParameter: () => (gpu.done ? 3 : 0),
+    deleteSync: () => {},
+    isContextLost: () => false,
+  };
   class Renderer {
     domElement = document.createElement("canvas");
     pixelRatio = 0;
@@ -98,6 +111,9 @@ const three = vi.hoisted(() => {
       this.pixelRatio = ratio;
     }
     setSize() {}
+    getContext() {
+      return context;
+    }
     render() {
       this.renders += 1;
     }
@@ -113,6 +129,7 @@ const three = vi.hoisted(() => {
     Light,
     Renderer,
     renderers,
+    gpu,
     disposed,
     material,
     meshes,
@@ -170,10 +187,12 @@ vi.mock("three/examples/jsm/environments/RoomEnvironment.js", () => ({
   },
 }));
 
+import type { SceneVerdict } from "../../components/SceneStage/SceneStage";
 import { createHeroOrbScene } from "./heroOrbScene";
 
 type Callback = (entries: Array<{ isIntersecting: boolean }>) => void;
 let onScreen: Callback | undefined;
+let onResize: (() => void) | undefined;
 let frames: Array<FrameRequestCallback> = [];
 
 const box = (left: number, top: number, width: number, height: number) =>
@@ -201,12 +220,15 @@ function stage(): HTMLElement {
 
 const options = (container: HTMLElement, running = true) => ({
   container,
-  frameCheck: { tick: vi.fn(() => null), reset: vi.fn() },
+  frameCheck: { tick: vi.fn((): SceneVerdict | null => null), reset: vi.fn() },
   running,
   onVerdict: vi.fn(),
   onLost: vi.fn(),
   onFirstFrame: vi.fn(),
 });
+
+/** Lets the scene hear that the graphics side has finished its first picture. */
+const drawn = () => vi.advanceTimersByTimeAsync(50);
 
 /** Runs the frames the scene asked for, at `now`. */
 const tick = (now: number) => {
@@ -218,6 +240,8 @@ const tick = (now: number) => {
 };
 
 beforeEach(() => {
+  vi.useFakeTimers();
+  three.gpu.done = true;
   three.renderers.length = 0;
   three.disposed.length = 0;
   three.meshes.length = 0;
@@ -236,6 +260,9 @@ beforeEach(() => {
   vi.stubGlobal(
     "ResizeObserver",
     class {
+      constructor(callback: () => void) {
+        onResize = callback;
+      }
       observe() {}
       disconnect() {}
     },
@@ -250,6 +277,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   document.body.innerHTML = "";
 });
@@ -264,7 +292,7 @@ const orbsOf = () => {
 };
 
 describe("createHeroOrbScene", () => {
-  it("adds its canvas to the stage, hidden from assistive technology, and draws a first frame", () => {
+  it("adds its canvas to the stage, hidden from assistive technology, and draws a first frame", async () => {
     const container = stage();
     const opts = options(container);
     createHeroOrbScene(opts);
@@ -272,7 +300,54 @@ describe("createHeroOrbScene", () => {
     expect(canvas?.getAttribute("aria-hidden")).toBe("true");
     expect(canvas?.dataset.heroCanvas).toBe("");
     expect(orbsOf().renders).toBe(1);
+    await drawn();
     expect(opts.onFirstFrame).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the still, and asks for no frame, until the graphics side has finished the first picture", async () => {
+    three.gpu.done = false;
+    const container = stage();
+    const opts = options(container);
+    const handle = createHeroOrbScene(opts);
+    onScreen?.([{ isIntersecting: true }]);
+    handle.refreshColours();
+    handle.setRunning(false);
+    handle.setRunning(true);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(orbsOf().renders).toBe(1);
+    expect(frames).toHaveLength(0);
+    expect(opts.onFirstFrame).not.toHaveBeenCalled();
+    three.gpu.done = true;
+    opts.frameCheck.reset.mockClear();
+    await drawn();
+    expect(opts.onFirstFrame).toHaveBeenCalledTimes(1);
+    // The wait does not count against the device, and the loop starts.
+    expect(opts.frameCheck.reset).toHaveBeenCalledTimes(1);
+    expect(frames).toHaveLength(1);
+  });
+
+  it("draws a paused scene again once the first picture is finished, with what changed meanwhile", async () => {
+    three.gpu.done = false;
+    const opts = options(stage(), false);
+    const handle = createHeroOrbScene(opts);
+    handle.refreshColours();
+    onResize?.();
+    expect(orbsOf().renders).toBe(1);
+    three.gpu.done = true;
+    await drawn();
+    expect(orbsOf().renders).toBe(2);
+    expect(opts.onFirstFrame).toHaveBeenCalledTimes(1);
+    expect(frames).toHaveLength(0);
+  });
+
+  it("says nothing when it is let go before the first picture is finished", async () => {
+    three.gpu.done = false;
+    const opts = options(stage());
+    createHeroOrbScene(opts).dispose();
+    three.gpu.done = true;
+    await drawn();
+    expect(opts.onFirstFrame).not.toHaveBeenCalled();
+    expect(orbsOf().renders).toBe(1);
   });
 
   it("places one glass orb per still orb, where the still orb sits, at its size and in its colour", () => {
@@ -297,12 +372,13 @@ describe("createHeroOrbScene", () => {
     expect(sky?.material).toBe(three.glass[0]);
   });
 
-  it("loops only on screen while ambient motion plays, and pausing draws one still frame", () => {
+  it("loops only on screen while ambient motion plays, and pausing draws one still frame", async () => {
     const container = stage();
     const handle = createHeroOrbScene(options(container));
     const renderer = orbsOf();
     expect(frames).toHaveLength(0);
     onScreen?.([{ isIntersecting: true }]);
+    await drawn();
     expect(frames).toHaveLength(1);
     tick(16);
     tick(32);
@@ -316,19 +392,33 @@ describe("createHeroOrbScene", () => {
     expect(frames).toHaveLength(0);
   });
 
-  it("drops to a pixel ratio of 1 on a slow start, and reports a device too slow for it", () => {
+  it("drops to a pixel ratio of 1 on a slow start, and reports a device too slow for it", async () => {
     const container = stage();
     const opts = options(container);
     opts.frameCheck.tick
-      .mockReturnValueOnce({ kind: "downgrade", fps: 35 } as never)
-      .mockReturnValueOnce({ kind: "too-slow", fps: 20 } as never);
+      .mockReturnValueOnce({ kind: "downgrade", fps: 35 })
+      .mockReturnValueOnce({ kind: "too-slow", fps: 20 });
     createHeroOrbScene(opts);
     onScreen?.([{ isIntersecting: true }]);
+    await drawn();
     tick(16);
     expect(orbsOf().pixelRatio).toBe(1);
     expect(opts.onVerdict).not.toHaveBeenCalled();
     tick(32);
     expect(opts.onVerdict).toHaveBeenCalledWith({ kind: "too-slow", fps: 20 });
+  });
+
+  it("reports a rate no lower pixel ratio could rescue without trying one", async () => {
+    const opts = options(stage());
+    opts.frameCheck.tick.mockReturnValueOnce({ kind: "downgrade", fps: 0.5 });
+    createHeroOrbScene(opts);
+    onScreen?.([{ isIntersecting: true }]);
+    await drawn();
+    // The page's own ratio is 1 here, so stand in a sharper one a downgrade would lower.
+    orbsOf().pixelRatio = 1.5;
+    tick(16);
+    expect(opts.onVerdict).toHaveBeenCalledWith({ kind: "downgrade", fps: 0.5 });
+    expect(orbsOf().pixelRatio).toBe(1.5);
   });
 
   it("tells the stage when the WebGL context is lost", () => {
@@ -341,10 +431,11 @@ describe("createHeroOrbScene", () => {
     expect(lost.defaultPrevented).toBe(true);
   });
 
-  it("redraws a paused scene when the colours change, and gives everything back on dispose", () => {
+  it("redraws a paused scene when the colours change, and gives everything back on dispose", async () => {
     const container = stage();
     const handle = createHeroOrbScene(options(container, false));
     const renderer = orbsOf();
+    await drawn();
     const before = renderer.renders;
     handle.refreshColours();
     expect(renderer.renders).toBe(before + 1);
