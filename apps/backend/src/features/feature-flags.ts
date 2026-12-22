@@ -43,6 +43,7 @@ export const FEATURE_DEFAULTS: Readonly<Record<FeatureKey, FeatureState>> = {
   overpayBesidePension: "off",
   business: "off",
   allowances: "off",
+  retirementMonthly: "off",
 };
 
 /** The state the owner set, else the default. */

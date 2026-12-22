@@ -65,6 +65,7 @@ export {
   type RetirementPage,
   type RetirementPageInput,
   type RetirementPageRows,
+  type RetirementPeriod,
   type RetirementPlanForm,
   retirementPlanFormSeed,
   type RetirementPlanSaveBody,

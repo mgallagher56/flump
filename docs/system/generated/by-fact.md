@@ -3121,7 +3121,7 @@ Read by:
 
 Other code paths that compute it:
 
-- `selectRetirementPage` [wrapper] in `packages/finance-engine/src/retirement-page.ts` (the page builder web and the mobile app both call; it runs calculateRetirementPlan)
+- `selectRetirementPage` [wrapper] in `packages/finance-engine/src/retirement-page.ts` (the page builder web and the mobile app both call; it runs calculateRetirementPlan and, by the month, shows a twelfth of each yearly figure)
 
 Shown on:
 

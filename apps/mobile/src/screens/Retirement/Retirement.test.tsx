@@ -15,7 +15,7 @@ import {
   unusedPensionSavingsLines,
   unusedPensionSavingsNotice,
 } from "@flump/finance-engine/retirement";
-import type { RetirementPage } from "@flump/finance-engine/retirement";
+import type { RetirementPage, RetirementPeriod } from "@flump/finance-engine/retirement";
 import { formatCurrency } from "@flump/format";
 import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
@@ -156,7 +156,11 @@ async function retirement(
 }
 
 /** Web's path for the same rows: the loader's mapping, then the page's selector, web's pounds. */
-function webPage(h: RetirementHousehold, now: Date = NOW()): RetirementPage {
+function webPage(
+  h: RetirementHousehold,
+  now: Date = NOW(),
+  period: RetirementPeriod = "year",
+): RetirementPage {
   const planArgs = retirementArgsFromRows(
     {
       userProfile: h.profile,
@@ -170,6 +174,7 @@ function webPage(h: RetirementHousehold, now: Date = NOW()): RetirementPage {
     planArgs,
     accountDetails: h.details,
     formatPounds: (value) => formatCurrency(value),
+    period,
   });
 }
 
@@ -366,6 +371,52 @@ describe("Retirement", () => {
         web.pensionAccessLine ?? "-",
       );
       expect(web.pensionAccessLine).toMatch(/^Pensions are counted from age 57, .* a year\.$/);
+    });
+
+    it("no choice between a year and a month while its area is off", async () => {
+      await retirement(
+        fakeApi(
+          planRoutes(ownerRetirementHousehold(), {
+            "GET /features": () => ({ features: ["retirement"] }),
+          }),
+        ),
+      );
+      await screen.findByTestId("retirement-hero");
+      await settle();
+      expect(screen.queryByTestId("retirement-period")).toBeNull();
+    });
+
+    it("a month: the hero, strip, note and what-if as the engine words them, and back", async () => {
+      const h = ownerRetirementHousehold();
+      const yearly = webPage(h);
+      const monthly = webPage(h, NOW(), "month");
+      await retirement(
+        fakeApi(
+          planRoutes(h, {
+            "GET /features": () => ({ features: ["retirement", "retirementMonthly"] }),
+          }),
+        ),
+      );
+      expect(await screen.findByLabelText(heroName(yearly))).toBeOnTheScreen();
+      expect(await screen.findByTestId("retirement-period")).toBeOnTheScreen();
+      expect(screen.queryByTestId("retirement-period-note")).toBeNull();
+      await press("retirement-period-month");
+      expect(monthly.hero.label).toMatch(/^Estimated monthly income from age/);
+      expect(screen.getByLabelText(heroName(monthly))).toBeOnTheScreen();
+      for (const i of [0, 1, 2, 3] as const) {
+        expect(screen.getByLabelText(cardName(monthly, i))).toBeOnTheScreen();
+      }
+      expect(screen.getByTestId("retirement-period-note")).toHaveTextContent(
+        monthly.periodNote ?? "-",
+      );
+      await openZone();
+      expect(screen.getByTestId("retirement-what-if-note")).toHaveTextContent(/ a month\./);
+      await press("retirement-what-if-assumptions-toggle");
+      expect(
+        screen.getByText("The figures by growth case and by age are for a whole year."),
+      ).toBeOnTheScreen();
+      await press("retirement-period-year");
+      expect(screen.getByLabelText(heroName(yearly))).toBeOnTheScreen();
     });
 
     it("a Scottish taxpayer in 2027/28: the refusal line and before-tax figures, never a £0 tax", async () => {

@@ -128,6 +128,48 @@ export function formatSignedEstimate(amount: number, formatPounds: PoundsFormatt
   return `${rounded > 0 ? "+" : "−"}${formatEstimate(Math.abs(rounded), formatPounds)}`;
 }
 
+/** Whether the page shows its income figures for a year or for a month. A view only, never saved. */
+export type RetirementPeriod = "year" | "month";
+
+/**
+ * How the page writes a yearly amount for the period shown. A month is a twelfth of the yearly
+ * figure, divided before it is rounded, so income tax is still worked out on the year. Whether an
+ * amount is nil is decided on the year: one too small to show by the month reads "under £1", with
+ * the sign the yearly figure would carry.
+ */
+const periodFigures = (period: RetirementPeriod, formatPounds: PoundsFormatter) => {
+  const monthly = period === "month";
+  const share = (yearly: number) => (monthly ? yearly / 12 : yearly);
+  const small = (yearly: number, plus = "") =>
+    monthly && Math.round(yearly) !== 0 && Math.round(share(yearly)) === 0
+      ? `${yearly < 0 ? "\u2212" : plus}under ${retirementWholePounds(1)}`
+      : null;
+  const whole = (yearly: number) => small(yearly) ?? retirementWholePounds(share(yearly));
+  return {
+    adjective: monthly ? "monthly" : "yearly",
+    each: monthly ? "a month" : "a year",
+    /** The same, starting a sentence. */
+    eachStart: monthly ? "A month" : "A year",
+    /** An amount that is exact, not an estimate, in whole pounds. */
+    whole,
+    estimate: (yearly: number) => small(yearly) ?? formatEstimate(share(yearly), formatPounds),
+    estimateOrNil: (yearly: number) =>
+      small(yearly) ?? formatEstimateOrNil(share(yearly), formatPounds),
+    signed: (yearly: number) =>
+      small(yearly, "+") ?? formatSignedEstimate(share(yearly), formatPounds),
+    /** The saved yearly target: by the month, with the figure the person saved beside it. */
+    target: (yearly: number) =>
+      monthly
+        ? `Your target: ${whole(yearly)} a month (${retirementWholePounds(yearly)} a year).`
+        : `Your target: ${retirementWholePounds(yearly)} a year.`,
+  };
+};
+
+type PeriodFigures = ReturnType<typeof periodFigures>;
+
+const MONTH_NOTE =
+  "A month here is one twelfth of the yearly estimate. The State Pension is usually paid every 4 weeks, so the amount in a calendar month can differ.";
+
 /** A rate as a decimal shown as a percentage: 0.045 is "4.5%". */
 export const retirementRatePercent = (rate: number): string =>
   `${percentFormat().format(rate * 100)}%`;
@@ -328,15 +370,12 @@ function pensionAccessSentence(plan: RetirementPlanResult): string | null {
 }
 
 /** The sentence above with the estimate from that age, for the line under the hero. */
-function pensionAccessLine(
-  plan: RetirementPlanResult,
-  formatPounds: PoundsFormatter,
-): string | null {
+function pensionAccessLine(plan: RetirementPlanResult, per: PeriodFigures): string | null {
   const sentence = pensionAccessSentence(plan);
   const income = incomeWithPensions(plan);
   return sentence === null || income === null
     ? sentence
-    : `${sentence} Estimate from age ${plan.pensionAccess.startAge}: ${formatEstimate(income.middle, formatPounds)} a year.`;
+    : `${sentence} Estimate from age ${plan.pensionAccess.startAge}: ${per.estimate(income.middle)} ${per.each}.`;
 }
 
 /**
@@ -473,6 +512,8 @@ export interface RetirementPageInput {
   /** The saved monthly check-in values, for "Counted towards retirement". */
   accountDetails: ReadonlyArray<AccountDetailInput>;
   formatPounds: PoundsFormatter;
+  /** The period the income figures are for; a year when left out. The what-if follows the page. */
+  period?: RetirementPeriod;
 }
 
 export interface RetirementPage {
@@ -483,7 +524,10 @@ export interface RetirementPage {
   caseLabels: Record<RetirementGrowthCase, string>;
   /** "Estimates in today's prices, after income tax." (or "before tax."). */
   subtitle: string;
+  period: RetirementPeriod;
   hero: RetirementHero;
+  /** What a month means here, or null when the figures are for a year. */
+  periodNote: string | null;
   /** When pensions join, if after the retirement age, and the estimate from then; else null. */
   pensionAccessLine: string | null;
   /** The refusal notice and the before-tax line, or null when income tax is worked out. */
@@ -504,7 +548,7 @@ export interface RetirementPage {
 const stripCards = (
   plan: RetirementPlanResult,
   caseLabels: Record<RetirementGrowthCase, string>,
-  formatPounds: PoundsFormatter,
+  per: PeriodFigures,
 ): RetirementStrip => {
   // Income tax refused: the same items before tax, said so.
   const bySource = plan.incomeAfterTaxBySource;
@@ -518,44 +562,45 @@ const stripCards = (
       key: "sp",
       label: "State Pension",
       value: sp
-        ? retirementWholePounds(bySource ? bySource.statePensionGbp : sp.annualAmountGbp)
+        ? per.whole(bySource ? bySource.statePensionGbp : sp.annualAmountGbp)
         : "Not included yet",
-      subtext: sp ? `A year from age ${spAge}, ${taxWord}` : "Add your State Pension details below",
+      subtext: sp
+        ? `${per.eachStart} from age ${spAge}, ${taxWord}`
+        : "Add your State Pension details below",
     },
     {
       key: "pensions",
       label: "From pensions",
-      value: formatEstimateOrNil(
+      value: per.estimateOrNil(
         bySource ? bySource.pensionsGbp.middle : plan.annualPensionWithdrawalGbp.middle,
-        formatPounds,
       ),
       subtext: bySource
-        ? `A year from age ${bySource.age} after income tax, ${middle}`
+        ? `${per.eachStart} from age ${bySource.age} after income tax, ${middle}`
         : pensionsJoinInsidePlan(plan)
-          ? `A year from age ${plan.pensionAccess.startAge} before tax, ${middle}`
-          : `A year before tax, ${middle}`,
+          ? `${per.eachStart} from age ${plan.pensionAccess.startAge} before tax, ${middle}`
+          : `${per.eachStart} before tax, ${middle}`,
     },
     {
       key: "isa-savings",
       label: "From ISAs and savings",
-      value: formatEstimateOrNil(plan.annualOtherPotIncomeGbp.middle, formatPounds),
-      subtext: `A year, ${middle}`,
+      value: per.estimateOrNil(plan.annualOtherPotIncomeGbp.middle),
+      subtext: `${per.eachStart}, ${middle}`,
     },
     {
       key: "housing",
       label: "Housing in retirement",
-      value: formatEstimateOrNil(housing.annualCostAtRetirementGbp, formatPounds),
+      value: per.estimateOrNil(housing.annualCostAtRetirementGbp),
       subtext:
         housing.kind === "mortgage-continues" && housing.mortgageEndAge !== null
-          ? `A year, until age ${Math.ceil(housing.mortgageEndAge)}`
+          ? `${per.eachStart}, until age ${Math.ceil(housing.mortgageEndAge)}`
           : housing.kind === "rent-for-life"
-            ? "A year, for life"
+            ? `${per.eachStart}, for life`
             : HOUSING_LABELS[housing.kind],
     },
   ];
 };
 
-const heroOf = (saved: RetirementComputed, formatPounds: PoundsFormatter): RetirementHero => {
+const heroOf = (saved: RetirementComputed, per: PeriodFigures): RetirementHero => {
   const plan = saved.plan;
   const refusal = plan?.tax.refusal ?? null;
   const missing = saved.built.ok === false ? saved.built.missing : [];
@@ -572,14 +617,11 @@ const heroOf = (saved: RetirementComputed, formatPounds: PoundsFormatter): Retir
   return {
     label: plan
       ? refusal
-        ? `Estimated yearly income before tax from age ${plan.retirementAge}`
-        : `Estimated yearly income from age ${plan.retirementAge}`
-      : "Estimated yearly income in retirement",
-    value: plan ? formatEstimateOrNil(retirementHeadlineIncome(plan).middle, formatPounds) : null,
-    subline:
-      target !== null
-        ? `Your target: ${retirementWholePounds(target)} a year.`
-        : "No target set yet.",
+        ? `Estimated ${per.adjective} income before tax from age ${plan.retirementAge}`
+        : `Estimated ${per.adjective} income from age ${plan.retirementAge}`
+      : `Estimated ${per.adjective} income in retirement`,
+    value: plan ? per.estimateOrNil(retirementHeadlineIncome(plan).middle) : null,
+    subline: target !== null ? per.target(target) : "No target set yet.",
     explain: `Built from the accounts that count towards retirement, your State Pension details and your housing in retirement, ${refusal ? "before tax" : "after income tax"}, in today's prices, middle growth case.`,
     emptyPrompt,
     emptyAction,
@@ -591,7 +633,9 @@ export function selectRetirementPage({
   planArgs,
   accountDetails,
   formatPounds,
+  period = "year",
 }: RetirementPageInput): RetirementPage {
+  const per = periodFigures(period, formatPounds);
   const savedPlan = planArgs.plan;
   const saved = computeRetirementPlan(planArgs);
   const plan = saved.plan;
@@ -626,10 +670,12 @@ export function selectRetirementPage({
     subtitle: refusal
       ? "Estimates in today's prices, before tax."
       : "Estimates in today's prices, after income tax.",
-    hero: heroOf(saved, formatPounds),
-    pensionAccessLine: plan ? pensionAccessLine(plan, formatPounds) : null,
+    period,
+    hero: heroOf(saved, per),
+    periodNote: plan && period === "month" ? MONTH_NOTE : null,
+    pensionAccessLine: plan ? pensionAccessLine(plan, per) : null,
     refusalLine: refusal ? `${refusal.notice} ${BEFORE_TAX_LINE}` : null,
-    strip: plan ? stripCards(plan, caseLabels, formatPounds) : null,
+    strip: plan ? stripCards(plan, caseLabels, per) : null,
     countedLine: latestCounted
       ? `${formatMonthKey(latestCounted.month)}: ${retirementWholePounds(latestCounted.totalCountedGbp)}${latestCounted.hasCarriedForward ? " (includes balances carried forward)" : ""}`
       : null,
@@ -718,6 +764,8 @@ export interface RetirementDrawer {
   workplaceLinkLabel: string | null;
   caseIncomeHeading: string;
   caseRows: Array<RetirementCaseRow>;
+  /** Said when the page shows months: the figures by case and by age stay yearly. */
+  wholeYearNote: string | null;
   /** False when income tax is refused: before-tax columns only. */
   taxed: boolean;
   yearRows: Array<RetirementYearRow>;
@@ -869,6 +917,10 @@ const drawerOf = (
       income: formatEstimateOrNil(headline[c], formatPounds),
       pot: formatEstimate(plan.projectedPotAtRetirementGbp[c], formatPounds),
     })),
+    wholeYearNote:
+      page.period === "month"
+        ? "The figures by growth case and by age are for a whole year."
+        : null,
     taxed,
     yearRows: plan.yearlySchedule.map((r) => {
       const tax = r.incomeTaxYearly?.[growthCase] ?? 0;
@@ -900,6 +952,7 @@ const noteOf = (
   isModified: boolean,
   now: Date,
   formatPounds: PoundsFormatter,
+  per: PeriodFigures,
 ): string => {
   const growthCase = values.growthCase;
   const savedResult = page.saved.plan;
@@ -938,7 +991,7 @@ const noteOf = (
   const aboveAllowance = result !== null && paidInYearly > annualAllowance;
   const parts = [
     difference !== null && result?.targetYearlyIncome != null
-      ? `Your target: ${retirementWholePounds(result.targetYearlyIncome)} a year. Difference: ${formatEstimate(difference, formatPounds)} a year.`
+      ? `${per.target(result.targetYearlyIncome)} Difference: ${per.estimate(difference)} ${per.each}.`
       : "Add your own yearly target in your plan details to compare.",
   ];
   const accessSentence = result ? pensionAccessSentence(result) : null;
@@ -950,18 +1003,18 @@ const noteOf = (
   if (result && accessSentence !== null) {
     if (laterDifference !== null) {
       parts.push(
-        ` Difference from age ${result.pensionAccess.startAge}: ${formatEstimate(laterDifference, formatPounds)} a year.`,
+        ` Difference from age ${result.pensionAccess.startAge}: ${per.estimate(laterDifference)} ${per.each}.`,
       );
     }
     // The row above the note holds the figure from that age, so the note only says why.
     parts.push(joins ? ` Pensions are counted from age ${startAge}.` : ` ${accessSentence}`);
   }
   if (tax !== null && result !== null) {
-    const firstTax = `${formatEstimateOrNil(tax, formatPounds)} a year`;
+    const firstTax = `${per.estimateOrNil(tax)} ${per.each}`;
     parts.push(
       laterTax === null
         ? ` Estimated income tax: ${firstTax}.`
-        : ` Estimated income tax: ${firstTax} at age ${result.retirementAge} and ${formatEstimateOrNil(laterTax, formatPounds)} a year at age ${startAge}.`,
+        : ` Estimated income tax: ${firstTax} at age ${result.retirementAge} and ${per.estimateOrNil(laterTax)} ${per.each} at age ${startAge}.`,
     );
   }
   if (lumpSum !== null && result !== null && (joins || !pensionsJoinLater(result))) {
@@ -970,13 +1023,11 @@ const noteOf = (
     );
   }
   if (change !== null) {
-    parts.push(
-      ` Change from your saved plan: ${formatSignedEstimate(change, formatPounds)} a year.`,
-    );
+    parts.push(` Change from your saved plan: ${per.signed(change)} ${per.each}.`);
   }
   if (laterChange !== null) {
     parts.push(
-      ` Change from your saved plan from age ${startAge}: ${formatSignedEstimate(laterChange, formatPounds)} a year.`,
+      ` Change from your saved plan from age ${startAge}: ${per.signed(laterChange)} ${per.each}.`,
     );
   }
   if (aboveAllowance) {
@@ -1001,6 +1052,7 @@ export function selectRetirementScenario({
   now,
   formatPounds,
 }: RetirementScenarioInput): RetirementScenario {
+  const per = periodFigures(page.period, formatPounds);
   const workplace = page.workplace;
   const retirementAge = values.retirementAge;
   const planToAge = Math.max(retirementAge + 1, values.planToAge);
@@ -1070,21 +1122,21 @@ export function selectRetirementScenario({
         )
       : undefined,
     qualifyingEarningsTip: `Counts only pay between ${retirementWholePounds(UK_QUALIFYING_EARNINGS_LOWER)} and ${retirementWholePounds(UK_QUALIFYING_EARNINGS_UPPER)} a year.`,
-    resultLabel: `Estimated yearly income from age ${result?.retirementAge ?? retirementAge}`,
-    resultFigure: income === null ? undefined : formatEstimateOrNil(income, formatPounds),
-    note: noteOf(result, page, values, isModified, now, formatPounds),
+    resultLabel: `Estimated ${per.adjective} income from age ${result?.retirementAge ?? retirementAge}`,
+    resultFigure: income === null ? undefined : per.estimateOrNil(income),
+    note: noteOf(result, page, values, isModified, now, formatPounds, per),
     row:
       fromSpa && spaForRow !== null
         ? {
             label: `From State Pension age (${spaForRow})`,
-            value: `${formatEstimate(fromSpa[values.growthCase], formatPounds)} a year`,
+            value: `${per.estimate(fromSpa[values.growthCase])} ${per.each}`,
           }
         : undefined,
     pensionRow:
       result && withPensions
         ? {
             label: `From age ${result.pensionAccess.startAge}, with pensions`,
-            value: `${formatEstimate(withPensions[values.growthCase], formatPounds)} a year`,
+            value: `${per.estimate(withPensions[values.growthCase])} ${per.each}`,
           }
         : undefined,
     showChart: result !== null && result.accumulation.length >= 3,

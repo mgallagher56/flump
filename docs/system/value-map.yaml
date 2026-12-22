@@ -4628,7 +4628,7 @@ figures:
           function: selectRetirementPage,
           status: wrapper,
           path: packages/finance-engine/src/retirement-page.ts,
-          note: "the page builder web and the mobile app both call; it runs calculateRetirementPlan",
+          note: "the page builder web and the mobile app both call; it runs calculateRetirementPlan and, by the month, shows a twelfth of each yearly figure",
         }
     inputs:
       [

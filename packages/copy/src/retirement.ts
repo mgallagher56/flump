@@ -66,6 +66,15 @@ export const ageInputError = (min: number, max: number) => `Enter an age from ${
 export const extraMonthlyInputError = (max: string) =>
   `Enter a whole number of ${currencyWords()} from ${formatCurrency(0)} to ${max}.`;
 
+/** The choice between figures for a year and for a month. */
+export const PERIOD = {
+  label: "Show figures",
+  options: [
+    { value: "year", label: "A year" },
+    { value: "month", label: "A month" },
+  ],
+} as const;
+
 /** The "Counted towards retirement" section. */
 export const COUNTED = {
   title: "Counted towards retirement",

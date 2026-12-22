@@ -3,6 +3,7 @@ import { NOT_SET, contributionInputError } from "@flump/copy/pension";
 import {
   ageInputError,
   extraMonthlyInputError,
+  PERIOD,
   PLAN_DETAILS,
   planDetailsSummary,
   RETIREMENT_PAGE,
@@ -19,6 +20,7 @@ import {
 } from "@flump/finance-engine/retirement";
 import type {
   RetirementInputBounds,
+  RetirementPeriod,
   RetirementPlanSaveBody,
   RetirementScenarioValues,
 } from "@flump/finance-engine/retirement";
@@ -124,14 +126,19 @@ export function Retirement({
 }: RetirementProps) {
   const shell = useContext(ShellContext);
   const offline = shell?.offline ?? false;
-  const data = useRetirementData({ offline, now });
+  const flags = useFeaturesRead({ enabled: !offline });
+  // Figures for a year or a month (`retirementMonthly`, a dark area, so unknown flags count as
+  // off). A view only: nothing saves it, and each visit starts with the yearly figures.
+  const offersMonths = flags.features?.includes("retirementMonthly") === true;
+  const [chosenPeriod, setChosenPeriod] = useState<RetirementPeriod>("year");
+  const period = offersMonths ? chosenPeriod : "year";
+  const data = useRetirementData({ offline, now, period });
   const { refreshAll } = useCheckInQueries();
   const budget = useBudgetEntriesQuery();
   const plan = useRetirementPlan();
   // Retirement for two (E34 C7): the switch shows only online, to a household member. The probe
   // fails closed, so with the backend's household switch off (a 404) nothing changes here.
   // The probe waits for the rollout flags' first read, so a closed area is never asked.
-  const flags = useFeaturesRead({ enabled: !offline });
   const household = useHouseholdMembership({
     enabled: !offline && !flags.waiting,
     features: flags.features,
@@ -139,6 +146,8 @@ export function Retirement({
   const [viewMode, setViewMode] = useState<ViewMode>("me");
   const showSwitch = !offline && household.membership !== null;
   const mode: ViewMode = showSwitch ? viewMode : "me";
+  const offersPeriod =
+    offersMonths && mode === "me" && data.status === "ready" && data.page.saved.plan !== null;
   const skeleton = useDelayedLoading(data.status === "loading");
   const scroll = useRef<ScrollViewInstance>(null);
   const detailsY = useRef<number | null>(null);
@@ -192,6 +201,16 @@ export function Retirement({
           value={mode}
           onChange={setViewMode}
           testID="retirement-view-switch"
+        />
+      ) : null}
+      {offersPeriod ? (
+        <OptionList
+          label={PERIOD.label}
+          variant="segmented"
+          options={PERIOD.options}
+          value={period}
+          onChange={setChosenPeriod}
+          testID="retirement-period"
         />
       ) : null}
       {mode === "household" && household.membership ? (
@@ -543,6 +562,11 @@ function Ready({
       {page.pensionAccessLine ? (
         <Text color="secondary" tabular testID="retirement-pension-access">
           {page.pensionAccessLine}
+        </Text>
+      ) : null}
+      {page.periodNote ? (
+        <Text color="secondary" tabular testID="retirement-period-note">
+          {page.periodNote}
         </Text>
       ) : null}
       {page.refusalLine ? (

@@ -16,6 +16,7 @@ import {
 import type {
   BuildRetirementPlanInputArgs,
   RetirementPage,
+  RetirementPeriod,
 } from "@flump/finance-engine/retirement";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
@@ -56,10 +57,13 @@ export type RetirementDataState =
 export function useRetirementData({
   offline,
   now = () => new Date(),
+  period = "year",
 }: {
   /** Restored without reaching Flump: with no sealed plan, this page alone shows `Offline`. */
   offline: boolean;
   now?: () => Date;
+  /** The period the income figures are for. */
+  period?: RetirementPeriod;
 }): RetirementDataState {
   const checkIn = useCheckInData(now);
   const { accounts, details, profile } = useCheckInQueries();
@@ -91,9 +95,10 @@ export function useRetirementData({
         planArgs,
         accountDetails: d,
         formatPounds: retirementPounds,
+        period,
       }),
     };
-  }, [facts, a, d, b, savedPlan, today]);
+  }, [facts, a, d, b, savedPlan, today, period]);
 
   if (checkIn.status === "notSetUp" || checkIn.status === "error") {
     return checkIn;

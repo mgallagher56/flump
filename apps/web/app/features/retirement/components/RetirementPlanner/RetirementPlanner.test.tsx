@@ -1,4 +1,5 @@
 import { RetirementPlanResponse } from "@flump/api-contract";
+import type { FeatureKey } from "@flump/api-contract";
 import { ASSUMPTIONS, ZONE } from "@flump/copy/retirement";
 import type { BuildRetirementPlanInputArgs, RetirementSavedPlanInput } from "@flump/finance-engine";
 import { MAX_CONTRIBUTION_PERCENT } from "@flump/finance-engine";
@@ -8,6 +9,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { retirementPlanUnsavedFixture } from "~/test/fixtures/contractResponses";
 import { retirementArgsFromLoader } from "../../retirementInput";
 import { RetirementPlanner } from "./RetirementPlanner";
@@ -94,6 +96,16 @@ const renderPlanner = (
 };
 
 const hero = () => screen.getByTestId("hero-figure");
+
+const periodChoice = () => screen.queryByRole("group", { name: "Show figures" });
+const renderWith = (features: Array<FeatureKey> | null, args = planArgs) =>
+  render(
+    <MemoryRouter>
+      <RolloutFeaturesContext.Provider value={features}>
+        <RetirementPlanner planArgs={args} accountDetails={[]} />
+      </RolloutFeaturesContext.Provider>
+    </MemoryRouter>,
+  );
 
 describe("RetirementPlanner", () => {
   beforeEach(() => {
@@ -213,6 +225,46 @@ describe("RetirementPlanner", () => {
     expect(outcome.indexOf("From State Pension age (67)")).toBeGreaterThan(
       outcome.indexOf("From age 57, with pensions"),
     );
+  });
+
+  describe("figures by the month", () => {
+    it("offers no choice while the area is off or not known", () => {
+      const { unmount } = renderWith(["retirement"]);
+      expect(periodChoice()).toBeNull();
+      unmount();
+      renderWith(null);
+      expect(periodChoice()).toBeNull();
+    });
+
+    it("offers no choice without an estimate", () => {
+      renderWith(["retirement", "retirementMonthly"], { ...planArgs, plan: null });
+      expect(periodChoice()).toBeNull();
+    });
+
+    it("starts with the year, changes the saved and what-if figures to a month, and back", () => {
+      renderWith(["retirement", "retirementMonthly"]);
+      expect(within(hero()).getByText("~£5,000")).toBeTruthy();
+      fireEvent.click(screen.getByRole("radio", { name: "A month" }));
+      // 5,000 / 12 = 416.67 and 20,000 / 12 = 1,666.67.
+      expect(within(hero()).getByText("Estimated monthly income from age 60")).toBeTruthy();
+      expect(within(hero()).getByText("~£417")).toBeTruthy();
+      expect(
+        within(hero()).getByText("Your target: £1,667 a month (£20,000 a year)."),
+      ).toBeTruthy();
+      expect(
+        screen.getByText(/^A month here is one twelfth of the yearly estimate\./),
+      ).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: ZONE_SHOW }));
+      // 15,564 / 12 = 1,297.
+      expect(screen.getByText("~£1,300 a month")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: /^Assumptions, pots and year by year/ }));
+      expect(
+        screen.getByText("The figures by growth case and by age are for a whole year."),
+      ).toBeTruthy();
+      fireEvent.click(screen.getByRole("radio", { name: "A year" }));
+      expect(within(hero()).getByText("~£5,000")).toBeTruthy();
+      expect(screen.queryByText(/^A month here is one twelfth/)).toBeNull();
+    });
   });
 
   it("does not crash when the saved retirement age is below the current age", () => {
