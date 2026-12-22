@@ -46,14 +46,13 @@ function outcome(b: ImportBatch): string {
       ? changesToReview(changes.add + changes.edit + changes.delete)
       : `${balancesLabel(b.counts.staged)} to review`;
   }
+  const saved = changes ? (changes.saved ?? 0) : (b.counts.new ?? 0) + (b.counts.overwrite ?? 0);
   if (b.status === "committed") {
-    return `${changes ? (changes.saved ?? 0) : (b.counts.new ?? 0) + (b.counts.overwrite ?? 0)} saved`;
+    return `${saved} saved`;
   }
   if (b.status === "reverted") {
-    // The status beside it already says "Undone": this says what was undone.
-    return changes
-      ? changesLabel(changes.add + changes.edit + changes.delete)
-      : balancesLabel(b.counts.staged);
+    // The status beside it already says "Undone": this says how much had been saved.
+    return changes ? changesLabel(saved) : balancesLabel(saved);
   }
   return "Cleared without saving";
 }

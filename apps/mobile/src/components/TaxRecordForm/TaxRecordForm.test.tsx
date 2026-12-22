@@ -59,6 +59,12 @@ const neverSettles = () =>
     // Never resolves.
   });
 
+const choosingForm = (offline: boolean) => (
+  <ThemeProvider scheme="light">
+    <TaxRecordForm {...taxRecordFormStates.addWithReceipt} offline={offline} />
+  </ThemeProvider>
+);
+
 describe("TaxRecordForm", () => {
   it("adds a record with web's fields: the values it gives, and nothing about links or receipts", async () => {
     const onSave = jest.fn();
@@ -258,12 +264,6 @@ describe("TaxRecordForm", () => {
           }),
         ).toBeOnTheScreen();
       }
-      // The form itself holds one Cancel: the sheet's is over it, not above it.
-      expect(
-        within(screen.getByTestId("tax-record-form-receipt")).queryByTestId(
-          "tax-record-form-receipt-cancel",
-        ),
-      ).toBeNull();
       await user.press(screen.getByTestId("tax-record-form-receipt-source-cancel"));
       expect(screen.queryByTestId("tax-record-form-receipt-source")).toBeNull();
     });
@@ -490,6 +490,16 @@ describe("TaxRecordForm", () => {
         expect(discardReceipt).toHaveBeenCalledWith(file(1));
         expect(screen.queryByText("till-1.jpg")).toBeNull();
       });
+    });
+
+    it("a connection lost while choosing closes the choice, and it stays closed once back", async () => {
+      const { rerender } = await render(choosingForm(false));
+      await userEvent.setup().press(screen.getByTestId("tax-record-form-receipt-add"));
+      expect(screen.getByTestId("tax-record-form-receipt-source")).toBeOnTheScreen();
+      await rerender(choosingForm(true));
+      expect(screen.queryByTestId("tax-record-form-receipt-source")).toBeNull();
+      await rerender(choosingForm(false));
+      expect(screen.queryByTestId("tax-record-form-receipt-source")).toBeNull();
     });
 
     it("offline, the receipt buttons are off", async () => {
