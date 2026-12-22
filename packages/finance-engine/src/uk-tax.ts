@@ -407,6 +407,12 @@ export function getTaxYearRemainingDays(
   };
 }
 
+/** How the pension is paid: the method given, or the older salary sacrifice yes or no. */
+export const ukPensionMethodOf = (
+  input: Pick<UkTaxCalculationInput, "pensionMethod" | "isSalarySacrifice">,
+): UkPensionMethod =>
+  input.pensionMethod ?? (input.isSalarySacrifice ? "salary-sacrifice" : "net-pay");
+
 /**
  * The take-home calculator with the allowances summary (E25-T5). An adapter: it maps its inputs onto
  * one `computeUkTakeHomeCore` scenario and reshapes the result. It holds no tax arithmetic of its own.
@@ -421,8 +427,7 @@ export function calculateUkTax(input: UkTaxCalculationInput): UkTaxCalculationRe
   const grossSalary = Math.max(0, input.grossSalary);
   const pensionPct = Math.max(0, input.pensionContributionPct ?? 0);
   const employerMatchPct = Math.max(0, input.employerPensionMatchPct ?? 0);
-  const method: UkPensionMethod =
-    input.pensionMethod ?? (input.isSalarySacrifice ? "salary-sacrifice" : "net-pay");
+  const method = ukPensionMethodOf(input);
   const planKey = toStudentLoanPlanKey(input.studentLoanPlan ?? "NONE");
   const netGiftAid = Math.max(0, input.giftAidContributionsGbp ?? 0);
 

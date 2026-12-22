@@ -1,21 +1,26 @@
+import { FIELD_ERRORS } from "@flump/copy/accountForms";
 import {
-  BEFORE_TAX_NOTE,
   beforeLeaveFigure,
   beforeLeaveLabel,
   LEAVE_ASSUMPTIONS,
   LEAVE_TYPE_NAME,
   leaveAnnouncement,
   leaveGuideLabel,
+  leaveHeadline,
   leaveMonthDetail,
   leaveMonthName,
   leaveNote,
+  leavePrompt,
   leaveSummary,
   leaveTotals,
   PARENTAL_LEAVE,
+  weeksError,
   weeksHint,
 } from "@flump/copy/parentalLeave";
+import { zoneSummarySaved } from "@flump/copy/pay";
 import {
   defaultParentalLeaveChoices,
+  keptLeaveChoices,
   leaveStartMonths,
   leaveTypesFor,
   parentalLeaveInputFrom,
@@ -31,6 +36,7 @@ import {
   DataList,
   FormField,
   Heading,
+  InfoTip,
   Money,
   PercentInput,
   ResultBlock,
@@ -41,8 +47,8 @@ import {
   VisuallyHidden,
   WholeNumberInput,
 } from "@repo/ui";
-import type { ResultBlockRow } from "@repo/ui";
-import { useMemo, useState } from "react";
+import type { FormFieldControlState, ResultBlockRow } from "@repo/ui";
+import { useMemo, useRef, useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
 import {
@@ -74,7 +80,8 @@ export const ParentalLeavePlanner: FC<ParentalLeavePlannerProps> = ({ page, toda
     () => defaultParentalLeaveChoices(employmentType, today),
     [employmentType, today],
   );
-  const [changed, setChanged] = useState<ParentalLeaveChoices | null>(null);
+  const [typed, setChanged] = useState<ParentalLeaveChoices | null>(null);
+  const changed = keptLeaveChoices(typed, employmentType);
   const choices = changed ?? start;
   const plan = useMemo(
     () => selectParentalLeavePlan(page, parentalLeaveInputFrom(choices), today),
@@ -82,8 +89,9 @@ export const ParentalLeavePlanner: FC<ParentalLeavePlannerProps> = ({ page, toda
   );
   return (
     <ScenarioZone
-      announcement={changed ? leaveAnnouncement(plan) : undefined}
+      announcement={changed ? leaveAnnouncement(plan, choices) : undefined}
       collapsible
+      hideLabel={PARENTAL_LEAVE.hide}
       id="parental-leave"
       intro={PARENTAL_LEAVE.intro}
       isModified={changed !== null}
@@ -91,12 +99,12 @@ export const ParentalLeavePlanner: FC<ParentalLeavePlannerProps> = ({ page, toda
       showLabel={PARENTAL_LEAVE.show}
       // The page's one notice sits after the zones.
       showNotice={false}
-      summary={changed && plan ? leaveSummary(plan) : PARENTAL_LEAVE.summarySaved}
+      summary={changed && plan ? leaveSummary(plan) : zoneSummarySaved(page.savedSalary)}
       title={PARENTAL_LEAVE.title}
     >
       <SimulatorSplitLayout
         content={<LeaveResult choices={choices} goalsOpen={goalsOpen} plan={plan} />}
-        contentLabel="Illustration result"
+        contentLabel={PARENTAL_LEAVE.result}
         controls={
           <LeaveFields
             choices={choices}
@@ -105,11 +113,52 @@ export const ParentalLeavePlanner: FC<ParentalLeavePlannerProps> = ({ page, toda
             today={today}
           />
         }
-        controlsLabel="Illustration inputs"
+        controlsLabel={PARENTAL_LEAVE.inputs}
       />
     </ScenarioZone>
   );
 };
+
+/** What a field says when it cannot use what was typed, and the handlers that keep track of it. */
+function useUnusable() {
+  const [unusable, setUnusable] = useState<ReadonlySet<string>>(new Set());
+  // An input reports the text it cannot read, then null for the same change: that null is not a
+  // cleared field, so it leaves the error up.
+  const reported = useRef(false);
+  const mark = (key: string, on: boolean) =>
+    setUnusable((was) => new Set(on ? [...was, key] : [...was].filter((k) => k !== key)));
+  return {
+    /** Goes on an element around the inputs: each change starts with nothing reported. */
+    onChangeCapture: () => {
+      reported.current = false;
+    },
+    error: (key: string, words: string) => (unusable.has(key) ? words : undefined),
+    on: (key: string, apply: (value: number | null) => void) => ({
+      onInvalid: () => {
+        reported.current = true;
+        mark(key, true);
+      },
+      onValueChange: (value: number | null) => {
+        mark(key, reported.current && value === null);
+        apply(value);
+      },
+    }),
+  };
+}
+
+/** A field's help sits behind an "i" beside its label, and is read out with the field. */
+const tip = (id: string, term: string, words: string) => (
+  <InfoTip descriptionId={id} term={term}>
+    {words}
+  </InfoTip>
+);
+const withTip = (field: FormFieldControlState, id: string) => ({
+  ...controlProps(field),
+  "aria-describedby": [id, field.describedBy].filter(Boolean).join(" "),
+});
+const START_INFO_ID = "parental-leave-start-info";
+const WEEKS_INFO_ID = "parental-leave-weeks-info";
+const ALLOWANCE_INFO_ID = "parental-leave-allowance-info";
 
 const LeaveFields: FC<{
   choices: ParentalLeaveChoices;
@@ -119,13 +168,14 @@ const LeaveFields: FC<{
 }> = ({ choices, employmentType, today, onChange }) => {
   const types = leaveTypesFor(employmentType);
   const type = UK_LEAVE_TYPES[choices.type];
+  const unusable = useUnusable();
   const setRun = (index: number, run: Partial<ParentalLeaveChoices["employerPay"][number]>) =>
     onChange({
       ...choices,
       employerPay: choices.employerPay.map((was, i) => (i === index ? { ...was, ...run } : was)),
     });
   return (
-    <div className={plannerColumn()}>
+    <div className={plannerColumn()} onChangeCapture={unusable.onChangeCapture}>
       <FormField label={PARENTAL_LEAVE.type}>
         {(field) => (
           <Select
@@ -141,10 +191,13 @@ const LeaveFields: FC<{
           />
         )}
       </FormField>
-      <FormField hint={PARENTAL_LEAVE.startHint} label={PARENTAL_LEAVE.startMonth}>
+      <FormField
+        label={PARENTAL_LEAVE.startMonth}
+        labelAddon={tip(START_INFO_ID, PARENTAL_LEAVE.startMonth, PARENTAL_LEAVE.startHint)}
+      >
         {(field) => (
           <Select
-            {...controlProps(field)}
+            {...withTip(field, START_INFO_ID)}
             onChange={(event) => onChange({ ...choices, startMonth: event.target.value })}
             options={leaveStartMonths(today).map((month) => ({
               value: month,
@@ -155,25 +208,40 @@ const LeaveFields: FC<{
         )}
       </FormField>
       <FormField
-        hint={weeksHint(type.maxWeeksPaid, type.maxWeeksOff)}
+        error={unusable.error("weeksOff", weeksError(type.maxWeeksOff))}
         label={PARENTAL_LEAVE.weeksOff}
+        labelAddon={tip(
+          WEEKS_INFO_ID,
+          PARENTAL_LEAVE.weeksOff,
+          weeksHint(type.maxWeeksPaid, type.maxWeeksOff),
+        )}
       >
         {(field) => (
           <WholeNumberInput
-            {...controlProps(field)}
+            {...withTip(field, WEEKS_INFO_ID)}
+            {...unusable.on("weeksOff", (weeksOff) => onChange({ ...choices, weeksOff }))}
             max={type.maxWeeksOff}
-            onValueChange={(weeksOff) => onChange({ ...choices, weeksOff })}
             value={choices.weeksOff}
           />
         )}
       </FormField>
       {type.pay.kind === "allowance" ? (
-        <FormField hint={PARENTAL_LEAVE.allowanceHint} label={PARENTAL_LEAVE.allowance}>
+        <FormField
+          error={unusable.error("allowance", FIELD_ERRORS.amount)}
+          label={PARENTAL_LEAVE.allowance}
+          labelAddon={tip(
+            ALLOWANCE_INFO_ID,
+            PARENTAL_LEAVE.allowance,
+            PARENTAL_LEAVE.allowanceHint,
+          )}
+        >
           {(field) => (
             <CurrencyInput
-              {...controlProps(field)}
+              {...withTip(field, ALLOWANCE_INFO_ID)}
+              {...unusable.on("allowance", (allowanceWeekly) =>
+                onChange({ ...choices, allowanceWeekly }),
+              )}
               min={0}
-              onValueChange={(allowanceWeekly) => onChange({ ...choices, allowanceWeekly })}
               value={choices.allowanceWeekly}
             />
           )}
@@ -190,23 +258,29 @@ const LeaveFields: FC<{
           {choices.employerPay.map((run, i) => (
             // The two runs never move, so their place names them.
             <div className={plannerColumn()} key={PARENTAL_LEAVE.runWeeks(i + 1)}>
-              <FormField label={PARENTAL_LEAVE.runWeeks(i + 1)}>
+              <FormField
+                error={unusable.error(`weeks-${i}`, weeksError(type.maxWeeksOff))}
+                label={PARENTAL_LEAVE.runWeeks(i + 1)}
+              >
                 {(field) => (
                   <WholeNumberInput
                     {...controlProps(field)}
+                    {...unusable.on(`weeks-${i}`, (weeks) => setRun(i, { weeks }))}
                     max={type.maxWeeksOff}
-                    onValueChange={(weeks) => setRun(i, { weeks })}
                     value={run.weeks}
                   />
                 )}
               </FormField>
-              <FormField label={PARENTAL_LEAVE.runPercent(i + 1)}>
+              <FormField
+                error={unusable.error(`percent-${i}`, PARENTAL_LEAVE.percentError)}
+                label={PARENTAL_LEAVE.runPercent(i + 1)}
+              >
                 {(field) => (
                   <PercentInput
                     {...controlProps(field)}
+                    {...unusable.on(`percent-${i}`, (percent) => setRun(i, { percent }))}
                     max={100}
                     min={0}
-                    onValueChange={(percent) => setRun(i, { percent })}
                     value={run.percent}
                   />
                 )}
@@ -246,24 +320,21 @@ const LeaveResult: FC<{
   goalsOpen: boolean;
 }> = ({ choices, plan, goalsOpen }) => {
   const [first, second] = plan ? resultRows(plan) : [];
-  const short = plan !== null && plan.totals.shortfall > 0;
+  const headline = plan ? leaveHeadline(plan) : null;
   return (
     <div className={plannerColumn()}>
       <ResultBlock
-        emptyPrompt={PARENTAL_LEAVE.noWeeks}
+        emptyPrompt={leavePrompt(choices)}
         figure={
-          plan ? (
-            <Money fractionDigits={0} size="inherit" value={short ? plan.totals.shortfall : 0} />
-          ) : null
+          headline ? <Money fractionDigits={0} size="inherit" value={headline.amount} /> : null
         }
         id="parental-leave-outcome"
-        label={plan && !short ? PARENTAL_LEAVE.noShortfall : PARENTAL_LEAVE.shortfall}
+        label={headline?.label ?? PARENTAL_LEAVE.title}
         note={plan ? leaveTotals(plan) : undefined}
         row={first && second ? [first, second] : first}
       />
       {plan ? (
         <>
-          {plan.basis === "before-tax" ? <p className={plannerNote()}>{BEFORE_TAX_NOTE}</p> : null}
           {plan.notes.map((note) => (
             <p className={plannerNote()} key={leaveNote(note)}>
               {leaveNote(note)}
@@ -290,14 +361,14 @@ const LeaveResult: FC<{
       <p className={plannerNote()}>{PARENTAL_LEAVE.qualify}</p>
       <a
         className={plannerLink()}
-        href={UK_LEAVE_TYPES[choices.type].source}
+        href={UK_LEAVE_TYPES[choices.type].eligibility}
         rel="noopener noreferrer"
         target="_blank"
       >
         {leaveGuideLabel(choices.type)}
         <VisuallyHidden> (opens in a new tab)</VisuallyHidden>
       </a>
-      {short && goalsOpen ? (
+      {goalsOpen ? (
         <Link className={plannerLink()} to="/app/savings">
           {PARENTAL_LEAVE.goals}
         </Link>

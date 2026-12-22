@@ -44,7 +44,7 @@ const openAll: Story["play"] = async ({ canvasElement }) => {
   for (const toggle of canvas.getAllByRole("button", { name: /parental leave pay/ })) {
     await userEvent.click(toggle);
   }
-  await expect(canvas.getAllByText("January 2027").length).toBeGreaterThan(0);
+  await expect(canvas.getAllByLabelText("Weeks off").length).toBeGreaterThan(0);
 };
 
 export const Open: Story = { play: openAll };
@@ -52,4 +52,22 @@ export const Open: Story = { play: openAll };
 export const SelfEmployed: Story = {
   args: { page: page({ employmentType: "self-employed" }) },
   play: openAll,
+};
+
+/** No Scottish rates for 2027/28 yet, so every month is before tax. */
+export const BeforeTax: Story = {
+  args: { page: page({ taxRegion: "SCOTLAND" }) },
+  play: openAll,
+};
+
+/** The employer's own scheme, with its two runs still to fill in. */
+export const EmployerPaysMore: Story = {
+  play: async (context) => {
+    await openAll(context);
+    const canvas = within(context.canvasElement);
+    for (const toggle of canvas.getAllByLabelText(/^My employer pays more/)) {
+      await userEvent.click(toggle);
+    }
+    await expect(canvas.getAllByLabelText("Weeks after that").length).toBeGreaterThan(0);
+  },
 };

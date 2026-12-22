@@ -37,6 +37,10 @@ const months = () => within(screen.getByRole("list", { name: "Month by month" })
 const type = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
+const planner = (overrides: StoredProfile) => (
+  <ParentalLeavePlanner goalsOpen page={page(overrides)} today="2026-12-22" />
+);
+
 describe("<ParentalLeavePlanner />", () => {
   test("is closed at first, with nothing worked out on screen", () => {
     customRender(<ParentalLeavePlanner goalsOpen page={page()} today="2026-12-22" />, {
@@ -45,7 +49,9 @@ describe("<ParentalLeavePlanner />", () => {
     expect(screen.getByRole("heading", { name: "Parental leave pay" })).toBeDefined();
     expect(screen.queryByTestId("parental-leave-outcome")).toBeNull();
     expect(
-      screen.getByText("Starting from your saved salary and take-home pay above."),
+      screen.getByText(
+        "Starting from your saved salary of £32,000 a year and your take-home pay above.",
+      ),
     ).toBeDefined();
   });
 
@@ -72,14 +78,16 @@ describe("<ParentalLeavePlanner />", () => {
       screen
         .getByRole("link", { name: /Maternity leave on GOV.UK: who can get it/ })
         .getAttribute("href"),
-    ).toBe("https://www.gov.uk/maternity-pay-leave/pay");
+    ).toBe("https://www.gov.uk/maternity-pay-leave/eligibility");
   });
 
   test("a later start spreads the shortfall over the months left, and reset puts it back", () => {
     open();
     fireEvent.change(screen.getByLabelText("Month leave starts"), { target: { value: "2027-03" } });
     expect(outcome().textContent).toContain("Spread over the 2 months before leave");
-    expect(outcome().textContent).toMatch(/£[\d,]+ a month/);
+    // March to 29 November brings in £10,202 less, shared over January and February.
+    expect(outcome().textContent).toContain("£10,202");
+    expect(outcome().textContent).toContain("£5,101 a month");
     fireEvent.click(screen.getByRole("button", { name: /Reset/ }));
     expect(outcome().textContent).toContain("£10,446");
     expect(screen.queryByRole("button", { name: /Reset/ })).toBeNull();
@@ -109,7 +117,7 @@ describe("<ParentalLeavePlanner />", () => {
     expect(screen.queryByRole("list", { name: "Month by month" })).toBeNull();
   });
 
-  test("full pay for every week leaves no shortfall and no savings link", () => {
+  test("full pay for every week leaves no shortfall", () => {
     open();
     expect(screen.queryByLabelText("First weeks at a higher rate")).toBeNull();
     fireEvent.change(screen.getByLabelText("Weeks off"), { target: { value: "4" } });
@@ -122,7 +130,6 @@ describe("<ParentalLeavePlanner />", () => {
     });
     expect(outcome().textContent).toContain("The same as usual during leave");
     expect(outcome().textContent).toContain("£0");
-    expect(screen.queryByRole("link", { name: "Go to Savings goals" })).toBeNull();
   });
 
   test("the second run follows the first, and statutory pay can go on top", () => {
@@ -149,6 +156,9 @@ describe("<ParentalLeavePlanner />", () => {
         .map((o) => o.textContent),
     ).toEqual(["Maternity Allowance"]);
     expect(screen.queryByText("My employer pays more than the statutory amount")).toBeNull();
+    // A blank amount is never £0.
+    expect(outcome().textContent).toContain("Enter the weekly allowance to see an estimate.");
+    expect(outcome().textContent).not.toContain("£");
     fireEvent.change(screen.getByLabelText("Maternity Allowance a week"), {
       target: { value: "140" },
     });
@@ -158,8 +168,68 @@ describe("<ParentalLeavePlanner />", () => {
 
   test("says when every month is before tax", () => {
     open({ taxRegion: "SCOTLAND" });
-    expect(screen.getByText("Every month is shown before tax, usual pay included.")).toBeDefined();
+    expect(
+      screen.getByText(/so every month is shown before tax, usual pay included\.$/),
+    ).toBeDefined();
     expect(outcome().textContent).toContain("Estimated pay before tax is");
+  });
+
+  test("says so when leave brings in more than usual", () => {
+    open({ employmentType: "self-employed" });
+    type("Maternity Allowance a week", "900");
+    expect(outcome().textContent).toContain("More than usual during leave");
+    expect(outcome().textContent).not.toContain("£0");
+  });
+
+  test("starts again when the person becomes self-employed with the section open", () => {
+    const { rerender } = customRender(planner({}), { wrapper: withRootLoader({}) });
+    fireEvent.click(screen.getByRole("button", { name: "Show estimate: parental leave pay" }));
+    type("Weeks off", "20");
+    rerender(planner({ employmentType: "self-employed" }));
+    expect(screen.getByLabelText<HTMLSelectElement>("Type of leave").value).toBe(
+      "maternityAllowance",
+    );
+    expect(outcome().textContent).toContain("Enter the weekly allowance to see an estimate.");
+  });
+
+  test("says what is wrong with an amount it cannot read, until it can", () => {
+    open({ employmentType: "self-employed" });
+    const error = "Enter an amount";
+    type("Maternity Allowance a week", "19,4");
+    expect(screen.getByRole("alert").textContent).toContain(error);
+    expect(outcome().textContent).not.toContain("£");
+    type("Maternity Allowance a week", "140");
+    expect(screen.queryByRole("alert")).toBeNull();
+    type("Maternity Allowance a week", "19,4");
+    type("Maternity Allowance a week", "");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  test("refuses more weeks than the leave allows, saying the most, and clears it", () => {
+    open();
+    type("Weeks off", "60");
+    expect(screen.getByRole("alert").textContent).toContain("Enter a whole number up to 52.");
+    expect(outcome().textContent).toContain("£10,446");
+    type("Weeks off", "");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  test("announces the new figure, and what is missing", async () => {
+    open();
+    type("Weeks off", "4");
+    expect(
+      await screen.findByText(/^Illustration: an estimated £[\d,]+ less than usual during leave$/),
+    ).toBeDefined();
+    type("Weeks off", "");
+    expect(
+      await screen.findByText("Illustration: Enter the weeks off to see an estimate."),
+    ).toBeDefined();
+  });
+
+  test("reads a field's help out with the field", () => {
+    open();
+    const id = screen.getByLabelText("Weeks off").getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(id)?.textContent).toBe("Up to 52. Up to 39 are paid.");
   });
 
   test("links Savings goals only while they are open to the person", () => {
