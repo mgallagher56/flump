@@ -14,7 +14,7 @@ import {
 } from "@flump/finance-engine/budget";
 import type { BudgetDatesValues, BudgetMonth } from "@flump/finance-engine/budget";
 import { useMemo, useState } from "react";
-import { View } from "react-native";
+import { AccessibilityInfo, View } from "react-native";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { BudgetDatesForm } from "../BudgetDatesForm/BudgetDatesForm";
@@ -79,8 +79,11 @@ export interface BudgetEntryFormProps {
   checkAmount?: (value: number | null, text: string) => string | null;
   /** A Save refused for a field: the screen brings the top of the form, with its alert, into view. */
   onInvalid?: () => void;
-  /** The dates took the form's place, or gave it back: the screen brings the top into view. */
-  onStep?: () => void;
+  /**
+   * The dates took the form's place, or gave it back: the screen brings the top into view. `back`
+   * returns to the entry while the dates are open, for the phone's own Back, and is null after.
+   */
+  onStep?: (back: (() => void) | null) => void;
   onCancel: () => void;
   /** Edit only: asks to delete the entry (the screen confirms first). */
   onDelete?: () => void;
@@ -112,7 +115,7 @@ const INCOME = "income";
 export function BudgetEntryForm({
   mode,
   initial,
-  month,
+  month: thisMonth,
   canSetDates = false,
   categories,
   saving = false,
@@ -130,6 +133,9 @@ export function BudgetEntryForm({
 }: BudgetEntryFormProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  // The month the form opened in: the amount shown is the one in force then, so a form left open
+  // past midnight never saves it as the next month's.
+  const [month] = useState(thisMonth);
   const initialDates = initial.dates ?? NO_BUDGET_DATES;
   // `values.amount` is the amount in force this month, as typed; `own` is the entry's own.
   const [own, setOwn] = useState(initial.amount);
@@ -140,6 +146,8 @@ export function BudgetEntryForm({
     amount: amountInForce(initial.amount, initialDates, month),
   }));
   const [tried, setTried] = useState(false);
+  // A press of the dates button with an amount it cannot read: only the amount is told off.
+  const [amountTried, setAmountTried] = useState(false);
   const [amountText, setAmountText] = useState(() =>
     values.amount === null ? "" : String(values.amount),
   );
@@ -149,15 +157,6 @@ export function BudgetEntryForm({
     return "amount" in update
       ? { amount: update.amount, dates }
       : { amount: own ?? typed, dates: { ...dates, ...update } };
-  };
-  const openDates = () => {
-    if (values.amount !== null) {
-      const typed = withTyped(values.amount);
-      setOwn(typed.amount);
-      setDates(typed.dates);
-    }
-    setSettingDates(true);
-    onStep?.();
   };
   const applyDates = (next: BudgetDatesValues) => {
     const amount = amountInForce(own, next, month);
@@ -177,9 +176,38 @@ export function BudgetEntryForm({
           ? EDITOR.amountMissing
           : null;
   const amountOk = values.amount !== null && amountProblem === null;
-  const amountError = tried ? amountProblem : null;
-  const invalid = tried && (nameError !== null || amountError !== null);
+  const amountError = tried || amountTried ? amountProblem : null;
+  const invalid = nameError !== null || amountError !== null;
   const options = categories.map((c) => ({ value: c, label: categoryLabel(c) }));
+
+  const title = mode === "add" ? addToLabel(initial.category) : EDITOR.editTitle;
+  const closeDates = () => {
+    setSettingDates(false);
+    onStep?.(null);
+    // The entry takes the dates' place back, so its name is said without moving focus.
+    AccessibilityInfo.announceForAccessibility(title);
+  };
+  const openDates = () => {
+    // The dates take the box's place, so text it cannot read would be lost: say so first.
+    if (amountText.trim() !== "" && !amountOk) {
+      setAmountTried(true);
+      onInvalid?.();
+      return;
+    }
+    if (values.amount !== null) {
+      const typed = withTyped(values.amount);
+      setOwn(typed.amount);
+      setDates(typed.dates);
+    }
+    setSettingDates(true);
+    onStep?.(closeDates);
+  };
+  /** The amount in the box stays, as the entry's own: only when it counts goes. */
+  const removeDates = () => {
+    setOwn(values.amount ?? own);
+    setDates(NO_BUDGET_DATES);
+    AccessibilityInfo.announceForAccessibility(DATES.removed);
+  };
 
   const submit = () => {
     if (offline) {
@@ -196,10 +224,6 @@ export function BudgetEntryForm({
   };
 
   if (settingDates) {
-    const close = () => {
-      setSettingDates(false);
-      onStep?.();
-    };
     return (
       <BudgetDatesForm
         entryName={values.name.trim()}
@@ -208,20 +232,22 @@ export function BudgetEntryForm({
         checkAmount={checkAmount}
         onUse={(next) => {
           applyDates(next);
-          close();
+          closeDates();
         }}
-        onCancel={close}
+        onCancel={closeDates}
         onInvalid={onInvalid}
         testID={`${testID}-dates-form`}
       />
     );
   }
-  const datesText = budgetDatesText({ ...dates, frequency: values.frequency }, month);
+  // Said from what is in the amount box, as it would be saved.
+  const shownDates = values.amount === null ? dates : withTyped(values.amount).dates;
+  const datesText = budgetDatesText({ ...shownDates, frequency: values.frequency }, month);
 
   return (
     <View style={styles.base} testID={testID}>
       <Text accessibilityRole="header" textStyle="heading.md">
-        {mode === "add" ? addToLabel(initial.category) : EDITOR.editTitle}
+        {title}
       </Text>
       {offline ? (
         <InlineAlert tone="info" message={SAVE_NEEDS_CONNECTION} testID={`${testID}-offline`} />
@@ -282,7 +308,11 @@ export function BudgetEntryForm({
       {canSetDates || datesText ? (
         <View style={styles.dates} testID={`${testID}-dates`}>
           <Text textStyle="label.md">{DATES.heading}</Text>
-          {datesText ? <Text color="secondary">{datesText}</Text> : null}
+          {datesText ? (
+            <Text color="secondary" tabular>
+              {datesText}
+            </Text>
+          ) : null}
           <Button
             label={canSetDates ? (datesText ? DATES.change : DATES.add) : DATES.remove}
             variant="outline"
@@ -290,7 +320,7 @@ export function BudgetEntryForm({
             disabled={saving}
             style={styles.start}
             testID={`${testID}-dates-button`}
-            onPress={canSetDates ? openDates : () => applyDates(NO_BUDGET_DATES)}
+            onPress={canSetDates ? openDates : removeDates}
           />
         </View>
       ) : null}

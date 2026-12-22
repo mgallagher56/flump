@@ -21,11 +21,12 @@ import type {
   NetWorthTrend,
 } from "@flump/finance-engine/net-worth";
 import { useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { parseStripProfile, useBudgetEntriesQuery } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
 import { classifyApiError } from "../../data/problems";
 import { queryKeys } from "../../data/queryKeys";
+import { useToday } from "../../device/useToday";
 import { useCheckInData } from "../check-in/useCheckInData";
 import type { CheckInDataState } from "../check-in/useCheckInData";
 
@@ -109,7 +110,7 @@ export function useHomeData(now: () => Date = () => new Date()): HomeData {
   const { accounts, details, profile } = useCheckInQueries();
   const budget = useBudgetEntriesQuery();
   // The date the strip's take-home reads its tax year from, once per screen, as the check-in does.
-  const [today] = useState(now);
+  const today = useToday(now);
   const ready = checkIn.status === "ready" ? checkIn.inputs : null;
   const a = accounts.data;
   const d = details.data;

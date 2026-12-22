@@ -467,6 +467,10 @@ export const DATES = {
   removeChange: "Remove this change",
   /** Names each change for a screen reader: "Change 2". */
   changeNumber: (position: number) => `Change ${position}`,
+  /** Phone, for a screen reader: a control in a change, and that one was added or taken out. */
+  inChange: (position: number, control: string) => `Change ${position}, ${control}`,
+  changeAdded: (position: number) => `Change ${position} added.`,
+  changeRemoved: (position: number) => `Change ${position} removed.`,
   /** A linked line's amount lives on its own page, so it holds no changes here. */
   linkedAmount: "The amount comes from your saved details, so it changes when they do.",
   save: "Save dates",

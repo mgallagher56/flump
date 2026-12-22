@@ -1,4 +1,5 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { BudgetDatesForm } from "./BudgetDatesForm";
@@ -39,7 +40,7 @@ describe("BudgetDatesForm", () => {
   it("clears what is taken out", async () => {
     const onUse = jest.fn();
     await draw({ ...budgetDatesFormStates.filled, onUse });
-    await press("Remove this change");
+    await press("Change 1, Remove this change");
     await pick("start-month", "No month");
     await press("Use these dates");
     expect(onUse).toHaveBeenCalledWith({
@@ -66,6 +67,17 @@ describe("BudgetDatesForm", () => {
     await press("Use these dates");
     expect(screen.getByText("Choose a month.")).toBeOnTheScreen();
     expect(screen.getByText("Enter an amount.")).toBeOnTheScreen();
+  });
+
+  it("names each change's controls, and says when one is added or taken out", async () => {
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+    await draw(budgetDatesFormStates.filled);
+    await press("Add a change");
+    expect(announce).toHaveBeenLastCalledWith("Change 2 added.");
+    expect(screen.getByLabelText(/^Change 2, New amount/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Change 2, From, month/)).toBeOnTheScreen();
+    await press("Change 1, Remove this change");
+    expect(announce).toHaveBeenLastCalledWith("Change 1 removed.");
   });
 
   it.each(["empty", "filled"] as const)("holds at 200% text: %s", async (state) => {

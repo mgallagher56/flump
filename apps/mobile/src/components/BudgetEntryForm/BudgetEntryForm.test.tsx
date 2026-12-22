@@ -1,5 +1,6 @@
 import { NO_BUDGET_DATES } from "@flump/finance-engine/budget";
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
@@ -247,6 +248,62 @@ describe("BudgetEntryForm", () => {
     expect(
       screen.getByText(/^Ends August 2028\. £700 a month from September 2026\./),
     ).toBeOnTheScreen();
+  });
+
+  it("taking the dates out keeps the amount in the box, and says they have gone", async () => {
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+    const onSave = jest.fn();
+    await draw({ ...budgetEntryFormStates.dated, canSetDates: false, onSave });
+    const user = userEvent.setup();
+    await user.clear(amountBox());
+    await user.type(amountBox(), "705");
+    // The line below follows the box.
+    expect(
+      screen.getByText(/^Ends August 2028\. £705 a month from September 2026\./),
+    ).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Remove dates" }));
+    expect(announce).toHaveBeenLastCalledWith("Dates removed.");
+    expect(amountBox().props.value).toBe("705");
+    await user.press(screen.getByRole("button", { name: "Save" }));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: 705, dates: NO_BUDGET_DATES }),
+    );
+  });
+
+  it("an amount it cannot read is said before the dates open, and is not lost", async () => {
+    const onInvalid = jest.fn();
+    await draw({
+      ...budgetEntryFormStates.add,
+      canSetDates: true,
+      checkAmount: accountsCheck,
+      onInvalid,
+    });
+    const user = userEvent.setup();
+    await user.type(amountBox(), "-5");
+    await user.press(screen.getByRole("button", { name: "Add dates" }));
+    expect(screen.queryByTestId("budget-entry-form-dates-form")).toBeNull();
+    expect(
+      screen.getByText("This amount cannot be below £0. Enter it without a minus sign."),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText("Enter a name")).toBeNull();
+    expect(amountBox().props.value).toBe("-5");
+    expect(onInvalid).toHaveBeenCalledTimes(1);
+    // A blank one is not needed yet.
+    await user.clear(amountBox());
+    await user.press(screen.getByRole("button", { name: "Add dates" }));
+    expect(screen.getByTestId("budget-entry-form-dates-form")).toBeOnTheScreen();
+  });
+
+  it("gives the screen a way back from the dates, and says where it is", async () => {
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+    const onStep = jest.fn((_back: (() => void) | null) => undefined);
+    await draw({ ...budgetEntryFormStates.dated, onStep });
+    await userEvent.setup().press(screen.getByRole("button", { name: "Change dates" }));
+    expect(announce).toHaveBeenLastCalledWith("Dates for Nursery");
+    await act(async () => onStep.mock.calls[0]?.[0]?.());
+    expect(amountBox().props.value).toBe("700");
+    expect(announce).toHaveBeenLastCalledWith("Edit entry");
+    expect(onStep).toHaveBeenLastCalledWith(null);
   });
 
   it("shows what went wrong with the last save", async () => {

@@ -8,13 +8,14 @@
  */
 import { selectMortgageEstimatesFromRows } from "@flump/finance-engine/mortgage-estimates";
 import { useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { parseStripProfile, useBudgetEntriesQuery } from "../../data/budget";
 import type { StripProfile } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
 import { classifyApiError } from "../../data/problems";
 import type { ApiProblem } from "../../data/problems";
 import { queryKeys } from "../../data/queryKeys";
+import { useToday } from "../../device/useToday";
 import { useCheckInData } from "../check-in/useCheckInData";
 
 /** The saved half, as the engine returns it from the four reads. */
@@ -32,8 +33,8 @@ export function useMortgageEstimatesData(
   const checkIn = useCheckInData(now);
   const { accounts, details, profile } = useCheckInQueries();
   const budget = useBudgetEntriesQuery();
-  // The date the take-home reads its tax year from, once per screen, as Budget does.
-  const [today] = useState(now);
+  // The date the take-home reads its tax year from, and the month its entries are counted in.
+  const today = useToday(now);
   const queryClient = useQueryClient();
   const a = accounts.data;
   const d = details.data;

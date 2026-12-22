@@ -151,6 +151,7 @@ export function BudgetDatesForm({
             <Text textStyle="label.md">{DATES.changeNumber(index + 1)}</Text>
             <BudgetMonthField
               label={DATES.from}
+              name={DATES.inChange(index + 1, DATES.from)}
               error={shown(key) ? monthError(key) : null}
               emptyLabel={DATES.chooseMonth}
               today={today}
@@ -162,17 +163,21 @@ export function BudgetDatesForm({
               <CurrencyInput
                 value={amount}
                 onValueChange={(next, text) => edit(key, { amount: next, text })}
-                accessibilityLabel={DATES.newAmount}
+                accessibilityLabel={DATES.inChange(index + 1, DATES.newAmount)}
                 testID={`${id}-amount`}
               />
             </FormField>
             <Button
               label={DATES.removeChange}
+              accessibilityLabel={DATES.inChange(index + 1, DATES.removeChange)}
               variant="ghost"
               size="sm"
               style={styles.start}
               testID={`${id}-remove`}
-              onPress={() => setDrafts((was) => was.filter((other) => other.key !== key))}
+              onPress={() => {
+                setDrafts((was) => was.filter((other) => other.key !== key));
+                AccessibilityInfo.announceForAccessibility(DATES.changeRemoved(index + 1));
+              }}
             />
           </View>
         );
@@ -187,6 +192,7 @@ export function BudgetDatesForm({
         onPress={() => {
           const key = nextKey.current++;
           setDrafts((was) => [...was, { key, month: null, amount: null, text: "" }]);
+          AccessibilityInfo.announceForAccessibility(DATES.changeAdded(drafts.length + 1));
         }}
       />
       <View style={styles.actions}>
