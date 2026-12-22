@@ -191,10 +191,6 @@ export const TermsPage: FC = () => (
           annual is {formatPrice(PRICE.annual)} a year. Both renew until you cancel.
         </li>
         <li>
-          Lifetime is {formatPrice(PRICE.lifetime)}, paid once, and does not renew. Lifetime means
-          for as long as Flump runs.
-        </li>
-        <li>
           You buy Flump Plus on the web through Stripe Checkout. Stripe processes your card details.
           We never see or store your full card number.
         </li>
@@ -204,12 +200,12 @@ export const TermsPage: FC = () => (
           stays on until the end of the period you have paid for.
         </li>
         <li>
-          You can change your mind within 14 days of your first payment and get a full refund. For
-          lifetime, that is 14 days from paying. To ask, use Send feedback in the menu.
+          You can change your mind within 14 days of your first payment and get a full refund. To
+          ask, use Send feedback in the menu.
         </li>
         <li>
           If you dispute a payment with your card provider and we lose the dispute, Flump Plus ends
-          and any subscription is cancelled. This includes lifetime.
+          and any subscription is cancelled.
         </li>
         <li>
           If we change the price of a subscription, we will tell you at least 30 days before you pay
@@ -305,9 +301,8 @@ export const TermsPage: FC = () => (
           &quot;Data and export&quot;. You can download your data first.
         </li>
         <li>
-          If you have Flump Plus, deleting your account ends it, including lifetime. We cancel a
-          subscription bought on the web straight away. You cancel one bought in our phone app in
-          the store.
+          If you have Flump Plus, deleting your account ends it. We cancel a subscription bought on
+          the web straight away. You cancel one bought in our phone app in the store.
         </li>
         <li>
           <strong>We can end or pause your account at once</strong> for a serious reason. That means
@@ -321,9 +316,7 @@ export const TermsPage: FC = () => (
         <li>
           If we end your account for any other reason, or Flump closes, while you have Flump Plus,
           we cancel any subscription. If you paid for a year, we refund the part of that year you
-          have not used. A monthly plan runs to the end of the month you paid for. Lifetime ends
-          with no refund. If Flump closes, that is because lifetime lasts only for as long as Flump
-          runs.
+          have not used. A monthly plan runs to the end of the month you paid for.
         </li>
       </ul>
       <p>
@@ -347,6 +340,10 @@ export const TermsPage: FC = () => (
         you can delete your account before it applies.
       </p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.5, 22 December 2026, applying from 12 January 2027: removes the lifetime option
+          from Flump Plus, which is now monthly or annual only.
+        </li>
         <li>
           Version 0.4, 21 December 2026, applying from 5 January 2027: adds AI answers, which are
           general ideas and not advice, and how many questions each plan includes.

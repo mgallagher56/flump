@@ -87,23 +87,23 @@ describe("computeEntitlement", () => {
     ).toEqual({ plus: true, until: later.toISOString(), source: "stripe" });
   });
 
-  it("gives lifetime priority over dated subscriptions and ignores ended lifetime grants", () => {
+  it("gives a manual grant priority over dated subscriptions and ignores ended manual grants", () => {
     const subEnd = new Date("2027-12-31T23:59:59.000Z");
     expect(
       computeEntitlement(
         [
           { source: "app_store", plan: "annual", status: "active", currentPeriodEnd: subEnd },
-          { source: "stripe", plan: "lifetime", status: "active", currentPeriodEnd: null },
+          { source: "manual", plan: "manual", status: "active", currentPeriodEnd: null },
         ],
         now,
       ),
-    ).toEqual({ plus: true, until: null, source: "stripe" });
+    ).toEqual({ plus: true, until: null, source: "manual" });
 
-    // Ended lifetime grant (e.g. refunded) falls back to active subscription
+    // Ended manual grant falls back to active subscription
     expect(
       computeEntitlement(
         [
-          { source: "stripe", plan: "lifetime", status: "ended", currentPeriodEnd: null },
+          { source: "manual", plan: "manual", status: "ended", currentPeriodEnd: null },
           { source: "play", plan: "monthly", status: "active", currentPeriodEnd: subEnd },
         ],
         now,
@@ -111,7 +111,7 @@ describe("computeEntitlement", () => {
     ).toEqual({ plus: true, until: subEnd.toISOString(), source: "play" });
   });
 
-  it("denies access for non-lifetime grants with null currentPeriodEnd while allowing manual and lifetime", () => {
+  it("denies access for other grants with null currentPeriodEnd while allowing manual", () => {
     const subEnd = new Date("2027-06-01T00:00:00.000Z");
     expect(
       computeEntitlement(
@@ -194,7 +194,7 @@ describe("computeEntitlement with a Stripe grant and a store grant", () => {
     expect(
       computeEntitlement(
         [
-          { source: "app_store", plan: "lifetime", status: "ended", currentPeriodEnd: null },
+          { source: "app_store", plan: "annual", status: "ended", currentPeriodEnd: storeEnd },
           { source: "stripe", plan: "annual", status: "active", currentPeriodEnd: stripeEnd },
         ],
         now,
@@ -203,7 +203,8 @@ describe("computeEntitlement with a Stripe grant and a store grant", () => {
   });
 
   it("gives no Plus when the store grant was refunded and the Stripe period is over", () => {
-    // Stripe ended one second before now; the refunded store lifetime grant is status ended.
+    // Stripe ended one second before now; the refunded store grant is status ended, whatever its date.
+    const later = new Date("2027-06-01T00:00:00.000Z");
     expect(
       computeEntitlement(
         [
@@ -213,7 +214,7 @@ describe("computeEntitlement with a Stripe grant and a store grant", () => {
             status: "active",
             currentPeriodEnd: new Date("2026-12-20T11:59:59.000Z"),
           },
-          { source: "app_store", plan: "lifetime", status: "ended", currentPeriodEnd: null },
+          { source: "app_store", plan: "annual", status: "ended", currentPeriodEnd: later },
         ],
         now,
       ),

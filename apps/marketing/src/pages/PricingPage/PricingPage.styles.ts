@@ -69,7 +69,7 @@ export const planHeading = css({
 
 export const planPrice = css({ color: "text.secondary", fontSize: "md" });
 
-/** Flump Plus's three prices: name on the left, price on the right, one row each. */
+/** Flump Plus's two prices: name on the left, price on the right, one row each. */
 export const priceList = css({ margin: 0, display: "grid", gap: "2" });
 
 export const priceRow = css({

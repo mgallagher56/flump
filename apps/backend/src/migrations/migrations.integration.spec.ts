@@ -1687,6 +1687,46 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       )
     ).map((r: { table_name: string }) => r.table_name);
 
+  const insertGrant = (plan: string, ref: string, status = "active") =>
+    ds.query(
+      `INSERT INTO "entitlement_grants" ("user_id", "source", "plan", "provider_ref", "status", "ended_reason")
+       VALUES ('user-a', 'stripe', $1, $2, $3, $4)`,
+      [plan, ref, status, status === "ended" ? "refunded" : null],
+    );
+  const grantRows = () =>
+    ds.query(
+      `SELECT "provider_ref", "source", "plan", "status", "ended_reason", "current_period_end" FROM "entitlement_grants" ORDER BY "provider_ref"`,
+    );
+
+  describe("RemoveLifetimeEntitlementPlan1798013468149 (owner, 22 December 2026)", () => {
+    const NAME = "RemoveLifetimeEntitlementPlan1798013468149";
+
+    it("turns lifetime rows into manual ones, keeping their state, then refuses lifetime; down allows it again", async () => {
+      await ds.runMigrations();
+      await undoThrough(NAME);
+      await insertGrant("lifetime", "pi_1");
+      await insertGrant("lifetime", "pi_2", "ended");
+
+      await ds.runMigrations();
+      expect(await applied()).toContain(NAME);
+      const kept = { source: "stripe", plan: "manual", current_period_end: null };
+      const expected = [
+        { ...kept, provider_ref: "pi_1", status: "active", ended_reason: null },
+        { ...kept, provider_ref: "pi_2", status: "ended", ended_reason: "refunded" },
+      ];
+      expect(await grantRows()).toEqual(expected);
+      await expect(insertGrant("lifetime", "pi_3")).rejects.toThrow(/CHK_entitlement_grants_enums/);
+      await expect(insertGrant("annual", "pi_3")).rejects.toThrow(
+        /CHK_entitlement_grants_period_end/,
+      );
+
+      await undoThrough(NAME);
+      expect(await grantRows()).toEqual(expected);
+      await insertGrant("lifetime", "pi_3");
+      await ds.runMigrations();
+    });
+  });
+
   describe("AddRateLimitBuckets1794632012000 (BE-07)", () => {
     it("creates the bucket table with a key primary key and an expiry index; down() drops it and up() runs again", async () => {
       await ds.runMigrations();

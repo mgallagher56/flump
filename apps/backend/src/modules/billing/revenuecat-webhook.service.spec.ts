@@ -265,29 +265,6 @@ describe("RevenueCatWebhookService", () => {
     expect(expiryWrite?.sql).toContain('EXCLUDED."current_period_end" >');
   });
 
-  it("a lifetime refund writes a null period end", async () => {
-    const db = makeDb();
-    await new RevenueCatWebhookService(db.ds).handleWebhook(
-      body(
-        purchase({
-          type: "CANCELLATION",
-          cancel_reason: "CUSTOMER_SUPPORT",
-          product_id: "flump_plus_lifetime",
-          expiration_at_ms: null,
-        }),
-      ),
-      secret,
-    );
-    expect(db.grantWrites()[0]?.params).toEqual([
-      USER,
-      "play",
-      "lifetime",
-      "GPA.1234-5678",
-      null,
-      "refunded",
-    ]);
-  });
-
   it("TRANSFER moves store grants to a known target and does nothing for an unknown one", async () => {
     const transfer = purchase({
       type: "TRANSFER",

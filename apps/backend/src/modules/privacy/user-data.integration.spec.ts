@@ -467,10 +467,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
        VALUES ($1, 'idea', $2, 'app.budget', '1.4.0', 'web')`,
       [userId, `${label} feedback note`],
     );
-    // Flump Plus: a manual lifetime grant and the link to their Stripe customer.
+    // Flump Plus: a manual grant and the link to their Stripe customer.
     await m.query(
       `INSERT INTO entitlement_grants (user_id, source, plan, provider_ref, status)
-       VALUES ($1, 'manual', 'lifetime', $2, 'active')`,
+       VALUES ($1, 'manual', 'manual', $2, 'active')`,
       [userId, `grant_${label}_${randomBytes(6).toString("hex")}`],
     );
     await m.query(`INSERT INTO billing_customers (user_id, stripe_customer_id) VALUES ($1, $2)`, [
@@ -1299,7 +1299,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       showPersonalDetails: true,
       version: 1,
     });
-    expect(doc.entitlementGrants[0]).toMatchObject({ source: "manual", plan: "lifetime" });
+    expect(doc.entitlementGrants[0]).toMatchObject({ source: "manual", plan: "manual" });
     // The reminder consent without its unsubscribe secret, and the month's send.
     expect(doc.checkInReminderConsent).toMatchObject({
       optedIn: true,

@@ -38,8 +38,8 @@ export const Free: Story = {
 
 export const FreeDark: Story = { ...Free, globals: { theme: "dark" } };
 
-export const Lifetime: Story = {
-  args: { entitlements: { plus: true, until: null, source: "stripe" } },
+export const NoEndDate: Story = {
+  args: { entitlements: { plus: true, until: null, source: "manual" } },
 };
 
 export const PortalError: Story = { args: { manageOutcome: "failed" } };

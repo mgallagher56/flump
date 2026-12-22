@@ -37,7 +37,7 @@ function longDate(isoDate: string): string {
 }
 
 /**
- * The line under the plan's name: "Lifetime" for Plus with no end date, "Paid until 16 January 2027" for a
+ * The line under the plan's name: "No end date" for Plus given with none, "Paid until 16 January 2027" for a
  * Stripe plan, "Until 16 January 2027" for any other grant (UK calendar date). Null on Flump.
  */
 export function planStatusLine(entitlements: EntitlementsResponse): string | null {
@@ -45,14 +45,14 @@ export function planStatusLine(entitlements: EntitlementsResponse): string | nul
     return null;
   }
   if (entitlements.until === null) {
-    return "Lifetime";
+    return "No end date";
   }
   const date = longDate(getUkCalendarDate(new Date(entitlements.until)));
   return entitlements.source === "stripe" ? `Paid until ${date}` : `Until ${date}`;
 }
 
 /** How often each plan is paid. */
-export type StorePlan = "monthly" | "annual" | "lifetime";
+export type StorePlan = "monthly" | "annual";
 
 /** Web's button to Stripe's page, which the phone's Stripe line names. */
 const MANAGE_SUBSCRIPTION = "Manage subscription";
@@ -66,7 +66,6 @@ export const PLAN_ACTION = {
   plans: {
     monthly: { label: "Monthly", period: "a month", buy: "Buy Flump Plus monthly" },
     annual: { label: "Annual", period: "a year", buy: "Buy Flump Plus annual" },
-    lifetime: { label: "Lifetime", period: "once", buy: "Buy Flump Plus lifetime" },
   },
   /** Shows the plans and their prices, which are read from the store only once asked for. */
   seePlans: "See plans",
@@ -95,7 +94,7 @@ export const PLAN_ACTION = {
   manageSubscription: MANAGE_SUBSCRIPTION,
   /** Plus paid through Stripe: web's button, named but not linked. */
   stripe: `You pay for Flump Plus on the website. To cancel or change plan, use ${MANAGE_SUBSCRIPTION} in Settings there.`,
-  /** A lifetime or owner grant: nothing for the phone to manage. */
+  /** An owner grant: nothing for the phone to manage. */
   manual: "Your Flump Plus is managed on the website.",
 } as const;
 

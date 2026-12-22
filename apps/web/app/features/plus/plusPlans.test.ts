@@ -9,18 +9,15 @@ describe("Flump Plus prices", () => {
     ["monthly", "£4.99", "£4.99 a month"],
     // 4,499 pence is £44.99.
     ["annual", "£44.99", "£44.99 a year"],
-    // 14,900 pence is £149 exactly: whole pounds, no ".00".
-    ["lifetime", "£149", "£149 once"],
   ] as const)("%s costs %s, said as %s", (plan, price, line) => {
     expect(formatPlusPrice(plan)).toBe(price);
     expect(plusPriceLine(plan)).toBe(line);
   });
 
-  it("lists monthly, annual and lifetime in that order", () => {
+  it("lists monthly then annual, and nothing else", () => {
     expect(PLUS_PLAN_OPTIONS.map((o) => [o.plan, o.label])).toEqual([
       ["monthly", "Monthly"],
       ["annual", "Annual"],
-      ["lifetime", "Lifetime"],
     ]);
   });
 
@@ -30,13 +27,12 @@ describe("Flump Plus prices", () => {
     }
     expect(PLUS_KEY_TERMS.monthly).toContain("£4.99 a month, paid today");
     expect(PLUS_KEY_TERMS.annual).toContain("£44.99 a year, paid today");
-    expect(PLUS_KEY_TERMS.lifetime).toContain("£149, paid once today");
   });
 
   it.each([
     ["monthly", true],
     ["annual", true],
-    ["lifetime", true],
+    ["lifetime", false],
     ["manual", false],
     ["Monthly", false],
     ["", false],

@@ -100,25 +100,33 @@ describe("PlanAction", () => {
       expect(screen.queryByRole("button", { name: "See plans" })).toBeNull();
     });
 
-    it("lists the three plans at the store's prices, in web's order, with a buy button each", async () => {
+    it("lists the two plans at the store's prices, in web's order, with a buy button each", async () => {
       await show(states.free);
       expect(screen.getByTestId("plan-action-monthly-price")).toHaveTextContent("£4.99 a month");
       expect(screen.getByTestId("plan-action-annual-price")).toHaveTextContent("£44.99 a year");
-      expect(screen.getByTestId("plan-action-lifetime-price")).toHaveTextContent("£149.00 once");
       const buttons = screen.getAllByRole("button");
-      expect(buttons).toHaveLength(4);
+      expect(buttons).toHaveLength(3);
       expect(buttons[0]).toHaveAccessibleName("Buy Flump Plus monthly");
       expect(buttons[1]).toHaveAccessibleName("Buy Flump Plus annual");
-      expect(buttons[2]).toHaveAccessibleName("Buy Flump Plus lifetime");
-      expect(buttons[3]).toHaveAccessibleName("Restore purchases");
+      expect(buttons[2]).toHaveAccessibleName("Restore purchases");
     });
 
     it("shows only the plans the store offers and never invents a price", async () => {
       await show({ ...states.free, store: { ...states.free.store, packages: [annual] } });
       expect(screen.getByTestId("plan-action-annual-price")).toHaveTextContent("£44.99 a year");
       expect(screen.queryByTestId("plan-action-monthly")).toBeNull();
-      expect(screen.queryByTestId("plan-action-lifetime")).toBeNull();
       expect(screen.getByRole("button", { name: "Restore purchases" })).toBeOnTheScreen();
+    });
+
+    it("shows no lifetime plan even if the store's offering still has one (owner, 22 December 2026)", async () => {
+      const lifetime = {
+        identifier: "$rc_lifetime",
+        packageType: "LIFETIME",
+        product: { priceString: "£149.00" },
+      };
+      await show({ ...states.free, store: { ...states.free.store, packages: [annual, lifetime] } });
+      expect(screen.getAllByRole("button")).toHaveLength(2);
+      expect(screen.queryByText(/£149/)).toBeNull();
     });
 
     it("says it is loading, with no plans, while the store is read", async () => {

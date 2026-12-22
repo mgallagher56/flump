@@ -206,7 +206,7 @@ describe("HomeFAQ pricing and AI answers", () => {
   it("states the free plan's limits and Plus's prices once Plus is open", () => {
     const faqs = homeFaqs({ plusOpen: true, connectAiOpen: true });
     expect(answer(faqs, "pricing")).toBe(
-      "Yes. Flump is free to use, with up to 3 invoices a month and 20 receipts a tax year. Flump Plus costs £4.99 a month, £44.99 a year or £149 once and has no limit on them.",
+      "Yes. Flump is free to use, with up to 3 invoices a month and 20 receipts a tax year. Flump Plus costs £4.99 a month or £44.99 a year and has no limit on them.",
     );
     expect(answer(faqs, "ai")).toContain("It is part of Flump Plus.");
   });

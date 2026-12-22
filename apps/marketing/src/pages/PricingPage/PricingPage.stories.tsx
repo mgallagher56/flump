@@ -47,7 +47,7 @@ const assertPlusOpen: Story["play"] = async ({ canvasElement }) => {
   await expect(within(free ?? canvasElement).getByRole("heading", { name: "Flump" })).toBeVisible();
   await expect(canvas.getByRole("heading", { name: "Flump Plus" })).toBeVisible();
   await expect(canvas.getByText("£4.99 a month")).toBeVisible();
-  await expect(canvas.getByText("£149 once")).toBeVisible();
+  await expect(canvas.getByText("£44.99 a year")).toBeVisible();
 };
 
 export const Light: Story = { globals: { theme: "light" }, play: assertPricing };

@@ -10,12 +10,12 @@ Decisions: open. The owner steps and the solicitor list below are not answered h
 
 ## The pages
 
-| Page                        | Route            | Source                                                             | Verdict                                                                                                                                                      |
-| --------------------------- | ---------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Privacy notice              | `/privacy`       | `apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx`             | 0.6 approved in round 13; 0.7 and 0.8 await a decider (rounds 14, 16); 0.11 approved with changes (rounds 17, 18, 19); 0.12 approved with changes (round 21) |
-| Terms of use                | `/terms`         | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`                 | 0.1 approved on the second look; 0.2 awaits a decider (round 14)                                                                                             |
-| Cookies and browser storage | `/cookies`       | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`             | Approved on the first look; 0.5 approved with changes (rounds 17, 18)                                                                                        |
-| Accessibility statement     | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | Approved on the second look                                                                                                                                  |
+| Page                        | Route            | Source                                                             | Verdict                                                                                                                                                           |
+| --------------------------- | ---------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Privacy notice              | `/privacy`       | `apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx`             | 0.6 approved in round 13; 0.7 and 0.8 await a decider (rounds 14, 16); 0.11 approved with changes (rounds 17, 18, 19); 0.12 approved with changes (rounds 21, 22) |
+| Terms of use                | `/terms`         | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`                 | 0.1 approved on the second look; 0.2 awaits a decider (round 14); 0.5 approved with changes (round 22)                                                            |
+| Cookies and browser storage | `/cookies`       | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`             | Approved on the first look; 0.5 approved with changes (rounds 17, 18)                                                                                             |
+| Accessibility statement     | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | Approved on the second look                                                                                                                                       |
 
 Names, paths and version lines live in `packages/business-details/src/index.ts` (`LEGAL_PAGES`). Change a page's wording and its version together, and add a row to "Review rounds".
 
@@ -189,6 +189,20 @@ The owner chose a "See plans" button (22 December 2026): the phone app no longer
 The release that publishes 0.11 goes first (owner, 22 December 2026), so this is a new version, 0.12, written 22 December 2026 and applying with 0.10 and 0.11 from 5 January 2027. 0.11's version line and summary stay as released. Changed: the same five places as round 20, and the lawful basis line. Conditions: round 19's still apply. From the first press the app logs the person in to RevenueCat at each launch until they sign out. Not checked: what else RevenueCat's SDK sends, and whether app-store-privacy-labels.md must name it.
 
 Fable decider sign-off: `fable-decider`, 22 December 2026, approved with changes (applied verbatim), including the 0.12 wording for the case where the release goes first. Not legal advice; Fable is not a solicitor.
+
+### Round 22: Flump Plus has no lifetime option (terms 0.5, and added to privacy notice 0.12)
+
+The owner dropped the £149 lifetime option on 22 December 2026, before anything was sold: it would cost more to run than it brings in, as bank connections and AI answers cost money every month. Flump Plus is monthly or annual, and no lifetime plan could ever be bought.
+
+The release of 22 December 2026 published terms 0.4 and privacy notice 0.11 with the lifetime option still in them, so the removal is a new version of the terms, 0.5, and part of the notice's unreleased 0.12 (round 21). Removed from the terms: the lifetime price line, the 14-day line for lifetime, "This includes lifetime", "including lifetime" and the no-refund line. Removed from the notice: lifetime among the plans we keep. The version lines and `legalChangeSummaries.ts` say so. The two signed key terms left on the Plus page are unchanged; the pricing page's note loses its lifetime sentence.
+
+Terms 0.5 applies from 12 January 2027. 5 January was refused: it keeps the terms' 14 days' notice only if they are published on 22 December. The notice makes no such promise, so 0.12 keeps its 5 January date. Someone who does not agree early is asked on 5 January and again on 12 January.
+
+Condition: 0.5 is released by 29 December 2026, or its date moves to release day plus 14 on the terms page and in `NO_LIFETIME_EFFECTIVE_FROM`.
+
+Privacy notice 0.12 released after 5 January 2027 applies from its release day, with its own date in `index.ts`.
+
+Fable decider sign-off: `fable-decider`, 22 December 2026, approved with changes (applied verbatim). Not legal advice; Fable is not a solicitor.
 
 ## Judgement calls the reviewer made
 

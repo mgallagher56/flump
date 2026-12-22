@@ -9,12 +9,10 @@ import {
 } from "./pricing";
 
 describe("Flump Plus prices on the marketing site", () => {
-  it("lists the owner's prices from business details: monthly, annual, lifetime", () => {
+  it("lists the owner's prices from business details: monthly and annual", () => {
     expect(PLUS_PRICE_OPTIONS).toEqual([
       { label: "Monthly", price: "£4.99 a month" },
       { label: "Annual", price: "£44.99 a year" },
-      // £149 exactly: whole pounds, no ".00".
-      { label: "Lifetime", price: "£149 once" },
     ]);
   });
 
@@ -24,7 +22,7 @@ describe("Flump Plus prices on the marketing site", () => {
   });
 
   it("says the prices as one run of text", () => {
-    expect(plusPricesSentence()).toBe("£4.99 a month, £44.99 a year or £149 once");
+    expect(plusPricesSentence()).toBe("£4.99 a month or £44.99 a year");
   });
 
   it("states the free plan's limits from business details", () => {

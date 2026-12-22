@@ -12,18 +12,15 @@ export interface EntitlementGrantLike {
   currentPeriodEnd: Date | null;
 }
 
-const UNBOUNDED_PLANS: ReadonlySet<EntitlementPlan> = new Set(["lifetime", "manual"]);
-
 /**
  * Computes the caller's effective Flump Plus entitlement from their grants.
  *
  * Rules:
  * - A grant is active iff `status === "active"` and (`currentPeriodEnd === null` for
- *   `lifetime`/`manual` plans only, or `currentPeriodEnd > now`). A period ending at exact `now`
- *   is no longer active.
- * - Any active `lifetime`/`manual` grant (`currentPeriodEnd === null`) gives `until: null` and
- *   wins `source`.
- * - Non-lifetime grants with `currentPeriodEnd === null` are ignored and grant no access.
+ *   the `manual` plan only, or `currentPeriodEnd > now`). A period ending at exact `now` is no
+ *   longer active.
+ * - An active `manual` grant (`currentPeriodEnd === null`) gives `until: null` and wins `source`.
+ * - Other grants with `currentPeriodEnd === null` are ignored and grant no access.
  * - Otherwise the active grant with the latest `currentPeriodEnd` determines `until` and `source`.
  */
 export function computeEntitlement(
@@ -37,7 +34,7 @@ export function computeEntitlement(
       continue;
     }
     if (grant.currentPeriodEnd === null) {
-      if (UNBOUNDED_PLANS.has(grant.plan)) {
+      if (grant.plan === "manual") {
         return { plus: true, until: null, source: grant.source };
       }
       continue;

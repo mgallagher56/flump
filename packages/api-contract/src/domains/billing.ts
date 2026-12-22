@@ -7,12 +7,12 @@ export const EntitlementSource = z.enum(ENTITLEMENT_SOURCES);
 export type EntitlementSource = z.infer<typeof EntitlementSource>;
 
 /** Plans sold through Stripe Checkout. */
-export const BILLING_PLANS = ["monthly", "annual", "lifetime"] as const;
+export const BILLING_PLANS = ["monthly", "annual"] as const;
 export const BillingPlan = z.enum(BILLING_PLANS);
 export type BillingPlan = z.infer<typeof BillingPlan>;
 
 /** All stored grant plan kinds (including manual owner grants). */
-export const ENTITLEMENT_PLANS = ["monthly", "annual", "lifetime", "manual"] as const;
+export const ENTITLEMENT_PLANS = ["monthly", "annual", "manual"] as const;
 export const EntitlementPlan = z.enum(ENTITLEMENT_PLANS);
 export type EntitlementPlan = z.infer<typeof EntitlementPlan>;
 

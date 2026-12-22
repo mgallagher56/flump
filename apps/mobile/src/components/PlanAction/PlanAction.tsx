@@ -26,11 +26,10 @@ export const STORE_SUBSCRIPTIONS_URL = {
   android: "https://play.google.com/store/account/subscriptions",
 } as const;
 
-/** RevenueCat's package types for the three plans, in the order web's Plus page lists them. */
+/** RevenueCat's package types for the two plans, in the order web's Plus page lists them. */
 const PLAN_BY_PACKAGE_TYPE: ReadonlyArray<readonly [string, StorePlan]> = [
   ["MONTHLY", "monthly"],
   ["ANNUAL", "annual"],
-  ["LIFETIME", "lifetime"],
 ];
 
 type Notice = "pending" | "purchased" | "restored";
@@ -49,7 +48,7 @@ export interface PlanActionProps<Pkg extends PlanPackage = PlanPackage> {
 
 /**
  * The control under Settings' "Your plan". On Flump: "See plans", which then shows the store's
- * three plans at the store's prices with a buy button for each, and "Restore purchases". The
+ * two plans at the store's prices with a buy button for each, and "Restore purchases". The
  * store hears of the person only once they press one of these. On Plus from this phone's store: a link
  * to the store's subscription page. On Plus from Stripe or a grant: a line saying it is managed on
  * the website, never a link (App Store rules). In a build without a RevenueCat key only that

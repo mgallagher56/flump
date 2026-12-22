@@ -37,7 +37,7 @@ describe("BUSINESS_DETAILS", () => {
       "Registered office address to be confirmed",
     );
     expect(BUSINESS_DETAILS.price).toEqual({
-      value: { monthly: 4.99, annual: 44.99, lifetime: 149 },
+      value: { monthly: 4.99, annual: 44.99 },
       isPlaceholder: false,
     });
   });
@@ -102,9 +102,7 @@ describe("placeholderFields", () => {
   it("reports a stand-in price as its figures", () => {
     const details = realDetails();
     details.price = { ...details.price, isPlaceholder: true };
-    expect(placeholderFields(details)).toEqual([
-      { key: "price", strings: ["£4.99", "£44.99", "£149"] },
-    ]);
+    expect(placeholderFields(details)).toEqual([{ key: "price", strings: ["£4.99", "£44.99"] }]);
   });
   it("reports a text field's own value as the text that would leak", () => {
     // Only the company number is still a stand-in here, so it is the one field listed, and the
@@ -216,7 +214,7 @@ describe("versions in effect (terms acceptance)", () => {
   });
 
   it("gives the current terms and privacy versions on and after their dates", () => {
-    // Terms history, newest first: 0.4 from 5 January 2027 (written 21 December, AI answers), 0.3
+    // Terms history, newest first: 0.5 from 12 January 2027 (written 22 December, no lifetime option), 0.4 from 5 January 2027 (written 21 December, AI answers), 0.3
     // from 3 January 2027 (written 20 December, 14 days' notice),
     // 0.2 from 25 December 2026 (published 11 December, 14 days'
     // notice), 0.1 from 25 November. Privacy history: 0.12 ("See plans"), 0.11 (counting visits) and 0.10 (AI answers), all from 5 January 2027, 0.9 (Flump Plus) from 20 December, 0.8 ("Send feedback" notes) and 0.7, both
@@ -224,7 +222,7 @@ describe("versions in effect (terms acceptance)", () => {
     // November; 0.3, 0.2, 0.1 from 25 November.
     const on11 = new Date("2026-12-11T12:00:00Z");
     expect(versionInEffect("terms", on11).version).toBe("0.1");
-    expect(versionsAtLeastInEffect("terms", on11)).toEqual(["0.4", "0.3", "0.2", "0.1"]);
+    expect(versionsAtLeastInEffect("terms", on11)).toEqual(["0.5", "0.4", "0.3", "0.2", "0.1"]);
     // On 11 December, privacy 0.8 comes into force and only 0.8 satisfies it: 0.7, published the
     // same day, never applies on its own.
     expect(versionInEffect("privacy", on11).version).toBe("0.8");
@@ -249,7 +247,7 @@ describe("versions in effect (terms acceptance)", () => {
     // On 25 December, terms 0.2 comes into force; 0.3 and 0.4 (still to come) also satisfy it.
     const on25 = new Date("2026-12-25T12:00:00Z");
     expect(versionInEffect("terms", on25).version).toBe("0.2");
-    expect(versionsAtLeastInEffect("terms", on25)).toEqual(["0.4", "0.3", "0.2"]);
+    expect(versionsAtLeastInEffect("terms", on25)).toEqual(["0.5", "0.4", "0.3", "0.2"]);
     expect(versionInEffect("privacy", on25).version).toBe("0.9");
     expect(versionsAtLeastInEffect("privacy", on25)).toEqual(["0.12", "0.11", "0.10", "0.9"]);
     // 20 December 2026 + 14 days = 3 January 2027: on 2 January terms 0.2 still applies; on 3
@@ -257,7 +255,7 @@ describe("versions in effect (terms acceptance)", () => {
     expect(versionInEffect("terms", new Date("2027-01-02T12:00:00Z")).version).toBe("0.2");
     const on3Jan = new Date("2027-01-03T12:00:00Z");
     expect(versionInEffect("terms", on3Jan).version).toBe("0.3");
-    expect(versionsAtLeastInEffect("terms", on3Jan)).toEqual(["0.4", "0.3"]);
+    expect(versionsAtLeastInEffect("terms", on3Jan)).toEqual(["0.5", "0.4", "0.3"]);
     // On 10 December, 0.6 was in force and 0.7 and 0.8 (still to come) also satisfy it.
     const now = new Date("2026-12-10T12:00:00Z");
     expect(versionInEffect("privacy", now).version).toBe("0.6");
@@ -309,27 +307,38 @@ describe("versions in effect (terms acceptance)", () => {
     const lastSecond = new Date("2027-01-04T23:59:59Z");
     expect(versionInEffect("terms", lastSecond).version).toBe("0.3");
     expect(versionInEffect("privacy", lastSecond).version).toBe("0.9");
-    expect(versionsAtLeastInEffect("terms", lastSecond)).toEqual(["0.4", "0.3"]);
+    expect(versionsAtLeastInEffect("terms", lastSecond)).toEqual(["0.5", "0.4", "0.3"]);
     expect(versionsAtLeastInEffect("privacy", lastSecond)).toEqual(["0.12", "0.11", "0.10", "0.9"]);
-    // At midnight both change, and only the new pair satisfies them. "0.10" follows "0.9" by its
+    // At midnight both change, and only the new pair, or a later one, satisfies them. "0.10" follows "0.9" by its
     // place in the history, not by comparing the strings (as text, "0.10" sorts before "0.9").
     const midnight = new Date("2027-01-05T00:00:00Z");
     expect(versionInEffect("terms", midnight).version).toBe("0.4");
     // Privacy 0.12 ("See plans") applies on the same day as 0.10 and 0.11, so neither of those ever
     // applies on its own: people agree once, to terms 0.4 and privacy 0.12.
     expect(versionInEffect("privacy", midnight).version).toBe("0.12");
-    expect(versionsAtLeastInEffect("terms", midnight)).toEqual(["0.4"]);
+    expect(versionsAtLeastInEffect("terms", midnight)).toEqual(["0.5", "0.4"]);
     expect(versionsAtLeastInEffect("privacy", midnight)).toEqual(["0.12"]);
-    expect(legalPage("terms")).toMatchObject({ version: "0.4", updated: "21 December 2026" });
+  });
+
+  it("brings terms 0.5 (no lifetime option) into force on 12 January 2027", () => {
+    // Fable decider, 22 December 2026: 12 January, so the 14 days' notice holds if 0.5 is
+    // released by 29 December. The day before, terms 0.4 still apply. Privacy 0.12 already does.
+    const lastSecond = new Date("2027-01-11T23:59:59Z");
+    expect(versionInEffect("terms", lastSecond).version).toBe("0.4");
+    expect(versionInEffect("privacy", lastSecond).version).toBe("0.12");
+    const midnight = new Date("2027-01-12T00:00:00Z");
+    expect(versionsAtLeastInEffect("terms", midnight)).toEqual(["0.5"]);
+    expect(versionsAtLeastInEffect("privacy", midnight)).toEqual(["0.12"]);
+    expect(legalPage("terms")).toMatchObject({ version: "0.5", updated: "22 December 2026" });
     expect(legalPage("privacy")).toMatchObject({ version: "0.12", updated: "22 December 2026" });
   });
 
   it("has nothing coming once every newest version is in effect", () => {
-    // The newest terms version (0.4) and privacy notice (0.12) apply from 5 January 2027. 00:30
-    // GMT on 5 January is 5 January in London.
-    expect(hasUpcomingAcceptanceChange(new Date("2027-01-05T00:30:00Z"))).toBe(false);
-    // The day before, both were still to come; on 3 January (terms 0.3 in force) too.
-    expect(hasUpcomingAcceptanceChange(new Date("2027-01-04T12:00:00Z"))).toBe(true);
+    // The newest terms version (0.5) applies from 12 January 2027, the notice (0.12) before it. 00:30
+    // GMT on 12 January is 12 January in London.
+    expect(hasUpcomingAcceptanceChange(new Date("2027-01-12T00:30:00Z"))).toBe(false);
+    // The day before, terms 0.5 were still to come; on 3 January (terms 0.3 in force) too.
+    expect(hasUpcomingAcceptanceChange(new Date("2027-01-11T12:00:00Z"))).toBe(true);
     expect(hasUpcomingAcceptanceChange(new Date("2027-01-03T12:00:00Z"))).toBe(true);
   });
 

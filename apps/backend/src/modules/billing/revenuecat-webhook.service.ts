@@ -26,8 +26,7 @@ const NOT_REFUNDED_GUARD = `COALESCE("entitlement_grants"."ended_reason", '') NO
  * is later than the refund, which a refund stores as the grant's `current_period_end`. Apple keeps
  * the `original_transaction_id` when the person subscribes again in the same group, so the new
  * subscription lands on the refunded row; a stale event of the refunded purchase never revives it.
- * Nor does an event with no purchase time, or a refunded lifetime grant (no period end): a
- * comparison with null is never true.
+ * Nor does an event with no purchase time: a comparison with null is never true.
  */
 const REACTIVATE_GUARD = `(${NOT_REFUNDED_GUARD}
   OR ("entitlement_grants"."ended_reason" = 'refunded'
@@ -248,7 +247,7 @@ export class RevenueCatWebhookService {
       // A refund ends the grant whatever its period, and stores the moment of the refund (now when
       // the event has no timestamp) as its period end for REACTIVATE_GUARD; an expiry applies only
       // when it is not stale. A dated grant needs an end (CHK_entitlement_grants_period_end).
-      const periodEnd = action.plan === "lifetime" ? null : (action.periodEnd ?? new Date());
+      const periodEnd = action.periodEnd ?? new Date();
       await manager.query(
         `INSERT INTO "entitlement_grants"
            ("user_id", "source", "plan", "provider_ref", "status", "current_period_end", "ended_reason")

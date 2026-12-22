@@ -11,8 +11,6 @@ export const PLUS_KEY_TERMS: Readonly<Record<BillingPlan, string>> = {
     "Flump Plus monthly. £4.99 a month, paid today and then every month. It renews until you cancel. You can cancel online at any time in Settings, under Manage subscription. Plus then stays on until the end of the month you have paid for. You can change your mind within 14 days of your first payment and get a full refund. To ask, use Send feedback in the menu.",
   annual:
     "Flump Plus annual. £44.99 a year, paid today and then every year. It renews until you cancel. You can cancel online at any time in Settings, under Manage subscription. Plus then stays on until the end of the year you have paid for. You can change your mind within 14 days of your first payment and get a full refund. To ask, use Send feedback in the menu.",
-  lifetime:
-    "Flump Plus lifetime. £149, paid once today. It does not renew. Lifetime means for as long as Flump runs. You can change your mind within 14 days of paying and get a full refund. To ask, use Send feedback in the menu.",
 };
 
 /** The required tick box under the key terms. Signed wording, as above. */

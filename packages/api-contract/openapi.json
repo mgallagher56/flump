@@ -9576,7 +9576,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "plan": {
-                    "enum": ["monthly", "annual", "lifetime"],
+                    "enum": ["monthly", "annual"],
                     "type": "string"
                   }
                 },

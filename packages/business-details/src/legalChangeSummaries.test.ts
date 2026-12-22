@@ -15,10 +15,13 @@ describe("legalChangeSummary", () => {
       "Adds AI answers, which are general ideas and not advice, and how many questions each plan includes.",
     );
     expect(legalChangeSummary("privacy", "0.12")).toBe(
-      "Our phone app gives RevenueCat your account reference only when you choose to see the plans or restore purchases, no longer when you open Security in Settings. Also carries version 0.11's changes: counting visits, which you can turn off, and asking RevenueCat to delete its record when you delete your account.",
+      "Our phone app gives RevenueCat your account reference only when you choose to see the plans or restore purchases, no longer when you open Security in Settings. No longer mentions a lifetime plan, because Flump Plus is now monthly or annual only. Also carries version 0.11's changes: counting visits, which you can turn off, and asking RevenueCat to delete its record when you delete your account.",
     );
     expect(legalChangeSummary("privacy", "0.11")).toBe(
       "Adds counting visits to our website, the Flump app and our phone app with our own tool, which sets no cookie and keeps no internet address, and how to turn it off. Says our phone app gives RevenueCat your account reference when it asks for the prices of Flump Plus to show you. Says we ask RevenueCat to delete its record when you delete your account.",
+    );
+    expect(legalChangeSummary("terms", "0.5")).toBe(
+      "Removes the lifetime option from Flump Plus, which is now monthly or annual only.",
     );
     expect(legalChangeSummary("privacy", "0.10")).toBe(
       "Adds AI answers, what we send Anthropic to write them, and how long we keep answers and the log of AI questions. Adds Anthropic. Corrects where our servers and database are: the EU (the Netherlands), not the United States.",
@@ -40,9 +43,9 @@ describe("legalChangeSummary", () => {
     for (const page of ["terms", "privacy"] as const) {
       const versions = legalPage(page).history.map((v) => v.version);
       const summarised = versions.filter((v) => legalChangeSummary(page, v) !== undefined);
-      // terms 0.2, 0.3 and 0.4; privacy 0.9 to 0.12 (counted by hand from the table).
+      // terms 0.2 to 0.5; privacy 0.9 to 0.12 (counted by hand from the table).
       expect(summarised).toEqual(
-        page === "terms" ? ["0.4", "0.3", "0.2"] : ["0.12", "0.11", "0.10", "0.9"],
+        page === "terms" ? ["0.5", "0.4", "0.3", "0.2"] : ["0.12", "0.11", "0.10", "0.9"],
       );
     }
   });

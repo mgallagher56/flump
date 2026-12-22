@@ -47,7 +47,7 @@ export interface PlanSectionProps {
 }
 
 /**
- * Settings' plan: "Flump" or "Flump Plus", with the date Plus runs to or "Lifetime". A Stripe plan
+ * Settings' plan: "Flump" or "Flump Plus", with the date Plus runs to or "No end date". A Stripe plan
  * has "Manage subscription" (cancel, change plan, card and invoices are on Stripe's page); Flump
  * links to the Plus page; Plus from anywhere else has no button. Nothing while `plus` is off.
  */

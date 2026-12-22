@@ -137,7 +137,7 @@ describe("PricingPage (D10 b)", () => {
       expect(container.textContent).not.toMatch(/free during the beta/i);
     });
 
-    it("lists Plus's three prices, its terms in brief and where to upgrade, with no buy button", () => {
+    it("lists Plus's two prices, its terms in brief and where to upgrade, with no buy button", () => {
       const { container } = renderPage({ plusOpen: true });
       const plus = htmlElement(container.querySelector('[data-plan="plus"]'));
       expect(within(plus).getByRole("heading", { name: "Flump Plus" })).toBeDefined();
@@ -148,7 +148,6 @@ describe("PricingPage (D10 b)", () => {
       expect(rows).toEqual([
         ["Monthly", "£4.99 a month"],
         ["Annual", "£44.99 a year"],
-        ["Lifetime", "£149 once"],
       ]);
       expect(within(plus).getByText(PLUS_TERMS_NOTE)).toBeDefined();
       expect(within(plus).getByText(PLUS_WHERE_NOTE)).toBeDefined();
@@ -183,7 +182,7 @@ describe("PricingPage (D10 b)", () => {
       renderPage({ plusOpen: true });
       await waitFor(() =>
         expect(document.querySelector('meta[name="description"]')?.getAttribute("content")).toBe(
-          "Flump is free to use. Flump Plus costs £4.99 a month, £44.99 a year or £149 once.",
+          "Flump is free to use. Flump Plus costs £4.99 a month or £44.99 a year.",
         ),
       );
     });

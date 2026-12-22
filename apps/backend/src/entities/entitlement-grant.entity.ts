@@ -21,10 +21,7 @@ import {
   "CHK_entitlement_grants_enums",
   `"source" IN (${ENTITLEMENT_SOURCES.map((s) => `'${s}'`).join(", ")}) AND "plan" IN (${ENTITLEMENT_PLANS.map((p) => `'${p}'`).join(", ")}) AND "status" IN (${ENTITLEMENT_STATUSES.map((s) => `'${s}'`).join(", ")})`,
 )
-@Check(
-  "CHK_entitlement_grants_period_end",
-  `"current_period_end" IS NOT NULL OR "plan" IN ('lifetime', 'manual')`,
-)
+@Check("CHK_entitlement_grants_period_end", `"current_period_end" IS NOT NULL OR "plan" = 'manual'`)
 export class EntitlementGrant {
   @PrimaryGeneratedColumn("uuid")
   id: string;
@@ -44,7 +41,7 @@ export class EntitlementGrant {
   @Column({ type: "varchar", length: 16 })
   status: EntitlementStatus;
 
-  /** End of current billing period in UTC; null for lifetime grants. */
+  /** End of current billing period in UTC; null for manual grants with no end. */
   @Column({ name: "current_period_end", type: "timestamptz", nullable: true })
   currentPeriodEnd: Date | null;
 

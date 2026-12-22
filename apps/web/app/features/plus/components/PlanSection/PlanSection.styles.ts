@@ -19,7 +19,7 @@ export const planName = cva({
   base: { textStyle: "label.md", color: "text.primary", margin: 0 },
 });
 
-/** "Paid until 16 January 2027" or "Lifetime": a date, so its figures line up. */
+/** "Paid until 16 January 2027" or "No end date": a date, so its figures line up. */
 export const planStatus = cva({
   base: {
     textStyle: "body.sm",

@@ -12,16 +12,7 @@ export const annualPackage: PlanPackage = {
   packageType: "ANNUAL",
   product: { priceString: "£44.99" },
 };
-const lifetimePackage: PlanPackage = {
-  identifier: "$rc_lifetime",
-  packageType: "LIFETIME",
-  product: { priceString: "£149.00" },
-};
-export const storePackages: ReadonlyArray<PlanPackage> = [
-  monthlyPackage,
-  annualPackage,
-  lifetimePackage,
-];
+export const storePackages: ReadonlyArray<PlanPackage> = [monthlyPackage, annualPackage];
 
 /** A store that answers nothing: the gallery only draws each state. */
 const idleStore: UsePlusPurchaseResult<PlanPackage> = {

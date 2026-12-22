@@ -6,15 +6,15 @@ Nothing in the site references an ICO number yet; add an `icoRegistrationNumber`
 
 Each field is `{ value, isPlaceholder }`. For each real value: replace `value` and set `isPlaceholder: false`.
 
-| Field              | What it is                                             | Placeholder today                                                                                   |
-| ------------------ | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| `legalName`        | Registered company name                                | `Flump Finance Ltd`                                                                                 |
-| `tradingName`      | Name customers see                                     | `Flump` (already real)                                                                              |
-| `companyNumber`    | Companies House number                                 | `00000000`                                                                                          |
-| `registeredOffice` | Registered office address                              | `Registered office address to be confirmed`                                                         |
-| `supportEmail`     | Support mailbox (footer, feedback links)               | `support@flump.io` (real since 17 Dec 2026)                                                         |
-| `securityContact`  | Vulnerability reports (security page, `security.txt`)  | `security@flump.io` (real since 17 Dec 2026)                                                        |
-| `price`            | Flump Plus `monthly`, `annual` and `lifetime` (pounds) | £4.99, £44.99, £149 (real since 20 Dec 2026; Stripe charges the same figures, change both together) |
+| Field              | What it is                                            | Placeholder today                                                                             |
+| ------------------ | ----------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `legalName`        | Registered company name                               | `Flump Finance Ltd`                                                                           |
+| `tradingName`      | Name customers see                                    | `Flump` (already real)                                                                        |
+| `companyNumber`    | Companies House number                                | `00000000`                                                                                    |
+| `registeredOffice` | Registered office address                             | `Registered office address to be confirmed`                                                   |
+| `supportEmail`     | Support mailbox (footer, feedback links)              | `support@flump.io` (real since 17 Dec 2026)                                                   |
+| `securityContact`  | Vulnerability reports (security page, `security.txt`) | `security@flump.io` (real since 17 Dec 2026)                                                  |
+| `price`            | Flump Plus `monthly` and `annual` (pounds)            | £4.99, £44.99 (real since 20 Dec 2026; Stripe charges the same figures, change both together) |
 
 Placeholder emails use the RFC 2606 `.invalid` domain, which can never resolve, so nothing is ever sent to an address we do not own. The real ones are on flump.io, forwarded by Cloudflare Email Routing. The public addresses (`SITE_ORIGINS`: flump.io, app.flump.io, api.flump.io) live in the same package.
 

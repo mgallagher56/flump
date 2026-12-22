@@ -13,7 +13,7 @@ const GrantIdRow = z.object({ id: z.string() });
  * Admin-only manual Flump Plus toggle for the caller's own account.
  *
  * `enabled` in each answer is whether the caller's own manual admin grant exists, read apart from
- * the entitlement: `computeEntitlement` may name another unbounded grant (a lifetime purchase) as
+ * the entitlement: `computeEntitlement` may name another unbounded grant (another manual one) as
  * the source while the manual grant is still there.
  *
  * Audit policy: an audit row (`entitlement.manual_granted` or `entitlement.manual_removed`) is

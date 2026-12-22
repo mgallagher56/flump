@@ -30,7 +30,6 @@ const PRICE_CACHE_TTL_MS = 5 * 60 * 1000;
 const LOOKUP_KEYS: Readonly<Record<BillingPlan, string>> = {
   monthly: "flump_plus_monthly",
   annual: "flump_plus_annual",
-  lifetime: "flump_plus_lifetime",
 };
 
 const CustomerRow = z.object({ stripe_customer_id: z.string() });
@@ -60,7 +59,7 @@ export class BillingService {
     return this.planService.getEntitlement(userId);
   }
 
-  /** Creates a Stripe Checkout Session for Flump Plus (monthly, annual, or lifetime). */
+  /** Creates a Stripe Checkout Session for Flump Plus (monthly or annual). */
   async createCheckoutSession(
     userId: string,
     plan: BillingPlan,
@@ -82,7 +81,6 @@ export class BillingService {
     const customerId = await this.findOrCreateCustomer(stripe, userId);
     const priceId = await this.resolvePriceId(stripe, LOOKUP_KEYS[plan]);
     const session = await stripe.createCheckoutSession({
-      mode: plan === "lifetime" ? "payment" : "subscription",
       customerId,
       priceId,
       userId,

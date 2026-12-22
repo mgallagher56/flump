@@ -98,7 +98,7 @@ function plusFeatures(connectAiOpen: boolean): ReadonlyArray<string> {
 
 /** The terms in brief under the prices, in the words of the signed key terms on the Plus page. */
 export const PLUS_TERMS_NOTE =
-  "Monthly and annual renew until you cancel, and you can cancel online at any time. Lifetime is paid once and means for as long as Flump runs. You can change your mind within 14 days of your first payment and get a full refund.";
+  "Monthly and annual renew until you cancel, and you can cancel online at any time. You can change your mind within 14 days of your first payment and get a full refund.";
 
 /** Where Plus is bought. */
 export const PLUS_WHERE_NOTE = "You can upgrade in the Flump web app, in Settings under Your plan.";
@@ -113,7 +113,7 @@ export interface PricingPageProps {
  * P2): the compact hero with still orbs (scene level S0, no script), then the plans as glass cards.
  * Until Flump Plus is open to everyone there is one plan, free during the beta, and no price is
  * named. Once it is open (owner prices, 11 December 2026) the free plan, Flump, comes first and Flump
- * Plus follows with its three prices. By the rules for prices: no picture beside them, no tilt, no
+ * Plus follows with its two prices. By the rules for prices: no picture beside them, no tilt, no
  * counting, nothing scroll-driven, and the bubbles stay at the band's far edges (none under 64rem,
  * where they would sit behind the cards).
  */

@@ -9,8 +9,8 @@ export const planSectionStates = {
       entitlements: { plus: true, until: "2027-01-16T10:00:00.000Z", source: "stripe" },
     },
   },
-  lifetime: {
-    state: { kind: "ready", entitlements: { plus: true, until: null, source: "stripe" } },
+  noEndDate: {
+    state: { kind: "ready", entitlements: { plus: true, until: null, source: "manual" } },
   },
   grant: {
     state: {

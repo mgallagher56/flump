@@ -11,8 +11,8 @@ import { BUSINESS_DETAILS, FREE_PLAN_LIMITS, formatPrice } from "@flump/business
 
 /** One Flump Plus option as the pricing page lists it. */
 export interface PlusPriceOption {
-  label: "Monthly" | "Annual" | "Lifetime";
-  /** The price with how often it is paid, such as "£149 once". */
+  label: "Monthly" | "Annual";
+  /** The price with how often it is paid, such as "£44.99 a year". */
   price: string;
 }
 
@@ -27,7 +27,6 @@ export function plusPriceOptions(
   return [
     { label: "Monthly", price: `${formatPrice(price.value.monthly)} a month` },
     { label: "Annual", price: `${formatPrice(price.value.annual)} a year` },
-    { label: "Lifetime", price: `${formatPrice(price.value.lifetime)} once` },
   ];
 }
 
@@ -36,7 +35,7 @@ export const PLUS_PRICE_OPTIONS = plusPriceOptions();
 /** The free plan's limits in words, as the page and the FAQ say them. */
 export const FREE_PLAN_LIMITS_PHRASE = `${FREE_PLAN_LIMITS.invoicesPerMonth} invoices a month and ${FREE_PLAN_LIMITS.receiptsPerTaxYear} receipts a tax year`;
 
-/** The three prices as one run of text ("... a month, ... a year or ... once"). */
+/** The prices as one run of text ("... a month or ... a year"). */
 export function plusPricesSentence(options: ReadonlyArray<PlusPriceOption> = PLUS_PRICE_OPTIONS) {
   const prices = options.map((option) => option.price);
   return prices.length > 1
