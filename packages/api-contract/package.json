@@ -23,7 +23,6 @@
     "test:coverage": "vp test run --coverage"
   },
   "dependencies": {
-    "@flump/copy": "workspace:*",
     "@flump/finance-engine": "workspace:*",
     "zod": "4.6.7"
   },

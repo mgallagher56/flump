@@ -1,5 +1,5 @@
-import { SECTION_SWITCH_COPY, tourAreaCopy } from "@flump/api-contract";
 import type { PageHelpKey, SectionSwitchKey, TourAreaKey } from "@flump/api-contract";
+import { SECTION_SWITCH_COPY, tourAreaCopy } from "@flump/copy/intro";
 import { Briefcase, CreditCard, FileText, House, Landmark, TrendingUp } from "@flump/icons/web";
 import type { IconComponent } from "@flump/icons/web";
 import type { DocumentScene, IconTileDomain } from "@repo/ui";

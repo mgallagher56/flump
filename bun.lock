@@ -267,7 +267,6 @@
       "name": "@flump/api-contract",
       "version": "1.0.0",
       "dependencies": {
-        "@flump/copy": "workspace:*",
         "@flump/finance-engine": "workspace:*",
         "zod": "4.6.7",
       },
@@ -302,6 +301,7 @@
       "name": "@flump/copy",
       "version": "0.0.0",
       "dependencies": {
+        "@flump/api-contract": "workspace:*",
         "@flump/finance-engine": "workspace:*",
         "@flump/format": "workspace:*",
       },

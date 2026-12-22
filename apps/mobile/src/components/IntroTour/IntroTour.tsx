@@ -1,6 +1,6 @@
-import { tourAreaCopy, TOUR_COPY } from "@flump/api-contract";
 import type { SectionSwitchKey, TourAreaKey } from "@flump/api-contract";
 import { APP_NAME } from "@flump/copy/brand";
+import { tourAreaCopy, TOUR_COPY } from "@flump/copy/intro";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, findNodeHandle, View } from "react-native";
 import type { Edge } from "react-native-safe-area-context";

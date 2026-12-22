@@ -2,7 +2,7 @@
  * The intro for new users on the phone (Marc, 16 Dec 2026), as web's `features/intro`: whether an
  * intro is seen (`introsSeen` on the profile, so web and phone agree), which tour screens and
  * section switches are open (rollout flags), and the one profile save that ends the tour. Plain
- * functions; the copy is the contract's (`@flump/api-contract`, intro.ts).
+ * functions; the words are in `@flump/copy/intro`, the keys in `@flump/api-contract`.
  */
 import {
   isIntroKey,

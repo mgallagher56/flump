@@ -1,5 +1,5 @@
-import { SECTION_SWITCH_COPY } from "@flump/api-contract";
 import type { SectionSwitchKey } from "@flump/api-contract";
+import { SECTION_SWITCH_COPY } from "@flump/copy/intro";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { SECTION_SWITCH_TILE } from "../../illustrations/introVisuals";

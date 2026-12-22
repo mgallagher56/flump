@@ -1,5 +1,5 @@
-import { tourAreaCopy } from "@flump/api-contract";
 import type { TourAreaKey } from "@flump/api-contract";
+import { tourAreaCopy } from "@flump/copy/intro";
 import { DOCUMENT_GRID_WIDTH, DocumentIllustration, documentDefinitions, IconTile } from "@repo/ui";
 import type { FC } from "react";
 import { useUkRules } from "~/hooks/useUkRules";

@@ -1,4 +1,4 @@
-import { PAGE_HELP_BUTTON } from "@flump/api-contract";
+import { PAGE_HELP_BUTTON } from "@flump/copy/intro";
 import {
   buildCopiedRecordForTaxYear,
   calculateUKTax,

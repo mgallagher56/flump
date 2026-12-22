@@ -1,4 +1,4 @@
-import { SECTION_SWITCH_COPY } from "@flump/api-contract";
+import { SECTION_SWITCH_COPY } from "@flump/copy/intro";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { stringProp } from "../../testing/hostTree";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";

@@ -1,9 +1,9 @@
 import {
   CHECK_IN_REMINDER_CONSENT,
-  SECTION_SWITCH_COPY,
   SECTION_SWITCH_KEYS,
   UpdateCheckInRemindersRequest,
 } from "@flump/api-contract";
+import { SECTION_SWITCH_COPY } from "@flump/copy/intro";
 import { durations, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Linking, ScrollView, StyleSheet } from "react-native";

@@ -1,5 +1,5 @@
-import { tourAreaCopy } from "@flump/api-contract";
 import type { TourAreaKey } from "@flump/api-contract";
+import { tourAreaCopy } from "@flump/copy/intro";
 import { useEffect, useMemo, useState } from "react";
 import { Animated, Easing, View } from "react-native";
 import Svg, { Path } from "react-native-svg";

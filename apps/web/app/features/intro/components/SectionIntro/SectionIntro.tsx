@@ -1,5 +1,5 @@
-import { SECTION_INTRO_CLOSE, SECTION_INTRO_COPY } from "@flump/api-contract";
 import type { SectionSwitchKey } from "@flump/api-contract";
+import { SECTION_INTRO_CLOSE, SECTION_INTRO_COPY } from "@flump/copy/intro";
 import { Button, Dialog } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";

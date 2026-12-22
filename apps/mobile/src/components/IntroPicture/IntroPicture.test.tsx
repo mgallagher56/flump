@@ -1,4 +1,4 @@
-import { TOUR_AREA_COPY } from "@flump/api-contract";
+import { TOUR_AREA_COPY } from "@flump/copy/intro";
 import { act, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { viewStyle } from "../../testing/styles";

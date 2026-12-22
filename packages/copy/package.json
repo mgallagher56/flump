@@ -100,6 +100,12 @@
       "bun": "./src/budgetShared.ts",
       "import": "./dist/budgetShared.js",
       "default": "./src/budgetShared.ts"
+    },
+    "./intro": {
+      "types": "./dist/intro.d.ts",
+      "bun": "./src/intro.ts",
+      "import": "./dist/intro.js",
+      "default": "./src/intro.ts"
     }
   },
   "scripts": {
@@ -109,6 +115,7 @@
     "test": "vp test run"
   },
   "dependencies": {
+    "@flump/api-contract": "workspace:*",
     "@flump/finance-engine": "workspace:*",
     "@flump/format": "workspace:*"
   },

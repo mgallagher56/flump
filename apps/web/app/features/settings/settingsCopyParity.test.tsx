@@ -2,7 +2,7 @@
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { SECTION_SWITCH_COPY } from "@flump/api-contract";
+import { SECTION_SWITCH_COPY } from "@flump/copy/intro";
 import { ThemeToggle } from "@repo/ui";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";

@@ -1,3 +1,4 @@
+import type { PageHelpKey, SectionSwitchKey, TourAreaKey } from "@flump/api-contract";
 /**
  * The intro's pictures on the phone, as web's `introVisuals.ts`: each tour area's document scene
  * (the same shared scenes and sample figures web draws, `@repo/ui/illustration-data`) and stamp,
@@ -5,8 +6,7 @@
  * glyph and area (`ICON_TILE_DOMAIN_TONE`): take-home pay rose, net worth teal, debt apricot,
  * pension sky, tax violet, mortgage teal.
  */
-import { SECTION_SWITCH_COPY, tourAreaCopy } from "@flump/api-contract";
-import type { PageHelpKey, SectionSwitchKey, TourAreaKey } from "@flump/api-contract";
+import { SECTION_SWITCH_COPY, tourAreaCopy } from "@flump/copy/intro";
 import type { DocumentScene } from "@repo/ui/illustration-data";
 import type { IconTileTone } from "../components/IconTile/IconTile.styles";
 import type { IconName } from "../navigation/navItems";

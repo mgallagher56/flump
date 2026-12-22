@@ -2,12 +2,12 @@ import {
   CreateInvoiceRequest,
   CreateWorkLogEntryRequest,
   MarkInvoicePaidRequest,
-  SECTION_INTRO_COPY,
   UpdateInvoiceRequest,
   UpdateInvoicingSettingsRequest,
   UpdateWorkLogEntryRequest,
 } from "@flump/api-contract";
 import type { InvoiceDto, InvoicingSettingsDto, WorkLogEntryDto } from "@flump/api-contract";
+import { SECTION_INTRO_COPY } from "@flump/copy/intro";
 import {
   DRAFT_INVOICE_FORM,
   INVOICE_ACTIONS,
