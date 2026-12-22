@@ -54,6 +54,20 @@ export {
   zeroPercentTool,
 } from "./calculator-tools.js";
 export {
+  CHILDCARE_EXAMPLE,
+  CHILDCARE_LIMITS,
+  type ChildcareOutcome,
+  type ChildcareTool,
+  type ChildcareToolInput,
+  childcareFundedStart,
+  childcareTool,
+} from "./calculator-tools-childcare.js";
+export {
+  CHILDCARE_NATIONS,
+  type ChildcareNation,
+  type ChildcareSupportRules,
+} from "./childcare-support.js";
+export {
   percentFractionDigits,
   SECTION24_TOOL_EXAMPLE,
   SECTION24_TOOL_LIMITS,

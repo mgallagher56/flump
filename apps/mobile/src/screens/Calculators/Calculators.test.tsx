@@ -26,7 +26,7 @@ const layOut = async (width: number) =>
 const rows = () => gridLines("tool-list").length;
 
 describe("Calculators", () => {
-  it("has web's line without 'No account needed', then the eight tools in web's order", async () => {
+  it("has web's line without 'No account needed', then the nine tools in web's order", async () => {
     await show();
     expect(
       screen.getByText("Calculators for UK debt, mortgages, student loans and tax."),
@@ -36,6 +36,7 @@ describe("Calculators", () => {
       "tool-list-uk-debt-snowball-vs-avalanche-calculator",
       "tool-list-0-percent-balance-transfer-payoff-calculator",
       "tool-list-overdraft-cost-and-payoff-calculator",
+      "tool-list-childcare-cost-calculator",
       "tool-list-mortgage-overpayment-vs-isa-calculator",
       "tool-list-uk-student-loan-overpay-or-invest-calculator",
       "tool-list-uk-pay-rise-take-home-calculator",
@@ -83,16 +84,16 @@ describe("Calculators", () => {
   });
 
   describe("on a tablet (tablet plan, piece 3)", () => {
-    it("runs wide from 840, the tools two across in four rows, and is today's list under it", async () => {
+    it("runs wide from 840, the tools two across in five rows, and is today's list under it", async () => {
       await show();
       await layOut(839);
       expect(rows()).toBe(0);
       await layOut(840);
-      expect(rows()).toBe(4);
-      // Three would fit from 1024, but web's grid keeps the eight tools two across.
+      expect(rows()).toBe(5);
+      // Three would fit from 1024, but web's grid keeps the nine tools two across.
       await layOut(1376);
-      expect(rows()).toBe(4);
-      expect(screen.getAllByRole("link")).toHaveLength(8);
+      expect(rows()).toBe(5);
+      expect(screen.getAllByRole("link")).toHaveLength(9);
     });
   });
 });

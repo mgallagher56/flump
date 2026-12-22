@@ -10,7 +10,7 @@ import type { IconName } from "./navItems";
  */
 
 /** The money domain a tool belongs to, which picks its tile's colour. */
-export type ToolDomain = "debt" | "mortgage" | "pay" | "tax";
+export type ToolDomain = "debt" | "budget" | "mortgage" | "pay" | "tax";
 
 export interface ToolItem {
   /** Web's slug: the deep link `flump://calculators/<slug>` and the website's `/tools/<slug>`. */
@@ -45,6 +45,14 @@ export const TOOL_ITEMS = [
       "Estimate a year's interest on an arranged overdraft from the balance and rate you enter.",
     domain: "debt",
     icon: "wallet",
+  },
+  {
+    slug: "childcare-cost-calculator",
+    title: "Childcare cost calculator",
+    description:
+      "Estimate what childcare for one child costs a month after funded hours and Tax-Free Childcare.",
+    domain: "budget",
+    icon: "users",
   },
   {
     slug: "mortgage-overpayment-vs-isa-calculator",
@@ -90,9 +98,10 @@ export const TOOL_ITEMS = [
 
 export type ToolSlug = (typeof TOOL_ITEMS)[number]["slug"];
 
-/** Web's `ICON_TILE_DOMAIN_TONE` for the four tool domains: debt apricot, never rose (S14). */
+/** Web's `ICON_TILE_DOMAIN_TONE` for the tool domains: debt apricot, never rose (S14). */
 export const TOOL_DOMAIN_TONE = {
   debt: "apricot",
+  budget: "rose",
   mortgage: "teal",
   pay: "rose",
   tax: "violet",

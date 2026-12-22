@@ -63,7 +63,7 @@ Web application (apps/web)
 └── /app/forecast, /app/tax, /:feature, /app/tax/receipts/:id, /app/onboarding/mortgage-with-property, /app/send-feedback, /api/*, /account/export, /healthz, /ping, /robots.txt, /csp-report
 
 Mobile app (apps/mobile, Expo Router; see section 4)
-├── Signed out: /, /tools, /tools/:slug    # Sign in or create account, and the eight calculators with no account
+├── Signed out: /, /tools, /tools/:slug    # Sign in or create account, and the nine calculators with no account
 ├── Tabs: Home, Accounts, Budget, Income, More
 ├── /accounts/:id, /accounts/:id/edit, /accounts/new, /accounts/history, /check-in
 ├── /page/:key                      # Pages under /page/:key: Self Assessment, Savings, Pension, Retirement, Cards and loans, Mortgage, Connect AI, Calculators from More; Mortgage estimates from Mortgage and Savings
@@ -631,7 +631,7 @@ The name and tagline, **Sign in** and **Create account** (WorkOS AuthKit in the 
 
 Screen: `Calculators`, `Calculator`.
 
-The eight public calculators with no account (web's `/tools`), starting from web's examples, each with a link to its guide on the website and a prompt back to sign-in.
+The nine public calculators with no account (web's `/tools`), starting from web's examples, each with a link to its guide on the website and a prompt back to sign-in.
 Nothing is read, stored or sent.
 
 #### (session gate)
@@ -758,7 +758,7 @@ A failed send keeps the words; offline nothing is sent or queued, and it says so
 
 Screen: `Calculators`, `Calculator`.
 
-The eight calculators signed in, with the same tools as web's `/tools`; nothing they need is read, and nothing typed is saved or sent, so they work offline.
+The nine calculators signed in, with the same tools as web's `/tools`; nothing they need is read, and nothing typed is saved or sent, so they work offline.
 Online, the pay rise calculator also asks whose saved income is higher in the household (`GET /household/child-benefit-charge`, behind the backend's household switch) and says whose the Child Benefit charge is, as web's does.
 Under Include Child Benefit it also holds the person's own "Compare my income for the Child Benefit charge" switch (`POST /household/income-comparison-sharing`), which web has in Settings (UK rules and one currency only, as there).
 

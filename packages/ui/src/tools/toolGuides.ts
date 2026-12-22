@@ -83,6 +83,39 @@ export const TOOL_GUIDES: Readonly<Record<ToolSlug, ToolGuideContent>> = {
       },
     ],
   },
+  "childcare-cost-calculator": {
+    guideSections: [
+      {
+        heading: "What the estimate takes off",
+        body: [
+          "The full cost is the hours of childcare in a year at the cost an hour. Funded hours come off first, then Tax-Free Childcare covers 20% of what is left, up to a limit every 3 months.",
+          "Example: 40 hours a week for 50 weeks is 2,000 hours a year. With 1,140 funded hours, 860 are left to pay for. Tax-Free Childcare then covers 20% of the bill for those 860 hours, up to its limit.",
+        ],
+      },
+      {
+        heading: "Funded hours in each nation",
+        body: [
+          "In England, working parents can get 30 hours a week in term time from 9 months. Every child aged 3 or 4 can get 15 hours. In Scotland, children aged 3 to 5 who have not started school can get up to 1,140 hours a year.",
+          "In Wales, the Childcare Offer is up to 30 hours a week for up to 48 weeks for working parents of children aged 3 and 4. That includes nursery education.",
+          "In Northern Ireland, funded pre-school places are for the year before primary school. A separate subsidy takes 15% off the bill for parents using Tax-Free Childcare, up to a monthly limit.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: "Can funded hours and Tax-Free Childcare be used together?",
+        a: "Yes, where a family meets the conditions of both. Tax-Free Childcare can pay towards the hours that are not funded.",
+      },
+      {
+        q: "Why might a nursery bill be higher than this estimate?",
+        a: "Providers may charge extra for meals, nappies and trips, and their prices can differ by age or session. The calculator uses only the hours and cost entered.",
+      },
+      {
+        q: "Does the calculator include Universal Credit?",
+        a: "No. Universal Credit has its own help with childcare costs, and it cannot be used at the same time as Tax-Free Childcare. GOV.UK has the rules.",
+      },
+    ],
+  },
   "mortgage-overpayment-vs-isa-calculator": {
     guideSections: [
       {

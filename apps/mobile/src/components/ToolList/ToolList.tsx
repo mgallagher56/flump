@@ -22,7 +22,7 @@ interface ToolListItem {
   readonly tone: IconTileTone;
 }
 
-/** Web's `ToolsGrid` is two across on the widest screens, so no tile of the eight is left alone. */
+/** Web's `ToolsGrid` is two across on the widest screens. */
 const TOOL_GRID_COLUMNS = 2;
 
 export interface ToolListProps {
@@ -38,7 +38,7 @@ export interface ToolListProps {
  * the list's, which is web's. From 150% text the tile stays at 40 points and the row aligns to the
  * top, so the name and line keep their width and the tile stays level with the name. On a wide page
  * (tablet plan, piece 3) each tool is a card of its own in a `PageGrid`, two across as web's
- * `ToolsGrid`, so eight tools fill four rows with none left alone.
+ * `ToolsGrid`.
  */
 export function ToolList({ tools, onOpen, testID = "tool-list" }: ToolListProps) {
   const theme = useTheme();

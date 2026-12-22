@@ -107,6 +107,12 @@
       "import": "./dist/budget.js",
       "default": "./src/budget.ts"
     },
+    "./childcare": {
+      "types": "./dist/childcare.d.ts",
+      "bun": "./src/childcare.ts",
+      "import": "./dist/childcare.js",
+      "default": "./src/childcare.ts"
+    },
     "./budgetShared": {
       "types": "./dist/budgetShared.d.ts",
       "bun": "./src/budgetShared.ts",
