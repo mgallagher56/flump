@@ -1,9 +1,9 @@
-import { Icon, isReducedMotion, marketingMs, StatusBadge, usePrefersReducedMotion } from "@repo/ui";
+import { Icon, isReducedMotion, StatusBadge } from "@repo/ui";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { FC } from "react";
-import { useStillMotion } from "../../context/StillMotionContext";
 import { GROUP_TONES } from "../../utils/areaOrbTones";
+import { useCalmDetails } from "../../utils/calmDetails";
 import { FEATURE_GROUPS, FEATURE_TAG_LABELS } from "../../utils/featureIndex";
 import type { FeatureGroup, FeatureLine } from "../../utils/featureIndex";
 import { GlassOrb } from "../GlassOrb/GlassOrb";
@@ -61,75 +61,9 @@ const openLineFromHash = () => {
   }
 };
 
-/** `easings.marketing.calmInOut`, read from its CSS variable for the Web Animations API. */
-const easing = () =>
-  getComputedStyle(document.documentElement)
-    .getPropertyValue("--easings-marketing-calm-in-out")
-    .trim() || "ease-in-out";
-
-/**
- * Opens or closes a line's panel to its height on time, instead of jumping (the approved features
- * prototype). Returns false when it cannot animate, so the `details` toggles itself.
- */
-export function toggleLine(details: HTMLDetailsElement): boolean {
-  const content = details.querySelector<HTMLElement>("[data-line-panel]");
-  if (!content || typeof content.animate !== "function") {
-    return false;
-  }
-  const options = { duration: marketingMs("disclosure"), easing: easing() };
-  for (const running of content.getAnimations()) {
-    running.cancel();
-  }
-  // Open, or opening: close. Closed, or closing (a cancelled closing never finishes): open.
-  if (!details.open || details.dataset.state === "closed") {
-    details.dataset.state = "open";
-    details.open = true;
-    content.animate(
-      [
-        { height: "0px", opacity: 0 },
-        { height: `${content.scrollHeight}px`, opacity: 1 },
-      ],
-      options,
-    );
-  } else {
-    details.dataset.state = "closed";
-    const closing = content.animate(
-      [
-        { height: `${content.offsetHeight}px`, opacity: 1 },
-        { height: "0px", opacity: 0 },
-      ],
-      options,
-    );
-    closing.onfinish = () => {
-      details.open = false;
-      delete details.dataset.state;
-    };
-  }
-  return true;
-}
-
 const Line: FC<{ line: FeatureLine }> = ({ line }) => {
   const ref = useRef<HTMLDetailsElement>(null);
-  // Reduced motion, or a still page (a story showing the rest state): the line opens at once.
-  const prefersReduced = usePrefersReducedMotion();
-  const still = useStillMotion();
-  const reduced = prefersReduced || still;
-  // The summary is the details element's own button (its click also fires from the keyboard):
-  // with motion welcome, the click animates the panel instead of jumping it open or shut.
-  useEffect(() => {
-    const details = ref.current;
-    const summaryEl = details?.querySelector("summary");
-    if (reduced || !details || !summaryEl) {
-      return;
-    }
-    const onClick = (event: Event) => {
-      if (toggleLine(details)) {
-        event.preventDefault();
-      }
-    };
-    summaryEl.addEventListener("click", onClick);
-    return () => summaryEl.removeEventListener("click", onClick);
-  }, [reduced]);
+  useCalmDetails(ref);
   return (
     <li>
       <details id={line.id} ref={ref}>

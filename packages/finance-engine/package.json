@@ -130,6 +130,11 @@
       "import": "./dist/split-costs.js",
       "default": "./src/split-costs.ts"
     },
+    "./worked-examples": {
+      "types": "./dist/worked-examples.d.ts",
+      "import": "./dist/worked-examples.js",
+      "default": "./src/worked-examples.ts"
+    },
     "./disclaimers": {
       "types": "./dist/disclaimers.d.ts",
       "import": "./dist/disclaimers.js",

@@ -30,6 +30,7 @@ vi.mock("./pages/PricingPage/PricingPage", async () => {
   return stub("PricingPage")();
 });
 vi.mock("./pages/SecurityPage/SecurityPage", stub("SecurityPage"));
+vi.mock("./pages/FiguresPage/FiguresPage", stub("FiguresPage"));
 vi.mock("./pages/MobileAppPage/MobileAppPage", stub("MobileAppPage"));
 vi.mock("./pages/ContactPage/ContactPage", stub("ContactPage"));
 vi.mock("./pages/PrivacyPage/PrivacyPage", stub("PrivacyPage"));
@@ -45,6 +46,7 @@ const NAMES: Array<PageName> = [
   "AiConnectionPage",
   "PricingPage",
   "SecurityPage",
+  "FiguresPage",
   "MobileAppPage",
   "ContactPage",
   "PrivacyPage",

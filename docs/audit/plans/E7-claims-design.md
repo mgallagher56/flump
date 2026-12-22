@@ -106,6 +106,20 @@ Pricing and product claims on the Plus page, added 16 Dec 2026. The backend's fr
 | PL6 | "Everything else in Flump stays free." (:101)                                                                          | `PlanService` is called only from the bank connection, Connect AI token, invoice issue and receipt services above (grep `requirePlus\|assertWithinLimit` in `apps/backend/src`); no other route checks a plan.                                                                                                                                                                            | true                            | keep                                                                             | owner (Flump Plus plan decisions, 16 Dec 2026)        | keep   | As shown                            |
 | PL7 | "Exporting and deleting your data is always free." (:101)                                                              | The export and deletion services (`apps/backend/src/modules/privacy/account-export.service.ts`, `account-deletion.service.ts`) never call `PlanService`, so a lapsed or free account can always export and delete.                                                                                                                                                                       | true                            | keep                                                                             | owner (Flump Plus plan decisions, 16 Dec 2026)        | keep   | As shown                            |
 
+### How we check our figures page (apps/marketing/src/pages/FiguresPage/FiguresPage.tsx)
+
+Claims on `/how-we-check-our-figures`, added 22 Dec 2026. Wording and figures signed by an independent decider the same day.
+
+| #   | Claim | Current reality (evidence) |
+| --- | ----- | -------------------------- |
+| FG1 | Rules come from official sources, and a link to the source is kept with the rule | `packages/finance-engine/src/uk-rule-sources.ts` holds a URL for every rule group in every year |
+| FG2 | Flump has to give the same answers, to the penny, and the tests run again on every change | The vectors in `packages/finance-engine/src/test-vectors/` and `worked-examples.test.ts`, run by `.github/workflows/ci-pipeline.yml` on every pull request and push |
+| FG3 | The six worked examples | `packages/finance-engine/src/worked-examples.ts`, each figure with its working; the test beside it holds the whole set to the engine |
+| FG4 | Tax years covered, some earlier rates not confirmed, one National Insurance rate for the whole of 2022/23 and 2023/24, no Scottish rates for 2027/28 | The statuses and notes in `uk-rule-sources.ts` |
+| FG5 | What tax figures leave out | `tax-rules.ts` (`TAX_DISCLAIMER`) and `retirement-page.ts` (Capital Gains Tax) |
+| FG6 | No accountant or tax adviser has checked or signed off the tax figures yet | `test-vectors/signoff.ts` names no such signer. Change this sentence only when one has |
+| FG7 | A mistake found is fixed and listed with its date | A standing promise: a pull request that corrects a figure Flump shows adds a dated line to the page's Corrections band |
+
 ### Out of E7, noted for hand-off
 
 - ConnectBankWizard.tsx:601,614 "Open Banking AISP access token". This belongs to E6/I-08, which owns the wizard.

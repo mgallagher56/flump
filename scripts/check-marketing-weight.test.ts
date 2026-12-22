@@ -532,6 +532,7 @@ describe("the committed baseline file", () => {
       AiConnectionPage: { firstLoadJsGzip: 15_000, cssGzip: css, lazyJsGzip: 230_000 },
       PricingPage: { cssGzip: css, lazyJsGzip: 80_000 },
       SecurityPage: { cssGzip: css, lazyJsGzip: 80_000 },
+      FiguresPage: { cssGzip: css, lazyJsGzip: 80_000 },
       ContactPage: { cssGzip: css, lazyJsGzip: 80_000 },
       NotFoundPage: { cssGzip: css, lazyJsGzip: 80_000 },
       MobileAppPage: { cssGzip: css, lazyJsGzip: 80_000 },

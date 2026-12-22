@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { StillMotionProvider } from "../../context/StillMotionContext";
+import { toggleLine } from "../../utils/calmDetails";
 import { ALL_FEATURE_LINES, FEATURE_GROUPS } from "../../utils/featureIndex";
-import { FeatureIndex, openFeatureLine, toggleLine } from "./FeatureIndex";
+import { FeatureIndex, openFeatureLine } from "./FeatureIndex";
 
 /** The HTML element a query found, or a clear failure when it found none. */
 function htmlElement(found: EventTarget | null | undefined): HTMLElement {

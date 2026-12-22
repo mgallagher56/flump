@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import { AI_CONNECTION, FEATURES_INDEX, MONEY_AREAS } from "./utils/featureAreas";
 import type { MoneyArea } from "./utils/featureAreas";
+import { FIGURES_PAGE } from "./utils/figuresPage";
 import { MOBILE_APP } from "./utils/mobileApp";
 
 /**
@@ -16,6 +17,7 @@ export interface PageSet {
   AiConnectionPage: ComponentType;
   PricingPage: ComponentType;
   SecurityPage: ComponentType;
+  FiguresPage: ComponentType;
   MobileAppPage: ComponentType;
   ContactPage: ComponentType;
   PrivacyPage: ComponentType;
@@ -35,6 +37,7 @@ const EVERY_PAGE: Record<PageName, true> = {
   AiConnectionPage: true,
   PricingPage: true,
   SecurityPage: true,
+  FiguresPage: true,
   MobileAppPage: true,
   ContactPage: true,
   PrivacyPage: true,
@@ -55,6 +58,7 @@ const FIXED: Record<string, PageName> = {
   [AI_CONNECTION.path]: "AiConnectionPage",
   "/pricing": "PricingPage",
   "/security": "SecurityPage",
+  [FIGURES_PAGE.path]: "FiguresPage",
   [MOBILE_APP.path]: "MobileAppPage",
   "/contact": "ContactPage",
   "/privacy": "PrivacyPage",

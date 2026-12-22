@@ -5,6 +5,7 @@ import type { SiteFooterRenderLink } from "@repo/ui";
 import type { FC } from "react";
 import { Link } from "react-router";
 import { FEATURES, FEATURES_INDEX } from "../../utils/featureAreas";
+import { FIGURES_PAGE } from "../../utils/figuresPage";
 import { MOBILE_APP } from "../../utils/mobileApp";
 import { mailto } from "../../utils/site";
 import { getAppUrl } from "../../utils/url";
@@ -70,6 +71,7 @@ export const Footer: FC = () => {
           heading: "Company",
           links: [
             { key: "security", label: "Security and privacy", href: "/security" },
+            { key: "figures", label: FIGURES_PAGE.name, href: FIGURES_PAGE.path },
             { key: "contact", label: "Contact", href: "/contact" },
             // No invite request: invite links are shared by hand (owner, 28 Nov 2026).
             {

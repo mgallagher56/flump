@@ -3,6 +3,7 @@ import { Route, Routes } from "react-router";
 import { ThemeProvider } from "./context/ThemeContext";
 import type { PageSet } from "./pageSet";
 import { AI_CONNECTION, FEATURES_INDEX, MONEY_AREAS } from "./utils/featureAreas";
+import { FIGURES_PAGE } from "./utils/figuresPage";
 import { MOBILE_APP } from "./utils/mobileApp";
 
 /**
@@ -18,6 +19,7 @@ export default function App({ pages }: { pages: PageSet }) {
     AiConnectionPage,
     PricingPage,
     SecurityPage,
+    FiguresPage,
     MobileAppPage,
     ContactPage,
     PrivacyPage,
@@ -46,6 +48,7 @@ export default function App({ pages }: { pages: PageSet }) {
           <Route path={AI_CONNECTION.path} element={<AiConnectionPage />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/security" element={<SecurityPage />} />
+          <Route path={FIGURES_PAGE.path} element={<FiguresPage />} />
           <Route path={MOBILE_APP.path} element={<MobileAppPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
