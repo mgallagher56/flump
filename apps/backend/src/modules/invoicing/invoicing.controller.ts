@@ -53,7 +53,8 @@ export class InvoicingController {
   /**
    * Refuses to add an invoice to Self Assessment for a person outside the UK. The invoice routes
    * belong to the work log, which is open there, so the route gate cannot see that these two also
-   * write a Self Assessment record. The apps never ask for it outside the UK.
+   * write a Self Assessment record. The apps never ask for it outside the UK. Only the country is
+   * checked, not the Self Assessment flag, because the apps offer this to every UK user of invoices.
    */
   private async assertSelfAssessmentInCountry(userId: string): Promise<void> {
     if (!(await this.features.ukRulesFor(userId))) {

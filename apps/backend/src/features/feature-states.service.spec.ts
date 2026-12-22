@@ -282,6 +282,18 @@ describe("FeatureStatesService", () => {
       expect(countryQuery).toHaveBeenCalledTimes(2);
     });
 
+    it("forget() makes the next caller read the country again", async () => {
+      let country = "GB";
+      const { service } = serviceWith(
+        async () => [],
+        async () => [{ country }],
+      );
+      expect(await service.ukRulesFor(MEMBER)).toBe(true);
+      country = "IE";
+      service.forget();
+      expect(await service.ukRulesFor(MEMBER)).toBe(false);
+    });
+
     it("keeps the last good country read when a later read fails", async () => {
       let fail = false;
       const { service } = serviceWith(

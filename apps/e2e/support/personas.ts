@@ -1082,6 +1082,7 @@ export async function applyPersona(page: Page, name: PersonaName): Promise<Perso
         id: string;
         name: string;
         balance: number;
+        currency?: string;
         amount?: number;
         isEssential?: boolean;
         frequency?: string;
@@ -1110,8 +1111,9 @@ export async function applyPersona(page: Page, name: PersonaName): Promise<Perso
       const matches =
         profileMatches &&
         sameSet(
-          accounts.map((a) => `${a.name}:${Math.abs(a.balance)}`),
-          seed.accounts.map((a) => `${a.name}:${Math.abs(Number(a.balance))}`),
+          // Currency too: someone moved to another country since keeps every name and balance.
+          accounts.map((a) => `${a.name}:${Math.abs(a.balance)}:${a.currency}`),
+          seed.accounts.map((a) => `${a.name}:${Math.abs(Number(a.balance))}:${a.currency}`),
         ) &&
         sameSet(
           // Frequency too (E11): a line left at a changed frequency must not pass as the persona's.

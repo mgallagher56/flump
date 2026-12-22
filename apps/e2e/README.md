@@ -108,8 +108,10 @@ file's place in name order; the owner allowed this on 19 November 2026), so the 
 project needs no waits for the ceiling. The per-user limits still count every project as the one
 test user. A guard in `scripts/e2e-link-addresses.test.ts` fails if a link spec leaves it out.
 
-Against a database you keep, a full smoke run therefore spends two resets (the journey, then the
-next seed), so about five runs an hour reach the limit. To skip the journey while working on
+Against a database you keep, a full smoke run makes about six resets and deletes (the next seed, the
+renter switch, this journey, the move to Ireland and two account deletes), so a second run within the
+hour can reach the limit. On CI's empty database it makes five of the six that
+`MAX_DESTRUCTIVE_PER_RUN` allows. To skip the journey while working on
 another spec, run `bunx playwright test --project=chromium`. To run only the journey, run
 `bunx playwright test --project=new-user --no-deps`.
 
