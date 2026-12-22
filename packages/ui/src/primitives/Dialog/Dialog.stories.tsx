@@ -123,6 +123,33 @@ export const LongContent: Story = {
   },
 };
 
+/** Title and description wrap short of the close button: its focus ring never crosses the words. */
+export const LongDescription: Story = {
+  args: {
+    title: "Mark as paid back to you from the business account",
+    description:
+      "Record the money you moved from your business account to your own, so what the business owes you goes down by the same amount on the day you choose.",
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = await body.findByRole("dialog");
+    await waitFor(() => expect(dialog.getAnimations()).toHaveLength(0), { timeout: 3000 });
+    const close = within(dialog).getByRole("button", { name: "Close" });
+    // The focus ring: 2px wide, 2px outside the button.
+    const ringStart = close.getBoundingClientRect().left - 4;
+    // A title that wraps fills its box, so the box shows how far any title can reach.
+    const title = within(dialog).getByRole("heading").getBoundingClientRect();
+    await expect(title.right).toBeLessThanOrEqual(ringStart);
+    const words = document.createRange();
+    words.selectNodeContents(within(dialog).getByText(/^Record the money/));
+    const lines = [...words.getClientRects()];
+    await expect(lines.length).toBeGreaterThan(1);
+    for (const line of lines) {
+      await expect(line.right).toBeLessThanOrEqual(ringStart);
+    }
+  },
+};
+
 /** Longer than any screen: the title and the close button stay while the rest scrolls under them. */
 export const HeaderStaysInView: Story = {
   args: {
