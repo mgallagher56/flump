@@ -133,6 +133,22 @@ describe("computeUkTakeHome: the assumptions each result lists", () => {
     expect(Object.keys(b.verification)).toEqual(["core", "whatIf", "hicbc"]);
   });
 
+  it("says the charge falls on the person when that is known, and charges it as before", () => {
+    const b = computeUkTakeHome({
+      ...base,
+      salary: 70_000,
+      childBenefit: { children: 1, claimantIsHigherEarner: true },
+    });
+    // By hand, 2026/27: 27.05 x 53 = 1,433.65, so 1,433; at 70,000 the charge is 50% = 716.5 -> 716.
+    expect(b.hicbc).toBe(716);
+    expect(b.assumptions).toEqual([
+      annual,
+      { code: "childBenefitExcluded", unverified: false },
+      { code: "childBenefitWeeks", unverified: true },
+      { code: "hicbcFallsOnYou", unverified: false },
+    ]);
+  });
+
   it("charges no HICBC and says the partner is not modelled when the claimant is not the higher earner", () => {
     const b = computeUkTakeHome({
       ...base,
