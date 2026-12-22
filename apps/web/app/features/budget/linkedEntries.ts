@@ -1,3 +1,4 @@
+import { linkedSourceText as sourceText } from "@flump/copy/budget";
 import {
   isBudgetAccountLink,
   linkedAccountFor,
@@ -65,18 +66,5 @@ export function linkedSourceText(
   entry: Pick<BudgetEntry, "linked" | "linkAccountId" | "notSet">,
   accounts: ReadonlyArray<LinkableAccount>,
 ): string | undefined {
-  const source = linkedBudgetSource(entry, accounts);
-  if (!source) {
-    return undefined;
-  }
-  if (source.kind === "housingNotSet") {
-    return "Linked to your saved housing payment, which is not set";
-  }
-  if (source.kind === "accountGone") {
-    return "The account this line used was removed or changed";
-  }
-  const what = source.link === "savings" ? "monthly saving" : "monthly payment";
-  return source.kind === "accountNotSet"
-    ? `Linked to ${source.accountName}, which has no ${what} saved`
-    : `From ${source.accountName}`;
+  return sourceText(linkedBudgetSource(entry, accounts));
 }

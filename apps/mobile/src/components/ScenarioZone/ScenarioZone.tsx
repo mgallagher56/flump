@@ -1,7 +1,7 @@
+import { SCENARIO } from "@flump/copy/budget";
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { AccessibilityInfo, View } from "react-native";
-import { SCENARIO } from "../../copy/budget";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { FieldResets } from "../FormField/FormField";

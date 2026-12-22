@@ -1,3 +1,4 @@
+import { CATEGORIES, openPage } from "@flump/copy/budget";
 import { isSavingsCategory, rankBudgetCategories } from "@flump/finance-engine";
 import type { BudgetCategoryRank } from "@flump/finance-engine";
 import { ChartPie, Pencil, Plus } from "@flump/icons/web";
@@ -170,7 +171,7 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
     );
     if (link) {
       // The visible name, tenure and amount, then what the link does, read as one name.
-      const spoken = `${row.count > 0 ? " a month" : ""}, open the ${link.page}`;
+      const spoken = `${row.count > 0 ? ` ${CATEGORIES.aMonth}` : ""}, ${openPage(link.page)}`;
       return (
         <li className={slots.item} data-list-row="" key={row.category}>
           <Link
@@ -227,16 +228,16 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
             onClick={onEditBudget}
           >
             <Icon icon={Pencil} size="sm" stamp="small" />
-            Edit budget
+            {CATEGORIES.editBudget}
           </Button>
         ) : undefined
       }
-      description="Regular spending by category"
+      description={CATEGORIES.descriptionWeb}
       domain="budget"
       icon={ChartPie}
       pageActions={pageActions}
       id="budget-categories"
-      title="Where your money goes"
+      title={CATEGORIES.title}
     >
       <Card grain="standard" padding="lg">
         <ul className={slots.list}>{spendingRows.map(renderRow)}</ul>

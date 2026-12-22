@@ -21,7 +21,7 @@ import { FINISH_ERROR, PARTIAL_FINISH_ERROR } from "./useFinishOnboarding";
  * app keeps its words in `apps/mobile/src/copy/onboarding.ts`; this test, run by web's suite so a
  * web-only change fails at once, pins them to web's exported constants and to the words web writes
  * inline (found in the component source, whitespace folded). The mobile file sits outside this
- * project, so it is loaded by path (as `budgetCopyParity.test.tsx`).
+ * project, so it is loaded by path.
  *
  * Deliberate differences: "in this browser tab" reads "on this phone", and web's "dashboard" is
  * the app's Home, so "Finish and open dashboard" reads "Finish and open Home". The app's own words

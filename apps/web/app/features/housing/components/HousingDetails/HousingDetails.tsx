@@ -1,3 +1,4 @@
+import { housingTenureLabel } from "@flump/copy/budget";
 import { zeroAmount } from "@flump/format";
 import { Button, CurrencyInput, controlProps, Dialog, FormField } from "@repo/ui";
 import { useEffect, useState } from "react";
@@ -21,20 +22,7 @@ export interface HousingDetailsProps {
 export const HOUSING_SAVE_ERROR = "We could not save that. Nothing has changed. Try again.";
 
 /** The short tenure word for the housing row in "Where your money goes". */
-export function housingTenureLabel(status: HousingTenure): string | undefined {
-  switch (status) {
-    case "renting":
-      return "Renting";
-    case "mortgage":
-      return "Mortgage";
-    case "own_outright":
-      return "Own outright";
-    case "living_with_family":
-      return "Living with family or friends";
-    default:
-      return undefined;
-  }
-}
+export { housingTenureLabel };
 
 interface Copy {
   text: string;

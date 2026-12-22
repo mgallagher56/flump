@@ -1,4 +1,5 @@
 import { BUDGET_FREQUENCIES } from "@flump/api-contract";
+import { EDITOR } from "@flump/copy/budget";
 import {
   Button,
   Checkbox,
@@ -78,7 +79,7 @@ export const BudgetEntryDialog: FC<BudgetEntryDialogProps> = ({
     <Dialog
       id="budget-entry-dialog"
       open
-      title={mode === "add" ? `Add to ${categoryLabel.toLowerCase()}` : "Edit entry"}
+      title={mode === "add" ? `Add to ${categoryLabel.toLowerCase()}` : EDITOR.editTitle}
       onOpenChange={(open) => {
         if (!open) {
           onClose();
@@ -86,7 +87,7 @@ export const BudgetEntryDialog: FC<BudgetEntryDialogProps> = ({
       }}
     >
       <form className={entryForm()} onSubmit={submit}>
-        <FormField label="Name" required>
+        <FormField label={EDITOR.name} required>
           {(field) => (
             <TextInput
               {...controlProps(field)}
@@ -97,7 +98,7 @@ export const BudgetEntryDialog: FC<BudgetEntryDialogProps> = ({
           )}
         </FormField>
         <div className={formFieldRowRecipe()}>
-          <FormField label="Amount" required>
+          <FormField label={EDITOR.amount} required>
             {(field) => (
               <CurrencyInput
                 {...controlProps(field)}
@@ -106,7 +107,7 @@ export const BudgetEntryDialog: FC<BudgetEntryDialogProps> = ({
               />
             )}
           </FormField>
-          <FormField label="How often">
+          <FormField label={EDITOR.frequency}>
             {(field) => (
               <Select
                 {...controlProps(field)}
@@ -153,16 +154,16 @@ export const BudgetEntryDialog: FC<BudgetEntryDialogProps> = ({
         {!isIncome && (
           <Checkbox
             checked={values.isEssential}
-            label="Essential spending"
+            label={EDITOR.essential}
             onChange={(e) => set("isEssential", e.target.checked)}
           />
         )}
         <FormActions>
           <Button type="button" variant="ghost" onClick={onClose}>
-            Cancel
+            {EDITOR.cancel}
           </Button>
           <Button disabled={!canSave} type="submit">
-            {saving ? "Saving" : "Save"}
+            {saving ? "Saving" : EDITOR.save}
           </Button>
         </FormActions>
       </form>

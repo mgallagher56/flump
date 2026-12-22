@@ -1,113 +1,117 @@
 /**
- * The Budget tab's words (E12 S10, plan 9.10b), copied from web's Budget page so both apps say the
- * same: `BudgetContainer`, `BudgetOverview`, `BudgetCategoryList`, `linkedEntries`,
- * `BreathingRoom`, `BreathingRoomBasis`, `RunwayCalculator`, `ScenarioZone`, `ProjectionNotice`,
- * `DebtHelpLink`, `BudgetEntryDialog` and `BudgetEditor`. Web's `budgetCopyParity.test.tsx` pins each
- * one to web's own. Where a web link opens a page the app does not have yet, the words say "on the
- * website" after web's own.
+ * The Budget page's words, read by web's Budget page (`BudgetContainer`, `BudgetOverview`,
+ * `BudgetCategoryList`, `linkedEntries`, `BreathingRoom`, `RunwayCalculator`, `HousingDetails`,
+ * `BudgetEntryDialog` and `BudgetEditor`) and the phone's Budget screens, so one edit here changes
+ * both. Words only one app shows say so on their line. Where a web link opens a page the app does
+ * not have yet, the phone's words say "on the website". The words other web pages read too are in
+ * `budgetShared.ts`.
  *
  * Copy guide rules: plain en-GB, sentence case, no exclamation marks or em dashes. A shortfall says
  * so plainly and nothing grades the figures or the person (advice policy R1). The figures come from
  * the engine; these functions only put them into words.
  */
 import type { BreathingRoomFixedReason, LinkedBudgetSource } from "@flump/finance-engine/budget";
+import { PROJECTION_NOTICE_SHORT } from "@flump/finance-engine/disclaimers";
 import { formatCurrency } from "@flump/format";
+import { BREATHING_ROOM_WORDS, categoryLabel } from "./budgetShared.js";
+import { CONFLICT_MESSAGE } from "./conflict.js";
 
-/** Whole pounds, as web's `formatCurrency` with no pence: "£1,960". */
+export { categoryLabel, FREQUENCY_OPTIONS } from "./budgetShared.js";
+
+/** Whole pounds: "£1,960". */
 const pounds = (value: number) => formatCurrency(value);
 
-import { FIX_FIELDS } from "@flump/copy/accountForms";
-
 export const BUDGET = {
-  /** Web's `PageHeader` title and subtitle. */
   title: "Your budget",
+  /** Phone. */
   subtitle: "Your income, spending and how long your money lasts.",
+  /** Web. */
+  subtitleWeb: "Monthly income and spending, and how long your savings last.",
   loading: "Loading your budget",
-  /** When the page's facts cannot be read (the app and Flump out of step). Mobile only. */
+  /** When the page's facts cannot be read (the app and Flump out of step). Phone. */
   loadErrorHeading: "We could not show your budget",
 } as const;
 
-/** Web's empty budget (`EmptyState` in `BudgetContainer`). */
+/** The empty budget. */
 export const EMPTY = {
   title: "No budget yet",
   description:
     "Add your income and what you spend each month to see what is left over and how long your money lasts.",
-  /** Web's "Add common budget items", opening the setup wizard on mobile (S15). */
+  /** Opens the setup wizard. */
   action: "Add common budget items",
 } as const;
 
-/** Web's `BudgetOverview`. */
+/** The overview. */
 export const OVERVIEW = {
+  /** Phone. */
   leftOver: "Left over each month",
+  /** Phone. */
   short: "Short each month",
+  /** Web. */
+  leftOverWeb: "Left over",
+  /** Web. */
+  shortWeb: "Short",
   /** The hero's prompt with no income row. */
   emptyPrompt: "Add your income to see what is left over each month.",
   takeHomeNotSet: "Your take-home pay is not set, so what is left over is unknown.",
-  /**
-   * Web's housing prompt's first sentence; web's second points at the housing details below,
-   * which are on the website for now, so the link says so instead.
-   */
   housingNotSet: "Your housing payment is not set, so what is left over is unknown.",
-  /**
-   * Unused since the link opened Pay's Edit pay details sheet; kept while web's `budgetCopyParity`
-   * test pins it.
-   */
-  addSalary: "Add your salary on the website",
-  /** Opens Pay's Edit pay details sheet in the app. */
+  /** Web. After `housingNotSet`; the phone's link says where to add it instead. */
+  housingNotSetFix: "Add it in your housing details below.",
   addSalaryInApp: "Add your salary",
-  /** Web's outside the UK, where take-home pay is typed. */
+  /** Outside the UK, where take-home pay is typed. */
   addTakeHome: "Add your take-home pay",
+  /** Phone. */
   addTakeHomeLine:
     "Add your take-home pay to see what you have each month after essential spending.",
-  /** Web's link to the housing details, which are on the website for now (S11). */
+  /** Phone: the housing details are on the website for now. */
   addHousing: "Add your housing payment on the website",
+  /** Phone. */
   addSalaryLine: "Add your salary to see what you have each month after essential spending.",
+  /** Phone. */
   addEssentialsLine: "Add your essential spending to see what you have after it each month.",
+  /** Phone. */
   moneyIn: "Money in each month",
+  /** Web. */
+  moneyInWeb: "Money in",
+  /** Phone. */
   moneyInCaption: "After tax",
+  /** Phone. */
   goingOut: "Going out each month",
-  /** Spending only: savings are their own figure, Saved (owner answer 3B, 21 Dec 2026). */
+  /** Web. */
+  goingOutWeb: "Going out",
+  /** Phone. Spending only: savings are their own figure, Saved (owner answer 3B, 21 Dec 2026). */
   goingOutCaption: "Bills and spending",
+  /** Phone. */
   saved: "Saved each month",
+  /** Phone. */
   savedCaption: "Savings in your budget",
-  /** Web's `KpiStrip` prompt when both figures are unknown. */
+  /** The one prompt when both supporting figures are unknown. */
   supportingPrompt: "Add your income and spending to see money in and going out",
 } as const;
 
-/** Web's safe-to-spend sub-line, with the monthly figure. */
+/** Phone. The safe-to-spend sub-line, with the monthly figure. */
 export function safeToSpendLine(monthly: number): string {
   return `Safe to spend before flexible spending: ${pounds(monthly)} a month, after essential spending, debt payments and savings.`;
 }
 
-/** Web's `BudgetCategoryList`. */
+/** The list of categories. */
 export const CATEGORIES = {
   title: "Where your money goes",
+  /** Phone. */
   description:
     "Your regular monthly spending, by category (not one-off purchases). Open one to see its entries.",
-  /** Web's "Edit budget", the page's edit action. */
+  /** Web. */
+  descriptionWeb: "Regular spending by category",
+  /** The page's edit action. */
   editBudget: "Edit budget",
-  /** Web's "Add common budget items" button. */
   addCommonItems: "Add common budget items",
-  /** Read after a row's figure when it opens the website (web: "open the mortgage page"). */
+  /** Read after the figure of a row that opens another page. */
   aMonth: "a month",
-  /** A linked or joint entry is changed on the website for now (S11, S12). Mobile only. */
+  /** A linked or joint entry is changed on the website for now (S11, S12). Phone. */
   changeOnWebsite: "Change it on the website",
 } as const;
 
-/** Web's `BASE_CATEGORY_LABELS`, else the name with a capital (`getCategoryLabel`). */
-const BASE_CATEGORY_LABELS: Record<string, string> = {
-  housing: "Housing",
-  bills: "Bills",
-  expenses: "Expenses",
-  savings: "Savings",
-  income: "Income",
-};
-
-export function categoryLabel(category: string): string {
-  return BASE_CATEGORY_LABELS[category] ?? category.charAt(0).toUpperCase() + category.slice(1);
-}
-
-/** Web's `housingTenureLabel`: how the person pays for housing, under the housing row. */
+/** How the person pays for housing, under the housing row. */
 export function housingTenureLabel(status: string | null | undefined): string | undefined {
   switch (status) {
     case "renting":
@@ -123,7 +127,7 @@ export function housingTenureLabel(status: string | null | undefined): string | 
   }
 }
 
-/** Web's `linkedSourceText`: where a linked line's figure comes from, or why it has none. */
+/** Where a linked line's figure comes from, or why it has none. */
 export function linkedSourceText(source: LinkedBudgetSource | null): string | undefined {
   if (!source) {
     return undefined;
@@ -140,30 +144,25 @@ export function linkedSourceText(source: LinkedBudgetSource | null): string | un
     : `From ${source.accountName}`;
 }
 
-/** A mortgage holder's housing row opens web's mortgage page (web's `hrefFor`). */
+/** Phone. A mortgage holder's housing row opens web's mortgage page. */
 export const MORTGAGE_PAGE = "mortgage page on the website";
 
 /** What a screen reader hears after a row that opens another page: ", open the mortgage page". */
 export const openPage = (page: string) => `open the ${page}`;
 
-/** Web's breathing room words (`utils/breathingRoom.ts`, `BreathingRoom`). */
+/** Breathing room. */
 export const BREATHING_ROOM = {
-  label: "Breathing room",
-  description: "How long your savings would cover the essentials.",
-  /** Behind web's info tip; the app shows it under the description. */
-  detail:
-    "Savings means the accounts you can draw on: your current, savings and investment accounts. The essentials are your essential spending and minimum debt payments.",
+  ...BREATHING_ROOM_WORDS,
   emptyPrompt: "Add your essential spending to see this.",
-  /** Opens the app's own Accounts tab, where the savings accounts are listed (S6). */
+  /** Opens the savings accounts (the phone's Accounts tab, web's Savings page). */
   viewSavings: "View your savings accounts",
-  moneyToDrawOn: "Money to draw on",
-  /** Web's labels beside the two workings under the source line (W5). */
+  /** Phone. The labels beside the two workings under the source line (W5). */
   savingsWorking: "Your savings",
   essentialsWorking: "Essential spending",
 } as const;
 
 /**
- * Web's one section for breathing room, what it counts and the runway what-if (collapsible
+ * The one section for breathing room, what it counts and the runway what-if (collapsible
  * sections spec, choice C): its title, and the closed summary that still says the saved figure.
  */
 export const MONEY_LASTS = {
@@ -171,17 +170,17 @@ export const MONEY_LASTS = {
   summaryUnsaved: "Add your essential spending to see your Breathing room.",
 } as const;
 
-/** Web's closed summary with a saved figure: "Breathing room: about 4.5 months." */
+/** The closed summary with a saved figure: "Breathing room: about 4.5 months." */
 export function moneyLastsSummary(phrase: string): string {
   return `${BREATHING_ROOM.label}: ${phrase}.`;
 }
 
-/** Web's source line under the figure. */
+/** Phone. The source line under the figure. */
 export function breathingRoomSource(liquidCash: number, monthlyEssentials: number): string {
   return `From your savings of ${pounds(liquidCash)} and essentials of ${pounds(monthlyEssentials)} a month.`;
 }
 
-/** Web's `BreathingRoomBasis`. */
+/** What Breathing room counts. Phone, but for the lines web's choices dialog shows. */
 export const BASIS = {
   title: "What Breathing room counts",
   closed: "Show what counts",
@@ -189,8 +188,8 @@ export const BASIS = {
   intro:
     "Breathing room is the money in these accounts over the spending switched on here. A switch sets whether that entry is essential in your budget.",
   /**
-   * Web's intro since the Essential switch moved to Edit budget only (collapsible sections spec,
-   * choice D, 9 Dec 2026). The app moves to it, with `editEssentials`, when its basis loses the
+   * The intro since the Essential switch moved to Edit budget only (collapsible sections spec,
+   * choice D, 9 Dec 2026). The phone moves to it, with `editEssentials`, when its basis loses the
    * switches.
    */
   introShown:
@@ -201,24 +200,24 @@ export const BASIS = {
   accountsHeading: "Accounts it draws on",
   noAccounts: "No current, savings or investment accounts yet.",
   notCounted: "Pensions are not counted.",
-  /** Opens the app's own Accounts tab (S6). */
+  /** Opens the phone's own Accounts tab (S6). */
   viewOrUpdate: "View or update your savings accounts",
   spendingHeading: "Spending it covers",
   noSpending: "No spending entries yet.",
 } as const;
 
-/** Web's `FIXED_REASON`: why a row always counts. */
+/** Why a row always counts. */
 const FIXED_REASON: Record<BreathingRoomFixedReason, string> = {
   housing: "From your housing details, always counted",
   debt: "Debt payments are always counted",
 };
 
-/** Web's drawer subtitle: "2 accounts, 7 of 11 spending entries". */
+/** The drawer subtitle: "2 accounts, 7 of 11 spending entries". */
 export function basisSubtitle(accounts: number, counted: number, spending: number): string {
   return `${accounts} ${accounts === 1 ? "account" : "accounts"}, ${counted} of ${spending} spending entries`;
 }
 
-/** Web's switch hint: "Bills, £115 a month", with the reason when the row always counts. */
+/** A switch's hint: "Bills, £115 a month", with the reason when the row always counts. */
 export function spendingHint(
   category: string,
   monthly: number,
@@ -228,32 +227,39 @@ export function spendingHint(
   return reason ? `${base}. ${FIXED_REASON[reason]}` : base;
 }
 
-/** Web's `ScenarioZone` defaults and `ProjectionNotice` text. */
+/**
+ * The what-if zone and its notice. Web draws these with `@repo/ui`'s own words (`ScenarioZone`,
+ * `ProjectionNotice`), which this package may not depend on, so change both.
+ */
 export const SCENARIO = {
   badge: "Illustration, not saved",
   reset: "Reset to saved figures",
   announcementPrefix: "Illustration:",
   hide: "Hide estimate",
-  /** The always-visible short line (owner decision, 19 December 2026), as web's `PROJECTION_NOTICE_SHORT`. */
-  noticeShort: "Guidance, not advice.",
-  /** The button that shows the rest of the notice, as web's "About these estimates". */
+  /** The always-visible short line (owner decision, 19 December 2026). */
+  noticeShort: PROJECTION_NOTICE_SHORT,
+  /** The button that shows the rest of the notice. */
   noticeMore: "About these estimates",
-  /** The full wording, as web's `PROJECTION_NOTICE`. */
+  /** The full wording. */
   notice:
     "Guidance, not advice. Flump works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice.",
 } as const;
 
-/** Web's `RunwayCalculator`. */
+/** The runway what-if. */
 export const RUNWAY = {
   title: "Estimate a change",
-  /** Web's zone `intro`: the invitation under the heading, open or closed. */
+  /** The invitation under the heading, open or closed. */
   intro: "See how long your money would last with a lump sum or less spending.",
   show: "Show estimate: redundancy pay, a spending cut",
   basisUnsaved: "Starting from your budget. Breathing room shows once it has essential spending.",
   summaryUnsaved: "Starting from your budget. Breathing room shows once it has essential spending.",
   lump: "Redundancy pay or lump sum",
   lumpHint: "Added to what you can draw on.",
+  /** Phone. */
   cut: "Spending you would cut each month",
+  /** Web. */
+  cutWeb: "Spending reduction",
+  /** Phone, as are `accounts` and `income`. */
   options: "Accounts and income in this illustration",
   accounts: "Accounts to draw on",
   income: "Income you would keep",
@@ -262,22 +268,25 @@ export const RUNWAY = {
   notSet: "Not set",
 } as const;
 
-/** Web's closed summary with a saved figure and nothing changed. */
+/** The closed summary with a saved figure and nothing changed. */
 export function runwaySummarySaved(liquidCash: number, monthlyEssentials: number): string {
   return `Starting from your savings of ${pounds(liquidCash)} and essentials of ${pounds(monthlyEssentials)} a month.`;
 }
 
-/** Web's closed summary once an input changed: "Your illustration: Breathing room, about 2 months." */
+/** The closed summary once an input changed: "Your illustration: Breathing room, about 2 months." */
 export function runwaySummaryModified(cover: string): string {
   return `Your illustration: Breathing room, ${cover}.`;
 }
 
-/** Web's announcement once an input changed; the zone puts "Illustration:" before it. */
+/** The announcement once an input changed; the zone puts "Illustration:" before it. */
 export function runwayAnnouncement(cover: string): string {
   return `Breathing room, ${cover}`;
 }
 
-/** Web's `DebtHelpLink`: the same line for everyone, never triggered by figures (R3, R4). */
+/**
+ * The same line for everyone, never triggered by figures (R3, R4). Web draws `@repo/ui`'s
+ * `DebtHelpLink`, which this package may not depend on, so change both.
+ */
 export const DEBT_HELP = {
   label: "Debt advice",
   lead: "Free, impartial debt help is available from",
@@ -285,11 +294,11 @@ export const DEBT_HELP = {
   url: "https://www.moneyhelper.org.uk/en/money-troubles/dealing-with-debt/debt-advice-locator",
 } as const;
 
-/** The editor: web's `BudgetEditor` and `BudgetEntryDialog` words. */
+/** The editor and the entry form. */
 export const EDITOR = {
   heading: "Edit your budget",
   finish: "Finish editing",
-  /** Web's section label for income. */
+  /** The section label for income. */
   moneyIn: "Money in",
   noEntries: "No entries added",
   addIncome: "Add income",
@@ -297,10 +306,10 @@ export const EDITOR = {
   name: "Name",
   amount: "Amount",
   frequency: "How often",
-  /** Mobile only: the existing category an entry sits in. */
+  /** Phone: the existing category an entry sits in. */
   category: "Category",
   essential: "Essential spending",
-  /** Web's `ESSENTIAL_SPENDING_HINT`: what the switch means, under it. */
+  /** What the Essential switch means, under it. */
   essentialHint:
     "Essential spending is what you keep paying whatever happens, like rent and bills. Breathing room is worked out from it. Flexible spending, like eating out, is the rest.",
   save: "Save",
@@ -308,34 +317,25 @@ export const EDITOR = {
   deleteEntry: "Delete entry",
   saved: "Saved",
   deleted: "Entry deleted",
-  /** Field errors (copy guide 5.6): the label and what is needed. Mobile only. */
+  /** Phone. Field errors (copy guide 5.6): the label and what is needed. */
   nameMissing: "Enter a name",
   amountMissing: "Enter an amount",
-  /** A Save with fields to change: the account form's words, shown at the top (device re-check). */
-  fixFields: FIX_FIELDS,
   addFailed: "We could not add that entry. Nothing has changed. Try again.",
   saveFailed: "We could not save your changes. Nothing has changed. Try again.",
   deleteFailed: "We could not delete that entry. Nothing has changed. Try again.",
-  /** Web's `CONFLICT_MESSAGE`. */
-  conflict:
-    "We did not save this because it was changed somewhere else. The latest version is now loaded. Check it and save again.",
+  conflict: CONFLICT_MESSAGE,
+  /** After an entry's name and figure in the delete confirmation's body. */
+  deleteTail: "will be deleted from your budget. This cannot be undone.",
 } as const;
 
-/** Web's "Add to bills": the add button and the add form's title. */
+/** "Add to bills": the add button and the add form's title. */
 export function addToLabel(category: string): string {
   return category === "income"
     ? EDITOR.addIncome
     : `Add to ${categoryLabel(category).toLowerCase()}`;
 }
 
-/** The dialog's frequency names (`BudgetEntryDialog`), in its order. */
-export const FREQUENCY_OPTIONS = [
-  { value: "monthly", label: "Monthly" },
-  { value: "annual", label: "Yearly" },
-  { value: "weekly", label: "Weekly" },
-] as const;
-
-/** The editor's "a month", "a year", "a week" after a figure (`BudgetEditor`). */
+/** The editor's "a month", "a year", "a week" after a figure. */
 export function perFrequency(frequency: string): string {
   if (frequency === "annual") {
     return "a year";
@@ -346,14 +346,14 @@ export function perFrequency(frequency: string): string {
   return "a month";
 }
 
-/** Web's delete confirmation title: "Delete Rent?". */
+/** The delete confirmation title: "Delete Rent?". */
 export function deleteTitle(name: string): string {
   return `Delete ${name}?`;
 }
 
-/** Web's delete confirmation body: "Rent, £950 a month, will be deleted from your budget. ..." */
+/** Phone (web marks up the figure itself). The delete confirmation body: "Rent, £950 a month, will be deleted from your budget. ..." */
 export function deleteMessage(name: string, amount: number, frequency: string): string {
-  return `${name}, ${pounds(amount)} ${perFrequency(frequency)}, will be deleted from your budget. This cannot be undone.`;
+  return `${name}, ${pounds(amount)} ${perFrequency(frequency)}, ${EDITOR.deleteTail}`;
 }
 
 /** An illustration switch's hint: "£8,200" for a balance, "£150 a month" for income. */

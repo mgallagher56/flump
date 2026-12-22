@@ -1,3 +1,4 @@
+import { BASIS } from "@flump/copy/budget";
 import { budgetRowMonthly, selectBreathingRoomBasis } from "@flump/finance-engine";
 import type {
   BreathingRoomChoices,
@@ -241,13 +242,13 @@ export const BreathingRoomChoicesDialog: FC<BreathingRoomChoicesDialogProps> = (
                 })}
               </ul>
             ) : (
-              <p className={choicesHelper()}>No spending entries yet.</p>
+              <p className={choicesHelper()}>{BASIS.noSpending}</p>
             )}
           </section>
 
           <section aria-labelledby="breathing-room-choices-accounts" className={choicesGroup()}>
             <h3 className={choicesHeading()} id="breathing-room-choices-accounts">
-              Accounts it draws on
+              {BASIS.accountsHeading}
             </h3>
             <p className={choicesHelper()}>
               Current, savings and investment accounts. Pensions are not counted.
@@ -276,7 +277,7 @@ export const BreathingRoomChoicesDialog: FC<BreathingRoomChoicesDialogProps> = (
                 })}
               </ul>
             ) : (
-              <p className={choicesHelper()}>No current, savings or investment accounts yet.</p>
+              <p className={choicesHelper()}>{BASIS.noAccounts}</p>
             )}
           </section>
 

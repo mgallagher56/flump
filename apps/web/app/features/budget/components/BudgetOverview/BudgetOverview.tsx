@@ -1,3 +1,4 @@
+import { OVERVIEW } from "@flump/copy/budget";
 import { isFigureKnown, selectBudgetOverview } from "@flump/finance-engine";
 import type { FinancialPicture } from "@flump/finance-engine";
 import { HeroFigure, KpiCard, KpiStrip } from "@repo/ui";
@@ -47,20 +48,20 @@ export const BudgetOverview: FC<BudgetOverviewProps> = ({ entries, picture: pict
       facts.prompt.notice
     ) : facts.prompt?.kind === "takeHomeNotSet" ? (
       <>
-        Your take-home pay is not set, so what is left over is unknown.{" "}
+        {OVERVIEW.takeHomeNotSet}{" "}
         <Link className={inlineLink()} to="/app/profile#settings-age-and-pay">
-          Add your salary
+          {OVERVIEW.addSalaryInApp}
         </Link>
       </>
     ) : facts.prompt?.kind === "typedTakeHomeNotSet" ? (
       <>
-        Your take-home pay is not set, so what is left over is unknown.{" "}
+        {OVERVIEW.takeHomeNotSet}{" "}
         <Link className={inlineLink()} to="/app/profile#settings-age-and-pay">
-          Add your take-home pay
+          {OVERVIEW.addTakeHome}
         </Link>
       </>
     ) : facts.prompt?.kind === "housingNotSet" ? (
-      "Your housing payment is not set, so what is left over is unknown. Add it in your housing details below."
+      `${OVERVIEW.housingNotSet} ${OVERVIEW.housingNotSetFix}`
     ) : null;
 
   const heroWorking = hasIncome
@@ -71,7 +72,7 @@ export const BudgetOverview: FC<BudgetOverviewProps> = ({ entries, picture: pict
     <KpiCard
       id="budget-money-in"
       key="income"
-      label="Money in"
+      label={OVERVIEW.moneyInWeb}
       value={facts.income}
       valueFormat={{ fractionDigits: 0 }}
       working={budgetWorkings?.income ?? undefined}
@@ -81,7 +82,7 @@ export const BudgetOverview: FC<BudgetOverviewProps> = ({ entries, picture: pict
     <KpiCard
       id="budget-going-out"
       key="out"
-      label="Going out"
+      label={OVERVIEW.goingOutWeb}
       value={goingOut}
       valueFormat={{ fractionDigits: 0 }}
       working={goingOut !== null ? budgetWorkings?.goingOut : undefined}
@@ -107,8 +108,8 @@ export const BudgetOverview: FC<BudgetOverviewProps> = ({ entries, picture: pict
   return (
     <div className={overviewRoot()}>
       <HeroFigure
-        emptyPrompt={notSetPrompt ?? "Add your income to see what is left over each month."}
-        label={isShort ? "Short" : "Left over"}
+        emptyPrompt={notSetPrompt ?? OVERVIEW.emptyPrompt}
+        label={isShort ? OVERVIEW.shortWeb : OVERVIEW.leftOverWeb}
         // What the left over leaves out (a refused student loan plan in the linked take-home pay),
         // said once, beside the figure it changes.
         subline={leavesOut ?? undefined}
@@ -128,11 +129,7 @@ export const BudgetOverview: FC<BudgetOverviewProps> = ({ entries, picture: pict
       />
       <KpiStrip
         // One prompt only when both figures are unknown; a known figure is never hidden.
-        emptyPrompt={
-          facts.supportingUnknown
-            ? { title: "Add your income and spending to see money in and going out" }
-            : undefined
-        }
+        emptyPrompt={facts.supportingUnknown ? { title: OVERVIEW.supportingPrompt } : undefined}
         items={supportingItems}
       />
     </div>

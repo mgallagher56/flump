@@ -4,6 +4,7 @@ import {
   BudgetEntryResponse,
   DeleteBudgetEntryResponse,
 } from "@flump/api-contract";
+import { BUDGET, CATEGORIES, EDITOR, EMPTY } from "@flump/copy/budget";
 import {
   BUDGET_ACCOUNT_LINK_CATEGORY,
   BUDGET_HOUSING_CATEGORY,
@@ -353,7 +354,7 @@ const BudgetContainer: FC = () => {
       setEntries((prev) => [...prev, created]);
       void revalidator.revalidate();
     } catch (error) {
-      setActionError("We could not add that entry. Nothing has changed. Try again.");
+      setActionError(EDITOR.addFailed);
       throw error;
     }
   };
@@ -401,11 +402,7 @@ const BudgetContainer: FC = () => {
       setEntries((prev) => prev.map((e) => (e.id === id ? updated : e)));
       void revalidator.revalidate();
     } catch (error) {
-      setActionError(
-        isConflict(error)
-          ? CONFLICT_MESSAGE
-          : "We could not save your changes. Nothing has changed. Try again.",
-      );
+      setActionError(isConflict(error) ? CONFLICT_MESSAGE : EDITOR.saveFailed);
       // 412: the row changed elsewhere since it was loaded. Reload the rows so the next try sends
       // the current version; the editor keeps what was typed because the save rejects.
       if (isConflict(error)) {
@@ -438,7 +435,7 @@ const BudgetContainer: FC = () => {
       });
     } catch {
       // Keep the row: the server still has it.
-      setActionError("We could not delete that entry. Nothing has changed. Try again.");
+      setActionError(EDITOR.deleteFailed);
       return false;
     }
     setActionError(null);
@@ -482,7 +479,7 @@ const BudgetContainer: FC = () => {
       linkKind: offer.link,
       linkAccountId: offer.accountId,
     });
-    toastApi?.toast({ title: "Saved" });
+    toastApi?.toast({ title: EDITOR.saved });
     focusCategoryRow(category);
   };
 
@@ -627,7 +624,7 @@ const BudgetContainer: FC = () => {
       ? [
           {
             id: "add-common-items-btn",
-            label: "Add common budget items",
+            label: CATEGORIES.addCommonItems,
             icon: ListPlus,
             onSelect: openWizard,
           },
@@ -646,7 +643,7 @@ const BudgetContainer: FC = () => {
                 id="finish-editing-btn"
                 onClick={() => setView("budget")}
               >
-                Finish editing
+                {EDITOR.finish}
               </Button>
             ) : null}
           </>
@@ -654,8 +651,8 @@ const BudgetContainer: FC = () => {
         pageActions={addCommonItemsAction}
         // The page icon, empty or filled in; the empty state has none, so one is in view.
         illustration="onboarding"
-        subtitle="Monthly income and spending, and how long your savings last."
-        title="Your budget"
+        subtitle={BUDGET.subtitleWeb}
+        title={BUDGET.title}
       />
 
       {ukRules ? <TaxRatesStatusBanner {...ratesContext} /> : null}
@@ -727,11 +724,11 @@ const BudgetContainer: FC = () => {
                   // setup mode for an empty budget.
                   onClick={openWizard}
                 >
-                  Add common budget items
+                  {EMPTY.action}
                 </Button>
               }
-              description="Add your income and what you spend each month to see what is left over and how long your money lasts."
-              title="No budget yet"
+              description={EMPTY.description}
+              title={EMPTY.title}
             />
           ) : (
             <>

@@ -1,6 +1,6 @@
+import { SCENARIO } from "@flump/copy/budget";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
-import { SCENARIO } from "../../copy/budget";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Text } from "../Text/Text";

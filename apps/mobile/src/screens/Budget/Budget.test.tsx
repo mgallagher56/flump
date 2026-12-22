@@ -1,7 +1,7 @@
 import { etagFor } from "@flump/api-contract";
+import { EDITOR } from "@flump/copy/budget";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { Alert, Keyboard, Linking, ScrollView, StyleSheet } from "react-native";
-import { EDITOR } from "../../copy/budget";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { QueuedEdit } from "../../data/outbox";

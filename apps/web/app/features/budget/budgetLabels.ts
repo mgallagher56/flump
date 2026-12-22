@@ -1,15 +1,12 @@
 import type { BUDGET_FREQUENCIES } from "@flump/api-contract";
+import { FREQUENCY_OPTIONS } from "@flump/copy/budgetShared";
 
 /** The budget entry form's names for each choice, shared by the form and the change review. */
 
 export const BUDGET_FREQUENCY_OPTIONS: ReadonlyArray<{
   value: (typeof BUDGET_FREQUENCIES)[number];
   label: string;
-}> = [
-  { value: "monthly", label: "Monthly" },
-  { value: "annual", label: "Yearly" },
-  { value: "weekly", label: "Weekly" },
-];
+}> = FREQUENCY_OPTIONS;
 
 export const ENTRY_OWNERSHIP_OPTIONS: ReadonlyArray<{ value: "sole" | "joint"; label: string }> = [
   { value: "sole", label: "Sole (yours only)" },

@@ -1,11 +1,3 @@
-import { breathingRoomPhrase, describeBreathingRoom } from "@flump/finance-engine/budget";
-import type {
-  BreathingRoomFixedReason,
-  FigureWorking as Working,
-} from "@flump/finance-engine/budget";
-import { useMemo } from "react";
-import type { ReactNode } from "react";
-import { View } from "react-native";
 import {
   BASIS,
   BREATHING_ROOM,
@@ -14,7 +6,15 @@ import {
   MONEY_LASTS,
   moneyLastsSummary,
   spendingHint,
-} from "../../copy/budget";
+} from "@flump/copy/budget";
+import { breathingRoomPhrase, describeBreathingRoom } from "@flump/finance-engine/budget";
+import type {
+  BreathingRoomFixedReason,
+  FigureWorking as Working,
+} from "@flump/finance-engine/budget";
+import { useMemo } from "react";
+import type { ReactNode } from "react";
+import { View } from "react-native";
 import { NARROW_PAGE_LAYOUT, PageLayoutContext, usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";

@@ -58,7 +58,7 @@ export function isLiabilityCategory(category: AccountCategory): boolean {
  * cannot be drawn on before pension age (owner, 4 December 2026). To count them, set this to true
  * and change the copy that states the rule: the working note in `months-of-cover.ts`, and
  * `BREATHING_ROOM_DETAIL` and the basis card's note on web (`utils/breathingRoom.ts`,
- * `BreathingRoomBasis.tsx`) and mobile (`copy/budget.ts`).
+ * `BreathingRoomBasis.tsx`) and `@flump/copy/budget`.
  */
 export const BREATHING_ROOM_COUNTS_PENSIONS = false;
 

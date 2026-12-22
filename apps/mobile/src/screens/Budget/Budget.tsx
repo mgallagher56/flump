@@ -1,4 +1,23 @@
 import {
+  BREATHING_ROOM,
+  BUDGET,
+  CATEGORIES,
+  deleteMessage,
+  deleteTitle,
+  EDITOR,
+  EMPTY,
+  housingTenureLabel,
+  linkedSourceText,
+  OVERVIEW,
+  optionHint,
+  RUNWAY,
+  runwayAnnouncement,
+  runwayResultSpoken,
+  runwaySummaryModified,
+  runwaySummarySaved,
+  safeToSpendLine,
+} from "@flump/copy/budget";
+import {
   breathingRoomPhrase,
   clampRunwayCut,
   clampRunwayLump,
@@ -41,25 +60,6 @@ import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner/TaxR
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { unreadableError, useUnreadable } from "../../components/ToolInputs/ToolInputs";
-import {
-  BREATHING_ROOM,
-  BUDGET,
-  CATEGORIES,
-  deleteMessage,
-  deleteTitle,
-  EDITOR,
-  EMPTY,
-  housingTenureLabel,
-  linkedSourceText,
-  OVERVIEW,
-  optionHint,
-  RUNWAY,
-  runwayAnnouncement,
-  runwayResultSpoken,
-  runwaySummaryModified,
-  runwaySummarySaved,
-  safeToSpendLine,
-} from "../../copy/budget";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OPEN_FLUMP_WEBSITE } from "../../copy/navigation";
 import { OFFLINE_EDITS, rowNotes } from "../../copy/offline";
