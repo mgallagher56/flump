@@ -10,7 +10,7 @@ It calls real models and costs money, so only a person runs it, on their own mac
 ANTHROPIC_API_KEY=... bun run eval:receipts -- --confirm-spend
 ```
 
-Without the key or `--confirm-spend` it prints the most it could cost and stops. `--draw-only` draws the receipts into `.receipt-eval/receipts/` (gitignored) and calls nothing. Drawing needs Playwright's Chromium: `bunx playwright install chromium` in `apps/e2e` if it is missing.
+Without the key or `--confirm-spend` it prints the most it could cost and stops. `--draw-only` draws the receipts into `.receipt-eval/receipts/` (gitignored) and calls nothing. Drawing fetches Playwright's Chromium the first time (`CHROMIUM_PATH` uses another one).
 
 ## What it does
 
