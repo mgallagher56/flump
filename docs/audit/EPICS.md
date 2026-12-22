@@ -785,7 +785,7 @@ Source: independent Fable review of the epic portfolio against `main` at e4ff6c3
     - a feedback mailto and a contact page (#507, #615).
   - `bun scripts/check-launch-readiness.ts` reports 11 pass, 3 fail and 11 unattested. The stale paths in `docs/launch/readiness.json` (pricing page, HSTS sources, rollback runbook, E2E spec folder) were fixed in BE-01, and a test now fails if a scanned path does not exist. The three failures are real gaps: legal pages (`/privacy`, `/terms`), placeholder business details (`isPlaceholder: true`) and the accessibility statement (`/accessibility`).
   - Owner actions: the domain and email, real company details, and the launch attestations.
-- **Status (2026-12-22, checked against `origin/main` at 0f394047):** `bun run check:launch` reports 11 pass, 0 fail and 22 unattested of 33. Eight items were added that day (see the end of the checklist below); the three failures of 14 November are closed. Every unattested item waits for the owner.
+- **Status (2026-12-22, checked against `origin/main` at 0f394047):** `bun run check:launch` reports 11 pass, 0 fail and 23 unattested of 34. Nine items were added that day (see the end of the checklist below); the three failures of 14 November are closed. Every unattested item waits for the owner.
 - **Severity:** Important.
 - **Blocked by:** E18, E19, E20.
 - **Done when:** a pricing or free-beta decision stated truthfully on the pricing page; entitlements designed if paid; a production-build guard that fails on placeholder text once a launch flag is set (`apps/marketing/src/utils/placeholders.ts` holds `£X`, a placeholder company and `security@example.invalid`); a custom domain and email; `noindex` and robots disallow removed deliberately at launch; privacy-first analytics after the cookie decision; a feedback loop and support channel; the launch-readiness checklist below passes.
@@ -880,6 +880,8 @@ Added 2026-12-22 at the owner's request ("ensure the solicitors questions and la
   - Owner action: the list is `docs/launch/before-launch-features.md`.
 - [ ] External penetration test done, or the owner has recorded that its trigger is not met
   - Owner action: DECISIONS round 3 item 16 ties the test to a trigger such as charging, and E36 asks for an external test before real production.
+- [ ] Every provider account is held by Flump Tech Ltd under a Flump email address, with a copy of each agreement saved
+  - Owner action (asked for by the owner on 22 December 2026): hosting, sign-in, error tracking, email, payments, the app stores, the domain, and every provider named in `docs/legal/ropa.md`. Each account moves from a personal name and address to the company's, and the data processing agreements are accepted in the company's name.
 
 # Added 2026-11-12 from the UK market research (E25 to E29)
 

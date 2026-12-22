@@ -29,6 +29,8 @@ Added 22 December 2026.
 2. **Insurance.** Professional indemnity and cyber insurance are to be in place by the first payment or the first user who is not a friend (DECISIONS round 3 item 16). Is any cover a condition of what Flump says or does?
 3. **Countries outside the UK.** No country opens until it has an entry in the advice-boundary policy. For Ireland, the first: what does Irish law ask of a guidance service, of the privacy notice (including an EU representative under Article 27) and of prices and VAT?
 
+4. **Date reminders.** The phone app is being built to remind a person before a date they saved, such as a fixed mortgage rate ending or a tax payment date, with the same starting time, one month before, planned for every kind of reminder. Does a reminder raise any advice issue, and what liability arises if one is late or does not arrive?
+
 ## Before this goes to the solicitor
 
 - Re-read each source document: line references and versions drift.
