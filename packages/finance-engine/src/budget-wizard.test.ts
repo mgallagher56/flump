@@ -252,7 +252,7 @@ describe("costs for children", () => {
           { ...nursery, id: "nursery", amount: 850 },
           { ...uniform, id: "uniform", amount: 180 },
         ],
-        { monthlyTakeHome: null, housingPayment: null, accounts: null },
+        { monthlyTakeHome: null, housingPayment: null, accounts: null, month: "2026-12" },
       ).totalExpenses,
     ).toBe(865);
   });
