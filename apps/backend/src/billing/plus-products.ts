@@ -1,0 +1,43 @@
+import type { BillingPlan, PlanPeople } from "@flump/api-contract";
+
+/** What a Flump Plus product sells: how often it is paid, and for how many people. */
+export interface PlusProduct {
+  plan: BillingPlan;
+  people: PlanPeople;
+}
+
+/**
+ * Every Flump Plus product Flump sells. The key is the Stripe price's lookup key and the store
+ * product id, the same name in both.
+ */
+const PLUS_PRODUCTS: ReadonlyMap<string, PlusProduct> = new Map([
+  ["flump_plus_monthly", { plan: "monthly", people: 1 }],
+  ["flump_plus_annual", { plan: "annual", people: 1 }],
+  ["flump_plus_two_monthly", { plan: "monthly", people: 2 }],
+  ["flump_plus_two_annual", { plan: "annual", people: 2 }],
+]);
+
+/** The product with this id, or null for anything Flump does not sell. */
+export function plusProduct(id: string | null | undefined): PlusProduct | null {
+  return PLUS_PRODUCTS.get(id ?? "") ?? null;
+}
+
+/** The Stripe lookup key of the price for a plan. */
+export function plusLookupKey(plan: BillingPlan, people: PlanPeople): string {
+  return people === 2 ? `flump_plus_two_${plan}` : `flump_plus_${plan}`;
+}
+
+/** The caller's ($1) live plan for one paid through Stripe: the one that can move to two. */
+export const SINGLE_STRIPE_PLAN_SQL = `SELECT "plan", "provider_ref" FROM "entitlement_grants"
+  WHERE "user_id" = $1 AND "source" = 'stripe' AND "status" = 'active'
+    AND "people" = 1 AND "current_period_end" > now()
+  ORDER BY "current_period_end" DESC LIMIT 1`;
+
+/**
+ * The plans for two a plan for one can move to. A year's plan moves only to the year for two: a
+ * move to monthly waits for the end of the year paid for, so the second person would get nothing
+ * until then.
+ */
+export function plansForTwoFrom(plan: BillingPlan): Array<BillingPlan> {
+  return plan === "annual" ? ["annual"] : ["monthly", "annual"];
+}

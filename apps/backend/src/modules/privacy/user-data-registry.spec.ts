@@ -199,12 +199,18 @@ describe("user-data registry coverage", () => {
 
   describe("linked tables (the invite-only beta)", () => {
     it.each(USER_LINKED_TABLES.map((t) => [t.entity.name, t] as const))(
-      "%s: links to the user through its one user column, with no relation",
+      "%s: links to the user through its declared user columns, with no relation",
       (_name, t) => {
         const userLike = columnsOf(t.entity)
           .filter((c) => isUserLikeColumn(c) && !notALink(t.entity, c.propertyName))
           .map((c) => c.propertyName);
-        expect(userLike, t.entity.name).toEqual([t.userColumn]);
+        const second = t.secondUserColumn ? [t.secondUserColumn] : [];
+        expect(userLike, t.entity.name).toEqual([t.userColumn, ...second]);
+        if (t.secondUserColumn) {
+          // Erasing either person deletes the row, and neither is told who the other is.
+          expect(t.erasure).toBe("delete-rows");
+          expect(Object.keys(t.export.excluded)).toContain(t.secondUserColumn);
+        }
         expect(relationsOf(t.entity), t.entity.name).toEqual([]);
         // A user_id column is only ever deleted with the user, never blanked.
         if (t.userColumn === "userId") {

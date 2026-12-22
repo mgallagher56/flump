@@ -941,6 +941,8 @@ flowchart LR
   f_billing_customer(["Billing Stripe customer id"])
   f_plus_entitlement(["Flump Plus entitlement grants"])
   s_settings --> f_plus_entitlement
+  f_plus_second_place(["The second place on a Flump Plus plan for two"])
+  s_settings --> f_plus_second_place
   f_legal_notice_sent(["Legal change emails sent"])
   s_settings --> f_legal_notice_sent
   f_check_in_reminder_consent(["Check-in reminder email consent"])

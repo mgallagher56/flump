@@ -2,6 +2,7 @@ import type {
   BillingPlan,
   BillingSessionUrlResponse,
   EntitlementsResponse,
+  PlanPeople,
 } from "@flump/api-contract";
 import {
   ConflictException,
@@ -19,20 +20,31 @@ import {
   resolveBillingWebOrigin,
 } from "../../billing/billing.config";
 import { PlanService } from "../../billing/plan.service";
+import {
+  plansForTwoFrom,
+  plusLookupKey,
+  plusProduct,
+  SINGLE_STRIPE_PLAN_SQL,
+} from "../../billing/plus-products";
 import { StripeCleanup } from "../../billing/stripe-cleanup";
 import { BILLING_STRIPE_CLIENT } from "../../billing/stripe.client";
 import type { BillingQueryDb, BillingStripeClient, BillingTxDb } from "../../billing/stripe.client";
 import { safeErrorSummary } from "../../common/log-safe";
 import { parseRows } from "../../common/parse-rows";
+import { featureDisabledException } from "../../features/feature-gate.interceptor";
 
 const PRICE_CACHE_TTL_MS = 5 * 60 * 1000;
 
-const LOOKUP_KEYS: Readonly<Record<BillingPlan, string>> = {
-  monthly: "flump_plus_monthly",
-  annual: "flump_plus_annual",
-};
-
 const CustomerRow = z.object({ stripe_customer_id: z.string() });
+const GrantRefRow = z.object({ provider_ref: z.string() });
+const FoundRow = z.object({ found: z.boolean() });
+
+/** 409: there is no single plan paid through Stripe to move to the plan for two. */
+const planChangeUnavailable = () =>
+  new ConflictException({
+    code: "plan_change_unavailable",
+    message: "There is no plan paid on the website to change.",
+  });
 
 @Injectable()
 export class BillingService {
@@ -41,7 +53,10 @@ export class BillingService {
 
   constructor(
     @Inject(DataSource) private readonly dataSource: BillingTxDb,
-    @Inject(PlanService) private readonly planService: Pick<PlanService, "getEntitlement">,
+    @Inject(PlanService) private readonly planService: Pick<
+      PlanService,
+      "getEntitlement" | "isForTwoOpenFor"
+    >,
     @Optional()
     @Inject(BILLING_STRIPE_CLIENT)
     private readonly stripe: BillingStripeClient | null = null,
@@ -59,11 +74,19 @@ export class BillingService {
     return this.planService.getEntitlement(userId);
   }
 
-  /** Creates a Stripe Checkout Session for Flump Plus (monthly or annual). */
+  /**
+   * Creates a Stripe Checkout Session for Flump Plus, monthly or annual, for one person or two. The
+   * second person on somebody else's plan may buy their own: they lose the other when they leave it
+   * or it ends.
+   */
   async createCheckoutSession(
     userId: string,
     plan: BillingPlan,
+    people: PlanPeople = 1,
   ): Promise<BillingSessionUrlResponse> {
+    if (people === 2 && !(await this.planService.isForTwoOpenFor(userId))) {
+      throw featureDisabledException();
+    }
     const stripe = this.requireStripe();
     const origin = resolveBillingWebOrigin(process.env);
     if (!origin) {
@@ -71,7 +94,7 @@ export class BillingService {
     }
 
     const current = await this.planService.getEntitlement(userId);
-    if (current.plus) {
+    if (current.plus && !current.shared) {
       throw new ConflictException({
         code: "already_plus",
         message: "You already have Flump Plus.",
@@ -79,7 +102,7 @@ export class BillingService {
     }
 
     const customerId = await this.findOrCreateCustomer(stripe, userId);
-    const priceId = await this.resolvePriceId(stripe, LOOKUP_KEYS[plan]);
+    const priceId = await this.resolvePriceId(stripe, plusLookupKey(plan, people));
     const session = await stripe.createCheckoutSession({
       customerId,
       priceId,
@@ -94,15 +117,9 @@ export class BillingService {
     return { url: session.url };
   }
 
-  /** Creates a Stripe Billing Portal session using the configured Flump portal configuration. */
+  /** Creates a Stripe Billing Portal session using the Flump portal configuration for the caller. */
   async createPortalSession(userId: string): Promise<BillingSessionUrlResponse> {
     const stripe = this.requireStripe();
-    const portalConfigId = process.env.STRIPE_PORTAL_CONFIG_ID?.trim();
-    const origin = resolveBillingWebOrigin(process.env);
-    if (!portalConfigId || !origin) {
-      throw billingUnavailableException();
-    }
-
     const customerId = await this.findCustomerId(userId);
     if (!customerId) {
       throw new NotFoundException({
@@ -110,13 +127,84 @@ export class BillingService {
         message: "No billing account was found.",
       });
     }
-
+    // Stripe's page offers the plan for two only to somebody Flump offers it to or who pays for it.
+    const forTwo =
+      (await this.planService.isForTwoOpenFor(userId)) || (await this.paysForTwo(userId));
     const session = await stripe.createPortalSession({
       customerId,
-      configurationId: portalConfigId,
-      returnUrl: `${origin}/app/settings?tab=plan`,
+      ...this.portalSettings(forTwo),
     });
     return { url: session.url };
+  }
+
+  /**
+   * Stripe's page to confirm moving the caller's single plan to the plan for two, with what is due.
+   * Changes nothing itself: the subscription's own webhook says when it has changed.
+   */
+  async createChangeToTwoSession(
+    userId: string,
+    plan: BillingPlan,
+  ): Promise<BillingSessionUrlResponse> {
+    const stripe = this.requireStripe();
+    // The ordinary portal configuration does not offer these prices, so there is no falling back.
+    if (!process.env.STRIPE_PORTAL_FOR_TWO_CONFIG_ID?.trim()) {
+      throw billingUnavailableException();
+    }
+    const customerId = await this.findCustomerId(userId);
+    const grants = parseRows(
+      "billing.change-to-two-grant",
+      GrantRefRow,
+      await this.dataSource.query(SINGLE_STRIPE_PLAN_SQL, [userId]),
+    );
+    const subscriptionId = grants[0]?.provider_ref;
+    if (!customerId || !subscriptionId) {
+      throw planChangeUnavailable();
+    }
+    const subscription = await stripe.retrieveSubscription(subscriptionId);
+    const item = subscription.items?.data?.find(
+      (i) => plusProduct(i.price?.lookup_key)?.people === 1,
+    );
+    const itemId = item?.id;
+    const current = plusProduct(item?.price?.lookup_key)?.plan;
+    if (!itemId || !current || !plansForTwoFrom(current).includes(plan)) {
+      throw planChangeUnavailable();
+    }
+    const session = await stripe.createPlanChangeSession({
+      customerId,
+      ...this.portalSettings(true),
+      subscriptionId,
+      itemId,
+      priceId: await this.resolvePriceId(stripe, plusLookupKey(plan, 2)),
+    });
+    return { url: session.url };
+  }
+
+  /** The portal configuration (the one with the plan for two when `forTwo`) and the way back. */
+  private portalSettings(forTwo: boolean): { configurationId: string; returnUrl: string } {
+    const configurationId = (
+      (forTwo ? process.env.STRIPE_PORTAL_FOR_TWO_CONFIG_ID?.trim() : "") ||
+      process.env.STRIPE_PORTAL_CONFIG_ID
+    )?.trim();
+    const origin = resolveBillingWebOrigin(process.env);
+    if (!configurationId || !origin) {
+      throw billingUnavailableException();
+    }
+    return { configurationId, returnUrl: `${origin}/app/settings?tab=plan` };
+  }
+
+  private async paysForTwo(userId: string): Promise<boolean> {
+    const rows = parseRows(
+      "billing.pays-for-two",
+      FoundRow,
+      await this.dataSource.query(
+        `SELECT EXISTS (
+           SELECT 1 FROM "entitlement_grants"
+           WHERE "user_id" = $1 AND "source" = 'stripe' AND "status" = 'active' AND "people" = 2
+         ) AS "found"`,
+        [userId],
+      ),
+    );
+    return rows[0]?.found === true;
   }
 
   private requireStripe(): BillingStripeClient {

@@ -28,6 +28,7 @@ export const FEATURE_DEFAULTS: Readonly<Record<FeatureKey, FeatureState>> = {
   connectAi: "on",
   household: "on",
   plus: "off",
+  plusForTwo: "off",
   ask: "off",
   driveReceipts: "off",
   receiptReading: "off",
@@ -55,6 +56,25 @@ export function stateOf(
   return saved.get(key) ?? FEATURE_DEFAULTS[key];
 }
 
+/** An area that is part of another one: never open to more people than the area it belongs to. */
+const PART_OF: Partial<Record<FeatureKey, FeatureKey>> = { plusForTwo: "plus" };
+
+const OPENNESS: Readonly<Record<FeatureState, number>> = { off: 0, testers: 1, on: 2 };
+
+/** The state that applies: the area's own, held to that of the area it is part of. */
+export function effectiveStateOf(
+  key: FeatureKey,
+  saved: ReadonlyMap<FeatureKey, FeatureState>,
+): FeatureState {
+  const own = stateOf(key, saved);
+  const whole = PART_OF[key];
+  if (!whole) {
+    return own;
+  }
+  const outer = stateOf(whole, saved);
+  return OPENNESS[outer] < OPENNESS[own] ? outer : own;
+}
+
 /** Whether an area in `state` is on for a caller: `testers` only for a tester, `on` for all. */
 export function isOnFor(state: FeatureState, tester: boolean): boolean {
   if (state === "on") {
@@ -68,5 +88,5 @@ export function featuresOnFor(
   saved: ReadonlyMap<FeatureKey, FeatureState>,
   tester: boolean,
 ): Array<FeatureKey> {
-  return FEATURE_KEYS.filter((key) => isOnFor(stateOf(key, saved), tester));
+  return FEATURE_KEYS.filter((key) => isOnFor(effectiveStateOf(key, saved), tester));
 }

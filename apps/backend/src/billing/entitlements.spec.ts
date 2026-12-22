@@ -1,11 +1,20 @@
 import { describe, expect, it } from "vite-plus/test";
-import { computeEntitlement, mapStripeSubscriptionStatus } from "./entitlements";
+import {
+  computeEntitlement,
+  mapStripeSubscriptionStatus,
+  resolveEntitlement,
+} from "./entitlements";
 
 describe("computeEntitlement", () => {
   const now = new Date("2026-12-16T12:00:00.000Z");
 
   it("returns false/null/null when there are no grants or only ended grants", () => {
-    expect(computeEntitlement([], now)).toEqual({ plus: false, until: null, source: null });
+    expect(computeEntitlement([], now)).toEqual({
+      plus: false,
+      until: null,
+      source: null,
+      shared: false,
+    });
     expect(
       computeEntitlement(
         [
@@ -18,7 +27,7 @@ describe("computeEntitlement", () => {
         ],
         now,
       ),
-    ).toEqual({ plus: false, until: null, source: null });
+    ).toEqual({ plus: false, until: null, source: null, shared: false });
   });
 
   it("treats currentPeriodEnd exactly at now or earlier as ended, and 1ms later as active", () => {
@@ -35,7 +44,7 @@ describe("computeEntitlement", () => {
         ],
         now,
       ),
-    ).toEqual({ plus: false, until: null, source: null });
+    ).toEqual({ plus: false, until: null, source: null, shared: false });
 
     // Boundary: period end equal to now -> expired (must be strictly in the future)
     expect(
@@ -50,7 +59,7 @@ describe("computeEntitlement", () => {
         ],
         now,
       ),
-    ).toEqual({ plus: false, until: null, source: null });
+    ).toEqual({ plus: false, until: null, source: null, shared: false });
 
     // Boundary: period end 1ms after now -> active
     const future = new Date(now.getTime() + 1);
@@ -59,7 +68,7 @@ describe("computeEntitlement", () => {
         [{ source: "stripe", plan: "monthly", status: "active", currentPeriodEnd: future }],
         now,
       ),
-    ).toEqual({ plus: true, until: future.toISOString(), source: "stripe" });
+    ).toEqual({ plus: true, until: future.toISOString(), source: "stripe", shared: false });
   });
 
   it("picks the active grant with the latest currentPeriodEnd", () => {
@@ -73,7 +82,7 @@ describe("computeEntitlement", () => {
         ],
         now,
       ),
-    ).toEqual({ plus: true, until: later.toISOString(), source: "stripe" });
+    ).toEqual({ plus: true, until: later.toISOString(), source: "stripe", shared: false });
 
     // Reverse order produces the same result
     expect(
@@ -84,7 +93,7 @@ describe("computeEntitlement", () => {
         ],
         now,
       ),
-    ).toEqual({ plus: true, until: later.toISOString(), source: "stripe" });
+    ).toEqual({ plus: true, until: later.toISOString(), source: "stripe", shared: false });
   });
 
   it("gives a manual grant priority over dated subscriptions and ignores ended manual grants", () => {
@@ -97,7 +106,7 @@ describe("computeEntitlement", () => {
         ],
         now,
       ),
-    ).toEqual({ plus: true, until: null, source: "manual" });
+    ).toEqual({ plus: true, until: null, source: "manual", shared: false });
 
     // Ended manual grant falls back to active subscription
     expect(
@@ -108,7 +117,7 @@ describe("computeEntitlement", () => {
         ],
         now,
       ),
-    ).toEqual({ plus: true, until: subEnd.toISOString(), source: "play" });
+    ).toEqual({ plus: true, until: subEnd.toISOString(), source: "play", shared: false });
   });
 
   it("denies access for other grants with null currentPeriodEnd while allowing manual", () => {
@@ -121,7 +130,7 @@ describe("computeEntitlement", () => {
         ],
         now,
       ),
-    ).toEqual({ plus: false, until: null, source: null });
+    ).toEqual({ plus: false, until: null, source: null, shared: false });
 
     // A malformed null-period-end subscription never overrides a real dated grant
     expect(
@@ -132,14 +141,14 @@ describe("computeEntitlement", () => {
         ],
         now,
       ),
-    ).toEqual({ plus: true, until: subEnd.toISOString(), source: "app_store" });
+    ).toEqual({ plus: true, until: subEnd.toISOString(), source: "app_store", shared: false });
 
     expect(
       computeEntitlement(
         [{ source: "manual", plan: "manual", status: "active", currentPeriodEnd: null }],
         now,
       ),
-    ).toEqual({ plus: true, until: null, source: "manual" });
+    ).toEqual({ plus: true, until: null, source: "manual", shared: false });
   });
 });
 
@@ -172,6 +181,7 @@ describe("computeEntitlement tie-breaking", () => {
       plus: true,
       until: sameEnd.toISOString(),
       source: "stripe",
+      shared: false,
     });
   });
 });
@@ -190,7 +200,7 @@ describe("computeEntitlement with a Stripe grant and a store grant", () => {
         ],
         now,
       ),
-    ).toEqual({ plus: true, until: storeEnd.toISOString(), source: "play" });
+    ).toEqual({ plus: true, until: storeEnd.toISOString(), source: "play", shared: false });
     expect(
       computeEntitlement(
         [
@@ -199,7 +209,7 @@ describe("computeEntitlement with a Stripe grant and a store grant", () => {
         ],
         now,
       ),
-    ).toEqual({ plus: true, until: stripeEnd.toISOString(), source: "stripe" });
+    ).toEqual({ plus: true, until: stripeEnd.toISOString(), source: "stripe", shared: false });
   });
 
   it("gives no Plus when the store grant was refunded and the Stripe period is over", () => {
@@ -218,6 +228,58 @@ describe("computeEntitlement with a Stripe grant and a store grant", () => {
         ],
         now,
       ),
-    ).toEqual({ plus: false, until: null, source: null });
+    ).toEqual({ plus: false, until: null, source: null, shared: false });
+  });
+});
+
+const annualGrant = (end: string, status: "active" | "ended" = "active") => ({
+  source: "stripe" as const,
+  plan: "annual" as const,
+  status,
+  currentPeriodEnd: new Date(end),
+});
+
+describe("resolveEntitlement", () => {
+  const now = new Date("2026-12-22T12:00:00.000Z");
+  const none = { plus: false, until: null, source: null, shared: false };
+
+  it("gives the second person Plus until the payer's own plan ends, without saying how it is paid", () => {
+    expect(
+      resolveEntitlement(
+        [],
+        { grants: [annualGrant("2027-06-01T00:00:00.000Z")], endsAt: null },
+        now,
+      ),
+    ).toEqual({ plus: true, until: "2027-06-01T00:00:00.000Z", source: null, shared: true });
+  });
+
+  it("ends at the earlier of the payer's plan and the notice of a person they removed", () => {
+    const grants = [annualGrant("2027-01-01T00:00:00.000Z")];
+    const until = (endsAt: string) =>
+      resolveEntitlement([], { grants, endsAt: new Date(endsAt) }, now);
+    expect(until("2026-12-30T00:00:00.000Z").until).toBe("2026-12-30T00:00:00.000Z");
+    expect(until("2027-01-05T00:00:00.000Z").until).toBe("2027-01-01T00:00:00.000Z");
+    // The notice runs out at exactly now.
+    expect(until("2026-12-22T12:00:00.000Z")).toEqual(none);
+  });
+
+  it("gives nothing once the payer's plan has ended", () => {
+    for (const g of [
+      annualGrant("2026-12-22T12:00:00.000Z"),
+      annualGrant("2027-06-01T00:00:00.000Z", "ended"),
+    ]) {
+      expect(resolveEntitlement([], { grants: [g], endsAt: null }, now)).toEqual(none);
+    }
+    expect(resolveEntitlement([], null, now)).toEqual(none);
+  });
+
+  it("puts a person's own plan first, even when it ends sooner", () => {
+    expect(
+      resolveEntitlement(
+        [annualGrant("2027-01-01T00:00:00.000Z")],
+        { grants: [annualGrant("2027-06-01T00:00:00.000Z")], endsAt: null },
+        now,
+      ),
+    ).toEqual({ plus: true, until: "2027-01-01T00:00:00.000Z", source: "stripe", shared: false });
   });
 });

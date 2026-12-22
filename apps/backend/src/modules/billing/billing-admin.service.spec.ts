@@ -21,7 +21,12 @@ interface CapturedAuditRow {
 function makeHarness(options: {
   queryResults?: Array<QueryResult>;
   auditInsertImpl?: () => Promise<void>;
-  entitlement?: { plus: boolean; until: string | null; source: "manual" | "stripe" | null };
+  entitlement?: {
+    plus: boolean;
+    until: string | null;
+    source: "manual" | "stripe" | null;
+    shared: boolean;
+  };
 }) {
   const queries: Array<{ sql: string; params: unknown }> = [];
   const auditInserts: Array<CapturedAuditRow> = [];
@@ -62,7 +67,12 @@ function makeHarness(options: {
     return work(manager);
   });
 
-  const expectedEntitlement = options.entitlement ?? { plus: false, until: null, source: null };
+  const expectedEntitlement = options.entitlement ?? {
+    plus: false,
+    until: null,
+    source: null,
+    shared: false,
+  };
   const planService = {
     getEntitlement: vi.fn(async () => expectedEntitlement),
   };
@@ -78,14 +88,14 @@ describe("BillingAdminService", () => {
     const expectedRef = manualAdminGrantProviderRef(userId);
     const { service, manager, queries, auditInserts, planService } = makeHarness({
       queryResults: [[{ id: grantId }]],
-      entitlement: { plus: true, until: null, source: "manual" },
+      entitlement: { plus: true, until: null, source: "manual", shared: false },
     });
 
     const result = await service.setManualPlus(userId, true);
 
     expect(result).toEqual({
       enabled: true,
-      entitlements: { plus: true, until: null, source: "manual" },
+      entitlements: { plus: true, until: null, source: "manual", shared: false },
     });
     expect(queries).toHaveLength(1);
     expect(queries[0]?.sql).toContain(`INSERT INTO "entitlement_grants"`);
@@ -109,14 +119,14 @@ describe("BillingAdminService", () => {
     const userId = randId("user");
     const { service, auditInserts, planService } = makeHarness({
       queryResults: [[]],
-      entitlement: { plus: true, until: null, source: "stripe" },
+      entitlement: { plus: true, until: null, source: "stripe", shared: false },
     });
 
     const result = await service.setManualPlus(userId, true);
 
     expect(result).toEqual({
       enabled: true,
-      entitlements: { plus: true, until: null, source: "stripe" },
+      entitlements: { plus: true, until: null, source: "stripe", shared: false },
     });
     expect(auditInserts).toEqual([]);
     expect(planService.getEntitlement).toHaveBeenCalledTimes(1);
@@ -128,14 +138,14 @@ describe("BillingAdminService", () => {
     const expectedRef = manualAdminGrantProviderRef(userId);
     const { service, manager, queries, auditInserts, planService } = makeHarness({
       queryResults: [[[{ id: grantId }], 1]],
-      entitlement: { plus: false, until: null, source: null },
+      entitlement: { plus: false, until: null, source: null, shared: false },
     });
 
     const result = await service.setManualPlus(userId, false);
 
     expect(result).toEqual({
       enabled: false,
-      entitlements: { plus: false, until: null, source: null },
+      entitlements: { plus: false, until: null, source: null, shared: false },
     });
     expect(queries).toHaveLength(1);
     expect(queries[0]?.sql).toContain(`DELETE FROM "entitlement_grants"`);
@@ -160,14 +170,14 @@ describe("BillingAdminService", () => {
     const userId = randId("user");
     const { service, auditInserts, planService } = makeHarness({
       queryResults: [[[], 0]],
-      entitlement: { plus: false, until: null, source: null },
+      entitlement: { plus: false, until: null, source: null, shared: false },
     });
 
     const result = await service.setManualPlus(userId, false);
 
     expect(result).toEqual({
       enabled: false,
-      entitlements: { plus: false, until: null, source: null },
+      entitlements: { plus: false, until: null, source: null, shared: false },
     });
     expect(auditInserts).toEqual([]);
     expect(planService.getEntitlement).toHaveBeenCalledTimes(1);
@@ -182,14 +192,14 @@ describe("BillingAdminService", () => {
       const userId = randId("user");
       const { service, queries, planService } = makeHarness({
         queryResults: [rows.map((r) => ({ ...r }))],
-        entitlement: { plus: true, until: null, source: "stripe" },
+        entitlement: { plus: true, until: null, source: "stripe", shared: false },
       });
 
       const result = await service.getManualPlus(userId);
 
       expect(result).toEqual({
         enabled,
-        entitlements: { plus: true, until: null, source: "stripe" },
+        entitlements: { plus: true, until: null, source: "stripe", shared: false },
       });
       expect(queries).toHaveLength(1);
       expect(queries[0]?.sql).toContain(

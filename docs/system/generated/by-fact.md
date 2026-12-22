@@ -77,6 +77,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Sign-in email address](#sign-in-email) | fact | preferences | Not checked |
 | [Billing Stripe customer id](#billing-customer) | fact | preferences | Holds |
 | [Flump Plus entitlement grants](#plus-entitlement) | fact | preferences | Holds |
+| [The second place on a Flump Plus plan for two](#plus-second-place) | fact | preferences | Holds |
 | [Legal change emails sent](#legal-notice-sent) | fact | preferences | Holds |
 | [Check-in reminder email consent](#check-in-reminder-consent) | fact | preferences | Holds |
 | [News and offers by email consent](#news-email-consent) | fact | preferences | Holds |
@@ -2313,8 +2314,8 @@ Read by:
 
 - Id: `plus-entitlement` (stored fact)
 - Verdict: Holds. Findings: none. Links: none.
-- Source of truth: `entitlement_grants (source, plan, provider_ref, status, current_period_end, ended_reason)` in `apps/backend/src/entities/entitlement-grant.entity.ts`
-- Note: Added by Flump Plus PR A. One grant row per provider subscription, payment, or admin manual toggle (source 'manual', plan 'manual', provider_ref 'admin:<userId>'); computeEntitlement computes active Plus status, end time, and source from these rows. PlanService.getEntitlement ignores an admin manual grant once its user is no longer in BETA_ADMIN_USER_IDS.
+- Source of truth: `entitlement_grants (source, plan, people, provider_ref, status, current_period_end, ended_reason, purchased_at)` in `apps/backend/src/entities/entitlement-grant.entity.ts`
+- Note: Added by Flump Plus PR A. One grant row per provider subscription, payment, or admin manual toggle (source 'manual', plan 'manual', provider_ref 'admin:<userId>'); computeEntitlement computes active Plus status, end time, and source from these rows. PlanService.getEntitlement ignores an admin manual grant once its user is no longer in BETA_ADMIN_USER_IDS. A grant with people 2 (Flump Plus for two) also gives Plus to the second person in plus_members: getEntitlement reads the payer's row each time and no copy is kept.
 
 Other stores:
 
@@ -2323,6 +2324,27 @@ Other stores:
 Entered or changed by:
 
 - Settings: `apps/backend/src/modules/billing/billing-admin.controller.ts` (POST /v1/beta/admin/plus toggles a manual grant (source 'manual', plan 'manual', provider_ref 'admin:<userId>') for the beta-admin caller's own account, called from Settings route action (apps/web/app/routes/app.settings.tsx).)
+
+Read by:
+
+- none
+
+### The second place on a Flump Plus plan for two
+
+<a id="plus-second-place"></a>
+
+- Id: `plus-second-place` (stored fact)
+- Verdict: Holds. Findings: none. Links: none.
+- Source of truth: `plus_members (payer_user_id, ends_at)` in `apps/backend/src/entities/plus-member.entity.ts`
+- Note: One second person a payer and one payer a second person. Holds who pays and until when only; whether the second person has Plus is worked out from the payer's entitlement_grants row (plus-entitlement). Neither person is told who the other is. Behind the plusForTwo rollout flag, off.
+
+Other stores:
+
+- none
+
+Entered or changed by:
+
+- Settings: `apps/backend/src/modules/billing/plus-sharing.controller.ts` (POST /v1/plus-sharing/invitations/accept (the second person joins by the payer's link), /remove (the payer, sets ends_at) and /leave (the second person, deletes the row). No screen yet: the web and phone screens come in the next change.)
 
 Read by:
 

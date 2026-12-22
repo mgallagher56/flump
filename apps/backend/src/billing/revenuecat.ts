@@ -1,6 +1,8 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import type { BillingPlan, EntitlementSource } from "@flump/api-contract";
+import type { BillingPlan, EntitlementSource, PlanPeople } from "@flump/api-contract";
 import { z } from "zod";
+import { plusProduct } from "./plus-products";
+import type { PlusProduct } from "./plus-products";
 
 /** RevenueCat's prefix for an app user id made before `Purchases.logIn`: never a Flump user. */
 const REVENUECAT_ANONYMOUS_PREFIX = "$RCAnonymousID";
@@ -79,7 +81,16 @@ interface GrantTarget {
   userIds: Array<string>;
   source: StoreSource;
   plan: BillingPlan;
+  /** How many people the product covers. */
+  people: PlanPeople;
   providerRef: string;
+  /**
+   * When the store transaction behind this event was bought. Apple keeps one
+   * `original_transaction_id` when the person moves to another product or subscribes again in the
+   * same group, so this says which event is about the plan they hold now, and a grant ended by a
+   * refund is reactivated only by an event bought after the refund.
+   */
+  purchasedAt: Date | null;
 }
 
 export type RevenueCatAction =
@@ -87,12 +98,6 @@ export type RevenueCatAction =
   | (GrantTarget & {
       kind: "activate";
       periodEnd: Date;
-      /**
-       * When the store transaction behind this event was bought. A grant ended by a refund is
-       * reactivated only by an event bought after the refund: Apple keeps one
-       * `original_transaction_id` when the person subscribes again in the same group.
-       */
-      purchasedAt: Date | null;
     })
   | (GrantTarget & {
       kind: "end";
@@ -161,19 +166,12 @@ export function flumpUserIdFrom(appUserId: string | null | undefined): string | 
 }
 
 /**
- * The plan a store product id sells, or null for any other product. The ids are the same names as
+ * What a store product id sells, or null for any other product. The ids are the same names as
  * the Stripe price lookup keys. Google Play reports a subscription as `<product id>:<base plan id>`;
  * only the part before `:` counts.
  */
-export function planForProduct(productId: string | null | undefined): BillingPlan | null {
-  switch ((productId ?? "").split(":")[0]?.trim()) {
-    case "flump_plus_monthly":
-      return "monthly";
-    case "flump_plus_annual":
-      return "annual";
-    default:
-      return null;
-  }
+export function productFor(productId: string | null | undefined): PlusProduct | null {
+  return plusProduct((productId ?? "").split(":")[0]?.trim());
 }
 
 const ignore = (reason: string): RevenueCatAction => ({ kind: "ignore", reason });
@@ -250,17 +248,17 @@ export function planRevenueCatEvent(
   if (userIds.length === 0) {
     return ignore("anonymous_user");
   }
-  const plan = planForProduct(event.product_id);
-  if (!plan) {
+  const product = productFor(event.product_id);
+  if (!product) {
     return ignore("unrecognised_product");
   }
   const providerRef = (event.original_transaction_id ?? event.transaction_id ?? "").trim();
   if (providerRef.length === 0 || providerRef.length > MAX_REF_LENGTH) {
     return ignore("missing_transaction");
   }
-  const target: GrantTarget = { userIds, source, plan, providerRef };
-  const expiresAt = dateFromMs(event.expiration_at_ms);
   const purchasedAt = dateFromMs(event.purchased_at_ms);
+  const target: GrantTarget = { userIds, source, ...product, providerRef, purchasedAt };
+  const expiresAt = dateFromMs(event.expiration_at_ms);
 
   if (isRefund) {
     return {
@@ -279,7 +277,7 @@ export function planRevenueCatEvent(
   if (isRefundReversed) {
     return { ...target, kind: "restore", periodEnd: expiresAt };
   }
-  return { ...target, kind: "activate", periodEnd: expiresAt, purchasedAt };
+  return { ...target, kind: "activate", periodEnd: expiresAt };
 }
 
 /**

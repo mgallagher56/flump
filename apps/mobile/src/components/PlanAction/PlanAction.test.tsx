@@ -18,11 +18,12 @@ import {
   storePackages,
 } from "./PlanAction.states";
 
-const FREE: EntitlementsResponse = { plus: false, until: null, source: null };
+const FREE: EntitlementsResponse = { plus: false, until: null, source: null, shared: false };
 const PLUS: EntitlementsResponse = {
   plus: true,
   until: "2027-12-20T10:00:00.000Z",
   source: "app_store",
+  shared: false,
 };
 
 function fakePlus(overrides: Partial<PlusPurchases<PlanPackage>> = {}) {

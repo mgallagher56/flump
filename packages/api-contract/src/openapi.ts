@@ -142,6 +142,22 @@ const errorResponsesFor = (route: RouteDefinition) => {
   if (route.id === "billing.checkout") {
     out["409"] = errorResponse("`already_plus`: the caller already has an active Flump Plus plan.");
   }
+  if (route.id === "billing.changeToTwo") {
+    out["409"] = errorResponse(
+      "`plan_change_unavailable`: the caller has no single Flump Plus plan paid through Stripe to change.",
+    );
+  }
+  if (route.id === "plusSharing.createInvitation") {
+    out["409"] = errorResponse(
+      "`not_paying_for_two`: the caller does not pay for a plan for two. `second_person_already_joined`: the second place is taken.",
+    );
+  }
+  if (route.id === "plusSharing.previewInvitation" || route.id === "plusSharing.acceptInvitation") {
+    out["409"] = errorResponse(
+      "`already_on_plan_for_two`: somebody already pays for the caller's Flump Plus.",
+    );
+    out["410"] = errorResponse("`invite_unusable`: this link cannot be used.");
+  }
   if (route.id === "billing.portal") {
     out["404"] = errorResponse("`no_billing_customer`: the caller has no Stripe customer yet.");
   }

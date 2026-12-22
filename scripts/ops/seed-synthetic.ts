@@ -141,7 +141,10 @@ export const USER_DATA_TABLES = [
   // Flump Plus entitlements and the user's Stripe customer link: cleared so a reseed starts every
   // persona on the free plan. Deleting a billing_customers row queues its Stripe customer in
   // stripe_customer_deletions (an operational table, kept below) through the delete trigger.
+  // Who pays for whose Plus, and open links to a plan for two, go with them.
   "entitlement_grants",
+  "plus_members",
+  "plus_invitations",
   "billing_customers",
   // Legal change emails already sent (user_id, document, version): cleared so a reseeded persona
   // counts as not yet told about the newest terms or privacy notice.

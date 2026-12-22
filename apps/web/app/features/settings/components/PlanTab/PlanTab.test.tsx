@@ -13,17 +13,26 @@ vi.mock("react-router", async () => await vi.importActual("react-router"));
 
 /** The Plan tab with a Stripe plan, inside a data router. */
 function StripePlanTab() {
-  return <PlanTab plan={{ plus: true, until: "2027-01-16T12:00:00.000Z", source: "stripe" }} />;
+  return (
+    <PlanTab
+      plan={{ plus: true, until: "2027-01-16T12:00:00.000Z", source: "stripe", shared: false }}
+    />
+  );
 }
 
 /** A non-admin Plan tab with a free plan, inside a data router. */
 function PlanTabWithFreePlan() {
-  return <PlanTab plan={{ plus: false, until: null, source: null }} />;
+  return <PlanTab plan={{ plus: false, until: null, source: null, shared: false }} />;
 }
 
 /** An admin Plan tab whose switch state could not be read. */
 function AdminPlanTabUnreadSwitch() {
-  return <PlanTab adminPlusEnabled={null} plan={{ plus: false, until: null, source: null }} />;
+  return (
+    <PlanTab
+      adminPlusEnabled={null}
+      plan={{ plus: false, until: null, source: null, shared: false }}
+    />
+  );
 }
 
 interface AdminLoaderData {
@@ -87,7 +96,7 @@ describe("<PlanTab />", () => {
   it("shows the switch on from the manual grant even when another open-ended grant is the plan's source, and can turn it off", async () => {
     const submitted: Array<Record<string, FormDataEntryValue>> = [];
     const state: AdminToggleHarnessState = {
-      plan: { plus: true, until: null, source: "stripe" },
+      plan: { plus: true, until: null, source: "stripe", shared: false },
       adminPlusEnabled: true,
       shouldFail: false,
     };
@@ -121,7 +130,7 @@ describe("<PlanTab />", () => {
   it("lets a beta admin toggle manual Plus through the settings action, revalidates, and reports errors", async () => {
     const submitted: Array<Record<string, FormDataEntryValue>> = [];
     const state: AdminToggleHarnessState = {
-      plan: { plus: false, until: null, source: null },
+      plan: { plus: false, until: null, source: null, shared: false },
       adminPlusEnabled: false,
       shouldFail: false,
     };
@@ -139,8 +148,8 @@ describe("<PlanTab />", () => {
           }
           state.adminPlusEnabled = fields.enabled === "true";
           state.plan = state.adminPlusEnabled
-            ? { plus: true, until: null, source: "manual" }
-            : { plus: false, until: null, source: null };
+            ? { plus: true, until: null, source: "manual", shared: false }
+            : { plus: false, until: null, source: null, shared: false };
           return {
             intent: "admin-plus",
             ok: true,

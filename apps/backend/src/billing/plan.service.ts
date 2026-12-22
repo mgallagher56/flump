@@ -8,7 +8,7 @@ import { z } from "zod";
 import { isBetaAdmin } from "../auth/beta-access";
 import { parseRows } from "../common/parse-rows";
 import { FeatureStatesService } from "../features/feature-states.service";
-import { computeEntitlement } from "./entitlements";
+import { resolveEntitlement } from "./entitlements";
 import { manualAdminGrantProviderRef } from "./manual-admin-grant";
 import { londonMonthWindow, ukTaxYearDateWindow } from "./plan-windows";
 import type { BillingQueryDb } from "./stripe.client";
@@ -34,6 +34,8 @@ const GrantRow = z.object({
   plan: z.enum(ENTITLEMENT_PLANS),
   status: z.enum(ENTITLEMENT_STATUSES),
   current_period_end: z.date().nullable(),
+  paid_by_other: z.boolean(),
+  place_ends_at: z.date().nullable(),
 });
 
 const CountRow = z.object({ n: z.coerce.number().int() });
@@ -76,7 +78,9 @@ export class PlanService {
   ) {}
 
   /**
-   * Truthful Plus entitlement status for `userId`, independent of the `plus` rollout flag. A
+   * Truthful Plus entitlement status for `userId`, independent of the `plus` rollout flag. The
+   * second person on a plan for two has Plus from the payer's own grant, read here each time, so it
+   * follows a cancellation, refund, lost dispute or erasure with nothing to keep in step. A
    * beta admin's own manual grant (`manualAdminGrantProviderRef`) counts only while `userId` is
    * still in `BETA_ADMIN_USER_IDS`: once removed they cannot reach the switch to turn it off.
    */
@@ -90,9 +94,16 @@ export class PlanService {
       "billing.entitlements",
       GrantRow,
       await db.query(
-        `SELECT "source", "provider_ref", "plan", "status", "current_period_end"
+        `SELECT "source", "provider_ref", "plan", "status", "current_period_end",
+                false AS "paid_by_other", NULL::timestamptz AS "place_ends_at"
          FROM "entitlement_grants"
-         WHERE "user_id" = $1 AND "status" = 'active'`,
+         WHERE "user_id" = $1 AND "status" = 'active'
+         UNION ALL
+         SELECT g."source", g."provider_ref", g."plan", g."status", g."current_period_end",
+                true, m."ends_at"
+         FROM "plus_members" m
+         JOIN "entitlement_grants" g ON g."user_id" = m."payer_user_id"
+         WHERE m."member_user_id" = $1 AND g."status" = 'active' AND g."people" = 2`,
         [userId],
       ),
     );
@@ -101,15 +112,23 @@ export class PlanService {
       (r) =>
         !(r.source === "manual" && r.provider_ref === adminRef) || isBetaAdmin(process.env, userId),
     );
-    return computeEntitlement(
-      counted.map((r) => ({
-        source: r.source,
-        plan: r.plan,
-        status: r.status,
-        currentPeriodEnd: r.current_period_end,
-      })),
+    const like = (r: z.infer<typeof GrantRow>) => ({
+      source: r.source,
+      plan: r.plan,
+      status: r.status,
+      currentPeriodEnd: r.current_period_end,
+    });
+    const theirs = counted.filter((r) => r.paid_by_other);
+    return resolveEntitlement(
+      counted.filter((r) => !r.paid_by_other).map(like),
+      theirs[0] ? { grants: theirs.map(like), endsAt: theirs[0].place_ends_at } : null,
       now,
     );
+  }
+
+  /** Whether the plan for two is open to `userId` (the `plusForTwo` rollout flag). */
+  async isForTwoOpenFor(userId: string): Promise<boolean> {
+    return this.features.isEnabled("plusForTwo", userId);
   }
 
   /** Whether Flump Plus paywall and free-plan limits are enforced for `userId`. */

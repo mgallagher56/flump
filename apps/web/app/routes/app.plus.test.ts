@@ -44,9 +44,9 @@ describe("Plus routes", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("the Plus page reads the caller's entitlement", async () => {
-    backendFetch.mockResolvedValueOnce({ plus: false, until: null, source: null });
+    backendFetch.mockResolvedValueOnce({ plus: false, until: null, source: null, shared: false });
     expect(await plusLoader(args("/app/plus"))).toMatchObject({
-      data: { entitlements: { plus: false, until: null, source: null } },
+      data: { entitlements: { plus: false, until: null, source: null, shared: false } },
     });
     expect(backendFetch.mock.calls[0]?.[0]).toBe("/me/entitlements");
   });
@@ -58,8 +58,8 @@ describe("Plus routes", () => {
   });
 
   it.each([
-    [{ plus: true, until: null, source: "stripe" }, true],
-    [{ plus: false, until: null, source: null }, false],
+    [{ plus: true, until: null, source: "stripe", shared: false }, true],
+    [{ plus: false, until: null, source: null, shared: false }, false],
   ])("the return page answers plus from the entitlement (%#)", async (entitlements, plus) => {
     backendFetch.mockResolvedValueOnce(entitlements);
     expect(await returnLoader(args("/app/plus/return?session_id=cs_1"))).toMatchObject({

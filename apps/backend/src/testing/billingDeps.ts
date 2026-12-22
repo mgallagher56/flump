@@ -70,7 +70,12 @@ export function allowAllPlanService(
   const ds = new DataSource({ type: "postgres" });
   const features = new FeatureStatesService(ds);
   const service = new PlanService(ds, features);
-  service.getEntitlement = async () => ({ plus: true, until: null, source: "manual" });
+  service.getEntitlement = async () => ({
+    plus: true,
+    until: null,
+    source: "manual",
+    shared: false,
+  });
   service.isPlusEnforcedFor = async () => false;
   service.requirePlus = async () => undefined;
   service.assertWithinLimit = async (

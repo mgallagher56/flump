@@ -14,7 +14,7 @@ import { z } from "zod";
 import { isBetaAdmin } from "../auth/beta-access";
 import { parseRows } from "../common/parse-rows";
 import { envAllows, envAllowsEveryone } from "./env-ceilings";
-import { featuresOnFor, isOnFor, stateOf } from "./feature-flags";
+import { effectiveStateOf, featuresOnFor, isOnFor } from "./feature-flags";
 
 /**
  * How long a read of `feature_states` is reused. The table is a handful of rows the owner changes
@@ -71,7 +71,10 @@ export class FeatureStatesService {
 
   /** Whether one area is on for this caller, by the same three rules as `enabledFor`. */
   async isEnabled(key: FeatureKey, userId: string): Promise<boolean> {
-    const flagged = isOnFor(stateOf(key, await this.saved()), isBetaAdmin(process.env, userId));
+    const flagged = isOnFor(
+      effectiveStateOf(key, await this.saved()),
+      isBetaAdmin(process.env, userId),
+    );
     if (!flagged || !envAllows(key, process.env, userId)) {
       return false;
     }
@@ -92,7 +95,7 @@ export class FeatureStatesService {
   async onForEveryone(): Promise<Array<FeatureKey>> {
     const saved = await this.saved();
     return FEATURE_KEYS.filter(
-      (key) => stateOf(key, saved) === "on" && envAllowsEveryone(key, process.env),
+      (key) => effectiveStateOf(key, saved) === "on" && envAllowsEveryone(key, process.env),
     );
   }
 

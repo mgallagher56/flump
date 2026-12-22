@@ -18,13 +18,20 @@ function makeService(options: {
     status: string;
     current_period_end: Date | null;
     provider_ref?: string;
+    paid_by_other?: boolean;
+    place_ends_at?: Date | null;
   }>;
   count?: number;
   existingReceiptOnRecord?: boolean;
 }) {
   const query = vi.fn(async (sql: string) => {
     if (sql.includes("entitlement_grants")) {
-      return (options.grants ?? []).map((g) => ({ provider_ref: "ref_1", ...g }));
+      return (options.grants ?? []).map((g) => ({
+        provider_ref: "ref_1",
+        paid_by_other: false,
+        place_ends_at: null,
+        ...g,
+      }));
     }
     if (sql.includes('SELECT 1 AS "found"')) {
       return options.existingReceiptOnRecord ? [{ found: 1 }] : [];
@@ -50,6 +57,7 @@ describe("PlanService", () => {
       plus: true,
       until: end.toISOString(),
       source: "stripe",
+      shared: false,
     });
     expect(query).toHaveBeenCalledWith(expect.stringContaining("entitlement_grants"), ["user_1"]);
   });
@@ -74,6 +82,7 @@ describe("PlanService", () => {
         plus: true,
         until: null,
         source: "manual",
+        shared: false,
       });
     });
 
@@ -84,6 +93,7 @@ describe("PlanService", () => {
         plus: false,
         until: null,
         source: null,
+        shared: false,
       });
     });
 
@@ -101,6 +111,7 @@ describe("PlanService", () => {
         plus: true,
         until: end.toISOString(),
         source: "stripe",
+        shared: false,
       });
     });
 
@@ -114,6 +125,7 @@ describe("PlanService", () => {
         plus: true,
         until: null,
         source: "manual",
+        shared: false,
       });
     });
 
@@ -127,6 +139,7 @@ describe("PlanService", () => {
         plus: true,
         until: null,
         source: "stripe",
+        shared: false,
       });
     });
 
@@ -140,6 +153,7 @@ describe("PlanService", () => {
         plus: true,
         until: null,
         source: "manual",
+        shared: false,
       });
     });
   });
@@ -153,6 +167,7 @@ describe("PlanService", () => {
       plus: false,
       until: null,
       source: null,
+      shared: false,
     });
   });
 

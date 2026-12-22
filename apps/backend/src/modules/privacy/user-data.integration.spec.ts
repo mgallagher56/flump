@@ -494,6 +494,18 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
        VALUES ($1, $2, '2026-11-20T10:00:00Z')`,
       [createHash("sha256").update(randomBytes(32)).digest("hex"), userId],
     );
+    // Flump Plus for two: the person pays for a second person, is on somebody else's plan themselves,
+    // and has an open link (which a real payer has only until the place is taken).
+    await m.query(
+      `INSERT INTO plus_members (member_user_id, payer_user_id, joined_at)
+       VALUES ($1, $2, '2026-11-06T10:00:00Z'), ($3, $1, '2026-11-07T10:00:00Z')`,
+      [userId, `payer_for_${label}`, `second_of_${label}`],
+    );
+    await m.query(
+      `INSERT INTO plus_invitations (payer_user_id, token_hash, expires_at)
+       VALUES ($1, $2, '2026-11-20T10:00:00Z')`,
+      [userId, createHash("sha256").update(randomBytes(32)).digest("hex")],
+    );
     // Split costs: in a group with someone added by name, who paid for a dinner they shared.
     const [group] = await m.query(
       `INSERT INTO split_groups (id, name, currency)
@@ -600,13 +612,17 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     const userLike = userColumns.filter(
       (c) => ERASURE_QUEUE_COLUMNS[c.table_name]?.column !== c.column_name,
     );
-    // Inside the registry, user_id is the only user link; a linked table's link is its one
-    // declared user column.
+    // Inside the registry, user_id is the only user link; a linked table's links are its declared
+    // user columns.
     const notLinks = new Set(Object.values(NOT_USER_LINK_COLUMNS).map((c) => c.column));
-    const linked = USER_LINKED_TABLES.map((t) => {
+    const linked = USER_LINKED_TABLES.flatMap((t) => {
       const meta = ds.getMetadata(t.entity);
-      const column = meta.findColumnWithPropertyName(t.userColumn)?.databaseName;
-      return { table: meta.tableName, column };
+      return [t.userColumn, ...(t.secondUserColumn ? [t.secondUserColumn] : [])].map(
+        (property) => ({
+          table: meta.tableName,
+          column: meta.findColumnWithPropertyName(property)?.databaseName,
+        }),
+      );
     });
     const isLinkedColumn = (c: { table_name: string; column_name: string }) =>
       linked.some((l) => l.table === c.table_name && l.column === c.column_name);
@@ -616,7 +632,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       ),
     ).toEqual([]);
     expect([...new Set(userLike.map((c) => c.table_name))].sort()).toEqual(
-      [...registryTables, ...linked.map((l) => l.table)].sort(),
+      [...new Set([...registryTables, ...linked.map((l) => l.table)])].sort(),
     );
     // A foreign key into a registry table from outside it would make that table user data too. A
     // linked table (USER_LINKED_TABLES) is user data already, with its own user column.
@@ -686,6 +702,16 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       `SELECT inviter_user_id FROM household_invitations`,
     );
     expect(inviters).toEqual([{ inviter_user_id: USER_B }]);
+    // Flump Plus for two: both rows that named A went, as payer and as second person; B's stay.
+    expect(
+      await ds.query(`SELECT member_user_id, payer_user_id FROM plus_members ORDER BY joined_at`),
+    ).toEqual([
+      { member_user_id: USER_B, payer_user_id: "payer_for_B" },
+      { member_user_id: "second_of_B", payer_user_id: USER_B },
+    ]);
+    expect(await ds.query(`SELECT payer_user_id FROM plus_invitations`)).toEqual([
+      { payer_user_id: USER_B },
+    ]);
     // Split costs: nobody else in A's group has an account, so all of it went. B's is untouched.
     expect(await ds.query(`SELECT name FROM split_groups`)).toEqual([{ name: "B trip" }]);
     expect(await ds.query(`SELECT what FROM split_costs`)).toEqual([{ what: "B dinner" }]);
@@ -1449,6 +1475,17 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(text).not.toContain(partnerOf("A"));
     expect(text).not.toContain(partnerOf("B"));
 
+    // Flump Plus for two: both sides and the open link, never who the other person is.
+    expect(doc.notes).toContain(
+      "Flump Plus for two: you joined a plan somebody else pays for on 2026-11-06.",
+    );
+    expect(doc.notes).toContain(
+      "Flump Plus for two: a second person joined your plan on 2026-11-07.",
+    );
+    expect(doc.notes).toContain(
+      "Flump Plus for two: your open link for a second person stops working on 2026-11-20.",
+    );
+    expect(JSON.stringify(doc)).not.toMatch(/payer_for_A|second_of_A/);
     // Split costs: the person's own name, costs and part, and never the name of anyone else there.
     expect(doc.notes).toContain(
       'Split costs: you are "ANick" in the group "A trip", which you have been in since 2026-11-04.',

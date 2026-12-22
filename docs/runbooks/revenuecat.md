@@ -14,7 +14,7 @@ Flump Plus is sold in the iPhone and Android apps through the App Store and Goog
    | `flump_plus_monthly` | auto-renewing subscription, 1 month | £4.99  |
    | `flump_plus_annual`  | auto-renewing subscription, 1 year  | £44.99 |
 
-   There is no lifetime product (owner, 22 December 2026): make these two in each store and no more.
+   There is no lifetime product (owner, 22 December 2026): make these two in each store and no more. The plan for two has two products of its own, to make only on the owner's word: `docs/runbooks/plus-for-two.md`.
 
    On Play they may have any base plan id: the backend reads only the part before `:`. Put both subscriptions in one subscription group on the App Store.
 
@@ -50,6 +50,7 @@ CocoaPods has taken no new versions since 2 December 2026, and 11.1.1 needs `Pur
 - A purchase, renewal, uncancellation, extension, billing issue or a cancellation of auto-renew keeps Plus until `expiration_at_ms`.
 - A one-off purchase (`NON_RENEWING_PURCHASE`) changes nothing: Plus is sold only as a subscription.
 - A refund (a `CANCELLATION` with `cancel_reason` `CUSTOMER_SUPPORT`) ends Plus. Apple keeps the same `original_transaction_id` when the person subscribes again in the same subscription group, so only an event whose `purchased_at_ms` is after the refund turns Plus back on; a late event of the refunded purchase never does.
+- A move to another product keeps the store's transaction id. The later purchase wins, by `purchased_at_ms`, whichever ends first; a late event of the plan it replaced, or one of another product with no purchase time, changes nothing.
 - `REFUND_REVERSED` (Apple undid a refund) turns the refunded grant back on until `expiration_at_ms`.
 - `EXPIRATION` ends Plus. `TRANSFER` moves the old accounts' grants from the event's store to the new Flump account. The event names no transaction: RevenueCat moves every purchase of the Apple or Google account that restored, so all of that store's grants move.
 - Only a known Flump user gets a grant. The app calls `Purchases.logIn` with the Flump user id when the person presses "See plans" or "Restore purchases" under "Your plan" (Settings, Security), and from then on at each launch until they sign out. For a purchase made before that finished (an anonymous RevenueCat id), the backend tries `original_app_user_id` and the `aliases` and uses the first known Flump user; with none, the event is ignored.

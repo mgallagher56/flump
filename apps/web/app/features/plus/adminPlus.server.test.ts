@@ -45,8 +45,16 @@ describe("adminPlusAction", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it.each([
-    ["true", true, { enabled: true, entitlements: { plus: true, until: null, source: "manual" } }],
-    ["false", false, { enabled: false, entitlements: { plus: false, until: null, source: null } }],
+    [
+      "true",
+      true,
+      { enabled: true, entitlements: { plus: true, until: null, source: "manual", shared: false } },
+    ],
+    [
+      "false",
+      false,
+      { enabled: false, entitlements: { plus: false, until: null, source: null, shared: false } },
+    ],
   ] as const)(
     "posts enabled=%s to POST /beta/admin/plus with the caller access token",
     async (rawEnabled, expectedBool, adminPlus) => {
@@ -126,7 +134,7 @@ describe("readAdminPlusEnabled", () => {
     async (enabled) => {
       backendFetch.mockResolvedValueOnce({
         enabled,
-        entitlements: { plus: true, until: null, source: "stripe" },
+        entitlements: { plus: true, until: null, source: "stripe", shared: false },
       });
       expect(await readAdminPlusEnabled(accessToken)).toBe(enabled);
       expect(backendFetch.mock.calls[0]?.[0]).toBe("/beta/admin/plus");

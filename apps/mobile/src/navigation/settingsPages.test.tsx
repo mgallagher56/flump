@@ -103,7 +103,7 @@ describe("SecuritySettingsPage", () => {
   });
 
   it("sets up the store once Your plan shows a read plan", async () => {
-    mockPlanShown = { plus: false, until: null, source: null };
+    mockPlanShown = { plus: false, until: null, source: null, shared: false };
     await render(<SecuritySettingsPage />);
     expect(screen.getByTestId("plan-action")).toHaveAccessibleName("true");
     expect(usePlusPurchase).toHaveBeenCalled();

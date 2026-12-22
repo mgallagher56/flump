@@ -278,6 +278,11 @@ describe.skipIf(!DB_TESTS_ENABLED)("seed-synthetic (real Postgres, all migration
         if (table.startsWith("split_")) {
           continue;
         } // a group's rows, none of them one person's own; emptied
+        if (table === "plus_members" || table === "plus_invitations") {
+          // Who pays for whose Plus, keyed by both people's ids, not user_id.
+          expect(await count(client, table)).toBe(0);
+          continue;
+        }
         const { rows } = await client.query<{ n: unknown }>(
           `SELECT count(*)::int AS n FROM "${table}" WHERE NOT (user_id = ANY($1::text[]))`,
           [ids],

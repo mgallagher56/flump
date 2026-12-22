@@ -12,6 +12,36 @@ export interface EntitlementGrantLike {
   currentPeriodEnd: Date | null;
 }
 
+const NO_PLUS: EntitlementsResponse = { plus: false, until: null, source: null, shared: false };
+
+/**
+ * The Plus somebody has: their own first, and only without any, the Plus of a plan for two that
+ * somebody else pays for. So a person who also pays always sees the plan that is theirs to manage.
+ */
+export function resolveEntitlement(
+  own: ReadonlyArray<EntitlementGrantLike>,
+  /** The payer's grants for two, and when the person's place ends if the payer removed them. */
+  paidByOther: { grants: ReadonlyArray<EntitlementGrantLike>; endsAt: Date | null } | null,
+  now: Date = new Date(),
+): EntitlementsResponse {
+  const mine = computeEntitlement(own, now);
+  if (mine.plus || paidByOther === null) {
+    return mine;
+  }
+  const { grants, endsAt } = paidByOther;
+  const theirs = computeEntitlement(
+    grants.map((grant) => ({
+      ...grant,
+      currentPeriodEnd:
+        endsAt !== null && grant.currentPeriodEnd !== null && endsAt < grant.currentPeriodEnd
+          ? endsAt
+          : grant.currentPeriodEnd,
+    })),
+    now,
+  );
+  return theirs.plus ? { ...theirs, source: null, shared: true } : NO_PLUS;
+}
+
 /**
  * Computes the caller's effective Flump Plus entitlement from their grants.
  *
@@ -35,7 +65,7 @@ export function computeEntitlement(
     }
     if (grant.currentPeriodEnd === null) {
       if (grant.plan === "manual") {
-        return { plus: true, until: null, source: grant.source };
+        return { plus: true, until: null, source: grant.source, shared: false };
       }
       continue;
     }
@@ -47,12 +77,13 @@ export function computeEntitlement(
     }
   }
   if (best === null) {
-    return { plus: false, until: null, source: null };
+    return NO_PLUS;
   }
   return {
     plus: true,
     until: best.currentPeriodEnd.toISOString(),
     source: best.source,
+    shared: false,
   };
 }
 

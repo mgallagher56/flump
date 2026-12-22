@@ -170,13 +170,19 @@ describe("AccountDeletionService", () => {
     // link blanked.
     const order = [
       ...USER_DATA_REGISTRY.map((t) => t.entity.name),
-      ...USER_LINKED_TABLES.filter((t) => t.erasure === "delete-rows").map((t) => t.entity.name),
+      ...USER_LINKED_TABLES.filter((t) => t.erasure === "delete-rows").flatMap((t) =>
+        // A row that names two people goes when either is erased: one delete a column.
+        t.secondUserColumn ? [t.entity.name, t.entity.name] : [t.entity.name],
+      ),
     ];
-    expect(order.slice(-4)).toEqual([
+    expect(order.slice(-7)).toEqual([
       "BetaMember",
       "HouseholdMember",
       "HouseholdInvitation",
       "HouseholdSharedAccount",
+      "PlusMember",
+      "PlusMember",
+      "PlusInvitation",
     ]);
     expect(f.deletes).toEqual([...order, ...order]);
     const blank = { entity: "BetaInvite", where: { redeemedByUserId: "user_A" } };

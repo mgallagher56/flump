@@ -62,6 +62,10 @@ import { AddMortgageTermColumns1794355600000 } from "./AddMortgageTermColumns179
 import { AddNetWorthChoices1794800000000 } from "./AddNetWorthChoices1794800000000";
 import { AddNetWorthCountsPension1797700100000 } from "./AddNetWorthCountsPension1797700100000";
 import { AddPayDayAmount1798410000000 } from "./AddPayDayAmount1798410000000";
+import {
+  AddPlusForTwo1798475400000,
+  PLUS_FOR_TWO_DOWN_REFUSAL,
+} from "./AddPlusForTwo1798475400000";
 import { AddProfileFacts1794355723000 } from "./AddProfileFacts1794355723000";
 import { AddRateLimitBuckets1794632012000 } from "./AddRateLimitBuckets1794632012000";
 import {
@@ -6324,6 +6328,78 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
           is_nullable: "YES",
         },
       ]);
+    });
+  });
+
+  const addPlusGrant = (columns: string, values: string) =>
+    ds.query(
+      `INSERT INTO "entitlement_grants" ("user_id", "source", "provider_ref", "status"${columns})
+       VALUES ('user_plus', 'stripe', 'sub_plus', 'active'${values})`,
+    );
+  const clearPlus = async () => {
+    await ds.query(`DELETE FROM "entitlement_grants" WHERE "user_id" = 'user_plus'`);
+    await ds.query(`DELETE FROM "plus_members"`);
+  };
+
+  describe("AddPlusForTwo1798475400000 (Flump Plus for two, 22 Dec 2026)", () => {
+    const NAME = "AddPlusForTwo1798475400000";
+    it("up makes every plan so far a plan for one, and lets only a paid one cover two", async () => {
+      await ds.runMigrations();
+      await undoThrough(NAME);
+      await addPlusGrant(`, "plan", "current_period_end"`, `, 'annual', '2027-06-01T00:00:00Z'`);
+      await ds.runMigrations();
+      expect(await applied()).toContain(NAME);
+      expect(
+        await ds.query(`SELECT "people" FROM "entitlement_grants" WHERE "user_id" = 'user_plus'`),
+      ).toEqual([{ people: 1 }]);
+      const setPeople = (n: number) =>
+        ds.query(`UPDATE "entitlement_grants" SET "people" = $1 WHERE "user_id" = 'user_plus'`, [
+          n,
+        ]);
+      await expect(setPeople(3)).rejects.toThrow(/CHK_entitlement_grants_people/);
+      await setPeople(2);
+      await expect(
+        ds.query(
+          `UPDATE "entitlement_grants" SET "source" = 'manual', "plan" = 'manual' WHERE "user_id" = 'user_plus'`,
+        ),
+      ).rejects.toThrow(/CHK_entitlement_grants_people/);
+      await clearPlus();
+    });
+
+    it("holds one payer to one second person, and nobody to paying for themselves", async () => {
+      await ds.runMigrations();
+      const join = (member: string, payer: string) =>
+        ds.query(`INSERT INTO "plus_members" ("member_user_id", "payer_user_id") VALUES ($1, $2)`, [
+          member,
+          payer,
+        ]);
+      await join("user_second", "user_plus");
+      await expect(join("user_third", "user_plus")).rejects.toThrow(/UQ_plus_members_payer/);
+      await expect(join("user_second", "user_other")).rejects.toThrow(/PK_plus_members/);
+      await expect(join("user_self", "user_self")).rejects.toThrow(/CHK_plus_members_two_people/);
+      await clearPlus();
+    });
+
+    it("down is refused while a plan for two or a second person exists, else takes it all back", async () => {
+      await ds.runMigrations();
+      await addPlusGrant(
+        `, "plan", "current_period_end", "people"`,
+        `, 'monthly', '2027-01-01T00:00:00Z', 2`,
+      );
+      await expect(undoThrough(NAME)).rejects.toThrow(PLUS_FOR_TWO_DOWN_REFUSAL);
+      expect(await applied()).toContain(NAME);
+      await clearPlus();
+      await undoThrough(NAME);
+      expect(await applied()).not.toContain(NAME);
+      expect(
+        await ds.query(
+          `SELECT 1 FROM information_schema.columns
+           WHERE table_name LIKE 'plus\\_%'
+              OR (table_name = 'entitlement_grants' AND column_name IN ('people', 'purchased_at'))`,
+        ),
+      ).toEqual([]);
+      await ds.runMigrations();
+      await expect(runUpInTransaction(new AddPlusForTwo1798475400000())).resolves.toBe(undefined);
     });
   });
 

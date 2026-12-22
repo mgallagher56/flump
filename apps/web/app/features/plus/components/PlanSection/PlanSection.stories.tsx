@@ -8,7 +8,12 @@ const meta: Meta<typeof PlanSection> = {
   component: PlanSection,
   parameters: { layout: "padded" },
   args: {
-    entitlements: { plus: true, until: "2027-01-16T12:00:00.000Z", source: "stripe" },
+    entitlements: {
+      plus: true,
+      until: "2027-01-16T12:00:00.000Z",
+      source: "stripe",
+      shared: false,
+    },
     onManage: fn(),
   },
 };
@@ -28,7 +33,7 @@ export const StripePlus: Story = {
 export const StripePlusDark: Story = { ...StripePlus, globals: { theme: "dark" } };
 
 export const Free: Story = {
-  args: { entitlements: { plus: false, until: null, source: null } },
+  args: { entitlements: { plus: false, until: null, source: null, shared: false } },
   play: async ({ canvasElement }) => {
     await expect(
       within(canvasElement).getByRole("link", { name: "See Flump Plus" }),
@@ -39,14 +44,14 @@ export const Free: Story = {
 export const FreeDark: Story = { ...Free, globals: { theme: "dark" } };
 
 export const NoEndDate: Story = {
-  args: { entitlements: { plus: true, until: null, source: "manual" } },
+  args: { entitlements: { plus: true, until: null, source: "manual", shared: false } },
 };
 
 export const PortalError: Story = { args: { manageOutcome: "failed" } };
 
 export const AdminSwitchOff: Story = {
   args: {
-    entitlements: { plus: false, until: null, source: null },
+    entitlements: { plus: false, until: null, source: null, shared: false },
     adminPlus: { checked: false, pending: false, failed: false, onToggle: fn() },
   },
   play: async ({ args, canvasElement }) => {
@@ -62,7 +67,7 @@ export const AdminSwitchOffDark: Story = { ...AdminSwitchOff, globals: { theme: 
 
 export const AdminSwitchOn: Story = {
   args: {
-    entitlements: { plus: true, until: null, source: "manual" },
+    entitlements: { plus: true, until: null, source: "manual", shared: false },
     adminPlus: { checked: true, pending: false, failed: false, onToggle: fn() },
   },
   play: async ({ args, canvasElement }) => {
@@ -78,7 +83,7 @@ export const AdminSwitchOnDark: Story = { ...AdminSwitchOn, globals: { theme: "d
 
 export const AdminSwitchError: Story = {
   args: {
-    entitlements: { plus: false, until: null, source: null },
+    entitlements: { plus: false, until: null, source: null, shared: false },
     adminPlus: { checked: false, pending: false, failed: true, onToggle: fn() },
   },
 };

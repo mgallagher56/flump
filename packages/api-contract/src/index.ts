@@ -15,6 +15,7 @@ export * from "./domains/feedback.js";
 export * from "./domains/countries.js";
 export * from "./domains/features.js";
 export * from "./domains/household.js";
+export * from "./domains/plus-sharing.js";
 export * from "./domains/imports.js";
 export * from "./domains/intro.js";
 export * from "./domains/invoicing.js";

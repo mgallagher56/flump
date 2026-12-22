@@ -6,7 +6,7 @@ const meta: Meta<typeof PlanTab> = {
   title: "3. Patterns/Settings/PlanTab",
   component: PlanTab,
   parameters: { layout: "padded" },
-  args: { plan: { plus: false, until: null, source: null } },
+  args: { plan: { plus: false, until: null, source: null, shared: false } },
 };
 
 export default meta;
@@ -24,5 +24,7 @@ export const Dark: Story = { globals: { theme: "dark" } };
 
 /** Flump Plus paid through Stripe. */
 export const Plus: Story = {
-  args: { plan: { plus: true, until: "2027-01-16T12:00:00.000Z", source: "stripe" } },
+  args: {
+    plan: { plus: true, until: "2027-01-16T12:00:00.000Z", source: "stripe", shared: false },
+  },
 };

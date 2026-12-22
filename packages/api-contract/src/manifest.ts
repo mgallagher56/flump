@@ -23,6 +23,7 @@ import {
   RedeemBetaInviteResponse,
 } from "./domains/beta.js";
 import {
+  ChangeToTwoRequest,
   CreateCheckoutRequest,
   CreatePortalRequest,
   REVENUECAT_WEBHOOK_MAX_BYTES,
@@ -127,6 +128,16 @@ import {
   ResendWebhookResponse,
   UpdateNewsEmailsRequest,
 } from "./domains/news-emails.js";
+import {
+  AcceptPlusInvitationResponse,
+  CreatePlusInvitationRequest,
+  CreatePlusInvitationResponse,
+  PlusInvitationPreviewResponse,
+  PlusInvitationTokenRequest,
+  PlusSharingDoneResponse,
+  PlusSharingEmptyRequest,
+  PlusSharingResponse,
+} from "./domains/plus-sharing.js";
 import {
   AcceptTermsRequest,
   AccountExportSummaryResponse,
@@ -320,7 +331,8 @@ export interface RouteDefinition {
    * only when both allow it (apps/backend/src/features/env-ceilings.ts). Ways out stay open
    * while a flag is off, like disconnecting a bank or revoking a token: leaving a household,
    * cancelling an invitation and changing what you share carry no flag (HOUSEHOLD_ENABLED still
-   * covers them), nor does leaving a Split costs group.
+   * covers them), nor does leaving a Split costs group,
+   * nor leaving or closing the second place on a Flump Plus plan for two.
    */
   readonly feature?: FeatureKey;
 }
@@ -333,6 +345,8 @@ export interface RouteDefinition {
  * - `beta.createInvite`: the response holds the raw invite token, shown once, for the same reason.
  * - `household.createInvitation`: the response holds the raw invitation token, shown once, for the
  *   same reason (E34 C3).
+ * - `plusSharing.createInvitation`: the response holds the raw link token, shown once, for the same
+ *   reason.
  * - `bankConnections.connect`: the request body carries a bank token or OAuth code; storing an
  *   unkeyed hash of it would keep a guessable fingerprint of a credential.
  */
@@ -341,6 +355,7 @@ export const IDEMPOTENCY_EXCLUDED_ROUTES = [
   "mcpTokens.create",
   "beta.createInvite",
   "household.createInvitation",
+  "plusSharing.createInvitation",
   "bankConnections.connect",
 ] as const;
 
@@ -2060,6 +2075,22 @@ export const routes = {
       body: CreateCheckoutRequest,
       response: BillingSessionUrlResponse,
     }),
+    /**
+     * Stripe's page to confirm moving the caller's single plan to the plan for two. Changes nothing
+     * itself. Behind `plusForTwo`.
+     */
+    changeToTwo: defineRoute({
+      id: "billing.changeToTwo",
+      method: "POST",
+      path: "billing/change-to-two",
+      auth: "user",
+      ownership: "user",
+      status: 200,
+      feature: "plusForTwo",
+      group: "billing",
+      body: ChangeToTwoRequest,
+      response: BillingSessionUrlResponse,
+    }),
     /** Creates a Stripe Billing Portal session; gated by the `plus` rollout flag. */
     portal: defineRoute({
       id: "billing.portal",
@@ -2129,6 +2160,96 @@ export const routes = {
       group: "billing",
       body: SetAdminPlusRequest,
       response: AdminPlusResponse,
+    }),
+  },
+  /**
+   * Flump Plus for two (docs/audit/plans/plus-for-two-plan.md): the second place on a plan one
+   * person pays for. Nothing here names the other person. Making, opening and accepting a link sit
+   * behind `plusForTwo`; the read and the ways out do not.
+   */
+  plusSharing: {
+    /** The caller's own side, as the payer and as the second person. */
+    get: defineRoute({
+      id: "plusSharing.get",
+      method: "GET",
+      path: "plus-sharing",
+      auth: "user",
+      ownership: "user",
+      group: "billing",
+      response: PlusSharingResponse,
+    }),
+    /** A new link; replaces the previous one. Not idempotent by key: the token is secret. */
+    createInvitation: defineRoute({
+      id: "plusSharing.createInvitation",
+      method: "POST",
+      path: "plus-sharing/invitations",
+      auth: "user",
+      ownership: "user",
+      status: 201,
+      feature: "plusForTwo",
+      group: "billing",
+      body: CreatePlusInvitationRequest,
+      response: CreatePlusInvitationResponse,
+    }),
+    /** Cancels the caller's open link. */
+    cancelInvitation: defineRoute({
+      id: "plusSharing.cancelInvitation",
+      method: "DELETE",
+      path: "plus-sharing/invitations",
+      auth: "user",
+      ownership: "user",
+      group: "billing",
+      response: PlusSharingDoneResponse,
+    }),
+    /** Whether the link can be used, without using it up. Strictly rate limited with accept. */
+    previewInvitation: defineRoute({
+      id: "plusSharing.previewInvitation",
+      method: "POST",
+      path: "plus-sharing/invitations/preview",
+      auth: "user",
+      ownership: "user",
+      status: 200,
+      feature: "plusForTwo",
+      group: "billing",
+      body: PlusInvitationTokenRequest,
+      response: PlusInvitationPreviewResponse,
+    }),
+    /** Single use; gives the second place to the accepting account. Strictly rate limited. */
+    acceptInvitation: defineRoute({
+      id: "plusSharing.acceptInvitation",
+      method: "POST",
+      path: "plus-sharing/invitations/accept",
+      auth: "user",
+      ownership: "user",
+      status: 200,
+      feature: "plusForTwo",
+      group: "billing",
+      body: PlusInvitationTokenRequest,
+      response: AcceptPlusInvitationResponse,
+    }),
+    /** The payer ends the second place, with notice. Repeating it moves nothing. */
+    remove: defineRoute({
+      id: "plusSharing.remove",
+      method: "POST",
+      path: "plus-sharing/remove",
+      auth: "user",
+      ownership: "user",
+      status: 200,
+      group: "billing",
+      body: PlusSharingEmptyRequest,
+      response: PlusSharingDoneResponse,
+    }),
+    /** The second person gives up their place, at once. */
+    leave: defineRoute({
+      id: "plusSharing.leave",
+      method: "POST",
+      path: "plus-sharing/leave",
+      auth: "user",
+      ownership: "user",
+      status: 200,
+      group: "billing",
+      body: PlusSharingEmptyRequest,
+      response: PlusSharingDoneResponse,
     }),
   },
   /**

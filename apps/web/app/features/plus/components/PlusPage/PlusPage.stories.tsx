@@ -10,7 +10,7 @@ const meta: Meta<typeof PlusPage> = {
   component: PlusPage,
   parameters: { layout: "fullscreen" },
   args: {
-    entitlements: { plus: false, until: null, source: null },
+    entitlements: { plus: false, until: null, source: null, shared: false },
     onCheckout: fn(),
   },
 };
@@ -56,7 +56,7 @@ export const AlreadyPlus: Story = {
 };
 
 export const HasPlus: Story = {
-  args: { entitlements: { plus: true, until: null, source: "stripe" } },
+  args: { entitlements: { plus: true, until: null, source: "stripe", shared: false } },
   play: async ({ canvasElement }) => {
     await expect(
       within(canvasElement).getByRole("heading", { name: "You have Flump Plus" }),

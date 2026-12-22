@@ -153,11 +153,17 @@ describe("billingAction", () => {
 
 describe("readEntitlements", () => {
   it("reads GET /me/entitlements with the token", async () => {
-    backendFetch.mockResolvedValueOnce({ plus: true, until: null, source: "stripe" });
+    backendFetch.mockResolvedValueOnce({
+      plus: true,
+      until: null,
+      source: "stripe",
+      shared: false,
+    });
     await expect(readEntitlements("tok")).resolves.toEqual({
       plus: true,
       until: null,
       source: "stripe",
+      shared: false,
     });
     expect(backendFetch.mock.calls.at(-1)?.[0]).toBe("/me/entitlements");
     expect(backendFetch.mock.calls.at(-1)?.[1]).toMatchObject({ accessToken: "tok" });
