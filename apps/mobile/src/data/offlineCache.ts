@@ -29,7 +29,8 @@
  *   value set by hand reaches the file only as the read's schema keeps it (a plan never with
  *   `userId`).
  * - Never over a fresher answer already in memory.
- * - The names inside the file are the reads' own (`accounts`), never an id, a token or a name.
+ * - The names inside the file are the reads' own (`accounts`), never a token or a person's name. A
+ *   Split costs group is one read each, so its name also has the group's random id.
  * - Sealed for the signed-in person (`owner`, a hash of their `sub`): no owner, no cache.
  */
 import { parseResponse } from "@flump/api-client";
@@ -46,6 +47,7 @@ import { isLocalRow } from "./outbox";
 import { AppProfile } from "./profile";
 import { queryKeys } from "./queryKeys";
 import { AppRetirementPlan } from "./retirementPlan";
+import { KeptSplitGroup, KeptSplitGroups } from "./splitCosts";
 
 /** Kept this long, then dropped (O4: "7 days"). */
 export const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -59,7 +61,7 @@ interface CachedRead {
   /** Skipped, not fatal, when missing, too old or no longer parsing (S21 ruling 1). */
   optional?: true;
   /** The same schema the live read parses with. */
-  schema: { safeParse(value: unknown): { success: boolean; data?: unknown } };
+  schema: ContractSchema<unknown>;
 }
 
 /** Every read offline reading needs, by the name it has in the file. */
@@ -80,7 +82,15 @@ export const CACHED_READS = {
   // The rollout flags: optional, so a phone that never saved them still restores the rest and shows
   // every area the person chose (flags unknown), as when the read fails online.
   features: { key: queryKeys.features(), schema: FeatureListResponse, optional: true },
+  // The Split costs groups (owner, 22 December 2026), read offline and added to there.
+  splitGroups: { key: queryKeys.splitGroups(), schema: KeptSplitGroups, optional: true },
 } satisfies Record<string, CachedRead>;
+
+/** One Split costs group's name in the file: there is a read for each group held. */
+type GroupName = `splitGroup:${string}`;
+const GROUP_PREFIX = "splitGroup:";
+const groupName = (id: string): GroupName => `${GROUP_PREFIX}${id}`;
+const isGroupName = (name: string): name is GroupName => name.startsWith(GROUP_PREFIX);
 
 /**
  * A row added on this phone and not yet given an id by Flump (a `local-` id, which no read's schema
@@ -92,15 +102,35 @@ function isPhoneOnlyRow(row: unknown): boolean {
   return isLocalRow(id);
 }
 
-type ReadName = keyof typeof CACHED_READS;
-const isReadName = (name: string): name is ReadName => Object.hasOwn(CACHED_READS, name);
+type FixedName = keyof typeof CACHED_READS;
+type ReadName = FixedName | GroupName;
+const isReadName = (name: string): name is FixedName => Object.hasOwn(CACHED_READS, name);
 const READ_NAMES = Object.keys(CACHED_READS).filter(isReadName);
+const readOf = (name: ReadName): CachedRead =>
+  isGroupName(name)
+    ? {
+        key: queryKeys.splitGroup(name.slice(GROUP_PREFIX.length)),
+        schema: KeptSplitGroup,
+        optional: true,
+      }
+    : CACHED_READS[name];
+
+/**
+ * The groups to keep: each one in the list held. One the person has left, or that was deleted, is
+ * not in the list, so it leaves the file with the next save.
+ */
+function heldGroups(queryClient: QueryClient): Array<GroupName> {
+  const listed = KeptSplitGroups.safeParse(queryClient.getQueryData(queryKeys.splitGroups()));
+  return listed.success ? listed.data.map((group) => groupName(group.id)) : [];
+}
 /** The key of every read the cache can put back. */
 export const CACHED_READ_KEYS: ReadonlyArray<QueryKey> = READ_NAMES.map(
   (name) => CACHED_READS[name].key,
 );
-const isOptional = (name: ReadName): boolean =>
-  (CACHED_READS[name] as CachedRead).optional === true;
+const isOptional = (name: ReadName): boolean => readOf(name).optional === true;
+/** What every group's key begins with. */
+const GROUP_KEY = JSON.stringify(queryKeys.splitGroup("").slice(0, -1));
+const isGroupKey = (key: QueryKey) => JSON.stringify(key.slice(0, -1)) === GROUP_KEY;
 const OPTIONAL_KEYS = new Set(
   READ_NAMES.filter(isOptional).map((name) => JSON.stringify(CACHED_READS[name].key)),
 );
@@ -109,7 +139,8 @@ const OPTIONAL_KEYS = new Set(
  * Whether `key` is an optional read's (the retirement plan): its time never counts towards the
  * saved figures' oldest, since only its own page judges its age.
  */
-export const isOptionalRead = (key: QueryKey): boolean => OPTIONAL_KEYS.has(JSON.stringify(key));
+export const isOptionalRead = (key: QueryKey): boolean =>
+  OPTIONAL_KEYS.has(JSON.stringify(key)) || isGroupKey(key);
 
 /** What the file holds. */
 interface Envelope {
@@ -147,6 +178,7 @@ export interface OfflineCache {
 
 const keyOf = (key: QueryKey) => JSON.stringify(key);
 const CACHED_KEYS = new Map(READ_NAMES.map((name) => [keyOf(CACHED_READS[name].key), name]));
+const isCachedKey = (key: QueryKey) => CACHED_KEYS.has(keyOf(key)) || isGroupKey(key);
 
 /** One saved read parsed as a live answer is, or null when it is missing, too old or out of step. */
 function usableRead(
@@ -165,7 +197,7 @@ function usableRead(
   if (savedAt > now + CLOCK_SKEW_MS || now - savedAt > MAX_AGE_MS) {
     return null;
   }
-  const schema: ContractSchema<unknown> = CACHED_READS[name].schema;
+  const schema: ContractSchema<unknown> = readOf(name).schema;
   const parsed = parseResponse(schema, saved.data);
   return parsed.success ? { savedAt, data: parsed.data } : null;
 }
@@ -179,7 +211,7 @@ function usableReads(
   now: number,
 ): Map<ReadName, { savedAt: number; data: unknown }> | null {
   const out = new Map<ReadName, { savedAt: number; data: unknown }>();
-  for (const name of READ_NAMES) {
+  for (const name of [...READ_NAMES, ...Object.keys(envelope.reads).filter(isGroupName)]) {
     const read = usableRead(envelope, name, now);
     if (read) {
       out.set(name, read);
@@ -276,7 +308,7 @@ export function createOfflineCache(deps: {
     }
     let oldest = Number.POSITIVE_INFINITY;
     for (const [name, { savedAt, data }] of reads) {
-      const key = CACHED_READS[name].key;
+      const key = readOf(name).key;
       const live = queryClient.getQueryState(key);
       // An optional read's time stays its own (its query's `dataUpdatedAt`): only its page judges
       // it, so an old plan never ages, or wipes, the figures every other screen shows.
@@ -330,15 +362,19 @@ export function createOfflineCache(deps: {
           }
           const planned = askedAt;
           const reads: Envelope["reads"] = {};
-          for (const name of READ_NAMES) {
-            const state = queryClient.getQueryState(CACHED_READS[name].key);
+          for (const name of [...READ_NAMES, ...heldGroups(queryClient)]) {
+            const state = queryClient.getQueryState(readOf(name).key);
             if (state?.status !== "success" || state.data === undefined) {
+              continue;
+            }
+            if (deps.now() - state.dataUpdatedAt > MAX_AGE_MS) {
+              // A group is held for as long as the app is open. Too old to put back, too old to keep.
               continue;
             }
             // Through the read's own schema first: a value set by hand (`setQueryData`) is sealed
             // only as the schema keeps it (a plan never with `userId`), and one it refuses is left
             // out of the file.
-            const schema: ContractSchema<unknown> = CACHED_READS[name].schema;
+            const schema: ContractSchema<unknown> = readOf(name).schema;
             // A list is sealed as Flump sent it, without the rows only this phone has.
             const read: unknown = state.data;
             const sent: unknown = Array.isArray(read)
@@ -380,7 +416,7 @@ export function createOfflineCache(deps: {
       if (event.action.manual) {
         return;
       }
-      if (!CACHED_KEYS.has(keyOf(event.query.queryKey))) {
+      if (!isCachedKey(event.query.queryKey)) {
         return;
       }
       askedAt = generation;

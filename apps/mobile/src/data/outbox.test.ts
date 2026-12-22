@@ -30,6 +30,9 @@ import {
 import type { EditFields, QueuedEdit } from "./outbox";
 import { OUTBOX_KINDS } from "./outboxKinds";
 import { queryKeys } from "./queryKeys";
+import type { SplitGroupRead } from "./splitCosts";
+import { isStillHere, withKeptCosts } from "./splitCostsKept";
+import { GROUP, keptCostEdit, LISBON, TRAM, TRAM_COST, VERSION } from "./splitCostsTestData";
 
 // 11 December 2026, 20:00 UTC.
 const NOW = Date.UTC(2026, 11, 11, 20, 0, 0);
@@ -96,6 +99,23 @@ function memoryStore() {
   return store;
 }
 
+/** A store whose next write, once `slowOnce` is called, ends only when `gate.release` is. */
+function slowStore() {
+  const store = memoryStore();
+  const { write } = store;
+  const gate: { release: () => void } = { release: () => undefined };
+  const slowOnce = () => {
+    store.write = async (text, owner) => {
+      store.write = write;
+      await new Promise<void>((resolve) => {
+        gate.release = resolve;
+      });
+      await write(text, owner);
+    };
+  };
+  return { store, gate, slowOnce };
+}
+
 function setup(routes: Record<string, FakeRoute> = {}, store = memoryStore()) {
   const api = fakeApi(routes);
   const queryClient = testQueryClient();
@@ -128,6 +148,7 @@ const months = (queryClient: QueryClient) =>
 const savedEdits = (store: { text: string | null }) =>
   store.text === null ? null : readOutboxFile(store.text);
 
+const ENTRY_ID = "8c1d3c1e-3f0a-4f6e-9a57-6d1f0c2b7a99";
 const NEW_ROW = {
   category: "expenses",
   name: "Swimming",
@@ -2892,5 +2913,298 @@ describe("a new change's base is what Flump holds, not this phone's own kept val
     expect(outbox.getState().edits).toEqual([
       expect.objectContaining({ body: { amount: 45 }, base: { amount: 40 } }),
     ]);
+  });
+});
+
+const SPLIT_PATH = `/split-groups/${GROUP}`;
+const DAY = 24 * 60 * 60 * 1000;
+const SAVED_TRAM = {
+  ...LISBON.costs[1],
+  id: TRAM,
+  what: "Tram",
+  amount: 12,
+  createdAt: VERSION,
+  updatedAt: VERSION,
+};
+const splitCostIds = (queryClient: QueryClient) =>
+  queryClient
+    .getQueryData<SplitGroupRead>(queryKeys.splitGroup(GROUP))
+    ?.group.costs.map((c) => c.id) ?? [];
+
+async function keptTram(routes: Record<string, FakeRoute>, over: Partial<QueuedEdit> = {}) {
+  const all = setup({ [`GET ${SPLIT_PATH}`]: () => LISBON, ...routes });
+  all.queryClient.setQueryData(queryKeys.splitGroup(GROUP), { group: LISBON, activity: [] });
+  await all.outbox.add(keptCostEdit(over));
+  return all;
+}
+const postsOf = (api: ReturnType<typeof fakeApi>) => api.calls.filter((c) => c.method === "POST");
+
+describe("a cost added to a group with no signal (owner, 22 December 2026)", () => {
+  it("goes to its group as it was typed, and is in the group before it stops waiting", async () => {
+    const { outbox, api, queryClient, store } = await keptTram({
+      [`POST ${SPLIT_PATH}/costs`]: () => ({ cost: SAVED_TRAM }),
+    });
+    expect(savedEdits(store)).toHaveLength(1);
+    // Never written into the read, so the sealed copy is only what Flump sent.
+    expect(splitCostIds(queryClient)).not.toContain(TRAM);
+    const drawn: Array<boolean> = [];
+    outbox.subscribe(({ edits }) => {
+      const read = queryClient.getQueryData<SplitGroupRead>(queryKeys.splitGroup(GROUP));
+      drawn.push(!!read && withKeptCosts(read.group, edits).costs.some((c) => c.id === TRAM));
+    });
+    await outbox.flush();
+    expect(postsOf(api).map((c) => c.body)).toEqual([TRAM_COST]);
+    expect(outbox.getState().edits).toEqual([]);
+    expect(splitCostIds(queryClient)).toEqual([TRAM, ...LISBON.costs.map((c) => c.id)]);
+    expect(drawn).not.toContain(false);
+  });
+
+  it("first sent days ago with no answer, it goes again without asking: its id saves it once", async () => {
+    const { outbox, api } = await keptTram(
+      { [`POST ${SPLIT_PATH}/costs`]: () => ({ cost: SAVED_TRAM }) },
+      { sentAt: NOW - 3 * DAY },
+    );
+    await outbox.flush();
+    expect(postsOf(api)).toHaveLength(1);
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
+  it("landed unseen, untouched since: what is kept here corrects it, with its version", async () => {
+    const landed = { ...SAVED_TRAM, amount: 10 };
+    const { outbox, api } = await keptTram({
+      [`GET ${SPLIT_PATH}`]: () => ({ ...LISBON, costs: [landed, ...LISBON.costs] }),
+      [`PATCH ${SPLIT_PATH}/costs/${TRAM}`]: () => ({ cost: SAVED_TRAM }),
+    });
+    await outbox.flush();
+    const { id: _id, ...details } = TRAM_COST;
+    expect(api.calls.filter((c) => c.method !== "GET")).toEqual([
+      expect.objectContaining({ method: "PATCH", body: details, ifMatch: `"${VERSION}"` }),
+    ]);
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
+  it("landed unseen and changed since by somebody else: theirs stays, and nothing is sent", async () => {
+    const theirs = { ...SAVED_TRAM, what: "Tram and bus", updatedAt: V3 };
+    const { outbox, api, queryClient } = await keptTram({
+      [`GET ${SPLIT_PATH}`]: () => ({ ...LISBON, costs: [theirs, ...LISBON.costs] }),
+    });
+    await outbox.flush();
+    expect(api.calls.filter((c) => c.method !== "GET")).toEqual([]);
+    expect(outbox.getState().edits).toEqual([]);
+    expect(
+      queryClient.getQueryData<SplitGroupRead>(queryKeys.splitGroup(GROUP))?.group.costs[0]?.what,
+    ).toBe("Tram and bus");
+  });
+
+  it("the group's currency changed since it was typed: the person is asked, and nothing is sent", async () => {
+    const { outbox, api } = await keptTram({
+      [`GET ${SPLIT_PATH}`]: () => ({ ...LISBON, currency: "EUR" }),
+    });
+    await outbox.flush();
+    expect(postsOf(api)).toEqual([]);
+    expect(outbox.getState().edits[0]?.check).toEqual({ reason: "refused", kind: "client" });
+  });
+
+  it("refused (409, deleted since it landed): the person is asked, and it is not sent again", async () => {
+    const { outbox, api } = await keptTram({
+      [`POST ${SPLIT_PATH}/costs`]: () => fail("client", 409),
+    });
+    await outbox.flush();
+    await outbox.flush();
+    expect(postsOf(api)).toHaveLength(1);
+    expect(outbox.getState().edits[0]?.check).toEqual({ reason: "refused", kind: "client" });
+  });
+
+  it("Flump fails on it (500): the edits behind it still go, and after a day the person can choose", async () => {
+    const { outbox, api, clock, queryClient } = await keptTram({
+      [`POST ${SPLIT_PATH}/costs`]: () => fail("server", 500),
+      "POST /budget-entries": () => ({ ...NEW_ROW, id: ENTRY_ID }),
+    });
+    queryClient.setQueryData(queryKeys.budgetEntries(), []);
+    await outbox.add({
+      id: "x",
+      kind: "budget.add",
+      target: localRowId("x"),
+      body: NEW_ROW,
+      idempotencyKey: "x",
+    });
+    await outbox.flush();
+    expect(api.calls.filter((c) => c.path === "/budget-entries")).toHaveLength(1);
+    expect(outbox.getState().edits.map((e) => [e.id, e.check])).toEqual([[TRAM, undefined]]);
+    clock.now = NOW + DAY;
+    await outbox.flush();
+    expect(outbox.getState().edits[0]?.check).toEqual({ reason: "maybeSaved" });
+  });
+
+  it("its group gone (404): the person is told", async () => {
+    const { outbox } = await keptTram({
+      [`POST ${SPLIT_PATH}/costs`]: () => fail("not-found", 404),
+    });
+    await outbox.flush();
+    expect(outbox.getState().edits[0]?.check).toEqual({ reason: "gone" });
+  });
+
+  it("still no signal: it waits", async () => {
+    const { outbox } = await keptTram({ [`POST ${SPLIT_PATH}/costs`]: () => fail("unavailable") });
+    await outbox.flush();
+    expect(outbox.getState().edits).toEqual([expect.objectContaining({ id: TRAM, sentAt: NOW })]);
+  });
+
+  it("the signal goes while its group is read: it never left, so it can still be changed here", async () => {
+    const { outbox, api, store } = await keptTram({
+      [`GET ${SPLIT_PATH}`]: () => fail("unavailable"),
+    });
+    await outbox.flush();
+    expect(postsOf(api)).toEqual([]);
+    expect(savedEdits(store)).toHaveLength(1);
+    expect(outbox.getState().edits.map(isStillHere)).toEqual([true]);
+  });
+
+  it("wiped (sign-out) while its group is read: it does not leave the phone", async () => {
+    let answer: (value: unknown) => void = ignore;
+    const { outbox, api } = await keptTram({
+      [`GET ${SPLIT_PATH}`]: () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    });
+    const run = outbox.flush();
+    while (api.calls.length === 0) {
+      await tick();
+    }
+    const wiped = outbox.wipe();
+    answer(LISBON);
+    await Promise.all([run, wiped]);
+    expect(postsOf(api)).toEqual([]);
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
+  it("a group this version cannot read: the edits behind it still go, and it can be changed or deleted", async () => {
+    const { outbox, api, queryClient } = await keptTram({
+      [`GET ${SPLIT_PATH}`]: () => fail("bad-response", 200),
+      "POST /budget-entries": () => ({ ...NEW_ROW, id: ENTRY_ID }),
+    });
+    queryClient.setQueryData(queryKeys.budgetEntries(), []);
+    await outbox.add({
+      id: "x",
+      kind: "budget.add",
+      target: localRowId("x"),
+      body: NEW_ROW,
+      idempotencyKey: "x",
+    });
+    await outbox.flush();
+    expect(postsOf(api).map((c) => c.path)).toEqual(["/budget-entries"]);
+    expect(outbox.getState().edits.map((e) => [e.id, isStillHere(e)])).toEqual([[TRAM, true]]);
+    expect(await outbox.discard(TRAM)).toBe(true);
+  });
+
+  it("once it is there, its group is the one just read, never the old copy dated as new", async () => {
+    const { outbox, queryClient } = await keptTram({
+      [`GET ${SPLIT_PATH}`]: () => ({ ...LISBON, name: "Lisbon in May" }),
+      [`POST ${SPLIT_PATH}/costs`]: () => ({ cost: SAVED_TRAM }),
+    });
+    await outbox.flush();
+    expect(queryClient.getQueryData<SplitGroupRead>(queryKeys.splitGroup(GROUP))?.group.name).toBe(
+      "Lisbon in May",
+    );
+  });
+
+  it("the page read the group again while it was on its way: that newer read stays", async () => {
+    let answer: (value: unknown) => void = ignore;
+    const { outbox, api, queryClient } = await keptTram({
+      [`POST ${SPLIT_PATH}/costs`]: () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    });
+    const run = outbox.flush();
+    while (postsOf(api).length === 0) {
+      await tick();
+    }
+    queryClient.setQueryData(
+      queryKeys.splitGroup(GROUP),
+      { group: { ...LISBON, name: "Newer" }, activity: [] },
+      { updatedAt: Date.now() + 60_000 },
+    );
+    answer({ cost: SAVED_TRAM });
+    await run;
+    expect(queryClient.getQueryData<SplitGroupRead>(queryKeys.splitGroup(GROUP))?.group.name).toBe(
+      "Newer",
+    );
+    expect(splitCostIds(queryClient)).toContain(TRAM);
+  });
+
+  it("changed by somebody in the moment before the correction (412): theirs stays", async () => {
+    const landed = { ...SAVED_TRAM, amount: 10 };
+    const { outbox, api } = await keptTram({
+      [`GET ${SPLIT_PATH}`]: () => ({ ...LISBON, costs: [landed, ...LISBON.costs] }),
+      [`PATCH ${SPLIT_PATH}/costs/${TRAM}`]: () => fail("client", 412),
+    });
+    await outbox.flush();
+    expect(postsOf(api)).toEqual([]);
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
+  it("added again after a day of failures: it never reads as one that has not been sent", async () => {
+    const { outbox } = await keptTram(
+      { [`POST ${SPLIT_PATH}/costs`]: () => fail("unavailable") },
+      { sentAt: NOW - 3 * DAY, check: { reason: "maybeSaved" } },
+    );
+    await outbox.resolve(TRAM, "mine");
+    expect(outbox.getState().edits.map(isStillHere)).toEqual([false]);
+  });
+});
+
+describe("a change kept just as a send begins (review, 22 December 2026)", () => {
+  it("a correction still being written to the phone is what is sent, never the add as it was", async () => {
+    const { store, gate, slowOnce } = slowStore();
+    const { outbox, api } = setup(
+      { "POST /budget-entries": () => ({ ...NEW_ROW, amount: 25, id: ENTRY_ID }) },
+      store,
+    );
+    await outbox.add({
+      id: "x",
+      kind: "budget.add",
+      target: localRowId("x"),
+      body: NEW_ROW,
+      idempotencyKey: "x",
+    });
+    slowOnce();
+    const change = outbox.update({
+      kind: "budget.update",
+      target: localRowId("x"),
+      body: { amount: 25 },
+      base: { amount: 20 },
+      version: null,
+    });
+    await tick();
+    const run = outbox.flush();
+    await tick();
+    gate.release();
+    await Promise.all([change, run]);
+    expect(api.calls.filter((c) => c.method !== "GET").map((c) => c.body)).toEqual([
+      { ...NEW_ROW, amount: 25 },
+    ]);
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
+  it("a correction to a cost already on its way is not kept, so its form can say so", async () => {
+    let answer: (value: unknown) => void = ignore;
+    const { outbox, api } = await keptTram({
+      [`POST ${SPLIT_PATH}/costs`]: () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    });
+    const run = outbox.flush();
+    await tick();
+    const { body } = keptCostEdit({}, { ...TRAM_COST, amount: 15 });
+    await expect(outbox.update({ kind: "splitCost.add", target: TRAM, body })).rejects.toThrow(
+      "being sent",
+    );
+    answer({ cost: SAVED_TRAM });
+    await run;
+    expect(postsOf(api)).toHaveLength(1);
+    expect(outbox.getState().edits).toEqual([]);
   });
 });

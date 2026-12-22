@@ -18,6 +18,7 @@ import {
   FREQUENCY_OPTIONS,
 } from "@flump/copy/budget";
 import { HIDE_AMOUNTS } from "@flump/copy/settings";
+import { moneyIn } from "@flump/copy/splitCosts";
 import { isBudgetMonth } from "@flump/finance-engine/budget";
 import { categorizeAccountType, isLiabilityCategory } from "@flump/finance-engine/check-in";
 import { payFrequencyFromApi } from "@flump/finance-engine/pay";
@@ -32,6 +33,7 @@ import { fieldValues } from "../../data/outbox";
 import type { EditFields, FieldValue, Outbox, QueuedEdit } from "../../data/outbox";
 import { useOutboxContext, useOutboxState } from "../../data/OutboxProvider";
 import { queryKeys } from "../../data/queryKeys";
+import { readKeptCost } from "../../data/splitCostsKept";
 import { useHideAmountsChoice } from "../../theme/hideAmounts";
 
 const MONEY_FIELDS = new Set([
@@ -272,6 +274,9 @@ export function changeName(queryClient: QueryClient, edit: QueuedEdit): string {
       ? description.trim()
       : OFFLINE_EDITS.thisWorkLog;
   }
+  if (edit.kind === "splitCost.add") {
+    return typeof edit.body.what === "string" ? edit.body.what : OFFLINE_EDITS.thisCost;
+  }
   const isBudget = edit.kind.startsWith("budget.");
   const key = isBudget ? queryKeys.budgetEntries() : queryKeys.accounts();
   const row = queryClient
@@ -282,6 +287,16 @@ export function changeName(queryClient: QueryClient, edit: QueuedEdit): string {
     return name.trim();
   }
   return isBudget ? OFFLINE_EDITS.thisEntry : OFFLINE_EDITS.thisAccount;
+}
+
+/** A cost goes from its group once refused, so the line says how much it was, to add again. */
+function refusedLine(edit: QueuedEdit, what: string, hidden: boolean): string {
+  const kept = readKeptCost(edit);
+  if (!kept) {
+    return OFFLINE_EDITS.refused(what);
+  }
+  const amount = hidden ? HIDE_AMOUNTS.mask : moneyIn(kept.group.currency)(kept.cost.amount);
+  return OFFLINE_EDITS.costRefused(what, amount);
 }
 
 /** Each waiting change that needs the person, oldest first, with its choices. */
@@ -317,7 +332,10 @@ export function changesToCheck(
       case "maybeSaved":
         items.push({
           id: edit.id,
-          message: OFFLINE_EDITS.maybeSaved(what),
+          message:
+            edit.kind === "splitCost.add"
+              ? OFFLINE_EDITS.costMaybeAdded(what)
+              : OFFLINE_EDITS.maybeSaved(what),
           actions: [
             { label: OFFLINE_EDITS.alreadyThere, onPress: theirs },
             { label: OFFLINE_EDITS.addAgain, onPress: mine },
@@ -327,7 +345,11 @@ export function changesToCheck(
       case "gone":
         items.push({
           id: edit.id,
-          message: OFFLINE_EDITS.gone(what),
+          // Nothing deletes a cost not yet sent: what is gone is its group, for this person.
+          message:
+            edit.kind === "splitCost.add"
+              ? OFFLINE_EDITS.groupGone(what)
+              : OFFLINE_EDITS.gone(what),
           actions: [{ label: OFFLINE_EDITS.discard, onPress: theirs }],
         });
         break;
@@ -341,7 +363,7 @@ export function changesToCheck(
       case "refused":
         items.push({
           id: edit.id,
-          message: OFFLINE_EDITS.refused(what),
+          message: refusedLine(edit, what, hidden),
           actions: [{ label: OFFLINE_EDITS.discard, onPress: theirs }],
         });
         break;

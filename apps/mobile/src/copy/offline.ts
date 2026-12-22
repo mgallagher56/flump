@@ -70,6 +70,13 @@ export const OFFLINE_EDITS = {
   },
   keepTheirs: "Keep the version from the other device",
   gone: (what: string) => `Another device deleted ${what}, so this change cannot be sent.`,
+  /** A cost kept for a Split costs group the person is no longer in. */
+  groupGone: (what: string) =>
+    `Flump could not add ${what}, because its group was deleted or you have left it.`,
+  costRefused: (what: string, amount: string) =>
+    `Flump could not add ${what} (${amount}), because the group changed after you typed it. Open the group to see what is there now. You can then add it again.`,
+  costMaybeAdded: (what: string) =>
+    `We cannot tell if Flump added ${what} to its group. Check the group, then choose.`,
   refused: (what: string) =>
     `Flump could not save this change to ${what}. Nothing has changed. Make the change again to fix it.`,
   maybeSaved: (what: string) =>
@@ -96,6 +103,7 @@ export const OFFLINE_EDITS = {
   thisProfile: "your pay and profile details",
   thisPlan: "your retirement plan",
   thisWorkLog: "this work log entry",
+  thisCost: "this cost",
   /** `month` as "November 2026". */
   thisCheckIn: (month: string | null) => (month ? `your ${month} check-in` : "your check-in"),
   /** The accounts left out of the retirement plan, as a clash shows them: how many. */

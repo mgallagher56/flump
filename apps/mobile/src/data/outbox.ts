@@ -30,6 +30,8 @@
  *   value as a change made on another device. An edit held, discarded or refused changes no base.
  *   A new change's base is read from the screens, which show this phone's kept edits, so a value
  *   one of them set is taken back to what it replaced (`flumpBase`) until it lands.
+ * - An add whose id this phone makes and Flump keeps (`ownId`, a cost in a group) needs no key: the
+ *   same id is never saved twice, however late it is sent again.
  * - An edit being sent is never discarded: it may land whatever the phone does.
  * - Edits to a row wait behind an earlier edit to the same row that needs the person.
  * - An edit to a row added offline and not sent yet is folded into that add. A change is folded
@@ -46,7 +48,8 @@ import type { CacheStore } from "./cacheStore";
 /**
  * The edits that may be made offline (owner's choices, 11 December 2026): budget rows and
  * accounts; then pay and profile details, the retirement plan, and work log adds and changes; then
- * the monthly check-in, one kept change per month.
+ * the monthly check-in, one kept change per month; and a cost in a Split costs group (22 December
+ * 2026), whose body also names its group.
  */
 const EDIT_KINDS = [
   "budget.add",
@@ -57,6 +60,7 @@ const EDIT_KINDS = [
   "workLog.add",
   "workLog.update",
   "checkIn.save",
+  "splitCost.add",
 ] as const;
 export type EditKind = (typeof EDIT_KINDS)[number];
 
@@ -291,10 +295,24 @@ export interface SavedRow {
 export interface EditKindSpec {
   /** An add (POST with its key) or a change to a row (sent with `If-Match`, merged on 412). */
   mode: "add" | "update";
-  /** The cached reads the edit shows in while it waits. */
+  /**
+   * The cached reads the edit shows in while it waits. None for one its page draws over its read
+   * instead of writing into it (`splitCostsKept.ts`): the answer then goes into the read before the
+   * edit goes, so its row never blinks out between the two.
+   */
   keys: ReadonlyArray<QueryKey>;
-  /** Sends it; rejects with a BackendError, or any error when the body no longer parses. */
-  send(api: ApiClient, edit: QueuedEdit): Promise<Sent>;
+  /**
+   * An add whose id this phone makes and Flump keeps, so sending it again never saves it twice,
+   * whenever that is. It is `maybeSaved` only where it fails on its own (`isStuck`) more than a
+   * day after its first send, and even then the run goes on past it; and a 409 is a refusal, not a key in use.
+   */
+  ownId?: boolean;
+  /**
+   * Sends it; rejects with a BackendError, or any error when the body no longer parses. An `ownId`
+   * add awaits `leaving` just before the request that saves it: anything it reads first may fail
+   * with the add never having left the phone, and it can then still be changed here.
+   */
+  send(api: ApiClient, edit: QueuedEdit, leaving: () => Promise<void>): Promise<Sent>;
   /**
    * Shows the waiting edit in its cached reads, keeping `updatedAt` when given (a read that just
    * landed). Gives the same result applied twice. `at` is now on the outbox's clock: what Flump
@@ -594,13 +612,22 @@ export function cannotReach(error: unknown): boolean {
 }
 
 /**
+ * Something answered, and this one edit still cannot get through: Flump failed by itself (a 500,
+ * not a gateway saying Flump is down), or its answer is one this version cannot read.
+ */
+const isStuck = (error: unknown) =>
+  error instanceof BackendError &&
+  (error.kind === "server" || error.kind === "bad-response") &&
+  !cannotReach(error);
+
+/**
  * Why a send failed, in the terms the run acts on. A 409 to an add is its key still being handled
  * (it waits); to a change it is Flump's own rule refusing it (a work log entry now on an invoice),
  * which sending again can never get past, so the person is asked.
  */
 function failureOf(
   error: unknown,
-  mode: EditKindSpec["mode"],
+  { mode, ownId = false }: Pick<EditKindSpec, "mode" | "ownId">,
 ): "offline" | "held" | "conflict" | "gone" | BackendErrorKind | "invalid" {
   if (!(error instanceof BackendError)) {
     // The contract refused the body before anything was sent.
@@ -620,7 +647,7 @@ function failureOf(
   }
   // 409 to an add: the same key is still being handled; 401: the session is being renewed. Both
   // wait.
-  if ((error.status === 409 && mode === "add") || error.kind === "unauthorised") {
+  if ((error.status === 409 && mode === "add" && !ownId) || error.kind === "unauthorised") {
     return "offline";
   }
   if (
@@ -912,6 +939,11 @@ export function createOutbox(deps: {
       const folded = { ...pendingAdd, body: { ...pendingAdd.body, ...edit.body } };
       return [edits.map((e) => (e.id === pendingAdd.id ? folded : e)), folded];
     }
+    if (deps.kinds[edit.kind].mode === "add") {
+      // A correction to an add that keeps its own id: on its way, so it can no longer be folded in,
+      // and a second add of the same row would be refused.
+      throw new Error("The add is being sent");
+    }
     // The latest waiting change to the row: an earlier one may sit before an edit kept since.
     const waiting = edits
       .filter((e) => open(e) && e.kind === edit.kind && deps.kinds[e.kind].mode === "update")
@@ -1046,7 +1078,13 @@ export function createOutbox(deps: {
     } else if (check.reason === "maybeSaved") {
       next =
         choice === "mine"
-          ? { ...edit, idempotencyKey: deps.newId(), sentAt: undefined, check: undefined }
+          ? {
+              ...edit,
+              idempotencyKey: deps.newId(),
+              // Under its own id it may be there already, so it never reads as not sent.
+              sentAt: deps.kinds[edit.kind].ownId ? deps.now() : undefined,
+              check: undefined,
+            }
           : null;
     } else {
       // A refused or gone edit is only discarded or changed by the person, never resent as it is.
@@ -1113,6 +1151,17 @@ export function createOutbox(deps: {
   ): Promise<boolean | "held"> {
     const spec = deps.kinds[edit.kind];
     let current = edit;
+    const leaving = async () => {
+      if (current.sentAt === undefined) {
+        current = { ...current, sentAt: deps.now() };
+        // Kept before the send: an answer lost after this point is known to be lost.
+        await replace(current.id, current);
+      }
+      if (epoch !== startedAt) {
+        // Wiped while that was written: it does not leave.
+        throw new BackendError("unavailable", edit.kind);
+      }
+    };
     const sentVersion = (edit: QueuedEdit) =>
       spec.sentVersion ? spec.sentVersion(edit) : (edit.version ?? null);
     if (spec.firstSaveUnchecked === true && sentVersion(current) === null) {
@@ -1131,8 +1180,9 @@ export function createOutbox(deps: {
         // Wiped (sign-out) while this run went on: nothing more leaves the phone.
         return false;
       }
+      const lost = current.sentAt !== undefined && deps.now() - current.sentAt > LOST_ADD_AFTER_MS;
       if (spec.mode === "add") {
-        if (current.sentAt !== undefined && deps.now() - current.sentAt > LOST_ADD_AFTER_MS) {
+        if (lost && spec.ownId !== true) {
           await replace(current.id, { ...current, check: { reason: "maybeSaved" } });
           for (const key of spec.keys) {
             await deps.queryClient
@@ -1141,27 +1191,31 @@ export function createOutbox(deps: {
           }
           return true;
         }
-        if (current.sentAt === undefined) {
-          current = { ...current, sentAt: deps.now() };
-          // Kept before the send: an answer lost after this point is known to be lost.
-          await replace(current.id, current);
-          if (epoch !== startedAt) {
-            return false;
-          }
-        }
       }
       let sent: Sent;
       try {
-        sent = await spec.send(api, current);
+        if (spec.mode === "add" && spec.ownId !== true) {
+          await leaving();
+        }
+        sent = await spec.send(api, current, leaving);
       } catch (error) {
-        const failure = failureOf(error, spec.mode);
+        if (spec.ownId === true && isStuck(error)) {
+          // It never holds up the edits behind it.
+          if (lost) {
+            await replace(current.id, { ...current, check: { reason: "maybeSaved" } });
+          }
+          return "held";
+        }
+        const failure = failureOf(error, spec);
         if (failure === "offline") {
           return false;
         }
         if (failure === "held") {
           // Nothing was saved: an add is not "sent", so a long wait never reads as maybe saved.
-          if (spec.mode === "add" && current.sentAt !== undefined) {
-            await replace(current.id, { ...current, sentAt: undefined });
+          // One under its own id keeps what an earlier send of it said.
+          const sentAt = spec.ownId ? edit.sentAt : undefined;
+          if (spec.mode === "add" && current.sentAt !== sentAt) {
+            await replace(current.id, { ...current, sentAt });
           }
           return "held";
         }
@@ -1197,7 +1251,14 @@ export function createOutbox(deps: {
       if (epoch !== startedAt) {
         return false;
       }
+      const drawnOver = spec.keys.length === 0;
+      if (drawnOver) {
+        await sent.land(deps.queryClient).catch(() => undefined);
+      }
       await settle(current);
+      if (drawnOver) {
+        return true;
+      }
       if (spec.mode === "add") {
         await retarget(current.target, sent);
       }
@@ -1221,7 +1282,7 @@ export function createOutbox(deps: {
     try {
       left = (await spec.withoutGone?.(api, edit)) ?? null;
     } catch (error) {
-      return failureOf(error, spec.mode) === "gone" ? null : "offline";
+      return failureOf(error, spec) === "gone" ? null : "offline";
     }
     if (!left || sameValue(left.body, edit.body)) {
       return null;
@@ -1259,7 +1320,7 @@ export function createOutbox(deps: {
     try {
       return (await spec.current?.(api, edit)) ?? null;
     } catch (error) {
-      return failureOf(error, spec.mode) === "gone" ? null : "offline";
+      return failureOf(error, spec) === "gone" ? null : "offline";
     }
   }
 
@@ -1357,23 +1418,26 @@ export function createOutbox(deps: {
         if (!api) {
           return;
         }
-        // Re-read: an earlier send may have changed or dropped it.
-        const edit = state.edits.find((e) => e.id === queued.id);
-        if (!edit) {
-          continue;
-        }
-        if (edit.check || blocked.has(edit.target)) {
-          blocked.add(edit.target);
-          continue;
-        }
-        if (dropping.has(edit.id)) {
-          // Being discarded: never sent. What follows on its row waits for the next run.
-          blocked.add(edit.target);
-          continue;
-        }
-        inFlight = edit.id;
+        let edit: QueuedEdit | undefined;
         let reached: boolean | "held";
+        // Claimed first, then read once every change already on its way to the phone's file is in:
+        // from here no change is folded into it, and one folded in before is what is sent.
+        inFlight = queued.id;
         try {
+          await turn;
+          if (epoch !== startedAt) {
+            return;
+          }
+          // Re-read: an earlier send may have changed or dropped it.
+          edit = state.edits.find((e) => e.id === queued.id);
+          if (!edit) {
+            continue;
+          }
+          // Held for the person, or being discarded: never sent. What follows on its row waits.
+          if (edit.check || blocked.has(edit.target) || dropping.has(edit.id)) {
+            blocked.add(edit.target);
+            continue;
+          }
           reached = await sendOne(api, edit, startedAt);
         } finally {
           if (epoch === startedAt) {
@@ -1388,7 +1452,7 @@ export function createOutbox(deps: {
         if (!reached) {
           return;
         }
-        if (state.edits.find((e) => e.id === edit.id)?.check) {
+        if (state.edits.find((e) => e.id === queued.id)?.check) {
           blocked.add(edit.target);
         }
       }

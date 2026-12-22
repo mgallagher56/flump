@@ -3,7 +3,7 @@ app: mobile
 route: /split-costs
 title: Split costs
 auth: required
-purpose: See every group you share costs with and your balance in each, with settled groups apart, and start a new group from a name and the people in it. Free for everyone. Online only for now, reached by its link until the menu entry lands, and closed until the splitCosts rollout flag is on.
+purpose: See every group you share costs with and your balance in each, with settled groups apart, and start a new group from a name and the people in it. Free for everyone. With no signal it lists the groups as last read, with any cost not sent yet counted in; a new group needs a connection. Reached by its link until the menu entry lands, and closed until the splitCosts rollout flag is on.
 route_file: apps/mobile/app/(app)/split-costs/index.tsx
 
 sections:

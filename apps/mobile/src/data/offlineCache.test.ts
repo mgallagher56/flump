@@ -9,9 +9,16 @@ import { household } from "../features/check-in/checkInTestData";
 import { OWNER_PLAN, retirementPlanDto } from "../features/retirement/retirementTestData";
 import type { CacheStore } from "./cacheStore";
 import { fakeApi, testQueryClient } from "./fakeApi";
-import { CACHE_FORMAT, CACHED_READS, createOfflineCache, MAX_AGE_MS } from "./offlineCache";
+import {
+  CACHE_FORMAT,
+  CACHED_READS,
+  createOfflineCache,
+  isOptionalRead,
+  MAX_AGE_MS,
+} from "./offlineCache";
 import { queryKeys } from "./queryKeys";
 import { fetchRetirementPlan } from "./retirementPlan";
+import { GROUP, LISBON, LISBON_ACTIVITY, LISBON_SUMMARY } from "./splitCostsTestData";
 
 // 27 November 2026, 12:00 UTC.
 const NOW = Date.UTC(2026, 10, 27, 12, 0, 0);
@@ -675,7 +682,7 @@ describe("the retirement plan, an optional read (S21 ruling 1)", () => {
     const optional = Object.entries(CACHED_READS)
       .filter(([, read]) => "optional" in read)
       .map(([name]) => name);
-    expect(optional).toEqual(["retirementPlan", "workLogs", "features"]);
+    expect(optional).toEqual(["retirementPlan", "workLogs", "features", "splitGroups"]);
   });
 
   it("an envelope without the plan still restores the five", async () => {
@@ -917,5 +924,63 @@ describe("the work log list, an optional read (owner, 11 December 2026)", () => 
     expect(saved.reads.workLogs.data).toEqual([ENTRY]);
     // The required budget read stays in the file, so the figures still show offline.
     expect(saved.reads.budgetEntries.data).toEqual(ANSWERS.budgetEntries);
+  });
+});
+
+async function restored(store: ReturnType<typeof memoryStore>) {
+  const queryClient = testQueryClient();
+  jest.setSystemTime(NOW);
+  const figures = await createOfflineCache({ store, now: () => NOW, owner: OWNER }).restore(
+    queryClient,
+  );
+  return { figures, queryClient };
+}
+
+describe("the Split costs groups, optional reads (owner, 22 December 2026)", () => {
+  const READ = { group: LISBON, activity: LISBON_ACTIVITY };
+  const name = `splitGroup:${GROUP}`;
+
+  async function saved(groups: ReadonlyArray<unknown>, at = NOW) {
+    const store = memoryStore();
+    const queryClient = testQueryClient();
+    const cache = createOfflineCache({ store, now: () => NOW, owner: OWNER });
+    const stop = cache.watch(queryClient, () => true);
+    await fetchAll(queryClient, NOW);
+    jest.setSystemTime(at);
+    await queryClient.fetchQuery({
+      queryKey: queryKeys.splitGroups(),
+      queryFn: async () => groups,
+    });
+    await queryClient.fetchQuery({
+      queryKey: queryKeys.splitGroup(GROUP),
+      queryFn: async () => READ,
+    });
+    await settle();
+    stop();
+    return store;
+  }
+
+  it("the list and each group held come back as read", async () => {
+    const { queryClient } = await restored(await saved([LISBON_SUMMARY]));
+    expect(queryClient.getQueryData(queryKeys.splitGroups())).toEqual([LISBON_SUMMARY]);
+    expect(queryClient.getQueryData(queryKeys.splitGroup(GROUP))).toEqual(READ);
+  });
+
+  it("a group no longer in the list, left or deleted, is not kept", async () => {
+    const store = await saved([]);
+    expect(Object.keys(JSON.parse(store.text ?? "{}").reads)).not.toContain(name);
+    const { queryClient } = await restored(store);
+    expect(queryClient.getQueryData(queryKeys.splitGroup(GROUP))).toBeUndefined();
+  });
+
+  it("a group past 7 days goes alone, and never ages or stops the other figures", async () => {
+    const store = await saved([LISBON_SUMMARY], NOW - MAX_AGE_MS - 1);
+    // Held in memory for as long as the app is open, and still not written again.
+    expect(Object.keys(JSON.parse(store.text ?? "{}").reads)).not.toContain(name);
+    const { figures, queryClient } = await restored(store);
+    expect(figures).toEqual({ savedAt: NOW });
+    expect(queryClient.getQueryData(queryKeys.splitGroup(GROUP))).toBeUndefined();
+    expect(isOptionalRead(queryKeys.splitGroup(GROUP))).toBe(true);
+    expect(isOptionalRead(queryKeys.accounts())).toBe(false);
   });
 });

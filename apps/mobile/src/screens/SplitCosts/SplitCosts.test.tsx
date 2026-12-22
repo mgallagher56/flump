@@ -3,7 +3,10 @@ import type { SplitGroupSummaryDto } from "@flump/api-contract";
 import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { ApiProvider } from "../../data/ApiProvider";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
-import { LISBON, LISBON_SUMMARY } from "../../data/splitCostsTestData";
+import { OutboxProvider } from "../../data/OutboxProvider";
+import { queryKeys } from "../../data/queryKeys";
+import { GROUP, keptCostEdit, LISBON, LISBON_SUMMARY } from "../../data/splitCostsTestData";
+import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { SplitCosts } from "./SplitCosts";
 
@@ -143,6 +146,66 @@ describe("SplitCosts", () => {
     const { api } = await show({ "GET /split-groups": () => ({ groups: [LISBON_SUMMARY] }) }, true);
     expect(screen.getByText("We could not reach Flump")).toBeOnTheScreen();
     expect(api.calls.filter((c) => c.path === "/split-groups")).toEqual([]);
+  });
+
+  it("offline on a phone that keeps costs, it lists the groups with what waits counted in", async () => {
+    const queryClient = testQueryClient();
+    queryClient.setQueryData(queryKeys.splitGroups(), [LISBON_SUMMARY, FLAT_SHARE]);
+    queryClient.setQueryData(queryKeys.splitGroup(GROUP), { group: LISBON, activity: [] });
+    const api = fakeApi({});
+    const onOpenGroup = jest.fn();
+    const { ui } = withApi(
+      <OutboxProvider
+        device={memoryOutboxDevice([keptCostEdit()]).device}
+        api={null}
+        queryClient={queryClient}
+        offline
+      >
+        <SplitCosts offline onRetry={noop} onSignOut={noop} onOpenGroup={onOpenGroup} />
+      </OutboxProvider>,
+      api.client,
+      queryClient,
+    );
+    await render(ui);
+    // Worked by hand: 35.00, and 8.00 of the 12.00 tram that Sam paid.
+    const lisbon = await screen.findByRole("button", {
+      name: "Lisbon, 3 people, 3 costs · Not sent yet, £43.00, You are owed",
+    });
+    expect(
+      screen.getByRole("button", { name: "The new flat, 3 people, 2 costs, €12.50, You owe" }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByTestId("split-new-group")).toBeNull();
+    await userEvent.setup().press(lisbon);
+    expect(onOpenGroup).toHaveBeenCalledWith(GROUP);
+    expect(api.calls.filter((c) => c.path.startsWith("/split-groups"))).toEqual([]);
+  });
+
+  it("a group no longer in the list is forgotten, with its people's names", async () => {
+    const queryClient = testQueryClient();
+    const gone = "00000000-0000-4000-8000-000000000999";
+    queryClient.setQueryData(queryKeys.splitGroup(GROUP), { group: LISBON, activity: [] });
+    queryClient.setQueryData(queryKeys.splitGroup(gone), { group: LISBON, activity: [] });
+    const api = fakeApi({ "GET /split-groups": () => ({ groups: [LISBON_SUMMARY] }) });
+    const page = <SplitCosts offline={false} onRetry={noop} onSignOut={noop} onOpenGroup={noop} />;
+    await render(withApi(page, api.client, queryClient).ui);
+    await screen.findByText("Lisbon");
+    expect(queryClient.getQueryData(queryKeys.splitGroup(gone))).toBeUndefined();
+    expect(queryClient.getQueryData(queryKeys.splitGroup(GROUP))).toBeDefined();
+  });
+
+  it("a group made since the list was read is kept, though the list does not name it", async () => {
+    const queryClient = testQueryClient();
+    const made = queryKeys.splitGroup("00000000-0000-4000-8000-000000000998");
+    queryClient.setQueryData(
+      made,
+      { group: LISBON, activity: [] },
+      { updatedAt: Date.now() + 60_000 },
+    );
+    const api = fakeApi({ "GET /split-groups": () => ({ groups: [LISBON_SUMMARY] }) });
+    const page = <SplitCosts offline={false} onRetry={noop} onSignOut={noop} onOpenGroup={noop} />;
+    await render(withApi(page, api.client, queryClient).ui);
+    await screen.findByText("Lisbon");
+    expect(queryClient.getQueryData(made)).toBeDefined();
   });
 
   it("holds at 200% text", async () => {

@@ -19,11 +19,12 @@ import {
   AppRetirementPlan,
   fetchRetirementPlan,
   putRetirementPlan,
-  startQuietPlanRead,
+  startQuietReads,
   useRetirementPlan,
   useSaveRetirementPlan,
 } from "./retirementPlan";
 import type { SaveRetirementPlan } from "./retirementPlan";
+import { LISBON_SUMMARY } from "./splitCostsTestData";
 
 const h = household();
 const PLAN_DTO = retirementPlanDto(h.profile.userId, OWNER_PLAN);
@@ -348,7 +349,11 @@ describe("useSaveRetirementPlan", () => {
   });
 });
 
-describe("startQuietPlanRead", () => {
+const groupCalls = (api: ReturnType<typeof fakeApi>) =>
+  api.calls.filter((c) => c.path.startsWith("/split-groups")).map((c) => c.path);
+const group = (n: number) => ({ ...LISBON_SUMMARY, id: LISBON_SUMMARY.id.replace(/.$/, `${n}`) });
+
+describe("startQuietReads", () => {
   beforeEach(() => {
     jest.useFakeTimers();
   });
@@ -359,7 +364,7 @@ describe("startQuietPlanRead", () => {
   it("reads the plan once all five of Home's reads have answered, and not before", async () => {
     const api = fakeApi({ "GET /retirement-plan": () => ({ plan: PLAN_DTO }) });
     const queryClient = testQueryClient();
-    const stop = startQuietPlanRead(
+    const stop = startQuietReads(
       queryClient,
       () => api.client,
       () => true,
@@ -376,7 +381,7 @@ describe("startQuietPlanRead", () => {
   it("reads nothing while the session may not (offline, signing out)", async () => {
     const api = fakeApi({ "GET /retirement-plan": () => ({ plan: PLAN_DTO }) });
     const queryClient = testQueryClient();
-    const stop = startQuietPlanRead(
+    const stop = startQuietReads(
       queryClient,
       () => api.client,
       () => false,
@@ -390,7 +395,7 @@ describe("startQuietPlanRead", () => {
   it("does not read again while a fresh plan is held", async () => {
     const api = fakeApi({ "GET /retirement-plan": () => ({ plan: PLAN_DTO }) });
     const queryClient = testQueryClient();
-    const stop = startQuietPlanRead(
+    const stop = startQuietReads(
       queryClient,
       () => api.client,
       () => true,
@@ -413,7 +418,7 @@ describe("startQuietPlanRead", () => {
   it("a failed read shows nowhere and throws nothing", async () => {
     const api = fakeApi({ "GET /retirement-plan": () => fail("not-found", 404) });
     const queryClient = testQueryClient();
-    const stop = startQuietPlanRead(
+    const stop = startQuietReads(
       queryClient,
       () => api.client,
       () => true,
@@ -428,7 +433,7 @@ describe("startQuietPlanRead", () => {
   it("values set by hand (the offline restore) are no reads", async () => {
     const api = fakeApi({ "GET /retirement-plan": () => ({ plan: PLAN_DTO }) });
     const queryClient = testQueryClient();
-    const stop = startQuietPlanRead(
+    const stop = startQuietReads(
       queryClient,
       () => api.client,
       () => true,
@@ -444,7 +449,7 @@ describe("startQuietPlanRead", () => {
   it("once stopped, nothing more is read", async () => {
     const api = fakeApi({ "GET /retirement-plan": () => ({ plan: PLAN_DTO }) });
     const queryClient = testQueryClient();
-    startQuietPlanRead(
+    startQuietReads(
       queryClient,
       () => api.client,
       () => true,
@@ -452,5 +457,36 @@ describe("startQuietPlanRead", () => {
     await answer(queryClient);
     await jest.advanceTimersByTimeAsync(0);
     expect(planCalls(api)).toBe(0);
+  });
+
+  it("reads the three Split costs groups last used, once the area is known to be open", async () => {
+    jest.useRealTimers();
+    const api = fakeApi({
+      "GET /retirement-plan": () => ({ plan: PLAN_DTO }),
+      "GET /split-groups": () => ({ groups: [1, 2, 3, 4].map(group) }),
+    });
+    const queryClient = testQueryClient();
+    const stop = startQuietReads(
+      queryClient,
+      () => api.client,
+      () => true,
+    );
+    await answer(queryClient);
+    await waitFor(() => expect(planCalls(api)).toBe(1));
+    expect(groupCalls(api)).toEqual([]);
+    const left = queryKeys.splitGroup("00000000-0000-4000-8000-000000000999");
+    queryClient.setQueryData(left, { group: null, activity: [] });
+    queryClient.setQueryData(queryKeys.features(), { features: ["splitCosts"] });
+    await queryClient.refetchQueries({ queryKey: queryKeys.accounts() });
+    await waitFor(() => expect(groupCalls(api)).toHaveLength(7));
+    stop();
+    expect(groupCalls(api).filter((path) => !path.endsWith("/activity"))).toEqual([
+      "/split-groups",
+      ...[1, 2, 3].map((n) => `/split-groups/${group(n).id}`),
+    ]);
+    // One the person has left goes, with its people's names. One read is held while the app is open.
+    expect(queryClient.getQueryData(left)).toBeUndefined();
+    const held = queryClient.getQueryCache().find({ queryKey: queryKeys.splitGroup(group(1).id) });
+    expect(held?.gcTime).toBe(Number.POSITIVE_INFINITY);
   });
 });

@@ -303,6 +303,8 @@ export const SPLIT_PHONE = {
   saveFailed: "We could not save that. Check your connection and try again.",
   /** The figures are held from an earlier read, as the last one failed. */
   outOfDate: "We could not get the latest figures, so these may be out of date.",
+  /** Asked before a cost not sent yet is deleted: unlike a sent one, it cannot be put back. */
+  deleteKept: "It has not been sent, so nobody else has seen it. You cannot put it back.",
   olderCosts: "Show older costs",
   hideOlderCosts: "Hide older costs",
   openGroup: "Opens the group",

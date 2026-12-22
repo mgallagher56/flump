@@ -1,10 +1,13 @@
 import type {
+  AddSplitCostRequest,
   SplitActivityDto,
   SplitCostDto,
   SplitGroupResponse,
   SplitGroupSummaryDto,
 } from "@flump/api-contract";
 import { DEFAULT_CURRENCY } from "@flump/format";
+import type { QueuedEdit } from "./outbox";
+import { keptCostBody } from "./splitCostsKept";
 
 /** Tests and the gallery only: a group with sums worked by hand, as web's fixtures. */
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -106,3 +109,29 @@ export const LISBON_SUMMARY: SplitGroupSummaryDto = {
   allSettled: false,
   lastUsedAt: at,
 };
+
+export const TRAM = id(14);
+/** Sam pays 12.00 for the tram for all three, 4.00 each: Sam's cost is 59.00, and Sam is owed 43.00. */
+export const TRAM_COST: AddSplitCostRequest = {
+  id: TRAM,
+  what: "Tram",
+  amount: 12,
+  paidBy: SAM,
+  date: TODAY,
+  method: "equal",
+  people: [SAM, PRIYA, TOM].map((personId) => ({ personId })),
+  original: null,
+};
+
+/** A cost added with no signal, as the phone keeps it. */
+export const keptCostEdit = (
+  over: Partial<QueuedEdit> = {},
+  cost: AddSplitCostRequest = TRAM_COST,
+): QueuedEdit => ({
+  id: cost.id,
+  kind: "splitCost.add",
+  queuedAt: Date.parse(at),
+  target: cost.id,
+  body: keptCostBody(LISBON, cost),
+  ...over,
+});
