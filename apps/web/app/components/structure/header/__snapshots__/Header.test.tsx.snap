@@ -9,7 +9,7 @@ exports[`<Header /> > renders as expected by default 1`] = `
       data-top-bar=""
     >
       <div
-        class="d_flex ai_center gap_3 navWide:gap_4 min-h_touch py_2 max-w_1536px mx_auto px_4 navInline:px_6 navSpacious:px_10"
+        class="d_flex ai_center gap_1 navWide:gap_4 navInline:gap_3 min-h_touch py_2 max-w_1536px mx_auto px_4 navInline:px_6 navSpacious:px_10"
       >
         <div
           class="d_inline-flex ai_center flex-sh_0"
@@ -121,7 +121,7 @@ exports[`<Header /> > renders as expected by default 1`] = `
           </ul>
         </nav>
         <div
-          class="d_flex ai_center ml_auto flex-sh_0 gap_3 navWide:gap_2 navWideTouch:gap_1 navSpacious:gap_3"
+          class="d_flex ai_center ml_auto flex-sh_0 gap_1 navInline:gap_3 navWide:gap_2 navWideTouch:gap_1 navSpacious:gap_3"
         >
           <button
             aria-pressed="false"
@@ -689,7 +689,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
       data-top-bar=""
     >
       <div
-        class="d_flex ai_center gap_3 navWide:gap_4 min-h_touch py_2 max-w_1536px mx_auto px_4 navInline:px_6 navSpacious:px_10"
+        class="d_flex ai_center gap_1 navWide:gap_4 navInline:gap_3 min-h_touch py_2 max-w_1536px mx_auto px_4 navInline:px_6 navSpacious:px_10"
       >
         <div
           class="d_inline-flex ai_center flex-sh_0"
@@ -1258,7 +1258,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
           </ul>
         </nav>
         <div
-          class="d_flex ai_center ml_auto flex-sh_0 gap_3 navWide:gap_2 navWideTouch:gap_1 navSpacious:gap_3"
+          class="d_flex ai_center ml_auto flex-sh_0 gap_1 navInline:gap_3 navWide:gap_2 navWideTouch:gap_1 navSpacious:gap_3"
         >
           <button
             aria-pressed="false"
@@ -2039,7 +2039,7 @@ exports[`<Header /> > renders without ColorModeSwitch 1`] = `
       data-top-bar=""
     >
       <div
-        class="d_flex ai_center gap_3 navWide:gap_4 min-h_touch py_2 max-w_1536px mx_auto px_4 navInline:px_6 navSpacious:px_10"
+        class="d_flex ai_center gap_1 navWide:gap_4 navInline:gap_3 min-h_touch py_2 max-w_1536px mx_auto px_4 navInline:px_6 navSpacious:px_10"
       >
         <div
           class="d_inline-flex ai_center flex-sh_0"
@@ -2151,7 +2151,7 @@ exports[`<Header /> > renders without ColorModeSwitch 1`] = `
           </ul>
         </nav>
         <div
-          class="d_flex ai_center ml_auto flex-sh_0 gap_3 navWide:gap_2 navWideTouch:gap_1 navSpacious:gap_3"
+          class="d_flex ai_center ml_auto flex-sh_0 gap_1 navInline:gap_3 navWide:gap_2 navWideTouch:gap_1 navSpacious:gap_3"
         >
           <button
             aria-pressed="false"

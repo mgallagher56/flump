@@ -65,7 +65,10 @@ export const topBarInner = cva({
   variants: {
     controls: {
       standard: { px: { base: "4", _navInline: "6", _navWide: "10" } },
-      many: { px: { base: "4", _navInline: "6", _navSpacious: "10" } },
+      many: {
+        px: { base: "4", _navInline: "6", _navSpacious: "10" },
+        gap: { base: "1", _navInline: "3", _navWide: "4" },
+      },
     },
   },
   defaultVariants: { controls: "standard" },
@@ -288,10 +291,12 @@ export const topBarActions = cva({
   variants: {
     controls: {
       standard: { gap: "3" },
+      // On a phone four controls and the logo share the row: 4px apart, a signed-out visitor's bar
+      // (Pause motion, theme, "Sign in", menu) fits from 320px. Each control has its own 44px target.
       // Every nav group is inline from navWide, so the controls sit closer until navSpacious, and
       // closer still on a touch screen, where each one is 44px wide.
       many: {
-        gap: { base: "3", _navWide: "2", _navWideTouch: "1", _navSpacious: "3" },
+        gap: { base: "1", _navInline: "3", _navWide: "2", _navWideTouch: "1", _navSpacious: "3" },
       },
     },
   },
