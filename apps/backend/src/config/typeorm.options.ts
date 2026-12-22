@@ -16,6 +16,8 @@ import { BetaMember } from "../entities/beta-member.entity";
 import { BillingCustomer } from "../entities/billing-customer.entity";
 import { BillingEvent } from "../entities/billing-event.entity";
 import { BudgetEntry } from "../entities/budget-entry.entity";
+import { BusinessCost } from "../entities/business-cost.entity";
+import { Business } from "../entities/business.entity";
 import { CheckInReminderConsent } from "../entities/check-in-reminder-consent.entity";
 import { CheckInReminderSend } from "../entities/check-in-reminder-send.entity";
 import { Consent } from "../entities/consent.entity";
@@ -97,6 +99,8 @@ export const ENTITIES: Array<abstract new (...args: never) => object> = [
   SplitCostPart,
   SplitPayment,
   SplitActivity,
+  Business,
+  BusinessCost,
   PayHoursEntry,
   Invoice,
   Household,

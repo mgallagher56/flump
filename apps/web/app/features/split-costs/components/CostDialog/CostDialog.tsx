@@ -6,18 +6,14 @@ import type {
 } from "@flump/api-contract";
 import { SPLIT_WHAT_MAX } from "@flump/api-contract";
 import {
-  amountProblem,
-  convertedLine,
   moneyIn,
   partLabel,
-  rateLabel,
   sharesLabel,
   SPLIT_COST_FORM as COPY,
-  splitCurrencyOptions,
   splitPersonName as nameOf,
   splitProblemLine,
 } from "@flump/copy/splitCosts";
-import { convertCost, lastRate, MAX_SHARES, splitCost } from "@flump/finance-engine/split-costs";
+import { lastRate, MAX_SHARES, splitCost } from "@flump/finance-engine/split-costs";
 import type { SplitMethod } from "@flump/finance-engine/split-costs";
 import { currencySymbol } from "@flump/format";
 import {
@@ -25,7 +21,6 @@ import {
   Checkbox,
   controlProps,
   CurrencyInput,
-  DecimalInput,
   Dialog,
   FormActions,
   FormField,
@@ -37,12 +32,14 @@ import {
 } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
 import type { FC, FormEvent, RefObject } from "react";
+import { PriceFields } from "~/components/dialogs/PriceFields/PriceFields";
+import { fieldPair } from "~/components/dialogs/PriceFields/PriceFields.styles";
+import { usePrice } from "~/components/dialogs/PriceFields/usePrice";
+import { useFormCheck } from "~/hooks/useFormCheck";
+import type { SaveState } from "~/hooks/useIntentSave";
 import { dateProblem } from "../../splitCosts";
-import type { SaveState } from "../../splitCosts";
-import { useFormCheck } from "../../useFormCheck";
 import {
   costForm,
-  fieldPair,
   partFigure,
   peopleGroup,
   peopleLegend,
@@ -116,12 +113,12 @@ const CostForm: FC<
 > = ({ cost, group, today, state, amountRef, onCancel, onSave, onDelete }) => {
   const saved = cost === "new" ? null : cost;
   const [id] = useState(() => saved?.id ?? crypto.randomUUID());
-  const [currency, setCurrency] = useState(saved?.original?.currency ?? group.currency);
-  // The amount as paid: in `currency`, which is the group's own unless another was chosen.
-  const [paid, setPaid] = useState<number | null>(saved?.original?.amount ?? saved?.amount ?? null);
-  const [byRate, setByRate] = useState(saved?.original ? saved.original.rate !== null : true);
-  const [rate, setRate] = useState<number | null>(saved?.original?.rate ?? null);
-  const [charged, setCharged] = useState<number | null>(saved?.original ? saved.amount : null);
+  const price = usePrice({
+    ownCurrency: group.currency,
+    saved,
+    rateFor: (currency) => lastRate(group.costs, currency),
+  });
+  const { amount } = price;
   const [what, setWhat] = useState(saved?.what ?? "");
   const [paidBy, setPaidBy] = useState(saved?.paidBy ?? group.you);
   const [date, setDate] = useState(saved?.date ?? today);
@@ -134,10 +131,6 @@ const CostForm: FC<
   useEffect(() => amountRef.current?.focus(), [amountRef]);
 
   const money = moneyIn(group.currency);
-  const abroad = currency !== group.currency;
-  const converted = paid !== null && rate !== null ? convertCost(paid, rate) : null;
-  const ownAmount = byRate ? converted : charged;
-  const amount = abroad ? ownAmount : paid;
 
   // Someone who has left stays on a cost they were in, and is not offered on any other.
   const people = group.people.filter(
@@ -153,16 +146,10 @@ const CostForm: FC<
   const split = splitCost({ costId: id, amount: amount ?? Number.NaN, method, people: included });
   const partOf = new Map(split.ok ? split.parts.map((p) => [p.personId, p.amount]) : []);
 
-  const paidLine = amountProblem(paid);
-  // The rate is only wrong once there is an amount for it to turn into.
-  const rateLine =
-    abroad && byRate && !paidLine && converted === null ? COPY.rateMissing : undefined;
-  const chargedLine = abroad && !byRate ? amountProblem(charged) : undefined;
   const whatLine = what.trim() ? undefined : COPY.whatMissing;
   const dateLine = dateProblem(date);
-  const amountReady = !paidLine && !rateLine && !chargedLine;
   const splitLine =
-    amountReady && split.ok === false && split.problem.code !== "amount"
+    price.ready && split.ok === false && split.problem.code !== "amount"
       ? splitProblemLine(split.problem, money)
       : undefined;
 
@@ -176,10 +163,10 @@ const CostForm: FC<
 
   const send = (another: boolean) => {
     check();
-    if (state.saving || paid === null || amount === null || !split.ok) {
+    if (state.saving || amount === null || !split.ok) {
       return;
     }
-    if (!amountReady || whatLine || dateLine) {
+    if (!price.ready || whatLine || dateLine) {
       return;
     }
     onSave(
@@ -195,7 +182,7 @@ const CostForm: FC<
           shares: method === "shares" ? (p.shares ?? undefined) : undefined,
           amount: method === "exact" ? (p.amount ?? undefined) : undefined,
         })),
-        original: abroad ? { amount: paid, currency, rate: byRate ? rate : null } : null,
+        original: price.original,
       },
       another,
     );
@@ -250,80 +237,13 @@ const CostForm: FC<
         send(false);
       }}
     >
-      <div className={fieldPair()}>
-        <FormField required error={shown(paidLine)} id="split-cost-amount" label={COPY.amount}>
-          {(field) => (
-            <CurrencyInput
-              {...controlProps(field)}
-              ref={amountRef}
-              prefix={currencySymbol(currency)}
-              value={paid}
-              onValueChange={setPaid}
-            />
-          )}
-        </FormField>
-        <FormField id="split-cost-currency" label={COPY.currency}>
-          {(field) => (
-            <Select
-              {...controlProps(field)}
-              options={splitCurrencyOptions(currency)}
-              value={currency}
-              onChange={(e) => {
-                setCurrency(e.target.value);
-                setRate(lastRate(group.costs, e.target.value));
-              }}
-            />
-          )}
-        </FormField>
-      </div>
-      {abroad ? (
-        <>
-          <SegmentedControl
-            legend={COPY.rateChoice}
-            options={[
-              { value: "rate", label: COPY.byRate },
-              { value: "charged", label: COPY.byCharged },
-            ]}
-            value={byRate ? "rate" : "charged"}
-            onValueChange={(value) => setByRate(value === "rate")}
-          />
-          {byRate ? (
-            <FormField
-              required
-              error={shown(rateLine)}
-              hint={converted === null ? undefined : convertedLine(money(converted))}
-              id="split-cost-rate"
-              label={rateLabel(currency, group.currency)}
-            >
-              {(field) => (
-                <DecimalInput
-                  {...controlProps(field)}
-                  decimals={6}
-                  value={rate}
-                  onValueChange={setRate}
-                />
-              )}
-            </FormField>
-          ) : (
-            <FormField
-              required
-              error={shown(chargedLine)}
-              hint={COPY.chargedHint}
-              id="split-cost-charged"
-              label={COPY.charged}
-            >
-              {(field) => (
-                <CurrencyInput
-                  {...controlProps(field)}
-                  prefix={currencySymbol(group.currency)}
-                  value={charged}
-                  onValueChange={setCharged}
-                />
-              )}
-            </FormField>
-          )}
-        </>
-      ) : null}
+      <PriceFields
+        amountRef={amountRef}
+        chargedHint={COPY.chargedHint}
+        idPrefix="split-cost"
+        price={price}
+        shown={shown}
+      />
       <FormField
         required
         error={shown(whatLine)}

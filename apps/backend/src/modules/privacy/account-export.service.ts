@@ -131,6 +131,8 @@ export const EXPORT_SECTION_KIND: Record<AccountExportKey, "data" | "bookkeeping
   entitlementGrants: "bookkeeping",
   payHours: "data",
   workTimers: "data",
+  businessCosts: "data",
+  businesses: "data",
   askAnswers: "data",
   askUsage: "bookkeeping",
   receiptReads: "bookkeeping",

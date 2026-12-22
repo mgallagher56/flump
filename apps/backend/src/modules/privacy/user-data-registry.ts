@@ -14,6 +14,8 @@ import { BetaInvite } from "../../entities/beta-invite.entity";
 import { BetaMember } from "../../entities/beta-member.entity";
 import { BillingCustomer } from "../../entities/billing-customer.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
+import { BusinessCost } from "../../entities/business-cost.entity";
+import { Business } from "../../entities/business.entity";
 import { CheckInReminderConsent } from "../../entities/check-in-reminder-consent.entity";
 import { CheckInReminderSend } from "../../entities/check-in-reminder-send.entity";
 import { Consent } from "../../entities/consent.entity";
@@ -706,6 +708,78 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         createdAt: WRITTEN_AT,
         updatedAt: WRITTEN_AT,
       },
+    },
+  }),
+  // Costs before the business they belong to: the foreign key goes that way.
+  table({
+    entity: BusinessCost,
+    key: "businessCosts",
+    deleteOnErasure: true,
+    export: {
+      shape: "rows",
+      columns: [
+        "id",
+        "businessId",
+        "name",
+        "paidTo",
+        "amount",
+        "originalAmount",
+        "originalCurrency",
+        "rate",
+        "frequency",
+        "status",
+        "dueDate",
+        "sharePercent",
+        "notes",
+        "createdAt",
+        "updatedAt",
+      ],
+      excluded: { userId: USER_ID_IN_ENVELOPE },
+      orderBy: ["id"],
+      batchSize: 500,
+    },
+    reset: { kind: "financial-clear", reason: "what a company pays for is financial data" },
+    valueMap: {
+      facts: {
+        name: "business-costs",
+        paidTo: "business-costs",
+        amount: "business-costs",
+        originalAmount: "business-costs",
+        originalCurrency: "business-costs",
+        rate: "business-costs",
+        frequency: "business-costs",
+        status: "business-costs",
+        dueDate: "business-costs",
+        sharePercent: "business-costs",
+        notes: "business-costs",
+      },
+      notFacts: {
+        id: ROW_ID,
+        userId: OWNER,
+        businessId: "the business the cost belongs to",
+        createdAt: WRITTEN_AT,
+        updatedAt: WRITTEN_AT,
+      },
+    },
+  }),
+  table({
+    entity: Business,
+    key: "businesses",
+    deleteOnErasure: true,
+    export: {
+      shape: "rows",
+      columns: ["id", "name", "createdAt", "updatedAt"],
+      excluded: { userId: USER_ID_IN_ENVELOPE },
+      orderBy: ["id"],
+      batchSize: 500,
+    },
+    reset: {
+      kind: "financial-clear",
+      reason: "the business goes with its costs, so a reset starts the area again",
+    },
+    valueMap: {
+      facts: { name: "business" },
+      notFacts: { id: ROW_ID, userId: OWNER, createdAt: WRITTEN_AT, updatedAt: WRITTEN_AT },
     },
   }),
   table({

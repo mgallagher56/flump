@@ -23,8 +23,8 @@ import { cx } from "@repo/ui/styled-system/css";
 import { useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
+import type { SaveState } from "~/hooks/useIntentSave";
 import { SPLIT_COSTS_ROUTE } from "../../splitCosts";
-import type { SaveState } from "../../splitCosts";
 import { NewGroupDialog } from "../NewGroupDialog/NewGroupDialog";
 import { groupLink } from "./SplitGroupList.styles";
 

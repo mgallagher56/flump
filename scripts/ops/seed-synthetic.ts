@@ -91,6 +91,9 @@ export const USER_DATA_TABLES = [
   // The running work timer (user_id is a plain column; its entry link is ON DELETE SET NULL).
   "work_timers",
   "work_log_entries",
+  // The Business area: costs before the business they belong to.
+  "business_costs",
+  "businesses",
   // The hours log for hourly pay (user_id is a plain column, no foreign key).
   "pay_hours",
   "invoices",

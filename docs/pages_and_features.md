@@ -49,6 +49,7 @@ Web application (apps/web)
 ├── /app/debt                       # Cards and loans, overdrawn current accounts, avalanche/snowball model, and UK debt tools
 ├── /app/mortgage                   # Residential and buy-to-let switcher, LTV, home equity, alerts, repayment schedule, and scenarios
 ├── /app/split-costs, /app/split-costs/:group  # Group expenses: groups of people sharing costs, balances and settling up (404 while the splitCosts switch is off)
+├── /app/business         # Business: what a small company pays for, in a year and a month (404 while the business switch is off)
 ├── /app/mortgage-estimates         # Left each month before housing, loan from a payment, 4 to 4.5x income range, and stamp duty estimates
 ├── /app/imports, /app/imports/:id  # Review, dry-run preview, commit, and undo for MCP-staged imports
 ├── /app/invites                    # Beta admin page to create/cancel invite links and manage beta members (404 to others)
@@ -535,6 +536,15 @@ The list shows each group with your balance in it, keeps settled groups apart, a
 A group opens on your balance and your own cost, then one way to settle up (`groupStanding` in the finance engine), the costs, the people, the payments and an activity list from which a deleted cost can be put back.
 A cost is split equally, by shares or by exact amounts, and can be paid in another currency at a typed rate or at what the bank charged.
 Balances are a record only: nothing here counts towards net worth, the budget or any other page, and Flump moves no money.
+
+#### `/app/business`
+
+Component: `BusinessView`. Status: Closed (`business` rollout flag, off). Not on the phone yet, and no menu entry.
+
+A person names one company and lists what it pays for: monthly, yearly, once or pay as you go, and active, planned or ended.
+The page leads with the active monthly and yearly costs in a year and a month (`businessCostTotals` in the finance engine), then each cost with its next date, worked out from any one date it is due.
+A cost can be priced in another currency at a typed rate or at what the bank charged, and can be partly for the business, when only that share counts.
+It is a record, not the company's accounts: nothing here counts towards the budget, net worth or Self Assessment, and Flump works out no tax for it and never says what can be claimed.
 
 ### 3.6 Imports, invites, settings, redirects, and system routes
 

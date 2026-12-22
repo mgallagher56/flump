@@ -25,6 +25,7 @@ const AREA_PAGES: ReadonlyArray<readonly [RegExp, FeatureKey]> = [
   [/^\/app\/accounts(\/|$)/, "accountsList"],
   [/^\/app\/budget(\/|$)/, "budget"],
   [/^\/app\/split-costs(\/|$)/, "splitCosts"],
+  [/^\/app\/business(\/|$)/, "business"],
   [/^\/app\/take-home(\/|$)/, "pay"],
   [/^\/app\/savings(\/|$)/, "savings"],
   [/^\/app\/pension(\/|$)/, "pension"],

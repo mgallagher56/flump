@@ -18,9 +18,9 @@ import {
 } from "@repo/ui";
 import { useState } from "react";
 import type { FC, FormEvent } from "react";
+import { useFormCheck } from "~/hooks/useFormCheck";
+import type { SaveState } from "~/hooks/useIntentSave";
 import { dateProblem } from "../../splitCosts";
-import type { SaveState } from "../../splitCosts";
-import { useFormCheck } from "../../useFormCheck";
 import { paymentForm } from "./PaymentDialog.styles";
 
 /** What the form starts with: a line of the settling list, or two people and no amount. */

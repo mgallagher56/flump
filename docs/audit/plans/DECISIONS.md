@@ -793,3 +793,15 @@ The owner said on 22 December 2026 that everything in the feature plan ships bef
 - **Left out.** Goal and paid-off-by dates (E35 test N3: a goal's date passing is never pointed out), invoice due dates (invoices are never kept on the phone), and budget lines that end. Yearly bills and renewals join once they exist.
 - **Sign-off.** `fable-decider` (an independent Fable decider, not the owner) approved the words on 22 December 2026 with changes, all applied: the January sentence covers a first payment on account, titles say "end date" and not "ending", and every kind starts at one month so none looks like one to act on sooner. A second Fable decider approved the final words the same day, with a shorter line under the Self Assessment switch. The building session read the two payment dates on GOV.UK the same day ("Pay your Self Assessment tax bill"). When a date falls on a weekend, GOV.UK asks for some kinds of payment by the working day before; every reminder comes at least a week ahead, and the words leave this out.
 - **Rollout.** The `dateReminders` area, off by default. Switching it off cancels what is scheduled the next time the app opens, and keeps the person's choices.
+
+## Business costs (22 December 2026)
+
+The owner asked on 22 December 2026 for "features for managing our business costs within the Flump app" and for "more simple business features as an mvp", useful "to ourselves as we build the Flump business". The same day the owner chose, on a card, to build the first version now, visible only to them: costs, payments with receipts, and what the company owes them. The rest of the design is the session's, in the plan shared with the owner.
+
+- **Decision.** A person can name one company and list what it pays for. It is a record for the owner of a small company, not the company's accounts.
+- **Kept apart.** The company's money has its own tables. Budget, net worth, breathing room, Self Assessment, the household, the AI connections and the in-app AI questions never read them.
+- **No tax.** Flump works out no Corporation Tax, VAT or payroll here, and never says whether a cost can be claimed.
+- **Sums.** The finance engine's `business-costs` works out the totals and each next date from what was typed. Only active monthly and yearly costs count. Flump never assumes that a cost was paid.
+- **Currency.** Amounts are in the person's own currency. A price in another keeps both, with a typed rate, as in Group expenses. No rates are looked up.
+- **Leaving.** The rows are in the data export, and go with a financial reset or a deleted account.
+- **Rollout.** The `business` area, off by default, then on for testers only (the owner). The privacy notice, terms and data protection records are updated before it opens to anyone else.

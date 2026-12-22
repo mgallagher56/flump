@@ -304,6 +304,13 @@ surfaces:
       path: apps/web/app/routes/tools.$slug.tsx,
     }
   - {
+      id: business,
+      name: Business (rollout area,
+      off),
+      kind: service,
+      path: apps/backend/src/modules/business/business.controller.ts,
+    }
+  - {
       id: export,
       name: Data export and erasure,
       kind: export,
@@ -2789,6 +2796,37 @@ facts:
       - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
     verdict: holds
     note: "E37 S1: each entry links to an invoice through invoice_id; voiding an invoice sets invoice_id back to null in one transaction."
+
+  - id: business
+    name: The company a person keeps costs for (its name)
+    area: business
+    source_of_truth: { ref: businesses.name, path: apps/backend/src/entities/business.entity.ts }
+    writers:
+      - { surface: business, path: apps/web/app/features/business/business.server.ts }
+    readers:
+      - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
+    verdict: holds
+    note: "Owner, 22 Dec 2026: one a person. Not the business name on invoices (invoicing_settings.business_name), which is for a sole trader."
+
+  - id: business-costs
+    name: What the company pays for (name, who it is paid to, amount, price in another currency, how often, status, due date, business share, notes)
+    area: business
+    source_of_truth:
+      {
+        ref: "business_costs.name, paid_to, amount, original_amount, original_currency, rate, frequency, status, due_date, share_percent, notes",
+        path: apps/backend/src/entities/business-cost.entity.ts,
+      }
+    writers:
+      - { surface: business, path: apps/web/app/features/business/business.server.ts }
+    readers:
+      - {
+          surface: business,
+          path: apps/web/app/features/business/components/BusinessView/BusinessView.tsx,
+          note: "packages/finance-engine/src/business-costs.ts: totals a month and a year, and the next date, worked out when shown and never stored",
+        }
+      - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
+    verdict: holds
+    note: "Owner, 22 Dec 2026: the company's money, never read by Budget, net worth, breathing room or Self Assessment. Rollout area `business`, off."
 
   - id: work-timer
     name: Running work timer (one per person; start time, task, client, rate and the entry it adds to)

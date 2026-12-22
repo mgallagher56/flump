@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vite-plus/test";
+import { SaveBusinessCostRequest, SaveBusinessRequest } from "./business.js";
+
+const cost = {
+  name: "Domain",
+  paidTo: null,
+  amount: 59.99,
+  original: null,
+  frequency: "yearly",
+  status: "active",
+  dueDate: "2027-12-07",
+  sharePercent: null,
+  notes: null,
+};
+const ok = (over: object) => SaveBusinessCostRequest.safeParse({ ...cost, ...over }).success;
+
+describe("business requests", () => {
+  it("takes a cost, and trims its names", () => {
+    expect(SaveBusinessCostRequest.parse({ ...cost, name: " Domain ", paidTo: " Host " })).toEqual({
+      ...cost,
+      paidTo: "Host",
+    });
+    expect(SaveBusinessRequest.parse({ name: " Acme Ltd " })).toEqual({ name: "Acme Ltd" });
+    expect(SaveBusinessRequest.safeParse({ name: "  " }).success).toBe(false);
+  });
+
+  it("needs an amount unless the cost is pay as you go", () => {
+    expect(ok({ amount: null })).toBe(false);
+    expect(ok({ amount: null, frequency: "as-you-go" })).toBe(true);
+    expect(ok({ amount: 12, frequency: "as-you-go" })).toBe(true);
+  });
+
+  it("takes a price in another currency only beside an amount", () => {
+    const original = { amount: 99, currency: "USD", rate: 1.32 };
+    expect(ok({ original })).toBe(true);
+    expect(ok({ original: { ...original, rate: null } })).toBe(true);
+    expect(ok({ original: { ...original, rate: 0 } })).toBe(false);
+    expect(ok({ original, amount: null, frequency: "as-you-go" })).toBe(false);
+  });
+
+  it.each([0, -1, 0.001, 10.005, 1e10])("refuses an amount of %s", (amount) => {
+    expect(ok({ amount })).toBe(false);
+  });
+
+  it("takes a business share from 1 to 99", () => {
+    expect([0, 1, 50.5, 99, 100].map((sharePercent) => ok({ sharePercent }))).toEqual([
+      false,
+      true,
+      false,
+      true,
+      false,
+    ]);
+  });
+
+  it("refuses a date that is not one, and a field it does not know", () => {
+    expect(ok({ dueDate: "2027-02-30" })).toBe(false);
+    expect(ok({ claimable: true })).toBe(false);
+  });
+});

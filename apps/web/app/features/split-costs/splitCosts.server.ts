@@ -22,10 +22,10 @@ import { data, redirect } from "react-router";
 import { londonDate } from "~/features/snapshot/snapshotModel";
 import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
-import { ifMatchFromForm } from "~/services/conflict";
+import { ifMatchFromForm, REFUSED_STATUS } from "~/services/conflict";
 import { actionErrorResponse, throwRouteError } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
-import { SPLIT_COSTS_INTENTS, SPLIT_COSTS_ROUTE, SPLIT_REFUSED_STATUS } from "./splitCosts";
+import { SPLIT_COSTS_INTENTS, SPLIT_COSTS_ROUTE } from "./splitCosts";
 
 async function tokenOf(args: LoaderFunctionArgs | ActionFunctionArgs): Promise<string> {
   const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
@@ -205,7 +205,7 @@ export async function splitCostsAction(args: ActionFunctionArgs) {
     }
     return { success: true as const };
   } catch (error) {
-    if (error instanceof BackendError && SPLIT_REFUSED_STATUS.has(error.status ?? 0)) {
+    if (error instanceof BackendError && REFUSED_STATUS.has(error.status ?? 0)) {
       return data(
         { success: false as const, error: splitRefusedLine(intent, error.status) },
         { status: error.status },

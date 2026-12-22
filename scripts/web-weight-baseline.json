@@ -61,6 +61,12 @@
         "cssGzip": 41406
       }
     },
+    "routes/app.business": {
+      "baseline": {
+        "firstLoadJsGzip": 327051,
+        "cssGzip": 41406
+      }
+    },
     "routes/app.debt": {
       "baseline": {
         "firstLoadJsGzip": 539220,

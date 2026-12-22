@@ -60,6 +60,18 @@ export const PensionPercent = z
   .max(100)
   .refine(hasAtMostFourDecimals, "at most 4 decimal places");
 
+/**
+ * Money above zero that is exactly a number of pennies: what is accepted is what is stored, with
+ * nothing rounded away.
+ */
+export const PositiveMoney = z
+  .number()
+  .finite()
+  .gt(0)
+  .lt(1e10)
+  .refine((v) => Math.round(v * 100) / 100 === v, "at most 2 decimal places")
+  .meta({ description: "Money above zero, at most 2 decimal places." });
+
 export const Uuid = z.uuid();
 
 /** YYYY-MM-DD with a calendar check (rejects 2026-02-30). */

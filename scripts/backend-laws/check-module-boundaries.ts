@@ -57,6 +57,8 @@ export const MODULE_DEPENDENCIES: Readonly<Record<string, ReadonlyArray<string>>
   "check-in-reminders": ["imports", "privacy", "snapshots"],
   // Split costs: plain group records; who may see a group is decided inside the module.
   "split-costs": [],
+  // Business: a company's own costs, kept apart from the person's money, so it imports nothing.
+  business: [],
   // GET /workspace: each list read by its own module's service inside one read-only transaction;
   // privacy: that transaction runs outside the user-data write fence, as the export's does.
   workspace: ["budget", "finance", "privacy", "profile", "tax"],

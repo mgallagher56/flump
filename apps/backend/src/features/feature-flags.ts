@@ -41,6 +41,7 @@ export const FEATURE_DEFAULTS: Readonly<Record<FeatureKey, FeatureState>> = {
   homeWidget: "off",
   mailingList: "off",
   overpayBesidePension: "off",
+  business: "off",
 };
 
 /** The state the owner set, else the default. */

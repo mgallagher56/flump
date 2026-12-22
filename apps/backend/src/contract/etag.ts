@@ -50,6 +50,17 @@ export function expectedVersions(
   return dates;
 }
 
+/** Checks a locked row's version against the one an `If-Match` asked for: 412 when it moved on. */
+export function assertVersion(current: Date, expected: Date | undefined): void {
+  if (expected !== undefined && current.getTime() !== expected.getTime()) {
+    throw preconditionFailed();
+  }
+}
+
+/** Now, but always later than `before`, so every change gives a row a version of its own. */
+export const versionAfter = (before: Date): Date =>
+  new Date(Math.max(Date.now(), before.getTime() + 1));
+
 interface HeaderSink {
   setHeader(name: string, value: string): void;
 }

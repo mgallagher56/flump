@@ -16,6 +16,7 @@ describe("areaFor", () => {
     ["/app/self-assessment/employment", "pay"],
     ["/app/invoicing", "pay"],
     ["/app/split-costs/abc", "budget"],
+    ["/app/business", "budget"],
     ["/app/tax", "pay"],
     ["/app/tax/receipts/7", "pay"],
     ["/app/debt", "debt"],

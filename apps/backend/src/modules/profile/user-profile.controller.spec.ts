@@ -342,6 +342,8 @@ describe("UserProfileController", () => {
         askAnswers: 0,
         invoices: 0,
         invoicingSettings: 0,
+        businessCosts: 0,
+        businesses: 0,
         taxRecords: 4,
         mcpTokens: 0,
         idempotencyKeys: 0,

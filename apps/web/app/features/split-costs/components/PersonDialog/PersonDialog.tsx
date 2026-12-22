@@ -13,8 +13,8 @@ import {
 } from "@repo/ui";
 import { useRef, useState } from "react";
 import type { FC, FormEvent } from "react";
-import type { SaveState } from "../../splitCosts";
-import { useFormCheck } from "../../useFormCheck";
+import { useFormCheck } from "~/hooks/useFormCheck";
+import type { SaveState } from "~/hooks/useIntentSave";
 import { personForm } from "./PersonDialog.styles";
 
 export interface PersonDialogProps {

@@ -29,6 +29,8 @@ import { AuditEvent } from "../../entities/audit-event.entity";
 import { BankConnection } from "../../entities/bank-connection.entity";
 import { BankOAuthState } from "../../entities/bank-oauth-state.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
+import { BusinessCost } from "../../entities/business-cost.entity";
+import { Business } from "../../entities/business.entity";
 import { CheckInReminderConsent } from "../../entities/check-in-reminder-consent.entity";
 import { CheckInReminderSend } from "../../entities/check-in-reminder-send.entity";
 import { Consent } from "../../entities/consent.entity";
@@ -289,6 +291,24 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
         clientName: null,
         hourlyRate: 75,
         workLogEntryId: workEntry.id,
+      }),
+    );
+    const business = await m.save(m.create(Business, { userId, name: `${label} Ltd` }));
+    await m.save(
+      m.create(BusinessCost, {
+        userId,
+        businessId: business.id,
+        name: `${label} hosting`,
+        paidTo: null,
+        amount: 15.33,
+        originalAmount: 20,
+        originalCurrency: "USD",
+        rate: 1.305,
+        frequency: "monthly",
+        status: "active",
+        dueDate: "2026-05-03",
+        sharePercent: 60,
+        notes: null,
       }),
     );
     await m.save(
@@ -1653,6 +1673,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       user_profiles: 1,
       work_log_entries: 0,
       work_timers: 0,
+      business_costs: 0,
+      businesses: 0,
       pay_hours: 0,
       // A note sent about the app is not financial data: a reset keeps it.
       feedback_reports: 1,
