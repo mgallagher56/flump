@@ -78,7 +78,7 @@ function isStudentLoanPlanKey(key: string): key is UkStudentLoanPlanKey {
 export const STUDENT_LOAN_THRESHOLDS: Record<
   string,
   { threshold: number; rate: number; writeOffYears: number }
-> = (() => {
+> = /* @__PURE__ */ (() => {
   const year = UK_STUDENT_LOANS[resolveUkTaxYear()];
   // Every supported year has a student loan table; without one, `year.plans` would have thrown.
   if (!year) {
