@@ -1,7 +1,7 @@
 # FCA perimeter brief for the launch solicitor (E29b; closes E19 B7)
 
 > **DRAFT, agent-drafted, unreviewed, not legal advice; owner reviews and signs later.**
-> Version 0.4, 2026-12-11 (agent-drafted, unreviewed): Fact 5 now lists the read tools for the work log and invoices and the `stage_changes` change sets; the proposed terms line in section 4 is marked superseded by terms of use 0.2. Version 0.3, 2026-12-10 (agent-drafted, unreviewed): Fact 5 corrected; staged data entry is now built, behind the owner allowlist. Version 0.2, 2026-11-14: Fact 5, sections 3 to 5 and question 16 refreshed after the E17 re-plan (DECISIONS round 9). Version 0.1, 2026-11-12. Facts checked against `origin/main` at `73dc5227` (docs identical to `5cfe3ef0` for code). Legal references were read by an agent and are marked **[U]** where unverified. The solicitor's view supersedes everything here.
+> Version 0.5, 2026-12-22 (agent-drafted, unreviewed): questions 17 and 18 added to section 5. Version 0.4, 2026-12-11 (agent-drafted, unreviewed): Fact 5 now lists the read tools for the work log and invoices and the `stage_changes` change sets; the proposed terms line in section 4 is marked superseded by terms of use 0.2. Version 0.3, 2026-12-10 (agent-drafted, unreviewed): Fact 5 corrected; staged data entry is now built, behind the owner allowlist. Version 0.2, 2026-11-14: Fact 5, sections 3 to 5 and question 16 refreshed after the E17 re-plan (DECISIONS round 9). Version 0.1, 2026-11-12. Facts checked against `origin/main` at `73dc5227` (docs identical to `5cfe3ef0` for code). Legal references were read by an agent and are marked **[U]** where unverified. The solicitor's view supersedes everything here.
 
 This brief packages the facts and questions for the one fixed-fee solicitor engagement at launch (DECISIONS round 3 item 15). It refreshes the facts in `docs/audit/plans/E19-plan-draft.md` section 5 and adds the mitigations built since. It is not an analysis of the law. Where a legal point is stated it is the agent's reading and is **[U]**.
 
@@ -142,6 +142,11 @@ From E19 section 5.2 (read from primary sources by an earlier agent; PERG 15 cou
 **Data entry**
 
 16. Data entry: are E17 data-entry writes (an AI client stages the user's own figures or proposes changes to the user's own records, including deletes; only the user saves them in Flump) gated by the DPIA addendum and the terms of use 0.2 AI section, rather than by a written FCA opinion? Is that terms wording adequate?
+
+**Planning and benefits (added 22 December 2026)**
+
+17. "Things you could try" (advice-boundary policy line approved by the owner on 22 December 2026, to open with the paid plan at launch): the year plan shows one fixed, unranked list of what-if options about day-to-day spending and the amount set aside each month, the same for every person. The person picks the line and types the amount, and Flump shows the year-end estimate with and without the change. Is that guidance? Does charging for it, or working it through with the person's own figures, move it towards advice or targeted support?
+18. Estimates of benefits and statutory pay (allowed by the owner on 22 December 2026): Flump estimates Child Benefit and the High Income Child Benefit Charge, childcare support and statutory parental leave pay from figures the person types. Before that date the policy said Flump signposts only. Does giving an amount raise any advice issue, and what liability arises if an estimate is wrong?
 
 ## 6. Open items for the owner before this goes to the solicitor
 

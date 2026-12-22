@@ -296,6 +296,10 @@ Earlier items:
 - The information duties that apply once Flump charges.
 - The legitimate interest assessments behind the privacy notice.
 - Counting visits (round 17): whether event-level rows with a daily-rotating visitor code, kept 25 months, fit PECR Schedule A1 paragraph 5; if not, cut retention to 13 months or less.
+- The number of children for Child Benefit (round 23): whether one number with no names or ages needs any extra care as data about children, and whether its lawful basis is sound.
+- Reminder emails: the PECR opinion that `docs/runbooks/email.md` waits for before `CHECK_IN_REMINDERS_ENABLED` is set.
+
+Every list of questions for the solicitor, in this file and elsewhere, is indexed in [`solicitor-questions.md`](./solicitor-questions.md) (22 December 2026).
 
 ### E34 households (added 25 November 2026)
 

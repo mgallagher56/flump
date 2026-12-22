@@ -456,6 +456,119 @@
           "attestation": {}
         }
       ]
+    },
+    {
+      "id": "solicitor-review",
+      "text": "Solicitor has reviewed the terms, privacy notice and DPIAs and answered the launch questions",
+      "epic": "E29b",
+      "evidence": [
+        {
+          "kind": "file",
+          "path": "docs/legal/solicitor-questions.md"
+        },
+        {
+          "kind": "owner",
+          "label": "Solicitor review completed",
+          "attestation": {}
+        }
+      ]
+    },
+    {
+      "id": "processor-agreements",
+      "text": "Data processing agreements in place with every processor named in the privacy notice",
+      "epic": "E19",
+      "evidence": [
+        {
+          "kind": "file",
+          "path": "docs/legal/ropa.md"
+        },
+        {
+          "kind": "owner",
+          "label": "Processor agreements signed",
+          "attestation": {}
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "text": "Professional indemnity and cyber insurance in place before the first payment or the first user who is not a friend",
+      "epic": "E24",
+      "evidence": [
+        {
+          "kind": "owner",
+          "label": "Insurance in place",
+          "attestation": {}
+        }
+      ]
+    },
+    {
+      "id": "plus-payments",
+      "text": "Flump Plus purchase, renewal, cancellation and refund tested end to end on web and in both app stores",
+      "epic": "E24",
+      "evidence": [
+        {
+          "kind": "file",
+          "path": "docs/runbooks/revenuecat.md"
+        },
+        {
+          "kind": "owner",
+          "label": "Plus payments tested end to end",
+          "attestation": {}
+        }
+      ]
+    },
+    {
+      "id": "store-release",
+      "text": "Phone apps approved in the App Store and Google Play, with privacy labels that match the privacy notice",
+      "epic": "E12",
+      "evidence": [
+        {
+          "kind": "file",
+          "path": "docs/legal/app-store-privacy-labels.md"
+        },
+        {
+          "kind": "owner",
+          "label": "Store listings approved",
+          "attestation": {}
+        },
+        {
+          "kind": "owner",
+          "label": "Android end-to-end run passed on the release build",
+          "attestation": {}
+        }
+      ]
+    },
+    {
+      "id": "email-sending",
+      "text": "Email sending verified on the launch domain; reminder emails stay off until the PECR opinion allows them",
+      "epic": "E30",
+      "evidence": [
+        {
+          "kind": "file",
+          "path": "docs/runbooks/email.md"
+        },
+        {
+          "kind": "owner",
+          "label": "Email sending verified",
+          "attestation": {}
+        }
+      ]
+    },
+    {
+      "id": "launch-switches",
+      "text": "Every feature switch is set deliberately for launch, and each feature ruled before launch is on or moved by the owner",
+      "epic": "E24",
+      "evidence": [
+        {
+          "kind": "file",
+          "path": "docs/launch/before-launch-features.md"
+        },
+        {
+          "kind": "owner",
+          "label": "Feature switches reviewed for launch",
+          "attestation": {}
+        }
+      ]
     }
   ]
 }
