@@ -222,4 +222,16 @@ describe("HouseholdRetirement (E34 C7)", () => {
     await show(householdRetirementStates.bothSharing, true);
     expect(card("you").props.style).toEqual(expect.arrayContaining([{ flex: 1 }]));
   });
+
+  it("with two currencies, says why and where to leave, with no figure, target or switch", async () => {
+    await show(householdRetirementStates.twoCurrencies);
+    expect(screen.getByTestId("household-retirement-currency")).toBeOnTheScreen();
+    expect(screen.getByText("Household figures are not shown")).toBeOnTheScreen();
+    expect(
+      screen.getByText(/You and Sam use different currencies.*leave the household in Settings/),
+    ).toBeOnTheScreen();
+    expect(screen.queryByTestId("household-retirement-loading")).toBeNull();
+    expect(screen.queryByTestId("household-retirement-target")).toBeNull();
+    expect(screen.queryByRole("switch")).toBeNull();
+  });
 });

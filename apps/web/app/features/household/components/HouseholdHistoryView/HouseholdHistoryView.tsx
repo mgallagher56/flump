@@ -11,6 +11,7 @@ import { formatMonth } from "~/features/snapshot/snapshotModel";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import type { HouseholdPageViewData } from "../../household";
 import { buildHouseholdHistory } from "../../householdHistory";
+import { HouseholdCurrencyNotice } from "../HouseholdCurrencyNotice/HouseholdCurrencyNotice";
 import { DUPLICATE_NOTE } from "../JointSummaryList/JointSummaryList";
 import { historyNote, historyViewStack } from "./HouseholdHistoryView.styles";
 
@@ -29,6 +30,14 @@ export const HouseholdHistoryView: FC<HouseholdHistoryViewProps> = ({ data }) =>
     () => (data.view ? buildHouseholdHistory(data.view.netWorthHistory) : null),
     [data.view],
   );
+
+  if (data.currenciesDiffer) {
+    return (
+      <div className={historyViewStack()} data-testid="household-history-view">
+        <HouseholdCurrencyNotice otherName={data.withName} />
+      </div>
+    );
+  }
 
   if (data.view === null || series === null) {
     return (

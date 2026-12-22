@@ -28,6 +28,7 @@ import {
   loadHouseholdHigherIncome,
   loadHouseholdPageView,
   loadHouseholdRetirement,
+  loadHouseholdSettings,
 } from "./household.server";
 
 describe("loadHouseholdPageView", () => {
@@ -63,6 +64,7 @@ describe("loadHouseholdPageView", () => {
           withName: "Sam",
           sharesRetirementEstimate: false,
           sharesIncomeComparison: false,
+          currenciesDiffer: false,
         },
         invitation: null,
       })
@@ -80,6 +82,7 @@ describe("loadHouseholdPageView", () => {
           withName: "Sam",
           sharesRetirementEstimate: false,
           sharesIncomeComparison: false,
+          currenciesDiffer: false,
         },
         invitation: null,
       })
@@ -122,6 +125,7 @@ describe("loadHouseholdRetirement", () => {
           withName: "Sam",
           sharesRetirementEstimate: false,
           sharesIncomeComparison: false,
+          currenciesDiffer: false,
         },
         invitation: null,
       })
@@ -142,6 +146,7 @@ describe("loadHouseholdRetirement", () => {
           withName: "Sam",
           sharesRetirementEstimate: false,
           sharesIncomeComparison: false,
+          currenciesDiffer: false,
         },
         invitation: null,
       })
@@ -158,6 +163,7 @@ describe("loadHouseholdHigherIncome", () => {
       withName: "Sam",
       sharesRetirementEstimate: false,
       sharesIncomeComparison: true,
+      currenciesDiffer: false,
     },
     invitation: null,
   };
@@ -209,5 +215,43 @@ describe("loadHouseholdHigherIncome", () => {
       .mockResolvedValueOnce(MEMBER)
       .mockRejectedValueOnce(new BackendError("server", "/household/child-benefit-charge", 500));
     expect(await loadHouseholdHigherIncome("token")).toBeNull();
+  });
+});
+
+describe("a household in two currencies", () => {
+  const state: HouseholdResponse = {
+    household: {
+      sharesJointSummary: true,
+      withName: "Sam",
+      sharesRetirementEstimate: true,
+      sharesIncomeComparison: true,
+      currenciesDiffer: true,
+    },
+    invitation: null,
+  };
+  beforeEach(() => {
+    backendFetch.mockReset();
+    backendFetch.mockResolvedValueOnce(state);
+  });
+
+  it.each([
+    [
+      "the page view",
+      () => loadHouseholdPageView("token"),
+      { withName: "Sam", view: null, currenciesDiffer: true },
+    ],
+    [
+      "retirement",
+      () => loadHouseholdRetirement("token"),
+      { withName: "Sam", retirement: null, currenciesDiffer: true },
+    ],
+    [
+      "settings",
+      () => loadHouseholdSettings("token", undefined, []),
+      { state, jointSummary: null, shareableAccounts: null },
+    ],
+  ])("%s asks for no figures and passes the reason on", async (_name, load, expected) => {
+    expect(await load()).toEqual(expected);
+    expect(backendFetch.mock.calls.map((c) => c[0])).toEqual(["/household"]);
   });
 });

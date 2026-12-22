@@ -30,6 +30,7 @@ const inOne = (
       withName,
       sharesRetirementEstimate: false,
       sharesIncomeComparison: false,
+      currenciesDiffer: false,
     },
     invitation: null,
   },
@@ -231,5 +232,26 @@ describe("<HouseholdTab />", () => {
   it("shows the help line in both states", async () => {
     renderTab(NOT_IN_ONE, () => ({ success: false, error: "unused" }));
     expect(await screen.findByTestId("sharing-help-line")).toBeDefined();
+  });
+
+  it("with two currencies, says why, offers leaving, and hides sharing and the summary", async () => {
+    const data = inOne("Sam");
+    if (!data.state.household) {
+      throw new Error("expected a household");
+    }
+    data.state.household.currenciesDiffer = true;
+    renderTab(data, () => ({ success: false, error: "unused" }));
+    expect((await screen.findByTestId("household-currency-notice")).textContent).toContain(
+      "You and Sam use different currencies",
+    );
+    expect(screen.getAllByRole("button", { name: "Leave household" })).toHaveLength(1);
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByText("Household summary")).toBeNull();
+  });
+
+  it("with one currency, shows no currency notice", async () => {
+    renderTab(inOne("Sam"), () => ({ success: false, error: "unused" }));
+    await screen.findByTestId("household-with");
+    expect(screen.queryByTestId("household-currency-notice")).toBeNull();
   });
 });

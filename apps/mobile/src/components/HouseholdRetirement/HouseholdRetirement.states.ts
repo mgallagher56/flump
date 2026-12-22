@@ -100,6 +100,7 @@ export const householdRetirementStates = {
     sharesRetirementEstimate: false,
     retirement: { members: [], combined: null, target: null },
   },
+  twoCurrencies: { ...base, retirement: null, currenciesDiffer: true },
   loading: { ...base, retirement: null },
   failed: { ...base, retirement: null, failed: true },
   saving: { ...base, retirement: BOTH_SHARING, targetSaving: true, sharePending: true },

@@ -160,3 +160,16 @@ describe("terms not accepted (terms acceptance)", () => {
     expect(caught(other).init.status).toBe(403);
   });
 });
+
+const errorFor = (code: string) =>
+  actionErrorResponse(Object.assign(new BackendError("client", "/user-profile", 409), { code }))
+    .data.error;
+
+describe("actionErrorResponse: a change of country a household refuses", () => {
+  it("says to leave the household first, and only for that code", () => {
+    expect(errorFor("household_currency_fixed")).toBe(
+      "Your household works in one currency. To change to a country with a different one, leave the household first.",
+    );
+    expect(errorFor("conflict")).toBe("We could not save that. Check the details and try again.");
+  });
+});

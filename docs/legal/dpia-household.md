@@ -74,6 +74,7 @@ Not stored, by design: a log of who signed in when, an edit history by person, w
 - **Me view:** my items and my share of joint items. As today.
 - **Household view:** joint items in full, plus items each member has chosen to share. There is no view of the other person alone.
 - **Never visible to the other member:** an unshared item, its existence, a count of unshared items, or a total that reveals one (G3).
+- **Whether the two currencies differ.** A household works in one currency (owner, 22 December 2026). Someone holding a working invitation link is told when the inviter uses a different currency, never which one or which country. The inviter is not told. A member changing country is refused when it would split the household. If a household is in two currencies all the same, both members are told that, and no figure is shown.
 - **Editing:** an item's owner only; either member for a joint item.
 - **Flump staff:** the owner is the only person with database access. Unchanged.
 - **Processors:** Railway (hosting), WorkOS (sign-in), Sentry (errors), as in `ropa.md`. No new processor. WorkOS holds no household data: Flump stores its own invitation (CD3).

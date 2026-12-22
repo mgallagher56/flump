@@ -67,4 +67,16 @@ describe("<HouseholdDashboardView />", () => {
     expect(screen.getByText(/Your share:/)).toBeDefined();
     expect(screen.getByText("Sam's pensions")).toBeDefined();
   });
+
+  it("says why no figures show when the two people use different currencies, not that a load failed", () => {
+    renderView({ withName: "Sam", view: null, currenciesDiffer: true });
+    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual([
+      "Household figures are not shown",
+    ]);
+    expect(
+      screen.getAllByText(/You and Sam use different currencies, so your amounts cannot be added/),
+    ).toHaveLength(1);
+    expect(screen.getAllByText("Manage your household")).toHaveLength(1);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });

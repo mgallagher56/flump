@@ -1,5 +1,6 @@
 import { HOUSEHOLD_RETIREMENT } from "@flump/copy/household";
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { HouseholdRetirementViewData } from "../../household";
 import { HouseholdRetirementView } from "./HouseholdRetirementView";
@@ -450,5 +451,23 @@ describe("<HouseholdRetirementView />", () => {
     expect(screen.getByRole("alert").textContent).toContain(
       "We could not load the household retirement view.",
     );
+  });
+
+  it("says why no figures show when the two people use different currencies, not that a load failed", () => {
+    render(
+      <MemoryRouter>
+        <HouseholdRetirementView
+          data={{ withName: "Sam", retirement: null, currenciesDiffer: true }}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual([
+      "Household figures are not shown",
+    ]);
+    expect(
+      screen.getAllByText(/You and Sam use different currencies, so your amounts cannot be added/),
+    ).toHaveLength(1);
+    expect(screen.getAllByText("Manage your household")).toHaveLength(1);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

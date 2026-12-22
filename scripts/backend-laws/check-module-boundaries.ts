@@ -33,7 +33,8 @@ export const MODULE_DEPENDENCIES: Readonly<Record<string, ReadonlyArray<string>>
   imports: ["snapshots", "finance"],
   finance: ["banking", "snapshots"],
   privacy: ["banking"],
-  profile: ["banking", "privacy", "snapshots"],
+  // household: whether a change of currency would split the person's household, a yes or no only.
+  profile: ["banking", "household", "privacy", "snapshots"],
   retirement: ["privacy"],
   // privacy: the user-data lock, the erased-account check and the one leave function (E34 C3).
   household: ["privacy"],

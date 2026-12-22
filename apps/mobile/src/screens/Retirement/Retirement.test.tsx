@@ -1644,6 +1644,21 @@ describe("Retirement for two: the Me / Household switch (E34 C7)", () => {
     expect(screen.queryByTestId("retirement-household")).toBeNull();
   });
 
+  it("a household in two currencies shows why, and its figures are never asked for", async () => {
+    const api = fakeApi(
+      planRoutes(ownerRetirementHousehold(), {
+        "GET /household": () => ({
+          ...membership(true),
+          household: { ...membership(true).household, currenciesDiffer: true },
+        }),
+      }),
+    );
+    await retirement(api);
+    await showHousehold();
+    expect(screen.getByTestId("retirement-household-currency")).toBeOnTheScreen();
+    expect(calls(api, "GET", "/household/retirement")).toHaveLength(0);
+  });
+
   it("a failed household read shows the error, and Try again reads it again", async () => {
     const h = ownerRetirementHousehold();
     let fails = true;

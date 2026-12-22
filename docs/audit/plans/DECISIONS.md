@@ -712,3 +712,10 @@ The owner wrote on 20 December 2026 (web app feedback A13): "allow setting the m
 - **Decision.** A buy-to-let mortgage keeps a list of rates between dates (`accounts.rate_periods`, both days included, no two sharing a day). Self Assessment's interest estimate gives each day the rate of the period covering it, else the mortgage's own rate; a month's interest is its one recorded balance times the average of its days' rates over 12. A month at one rate is exactly the old figure.
 - **Where it is set.** A Rate dates dialog from the mortgage's card under "Figures to check", on the Self Assessment page and the rental source page. A buy-to-let mortgage with no estimate card keeps a card with the button and the reason. Web only: the phone app has no calculated interest figures.
 - **Fallback.** None needed: with no dates set, every figure is as before.
+
+## A household works in one currency (22 December 2026)
+
+The owner accepted the recommendation to block households whose two people use different currencies, before Ireland opens. Showing the two currencies apart, and converting, were the options not taken.
+
+- **Decision.** Joining is refused when the two profiles' currencies differ (409 `household_currencies_differ`, the link not used up). A change of country that would leave the person's household in two currencies is refused (409 `household_currency_fixed`): they leave first. Moving to the other person's currency is allowed.
+- **Safeguard.** A household that is mixed all the same gets no figures: `GET /household` says `currenciesDiffer`, every household figure answers 409, and web and phone show the reason and how to leave.

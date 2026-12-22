@@ -26,7 +26,10 @@ const OTHER = "user_other";
 type Handler = (sql: string, params: Array<unknown>) => Array<object>;
 
 const queryOf = (handler: Handler) =>
-  vi.fn(async (sql: string, params: Array<unknown> = []) => handler(sql, params));
+  vi.fn(async (sql: string, params: Array<unknown> = []) =>
+    // One currency, unless a test says otherwise (authz.household.spec.ts covers two).
+    sql.includes(`AS "differ"`) ? [{ differ: false }] : handler(sql, params),
+  );
 
 /** A DataSource whose every query, inside a transaction or not, goes to `handler`. */
 const fakeDataSource = (handler: Handler) => {
