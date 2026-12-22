@@ -18,7 +18,7 @@ const TOOLS = TOOL_ITEMS.map((tool) => ({ ...tool, tone: TOOL_DOMAIN_TONE[tool.d
 
 /**
  * Calculators (`flump://page/tools` when signed in, `/tools` when signed out, E12 S14 & S17),
- * as web's `/tools`: the line under the title (the header carries web's title) and the nine
+ * as web's `/tools`: the line under the title (the header carries web's title) and the ten
  * tools in web's order, each opening its own page in the app. On a wide tablet window the page runs
  * wide and the tools sit two across (tablet plan, piece 3). Nothing is read, so it shows the same
  * online, offline or restored (ruling 7).

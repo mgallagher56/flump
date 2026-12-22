@@ -26,7 +26,7 @@ const layOut = async (width: number) =>
 const rows = () => gridLines("tool-list").length;
 
 describe("Calculators", () => {
-  it("has web's line without 'No account needed', then the nine tools in web's order", async () => {
+  it("has web's line without 'No account needed', then the ten tools in web's order", async () => {
     await show();
     expect(
       screen.getByText("Calculators for UK debt, mortgages, student loans and tax."),
@@ -37,6 +37,7 @@ describe("Calculators", () => {
       "tool-list-0-percent-balance-transfer-payoff-calculator",
       "tool-list-overdraft-cost-and-payoff-calculator",
       "tool-list-childcare-cost-calculator",
+      "tool-list-child-benefit-calculator",
       "tool-list-mortgage-overpayment-vs-isa-calculator",
       "tool-list-uk-student-loan-overpay-or-invest-calculator",
       "tool-list-uk-pay-rise-take-home-calculator",
@@ -90,10 +91,10 @@ describe("Calculators", () => {
       expect(rows()).toBe(0);
       await layOut(840);
       expect(rows()).toBe(5);
-      // Three would fit from 1024, but web's grid keeps the nine tools two across.
+      // Three would fit from 1024, but web's grid keeps the ten tools two across.
       await layOut(1376);
       expect(rows()).toBe(5);
-      expect(screen.getAllByRole("link")).toHaveLength(9);
+      expect(screen.getAllByRole("link")).toHaveLength(10);
     });
   });
 });

@@ -1,4 +1,5 @@
 import {
+  Banknote,
   Building2,
   CreditCard,
   GraduationCap,
@@ -18,6 +19,7 @@ export const TOOL_ICONS: Record<ToolIconName, IconComponent> = {
   "credit-card": CreditCard,
   wallet: Wallet,
   users: Users,
+  banknote: Banknote,
   house: House,
   "graduation-cap": GraduationCap,
   "pound-sterling": PoundSterling,

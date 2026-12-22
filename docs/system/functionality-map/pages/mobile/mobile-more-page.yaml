@@ -14,7 +14,7 @@ purpose: |-
   Mortgage estimates (mortgage-estimates, S22) has no More row and opens from Mortgage and Savings.
   Self Assessment (tax, S13) shows web's page for the same records, off until switched on, with the estimated bill, its workings and payment dates (in a sheet), the income sources, the Making Tax Digital notice and the records, added, edited and deleted in a sheet; offline it shows Offline.
   Connect AI (connectAi, S16) lists, creates (with the same off-by-default choice to let the connection propose changes for review) and revokes AI connection tokens, shows the setup steps, a Review imports button that opens the app's own Imports list (/imports) and copies a summary for any AI assistant; it is never kept offline. flump://page/imports (the Imports row in More, in Connect AI's rollout area) opens that list.
-  Calculators (tools, S14) lists web's nine calculators, each opening in the app, and reads nothing.
+  Calculators (tools, S14) lists web's ten calculators, each opening in the app, and reads nothing.
   Money guides (learn) lists web's twelve money guides as equal rows, each opening in the app at /learn/:slug; public reading with no rollout flag, and it reads nothing. flump://page/settings opens the Settings list (S9).
   An unknown key shows not found with one way back, to More.
   A key whose area is not open to the person yet (rollout flags) says "<Page> is coming soon" in web's words, with one way back to More (AreaComingSoon); More and the tablet sidebar list such a page marked Coming soon and open it here, never its tab.

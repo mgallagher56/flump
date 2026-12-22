@@ -9,9 +9,9 @@ import {
 import { roundPence, getUkTaxYearRules } from "./uk-tax-year.js";
 
 /**
- * The Income page's Child Benefit section, on web and the phone: what Child Benefit pays for a
- * number of children in a tax year, and the High Income Child Benefit Charge on the higher income
- * of the household. The sums are `uk-hicbc.ts`'s, the ones the pay rise calculator uses, so the
+ * Child Benefit for the Income page's section and the public calculator, on web and the phone: what
+ * it pays for a number of children in a tax year, and the High Income Child Benefit Charge on the
+ * higher income of the household. The sums are `uk-hicbc.ts`'s, the ones the pay rise calculator uses, so the
  * two agree for the same income and children (`child-benefit.test.ts` checks it).
  *
  * One income goes in, the higher one, because the charge falls on whoever has it, whoever claims
@@ -87,9 +87,16 @@ export function selectChildBenefit(input: {
   taxYear: UkTaxYear;
 }): ChildBenefitEstimate | null {
   const children = savedChildBenefitChildren(input.children);
-  if (children === 0) {
-    return null;
-  }
+  return children === 0 ? null : estimateChildBenefit({ ...input, children });
+}
+
+/** The same sum for a number of children already known to be from 1 to the most offered. */
+export function estimateChildBenefit(input: {
+  children: number;
+  higherIncome: number | null;
+  taxYear: UkTaxYear;
+}): ChildBenefitEstimate {
+  const { children } = input;
   const rules = getUkTaxYearRules(input.taxYear);
   const { eldestWeekly, otherWeekly } = rules.hicbc;
   const annual = calculateChildBenefitAnnual(children, rules);

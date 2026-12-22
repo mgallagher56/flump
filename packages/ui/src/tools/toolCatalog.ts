@@ -13,6 +13,7 @@ export const TOOL_SLUGS = [
   "0-percent-balance-transfer-payoff-calculator",
   "overdraft-cost-and-payoff-calculator",
   "childcare-cost-calculator",
+  "child-benefit-calculator",
   "mortgage-overpayment-vs-isa-calculator",
   "uk-student-loan-overpay-or-invest-calculator",
   "uk-pay-rise-take-home-calculator",
@@ -31,6 +32,7 @@ export type ToolIconName =
   | "credit-card"
   | "wallet"
   | "users"
+  | "banknote"
   | "house"
   | "graduation-cap"
   | "pound-sterling"
@@ -87,6 +89,14 @@ const ENTRIES: Record<ToolSlug, Omit<ToolCatalogueEntry, "slug">> = {
     metaTitle: "Childcare cost calculator: estimate the cost after funded hours",
     domain: "budget",
     icon: "users",
+  },
+  "child-benefit-calculator": {
+    title: "Child Benefit calculator",
+    shortTitle: "Child Benefit",
+    description: "Estimate what Child Benefit pays a year and the charge on higher incomes.",
+    metaTitle: "Child Benefit calculator: yearly amount and the charge on higher incomes",
+    domain: "budget",
+    icon: "banknote",
   },
   "mortgage-overpayment-vs-isa-calculator": {
     title: "Mortgage overpayment or Stocks and Shares ISA",

@@ -747,6 +747,15 @@ The owner decided the above. The design below was chosen by the session building
 - **Open for the owner.** The owner approved the policy conditions (v1.3) and the new sentence in the money guide `help-with-living-costs` on 22 December 2026. Privacy notice 0.13 must be live on the marketing site no later than the app release with this section.
 - **Supersedes:** E25 D4 for the number of children only. Who claims, and how a pension is paid, stay in the session.
 
+## Public Child Benefit calculator (22 December 2026)
+
+Offered "a public Child Benefit calculator with the other calculators", the owner said "yes".
+
+- **Decision.** A tenth calculator, `/tools/child-benefit-calculator`, on web and the phone, signed in or out: what Child Benefit pays a year for a number of children, the charge on the higher income, and what is left. The figures and words are those of Income's Child Benefit section, under the same policy conditions (v1.3).
+- **What is saved.** Nothing: not the number of children, not the income. It starts from an example, never from saved figures, and does not read the saved number of children, which only Income's section reads.
+- **What it leaves out.** No link from the money guide `help-with-living-costs`, as ruled for the Income section. That a person can claim and choose not to be paid stays in the working only (policy v1.3), so the questions under the tool do not repeat it.
+- **Sign-off.** `fable-decider` (an independent Fable decider, not the owner) approved the figures, and the words with two changes made here: that question left out, and who pays the charge said for a person with no partner too. GOV.UK was not reachable, so it relied on the repo's record.
+
 ## No help line on the household screens for now (22 December 2026)
 
 Asked to approve the help line wording (E34 CD10, [`E34-help-line-wording.md`](./E34-help-line-wording.md)), the owner said "let's avoid writing anything about economic abuse for now".

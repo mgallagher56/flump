@@ -4,7 +4,7 @@ route: /tools
 title: Calculators
 auth: public
 purpose: |-
-  Browse all nine public calculators, free during the beta, and open any calculator.
+  Browse all ten public calculators, free during the beta, and open any calculator.
   Old marketing /tools addresses answer 301 here.
 route_file: apps/web/app/routes/tools._index.tsx
 

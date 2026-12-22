@@ -3,9 +3,12 @@ import type { ChildBenefitEstimate, ChildBenefitRules } from "@flump/finance-eng
 import { describe, expect, it } from "vite-plus/test";
 import {
   CHILD_BENEFIT,
+  CHILD_BENEFIT_TOOL,
+  CHILD_BENEFIT_TOOL_CHILDREN,
   childBenefitAnnouncement,
   childBenefitRows,
   childBenefitSummary,
+  childBenefitToolAnnouncement,
   childBenefitWorking,
   CHILDREN_OPTIONS,
 } from "./childBenefit.js";
@@ -47,6 +50,7 @@ describe("the Child Benefit section's words", () => {
         id: "benefit",
         label: "Child Benefit a year",
         figure: "£2,382",
+        amount: 2382.35,
         note: "£44.95 a week for 53 weeks",
         total: false,
       },
@@ -54,6 +58,7 @@ describe("the Child Benefit section's words", () => {
         id: "charge",
         label: "Child Benefit charge a year",
         figure: "£1,191",
+        amount: 1191,
         note: "50% of Child Benefit, about £99 a month",
         total: false,
       },
@@ -61,6 +66,7 @@ describe("the Child Benefit section's words", () => {
         id: "left",
         label: "Left after the charge, a year",
         figure: "£1,191",
+        amount: 1191.35,
         total: true,
       },
     ]);
@@ -71,6 +77,7 @@ describe("the Child Benefit section's words", () => {
     expect(rows.map((row) => row.id)).toEqual(["benefit", "charge"]);
     expect(rows[1]).toMatchObject({
       figure: "None",
+      amount: null,
       note: "1% for each full £200 of income over £60,000",
     });
   });
@@ -92,6 +99,15 @@ describe("the Child Benefit section's words", () => {
     );
   });
 
+  it("the public calculator also reads out what is missing with no income", () => {
+    expect(childBenefitToolAnnouncement(estimate(null))).toBe(
+      "Child Benefit for 2 children: £2,382 a year. Add the higher income to see whether there is a charge.",
+    );
+    expect(childBenefitToolAnnouncement(estimate(70_000))).toBe(
+      childBenefitAnnouncement(estimate(70_000)),
+    );
+  });
+
   it("explains the year's rates, the charge and who pays it, from the rules it is given", () => {
     const lines = childBenefitWorking({ taxYear: "2026/27", weeks: 53 }, RULES);
     expect(lines[0]).toBe(
@@ -109,9 +125,27 @@ describe("the Child Benefit section's words", () => {
     );
   });
 
+  it("leaves take-home pay and Self Assessment out of the public calculator's working only", () => {
+    const facts = { taxYear: "2026/27", weeks: 53 } as const;
+    const income = childBenefitWorking(facts, RULES);
+    const calculator = childBenefitWorking(facts, RULES, "calculator");
+    expect(calculator).toHaveLength(income.length);
+    expect(income.filter((line, i) => line !== calculator[i])).toEqual([
+      "The charge is paid through PAYE or Self Assessment. Flump does not take it off your take-home pay or add it to your Self Assessment estimate.",
+    ]);
+    expect(calculator).toContain("The charge is paid through PAYE or Self Assessment.");
+  });
+
+  it("offers the public calculator 1 to 12, with no None", () => {
+    expect(CHILD_BENEFIT_TOOL_CHILDREN.map((option) => option.value)).toEqual(
+      Array.from({ length: 12 }, (_, i) => String(i + 1)),
+    );
+  });
+
   it("never tells the person to claim, or what to do about the charge", () => {
     const words = [
       ...Object.values(CHILD_BENEFIT),
+      ...Object.values(CHILD_BENEFIT_TOOL),
       ...childBenefitWorking({ taxYear: "2026/27", weeks: 53 }, RULES),
     ].join(" ");
     expect(words).not.toMatch(/you should|you qualify|you are eligible|entitled|avoid the charge/i);

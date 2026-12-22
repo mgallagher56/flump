@@ -1,6 +1,7 @@
 /**
- * The words of the Income page's Child Benefit section (UK), read by web (`ChildBenefit`) and the
- * phone's Pay tab, so one edit here changes both.
+ * The words of the Income page's Child Benefit section (UK) and of the public Child Benefit
+ * calculator, read by web and the phone, so one edit here changes them all. The calculator's list
+ * title and line are in `toolCatalog.ts`.
  *
  * Owner, 22 December 2026: Flump may estimate Child Benefit and save the number of children it is
  * paid for, with no names or ages. The advice policy's "Benefits" section sets what these words
@@ -63,6 +64,22 @@ export const CHILDREN_OPTIONS: ReadonlyArray<{ value: string; label: string }> =
   })),
 ];
 
+/** The words only the public calculator has. It has no "None" and saves nothing. */
+export const CHILD_BENEFIT_TOOL = {
+  title: "Child Benefit calculator",
+  intro: "Estimate what Child Benefit pays a year and the charge on higher incomes.",
+  controlsLabel: "Children and income",
+  contentLabel: "Estimated Child Benefit",
+  /** Beside the figures, always in view (advice policy R3). */
+  notChecked: `The starting figures are an example. ${CHILD_BENEFIT.notChecked}`,
+  /** The one notice's first sentence (advice policy v1.3, R6). */
+  noticeLead: "Unverified estimate.",
+  newTab: "(opens in a new tab)",
+} as const;
+
+/** The calculator's numbers of children: 1 to the most the section offers. */
+export const CHILD_BENEFIT_TOOL_CHILDREN = CHILDREN_OPTIONS.slice(1);
+
 /** The closed section's line once a number is saved. */
 export const childBenefitSummary = (children: number) => `Saved for ${childrenWords(children)}`;
 
@@ -71,6 +88,8 @@ export interface ChildBenefitRow {
   label: string;
   /** "£1,191", or "None" for a charge that is nothing. */
   figure: string;
+  /** The same figure in pounds; null where a word stands in its place. */
+  amount: number | null;
   note?: string;
   /** The row that is the rows above it taken together. */
   total: boolean;
@@ -87,6 +106,7 @@ export function childBenefitRows(
       id: "benefit",
       label: "Child Benefit a year",
       figure: pounds(estimate.annual),
+      amount: estimate.annual,
       note: `${rate(estimate.weekly)} a week for ${estimate.weeks} weeks`,
       total: false,
     },
@@ -101,6 +121,7 @@ export function childBenefitRows(
         id: "charge",
         label: "Child Benefit charge a year",
         figure: CHILD_BENEFIT.none,
+        amount: null,
         note: `1% for each full ${pounds(rules.chargeStep)} of income over ${pounds(rules.chargeStartsAbove)}`,
         total: false,
       },
@@ -112,6 +133,7 @@ export function childBenefitRows(
       id: "charge",
       label: "Child Benefit charge a year",
       figure: pounds(charge.amount),
+      amount: charge.amount,
       note: `${charge.percent}% of Child Benefit, about ${pounds(charge.monthly)} a month`,
       total: false,
     },
@@ -119,6 +141,7 @@ export function childBenefitRows(
       id: "left",
       label: "Left after the charge, a year",
       figure: pounds(charge.left),
+      amount: charge.left,
       total: true,
     },
   ];
@@ -136,18 +159,31 @@ export function childBenefitAnnouncement(estimate: ChildBenefitEstimate): string
     : `${benefit} Charge: ${pounds(charge.amount)} a year.`;
 }
 
-/** "How this is worked out": the year's rates, the charge's rules and what is left out. */
+/** The same on the public calculator, which also says what is missing while no income is given. */
+export const childBenefitToolAnnouncement = (estimate: ChildBenefitEstimate): string =>
+  estimate.charge === null
+    ? `${childBenefitAnnouncement(estimate)} ${CHILD_BENEFIT.incomeNeeded}`
+    : childBenefitAnnouncement(estimate);
+
+/**
+ * "How this is worked out": the year's rates, the charge's rules and what is left out. The public
+ * calculator has no take-home pay or Self Assessment estimate beside it, so it leaves that line out.
+ */
 export function childBenefitWorking(
   estimate: Pick<ChildBenefitEstimate, "taxYear" | "weeks">,
   rules: ChildBenefitRules,
+  place: "income" | "calculator" = "income",
 ): Array<string> {
+  const paid = "The charge is paid through PAYE or Self Assessment.";
   return [
     `From ${formatTaxYearLabel(estimate.taxYear, true)} the rates are ${rate(rules.eldestWeekly)} a week for the eldest or only child and ${rate(rules.otherWeekly)} for each other child.`,
     `Each week that starts on a Monday in the tax year counts: ${estimate.weeks} this tax year.`,
     `The High Income Child Benefit Charge is 1% of Child Benefit for each full ${pounds(rules.chargeStep)} of income over ${pounds(rules.chargeStartsAbove)}. From ${pounds(rules.fullChargeFrom)} it is all of it.`,
     "The partner with the higher income pays the charge, whoever claims. If both incomes are the same, the partner who claims pays it.",
     "Income here means adjusted net income: taxable income before the Personal Allowance, less pension contributions and Gift Aid donations.",
-    "The charge is paid through PAYE or Self Assessment. Flump does not take it off your take-home pay or add it to your Self Assessment estimate.",
+    place === "income"
+      ? `${paid} Flump does not take it off your take-home pay or add it to your Self Assessment estimate.`
+      : paid,
     "A person can claim and choose not to be paid. There is then no Child Benefit and no charge, and any National Insurance credits still count.",
     "The estimate takes the number of children, the couple and the income to be the same all tax year.",
   ];

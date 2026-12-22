@@ -601,11 +601,12 @@
 
 - Route: `/tools/:slug` (auth: `public`, file: `apps/web/app/routes/tools.$slug.tsx`)
 - Purpose:
-  - Run one of nine public UK money calculators in the browser without signing in, read its guide and FAQ, or join the waitlist (the button goes to sign-in, where the waitlist is).
+  - Run one of ten public UK money calculators in the browser without signing in, read its guide and FAQ, or join the waitlist (the button goes to sign-in, where the waitlist is).
   - Older slugs redirect permanently to the canonical one; an unknown slug is a 404.
   - Signed in, the pay rise calculator also says whose saved income the Child Benefit charge falls on, when the household has shared it and both members are in the UK (E34 C6).
   - The childcare cost calculator estimates one child's childcare for a year and a month after funded hours (which differ by nation), Tax-Free Childcare and, in Northern Ireland, its subsidy; it lists the main conditions in the same words for everyone, links to the official pages, and saves nothing typed.
   - With Budget on, a signed-in person in the UK sees "Add to budget" in place of the waitlist; it hands the cost a month to Budget in memory, never in the address, where a filled-in entry opens for the person to save.
+  - The Child Benefit calculator estimates what it pays a year for a number of children, the charge on the higher income and what is left; it says beside the figures that it does not check who can get it, and saves nothing typed.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -619,7 +620,7 @@
 
 - Route: `/tools` (auth: `public`, file: `apps/web/app/routes/tools._index.tsx`)
 - Purpose:
-  - Browse all nine public calculators, free during the beta, and open any calculator.
+  - Browse all ten public calculators, free during the beta, and open any calculator.
   - Old marketing /tools addresses answer 301 here.
 
 | Section | Component | Facts read | Figures |
@@ -988,13 +989,14 @@
 
 - Route: `/calculators/:slug` (auth: `required`, file: `apps/mobile/app/(app)/calculators/[slug].tsx`)
 - Purpose:
-  - One of web's nine calculators, also opened by flump://calculators/<slug> (E12 S14), as web's /tools/<slug>; the header carries the tool's name.
+  - One of web's ten calculators, also opened by flump://calculators/<slug> (E12 S14), as web's /tools/<slug>; the header carries the tool's name.
   - Opened from the Calculators list, the link under Income's "Change your pay", Mortgage's "Overpay or save" and Cards and loans' "Compare paying off early with saving".
   - The tool's line, the outcome above typed inputs held at the engine's limits, closed drawers, the one projection notice and a website link to the tool's guide and common questions.
   - Starts from web's examples; nothing it needs is read, and nothing typed is saved or sent, so it works offline.
   - The tax tools show the tax year, the rates banner and the Unverified estimate lead where web shows them; the pay rise tool has no chart (nor does web's), and when Income opens it, it starts once from the saved pay details Income hands over in memory (never from the link).
   - Online, the pay rise tool also says whose saved income the Child Benefit charge falls on, when the household has shared it and both members are in the UK (E34 C6), as web's does signed in, and holds the person's own "Compare my income" switch, which web has in Settings.
   - The childcare cost tool has web's nation choice, support switches, working and official links, and names the limit a support reached; online, from the UK and with Budget on, its "Add to budget" hands the cost a month to Budget in memory (never in the link), where a filled-in entry opens for the person to save.
+  - The Child Benefit tool has web's number of children, higher income, charge and what is left, and says beside the figures that it does not check who can get it.
   - An unknown slug shows not found with one way back, to More.
 
 | Section | Component | Facts read | Figures |
@@ -1124,7 +1126,7 @@
   - Mortgage estimates (mortgage-estimates, S22) has no More row and opens from Mortgage and Savings.
   - Self Assessment (tax, S13) shows web's page for the same records, off until switched on, with the estimated bill, its workings and payment dates (in a sheet), the income sources, the Making Tax Digital notice and the records, added, edited and deleted in a sheet; offline it shows Offline.
   - Connect AI (connectAi, S16) lists, creates (with the same off-by-default choice to let the connection propose changes for review) and revokes AI connection tokens, shows the setup steps, a Review imports button that opens the app's own Imports list (/imports) and copies a summary for any AI assistant; it is never kept offline. flump://page/imports (the Imports row in More, in Connect AI's rollout area) opens that list.
-  - Calculators (tools, S14) lists web's nine calculators, each opening in the app, and reads nothing.
+  - Calculators (tools, S14) lists web's ten calculators, each opening in the app, and reads nothing.
   - Money guides (learn) lists web's twelve money guides as equal rows, each opening in the app at /learn/:slug; public reading with no rollout flag, and it reads nothing. flump://page/settings opens the Settings list (S9).
   - An unknown key shows not found with one way back, to More.
   - A key whose area is not open to the person yet (rollout flags) says "<Page> is coming soon" in web's words, with one way back to More (AreaComingSoon); More and the tablet sidebar list such a page marked Coming soon and open it here, never its tab.
@@ -1505,7 +1507,7 @@
 
 - Route: `/tools/:slug` (auth: `public`, file: `apps/mobile/app/(signed-out)/tools/[slug].tsx`)
 - Purpose:
-  - One of web's nine calculators when signed out (E12 S17), outside SessionGate, reusing S14's Calculator screen with web's example starting values, no saved-pay hand-over, a website link to its guide when configured, and a prompt back to sign-in.
+  - One of web's ten calculators when signed out (E12 S17), outside SessionGate, reusing S14's Calculator screen with web's example starting values, no saved-pay hand-over, a website link to its guide when configured, and a prompt back to sign-in.
   - Nothing is read, stored or sent.
   - An unknown slug shows not found with one way back, to the calculators list.
 
