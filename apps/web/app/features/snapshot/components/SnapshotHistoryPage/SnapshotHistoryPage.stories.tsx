@@ -68,6 +68,9 @@ export const Trend: Story = {
     await userEvent.click(toggle);
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(canvas.getByRole("columnheader", { name: "Effect on net worth" })).toBeDefined();
+    // The charts load when the details open: wait for them, or the picture is taken without them.
+    await canvas.findByRole("heading", { name: "Where your money is held over time" });
+    await canvas.findByRole("heading", { name: "Debts over time" });
   },
 };
 
