@@ -1,10 +1,10 @@
+import type { PageHelpKey } from "@flump/api-contract";
 import {
   PAGE_HELP_BUTTON,
   pageHelpCopy,
   PAGE_HELP_NOTE,
   SECTION_INTRO_CLOSE,
-} from "@flump/api-contract";
-import type { PageHelpKey } from "@flump/api-contract";
+} from "@flump/copy/intro";
 import { useContext, useMemo, useState } from "react";
 import { View } from "react-native";
 import { useUkRules } from "../../country/ukRules";

@@ -1,4 +1,4 @@
-import { TOUR_AREA_COPY } from "@flump/api-contract";
+import { TOUR_AREA_COPY } from "@flump/copy/intro";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "storybook/test";
 import { TOUR_AREA_VISUAL } from "../../introVisuals";

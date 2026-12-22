@@ -1,6 +1,6 @@
-import { SECTION_INTRO_CLOSE, SECTION_INTRO_COPY } from "@flump/api-contract";
 import { CreateTaxRecordRequest, UpdateTaxRecordRequest } from "@flump/api-contract";
 import type { TaxRecordDto } from "@flump/api-contract";
+import { SECTION_INTRO_CLOSE, SECTION_INTRO_COPY } from "@flump/copy/intro";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import * as Crypto from "expo-crypto";
 import type { ReactElement } from "react";

@@ -1,4 +1,4 @@
-import { SECTION_SWITCH_COPY, TOUR_AREA_COPY, TOUR_COPY, tourAreaCopy } from "@flump/api-contract";
+import { SECTION_SWITCH_COPY, TOUR_AREA_COPY, TOUR_COPY, tourAreaCopy } from "@flump/copy/intro";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { CountryContext } from "../../country/ukRules";

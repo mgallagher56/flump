@@ -1,4 +1,4 @@
-import { SECTION_INTRO_CLOSE, SECTION_INTRO_COPY } from "@flump/api-contract";
+import { SECTION_INTRO_CLOSE, SECTION_INTRO_COPY } from "@flump/copy/intro";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { callProp, propHandler } from "../../testing/hostTree";
 import { onPlatform } from "../../testing/platformOs";

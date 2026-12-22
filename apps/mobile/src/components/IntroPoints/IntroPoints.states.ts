@@ -1,4 +1,4 @@
-import { SECTION_INTRO_COPY, TOUR_AREA_COPY } from "@flump/api-contract";
+import { SECTION_INTRO_COPY, TOUR_AREA_COPY } from "@flump/copy/intro";
 import { SECTION_SWITCH_TILE, TOUR_AREA_VISUAL } from "../../illustrations/introVisuals";
 import type { IntroPointsProps } from "./IntroPoints";
 

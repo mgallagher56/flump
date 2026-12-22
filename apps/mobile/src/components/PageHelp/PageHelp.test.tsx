@@ -1,3 +1,4 @@
+import type { FeatureKey } from "@flump/api-contract";
 import {
   PAGE_HELP_BUTTON,
   PAGE_HELP_COPY,
@@ -5,8 +6,7 @@ import {
   SECTION_INTRO_CLOSE,
   SECTION_SWITCH_COPY,
   TOUR_AREA_COPY,
-} from "@flump/api-contract";
-import type { FeatureKey } from "@flump/api-contract";
+} from "@flump/copy/intro";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 import { ApiProvider } from "../../data/ApiProvider";

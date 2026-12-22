@@ -1,5 +1,5 @@
-import { SECTION_SWITCH_COPY } from "@flump/api-contract";
 import type { SectionSwitchKey } from "@flump/api-contract";
+import { SECTION_SWITCH_COPY } from "@flump/copy/intro";
 import { IconTile, Switch } from "@repo/ui";
 import type { FC } from "react";
 import { SECTION_SWITCH_TILE } from "../../introVisuals";

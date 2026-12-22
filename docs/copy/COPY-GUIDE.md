@@ -250,7 +250,7 @@ One sentence under the h1 at most, and only if the heading alone does not say wh
 
 #### "How this page works" help
 
-Each page's help (`PAGE_HELP_COPY` in `packages/api-contract/src/domains/intro.ts`, shared by web and phone) follows the rules Marc agreed on 20 Dec 2026:
+Each page's help (`PAGE_HELP_COPY` in `packages/copy/src/intro.ts`, shared by web and phone) follows the rules Marc agreed on 20 Dec 2026:
 
 - Heading "How [page name] works", with the page's current name.
 - Three short points: what you see, what you can do, and at most one more. Start with a verb ("See", "Compare", "Try", "Add").

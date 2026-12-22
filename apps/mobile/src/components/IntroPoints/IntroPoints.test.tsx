@@ -1,4 +1,4 @@
-import { SECTION_INTRO_COPY, TOUR_AREA_COPY } from "@flump/api-contract";
+import { SECTION_INTRO_COPY, TOUR_AREA_COPY } from "@flump/copy/intro";
 import { render, screen } from "@testing-library/react-native";
 import { Text } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";

@@ -1,4 +1,5 @@
-import { FEATURE_KEYS, SECTION_SWITCH_COPY, TOUR_AREA_COPY, TOUR_COPY } from "@flump/api-contract";
+import { FEATURE_KEYS } from "@flump/api-contract";
+import { SECTION_SWITCH_COPY, TOUR_AREA_COPY, TOUR_COPY } from "@flump/copy/intro";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Dimensions, Platform } from "react-native";
 import { ApiProvider } from "../../data/ApiProvider";

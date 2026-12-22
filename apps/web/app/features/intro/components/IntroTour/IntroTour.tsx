@@ -1,5 +1,5 @@
-import { tourAreaCopy, TOUR_COPY } from "@flump/api-contract";
 import type { SectionSwitchKey, TourAreaKey } from "@flump/api-contract";
+import { tourAreaCopy, TOUR_COPY } from "@flump/copy/intro";
 import { Button, Card, FlumpLogo, InlineAlert, VisuallyHidden } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";

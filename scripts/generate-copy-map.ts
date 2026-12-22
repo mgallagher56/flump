@@ -28,7 +28,7 @@ import { collectFiles, readSource, repoRoot } from "./lib/scan";
 
 // The packages that hold copy shown on more than one surface. MCP tool text is read by a model,
 // not shown on a page, so it stays in the copy guard's inventory but not in this map.
-// The API contract holds the intro tour, which both the web and phone apps show.
+// The API contract holds some words both the web and phone apps show (ask-copy.ts).
 const MAP_DIRS = [
   ...COPY_SCAN_DIRS.filter((d) => d !== "packages/mcp/src"),
   "packages/api-contract/src",
