@@ -123,6 +123,10 @@ export const TABLET_SHOTS = [
   "tablet-upright-calculator",
 ];
 
+/** A line of `dumpsys package` for Chrome's local network permission. */
+const permissionLine = (granted: boolean) =>
+  `echo "        android.permission.ACCESS_LOCAL_NETWORK: granted=${granted}, flags=[ USER_SET]"`;
+
 export function run(
   opts: {
     screensStay?: boolean;
@@ -158,8 +162,6 @@ export function run(
     .join("; ");
   const serials = join(dir, "serials.log");
   // The Chrome in use, then the factory version an update leaves behind, never granted.
-  const permissionLine = (granted: boolean) =>
-    `echo "        android.permission.ACCESS_LOCAL_NETWORK: granted=${granted}, flags=[ USER_SET]"`;
   const chromePackage = opts.chromeLocalNetwork
     ? `${permissionLine(opts.chromeLocalNetwork === "granted")}; ${permissionLine(false)}`
     : 'echo "  (no permission lines)"';
