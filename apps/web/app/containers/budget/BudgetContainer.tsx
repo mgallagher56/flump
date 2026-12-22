@@ -6,6 +6,7 @@ import {
 } from "@flump/api-contract";
 import { BUDGET, budgetDatesText, CATEGORIES, EDITOR, EMPTY } from "@flump/copy/budget";
 import {
+  applyBudgetEntryShare,
   BUDGET_ACCOUNT_LINK_CATEGORY,
   BUDGET_HOUSING_CATEGORY,
   budgetCategoryEntries,
@@ -395,13 +396,15 @@ const BudgetContainer: FC = () => {
   // adding one ("Child benefit") would drop the figure they were looking at. While the line is
   // there, it is first saved as a stored row linked to the saved figure (amount £0, the link
   // checks apply), so it stays in the budget and the link rule holds from then on. A figure
-  // typed over that line replaces it, so it is saved alone and the line is not kept.
+  // typed over that line replaces it, so it is saved alone and the line is not kept. Nor is it for
+  // an entry that starts later: the engine keeps the line up to the month before by itself.
   const addOwnEntry = async (
     entry: Omit<BudgetEntry, "id" | "userId" | "createdAt" | "updatedAt">,
     options?: { replacesLinkedLine?: boolean },
   ) => {
     const current = savedEntriesRef.current;
-    if (!entry.linkKind && !options?.replacesLinkedLine && current.length > 0) {
+    const startsLater = budgetLineTiming(entry, month) === "upcoming";
+    if (!entry.linkKind && !options?.replacesLinkedLine && !startsLater && current.length > 0) {
       const isHousing = !entry.isIncome && entry.category === BUDGET_HOUSING_CATEGORY;
       // The engine's own rule for adding the line (`withLinkedBudgetRows`), on the rows as of the
       // last write: every saved row of the kind has yet to start.
@@ -412,7 +415,7 @@ const BudgetContainer: FC = () => {
       // Where a row of theirs already starts later, the line ends the month before it: kept.
       const lastMonth = (link: BudgetLinkOffer["link"]): Pick<BudgetEntry, "endMonth"> => {
         const endMonth = linkedEntries.find((e) => e.linked === link && !e.linkedRowId)?.endMonth;
-        return canSetDates && endMonth ? { endMonth } : {};
+        return endMonth ? { endMonth } : {};
       };
       if (
         entry.isIncome &&
@@ -617,7 +620,15 @@ const BudgetContainer: FC = () => {
   const entryNote = (entry: BudgetEntry): string | undefined => {
     const saved = entries.find((e) => e.id === entry.id) ?? entry;
     const dates = budgetDatesText(
-      { ...saved, madeFromSavedFigure: Boolean(entry.linked) && !entry.linkedRowId },
+      {
+        ...saved,
+        // At the person's share, as the figure beside it.
+        amountChanges: saved.amountChanges?.map((change) => ({
+          ...change,
+          amount: applyBudgetEntryShare(change.amount, saved),
+        })),
+        madeFromSavedFigure: Boolean(entry.linked) && !entry.linkedRowId,
+      },
       month,
     );
     const source = linkedSourceText(entry, linkableAccounts);

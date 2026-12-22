@@ -23,6 +23,7 @@ export {
   addBudgetMonths,
   budgetAmountInMonth,
   type BudgetAmountChange,
+  budgetAmountUpdate,
   type BudgetDatesProblem,
   budgetDatesProblem,
   type BudgetLineDates,

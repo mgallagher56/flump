@@ -327,11 +327,35 @@ describe("BudgetService dates (budget lines that start, end or change)", () => {
     // Sending the saved dates back, or fewer of the changes, sets nothing new.
     const kept = { startMonth: "2027-01", endMonth: "2028-08", amountChanges: sorted.slice(0, 1) };
     expect(await off.updateEntry(USER, id, kept, undefined)).toMatchObject(kept);
-    // A saved month at another amount is a new change.
+    // Correcting the amount of a saved change is an edit of an amount, not a new date.
     const repriced = { amountChanges: [{ month: "2027-09", amount: 501 }] };
-    expect(status(await caught(off.updateEntry(USER, id, repriced, undefined)))).toBe(404);
+    expect(await off.updateEntry(USER, id, repriced, undefined)).toMatchObject(repriced);
     const cleared = { startMonth: null, endMonth: null, amountChanges: [] };
     expect(await off.updateEntry(USER, id, cleared, undefined)).toMatchObject(cleared);
     expect(await off.createEntry(USER, { ...spending, ...cleared })).toMatchObject(cleared);
+  });
+
+  it("with the area off, takes the last month before a saved line of the same kind starts, and no other", async () => {
+    const budget = createInMemoryRepository();
+    const on = build(budget).service;
+    const off = build(budget, undefined, undefined, false).service;
+    const job = { category: "income", name: "New job", amount: 2600, isIncome: true };
+    const pay = { ...job, name: "Pay", amount: 2000 };
+    await on.createEntry(USER, { ...job, startMonth: "2027-03" });
+
+    expect(await off.createEntry(USER, { ...pay, endMonth: "2027-02" })).toMatchObject({
+      endMonth: "2027-02",
+    });
+    for (const body of [
+      { ...pay, endMonth: "2027-01" },
+      { ...pay, startMonth: "2027-01", endMonth: "2027-02" },
+      { ...pay, endMonth: "2027-02", amountChanges: [{ month: "2027-01", amount: 1 }] },
+      // Spending is not the same kind as the income that starts then.
+      { ...spending, endMonth: "2027-02" },
+    ]) {
+      expect(status(await caught(off.createEntry(USER, body)))).toBe(404);
+    }
+    const other = ["user", "2"].join("-");
+    expect(status(await caught(off.createEntry(other, { ...pay, endMonth: "2027-02" })))).toBe(404);
   });
 });

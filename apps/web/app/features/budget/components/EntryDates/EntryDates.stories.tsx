@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { fn } from "storybook/test";
+import { expect, fn, screen, userEvent, within } from "storybook/test";
 import { EntryDates } from "./EntryDates";
 
 const meta: Meta<typeof EntryDates> = {
@@ -24,7 +24,17 @@ type Story = StoryObj<typeof EntryDates>;
 
 export const WithDates: Story = {};
 
-export const NoDates: Story = { args: { entry: { name: "Rent", frequency: "monthly" } } };
+/** The button opens the entry's dates. */
+export const NoDates: Story = {
+  args: { entry: { name: "Rent", frequency: "monthly" } },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getAllByRole("button", { name: "Add dates, Rent" })[0],
+    );
+    await expect(await screen.findByRole("dialog", { name: "Dates for Rent" })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+  },
+};
 
 /** The area is off: dates already saved still count, and can be removed. */
 export const SwitchedOff: Story = { args: { canSetDates: false } };

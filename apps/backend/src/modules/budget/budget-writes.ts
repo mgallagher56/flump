@@ -216,7 +216,8 @@ function budgetDatesFor(
 
 /**
  * Whether a write sets a date the saved line does not hold (`saved` null for an add). Leaving the
- * dates out, clearing them, sending back the saved ones or removing some of the changes sets none.
+ * dates out, clearing them, sending back the saved ones, removing some of the changes or giving a
+ * saved change another amount sets none.
  */
 export function setsNewBudgetDates(
   saved: StoredDates | null,
@@ -227,8 +228,7 @@ export function setsNewBudgetDates(
     (body.startMonth ?? line.startMonth) !== line.startMonth ||
     (body.endMonth ?? line.endMonth) !== line.endMonth ||
     (body.amountChanges ?? []).some(
-      (change) =>
-        !line.amountChanges.some((c) => c.month === change.month && c.amount === change.amount),
+      (change) => !line.amountChanges.some((c) => c.month === change.month),
     )
   );
 }

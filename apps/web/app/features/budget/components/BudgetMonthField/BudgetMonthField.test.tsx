@@ -8,7 +8,7 @@ const setup = (props: Partial<BudgetMonthFieldProps> = {}) => {
   render(
     <BudgetMonthField
       emptyLabel="No month"
-      hint="The first month it counts."
+      info="The first month it counts."
       id="start"
       label="Starts"
       today="2026-12"
@@ -24,10 +24,8 @@ describe("BudgetMonthField", () => {
   it("names both lists after the field, with its hint and error", () => {
     setup({ error: "Choose a month" });
     const month = screen.getByLabelText("Starts, month");
-    expect(month.getAttribute("aria-describedby")).toBe("start-month-hint start-month-error");
-    expect(document.getElementById("start-month-hint")?.textContent).toBe(
-      "The first month it counts.",
-    );
+    expect(month.getAttribute("aria-describedby")).toBe("start-month-error start-info");
+    expect(document.getElementById("start-info")?.textContent).toBe("The first month it counts.");
     expect(within(month).getAllByRole("option")).toHaveLength(13);
     expect(within(month).getAllByRole("option")[1].textContent).toBe("January");
   });

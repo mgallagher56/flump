@@ -1,4 +1,6 @@
 import { BUDGET_FREQUENCIES } from "@flump/api-contract";
+import { budgetAmountInMonth, budgetAmountUpdate } from "@flump/finance-engine";
+import type { BudgetMonth } from "@flump/finance-engine";
 import { Trash2 } from "@flump/icons/web";
 import { Button, CurrencyInput, Icon, Money, Select, Switch } from "@repo/ui";
 import { useState } from "react";
@@ -18,6 +20,8 @@ import {
 
 export interface WizardEntryRowProps {
   entry: BudgetEntry;
+  /** The month the amount is for: a change of amount in force then is the one shown and edited. */
+  month: BudgetMonth;
   onUpdate: (id: string, update: Partial<BudgetEntry>) => void;
   onDelete: (id: string) => void;
   deleting?: boolean;
@@ -32,15 +36,20 @@ export interface WizardEntryRowProps {
 /** One editable entry in a wizard step: amount, frequency, essential switch and remove. */
 export const WizardEntryRow: FC<WizardEntryRowProps> = ({
   entry,
+  month,
   onUpdate,
   onDelete,
   deleting,
   linked,
 }) => {
   // Keep what is typed (including an empty field); the entry itself always gets a number.
-  const [draft, setDraft] = useState<number | null>(
-    Number.isFinite(Number(entry.amount)) ? Number(entry.amount) : 0,
-  );
+  const [draft, setDraft] = useState<number | null>(() => {
+    const amount = Number(entry.amount);
+    return budgetAmountInMonth(
+      { amount: Number.isFinite(amount) ? amount : 0, amountChanges: entry.amountChanges },
+      month,
+    );
+  });
 
   return (
     <div className={entryRow()} data-entry-id={entry.id}>
@@ -74,7 +83,7 @@ export const WizardEntryRow: FC<WizardEntryRowProps> = ({
               value={draft}
               onValueChange={(value) => {
                 setDraft(value);
-                onUpdate(entry.id, { amount: value ?? 0 });
+                onUpdate(entry.id, budgetAmountUpdate(entry, month, value ?? 0));
               }}
             />
           </div>

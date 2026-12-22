@@ -16,6 +16,11 @@ export const changesAhead = sva({
         borderTopColor: "border.subtle",
       },
     },
-    heading: { margin: "0", textStyle: "label.md", color: "text.primary" },
+    heading: {
+      margin: "0",
+      textStyle: "label.md",
+      color: "text.primary",
+      fontVariantNumeric: "tabular-nums",
+    },
   },
 });

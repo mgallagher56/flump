@@ -4,6 +4,7 @@ import type {
   CreateBudgetEntryRequest,
   UpdateBudgetEntryRequest,
 } from "@flump/api-contract";
+import { addBudgetMonths } from "@flump/finance-engine";
 import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
@@ -102,7 +103,9 @@ export class BudgetService {
   }
 
   async createEntry(userId: string, body: CreateBudgetEntryRequest): Promise<BudgetEntry> {
-    await this.assertMaySetDates(userId, null, body);
+    if (!(await this.endsWhereNextLineStarts(userId, body))) {
+      await this.assertMaySetDates(userId, null, body);
+    }
     return createBudgetEntryWith(this.repos(this.budgetEntryRepository), userId, body);
   }
 
@@ -141,6 +144,28 @@ export class BudgetService {
     if (setsNewBudgetDates(saved, body)) {
       throw featureDisabledException();
     }
+  }
+
+  /**
+   * True for an add whose only date is the last month before a saved line of the same kind starts:
+   * the take-home or rent line kept, or typed over, up to that month. The date is already in the
+   * budget's figures, so it is not a new one: without it both lines would count from then on.
+   */
+  private async endsWhereNextLineStarts(
+    userId: string,
+    body: CreateBudgetEntryRequest,
+  ): Promise<boolean> {
+    if (!body.endMonth || body.startMonth || body.amountChanges?.length) {
+      return false;
+    }
+    const next = await this.budgetEntryRepository.findOne({
+      where: {
+        userId,
+        startMonth: addBudgetMonths(body.endMonth, 1),
+        ...(body.isIncome ? { isIncome: true } : { isIncome: false, category: body.category }),
+      },
+    });
+    return next !== null;
   }
 
   /** The repositories a write uses: `entries` is the route's own, or its transaction's. */

@@ -2241,6 +2241,107 @@ describe("BudgetContainer behaviour around saved data", () => {
       expect(posted()[1]).toMatchObject({ name: "Child benefit" });
     });
 
+    const newJob = row({
+      id: "new-job",
+      name: "New job",
+      category: "income",
+      amount: 2600,
+      isIncome: true,
+      startMonth: later(3),
+    });
+
+    it("lets a new income that starts later take over from the saved take-home, never beside it", async () => {
+      echoCreates();
+      mockLoaderData = {
+        ...baseLoaderData,
+        budgetEntries: [groceries],
+        userProfile: salaryProfile,
+      };
+      render(<BudgetContainer />);
+      fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+      fireEvent.click(screen.getByRole("button", { name: "Add income" }));
+      fireEvent.change(screen.getByLabelText("New entry name in Money in"), {
+        target: { value: "New job" },
+      });
+      fireEvent.change(screen.getByLabelText("New entry amount in Money in"), {
+        target: { value: "2600" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Add dates, New job" }));
+      const [year, startMonth] = later(3).split("-");
+      fireEvent.change(screen.getByLabelText("Starts, month"), { target: { value: startMonth } });
+      fireEvent.change(screen.getByLabelText("Starts, year"), { target: { value: year } });
+      fireEvent.click(screen.getByRole("button", { name: "Save dates" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      fireEvent.click(screen.getByRole("button", { name: "Add to Money in" }));
+      await waitFor(() => expect(editorRow("linked-take-home")).toContain("Counts until"));
+      expect(posted().map((body) => body?.name)).toEqual(["New job"]);
+      fireEvent.click(screen.getAllByRole("button", { name: "Finish editing" })[0]);
+      // 2,600 less groceries of 300.
+      expect(screen.getByRole("list", { name: budgetMonthLabel(later(3)) }).textContent).toContain(
+        "Left over that month£2,300",
+      );
+    });
+
+    it("ends a take-home typed over the line where the next income starts", async () => {
+      echoCreates();
+      mockLoaderData = {
+        ...baseLoaderData,
+        budgetEntries: [groceries, newJob],
+        userProfile: salaryProfile,
+      };
+      render(<BudgetContainer />);
+      fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+      const field = screen.getByLabelText("Amount for Take-home pay");
+      fireEvent.focus(field);
+      fireEvent.change(field, { target: { value: "2100" } });
+      fireEvent.blur(field);
+      await waitFor(() => expect(posted()).toHaveLength(1));
+      expect(posted()[0]).toMatchObject({ amount: 2100, endMonth: later(2) });
+    });
+
+    it("edits the amount that counts this month, and says later ones at the person's share", async () => {
+      echoCreates();
+      mockLoaderData = {
+        ...baseLoaderData,
+        budgetEntries: [
+          pay,
+          row({
+            id: "g",
+            name: "Groceries",
+            category: "expenses",
+            amount: 800,
+            ownership: "joint",
+            sharePercent: 50,
+            amountChanges: [
+              { month: later(-1), amount: 900 },
+              { month: later(2), amount: 950 },
+            ],
+          }),
+        ],
+      };
+      render(<BudgetContainer />);
+      fireEvent.click(screen.getByTestId("budget-category-expenses"));
+      const list = screen.getByRole("list", { name: "Expenses entries" }).textContent;
+      expect(list).toContain(`£475 a month from ${budgetMonthLabel(later(2))}.`);
+      expect(list).toContain("£450");
+      fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+      const field = screen.getByLabelText("Amount for Groceries");
+      expect(field).toHaveProperty("value", "900");
+      fireEvent.focus(field);
+      fireEvent.change(field, { target: { value: "920" } });
+      fireEvent.blur(field);
+      await waitFor(() =>
+        expect(
+          vi.mocked(apiFetch).mock.calls.find(([, init]) => init?.method === "PATCH")?.[1]?.body,
+        ).toEqual({
+          amountChanges: [
+            { month: later(-1), amount: 920 },
+            { month: later(2), amount: 950 },
+          ],
+        }),
+      );
+    });
+
     it("offers no entry to replace when every one of the kind has ended", () => {
       mockLoaderData = {
         ...baseLoaderData,
