@@ -4,4 +4,5 @@ import type { PictureSceneProps } from "./PictureScene";
 export const pictureSceneStates = {
   checkIn: { scene: "check-in" },
   checkInDone: { scene: "check-in-done" },
+  finished: { scene: "check-in-done", settleOnce: "sample-finish" },
 } satisfies Record<string, PictureSceneProps>;

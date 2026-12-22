@@ -129,6 +129,8 @@ describe("Home", () => {
     expect(
       screen.getByLabelText("Net worth, £52,100, up £320 since October").props.accessible,
     ).toBe(true);
+    // The bars rise once per visit.
+    expect(screen.getByTestId("net-worth-trend-draw", HIDDEN)).toBeTruthy();
     // Three recorded months: September, October and November, the latest solid.
     expect(screen.getByTestId("net-worth-trend").props.accessibilityLabel).toBe(
       "Net worth at your last 3 monthly check-ins, oldest first. September 2026: £50,800. October 2026: £51,780. November 2026, the latest: £52,100.",

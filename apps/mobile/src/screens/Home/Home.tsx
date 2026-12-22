@@ -418,7 +418,11 @@ function NetWorth({
         // A tap on a bar names its month and figure; history is the link below (Marc, 10 Dec
         // 2026, in place of plan 9.9's touch on the bars opening history). Under the figure on a
         // phone, as the hero's children were.
-        aside={hero.trend ? <NetWorthTrendBars trend={hero.trend} fill={wide} /> : null}
+        aside={
+          hero.trend ? (
+            <NetWorthTrendBars trend={hero.trend} fill={wide} drawOnce="home-net-worth" />
+          ) : null
+        }
         testID="home-hero"
       />
       {open.accounts ? (

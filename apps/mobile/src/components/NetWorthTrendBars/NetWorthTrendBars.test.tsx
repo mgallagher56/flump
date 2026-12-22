@@ -1,7 +1,9 @@
 import { dark, light, spacing, textStyles } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { Dimensions } from "react-native";
+import { phoneReducesMotion, renderInMotion, styleNow } from "../../testing/motion";
 import { viewStyle } from "../../testing/styles";
+import { resetPlayed } from "../../theme/entrance";
 import { HideAmountsContext } from "../../theme/hideAmounts";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { hitBounds, NetWorthTrendBars } from "./NetWorthTrendBars";
@@ -51,6 +53,21 @@ const tapAt = async (x: number) => {
 const readout = () => screen.queryByTestId("net-worth-trend-readout", hidden);
 
 describe("NetWorthTrendBars", () => {
+  it.each([
+    ["sevenMonths", { translateY: expect.any(Number) }],
+    ["belowZero", { translateX: expect.any(Number) }],
+  ] as const)(
+    "%s draws in once: up from the baseline, or across a zero line",
+    async (name, move) => {
+      resetPlayed();
+      phoneReducesMotion(false);
+      await renderInMotion(
+        <NetWorthTrendBars {...netWorthTrendBarsStates[name]} drawOnce="home" />,
+      );
+      expect(styleNow("net-worth-trend-draw").transform).toEqual([move]);
+    },
+  );
+
   it("fits a rising run from a 30% floor to the top, the latest in the hero figure's ink", async () => {
     await draw("sevenMonths");
     // April is the lowest month: 30% of 82 = 24.6 high, so its top is 92 - 24.6 = 67.4; slot 0

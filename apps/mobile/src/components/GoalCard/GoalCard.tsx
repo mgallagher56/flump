@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
+import { FillBar } from "../FillBar/FillBar";
 import { Text } from "../Text/Text";
 import { createStyles } from "./GoalCard.styles";
 
@@ -52,7 +53,6 @@ export function GoalCard({
 }: GoalCardProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const shown = percent === null ? null : Math.max(0, Math.min(100, percent));
   return (
     <Card variant="glass" style={styles.base} testID={testID}>
       {accountName ? (
@@ -81,19 +81,13 @@ export function GoalCard({
             {progress}
           </Text>
         ) : null}
-        {shown !== null ? (
+        {percent !== null ? (
           // The bar is named by the goal and read with the saved line, so each bar is told apart.
-          <View
-            accessible
-            accessibilityRole="progressbar"
-            accessibilityLabel={title}
-            accessibilityValue={{ min: 0, max: 100, now: shown, text: progress ?? undefined }}
-            style={styles.track}
+          <FillBar
+            percent={percent}
+            spoken={{ label: title, value: progress ?? undefined }}
             testID={`${testID}-bar`}
-          >
-            <View style={[styles.fill, { flex: shown }]} />
-            <View style={{ flex: 100 - shown }} />
-          </View>
+          />
         ) : null}
       </View>
       <View style={styles.lines}>

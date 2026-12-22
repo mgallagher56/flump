@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { FC } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -33,6 +33,10 @@ const setup = (
   return { onSave };
 };
 
+/** The progress line, which is hidden from screen readers. */
+const line = () =>
+  within(screen.getByTestId("checkin-line")).getByRole("progressbar", { hidden: true });
+
 describe("CheckInCard", () => {
   it("shows one account at a time with its place in the list", () => {
     setup();
@@ -42,10 +46,13 @@ describe("CheckInCard", () => {
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
   });
 
-  it("shows the place as text, with no progress bar", () => {
+  it("says the place in words, over a line for the eye only that fills as it moves on", async () => {
     setup();
     expect(screen.getByTestId("checkin-progress").textContent).toBe("1 of 4");
     expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(line().getAttribute("aria-valuetext")).toBe("1 of 4");
+    await userEvent.click(screen.getByRole("button", { name: "No change" }));
+    await waitFor(() => expect(line().getAttribute("aria-valuetext")).toBe("2 of 4"));
   });
 
   it("opens each account with its balance field focused, so typing and Enter save at once", async () => {

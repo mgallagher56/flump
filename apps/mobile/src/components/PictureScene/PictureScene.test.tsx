@@ -1,7 +1,14 @@
 import { act, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { asElement, hostElements, stringProp } from "../../testing/hostTree";
+import {
+  animateOnJsDriver,
+  phoneReducesMotion,
+  renderInMotion,
+  styleNow,
+} from "../../testing/motion";
 import { viewStyle } from "../../testing/styles";
+import { resetPlayed } from "../../theme/entrance";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { PictureScene } from "./PictureScene";
 import { pictureSceneStates } from "./PictureScene.states";
@@ -117,6 +124,29 @@ describe("PictureScene", () => {
     await draw("light", "check-in-done");
     // spacing 1 is 4.
     expect(viewStyle(screen.getByTestId("s", HIDDEN).props.style).paddingVertical).toBe(4);
+  });
+
+  it("settles the finished picture 10 points up into place, once, and leaves the orbs still", async () => {
+    jest.useFakeTimers();
+    resetPlayed();
+    phoneReducesMotion(false);
+    animateOnJsDriver();
+    await renderInMotion(<PictureScene {...pictureSceneStates.finished} testID="s" />);
+    expect(styleNow("s-settle")).toMatchObject({ opacity: 0, transform: [{ translateY: 10 }] });
+    expect(styleNow("s-orb-left").transform).toBeUndefined();
+    await act(async () => jest.advanceTimersByTime(950));
+    expect(styleNow("s-settle")).toMatchObject({ opacity: 1, transform: [{ translateY: 0 }] });
+    // Shown again on the same visit (a balance changed after finishing), it is simply there.
+    await screen.unmount();
+    await renderInMotion(<PictureScene {...pictureSceneStates.finished} testID="s" />);
+    expect(styleNow("s-settle").opacity).toBe(1);
+    jest.useRealTimers();
+  });
+
+  it("is in place from the start with reduced motion", async () => {
+    phoneReducesMotion(true);
+    await renderInMotion(<PictureScene {...pictureSceneStates.finished} testID="s" />);
+    expect(styleNow("s-settle")).toMatchObject({ opacity: 1, transform: [{ translateY: 0 }] });
   });
 
   it.each(Object.entries(pictureSceneStates))("%s draws", async (_name, props) => {

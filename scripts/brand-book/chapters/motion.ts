@@ -301,9 +301,11 @@ export function renderMotionChapter(tokens: BrandTokens): string {
             <h4 class="card-title">Named moments only</h4>
             <p class="prose">Plays once per visit after content is already readable.</p>
             <ul class="plain-list">
-              <li>Chart line drawing itself once per visit</li>
+              <li>Charts drawing themselves once per visit: lines from the left, bars from the baseline</li>
               <li>Empty-state and check-in document pictures settling once per visit</li>
-              <li>Onboarding step entrances (280ms on caption, picture and step form) and setup progress fills, stopped under reduced motion</li>
+              <li>Onboarding step entrances (280ms on caption, picture and step form), stopped under reduced motion</li>
+              <li>Set-up rings and goal bars filling to a new share when it changes, never on first view</li>
+              <li>The check-in as a sequence: each account slides on to the next, the line under its place in the list fills, and the last step ends with its picture settling</li>
             </ul>
             <div>${renderUiStatusBadgesSpecimen()}</div>
           </article>

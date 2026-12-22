@@ -1,5 +1,5 @@
 import { light } from "@flump/tokens/native";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { processColor } from "react-native";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -27,6 +27,15 @@ const segment = (i: number) =>
   screen.getByTestId(`c-segment-${i}`, { includeHiddenElements: true }).props;
 
 describe("ChartFigure", () => {
+  it("draws its line in only where it is named, with the end figure there from the start", async () => {
+    await draw({ ...chartFigureStates.falling, drawOnce: "sample" });
+    expect(screen.getByTestId("c-draw", { includeHiddenElements: true })).toBeOnTheScreen();
+    const window = within(screen.getByTestId("c-draw", { includeHiddenElements: true }));
+    expect(window.queryByTestId("c-end-label", { includeHiddenElements: true })).toBeNull();
+    await draw(chartFigureStates.falling);
+    expect(screen.queryByTestId("c-draw", { includeHiddenElements: true })).toBeNull();
+  });
+
   it("is one image to a screen reader, named by its title and summary as web's figure", async () => {
     await draw(chartFigureStates.falling);
     const root = screen.getByTestId("c");

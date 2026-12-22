@@ -10,6 +10,8 @@ export const SCENE_ORBS = {
   left: { size: 40, tone: "sky" },
   right: { size: 24, tone: "violet" },
 } as const;
+/** How far the finished picture rises into place, in points: web's `sceneRise`. */
+export const SETTLE_RISE = 10;
 const QUIET_ORB_OPACITY = 0.6;
 /** The orb picture is drawn at 140% of its disc, centred, as the header orbs (`OrbGroup`). */
 const ORB_PICTURE_SCALE = 1.4;
@@ -39,6 +41,7 @@ export const createStyles = (theme: Theme) =>
       width: "100%",
       maxWidth: 360,
     },
+    picture: { alignSelf: "stretch", alignItems: "center" },
     // Only the finished screen's scene has web's vertical padding (`summaryScene` py 1).
     sceneDone: { paddingVertical: theme.spacing["1"] },
     left: { ...disc(SCENE_ORBS.left.size), left: theme.spacing["2"], top: theme.spacing["2"] },
