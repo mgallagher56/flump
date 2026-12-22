@@ -2,12 +2,16 @@ import { usesUkRules } from "@flump/api-contract";
 import {
   hourlyPayHint,
   PAY_DETAILS,
+  payDayAmountHint,
+  payDayAmountLabel,
   pensionContributionLabel,
   salaryPerPayDay,
 } from "@flump/copy/pay";
+import type { PayEntry } from "@flump/copy/pay";
 import { NOT_SET } from "@flump/copy/pension";
 import {
   amountPerPayDay,
+  annualFromPayDay,
   contributionMonthlyFromPercent,
   contributionMonthlyHint,
   contributionPercentFromMonthly,
@@ -15,6 +19,8 @@ import {
   getUkCalendarDate,
   MAX_HOURLY_RATE,
   MAX_HOURS_A_WEEK,
+  MAX_PAY_DAY_AMOUNT,
+  PAY_DAYS_A_YEAR,
   payFrequencyOrMonthly,
   salaryFromHourlyAnswers,
   savedPensionRate,
@@ -53,7 +59,7 @@ import type { UserProfile, UserProfileUpdate } from "~/hooks/useUserProfile";
 import { optionValue } from "~/utils/optionValue";
 import {
   EMPLOYMENT_TYPE_OPTIONS,
-  PAY_BASIS_ITEMS,
+  PAY_ENTRY_OPTIONS,
   PAY_FREQUENCY_OPTIONS,
 } from "../../profileOptions";
 import {
@@ -103,6 +109,8 @@ interface AgeAndPayValues {
   payBasis: PayBasis;
   hourlyRate: number | null;
   usualHoursAWeek: number | null;
+  /** Pay before tax for one pay day, when pay was typed that way; it sets the salary. */
+  payDayAmount: number | null;
   pensionPercent: number | null;
   pensionEmployerPercent: number | null;
 }
@@ -116,10 +124,15 @@ const valuesFromProfile = (profile: UserProfile): AgeAndPayValues => ({
   payBasis: profile.payBasis === "hourly" ? "hourly" : "salary",
   hourlyRate: profile.hourlyRate ?? null,
   usualHoursAWeek: profile.usualHoursAWeek ?? null,
+  payDayAmount: profile.payDayAmount ?? null,
   // A stored 5% and 3% is the user's own choice (owner decision 3); only null is not set.
   pensionPercent: savedPensionRate(profile.pensionPercent),
   pensionEmployerPercent: savedPensionRate(profile.pensionEmployerPercent),
 });
+
+/** How the saved pay was typed: by the hour, as an amount per pay day, or as a yearly salary. */
+const payEntryOf = (values: Pick<AgeAndPayValues, "payBasis" | "payDayAmount">): PayEntry =>
+  values.payBasis === "hourly" ? "hourly" : values.payDayAmount !== null ? "pay-day" : "salary";
 
 export interface AgeAndPaySectionProps {
   /** The saved profile: the one source of truth for age, salary and pension rates. */
@@ -159,6 +172,10 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
       usualHoursAWeek: usual,
       loggedHoursAWeek: loggedHours,
     }) ?? 0;
+  // What Flump is known to hold, and the changes still on their way to it, oldest first. `saved` is
+  // the two together, so a failed save takes back its own change and no other's.
+  const confirmed = useRef<AgeAndPayValues>(initial);
+  const waiting = useRef<ReadonlyArray<Partial<AgeAndPayValues>>>([]);
   const saved = useRef<AgeAndPayValues>(initial);
   const [yearText, setYearText] = useState(initial.birthYear?.toString() ?? "");
   const [employmentType, setEmploymentType] = useState<EmploymentType | null>(
@@ -167,13 +184,22 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
   const [salary, setSalary] = useState<number | null>(initial.annualSalary);
   const [takeHome, setTakeHome] = useState<number | null>(initial.monthlyTakeHome);
   const [payFrequency, setPayFrequency] = useState<PayFrequency>(initial.payFrequency);
-  const [payBasis, setPayBasis] = useState<PayBasis>(initial.payBasis);
+  const [payEntry, setPayEntry] = useState<PayEntry>(payEntryOf(initial));
   const [hourlyRate, setHourlyRate] = useState<number | null>(initial.hourlyRate);
   const [hours, setHours] = useState<number | null>(initial.usualHoursAWeek);
+  const [payDayAmount, setPayDayAmount] = useState<number | null>(initial.payDayAmount);
   const [employee, setEmployee] = useState<number | null>(initial.pensionPercent);
   const [employer, setEmployer] = useState<number | null>(initial.pensionEmployerPercent);
   // The latest typed figures, read on blur: the inputs emit their rounded value just before.
-  const draft = useRef({ salary, takeHome, employee, employer, hourlyRate, hours });
+  const draft = useRef({
+    salary,
+    takeHome,
+    employee,
+    employer,
+    hourlyRate,
+    hours,
+    payDayAmount,
+  });
   const [yearError, setYearError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   // How the two contributions are entered. Only the percentage is stored: a pounds amount is
@@ -210,9 +236,6 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
     if ("payFrequency" in patch && patch.payFrequency) {
       setPayFrequency(patch.payFrequency);
     }
-    if ("payBasis" in patch && patch.payBasis) {
-      setPayBasis(patch.payBasis);
-    }
     if ("hourlyRate" in patch) {
       setHourlyRate(patch.hourlyRate ?? null);
       draft.current.hourlyRate = patch.hourlyRate ?? null;
@@ -220,6 +243,10 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
     if ("usualHoursAWeek" in patch) {
       setHours(patch.usualHoursAWeek ?? null);
       draft.current.hours = patch.usualHoursAWeek ?? null;
+    }
+    if ("payDayAmount" in patch) {
+      setPayDayAmount(patch.payDayAmount ?? null);
+      draft.current.payDayAmount = patch.payDayAmount ?? null;
     }
     if ("pensionPercent" in patch) {
       setEmployee(patch.pensionPercent ?? null);
@@ -233,22 +260,35 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
 
   /**
    * Saves one change. The saved copy moves first, so a second save that starts before this one
-   * ends (Enter then leaving the field) is not repeated. On failure only this change goes back.
+   * ends (Enter then leaving the field) is not repeated. On failure only this change goes back, to
+   * what the other saves leave there.
    */
   const saveFields = async (patch: Partial<AgeAndPayValues>, sent: UserProfileUpdate = patch) => {
-    const keys = Object.keys(patch) as Array<keyof AgeAndPayValues>;
-    const previous = Object.fromEntries(
-      keys.map((key) => [key, saved.current[key]]),
-    ) as Partial<AgeAndPayValues>;
+    const settle = () => {
+      waiting.current = waiting.current.filter((other) => other !== patch);
+    };
+    waiting.current = [...waiting.current, patch];
     saved.current = { ...saved.current, ...patch };
     setField(patch);
     setSaveError(null);
     try {
       await save(sent);
+      confirmed.current = { ...confirmed.current, ...patch };
+      settle();
       toast?.({ title: AGE_AND_PAY_SAVED_MESSAGE, tone: "positive" });
     } catch {
-      saved.current = { ...saved.current, ...previous };
-      setField(previous);
+      settle();
+      const shownEntry = payEntryOf(saved.current);
+      saved.current = waiting.current.reduce<AgeAndPayValues>(
+        (values, other) => ({ ...values, ...other }),
+        confirmed.current,
+      );
+      const keys = Object.keys(patch) as Array<keyof AgeAndPayValues>;
+      setField(Object.fromEntries(keys.map((key) => [key, saved.current[key]])));
+      // Only when what is saved changes with it: a tab opened and not yet filled in stays open.
+      if (payEntryOf(saved.current) !== shownEntry) {
+        setPayEntry(payEntryOf(saved.current));
+      }
       setSaveError(AGE_AND_PAY_SAVE_FAILED);
     }
   };
@@ -273,7 +313,11 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
     if (value === saved.current.annualSalary) {
       return;
     }
-    void saveFields({ annualSalary: value });
+    // The server also ends hourly pay and an amount per pay day here, so the saved copy does too.
+    void saveFields(
+      { annualSalary: value, payBasis: "salary", payDayAmount: null },
+      { annualSalary: value },
+    );
   };
 
   const commitTakeHome = () => {
@@ -288,7 +332,46 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
     if (value === saved.current.payFrequency) {
       return;
     }
-    void saveFields({ payFrequency: value });
+    // An amount per pay day stays as typed, so its yearly pay moves with the pay days. Sent with
+    // the frequency: on its own the server would keep the salary and clear the amount.
+    const amount = saved.current.payDayAmount;
+    if (amount === null) {
+      void saveFields({ payFrequency: value, payDayAmount: null }, { payFrequency: value });
+      return;
+    }
+    void saveFields(
+      {
+        payBasis: "salary",
+        payFrequency: value,
+        payDayAmount: amount,
+        annualSalary: annualFromPayDay(amount, value),
+      },
+      { payBasis: "salary", payFrequency: value, payDayAmount: amount },
+    );
+  };
+
+  /**
+   * Pay typed per pay day saves once there is an amount: the server works the yearly salary out
+   * from it and how often pay arrives (finance-engine `annualFromPayDay`), and the same rule here
+   * keeps the salary the pension fields use in step. The frequency goes with the amount, so a
+   * frequency save that failed just before cannot have it counted over other pay days. An empty
+   * amount waits, nothing is saved.
+   */
+  const commitPayDay = () => {
+    const amount = draft.current.payDayAmount;
+    if (amount === null || amount === saved.current.payDayAmount) {
+      return;
+    }
+    const frequency = saved.current.payFrequency;
+    void saveFields(
+      {
+        payBasis: "salary",
+        payFrequency: frequency,
+        payDayAmount: amount,
+        annualSalary: annualFromPayDay(amount, frequency),
+      },
+      { payBasis: "salary", payFrequency: frequency, payDayAmount: amount },
+    );
   };
 
   /**
@@ -297,9 +380,9 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
    * `salaryFromHourlyAnswers`), and the same rule here
    * keeps the salary the pension fields use in step. A half-filled pair waits, nothing is saved.
    */
-  const commitHourly = (basis: PayBasis = payBasis) => {
+  const commitHourly = () => {
     const { hourlyRate: rate, hours: weekHours } = draft.current;
-    if (basis !== "hourly" || rate === null || weekHours === null) {
+    if (rate === null || weekHours === null) {
       return;
     }
     const unchanged =
@@ -314,26 +397,38 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
         payBasis: "hourly",
         hourlyRate: rate,
         usualHoursAWeek: weekHours,
+        payDayAmount: null,
         annualSalary: hourlyYearFor(rate, weekHours),
       },
       { payBasis: "hourly", hourlyRate: rate, usualHoursAWeek: weekHours },
     );
   };
 
-  /** Back to a yearly salary saves at once and keeps the salary the hourly pay last set. */
-  const switchPayBasis = (next: string) => {
-    const nextBasis = optionValue(PAY_BASIS_ITEMS, next);
-    if (!nextBasis || nextBasis === payBasis) {
+  /**
+   * Back to a yearly salary saves at once and keeps the salary last worked out. The other two save
+   * once their figures are in: hourly at once when a rate and hours are already saved, an amount
+   * per pay day when it is typed.
+   */
+  const switchPayEntry = (next: string) => {
+    const nextEntry = optionValue(PAY_ENTRY_OPTIONS, next);
+    if (!nextEntry || nextEntry === payEntry) {
       return;
     }
-    setPayBasis(nextBasis);
-    if (nextBasis === "salary") {
-      if (saved.current.payBasis !== "salary") {
-        void saveFields({ payBasis: "salary" });
-      }
+    setPayEntry(nextEntry);
+    if (nextEntry === "hourly") {
+      commitHourly();
       return;
     }
-    commitHourly("hourly");
+    if (nextEntry === "pay-day" || payEntryOf(saved.current) === "salary") {
+      return;
+    }
+    // The amount is named only when there is one to clear, so an older backend, which knows no
+    // such field, still takes the change from hourly pay.
+    void saveFields(
+      saved.current.payDayAmount === null
+        ? { payBasis: "salary" }
+        : { payBasis: "salary", payDayAmount: null },
+    );
   };
 
   const commitEmploymentType = (value: EmploymentType | null) => {
@@ -394,6 +489,8 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
           payFrequency,
           loggedHours !== null,
         );
+
+  const payDayYear = payDayAmount === null ? null : annualFromPayDay(payDayAmount, payFrequency);
 
   const typedYear = parseBirthYear(yearText, currentYear);
   const ageHint =
@@ -550,17 +647,17 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
               </FormField>
               <div className={pensionUnitRow()}>
                 <p aria-hidden="true" className={pensionUnitLabel()}>
-                  {PAY_DETAILS.payBasis}
+                  {PAY_DETAILS.payEntry}
                 </p>
                 <Tabs
-                  aria-label={PAY_DETAILS.payBasis}
-                  items={[...PAY_BASIS_ITEMS]}
+                  aria-label={PAY_DETAILS.payEntry}
+                  items={[...PAY_ENTRY_OPTIONS]}
                   size="sm"
-                  value={payBasis}
-                  onValueChange={switchPayBasis}
+                  value={payEntry}
+                  onValueChange={switchPayEntry}
                 />
               </div>
-              {payBasis === "hourly" ? (
+              {payEntry === "hourly" ? (
                 <>
                   <FormField id="hourly-rate-input" label={PAY_DETAILS.hourlyRate}>
                     {(field) => (
@@ -571,8 +668,8 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
                         max={MAX_HOURLY_RATE}
                         min={0}
                         value={hourlyRate}
-                        onBlur={() => commitHourly()}
-                        onKeyDown={onEnter(() => commitHourly())}
+                        onBlur={commitHourly}
+                        onKeyDown={onEnter(commitHourly)}
                         onValueChange={(value) => {
                           draft.current.hourlyRate = value;
                           setHourlyRate(value);
@@ -591,8 +688,8 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
                         min={0}
                         suffix="hours"
                         value={hours}
-                        onBlur={() => commitHourly()}
-                        onKeyDown={onEnter(() => commitHourly())}
+                        onBlur={commitHourly}
+                        onKeyDown={onEnter(commitHourly)}
                         onValueChange={(value) => {
                           draft.current.hours = value;
                           setHours(value);
@@ -601,6 +698,29 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
                     )}
                   </FormField>
                 </>
+              ) : payEntry === "pay-day" ? (
+                <FormField
+                  hint={payDayAmountHint(payDayYear, PAY_DAYS_A_YEAR[payFrequency])}
+                  id="pay-day-amount-input"
+                  label={payDayAmountLabel(payFrequency)}
+                >
+                  {(field) => (
+                    <CurrencyInput
+                      {...controlProps(field)}
+                      className={numericField()}
+                      data-testid="pay-day-amount-input"
+                      max={MAX_PAY_DAY_AMOUNT}
+                      min={0}
+                      value={payDayAmount}
+                      onBlur={commitPayDay}
+                      onKeyDown={onEnter(commitPayDay)}
+                      onValueChange={(value) => {
+                        draft.current.payDayAmount = value;
+                        setPayDayAmount(value);
+                      }}
+                    />
+                  )}
+                </FormField>
               ) : (
                 <FormField hint={salaryHint} id="annual-salary-input" label={PAY_DETAILS.salary}>
                   {(field) => (

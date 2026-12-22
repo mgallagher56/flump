@@ -74,4 +74,34 @@ export const PoundsAMonth: Story = {
   },
 };
 
+/** Paid every week and typed as the amount before tax: £520 x 52 = £27,040 a year. */
+export const AmountPerPayDay: Story = {
+  args: {
+    profile: {
+      ...DEFAULT_PROFILE,
+      birthYear: 1986,
+      annualSalary: 27_040,
+      payFrequency: "weekly",
+      payDayAmount: 520,
+      pensionPercent: 6,
+      pensionEmployerPercent: 4,
+    },
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const amount = canvas.getByLabelText<HTMLInputElement>("Pay each week, before tax");
+    await expect(amount.value).toBe("520");
+    await expect(canvas.getByText(/£27,040 a year before tax, from 52 pay days\.$/)).toBeDefined();
+    await userEvent.clear(amount);
+    await userEvent.type(amount, "600{enter}");
+    await expect(args.onSave).toHaveBeenCalledWith({
+      payBasis: "salary",
+      payFrequency: "weekly",
+      payDayAmount: 600,
+    });
+  },
+};
+
+export const AmountPerPayDayDark: Story = { ...AmountPerPayDay, globals: { theme: "dark" } };
+
 export const PoundsAMonthDark: Story = { ...PoundsAMonth, globals: { theme: "dark" } };

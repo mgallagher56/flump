@@ -1,4 +1,10 @@
-import { EMPLOYMENT_TYPE_OPTIONS, formatPlans, TAX_REGION_OPTIONS } from "@flump/copy/pay";
+import {
+  EMPLOYMENT_TYPE_OPTIONS,
+  formatPlans,
+  PAY_BASIS_OPTIONS,
+  PAY_FREQUENCY_OPTIONS,
+  TAX_REGION_OPTIONS,
+} from "@flump/copy/pay";
 /**
  * The changes kept on this phone that need the person (`outbox.ts` checks), as the items the
  * "Changes to check" box shows: what each is to, what happened, and the choices. A clash lists
@@ -26,6 +32,7 @@ const MONEY_FIELDS = new Set([
   "monthlyContribution",
   "creditLimit",
   "annualSalary",
+  "payDayAmount",
   "statePensionAnnualForecastGbp",
   "hourlyRate",
 ]);
@@ -45,6 +52,8 @@ const asPercent = (fraction: number) => formatPercent(fraction * 100, { fraction
 /** The label a list of choices has in its form, by value. */
 const OPTION_LABELS = new Map<string, ReadonlyArray<{ value: string; label: string }>>([
   ["employmentType", EMPLOYMENT_TYPE_OPTIONS],
+  ["payFrequency", PAY_FREQUENCY_OPTIONS],
+  ["payBasis", PAY_BASIS_OPTIONS],
   ["taxRegion", TAX_REGION_OPTIONS],
 ]);
 

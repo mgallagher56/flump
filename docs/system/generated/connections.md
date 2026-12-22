@@ -67,6 +67,13 @@ flowchart LR
   f_pay_frequency -.-> s_mobile_pay
   f_pay_frequency -.-> s_take_home
   f_pay_frequency -.-> s_profile
+  f_pay_day_amount(["Pay before tax typed as the amount for one pay day"])
+  s_mobile_pay --> f_pay_day_amount
+  s_profile --> f_pay_day_amount
+  s_mcp_write --> f_pay_day_amount
+  f_pay_day_amount -.-> s_mobile_pay
+  f_pay_day_amount -.-> s_profile
+  f_pay_day_amount -.-> s_mcp_read
   f_hourly_pay(["Hourly pay (pay basis, hourly rate and usual hours a week)"])
   s_mobile_pay --> f_hourly_pay
   s_profile --> f_hourly_pay

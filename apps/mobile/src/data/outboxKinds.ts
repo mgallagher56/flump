@@ -320,6 +320,16 @@ function profileLands(saved: AppProfile) {
     }));
 }
 
+/** How pay is set: the salary, the answers Flump works it out from and how often it arrives. */
+const PAY_FIELDS = [
+  "annualSalary",
+  "payBasis",
+  "hourlyRate",
+  "usualHoursAWeek",
+  "payDayAmount",
+  "payFrequency",
+];
+
 /**
  * A change to pay and profile details (`PATCH /user-profile` with `If-Match`), shown in the one
  * profile read while it waits, so Pay, Pension, Profile and Home follow at once.
@@ -329,6 +339,9 @@ const profileUpdate: EditKindSpec = {
   keys: [profileKey],
   // With no If-Match the backend finds or makes the profile and writes over it unchecked.
   firstSaveUnchecked: true,
+  // Sent without the salary the person chose to keep, the rest of a pay answer would work out
+  // another over it.
+  together: PAY_FIELDS,
   async send(api, edit): Promise<Sent> {
     const saved = await patchProfile(api, UpdateProfileRequest.parse(edit.body), edit.version);
     return { id: null, version: versionOf(saved), land: profileLands(saved) };

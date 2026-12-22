@@ -15,6 +15,10 @@ const profileWith = (fields: Partial<UserProfile>): UserProfile =>
     ...fields,
   });
 
+/** Paid £520 every week, typed as the amount per pay day: £520 x 52 = £27,040. */
+const weekly = () =>
+  profileWith({ payFrequency: "weekly", payDayAmount: 520, annualSalary: 27_040 });
+
 describe("applyProfileUpdate: how the person is paid", () => {
   it("saves the pay frequency and leaves the salary as it is", () => {
     const profile = profileWith({});
@@ -137,6 +141,117 @@ describe("applyProfileUpdate: how the person is paid", () => {
     applyProfileUpdate(profile, { payBasis: "salary" });
     expect(profile.payBasis).toBe("salary");
     expect(profile.annualSalary).toBe(19_500);
+  });
+
+  it("works the salary out from an amount per pay day, whatever salary is sent with it", () => {
+    const profile = profileWith({ monthlyTakeHome: 2100, payFrequency: "weekly" });
+    applyProfileUpdate(profile, { payDayAmount: 520, annualSalary: 99_999 });
+    // £520 x 52 weeks = £27,040.
+    expect(profile.annualSalary).toBe(27_040);
+    expect(profile.payDayAmount).toBe(520);
+    expect(profile.monthlyTakeHome).toBeNull();
+  });
+
+  it.each([
+    // £2,000 x 12, x 13 and x 26 pay days.
+    ["monthly", 24_000],
+    ["four-weekly", 26_000],
+    ["fortnightly", 52_000],
+  ] as const)("counts the pay days of %s pay sent with the amount", (payFrequency, salary) => {
+    const profile = profileWith({ payFrequency: "weekly" });
+    applyProfileUpdate(profile, { payFrequency, payDayAmount: 2000 });
+    expect(profile.annualSalary).toBe(salary);
+  });
+
+  it("keeps a typed take-home when the amount gives the salary already saved", () => {
+    const profile = profileWith({
+      payFrequency: "weekly",
+      payDayAmount: 520,
+      annualSalary: 27_040,
+      monthlyTakeHome: 1900,
+    });
+    applyProfileUpdate(profile, { payDayAmount: 520 });
+    expect(profile.monthlyTakeHome).toBe(1900);
+  });
+
+  describe("a saved amount per pay day, and a write that does not name it", () => {
+    it("stays through an unrelated save, or the same salary and frequency sent again", () => {
+      const profile = weekly();
+      applyProfileUpdate(profile, { birthYear: 1990 });
+      applyProfileUpdate(profile, { annualSalary: 27_040, payFrequency: "weekly" });
+      expect(profile.payDayAmount).toBe(520);
+      expect(profile.annualSalary).toBe(27_040);
+    });
+
+    it("is cleared by a different salary, which is saved", () => {
+      const profile = weekly();
+      applyProfileUpdate(profile, { annualSalary: 30_000 });
+      expect(profile.payDayAmount).toBeNull();
+      expect(profile.annualSalary).toBe(30_000);
+    });
+
+    it("is cleared by a different frequency, and the salary stays (an older app)", () => {
+      const profile = weekly();
+      applyProfileUpdate(profile, { payFrequency: "monthly" });
+      expect(profile.payDayAmount).toBeNull();
+      expect(profile.annualSalary).toBe(27_040);
+    });
+
+    it("is cleared by hourly pay, which sets the salary", () => {
+      const profile = weekly();
+      applyProfileUpdate(profile, { payBasis: "hourly", hourlyRate: 12.5, usualHoursAWeek: 30 });
+      expect(profile.payDayAmount).toBeNull();
+      // £12.50 x 30 x 52 = £19,500.
+      expect(profile.annualSalary).toBe(19_500);
+    });
+  });
+
+  it("goes back to a yearly salary with a null amount, keeping the last salary", () => {
+    const profile = profileWith({
+      payFrequency: "weekly",
+      payDayAmount: 520,
+      annualSalary: 27_040,
+    });
+    applyProfileUpdate(profile, { payBasis: "salary", payDayAmount: null });
+    expect(profile.payDayAmount).toBeNull();
+    expect(profile.annualSalary).toBe(27_040);
+  });
+
+  it("turns hourly pay into a salary when an amount per pay day is typed without a basis", () => {
+    const profile = profileWith({
+      payBasis: "hourly",
+      hourlyRate: 12.5,
+      usualHoursAWeek: 30,
+      annualSalary: 19_500,
+    });
+    applyProfileUpdate(profile, { payDayAmount: 1500 });
+    expect(profile.payBasis).toBe("salary");
+    // Paid monthly: £1,500 x 12 = £18,000.
+    expect(profile.annualSalary).toBe(18_000);
+    // A null amount says nothing about hourly pay.
+    const hourly = profileWith({
+      payBasis: "hourly",
+      hourlyRate: 12.5,
+      usualHoursAWeek: 30,
+      annualSalary: 19_500,
+    });
+    applyProfileUpdate(hourly, { payDayAmount: null });
+    expect(hourly.payBasis).toBe("hourly");
+  });
+
+  it("refuses an amount with hourly pay, below zero, or over £100,000,000", () => {
+    const hourly = { payBasis: "hourly" as const, hourlyRate: 12.5, usualHoursAWeek: 30 };
+    for (const body of [
+      { ...hourly, payDayAmount: 500 },
+      { payDayAmount: -0.01 },
+      { payDayAmount: 100_000_000.01 },
+    ]) {
+      expect(() => applyProfileUpdate(profileWith({}), body)).toThrow(BadRequestException);
+    }
+    const most = profileWith({ payFrequency: "weekly" });
+    applyProfileUpdate(most, { payDayAmount: 100_000_000 });
+    // £100,000,000 x 52, inside the 10 billion a saved amount stays below.
+    expect(most.annualSalary).toBe(5_200_000_000);
   });
 
   it("refuses an hourly rate over £1,000,000 and hours outside a week", () => {

@@ -37,6 +37,12 @@ export const WEEKS_A_YEAR = 52;
  */
 export const MAX_HOURLY_RATE = 1_000_000;
 
+/**
+ * The highest pay for one pay day Flump accepts: £100,000,000. With 52 pay days that is £5.2 billion
+ * a year, inside the 10 billion every saved amount stays below.
+ */
+export const MAX_PAY_DAY_AMOUNT = 100_000_000;
+
 /** The most hours in a week Flump accepts: every hour of a 7-day week. */
 export const MAX_HOURS_A_WEEK = 168;
 

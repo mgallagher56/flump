@@ -252,6 +252,7 @@ function detailsFrom(facts: PayProfile): PayDetailsValues {
     hourlyRate: facts.hourlyRate ?? null,
     usualHoursAWeek: facts.usualHoursAWeek ?? null,
     loggedHoursAWeek: facts.loggedHoursAWeek ?? null,
+    payDayAmount: facts.payDayAmount ?? null,
     employmentType: facts.employmentType ?? "",
     taxRegion: facts.taxRegion ?? "",
     studentLoanPlans: facts.studentLoanPlans ?? null,

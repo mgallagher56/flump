@@ -7,12 +7,15 @@ import {
 } from "@flump/api-contract";
 import type { UpdateProfileRequest } from "@flump/api-contract";
 import {
+  annualFromPayDay,
   MAX_HOURLY_RATE,
   MAX_HOURS_A_WEEK,
+  MAX_PAY_DAY_AMOUNT,
   PAY_BASES,
   PAY_FREQUENCIES,
   salaryFromHourlyAnswers,
 } from "@flump/finance-engine";
+import type { PayBasis } from "@flump/finance-engine";
 import { BadRequestException, ConflictException } from "@nestjs/common";
 import { IsNull } from "typeorm";
 import type { EntityManager } from "typeorm";
@@ -60,17 +63,18 @@ export function applyProfileUpdate(profile: UserProfile, body: UpdateProfileRequ
     profile.employmentType = body.employmentType ?? null;
   }
   const salaryBefore = profile.annualSalary;
-  const hourly = applyPayAnswers(profile, body);
-  if (body.annualSalary !== undefined && !hourly) {
+  const workedOut = applyPayAnswers(profile, body);
+  if (body.annualSalary !== undefined && !workedOut) {
     profile.annualSalary = body.annualSalary ?? null;
   }
-  // Hourly pay that moved the salary counts as a saved salary; an unrelated save leaves it be.
-  const hourlySalaryMoved = hourly && profile.annualSalary !== salaryBefore;
+  // Hourly pay or a pay day amount that moved the salary counts as a saved salary; an unrelated
+  // save leaves it be.
+  const workedOutSalaryMoved = workedOut && profile.annualSalary !== salaryBefore;
   if (body.monthlyTakeHome !== undefined) {
     profile.monthlyTakeHome = body.monthlyTakeHome ?? null;
   } else if (
     usesUkRules(profile.country) &&
-    (body.annualSalary !== undefined || hourlySalaryMoved)
+    (body.annualSalary !== undefined || workedOutSalaryMoved)
   ) {
     // Outside the UK nothing is worked out from a salary, so the typed take-home is the only one.
     // In the UK a saved salary always wins (slice 6). Old salary-mode onboarding stored a computed
@@ -202,16 +206,23 @@ export function applyProfileUpdate(profile: UserProfile, body: UpdateProfileRequ
 }
 
 /**
- * Applies how the person is paid, and for hourly pay works the yearly salary out from the rate and
- * the usual hours (finance-engine `salaryFromHourlyAnswers`), so every page keeps reading the one
- * salary figure. Returns whether pay is hourly (the salary is then the one it set).
+ * Applies how the person is paid. For hourly pay it works the yearly salary out from the rate and
+ * the usual hours (finance-engine `salaryFromHourlyAnswers`), and for pay typed per pay day from the
+ * amount and the pay days in a year (`annualFromPayDay`), so every page keeps reading the one salary
+ * figure. Returns whether it worked the salary out (a salary sent with it is then ignored).
  *
  * A typed salary that differs from the saved one, sent without a pay basis (an older app, or a
  * change set), means the person now gives a yearly salary: the basis turns back to "salary". The
  * same salary sent again (a form that re-sends every field) changes nothing. Hourly pay needs both
- * the rate and the usual hours, and a salary sent with an explicit "hourly" must match them.
+ * the rate and the usual hours. When an amount for one pay day is kept or cleared is
+ * `payDayAmountAfter`'s rule.
  */
 function applyPayAnswers(profile: UserProfile, body: UpdateProfileRequest): boolean {
+  const before = {
+    payFrequency: profile.payFrequency,
+    annualSalary: profile.annualSalary,
+    payDayAmount: profile.payDayAmount ?? null,
+  };
   if (body.payFrequency !== undefined) {
     profile.payFrequency = oneOfOrThrow(body.payFrequency, PAY_FREQUENCIES, "payFrequency");
   }
@@ -227,15 +238,23 @@ function applyPayAnswers(profile: UserProfile, body: UpdateProfileRequest): bool
   }
   if (body.payBasis !== undefined) {
     profile.payBasis = oneOfOrThrow(body.payBasis, PAY_BASES, "payBasis");
-  } else if (
-    profile.payBasis === "hourly" &&
-    body.annualSalary !== undefined &&
-    (body.annualSalary ?? null) !== profile.annualSalary
-  ) {
+  } else if (endsHourlyPay(profile, body)) {
     profile.payBasis = "salary";
   }
+  const sentAmount = moneyOrNull(body.payDayAmount ?? null, "payDayAmount");
+  if (sentAmount !== null && sentAmount > MAX_PAY_DAY_AMOUNT) {
+    throw new BadRequestException(`payDayAmount must be at most ${MAX_PAY_DAY_AMOUNT}`);
+  }
+  if (sentAmount !== null && profile.payBasis === "hourly") {
+    throw new BadRequestException("Pay is hourly or an amount per pay day, not both");
+  }
+  profile.payDayAmount = payDayAmountAfter(before, body, profile.payBasis);
   if (profile.payBasis !== "hourly") {
-    return false;
+    if (sentAmount === null) {
+      return false;
+    }
+    profile.annualSalary = annualFromPayDay(sentAmount, profile.payFrequency);
+    return true;
   }
   const salary = salaryFromHourlyAnswers({
     payBasis: profile.payBasis,
@@ -252,6 +271,49 @@ function applyPayAnswers(profile: UserProfile, body: UpdateProfileRequest): bool
   // value, possibly stale since the log moved, so it is not checked against it.
   profile.annualSalary = salary;
   return true;
+}
+
+/** The pay answers a write sends, as the profile form or a change set has them. */
+type SentPay = Pick<UpdateProfileRequest, "annualSalary" | "payFrequency" | "payDayAmount">;
+
+/**
+ * Whether an edit that names no pay basis turns hourly pay back into a salary: it types an amount
+ * for a pay day, or a salary other than the saved one.
+ */
+export function endsHourlyPay(
+  saved: { payBasis: PayBasis; annualSalary: number | null },
+  sent: SentPay,
+): boolean {
+  return (
+    saved.payBasis === "hourly" &&
+    ((sent.payDayAmount ?? null) !== null ||
+      (sent.annualSalary !== undefined && (sent.annualSalary ?? null) !== saved.annualSalary))
+  );
+}
+
+/**
+ * The amount for one pay day a profile holds after a write, used by the write and by a change set's
+ * review of it. A sent amount wins, and hourly pay has none. Not sent, the saved amount stays only
+ * while it still gives the saved salary: a different salary, or pay that now arrives at a different
+ * frequency, clears it and leaves the salary as it is. An older app sends both without knowing of
+ * the amount, and the yearly salary it shows must not move.
+ */
+export function payDayAmountAfter(
+  saved: { payFrequency: string; annualSalary: number | null; payDayAmount: number | null },
+  sent: SentPay,
+  basisAfter: PayBasis,
+): number | null {
+  if (basisAfter === "hourly") {
+    return null;
+  }
+  if (sent.payDayAmount !== undefined) {
+    return sent.payDayAmount;
+  }
+  const frequencyMoves =
+    sent.payFrequency !== undefined && sent.payFrequency !== saved.payFrequency;
+  const salaryMoves =
+    sent.annualSalary !== undefined && (sent.annualSalary ?? null) !== saved.annualSalary;
+  return frequencyMoves || salaryMoves ? null : saved.payDayAmount;
 }
 
 function oneOfOrThrow<T extends string>(

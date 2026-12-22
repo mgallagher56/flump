@@ -161,6 +161,7 @@ describe("profile_finance outside the UK", () => {
       { annualSalary: 45_000 },
       { payBasis: "salary" as const },
       { hourlyRate: 20 },
+      { payDayAmount: 500 },
       { usualHoursAWeek: 30 },
       { payFrequency: "weekly" as const },
       { pensionPercent: 5 },
@@ -266,6 +267,65 @@ describe("profile_finance hourly pay", () => {
       { name: "annualSalary", before: 19_500, after: 25_000, format: "money" },
       { name: "payBasis", before: "hourly", after: "salary", format: "text" },
     ]);
+  });
+});
+
+describe("profile_finance pay typed per pay day", () => {
+  const weekly = { ...prior, payFrequency: "weekly", payDayAmount: 520, annualSalary: 27_040 };
+
+  it("refuses an amount with hourly pay, on the amount", async () => {
+    const hourly = { payBasis: "hourly", hourlyRate: 12.5, usualHoursAWeek: 30 };
+    expect(await edit({ ...hourly, payDayAmount: 500 })).toEqual({ field: "payDayAmount" });
+  });
+
+  it("refuses a salary sent with an amount unless the amount sets it", async () => {
+    const body = { payFrequency: "weekly", payDayAmount: 600 };
+    expect(await edit({ ...body, annualSalary: 30_000 })).toEqual({ field: "annualSalary" });
+    // £600 x 52 = £31,200.
+    expect(await edit({ ...body, annualSalary: 31_200 })).toBeNull();
+    expect(await edit(body)).toBeNull();
+    // A salary on its own is a typed salary again.
+    expect(await edit({ annualSalary: 30_000 }, weekly)).toBeNull();
+  });
+
+  it("shows the salary a new amount sets, and the take-home it clears", () => {
+    const view = profileFinanceHandler.project(change({ payDayAmount: 600 }), weekly);
+    expect(view.fields).toEqual([
+      { name: "annualSalary", before: 27_040, after: 31_200, format: "money" },
+      { name: "payDayAmount", before: 520, after: 600, format: "money" },
+      { name: "monthlyTakeHome", before: 2700, after: null, format: "money" },
+    ]);
+  });
+
+  it("shows the amount a different salary or frequency clears", () => {
+    const salary = profileFinanceHandler.project(change({ annualSalary: 30_000 }), weekly);
+    expect(salary.fields).toContainEqual({
+      name: "payDayAmount",
+      before: 520,
+      after: null,
+      format: "money",
+    });
+    const frequency = profileFinanceHandler.project(change({ payFrequency: "monthly" }), weekly);
+    expect(frequency.fields).toEqual([
+      { name: "payFrequency", before: "weekly", after: "monthly", format: "text" },
+      { name: "payDayAmount", before: 520, after: null, format: "money" },
+    ]);
+  });
+
+  it("puts the amount back with the salary and frequency on an undo", () => {
+    const applied = {
+      before: { ...weekly, payBasis: "salary" },
+      after: { ...weekly, payBasis: "salary", payFrequency: "monthly", payDayAmount: null },
+    };
+    expect(
+      profileFinanceHandler.editSnapshot(weekly, { payFrequency: "monthly" }, applied),
+    ).toEqual({
+      annualSalary: 27_040,
+      payFrequency: "weekly",
+      payBasis: "salary",
+      payDayAmount: 520,
+      monthlyTakeHome: 2700,
+    });
   });
 });
 

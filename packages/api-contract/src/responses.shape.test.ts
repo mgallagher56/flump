@@ -52,6 +52,7 @@ describe("response shapes", () => {
         "onboardingCompleted",
         "partnerMode",
         "payBasis",
+        "payDayAmount",
         "payFrequency",
         "pensionEmployerPercent",
         "pensionPercent",

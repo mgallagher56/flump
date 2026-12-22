@@ -33,6 +33,11 @@ const result = z.object({
       hourlyRateGbp: z.number().nullable(),
       usualHoursAWeek: z.number().nullable(),
       loggedHoursAWeek: z.number().nullable(),
+      /**
+       * Pay for one pay day before tax, pension contributions and salary sacrifice are taken off,
+       * when the user typed it that way: the salary is this times the pay days a year (monthly 12, four-weekly 13, fortnightly 26, weekly 52).
+       */
+      payDayAmountGbp: z.number().nullable(),
       monthlyTakeHomeGbp: z.number().nullable(),
       secondIncomeMonthlyGbp: z.number().nullable(),
       hasRentalIncome: z.boolean(),
@@ -100,6 +105,7 @@ function profileOut(p: McpProfileDetails) {
     hourlyRateGbp: money(p.hourlyRate),
     usualHoursAWeek: p.usualHoursAWeek,
     loggedHoursAWeek: p.loggedHoursAWeek ?? null,
+    payDayAmountGbp: money(p.payDayAmount ?? null),
     monthlyTakeHomeGbp: money(p.monthlyTakeHome),
     secondIncomeMonthlyGbp: money(p.secondIncomeMonthly),
     hasRentalIncome: p.hasRentalIncome,
@@ -137,6 +143,7 @@ function withoutUkAnswers(p: ReturnType<typeof profileOut>): ReturnType<typeof p
     hourlyRateGbp: null,
     usualHoursAWeek: null,
     loggedHoursAWeek: null,
+    payDayAmountGbp: null,
     pensionPercent: null,
     pensionEmployerPercent: null,
     isSalarySacrifice: null,

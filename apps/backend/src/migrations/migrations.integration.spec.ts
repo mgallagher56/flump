@@ -59,6 +59,7 @@ import { AddMortgageRatePeriods1797983000000 } from "./AddMortgageRatePeriods179
 import { AddMortgageTermColumns1794355600000 } from "./AddMortgageTermColumns1794355600000";
 import { AddNetWorthChoices1794800000000 } from "./AddNetWorthChoices1794800000000";
 import { AddNetWorthCountsPension1797700100000 } from "./AddNetWorthCountsPension1797700100000";
+import { AddPayDayAmount1798410000000 } from "./AddPayDayAmount1798410000000";
 import { AddProfileFacts1794355723000 } from "./AddProfileFacts1794355723000";
 import { AddRateLimitBuckets1794632012000 } from "./AddRateLimitBuckets1794632012000";
 import {
@@ -2200,6 +2201,41 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
               AND column_name IN ('start_month', 'end_month', 'amount_changes')`,
         ),
       ).toEqual([]);
+    });
+  });
+
+  describe("AddPayDayAmount1798410000000 (pay typed as an amount per pay day)", () => {
+    it("gives existing profiles no amount, runs again, and refuses one below zero", async () => {
+      await ds.runMigrations();
+      await runMigrationDown(new AddPayDayAmount1798410000000());
+      await ds.query(`INSERT INTO user_profiles (user_id) VALUES ('u1')`);
+      await runUpInTransaction(new AddPayDayAmount1798410000000());
+      await runUpInTransaction(new AddPayDayAmount1798410000000());
+      expect(await ds.query(`SELECT pay_day_amount FROM user_profiles`)).toEqual([
+        { pay_day_amount: null },
+      ]);
+      // The most the API takes fits the column.
+      await ds.query(`UPDATE user_profiles SET pay_day_amount = 100000000`);
+      expect(await ds.query(`SELECT pay_day_amount FROM user_profiles`)).toEqual([
+        { pay_day_amount: "100000000.00" },
+      ]);
+      await expect(ds.query(`UPDATE user_profiles SET pay_day_amount = -0.01`)).rejects.toThrow(
+        /CHK_user_profiles_pay_day_amount/,
+      );
+    });
+
+    it("down drops the amount and keeps the salary it set", async () => {
+      await ds.runMigrations();
+      await ds.query(
+        `INSERT INTO user_profiles (user_id, annual_salary, pay_day_amount) VALUES ('u1', 27040, 520)`,
+      );
+      await runMigrationDown(new AddPayDayAmount1798410000000());
+      expect(await ds.query(`SELECT annual_salary FROM user_profiles`)).toEqual([
+        { annual_salary: "27040.00" },
+      ]);
+      await expect(ds.query(`SELECT pay_day_amount FROM user_profiles`)).rejects.toThrow(
+        /pay_day_amount/,
+      );
     });
   });
 

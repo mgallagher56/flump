@@ -484,6 +484,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
         annualSalary: 50_000,
         // The hours log's average, kept on the profile: a reset clears it with the log.
         loggedHoursAWeek: 30,
+        payDayAmount: 500,
         taxRegion: "SCOTLAND",
         birthYear: 1990,
         childBenefitChildren: 2,
@@ -1626,6 +1627,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       firstName: "AFirst",
       annualSalary: null,
       loggedHoursAWeek: null,
+      payDayAmount: null,
       taxRegion: null,
       birthYear: null,
       childBenefitChildren: null,

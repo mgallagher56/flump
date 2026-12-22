@@ -63,6 +63,7 @@ export const profileFixture = {
   hourlyRate: null,
   usualHoursAWeek: null,
   loggedHoursAWeek: null,
+  payDayAmount: null,
   monthlyTakeHome: 2750.5,
   secondIncomeMonthly: null,
   hasRentalIncome: false,

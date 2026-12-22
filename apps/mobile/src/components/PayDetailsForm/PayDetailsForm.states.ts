@@ -72,6 +72,12 @@ export const payDetailsFormStates = {
     onSave: noop,
     onCancel: noop,
   },
+  /** Typed as £520 a week before tax: £27,040 a year. */
+  perPayDay: {
+    initial: { ...SAVED, annualSalary: 27_040, payFrequency: "weekly", payDayAmount: 520 },
+    onSave: noop,
+    onCancel: noop,
+  },
   saving: { initial: SAVED, saving: true, onSave: noop, onCancel: noop },
   offline: { initial: SAVED, offline: true, onSave: noop, onCancel: noop },
   savesLater: { initial: SAVED, savesLater: true, onSave: noop, onCancel: noop },
