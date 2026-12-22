@@ -10,12 +10,12 @@ Decisions: open. The owner steps and the solicitor list below are not answered h
 
 ## The pages
 
-| Page                        | Route            | Source                                                             | Verdict                                                                                                                                                                                     |
-| --------------------------- | ---------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Privacy notice              | `/privacy`       | `apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx`             | 0.6 approved in round 13; 0.7 and 0.8 await a decider (rounds 14, 16); 0.11 approved with changes (rounds 17, 18, 19); 0.12 approved with changes (rounds 21, 22); 0.13 approved (round 23) |
-| Terms of use                | `/terms`         | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`                 | 0.1 approved on the second look; 0.2 awaits a decider (round 14); 0.5 approved with changes (round 22)                                                                                      |
-| Cookies and browser storage | `/cookies`       | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`             | Approved on the first look; 0.5 approved with changes (rounds 17, 18)                                                                                                                       |
-| Accessibility statement     | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | Approved on the second look                                                                                                                                                                 |
+| Page                        | Route            | Source                                                             | Verdict                                                                                                                                                                                          |
+| --------------------------- | ---------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Privacy notice              | `/privacy`       | `apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx`             | 0.6 approved in round 13; 0.7 and 0.8 await a decider (rounds 14, 16); 0.11 approved with changes (rounds 17, 18, 19); 0.12 approved with changes (rounds 21, 22); 0.13 approved (rounds 23, 25) |
+| Terms of use                | `/terms`         | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`                 | 0.1 approved on the second look; 0.2 awaits a decider (round 14); 0.5 approved with changes (round 22)                                                                                           |
+| Cookies and browser storage | `/cookies`       | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`             | Approved on the first look; 0.5 approved with changes (rounds 17, 18)                                                                                                                            |
+| Accessibility statement     | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | Approved on the second look                                                                                                                                                                      |
 
 Names, paths and version lines live in `packages/business-details/src/index.ts` (`LEGAL_PAGES`). Change a page's wording and its version together, and add a row to "Review rounds".
 
@@ -224,6 +224,20 @@ Condition: if anyone else has an account before release, tell them first (privac
 
 Fable decider sign-off: `fable-decider`, 22 December 2026, approved with changes (applied verbatim). Not legal advice; Fable is not a solicitor.
 
+### Round 25: news and offers by email (privacy notice 0.13, unreleased)
+
+People can ask for emails about new features, releases and offers (owner, 22 December 2026). The design is in [`email-and-mailing-list.md`](../audit/plans/email-and-mailing-list.md). It is behind the `mailingList` switch, which is off. The notice is ahead of it on purpose: 0.13 is on main and in no release, so it is edited in place and people are asked to read the notice once, on 5 January 2027 (owner's choice, 22 December 2026).
+
+Changed: a new part, "News and offers by email", under "What we hold and why"; the Resend line; "How long we keep it"; "Withdraw a permission"; the list of uses a person can object to; the version line; `legalChangeSummaries.ts`.
+
+This reverses one ruling of round 6. That round had no marketing consent on the terms page, because Flump sent no such email. The page may now show one box, in its own group marked "Optional", never ticked for the person, shown only at their first agreement, and with no effect on the agreement itself. Consent covers Flump's own news and prices only.
+
+Consent wording, one versioned object: "Email me about new features, releases and offers from Flump" (owner's pick of two). "Optional. You can stop these emails at any time, from a link in each one or in Settings." On the website: "You can stop these emails at any time, from a link in each one. Our privacy notice says how we use your email address."
+
+Conditions before the switch opens: 0.13 is in force; a website sign-up joins only after a confirm link, by a button on the page it opens; open and click tracking are off at Resend, for the domain and each send; a stop recorded at Resend always wins; leavers are removed after 12 months; the owner has checked that Resend's data agreement covers contact lists; each offer gives its full price and terms.
+
+Fable decider sign-off: `fable-decider`, 22 December 2026, wording supplied by the decider and applied verbatim. It signed this as 0.14; 0.13 was still unreleased, so the same words joined it. Later the same day it also signed the one-way code that links a website sign-up to an account, on these conditions: the match is only with a sign-in address WorkOS reports as verified, only when the person opens Settings, changes the choice or deletes the account; a match writes the user id to the record; the code has a key of its own; no address of a person without an account is sent to WorkOS. Not legal advice; Fable is not a solicitor.
+
 ## Judgement calls the reviewer made
 
 - **Controller and processor for client details:** the user as controller and Flump as processor is the right split.
@@ -297,6 +311,7 @@ Earlier items:
 - The legitimate interest assessments behind the privacy notice.
 - Counting visits (round 17): whether event-level rows with a daily-rotating visitor code, kept 25 months, fit PECR Schedule A1 paragraph 5; if not, cut retention to 13 months or less.
 - The number of children for Child Benefit (round 23): whether one number with no names or ages needs any extra care as data about children, and whether its lawful basis is sound.
+- News and offers by email (round 25): whether the consent wording and record meet PECR regulation 22, and whether keeping a leaver's address at Resend for 12 months is sound.
 - Reminder emails: the PECR opinion that `docs/runbooks/email.md` waits for before `CHECK_IN_REMINDERS_ENABLED` is set.
 
 Every list of questions for the solicitor, in this file and elsewhere, is indexed in [`solicitor-questions.md`](./solicitor-questions.md) (22 December 2026).

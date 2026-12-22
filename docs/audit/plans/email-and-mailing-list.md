@@ -2,7 +2,7 @@
 
 Status: design, 22 December 2026. The owner asked for both that day.
 
-Decisions: open (the consent wording and which privacy notice version carries it, sections 4 and 5). Sections 1 to 3 touch neither and can be built first.
+Decisions: accepted on 22 December 2026 (the consent wording with offers; the privacy notice covers the list in version 0.13, from 5 January 2027).
 
 ## 1. One layout for every email Flump sends
 
@@ -36,7 +36,7 @@ One rollout area, `mailingList`, off. While it is off there is no form, box or S
 - **In Settings**, web and phone: a switch, off until turned on.
 - **On the site:** a page at `/updates` with one email field. It is a plain HTML form that posts to the web app, so it adds no script to the site. The person then gets one email with a confirm link. They join only by pressing the button on the page it opens, so nobody can sign up someone else. Until then Flump keeps a keyed one-way code of the address for a day, to send one confirm email a day, and Resend has its own record of that email.
 
-**What is kept.** One row per member: the wording version agreed to, when, where (`sign_up`, `settings`, `site`), when and how they left, and Resend's contact id. No email address is stored in Flump's database: the address goes to Resend, which holds the list. Account holders' addresses are read from WorkOS at the time.
+**What is kept.** One row per member: the wording version agreed to, when, where (`sign_up`, `settings`, `site`), when and how they left, and Resend's contact id. No email address is stored in Flump's database: the address goes to Resend, which holds the list. Account holders' addresses are read from WorkOS at the time. A website sign-up's row also holds a keyed one-way code of its address. When a person opens Settings, changes the choice or deletes their account, the same code is made from their verified sign-in address, and a row that matches becomes theirs. No address of a person without an account goes to WorkOS.
 
 **Leaving.** The link in every email, the mail app's own unsubscribe button, or the Settings switch. All take effect at once and need no sign-in. Resend reports an unsubscribe by webhook (`contact.updated`), and a daily check catches any report that was lost, so the Settings switch shows the same answer. Resend's "unsubscribed" always wins. A person who left is never added again except by their own new choice.
 
@@ -52,7 +52,7 @@ One rollout area, `mailingList`, off. While it is off there is no form, box or S
 
 **Owner steps before it opens:** a second Resend key that can manage contacts (today's can only send), a Resend webhook and its secret, and the rollout switch.
 
-## 4. Consent wording (open)
+## 4. Consent wording
 
 One text for the box, the switch and the form, with a version stored beside each consent, as `CHECK_IN_REMINDER_CONSENT` does.
 
@@ -60,24 +60,24 @@ One text for the box, the switch and the form, with a version stored beside each
 - Hint, box and switch: "Optional. You can stop these emails at any time, from a link in each one or in Settings."
 - Hint, site form: "You can stop these emails at any time, from a link in each one. Our privacy notice says how we use your email address."
 
-It covers Flump's own news and prices only: no other company's offers, no sharing of the list. The alternative put to the owner leaves out offers.
+It covers Flump's own news and prices only: no other company's offers, no sharing of the list. The owner chose this wording, with offers, on 22 December 2026.
 
 The wording, the privacy text, the confirm email and the welcome email were approved with conditions by an independent Fable decider (`fable-decider`, 22 December 2026). Fable is an AI model, not a solicitor. The conditions not already above:
 
-- The box reverses round 6 of `docs/legal/legal-pages-review.md` ("no marketing consent" on the terms page), so PR 3 adds a round there. The box sits above the agreement line, and is never ticked for the person, even after an error.
+- The box reverses round 6 of `docs/legal/legal-pages-review.md` ("no marketing consent" on the terms page), so round 25 there records it. The box sits above the agreement line, and is never ticked for the person, even after an error.
 - Open and click tracking stay off, on the Resend domain and on each Broadcast.
 - The confirm link is signed, works once and lasts 7 days.
 - Leaving the news list never changes check-in reminders, or the other way round.
 - The owner is told at 800 contacts. An offer states its full price and term.
 - A changed sign-in address, and whether WorkOS checks addresses at sign-up, are settled in PR 2.
-- `ropa.md`, `data-map.md` and `app-store-privacy-labels.md` change with the build.
+- `data-map.md` and `app-store-privacy-labels.md` change with the build.
 
-## 5. Privacy notice (open)
+## 5. Privacy notice
 
-A section "News and offers by email", a line under Resend, a line on how long it is kept, and the right to withdraw. Lawful basis: consent. It must be live before the area opens.
+A section "News and offers by email", a line under Resend, a line on how long it is kept, and the right to withdraw. Lawful basis: consent. It is part of version 0.13, which was not yet released, so people read one new notice on 5 January 2027 (owner, 22 December 2026). It must be in force before the area opens.
 
 ## 6. Pull requests
 
 1. The layout, the logo file, the two existing emails moved onto it, the welcome email, the brand book section.
-2. Backend: the table, the routes, Resend contacts, the webhook, erasure, the confirm email, the news frame, the rollout area. Privacy notice, data map and record of processing.
+2. Backend: the table, the routes, Resend contacts, the webhook, erasure, the confirm email, the news frame, the rollout area, the data map. The privacy notice and the record of processing go first, in a pull request of their own, to make the release due by 29 December.
 3. Web: the sign-up box, the Settings switch, the confirm and unsubscribe pages. Phone: the Settings switch. Site: the form.

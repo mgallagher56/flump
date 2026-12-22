@@ -147,8 +147,10 @@ export const PrivacyPage: FC = () => (
       <p>
         A record of sensitive actions on your account, such as creating or removing an AI connection
         or deleting data. A record of permissions you gave and withdrew. The day you last used
-        Flump. Counters that limit how many requests an account or an internet address can make.
-        Lawful basis: our legitimate interest in keeping Flump secure and stopping misuse.
+        Flump. Counters that limit how many requests an account or an internet address can make, and
+        how many confirm emails our website form sends to one email address. For that form, the
+        counters hold one-way codes, not the addresses. Lawful basis: our legitimate interest in
+        keeping Flump secure and stopping misuse.
       </p>
       <p>
         Which version of the terms you agreed to, which version of this notice we showed you, and
@@ -233,6 +235,24 @@ export const PrivacyPage: FC = () => (
         not email you. This stops us sending the same email twice. Lawful basis for emails about our
         terms: our contract with you, which says we will email you. Lawful basis for emails about
         this notice: our legitimate interests in telling you how we use your data.
+      </p>
+
+      <h3>News and offers by email</h3>
+      <p>
+        If you ask us to, we email you about new features, releases and offers from Flump. You can
+        ask on our website, when you first sign up, or in Settings. We keep a record of your choice:
+        the wording you agreed to, when and where you agreed, and when you stopped. Your email
+        address for these emails is held on a list at Resend, not in our database. If you have an
+        account, we take the address from your sign-in. If you ask on our website, we first send one
+        email to check the address is yours. We add you only when you confirm. We then keep a
+        one-way code made from your address with your record, never the address itself. If you have
+        an account, we make the same code from your sign-in email address to find a website sign-up
+        that is yours. That lets Settings show and stop those emails, stops us emailing an address
+        you have stopped on our website, and lets deleting your account remove them. We do not
+        record whether you open these emails or select their links. We do not share the list. Lawful
+        basis: your consent. For the one-way code, our legitimate interests in applying your choice
+        to every sign-up that is yours. After you stop, we keep the record under our legitimate
+        interests in showing we had your permission and in not emailing you again.
       </p>
 
       <h3>Counting visits</h3>
@@ -353,7 +373,8 @@ export const PrivacyPage: FC = () => (
         </li>
         <li>
           <strong>Resend</strong> (Resend, Inc., a US company) sends our emails, so it receives your
-          email address and the email we send you.
+          email address and the email we send you. If you ask for news and offers by email, it also
+          holds our list, with your email address and whether you have stopped the emails.
         </li>
         <li>
           <strong>RevenueCat</strong> (RevenueCat, Inc., a US company) checks Flump Plus purchases
@@ -443,6 +464,17 @@ export const PrivacyPage: FC = () => (
         <li>
           <strong>Emails we send you:</strong> Resend keeps a record of each one, with your email
           address, for the limited period its plan sets.
+        </li>
+        <li>
+          <strong>News and offers by email:</strong> while you get them, Resend holds your email
+          address and we keep the record of your choice. If you stop, Resend keeps your address,
+          marked as stopped, for 12 months, so that you are not emailed again. Then we remove it.
+          Without an account, we delete the record of your choice at the same time. With an account,
+          we keep it until you delete your account. Deleting your account removes the record and
+          your address from the list. We keep trying until that is done. The one-way code goes when
+          the record goes. If you ask on our website and do not confirm, you are never added. We
+          then keep only a one-way code of your address, for up to a day, to limit the emails sent
+          to it.
         </li>
         <li>
           <strong>The log of payment messages from Stripe and RevenueCat:</strong> it holds no
@@ -546,14 +578,16 @@ export const PrivacyPage: FC = () => (
         <li>
           <strong>Withdraw a permission.</strong> Remove an AI connection in Settings and it stops
           working at once. Turn off AI answers in Settings and we stop sending your figures and
-          delete your saved answers.
+          delete your saved answers. Turn off news and offers by email in Settings, or use the link
+          in any of those emails, and they stop at once.
         </li>
       </ul>
       <p>
         <strong>
           You can object to any use that rests on our legitimate interest. That covers security
           records, logs, error reports, invite records, notes you send from the app, counting
-          visits, the cost part of the log of AI questions and emails about this notice.
+          visits, the cost part of the log of AI questions, emails about this notice, the record of
+          news emails you have stopped and the one-way code for a website sign-up.
         </strong>{" "}
         Tell us why it affects you. We will stop unless we have a strong reason to carry on, such as
         keeping other people&apos;s accounts secure.
@@ -612,7 +646,8 @@ export const PrivacyPage: FC = () => (
       <ul className={versionHistory()}>
         <li>
           Version 0.13, 22 December 2026: adds the number of children you get Child Benefit for,
-          which you can choose to save. We never ask for names or ages.
+          which you can choose to save. We never ask for names or ages. Adds news and offers by
+          email, which we send only if you ask. Resend holds that list.
         </li>
         <li>
           Version 0.12, 22 December 2026: names the company that runs Flump, Flump Tech Ltd, and its
