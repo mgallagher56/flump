@@ -1,7 +1,7 @@
+import { saveFailedMessage } from "@flump/copy/accountForms";
 import type { PayoffGoalMonth } from "@flump/finance-engine/debt";
 import { useMemo, useRef, useState } from "react";
 import { View } from "react-native";
-import { saveFailedMessage } from "../../copy/accountForms";
 import { MONTH_NAMES, PAYOFF_GOAL } from "../../copy/payoffGoal";
 import type { AccountGoalWrites, AppGoal, GoalWriteResult } from "../../data/accountGoals";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";

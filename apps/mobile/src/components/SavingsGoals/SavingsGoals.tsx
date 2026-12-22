@@ -1,6 +1,6 @@
+import { saveFailedMessage } from "@flump/copy/accountForms";
 import { useMemo, useRef, useState } from "react";
 import { View } from "react-native";
-import { saveFailedMessage } from "../../copy/accountForms";
 import { GOAL_FORM, GOALS, REMOVE_GOAL_MESSAGE, removeGoalTitle } from "../../copy/savingsGoals";
 import type { AccountGoalWrites, AppGoal, GoalWriteResult } from "../../data/accountGoals";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";

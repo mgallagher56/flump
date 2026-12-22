@@ -1,3 +1,4 @@
+import { SAVE_FAILED } from "@flump/copy/accountForms";
 import { data, redirect } from "react-router";
 import {
   ACCOUNT_ERASED_PATH,
@@ -49,18 +50,7 @@ export function throwRouteError(
   throw data(payload, { status: STATUS_BY_KIND[err.kind] });
 }
 
-const ACTION_MESSAGE_BY_KIND: Record<BackendErrorKind, string> = {
-  unavailable: "We could not reach Flump. Check your connection and try again.",
-  server: "That did not work because of a problem on our side. Try again in a moment.",
-  "bad-response": "That did not work because of a problem on our side. Try again in a moment.",
-  "not-found": "We could not find that. It may have been deleted.",
-  forbidden: "Your account does not have permission to do that.",
-  "not-invited": "This account has not been invited to the Flump beta yet.",
-  "rate-limited":
-    "You have tried this a few times in a short while. Wait a little, then try again.",
-  client: "We could not save that. Check the details and try again.",
-  unauthorised: "Your session has ended. Sign in again.",
-};
+const ACTION_MESSAGE_BY_KIND: Record<BackendErrorKind, string> = SAVE_FAILED;
 
 /**
  * Turns a failed mutation into the `{ success: false, error }` shape actions return. The status is

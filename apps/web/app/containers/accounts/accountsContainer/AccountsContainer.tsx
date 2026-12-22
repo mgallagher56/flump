@@ -1,3 +1,4 @@
+import { ACCOUNT_FORM } from "@flump/copy/accountForms";
 import type { RawAccountDetail } from "@flump/finance-engine";
 import { DEFAULT_NET_WORTH_BASIS, propertyPrefillFor } from "@flump/finance-engine";
 import type { MortgageLike } from "@flump/finance-engine";
@@ -6,7 +7,6 @@ import { Button, EmptyState, PageBody, PageHeader } from "@repo/ui";
 import type { PageAction } from "@repo/ui";
 import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
-import { useTranslation } from "react-i18next";
 import { useLoaderData, useSearchParams } from "react-router";
 import AddEditAccountsDialogBtn from "~/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog";
 import {
@@ -49,7 +49,6 @@ const RETURN_FOCUS_TO = firstShownElement(["accounts-open-check-in", QUICK_ACTIO
  * summary strip: the list is the summary.
  */
 const AccountsContainer: FC = () => {
-  const { t } = useTranslation();
   const {
     accounts = [],
     accountDetails = [],
@@ -105,7 +104,7 @@ const AccountsContainer: FC = () => {
     },
     {
       id: "add-account-link",
-      label: t("addAccount"),
+      label: ACCOUNT_FORM.addTitle,
       icon: Plus,
       href: ADD_HREF,
       onSelect: requestAdd,
@@ -186,7 +185,7 @@ const AccountsContainer: FC = () => {
                     requestAdd();
                   }}
                 >
-                  {t("addAccount")}
+                  {ACCOUNT_FORM.addTitle}
                 </a>
               </Button>
             }

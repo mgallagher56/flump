@@ -1,3 +1,4 @@
+import { ACCOUNT_FORM, DELETE_ACCOUNT } from "@flump/copy/accountForms";
 import {
   ACCOUNT_FORM_TYPES,
   accountFieldSet,
@@ -43,7 +44,6 @@ import type {
   SavedAccountForForm,
 } from "@flump/finance-engine";
 import { accountKindOptions } from "@flump/finance-engine/account-form";
-import { zeroAmount } from "@flump/format";
 import { Pencil } from "@flump/icons/web";
 import {
   Button,
@@ -62,7 +62,6 @@ import {
 } from "@repo/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FC } from "react";
-import { useTranslation } from "react-i18next";
 import { useFetcher, useLoaderData } from "react-router";
 import { AccountTypeEnum, isLiabilityType } from "~/containers/accounts/utils";
 import type { AccountType } from "~/containers/accounts/utils";
@@ -87,14 +86,10 @@ import {
 } from "./AddEditAccountsDialog.styles";
 
 const { PROPERTY } = AccountTypeEnum;
-const studentLoanPlans = [{ value: "", label: "Choose a plan" }, ...STUDENT_LOAN_PLAN_OPTIONS];
-const PLAN_REQUIRED_MESSAGE = "Choose a repayment plan";
-/** Shown before saving a type change that turns a debt into something you own (CH-4). */
-const TYPE_FLIPS_SIGN_NOTE =
-  "This turns the debt into something you own, so net worth this month and in every past month rises by twice its balance.";
-
-/** The link select's "no property" choice. */
-const NOT_LINKED_LABEL = "Not linked";
+const studentLoanPlans = [
+  { value: "", label: ACCOUNT_FORM.choosePlan },
+  ...STUDENT_LOAN_PLAN_OPTIONS,
+];
 
 /** Hidden copy of the property value's info text, named in that field's aria-describedby. */
 const HOME_VALUE_NOTE_ID = "account-home-value-note";
@@ -270,7 +265,6 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
 }) => {
   const { accounts = [] }: { accounts?: Array<AccountOption> } =
     useLoaderData<typeof loader>() ?? {};
-  const { t } = useTranslation();
   const fetcher = useFetcher();
   const ukRules = useUkRules();
   const [modalOpen, setModalOpen] = useState(defaultOpen);
@@ -300,7 +294,9 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
       deleteButtonRef.current?.focus();
     }
   }, [confirmDeleteOpen]);
-  const editLabel = accountName ? `${t("editAccount")}: ${accountName}` : t("editAccount");
+  const editLabel = accountName
+    ? `${ACCOUNT_FORM.editTitle}: ${accountName}`
+    : ACCOUNT_FORM.editTitle;
 
   const handleCloseModal = useCallback(() => {
     setModalOpen(false);
@@ -476,7 +472,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
       return;
     }
     if (accountFormNeedsPlan(formInput)) {
-      setPlanError(PLAN_REQUIRED_MESSAGE);
+      setPlanError(ACCOUNT_FORM.planRequired);
       return;
     }
     // An edit sends what changed; an add sends the fields its type shows (the engine's rule).
@@ -565,7 +561,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
   }, [deleteOutcome.pending, dismissDelete]);
 
   const isConfirmDisabled = saveOutcome.pending || deleteOutcome.pending;
-  const deleteName = selectedAccount.name || "this account";
+  const deleteName = selectedAccount.name || DELETE_ACCOUNT.fallbackName;
   const confirming = Boolean(isEditAccount && confirmDeleteOpen);
   // The question's words: the account's, or for the home form the rows it deletes, by name.
   const confirmWords =
@@ -578,9 +574,9 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
       : homeMode && homeDelete
         ? { title: homeDelete.title, body: homeDelete.body, confirm: homeDelete.confirmLabel }
         : {
-            title: `Delete ${deleteName}?`,
-            body: "Its balance history will be deleted too. This cannot be undone.",
-            confirm: `Delete ${deleteName}`,
+            title: DELETE_ACCOUNT.title(deleteName),
+            body: DELETE_ACCOUNT.consequence,
+            confirm: DELETE_ACCOUNT.confirm(deleteName),
           };
   const isLiability = isLiabilityType(accountType);
   const jointLiabilityNotice = describeJointLiabilityNotice({
@@ -610,7 +606,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
 
   // The type select, which the combined home form also shows on an add.
   const typeSelectField = (
-    <FormField label="Account type">
+    <FormField label={ACCOUNT_FORM.accountType}>
       {(field) => (
         <Select
           {...controlProps(field)}
@@ -693,7 +689,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
               handleOpenModal(e);
             }}
           >
-            {t(isEditAccount ? "edit" : "addAccount")}
+            {isEditAccount ? ACCOUNT_FORM.edit : ACCOUNT_FORM.addTitle}
           </a>
         </Button>
       ) : (
@@ -702,7 +698,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
           variant={variant}
           onClick={handleOpenModal}
         >
-          {t(isEditAccount ? "edit" : "addAccount")}
+          {isEditAccount ? ACCOUNT_FORM.edit : ACCOUNT_FORM.addTitle}
         </Button>
       )}
       <Dialog
@@ -718,7 +714,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                 type="button"
                 variant="ghost"
               >
-                Cancel
+                {ACCOUNT_FORM.cancel}
               </Button>
               <Button
                 aria-busy={deleteOutcome.pending || undefined}
@@ -747,15 +743,15 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                     setConfirmDeleteOpen(true);
                   }}
                 >
-                  {t("delete")}
+                  {ACCOUNT_FORM.delete}
                 </Button>
               ) : null}
               <div className={dialogFooterGroup()}>
                 <Button type="button" variant="ghost" onClick={handleDismiss}>
-                  Cancel
+                  {ACCOUNT_FORM.cancel}
                 </Button>
                 <Button disabled={isConfirmDisabled} type="button" onClick={onSave}>
-                  {isEditAccount ? t("save") : t("addAccount")}
+                  {isEditAccount ? ACCOUNT_FORM.save : ACCOUNT_FORM.addTitle}
                 </Button>
               </div>
             </>
@@ -763,7 +759,13 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
         }
         id="account-dialog"
         open={modalOpen}
-        title={confirming ? confirmWords.title : t(isEditAccount ? "editAccount" : "addAccount")}
+        title={
+          confirming
+            ? confirmWords.title
+            : isEditAccount
+              ? ACCOUNT_FORM.editTitle
+              : ACCOUNT_FORM.addTitle
+        }
         onOpenChange={(open) => {
           if (open) {
             return;
@@ -822,7 +824,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                   id="account-form-section-about"
                 >
                   <legend className={formSectionLegend()}>{headingOf("about")}</legend>
-                  <FormField label="Name">
+                  <FormField label={ACCOUNT_FORM.name}>
                     {(field) => (
                       <TextInput
                         {...controlProps(field)}
@@ -835,7 +837,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                   {typeSelectField}
                   {typeFlipsSign ? (
                     <p className={jointNotice()} data-testid="type-flips-sign-note" role="note">
-                      {TYPE_FLIPS_SIGN_NOTE}
+                      {ACCOUNT_FORM.typeFlipsSign}
                     </p>
                   ) : null}
                   {fieldSet.kind ? (
@@ -845,7 +847,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                           {...controlProps(field)}
                           name="accountSubtype"
                           options={[
-                            { value: "", label: "Not set" },
+                            { value: "", label: ACCOUNT_FORM.notSet },
                             ...kindOptionsFor(
                               accountKindOptions(
                                 fieldSet.kind?.options ?? [],
@@ -866,7 +868,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                     </FormField>
                   ) : null}
                   {fieldSet.studentLoanPlan ? (
-                    <FormField error={planError ?? undefined} label="Repayment plan">
+                    <FormField error={planError ?? undefined} label={ACCOUNT_FORM.repaymentPlan}>
                       {(field) => (
                         <Select
                           {...controlProps(field)}
@@ -893,7 +895,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                       [fieldSet.balanceHint, wholeBalanceHint].filter(Boolean).join(" ") ||
                       undefined
                     }
-                    label={isLiability ? "Amount owed" : "Balance"}
+                    label={isLiability ? ACCOUNT_FORM.owed : ACCOUNT_FORM.balance}
                   >
                     {(field) => (
                       <CurrencyInput
@@ -941,8 +943,8 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                   {fieldSet.creditFields ? (
                     <>
                       <FormField
-                        hint={`Your card or overdraft limit, even if the balance is ${zeroAmount()}.`}
-                        label="Credit limit (optional)"
+                        hint={ACCOUNT_FORM.creditLimitHint}
+                        label={ACCOUNT_FORM.creditLimit}
                       >
                         {(field) => (
                           <CurrencyInput
@@ -956,10 +958,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                           />
                         )}
                       </FormField>
-                      <FormField
-                        hint="When any 0% promotional interest period ends."
-                        label="0% interest period ends (optional)"
-                      >
+                      <FormField hint={ACCOUNT_FORM.promoEndsHint} label={ACCOUNT_FORM.promoEnds}>
                         {(field) => (
                           <DatePicker
                             {...controlProps(field)}
@@ -1041,8 +1040,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                       </>
                     ) : becomesSole ? (
                       <p className={jointNotice()} role="note">
-                        An ISA or pension is held in one name, so this account will be saved as
-                        sole.
+                        {ACCOUNT_FORM.becomesSole}
                       </p>
                     ) : null}
                   </fieldset>
@@ -1054,19 +1052,22 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                     id="account-form-section-mortgageTerm"
                   >
                     <legend className={formSectionLegend()}>{headingOf("mortgageTerm")}</legend>
-                    <FormField label="How it is repaid (optional)">
+                    <FormField label={ACCOUNT_FORM.repaid}>
                       {(field) => (
                         <Select
                           {...controlProps(field)}
                           name="repaymentType"
-                          options={[{ value: "", label: "Not set" }, ...MORTGAGE_REPAYMENT_OPTIONS]}
+                          options={[
+                            { value: "", label: ACCOUNT_FORM.notSet },
+                            ...MORTGAGE_REPAYMENT_OPTIONS,
+                          ]}
                           value={formInput.repaymentType}
                           onChange={(e) => update("repaymentType", e.target.value)}
                         />
                       )}
                     </FormField>
                     <div className={fieldPair()}>
-                      <FormField label="Years left (optional)">
+                      <FormField label={ACCOUNT_FORM.yearsLeft}>
                         {(field) => (
                           <WholeNumberInput
                             {...controlProps(field)}
@@ -1078,7 +1079,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                           />
                         )}
                       </FormField>
-                      <FormField label="Months">
+                      <FormField label={ACCOUNT_FORM.months}>
                         {(field) => (
                           <WholeNumberInput
                             {...controlProps(field)}
@@ -1095,7 +1096,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                         )}
                       </FormField>
                     </div>
-                    <FormField label="Fixed rate ends (optional)">
+                    <FormField label={ACCOUNT_FORM.fixedRateEnds}>
                       {(field) => (
                         <DatePicker
                           {...controlProps(field)}
@@ -1116,16 +1117,16 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                   >
                     <legend className={formSectionLegend()}>{headingOf("property")}</legend>
                     {showLinkSelect ? (
-                      <FormField label="Which property is this mortgage on">
+                      <FormField label={ACCOUNT_FORM.whichProperty}>
                         {(field) => (
                           <Select
                             {...controlProps(field)}
                             name="linkedAccountId"
                             options={[
-                              { value: "", label: NOT_LINKED_LABEL },
+                              { value: "", label: ACCOUNT_FORM.notLinked },
                               ...linkableProperties.map((p) => ({
                                 value: p.id,
-                                label: p.name || "Property",
+                                label: p.name || ACCOUNT_FORM.propertyFallback,
                               })),
                             ]}
                             value={linkedAccountId}
@@ -1141,9 +1142,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                       <>
                         <FormField
                           label={
-                            propertyIsRental
-                              ? "What the property is worth (optional)"
-                              : "What your home is worth (optional)"
+                            propertyIsRental ? ACCOUNT_FORM.propertyValue : ACCOUNT_FORM.homeValue
                           }
                           labelAddon={
                             <InfoTip
@@ -1156,8 +1155,8 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                               term={propertyIsRental ? "Property value" : "Home value"}
                             >
                               {propertyIsRental
-                                ? "Your own estimate. We add it as a rental property, linked to this mortgage."
-                                : "Your own estimate. We add it as your home, so you do not need a separate property account."}
+                                ? ACCOUNT_FORM.propertyValueHint
+                                : ACCOUNT_FORM.homeValueHint}
                             </InfoTip>
                           }
                         >

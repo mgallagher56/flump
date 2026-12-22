@@ -9,6 +9,7 @@ import {
   SyncBankConnectionResponse,
   UpdateAccountResponse,
 } from "@flump/api-contract";
+import { ACCOUNT_FORM } from "@flump/copy/accountForms";
 import { accountRequestFrom, selectNetWorthTrend } from "@flump/finance-engine";
 import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
@@ -33,8 +34,7 @@ import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
 export const LINK_MORTGAGE_VERSION_FIELD = "linkMortgageVersion";
 
 /** Shown when a property saved but linking it to the mortgage it was added for did not. */
-export const MORTGAGE_NOT_LINKED_NOTICE =
-  "We saved the property but could not link it to your mortgage. Edit the mortgage to choose it.";
+export const MORTGAGE_NOT_LINKED_NOTICE = ACCOUNT_FORM.mortgageNotLinked;
 
 export const action = async (args: ActionFunctionArgs) => {
   const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });

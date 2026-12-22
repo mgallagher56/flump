@@ -1,3 +1,4 @@
+import { ACCOUNT_FORM, FIX_FIELDS, saveFailedMessage } from "@flump/copy/accountForms";
 /**
  * The add and edit forms' state (E12 S8, plan 9.9b), as web's `AddEditAccountsDialog` holds it:
  * the typed values, what the form opened with (an edit sends only what changed), the mortgage link
@@ -32,7 +33,6 @@ import * as Crypto from "expo-crypto";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo } from "react-native";
 import { parseMoneyInput } from "../../components/CurrencyInput/CurrencyInput";
-import { ACCOUNT_FORM, FIX_FIELDS, saveFailedMessage } from "../../copy/accountForms";
 import { useUkRules } from "../../country/ukRules";
 import { useAccountWrites } from "../../data/accountWrites";
 import type { AccountWriteResult } from "../../data/accountWrites";

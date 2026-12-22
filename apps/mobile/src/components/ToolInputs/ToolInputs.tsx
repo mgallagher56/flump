@@ -1,8 +1,8 @@
+import { FIELD_ERRORS } from "@flump/copy/accountForms";
 import { holdAtLimit } from "@flump/finance-engine/calculators";
 import type { ToolLimit } from "@flump/finance-engine/calculators";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
-import { FIELD_ERRORS } from "../../copy/accountForms";
 import {
   TOOL_NUMBER_ERROR,
   TOOL_WHOLE_NUMBER_ERROR,

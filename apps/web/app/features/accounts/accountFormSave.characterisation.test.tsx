@@ -41,7 +41,7 @@ beforeEach(() => {
 const openAdd = async (accounts: Array<unknown> = [], partnerMode = false) => {
   mocks.mockUseLoaderData.mockReturnValue({ user: mockUser, accounts });
   const utils = customRender(<AddEditAccountsDialogBtn partnerMode={partnerMode} />);
-  await utils.user.click(utils.getByText("addAccount"));
+  await utils.user.click(utils.getByText("Add account"));
   return utils;
 };
 
@@ -50,7 +50,7 @@ const openEdit = async (accounts: Array<unknown>, accountId: string, partnerMode
   const utils = customRender(
     <AddEditAccountsDialogBtn accountId={accountId} isEditAccount partnerMode={partnerMode} />,
   );
-  await utils.user.click(utils.getByText("edit"));
+  await utils.user.click(utils.getByText("Edit"));
   return utils;
 };
 
@@ -83,7 +83,7 @@ describe("an add sends the fields its type shows", () => {
     fireEvent.change(getByLabelText(owed ? "Amount owed" : "Balance"), {
       target: { value: "500" },
     });
-    await user.click(getAllByText("addAccount").at(-1));
+    await user.click(getAllByText("Add account").at(-1));
     expect(submitted()).toEqual({
       intent: "create",
       requestId: expect.any(String),
@@ -104,7 +104,7 @@ describe("an add sends the fields its type shows", () => {
     fireEvent.change(getByLabelText("Overdraft interest rate (EAR) (optional)"), {
       target: { value: "39.9" },
     });
-    await user.click(getAllByText("addAccount").at(-1));
+    await user.click(getAllByText("Add account").at(-1));
     expect(submitted()).toEqual({
       intent: "create",
       requestId: expect.any(String),
@@ -136,7 +136,7 @@ describe("an add sends the fields its type shows", () => {
     await user.type(getByLabelText("Name"), "X");
     await user.selectOptions(getByLabelText("Repayment plan"), "PLAN_2");
     fireEvent.change(getByLabelText("Amount owed"), { target: { value: "500" } });
-    await user.click(getAllByText("addAccount").at(-1));
+    await user.click(getAllByText("Add account").at(-1));
     expect(submitted()).toEqual({
       intent: "create",
       requestId: expect.any(String),
@@ -153,7 +153,7 @@ describe("an add sends the fields its type shows", () => {
     await user.selectOptions(getByLabelText("Account type"), "Loan");
     await user.type(getByLabelText("Name"), "X");
     fireEvent.change(getByLabelText("Amount owed"), { target: { value: "0" } });
-    await user.click(getAllByText("addAccount").at(-1));
+    await user.click(getAllByText("Add account").at(-1));
     // |0| = 0, sent as "0" (String(-0) would also be "0", but the rule says so outright).
     expect(submitted().balance).toBe("0");
   });
@@ -162,7 +162,7 @@ describe("an add sends the fields its type shows", () => {
     const { getByLabelText, getAllByText, user } = await openAdd();
     await user.selectOptions(getByLabelText("Account type"), "Loan");
     await user.type(getByLabelText("Name"), "X");
-    await user.click(getAllByText("addAccount").at(-1));
+    await user.click(getAllByText("Add account").at(-1));
     expect(submitted()).not.toHaveProperty("balance");
   });
 
@@ -172,7 +172,7 @@ describe("an add sends the fields its type shows", () => {
     await user.type(getByLabelText("Name"), "X");
     await user.selectOptions(getByLabelText("Ownership"), "joint");
     fireEvent.change(getByLabelText("Your share"), { target: { value: "40" } });
-    await user.click(getAllByText("addAccount").at(-1));
+    await user.click(getAllByText("Add account").at(-1));
     // Joint with 40 typed: the share is whole and 1 to 99, so 40 stays "40".
     expect(submitted()).toEqual({
       intent: "create",
@@ -188,7 +188,7 @@ describe("an add sends the fields its type shows", () => {
     const { getByLabelText, getAllByText, getByText, user } = await openAdd();
     await user.selectOptions(getByLabelText("Account type"), "Student Loan");
     await user.type(getByLabelText("Name"), "X");
-    await user.click(getAllByText("addAccount").at(-1));
+    await user.click(getAllByText("Add account").at(-1));
     expect(mocks.mockFetcherSubmit).not.toHaveBeenCalled();
     expect(getByText("Choose a repayment plan")).toBeDefined();
   });
@@ -200,7 +200,7 @@ describe("an edit sends only what changed", () => {
   test("1200 typed as 1200.00 against a saved 1200 is not sent", async () => {
     const { getByLabelText, getByText, user } = await openEdit([current], "a1");
     fireEvent.change(getByLabelText("Balance"), { target: { value: "1200.00" } });
-    await user.click(getByText("save"));
+    await user.click(getByText("Save"));
     // Number("1200") === Number("1200.00"), so the balance is the same: only the ids go.
     expect(submitted()).toEqual({ intent: "update", accountId: "a1" });
   });
@@ -209,7 +209,7 @@ describe("an edit sends only what changed", () => {
     const { getByLabelText, getByText, user } = await openEdit([current], "a1");
     await user.clear(getByLabelText("Name"));
     await user.type(getByLabelText("Name"), "Monzo joint");
-    await user.click(getByText("save"));
+    await user.click(getByText("Save"));
     expect(submitted()).toEqual({ intent: "update", accountId: "a1", name: "Monzo joint" });
   });
 
@@ -218,20 +218,20 @@ describe("an edit sends only what changed", () => {
     const first = await openEdit([loan], "l1");
     // The form opens with 900 owed (|-900|); 500 typed differs, sent as -500.
     fireEvent.change(first.getByLabelText("Amount owed"), { target: { value: "500" } });
-    await first.user.click(first.getByText("save"));
+    await first.user.click(first.getByText("Save"));
     expect(submitted()).toEqual({ intent: "update", accountId: "l1", balance: "-500" });
     first.unmount();
 
     const second = await openEdit([loan], "l1");
     fireEvent.change(second.getByLabelText("Amount owed"), { target: { value: "0" } });
-    await second.user.click(second.getByText("save"));
+    await second.user.click(second.getByText("Save"));
     expect(submitted()).toEqual({ intent: "update", accountId: "l1", balance: "0" });
   });
 
   test("a sole account made joint sends the ownership with the default share", async () => {
     const { getByLabelText, getByText, user } = await openEdit([current], "a1", true);
     await user.selectOptions(getByLabelText("Ownership"), "joint");
-    await user.click(getByText("save"));
+    await user.click(getByText("Save"));
     // The saved sharePercent is missing, so the form holds the default 50.
     expect(submitted()).toEqual({
       intent: "update",
@@ -245,7 +245,7 @@ describe("an edit sends only what changed", () => {
     const joint = { ...current, ownership: "joint", sharePercent: 40 };
     const { getByLabelText, getByText, user } = await openEdit([joint], "a1", true);
     fireEvent.change(getByLabelText("Your share"), { target: { value: "30" } });
-    await user.click(getByText("save"));
+    await user.click(getByText("Save"));
     // "40" opened, "30" now: the share changed, the ownership did not.
     expect(submitted()).toEqual({ intent: "update", accountId: "a1", sharePercent: "30" });
   });
@@ -254,7 +254,7 @@ describe("an edit sends only what changed", () => {
     const joint = { ...current, ownership: "joint", sharePercent: 40 };
     const { getByLabelText, getByText, user } = await openEdit([joint], "a1", true);
     await user.selectOptions(getByLabelText("Ownership"), "sole");
-    await user.click(getByText("save"));
+    await user.click(getByText("Save"));
     // Sole has no share (""), which differs from "40" but an empty share is never sent.
     expect(submitted()).toEqual({ intent: "update", accountId: "a1", ownership: "sole" });
   });
@@ -263,7 +263,7 @@ describe("an edit sends only what changed", () => {
     const joint = { ...current, ownership: "joint", sharePercent: 40 };
     const { getByLabelText, getByText, user } = await openEdit([joint], "a1", true);
     await user.type(getByLabelText("Name"), " 2");
-    await user.click(getByText("save"));
+    await user.click(getByText("Save"));
     expect(submitted()).toEqual({ intent: "update", accountId: "a1", name: "Monzo 2" });
   });
 
@@ -282,7 +282,7 @@ describe("an edit sends only what changed", () => {
     };
     const { getByLabelText, getByText, user } = await openEdit([loan], "l1");
     await user.selectOptions(getByLabelText("Account type"), "Mortgage");
-    await user.click(getByText("save"));
+    await user.click(getByText("Save"));
     // The kind clears with the type; the rate and payment show for a mortgage too, unchanged.
     expect(submitted()).toEqual({
       intent: "update",

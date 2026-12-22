@@ -33,7 +33,7 @@ describe("<AddAccountDialogBtn", () => {
     const { baseElement, getByText, getAllByText, user } = customRender(
       <AddEditAccountsDialogBtn accountId="123456" />,
     );
-    const triggerBtn = getByText("addAccount");
+    const triggerBtn = getByText("Add account");
     expect(triggerBtn).toBeDefined();
     await user.click(triggerBtn);
 
@@ -46,7 +46,7 @@ describe("<AddAccountDialogBtn", () => {
 
     // The account type keeps its default, so we just click the Confirm button
     // which triggers submitAction.
-    const addAccountBtn = getAllByText("addAccount")[2];
+    const addAccountBtn = getAllByText("Add account")[2];
     expect(addAccountBtn).toBeDefined();
     await user.click(addAccountBtn);
 
@@ -63,7 +63,7 @@ describe("<AddAccountDialogBtn", () => {
       const { queryByText, queryByRole, getByText, getByLabelText, user } = customRender(
         <AddEditAccountsDialogBtn />,
       );
-      await user.click(getByText("addAccount"));
+      await user.click(getByText("Add account"));
       expect(queryByRole("tablist")).toBeNull();
       expect(queryByText("Connect a bank")).toBeNull();
       expect(queryByText(/access token/i)).toBeNull();
@@ -79,7 +79,7 @@ describe("Add account fields", () => {
     const { getByLabelText, getAllByRole, getByText, user } = customRender(
       <AddEditAccountsDialogBtn />,
     );
-    await user.click(getByText("addAccount"));
+    await user.click(getByText("Add account"));
     expect(getByLabelText("Name").hasAttribute("placeholder")).toBe(false);
     expect(getByLabelText("Balance").hasAttribute("placeholder")).toBe(false);
     for (const button of getAllByRole("button")) {
@@ -94,7 +94,7 @@ describe("before hydration (#701)", () => {
     const { getByRole, user } = customRender(
       <AddEditAccountsDialogBtn fallbackHref="/app/accounts?add=1" variant="primary" />,
     );
-    const link = getByRole("link", { name: "addAccount" });
+    const link = getByRole("link", { name: "Add account" });
     expect(link.getAttribute("href")).toBe("/app/accounts?add=1");
     await user.click(link);
     expect(getByRole("dialog")).toBeDefined();
@@ -115,7 +115,7 @@ describe("the home value", () => {
   test("is not offered for other account types", async () => {
     mocks.mockUseLoaderData.mockReturnValue({ user: mockUser, accounts: [] });
     const { getByText, queryByLabelText, user } = customRender(<AddEditAccountsDialogBtn />);
-    await user.click(getByText("addAccount"));
+    await user.click(getByText("Add account"));
     expect(queryByLabelText(/What it is worth/)).toBeNull();
   });
 });

@@ -1,25 +1,21 @@
-import { PAST_POT_MONTHLY } from "@flump/copy/pension";
-
 /**
- * The words of adding, changing and deleting an account (E12 S8, plan 9.9b), copied from web so
- * both apps say the same: `AddEditAccountsDialog`, `JointOwnershipFields`, `QuickBalanceUpdate`,
- * the accounts route actions and `route-error.server.ts`. The labels that change with the account
- * type (kind, rate, monthly amount) come from the engine's shared field set, not from here. Web's
- * `accountFormCopyParity.test.ts` pins each web string here to web's own.
+ * The words of adding, changing and deleting an account, read by web (`AddEditAccountsDialog`,
+ * `JointOwnershipFields`, `QuickBalanceUpdate`, `AccountsContainer`, the accounts route action and
+ * `route-error.server.ts`) and the phone's account forms, so one edit here changes both. Words only
+ * one app shows say so on their line. The labels that change with the account type (kind, rate,
+ * monthly amount) come from the engine's shared field set, not from here.
  *
- * Mobile-only words are marked: web's number boxes refuse a figure outside their bounds as it is
- * typed, so web never needs to say so; the phone's boxes take any text, so the form says what to
- * change, plainly, under the field.
+ * Web's number boxes refuse a figure outside their bounds as it is typed, so web never needs the
+ * field errors; the phone's boxes take any text, so its form says what to change under the field.
  */
-import { currencyWords, formatCurrency } from "@flump/format";
+import { currencyWords, formatCurrency, zeroAmount } from "@flump/format";
+import { CONFLICT_MESSAGE } from "./conflict.js";
+
 export const ACCOUNT_FORM = {
-  /** Web's Pension dialog shows it too: under the monthly amount of a past pot (S12). */
-  pastPotMonthly: PAST_POT_MONTHLY,
-  /** Web's `t("addAccount")`: the add form's title and its save button. */
+  /** The add form's title, its save button and the button that opens it. */
   addTitle: "Add account",
-  /** Web's `t("editAccount")`. */
   editTitle: "Edit account",
-  /** Web's `t("edit")`: the account page's way into the form. */
+  /** The account page's way into the form. */
   edit: "Edit",
   save: "Save",
   cancel: "Cancel",
@@ -43,11 +39,11 @@ export const ACCOUNT_FORM = {
   fixedRateEnds: "Fixed rate ends (optional)",
   whichProperty: "Which property is this mortgage on",
   notLinked: "Not linked",
-  /** Web's fallback name for a property with none. */
+  /** The name shown for a property with none. */
   propertyFallback: "Property",
   homeValue: "What your home is worth (optional)",
   propertyValue: "What the property is worth (optional)",
-  /** Web's InfoTip text, shown here as the field's hint. */
+  /** Web shows it behind an info tip; the phone as the field's hint. */
   homeValueHint:
     "Your own estimate. We add it as your home, so you do not need a separate property account.",
   propertyValueHint: "Your own estimate. We add it as a rental property, linked to this mortgage.",
@@ -57,16 +53,14 @@ export const ACCOUNT_FORM = {
   },
   promoEnds: "0% interest period ends (optional)",
   promoEndsHint: "When any 0% promotional interest period ends.",
-  /** Web's `MORTGAGE_NOT_LINKED_NOTICE`. */
   mortgageNotLinked:
     "We saved the property but could not link it to your mortgage. Edit the mortgage to choose it.",
-  /** Web's `CONFLICT_MESSAGE`: refused with 412, the saved accounts read again. */
-  conflict:
-    "We did not save this because it was changed somewhere else. The latest version is now loaded. Check it and save again.",
+  /** Refused with 412, the saved accounts read again. */
+  conflict: CONFLICT_MESSAGE,
 } as const;
 
-/** Web's `ACTION_MESSAGE_BY_KIND` (`route-error.server.ts`): what a failed save says. */
-const SAVE_FAILED = {
+/** What a failed save says, by the kind of failure. */
+export const SAVE_FAILED = {
   unavailable: "We could not reach Flump. Check your connection and try again.",
   server: "That did not work because of a problem on our side. Try again in a moment.",
   "bad-response": "That did not work because of a problem on our side. Try again in a moment.",
@@ -77,24 +71,24 @@ const SAVE_FAILED = {
     "You have tried this a few times in a short while. Wait a little, then try again.",
   client: "We could not save that. Check the details and try again.",
   unauthorised: "Your session has ended. Sign in again.",
-  /** Mobile only: a failure with no kind (no API client in a misconfigured build). */
+  /** Phone. A failure with no kind (no API client in a misconfigured build). */
   unknown: "That did not work because of a problem on our side. Try again in a moment.",
 } as const;
 
-/** What a failed save says for its kind; a kind this version does not know reads as unknown. */
+/** Phone. What a failed save says for its kind; a kind this version does not know reads as unknown. */
 export const saveFailedMessage = (kind: string): string =>
   (SAVE_FAILED as Readonly<Record<string, string>>)[kind] ?? SAVE_FAILED.unknown;
 
-/** Web's delete confirmation: the dialog's title, its consequence and its button. */
+/** The delete confirmation: the dialog's title, its consequence and its button. */
 export const DELETE_ACCOUNT = {
   title: (name: string) => `Delete ${name}?`,
   consequence: "Its balance history will be deleted too. This cannot be undone.",
   confirm: (name: string) => `Delete ${name}`,
-  /** Web's name for an account with none. */
+  /** The name used for an account with none. */
   fallbackName: "this account",
 } as const;
 
-/** Web's `QUICK_BALANCE_COPY`. */
+/** Updating one balance where it is shown. */
 export const QUICK_BALANCE = {
   openBalance: "Update balance",
   openOwed: "Update amount owed",
@@ -103,9 +97,13 @@ export const QUICK_BALANCE = {
   save: "Save",
   saving: "Saving…",
   cancel: "Cancel",
+  /** Web. */
+  get owedBelowZero() {
+    return `Enter an amount owed of ${zeroAmount()} or more.`;
+  },
 } as const;
 
-/** Mobile only: what to change in a field, under it, before anything is sent. */
+/** Phone: what to change in a field, under it, before anything is sent. */
 export const FIELD_ERRORS = {
   name: "Enter a name for this account.",
   balance: "Enter the balance. Use 0 if it is empty.",
@@ -113,7 +111,7 @@ export const FIELD_ERRORS = {
   get amount() {
     return `Enter an amount in ${currencyWords()}, such as 250 or 250.50.`;
   },
-  /** The contract's money limit, the same as the backend's and web's. */
+  /** The contract's money limit, the same as the backend's. */
   get tooLarge() {
     return `Enter an amount below ${formatCurrency(10_000_000_000)}.`;
   },
@@ -130,5 +128,5 @@ export const FIELD_ERRORS = {
   date: "Enter a real date, such as 31 3 2027.",
 } as const;
 
-/** Mobile only: the line at the top of the form when a field needs changing. */
+/** Phone: the line at the top of the form when a field needs changing. */
 export const FIX_FIELDS = "Some details need changing. Each one says what to change.";

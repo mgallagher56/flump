@@ -1,4 +1,4 @@
-import { zeroAmount } from "@flump/format";
+import { QUICK_BALANCE } from "@flump/copy/accountForms";
 import { Button, CurrencyInput, controlProps, FormField, InlineAlert } from "@repo/ui";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FC, FormEvent, KeyboardEvent } from "react";
@@ -22,19 +22,6 @@ export interface QuickBalanceUpdateProps {
   /** Called as the row opens, so the caller can clear an error from an earlier attempt. */
   onOpen?: () => void;
 }
-
-export const QUICK_BALANCE_COPY = {
-  openBalance: "Update balance",
-  openOwed: "Update amount owed",
-  fieldBalance: "New balance",
-  fieldOwed: "Amount owed now",
-  save: "Save",
-  saving: "Saving…",
-  cancel: "Cancel",
-  get owedBelowZero() {
-    return `Enter an amount owed of ${zeroAmount()} or more.`;
-  },
-} as const;
 
 /**
  * Updates one account's balance where it is shown (E38 S2), so a new figure needs no trip through
@@ -110,7 +97,7 @@ export const QuickBalanceUpdate: FC<QuickBalanceUpdateProps> = ({
           type="button"
           variant="outline"
         >
-          {isLiability ? QUICK_BALANCE_COPY.openOwed : QUICK_BALANCE_COPY.openBalance}
+          {isLiability ? QUICK_BALANCE.openOwed : QUICK_BALANCE.openBalance}
         </Button>
       </div>
     );
@@ -123,7 +110,7 @@ export const QuickBalanceUpdate: FC<QuickBalanceUpdateProps> = ({
     }
     // A debt's amount owed is never below zero: a minus figure is not saved as more owed.
     if (isLiability && value < 0) {
-      setFieldError(QUICK_BALANCE_COPY.owedBelowZero);
+      setFieldError(QUICK_BALANCE.owedBelowZero);
       return;
     }
     submitted.current = true;
@@ -140,7 +127,7 @@ export const QuickBalanceUpdate: FC<QuickBalanceUpdateProps> = ({
     close();
   };
 
-  const label = isLiability ? QUICK_BALANCE_COPY.fieldOwed : QUICK_BALANCE_COPY.fieldBalance;
+  const label = isLiability ? QUICK_BALANCE.fieldOwed : QUICK_BALANCE.fieldBalance;
 
   return (
     <div className={quickRoot()}>
@@ -181,7 +168,7 @@ export const QuickBalanceUpdate: FC<QuickBalanceUpdateProps> = ({
             size="sm"
             type="submit"
           >
-            {pending ? QUICK_BALANCE_COPY.saving : QUICK_BALANCE_COPY.save}
+            {pending ? QUICK_BALANCE.saving : QUICK_BALANCE.save}
           </Button>
           <Button
             data-testid="quick-balance-cancel"
@@ -192,7 +179,7 @@ export const QuickBalanceUpdate: FC<QuickBalanceUpdateProps> = ({
             type="button"
             variant="ghost"
           >
-            {QUICK_BALANCE_COPY.cancel}
+            {QUICK_BALANCE.cancel}
           </Button>
         </div>
       </form>

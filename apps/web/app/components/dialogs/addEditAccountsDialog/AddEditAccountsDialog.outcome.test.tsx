@@ -42,8 +42,8 @@ describe("AddEditAccountsDialog action outcomes", () => {
   test("a failed delete shows the error in the question and keeps the dialog open", async () => {
     const ui = () => <AddEditAccountsDialogBtn isEditAccount accountId="123456" />;
     const { getByText, getByRole, queryByRole, rerender, user } = customRender(ui());
-    await user.click(getByText("edit"));
-    await user.click(getByText("delete"));
+    await user.click(getByText("Edit"));
+    await user.click(getByText("Delete"));
     const confirmName = /^Delete (?!.*\?)/;
     await user.click(getByRole("button", { name: confirmName }));
     expect(mocks.mockFetcherSubmit).toHaveBeenCalledTimes(1);
@@ -66,8 +66,8 @@ describe("AddEditAccountsDialog action outcomes", () => {
   test("a failed save shows the error and keeps the modal open; success closes it", async () => {
     const ui = () => <AddEditAccountsDialogBtn isEditAccount accountId="123456" />;
     const { getByText, getAllByText, getByRole, queryByRole, rerender, user } = customRender(ui());
-    await user.click(getByText("edit"));
-    await user.click(getAllByText("save")[0]);
+    await user.click(getByText("Edit"));
+    await user.click(getAllByText("Save")[0]);
     expect(mocks.mockFetcherSubmit).toHaveBeenCalledTimes(1);
     expect(getByRole("dialog")).toBeDefined();
 
@@ -76,7 +76,7 @@ describe("AddEditAccountsDialog action outcomes", () => {
     expect(getByRole("alert").textContent).toBe(SERVER_DOWN);
     expect(getByRole("dialog")).toBeDefined();
 
-    await user.click(getAllByText("save")[0]);
+    await user.click(getAllByText("Save")[0]);
     mocks.fetcher.data = { success: true };
     rerender(ui());
     expect(queryByRole("dialog")).toBeNull();
@@ -88,19 +88,19 @@ describe("AddEditAccountsDialog action outcomes", () => {
     const sentId = (call: number) =>
       (mocks.mockFetcherSubmit.mock.calls[call]?.[0] as Record<string, string> | undefined)
         ?.requestId;
-    await user.click(getByText("addAccount"));
-    await user.click(getAllByText("addAccount").at(-1));
+    await user.click(getByText("Add account"));
+    await user.click(getAllByText("Add account").at(-1));
     mocks.fetcher.data = { success: false, error: SERVER_DOWN };
     rerender(ui());
     expect(getByRole("alert").textContent).toBe(SERVER_DOWN);
-    await user.click(getAllByText("addAccount").at(-1));
+    await user.click(getAllByText("Add account").at(-1));
     expect(sentId(0)).toMatch(/\S/);
     expect(sentId(1)).toBe(sentId(0));
 
     mocks.fetcher.data = { success: true };
     rerender(ui());
-    await user.click(getByText("addAccount"));
-    await user.click(getAllByText("addAccount").at(-1));
+    await user.click(getByText("Add account"));
+    await user.click(getAllByText("Add account").at(-1));
     expect(sentId(2)).not.toBe(sentId(0));
   });
 
@@ -113,8 +113,8 @@ describe("AddEditAccountsDialog action outcomes", () => {
       </ToastProvider>
     );
     const { getByText, getAllByText, queryByRole, findByText, rerender, user } = customRender(ui());
-    await user.click(getByText("addAccount"));
-    await user.click(getAllByText("addAccount").at(-1));
+    await user.click(getByText("Add account"));
+    await user.click(getAllByText("Add account").at(-1));
     mocks.fetcher.data = { success: true, notice: NOTICE };
     rerender(ui());
     expect(queryByRole("dialog")).toBeNull();
@@ -124,8 +124,8 @@ describe("AddEditAccountsDialog action outcomes", () => {
   test("a failed create shows the error and keeps the modal open", async () => {
     const ui = () => <AddEditAccountsDialogBtn />;
     const { getByText, getAllByText, getByRole, rerender, user } = customRender(ui());
-    await user.click(getByText("addAccount"));
-    await user.click(getAllByText("addAccount").at(-1));
+    await user.click(getByText("Add account"));
+    await user.click(getAllByText("Add account").at(-1));
     expect(mocks.mockFetcherSubmit).toHaveBeenCalledTimes(1);
 
     mocks.fetcher.data = { success: false, error: SERVER_DOWN };
@@ -151,7 +151,7 @@ describe("AddEditAccountsDialog action outcomes", () => {
       const { getByText, getByLabelText, queryByLabelText, user } = customRender(
         <AddEditAccountsDialogBtn />,
       );
-      await user.click(getByText("addAccount"));
+      await user.click(getByText("Add account"));
       expect(queryByLabelText("Repayment plan")).toBeNull();
       await user.selectOptions(getByLabelText("Account type"), "Student Loan");
       expect(getByLabelText("Repayment plan")).toBeDefined();
@@ -163,16 +163,16 @@ describe("AddEditAccountsDialog action outcomes", () => {
       const { getByText, getAllByText, getByLabelText, getByRole, user } = customRender(
         <AddEditAccountsDialogBtn />,
       );
-      await user.click(getByText("addAccount"));
+      await user.click(getByText("Add account"));
       await user.type(getByLabelText("Name"), "Plan loan");
       await user.selectOptions(getByLabelText("Account type"), "Student Loan");
       expect((getByLabelText("Repayment plan") as HTMLSelectElement).value).toBe("");
-      await user.click(getAllByText("addAccount").at(-1));
+      await user.click(getAllByText("Add account").at(-1));
       expect(mocks.mockFetcherSubmit).not.toHaveBeenCalled();
       expect(getByRole("alert").textContent).toBe("Choose a repayment plan");
 
       await user.selectOptions(getByLabelText("Repayment plan"), "PLAN_2");
-      await user.click(getAllByText("addAccount").at(-1));
+      await user.click(getAllByText("Add account").at(-1));
       expect(mocks.mockFetcherSubmit).toHaveBeenCalledTimes(1);
       expect(lastSubmit()).toMatchObject({ type: "Student Loan", studentLoanPlan: "PLAN_2" });
     });
@@ -181,10 +181,10 @@ describe("AddEditAccountsDialog action outcomes", () => {
       const { getByText, getAllByText, getByLabelText, user } = customRender(
         <AddEditAccountsDialogBtn isEditAccount accountId="sl1" />,
       );
-      await user.click(getByText("edit"));
+      await user.click(getByText("Edit"));
       expect((getByLabelText("Repayment plan") as HTMLSelectElement).value).toBe("PLAN_5");
       await user.selectOptions(getByLabelText("Repayment plan"), "PLAN_2");
-      await user.click(getAllByText("save")[0]);
+      await user.click(getAllByText("Save")[0]);
       expect(lastSubmit()).toMatchObject({ studentLoanPlan: "PLAN_2" });
     });
 
@@ -192,8 +192,8 @@ describe("AddEditAccountsDialog action outcomes", () => {
       const { getByText, getAllByText, user } = customRender(
         <AddEditAccountsDialogBtn isEditAccount accountId="sl1" />,
       );
-      await user.click(getByText("edit"));
-      await user.click(getAllByText("save")[0]);
+      await user.click(getByText("Edit"));
+      await user.click(getAllByText("Save")[0]);
       expect(lastSubmit()).not.toHaveProperty("studentLoanPlan");
     });
 
@@ -201,8 +201,8 @@ describe("AddEditAccountsDialog action outcomes", () => {
       const { getByText, getAllByText, user } = customRender(
         <AddEditAccountsDialogBtn isEditAccount accountId="c1" />,
       );
-      await user.click(getByText("edit"));
-      await user.click(getAllByText("save")[0]);
+      await user.click(getByText("Edit"));
+      await user.click(getAllByText("Save")[0]);
       expect(lastSubmit()).not.toHaveProperty("studentLoanPlan");
     });
   });
@@ -220,7 +220,7 @@ describe("AddEditAccountsDialog action outcomes", () => {
         user,
       } = customRender(<AddEditAccountsDialogBtn partnerMode />);
 
-      await user.click(getByText("addAccount"));
+      await user.click(getByText("Add account"));
       // A mortgage is added on the combined home form, with its switch on.
       await user.selectOptions(getByLabelText("Account type"), "Property");
       await user.click(getByRole("switch", { name: "There is a mortgage on it" }));
@@ -247,7 +247,7 @@ describe("AddEditAccountsDialog action outcomes", () => {
       await user.type(getByLabelText("Name"), "Cash ISA");
       expect(queryByLabelText("Ownership")).toBeNull();
 
-      await user.click(getAllByText("addAccount").at(-1));
+      await user.click(getAllByText("Add account").at(-1));
       expect(lastSubmit()).toMatchObject({ ownership: "sole" });
       expect(lastSubmit()).not.toHaveProperty("sharePercent");
     });
@@ -256,7 +256,7 @@ describe("AddEditAccountsDialog action outcomes", () => {
       const { getByText, getAllByText, getByLabelText, getByRole, user } = customRender(
         <AddEditAccountsDialogBtn partnerMode />,
       );
-      await user.click(getByText("addAccount"));
+      await user.click(getByText("Add account"));
       await user.type(getByLabelText("Name"), "Home");
       await user.selectOptions(getByLabelText("Account type"), "Property");
       await user.click(getByRole("switch", { name: "There is a mortgage on it" }));
@@ -266,7 +266,7 @@ describe("AddEditAccountsDialog action outcomes", () => {
       const shareInput = getByLabelText("Your share") as HTMLInputElement;
       await user.clear(shareInput);
       await user.type(shareInput, "60");
-      await user.click(getAllByText("addAccount").at(-1));
+      await user.click(getAllByText("Add account").at(-1));
       // No value typed, so the mortgage is added alone, at the joint share.
       expect(lastSubmit().intent).toBe("saveHome");
       expect(JSON.parse(lastSubmit().payload)).toMatchObject({

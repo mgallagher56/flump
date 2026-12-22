@@ -40,7 +40,7 @@ const openAdd = async (
   const utils = customRender(
     <AddEditAccountsDialogBtn offersBuyToLet={offersBuyToLet} partnerMode={partnerMode} />,
   );
-  await utils.user.click(utils.getByText("addAccount"));
+  await utils.user.click(utils.getByText("Add account"));
   return utils;
 };
 
@@ -55,7 +55,7 @@ describe("the field set for each type (SD-8)", () => {
     fireEvent.change(getByLabelText("Minimum payment each month (optional)"), {
       target: { value: "35" },
     });
-    await user.click(getAllByText("addAccount").at(-1));
+    await user.click(getAllByText("Add account").at(-1));
     expect(submitted()).toMatchObject({
       type: "Credit Card",
       interestRate: "24.9",
@@ -91,7 +91,7 @@ describe("the field set for each type (SD-8)", () => {
     await user.selectOptions(getByLabelText("How it is repaid (optional)"), "interest-only");
     fireEvent.change(getByLabelText("Years left (optional)"), { target: { value: "24" } });
     fireEvent.change(getByLabelText("Months"), { target: { value: "6" } });
-    await user.click(getAllByText("addAccount").at(-1));
+    await user.click(getAllByText("Add account").at(-1));
     // 24 years and 6 months = 24 * 12 + 6 = 294 months.
     expect(JSON.parse(submitted().payload).body).toMatchObject({
       type: "Mortgage",
@@ -134,7 +134,7 @@ describe("linking a mortgage to the property it is on (the combined home form)",
     const { getByText, getByLabelText, user } = customRender(
       <AddEditAccountsDialogBtn accountId="m1" isEditAccount />,
     );
-    await user.click(getByText("edit"));
+    await user.click(getByText("Edit"));
     const link = getByLabelText("Which property is this mortgage on") as HTMLSelectElement;
     // Only the saved link pairs rows on an edit: the person picks the property to link it.
     expect(link.value).toBe("");
@@ -143,7 +143,7 @@ describe("linking a mortgage to the property it is on (the combined home form)",
     expect((getByLabelText("What it is worth (optional)") as HTMLInputElement).value).toContain(
       "320,000",
     );
-    await user.click(getByText("save"));
+    await user.click(getByText("Save"));
     expect(submitted().intent).toBe("saveHome");
     expect(JSON.parse(submitted().payload)).toEqual({
       kind: "savePair",
@@ -159,11 +159,11 @@ describe("linking a mortgage to the property it is on (the combined home form)",
     const { getByText, getByLabelText, user } = customRender(
       <AddEditAccountsDialogBtn accountId="m1" isEditAccount />,
     );
-    await user.click(getByText("edit"));
+    await user.click(getByText("Edit"));
     await user.selectOptions(getByLabelText("Which property is this mortgage on"), "h1");
     await user.selectOptions(getByLabelText("Which property is this mortgage on"), "");
     expect((getByLabelText("What it is worth (optional)") as HTMLInputElement).value).toBe("");
-    await user.click(getByText("save"));
+    await user.click(getByText("Save"));
     expect(mocks.mockFetcherSubmit).not.toHaveBeenCalled();
   });
 });
@@ -185,14 +185,14 @@ describe("an edit sends only what changed", () => {
     const { getByText, getByLabelText, user } = customRender(
       <AddEditAccountsDialogBtn accountId="c1" isEditAccount />,
     );
-    await user.click(getByText("edit"));
+    await user.click(getByText("Edit"));
     expect((getByLabelText("Interest rate (APR) (optional)") as HTMLInputElement).value).toBe(
       "19.9",
     );
     fireEvent.change(getByLabelText("Interest rate (APR) (optional)"), {
       target: { value: "21.5" },
     });
-    await user.click(getByText("save"));
+    await user.click(getByText("Save"));
     const sent = submitted();
     expect(sent.interestRate).toBe("21.5");
     for (const key of ["name", "type", "balance", "monthlyContribution", "creditLimit"]) {
@@ -205,9 +205,9 @@ describe("an edit sends only what changed", () => {
     const { getByText, getByLabelText, user } = customRender(
       <AddEditAccountsDialogBtn accountId="c1" isEditAccount />,
     );
-    await user.click(getByText("edit"));
+    await user.click(getByText("Edit"));
     await user.selectOptions(getByLabelText("Account type"), "Loan");
-    await user.click(getByText("save"));
+    await user.click(getByText("Save"));
     const sent = submitted();
     expect(sent).toMatchObject({ type: "Loan", creditLimit: "" });
     // The rate and payment are shown for a loan too, unchanged, so they are not sent.
@@ -255,7 +255,7 @@ describe("adding a property for a mortgage (Add an estimate)", () => {
     fireEvent.change(getByLabelText("What it is worth (optional)"), {
       target: { value: "300000" },
     });
-    await user.click(getAllByText("addAccount").at(-1));
+    await user.click(getAllByText("Add account").at(-1));
     expect(JSON.parse(submitted().payload)).toEqual({
       kind: "savePair",
       body: {

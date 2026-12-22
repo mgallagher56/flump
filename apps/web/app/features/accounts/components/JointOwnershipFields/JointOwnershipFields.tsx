@@ -1,3 +1,4 @@
+import { ACCOUNT_FORM } from "@flump/copy/accountForms";
 import { OWNERSHIP_OPTIONS } from "@flump/finance-engine";
 import type { AccountOwnership } from "@flump/finance-engine";
 import { controlProps, FormField, PercentInput, Select } from "@repo/ui";
@@ -25,7 +26,7 @@ export const JointOwnershipFields: FC<JointOwnershipFieldsProps> = ({
   onSharePercentChange,
 }) => (
   <div className={jointFields()}>
-    <FormField label="Ownership">
+    <FormField label={ACCOUNT_FORM.ownership}>
       {(field) => (
         <Select
           {...controlProps(field)}
@@ -37,7 +38,7 @@ export const JointOwnershipFields: FC<JointOwnershipFieldsProps> = ({
       )}
     </FormField>
     {ownership === "joint" ? (
-      <FormField label="Your share">
+      <FormField label={ACCOUNT_FORM.yourShare}>
         {(field) => (
           <PercentInput
             {...controlProps(field)}

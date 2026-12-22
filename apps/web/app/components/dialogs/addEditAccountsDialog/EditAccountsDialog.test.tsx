@@ -40,11 +40,11 @@ describe("<EditAccountDialogBtn", () => {
       <AddEditAccountsDialogBtn isEditAccount accountId="123456" />,
     );
 
-    const triggerBtn = getByText("edit");
+    const triggerBtn = getByText("Edit");
     expect(triggerBtn).toBeDefined();
     await user.click(triggerBtn);
 
-    const saveBtn = getAllByText("save")[0];
+    const saveBtn = getAllByText("Save")[0];
     await user.click(saveBtn);
     expect(mocks.mockFetcherSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -69,8 +69,8 @@ describe("<EditAccountDialogBtn", () => {
     const { getByText, getByRole, getAllByRole, queryByRole, queryByLabelText, user } =
       customRender(<AddEditAccountsDialogBtn isEditAccount accountId="123456" />);
 
-    await user.click(getByText("edit"));
-    await user.click(getByText("delete"));
+    await user.click(getByText("Edit"));
+    await user.click(getByText("Delete"));
 
     // One modal only: the edit dialog now asks the question in place of the form.
     expect(queryByRole("alertdialog")).toBeNull();
@@ -106,13 +106,13 @@ describe("<EditAccountDialogBtn", () => {
       <AddEditAccountsDialogBtn isEditAccount accountId="123456" />,
     );
 
-    await user.click(getByText("edit"));
-    await user.click(getByText("delete"));
+    await user.click(getByText("Edit"));
+    await user.click(getByText("Delete"));
     await user.click(getByRole("button", { name: "Cancel" }));
 
-    expect(getByRole("dialog", { name: "editAccount" })).toBeDefined();
+    expect(getByRole("dialog", { name: "Edit account" })).toBeDefined();
     expect((getByLabelText("Name") as HTMLInputElement).value).toBe("Monzo Current");
-    await waitFor(() => expect(document.activeElement).toBe(getByText("delete").closest("button")));
+    await waitFor(() => expect(document.activeElement).toBe(getByText("Delete").closest("button")));
     expect(mocks.mockFetcherSubmit).not.toHaveBeenCalled();
   });
 
@@ -125,12 +125,12 @@ describe("<EditAccountDialogBtn", () => {
       <AddEditAccountsDialogBtn isEditAccount accountId="123456" />,
     );
 
-    await user.click(getByText("edit"));
-    await user.click(getByText("delete"));
+    await user.click(getByText("Edit"));
+    await user.click(getByText("Delete"));
     expect(getByRole("dialog", { name: "Delete Monzo Current?" })).toBeDefined();
 
     await user.keyboard("{Escape}");
-    expect(getByRole("dialog", { name: "editAccount" })).toBeDefined();
+    expect(getByRole("dialog", { name: "Edit account" })).toBeDefined();
     expect(mocks.mockFetcherSubmit).not.toHaveBeenCalled();
 
     await user.keyboard("{Escape}");
@@ -154,9 +154,9 @@ describe("<EditAccountDialogBtn", () => {
       />,
     );
 
-    await user.click(getByText("edit"));
+    await user.click(getByText("Edit"));
     expect(getByDisplayValue("Easy saver")).toBeDefined();
-    await user.click(getByText("save"));
+    await user.click(getByText("Save"));
     expect(mocks.mockFetcherSubmit).toHaveBeenCalledWith(
       expect.objectContaining({ intent: "update", accountId: "123456" }),
       expect.anything(),
@@ -185,14 +185,14 @@ describe("<EditAccountDialogBtn", () => {
       const { getByText, getByLabelText, queryByLabelText, user } = customRender(
         <AddEditAccountsDialogBtn isEditAccount accountId="sl1" />,
       );
-      await user.click(getByText("edit"));
+      await user.click(getByText("Edit"));
 
       const owed = getByLabelText("Amount owed") as HTMLInputElement;
       expect(owed.value).toBe("38,500");
       expect(owed.value).not.toContain("-");
       expect(queryByLabelText("Balance")).toBeNull();
 
-      await user.click(getByText("save"));
+      await user.click(getByText("Save"));
       expect(lastSubmit()).toMatchObject({ intent: "update", accountId: "sl1" });
       expect(lastSubmit()).not.toHaveProperty("type");
       // An untouched balance is not re-posted, so no history row is written for this month.
@@ -203,11 +203,11 @@ describe("<EditAccountDialogBtn", () => {
       const { getByText, getByLabelText, user } = customRender(
         <AddEditAccountsDialogBtn isEditAccount accountId="sl1" />,
       );
-      await user.click(getByText("edit"));
+      await user.click(getByText("Edit"));
       const name = getByLabelText("Name");
       await user.clear(name);
       await user.type(name, "SLC loan");
-      await user.click(getByText("save"));
+      await user.click(getByText("Save"));
       expect(lastSubmit()).toMatchObject({ intent: "update", name: "SLC loan" });
       expect(lastSubmit()).not.toHaveProperty("balance");
     });
@@ -216,12 +216,12 @@ describe("<EditAccountDialogBtn", () => {
       const { getByText, getByLabelText, user } = customRender(
         <AddEditAccountsDialogBtn isEditAccount accountId="sl1" />,
       );
-      await user.click(getByText("edit"));
+      await user.click(getByText("Edit"));
       const owed = getByLabelText("Amount owed");
       await user.clear(owed);
       await user.type(owed, "37000");
       await user.tab();
-      await user.click(getByText("save"));
+      await user.click(getByText("Save"));
       expect(lastSubmit()).toMatchObject({ balance: "-37000" });
     });
 
@@ -232,13 +232,13 @@ describe("<EditAccountDialogBtn", () => {
       const { getByText, getByLabelText, user } = customRender(
         <AddEditAccountsDialogBtn isEditAccount accountId="c1" />,
       );
-      await user.click(getByText("edit"));
+      await user.click(getByText("Edit"));
       const balance = getByLabelText("Balance") as HTMLInputElement;
       expect(balance.value).toContain("120");
       await user.clear(balance);
       await user.type(balance, "-150");
       await user.tab();
-      await user.click(getByText("save"));
+      await user.click(getByText("Save"));
       expect(lastSubmit()).toMatchObject({ balance: "-150" });
     });
   });
@@ -250,10 +250,10 @@ describe("<EditAccountDialogBtn", () => {
     const { getByText, getByRole, user } = customRender(
       <AddEditAccountsDialogBtn isEditAccount accountId="123456" />,
     );
-    await user.click(getByText("edit"));
-    const deleteBtn = getByText("delete").closest("button");
+    await user.click(getByText("Edit"));
+    const deleteBtn = getByText("Delete").closest("button");
     expect(deleteBtn.dataset.variant).toBe("dangerSubtle");
-    expect(getByText("save").closest("button")?.dataset.variant).toBe("primary");
+    expect(getByText("Save").closest("button")?.dataset.variant).toBe("primary");
     expect(getByRole("button", { name: "Cancel" }).dataset.variant).toBe("ghost");
 
     await user.click(deleteBtn);
@@ -279,7 +279,7 @@ describe("<EditAccountDialogBtn", () => {
     const { getByText, getByLabelText, queryByText, user } = customRender(
       <AddEditAccountsDialogBtn isEditAccount accountId="j1" />,
     );
-    await user.click(getByText("edit"));
+    await user.click(getByText("Edit"));
     expect(queryByText(/held in one name/)).toBeNull();
     const name = getByLabelText("Name") as HTMLInputElement;
     await user.clear(name);
@@ -287,7 +287,7 @@ describe("<EditAccountDialogBtn", () => {
     expect(
       getByText("An ISA or pension is held in one name, so this account will be saved as sole."),
     ).toBeDefined();
-    await user.click(getByText("save"));
+    await user.click(getByText("Save"));
     expect(mocks.mockFetcherSubmit).toHaveBeenCalledWith(
       expect.objectContaining({ name: "Cash ISA", ownership: "sole" }),
       expect.anything(),
@@ -311,9 +311,9 @@ describe("<EditAccountDialogBtn", () => {
     const { getByText, queryByText, user } = customRender(
       <AddEditAccountsDialogBtn isEditAccount accountId="j2" />,
     );
-    await user.click(getByText("edit"));
+    await user.click(getByText("Edit"));
     expect(queryByText(/held in one name/)).toBeNull();
-    await user.click(getByText("save"));
+    await user.click(getByText("Save"));
     // Still joint at 60%: nothing changed, so neither is sent and the saved share stays.
     const sent = mocks.mockFetcherSubmit.mock.calls.at(-1)?.[0] as Record<string, string>;
     expect(sent).not.toHaveProperty("ownership");
@@ -342,14 +342,14 @@ describe("a past pension pot in the generic dialog (no Pot status, S12)", () => 
     const { getByText, getByLabelText, getByDisplayValue, queryByText, user } = customRender(
       <AddEditAccountsDialogBtn isEditAccount accountId="p1" />,
     );
-    await user.click(getByText("edit"));
+    await user.click(getByText("Edit"));
     expect(queryByText("Pot status")).toBeNull();
     const monthly = getByLabelText("Extra paid in each month (optional)");
     expect(getByDisplayValue("40")).toBe(monthly);
     await user.clear(monthly);
     await user.type(monthly, "60");
     await user.tab();
-    await user.click(getByText("save"));
+    await user.click(getByText("Save"));
     expect(lastSubmit()).toMatchObject({ intent: "update", monthlyContribution: "60" });
     expect(lastSubmit()).not.toHaveProperty("isCurrent");
   });
@@ -358,8 +358,8 @@ describe("a past pension pot in the generic dialog (no Pot status, S12)", () => 
     const { getByText, user } = customRender(
       <AddEditAccountsDialogBtn isEditAccount accountId="p1" />,
     );
-    await user.click(getByText("edit"));
-    await user.click(getByText("save"));
+    await user.click(getByText("Edit"));
+    await user.click(getByText("Save"));
     expect(lastSubmit()).not.toHaveProperty("monthlyContribution");
     expect(lastSubmit()).not.toHaveProperty("isCurrent");
   });
