@@ -114,10 +114,8 @@ function selfAssessmentDatesAhead(today: string): Array<ReminderDate> {
       },
     );
   }
-  return dates
-    .filter(({ date }) => date > today)
-    .sort((a, b) => (a.date < b.date ? -1 : 1))
-    .slice(0, 2);
+  // Pushed in date order above.
+  return dates.filter(({ date }) => date > today).slice(0, 2);
 }
 
 /** The dates of one kind still ahead of `today` ("YYYY-MM-DD", the UK date), soonest first. */
