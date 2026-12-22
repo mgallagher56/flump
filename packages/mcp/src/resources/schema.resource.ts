@@ -111,6 +111,8 @@ const CATEGORY_MEANING_OUTSIDE_UK: Partial<Record<(typeof ACCOUNT_CATEGORIES)[nu
   investments: "Investment accounts.",
   studentLoans:
     "Student loans. Never in debt totals. In net worth and monthly history only when the user's choices count them.",
+  childSavings:
+    "Savings and investment accounts the user marked as a child's money. The child's, so in no total of the user's own, such as net worth or savings.",
 };
 
 /** The dictionary without what belongs to UK rules: tax records, the hours log and ISAs. */
