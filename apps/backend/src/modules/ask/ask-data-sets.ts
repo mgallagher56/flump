@@ -1,6 +1,8 @@
 import { AI_DATA_SETS } from "@flump/api-contract";
 import type { AiDataSet, AskQuestionId } from "@flump/api-contract";
-import type { BudgetEntryItem, HousingPayment } from "@flump/finance-engine";
+import type { BudgetEntryItem } from "@flump/finance-engine";
+import { budgetLinkDataSets } from "@flump/mcp";
+import type { HousingSource } from "@flump/mcp";
 
 /**
  * The AI data sets each in-app question reads (AI data access, owner 20 Dec 2026). A question is
@@ -19,32 +21,6 @@ export const ASK_QUESTION_DATA_SETS: Readonly<Record<AskQuestionId, ReadonlyArra
 type LinkedLine = Pick<BudgetEntryItem, "linked">;
 
 /**
- * The sets a budget line's figure is read from, beyond the budget itself:
- * - take-home pay reads the saved salary or take-home pay ("Income and profile details");
- * - housing reads the mortgage accounts, or the rent or household contribution saved in the
- *   profile. With no source known, both are needed (fail closed);
- * - a savings line reads its account's monthly saving;
- * - a debt line reads its debt's monthly payment.
- */
-function lineDataSets(
-  line: LinkedLine,
-  housing: Pick<HousingPayment, "source"> | null,
-): ReadonlyArray<AiDataSet> {
-  switch (line.linked) {
-    case undefined:
-      return [];
-    case "take_home":
-      return ["profile"];
-    case "housing":
-      return housing?.source ? [housing.source] : ["accounts", "profile"];
-    case "savings":
-      return ["accounts"];
-    case "debt":
-      return ["debt"];
-  }
-}
-
-/**
  * Every data set the figures of this question come from, for this person's budget, in settings
  * order. Each line counts, even one with no slot of its own, since the totals and what is left
  * over include it. A set that is off refuses the question: leaving the line out would send totals
@@ -54,13 +30,13 @@ export function askDataSetsNeeded(
   questionId: AskQuestionId,
   picture: {
     budgetRows: ReadonlyArray<LinkedLine>;
-    housingPayment: Pick<HousingPayment, "source"> | null;
+    housingPayment: HousingSource;
   },
 ): Array<AiDataSet> {
   const needed = new Set(ASK_QUESTION_DATA_SETS[questionId]);
   if (needed.has("budget")) {
     for (const line of picture.budgetRows) {
-      for (const set of lineDataSets(line, picture.housingPayment)) {
+      for (const set of budgetLinkDataSets(line.linked, picture.housingPayment)) {
         needed.add(set);
       }
     }

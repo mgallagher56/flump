@@ -13,6 +13,14 @@ export interface BudgetCategoryTotal {
   group: BudgetGroup;
 }
 
+/** The group a spending row counts in, as `selectBudgetTotals` groups it. */
+export function budgetGroupOf(row: Pick<BudgetEntryItem, "category" | "isEssential">): BudgetGroup {
+  if (row.category === SAVINGS_CATEGORY) {
+    return "savings";
+  }
+  return row.isEssential ? "essentials" : "discretionary";
+}
+
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
@@ -35,12 +43,7 @@ export function selectBudgetByCategory(
     if (row.notSet) {
       continue;
     }
-    const group: BudgetGroup =
-      row.category === SAVINGS_CATEGORY
-        ? "savings"
-        : row.isEssential
-          ? "essentials"
-          : "discretionary";
+    const group = budgetGroupOf(row);
     const key = `${group}|${row.category}`;
     const cur = totals.get(key) ?? { category: row.category, monthly: 0, group };
     cur.monthly += budgetRowMonthly(row);

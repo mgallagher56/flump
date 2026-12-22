@@ -281,6 +281,7 @@ export class McpService {
       const pack = redactContextPack(
         buildFlumpAiContextPack(rawData, { anonymizeInstitutions }),
         access.dataSets,
+        rawData.picture.housingPayment,
       );
       if (!keepsEnginePackShape(pack)) {
         throw new Error("The redacted context pack has an unknown schema version.");
