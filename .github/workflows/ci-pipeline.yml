@@ -55,6 +55,7 @@ jobs:
       actions: read
       contents: read
       pull-requests: read
+      statuses: write
     outputs:
       tested: ${{ steps.tree.outputs.tested || steps.release.outputs.tested }}
       e2e: ${{ steps.tree.outputs.e2e || steps.release.outputs.e2e }}
@@ -77,6 +78,15 @@ jobs:
           BEFORE: ${{ github.event.before }}
           SHA: ${{ github.sha }}
         run: bash .github/scripts/already-tested.sh | tee -a "$GITHUB_OUTPUT"
+
+      # A fault here only leaves the last mark in place until main-result runs.
+      - name: 🚦 Mark the release pull request pending
+        if: github.event_name == 'push' && !cancelled()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: bash .github/scripts/release-ready.sh start
 
       - name: 📦 Does the release pull request change only versions and changelogs?
         id: release
@@ -1152,3 +1162,68 @@ jobs:
               exit 1
               ;;
           esac
+
+  # The release pull request skips the suites main runs, so it carries main's own result as the
+  # status "Main is green". This job marks it when it is rewritten; already-tested marks it pending
+  # when a run on main starts, and main-result gives the answer when that run ends. A fault in the first shows as a failed check on that pull request.
+  release-ready:
+    name: 🚦 Release ready
+    if: github.event_name == 'pull_request' && github.head_ref == 'release-please--branches--main' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    steps:
+      - name: ⬇️ Checkout repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - name: 🚦 Copy main's CI result to the release pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: bash .github/scripts/release-ready.sh rewrite
+
+  # Needs every other job that runs on a push (scripts/ci-config.test.ts checks the list).
+  # A fault here must not turn main red: the release pull request then stays pending.
+  main-result:
+    name: 🚦 Mark the release pull request
+    needs:
+      - already-tested
+      - lint
+      - vitest-shard
+      - vitest
+      - ops-scripts
+      - build
+      - storybook-a11y
+      - story-screenshots
+      - e2e-smoke-shard
+      - e2e-smoke
+      - mobile-checks
+      - audit
+    if: ${{ always() && github.event_name == 'push' }}
+    continue-on-error: true
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    steps:
+      - name: ⬇️ Checkout repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - name: 🚦 Copy main's CI result to the release pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          RESULTS: ${{ toJson(needs.*.result) }}
+        run: bash .github/scripts/release-ready.sh end
