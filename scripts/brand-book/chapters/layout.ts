@@ -3,10 +3,11 @@ import { renderSpacingBlocksDiagram } from "../diagrams/spacingBlocks";
 import {
   renderChapterOpener,
   renderDesktopScreenOnly,
+  renderK2LogoSvg,
   renderProvenanceComment,
   renderScreenPair,
 } from "../renderHelpers";
-import { shadowVar } from "../tokens";
+import { colorVar, shadowVar } from "../tokens";
 import type { BrandTokens } from "../tokens";
 
 export function renderLayoutChapter(tokens: BrandTokens): string {
@@ -208,6 +209,34 @@ export function renderLayoutChapter(tokens: BrandTokens): string {
       </div>
     </div>
 
-    ${renderProvenanceComment("STYLE-GUIDE 4, 5 (app radii, W1), 6 (grain is a material), 7.2, rule C6; UX-GUIDELINES G15; packages/tokens/src/index.ts, layout.ts, elevation.ts, breakpoints.ts")}
+    <div class="spread spread-subtle">
+      <div class="spread-inner">
+        <div class="editorial-split editorial-split-text-first">
+          <div class="editorial-copy">
+            <h3 class="sub-title">Emails</h3>
+            <p class="prose">
+              Every email Flump sends has one layout: the logo and name on the mint canvas, one card of at most 560 pixels with a heading, short paragraphs and at most one button, then small print. It uses the device's own font, and turns Midnight where the mail app follows a dark setting.
+            </p>
+            <p class="prose">
+              The small print always names the company, its number and registered office, and links to the privacy notice. An email someone chose to get also says why it came and has a link to stop it. An email that is part of the service has no such link, and never carries an offer. The logo is the only picture, and nothing records who opens an email.
+            </p>
+          </div>
+          <div style="background:${colorVar("surface.canvas")};border:1px solid ${colorVar("border")};border-radius:20px;padding:24px">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
+              ${renderK2LogoSvg(tokens, { idPrefix: "email-logo", sizePx: 40 })}
+              <strong>Flump</strong>
+            </div>
+            <div class="card-subtle" style="background:${colorVar("surface.card")}">
+              <h4 class="card-title">Your monthly check-in</h4>
+              <p class="prose">Your monthly check-in is ready. When you have a few minutes, open Flump to update your balances for January 2027.</p>
+              <p style="margin-top:16px"><span style="display:inline-block;padding:12px 24px;border-radius:999px;font-weight:600;background:${colorVar("primary.solid")};color:${colorVar("primary.foreground")}">Open your check-in</span></p>
+            </div>
+            <p class="swatch-note" style="margin-top:16px">You get this email because you turned on check-in reminders. Stop these emails. You can also turn them off in Settings.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    ${renderProvenanceComment("STYLE-GUIDE 4, 5 (app radii, W1), 6 (grain is a material), 7.2, rule C6; UX-GUIDELINES G15; packages/tokens/src/index.ts, layout.ts, elevation.ts, breakpoints.ts; apps/backend/src/mail/email-layout.ts")}
   </section>`;
 }

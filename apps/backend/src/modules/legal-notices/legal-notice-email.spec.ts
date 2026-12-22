@@ -21,14 +21,18 @@ describe("legalNoticeEmail", () => {
         "Read the new terms of use: https://flump.io/terms",
         "If you do not agree to the new terms, you can delete your account before then. Go to Settings, then Data: https://app.flump.io/app/settings?tab=data",
         "Questions? Email us at support@flump.io.",
-        "--\n© 2026 Flump Tech Ltd. Registered in England and Wales, company number 17648881. Registered office: 124 City Road, London, EC1V 2NX.\n",
+        "--\n© 2026 Flump Tech Ltd. Registered in England and Wales, company number 17648881. Registered office: 124 City Road, London, EC1V 2NX.\nPrivacy notice: https://flump.io/privacy\nSupport: support@flump.io\n",
       ].join("\n\n"),
     );
-    expect(email.html).toContain('<a href="https://flump.io/terms">Read the new terms of use</a>');
+    expect(email.html).toMatch(
+      /<a class="link" href="https:\/\/flump\.io\/terms"[^>]*>Read the new terms of use<\/a>/,
+    );
     expect(email.html).toContain(
       "<strong>What has changed:</strong> Adds Flump Plus, the paid plan.",
     );
-    expect(email.html).toContain('<a href="mailto:support@flump.io">support@flump.io</a>');
+    expect(email.html).toMatch(/Questions\? Email us at <a [^>]*href="mailto:support@flump\.io"/);
+    // A service message: no way to unsubscribe from it is offered.
+    expect(`${email.html}${email.text}`.toLowerCase()).not.toMatch(/unsubscribe|stop these/);
     expect(email.html).toContain('<html lang="en-GB">');
   });
 
@@ -73,9 +77,12 @@ describe("legalNoticeEmail", () => {
 
   it("uses no em dashes or exclamation marks", () => {
     const email = legalNoticeEmail("terms", terms, new Date("2026-12-20T10:00:00Z"));
-    expect(`${email.subject}${email.text}${email.html.replace("<!DOCTYPE html>", "")}`).not.toMatch(
-      /[\u2014!]/,
-    );
+    // The words a person reads: the text between the body's tags. The style block and the tags
+    // themselves hold marks of their own.
+    const body = email.html.slice(email.html.indexOf("<body"));
+    const words = Array.from(body.matchAll(/>([^<>]+)</g), ([, text]) => text).join("");
+    expect(words).toContain("What has changed:");
+    expect(`${email.subject}${email.text}${words}`).not.toMatch(/[\u2014!]/);
   });
 });
 

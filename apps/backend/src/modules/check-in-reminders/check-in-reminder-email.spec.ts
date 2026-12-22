@@ -20,14 +20,14 @@ describe("checkInReminderEmail", () => {
         "Your monthly check-in is ready. When you have a few minutes, open Flump to update your balances for December 2026.",
         "Open your check-in: https://app.example.invalid/app/accounts/history?checkIn=1",
         `You get this email because you turned on check-in reminders. Stop these emails:\nhttps://app.example.invalid/email/unsubscribe?token=${token}\nYou can also turn them off in Settings.`,
-        "--\n© 2026 Flump Tech Ltd. Registered in England and Wales, company number 17648881. Registered office: 124 City Road, London, EC1V 2NX.\n",
+        "--\n© 2026 Flump Tech Ltd. Registered in England and Wales, company number 17648881. Registered office: 124 City Road, London, EC1V 2NX.\nPrivacy notice: https://flump.io/privacy\nSupport: support@flump.io\n",
       ].join("\n\n"),
     );
-    expect(email.html).toContain(
-      '<a href="https://app.example.invalid/app/accounts/history?checkIn=1">Open your check-in</a>',
+    expect(email.html).toMatch(
+      /<a class="button" href="https:\/\/app\.example\.invalid\/app\/accounts\/history\?checkIn=1"[^>]*>Open your check-in<\/a>/,
     );
     expect(email.html).toContain(
-      `<a href="https://app.example.invalid/email/unsubscribe?token=${token}">Stop these emails</a>`,
+      `href="https://app.example.invalid/email/unsubscribe?token=${token}"`,
     );
     expect(email.html).toContain('<html lang="en-GB">');
   });
