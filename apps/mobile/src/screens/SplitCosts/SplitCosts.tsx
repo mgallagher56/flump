@@ -56,7 +56,8 @@ export function SplitCosts({ offline, onRetry, onSignOut, onOpenGroup }: SplitCo
   const [adding, setAdding] = useState(false);
   const groups = query.data;
   const skeleton = useDelayedLoading(groups === undefined && query.error === null && !offline);
-  if (offline) {
+  // An open form keeps what was typed until the connection is back.
+  if (offline && !adding) {
     return <Offline onRetry={onRetry} onSignOut={onSignOut} />;
   }
 
@@ -129,6 +130,7 @@ export function SplitCosts({ offline, onRetry, onSignOut, onOpenGroup }: SplitCo
       )}
       <NewGroupSheet
         open={adding}
+        offline={offline}
         onClose={() => setAdding(false)}
         onCreated={(id) => {
           setAdding(false);
@@ -141,10 +143,12 @@ export function SplitCosts({ offline, onRetry, onSignOut, onOpenGroup }: SplitCo
 
 function NewGroupSheet({
   open,
+  offline,
   onClose,
   onCreated,
 }: {
   open: boolean;
+  offline: boolean;
   onClose: () => void;
   onCreated: (id: string) => void;
 }) {
@@ -154,15 +158,22 @@ function NewGroupSheet({
   const scroll = useRef<ScreenHandle>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // One save at a time, also between a press and the next render.
+  const sending = useRef(false);
   const close = () => {
     setError(null);
     onClose();
   };
 
   const send = async (group: CreateSplitGroupRequest) => {
+    if (sending.current) {
+      return;
+    }
+    sending.current = true;
     setSaving(true);
     setError(null);
     const outcome = await create(group);
+    sending.current = false;
     setSaving(false);
     if (outcome.status === "saved") {
       onCreated(group.id);
@@ -186,6 +197,7 @@ function NewGroupSheet({
             yourName={profile.data?.firstName ?? ""}
             makeId={Crypto.randomUUID}
             saving={saving}
+            offline={offline}
             error={error}
             onCreate={(group) => void send(group)}
             onInvalid={() => scroll.current?.scrollToTop()}

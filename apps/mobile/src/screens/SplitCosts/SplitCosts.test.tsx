@@ -1,6 +1,6 @@
 import { CreateSplitGroupRequest } from "@flump/api-contract";
 import type { SplitGroupSummaryDto } from "@flump/api-contract";
-import { render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { ApiProvider } from "../../data/ApiProvider";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import { LISBON, LISBON_SUMMARY } from "../../data/splitCostsTestData";
@@ -93,6 +93,23 @@ describe("SplitCosts", () => {
     await waitFor(() => expect(props.onOpenGroup).toHaveBeenCalledTimes(1));
     const [first, second] = api.calls.filter((c) => c.method === "POST");
     expect(second?.body).toEqual(first?.body);
+  });
+
+  it("two presses before the answer make one group", async () => {
+    const { api, props, user } = await show({
+      "GET /split-groups": () => ({ groups: [] }),
+      "POST /split-groups": () => LISBON,
+    });
+    await screen.findByText("Start your first group");
+    await user.press(screen.getByTestId("split-new-group"));
+    await user.type(screen.getByTestId("split-new-group-form-name"), "Lisbon");
+    const press: () => void = screen.getByTestId("split-new-group-form-submit").props.onClick;
+    await act(async () => {
+      press();
+      press();
+    });
+    await waitFor(() => expect(props.onOpenGroup).toHaveBeenCalledTimes(1));
+    expect(api.calls.filter((c) => c.method === "POST")).toHaveLength(1);
   });
 
   it("says a refused group may already be there", async () => {

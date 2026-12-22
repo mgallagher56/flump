@@ -392,6 +392,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("split costs (real Po
         });
       }
       expect((await service.get(SAM, id)).costs).toEqual([first.cost]);
+      await service.deleteCost(SAM, id, dinner.id);
+      await expect(service.addCost(SAM, id, dinner)).rejects.toMatchObject({ status: 409 });
     });
 
     it("keeps what was paid in another currency, and checks the rate", async () => {
@@ -443,6 +445,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("split costs (real Po
         edit,
         version(added.updatedAt),
       );
+      // The apps tell a cost nobody has touched since it was added by its two times being the same.
+      expect(added.updatedAt).toBe(added.createdAt);
+      expect(saved.updatedAt).not.toBe(saved.createdAt);
       expect(saved).toMatchObject({
         what: "Late dinner",
         amount: 40,

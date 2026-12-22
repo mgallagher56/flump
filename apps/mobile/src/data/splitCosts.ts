@@ -44,6 +44,9 @@ const GroupList = AnyObject.extend({ groups: SplitGroupSummaryDto.strip().array(
 const Group = SplitGroupResponse.extend({
   people: SplitPersonDto.strip().array(),
   costs: SplitCostDto.extend({
+    // A way of splitting this version does not know still says what each person's part is, so the
+    // cost reads as one split by exact amounts, and the balances stay right.
+    method: SplitCostDto.shape.method.catch("exact"),
     parts: SplitCostDto.shape.parts.element.strip().array(),
   })
     .strip()
@@ -52,6 +55,7 @@ const Group = SplitGroupResponse.extend({
 }).strip();
 const ActivityList = AnyObject.extend({ activity: AnyObject.array() });
 const ActivityLine = SplitActivityDto.strip();
+const Changed = SplitActivityDto.shape.changed.element;
 
 /** One group as its page reads it: newest activity first. */
 export interface SplitGroupRead {
@@ -87,7 +91,11 @@ async function fetchGroup(
   return {
     group,
     activity: activity.flatMap((row) => {
-      const line = ActivityLine.safeParse(row);
+      // A changed detail this version has no word for is left out, and the line stays.
+      const changed = Array.isArray(row.changed)
+        ? row.changed.filter((one) => Changed.safeParse(one).success)
+        : row.changed;
+      const line = ActivityLine.safeParse({ ...row, changed });
       return line.success ? [line.data] : [];
     }),
   };
@@ -115,6 +123,27 @@ export function useSplitGroup(id: string, { enabled }: { enabled: boolean }) {
 /** The group is not there for this person: deleted, left, or never theirs. */
 export const isGroupGone = (error: unknown): boolean =>
   error instanceof BackendError && error.status === 404 && !isAreaClosed(error);
+
+/**
+ * Whether the group now read shows that a change was made, whatever its answer was. An edit or a
+ * new cost or person says nothing here: their forms stay open, to be sent again.
+ */
+export function hasLanded(change: SplitChange, group: SplitGroupResponse): boolean {
+  switch (change.intent) {
+    case "add-payment":
+      return group.payments.some((p) => p.id === change.body.id);
+    case "delete-payment":
+      return !group.payments.some((p) => p.id === change.id);
+    case "delete-cost":
+      return !group.costs.some((c) => c.id === change.id);
+    case "restore-cost":
+      return group.costs.some((c) => c.id === change.id);
+    case "remove-person":
+      return !group.people.some((p) => p.id === change.id);
+    default:
+      return false;
+  }
+}
 
 /** One change to a group. `version` is the `updatedAt` the form was opened with. */
 export type SplitChange =

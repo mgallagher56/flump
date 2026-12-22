@@ -8,6 +8,7 @@ import {
 } from "@flump/copy/splitCosts";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
+import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
@@ -31,6 +32,8 @@ export interface SplitPaymentFormProps {
   currency: string;
   /** Today in London, "YYYY-MM-DD". */
   todayIso: string;
+  /** The connection dropped with the form open: it stays, and saves once Flump answers. */
+  offline?: boolean;
   saving?: boolean;
   error?: string | null;
   onSave: (payment: Omit<AddSplitPaymentRequest, "id">) => void;
@@ -47,6 +50,7 @@ export function SplitPaymentForm({
   people,
   currency,
   todayIso,
+  offline = false,
   saving = false,
   error = null,
   onSave,
@@ -70,7 +74,7 @@ export function SplitPaymentForm({
   const wrong = amountLine ?? samePerson ?? dateLine;
 
   const submit = () => {
-    if (saving) {
+    if (saving || offline) {
       return;
     }
     setTried(true);
@@ -87,6 +91,9 @@ export function SplitPaymentForm({
         {COPY.title}
       </Text>
       <Text color="secondary">{COPY.description}</Text>
+      {offline ? (
+        <InlineAlert tone="info" message={SAVE_NEEDS_CONNECTION} testID={`${testID}-offline`} />
+      ) : null}
       {error ? <InlineAlert message={error} testID={`${testID}-error`} /> : null}
       {tried && wrong ? <InlineAlert message={FIX_FIELDS} testID={`${testID}-fix`} /> : null}
       <FormField label={COPY.from}>
@@ -125,7 +132,13 @@ export function SplitPaymentForm({
         />
       </FormField>
       <View style={styles.actions}>
-        <Button label={COPY.save} pending={saving} testID={`${testID}-submit`} onPress={submit} />
+        <Button
+          label={COPY.save}
+          pending={saving}
+          disabled={offline}
+          testID={`${testID}-submit`}
+          onPress={submit}
+        />
         <Button
           label={COPY.cancel}
           variant="ghost"

@@ -1,3 +1,9 @@
+import {
+  AddSplitCostRequest,
+  AddSplitPaymentRequest,
+  SplitPersonRequest,
+} from "@flump/api-contract";
+import { CONFLICT_MESSAGE } from "@flump/copy/conflict";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
@@ -19,7 +25,7 @@ import type { SplitGroupViewProps } from "./SplitGroupView";
 
 const show = (props: Partial<SplitGroupViewProps> = {}) => {
   const save = vi.fn<SplitGroupViewProps["save"]>();
-  render(
+  const page = (now: Partial<SplitGroupViewProps>) => (
     <MemoryRouter>
       <SplitGroupView
         activity={LISBON_ACTIVITY}
@@ -28,10 +34,17 @@ const show = (props: Partial<SplitGroupViewProps> = {}) => {
         state={IDLE}
         today={TODAY}
         {...props}
+        {...now}
       />
-    </MemoryRouter>,
+    </MemoryRouter>
   );
-  return { save, user: userEvent.setup() };
+  const { rerender } = render(page({}));
+  return {
+    save,
+    user: userEvent.setup(),
+    /** The page with an answer, or new details, in place of the ones it had. */
+    answer: (now: Partial<SplitGroupViewProps>) => rerender(page(now)),
+  };
 };
 const list = (name: string) => within(screen.getByRole("list", { name }));
 
@@ -47,6 +60,43 @@ const pay = (from: string, amount: number, id: string) => ({
 // Which sections are open is remembered.
 beforeEach(() => localStorage.clear());
 
+const LATER = "2026-12-21T09:00:00.000Z";
+const refused = { ...IDLE, error: "That change could not be saved." };
+const dialog = () => within(screen.getByRole("dialog"));
+
+const museum = (id: string, amount: number, updatedAt: string) => ({
+  ...LISBON,
+  costs: [
+    {
+      id,
+      what: "Museum",
+      amount,
+      paidBy: SAM,
+      date: TODAY,
+      method: "equal" as const,
+      parts: [SAM, PRIYA, TOM].map((personId) => ({
+        personId,
+        amount: amount / 3,
+        shares: null,
+      })),
+      original: null,
+      addedBy: SAM,
+      createdAt: VERSION,
+      updatedAt,
+    },
+    ...LISBON.costs,
+  ],
+});
+
+const addMuseum = async () => {
+  const shown = show();
+  await shown.user.click(screen.getByRole("button", { name: "Add a cost" }));
+  await shown.user.type(dialog().getByLabelText(/^Amount/), "30");
+  await shown.user.type(dialog().getByLabelText(/^What/), "Museum");
+  await shown.user.click(dialog().getByRole("button", { name: "Save" }));
+  const id = AddSplitCostRequest.parse(shown.save.mock.calls[0]?.[0].payload).id;
+  return { ...shown, id };
+};
 describe("SplitGroupView", () => {
   it("opens with where the reader stands and what the group cost them", () => {
     show();
@@ -163,5 +213,90 @@ describe("SplitGroupView", () => {
     expect(screen.queryByRole("heading", { name: "Settle up" })).toBeNull();
     await user.click(screen.getByTestId("split-add-cost"));
     expect(screen.getByRole("dialog", { name: "Add a cost" })).toBeDefined();
+  });
+
+  describe("an add whose answer was lost, once it is seen to have been saved", () => {
+    it("is corrected by the form that sent it, while nobody else has touched it", async () => {
+      const { id, save, answer, user } = await addMuseum();
+      answer({ state: refused, group: museum(id, 30, VERSION) });
+      await user.click(dialog().getByRole("button", { name: "Save" }));
+      expect(save).toHaveBeenLastCalledWith(
+        expect.objectContaining({ intent: "update-cost", id, version: VERSION }),
+      );
+    });
+
+    it("never undoes somebody else's change to it: the form starts again from theirs", async () => {
+      const { id, save, answer, user } = await addMuseum();
+      answer({ state: refused, group: museum(id, 60, LATER) });
+      await user.click(dialog().getByRole("button", { name: "Save" }));
+      expect(save).toHaveBeenCalledTimes(1);
+      expect(dialog().getByText(CONFLICT_MESSAGE)).toBeDefined();
+      expect(dialog().getByLabelText(/^Amount/)).toHaveProperty("value", "60");
+      await user.click(dialog().getByRole("button", { name: "Save" }));
+      expect(save).toHaveBeenLastCalledWith(
+        expect.objectContaining({ intent: "update-cost", id, version: LATER }),
+      );
+    });
+
+    it("holds for a person too: a name somebody else changed is not changed back", async () => {
+      const { save, answer, user } = show();
+      await user.click(screen.getByRole("button", { name: "Add a person" }));
+      await user.type(dialog().getByLabelText(/^Name/), "An");
+      await user.click(dialog().getByRole("button", { name: "Save" }));
+      const id = SplitPersonRequest.parse(save.mock.calls[0]?.[0].payload).id;
+      const withName = (name: string) => ({
+        state: refused,
+        group: {
+          ...LISBON,
+          people: [
+            ...LISBON.people,
+            { id, name, hasFlump: false, hasLeft: false, updatedAt: VERSION },
+          ],
+        },
+      });
+      answer(withName("An"));
+      await user.type(dialog().getByLabelText(/^Name/), "a");
+      await user.click(dialog().getByRole("button", { name: "Save" }));
+      expect(save).toHaveBeenLastCalledWith(
+        expect.objectContaining({ intent: "update-person", id, payload: { name: "Ana" } }),
+      );
+      answer(withName("Annabel"));
+      await user.click(dialog().getByRole("button", { name: "Save" }));
+      expect(save).toHaveBeenCalledTimes(2);
+      expect(dialog().getByLabelText(/^Name/)).toHaveProperty("value", "Annabel");
+    });
+  });
+
+  it("a payment tried again from a new form after a lost answer is the same payment", async () => {
+    const { answer, save, user } = show();
+    const tryOnce = async () => {
+      await user.click(screen.getByRole("button", { name: "Mark as paid: Tom pays you" }));
+      await user.click(dialog().getByRole("button", { name: "Save" }));
+    };
+    const ids = () =>
+      save.mock.calls.map(([sent]) => AddSplitPaymentRequest.parse(sent.payload).id);
+    await tryOnce();
+    answer({ state: { ...IDLE, error: "Flump is not answering." } });
+    await user.click(dialog().getByRole("button", { name: "Cancel" }));
+    await tryOnce();
+    expect(ids()[1]).toBe(ids()[0]);
+    // Once that one is recorded, the next is another payment.
+    answer({ state: { ...IDLE, count: 1 } });
+    await tryOnce();
+    expect(ids()[2]).not.toBe(ids()[0]);
+  });
+
+  it("says nothing went wrong when what it was to delete has gone", async () => {
+    const tom = pay(TOM, 30, "00000000-0000-4000-8000-000000000201");
+    const { answer, save, user } = show({ group: { ...LISBON, payments: [tom] } });
+    await user.click(screen.getByRole("button", { name: /^Payments/ }));
+    await user.click(screen.getByRole("button", { name: /^Delete payment/ }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete payment" }),
+    );
+    expect(save).toHaveBeenCalledTimes(1);
+    answer({ state: refused, group: LISBON });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.queryByText(refused.error)).toBeNull();
   });
 });

@@ -14,12 +14,14 @@ import {
   originalLine,
   paidByLine,
   paidLine,
+  paymentRecordedLine,
   paysLine,
   putBackLabel,
   removePersonTitle,
   SPLIT_CONFIRM,
   SPLIT_COST_FORM,
   SPLIT_COSTS_PAGE,
+  SPLIT_GONE,
   SPLIT_GROUP_PAGE as COPY,
   SPLIT_PHONE,
   SPLIT_SAVED,
@@ -31,7 +33,7 @@ import { getUkCalendarDate } from "@flump/finance-engine/self-assessment";
 import { groupChanges, groupStanding } from "@flump/finance-engine/split-costs";
 import { formatDate } from "@flump/format";
 import * as Crypto from "expo-crypto";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { Button } from "../../components/Button/Button";
@@ -56,7 +58,8 @@ import { SplitPersonForm } from "../../components/SplitPersonForm/SplitPersonFor
 import { SplitRow } from "../../components/SplitRow/SplitRow";
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
-import { isGroupGone, useSplitGroup, useSplitGroupChanges } from "../../data/splitCosts";
+import { TRY_AGAIN } from "../../copy/auth";
+import { hasLanded, isGroupGone, useSplitGroup, useSplitGroupChanges } from "../../data/splitCosts";
 import type { SplitChange, SplitGroupRead } from "../../data/splitCosts";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
@@ -96,10 +99,9 @@ export function SplitGroup({
   now = () => new Date(),
 }: SplitGroupProps) {
   const query = useSplitGroup(id, { enabled: !offline });
-  const scroll = useRef<ScreenHandle>(null);
   const loading = query.data === undefined && query.error === null;
   const skeleton = useDelayedLoading(loading && !offline);
-  if (offline) {
+  if (offline && query.data === undefined) {
     return <Offline onRetry={onRetry} onSignOut={onSignOut} />;
   }
   // Even with the group still held: once it is gone, nothing on its page is true any more.
@@ -135,14 +137,19 @@ export function SplitGroup({
     );
   }
   return (
-    <Screen edges={EDGES} testID="split-group" ref={scroll} onRefresh={() => query.refetch()}>
-      <GroupPage
-        read={query.data}
-        now={now}
-        onLeft={onOpenList}
-        onScrollTop={() => scroll.current?.scrollToTop()}
-      />
-    </Screen>
+    <GroupPage
+      read={query.data}
+      now={now}
+      outOfDate={query.error !== null}
+      reading={query.isFetching}
+      onReadAgain={async () => {
+        await query.refetch();
+      }}
+      offline={offline}
+      onRetry={onRetry}
+      onSignOut={onSignOut}
+      onLeft={onOpenList}
+    />
   );
 }
 
@@ -163,6 +170,14 @@ type Open =
 
 type Question = "delete-cost" | "remove-person";
 
+/** What went wrong, shown where it belongs: on the form that sent it, or on the page (null). */
+interface Problem {
+  from: Open | null;
+  line: string;
+  /** The save it came from. There is none where somebody else deleted what was open. */
+  tried?: { request: SplitChange; status: "conflict" | "refused" | "failed" };
+}
+
 interface Message {
   text: string;
   count: number;
@@ -173,30 +188,54 @@ const newCost = (): Open => ({ kind: "add-cost", newId: Crypto.randomUUID() });
 function GroupPage({
   read,
   now,
+  outOfDate,
+  reading,
+  onReadAgain,
+  offline,
+  onRetry,
+  onSignOut,
   onLeft,
-  onScrollTop,
 }: {
   read: SplitGroupRead;
   now: () => Date;
+  /** The last read failed, so these figures are from an earlier one. */
+  outOfDate: boolean;
+  reading: boolean;
+  onReadAgain: () => Promise<void>;
+  offline: boolean;
+  onRetry: () => void;
+  onSignOut: () => void;
   onLeft: () => void;
-  onScrollTop: () => void;
 }) {
   const { group, activity } = read;
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { system, chosen } = useMotionPreference();
   const change = useSplitGroupChanges(group.id);
+  const pageScroll = useRef<ScreenHandle>(null);
   const sheetScroll = useRef<ScreenHandle>(null);
   const [open, setOpen] = useState<Open | null>(null);
   /** Asked over the open sheet, whose cost or person it is about. */
   const [asking, setAsking] = useState<Question | null>(null);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  /**
+   * The next payment's id, kept until one with it is known to be recorded. So a payment tried again
+   * after a lost answer, from the same form or a new one, is never recorded twice.
+   */
+  const [paymentId, setPaymentId] = useState(() => Crypto.randomUUID());
   const [toast, setToast] = useState<Message | null>(null);
-  /** The open form was refused as somebody had changed the same thing: it starts again from that. */
-  const [outOfDate, setOutOfDate] = useState(false);
   // One save at a time, also between a press and the next render.
   const sending = useRef(false);
+  /** Each id and name a new person was sent with: one whose answer was lost may have been saved. */
+  const addedAs = useRef(new Set<string>());
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const byId = new Map(group.people.map((p) => [p.id, p]));
   const openCost =
@@ -208,65 +247,113 @@ function GroupPage({
     (open?.kind === "edit-cost" && !openCost) ||
     (open?.kind === "edit-person" && !openPerson) ||
     (open?.kind === "delete-payment" && !openPayment);
-  // A payment has no edit: one that was saved by a try whose answer was lost is put right from the
-  // page, so its form closes.
-  const isRecorded =
-    open?.kind === "payment" && error !== null && group.payments.some((p) => p.id === open.newId);
   const version = open?.kind === "group" ? group.updatedAt : (openCost ?? openPerson)?.updatedAt;
-  if (!saving && (isGone || isRecorded)) {
-    // Deleted by somebody else, or saved already. What was refused is then said on the page.
-    setOpen(null);
+  const mine = problem?.from === open ? problem : null;
+
+  const say = (text: string) => setToast((last) => ({ text, count: (last?.count ?? 0) + 1 }));
+  const closeSheet = () => {
     setAsking(null);
-  } else if (outOfDate && open !== null && "form" in open && version && version !== open.form) {
-    // Only once the latest is here, so the form never holds old details under the new version.
-    setOutOfDate(false);
-    setOpen({ ...open, form: version });
+    setOpen(null);
+  };
+
+  if (!saving) {
+    const tried = problem?.tried;
+    if (tried && tried.request.intent !== "leave-group" && hasLanded(tried.request, group)) {
+      // The answer was lost, and the group shows the change was made: it is done, not to be done
+      // again. Only a payment refused for being there with other details still needs its line.
+      if (tried.status === "refused" && tried.request.intent === "add-payment") {
+        setProblem({ from: null, line: problem.line });
+      } else {
+        setProblem(null);
+        say(
+          tried.request.intent === "add-payment"
+            ? paymentRecordedLine(moneyIn(group.currency)(tried.request.body.amount))
+            : SPLIT_SAVED[tried.request.intent],
+        );
+      }
+      if (open !== null && problem.from === open) {
+        closeSheet();
+      }
+    } else if (isGone) {
+      closeSheet();
+      setProblem({ from: null, line: SPLIT_GONE });
+    } else if (
+      mine?.tried?.status === "conflict" &&
+      open !== null &&
+      "form" in open &&
+      version &&
+      version !== open.form
+    ) {
+      // Only once the latest is here, so the form never holds old details under the new version.
+      const again = { ...open, form: version };
+      setOpen(again);
+      // Its own refusal only: a later change is met by the next save, never by wiping the form.
+      setProblem({ from: again, line: mine.line });
+    }
   }
 
   const start = (next: Open) => {
-    setError(null);
+    setProblem(null);
     setToast(null);
-    setOutOfDate(false);
     setOpen(next);
   };
+  /** Only what the form was told goes with it: a save made from the page may have failed since. */
   const close = () => {
-    setError(null);
-    setAsking(null);
-    setOpen(null);
+    setProblem((now) => (now?.from === open ? null : now));
+    setToast(null);
+    closeSheet();
   };
 
-  /** One at a time. The sheet stays as it is until the answer, and only `next` decides what follows. */
-  const send = async (request: SplitChange, next: Open | null = null) => {
+  /**
+   * One at a time. What sent it stays as it is until the answer, and only that closes: a form
+   * opened while the page itself was saving is left alone.
+   */
+  const send = async (from: Open | null, request: SplitChange, next: Open | null = null) => {
     if (sending.current) {
       return;
     }
     sending.current = true;
     setSaving(true);
-    setError(null);
-    setOutOfDate(false);
+    setProblem((now) => (now?.from === from ? null : now));
     const outcome = await change(request);
     sending.current = false;
+    if (!mounted.current) {
+      return;
+    }
     setSaving(false);
     if (outcome.status === "saved") {
       if (request.intent === "leave-group") {
         onLeft();
         return;
       }
-      const text = SPLIT_SAVED[request.intent];
-      setToast((last) => ({ text, count: (last?.count ?? 0) + 1 }));
-      setOpen(next);
+      if (request.intent === "add-payment") {
+        setPaymentId(Crypto.randomUUID());
+      }
+      say(SPLIT_SAVED[request.intent]);
+      if (from !== null) {
+        setOpen((now) => (now === from ? next : now));
+      }
       if (next) {
         sheetScroll.current?.scrollToTop();
       }
       return;
     }
-    if (outcome.status === "conflict") {
-      setError(CONFLICT_MESSAGE);
-      setOutOfDate(true);
-    } else {
-      setError(outcome.status === "refused" ? outcome.line : SPLIT_PHONE.saveFailed);
-    }
-    onScrollTop();
+    const line = {
+      conflict: CONFLICT_MESSAGE,
+      failed: SPLIT_PHONE.saveFailed,
+      refused: outcome.status === "refused" ? outcome.line : "",
+    }[outcome.status];
+    setProblem({ from, line, tried: { request, status: outcome.status } });
+    (from === null ? pageScroll : sheetScroll).current?.scrollToTop();
+  };
+
+  /**
+   * An add whose answer was lost turns out to have been saved, and somebody has changed it since.
+   * Sending it again would undo their change, so the form starts again from what is there.
+   */
+  const startFromSaved = (again: Open) => {
+    setOpen(again);
+    setProblem({ from: again, line: CONFLICT_MESSAGE });
     sheetScroll.current?.scrollToTop();
   };
 
@@ -285,8 +372,12 @@ function GroupPage({
   const settling = standing.toSettle.length > 0;
   const today = getUkCalendarDate(now());
 
-  const startPayment = (draft: SplitPaymentDraft) =>
-    start({ kind: "payment", draft, newId: Crypto.randomUUID() });
+  const startPayment = (draft: SplitPaymentDraft) => {
+    const used = group.payments.some((p) => p.id === paymentId);
+    const newId = used ? Crypto.randomUUID() : paymentId;
+    setPaymentId(newId);
+    start({ kind: "payment", draft, newId });
+  };
 
   const costRow = (cost: SplitCostDto, i: number) => {
     const part = cost.parts.find((p) => p.personId === group.you);
@@ -361,7 +452,7 @@ function GroupPage({
                 pending: saving,
                 onPress: () => {
                   setToast(null);
-                  void send({ intent: "restore-cost", id: costId });
+                  void send(null, { intent: "restore-cost", id: costId });
                 },
               }
             : undefined
@@ -375,6 +466,7 @@ function GroupPage({
     <Toast key={toast.count} message={toast.text} testID="split-toast" />
   ) : null;
   const sheet = sheetOf(open, isGone);
+  const error = mine?.line ?? null;
 
   const form = (): ReactNode => {
     switch (open?.kind) {
@@ -388,17 +480,30 @@ function GroupPage({
             group={group}
             todayIso={today}
             saving={saving}
+            offline={offline}
             error={error}
             onSave={({ id, ...cost }, another) => {
-              // An add whose answer was lost, sent again with a correction, is by now an edit.
+              const next = another ? newCost() : null;
               const saved = group.costs.find((c) => c.id === id);
-              const from = open.kind === "edit-cost" ? open.form : saved?.updatedAt;
-              void send(
-                from === undefined
-                  ? { intent: "add-cost", body: { id, ...cost } }
-                  : { intent: "update-cost", id, body: cost, version: from },
-                another ? newCost() : null,
-              );
+              if (open.kind === "edit-cost") {
+                void send(
+                  open,
+                  { intent: "update-cost", id, body: cost, version: open.form },
+                  next,
+                );
+              } else if (!saved) {
+                void send(open, { intent: "add-cost", body: { id, ...cost } }, next);
+              } else if (saved.updatedAt === saved.createdAt) {
+                // Nobody has touched it since, so what is typed now is a correction to it.
+                const { updatedAt } = saved;
+                void send(
+                  open,
+                  { intent: "update-cost", id, body: cost, version: updatedAt },
+                  next,
+                );
+              } else {
+                startFromSaved({ kind: "edit-cost", id, form: saved.updatedAt });
+              }
             }}
             onDelete={() => setAsking("delete-cost")}
             onInvalid={() => sheetScroll.current?.scrollToTop()}
@@ -416,18 +521,24 @@ function GroupPage({
               openPerson !== undefined && !openPerson.hasFlump && !inUse.has(openPerson.id)
             }
             saving={saving}
+            offline={offline}
             error={error}
             onSave={(body) => {
+              const id = open.kind === "edit-person" ? open.id : open.newId;
+              const saved = byId.get(id);
               if (open.kind === "edit-person") {
-                void send({ intent: "update-person", id: open.id, body, version: open.form });
-                return;
+                void send(open, { intent: "update-person", id, body, version: open.form });
+              } else if (!saved) {
+                addedAs.current.add(`${id} ${body.name}`);
+                void send(open, { intent: "add-person", body: { id, name: body.name } });
+              } else if (addedAs.current.has(`${id} ${saved.name}`) && !saved.hasLeft) {
+                // Still as this form sent it, so what is typed now is a correction to it.
+                const { updatedAt } = saved;
+                addedAs.current.add(`${id} ${body.name}`);
+                void send(open, { intent: "update-person", id, body, version: updatedAt });
+              } else {
+                startFromSaved({ kind: "edit-person", id, form: saved.updatedAt });
               }
-              const saved = byId.get(open.newId);
-              void send(
-                saved
-                  ? { intent: "update-person", id: saved.id, body, version: saved.updatedAt }
-                  : { intent: "add-person", body: { id: open.newId, name: body.name } },
-              );
             }}
             onRemove={() => setAsking("remove-person")}
             onCancel={close}
@@ -441,8 +552,9 @@ function GroupPage({
             currency={group.currency}
             canChangeCurrency={canChangeCurrency}
             saving={saving}
+            offline={offline}
             error={error}
-            onSave={(body) => void send({ intent: "update-group", body, version: open.form })}
+            onSave={(body) => void send(open, { intent: "update-group", body, version: open.form })}
             onCancel={close}
           />
         );
@@ -455,9 +567,10 @@ function GroupPage({
             currency={group.currency}
             todayIso={today}
             saving={saving}
+            offline={offline}
             error={error}
             onSave={(payment) =>
-              void send({ intent: "add-payment", body: { id: open.newId, ...payment } })
+              void send(open, { intent: "add-payment", body: { id: open.newId, ...payment } })
             }
             onInvalid={() => sheetScroll.current?.scrollToTop()}
             onCancel={close}
@@ -472,13 +585,31 @@ function GroupPage({
     <Button label={COPY.addCost} testID="split-add-cost" onPress={() => start(newCost())} />
   );
 
+  // An open form keeps what was typed until the connection is back. With none, the page says so.
+  if (offline && !sheet) {
+    return <Offline onRetry={onRetry} onSignOut={onSignOut} />;
+  }
   return (
-    <>
+    <Screen edges={EDGES} testID="split-group" ref={pageScroll} onRefresh={onReadAgain}>
       <Text accessibilityRole="header" textStyle="heading.lg" wholeWords>
         {group.name}
       </Text>
       {sheet ? null : toastLine}
-      {error && !sheet ? <InlineAlert message={error} testID="split-group-alert" /> : null}
+      {problem?.from === null && !sheet ? (
+        <InlineAlert message={problem.line} testID="split-group-alert" />
+      ) : null}
+      {outOfDate ? (
+        <View style={styles.section}>
+          <InlineAlert tone="info" message={SPLIT_PHONE.outOfDate} testID="split-out-of-date" />
+          <Button
+            label={TRY_AGAIN}
+            variant="secondary"
+            pending={reading}
+            testID="split-read-again"
+            onPress={() => void onReadAgain()}
+          />
+        </View>
+      ) : null}
       <HeroFigure
         label={balance === 0 ? COPY.balance : balance > 0 ? COPY.youAreOwed : COPY.youOwe}
         value={Math.abs(balance)}
@@ -505,18 +636,23 @@ function GroupPage({
                     label={line}
                     figure={money(pay.amount)}
                     divided={i > 0}
-                    action={{
-                      label: COPY.markPaid,
-                      accessibilityLabel: markPaidLabel(line),
-                      onPress: () => startPayment(pay),
-                    }}
+                    // Never from held figures: the payment may be there already.
+                    action={
+                      outOfDate
+                        ? undefined
+                        : {
+                            label: COPY.markPaid,
+                            accessibilityLabel: markPaidLabel(line),
+                            onPress: () => startPayment(pay),
+                          }
+                    }
                     testID={`split-settle-${pay.from}-${pay.to}`}
                   />
                 );
               })}
             </Card>
           ) : null}
-          {others.length > 0 ? (
+          {others.length > 0 && !outOfDate ? (
             <Button
               label={COPY.recordPayment}
               variant="secondary"
@@ -637,7 +773,7 @@ function GroupPage({
           onConfirm={() => {
             setAsking(null);
             if (openCost) {
-              void send({ intent: "delete-cost", id: openCost.id });
+              void send(open, { intent: "delete-cost", id: openCost.id });
             }
           }}
           onCancel={() => setAsking(null)}
@@ -650,7 +786,7 @@ function GroupPage({
           onConfirm={() => {
             setAsking(null);
             if (openPerson) {
-              void send({ intent: "remove-person", id: openPerson.id });
+              void send(open, { intent: "remove-person", id: openPerson.id });
             }
           }}
           onCancel={() => setAsking(null)}
@@ -663,7 +799,7 @@ function GroupPage({
         confirmLabel={leavingDeletes ? SPLIT_CONFIRM.deleteGroup : SPLIT_CONFIRM.leave}
         onConfirm={() => {
           setOpen(null);
-          void send({ intent: "leave-group", deletesGroup: leavingDeletes });
+          void send(null, { intent: "leave-group", deletesGroup: leavingDeletes });
         }}
         onCancel={close}
       />
@@ -675,12 +811,12 @@ function GroupPage({
         onConfirm={() => {
           setOpen(null);
           if (openPayment) {
-            void send({ intent: "delete-payment", id: openPayment.id });
+            void send(null, { intent: "delete-payment", id: openPayment.id });
           }
         }}
         onCancel={close}
       />
-    </>
+    </Screen>
   );
 }
 

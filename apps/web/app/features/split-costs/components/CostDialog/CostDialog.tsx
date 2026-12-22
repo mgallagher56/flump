@@ -154,7 +154,9 @@ const CostForm: FC<
   const partOf = new Map(split.ok ? split.parts.map((p) => [p.personId, p.amount]) : []);
 
   const paidLine = amountProblem(paid);
-  const rateLine = abroad && byRate && converted === null ? COPY.rateMissing : undefined;
+  // The rate is only wrong once there is an amount for it to turn into.
+  const rateLine =
+    abroad && byRate && !paidLine && converted === null ? COPY.rateMissing : undefined;
   const chargedLine = abroad && !byRate ? amountProblem(charged) : undefined;
   const whatLine = what.trim() ? undefined : COPY.whatMissing;
   const dateLine = dateProblem(date);

@@ -3,6 +3,7 @@ import { SPLIT_NAME_MAX } from "@flump/api-contract";
 import { SPLIT_PERSON_FORM as COPY } from "@flump/copy/splitCosts";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
+import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { FormField } from "../FormField/FormField";
@@ -19,6 +20,8 @@ export interface SplitPersonFormProps {
   isYou?: boolean;
   /** Not in any cost or payment, so they can be taken out again. */
   canRemove?: boolean;
+  /** The connection dropped with the form open: it stays, and saves once Flump answers. */
+  offline?: boolean;
   saving?: boolean;
   error?: string | null;
   /** `hasLeft` is there only where the form offers it. */
@@ -34,6 +37,7 @@ export function SplitPersonForm({
   person,
   isYou = false,
   canRemove = false,
+  offline = false,
   saving = false,
   error = null,
   onSave,
@@ -50,7 +54,7 @@ export function SplitPersonForm({
   const offersLeft = person !== null && !isYou;
 
   const submit = () => {
-    if (saving) {
+    if (saving || offline) {
       return;
     }
     setTried(true);
@@ -64,6 +68,9 @@ export function SplitPersonForm({
       <Text accessibilityRole="header" textStyle="heading.md">
         {person ? COPY.editTitle : COPY.addTitle}
       </Text>
+      {offline ? (
+        <InlineAlert tone="info" message={SAVE_NEEDS_CONNECTION} testID={`${testID}-offline`} />
+      ) : null}
       {error ? <InlineAlert message={error} testID={`${testID}-error`} /> : null}
       <FormField
         label={COPY.name}
@@ -89,12 +96,18 @@ export function SplitPersonForm({
         />
       ) : null}
       <View style={styles.actions}>
-        <Button label={COPY.save} pending={saving} testID={`${testID}-submit`} onPress={submit} />
+        <Button
+          label={COPY.save}
+          pending={saving}
+          disabled={offline}
+          testID={`${testID}-submit`}
+          onPress={submit}
+        />
         {person && canRemove ? (
           <Button
             label={COPY.remove}
             variant="dangerSubtle"
-            disabled={saving}
+            disabled={saving || offline}
             testID={`${testID}-remove`}
             onPress={onRemove}
           />

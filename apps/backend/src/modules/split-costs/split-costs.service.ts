@@ -532,7 +532,8 @@ export class SplitCostsService {
       if (existing) {
         const saved = await this.partsOf(em, id);
         const { fields, parts } = readCost(open, id, body);
-        if (costChanges(existing, saved, fields, parts).length > 0) {
+        // Deleted since it was saved: never "added" when it is not there.
+        if (existing.deletedAt || costChanges(existing, saved, fields, parts).length > 0) {
           throw savedDifferently();
         }
         return { cost: costDto(existing, saved) };
