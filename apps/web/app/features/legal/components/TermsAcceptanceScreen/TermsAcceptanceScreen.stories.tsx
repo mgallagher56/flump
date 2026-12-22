@@ -196,3 +196,13 @@ export const NothingToDownload: Story = {
     await expectQuietDataRows(canvasElement, 1);
   },
 };
+
+export const OffersNews: Story = {
+  args: { offerNews: true },
+  play: async ({ canvasElement }) => {
+    const box = await within(canvasElement).findByRole("checkbox");
+    await expect(box).not.toBeChecked();
+  },
+};
+
+export const OffersNewsDark: Story = { ...OffersNews, globals: { theme: "dark" } };

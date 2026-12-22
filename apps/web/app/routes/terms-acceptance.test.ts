@@ -41,6 +41,10 @@ const required = {
   privacyNotice: page("0.2", "/privacy"),
 };
 
+/** Every read but the open areas answers `status`; no area is open. */
+const answering = (status: object) => async (path: string) =>
+  path === "/features/public" ? { features: [] } : status;
+
 const routeArgs = (request: Request): LoaderFunctionArgs => ({
   request,
   url: new URL(request.url),
@@ -79,7 +83,7 @@ describe("terms-acceptance loader", () => {
   });
 
   it("reads the status for the signed-in person and keeps a safe next page", async () => {
-    backendFetch.mockResolvedValue(required);
+    backendFetch.mockImplementation(answering(required));
     const res = await load("http://localhost/terms-acceptance?next=%2Fapp%2Fbudget");
     expect(res.data).toMatchObject({ status: required, next: "/app/budget" });
     expect(backendFetch).toHaveBeenCalledWith(
@@ -91,7 +95,7 @@ describe("terms-acceptance loader", () => {
   it("offers Download your data only when the account has something to export", async () => {
     const answer = (hasData: boolean) =>
       backendFetch.mockImplementation(async (path: string) =>
-        path === "/user-profile/export/summary" ? { hasData } : required,
+        path === "/user-profile/export/summary" ? { hasData } : answering(required)(path),
       );
     answer(false);
     expect((await load("http://localhost/terms-acceptance")).data).toMatchObject({
@@ -107,8 +111,26 @@ describe("terms-acceptance loader", () => {
     });
   });
 
+  it.each([
+    { features: ["mailingList"], firstTime: true, offerNews: true },
+    { features: ["budget"], firstTime: true, offerNews: false },
+    { features: null, firstTime: true, offerNews: false },
+    { features: ["mailingList"], firstTime: false, offerNews: false },
+  ])("offers news only to a new person, while it is open to all: %o", async (c) => {
+    backendFetch.mockImplementation(async (path: string) => {
+      if (path !== "/features/public") {
+        return { ...required, firstTime: c.firstTime };
+      }
+      if (c.features === null) {
+        throw refusal(500);
+      }
+      return { features: c.features };
+    });
+    expect((await load("http://localhost/terms-acceptance")).data.offerNews).toBe(c.offerNews);
+  });
+
   it("never sends the person off this site afterwards", async () => {
-    backendFetch.mockResolvedValue(required);
+    backendFetch.mockImplementation(answering(required));
     const res = await load("http://localhost/terms-acceptance?next=https%3A%2F%2Fevil.example");
     expect(res.data.next).toBe("/app");
   });
@@ -169,6 +191,34 @@ describe("terms-acceptance action", () => {
     );
     expect(thrown.status).toBe(302);
     expect(thrown.headers.get("Location")).toBe("/app/onboarding");
+  });
+
+  it("joins the news list only when the box is ticked, after the agreement is saved", async () => {
+    backendFetch.mockResolvedValue({});
+    const fields = { termsVersion: "0.1", privacyNoticeVersion: "0.2", next: "/app" };
+    const agree = (more: Record<string, string>) =>
+      post({ ...fields, ...more }).catch((error: unknown) => error);
+    const asked = () => backendFetch.mock.calls.map(([path]) => path);
+    await agree({});
+    expect(asked()).toEqual(["/user-profile/terms-acceptance"]);
+    backendFetch.mockClear();
+    await agree({ news: "yes", newsConsentVersion: "shown" });
+    expect(asked()).toEqual(["/user-profile/terms-acceptance", "/news-emails"]);
+    expect(backendFetch.mock.calls[1]?.[1]?.body).toMatchObject({ consentVersion: "shown" });
+
+    // A refused join does not hold the person up.
+    backendFetch.mockImplementation(async (path: string) => {
+      if (path === "/news-emails") {
+        throw refusal(409);
+      }
+      return {};
+    });
+    expect(responseOf(await agree({ news: "yes" })).headers.get("Location")).toBe("/app");
+
+    // Terms not saved: no consent is recorded either.
+    backendFetch.mockReset().mockRejectedValue(refusal(500));
+    await agree({ news: "yes" });
+    expect(asked()).toEqual(["/user-profile/terms-acceptance"]);
   });
 
   it("says the pages changed when the versions are no longer the newest", async () => {

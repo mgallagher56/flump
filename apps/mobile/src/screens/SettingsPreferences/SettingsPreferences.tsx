@@ -1,7 +1,9 @@
+import { NEWS_EMAIL_CONSENT } from "@flump/api-contract";
 import { DATE_REMINDERS } from "@flump/copy/dateReminders";
 import {
   CHECK_IN_REMINDER,
   checkInDayLabel,
+  NEWS_EMAILS,
   PHONE_TABS,
   PROFILE,
   QUICK_ACTIONS,
@@ -42,6 +44,8 @@ import { useAccounts } from "../../data/checkIn";
 import { useCheckInReminders, useSetCheckInReminders } from "../../data/checkInReminders";
 import { isFeatureOn, useFeatures } from "../../data/features";
 import type { RolloutFeatures } from "../../data/features";
+import { useNewsEmails, useSetNewsEmails } from "../../data/newsEmails";
+import { isEmailUnverified } from "../../data/problems";
 import { profileEmploymentType } from "../../data/profile";
 import type { AppProfile } from "../../data/profile";
 import type { CheckInReminder, CheckInReminderState } from "../../device/checkInReminder";
@@ -215,6 +219,7 @@ function PreferencesForm({
         reminders={dateReminders}
         now={now}
       />
+      <NewsEmails offline={offline} />
     </Screen>
   );
 }
@@ -612,5 +617,44 @@ function EmailReminder({ offline }: { offline: boolean }) {
         }
       }}
     />
+  );
+}
+
+/**
+ * News and offers by email, web's switch: off until turned on, in the consent wording, and always
+ * there to turn off for someone who gets them. Read online only: a failed read shows nothing.
+ */
+function NewsEmails({ offline }: { offline: boolean }) {
+  const news = useNewsEmails(!offline);
+  const change = useSetNewsEmails();
+  if (!news.data || !(news.data.available || news.data.subscribed)) {
+    return null;
+  }
+  return (
+    <Group
+      title={NEWS_EMAILS.title}
+      error={
+        change.isError
+          ? isEmailUnverified(change.error)
+            ? NEWS_EMAILS.unverified
+            : SAVE.failed
+          : undefined
+      }
+      testID="settings-news-emails"
+    >
+      <Switch
+        label={NEWS_EMAIL_CONSENT.label}
+        hint={NEWS_EMAIL_CONSENT.hint}
+        value={news.data.subscribed}
+        busy={change.isPending}
+        disabled={offline}
+        testID="settings-news-emails-switch"
+        onValueChange={(next) => {
+          if (!change.isPending) {
+            change.mutate(next);
+          }
+        }}
+      />
+    </Group>
   );
 }

@@ -200,6 +200,22 @@ export const actions = cva({
   base: { display: "flex", flexDirection: "column", gap: "4" },
 });
 
+/** The optional news box, set apart from the agreement by its own border. */
+export const newsGroup = cva({
+  base: {
+    margin: 0,
+    padding: "4",
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: "border.subtle",
+    borderRadius: "md",
+  },
+});
+
+export const newsLegend = cva({
+  base: { textStyle: "body.sm", color: "text.secondary", paddingX: "1" },
+});
+
 export const legalLink = cva({
   base: {
     color: "primary",

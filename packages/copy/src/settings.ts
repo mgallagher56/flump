@@ -52,6 +52,15 @@ export const MOTION = {
   pause: "Pause motion",
 } as const;
 
+/**
+ * News and offers by email. The switch's own label and hint are the consent wording
+ * (NEWS_EMAIL_CONSENT in `@flump/api-contract`), kept there with its version.
+ */
+export const NEWS_EMAILS = {
+  title: "News by email",
+  unverified: "Verify the email address you sign in with first, then try again.",
+} as const;
+
 /** What a save says. */
 export const SAVE = {
   saved: SAVED,

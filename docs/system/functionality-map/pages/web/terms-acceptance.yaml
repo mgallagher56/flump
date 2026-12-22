@@ -7,12 +7,15 @@ purpose: |-
   Ask a signed-in person to agree to the terms of use and show them the privacy notice before they use Flump, and again when either changes.
   When only the privacy notice changed, the person is asked to read it and select Continue, carrying on under the terms they already agreed to; nothing new is agreed.
   A terms change not yet in force shows its date and can be agreed early.
+  While the mailingList rollout flag (Off by default) is on for everyone, a new person also sees an unticked, optional box for news and offers by email, apart from the agreement; ticking it sends PUT /v1/news-emails once the agreement is saved.
   It lets someone who does not agree download their data (only when the account has something to export), delete their account or sign out.
 route_file: apps/web/app/routes/terms-acceptance.tsx
 
 sections:
   - id: terms-agreement
     component: apps/web/app/features/legal/components/TermsAcceptanceScreen/TermsAcceptanceScreen.tsx
+    facts_read:
+      - news-email-consent
 
   - id: terms-data-export
     component: apps/web/app/features/settings/components/DataExportSection/DataExportSection.tsx

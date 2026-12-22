@@ -3507,7 +3507,7 @@ facts:
       - {
           surface: settings,
           path: apps/backend/src/modules/news-emails/news-emails.service.ts,
-          note: "PUT /v1/news-emails, for Settings and sign-up (screens in a later PR). POST /v1/news-emails/confirm (public, the website form's confirm link) adds a row with no user id and a keyed one-way code of the address, which moves to the account that signs in with it.",
+          note: "PUT /v1/news-emails, from the Settings switch (web route action and mobile Settings, Preferences) and the box on the first-time terms page. POST /v1/news-emails/confirm (public, the website form's confirm link) adds a row with no user id and a keyed one-way code of the address, which moves to the account that signs in with it.",
         }
       - {
           surface: settings,
@@ -3515,6 +3515,15 @@ facts:
           note: "POST /v1/webhooks/resend: an unsubscribe at Resend turns it off with source resend; it never turns it on",
         }
     readers:
+      - {
+          surface: settings,
+          path: apps/web/app/features/settings/components/NewsEmailSetting,
+          note: "GET /v1/news-emails: the switch, shown while the person can join or still gets the emails",
+        }
+      - {
+          surface: mobile-settings,
+          path: apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx,
+        }
       - {
           surface: settings,
           path: apps/backend/src/modules/news-emails/news-emails.sync.ts,

@@ -1,0 +1,17 @@
+id: email-confirm
+app: web
+route: /email/confirm
+title: Confirm your email address
+auth: public
+purpose: |-
+  The page the news confirm email's button opens, for someone who asked for news and offers by email on the website.
+  Signed out, no account data and no figures, noindex.
+  Opening it only shows a "Sign me up" button; the button posts the link's token to the public POST /v1/news-emails/confirm, which adds the address to the list at Resend, and the page then says so.
+  A link older than 7 days, or used before a later choice, says that it no longer works.
+route_file: apps/web/app/routes/email.confirm.tsx
+
+sections:
+  - id: news-confirm-notice
+    component: apps/web/app/features/email/components/NewsConfirmNotice/NewsConfirmNotice.tsx
+    facts_read:
+      - news-email-consent
