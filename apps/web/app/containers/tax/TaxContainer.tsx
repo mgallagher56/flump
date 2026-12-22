@@ -54,8 +54,8 @@ import { TaxReservePanel } from "~/features/tax/components/TaxReservePanel/TaxRe
 import { TaxSourcesPanel } from "~/features/tax/components/TaxSourcesPanel/TaxSourcesPanel";
 import { TaxYearBar } from "~/features/tax/components/TaxYearBar/TaxYearBar";
 import { TaxYearComparison } from "~/features/tax/components/TaxYearComparison/TaxYearComparison";
-import { useRatePeriodsEditor } from "~/features/tax/hooks/useRatePeriodsEditor";
 import type { DriveReceiptsConfig } from "~/features/tax/driveReceipts";
+import { useRatePeriodsEditor } from "~/features/tax/hooks/useRatePeriodsEditor";
 import { useTaxRecordEditor } from "~/features/tax/hooks/useTaxRecordEditor";
 import { calculatedInterestOffers, rateDatesOnlyMortgages } from "~/features/tax/linkedAccounts";
 import type { TaxAccount } from "~/features/tax/linkedAccounts";
