@@ -94,7 +94,8 @@ describe("featureIndex: one source of truth with the app", () => {
       expect(FEATURES_DOC, `${id} (${route})`).toContain(`\`${route}\``);
     }
     expect(FEATURES_DOC).toContain("**Dark and light themes**");
-    expect(FEATURES_DOC).toMatch(/`\/features`.*`FeatureIndex`/);
+    // Inside the page's own block, which ends at the next heading.
+    expect(FEATURES_DOC).toMatch(/^#### `\/features`\n[^#]*`FeatureIndex`/m);
   });
 });
 

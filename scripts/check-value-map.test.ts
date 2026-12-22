@@ -405,6 +405,12 @@ describe("stale-views", () => {
     expect(staleViews(map, (name) => views[name] ?? null, same)).toEqual([]);
   });
 
+  test("by-page gives each value its own line, so two PRs on one page do not clash", () => {
+    const lines = defined(views["by-page.md"]).split("\n");
+    expect(lines.filter((line) => line.startsWith("  - [")).length).toBeGreaterThan(1);
+    expect(lines.filter((line) => line.split("](by-fact.md#").length > 2)).toEqual([]);
+  });
+
   test("a view edited by hand, or a map changed without regenerating, fails", () => {
     expect(
       staleViews(map, (name) => (name === "links.md" ? "edited" : (views[name] ?? null)), same),

@@ -2,8 +2,6 @@
 
 # Functionality map: overview
 
-Mapped pages: 86 | Sections: 572 | Excluded routes: 24
-
 ## web
 
 ### account-deleted: Your account has been deleted (or Finish deleting your account when deletion stopped halfway)
@@ -11,180 +9,180 @@ Mapped pages: 86 | Sections: 572 | Excluded routes: 24
 - Route: `/account-deleted` (auth: `public`, file: `apps/web/app/routes/account-deleted.tsx`)
 - Purpose: Confirm that the user's account and data have been removed, or let them finish removing their login when deletion stopped halfway.
 
-| Section                | Component                                                                                 | Facts read | Figures |
-| ---------------------- | ----------------------------------------------------------------------------------------- | ---------- | ------- |
-| `deleted-confirmation` | `apps/web/app/features/settings/components/AccountDeletedNotice/AccountDeletedNotice.tsx` | -          | -       |
-| `finish-deletion`      | `apps/web/app/features/settings/components/FinishDeletionPanel/FinishDeletionPanel.tsx`   | -          | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `deleted-confirmation` | `apps/web/app/features/settings/components/AccountDeletedNotice/AccountDeletedNotice.tsx` | - | - |
+| `finish-deletion` | `apps/web/app/features/settings/components/FinishDeletionPanel/FinishDeletionPanel.tsx` | - | - |
 
 ### account-detail: The account's name
 
 - Route: `/app/accounts/:account` (auth: `required`, file: `apps/web/app/routes/app.accounts.$account.tsx`)
 - Purpose: View an account's current balance (or amount owed), update its balance quickly, set and manage a savings or investment account's goals (progress, estimated time to reach each, savings with it spent), set a card's, loan's or mortgage's paid-off-by month and see the monthly payment it takes against the saved payment (other account types keep goals saved earlier but take no new ones), inspect its monthly balance history, edit or delete the account, and jump to the mortgage or debt page for those account types.
 
-| Section                | Component                                                                             | Facts read                                                                                                                                                                                                                 | Figures                                   |
-| ---------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| `header`               | `apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.tsx`  | -                                                                                                                                                                                                                          | -                                         |
-| `hero`                 | `apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.tsx`  | `account-name`, `account-type`, `account-balance`, `balance-history`, `net-worth-choices`, `ownership-share`                                                                                                               | `account-shown-balance`                   |
-| `quick-balance-update` | `apps/web/app/features/accounts/components/QuickBalanceUpdate/QuickBalanceUpdate.tsx` | `account-balance`, `ownership-share`                                                                                                                                                                                       | -                                         |
-| `savings-goals`        | `apps/web/app/features/savings/components/SavingsGoals/SavingsGoals.tsx`              | `account-goal`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share`                                                                                                                             | `savings-goal-progress`, `savings-total`  |
-| `payoff-goal`          | `apps/web/app/features/debt/components/PayoffGoal/PayoffGoal.tsx`                     | `account-goal`, `account-balance`, `account-rate`, `account-monthly-amount`, `card-limit-and-zero-percent-end`                                                                                                             | `debt-payoff-goal`                        |
-| `goal-section`         | `apps/web/app/features/accounts/components/AccountGoalSection/AccountGoalSection.tsx` | `account-goal`, `account-balance`, `balance-history`                                                                                                                                                                       | -                                         |
-| `balance-history`      | `apps/web/app/components/accounts/AccountDetails/AccountDetails.tsx`                  | `balance-history`, `account-balance`, `account-rate`, `account-monthly-amount`, `investment-return`, `ownership-share`                                                                                                     | `account-balance-series`, `series-change` |
-| `owner-page-link`      | `apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.tsx`  | `account-type`                                                                                                                                                                                                             | -                                         |
-| `edit-account-dialog`  | `apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx`     | `account-name`, `account-type`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share`, `repayment-type`, `mortgage-term-and-fix-end`, `mortgage-property-link`, `card-limit-and-zero-percent-end` | -                                         |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.tsx` | - | - |
+| `hero` | `apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.tsx` | `account-name`, `account-type`, `account-balance`, `balance-history`, `net-worth-choices`, `ownership-share` | `account-shown-balance` |
+| `quick-balance-update` | `apps/web/app/features/accounts/components/QuickBalanceUpdate/QuickBalanceUpdate.tsx` | `account-balance`, `ownership-share` | - |
+| `savings-goals` | `apps/web/app/features/savings/components/SavingsGoals/SavingsGoals.tsx` | `account-goal`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share` | `savings-goal-progress`, `savings-total` |
+| `payoff-goal` | `apps/web/app/features/debt/components/PayoffGoal/PayoffGoal.tsx` | `account-goal`, `account-balance`, `account-rate`, `account-monthly-amount`, `card-limit-and-zero-percent-end` | `debt-payoff-goal` |
+| `goal-section` | `apps/web/app/features/accounts/components/AccountGoalSection/AccountGoalSection.tsx` | `account-goal`, `account-balance`, `balance-history` | - |
+| `balance-history` | `apps/web/app/components/accounts/AccountDetails/AccountDetails.tsx` | `balance-history`, `account-balance`, `account-rate`, `account-monthly-amount`, `investment-return`, `ownership-share` | `account-balance-series`, `series-change` |
+| `owner-page-link` | `apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.tsx` | `account-type` | - |
+| `edit-account-dialog` | `apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx` | `account-name`, `account-type`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share`, `repayment-type`, `mortgage-term-and-fix-end`, `mortgage-property-link`, `card-limit-and-zero-percent-end` | - |
 
 ### accounts: Your accounts
 
 - Route: `/app/accounts` (auth: `required`, file: `apps/web/app/routes/app.accounts._index.tsx`)
 - Purpose: View net worth across all saved accounts, with Home's trend bars of net worth at the recorded months (and today) beside the figure from the first check-in, grouped into what you own, what you owe and what is not counted, add new accounts, open individual account pages or net worth history, and run the monthly check-in.
 
-| Section                     | Component                                                                                        | Facts read                                                                                 | Figures                                                               |
-| --------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| `header`                    | `apps/web/app/containers/accounts/accountsContainer/AccountsContainer.tsx`                       | -                                                                                          | -                                                                     |
-| `net-worth-summary`         | `apps/web/app/features/accounts/components/AccountsGroupList/AccountsGroupList.tsx`              | `account-balance`, `ownership-share`, `net-worth-choices`, `home-value`, `balance-history` | `net-worth`, `net-worth-trend`                                        |
-| `accounts-lists`            | `apps/web/app/features/accounts/components/AccountsGroupList/AccountsGroupList.tsx`              | `account-name`, `account-type`, `account-balance`, `ownership-share`, `net-worth-choices`  | `net-worth`, `total-debts`, `account-groups`, `account-shown-balance` |
-| `empty-state`               | `apps/web/app/containers/accounts/accountsContainer/AccountsContainer.tsx`                       | -                                                                                          | -                                                                     |
-| `add-account-dialog`        | `apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx`                | -                                                                                          | -                                                                     |
-| `check-in-sheet`            | `apps/web/app/features/snapshot/components/CheckInSheet/CheckInSheet.tsx`                        | `account-balance`, `balance-history`, `check-in-done`                                      | `check-in-calculated-balance`, `net-worth`                            |
-| `household-currency-notice` | `apps/web/app/features/household/components/HouseholdCurrencyNotice/HouseholdCurrencyNotice.tsx` | -                                                                                          | -                                                                     |
-| `household-view`            | `apps/web/app/features/household/components/HouseholdAccountsView/HouseholdAccountsView.tsx`     | `account-name`, `account-type`, `account-balance`, `ownership-share`                       | `household-net-worth`                                                 |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/web/app/containers/accounts/accountsContainer/AccountsContainer.tsx` | - | - |
+| `net-worth-summary` | `apps/web/app/features/accounts/components/AccountsGroupList/AccountsGroupList.tsx` | `account-balance`, `ownership-share`, `net-worth-choices`, `home-value`, `balance-history` | `net-worth`, `net-worth-trend` |
+| `accounts-lists` | `apps/web/app/features/accounts/components/AccountsGroupList/AccountsGroupList.tsx` | `account-name`, `account-type`, `account-balance`, `ownership-share`, `net-worth-choices` | `net-worth`, `total-debts`, `account-groups`, `account-shown-balance` |
+| `empty-state` | `apps/web/app/containers/accounts/accountsContainer/AccountsContainer.tsx` | - | - |
+| `add-account-dialog` | `apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx` | - | - |
+| `check-in-sheet` | `apps/web/app/features/snapshot/components/CheckInSheet/CheckInSheet.tsx` | `account-balance`, `balance-history`, `check-in-done` | `check-in-calculated-balance`, `net-worth` |
+| `household-currency-notice` | `apps/web/app/features/household/components/HouseholdCurrencyNotice/HouseholdCurrencyNotice.tsx` | - | - |
+| `household-view` | `apps/web/app/features/household/components/HouseholdAccountsView/HouseholdAccountsView.tsx` | `account-name`, `account-type`, `account-balance`, `ownership-share` | `household-net-worth` |
 
 ### budget: Your budget
 
 - Route: `/app/budget` (auth: `required`, file: `apps/web/app/routes/app.budget.tsx`)
 - Purpose: See what is left over each month, money in, going out (spending only) and what is saved, each spending category's and entry's share of going out with savings in their own Saved line, add common budget items with a setup wizard, add costs for children one at a time (in the wizard and at the foot of Edit budget), edit income and spending lines and categories, link lines to saved take-home, housing or account amounts, mark essential items in Edit budget or in Breathing room's edit dialog, choose which accounts Breathing room draws on and which income it keeps, and see breathing room with its estimate of a lump sum or a spending reduction in one collapsible section. Its page help ends with "Ask about this page" (two preset AI ideas questions about the budget's own figures, "How can I improve my budget?" and "How could I make my budget easier to keep to?") only while the ask rollout flag, Off by default, and the budget area are on. A question is answered only while every data set its figures come from is on in "What AI can use" (the budget, and the pay, housing, accounts or debts its linked lines read); the server checks before every AI call and before an answer is shown.
 
-| Section                  | Component                                                                                           | Facts read                                                                                                                                     | Figures                                 |
-| ------------------------ | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| `header`                 | `apps/web/app/containers/budget/BudgetContainer.tsx`                                                | -                                                                                                                                              | -                                       |
-| `tax-rates-banner`       | `packages/ui/src/patterns/TaxRatesStatusBanner/TaxRatesStatusBanner.tsx`                            | -                                                                                                                                              | -                                       |
-| `empty-state`            | `apps/web/app/containers/budget/BudgetContainer.tsx`                                                | -                                                                                                                                              | -                                       |
-| `overview`               | `apps/web/app/features/budget/components/BudgetOverview/BudgetOverview.tsx`                         | `budget-entries`, `budget-entry-link-kind`, `budget-entry-link-account`, `salary`, `typed-take-home`, `housing-cost`, `account-monthly-amount` | `left-over`, `take-home`, `budget-page` |
-| `link-notice`            | `apps/web/app/features/budget/components/BudgetLinkNotice/BudgetLinkNotice.tsx`                     | `salary`, `typed-take-home`, `housing-cost`, `budget-entries`                                                                                  | `take-home`                             |
-| `category-list`          | `apps/web/app/features/budget/components/BudgetCategoryList/BudgetCategoryList.tsx`                 | `budget-entries`, `custom-budget-categories`, `housing-status`, `housing-cost`, `budget-entry-link-kind`, `budget-entry-link-account`          | `budget-page`                           |
-| `account-link-notices`   | `apps/web/app/features/budget/components/AccountLinkNotice/AccountLinkNotice.tsx`                   | `budget-entries`, `account-name`, `account-monthly-amount`                                                                                     | -                                       |
-| `editor`                 | `apps/web/app/features/budget/components/BudgetEditor/BudgetEditor.tsx`                             | `budget-entries`, `custom-budget-categories`, `housing-status`, `housing-cost`, `account-monthly-amount`                                       | -                                       |
-| `setup-wizard`           | `apps/web/app/features/budget/components/BudgetSetupWizard/BudgetSetupWizard.tsx`                   | `salary`, `typed-take-home`, `housing-cost`, `budget-entries`                                                                                  | `take-home`                             |
-| `child-costs`            | `apps/web/app/features/budget/components/ChildCosts/ChildCosts.tsx`                                 | `budget-entries`                                                                                                                               | -                                       |
-| `breathing-room`         | `apps/web/app/features/budget/components/BreathingRoom/BreathingRoom.tsx`                           | `account-balance`, `budget-entries`, `breathing-room-choices`                                                                                  | `months-of-cover`, `budget-page`        |
-| `breathing-room-choices` | `apps/web/app/features/budget/components/BreathingRoomChoicesDialog/BreathingRoomChoicesDialog.tsx` | `account-balance`, `account-name`, `budget-entries`, `breathing-room-choices`                                                                  | -                                       |
-| `runway-calculator`      | `apps/web/app/features/budget/components/RunwayCalculator/RunwayCalculator.tsx`                     | `account-balance`, `budget-entries`, `breathing-room-choices`                                                                                  | `months-of-cover`                       |
-| `debt-help-line`         | `packages/ui/src/patterns/DebtHelpLink/DebtHelpLink.tsx`                                            | -                                                                                                                                              | -                                       |
-| `add-category-modal`     | `apps/web/app/features/budget/components/AddCategoryModal/AddCategoryModal.tsx`                     | -                                                                                                                                              | -                                       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/web/app/containers/budget/BudgetContainer.tsx` | - | - |
+| `tax-rates-banner` | `packages/ui/src/patterns/TaxRatesStatusBanner/TaxRatesStatusBanner.tsx` | - | - |
+| `empty-state` | `apps/web/app/containers/budget/BudgetContainer.tsx` | - | - |
+| `overview` | `apps/web/app/features/budget/components/BudgetOverview/BudgetOverview.tsx` | `budget-entries`, `budget-entry-link-kind`, `budget-entry-link-account`, `salary`, `typed-take-home`, `housing-cost`, `account-monthly-amount` | `left-over`, `take-home`, `budget-page` |
+| `link-notice` | `apps/web/app/features/budget/components/BudgetLinkNotice/BudgetLinkNotice.tsx` | `salary`, `typed-take-home`, `housing-cost`, `budget-entries` | `take-home` |
+| `category-list` | `apps/web/app/features/budget/components/BudgetCategoryList/BudgetCategoryList.tsx` | `budget-entries`, `custom-budget-categories`, `housing-status`, `housing-cost`, `budget-entry-link-kind`, `budget-entry-link-account` | `budget-page` |
+| `account-link-notices` | `apps/web/app/features/budget/components/AccountLinkNotice/AccountLinkNotice.tsx` | `budget-entries`, `account-name`, `account-monthly-amount` | - |
+| `editor` | `apps/web/app/features/budget/components/BudgetEditor/BudgetEditor.tsx` | `budget-entries`, `custom-budget-categories`, `housing-status`, `housing-cost`, `account-monthly-amount` | - |
+| `setup-wizard` | `apps/web/app/features/budget/components/BudgetSetupWizard/BudgetSetupWizard.tsx` | `salary`, `typed-take-home`, `housing-cost`, `budget-entries` | `take-home` |
+| `child-costs` | `apps/web/app/features/budget/components/ChildCosts/ChildCosts.tsx` | `budget-entries` | - |
+| `breathing-room` | `apps/web/app/features/budget/components/BreathingRoom/BreathingRoom.tsx` | `account-balance`, `budget-entries`, `breathing-room-choices` | `months-of-cover`, `budget-page` |
+| `breathing-room-choices` | `apps/web/app/features/budget/components/BreathingRoomChoicesDialog/BreathingRoomChoicesDialog.tsx` | `account-balance`, `account-name`, `budget-entries`, `breathing-room-choices` | - |
+| `runway-calculator` | `apps/web/app/features/budget/components/RunwayCalculator/RunwayCalculator.tsx` | `account-balance`, `budget-entries`, `breathing-room-choices` | `months-of-cover` |
+| `debt-help-line` | `packages/ui/src/patterns/DebtHelpLink/DebtHelpLink.tsx` | - | - |
+| `add-category-modal` | `apps/web/app/features/budget/components/AddCategoryModal/AddCategoryModal.tsx` | - | - |
 
 ### dashboard: Your money
 
 - Route: `/` (auth: `required`, file: `apps/web/app/routes/_index.tsx`)
 - Purpose: The monthly check-in prompt first when it is due, then setup prompts, then your net worth card heading the section cards, full width, with its change since last month and recent trend; the whole card opens your net worth history (chart and table) while that area is open, and a pencil in its corner changes what counts in net worth in place, with the same choices as Settings (the info pop-up says what the figure leaves out). Summary cards for each enabled money area follow in two columns at every width and can be shown, hidden and reordered ("Choose what shows here" sits at the end of the cards); a card's add link opens that area's own add form (Cards and loans, Savings, Pension), and the Self Assessment card's "Unverified estimate" badge opens the full estimate sentence. Home has no left over and what you owe strip (owner, 21 Dec 2026), as Budget shows the left over and the Cards and loans card what is owed. Accounts has no card, as it is the data the areas share.
 
-| Section                     | Component                                                                                        | Facts read                                                                                 | Figures                                                                                                                                |
-| --------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `header`                    | `apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.tsx`                     | -                                                                                          | -                                                                                                                                      |
-| `check-in-row`              | `apps/web/app/features/dashboard/components/CheckInRow/CheckInRow.tsx`                           | `check-in-done`, `check-in-day`, `account-type`, `balance-history`                         | -                                                                                                                                      |
-| `tax-rates-banner`          | `packages/ui/src/patterns/TaxRatesStatusBanner/TaxRatesStatusBanner.tsx`                         | -                                                                                          | -                                                                                                                                      |
-| `housekeeping`              | `apps/web/app/features/dashboard/components/SetupChecklist/SetupChecklist.tsx`                   | `setup-checklist`, `enabled-pages-and-widgets`                                             | -                                                                                                                                      |
-| `hero`                      | `apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.tsx`                     | `account-balance`, `ownership-share`, `net-worth-choices`, `balance-history`, `home-value` | `net-worth`, `net-worth-change`, `net-worth-over-time`                                                                                 |
-| `net-worth-edit`            | `apps/web/app/features/dashboard/components/NetWorthEditButton/NetWorthEditButton.tsx`           | `net-worth-choices`, `account-type`                                                        | -                                                                                                                                      |
-| `sections-grid`             | `apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.tsx`                     | `enabled-pages-and-widgets`, `account-balance`, `budget-entries`, `tax-records`            | `net-worth`, `safe-to-spend`, `months-of-cover`, `total-debts`, `debt-free-date`, `savings-total`, `savings-interest`, `estimated-tax` |
-| `visibility-sheet`          | `apps/web/app/features/dashboard/components/WidgetVisibilityPanel/WidgetVisibilityPanel.tsx`     | `enabled-pages-and-widgets`                                                                | -                                                                                                                                      |
-| `household-currency-notice` | `apps/web/app/features/household/components/HouseholdCurrencyNotice/HouseholdCurrencyNotice.tsx` | -                                                                                          | -                                                                                                                                      |
-| `household-view`            | `apps/web/app/features/household/components/HouseholdDashboardView/HouseholdDashboardView.tsx`   | `account-name`, `account-type`, `account-balance`, `ownership-share`                       | `household-net-worth`                                                                                                                  |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.tsx` | - | - |
+| `check-in-row` | `apps/web/app/features/dashboard/components/CheckInRow/CheckInRow.tsx` | `check-in-done`, `check-in-day`, `account-type`, `balance-history` | - |
+| `tax-rates-banner` | `packages/ui/src/patterns/TaxRatesStatusBanner/TaxRatesStatusBanner.tsx` | - | - |
+| `housekeeping` | `apps/web/app/features/dashboard/components/SetupChecklist/SetupChecklist.tsx` | `setup-checklist`, `enabled-pages-and-widgets` | - |
+| `hero` | `apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.tsx` | `account-balance`, `ownership-share`, `net-worth-choices`, `balance-history`, `home-value` | `net-worth`, `net-worth-change`, `net-worth-over-time` |
+| `net-worth-edit` | `apps/web/app/features/dashboard/components/NetWorthEditButton/NetWorthEditButton.tsx` | `net-worth-choices`, `account-type` | - |
+| `sections-grid` | `apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.tsx` | `enabled-pages-and-widgets`, `account-balance`, `budget-entries`, `tax-records` | `net-worth`, `safe-to-spend`, `months-of-cover`, `total-debts`, `debt-free-date`, `savings-total`, `savings-interest`, `estimated-tax` |
+| `visibility-sheet` | `apps/web/app/features/dashboard/components/WidgetVisibilityPanel/WidgetVisibilityPanel.tsx` | `enabled-pages-and-widgets` | - |
+| `household-currency-notice` | `apps/web/app/features/household/components/HouseholdCurrencyNotice/HouseholdCurrencyNotice.tsx` | - | - |
+| `household-view` | `apps/web/app/features/household/components/HouseholdDashboardView/HouseholdDashboardView.tsx` | `account-name`, `account-type`, `account-balance`, `ownership-share` | `household-net-worth` |
 
 ### debt: Cards and loans
 
 - Route: `/app/debt` (auth: `required`, file: `apps/web/app/routes/app.debt.tsx`)
 - Purpose: Track saved credit cards and loans, list overdrawn current accounts read-only, see each debt's paid-off-by month (or a link to set one on its account page), see estimated minimum-payment debt-free date, and model extra monthly payments with avalanche or snowball payoff order, open the UK debt calculators drawer, and follow a link to the overpay or save calculator.
 
-| Section               | Component                                                                               | Facts read                                                                                                                                        | Figures                                                   |
-| --------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `header`              | `apps/web/app/containers/debt/DebtContainer.tsx`                                        | -                                                                                                                                                 | -                                                         |
-| `hero-and-kpis`       | `apps/web/app/features/debt/components/DebtSummary/DebtSummary.tsx`                     | `account-balance`, `account-rate`, `account-monthly-amount`, `card-limit-and-zero-percent-end`, `ownership-share`                                 | `total-debts`, `debt-free-date`, `debt-page`              |
-| `debts-list`          | `apps/web/app/features/debt/components/DebtAccountsList/DebtAccountsList.tsx`           | `account-name`, `account-balance`, `account-type`, `card-limit-and-zero-percent-end`, `account-rate`, `account-goal`, `ownership-share`           | -                                                         |
-| `scenario-zone`       | `apps/web/app/features/debt/components/PayExtraTool/PayExtraTool.tsx`                   | `account-balance`, `account-rate`, `account-monthly-amount`, `budget-entries`                                                                     | `total-debts`, `debt-free-date`, `left-over`, `debt-page` |
-| `uk-debt-calculators` | `apps/web/app/features/debt/components/UkDebtInstrumentsCard/UkDebtInstrumentsCard.tsx` | -                                                                                                                                                 | -                                                         |
-| `debt-help`           | `packages/ui/src/patterns/DebtHelpLink/DebtHelpLink.tsx`                                | -                                                                                                                                                 | -                                                         |
-| `empty-state`         | `apps/web/app/containers/debt/DebtContainer.tsx`                                        | `account-type`, `account-balance`                                                                                                                 | -                                                         |
-| `debt-dialog`         | `apps/web/app/features/debt/components/AddDebtDialog/AddDebtDialog.tsx`                 | `account-name`, `account-type`, `account-balance`, `account-rate`, `account-monthly-amount`, `card-limit-and-zero-percent-end`, `ownership-share` | -                                                         |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/web/app/containers/debt/DebtContainer.tsx` | - | - |
+| `hero-and-kpis` | `apps/web/app/features/debt/components/DebtSummary/DebtSummary.tsx` | `account-balance`, `account-rate`, `account-monthly-amount`, `card-limit-and-zero-percent-end`, `ownership-share` | `total-debts`, `debt-free-date`, `debt-page` |
+| `debts-list` | `apps/web/app/features/debt/components/DebtAccountsList/DebtAccountsList.tsx` | `account-name`, `account-balance`, `account-type`, `card-limit-and-zero-percent-end`, `account-rate`, `account-goal`, `ownership-share` | - |
+| `scenario-zone` | `apps/web/app/features/debt/components/PayExtraTool/PayExtraTool.tsx` | `account-balance`, `account-rate`, `account-monthly-amount`, `budget-entries` | `total-debts`, `debt-free-date`, `left-over`, `debt-page` |
+| `uk-debt-calculators` | `apps/web/app/features/debt/components/UkDebtInstrumentsCard/UkDebtInstrumentsCard.tsx` | - | - |
+| `debt-help` | `packages/ui/src/patterns/DebtHelpLink/DebtHelpLink.tsx` | - | - |
+| `empty-state` | `apps/web/app/containers/debt/DebtContainer.tsx` | `account-type`, `account-balance` | - |
+| `debt-dialog` | `apps/web/app/features/debt/components/AddDebtDialog/AddDebtDialog.tsx` | `account-name`, `account-type`, `account-balance`, `account-rate`, `account-monthly-amount`, `card-limit-and-zero-percent-end`, `ownership-share` | - |
 
 ### email-unsubscribe: Stop check-in reminder emails
 
 - Route: `/email/unsubscribe` (auth: `public`, file: `apps/web/app/routes/email.unsubscribe.tsx`)
 - Purpose: The page a check-in reminder email's "Stop these emails" link opens. Signed out, no account data and no figures, noindex. Opening it only shows a "Stop reminder emails" button; the button (or a mail provider's RFC 8058 one-click POST) posts the link's token to the public POST /v1/check-in-reminders/unsubscribe, which turns reminder emails off, and the page then says they are off.
 
-| Section              | Component                                                                        | Facts read                  | Figures |
-| -------------------- | -------------------------------------------------------------------------------- | --------------------------- | ------- |
-| `unsubscribe-notice` | `apps/web/app/features/email/components/UnsubscribeNotice/UnsubscribeNotice.tsx` | `check-in-reminder-consent` | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `unsubscribe-notice` | `apps/web/app/features/email/components/UnsubscribeNotice/UnsubscribeNotice.tsx` | `check-in-reminder-consent` | - |
 
 ### feedback-inbox: Feedback
 
 - Route: `/app/feedback` (auth: `admin`, file: `apps/web/app/routes/app.feedback.tsx`)
 - Purpose: Read notes sent with Send feedback, newest first with a status filter, set each one's status, link a GitHub issue and a Trello card, write a public summary beside the note as sent (not stored), open a prefilled GitHub issue from the kind and that summary only (off until a summary is written; never the sender or their words) and delete a note. Notes are also deleted 12 months after they are sent.
 
-| Section  | Component                                                                                  | Facts read | Figures |
-| -------- | ------------------------------------------------------------------------------------------ | ---------- | ------- |
-| `header` | `apps/web/app/routes/app.feedback.tsx`                                                     | -          | -       |
-| `inbox`  | `apps/web/app/features/send-feedback/components/FeedbackInbox/FeedbackInbox.tsx`           | -          | -       |
-| `report` | `apps/web/app/features/send-feedback/components/FeedbackReportItem/FeedbackReportItem.tsx` | -          | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/web/app/routes/app.feedback.tsx` | - | - |
+| `inbox` | `apps/web/app/features/send-feedback/components/FeedbackInbox/FeedbackInbox.tsx` | - | - |
+| `report` | `apps/web/app/features/send-feedback/components/FeedbackReportItem/FeedbackReportItem.tsx` | - | - |
 
 ### history: Net worth history
 
 - Route: `/app/accounts/history` (auth: `required`, file: `apps/web/app/routes/app.accounts.history.tsx`)
 - Purpose: View net worth over time across recorded monthly balances, where the money is held and what is owed each month, inspect month-by-month and account-by-account changes, set recorded net worth against an estimate from saved rates, download the recorded history as a CSV spreadsheet, complete the monthly check-in, and back-fill earlier months.
 
-| Section                     | Component                                                                                        | Facts read                                                                                                   | Figures                                    |
-| --------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
-| `header`                    | `apps/web/app/features/snapshot/components/SnapshotHistoryPage/SnapshotHistoryPage.tsx`          | -                                                                                                            | -                                          |
-| `empty-state`               | `apps/web/app/features/snapshot/components/SnapshotHistoryPage/SnapshotHistoryPage.tsx`          | -                                                                                                            | -                                          |
-| `hero`                      | `apps/web/app/features/snapshot/components/SnapshotHistoryPage/SnapshotHistoryPage.tsx`          | `balance-history`, `account-balance`, `net-worth-choices`, `check-in-done`                                   | `net-worth-over-time`                      |
-| `history-chart`             | `apps/web/app/features/snapshot/components/NetWorthHistoryChart/NetWorthHistoryChart.tsx`        | `balance-history`, `net-worth-choices`, `check-in-day`                                                       | `net-worth-over-time`, `series-change`     |
-| `csv-download`              | `apps/web/app/features/snapshot/components/SnapshotHistoryPage/SnapshotHistoryPage.tsx`          | `balance-history`, `account-balance`, `account-name`, `account-type`, `ownership-share`, `net-worth-choices` | `net-worth-over-time`                      |
-| `account-changes-drawer`    | `apps/web/app/features/snapshot/components/MonthlyChangeTable/MonthlyChangeTable.tsx`            | `balance-history`, `account-name`, `account-type`                                                            | `net-worth-over-time`                      |
-| `holdings-over-time`        | `apps/web/app/features/snapshot/components/HoldingsOverTimeSection/HoldingsOverTimeSection.tsx`  | `balance-history`, `account-balance`, `account-type`, `ownership-share`, `net-worth-choices`                 | `holdings-over-time`                       |
-| `debts-over-time`           | `apps/web/app/features/snapshot/components/DebtsOverTimeSection/DebtsOverTimeSection.tsx`        | `balance-history`, `account-balance`, `account-type`, `ownership-share`, `net-worth-choices`                 | `debts-over-time`                          |
-| `forecast-drawer`           | `apps/web/app/features/snapshot/components/ForecastComparison/ForecastComparison.tsx`            | `balance-history`, `account-rate`, `account-monthly-amount`, `ownership-share`, `net-worth-choices`          | `net-worth-against-estimate`               |
-| `check-in-sheet`            | `apps/web/app/features/snapshot/components/CheckInSheet/CheckInSheet.tsx`                        | `account-balance`, `balance-history`, `check-in-done`                                                        | `check-in-calculated-balance`, `net-worth` |
-| `household-currency-notice` | `apps/web/app/features/household/components/HouseholdCurrencyNotice/HouseholdCurrencyNotice.tsx` | -                                                                                                            | -                                          |
-| `household-view`            | `apps/web/app/features/household/components/HouseholdHistoryView/HouseholdHistoryView.tsx`       | `balance-history`, `ownership-share`                                                                         | `household-net-worth-over-time`            |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/web/app/features/snapshot/components/SnapshotHistoryPage/SnapshotHistoryPage.tsx` | - | - |
+| `empty-state` | `apps/web/app/features/snapshot/components/SnapshotHistoryPage/SnapshotHistoryPage.tsx` | - | - |
+| `hero` | `apps/web/app/features/snapshot/components/SnapshotHistoryPage/SnapshotHistoryPage.tsx` | `balance-history`, `account-balance`, `net-worth-choices`, `check-in-done` | `net-worth-over-time` |
+| `history-chart` | `apps/web/app/features/snapshot/components/NetWorthHistoryChart/NetWorthHistoryChart.tsx` | `balance-history`, `net-worth-choices`, `check-in-day` | `net-worth-over-time`, `series-change` |
+| `csv-download` | `apps/web/app/features/snapshot/components/SnapshotHistoryPage/SnapshotHistoryPage.tsx` | `balance-history`, `account-balance`, `account-name`, `account-type`, `ownership-share`, `net-worth-choices` | `net-worth-over-time` |
+| `account-changes-drawer` | `apps/web/app/features/snapshot/components/MonthlyChangeTable/MonthlyChangeTable.tsx` | `balance-history`, `account-name`, `account-type` | `net-worth-over-time` |
+| `holdings-over-time` | `apps/web/app/features/snapshot/components/HoldingsOverTimeSection/HoldingsOverTimeSection.tsx` | `balance-history`, `account-balance`, `account-type`, `ownership-share`, `net-worth-choices` | `holdings-over-time` |
+| `debts-over-time` | `apps/web/app/features/snapshot/components/DebtsOverTimeSection/DebtsOverTimeSection.tsx` | `balance-history`, `account-balance`, `account-type`, `ownership-share`, `net-worth-choices` | `debts-over-time` |
+| `forecast-drawer` | `apps/web/app/features/snapshot/components/ForecastComparison/ForecastComparison.tsx` | `balance-history`, `account-rate`, `account-monthly-amount`, `ownership-share`, `net-worth-choices` | `net-worth-against-estimate` |
+| `check-in-sheet` | `apps/web/app/features/snapshot/components/CheckInSheet/CheckInSheet.tsx` | `account-balance`, `balance-history`, `check-in-done` | `check-in-calculated-balance`, `net-worth` |
+| `household-currency-notice` | `apps/web/app/features/household/components/HouseholdCurrencyNotice/HouseholdCurrencyNotice.tsx` | - | - |
+| `household-view` | `apps/web/app/features/household/components/HouseholdHistoryView/HouseholdHistoryView.tsx` | `balance-history`, `ownership-share` | `household-net-worth-over-time` |
 
 ### household-join: Join a household
 
 - Route: `/household/join` (auth: `required`, file: `apps/web/app/routes/household.join._index.tsx`)
 - Purpose: Show that joining a household shares nothing, then accept a household invitation link held in the household invitation cookie (E34 C3). When the two people use different currencies it says a household works in one, and nobody joins. The ordinary 404 when the backend's household switch is off.
 
-| Section               | Component                                                                        | Facts read | Figures |
-| --------------------- | -------------------------------------------------------------------------------- | ---------- | ------- |
-| `join-household`      | `apps/web/app/routes/household.join._index.tsx`                                  | -          | -       |
-| `household-help-line` | `apps/web/app/features/household/components/SharingHelpLine/SharingHelpLine.tsx` | -          | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `join-household` | `apps/web/app/routes/household.join._index.tsx` | - | - |
+| `household-help-line` | `apps/web/app/features/household/components/SharingHelpLine/SharingHelpLine.tsx` | - | - |
 
 ### import-review: Review import
 
 - Route: `/app/imports/:id` (auth: `required`, file: `apps/web/app/routes/app.imports.$id.tsx`)
 - Purpose: Map imported accounts to Flump accounts, review balance diffs, save staged balances, or undo a saved import (the heading becomes "Import saved" or "Import undone"). For a change set an AI connection proposed with stage_changes (work log entries, Self Assessment records, budget entries, draft invoices, invoicing settings, accounts, month-end balances, savings goals, the retirement plan and the profile's financial details), review the proposed adds, edits and deletes, tick and save rows (any delete needs the delete warning confirmed; a change to the business name, email, address or VAT number starts unticked and needs the business details warning confirmed), or undo the saved set within 30 days, which puts back only the records not changed since and keeps later changes. A change set holds up to 5,000 changes of any kind, at most 100 of them account edits and deletes. Its account type changes and deletes may cover 12,000 months of balance history at most. Anything not saved within 7 days shows as expired.
 
-| Section                    | Component                                                                                  | Facts read                                           | Figures |
-| -------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------- | ------- |
-| `header`                   | `apps/web/app/features/imports/components/ImportReviewPage/ImportReviewPage.tsx`           | -                                                    | -       |
-| `summary-kpis`             | `apps/web/app/features/imports/components/ImportReviewPage/ImportReviewPage.tsx`           | -                                                    | -       |
-| `expired-state`            | `apps/web/app/features/imports/components/ImportReviewPage/ImportReviewPage.tsx`           | -                                                    | -       |
-| `account-mapping`          | `apps/web/app/features/imports/components/AccountMappingPanel/AccountMappingPanel.tsx`     | `account-name`, `account-type`                       | -       |
-| `diff-table`               | `apps/web/app/features/imports/components/ImportDiffTable/ImportDiffTable.tsx`             | `account-name`, `account-balance`, `balance-history` | -       |
-| `change-set-review`        | `apps/web/app/features/imports/components/ChangeSetReview/ChangeSetReview.tsx`             | -                                                    | -       |
-| `change-review-table`      | `apps/web/app/features/imports/components/ChangeReviewTable/ChangeReviewTable.tsx`         | -                                                    | -       |
-| `delete-warning`           | `apps/web/app/features/imports/components/DeleteChangesDialog/DeleteChangesDialog.tsx`     | -                                                    | -       |
-| `business-details-warning` | `apps/web/app/features/imports/components/BusinessDetailsDialog/BusinessDetailsDialog.tsx` | -                                                    | -       |
-| `commit-bar`               | `apps/web/app/features/imports/components/ImportReviewPage/ImportReviewPage.tsx`           | -                                                    | -       |
-| `post-commit-actions`      | `apps/web/app/features/imports/components/ImportReviewPage/ImportReviewPage.tsx`           | -                                                    | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/web/app/features/imports/components/ImportReviewPage/ImportReviewPage.tsx` | - | - |
+| `summary-kpis` | `apps/web/app/features/imports/components/ImportReviewPage/ImportReviewPage.tsx` | - | - |
+| `expired-state` | `apps/web/app/features/imports/components/ImportReviewPage/ImportReviewPage.tsx` | - | - |
+| `account-mapping` | `apps/web/app/features/imports/components/AccountMappingPanel/AccountMappingPanel.tsx` | `account-name`, `account-type` | - |
+| `diff-table` | `apps/web/app/features/imports/components/ImportDiffTable/ImportDiffTable.tsx` | `account-name`, `account-balance`, `balance-history` | - |
+| `change-set-review` | `apps/web/app/features/imports/components/ChangeSetReview/ChangeSetReview.tsx` | - | - |
+| `change-review-table` | `apps/web/app/features/imports/components/ChangeReviewTable/ChangeReviewTable.tsx` | - | - |
+| `delete-warning` | `apps/web/app/features/imports/components/DeleteChangesDialog/DeleteChangesDialog.tsx` | - | - |
+| `business-details-warning` | `apps/web/app/features/imports/components/BusinessDetailsDialog/BusinessDetailsDialog.tsx` | - | - |
+| `commit-bar` | `apps/web/app/features/imports/components/ImportReviewPage/ImportReviewPage.tsx` | - | - |
+| `post-commit-actions` | `apps/web/app/features/imports/components/ImportReviewPage/ImportReviewPage.tsx` | - | - |
 
 ### imports: Imports
 
 - Route: `/app/imports` (auth: `required`, file: `apps/web/app/routes/app.imports._index.tsx`)
 - Purpose: View balance imports and change sets prepared for review (by an AI connection allowed to propose changes, with stage_import or stage_changes) as staged, saved, undone, or expired, and open any one to review or revisit it. Reached from Settings, Security tab, Imports.
 
-| Section        | Component                                                                      | Facts read | Figures |
-| -------------- | ------------------------------------------------------------------------------ | ---------- | ------- |
-| `header`       | `apps/web/app/features/imports/components/ImportsListPage/ImportsListPage.tsx` | -          | -       |
-| `empty-state`  | `apps/web/app/features/imports/components/ImportsListPage/ImportsListPage.tsx` | -          | -       |
-| `imports-list` | `apps/web/app/features/imports/components/ImportsListPage/ImportsListPage.tsx` | -          | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/web/app/features/imports/components/ImportsListPage/ImportsListPage.tsx` | - | - |
+| `empty-state` | `apps/web/app/features/imports/components/ImportsListPage/ImportsListPage.tsx` | - | - |
+| `imports-list` | `apps/web/app/features/imports/components/ImportsListPage/ImportsListPage.tsx` | - | - |
 
 ### invite: The outcome (You already have access, This invite link cannot be used, or We could not use this invite link right now)
 
@@ -200,337 +198,337 @@ Mapped pages: 86 | Sections: 572 | Excluded routes: 24
 - Route: `/app/invites` (auth: `admin`, file: `apps/web/app/routes/app.invites.tsx`)
 - Purpose: Create single-use private-beta invite links, cancel unused links, and remove beta member access.
 
-| Section              | Component                                                                  | Facts read | Figures |
-| -------------------- | -------------------------------------------------------------------------- | ---------- | ------- |
-| `header`             | `apps/web/app/routes/app.invites.tsx`                                      | -          | -       |
-| `create-invite`      | `apps/web/app/features/invites/components/NewInviteLink/NewInviteLink.tsx` | -          | -       |
-| `invite-links`       | `apps/web/app/features/invites/components/InviteList/InviteList.tsx`       | -          | -       |
-| `people-with-access` | `apps/web/app/features/invites/components/MemberList/MemberList.tsx`       | -          | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/web/app/routes/app.invites.tsx` | - | - |
+| `create-invite` | `apps/web/app/features/invites/components/NewInviteLink/NewInviteLink.tsx` | - | - |
+| `invite-links` | `apps/web/app/features/invites/components/InviteList/InviteList.tsx` | - | - |
+| `people-with-access` | `apps/web/app/features/invites/components/MemberList/MemberList.tsx` | - | - |
 
 ### invoicing: Work log and invoicing
 
 - Route: `/app/invoicing` (auth: `required`, file: `apps/web/app/routes/app.invoicing.tsx`)
 - Purpose: Log billable self-employed hours (Log work dialog), narrow the work log by client and dates, build drafts from the Create invoice dialog (pick the work to bill, Select all shown), issue numbered invoices, put an issued or void invoice back to draft, record payments (adding them to Self Assessment in the same save unless unticked), export CSVs, preview and print invoices (Print / Save as PDF opens a preview dialog; only the invoice prints, with pence on every figure, and each entry's extra detail when Show extra detail is ticked), and sync paid totals to Self Assessment. Reached from the Income menu (and the phone drawer's Income group) for anyone whose main work is self-employed or who has Self Assessment on, from the Self Assessment self-employed page, and from Home's Log work, which lands at
 
-| Section          | Component                                                                              | Facts read                                               | Figures                            |
-| ---------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------- |
-| `header`         | `apps/web/app/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace.tsx` | -                                                        | -                                  |
-| `kpi-strip`      | `apps/web/app/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace.tsx` | `work-log-entries`, `invoices`                           | `invoicing-kpis`, `invoice-totals` |
-| `mtd-notice`     | `apps/web/app/features/tax/components/MtdNotice/MtdNotice.tsx`                         | `tax-records`, `employment-type`, `rental-share-for-tax` | `mtd-qualifying-income`            |
-| `workspace-tabs` | `apps/web/app/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace.tsx` | -                                                        | -                                  |
-| `work-log-panel` | `apps/web/app/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace.tsx` | `work-log-entries`, `invoicing-settings`                 | -                                  |
-| `invoices-panel` | `apps/web/app/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace.tsx` | `invoices`, `work-log-entries`, `invoicing-settings`     | `invoice-totals`                   |
-| `print-sheet`    | `apps/web/app/features/invoicing/components/InvoicePrintDialog/InvoicePrintDialog.tsx` | `invoices`, `work-log-entries`, `invoicing-settings`     | `invoice-totals`                   |
-| `settings-panel` | `apps/web/app/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace.tsx` | `invoicing-settings`                                     | -                                  |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/web/app/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace.tsx` | - | - |
+| `kpi-strip` | `apps/web/app/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace.tsx` | `work-log-entries`, `invoices` | `invoicing-kpis`, `invoice-totals` |
+| `mtd-notice` | `apps/web/app/features/tax/components/MtdNotice/MtdNotice.tsx` | `tax-records`, `employment-type`, `rental-share-for-tax` | `mtd-qualifying-income` |
+| `workspace-tabs` | `apps/web/app/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace.tsx` | - | - |
+| `work-log-panel` | `apps/web/app/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace.tsx` | `work-log-entries`, `invoicing-settings` | - |
+| `invoices-panel` | `apps/web/app/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace.tsx` | `invoices`, `work-log-entries`, `invoicing-settings` | `invoice-totals` |
+| `print-sheet` | `apps/web/app/features/invoicing/components/InvoicePrintDialog/InvoicePrintDialog.tsx` | `invoices`, `work-log-entries`, `invoicing-settings` | `invoice-totals` |
+| `settings-panel` | `apps/web/app/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace.tsx` | `invoicing-settings` | - |
 
 ### learn: Money guides
 
 - Route: `/learn` (auth: `public`, file: `apps/web/app/routes/learn._index.tsx`)
 - Purpose: Browse the twelve money guides (everyday habits, reading your payslip, help with living costs, costs that build up, spotting scams, debt, renting, mortgages, savings, investing, pensions, working for yourself) as equal tiles and open any guide. General guidance, not advice, the same for every reader. Linked from the account menu, the phone drawer's footer rows, the signed-out footer and the marketing footer. The phone app lists the same guides under More.
 
-| Section             | Component                                                                         | Facts read | Figures |
-| ------------------- | --------------------------------------------------------------------------------- | ---------- | ------- |
-| `header`            | `apps/web/app/routes/learn._index.tsx`                                            | -          | -       |
-| `guides-grid`       | `apps/web/app/features/signed-out/components/LearnGrid/LearnGrid.tsx`             | -          | -       |
-| `signed-out-footer` | `apps/web/app/features/signed-out/components/SignedOutFooter/SignedOutFooter.tsx` | -          | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/web/app/routes/learn._index.tsx` | - | - |
+| `guides-grid` | `apps/web/app/features/signed-out/components/LearnGrid/LearnGrid.tsx` | - | - |
+| `signed-out-footer` | `apps/web/app/features/signed-out/components/SignedOutFooter/SignedOutFooter.tsx` | - | - |
 
 ### learn-detail: The guide's name (from the money guides in @repo/ui/learn)
 
 - Route: `/learn/:slug` (auth: `public`, file: `apps/web/app/routes/learn.$slug.tsx`)
 - Purpose: Read one money guide without signing in. Sections explain how things work in the UK in general, then link the topic's calculators, GOV.UK pages and the topic's fixed MoneyHelper line, and end with the guidance notice and the month the rules were checked. A mixed-case slug redirects permanently; an unknown slug is a 404.
 
-| Section             | Component                                                                         | Facts read | Figures |
-| ------------------- | --------------------------------------------------------------------------------- | ---------- | ------- |
-| `breadcrumbs`       | `packages/ui/src/tools/ToolBreadcrumbs/ToolBreadcrumbs.tsx`                       | -          | -       |
-| `header`            | `apps/web/app/routes/learn.$slug.tsx`                                             | -          | -       |
-| `guide`             | `packages/ui/src/learn/LearnGuide/LearnGuide.tsx`                                 | -          | -       |
-| `signed-out-footer` | `apps/web/app/features/signed-out/components/SignedOutFooter/SignedOutFooter.tsx` | -          | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `breadcrumbs` | `packages/ui/src/tools/ToolBreadcrumbs/ToolBreadcrumbs.tsx` | - | - |
+| `header` | `apps/web/app/routes/learn.$slug.tsx` | - | - |
+| `guide` | `packages/ui/src/learn/LearnGuide/LearnGuide.tsx` | - | - |
+| `signed-out-footer` | `apps/web/app/features/signed-out/components/SignedOutFooter/SignedOutFooter.tsx` | - | - |
 
 ### mortgage: Your mortgage
 
 - Route: `/app/mortgage` (auth: `required`, file: `apps/web/app/routes/app.mortgage.tsx`)
 - Purpose: View saved residential or buy-to-let mortgage details, loan-to-value, home equity, fix-end alerts, and model overpayments, rate changes, or overpaying versus saving, with a link to mortgage estimates. A mortgage, and a home value, are added here in place (?add=1 opens the add form), not on Accounts. With no rental property saved, the buy to let overview adds it on the mortgage's own form ("Add the property you let"); once one is saved it offers Edit on Accounts.
 
-| Section                  | Component                                                                                       | Facts read                                                                                                                                                            | Figures                                                                     |
-| ------------------------ | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `header`                 | `apps/web/app/containers/mortgage/MortgageContainer.tsx`                                        | -                                                                                                                                                                     | -                                                                           |
-| `empty-or-partial-state` | `apps/web/app/containers/mortgage/MortgageContainer.tsx`                                        | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `housing-status`                                                                                      | -                                                                           |
-| `hero-and-kpis`          | `apps/web/app/containers/mortgage/MortgageContainer.tsx`                                        | `account-balance`, `account-monthly-amount`, `account-rate`, `mortgage-term-and-fix-end`, `home-value`, `ownership-share`, `repayment-type`, `mortgage-property-link` | `mortgage-payment`, `loan-to-value`, `mortgage-page`                        |
-| `alerts`                 | `apps/web/app/features/mortgage/components/MortgageAlerts/MortgageAlerts.tsx`                   | `mortgage-term-and-fix-end`                                                                                                                                           | `mortgage-page`                                                             |
-| `btl-overview`           | `apps/web/app/features/mortgage/components/BtlOverview/BtlOverview.tsx`                         | `buy-to-let-rent`, `buy-to-let-mortgage`, `home-value`, `tax-records`                                                                                                 | -                                                                           |
-| `details-summary`        | `apps/web/app/features/mortgage/components/MortgageSummary/MortgageSummary.tsx`                 | `account-name`, `repayment-type`, `mortgage-term-and-fix-end`, `home-value`, `account-balance`, `ownership-share`                                                     | `home-equity`                                                               |
-| `recorded-history`       | `apps/web/app/features/mortgage/components/MortgageRecordedHistory/MortgageRecordedHistory.tsx` | `balance-history`, `account-balance`, `account-rate`, `account-monthly-amount`, `repayment-type`, `mortgage-property-link`, `ownership-share`, `account-type`         | `mortgage-recorded-history`                                                 |
-| `scenario-zone`          | `apps/web/app/containers/mortgage/MortgageContainer.tsx`                                        | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `repayment-type`                                                                                      | `mortgage-payment`, `mortgage-rate-comparison`, `mortgage-fix-end-estimate` |
-| `cost-details-drawer`    | `apps/web/app/features/mortgage/components/MortgageTracker/MortgageTracker.tsx`                 | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `repayment-type`                                                                                      | -                                                                           |
-| `edit-dialog`            | `apps/web/app/features/mortgage/components/MortgageEditDialog/MortgageEditDialog.tsx`           | `account-balance`, `account-rate`, `account-monthly-amount`, `mortgage-term-and-fix-end`, `repayment-type`, `home-value`                                              | -                                                                           |
-| `add-account-dialog`     | `apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx`               | `account-name`, `account-type`, `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `home-value`, `ownership-share`                                       | -                                                                           |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/web/app/containers/mortgage/MortgageContainer.tsx` | - | - |
+| `empty-or-partial-state` | `apps/web/app/containers/mortgage/MortgageContainer.tsx` | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `housing-status` | - |
+| `hero-and-kpis` | `apps/web/app/containers/mortgage/MortgageContainer.tsx` | `account-balance`, `account-monthly-amount`, `account-rate`, `mortgage-term-and-fix-end`, `home-value`, `ownership-share`, `repayment-type`, `mortgage-property-link` | `mortgage-payment`, `loan-to-value`, `mortgage-page` |
+| `alerts` | `apps/web/app/features/mortgage/components/MortgageAlerts/MortgageAlerts.tsx` | `mortgage-term-and-fix-end` | `mortgage-page` |
+| `btl-overview` | `apps/web/app/features/mortgage/components/BtlOverview/BtlOverview.tsx` | `buy-to-let-rent`, `buy-to-let-mortgage`, `home-value`, `tax-records` | - |
+| `details-summary` | `apps/web/app/features/mortgage/components/MortgageSummary/MortgageSummary.tsx` | `account-name`, `repayment-type`, `mortgage-term-and-fix-end`, `home-value`, `account-balance`, `ownership-share` | `home-equity` |
+| `recorded-history` | `apps/web/app/features/mortgage/components/MortgageRecordedHistory/MortgageRecordedHistory.tsx` | `balance-history`, `account-balance`, `account-rate`, `account-monthly-amount`, `repayment-type`, `mortgage-property-link`, `ownership-share`, `account-type` | `mortgage-recorded-history` |
+| `scenario-zone` | `apps/web/app/containers/mortgage/MortgageContainer.tsx` | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `repayment-type` | `mortgage-payment`, `mortgage-rate-comparison`, `mortgage-fix-end-estimate` |
+| `cost-details-drawer` | `apps/web/app/features/mortgage/components/MortgageTracker/MortgageTracker.tsx` | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `repayment-type` | - |
+| `edit-dialog` | `apps/web/app/features/mortgage/components/MortgageEditDialog/MortgageEditDialog.tsx` | `account-balance`, `account-rate`, `account-monthly-amount`, `mortgage-term-and-fix-end`, `repayment-type`, `home-value` | - |
+| `add-account-dialog` | `apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx` | `account-name`, `account-type`, `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `home-value`, `ownership-share` | - |
 
 ### mortgage-estimates: Mortgage estimates
 
 - Route: `/app/mortgage-estimates` (auth: `required`, file: `apps/web/app/routes/app.mortgage-estimates.tsx`)
 - Purpose: See how much is left each month before housing from saved salary and budget, and model estimated loan sizes from a monthly payment or income multiples, with an estimate of stamp duty (SDLT, LBTT or LTT) and other buying costs. Owners with a saved mortgage get a link to the rate change tool on Mortgage.
 
-| Section                | Component                                                                             | Facts read                                                                              | Figures                                                                                                                          |
-| ---------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `header`               | `apps/web/app/containers/mortgage/MortgageEstimatesContainer.tsx`                     | -                                                                                       | -                                                                                                                                |
-| `hero-and-kpis`        | `apps/web/app/containers/mortgage/MortgageEstimatesContainer.tsx`                     | `salary`, `typed-take-home`, `budget-entries`, `housing-cost`, `account-monthly-amount` | `housing-room`, `take-home`                                                                                                      |
-| `housing-room-details` | `apps/web/app/features/mortgage/components/HousingRoomSummary/HousingRoomSummary.tsx` | `budget-entries`, `other-outgoings`, `housing-cost`                                     | `housing-room`                                                                                                                   |
-| `scenario-zone`        | `apps/web/app/containers/mortgage/MortgageEstimatesContainer.tsx`                     | `mortgage-term-and-fix-end`, `salary`, `account-balance`                                | `mortgage-budget-loan-estimate`, `mortgage-ltv-rate-band`, `mortgage-income-multiple-range`, `property-price-after-buying-costs` |
-| `stamp-duty-estimate`  | `apps/web/app/features/mortgage/components/StampDutyEstimate/StampDutyEstimate.tsx`   | -                                                                                       | `property-transaction-tax`, `property-price-after-buying-costs`                                                                  |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/web/app/containers/mortgage/MortgageEstimatesContainer.tsx` | - | - |
+| `hero-and-kpis` | `apps/web/app/containers/mortgage/MortgageEstimatesContainer.tsx` | `salary`, `typed-take-home`, `budget-entries`, `housing-cost`, `account-monthly-amount` | `housing-room`, `take-home` |
+| `housing-room-details` | `apps/web/app/features/mortgage/components/HousingRoomSummary/HousingRoomSummary.tsx` | `budget-entries`, `other-outgoings`, `housing-cost` | `housing-room` |
+| `scenario-zone` | `apps/web/app/containers/mortgage/MortgageEstimatesContainer.tsx` | `mortgage-term-and-fix-end`, `salary`, `account-balance` | `mortgage-budget-loan-estimate`, `mortgage-ltv-rate-band`, `mortgage-income-multiple-range`, `property-price-after-buying-costs` |
+| `stamp-duty-estimate` | `apps/web/app/features/mortgage/components/StampDutyEstimate/StampDutyEstimate.tsx` | - | `property-transaction-tax`, `property-price-after-buying-costs` |
 
 ### not-found: We cannot find that page
 
 - Route: `/*` (auth: `public`, file: `apps/web/app/routes/$.tsx`)
 - Purpose: Render an accessible 404 error page inside the app layout for any unmatched URL, and for a page whose area is not open to the person yet (rollout flags, apps/web/app/services/area-gate.server.ts), which instead says "<Area> is coming soon" with no status line, while preserving security headers.
 
-| Section       | Component                                                                             | Facts read | Figures |
-| ------------- | ------------------------------------------------------------------------------------- | ---------- | ------- |
-| `error-state` | `apps/web/app/features/feedback/components/RouteErrorBoundary/RouteErrorBoundary.tsx` | -          | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `error-state` | `apps/web/app/features/feedback/components/RouteErrorBoundary/RouteErrorBoundary.tsx` | - | - |
 
 ### onboarding: Set up Flump
 
 - Route: `/app/onboarding` (auth: `required`, file: `apps/web/app/routes/app.onboarding.tsx`)
 - Purpose: Enter initial income, housing, savings, pension, and debt details in a four-step guided setup (income, housing, savings and debts, review), starting from a salary carried over from a public calculator when there is one, see which sections will be switched on, or save and exit to continue later. Answers for an area not open yet (rollout flags) are not asked or saved, and a step with none left is skipped.
 
-| Section             | Component                                                                           | Facts read                                                                                                                                                                                             | Figures                    |
-| ------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
-| `header`            | `apps/web/app/features/onboarding/components/OnboardingHeader/OnboardingHeader.tsx` | -                                                                                                                                                                                                      | -                          |
-| `progress-stepper`  | `apps/web/app/features/onboarding/components/OnboardingFlow/OnboardingFlow.tsx`     | -                                                                                                                                                                                                      | -                          |
-| `tax-rates-banner`  | `packages/ui/src/patterns/TaxRatesStatusBanner/TaxRatesStatusBanner.tsx`            | -                                                                                                                                                                                                      | -                          |
-| `seed-banner`       | `apps/web/app/features/onboarding/components/SeedBanner/SeedBanner.tsx`             | `salary`                                                                                                                                                                                               | -                          |
-| `step-income`       | `apps/web/app/features/onboarding/components/IncomeStep/IncomeStep.tsx`             | -                                                                                                                                                                                                      | `take-home`                |
-| `step-housing`      | `apps/web/app/features/onboarding/components/HousingStep/HousingStep.tsx`           | -                                                                                                                                                                                                      | `home-equity`, `take-home` |
-| `step-savings-debt` | `apps/web/app/features/onboarding/components/SavingsDebtStep/SavingsDebtStep.tsx`   | -                                                                                                                                                                                                      | `take-home`                |
-| `step-review`       | `apps/web/app/features/onboarding/components/FinishSummary/FinishSummary.tsx`       | `salary`, `typed-take-home`, `employment-type`, `birth-year`, `tax-region`, `student-loan-plan`, `housing-status`, `housing-cost`, `home-value`, `other-outgoings`, `account-balance`, `pension-rates` | `take-home`                |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/web/app/features/onboarding/components/OnboardingHeader/OnboardingHeader.tsx` | - | - |
+| `progress-stepper` | `apps/web/app/features/onboarding/components/OnboardingFlow/OnboardingFlow.tsx` | - | - |
+| `tax-rates-banner` | `packages/ui/src/patterns/TaxRatesStatusBanner/TaxRatesStatusBanner.tsx` | - | - |
+| `seed-banner` | `apps/web/app/features/onboarding/components/SeedBanner/SeedBanner.tsx` | `salary` | - |
+| `step-income` | `apps/web/app/features/onboarding/components/IncomeStep/IncomeStep.tsx` | - | `take-home` |
+| `step-housing` | `apps/web/app/features/onboarding/components/HousingStep/HousingStep.tsx` | - | `home-equity`, `take-home` |
+| `step-savings-debt` | `apps/web/app/features/onboarding/components/SavingsDebtStep/SavingsDebtStep.tsx` | - | `take-home` |
+| `step-review` | `apps/web/app/features/onboarding/components/FinishSummary/FinishSummary.tsx` | `salary`, `typed-take-home`, `employment-type`, `birth-year`, `tax-region`, `student-loan-plan`, `housing-status`, `housing-cost`, `home-value`, `other-outgoings`, `account-balance`, `pension-rates` | `take-home` |
 
 ### pension: Your pension
 
 - Route: `/app/pension` (auth: `required`, file: `apps/web/app/routes/app.pension.tsx`)
 - Purpose: View total pension pot value and what goes in each month, edit workplace pension rates and how they are paid, manage pension pots, read UK pension rules, model how changing contribution percentages affects take-home pay, see a Personal Allowance taper note when it applies, and open the retirement plan.
 
-| Section           | Component                                                                                              | Facts read                                                                                             | Figures                         |
-| ----------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ | ------------------------------- |
-| `empty-state`     | `apps/web/app/containers/pension/PensionContainer.tsx`                                                 | -                                                                                                      | -                               |
-| `header`          | `apps/web/app/containers/pension/PensionContainer.tsx`                                                 | -                                                                                                      | -                               |
-| `hero-and-kpis`   | `apps/web/app/features/pension/components/PensionSummary/PensionSummary.tsx`                           | `account-balance`, `salary`, `pension-rates`, `account-monthly-amount`                                 | `pension-going-in`              |
-| `retirement-link` | `apps/web/app/containers/pension/PensionContainer.tsx`                                                 | -                                                                                                      | -                               |
-| `pension-details` | `apps/web/app/features/pension/components/PensionDetails/PensionDetails.tsx`                           | `salary`, `pension-rates`, `account-name`, `account-balance`, `account-rate`, `account-monthly-amount` | -                               |
-| `pots-list`       | `apps/web/app/features/pension/components/PensionAccountsList/PensionAccountsList.tsx`                 | `account-name`, `account-balance`, `account-monthly-amount`                                            | -                               |
-| `pension-rules`   | `apps/web/app/features/pension/components/PensionRules/PensionRules.tsx`                               | `pension-rates`                                                                                        | `pension-going-in`              |
-| `scenario-zone`   | `apps/web/app/features/pension/components/PensionContributionScenario/PensionContributionScenario.tsx` | `salary`, `pension-rates`, `tax-region`, `student-loan-plan`                                           | `pension-going-in`, `take-home` |
-| `tax-trap-note`   | `apps/web/app/containers/pension/PensionContainer.tsx`                                                 | `salary`, `pension-rates`, `tax-region`                                                                | -                               |
-| `pot-dialog`      | `apps/web/app/features/pension/components/AddPensionAccountDialog/AddPensionAccountDialog.tsx`         | `account-name`, `account-balance`, `account-rate`, `account-monthly-amount`                            | -                               |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `empty-state` | `apps/web/app/containers/pension/PensionContainer.tsx` | - | - |
+| `header` | `apps/web/app/containers/pension/PensionContainer.tsx` | - | - |
+| `hero-and-kpis` | `apps/web/app/features/pension/components/PensionSummary/PensionSummary.tsx` | `account-balance`, `salary`, `pension-rates`, `account-monthly-amount` | `pension-going-in` |
+| `retirement-link` | `apps/web/app/containers/pension/PensionContainer.tsx` | - | - |
+| `pension-details` | `apps/web/app/features/pension/components/PensionDetails/PensionDetails.tsx` | `salary`, `pension-rates`, `account-name`, `account-balance`, `account-rate`, `account-monthly-amount` | - |
+| `pots-list` | `apps/web/app/features/pension/components/PensionAccountsList/PensionAccountsList.tsx` | `account-name`, `account-balance`, `account-monthly-amount` | - |
+| `pension-rules` | `apps/web/app/features/pension/components/PensionRules/PensionRules.tsx` | `pension-rates` | `pension-going-in` |
+| `scenario-zone` | `apps/web/app/features/pension/components/PensionContributionScenario/PensionContributionScenario.tsx` | `salary`, `pension-rates`, `tax-region`, `student-loan-plan` | `pension-going-in`, `take-home` |
+| `tax-trap-note` | `apps/web/app/containers/pension/PensionContainer.tsx` | `salary`, `pension-rates`, `tax-region` | - |
+| `pot-dialog` | `apps/web/app/features/pension/components/AddPensionAccountDialog/AddPensionAccountDialog.tsx` | `account-name`, `account-balance`, `account-rate`, `account-monthly-amount` | - |
 
 ### plus: Flump Plus
 
 - Route: `/app/plus` (auth: `required`, file: `apps/web/app/routes/app.plus._index.tsx`)
 - Purpose: What Flump Plus adds (Connect AI, no monthly invoice limit, no yearly receipt limit) and the three ways to pay (monthly, annual, lifetime). Choosing one shows its signed key terms above the payment button, which stays off until the required tick box is ticked; the button opens Stripe Checkout. Someone who already has Plus is told so. Its action also opens the Stripe customer portal for the plan section in Settings. Belongs to the rollout flag plus.
 
-| Section      | Component                                                     | Facts read         | Figures |
-| ------------ | ------------------------------------------------------------- | ------------------ | ------- |
-| `plus-offer` | `apps/web/app/features/plus/components/PlusPage/PlusPage.tsx` | `plus-entitlement` | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `plus-offer` | `apps/web/app/features/plus/components/PlusPage/PlusPage.tsx` | `plus-entitlement` | - |
 
 ### plus-return: Confirming your payment
 
 - Route: `/app/plus/return` (auth: `required`, file: `apps/web/app/routes/app.plus.return.tsx`)
 - Purpose: Where Stripe Checkout sends people back. Reads the Flump Plus entitlement every 2 seconds for up to 30 seconds, then says they have Flump Plus, or calmly that the payment can take a few minutes and they can check Settings later. Belongs to the rollout flag plus.
 
-| Section      | Component                                                         | Facts read         | Figures |
-| ------------ | ----------------------------------------------------------------- | ------------------ | ------- |
-| `confirming` | `apps/web/app/features/plus/components/PlusReturn/PlusReturn.tsx` | `plus-entitlement` | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `confirming` | `apps/web/app/features/plus/components/PlusReturn/PlusReturn.tsx` | `plus-entitlement` | - |
 
 ### profile: Profile
 
 - Route: `/app/profile` (auth: `required`, file: `apps/web/app/routes/app.profile.tsx`)
 - Purpose: Facts about you that the figures use, saved as they change (your name and picture, your age and pay, how we work out your tax, and Partner mode), with a link to Settings. Old settings links (/app/profile?tab=security, data, household, ai_connections, profile_security) answer 301 to the matching Settings tab.
 
-| Section           | Component                                                                         | Facts read                                                 | Figures |
-| ----------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------- |
-| `header`          | `apps/web/app/features/settings/components/ProfilePage/ProfilePage.tsx`           | -                                                          | -       |
-| `profile-details` | `apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx`   | `name-and-avatar`                                          | -       |
-| `age-and-pay`     | `apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx` | `birth-year`, `employment-type`, `salary`, `pension-rates` | -       |
-| `tax-basis`       | `apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx`   | `tax-region`, `student-loan-plan`                          | -       |
-| `partner-mode`    | `apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx`   | `partner-mode`                                             | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/web/app/features/settings/components/ProfilePage/ProfilePage.tsx` | - | - |
+| `profile-details` | `apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx` | `name-and-avatar` | - |
+| `age-and-pay` | `apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx` | `birth-year`, `employment-type`, `salary`, `pension-rates` | - |
+| `tax-basis` | `apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx` | `tax-region`, `student-loan-plan` | - |
+| `partner-mode` | `apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx` | `partner-mode` | - |
 
 ### retirement: Your retirement
 
 - Route: `/app/retirement` (auth: `required`, file: `apps/web/app/routes/app.retirement.tsx`)
 - Purpose: See an estimate of yearly retirement income from saved pots and State Pension, test what-if changes with a pot chart and a year-by-year schedule, read UK rules on unused pension allowance (and pensions for the self-employed), and save retirement plan details, which sit above the what-if.
 
-| Section                      | Component                                                                                        | Facts read                                                                                                                                                                   | Figures                       |
-| ---------------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `header`                     | `apps/web/app/features/retirement/components/RetirementPlanner/RetirementPlanner.tsx`            | -                                                                                                                                                                            | -                             |
-| `hero`                       | `apps/web/app/features/retirement/components/RetirementPlanner/RetirementPlanner.tsx`            | `retirement-plan`, `account-balance`, `salary`, `pension-rates`, `birth-year`, `housing-cost`, `housing-status`, `budget-entries`, `mortgage-term-and-fix-end`, `tax-region` | `retirement-income`           |
-| `kpis`                       | `apps/web/app/features/retirement/components/RetirementPlanner/RetirementPlanner.tsx`            | `retirement-plan`, `account-balance`, `tax-region`                                                                                                                           | `retirement-income`           |
-| `plan-details`               | `apps/web/app/features/retirement/components/RetirementPlanner/RetirementPlanner.tsx`            | `retirement-plan`, `budget-entries`, `account-balance`                                                                                                                       | -                             |
-| `what-if-zone`               | `apps/web/app/features/retirement/components/RetirementPlanner/RetirementPlanner.tsx`            | `retirement-plan`, `salary`, `pension-rates`, `account-balance`, `balance-history`, `tax-region`                                                                             | `retirement-income`           |
-| `pot-chart`                  | `apps/web/app/features/retirement/components/RetirementPotChart/RetirementPotChart.tsx`          | `retirement-plan`, `account-balance`                                                                                                                                         | `retirement-income`           |
-| `counted-towards-retirement` | `apps/web/app/features/retirement/components/RetirementPlanner/RetirementPlanner.tsx`            | `retirement-plan`, `balance-history`, `account-type`                                                                                                                         | -                             |
-| `workplace-salary-notice`    | `apps/web/app/features/retirement/components/WorkplaceSalaryNotSet/WorkplaceSalaryNotSet.tsx`    | `salary`, `pension-rates`                                                                                                                                                    | -                             |
-| `unused-pension-savings`     | `apps/web/app/features/retirement/components/UnusedPensionSavings/UnusedPensionSavings.tsx`      | -                                                                                                                                                                            | -                             |
-| `self-employed-pensions`     | `apps/web/app/features/retirement/components/SelfEmployedPensions/SelfEmployedPensions.tsx`      | `employment-type`                                                                                                                                                            | -                             |
-| `moneyhelper-guidance`       | `packages/ui/src/patterns/MoneyHelperGuidance/MoneyHelperGuidance.tsx`                           | -                                                                                                                                                                            | -                             |
-| `household-currency-notice`  | `apps/web/app/features/household/components/HouseholdCurrencyNotice/HouseholdCurrencyNotice.tsx` | -                                                                                                                                                                            | -                             |
-| `household-view`             | `apps/web/app/features/household/components/HouseholdRetirementView/HouseholdRetirementView.tsx` | `household-retirement-target`                                                                                                                                                | `household-retirement-income` |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/web/app/features/retirement/components/RetirementPlanner/RetirementPlanner.tsx` | - | - |
+| `hero` | `apps/web/app/features/retirement/components/RetirementPlanner/RetirementPlanner.tsx` | `retirement-plan`, `account-balance`, `salary`, `pension-rates`, `birth-year`, `housing-cost`, `housing-status`, `budget-entries`, `mortgage-term-and-fix-end`, `tax-region` | `retirement-income` |
+| `kpis` | `apps/web/app/features/retirement/components/RetirementPlanner/RetirementPlanner.tsx` | `retirement-plan`, `account-balance`, `tax-region` | `retirement-income` |
+| `plan-details` | `apps/web/app/features/retirement/components/RetirementPlanner/RetirementPlanner.tsx` | `retirement-plan`, `budget-entries`, `account-balance` | - |
+| `what-if-zone` | `apps/web/app/features/retirement/components/RetirementPlanner/RetirementPlanner.tsx` | `retirement-plan`, `salary`, `pension-rates`, `account-balance`, `balance-history`, `tax-region` | `retirement-income` |
+| `pot-chart` | `apps/web/app/features/retirement/components/RetirementPotChart/RetirementPotChart.tsx` | `retirement-plan`, `account-balance` | `retirement-income` |
+| `counted-towards-retirement` | `apps/web/app/features/retirement/components/RetirementPlanner/RetirementPlanner.tsx` | `retirement-plan`, `balance-history`, `account-type` | - |
+| `workplace-salary-notice` | `apps/web/app/features/retirement/components/WorkplaceSalaryNotSet/WorkplaceSalaryNotSet.tsx` | `salary`, `pension-rates` | - |
+| `unused-pension-savings` | `apps/web/app/features/retirement/components/UnusedPensionSavings/UnusedPensionSavings.tsx` | - | - |
+| `self-employed-pensions` | `apps/web/app/features/retirement/components/SelfEmployedPensions/SelfEmployedPensions.tsx` | `employment-type` | - |
+| `moneyhelper-guidance` | `packages/ui/src/patterns/MoneyHelperGuidance/MoneyHelperGuidance.tsx` | - | - |
+| `household-currency-notice` | `apps/web/app/features/household/components/HouseholdCurrencyNotice/HouseholdCurrencyNotice.tsx` | - | - |
+| `household-view` | `apps/web/app/features/household/components/HouseholdRetirementView/HouseholdRetirementView.tsx` | `household-retirement-target` | `household-retirement-income` |
 
 ### rollout: Rollout
 
 - Route: `/app/features` (auth: `admin`, file: `apps/web/app/routes/app.features.tsx`)
 - Purpose: Switch each area of Flump off, on for testers or on for everyone (each change sends If-Match and is refused when the area changed elsewhere), and keep the review gate's records per area (step, who checked it, date, link and note). The gate is advisory; the page names the steps not recorded before an area moves up. Belongs to no rollout flag.
 
-| Section        | Component                                                                            | Facts read | Figures |
-| -------------- | ------------------------------------------------------------------------------------ | ---------- | ------- |
-| `header`       | `apps/web/app/routes/app.features.tsx`                                               | -          | -       |
-| `area`         | `apps/web/app/features/rollout-admin/components/FeatureFlagCard/FeatureFlagCard.tsx` | -          | -       |
-| `review-steps` | `apps/web/app/features/rollout-admin/components/ReviewChecklist/ReviewChecklist.tsx` | -          | -       |
-| `record-step`  | `apps/web/app/features/rollout-admin/components/AddReviewForm/AddReviewForm.tsx`     | -          | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/web/app/routes/app.features.tsx` | - | - |
+| `area` | `apps/web/app/features/rollout-admin/components/FeatureFlagCard/FeatureFlagCard.tsx` | - | - |
+| `review-steps` | `apps/web/app/features/rollout-admin/components/ReviewChecklist/ReviewChecklist.tsx` | - | - |
+| `record-step` | `apps/web/app/features/rollout-admin/components/AddReviewForm/AddReviewForm.tsx` | - | - |
 
 ### savings: Your savings
 
 - Route: `/app/savings` (auth: `required`, file: `apps/web/app/routes/app.savings.tsx`)
 - Purpose: View saved savings and investment balances, estimated interest earned over the next year, ISA allowance used, breathing room as Budget shows it with a link to Budget's "How long your money lasts" (only while Budget is on and its area is open; the link opens that section), set goals for things being saved for (progress, estimated time to reach each and savings with it spent), and test what-if growth (at the
 
-| Section               | Component                                                                                      | Facts read                                                                                                     | Figures                                                   |
-| --------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `header`              | `apps/web/app/containers/savings/SavingsContainer.tsx`                                         | -                                                                                                              | -                                                         |
-| `tax-rates-banner`    | `packages/ui/src/patterns/TaxRatesStatusBanner/TaxRatesStatusBanner.tsx`                       | -                                                                                                              | -                                                         |
-| `hero-and-kpis`       | `apps/web/app/features/savings/components/SavingsSummaryCards/SavingsSummaryCards.tsx`         | `account-balance`, `account-monthly-amount`, `account-rate`, `account-type`, `ownership-share`                 | `savings-total`, `savings-interest`, `isa-allowance-used` |
-| `breathing-room-line` | `apps/web/app/features/savings/components/BreathingRoomLine/BreathingRoomLine.tsx`             | `budget-entries`, `account-balance`, `account-type`, `ownership-share`, `breathing-room-choices`               | `months-of-cover`                                         |
-| `accounts-list`       | `apps/web/app/features/savings/components/SavingsAccountsList/SavingsAccountsList.tsx`         | `account-name`, `account-balance`, `account-type`, `ownership-share`                                           | -                                                         |
-| `savings-goals`       | `apps/web/app/features/savings/components/SavingsGoals/SavingsGoals.tsx`                       | `account-goal`, `account-name`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share` | `savings-goal-progress`, `savings-total`                  |
-| `scenario-zone`       | `apps/web/app/containers/savings/SavingsContainer.tsx`                                         | `account-balance`, `account-monthly-amount`, `account-rate`                                                    | `savings-total`                                           |
-| `empty-state`         | `apps/web/app/containers/savings/SavingsContainer.tsx`                                         | -                                                                                                              | -                                                         |
-| `account-dialog`      | `apps/web/app/features/savings/components/AddSavingsAccountDialog/AddSavingsAccountDialog.tsx` | `account-name`, `account-type`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share` | -                                                         |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/web/app/containers/savings/SavingsContainer.tsx` | - | - |
+| `tax-rates-banner` | `packages/ui/src/patterns/TaxRatesStatusBanner/TaxRatesStatusBanner.tsx` | - | - |
+| `hero-and-kpis` | `apps/web/app/features/savings/components/SavingsSummaryCards/SavingsSummaryCards.tsx` | `account-balance`, `account-monthly-amount`, `account-rate`, `account-type`, `ownership-share` | `savings-total`, `savings-interest`, `isa-allowance-used` |
+| `breathing-room-line` | `apps/web/app/features/savings/components/BreathingRoomLine/BreathingRoomLine.tsx` | `budget-entries`, `account-balance`, `account-type`, `ownership-share`, `breathing-room-choices` | `months-of-cover` |
+| `accounts-list` | `apps/web/app/features/savings/components/SavingsAccountsList/SavingsAccountsList.tsx` | `account-name`, `account-balance`, `account-type`, `ownership-share` | - |
+| `savings-goals` | `apps/web/app/features/savings/components/SavingsGoals/SavingsGoals.tsx` | `account-goal`, `account-name`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share` | `savings-goal-progress`, `savings-total` |
+| `scenario-zone` | `apps/web/app/containers/savings/SavingsContainer.tsx` | `account-balance`, `account-monthly-amount`, `account-rate` | `savings-total` |
+| `empty-state` | `apps/web/app/containers/savings/SavingsContainer.tsx` | - | - |
+| `account-dialog` | `apps/web/app/features/savings/components/AddSavingsAccountDialog/AddSavingsAccountDialog.tsx` | `account-name`, `account-type`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share` | - |
 
 ### self-assessment: Self Assessment
 
 - Route: `/app/self-assessment` (auth: `required`, file: `apps/web/app/routes/app.self-assessment.tsx`)
 - Purpose: Turn on the opt-in Self Assessment module, then track income and expenses outside PAYE for each tax year, view the estimated tax bill, open how it is worked out from the bill's info button (the PAYE salary, the workings and the payment dates, viewed as payments on account or all at once) in a dialog, add calculated savings figures, copy records from last year, compare years, and manage records and receipts (from a file, a photo or, while the driveReceipts rollout flag is on and the Drive config is set, a copy of a file chosen in Google Drive, with an "Open in Google Drive" link on the saved receipt).
 
-| Section               | Component                                                                              | Facts read                                                                                                             | Figures                                                               |
-| --------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `opt-in-gate`         | `apps/web/app/containers/tax/TaxContainer.tsx`                                         | `enabled-pages-and-widgets`                                                                                            | -                                                                     |
-| `header`              | `apps/web/app/containers/tax/TaxContainer.tsx`                                         | `tax-records`                                                                                                          | -                                                                     |
-| `tax-year-bar`        | `apps/web/app/features/tax/components/TaxYearBar/TaxYearBar.tsx`                       | `tax-records`                                                                                                          | -                                                                     |
-| `tax-rates-banner`    | `packages/ui/src/patterns/TaxRatesStatusBanner/TaxRatesStatusBanner.tsx`               | -                                                                                                                      | -                                                                     |
-| `empty-state`         | `apps/web/app/containers/tax/TaxContainer.tsx`                                         | -                                                                                                                      | -                                                                     |
-| `headline-or-empty`   | `apps/web/app/features/tax/components/TaxHeadline/TaxHeadline.tsx`                     | `tax-records`, `salary`, `tax-region`, `employment-type`, `rental-share-for-tax`, `pension-rates`, `student-loan-plan` | `estimated-tax`                                                       |
-| `calculation-dialog`  | `apps/web/app/features/tax/components/TaxReservePanel/TaxReservePanel.tsx`             | `tax-records`, `salary`, `rental-share-for-tax`, `pension-rates`                                                       | `estimated-tax`, `finance-costs-carried-forward`, `paye-tax-estimate` |
-| `payments-on-account` | `apps/web/app/features/tax/components/PaymentsOnAccountCard/PaymentsOnAccountCard.tsx` | `tax-records`                                                                                                          | `estimated-tax`                                                       |
-| `sources-panel`       | `apps/web/app/features/tax/components/TaxSourcesPanel/TaxSourcesPanel.tsx`             | `tax-records`, `account-balance`, `account-type`, `account-name`                                                       | -                                                                     |
-| `mtd-notice`          | `apps/web/app/features/tax/components/MtdNotice/MtdNotice.tsx`                         | `tax-records`, `employment-type`, `rental-share-for-tax`                                                               | `mtd-qualifying-income`                                               |
-| `calculated-figures`  | `apps/web/app/features/tax/components/CalculatedFigures/CalculatedFigures.tsx`         | `account-balance`, `account-rate`, `mortgage-rate-periods`                                                             | -                                                                     |
-| `records-drawer`      | `apps/web/app/features/tax/components/TaxRecordsTable/TaxRecordsTable.tsx`             | `tax-records`                                                                                                          | -                                                                     |
-| `year-by-year-drawer` | `apps/web/app/features/tax/components/TaxYearComparison/TaxYearComparison.tsx`         | `tax-records`, `salary`                                                                                                | `estimated-tax`                                                       |
-| `record-dialogs`      | `apps/web/app/features/tax/components/TaxRecordDialog/TaxRecordDialog.tsx`             | `tax-records`                                                                                                          | -                                                                     |
-| `estimate-notice`     | `apps/web/app/features/tax/components/TaxEstimateNotice/TaxEstimateNotice.tsx`         | `tax-region`, `rental-share-for-tax`                                                                                   | -                                                                     |
-| `copy-tax-year-modal` | `apps/web/app/features/tax/components/CopyTaxYearModal/CopyTaxYearModal.tsx`           | `tax-records`                                                                                                          | -                                                                     |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `opt-in-gate` | `apps/web/app/containers/tax/TaxContainer.tsx` | `enabled-pages-and-widgets` | - |
+| `header` | `apps/web/app/containers/tax/TaxContainer.tsx` | `tax-records` | - |
+| `tax-year-bar` | `apps/web/app/features/tax/components/TaxYearBar/TaxYearBar.tsx` | `tax-records` | - |
+| `tax-rates-banner` | `packages/ui/src/patterns/TaxRatesStatusBanner/TaxRatesStatusBanner.tsx` | - | - |
+| `empty-state` | `apps/web/app/containers/tax/TaxContainer.tsx` | - | - |
+| `headline-or-empty` | `apps/web/app/features/tax/components/TaxHeadline/TaxHeadline.tsx` | `tax-records`, `salary`, `tax-region`, `employment-type`, `rental-share-for-tax`, `pension-rates`, `student-loan-plan` | `estimated-tax` |
+| `calculation-dialog` | `apps/web/app/features/tax/components/TaxReservePanel/TaxReservePanel.tsx` | `tax-records`, `salary`, `rental-share-for-tax`, `pension-rates` | `estimated-tax`, `finance-costs-carried-forward`, `paye-tax-estimate` |
+| `payments-on-account` | `apps/web/app/features/tax/components/PaymentsOnAccountCard/PaymentsOnAccountCard.tsx` | `tax-records` | `estimated-tax` |
+| `sources-panel` | `apps/web/app/features/tax/components/TaxSourcesPanel/TaxSourcesPanel.tsx` | `tax-records`, `account-balance`, `account-type`, `account-name` | - |
+| `mtd-notice` | `apps/web/app/features/tax/components/MtdNotice/MtdNotice.tsx` | `tax-records`, `employment-type`, `rental-share-for-tax` | `mtd-qualifying-income` |
+| `calculated-figures` | `apps/web/app/features/tax/components/CalculatedFigures/CalculatedFigures.tsx` | `account-balance`, `account-rate`, `mortgage-rate-periods` | - |
+| `records-drawer` | `apps/web/app/features/tax/components/TaxRecordsTable/TaxRecordsTable.tsx` | `tax-records` | - |
+| `year-by-year-drawer` | `apps/web/app/features/tax/components/TaxYearComparison/TaxYearComparison.tsx` | `tax-records`, `salary` | `estimated-tax` |
+| `record-dialogs` | `apps/web/app/features/tax/components/TaxRecordDialog/TaxRecordDialog.tsx` | `tax-records` | - |
+| `estimate-notice` | `apps/web/app/features/tax/components/TaxEstimateNotice/TaxEstimateNotice.tsx` | `tax-region`, `rental-share-for-tax` | - |
+| `copy-tax-year-modal` | `apps/web/app/features/tax/components/CopyTaxYearModal/CopyTaxYearModal.tsx` | `tax-records` | - |
 
 ### self-assessment-source: The income source's name (Employment (PAYE), Rental property, Self-employed or Savings and dividends)
 
 - Route: `/app/self-assessment/:source` (auth: `required`, file: `apps/web/app/routes/app.self-assessment_.$source.tsx`)
 - Purpose: Inspect and manage income, expenses, the trading or property allowance comparison, calculated savings figures and receipts (a file, a photo or, behind the driveReceipts rollout flag, a copy from Google Drive) for a single Self Assessment income source (self-employed, rental, savings, or PAYE) in one tax year, switch tax year, and go back to Self Assessment.
 
-| Section                | Component                                                                          | Facts read                                                       | Figures         |
-| ---------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------- | --------------- |
-| `header`               | `apps/web/app/containers/tax/TaxSourceContainer.tsx`                               | -                                                                | -               |
-| `tax-year-bar`         | `apps/web/app/features/tax/components/TaxYearBar/TaxYearBar.tsx`                   | `tax-records`                                                    | -               |
-| `kpi-strip`            | `apps/web/app/containers/tax/TaxSourceContainer.tsx`                               | `tax-records`                                                    | -               |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/web/app/containers/tax/TaxSourceContainer.tsx` | - | - |
+| `tax-year-bar` | `apps/web/app/features/tax/components/TaxYearBar/TaxYearBar.tsx` | `tax-records` | - |
+| `kpi-strip` | `apps/web/app/containers/tax/TaxSourceContainer.tsx` | `tax-records` | - |
 | `allowance-comparison` | `apps/web/app/features/tax/components/AllowanceComparison/AllowanceComparison.tsx` | `tax-records`, `rental-share-for-tax`, `salary`, `pension-rates` | `estimated-tax` |
-| `calculated-figures`   | `apps/web/app/features/tax/components/CalculatedFigures/CalculatedFigures.tsx`     | `account-balance`, `account-rate`, `mortgage-rate-periods`       | -               |
-| `records-section`      | `apps/web/app/containers/tax/TaxSourceContainer.tsx`                               | `tax-records`                                                    | -               |
-| `record-dialogs`       | `apps/web/app/features/tax/components/TaxRecordDialog/TaxRecordDialog.tsx`         | `tax-records`                                                    | -               |
+| `calculated-figures` | `apps/web/app/features/tax/components/CalculatedFigures/CalculatedFigures.tsx` | `account-balance`, `account-rate`, `mortgage-rate-periods` | - |
+| `records-section` | `apps/web/app/containers/tax/TaxSourceContainer.tsx` | `tax-records` | - |
+| `record-dialogs` | `apps/web/app/features/tax/components/TaxRecordDialog/TaxRecordDialog.tsx` | `tax-records` | - |
 
 ### settings: Settings
 
 - Route: `/app/settings` (auth: `required`, file: `apps/web/app/routes/app.settings.tsx`)
 - Purpose: How the app behaves for you, with a link back to Profile. Across General, Security, Connect AI and Data tabs, choose the phone bar's three middle tabs (Work log offered only to people who work for themselves) and up to four quick actions for the phone plus button, manage the optional sections (Self Assessment), net worth choices (property less its mortgage, the student loan, and pensions, which are left out until turned on), monthly check-in day with an "Email me a reminder" switch (GET and PUT /v1/check-in-reminders, shown only while the server can send reminders), reduce motion, sign-in, the plan (Flump or Flump Plus, with Manage subscription for a Stripe plan and an admin-only "Give this account Plus" switch whose state comes from GET /v1/beta/admin/plus and which calls POST /v1/beta/admin/plus, only while the plus rollout flag is on), beta invites and the feedback inbox (admins only), legal change emails (admins only, POST /v1/beta/admin/legal-notices counts on a dry run, then emails one batch about the newest terms or privacy version after a confirm step showing the count), Connect AI tokens (each read only unless the person turns on "Let this connection propose changes for you to review", the write:stage scope) and the summary export, imports, data export, privacy and browser storage choices (with the "Count my visits" switch, which stops Flump's own Umami counting in this browser, and the AI answers switch, which turns in-app AI questions on or off and deletes saved answers when turned off, only while the ask rollout flag, Off by default, is on), financial data reset or account deletion, and (only when the backend's household switch is on) a household with one other person (in one currency; a change of country that would split it is refused until the person leaves, and a household in two currencies shows a notice and Leave in place of sharing and the summary).
 
-| Section                   | Component                                                                                     | Facts read                                                           | Figures                   |
-| ------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------- |
-| `header`                  | `apps/web/app/features/settings/components/SettingsPage/SettingsPage.tsx`                     | -                                                                    | -                         |
-| `phone-tabs`              | `apps/web/app/features/settings/components/PhoneTabsSetting/PhoneTabsSetting.tsx`             | `phone-tabs`, `enabled-pages-and-widgets`, `employment-type`         | -                         |
-| `quick-actions`           | `apps/web/app/features/settings/components/QuickActionsSetting/QuickActionsSetting.tsx`       | `quick-actions`, `enabled-pages-and-widgets`, `employment-type`      | -                         |
-| `sections-you-use`        | `apps/web/app/features/settings/components/SectionsYouUse/SectionsYouUse.tsx`                 | `enabled-pages-and-widgets`                                          | -                         |
-| `net-worth-choices`       | `apps/web/app/features/settings/components/NetWorthChoices/NetWorthChoices.tsx`               | `net-worth-choices`                                                  | -                         |
-| `check-in-day`            | `apps/web/app/features/settings/components/CheckInDaySetting/CheckInDaySetting.tsx`           | `check-in-day`                                                       | -                         |
-| `check-in-reminder`       | `apps/web/app/features/settings/components/CheckInReminderSetting/CheckInReminderSetting.tsx` | `check-in-reminder-consent`                                          | -                         |
-| `motion-setting`          | `apps/web/app/features/settings/components/MotionSetting/MotionSetting.tsx`                   | -                                                                    | -                         |
-| `security-sign-in`        | `apps/web/app/features/settings/components/SecurityTab/SecurityTab.tsx`                       | `sign-in-email`                                                      | -                         |
-| `security-plan`           | `apps/web/app/features/plus/components/PlanSection/PlanSection.tsx`                           | `plus-entitlement`                                                   | -                         |
-| `security-invites`        | `apps/web/app/features/settings/components/SecurityTab/SecurityTab.tsx`                       | -                                                                    | -                         |
-| `security-legal-notices`  | `apps/web/app/features/settings/components/LegalNoticeSection/LegalNoticeSection.tsx`         | `legal-notice-sent`                                                  | -                         |
-| `ai-data-access`          | `apps/web/app/features/ai-connections/components/AiDataAccessCard/AiDataAccessCard.tsx`       | -                                                                    | -                         |
-| `ai-connections`          | `apps/web/app/features/ai-connections/components/McpConnectionCard/McpConnectionCard.tsx`     | -                                                                    | -                         |
-| `security-imports`        | `apps/web/app/features/settings/components/ConnectAiTab/ConnectAiTab.tsx`                     | -                                                                    | -                         |
-| `data-export`             | `apps/web/app/features/settings/components/DataExportSection/DataExportSection.tsx`           | -                                                                    | -                         |
-| `privacy-choices`         | `apps/web/app/features/settings/components/PrivacyChoicesSection/PrivacyChoicesSection.tsx`   | -                                                                    | -                         |
-| `reset-financial-data`    | `apps/web/app/features/settings/components/DataTab/DataTab.tsx`                               | -                                                                    | -                         |
-| `delete-account`          | `apps/web/app/features/settings/components/DeleteAccountSection/DeleteAccountSection.tsx`     | -                                                                    | -                         |
-| `household-membership`    | `apps/web/app/features/household/components/HouseholdTab/HouseholdTab.tsx`                    | -                                                                    | -                         |
-| `household-invitation`    | `apps/web/app/features/household/components/InvitationLinkPanel/InvitationLinkPanel.tsx`      | -                                                                    | -                         |
-| `household-what-i-share`  | `apps/web/app/features/household/components/WhatIShareSection/WhatIShareSection.tsx`          | `account-name`, `account-type`, `account-balance`, `ownership-share` | -                         |
-| `household-joint-summary` | `apps/web/app/features/household/components/JointSummaryList/JointSummaryList.tsx`            | -                                                                    | `household-joint-summary` |
-| `household-leave`         | `apps/web/app/features/household/components/LeaveHouseholdSection/LeaveHouseholdSection.tsx`  | -                                                                    | -                         |
-| `household-help-line`     | `apps/web/app/features/household/components/SharingHelpLine/SharingHelpLine.tsx`              | -                                                                    | -                         |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/web/app/features/settings/components/SettingsPage/SettingsPage.tsx` | - | - |
+| `phone-tabs` | `apps/web/app/features/settings/components/PhoneTabsSetting/PhoneTabsSetting.tsx` | `phone-tabs`, `enabled-pages-and-widgets`, `employment-type` | - |
+| `quick-actions` | `apps/web/app/features/settings/components/QuickActionsSetting/QuickActionsSetting.tsx` | `quick-actions`, `enabled-pages-and-widgets`, `employment-type` | - |
+| `sections-you-use` | `apps/web/app/features/settings/components/SectionsYouUse/SectionsYouUse.tsx` | `enabled-pages-and-widgets` | - |
+| `net-worth-choices` | `apps/web/app/features/settings/components/NetWorthChoices/NetWorthChoices.tsx` | `net-worth-choices` | - |
+| `check-in-day` | `apps/web/app/features/settings/components/CheckInDaySetting/CheckInDaySetting.tsx` | `check-in-day` | - |
+| `check-in-reminder` | `apps/web/app/features/settings/components/CheckInReminderSetting/CheckInReminderSetting.tsx` | `check-in-reminder-consent` | - |
+| `motion-setting` | `apps/web/app/features/settings/components/MotionSetting/MotionSetting.tsx` | - | - |
+| `security-sign-in` | `apps/web/app/features/settings/components/SecurityTab/SecurityTab.tsx` | `sign-in-email` | - |
+| `security-plan` | `apps/web/app/features/plus/components/PlanSection/PlanSection.tsx` | `plus-entitlement` | - |
+| `security-invites` | `apps/web/app/features/settings/components/SecurityTab/SecurityTab.tsx` | - | - |
+| `security-legal-notices` | `apps/web/app/features/settings/components/LegalNoticeSection/LegalNoticeSection.tsx` | `legal-notice-sent` | - |
+| `ai-data-access` | `apps/web/app/features/ai-connections/components/AiDataAccessCard/AiDataAccessCard.tsx` | - | - |
+| `ai-connections` | `apps/web/app/features/ai-connections/components/McpConnectionCard/McpConnectionCard.tsx` | - | - |
+| `security-imports` | `apps/web/app/features/settings/components/ConnectAiTab/ConnectAiTab.tsx` | - | - |
+| `data-export` | `apps/web/app/features/settings/components/DataExportSection/DataExportSection.tsx` | - | - |
+| `privacy-choices` | `apps/web/app/features/settings/components/PrivacyChoicesSection/PrivacyChoicesSection.tsx` | - | - |
+| `reset-financial-data` | `apps/web/app/features/settings/components/DataTab/DataTab.tsx` | - | - |
+| `delete-account` | `apps/web/app/features/settings/components/DeleteAccountSection/DeleteAccountSection.tsx` | - | - |
+| `household-membership` | `apps/web/app/features/household/components/HouseholdTab/HouseholdTab.tsx` | - | - |
+| `household-invitation` | `apps/web/app/features/household/components/InvitationLinkPanel/InvitationLinkPanel.tsx` | - | - |
+| `household-what-i-share` | `apps/web/app/features/household/components/WhatIShareSection/WhatIShareSection.tsx` | `account-name`, `account-type`, `account-balance`, `ownership-share` | - |
+| `household-joint-summary` | `apps/web/app/features/household/components/JointSummaryList/JointSummaryList.tsx` | - | `household-joint-summary` |
+| `household-leave` | `apps/web/app/features/household/components/LeaveHouseholdSection/LeaveHouseholdSection.tsx` | - | - |
+| `household-help-line` | `apps/web/app/features/household/components/SharingHelpLine/SharingHelpLine.tsx` | - | - |
 
 ### take-home: Income
 
 - Route: `/app/take-home` (auth: `required`, file: `apps/web/app/routes/app.take-home.tsx`)
 - Purpose: The Income page (headed Income, the area's name, since 20 December 2026; it was Take-home pay). View estimated monthly take-home pay from saved salary, tax region, pension, and student loan settings, inspect deductions, and estimate a change in pay up to £50,000 either way with the changes in each part a month; prompts for missing details when the estimate cannot be made.
 
-| Section            | Component                                                                              | Facts read                                                                                         | Figures     |
-| ------------------ | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ----------- |
-| `header`           | `apps/web/app/containers/takeHome/TakeHomeContainer.tsx`                               | -                                                                                                  | -           |
-| `tax-rates-banner` | `packages/ui/src/patterns/TaxRatesStatusBanner/TaxRatesStatusBanner.tsx`               | -                                                                                                  | -           |
-| `hero-and-kpis`    | `apps/web/app/features/take-home/components/TakeHomeCalculator/TakeHomeCalculator.tsx` | `salary`, `typed-take-home`, `employment-type`, `tax-region`, `pension-rates`, `student-loan-plan` | `take-home` |
-| `breakdown`        | `apps/web/app/features/take-home/components/TakeHomeBreakdown/TakeHomeBreakdown.tsx`   | `salary`, `tax-region`, `pension-rates`, `student-loan-plan`                                       | `take-home` |
-| `scenario-zone`    | `apps/web/app/features/take-home/components/TakeHomeCalculator/TakeHomeCalculator.tsx` | `salary`, `tax-region`, `pension-rates`, `student-loan-plan`                                       | `take-home` |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/web/app/containers/takeHome/TakeHomeContainer.tsx` | - | - |
+| `tax-rates-banner` | `packages/ui/src/patterns/TaxRatesStatusBanner/TaxRatesStatusBanner.tsx` | - | - |
+| `hero-and-kpis` | `apps/web/app/features/take-home/components/TakeHomeCalculator/TakeHomeCalculator.tsx` | `salary`, `typed-take-home`, `employment-type`, `tax-region`, `pension-rates`, `student-loan-plan` | `take-home` |
+| `breakdown` | `apps/web/app/features/take-home/components/TakeHomeBreakdown/TakeHomeBreakdown.tsx` | `salary`, `tax-region`, `pension-rates`, `student-loan-plan` | `take-home` |
+| `scenario-zone` | `apps/web/app/features/take-home/components/TakeHomeCalculator/TakeHomeCalculator.tsx` | `salary`, `tax-region`, `pension-rates`, `student-loan-plan` | `take-home` |
 
 ### terms-acceptance: Please read and agree to our terms (or Our terms have changed, Our privacy notice has changed, or both)
 
 - Route: `/terms-acceptance` (auth: `required`, file: `apps/web/app/routes/terms-acceptance.tsx`)
 - Purpose: Ask a signed-in person to agree to the terms of use and show them the privacy notice before they use Flump, and again when either changes. When only the privacy notice changed, the person is asked to read it and select Continue, carrying on under the terms they already agreed to; nothing new is agreed. A terms change not yet in force shows its date and can be agreed early. It lets someone who does not agree download their data (only when the account has something to export), delete their account or sign out.
 
-| Section              | Component                                                                                 | Facts read | Figures |
-| -------------------- | ----------------------------------------------------------------------------------------- | ---------- | ------- |
-| `terms-agreement`    | `apps/web/app/features/legal/components/TermsAcceptanceScreen/TermsAcceptanceScreen.tsx`  | -          | -       |
-| `terms-data-export`  | `apps/web/app/features/settings/components/DataExportSection/DataExportSection.tsx`       | -          | -       |
-| `terms-data-actions` | `apps/web/app/features/settings/components/DeleteAccountSection/DeleteAccountSection.tsx` | -          | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `terms-agreement` | `apps/web/app/features/legal/components/TermsAcceptanceScreen/TermsAcceptanceScreen.tsx` | - | - |
+| `terms-data-export` | `apps/web/app/features/settings/components/DataExportSection/DataExportSection.tsx` | - | - |
+| `terms-data-actions` | `apps/web/app/features/settings/components/DeleteAccountSection/DeleteAccountSection.tsx` | - | - |
 
 ### tool-detail: The calculator's name (from the tool catalogue in @repo/ui/tools)
 
 - Route: `/tools/:slug` (auth: `public`, file: `apps/web/app/routes/tools.$slug.tsx`)
 - Purpose: Run one of eight public UK money calculators in the browser without signing in, read its guide and FAQ, or join the waitlist (the button goes to sign-in, where the waitlist is). Older slugs redirect permanently to the canonical one; an unknown slug is a 404. Signed in, the pay rise calculator also says whose saved income the Child Benefit charge falls on, when the household has shared it (E34 C6).
 
-| Section             | Component                                                                         | Facts read | Figures                       |
-| ------------------- | --------------------------------------------------------------------------------- | ---------- | ----------------------------- |
-| `breadcrumbs`       | `packages/ui/src/tools/ToolBreadcrumbs/ToolBreadcrumbs.tsx`                       | -          | -                             |
-| `header`            | `apps/web/app/routes/tools.$slug.tsx`                                             | -          | -                             |
-| `calculator`        | `apps/web/app/routes/tools.$slug.tsx`                                             | -          | `household-income-comparison` |
-| `guide`             | `packages/ui/src/tools/ToolGuide/ToolGuide.tsx`                                   | -          | -                             |
-| `signed-out-footer` | `apps/web/app/features/signed-out/components/SignedOutFooter/SignedOutFooter.tsx` | -          | -                             |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `breadcrumbs` | `packages/ui/src/tools/ToolBreadcrumbs/ToolBreadcrumbs.tsx` | - | - |
+| `header` | `apps/web/app/routes/tools.$slug.tsx` | - | - |
+| `calculator` | `apps/web/app/routes/tools.$slug.tsx` | - | `household-income-comparison` |
+| `guide` | `packages/ui/src/tools/ToolGuide/ToolGuide.tsx` | - | - |
+| `signed-out-footer` | `apps/web/app/features/signed-out/components/SignedOutFooter/SignedOutFooter.tsx` | - | - |
 
 ### tools: Calculators
 
 - Route: `/tools` (auth: `public`, file: `apps/web/app/routes/tools._index.tsx`)
 - Purpose: Browse all eight public calculators, free during the beta, and open any calculator. Old marketing /tools addresses answer 301 here.
 
-| Section             | Component                                                                         | Facts read | Figures |
-| ------------------- | --------------------------------------------------------------------------------- | ---------- | ------- |
-| `header`            | `apps/web/app/routes/tools._index.tsx`                                            | -          | -       |
-| `tools-grid`        | `apps/web/app/features/signed-out/components/ToolsGrid/ToolsGrid.tsx`             | -          | -       |
-| `signed-out-footer` | `apps/web/app/features/signed-out/components/SignedOutFooter/SignedOutFooter.tsx` | -          | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/web/app/routes/tools._index.tsx` | - | - |
+| `tools-grid` | `apps/web/app/features/signed-out/components/ToolsGrid/ToolsGrid.tsx` | - | - |
+| `signed-out-footer` | `apps/web/app/features/signed-out/components/SignedOutFooter/SignedOutFooter.tsx` | - | - |
 
 ### welcome: Welcome to Flump
 
 - Route: `/app/welcome` (auth: `required`, file: `apps/web/app/routes/app.welcome.tsx`)
 - Purpose: A short tour shown once before set-up to someone who has not seen it. A welcome, one screen for each area open to the person with an example and two points, then switches for the sections not everyone needs (all off at first). Skip the intro saves the tour as seen; Start setting up also saves the switches. Both go on to set-up.
 
-| Section            | Component                                                                        | Facts read                  | Figures |
-| ------------------ | -------------------------------------------------------------------------------- | --------------------------- | ------- |
-| `tour`             | `apps/web/app/features/intro/components/IntroTour/IntroTour.tsx`                 | `enabled-pages-and-widgets` | -       |
-| `section-switches` | `apps/web/app/features/intro/components/SectionSwitchList/SectionSwitchList.tsx` | `enabled-pages-and-widgets` | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `tour` | `apps/web/app/features/intro/components/IntroTour/IntroTour.tsx` | `enabled-pages-and-widgets` | - |
+| `section-switches` | `apps/web/app/features/intro/components/SectionSwitchList/SectionSwitchList.tsx` | `enabled-pages-and-widgets` | - |
 
 ## marketing
 
@@ -539,34 +537,34 @@ Mapped pages: 86 | Sections: 572 | Excluded routes: 24
 - Route: `/accessibility` (auth: `public`, file: `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx`)
 - Purpose: Say what accessibility standard Flump aims for, what is and is not tested, and how to report a problem or ask for another format.
 
-| Section         | Component                                                          | Facts read | Figures |
-| --------------- | ------------------------------------------------------------------ | ---------- | ------- |
-| `site-header`   | `apps/marketing/src/components/Header/Header.tsx`                  | -          | -       |
-| `header`        | `apps/marketing/src/components/LegalPage/LegalPage.tsx`            | -          | -       |
-| `aim`           | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | -          | -       |
-| `tested`        | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | -          | -       |
-| `not-tested`    | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | -          | -       |
-| `report`        | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | -          | -       |
-| `about`         | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | -          | -       |
-| `related-pages` | `apps/marketing/src/components/LegalPage/LegalPage.tsx`            | -          | -       |
-| `site-footer`   | `apps/marketing/src/components/Footer/Footer.tsx`                  | -          | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `site-header` | `apps/marketing/src/components/Header/Header.tsx` | - | - |
+| `header` | `apps/marketing/src/components/LegalPage/LegalPage.tsx` | - | - |
+| `aim` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | - | - |
+| `tested` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | - | - |
+| `not-tested` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | - | - |
+| `report` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | - | - |
+| `about` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | - | - |
+| `related-pages` | `apps/marketing/src/components/LegalPage/LegalPage.tsx` | - | - |
+| `site-footer` | `apps/marketing/src/components/Footer/Footer.tsx` | - | - |
 
 ### ai-connection: Connect AI | Flump
 
 - Route: `/features/ai-connection` (auth: `public`, file: `apps/marketing/src/pages/AiConnectionPage/AiConnectionPage.tsx`)
 - Purpose: Explain Connect AI to people, not developers (owner, 21 December 2026). Leads with three uses, each with an example (ask about saved figures in your own words, set Flump up from the spreadsheet you already keep, keep work log entries and draft invoices up to date by describing your work), then what the person controls (each data set off until shared, names and details hidden unless turned on, notes, receipts and client contact details never sent, nothing saved until checked in Flump, disconnect any time), then how to get it (testers request access; once the plus rollout area is on for everyone, it is part of Flump Plus with a link to pricing) in two lines (Claude and ChatGPT sign in and are approved in Flump; other apps use a token) and the copy-a-summary option, then a collapsed Technical details drawer with no tool list.
 
-| Section           | Component                                                        | Facts read | Figures |
-| ----------------- | ---------------------------------------------------------------- | ---------- | ------- |
-| `site-header`     | `apps/marketing/src/components/Header/Header.tsx`                | -          | -       |
-| `hero`            | `apps/marketing/src/components/PageHero/PageHero.tsx`            | -          | -       |
-| `what-you-can-do` | `apps/marketing/src/pages/AiConnectionPage/AiConnectionPage.tsx` | -          | -       |
-| `your-control`    | `apps/marketing/src/pages/AiConnectionPage/AiConnectionPage.tsx` | -          | -       |
-| `setup`           | `apps/marketing/src/pages/AiConnectionPage/AiConnectionPage.tsx` | -          | -       |
-| `more-detail`     | `apps/marketing/src/pages/AiConnectionPage/AiConnectionPage.tsx` | -          | -       |
-| `one-picture`     | `apps/marketing/src/components/AreaPills/AreaPills.tsx`          | -          | -       |
-| `final-cta`       | `apps/marketing/src/components/TicketClose/TicketClose.tsx`      | -          | -       |
-| `site-footer`     | `apps/marketing/src/components/Footer/Footer.tsx`                | -          | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `site-header` | `apps/marketing/src/components/Header/Header.tsx` | - | - |
+| `hero` | `apps/marketing/src/components/PageHero/PageHero.tsx` | - | - |
+| `what-you-can-do` | `apps/marketing/src/pages/AiConnectionPage/AiConnectionPage.tsx` | - | - |
+| `your-control` | `apps/marketing/src/pages/AiConnectionPage/AiConnectionPage.tsx` | - | - |
+| `setup` | `apps/marketing/src/pages/AiConnectionPage/AiConnectionPage.tsx` | - | - |
+| `more-detail` | `apps/marketing/src/pages/AiConnectionPage/AiConnectionPage.tsx` | - | - |
+| `one-picture` | `apps/marketing/src/components/AreaPills/AreaPills.tsx` | - | - |
+| `final-cta` | `apps/marketing/src/components/TicketClose/TicketClose.tsx` | - | - |
+| `site-footer` | `apps/marketing/src/components/Footer/Footer.tsx` | - | - |
 
 ### contact: Contact | Flump
 
@@ -585,94 +583,94 @@ Mapped pages: 86 | Sections: 572 | Excluded routes: 24
 - Route: `/cookies` (auth: `public`, file: `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`)
 - Purpose: List every cookie and browser storage item Flump uses with its purpose and lifetime, let the visitor switch off the optional ones, and turn off counting visits with "Don't count my visits".
 
-| Section           | Component                                               | Facts read | Figures |
-| ----------------- | ------------------------------------------------------- | ---------- | ------- |
-| `site-header`     | `apps/marketing/src/components/Header/Header.tsx`       | -          | -       |
-| `header`          | `apps/marketing/src/components/LegalPage/LegalPage.tsx` | -          | -       |
-| `summary`         | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`  | -          | -       |
-| `needed`          | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`  | -          | -       |
-| `optional`        | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`  | -          | -       |
-| `counting-visits` | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`  | -          | -       |
-| `clearing`        | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`  | -          | -       |
-| `changes`         | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`  | -          | -       |
-| `related-pages`   | `apps/marketing/src/components/LegalPage/LegalPage.tsx` | -          | -       |
-| `site-footer`     | `apps/marketing/src/components/Footer/Footer.tsx`       | -          | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `site-header` | `apps/marketing/src/components/Header/Header.tsx` | - | - |
+| `header` | `apps/marketing/src/components/LegalPage/LegalPage.tsx` | - | - |
+| `summary` | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx` | - | - |
+| `needed` | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx` | - | - |
+| `optional` | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx` | - | - |
+| `counting-visits` | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx` | - | - |
+| `clearing` | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx` | - | - |
+| `changes` | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx` | - | - |
+| `related-pages` | `apps/marketing/src/components/LegalPage/LegalPage.tsx` | - | - |
+| `site-footer` | `apps/marketing/src/components/Footer/Footer.tsx` | - | - |
 
 ### feature-detail: The area's own title, such as Accounts and net worth | Flump
 
 - Route: `/features/:area` (auth: `public`, file: `apps/marketing/src/pages/AreaPage/AreaPage.tsx`)
 - Purpose: One template for the five money area pages, each a fixed route from MONEY_AREAS in apps/marketing/src/utils/featureAreas.ts (/features/accounts, /features/budget, /features/pay, /features/savings-and-pension and /features/debt-and-borrowing). The hero with Join the waitlist (to the web app's sign-in page, which has the waitlist; the interactive preview page was dropped on 20 Dec 2026), What you see (three short facts, each a title and one line, beside the area's journey sample, plus the debt help line on Debt and borrowing; on Income the sample sits above the facts with a PAYE, Self-employed or Both switch over the payslip and a self-employed example from the engine's Self Assessment estimate, and on Savings and retirement it adds the pension pot and an estimate of the pot in 30 years), a sample-figures frame on every area but Income (the renting or mortgage switch only on Accounts, where the first card is the rent or the mortgage, and on Debt and borrowing; no caption under the frame), the Retirement plan section with the MoneyHelper line on Savings and retirement, More detail (one row of three from 1024px, one column below), the five area pills (each other area's pill a link with an arrow, the current one with a firmer border and no arrow), short-form calculators on Pay (pay rise) and Debt and borrowing (one toggle shows one at a time, debt payoff first with four example debts and a bullet per way, then Stocks and Shares ISA or overpay mortgage with its sliders in Mortgage details and ISA details groups) where nothing is saved and no "In the app" line shows, and the close. An area not open to everyone yet (rollout flags, read at build from GET /features/public by apps/marketing/server/openAreas.ts) carries a "Coming soon" tag in its hero and its pill.
 
-| Section        | Component                                                     | Facts read | Figures |
-| -------------- | ------------------------------------------------------------- | ---------- | ------- |
-| `site-header`  | `apps/marketing/src/components/Header/Header.tsx`             | -          | -       |
-| `hero`         | `apps/marketing/src/components/PageHero/PageHero.tsx`         | -          | -       |
-| `what-you-see` | `apps/marketing/src/pages/AreaPage/AreaPage.tsx`              | -          | -       |
-| `see-it`       | `apps/marketing/src/pages/AreaPage/AreaPage.tsx`              | -          | -       |
-| `retirement`   | `apps/marketing/src/pages/AreaPage/AreaPage.tsx`              | -          | -       |
-| `more-detail`  | `apps/marketing/src/pages/AreaPage/AreaPage.tsx`              | -          | -       |
-| `one-picture`  | `apps/marketing/src/components/AreaPills/AreaPills.tsx`       | -          | -       |
-| `try-it`       | `apps/marketing/src/components/TryItSection/TryItSection.tsx` | -          | -       |
-| `final-cta`    | `apps/marketing/src/components/TicketClose/TicketClose.tsx`   | -          | -       |
-| `site-footer`  | `apps/marketing/src/components/Footer/Footer.tsx`             | -          | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `site-header` | `apps/marketing/src/components/Header/Header.tsx` | - | - |
+| `hero` | `apps/marketing/src/components/PageHero/PageHero.tsx` | - | - |
+| `what-you-see` | `apps/marketing/src/pages/AreaPage/AreaPage.tsx` | - | - |
+| `see-it` | `apps/marketing/src/pages/AreaPage/AreaPage.tsx` | - | - |
+| `retirement` | `apps/marketing/src/pages/AreaPage/AreaPage.tsx` | - | - |
+| `more-detail` | `apps/marketing/src/pages/AreaPage/AreaPage.tsx` | - | - |
+| `one-picture` | `apps/marketing/src/components/AreaPills/AreaPills.tsx` | - | - |
+| `try-it` | `apps/marketing/src/components/TryItSection/TryItSection.tsx` | - | - |
+| `final-cta` | `apps/marketing/src/components/TicketClose/TicketClose.tsx` | - | - |
+| `site-footer` | `apps/marketing/src/components/Footer/Footer.tsx` | - | - |
 
 ### features: Flump features | Flump
 
 - Route: `/features` (auth: `public`, file: `apps/marketing/src/pages/FeaturesIndexPage/FeaturesIndexPage.tsx`)
 - Purpose: List every feature of Flump as one line, grouped as Home and setup, the five areas in the app's navigation order, Connect AI, and Settings and your data, after a Start here strip of four goals; each line opens in place to two or three sentences and, where there is one, a link to the matching section of an area page or the security page.
 
-| Section         | Component                                                     | Facts read | Figures |
-| --------------- | ------------------------------------------------------------- | ---------- | ------- |
-| `site-header`   | `apps/marketing/src/components/Header/Header.tsx`             | -          | -       |
-| `hero`          | `apps/marketing/src/components/PageHero/PageHero.tsx`         | -          | -       |
-| `start-here`    | `apps/marketing/src/components/StartHere/StartHere.tsx`       | -          | -       |
-| `feature-index` | `apps/marketing/src/components/FeatureIndex/FeatureIndex.tsx` | -          | -       |
-| `site-footer`   | `apps/marketing/src/components/Footer/Footer.tsx`             | -          | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `site-header` | `apps/marketing/src/components/Header/Header.tsx` | - | - |
+| `hero` | `apps/marketing/src/components/PageHero/PageHero.tsx` | - | - |
+| `start-here` | `apps/marketing/src/components/StartHere/StartHere.tsx` | - | - |
+| `feature-index` | `apps/marketing/src/components/FeatureIndex/FeatureIndex.tsx` | - | - |
+| `site-footer` | `apps/marketing/src/components/Footer/Footer.tsx` | - | - |
 
 ### home: Flump: finance without the fog
 
 - Route: `/` (auth: `public`, file: `apps/marketing/src/pages/HomePage/HomePage.tsx`)
 - Purpose: Show the Flump name and tagline first, with the App Store and Google Play badges (coming soon, not links) under the hero's button, introduce Flump's five money areas and Connect AI, walk through them in the scroll journey (in the order money moves, Income, Budget, Debt and borrowing, Savings and retirement, Accounts, then the picture, the Home summary of net worth, left over each month, breathing room and what you owe, the figures the app's Home shows), with the See the five areas link gliding to the areas, take visitors from the hero's call to action to the four Start in minutes steps, where they try their own ballpark figures and see net worth, left over each month and breathing room (nothing saved or sent), show the mobile app coming to Android and iOS, read the FAQ (whose pricing answer names Flump Plus, its prices and the free plan's limits only once the plus rollout area is on for everyone), and join the waitlist or sign in with an invite link.
 
-| Section            | Component                                                             | Facts read | Figures |
-| ------------------ | --------------------------------------------------------------------- | ---------- | ------- |
-| `site-header`      | `apps/marketing/src/components/Header/Header.tsx`                     | -          | -       |
-| `hero`             | `apps/marketing/src/components/HomeHero/HomeHero.tsx`                 | -          | -       |
-| `features`         | `apps/marketing/src/components/HomeFeatures/HomeFeatures.tsx`         | -          | -       |
-| `journey`          | `apps/marketing/src/components/HomeJourney/HomeJourney.tsx`           | -          | -       |
-| `start-in-minutes` | `apps/marketing/src/components/HomeRoughFigures/HomeRoughFigures.tsx` | -          | -       |
-| `mobile-app`       | `apps/marketing/src/components/HomeMobileApp/HomeMobileApp.tsx`       | -          | -       |
-| `security`         | `apps/marketing/src/components/HomeSecurity/HomeSecurity.tsx`         | -          | -       |
-| `more-detail`      | `apps/marketing/src/components/HomeMoreDetail/HomeMoreDetail.tsx`     | -          | -       |
-| `faq`              | `apps/marketing/src/components/HomeFAQ/HomeFAQ.tsx`                   | -          | -       |
-| `get-started`      | `apps/marketing/src/components/HomeClose/HomeClose.tsx`               | -          | -       |
-| `section-control`  | `apps/marketing/src/components/HomeStopControl/HomeStopControl.tsx`   | -          | -       |
-| `site-footer`      | `apps/marketing/src/components/Footer/Footer.tsx`                     | -          | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `site-header` | `apps/marketing/src/components/Header/Header.tsx` | - | - |
+| `hero` | `apps/marketing/src/components/HomeHero/HomeHero.tsx` | - | - |
+| `features` | `apps/marketing/src/components/HomeFeatures/HomeFeatures.tsx` | - | - |
+| `journey` | `apps/marketing/src/components/HomeJourney/HomeJourney.tsx` | - | - |
+| `start-in-minutes` | `apps/marketing/src/components/HomeRoughFigures/HomeRoughFigures.tsx` | - | - |
+| `mobile-app` | `apps/marketing/src/components/HomeMobileApp/HomeMobileApp.tsx` | - | - |
+| `security` | `apps/marketing/src/components/HomeSecurity/HomeSecurity.tsx` | - | - |
+| `more-detail` | `apps/marketing/src/components/HomeMoreDetail/HomeMoreDetail.tsx` | - | - |
+| `faq` | `apps/marketing/src/components/HomeFAQ/HomeFAQ.tsx` | - | - |
+| `get-started` | `apps/marketing/src/components/HomeClose/HomeClose.tsx` | - | - |
+| `section-control` | `apps/marketing/src/components/HomeStopControl/HomeStopControl.tsx` | - | - |
+| `site-footer` | `apps/marketing/src/components/Footer/Footer.tsx` | - | - |
 
 ### mobile-app: Flump mobile app for Android and iOS | Flump
 
 - Route: `/mobile-app` (auth: `public`, file: `apps/marketing/src/pages/MobileAppPage/MobileAppPage.tsx`)
 - Purpose: Show that the Flump app is coming to Android and iOS, with the official App Store and Google Play badges as pictures, not links, "Coming soon to both stores" (the stores' trademark credit is in the footer of every page) and Join the waitlist (to the web app's sign-in page, which has the waitlist), list six things the app does today (same account and figures as the website, the five areas, Hide amounts, App lock, saved figures readable offline, the calculators without an account) beside the app's real Home screen (a Pixel 8 capture with example figures, light or dark with the page) in a drawn Android phone, and close by saying the website works in a phone's browser until then.
 
-| Section        | Component                                                   | Facts read | Figures |
-| -------------- | ----------------------------------------------------------- | ---------- | ------- |
-| `site-header`  | `apps/marketing/src/components/Header/Header.tsx`           | -          | -       |
-| `hero`         | `apps/marketing/src/components/HeroBand/HeroBand.tsx`       | -          | -       |
-| `store-badges` | `apps/marketing/src/components/StoreBadges/StoreBadges.tsx` | -          | -       |
-| `what-it-does` | `apps/marketing/src/pages/MobileAppPage/MobileAppPage.tsx`  | -          | -       |
-| `until-then`   | `apps/marketing/src/pages/MobileAppPage/MobileAppPage.tsx`  | -          | -       |
-| `site-footer`  | `apps/marketing/src/components/Footer/Footer.tsx`           | -          | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `site-header` | `apps/marketing/src/components/Header/Header.tsx` | - | - |
+| `hero` | `apps/marketing/src/components/HeroBand/HeroBand.tsx` | - | - |
+| `store-badges` | `apps/marketing/src/components/StoreBadges/StoreBadges.tsx` | - | - |
+| `what-it-does` | `apps/marketing/src/pages/MobileAppPage/MobileAppPage.tsx` | - | - |
+| `until-then` | `apps/marketing/src/pages/MobileAppPage/MobileAppPage.tsx` | - | - |
+| `site-footer` | `apps/marketing/src/components/Footer/Footer.tsx` | - | - |
 
 ### not-found: We cannot find that page | Flump
 
 - Route: `*` (auth: `public`, file: `apps/marketing/src/pages/NotFoundPage/NotFoundPage.tsx`)
 - Purpose: Inform visitors that a marketing URL could not be found and provide a link back to the home page.
 
-| Section          | Component                                                | Facts read | Figures |
-| ---------------- | -------------------------------------------------------- | ---------- | ------- |
-| `site-header`    | `apps/marketing/src/components/Header/Header.tsx`        | -          | -       |
-| `not-found-card` | `apps/marketing/src/pages/NotFoundPage/NotFoundPage.tsx` | -          | -       |
-| `site-footer`    | `apps/marketing/src/components/Footer/Footer.tsx`        | -          | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `site-header` | `apps/marketing/src/components/Header/Header.tsx` | - | - |
+| `not-found-card` | `apps/marketing/src/pages/NotFoundPage/NotFoundPage.tsx` | - | - |
+| `site-footer` | `apps/marketing/src/components/Footer/Footer.tsx` | - | - |
 
 ### pricing: Pricing | Flump
 
@@ -714,37 +712,37 @@ Mapped pages: 86 | Sections: 572 | Excluded routes: 24
 - Route: `/security` (auth: `public`, file: `apps/marketing/src/pages/SecurityPage/SecurityPage.tsx`)
 - Purpose: State six facts about what Flump can and cannot do today (typed-in figures with no bank connection, no payments or money movement, Connect AI, download and deletion from Settings, never asking for logins by email), then the vulnerability disclosure policy for reporting a security issue.
 
-| Section             | Component                                                                           | Facts read | Figures |
-| ------------------- | ----------------------------------------------------------------------------------- | ---------- | ------- |
-| `site-header`       | `apps/marketing/src/components/Header/Header.tsx`                                   | -          | -       |
-| `hero`              | `apps/marketing/src/components/HeroBand/HeroBand.tsx`                               | -          | -       |
-| `security-facts`    | `apps/marketing/src/pages/SecurityPage/SecurityPage.tsx`                            | -          | -       |
-| `disclosure-policy` | `apps/marketing/src/components/DisclosurePolicySection/DisclosurePolicySection.tsx` | -          | -       |
-| `site-footer`       | `apps/marketing/src/components/Footer/Footer.tsx`                                   | -          | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `site-header` | `apps/marketing/src/components/Header/Header.tsx` | - | - |
+| `hero` | `apps/marketing/src/components/HeroBand/HeroBand.tsx` | - | - |
+| `security-facts` | `apps/marketing/src/pages/SecurityPage/SecurityPage.tsx` | - | - |
+| `disclosure-policy` | `apps/marketing/src/components/DisclosurePolicySection/DisclosurePolicySection.tsx` | - | - |
+| `site-footer` | `apps/marketing/src/components/Footer/Footer.tsx` | - | - |
 
 ### terms: Terms of use | Flump
 
 - Route: `/terms` (auth: `public`, file: `apps/marketing/src/pages/TermsPage/TermsPage.tsx`)
 - Purpose: Set out the agreement for using Flump in its test phase, covering guidance not advice, fair use, the AI connection, client details, responsibility, ending an account and changes.
 
-| Section          | Component                                               | Facts read | Figures |
-| ---------------- | ------------------------------------------------------- | ---------- | ------- |
-| `site-header`    | `apps/marketing/src/components/Header/Header.tsx`       | -          | -       |
-| `header`         | `apps/marketing/src/components/LegalPage/LegalPage.tsx` | -          | -       |
-| `about`          | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`      | -          | -       |
-| `test-phase`     | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`      | -          | -       |
-| `guidance`       | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`      | -          | -       |
-| `account`        | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`      | -          | -       |
-| `use`            | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`      | -          | -       |
-| `your-data`      | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`      | -          | -       |
-| `ai`             | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`      | -          | -       |
-| `client-details` | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`      | -          | -       |
-| `responsibility` | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`      | -          | -       |
-| `ending`         | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`      | -          | -       |
-| `changes`        | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`      | -          | -       |
-| `disputes`       | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`      | -          | -       |
-| `related-pages`  | `apps/marketing/src/components/LegalPage/LegalPage.tsx` | -          | -       |
-| `site-footer`    | `apps/marketing/src/components/Footer/Footer.tsx`       | -          | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `site-header` | `apps/marketing/src/components/Header/Header.tsx` | - | - |
+| `header` | `apps/marketing/src/components/LegalPage/LegalPage.tsx` | - | - |
+| `about` | `apps/marketing/src/pages/TermsPage/TermsPage.tsx` | - | - |
+| `test-phase` | `apps/marketing/src/pages/TermsPage/TermsPage.tsx` | - | - |
+| `guidance` | `apps/marketing/src/pages/TermsPage/TermsPage.tsx` | - | - |
+| `account` | `apps/marketing/src/pages/TermsPage/TermsPage.tsx` | - | - |
+| `use` | `apps/marketing/src/pages/TermsPage/TermsPage.tsx` | - | - |
+| `your-data` | `apps/marketing/src/pages/TermsPage/TermsPage.tsx` | - | - |
+| `ai` | `apps/marketing/src/pages/TermsPage/TermsPage.tsx` | - | - |
+| `client-details` | `apps/marketing/src/pages/TermsPage/TermsPage.tsx` | - | - |
+| `responsibility` | `apps/marketing/src/pages/TermsPage/TermsPage.tsx` | - | - |
+| `ending` | `apps/marketing/src/pages/TermsPage/TermsPage.tsx` | - | - |
+| `changes` | `apps/marketing/src/pages/TermsPage/TermsPage.tsx` | - | - |
+| `disputes` | `apps/marketing/src/pages/TermsPage/TermsPage.tsx` | - | - |
+| `related-pages` | `apps/marketing/src/components/LegalPage/LegalPage.tsx` | - | - |
+| `site-footer` | `apps/marketing/src/components/Footer/Footer.tsx` | - | - |
 
 ## mobile
 
@@ -753,144 +751,144 @@ Mapped pages: 86 | Sections: 572 | Excluded routes: 24
 - Route: `/check-in` (auth: `required`, file: `apps/mobile/app/(app)/check-in.tsx`)
 - Purpose: The monthly check-in on a phone (E12 S3), opened from Home's check-in row, the Accounts list and net worth history, matching the web walk-through. One card per account in the engine's order, Update or No change (Keep this figure on a calculated loan), the one-press keep for the rest, then the summary. Each answer is saved with PUT /v1/snapshots/:month and checkIn true; saved data is read again when it closes. Restored offline (11 December 2026) each answer is kept sealed on the phone, the saves of one month as one change, shown at once in the cards, Home and Accounts, marked "Not sent yet" and sent once Flump answers with the If-Match list of the month's rows it was based on. An account also changed on another device is merged account by account, and only one changed both ways to different figures shows in "Changes to check" with both balances (a debt as what is owed, as the check-in asks). An account deleted on another device is dropped from the change and the rest are sent. A check-in finished offline says its answers are saved on this phone and sent when it reconnects. Online, a save for a month with a change still waiting goes in turn behind it. With no accounts it says so, and its "Add an account on the website" opens the marketing site's home page (the marketing origin), not the app's add form. Signed in only; any other state goes back to the first route.
 
-| Section       | Component                                             | Facts read                                                                                                 | Figures                       |
-| ------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `empty-state` | `apps/mobile/src/screens/CheckIn/CheckIn.tsx`         | -                                                                                                          | -                             |
-| `cards`       | `apps/mobile/src/screens/CheckIn/CheckIn.tsx`         | `account-name`, `account-type`, `account-balance`, `balance-history`, `check-in-done`, `net-worth-choices` | `check-in-calculated-balance` |
-| `summary`     | `apps/mobile/src/screens/CheckInDone/CheckInDone.tsx` | `account-balance`, `balance-history`, `net-worth-choices`                                                  | `net-worth`                   |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `empty-state` | `apps/mobile/src/screens/CheckIn/CheckIn.tsx` | - | - |
+| `cards` | `apps/mobile/src/screens/CheckIn/CheckIn.tsx` | `account-name`, `account-type`, `account-balance`, `balance-history`, `check-in-done`, `net-worth-choices` | `check-in-calculated-balance` |
+| `summary` | `apps/mobile/src/screens/CheckInDone/CheckInDone.tsx` | `account-balance`, `balance-history`, `net-worth-choices` | `net-worth` |
 
 ### mobile-account-add: Add account
 
 - Route: `/accounts/new` (auth: `required`, file: `apps/mobile/app/(app)/accounts/new.tsx`)
 - Purpose: Add an account (E12 S8), also opened by flump://accounts/new, with web's fields for each type, web's words and web's rules from the engine's shared form logic; joint ownership shows with partner mode on or for an account already joint. Opened with ?estimate=1 it starts as web's "Add an estimate" does, and ?type=<type> starts on that type (the Debt, Mortgage, Savings and Pension pages' add buttons); &subtype=rental starts a home or property as a rental (Mortgage's Buy to let tab). A mortgage with no property to link can add the property's value (as the home, or as a rental for a buy to let mortgage), and both are added together; if the link fails the Accounts list says so. Opened offline it says so; already open when the connection drops, Save waits.
 
-| Section            | Component                                             | Facts read                                                                                                                                                                                                                                                                | Figures |
-| ------------------ | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| `add-account-form` | `apps/mobile/src/screens/AccountForm/AccountForm.tsx` | `account-name`, `account-type`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share`, `repayment-type`, `mortgage-term-and-fix-end`, `mortgage-property-link`, `card-limit-and-zero-percent-end`, `home-value`, `property-kind`, `partner-mode` | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `add-account-form` | `apps/mobile/src/screens/AccountForm/AccountForm.tsx` | `account-name`, `account-type`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share`, `repayment-type`, `mortgage-term-and-fix-end`, `mortgage-property-link`, `card-limit-and-zero-percent-end`, `home-value`, `property-kind`, `partner-mode` | - |
 
 ### mobile-account-detail: Account
 
 - Route: `/accounts/:id` (auth: `required`, file: `apps/mobile/app/(app)/accounts/[id].tsx`)
 - Purpose: One account's page (E12 S6, S8, S11), also opened by flump://accounts/<id>, as web's; the header carries the account's name. The balance or amount owed with the line that dates it, a joint account's whole beside the share, Edit (which opens the edit form, where delete sits), the quick update that saves a new balance in place, its balance history with the chart, its summary and every month, then a savings or investment account's goals (progress, an estimated time to reach each, savings with it spent; add, change and remove), or on a card, loan or mortgage its paid-off-by month (set, change, remove; the monthly payment that clears it by then against the saved payment, from the engine, with the lender note on a mortgage; 18 December 2026), and goals saved earlier on another type (change and remove only), then a mortgage's or debt's link to the app's Mortgage or Cards and loans page. The estimated return stays on the website and the page says so. An unknown id says so with Back to accounts. Restored offline it shows the saved figures with their age; the quick update and Edit keep a change sealed on the phone, marked "Not sent yet" until Flump has it (11 December 2026); a kept new balance shows as this London month's figure, as Flump records it, so the date line and the check-in read it as this month's; goals need a connection.
 
-| Section                | Component                                                              | Facts read                                                                                                     | Figures                                   |
-| ---------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| `hero`                 | `apps/mobile/src/screens/AccountDetail/AccountDetail.tsx`              | `account-name`, `account-type`, `account-balance`, `ownership-share`, `balance-history`, `net-worth-choices`   | `account-shown-balance`                   |
-| `savings-goals`        | `apps/mobile/src/components/SavingsGoals/SavingsGoals.tsx`             | `account-goal`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share`                 | `savings-goal-progress`, `savings-total`  |
-| `payoff-goal`          | `apps/mobile/src/components/PayoffGoal/PayoffGoal.tsx`                 | `account-goal`, `account-balance`, `account-rate`, `account-monthly-amount`, `card-limit-and-zero-percent-end` | `debt-payoff-goal`                        |
-| `quick-balance-update` | `apps/mobile/src/components/QuickBalanceUpdate/QuickBalanceUpdate.tsx` | `account-balance`, `ownership-share`                                                                           | -                                         |
-| `balance-history`      | `apps/mobile/src/components/ChartFigure/ChartFigure.tsx`               | `account-balance`, `balance-history`                                                                           | `account-balance-series`, `series-change` |
-| `owner-page-link`      | `apps/mobile/src/screens/AccountDetail/AccountDetail.tsx`              | `account-type`                                                                                                 | -                                         |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `hero` | `apps/mobile/src/screens/AccountDetail/AccountDetail.tsx` | `account-name`, `account-type`, `account-balance`, `ownership-share`, `balance-history`, `net-worth-choices` | `account-shown-balance` |
+| `savings-goals` | `apps/mobile/src/components/SavingsGoals/SavingsGoals.tsx` | `account-goal`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share` | `savings-goal-progress`, `savings-total` |
+| `payoff-goal` | `apps/mobile/src/components/PayoffGoal/PayoffGoal.tsx` | `account-goal`, `account-balance`, `account-rate`, `account-monthly-amount`, `card-limit-and-zero-percent-end` | `debt-payoff-goal` |
+| `quick-balance-update` | `apps/mobile/src/components/QuickBalanceUpdate/QuickBalanceUpdate.tsx` | `account-balance`, `ownership-share` | - |
+| `balance-history` | `apps/mobile/src/components/ChartFigure/ChartFigure.tsx` | `account-balance`, `balance-history` | `account-balance-series`, `series-change` |
+| `owner-page-link` | `apps/mobile/src/screens/AccountDetail/AccountDetail.tsx` | `account-type` | - |
 
 ### mobile-account-edit: Edit account
 
 - Route: `/accounts/:id/edit` (auth: `required`, file: `apps/mobile/app/(app)/accounts/[id]/edit.tsx`)
 - Purpose: Edit or delete an account (E12 S8), also opened by flump://accounts/<id>/edit and by the Debt, Mortgage, Savings and Pension pages' edit buttons, with the same fields as adding. An edit sends only what changed, with If-Match for the version read. Delete sits inside edit, as on web, asks first with the platform alert and goes back to the Accounts list. Opened offline (or left open when the connection drops) Save keeps the change sealed on the phone, says so, and sends it with If-Match once Flump answers, merged field by field if the account changed elsewhere (11 December 2026); Delete still needs a connection.
 
-| Section             | Component                                             | Facts read                                                                                                                                                                                                                                                                | Figures |
-| ------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| `edit-account-form` | `apps/mobile/src/screens/AccountForm/AccountForm.tsx` | `account-name`, `account-type`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share`, `repayment-type`, `mortgage-term-and-fix-end`, `mortgage-property-link`, `card-limit-and-zero-percent-end`, `home-value`, `property-kind`, `partner-mode` | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `edit-account-form` | `apps/mobile/src/screens/AccountForm/AccountForm.tsx` | `account-name`, `account-type`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share`, `repayment-type`, `mortgage-term-and-fix-end`, `mortgage-property-link`, `card-limit-and-zero-percent-end`, `home-value`, `property-kind`, `partner-mode` | - |
 
 ### mobile-accounts: Your accounts
 
 - Route: `/accounts` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/accounts.tsx`)
 - Purpose: The Accounts tab (E12 S6, S8, S18), as web's accounts list. The line under the title and Add account, the total of the accounts listed with Home's trend bars from the first check-in (a tap names a month's figure) and what it leaves out (Change what counts opens Settings, Profile; Add an estimate opens the add form as an estimate), the ways to net worth history and the monthly check-in, then what you own, what you owe and what is not counted, each row one account opening its page. With Hide amounts on, every amount here is the mask. A mortgage saved without its property link comes back here with web's notice. Restored offline it shows the saved figures with their age and no way to add; a row with a change kept on the phone says "Not sent yet" (11 December 2026).
 
-| Section             | Component                                                            | Facts read                                                                                 | Figures                                                  |
-| ------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
-| `header`            | `apps/mobile/src/screens/Accounts/Accounts.tsx`                      | -                                                                                          | -                                                        |
-| `net-worth-summary` | `apps/mobile/src/screens/Accounts/Accounts.tsx`                      | `account-balance`, `ownership-share`, `net-worth-choices`, `home-value`, `balance-history` | `net-worth`, `net-worth-trend`                           |
-| `net-worth-basis`   | `apps/mobile/src/components/NetWorthBasisLine/NetWorthBasisLine.tsx` | `net-worth-choices`, `account-type`                                                        | -                                                        |
-| `accounts-lists`    | `apps/mobile/src/components/AccountGroup/AccountGroup.tsx`           | `account-name`, `account-type`, `account-balance`, `ownership-share`, `net-worth-choices`  | `account-groups`, `account-shown-balance`, `total-debts` |
-| `empty-state`       | `apps/mobile/src/components/EmptyState/EmptyState.tsx`               | -                                                                                          | -                                                        |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/mobile/src/screens/Accounts/Accounts.tsx` | - | - |
+| `net-worth-summary` | `apps/mobile/src/screens/Accounts/Accounts.tsx` | `account-balance`, `ownership-share`, `net-worth-choices`, `home-value`, `balance-history` | `net-worth`, `net-worth-trend` |
+| `net-worth-basis` | `apps/mobile/src/components/NetWorthBasisLine/NetWorthBasisLine.tsx` | `net-worth-choices`, `account-type` | - |
+| `accounts-lists` | `apps/mobile/src/components/AccountGroup/AccountGroup.tsx` | `account-name`, `account-type`, `account-balance`, `ownership-share`, `net-worth-choices` | `account-groups`, `account-shown-balance`, `total-debts` |
+| `empty-state` | `apps/mobile/src/components/EmptyState/EmptyState.tsx` | - | - |
 
 ### mobile-budget: Your budget
 
 - Route: `/budget` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/budget.tsx`)
 - Purpose: The Budget tab (E12 S10, S15), as web's Budget page for the same rows. The line under the title, the rates banner, what is left over each month with safe to spend, money in, going out (spending only) and saved each month when the budget has savings (each with its working), where the money goes, Breathing room with the switches that set which entries are essential, the what-if zone (nothing in it is saved or sent) and the debt help line. Edit budget opens the editor in place, where the person's own sole, unlinked entries are added, changed and deleted in a sheet; a mortgage holder's housing row opens the app's Mortgage page; Add common budget items (and ?setup=common from setup's Finish) opens the setup wizard, which adds the common entries the budget lacks with empty amounts and then opens the editor. The wizard and the editor's foot both hold Costs for children, a closed group that adds childcare, uniform and the like one at a time under Children. Linked and joint entries, categories and housing, and Add your salary, still open the website. Restored offline it shows the saved figures with their age; the editor still adds and changes the person's own entries, kept sealed on the phone, marked "Not sent yet" and sent in order once Flump answers (11 December 2026); an entry added offline can be deleted, other deletes and the wizard need a connection. A change also made on another device is merged field by field, and only the same field changed both ways shows in "Changes to check" above the page, online too, with both values. Signed in, its page help sheet ends with "Ask about this page" (web's two preset AI ideas questions about the budget's own figures, the consent step, the answer with its fixed footer, the limit and the offline line) only while the ask rollout flag, Off by default, and the budget area are on. A question is answered only while every data set its figures come from is on in "What AI can use" (the budget, and the pay, housing, accounts or debts its linked lines read); the server checks before every AI call and before an answer is shown.
 
-| Section           | Component                                                              | Facts read                                                                                                                                     | Figures                                   |
-| ----------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| `header`          | `apps/mobile/src/screens/Budget/Budget.tsx`                            | -                                                                                                                                              | -                                         |
-| `ask`             | `apps/mobile/src/components/AskSection/AskSection.tsx`                 | -                                                                                                                                              | -                                         |
-| `overview`        | `apps/mobile/src/screens/Budget/Budget.tsx`                            | `budget-entries`, `budget-entry-link-kind`, `budget-entry-link-account`, `salary`, `typed-take-home`, `housing-cost`, `account-monthly-amount` | `left-over`, `safe-to-spend`, `take-home` |
-| `category-list`   | `apps/mobile/src/components/BudgetCategoryList/BudgetCategoryList.tsx` | `budget-entries`, `custom-budget-categories`, `housing-status`, `housing-cost`, `budget-entry-link-kind`, `budget-entry-link-account`          | -                                         |
-| `setup-wizard`    | `apps/mobile/src/components/BudgetSetupWizard/BudgetSetupWizard.tsx`   | `budget-entries`, `housing-cost`                                                                                                               | -                                         |
-| `editor`          | `apps/mobile/src/components/BudgetEditor/BudgetEditor.tsx`             | `budget-entries`, `custom-budget-categories`                                                                                                   | -                                         |
-| `child-costs`     | `apps/mobile/src/components/ChildCosts/ChildCosts.tsx`                 | `budget-entries`                                                                                                                               | -                                         |
-| `entry-form`      | `apps/mobile/src/components/BudgetEntryForm/BudgetEntryForm.tsx`       | `budget-entries`, `custom-budget-categories`                                                                                                   | -                                         |
-| `breathing-room`  | `apps/mobile/src/components/BreathingRoom/BreathingRoom.tsx`           | `account-balance`, `budget-entries`                                                                                                            | `months-of-cover`                         |
-| `runway-scenario` | `apps/mobile/src/components/ScenarioZone/ScenarioZone.tsx`             | `account-balance`, `budget-entries`                                                                                                            | `months-of-cover`                         |
-| `debt-help`       | `apps/mobile/src/components/DebtHelpLink/DebtHelpLink.tsx`             | -                                                                                                                                              | -                                         |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/mobile/src/screens/Budget/Budget.tsx` | - | - |
+| `ask` | `apps/mobile/src/components/AskSection/AskSection.tsx` | - | - |
+| `overview` | `apps/mobile/src/screens/Budget/Budget.tsx` | `budget-entries`, `budget-entry-link-kind`, `budget-entry-link-account`, `salary`, `typed-take-home`, `housing-cost`, `account-monthly-amount` | `left-over`, `safe-to-spend`, `take-home` |
+| `category-list` | `apps/mobile/src/components/BudgetCategoryList/BudgetCategoryList.tsx` | `budget-entries`, `custom-budget-categories`, `housing-status`, `housing-cost`, `budget-entry-link-kind`, `budget-entry-link-account` | - |
+| `setup-wizard` | `apps/mobile/src/components/BudgetSetupWizard/BudgetSetupWizard.tsx` | `budget-entries`, `housing-cost` | - |
+| `editor` | `apps/mobile/src/components/BudgetEditor/BudgetEditor.tsx` | `budget-entries`, `custom-budget-categories` | - |
+| `child-costs` | `apps/mobile/src/components/ChildCosts/ChildCosts.tsx` | `budget-entries` | - |
+| `entry-form` | `apps/mobile/src/components/BudgetEntryForm/BudgetEntryForm.tsx` | `budget-entries`, `custom-budget-categories` | - |
+| `breathing-room` | `apps/mobile/src/components/BreathingRoom/BreathingRoom.tsx` | `account-balance`, `budget-entries` | `months-of-cover` |
+| `runway-scenario` | `apps/mobile/src/components/ScenarioZone/ScenarioZone.tsx` | `account-balance`, `budget-entries` | `months-of-cover` |
+| `debt-help` | `apps/mobile/src/components/DebtHelpLink/DebtHelpLink.tsx` | - | - |
 
 ### mobile-calculator: A calculator
 
 - Route: `/calculators/:slug` (auth: `required`, file: `apps/mobile/app/(app)/calculators/[slug].tsx`)
 - Purpose: One of web's eight calculators, also opened by flump://calculators/<slug> (E12 S14), as web's /tools/<slug>; the header carries the tool's name. Opened from the Calculators list, the link under Income's "Change your pay", Mortgage's "Overpay or save" and Cards and loans' "Compare paying off early with saving". The tool's line, the outcome above typed inputs held at the engine's limits, closed drawers, the one projection notice and a website link to the tool's guide and common questions. Starts from web's examples; nothing it needs is read, and nothing typed is saved or sent, so it works offline. The tax tools show the tax year, the rates banner and the Unverified estimate lead where web shows them; the pay rise tool has no chart (nor does web's), and when Income opens it, it starts once from the saved pay details Income hands over in memory (never from the link). Online, the pay rise tool also says whose saved income the Child Benefit charge falls on, when the household has shared it (E34 C6), as web's does signed in, and holds the person's own "Compare my income" switch, which web has in Settings. An unknown slug shows not found with one way back, to More.
 
-| Section                     | Component                                                                        | Facts read                                                                      | Figures                       |
-| --------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------- |
-| `outcome`                   | `apps/mobile/src/components/ToolOutcome/ToolOutcome.tsx`                         | -                                                                               | -                             |
-| `inputs`                    | `apps/mobile/src/components/ToolInputs/ToolInputs.tsx`                           | `salary`, `employment-type`, `tax-region`, `student-loan-plan`, `pension-rates` | `household-income-comparison` |
-| `income-comparison-sharing` | `apps/mobile/src/components/IncomeComparisonSharing/IncomeComparisonSharing.tsx` | -                                                                               | -                             |
-| `debt-rows`                 | `apps/mobile/src/components/DebtRowsEditor/DebtRowsEditor.tsx`                   | -                                                                               | -                             |
-| `drawers-and-notice`        | `apps/mobile/src/screens/Calculator/Calculator.tsx`                              | -                                                                               | -                             |
-| `not-found`                 | `apps/mobile/src/screens/PageNotFound/PageNotFound.tsx`                          | -                                                                               | -                             |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `outcome` | `apps/mobile/src/components/ToolOutcome/ToolOutcome.tsx` | - | - |
+| `inputs` | `apps/mobile/src/components/ToolInputs/ToolInputs.tsx` | `salary`, `employment-type`, `tax-region`, `student-loan-plan`, `pension-rates` | `household-income-comparison` |
+| `income-comparison-sharing` | `apps/mobile/src/components/IncomeComparisonSharing/IncomeComparisonSharing.tsx` | - | - |
+| `debt-rows` | `apps/mobile/src/components/DebtRowsEditor/DebtRowsEditor.tsx` | - | - |
+| `drawers-and-notice` | `apps/mobile/src/screens/Calculator/Calculator.tsx` | - | - |
+| `not-found` | `apps/mobile/src/screens/PageNotFound/PageNotFound.tsx` | - | - |
 
 ### mobile-debt: Cards and loans
 
 - Route: `/debt` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/debt.tsx`)
 - Purpose: Cards and loans when shown as a tab in the phone bottom bar, rendering the Debt screen with its saved balances (each row with its paid-off-by month when one is set), debt-free date, pay-extra scenario and links to calculators and Budget.
 
-| Section                   | Component                                                  | Facts read                                                                                                              | Figures                                      |
-| ------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| `hero-and-kpis`           | `apps/mobile/src/screens/Debt/Debt.tsx`                    | `account-balance`, `account-rate`, `account-monthly-amount`, `card-limit-and-zero-percent-end`, `ownership-share`       | `total-debts`, `debt-free-date`              |
-| `list`                    | `apps/mobile/src/components/DebtList/DebtList.tsx`         | `account-name`, `account-balance`, `account-type`, `card-limit-and-zero-percent-end`, `account-goal`, `ownership-share` | -                                            |
-| `scenario-zone`           | `apps/mobile/src/components/PayExtraTool/PayExtraTool.tsx` | `account-balance`, `account-rate`, `account-monthly-amount`, `budget-entries`                                           | `total-debts`, `debt-free-date`, `left-over` |
-| `compare-and-calculators` | `apps/mobile/src/screens/Debt/Debt.tsx`                    | -                                                                                                                       | -                                            |
-| `help`                    | `apps/mobile/src/components/DebtHelpLink/DebtHelpLink.tsx` | -                                                                                                                       | -                                            |
-| `empty-state`             | `apps/mobile/src/screens/Debt/Debt.tsx`                    | -                                                                                                                       | -                                            |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `hero-and-kpis` | `apps/mobile/src/screens/Debt/Debt.tsx` | `account-balance`, `account-rate`, `account-monthly-amount`, `card-limit-and-zero-percent-end`, `ownership-share` | `total-debts`, `debt-free-date` |
+| `list` | `apps/mobile/src/components/DebtList/DebtList.tsx` | `account-name`, `account-balance`, `account-type`, `card-limit-and-zero-percent-end`, `account-goal`, `ownership-share` | - |
+| `scenario-zone` | `apps/mobile/src/components/PayExtraTool/PayExtraTool.tsx` | `account-balance`, `account-rate`, `account-monthly-amount`, `budget-entries` | `total-debts`, `debt-free-date`, `left-over` |
+| `compare-and-calculators` | `apps/mobile/src/screens/Debt/Debt.tsx` | - | - |
+| `help` | `apps/mobile/src/components/DebtHelpLink/DebtHelpLink.tsx` | - | - |
+| `empty-state` | `apps/mobile/src/screens/Debt/Debt.tsx` | - | - |
 
 ### mobile-import-review: Imports
 
 - Route: `/imports/:id` (auth: `required`, file: `apps/mobile/app/(app)/imports/[id].tsx`)
 - Purpose: One import (E12 Imports PR 2b), also opened by flump://imports/<id>, as web's /app/imports/:id, to review, save and undo on the phone. An accounts and balances import has its account matching (each account to a new or an existing account, chosen from a sheet), the balances by month with what happens to each, flagged rows (a value already saved) skipped unless ticked, the plan sentence and a Save button with the count; a change set an AI connection proposed has its adds, edits and deletes by kind with a tick box each (Now and After for each field), the changed since you opened this page notice after a refused save, the delete warning and the business details warning in sheets before a save (same words as web), and the save. A saved import says what was saved and links to net worth history and can be undone (a change set within 30 days, with the date shown) after a confirm; an undone or expired one says so. Nothing is written until the person saves; the save and the undo run under their own session and read again every kind of record they can touch. Read once and held while open; never kept on the phone, so offline it shows Offline. An id that is not an import says it was not found with one way back to the list. In Connect AI's rollout area.
 
-| Section                    | Component                                                                  | Facts read                                           | Figures |
-| -------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------- | ------- |
-| `header`                   | `apps/mobile/src/screens/ImportReview/ReviewParts.tsx`                     | -                                                    | -       |
-| `summary-counts`           | `apps/mobile/src/components/CountStrip/CountStrip.tsx`                     | -                                                    | -       |
-| `expired-state`            | `apps/mobile/src/screens/ImportReview/ImportReview.tsx`                    | -                                                    | -       |
-| `account-mapping`          | `apps/mobile/src/components/AccountMappingPanel/AccountMappingPanel.tsx`   | `account-name`, `account-type`                       | -       |
-| `diff-list`                | `apps/mobile/src/components/ImportDiffRow/ImportDiffRow.tsx`               | `account-name`, `account-balance`, `balance-history` | -       |
-| `balances-review`          | `apps/mobile/src/screens/ImportReview/BalancesReview.tsx`                  | -                                                    | -       |
-| `change-set-review`        | `apps/mobile/src/screens/ImportReview/ChangeSetReview.tsx`                 | -                                                    | -       |
-| `change-review-list`       | `apps/mobile/src/components/ChangeReviewRow/ChangeReviewRow.tsx`           | -                                                    | -       |
-| `delete-warning`           | `apps/mobile/src/components/DeleteChangesSheet/DeleteChangesSheet.tsx`     | -                                                    | -       |
-| `business-details-warning` | `apps/mobile/src/components/BusinessDetailsSheet/BusinessDetailsSheet.tsx` | -                                                    | -       |
-| `commit-bar`               | `apps/mobile/src/components/CommitBar/CommitBar.tsx`                       | -                                                    | -       |
-| `not-found`                | `apps/mobile/src/screens/ImportReview/ImportReview.tsx`                    | -                                                    | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/mobile/src/screens/ImportReview/ReviewParts.tsx` | - | - |
+| `summary-counts` | `apps/mobile/src/components/CountStrip/CountStrip.tsx` | - | - |
+| `expired-state` | `apps/mobile/src/screens/ImportReview/ImportReview.tsx` | - | - |
+| `account-mapping` | `apps/mobile/src/components/AccountMappingPanel/AccountMappingPanel.tsx` | `account-name`, `account-type` | - |
+| `diff-list` | `apps/mobile/src/components/ImportDiffRow/ImportDiffRow.tsx` | `account-name`, `account-balance`, `balance-history` | - |
+| `balances-review` | `apps/mobile/src/screens/ImportReview/BalancesReview.tsx` | - | - |
+| `change-set-review` | `apps/mobile/src/screens/ImportReview/ChangeSetReview.tsx` | - | - |
+| `change-review-list` | `apps/mobile/src/components/ChangeReviewRow/ChangeReviewRow.tsx` | - | - |
+| `delete-warning` | `apps/mobile/src/components/DeleteChangesSheet/DeleteChangesSheet.tsx` | - | - |
+| `business-details-warning` | `apps/mobile/src/components/BusinessDetailsSheet/BusinessDetailsSheet.tsx` | - | - |
+| `commit-bar` | `apps/mobile/src/components/CommitBar/CommitBar.tsx` | - | - |
+| `not-found` | `apps/mobile/src/screens/ImportReview/ImportReview.tsx` | - | - |
 
 ### mobile-imports: Imports
 
 - Route: `/imports` (auth: `required`, file: `apps/mobile/app/(app)/imports/index.tsx`)
 - Purpose: The imports an AI connection prepared (E12 Imports PR 2b), also opened by flump://imports, from Connect AI's Review imports button and the Imports row in More, as web's /app/imports. Every import newest first (every page of the list), each with the day it arrived, its status (Ready to review, Saved, Undone or Expired), what it holds or did, and for one still waiting how long is left. A row opens its review at /imports/:id. Read only, and never kept on the phone, so offline it shows Offline and a failed read says so with Try again, never an empty list. In Connect AI's rollout area; a closed area says it is coming soon.
 
-| Section        | Component                                                    | Facts read | Figures |
-| -------------- | ------------------------------------------------------------ | ---------- | ------- |
-| `imports-list` | `apps/mobile/src/screens/Imports/Imports.tsx`                | -          | -       |
-| `import-row`   | `apps/mobile/src/components/ImportListRow/ImportListRow.tsx` | -          | -       |
-| `empty-state`  | `apps/mobile/src/screens/Imports/Imports.tsx`                | -          | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `imports-list` | `apps/mobile/src/screens/Imports/Imports.tsx` | - | - |
+| `import-row` | `apps/mobile/src/components/ImportListRow/ImportListRow.tsx` | - | - |
+| `empty-state` | `apps/mobile/src/screens/Imports/Imports.tsx` | - | - |
 
 ### mobile-invoicing: Work log and invoicing
 
 - Route: `/invoicing` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/invoicing.tsx`)
 - Purpose: Work log and invoicing when picked as a tab in the phone bottom bar (offered to anyone self-employed or with Self Assessment on), rendering the same Invoicing screen as /page/invoicing. Home's Log work lands here with its add sheet open when Work log is a tab. Offline on a phone that keeps changes, the work log is read from the sealed offline cache, and adding or changing an entry is kept on the phone, marked "Not sent yet", until Flump answers; deletes, invoices and settings still need a connection.
 
-| Section         | Component                                                  | Facts read                     | Figures                            |
-| --------------- | ---------------------------------------------------------- | ------------------------------ | ---------------------------------- |
-| `workspace`     | `apps/mobile/src/screens/Invoicing/Invoicing.tsx`          | `work-log-entries`, `invoices` | `invoicing-kpis`, `invoice-totals` |
-| `section-intro` | `apps/mobile/src/components/SectionIntro/SectionIntro.tsx` | `enabled-pages-and-widgets`    | -                                  |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `workspace` | `apps/mobile/src/screens/Invoicing/Invoicing.tsx` | `work-log-entries`, `invoices` | `invoicing-kpis`, `invoice-totals` |
+| `section-intro` | `apps/mobile/src/components/SectionIntro/SectionIntro.tsx` | `enabled-pages-and-widgets` | - |
 
 ### mobile-learn-guide: The guide's name (from the money guides in @repo/ui/learn)
 
@@ -907,101 +905,101 @@ Mapped pages: 86 | Sections: 572 | Excluded routes: 24
 - Route: `/more` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/more.tsx`)
 - Purpose: The More tab (E12 S4, S9), also opened by each tab's header menu button. Starts with a Profile row showing the person's name (falling back to Profile). Below that, lists what web's phone drawer lists below the bottom bar for the pages the person has switched on, dropping whichever pages are currently shown on the bottom tab bar (resolved from phoneTabs). Budget, Income and Savings appear here whenever replaced by other tabs. Income's group adds Work log and invoicing for anyone whose main work is self-employed or who has Self Assessment on. Then come Accounts (the data every area reads, not a page group, owner 12 Dec 2026), Settings, Connect AI, Calculators, Money guides (no rollout flag, so never marked Coming soon) and Imports (the phone's own, where web's drawer has none; in Connect AI's rollout area, so marked Coming soon while it is closed) as tiles, the colour theme switch (System, Light and Dark, as web's segmented switch; the same stored choice as Settings, This phone; moved here from the header on 12 December 2026, so More has no strip over its title), Send feedback, which opens the in-app form at /feedback (it no longer opens an email), and Sign out, which asks first and says how many changes kept on the phone are not sent yet and will be deleted. Development builds add the device check, gallery and sign-in check links. It reads the name, phoneTabs and switched-on pages from the profile; offline or with none read, the cached profile or default set. Mortgage estimates has no row; it is reached from Mortgage and Savings.
 
-| Section | Component                               | Facts read                                                                      | Figures |
-| ------- | --------------------------------------- | ------------------------------------------------------------------------------- | ------- |
-| `list`  | `apps/mobile/src/screens/More/More.tsx` | `name-and-avatar`, `enabled-pages-and-widgets`, `phone-tabs`, `employment-type` | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `list` | `apps/mobile/src/screens/More/More.tsx` | `name-and-avatar`, `enabled-pages-and-widgets`, `phone-tabs`, `employment-type` | - |
 
 ### mobile-more-page: A More page
 
 - Route: `/page/:key` (auth: `required`, file: `apps/mobile/app/(app)/page/[key].tsx`)
 - Purpose: A page opened from the More list, also by flump://page/<key> (E12 S4); the header carries the page's own title. Any key currently shown on the bottom tab bar redirects to its tab route so the tab bar remains visible with that tab selected; accounts, budget and takeHome redirect to /accounts, /budget and /pay. Pages not currently on the bar open stacked here with Back. Cards and loans (debt, E12 S11) and Your mortgage (mortgage, S11, S22) show web's Debt and Mortgage pages for the same rows, with their what-ifs (nothing in them is saved or sent), the in-app overpay or save calculator, Mortgage estimates, buy to let properties with their yields, and edits through the account form; Cards and loans still links the UK debt calculators to the website's Debt page. Your savings (savings) and Your pension (pension, S12) show web's pages with add and edit through the account form, Pension's salary and contributions saved through the profile. Retirement plan (retirement, S21) shows web's page with the estimate, the strip, the what-if, the rule drawers, the MoneyHelper line and Your plan details, saved in the app (offline, saved on the phone and sent on reconnect where the phone keeps changes, otherwise read only; without the sealed plan offline it shows Offline; online, a household member gets the Me / Household switch with retirement for two and their own "Share my retirement estimate" switch, or a notice when the two people use different currencies, E34 C7). The work log on Invoicing also keeps adds and changes made offline, read from the sealed cache. Mortgage estimates (mortgage-estimates, S22) has no More row and opens from Mortgage and Savings. Self Assessment (tax, S13) shows web's page for the same records, off until switched on, with the estimated bill, its workings and payment dates (in a sheet), the income sources, the Making Tax Digital notice and the records, added, edited and deleted in a sheet; offline it shows Offline. Connect AI (connectAi, S16) lists, creates (with the same off-by-default choice to let the connection propose changes for review) and revokes AI connection tokens, shows the setup steps, a Review imports button that opens the app's own Imports list (/imports) and copies a summary for any AI assistant; it is never kept offline. flump://page/imports (the Imports row in More, in Connect AI's rollout area) opens that list. Calculators (tools, S14) lists web's eight calculators, each opening in the app, and reads nothing. Money guides (learn) lists web's twelve money guides as equal rows, each opening in the app at /learn/:slug; public reading with no rollout flag, and it reads nothing. flump://page/settings opens the Settings list (S9). An unknown key shows not found with one way back, to More. A key whose area is not open to the person yet (rollout flags) says "<Page> is coming soon" in web's words, with one way back to More (AreaComingSoon); More and the tablet sidebar list such a page marked Coming soon and open it here, never its tab. Pages that read figures show the saved figures with their age when restored offline.
 
-| Section                                   | Component                                                                    | Facts read                                                                                                                                                                   | Figures                                                                                                                                                      |
-| ----------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `debt-hero-and-kpis`                      | `apps/mobile/src/screens/Debt/Debt.tsx`                                      | `account-balance`, `account-rate`, `account-monthly-amount`, `card-limit-and-zero-percent-end`, `ownership-share`                                                            | `total-debts`, `debt-free-date`                                                                                                                              |
-| `debt-list`                               | `apps/mobile/src/components/DebtList/DebtList.tsx`                           | `account-name`, `account-balance`, `account-type`, `card-limit-and-zero-percent-end`                                                                                         | -                                                                                                                                                            |
-| `debt-scenario-zone`                      | `apps/mobile/src/components/PayExtraTool/PayExtraTool.tsx`                   | `account-balance`, `account-rate`, `account-monthly-amount`, `budget-entries`                                                                                                | `total-debts`, `debt-free-date`, `left-over`                                                                                                                 |
-| `debt-compare-and-calculators`            | `apps/mobile/src/screens/Debt/Debt.tsx`                                      | -                                                                                                                                                                            | -                                                                                                                                                            |
-| `debt-help`                               | `apps/mobile/src/components/DebtHelpLink/DebtHelpLink.tsx`                   | -                                                                                                                                                                            | -                                                                                                                                                            |
-| `debt-empty-state`                        | `apps/mobile/src/screens/Debt/Debt.tsx`                                      | -                                                                                                                                                                            | -                                                                                                                                                            |
-| `mortgage-header`                         | `apps/mobile/src/screens/Mortgage/Mortgage.tsx`                              | `account-name`, `account-balance`, `account-type`, `buy-to-let-mortgage`                                                                                                     | -                                                                                                                                                            |
-| `mortgage-empty-or-partial-state`         | `apps/mobile/src/screens/Mortgage/Mortgage.tsx`                              | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `housing-status`                                                                                             | -                                                                                                                                                            |
-| `mortgage-hero-and-kpis`                  | `apps/mobile/src/screens/Mortgage/Mortgage.tsx`                              | `account-balance`, `account-monthly-amount`, `account-rate`, `mortgage-term-and-fix-end`, `home-value`, `ownership-share`, `repayment-type`, `mortgage-property-link`        | `mortgage-payment`, `loan-to-value`                                                                                                                          |
-| `mortgage-btl-overview`                   | `apps/mobile/src/components/BtlOverview/BtlOverview.tsx`                     | `buy-to-let-mortgage`, `buy-to-let-rent`, `home-value`, `tax-records`                                                                                                        | -                                                                                                                                                            |
-| `mortgage-details`                        | `apps/mobile/src/components/MortgageDetails/MortgageDetails.tsx`             | `account-name`, `repayment-type`, `mortgage-term-and-fix-end`, `home-value`, `account-balance`, `ownership-share`                                                            | `home-equity`                                                                                                                                                |
-| `mortgage-scenario-zone`                  | `apps/mobile/src/components/MortgageWhatIf/MortgageWhatIf.tsx`               | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `repayment-type`                                                                                             | `mortgage-payment`, `mortgage-rate-comparison`                                                                                                               |
-| `mortgage-cost-details`                   | `apps/mobile/src/screens/Mortgage/Mortgage.tsx`                              | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `repayment-type`                                                                                             | -                                                                                                                                                            |
-| `savings-hero-and-kpis`                   | `apps/mobile/src/screens/Savings/Savings.tsx`                                | `account-balance`, `account-monthly-amount`, `account-rate`, `account-type`, `ownership-share`                                                                               | `savings-total`, `savings-interest`, `isa-allowance-used`                                                                                                    |
-| `savings-accounts-list`                   | `apps/mobile/src/components/SavingsList/SavingsList.tsx`                     | `account-name`, `account-balance`, `account-type`, `ownership-share`                                                                                                         | -                                                                                                                                                            |
-| `savings-recorded-returns`                | `apps/mobile/src/components/RecordedReturns/RecordedReturns.tsx`             | `balance-history`, `investment-return`, `account-monthly-amount`                                                                                                             | -                                                                                                                                                            |
-| `savings-scenario-zone`                   | `apps/mobile/src/components/SavingsWhatIf/SavingsWhatIf.tsx`                 | `account-balance`, `account-monthly-amount`, `account-rate`                                                                                                                  | `savings-total`                                                                                                                                              |
-| `savings-empty-state`                     | `apps/mobile/src/screens/Savings/Savings.tsx`                                | -                                                                                                                                                                            | -                                                                                                                                                            |
-| `pension-hero-and-kpis`                   | `apps/mobile/src/screens/Pension/Pension.tsx`                                | `account-balance`, `salary`, `pension-rates`, `account-monthly-amount`                                                                                                       | `pension-going-in`                                                                                                                                           |
-| `pension-details`                         | `apps/mobile/src/components/PensionDetails/PensionDetails.tsx`               | `salary`, `pension-rates`, `account-name`, `account-balance`, `account-rate`, `account-monthly-amount`                                                                       | -                                                                                                                                                            |
-| `pension-rules`                           | `apps/mobile/src/components/PensionRules/PensionRules.tsx`                   | `pension-rates`                                                                                                                                                              | `pension-going-in`                                                                                                                                           |
-| `pension-scenario-zone`                   | `apps/mobile/src/components/ContributionWhatIf/ContributionWhatIf.tsx`       | `salary`, `pension-rates`, `tax-region`, `student-loan-plan`                                                                                                                 | `pension-going-in`, `take-home`                                                                                                                              |
-| `pension-tax-trap-note`                   | `apps/mobile/src/screens/Pension/Pension.tsx`                                | `salary`, `pension-rates`, `tax-region`                                                                                                                                      | -                                                                                                                                                            |
-| `pension-empty-state`                     | `apps/mobile/src/screens/Pension/Pension.tsx`                                | -                                                                                                                                                                            | -                                                                                                                                                            |
-| `retirement-hero-and-kpis`                | `apps/mobile/src/screens/Retirement/Retirement.tsx`                          | `retirement-plan`, `account-balance`, `salary`, `pension-rates`, `birth-year`, `housing-cost`, `housing-status`, `budget-entries`, `mortgage-term-and-fix-end`, `tax-region` | `retirement-income`                                                                                                                                          |
-| `retirement-scenario-zone`                | `apps/mobile/src/components/RetirementWhatIf/RetirementWhatIf.tsx`           | `retirement-plan`, `salary`, `pension-rates`, `account-balance`, `balance-history`, `tax-region`                                                                             | `retirement-income`                                                                                                                                          |
-| `retirement-rules`                        | `apps/mobile/src/components/RulesDrawer/RulesDrawer.tsx`                     | `employment-type`                                                                                                                                                            | -                                                                                                                                                            |
-| `retirement-moneyhelper-guidance`         | `apps/mobile/src/components/MoneyHelperGuidance/MoneyHelperGuidance.tsx`     | -                                                                                                                                                                            | -                                                                                                                                                            |
-| `retirement-plan-details`                 | `apps/mobile/src/components/RetirementPlanForm/RetirementPlanForm.tsx`       | `retirement-plan`, `budget-entries`, `account-balance`, `account-name`, `ownership-share`                                                                                    | -                                                                                                                                                            |
-| `retirement-household-view`               | `apps/mobile/src/components/HouseholdRetirement/HouseholdRetirement.tsx`     | `household-retirement-target`                                                                                                                                                | `household-retirement-income`                                                                                                                                |
-| `mortgage-estimates-hero-and-kpis`        | `apps/mobile/src/screens/MortgageEstimates/MortgageEstimates.tsx`            | `salary`, `typed-take-home`, `budget-entries`, `housing-cost`, `account-monthly-amount`                                                                                      | `housing-room`, `take-home`                                                                                                                                  |
-| `mortgage-estimates-housing-room-details` | `apps/mobile/src/components/HousingRoomDetails/HousingRoomDetails.tsx`       | `budget-entries`, `other-outgoings`, `housing-cost`                                                                                                                          | `housing-room`                                                                                                                                               |
-| `mortgage-estimates-scenario-zone`        | `apps/mobile/src/components/MortgageEstimateTools/MortgageEstimateTools.tsx` | `mortgage-term-and-fix-end`, `salary`, `account-balance`, `account-rate`                                                                                                     | `mortgage-budget-loan-estimate`, `mortgage-ltv-rate-band`, `mortgage-income-multiple-range`, `mortgage-rate-comparison`, `property-price-after-buying-costs` |
-| `mortgage-estimates-stamp-duty`           | `apps/mobile/src/components/StampDutyEstimate/StampDutyEstimate.tsx`         | -                                                                                                                                                                            | `property-transaction-tax`, `property-price-after-buying-costs`                                                                                              |
-| `self-assessment-opt-in-gate`             | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx`                  | `enabled-pages-and-widgets`                                                                                                                                                  | -                                                                                                                                                            |
-| `self-assessment-headline-or-empty`       | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx`                  | `tax-records`, `salary`, `tax-region`, `employment-type`, `rental-share-for-tax`                                                                                             | `estimated-tax`, `finance-costs-carried-forward`                                                                                                             |
-| `self-assessment-calculation-sheet`       | `apps/mobile/src/components/TaxWorkings/TaxWorkings.tsx`                     | `tax-records`, `salary`, `rental-share-for-tax`                                                                                                                              | `estimated-tax`, `finance-costs-carried-forward`                                                                                                             |
-| `self-assessment-payment-dates`           | `apps/mobile/src/components/PaymentDates/PaymentDates.tsx`                   | `tax-records`                                                                                                                                                                | `estimated-tax`                                                                                                                                              |
-| `self-assessment-sources`                 | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx`                  | `tax-records`                                                                                                                                                                | -                                                                                                                                                            |
-| `self-assessment-mtd-notice`              | `apps/mobile/src/components/MtdNotice/MtdNotice.tsx`                         | `tax-records`, `employment-type`, `rental-share-for-tax`                                                                                                                     | `mtd-qualifying-income`                                                                                                                                      |
-| `self-assessment-records`                 | `apps/mobile/src/components/TaxRecordList/TaxRecordList.tsx`                 | `tax-records`                                                                                                                                                                | -                                                                                                                                                            |
-| `self-assessment-record-sheet`            | `apps/mobile/src/components/TaxRecordForm/TaxRecordForm.tsx`                 | `tax-records`                                                                                                                                                                | -                                                                                                                                                            |
-| `connect-ai-data-access`                  | `apps/mobile/src/components/AiDataAccessSection/AiDataAccessSection.tsx`     | -                                                                                                                                                                            | -                                                                                                                                                            |
-| `connect-ai-tokens`                       | `apps/mobile/src/screens/ConnectAi/ConnectAi.tsx`                            | -                                                                                                                                                                            | -                                                                                                                                                            |
-| `connect-ai-setup-steps`                  | `apps/mobile/src/components/McpSetupSteps/McpSetupSteps.tsx`                 | -                                                                                                                                                                            | -                                                                                                                                                            |
-| `connect-ai-imports-link`                 | `apps/mobile/src/screens/ConnectAi/ConnectAi.tsx`                            | -                                                                                                                                                                            | -                                                                                                                                                            |
-| `connect-ai-summary`                      | `apps/mobile/src/screens/ConnectAi/ConnectAi.tsx`                            | -                                                                                                                                                                            | -                                                                                                                                                            |
-| `calculators-list`                        | `apps/mobile/src/components/ToolList/ToolList.tsx`                           | -                                                                                                                                                                            | -                                                                                                                                                            |
-| `learn-list`                              | `apps/mobile/src/screens/Learn/Learn.tsx`                                    | -                                                                                                                                                                            | -                                                                                                                                                            |
-| `placeholder`                             | `apps/mobile/src/screens/ComingSoon/ComingSoon.tsx`                          | -                                                                                                                                                                            | -                                                                                                                                                            |
-| `not-found`                               | `apps/mobile/src/screens/PageNotFound/PageNotFound.tsx`                      | -                                                                                                                                                                            | -                                                                                                                                                            |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `debt-hero-and-kpis` | `apps/mobile/src/screens/Debt/Debt.tsx` | `account-balance`, `account-rate`, `account-monthly-amount`, `card-limit-and-zero-percent-end`, `ownership-share` | `total-debts`, `debt-free-date` |
+| `debt-list` | `apps/mobile/src/components/DebtList/DebtList.tsx` | `account-name`, `account-balance`, `account-type`, `card-limit-and-zero-percent-end` | - |
+| `debt-scenario-zone` | `apps/mobile/src/components/PayExtraTool/PayExtraTool.tsx` | `account-balance`, `account-rate`, `account-monthly-amount`, `budget-entries` | `total-debts`, `debt-free-date`, `left-over` |
+| `debt-compare-and-calculators` | `apps/mobile/src/screens/Debt/Debt.tsx` | - | - |
+| `debt-help` | `apps/mobile/src/components/DebtHelpLink/DebtHelpLink.tsx` | - | - |
+| `debt-empty-state` | `apps/mobile/src/screens/Debt/Debt.tsx` | - | - |
+| `mortgage-header` | `apps/mobile/src/screens/Mortgage/Mortgage.tsx` | `account-name`, `account-balance`, `account-type`, `buy-to-let-mortgage` | - |
+| `mortgage-empty-or-partial-state` | `apps/mobile/src/screens/Mortgage/Mortgage.tsx` | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `housing-status` | - |
+| `mortgage-hero-and-kpis` | `apps/mobile/src/screens/Mortgage/Mortgage.tsx` | `account-balance`, `account-monthly-amount`, `account-rate`, `mortgage-term-and-fix-end`, `home-value`, `ownership-share`, `repayment-type`, `mortgage-property-link` | `mortgage-payment`, `loan-to-value` |
+| `mortgage-btl-overview` | `apps/mobile/src/components/BtlOverview/BtlOverview.tsx` | `buy-to-let-mortgage`, `buy-to-let-rent`, `home-value`, `tax-records` | - |
+| `mortgage-details` | `apps/mobile/src/components/MortgageDetails/MortgageDetails.tsx` | `account-name`, `repayment-type`, `mortgage-term-and-fix-end`, `home-value`, `account-balance`, `ownership-share` | `home-equity` |
+| `mortgage-scenario-zone` | `apps/mobile/src/components/MortgageWhatIf/MortgageWhatIf.tsx` | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `repayment-type` | `mortgage-payment`, `mortgage-rate-comparison` |
+| `mortgage-cost-details` | `apps/mobile/src/screens/Mortgage/Mortgage.tsx` | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `repayment-type` | - |
+| `savings-hero-and-kpis` | `apps/mobile/src/screens/Savings/Savings.tsx` | `account-balance`, `account-monthly-amount`, `account-rate`, `account-type`, `ownership-share` | `savings-total`, `savings-interest`, `isa-allowance-used` |
+| `savings-accounts-list` | `apps/mobile/src/components/SavingsList/SavingsList.tsx` | `account-name`, `account-balance`, `account-type`, `ownership-share` | - |
+| `savings-recorded-returns` | `apps/mobile/src/components/RecordedReturns/RecordedReturns.tsx` | `balance-history`, `investment-return`, `account-monthly-amount` | - |
+| `savings-scenario-zone` | `apps/mobile/src/components/SavingsWhatIf/SavingsWhatIf.tsx` | `account-balance`, `account-monthly-amount`, `account-rate` | `savings-total` |
+| `savings-empty-state` | `apps/mobile/src/screens/Savings/Savings.tsx` | - | - |
+| `pension-hero-and-kpis` | `apps/mobile/src/screens/Pension/Pension.tsx` | `account-balance`, `salary`, `pension-rates`, `account-monthly-amount` | `pension-going-in` |
+| `pension-details` | `apps/mobile/src/components/PensionDetails/PensionDetails.tsx` | `salary`, `pension-rates`, `account-name`, `account-balance`, `account-rate`, `account-monthly-amount` | - |
+| `pension-rules` | `apps/mobile/src/components/PensionRules/PensionRules.tsx` | `pension-rates` | `pension-going-in` |
+| `pension-scenario-zone` | `apps/mobile/src/components/ContributionWhatIf/ContributionWhatIf.tsx` | `salary`, `pension-rates`, `tax-region`, `student-loan-plan` | `pension-going-in`, `take-home` |
+| `pension-tax-trap-note` | `apps/mobile/src/screens/Pension/Pension.tsx` | `salary`, `pension-rates`, `tax-region` | - |
+| `pension-empty-state` | `apps/mobile/src/screens/Pension/Pension.tsx` | - | - |
+| `retirement-hero-and-kpis` | `apps/mobile/src/screens/Retirement/Retirement.tsx` | `retirement-plan`, `account-balance`, `salary`, `pension-rates`, `birth-year`, `housing-cost`, `housing-status`, `budget-entries`, `mortgage-term-and-fix-end`, `tax-region` | `retirement-income` |
+| `retirement-scenario-zone` | `apps/mobile/src/components/RetirementWhatIf/RetirementWhatIf.tsx` | `retirement-plan`, `salary`, `pension-rates`, `account-balance`, `balance-history`, `tax-region` | `retirement-income` |
+| `retirement-rules` | `apps/mobile/src/components/RulesDrawer/RulesDrawer.tsx` | `employment-type` | - |
+| `retirement-moneyhelper-guidance` | `apps/mobile/src/components/MoneyHelperGuidance/MoneyHelperGuidance.tsx` | - | - |
+| `retirement-plan-details` | `apps/mobile/src/components/RetirementPlanForm/RetirementPlanForm.tsx` | `retirement-plan`, `budget-entries`, `account-balance`, `account-name`, `ownership-share` | - |
+| `retirement-household-view` | `apps/mobile/src/components/HouseholdRetirement/HouseholdRetirement.tsx` | `household-retirement-target` | `household-retirement-income` |
+| `mortgage-estimates-hero-and-kpis` | `apps/mobile/src/screens/MortgageEstimates/MortgageEstimates.tsx` | `salary`, `typed-take-home`, `budget-entries`, `housing-cost`, `account-monthly-amount` | `housing-room`, `take-home` |
+| `mortgage-estimates-housing-room-details` | `apps/mobile/src/components/HousingRoomDetails/HousingRoomDetails.tsx` | `budget-entries`, `other-outgoings`, `housing-cost` | `housing-room` |
+| `mortgage-estimates-scenario-zone` | `apps/mobile/src/components/MortgageEstimateTools/MortgageEstimateTools.tsx` | `mortgage-term-and-fix-end`, `salary`, `account-balance`, `account-rate` | `mortgage-budget-loan-estimate`, `mortgage-ltv-rate-band`, `mortgage-income-multiple-range`, `mortgage-rate-comparison`, `property-price-after-buying-costs` |
+| `mortgage-estimates-stamp-duty` | `apps/mobile/src/components/StampDutyEstimate/StampDutyEstimate.tsx` | - | `property-transaction-tax`, `property-price-after-buying-costs` |
+| `self-assessment-opt-in-gate` | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx` | `enabled-pages-and-widgets` | - |
+| `self-assessment-headline-or-empty` | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx` | `tax-records`, `salary`, `tax-region`, `employment-type`, `rental-share-for-tax` | `estimated-tax`, `finance-costs-carried-forward` |
+| `self-assessment-calculation-sheet` | `apps/mobile/src/components/TaxWorkings/TaxWorkings.tsx` | `tax-records`, `salary`, `rental-share-for-tax` | `estimated-tax`, `finance-costs-carried-forward` |
+| `self-assessment-payment-dates` | `apps/mobile/src/components/PaymentDates/PaymentDates.tsx` | `tax-records` | `estimated-tax` |
+| `self-assessment-sources` | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx` | `tax-records` | - |
+| `self-assessment-mtd-notice` | `apps/mobile/src/components/MtdNotice/MtdNotice.tsx` | `tax-records`, `employment-type`, `rental-share-for-tax` | `mtd-qualifying-income` |
+| `self-assessment-records` | `apps/mobile/src/components/TaxRecordList/TaxRecordList.tsx` | `tax-records` | - |
+| `self-assessment-record-sheet` | `apps/mobile/src/components/TaxRecordForm/TaxRecordForm.tsx` | `tax-records` | - |
+| `connect-ai-data-access` | `apps/mobile/src/components/AiDataAccessSection/AiDataAccessSection.tsx` | - | - |
+| `connect-ai-tokens` | `apps/mobile/src/screens/ConnectAi/ConnectAi.tsx` | - | - |
+| `connect-ai-setup-steps` | `apps/mobile/src/components/McpSetupSteps/McpSetupSteps.tsx` | - | - |
+| `connect-ai-imports-link` | `apps/mobile/src/screens/ConnectAi/ConnectAi.tsx` | - | - |
+| `connect-ai-summary` | `apps/mobile/src/screens/ConnectAi/ConnectAi.tsx` | - | - |
+| `calculators-list` | `apps/mobile/src/components/ToolList/ToolList.tsx` | - | - |
+| `learn-list` | `apps/mobile/src/screens/Learn/Learn.tsx` | - | - |
+| `placeholder` | `apps/mobile/src/screens/ComingSoon/ComingSoon.tsx` | - | - |
+| `not-found` | `apps/mobile/src/screens/PageNotFound/PageNotFound.tsx` | - | - |
 
 ### mobile-mortgage: Your mortgage
 
 - Route: `/mortgage` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/mortgage.tsx`)
 - Purpose: Your mortgage when shown as a tab in the phone bottom bar, rendering the Mortgage screen with saved balances, buy-to-let overview, details, rate-change what-if and links to Mortgage estimates and Accounts (buy to let Edit on Accounts, once a rental property is saved). A home value is added through the mortgage form in place, and so is a buy to let mortgage's first rental property ("Add the property you let"). Adding from the Buy to let tab starts the form on a rental.
 
-| Section                  | Component                                                                        | Facts read                                                                                                                                                            | Figures                                        |
-| ------------------------ | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `header`                 | `apps/mobile/src/screens/Mortgage/Mortgage.tsx`                                  | `account-name`, `account-balance`, `account-type`, `buy-to-let-mortgage`                                                                                              | -                                              |
-| `empty-or-partial-state` | `apps/mobile/src/screens/Mortgage/Mortgage.tsx`                                  | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `housing-status`                                                                                      | -                                              |
-| `hero-and-kpis`          | `apps/mobile/src/screens/Mortgage/Mortgage.tsx`                                  | `account-balance`, `account-monthly-amount`, `account-rate`, `mortgage-term-and-fix-end`, `home-value`, `ownership-share`, `repayment-type`, `mortgage-property-link` | `mortgage-payment`, `loan-to-value`            |
-| `btl-overview`           | `apps/mobile/src/components/BtlOverview/BtlOverview.tsx`                         | `buy-to-let-mortgage`, `buy-to-let-rent`, `home-value`, `tax-records`                                                                                                 | -                                              |
-| `details`                | `apps/mobile/src/components/MortgageDetails/MortgageDetails.tsx`                 | `account-name`, `repayment-type`, `mortgage-term-and-fix-end`, `home-value`, `account-balance`, `ownership-share`                                                     | `home-equity`                                  |
-| `recorded-history`       | `apps/mobile/src/components/MortgageRecordedHistory/MortgageRecordedHistory.tsx` | `balance-history`, `account-balance`, `account-rate`, `account-monthly-amount`, `repayment-type`, `mortgage-property-link`, `ownership-share`, `account-type`         | `mortgage-recorded-history`                    |
-| `scenario-zone`          | `apps/mobile/src/components/MortgageWhatIf/MortgageWhatIf.tsx`                   | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `repayment-type`                                                                                      | `mortgage-payment`, `mortgage-rate-comparison` |
-| `cost-details`           | `apps/mobile/src/screens/Mortgage/Mortgage.tsx`                                  | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `repayment-type`                                                                                      | -                                              |
-| `section-intro`          | `apps/mobile/src/components/SectionIntro/SectionIntro.tsx`                       | `enabled-pages-and-widgets`                                                                                                                                           | -                                              |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/mobile/src/screens/Mortgage/Mortgage.tsx` | `account-name`, `account-balance`, `account-type`, `buy-to-let-mortgage` | - |
+| `empty-or-partial-state` | `apps/mobile/src/screens/Mortgage/Mortgage.tsx` | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `housing-status` | - |
+| `hero-and-kpis` | `apps/mobile/src/screens/Mortgage/Mortgage.tsx` | `account-balance`, `account-monthly-amount`, `account-rate`, `mortgage-term-and-fix-end`, `home-value`, `ownership-share`, `repayment-type`, `mortgage-property-link` | `mortgage-payment`, `loan-to-value` |
+| `btl-overview` | `apps/mobile/src/components/BtlOverview/BtlOverview.tsx` | `buy-to-let-mortgage`, `buy-to-let-rent`, `home-value`, `tax-records` | - |
+| `details` | `apps/mobile/src/components/MortgageDetails/MortgageDetails.tsx` | `account-name`, `repayment-type`, `mortgage-term-and-fix-end`, `home-value`, `account-balance`, `ownership-share` | `home-equity` |
+| `recorded-history` | `apps/mobile/src/components/MortgageRecordedHistory/MortgageRecordedHistory.tsx` | `balance-history`, `account-balance`, `account-rate`, `account-monthly-amount`, `repayment-type`, `mortgage-property-link`, `ownership-share`, `account-type` | `mortgage-recorded-history` |
+| `scenario-zone` | `apps/mobile/src/components/MortgageWhatIf/MortgageWhatIf.tsx` | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `repayment-type` | `mortgage-payment`, `mortgage-rate-comparison` |
+| `cost-details` | `apps/mobile/src/screens/Mortgage/Mortgage.tsx` | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `repayment-type` | - |
+| `section-intro` | `apps/mobile/src/components/SectionIntro/SectionIntro.tsx` | `enabled-pages-and-widgets` | - |
 
 ### mobile-net-worth-history: Net worth history
 
 - Route: `/accounts/history` (auth: `required`, file: `apps/mobile/app/(app)/accounts/history.tsx`)
 - Purpose: Net worth history (E12 S6), also opened by flump://accounts/history, from the Accounts list and Home's trend bars, as web's. The change between the last two recorded months, the chart from three recorded months with its summary, every month, each account's change behind one control, the next check-in date, the months as a spreadsheet through the share sheet, and from three recorded months where the money is held and what is owed each month behind one drawer, and recorded net worth against an estimate from saved rates behind another (E30 v2 on the phone). Read only. With no recorded months it offers the monthly check-in and Add earlier months, which opens the website, or Add account (in the app) when there are no accounts; the page says adding earlier months is on the website for now. Restored offline it shows the saved figures with their age.
 
-| Section                | Component                                                              | Facts read                                                                                          | Figures                                |
-| ---------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| `hero`                 | `apps/mobile/src/screens/NetWorthHistory/NetWorthHistory.tsx`          | `balance-history`, `account-balance`, `net-worth-choices`, `check-in-done`                          | `net-worth-over-time`                  |
-| `history-chart`        | `apps/mobile/src/components/ChartFigure/ChartFigure.tsx`               | `balance-history`                                                                                   | `net-worth-over-time`, `series-change` |
-| `changes-by-account`   | `apps/mobile/src/components/DataList/DataList.tsx`                     | `balance-history`, `account-name`                                                                   | -                                      |
-| `download-spreadsheet` | `apps/mobile/src/screens/NetWorthHistory/NetWorthHistory.tsx`          | `balance-history`, `account-balance`, `account-name`, `account-type`                                | `net-worth-over-time`                  |
-| `holdings-over-time`   | `apps/mobile/src/components/OverTimeSection/OverTimeSection.tsx`       | `balance-history`, `account-balance`, `account-type`, `ownership-share`, `net-worth-choices`        | `holdings-over-time`                   |
-| `debts-over-time`      | `apps/mobile/src/components/OverTimeSection/OverTimeSection.tsx`       | `balance-history`, `account-balance`, `account-type`, `ownership-share`, `net-worth-choices`        | `debts-over-time`                      |
-| `empty-state`          | `apps/mobile/src/screens/NetWorthHistory/NetWorthHistory.tsx`          | -                                                                                                   | -                                      |
-| `forecast-drawer`      | `apps/mobile/src/components/ForecastComparison/ForecastComparison.tsx` | `balance-history`, `account-rate`, `account-monthly-amount`, `ownership-share`, `net-worth-choices` | `net-worth-against-estimate`           |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `hero` | `apps/mobile/src/screens/NetWorthHistory/NetWorthHistory.tsx` | `balance-history`, `account-balance`, `net-worth-choices`, `check-in-done` | `net-worth-over-time` |
+| `history-chart` | `apps/mobile/src/components/ChartFigure/ChartFigure.tsx` | `balance-history` | `net-worth-over-time`, `series-change` |
+| `changes-by-account` | `apps/mobile/src/components/DataList/DataList.tsx` | `balance-history`, `account-name` | - |
+| `download-spreadsheet` | `apps/mobile/src/screens/NetWorthHistory/NetWorthHistory.tsx` | `balance-history`, `account-balance`, `account-name`, `account-type` | `net-worth-over-time` |
+| `holdings-over-time` | `apps/mobile/src/components/OverTimeSection/OverTimeSection.tsx` | `balance-history`, `account-balance`, `account-type`, `ownership-share`, `net-worth-choices` | `holdings-over-time` |
+| `debts-over-time` | `apps/mobile/src/components/OverTimeSection/OverTimeSection.tsx` | `balance-history`, `account-balance`, `account-type`, `ownership-share`, `net-worth-choices` | `debts-over-time` |
+| `empty-state` | `apps/mobile/src/screens/NetWorthHistory/NetWorthHistory.tsx` | - | - |
+| `forecast-drawer` | `apps/mobile/src/components/ForecastComparison/ForecastComparison.tsx` | `balance-history`, `account-rate`, `account-monthly-amount`, `ownership-share`, `net-worth-choices` | `net-worth-against-estimate` |
 
 ### mobile-not-found: Link not found
 
@@ -1017,104 +1015,104 @@ Mapped pages: 86 | Sections: 572 | Excluded routes: 24
 - Route: `/onboarding` (auth: `required`, file: `apps/mobile/app/(app)/onboarding.tsx`)
 - Purpose: Web's onboarding on a phone (E12 S15), opened from the not-set-up screen, Home's "Finish setting up" and after Delete your financial data. Someone who has not seen the intro gets web's welcome tour here first (welcome, one screen per open area, then the four section switches, all off at first); Skip the intro saves the tour as seen, Start setting up also saves the switches, and both go on to set-up, whose Finish keeps those switches. The line, Save and exit, the stepper and the rates banner, then the four steps (income; housing and spending; savings and debt; review) with the running take-home estimate under each step. Finish saves the profile, adds the starting accounts (savings, pension pot, debt, mortgage and home) and budget lines once each, then marks setup finished; it opens Home, or the Budget tab's setup wizard. Save and exit returns to Home. Opened offline it says setup needs a connection; a connection lost part way keeps the answers and waits. A finished setup goes to Home. Answers for an area not open yet (rollout flags) are not asked or saved, a step with none left is skipped, and setup waits for the flags before it draws.
 
-| Section             | Component                                                                    | Facts read                                                                                                                                                                                                                          | Figures       |
-| ------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| `tour`              | `apps/mobile/src/components/IntroTour/IntroTour.tsx`                         | `enabled-pages-and-widgets`                                                                                                                                                                                                         | -             |
-| `section-switches`  | `apps/mobile/src/components/SectionSwitchList/SectionSwitchList.tsx`         | `enabled-pages-and-widgets`                                                                                                                                                                                                         | -             |
-| `header`            | `apps/mobile/src/components/OnboardingStepper/OnboardingStepper.tsx`         | -                                                                                                                                                                                                                                   | -             |
-| `step-income`       | `apps/mobile/src/screens/Onboarding/Onboarding.tsx`                          | `salary`, `typed-take-home`, `employment-type`, `birth-year`, `tax-region`, `student-loan-plan`                                                                                                                                     | -             |
-| `step-housing`      | `apps/mobile/src/screens/Onboarding/Onboarding.tsx`                          | `housing-status`, `housing-cost`, `home-value`, `account-balance`, `other-outgoings`                                                                                                                                                | `home-equity` |
-| `step-savings-debt` | `apps/mobile/src/screens/Onboarding/Onboarding.tsx`                          | `account-balance`, `pension-rates`                                                                                                                                                                                                  | -             |
-| `live-summary`      | `apps/mobile/src/components/OnboardingLiveSummary/OnboardingLiveSummary.tsx` | -                                                                                                                                                                                                                                   | `take-home`   |
-| `step-review`       | `apps/mobile/src/screens/Onboarding/Onboarding.tsx`                          | `salary`, `typed-take-home`, `employment-type`, `birth-year`, `tax-region`, `student-loan-plan`, `housing-status`, `housing-cost`, `home-value`, `other-outgoings`, `pension-rates`, `account-balance`, `enabled-pages-and-widgets` | `take-home`   |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `tour` | `apps/mobile/src/components/IntroTour/IntroTour.tsx` | `enabled-pages-and-widgets` | - |
+| `section-switches` | `apps/mobile/src/components/SectionSwitchList/SectionSwitchList.tsx` | `enabled-pages-and-widgets` | - |
+| `header` | `apps/mobile/src/components/OnboardingStepper/OnboardingStepper.tsx` | - | - |
+| `step-income` | `apps/mobile/src/screens/Onboarding/Onboarding.tsx` | `salary`, `typed-take-home`, `employment-type`, `birth-year`, `tax-region`, `student-loan-plan` | - |
+| `step-housing` | `apps/mobile/src/screens/Onboarding/Onboarding.tsx` | `housing-status`, `housing-cost`, `home-value`, `account-balance`, `other-outgoings` | `home-equity` |
+| `step-savings-debt` | `apps/mobile/src/screens/Onboarding/Onboarding.tsx` | `account-balance`, `pension-rates` | - |
+| `live-summary` | `apps/mobile/src/components/OnboardingLiveSummary/OnboardingLiveSummary.tsx` | - | `take-home` |
+| `step-review` | `apps/mobile/src/screens/Onboarding/Onboarding.tsx` | `salary`, `typed-take-home`, `employment-type`, `birth-year`, `tax-region`, `student-loan-plan`, `housing-status`, `housing-cost`, `home-value`, `other-outgoings`, `pension-rates`, `account-balance`, `enabled-pages-and-widgets` | `take-home` |
 
 ### mobile-pay: Income
 
 - Route: `/pay` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/pay.tsx`)
 - Purpose: The Income tab (E12 S13; Pay until 20 December 2026), web's Income page for the same profile. The line under the title, Edit pay details, then the prompt (no salary, missing facts, a year with no published rates), the typed take-home shown as entered with a prompt to add the salary, or the estimate, which is the rates banner, the hero "Monthly take-home pay" marked Unverified estimate with its working, the strip of three (pay before tax, tax and National Insurance or Income Tax, then deductions or National Insurance) each with its working, Show details with the parts table, and the "Change your pay" what-if closed under them (a rise or a fall up to £50,000, with what changes in each part a month; nothing in it is saved or sent). Its link to the pay rise calculator opens the app's pay rise calculator with the saved pay details handed over once in memory. Edit pay details opens a sheet that saves salary, employment type, tax region, student loan plans, pension percentage and salary sacrifice with PATCH /v1/user-profile and If-Match; age and the employer's pension contribution are website links. Restored offline it shows the saved figures with their age; on a phone that keeps changes, Edit pay details still saves, keeping the change on the phone until Flump answers. While a change to the pay details waits on the phone, the hero says "Not sent yet" and reads it with the figure.
 
-| Section             | Component                                                      | Facts read                                                                                         | Figures     |
-| ------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ----------- |
-| `header`            | `apps/mobile/src/screens/Pay/Pay.tsx`                          | -                                                                                                  | -           |
-| `hero-and-kpis`     | `apps/mobile/src/screens/Pay/Pay.tsx`                          | `salary`, `typed-take-home`, `employment-type`, `tax-region`, `pension-rates`, `student-loan-plan` | `take-home` |
-| `breakdown`         | `apps/mobile/src/screens/Pay/Pay.tsx`                          | `salary`, `tax-region`, `pension-rates`, `student-loan-plan`                                       | `take-home` |
-| `scenario-zone`     | `apps/mobile/src/components/PayChangeTool/PayChangeTool.tsx`   | `salary`, `tax-region`, `pension-rates`, `student-loan-plan`                                       | `take-home` |
-| `pay-details-sheet` | `apps/mobile/src/components/PayDetailsForm/PayDetailsForm.tsx` | `salary`, `employment-type`, `tax-region`, `student-loan-plan`, `pension-rates`                    | -           |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `header` | `apps/mobile/src/screens/Pay/Pay.tsx` | - | - |
+| `hero-and-kpis` | `apps/mobile/src/screens/Pay/Pay.tsx` | `salary`, `typed-take-home`, `employment-type`, `tax-region`, `pension-rates`, `student-loan-plan` | `take-home` |
+| `breakdown` | `apps/mobile/src/screens/Pay/Pay.tsx` | `salary`, `tax-region`, `pension-rates`, `student-loan-plan` | `take-home` |
+| `scenario-zone` | `apps/mobile/src/components/PayChangeTool/PayChangeTool.tsx` | `salary`, `tax-region`, `pension-rates`, `student-loan-plan` | `take-home` |
+| `pay-details-sheet` | `apps/mobile/src/components/PayDetailsForm/PayDetailsForm.tsx` | `salary`, `employment-type`, `tax-region`, `student-loan-plan`, `pension-rates` | - |
 
 ### mobile-pension: Your pension
 
 - Route: `/pension` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/pension.tsx`)
 - Purpose: Your pension when shown as a tab in the phone bottom bar, rendering the Pension screen with pot totals, monthly contributions, details, rules and contribution what-if. Offline, the details form still saves on a phone that keeps changes, keeping the change until Flump answers. While a change to a pot, or to a profile field the page reads (salary, rates, method, employment, tax region, student loan), waits on the phone, the hero says "Not sent yet"; a change only to other profile fields leaves it unmarked and reads it with the figure.
 
-| Section         | Component                                                              | Facts read                                                                                             | Figures                         |
-| --------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------- |
-| `hero-and-kpis` | `apps/mobile/src/screens/Pension/Pension.tsx`                          | `account-balance`, `salary`, `pension-rates`, `account-monthly-amount`                                 | `pension-going-in`              |
-| `details`       | `apps/mobile/src/components/PensionDetails/PensionDetails.tsx`         | `salary`, `pension-rates`, `account-name`, `account-balance`, `account-rate`, `account-monthly-amount` | -                               |
-| `rules`         | `apps/mobile/src/components/PensionRules/PensionRules.tsx`             | `pension-rates`                                                                                        | `pension-going-in`              |
-| `scenario-zone` | `apps/mobile/src/components/ContributionWhatIf/ContributionWhatIf.tsx` | `salary`, `pension-rates`, `tax-region`, `student-loan-plan`                                           | `pension-going-in`, `take-home` |
-| `tax-trap-note` | `apps/mobile/src/screens/Pension/Pension.tsx`                          | `salary`, `pension-rates`, `tax-region`                                                                | -                               |
-| `empty-state`   | `apps/mobile/src/screens/Pension/Pension.tsx`                          | -                                                                                                      | -                               |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `hero-and-kpis` | `apps/mobile/src/screens/Pension/Pension.tsx` | `account-balance`, `salary`, `pension-rates`, `account-monthly-amount` | `pension-going-in` |
+| `details` | `apps/mobile/src/components/PensionDetails/PensionDetails.tsx` | `salary`, `pension-rates`, `account-name`, `account-balance`, `account-rate`, `account-monthly-amount` | - |
+| `rules` | `apps/mobile/src/components/PensionRules/PensionRules.tsx` | `pension-rates` | `pension-going-in` |
+| `scenario-zone` | `apps/mobile/src/components/ContributionWhatIf/ContributionWhatIf.tsx` | `salary`, `pension-rates`, `tax-region`, `student-loan-plan` | `pension-going-in`, `take-home` |
+| `tax-trap-note` | `apps/mobile/src/screens/Pension/Pension.tsx` | `salary`, `pension-rates`, `tax-region` | - |
+| `empty-state` | `apps/mobile/src/screens/Pension/Pension.tsx` | - | - |
 
 ### mobile-profile: Profile
 
 - Route: `/profile` (auth: `required`, file: `apps/mobile/app/(app)/profile.tsx`)
 - Purpose: Standalone Profile page reached from the top row of More and flump://settings/profile. Holds who you are (editable first and last name saved on leaving the field) and your money basics (pay, tax region, year of birth and partner mode). Pay and tax region open the Income tab's Edit pay details sheet; picture, year of birth and partner mode link to the website; ends with a link to Settings. Offline, the name and pay details still save on a phone that keeps changes, kept on the phone until Flump answers.
 
-| Section        | Component                                                     | Facts read                                                              | Figures |
-| -------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------- | ------- |
-| `details`      | `apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx` | `name-and-avatar`                                                       | -       |
-| `money-basics` | `apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx` | `salary`, `typed-take-home`, `tax-region`, `birth-year`, `partner-mode` | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `details` | `apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx` | `name-and-avatar` | - |
+| `money-basics` | `apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx` | `salary`, `typed-take-home`, `tax-region`, `birth-year`, `partner-mode` | - |
 
 ### mobile-retirement: Your retirement
 
 - Route: `/retirement` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/retirement.tsx`)
 - Purpose: Your retirement when shown as a tab in the phone bottom bar, rendering the Retirement screen with estimate, strip, what-if, rule drawers, guidance and editable plan details. Offline, the plan details still save on a phone that keeps changes; only the fields changed are kept until Flump answers. While a change to the plan, or to a profile field the estimate reads (year of birth, housing, employment, salary, pension rates and method, tax region), waits on the phone, the hero says "Not sent yet" and reads it with the estimate. Restored offline, the sealed plan stays in memory for the whole offline spell. Online, a household member (GET /household answers; with the backend's household switch off it is a 404 and nothing shows) gets a Me / Household switch, where Household shows GET /household/retirement (each sharing member's estimate, the combined figure, the household target, set or cleared with POST /household/retirement-target) and the person's own "Share my retirement estimate" switch (POST /household/retirement-sharing), never kept offline. When the two people use different currencies, Household says so in place of all of it.
 
-| Section                | Component                                                                | Facts read                                                                                                                                                                   | Figures                       |
-| ---------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `hero-and-kpis`        | `apps/mobile/src/screens/Retirement/Retirement.tsx`                      | `retirement-plan`, `account-balance`, `salary`, `pension-rates`, `birth-year`, `housing-cost`, `housing-status`, `budget-entries`, `mortgage-term-and-fix-end`, `tax-region` | `retirement-income`           |
-| `scenario-zone`        | `apps/mobile/src/components/RetirementWhatIf/RetirementWhatIf.tsx`       | `retirement-plan`, `salary`, `pension-rates`, `account-balance`, `balance-history`, `tax-region`                                                                             | `retirement-income`           |
-| `rules`                | `apps/mobile/src/components/RulesDrawer/RulesDrawer.tsx`                 | `employment-type`                                                                                                                                                            | -                             |
-| `moneyhelper-guidance` | `apps/mobile/src/components/MoneyHelperGuidance/MoneyHelperGuidance.tsx` | -                                                                                                                                                                            | -                             |
-| `plan-details`         | `apps/mobile/src/components/RetirementPlanForm/RetirementPlanForm.tsx`   | `retirement-plan`, `budget-entries`, `account-balance`, `account-name`, `ownership-share`                                                                                    | -                             |
-| `household-view`       | `apps/mobile/src/components/HouseholdRetirement/HouseholdRetirement.tsx` | `household-retirement-target`                                                                                                                                                | `household-retirement-income` |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `hero-and-kpis` | `apps/mobile/src/screens/Retirement/Retirement.tsx` | `retirement-plan`, `account-balance`, `salary`, `pension-rates`, `birth-year`, `housing-cost`, `housing-status`, `budget-entries`, `mortgage-term-and-fix-end`, `tax-region` | `retirement-income` |
+| `scenario-zone` | `apps/mobile/src/components/RetirementWhatIf/RetirementWhatIf.tsx` | `retirement-plan`, `salary`, `pension-rates`, `account-balance`, `balance-history`, `tax-region` | `retirement-income` |
+| `rules` | `apps/mobile/src/components/RulesDrawer/RulesDrawer.tsx` | `employment-type` | - |
+| `moneyhelper-guidance` | `apps/mobile/src/components/MoneyHelperGuidance/MoneyHelperGuidance.tsx` | - | - |
+| `plan-details` | `apps/mobile/src/components/RetirementPlanForm/RetirementPlanForm.tsx` | `retirement-plan`, `budget-entries`, `account-balance`, `account-name`, `ownership-share` | - |
+| `household-view` | `apps/mobile/src/components/HouseholdRetirement/HouseholdRetirement.tsx` | `household-retirement-target` | `household-retirement-income` |
 
 ### mobile-savings: Your savings
 
 - Route: `/savings` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/savings.tsx`)
 - Purpose: Your savings when shown as a tab in the phone bottom bar, rendering the Savings screen with total savings, interest, ISA allowance, account list, your goals (each with progress, an estimated time to reach it and savings with it spent; add, change and remove), recorded returns and savings what-if.
 
-| Section            | Component                                                        | Facts read                                                                                                     | Figures                                                   |
-| ------------------ | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `hero-and-kpis`    | `apps/mobile/src/screens/Savings/Savings.tsx`                    | `account-balance`, `account-monthly-amount`, `account-rate`, `account-type`, `ownership-share`                 | `savings-total`, `savings-interest`, `isa-allowance-used` |
-| `accounts-list`    | `apps/mobile/src/components/SavingsList/SavingsList.tsx`         | `account-name`, `account-balance`, `account-type`, `ownership-share`                                           | -                                                         |
-| `savings-goals`    | `apps/mobile/src/components/SavingsGoals/SavingsGoals.tsx`       | `account-goal`, `account-name`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share` | `savings-goal-progress`, `savings-total`                  |
-| `recorded-returns` | `apps/mobile/src/components/RecordedReturns/RecordedReturns.tsx` | `balance-history`, `investment-return`, `account-monthly-amount`                                               | -                                                         |
-| `scenario-zone`    | `apps/mobile/src/components/SavingsWhatIf/SavingsWhatIf.tsx`     | `account-balance`, `account-monthly-amount`, `account-rate`                                                    | `savings-total`                                           |
-| `empty-state`      | `apps/mobile/src/screens/Savings/Savings.tsx`                    | -                                                                                                              | -                                                         |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `hero-and-kpis` | `apps/mobile/src/screens/Savings/Savings.tsx` | `account-balance`, `account-monthly-amount`, `account-rate`, `account-type`, `ownership-share` | `savings-total`, `savings-interest`, `isa-allowance-used` |
+| `accounts-list` | `apps/mobile/src/components/SavingsList/SavingsList.tsx` | `account-name`, `account-balance`, `account-type`, `ownership-share` | - |
+| `savings-goals` | `apps/mobile/src/components/SavingsGoals/SavingsGoals.tsx` | `account-goal`, `account-name`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share` | `savings-goal-progress`, `savings-total` |
+| `recorded-returns` | `apps/mobile/src/components/RecordedReturns/RecordedReturns.tsx` | `balance-history`, `investment-return`, `account-monthly-amount` | - |
+| `scenario-zone` | `apps/mobile/src/components/SavingsWhatIf/SavingsWhatIf.tsx` | `account-balance`, `account-monthly-amount`, `account-rate` | `savings-total` |
+| `empty-state` | `apps/mobile/src/screens/Savings/Savings.tsx` | - | - |
 
 ### mobile-self-assessment-source: Income source
 
 - Route: `/self-assessment/:source` (auth: `required`, file: `apps/mobile/app/(app)/self-assessment/[source].tsx`)
 - Purpose: One Self Assessment income source (Self-employed, Rental property, Savings and dividends or Employment (PAYE)) in one tax year, opened from the Self Assessment page's income sources; the header carries the source's name. Also opened by flump://self-assessment/<source>?year=2026-27 (E12 S13), as web's source page for the same records. Income and expenses for the year, the estimate's notice when there is one, and the records, added, edited and deleted in a sheet with their receipts (add from the camera, photos or files, replace, remove and view). The allowance comparison is a website link. Offline it shows Offline; an unknown source shows not found with one way back, to More.
 
-| Section           | Component                                                               | Facts read                                                                                        | Figures |
-| ----------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------- |
-| `kpi-strip`       | `apps/mobile/src/screens/SelfAssessmentSource/SelfAssessmentSource.tsx` | `tax-records`                                                                                     | -       |
-| `estimate-notice` | `apps/mobile/src/screens/SelfAssessmentSource/SelfAssessmentSource.tsx` | `tax-records`, `salary`, `pension-rates`, `tax-region`, `employment-type`, `rental-share-for-tax` | -       |
-| `records-section` | `apps/mobile/src/screens/SelfAssessmentSource/SelfAssessmentSource.tsx` | `tax-records`                                                                                     | -       |
-| `record-sheet`    | `apps/mobile/src/components/TaxRecordForm/TaxRecordForm.tsx`            | `tax-records`                                                                                     | -       |
-| `receipt-viewer`  | `apps/mobile/src/components/TaxReceiptViewer/TaxReceiptViewer.tsx`      | `tax-records`                                                                                     | -       |
-| `not-found`       | `apps/mobile/src/screens/PageNotFound/PageNotFound.tsx`                 | -                                                                                                 | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `kpi-strip` | `apps/mobile/src/screens/SelfAssessmentSource/SelfAssessmentSource.tsx` | `tax-records` | - |
+| `estimate-notice` | `apps/mobile/src/screens/SelfAssessmentSource/SelfAssessmentSource.tsx` | `tax-records`, `salary`, `pension-rates`, `tax-region`, `employment-type`, `rental-share-for-tax` | - |
+| `records-section` | `apps/mobile/src/screens/SelfAssessmentSource/SelfAssessmentSource.tsx` | `tax-records` | - |
+| `record-sheet` | `apps/mobile/src/components/TaxRecordForm/TaxRecordForm.tsx` | `tax-records` | - |
+| `receipt-viewer` | `apps/mobile/src/components/TaxReceiptViewer/TaxReceiptViewer.tsx` | `tax-records` | - |
+| `not-found` | `apps/mobile/src/screens/PageNotFound/PageNotFound.tsx` | - | - |
 
 ### mobile-send-feedback: Send feedback
 
 - Route: `/feedback` (auth: `required`, file: `apps/mobile/app/(app)/feedback.tsx`)
 - Purpose: Web's Send feedback form on a phone (spec 11 Dec 2026, Phone), opened from More's Send feedback row. Asks what it is about (something is not working, something is hard to use, or an idea) and the message (1 to 4,000 characters), with the note to leave out account numbers and amounts unless they help. Sends POST /feedback with the source mobile.<screen> (mobile.more from More), the app version and ios or android, one Idempotency-Key per draft. Shows Sending, then the confirmation with Close. A failed send says why and keeps the words. Offline nothing is sent or queued; it says so and keeps the words.
 
-| Section | Component                                                          | Facts read | Figures |
-| ------- | ------------------------------------------------------------------ | ---------- | ------- |
-| `form`  | `apps/mobile/src/components/SendFeedbackForm/SendFeedbackForm.tsx` | -          | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `form` | `apps/mobile/src/components/SendFeedbackForm/SendFeedbackForm.tsx` | - | - |
 
 ### mobile-settings: Settings
 
@@ -1130,13 +1128,13 @@ Mapped pages: 86 | Sections: 572 | Excluded routes: 24
 - Route: `/settings/data` (auth: `required`, file: `apps/mobile/app/(app)/settings/data.tsx`)
 - Purpose: Web's Data tab on a phone, less its browser storage switch (E12 S9, S15). Download your data hands the JSON export to the system share sheet and deletes the app's copy when the sheet closes; Delete your financial data and Delete your account each open their own page; the "Count my visits" switch, on by default, stops Flump's own Umami counting from this phone (kept on this phone, with a link to the cookies page's section on counting visits); the AI answers switch (in-app AI questions on or off; off deletes saved answers) shows only while the ask rollout flag, Off by default, is on; the four legal pages open in the system browser. Restored offline the actions wait for a connection. The Not invited and Terms screens offer the same two actions.
 
-| Section       | Component                                                            | Facts read | Figures |
-| ------------- | -------------------------------------------------------------------- | ---------- | ------- |
-| `export`      | `apps/mobile/src/components/ExportDataSection/ExportDataSection.tsx` | -          | -       |
-| `delete`      | `apps/mobile/src/screens/AccountDataActions/AccountDataActions.tsx`  | -          | -       |
-| `visit-count` | `apps/mobile/src/components/VisitCountSetting/VisitCountSetting.tsx` | -          | -       |
-| `ai-answers`  | `apps/mobile/src/components/AiAnswersSetting/AiAnswersSetting.tsx`   | -          | -       |
-| `legal`       | `apps/mobile/src/screens/DataSettings/DataSettings.tsx`              | -          | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `export` | `apps/mobile/src/components/ExportDataSection/ExportDataSection.tsx` | - | - |
+| `delete` | `apps/mobile/src/screens/AccountDataActions/AccountDataActions.tsx` | - | - |
+| `visit-count` | `apps/mobile/src/components/VisitCountSetting/VisitCountSetting.tsx` | - | - |
+| `ai-answers` | `apps/mobile/src/components/AiAnswersSetting/AiAnswersSetting.tsx` | - | - |
+| `legal` | `apps/mobile/src/screens/DataSettings/DataSettings.tsx` | - | - |
 
 ### mobile-settings-delete-account: Delete your account
 
@@ -1152,25 +1150,25 @@ Mapped pages: 86 | Sections: 572 | Excluded routes: 24
 - Route: `/settings/phone` (auth: `required`, file: `apps/mobile/app/(app)/settings/phone.tsx`)
 - Purpose: Choices kept on this phone only (E12 S9, S18, CROSS-PLATFORM X9). The colour theme as three radio rows, System, Light and Dark, writing the same stored choice as the colour theme switch in the menu (More on a phone, the sidebar on a tablet); Hide amounts, which masks every amount on Home and the Accounts list (on Android it also blocks screenshots and blanks the app switcher card); Motion with the lasting Reduce motion switch; then app lock, which asks the phone first and covers the app on a cold start, after 60 seconds away and in the app switcher. It works offline and reads nothing from Flump.
 
-| Section        | Component                                                              | Facts read | Figures |
-| -------------- | ---------------------------------------------------------------------- | ---------- | ------- |
-| `theme`        | `apps/mobile/src/screens/SettingsPhone/SettingsPhone.tsx`              | -          | -       |
-| `hide-amounts` | `apps/mobile/src/components/HideAmountsSetting/HideAmountsSetting.tsx` | -          | -       |
-| `motion`       | `apps/mobile/src/screens/SettingsPhone/SettingsPhone.tsx`              | -          | -       |
-| `app-lock`     | `apps/mobile/src/components/AppLockSetting/AppLockSetting.tsx`         | -          | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `theme` | `apps/mobile/src/screens/SettingsPhone/SettingsPhone.tsx` | - | - |
+| `hide-amounts` | `apps/mobile/src/components/HideAmountsSetting/HideAmountsSetting.tsx` | - | - |
+| `motion` | `apps/mobile/src/screens/SettingsPhone/SettingsPhone.tsx` | - | - |
+| `app-lock` | `apps/mobile/src/components/AppLockSetting/AppLockSetting.tsx` | - | - |
 
 ### mobile-settings-preferences: Preferences
 
 - Route: `/settings/preferences` (auth: `required`, file: `apps/mobile/app/(app)/settings/preferences.tsx`)
 - Purpose: Settings, Preferences. Holds how Flump behaves across your account, moved from Profile. Includes Phone tabs (picking the three middle tabs of the bottom bar, Work log offered only to people who work for themselves, and Use the default tabs), what counts in your net worth (property, the student loan and pensions, pensions left out until turned on; shown only for accounts they change, opened directly from Home's and Accounts' Change what counts via ?focus=net-worth), check-in day (1st to 31st) with a device-only monthly reminder switch (local notifications via expo-notifications, no push tokens) and an "Email me a reminder" switch (GET and PUT /v1/check-in-reminders, shown only while the server can send reminders), and the four section switches under Sections you use (Self Assessment, Property and mortgage, Landlord and buy to let, Self-employed and business invoicing; those in an area not open yet are left out). Each profile change saves at once with PATCH /v1/user-profile and If-Match.
 
-| Section                   | Component                                                                  | Facts read                                                   | Figures |
-| ------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------ | ------- |
-| `phone-tabs`              | `apps/mobile/src/components/PhoneTabsSetting/PhoneTabsSetting.tsx`         | `phone-tabs`, `enabled-pages-and-widgets`, `employment-type` | -       |
-| `net-worth-choices`       | `apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx`      | `net-worth-choices`, `account-type`                          | -       |
-| `check-in-day`            | `apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx`      | `check-in-day`                                               | -       |
-| `check-in-email-reminder` | `apps/mobile/src/components/CheckInEmailReminder/CheckInEmailReminder.tsx` | `check-in-reminder-consent`                                  | -       |
-| `sections`                | `apps/mobile/src/components/SectionSwitchList/SectionSwitchList.tsx`       | `enabled-pages-and-widgets`                                  | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `phone-tabs` | `apps/mobile/src/components/PhoneTabsSetting/PhoneTabsSetting.tsx` | `phone-tabs`, `enabled-pages-and-widgets`, `employment-type` | - |
+| `net-worth-choices` | `apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx` | `net-worth-choices`, `account-type` | - |
+| `check-in-day` | `apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx` | `check-in-day` | - |
+| `check-in-email-reminder` | `apps/mobile/src/components/CheckInEmailReminder/CheckInEmailReminder.tsx` | `check-in-reminder-consent` | - |
+| `sections` | `apps/mobile/src/components/SectionSwitchList/SectionSwitchList.tsx` | `enabled-pages-and-widgets` | - |
 
 ### mobile-settings-profile: Profile
 
@@ -1186,86 +1184,86 @@ Mapped pages: 86 | Sections: 572 | Excluded routes: 24
 - Route: `/settings/reset-data` (auth: `required`, file: `apps/mobile/app/(app)/settings/reset-data.tsx`)
 - Purpose: Web's "Delete your financial data" on a phone (E12 S15). Lists what goes, takes the typed phrase RESET, asks once more in web's words, then deletes every account, budget entry and tax record and the profile's figures, keeping the sign-in. Setup then starts again. A sign-in older than 15 minutes offers Sign in again and deletes nothing.
 
-| Section   | Component                                                           | Facts read | Figures |
-| --------- | ------------------------------------------------------------------- | ---------- | ------- |
-| `confirm` | `apps/mobile/src/screens/ResetFinancialData/ResetFinancialData.tsx` | -          | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `confirm` | `apps/mobile/src/screens/ResetFinancialData/ResetFinancialData.tsx` | - | - |
 
 ### mobile-settings-security: Security
 
 - Route: `/settings/security` (auth: `required`, file: `apps/mobile/app/(app)/settings/security.tsx`)
 - Purpose: Web's How you sign in on a phone (E12 S9, S16). The account email, read only, and Change password, which opens web's Security settings in the system browser; the app never shows or takes a password. After it, web's Your plan while the plus rollout area is open (read from GET /me/entitlements once the flags are known), showing Flump or Flump Plus and the line under it (Lifetime, Paid until a London date, or Until a date), and under it the store control (PlanAction). On Flump See plans, which then shows the store's three plans at the store's prices with a buy button each, and Restore purchases, the plan read again after a purchase or a restore; on Plus from the App Store or Google Play a link to that store's subscription page on its own phone; on Plus from Stripe or a grant a line that it is managed on the website; nothing in a build without a RevenueCat key; pressing See plans or Restore purchases is what gives RevenueCat the person's Flump user id, never signing in or opening the page; offline it says the plan needs a connection. Connect AI is its own Settings page, as on web, not a row here (21 December 2026). Web's invites and Imports sections are not here. Offline it shows the email only when the profile is cached, and the button waits for a connection.
 
-| Section       | Component                                                       | Facts read         | Figures |
-| ------------- | --------------------------------------------------------------- | ------------------ | ------- |
-| `sign-in`     | `apps/mobile/src/screens/SettingsSecurity/SettingsSecurity.tsx` | `sign-in-email`    | -       |
-| `plan`        | `apps/mobile/src/components/PlanSection/PlanSection.tsx`        | `plus-entitlement` | -       |
-| `plan-action` | `apps/mobile/src/components/PlanAction/PlanAction.tsx`          | `plus-entitlement` | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `sign-in` | `apps/mobile/src/screens/SettingsSecurity/SettingsSecurity.tsx` | `sign-in-email` | - |
+| `plan` | `apps/mobile/src/components/PlanSection/PlanSection.tsx` | `plus-entitlement` | - |
+| `plan-action` | `apps/mobile/src/components/PlanAction/PlanAction.tsx` | `plus-entitlement` | - |
 
 ### mobile-signed-out-calculator: A signed-out calculator
 
 - Route: `/tools/:slug` (auth: `public`, file: `apps/mobile/app/(signed-out)/tools/[slug].tsx`)
 - Purpose: One of web's eight calculators when signed out (E12 S17), outside SessionGate, reusing S14's Calculator screen with web's example starting values, no saved-pay hand-over, a website link to its guide when configured, and a prompt back to sign-in. Nothing is read, stored or sent. An unknown slug shows not found with one way back, to the calculators list.
 
-| Section              | Component                                                                      | Facts read | Figures |
-| -------------------- | ------------------------------------------------------------------------------ | ---------- | ------- |
-| `outcome`            | `apps/mobile/src/components/ToolOutcome/ToolOutcome.tsx`                       | -          | -       |
-| `inputs`             | `apps/mobile/src/components/ToolInputs/ToolInputs.tsx`                         | -          | -       |
-| `debt-rows`          | `apps/mobile/src/components/DebtRowsEditor/DebtRowsEditor.tsx`                 | -          | -       |
-| `drawers-and-notice` | `apps/mobile/src/screens/Calculator/Calculator.tsx`                            | -          | -       |
-| `account-prompt`     | `apps/mobile/src/components/SignedOutAccountPrompt/SignedOutAccountPrompt.tsx` | -          | -       |
-| `not-found`          | `apps/mobile/src/screens/PageNotFound/PageNotFound.tsx`                        | -          | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `outcome` | `apps/mobile/src/components/ToolOutcome/ToolOutcome.tsx` | - | - |
+| `inputs` | `apps/mobile/src/components/ToolInputs/ToolInputs.tsx` | - | - |
+| `debt-rows` | `apps/mobile/src/components/DebtRowsEditor/DebtRowsEditor.tsx` | - | - |
+| `drawers-and-notice` | `apps/mobile/src/screens/Calculator/Calculator.tsx` | - | - |
+| `account-prompt` | `apps/mobile/src/components/SignedOutAccountPrompt/SignedOutAccountPrompt.tsx` | - | - |
+| `not-found` | `apps/mobile/src/screens/PageNotFound/PageNotFound.tsx` | - | - |
 
 ### mobile-signed-out-calculators: UK money calculators, free during the beta
 
 - Route: `/tools` (auth: `public`, file: `apps/mobile/app/(signed-out)/tools/index.tsx`)
 - Purpose: Public calculators catalogue opened from Sign in (E12 S17), outside SessionGate, reusing S14's Calculators screen with web's "No account needed." line and a prompt back to sign-in. Nothing is read, stored or sent.
 
-| Section            | Component                                                                      | Facts read | Figures |
-| ------------------ | ------------------------------------------------------------------------------ | ---------- | ------- |
-| `calculators-list` | `apps/mobile/src/components/ToolList/ToolList.tsx`                             | -          | -       |
-| `account-prompt`   | `apps/mobile/src/components/SignedOutAccountPrompt/SignedOutAccountPrompt.tsx` | -          | -       |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `calculators-list` | `apps/mobile/src/components/ToolList/ToolList.tsx` | - | - |
+| `account-prompt` | `apps/mobile/src/components/SignedOutAccountPrompt/SignedOutAccountPrompt.tsx` | - | - |
 
 ### mobile-tax: Self Assessment
 
 - Route: `/tax` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/tax.tsx`)
 - Purpose: Self Assessment when shown as a tab in the phone bottom bar, rendering the Self Assessment screen with estimated bill, the calculation and payment dates in a sheet, income sources, MTD notice and records, added, edited and deleted in a sheet with their receipts (add from the camera, photos or files, replace, remove and view).
 
-| Section             | Component                                                          | Facts read                                                                                        | Figures                                                               |
-| ------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `opt-in-gate`       | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx`        | `enabled-pages-and-widgets`                                                                       | -                                                                     |
-| `headline-or-empty` | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx`        | `tax-records`, `salary`, `tax-region`, `pension-rates`, `employment-type`, `rental-share-for-tax` | `estimated-tax`, `finance-costs-carried-forward`                      |
-| `calculation-sheet` | `apps/mobile/src/components/TaxWorkings/TaxWorkings.tsx`           | `tax-records`, `salary`, `rental-share-for-tax`, `pension-rates`                                  | `estimated-tax`, `finance-costs-carried-forward`, `paye-tax-estimate` |
-| `payment-dates`     | `apps/mobile/src/components/PaymentDates/PaymentDates.tsx`         | `tax-records`                                                                                     | `estimated-tax`                                                       |
-| `sources`           | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx`        | `tax-records`                                                                                     | -                                                                     |
-| `mtd-notice`        | `apps/mobile/src/components/MtdNotice/MtdNotice.tsx`               | `tax-records`, `employment-type`, `rental-share-for-tax`                                          | `mtd-qualifying-income`                                               |
-| `records`           | `apps/mobile/src/components/TaxRecordList/TaxRecordList.tsx`       | `tax-records`                                                                                     | -                                                                     |
-| `record-sheet`      | `apps/mobile/src/components/TaxRecordForm/TaxRecordForm.tsx`       | `tax-records`                                                                                     | -                                                                     |
-| `receipt-viewer`    | `apps/mobile/src/components/TaxReceiptViewer/TaxReceiptViewer.tsx` | `tax-records`                                                                                     | -                                                                     |
-| `section-intro`     | `apps/mobile/src/components/SectionIntro/SectionIntro.tsx`         | `enabled-pages-and-widgets`                                                                       | -                                                                     |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `opt-in-gate` | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx` | `enabled-pages-and-widgets` | - |
+| `headline-or-empty` | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx` | `tax-records`, `salary`, `tax-region`, `pension-rates`, `employment-type`, `rental-share-for-tax` | `estimated-tax`, `finance-costs-carried-forward` |
+| `calculation-sheet` | `apps/mobile/src/components/TaxWorkings/TaxWorkings.tsx` | `tax-records`, `salary`, `rental-share-for-tax`, `pension-rates` | `estimated-tax`, `finance-costs-carried-forward`, `paye-tax-estimate` |
+| `payment-dates` | `apps/mobile/src/components/PaymentDates/PaymentDates.tsx` | `tax-records` | `estimated-tax` |
+| `sources` | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx` | `tax-records` | - |
+| `mtd-notice` | `apps/mobile/src/components/MtdNotice/MtdNotice.tsx` | `tax-records`, `employment-type`, `rental-share-for-tax` | `mtd-qualifying-income` |
+| `records` | `apps/mobile/src/components/TaxRecordList/TaxRecordList.tsx` | `tax-records` | - |
+| `record-sheet` | `apps/mobile/src/components/TaxRecordForm/TaxRecordForm.tsx` | `tax-records` | - |
+| `receipt-viewer` | `apps/mobile/src/components/TaxReceiptViewer/TaxReceiptViewer.tsx` | `tax-records` | - |
+| `section-intro` | `apps/mobile/src/components/SectionIntro/SectionIntro.tsx` | `enabled-pages-and-widgets` | - |
 
 ### sign-in: Home
 
 - Route: `/` (auth: `public`, file: `apps/mobile/app/(app)/(tabs)/index.tsx`)
 - Purpose: First route of the Expo app. Signed out, the session gate shows the sign-in screen (E12 S2a) with the name, the tagline, Sign in and Create account (WorkOS AuthKit in the system browser sheet, PKCE), a quieter way to the signed-out calculators (/tools, E12 S17) and the privacy and terms links. Signed in, it is the Home tab inside the tab bar (E12 S5, S5b, S15, S18), as web's Home, with the rates banner, the net worth hero with its change, a Your accounts link (Accounts is not a default tab, owner 12 Dec 2026), trend bars with a link to net worth history and the line saying what the figure leaves out (Change what counts opens Settings, Profile), the two-figure strip, the setup checklist, the monthly check-in row when one is due and, for people who work for themselves, a Log work row that opens Work log and invoicing at its add sheet. With Hide amounts on, every amount on Home is the mask. A person not set up sees the way into setup. The gate also shows, in place of the shell, the app lock cover, Not invited, the terms screen (403 terms_not_accepted sends the person to the website to agree to the terms, or to read a changed privacy notice), the session-ended screen, sign-in unavailable or misconfigured, and the last step or confirmation of an account deletion; restored without reaching Flump, Home shows the saved figures with their age or the offline screen while the tabs stay.
 
-| Section               | Component                                                                  | Facts read                                                                                                                              | Figures                                                |
-| --------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `gate`                | `apps/mobile/src/screens/SessionGate/SessionGate.tsx`                      | -                                                                                                                                       | -                                                      |
-| `sign-in`             | `apps/mobile/src/screens/SignIn/SignIn.tsx`                                | -                                                                                                                                       | -                                                      |
-| `app-lock`            | `apps/mobile/src/screens/Locked/Locked.tsx`                                | -                                                                                                                                       | -                                                      |
-| `tax-rates-banner`    | `apps/mobile/src/components/TaxRatesStatusBanner/TaxRatesStatusBanner.tsx` | -                                                                                                                                       | -                                                      |
-| `hero`                | `apps/mobile/src/screens/Home/Home.tsx`                                    | `account-balance`, `ownership-share`, `balance-history`, `net-worth-choices`, `home-value`                                              | `net-worth`, `net-worth-change`, `net-worth-over-time` |
-| `net-worth-basis`     | `apps/mobile/src/components/NetWorthBasisLine/NetWorthBasisLine.tsx`       | `net-worth-choices`, `account-type`                                                                                                     | -                                                      |
-| `kpis`                | `apps/mobile/src/components/KpiStrip/KpiStrip.tsx`                         | `budget-entries`, `salary`, `typed-take-home`, `pension-rates`, `tax-region`, `student-loan-plan`, `account-balance`, `ownership-share` | `home-strip`, `left-over`                              |
-| `setup-checklist`     | `apps/mobile/src/components/SetupChecklist/SetupChecklist.tsx`             | `setup-checklist`, `enabled-pages-and-widgets`, `account-type`, `budget-entries`, `tax-records`                                         | -                                                      |
-| `check-in-row`        | `apps/mobile/src/screens/Home/Home.tsx`                                    | `balance-history`, `check-in-done`, `check-in-day`                                                                                      | -                                                      |
-| `work-log-row`        | `apps/mobile/src/screens/Home/Home.tsx`                                    | `enabled-pages-and-widgets`, `employment-type`                                                                                          | -                                                      |
-| `not-set-up`          | `apps/mobile/src/screens/NotSetUp/NotSetUp.tsx`                            | -                                                                                                                                       | -                                                      |
-| `not-invited`         | `apps/mobile/src/screens/NotInvited/NotInvited.tsx`                        | -                                                                                                                                       | -                                                      |
-| `terms-required`      | `apps/mobile/src/screens/TermsRequired/TermsRequired.tsx`                  | -                                                                                                                                       | -                                                      |
-| `session-ended`       | `apps/mobile/src/screens/SessionEnded/SessionEnded.tsx`                    | -                                                                                                                                       | -                                                      |
-| `offline`             | `apps/mobile/src/screens/OfflineReading/OfflineReading.tsx`                | -                                                                                                                                       | -                                                      |
-| `sign-in-unavailable` | `apps/mobile/src/screens/SignInUnavailable/SignInUnavailable.tsx`          | -                                                                                                                                       | -                                                      |
-| `misconfigured`       | `apps/mobile/src/screens/Misconfigured/Misconfigured.tsx`                  | -                                                                                                                                       | -                                                      |
-| `account-deletion`    | `apps/mobile/src/screens/FinishDeletion/FinishDeletion.tsx`                | -                                                                                                                                       | -                                                      |
-| `account-deleted`     | `apps/mobile/src/screens/AccountDeleted/AccountDeleted.tsx`                | -                                                                                                                                       | -                                                      |
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `gate` | `apps/mobile/src/screens/SessionGate/SessionGate.tsx` | - | - |
+| `sign-in` | `apps/mobile/src/screens/SignIn/SignIn.tsx` | - | - |
+| `app-lock` | `apps/mobile/src/screens/Locked/Locked.tsx` | - | - |
+| `tax-rates-banner` | `apps/mobile/src/components/TaxRatesStatusBanner/TaxRatesStatusBanner.tsx` | - | - |
+| `hero` | `apps/mobile/src/screens/Home/Home.tsx` | `account-balance`, `ownership-share`, `balance-history`, `net-worth-choices`, `home-value` | `net-worth`, `net-worth-change`, `net-worth-over-time` |
+| `net-worth-basis` | `apps/mobile/src/components/NetWorthBasisLine/NetWorthBasisLine.tsx` | `net-worth-choices`, `account-type` | - |
+| `kpis` | `apps/mobile/src/components/KpiStrip/KpiStrip.tsx` | `budget-entries`, `salary`, `typed-take-home`, `pension-rates`, `tax-region`, `student-loan-plan`, `account-balance`, `ownership-share` | `home-strip`, `left-over` |
+| `setup-checklist` | `apps/mobile/src/components/SetupChecklist/SetupChecklist.tsx` | `setup-checklist`, `enabled-pages-and-widgets`, `account-type`, `budget-entries`, `tax-records` | - |
+| `check-in-row` | `apps/mobile/src/screens/Home/Home.tsx` | `balance-history`, `check-in-done`, `check-in-day` | - |
+| `work-log-row` | `apps/mobile/src/screens/Home/Home.tsx` | `enabled-pages-and-widgets`, `employment-type` | - |
+| `not-set-up` | `apps/mobile/src/screens/NotSetUp/NotSetUp.tsx` | - | - |
+| `not-invited` | `apps/mobile/src/screens/NotInvited/NotInvited.tsx` | - | - |
+| `terms-required` | `apps/mobile/src/screens/TermsRequired/TermsRequired.tsx` | - | - |
+| `session-ended` | `apps/mobile/src/screens/SessionEnded/SessionEnded.tsx` | - | - |
+| `offline` | `apps/mobile/src/screens/OfflineReading/OfflineReading.tsx` | - | - |
+| `sign-in-unavailable` | `apps/mobile/src/screens/SignInUnavailable/SignInUnavailable.tsx` | - | - |
+| `misconfigured` | `apps/mobile/src/screens/Misconfigured/Misconfigured.tsx` | - | - |
+| `account-deletion` | `apps/mobile/src/screens/FinishDeletion/FinishDeletion.tsx` | - | - |
+| `account-deleted` | `apps/mobile/src/screens/AccountDeleted/AccountDeleted.tsx` | - | - |

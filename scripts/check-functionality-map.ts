@@ -54,7 +54,6 @@ const formatView = (name: string, text: string): string => {
 const pageModels = pages.map((p) => p.page);
 const stale = staleFunctionalityViews(
   pageModels,
-  index,
   (name) => repo.read(`${FM_VIEWS_DIR}/${name}`),
   formatView,
 );

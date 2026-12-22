@@ -349,10 +349,10 @@ sections:
   test("renders overview and by-fact views and detects stale views", () => {
     const index = parseFmIndex(VALID_INDEX_YAML);
     const page = parseFmPage(VALID_PAGE_YAML);
-    const views = renderFunctionalityViews([page], index);
+    const views = renderFunctionalityViews([page]);
 
     expect(Object.keys(views).sort()).toEqual(["by-fact.md", "overview.md"]);
-    expect(views["overview.md"]).toContain("Mapped pages: 1 | Sections: 2 | Excluded routes: 1");
+    expect(views["overview.md"]).not.toContain("Sections: ");
     expect(views["overview.md"]).toContain("### retirement: Retirement plan");
     expect(views["overview.md"]).toContain(
       "| `hero` | `apps/web/app/features/retirement/RetirementPlanner.tsx` | `retirement-plan` | `retirement-income` |",
@@ -364,18 +364,15 @@ sections:
       "| `retirement-income` | `web.retirement.hero` | web/retirement | `/app/retirement` |",
     );
 
-    expect(staleFunctionalityViews([page], index, (name) => views[name] ?? null, identity)).toEqual(
-      [],
-    );
+    expect(staleFunctionalityViews([page], (name) => views[name] ?? null, identity)).toEqual([]);
     expect(
       staleFunctionalityViews(
         [page],
-        index,
         (name) => (name === "by-fact.md" ? "outdated" : (views[name] ?? null)),
         identity,
       ),
     ).toEqual(["by-fact.md"]);
-    expect(staleFunctionalityViews([page], index, () => null, identity)).toEqual([
+    expect(staleFunctionalityViews([page], () => null, identity)).toEqual([
       "overview.md",
       "by-fact.md",
     ]);

@@ -36,6 +36,15 @@ export default defineConfig({
       "**/*.toml",
       ".claude/settings.local.json",
     ],
+    // Generated tables that most feature PRs change. Lined-up columns re-pad every row when one cell
+    // grows, so two PRs on different rows clash. With "never", Oxfmt leaves a table that is wider
+    // than the line width unpadded, and a changed cell changes only its own row.
+    overrides: [
+      {
+        files: ["docs/system/**/generated/*.md"],
+        options: { proseWrap: "never" },
+      },
+    ],
   },
   lint: {
     extends: [cloudflare],

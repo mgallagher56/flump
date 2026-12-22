@@ -265,7 +265,7 @@ Run this before opening a PR that adds or changes a screen on any platform. A "n
 **Record**
 
 - [ ] If a new shared component or token was needed, was it added to the source (`@flump/tokens`, STYLE-GUIDE section 12, the parity matrix) and not only to this platform?
-- [ ] If this change alters what a mobile user would see or do in a shared flow, was a row added to `docs/audit/plans/E12-mobile-parity-log.md`?
+- [ ] If this change alters what a mobile user would see or do in a shared flow, does the phone match in this PR, or does a file in `docs/audit/plans/mobile-parity/` say what it still lacks?
 
 ## 8. Parity checks
 

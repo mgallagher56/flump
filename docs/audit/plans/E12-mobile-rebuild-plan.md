@@ -12,7 +12,7 @@ Decisions: open. O1 (framework) and O5 (where data lives) were decided on 25 Nov
 | What can start now | S1a (project skeleton and CI), and beside it D1 (value map field), B-A (clock tolerance) and P5 (shared copy package, web only). None needs anything from the owner. |
 | What blocks later slices | S2a: owner step OS1 (a redirect address and a test user in the WorkOS dashboard), best requested now because it gates the largest risk (R3). S19: owner steps OS3 to OS8 and OS12 to OS16 (accounts, fees, signing, submission keys). S7: nothing now that O4 keeps its default. |
 | What already exists | The shared packages: `@flump/tokens` with a generated native theme, `@flump/format`, `@flump/api-contract`, `@flump/api-client`, `@flump/finance-engine` (now with the check-in rules), and the `/v1` API with deletion, export and the client policy route. Section 3. |
-| How it stays current | [E12-mobile-parity-log.md](./E12-mobile-parity-log.md) records each web change a mobile user would notice. This plan is re-read against `main` before each slice is specified in full. |
+| How it stays current | [E12-mobile-parity-log.md](./E12-mobile-parity-log.md) records each web change a mobile user would notice up to 22 December 2026; later gaps are files in [mobile-parity/](./mobile-parity/README.md). This plan is re-read against `main` before each slice is specified in full. |
 
 **Goal:** a new `apps/mobile` Expo app for iOS and Android that does what the Flump web app does, signed in through the real WorkOS flow, using the shared maths, formatting, API contract and design tokens, so web, marketing and mobile feel like one product.
 
@@ -71,7 +71,7 @@ Copied from AGENTS.md, the `docs/ux` documents, the copy guide and the owner dec
 - One slice is one PR. No stacking.
 - Local checks before a push: `rtk bun run lint`, `rtk bun run check-types`, `rtk bun run check:laws`, and the tests of the packages touched. CI runs the rest.
 - Subagent models follow AGENTS.md section 6: `opus` for code and all review, `sonnet` for mechanical work, `fable` for plans and complicated decisions. Auth, security, data handling and money stay on `opus`.
-- Every PR that adds or changes a screen runs the CROSS-PLATFORM section 7 checklist and adds a parity log row where needed.
+- Every PR that adds or changes a screen runs the CROSS-PLATFORM section 7 checklist and deletes the [mobile-parity/](./mobile-parity/README.md) file it closes, if there is one.
 
 **Money and data**
 

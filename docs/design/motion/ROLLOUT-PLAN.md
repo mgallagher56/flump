@@ -227,7 +227,7 @@ Add the document style as a second style on the `Illustration` primitive. Market
 
 **Placement.** A small design slice, "S9b", after S9 and before S18: pictures, press feedback and haptics, 3 agent-days. It does not block S19. S18 then measures it during the performance and screen-reader audits. Reanimated and chart draw wait for the first chart screens (S10 to S13), about 3 more days.
 
-**Parity rule.** Same moments, same meaning: if the web plays something at a moment, mobile marks the same moment in its own way, and never adds one the web lacks. UX-GUIDELINES M6 stands, so navigation uses platform transitions. Each shared-flow change adds a row to `docs/audit/plans/E12-mobile-parity-log.md`.
+**Parity rule.** Same moments, same meaning: if the web plays something at a moment, mobile marks the same moment in its own way, and never adds one the web lacks. UX-GUIDELINES M6 stands, so navigation uses platform transitions. A shared-flow change the phone does not match yet adds a file to `docs/audit/plans/mobile-parity/`.
 
 ## 6. Decisions for the owner
 
@@ -259,7 +259,7 @@ Add the document style as a second style on the `Illustration` primitive. Market
 - **Foundations:** tokens, primitives and hooks merged with stories and tests; weight check live; rules amended.
 - **Marketing:** every page in the table shipped; baselines updated; budgets met on two real phones; no-JavaScript and reduced-motion pages complete.
 - **Web:** Tier A and B shipped; no new dependency; axe and visual jobs unchanged in stability.
-- **Mobile:** S9b merged; parity log updated; S18 audit clean.
+- **Mobile:** S9b merged; no motion gap left in `docs/audit/plans/mobile-parity/`; S18 audit clean.
 
 **Order.** D6 and D1 first. Then F1, F2, then F3 and F4 in parallel. Then M1, then M2 (after D2 and D5), then M3 to M5. W1 can start after F3; W2 after D4; W3 last. S9b after mobile S9 and F3.
 

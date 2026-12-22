@@ -46,7 +46,7 @@ if (malformed.length > 0) {
 }
 
 const pageModels = pages.map((p) => p.page);
-const views = renderFunctionalityViews(pageModels, index);
+const views = renderFunctionalityViews(pageModels);
 mkdirSync(outDir, { recursive: true });
 for (const [name, text] of Object.entries(views)) {
   writeFileSync(join(outDir, name), text);
