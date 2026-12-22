@@ -22,7 +22,12 @@ const budgetController = (
   accountRepo: unknown = createInMemoryRepository(),
 ) =>
   new BudgetController(
-    new BudgetService(budgetRepo as never, withManager(profileRepo) as never, accountRepo as never),
+    new BudgetService(
+      budgetRepo as never,
+      withManager(profileRepo) as never,
+      accountRepo as never,
+      { isEnabled: async () => true },
+    ),
   );
 
 // Ids built at runtime: sample values, never real ones.
@@ -158,6 +163,7 @@ describe("BudgetController", () => {
       category: "housing",
       name: "Rent",
       amount: 1500,
+      amountChanges: [],
     });
     const updated = await controller.updateBudgetEntry(req, "e1", {
       category: "bills",
@@ -435,6 +441,7 @@ describe("BudgetController", () => {
           amount: 1200,
           ownership: "joint",
           sharePercent: 30,
+          amountChanges: [],
         },
       ]);
       const updated = await controller.updateBudgetEntry(req, "e1", { amount: 1300 });
@@ -450,6 +457,7 @@ describe("BudgetController", () => {
           amount: 1200,
           ownership: "sole",
           sharePercent: null,
+          amountChanges: [],
         },
       ]);
       expect(await controller.updateBudgetEntry(req, "e1", { ownership: "joint" })).toMatchObject({

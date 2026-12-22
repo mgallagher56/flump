@@ -83,6 +83,11 @@ export function getUkCalendarDate(now: Date): string {
   return `${londonPart(parts, "year")}-${londonPart(parts, "month")}-${londonPart(parts, "day")}`;
 }
 
+/** The UK calendar month of the given instant, "YYYY-MM": the month a budget counts "now". */
+export function getUkMonth(now: Date): string {
+  return getUkCalendarDate(now).slice(0, 7);
+}
+
 /** The hour (0 to 23) on the UK clock at the given instant: GMT in winter, BST in summer. */
 export function getUkClockHour(now: Date): number {
   return Number(londonPart(londonClock.formatToParts(now), "hour"));

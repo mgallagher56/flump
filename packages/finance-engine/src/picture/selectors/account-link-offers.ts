@@ -111,9 +111,11 @@ interface Candidate {
 export function findBudgetAccountLinkOffers(
   budget: ReadonlyArray<BudgetEntryItem>,
   snapshot: Pick<PortfolioSnapshot, "getResolvedAccounts">,
+  /** Every saved row: a line yet to start, or ended, still holds its account. */
+  saved: ReadonlyArray<BudgetEntryItem> = budget,
 ): Array<BudgetAccountLinkOffer> {
   const linkedAccountIds = new Set(
-    budget.flatMap((row) => (typeof row.linkAccountId === "string" ? [row.linkAccountId] : [])),
+    saved.flatMap((row) => (typeof row.linkAccountId === "string" ? [row.linkAccountId] : [])),
   );
   const candidates: Array<Candidate> = [];
   for (const account of snapshot.getResolvedAccounts()) {

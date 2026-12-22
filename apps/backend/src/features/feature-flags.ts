@@ -9,6 +9,7 @@ import type { FeatureKey, FeatureState } from "@flump/api-contract";
 export const FEATURE_DEFAULTS: Readonly<Record<FeatureKey, FeatureState>> = {
   pay: "on",
   budget: "on",
+  budgetDates: "off",
   checkIn: "on",
   calculators: "on",
   savings: "on",

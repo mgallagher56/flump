@@ -138,6 +138,11 @@ export interface McpBudgetEntry {
   ownership: "sole" | "joint";
   sharePercent: number | null;
   linkKind: "take_home" | "housing" | "savings" | "debt" | null;
+  /** The first and last month it counts, "YYYY-MM"; null for no limit. */
+  startMonth: string | null;
+  endMonth: string | null;
+  /** New amounts from later months on, earliest first. */
+  amountChanges: Array<{ month: string; amount: number }>;
   /** ISO timestamp of the last change; the tool turns it into the version an edit sends back. */
   updatedAt: string;
 }

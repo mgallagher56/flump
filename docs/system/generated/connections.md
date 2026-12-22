@@ -886,6 +886,7 @@ flowchart LR
   s_budget["Budget"]
   s_savings["Savings"]
   s_debt["Debt"]
+  s_retirement["Retirement plan"]
   s_picture["Engine picture (headline figures)"]
   s_imports["Staged import"]
   s_mcp_read["AI read tools"]
@@ -921,6 +922,12 @@ flowchart LR
   f_budget_entry_link_kind -.-> s_context_pack
   f_budget_entry_link_kind -.-> s_export
   f_budget_entry_link_kind -.-> s_mobile_budget
+  f_budget_entry_dates(["The months a budget line counts, and its later amounts"])
+  s_budget --> f_budget_entry_dates
+  f_budget_entry_dates -.-> s_picture
+  f_budget_entry_dates -.-> s_retirement
+  f_budget_entry_dates -.-> s_mcp_read
+  f_budget_entry_dates -.-> s_export
   f_budget_entry_link_account(["Which account a savings or debt budget line reads"])
   s_budget --> f_budget_entry_link_account
   f_budget_entry_link_account -.-> s_picture
@@ -951,6 +958,7 @@ flowchart LR
   f_budget_entries ==> g_budget_page
   f_budget_entry_link_kind ==> g_budget_page
   f_budget_entry_link_account ==> g_budget_page
+  f_budget_entry_dates ==> g_budget_page
   f_custom_budget_categories ==> g_budget_page
   f_salary ==> g_budget_page
   f_typed_take_home ==> g_budget_page

@@ -157,7 +157,10 @@ describe("a joint mortgage, a joint home and a joint budget line in one picture 
   it("counts the joint line at its share in Retirement's budget target (audit JO-4)", () => {
     // Groceries 400 x 50% = 200 plus streaming 20 = 220 a month; 220 x 12 = 2,640 a year.
     // Housing, income and savings lines are left out of this target.
-    const lines = retirementBudgetLines(input.budget, accounts).map((line) => ({
+    const lines = retirementBudgetLines(input.budget, accounts, {
+      month: "2026-12",
+      retirementYear: null,
+    }).map((line) => ({
       ...line,
       status: "continues" as const,
     }));

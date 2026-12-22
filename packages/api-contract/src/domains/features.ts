@@ -16,6 +16,7 @@ import type { ChangeKind } from "./imports.js";
 export const FEATURE_KEYS = [
   "pay",
   "budget",
+  "budgetDates",
   "checkIn",
   "calculators",
   "savings",
@@ -48,6 +49,7 @@ export type FeatureKey = z.infer<typeof FeatureKey>;
 export const FEATURE_NAME: Readonly<Record<FeatureKey, string>> = {
   pay: "Income",
   budget: "Budget",
+  budgetDates: "Budget dates",
   checkIn: "Monthly check-in",
   calculators: "Calculators",
   savings: "Savings",

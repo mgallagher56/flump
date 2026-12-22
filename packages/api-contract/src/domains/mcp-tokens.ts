@@ -10,7 +10,7 @@ import {
 } from "../primitives.js";
 import { NetWorthLeftOut, ResolvedAccountDto } from "./accounts.js";
 import { AiDataSet } from "./ai-data-access.js";
-import { BudgetEntryLinkKind } from "./budget.js";
+import { BudgetEntryLinkKind, BudgetMonth } from "./budget.js";
 import { RetirementPlanDto } from "./retirement.js";
 
 /**
@@ -229,6 +229,11 @@ const ContextPackBudgetEntry = z.strictObject({
   linkKind: BudgetEntryLinkKind.nullable().optional(),
   /** The account a savings or debt line reads (an id in the same input's accounts), or null. */
   linkAccountId: z.string().nullable().optional(),
+  /** The first and last month the line counts; left out where it has none. */
+  startMonth: BudgetMonth.optional(),
+  endMonth: BudgetMonth.optional(),
+  /** New amounts from later months on. Only in the MCP input: the pack is one month's figures. */
+  amountChanges: z.array(z.strictObject({ month: BudgetMonth, amount: ResponseMoney })).optional(),
 });
 
 /**

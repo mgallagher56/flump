@@ -27,6 +27,11 @@ const result = z.object({
       sharePercent: z.number().nullable(),
       /** What a linked entry reads its figure from, or null for an ordinary entry. */
       linkKind: z.enum(["take_home", "housing", "savings", "debt"]).nullable(),
+      /** The first and last month the entry counts, YYYY-MM; null for no limit. */
+      startMonth: z.string().nullable(),
+      endMonth: z.string().nullable(),
+      /** New amounts from later months on; amountGbp counts until the first of them. */
+      amountChanges: z.array(z.object({ month: z.string(), amountGbp: z.number() })),
     }),
   ),
   rowCount: z.number(),
@@ -41,7 +46,7 @@ export const listBudgetEntries = defineFlumpTool({
   name: "list_budget_entries",
   title: "Budget entries",
   description:
-    "The user's budget entries as stored, in the order they were added, up to 500: name, category, amount per period, how often, whether each is income or essential, and its ownership and share. rowCount counts every entry; rowsTruncated is true when fewer rows came back. Each row has the id and version that stage_changes takes to propose an edit or delete. A linked entry (linkKind) stores 0 and reads its figure from the user's saved take-home pay, housing payment or an account. Names appear only when the user has turned on personal details, otherwise a neutral label such as Bills 2; notes never do. For monthly totals use get_budget_summary.",
+    "The user's budget entries as stored, in the order they were added, up to 500: name, category, amount per period, how often, whether each is income or essential, and its ownership and share. rowCount counts every entry; rowsTruncated is true when fewer rows came back. Each row has the id and version that stage_changes takes to propose an edit or delete. A linked entry (linkKind) stores 0 and reads its figure from the user's saved take-home pay, housing payment or an account. An entry can count only from startMonth, only up to endMonth, or at new amounts from later months (amountChanges); the user sets those in Flump, stage_changes cannot, and an edit of amount is refused on an entry with amountChanges. Names appear only when the user has turned on personal details, otherwise a neutral label such as Bills 2; notes never do. For monthly totals use get_budget_summary.",
   input: {},
   result,
   maxTokens: 40_000,
@@ -68,6 +73,12 @@ export const listBudgetEntries = defineFlumpTool({
       ownership: e.ownership === "joint" ? ("joint" as const) : ("sole" as const),
       sharePercent: e.sharePercent ?? null,
       linkKind: e.linkKind ?? null,
+      startMonth: e.startMonth,
+      endMonth: e.endMonth,
+      amountChanges: e.amountChanges.map((c) => ({
+        month: c.month,
+        amountGbp: round2(Number(c.amount) || 0),
+      })),
     }));
     return {
       result: { rows, rowCount: page.total, rowsTruncated: rows.length < page.total },

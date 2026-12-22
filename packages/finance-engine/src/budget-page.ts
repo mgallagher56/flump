@@ -1,6 +1,10 @@
 import { countsTowardBreathingRoom } from "./account-category.js";
 import type { BudgetEntryItem } from "./ai-context-pack.js";
 import { breathingRoomChoicesFromProfile } from "./breathing-room-choices.js";
+import { selectBudgetChangesAhead } from "./budget-changes.js";
+import type { BudgetMonthChange } from "./budget-changes.js";
+import { budgetLineAt, budgetLineMonths, budgetLineTiming } from "./budget-dates.js";
+import type { BudgetLineDates, BudgetMonth } from "./budget-dates.js";
 import { budgetCountsWorkedOutTakeHome } from "./home-strip.js";
 import { selectBudgetFigures } from "./picture/budget-figures.js";
 import { budgetEntryFromRow } from "./picture/budget-rows.js";
@@ -31,6 +35,7 @@ import type { UserProfileData } from "./profile.js";
 import type { UkTaxYear } from "./types.js";
 import {
   getUkCalendarDate,
+  getUkMonth,
   getUkTaxYearContext,
   getUkTaxYearForDate,
   UnsupportedUkTaxYearError,
@@ -250,15 +255,21 @@ export interface LinkedBudgetPageRow {
   linkedRowId?: string;
   linkAccountId?: string;
   notSet?: true;
+  startMonth?: string;
+  endMonth?: string;
   createdAt: "";
   updatedAt: "";
 }
 
 /**
  * The budget as the page lists it: the engine's `budgetRows` (saved rows with the linked lines in
- * place), each saved row as it was loaded. So a row on screen and the figures it adds to agree.
+ * place), each saved row as it was loaded, except that a line whose amount changes by month is at
+ * that month's amount, with its changes left out. So a row on screen and the figures it adds to
+ * agree. A form that edits a line reads the saved row, never this one.
  */
-export function pageBudgetRows<T extends { id: string }>(
+export function pageBudgetRows<
+  T extends { id: string; amountChanges?: BudgetLineDates["amountChanges"] },
+>(
   saved: ReadonlyArray<T>,
   budgetRows: ReadonlyArray<BudgetEntryItem>,
 ): Array<T | LinkedBudgetPageRow> {
@@ -285,17 +296,46 @@ export function pageBudgetRows<T extends { id: string }>(
         ...(row.linkedRowId ? { linkedRowId: row.linkedRowId } : {}),
         ...(row.linkAccountId ? { linkAccountId: row.linkAccountId } : {}),
         ...(row.notSet ? { notSet: true as const } : {}),
+        ...budgetLineMonths(row),
         createdAt: "",
         updatedAt: "",
       });
       continue;
     }
     const kept = byId.get(row.id);
-    if (kept) {
+    if (kept?.amountChanges?.length) {
+      rows.push({ ...kept, amount: row.amount, amountChanges: [] });
+    } else if (kept) {
       rows.push(kept);
     }
   }
   return rows;
+}
+
+/**
+ * The lines the month leaves out, for the page to list apart from the budget: those yet to start
+ * (soonest first, at their first amount) and those that have ended (latest first, at their last).
+ */
+export function budgetLinesOutsideMonth<
+  T extends { id: string; amountChanges?: BudgetLineDates["amountChanges"] },
+>(
+  saved: ReadonlyArray<T>,
+  everyMonth: ReadonlyArray<BudgetEntryItem>,
+  month: BudgetMonth,
+): { upcoming: Array<T | LinkedBudgetPageRow>; ended: Array<T | LinkedBudgetPageRow> } {
+  const linesOf = (timing: "upcoming" | "ended", key: "startMonth" | "endMonth") => {
+    const direction = timing === "upcoming" ? 1 : -1;
+    const lines = everyMonth
+      .flatMap((row) =>
+        budgetLineTiming(row, month) === timing ? [{ row, at: row[key] ?? month }] : [],
+      )
+      .sort((a, b) => (a.at === b.at ? 0 : a.at < b.at ? -direction : direction));
+    return pageBudgetRows(
+      saved,
+      lines.map(({ row, at }) => budgetLineAt(row, at)),
+    );
+  };
+  return { upcoming: linesOf("upcoming", "startMonth"), ended: linesOf("ended", "endMonth") };
 }
 
 /** An account as the page needs it to name a linked line: its id, name and stored type. */
@@ -734,6 +774,8 @@ export function selectRunwayIllustration<
 export interface BudgetPageFigures {
   takeHome: Figure<TakeHome>;
   budgetRows: Array<BudgetEntryItem>;
+  /** Every line whatever its dates (`LinkedBudgetRows.everyMonth`). */
+  budgetRowsEveryMonth: Array<BudgetEntryItem>;
   budget: Figure<BudgetTotals>;
   safeToSpend: Figure<SafeToSpend>;
   monthsOfCover: Figure<MonthsOfCover>;
@@ -744,6 +786,12 @@ export interface BudgetPage<A, E> extends BudgetPageFigures {
   overview: BudgetOverviewFacts;
   /** The rows the page lists: saved rows with the linked lines in place. */
   rows: Array<E | LinkedBudgetPageRow>;
+  /** "Coming up": lines yet to start, soonest first, each at its first amount. */
+  upcoming: Array<E | LinkedBudgetPageRow>;
+  /** "Ended": lines that have finished, latest first, each at its last amount. */
+  ended: Array<E | LinkedBudgetPageRow>;
+  /** "What changes next": the next 12 months in which a line starts, ends or changes. */
+  changesAhead: Array<BudgetMonthChange>;
   /** "Where your money goes", ranked, each with its entries and their source lines. */
   categories: Array<
     BudgetCategoryRank & {
@@ -769,6 +817,8 @@ export function selectBudgetPage<
   accounts: ReadonlyArray<A>;
   details: ReadonlyArray<RawAccountDetail>;
   customCategories?: ReadonlyArray<string> | null;
+  /** The month the figures are for. */
+  month: BudgetMonth;
 }): BudgetPage<A, E> {
   const { figures, accounts, details } = input;
   const rows = pageBudgetRows(input.saved, figures.budgetRows);
@@ -785,11 +835,14 @@ export function selectBudgetPage<
   return {
     takeHome: figures.takeHome,
     budgetRows: figures.budgetRows,
+    budgetRowsEveryMonth: figures.budgetRowsEveryMonth,
     budget: figures.budget,
     safeToSpend: figures.safeToSpend,
     monthsOfCover: figures.monthsOfCover,
     overview: selectBudgetOverview(figures),
     rows,
+    ...budgetLinesOutsideMonth(input.saved, figures.budgetRowsEveryMonth, input.month),
+    changesAhead: selectBudgetChangesAhead(figures.budgetRowsEveryMonth, input.month),
     categories,
     basis: selectBreathingRoomBasis(rows, accounts, details),
     runway: selectRunwayIllustration({
@@ -865,10 +918,11 @@ export function selectBudgetPageFromRows(rows: BudgetPageRows): BudgetPage<
   const snapshot = new PortfolioSnapshot(accounts, details);
   const rates = ratesContextOn(rows.today);
   const taxYear = takeHomeTaxYearOn(rows.today);
+  const month = getUkMonth(rows.today);
   const figures = selectBudgetFigures(
     { profile: profileFactsFromProfile(rows.profile), accounts, budget },
     snapshot,
-    { taxYear },
+    { month, taxYear },
   );
   const budgetRows = figures.linked.rows;
   const custom = rows.profile?.customBudgetCategories;
@@ -876,6 +930,7 @@ export function selectBudgetPageFromRows(rows: BudgetPageRows): BudgetPage<
     figures: {
       takeHome: figures.takeHome,
       budgetRows,
+      budgetRowsEveryMonth: figures.linked.everyMonth,
       budget: figures.budget,
       safeToSpend: selectSafeToSpend(figures.takeHome, budgetRows, snapshot),
       monthsOfCover: selectMonthsOfCover(
@@ -885,6 +940,7 @@ export function selectBudgetPageFromRows(rows: BudgetPageRows): BudgetPage<
       ),
     },
     saved: budget,
+    month,
     accounts: accounts.map((a) => ({
       ...a,
       id: String(a.id ?? ""),

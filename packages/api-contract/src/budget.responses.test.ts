@@ -40,6 +40,22 @@ describe("budget response schemas", () => {
     });
   });
 
+  it("reads a row without the date columns as a line with no dates, and refuses a bad month", () => {
+    expect(BudgetEntryResponse.parse(entry)).toMatchObject({
+      startMonth: null,
+      endMonth: null,
+      amountChanges: [],
+    });
+    const dated = {
+      ...entry,
+      startMonth: "2027-01",
+      endMonth: null,
+      amountChanges: [{ month: "2027-09", amount: 500 }],
+    };
+    expect(checkAgainst(BudgetEntryResponse, dated)).toEqual({ ok: true });
+    expect(checkAgainst(BudgetEntryResponse, { ...dated, startMonth: "2027" }).ok).toBe(false);
+  });
+
   it("accepts a joint entry with a share and rejects a share outside 1 to 100", () => {
     const joint = { ...entry, ownership: "joint", sharePercent: 40 };
     expect(checkAgainst(BudgetEntryResponse, joint)).toEqual({ ok: true });

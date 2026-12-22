@@ -1,4 +1,4 @@
-import { ACCOUNT_OWNERSHIPS } from "@flump/api-contract";
+import { ACCOUNT_OWNERSHIPS, BUDGET_DATES_PROBLEM } from "@flump/api-contract";
 import type {
   AccountOwnership,
   CreateBudgetEntryRequest,
@@ -8,8 +8,10 @@ import {
   accountFitsBudgetLink,
   BUDGET_ACCOUNT_LINK_CATEGORY,
   BUDGET_HOUSING_CATEGORY,
+  budgetDatesProblem,
   defaultIsEssential,
   isBudgetAccountLink,
+  sortedAmountChanges,
 } from "@flump/finance-engine";
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import type { EntityManager, Repository } from "typeorm";
@@ -168,6 +170,53 @@ export function budgetShareFor(
   );
 }
 
+type StoredDates = Pick<BudgetEntry, "startMonth" | "endMonth" | "amountChanges">;
+
+const NO_DATES: StoredDates = { startMonth: null, endMonth: null, amountChanges: [] };
+
+/** The 400 for a change of amount sent on a linked line (one home per value). */
+export const LINKED_LINE_CHANGES_MESSAGE =
+  "A line linked to a saved figure takes its amount from there, so it cannot have its own changes of amount";
+
+/**
+ * The stored dates of an add (`saved` null) or an update, from the body merged over the saved line
+ * and checked as one line by the engine's rule, so a new end month cannot leave a saved change of
+ * amount beyond it. Omitted dates stay as saved. A linked line holds no changes of amount: linking
+ * clears them, and sending some is refused. Changes are stored earliest first.
+ */
+function budgetDatesFor(
+  saved: (StoredDates & Pick<BudgetEntry, "linkKind">) | null,
+  body: Pick<UpdateBudgetEntryRequest, "linkKind" | "startMonth" | "endMonth" | "amountChanges">,
+): StoredDates {
+  const line = saved ?? { ...NO_DATES, linkKind: null };
+  const linked = Boolean(body.linkKind !== undefined ? body.linkKind : line.linkKind);
+  if (linked && body.amountChanges !== undefined && body.amountChanges.length > 0) {
+    throw new BadRequestException(LINKED_LINE_CHANGES_MESSAGE);
+  }
+  const dates: StoredDates = {
+    startMonth: body.startMonth !== undefined ? body.startMonth : line.startMonth,
+    endMonth: body.endMonth !== undefined ? body.endMonth : line.endMonth,
+    amountChanges: linked
+      ? []
+      : sortedAmountChanges(body.amountChanges ?? line.amountChanges).map(({ month, amount }) => ({
+          month,
+          amount,
+        })),
+  };
+  const problem = budgetDatesProblem(dates);
+  if (problem !== null) {
+    throw new BadRequestException(BUDGET_DATES_PROBLEM[problem]);
+  }
+  return dates;
+}
+
+/** Whether a write sets a date, rather than leaving the dates out or clearing them. */
+export function setsBudgetDates(
+  body: Pick<UpdateBudgetEntryRequest, "startMonth" | "endMonth" | "amountChanges">,
+): boolean {
+  return Boolean(body.startMonth || body.endMonth || body.amountChanges?.length);
+}
+
 /**
  * The row an add saves for `body`, before its link is checked against other rows: the name, the
  * stored share and every default, by the form's own rules (which read no other row).
@@ -193,6 +242,7 @@ function newBudgetEntryRow(userId: string, body: CreateBudgetEntryRequest) {
     linkKind: body.linkKind ?? null,
     linkAccountId: body.linkAccountId ?? null,
     ...share,
+    ...budgetDatesFor(null, body),
   };
 }
 
@@ -295,8 +345,9 @@ export async function writeBudgetEntryUpdate(
   if (!entry) {
     throw new NotFoundException("Budget entry not found");
   }
-  // Worked out before any field changes so a refused share never reaches the row.
+  // Worked out before any field changes so a refused share or date never reaches the row.
   const share = budgetShareFor(entry, body);
+  const dates = budgetDatesFor(entry, body);
 
   if (body.category !== undefined) {
     entry.category = body.category;
@@ -349,7 +400,7 @@ export async function writeBudgetEntryUpdate(
     // A linked line stores no amount of its own: the stored 0 is never read.
     entry.amount = 0;
   }
-  Object.assign(entry, share);
+  Object.assign(entry, share, dates);
 
   try {
     return await repository.save(entry);

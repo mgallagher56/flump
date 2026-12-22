@@ -13,6 +13,9 @@ import {
 } from "./linked-budget-rows.js";
 import type { TakeHome } from "./take-home.js";
 
+/** No line here has dates, so the month changes nothing. */
+const MONTH = "2026-12";
+
 // Edge cases of the linked lines: an income row linked to an account, the ids callers key on,
 // further rows linked to a fact that is already read, and how listed entries map back.
 
@@ -39,6 +42,7 @@ const saver: RawAccount = {
 
 const resolve = (budget: Array<BudgetEntryItem>, accounts: Array<RawAccount> = []) =>
   withLinkedBudgetRows(budget, {
+    month: MONTH,
     takeHome: noTakeHome,
     housing: null,
     accounts: new PortfolioSnapshot(accounts),
@@ -187,8 +191,11 @@ describe("the stored link kinds", () => {
 
 describe("withLinkedBudgetRows: the lines the engine adds", () => {
   it("adds nothing to an empty budget, with no shadowed rows and no offers", () => {
-    expect(withLinkedBudgetRows([], { takeHome: takeHome(2500), housing: null })).toEqual({
+    expect(
+      withLinkedBudgetRows([], { month: MONTH, takeHome: takeHome(2500), housing: null }),
+    ).toEqual({
       rows: [],
+      everyMonth: [],
       shadowedRowIds: [],
       offers: [],
     });
@@ -196,6 +203,7 @@ describe("withLinkedBudgetRows: the lines the engine adds", () => {
 
   it("adds the take-home line as the person's own essential monthly income", () => {
     const { rows } = withLinkedBudgetRows([row({ id: "bill", amount: 100 })], {
+      month: MONTH,
       takeHome: takeHome(2500),
       housing: null,
     });
@@ -217,6 +225,7 @@ describe("withLinkedBudgetRows: the lines the engine adds", () => {
   it("treats a known take-home of £0 as not set", () => {
     // No income row: nothing is added. A linked income row: it reads Not set.
     const none = withLinkedBudgetRows([row({ id: "bill", amount: 100 })], {
+      month: MONTH,
       takeHome: takeHome(0),
       housing: null,
     });
@@ -224,7 +233,7 @@ describe("withLinkedBudgetRows: the lines the engine adds", () => {
     expect(none.offers).toEqual([]);
     const linked = withLinkedBudgetRows(
       [row({ id: "pay", category: "income", isIncome: true, linkKind: "take_home" })],
-      { takeHome: takeHome(0), housing: null },
+      { month: MONTH, takeHome: takeHome(0), housing: null },
     );
     expect(linked.rows[0]).toMatchObject({ notSet: true, amount: 0 });
   });
@@ -235,6 +244,7 @@ describe("withLinkedBudgetRows: the lines the engine adds", () => {
     const { rows, offers } = withLinkedBudgetRows(
       [row({ id: "lodger", category: "housing", isIncome: true, amount: 400 })],
       {
+        month: MONTH,
         takeHome: figureUnknown<TakeHome>(["annualSalary"], "not-set"),
         housing: {
           kind: "rent",

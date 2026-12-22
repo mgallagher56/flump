@@ -4620,3 +4620,28 @@ Stryker on `packages/finance-engine/src/deposit-timeline.ts`: 55 killed, 1 survi
 | Line | Fault                           | Class      | Reason                                                                      |
 | ---- | ------------------------------- | ---------- | --------------------------------------------------------------------------- |
 | L51  | EqualityOperator `monthly >= 0` | Equivalent | A monthly saving of exactly 0 becomes 0 either way, so `saving` is the same |
+
+## Budget lines with dates (22 December 2026)
+
+Stryker on `budget-dates.ts`, `budget-changes.ts` and `picture/budget-rows.ts` in `packages/finance-engine`: 306 faults, 297 caught at first, and one more by a test added after. The rest are below.
+
+### `src/budget-dates.ts`
+
+| Line     | Fault                                                                                           | Class      | Reason                                                                                                                       |
+| -------- | ----------------------------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| L74, L78 | ConditionalExpression and LogicalOperator on the `!== null` tests in `budgetDatesProblem` (six) | Equivalent | A month string compared with null is false either way round, so the null tests change no answer; the type checker needs them |
+| L91      | EqualityOperator `a.month <= b.month`                                                           | Equivalent | No line holds two changes in one month (`budgetDatesProblem`), so two equal months are never compared                        |
+
+### `src/picture/budget-rows.ts`
+
+| Line | Fault                                              | Class      | Reason                                                                                                 |
+| ---- | -------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------ |
+| L33  | ConditionalExpression `true && Number.isFinite(n)` | Equivalent | `Number.isFinite` is false for anything that is not a number; the type checker needs the `typeof` test |
+
+The lines this work changed in `linked-budget-rows.ts`, `budget-page.ts` and `retirement-input.ts` were run too: 190 faults, 182 caught at first, and the rest by tests added after, bar the row below and three in `retirementBudgetLines`' unknown take-home figure, which was there before and whose reason is never read.
+
+### `src/retirement-input.ts`
+
+| Line | Fault                                        | Class      | Reason                                                                                                                        |
+| ---- | -------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| L345 | ConditionalExpression `true && row.endMonth` | Equivalent | With no retirement year the test compares a year with null, which is false, as the null test gives; the type checker needs it |

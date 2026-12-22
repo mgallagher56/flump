@@ -66,6 +66,7 @@ function expectSameFigures(rows: Rows, today: string) {
     })),
     details: rows.details,
     customCategories: [],
+    month: today.slice(0, 7),
   });
   const {
     ratesContext: _rates,

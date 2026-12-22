@@ -1,6 +1,7 @@
-import { MAX_BUDGET_CATEGORY_NAME_LENGTH } from "@flump/api-contract";
+import { BUDGET_DATES_PROBLEM, MAX_BUDGET_CATEGORY_NAME_LENGTH } from "@flump/api-contract";
+import type { UpdateBudgetEntryRequest } from "@flump/api-contract";
 import { BUDGET_ACCOUNT_LINK_CATEGORY } from "@flump/finance-engine";
-import { BadRequestException, NotFoundException } from "@nestjs/common";
+import { BadRequestException, HttpException, NotFoundException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { LINK_KIND_UNIQUE_INDEX } from "../../migrations/AddBudgetEntryLinkKind1795440000000";
 import {
@@ -8,6 +9,7 @@ import {
   LINK_ACCOUNT_UNIQUE_INDEX,
 } from "../../migrations/LinkBudgetLinesToAccounts1795490000000";
 import { createInMemoryRepository } from "../../testing/in-memory-repository";
+import { LINKED_LINE_CHANGES_MESSAGE } from "./budget-writes";
 import { BudgetService } from "./budget.service";
 
 // Built at runtime: a sample id, never a literal a secrets scanner reads as a username.
@@ -20,8 +22,11 @@ const build = (
   budget = createInMemoryRepository(),
   accounts = createInMemoryRepository(),
   profiles = createInMemoryRepository(),
+  datesOn = true,
 ) => ({
-  service: new BudgetService(budget as never, profiles as never, accounts as never),
+  service: new BudgetService(budget as never, profiles as never, accounts as never, {
+    isEnabled: async (key) => key === "budgetDates" && datesOn,
+  }),
   budget,
   accounts,
   profiles,
@@ -32,6 +37,8 @@ const caught = (promise: Promise<unknown>) =>
     () => null,
     (error: unknown) => error,
   );
+
+const status = (error: unknown) => (error instanceof HttpException ? error.getStatus() : error);
 
 describe("BudgetService.addCustomCategory", () => {
   it("refuses a name over the length limit even when the list is empty", async () => {
@@ -185,5 +192,123 @@ describe("BudgetService when a write hits the database's own guard", () => {
       const notNull = pg("23502", constraint);
       expect(await failingCreate(notNull)).toBe(notNull);
     }
+  });
+});
+
+describe("BudgetService dates (budget lines that start, end or change)", () => {
+  const nursery = {
+    ...spending,
+    name: "Nursery",
+    startMonth: "2027-01",
+    endMonth: "2028-08",
+    // Sent out of order: stored earliest first.
+    amountChanges: [
+      { month: "2028-01", amount: 450 },
+      { month: "2027-09", amount: 500 },
+    ],
+  };
+  const sorted = [
+    { month: "2027-09", amount: 500 },
+    { month: "2028-01", amount: 450 },
+  ];
+
+  it("stores a new line with no dates, and one with them, changes earliest first", async () => {
+    const { service } = build();
+    expect(await service.createEntry(USER, spending)).toMatchObject({
+      startMonth: null,
+      endMonth: null,
+      amountChanges: [],
+    });
+    expect(await service.createEntry(USER, nursery)).toMatchObject({
+      startMonth: "2027-01",
+      endMonth: "2028-08",
+      amountChanges: sorted,
+    });
+  });
+
+  it("keeps the dates an update leaves out, and clears the ones it nulls or empties", async () => {
+    const { service } = build();
+    const { id } = await service.createEntry(USER, nursery);
+    expect(await service.updateEntry(USER, id, { amount: 640 }, undefined)).toMatchObject({
+      amount: 640,
+      startMonth: "2027-01",
+      endMonth: "2028-08",
+      amountChanges: sorted,
+    });
+    expect(await service.updateEntry(USER, id, { endMonth: null }, undefined)).toMatchObject({
+      startMonth: "2027-01",
+      endMonth: null,
+      amountChanges: sorted,
+    });
+    expect(
+      await service.updateEntry(USER, id, { startMonth: null, amountChanges: [] }, undefined),
+    ).toMatchObject({ startMonth: null, endMonth: null, amountChanges: [] });
+  });
+
+  it("checks a sent date against the saved ones, and leaves the line as it was", async () => {
+    const { service, budget } = build();
+    const { id } = await service.createEntry(USER, nursery);
+    budget.save.mockClear();
+    const refused = (body: UpdateBudgetEntryRequest) =>
+      caught(service.updateEntry(USER, id, body, undefined));
+    // Fine on its own, but before the saved January 2027 start.
+    expect(await refused({ endMonth: "2026-12" })).toMatchObject({
+      message: BUDGET_DATES_PROBLEM.order,
+    });
+    // Fine on its own, but it leaves the saved January 2028 change after the end.
+    expect(await refused({ endMonth: "2027-12" })).toMatchObject({
+      message: BUDGET_DATES_PROBLEM.changeOutside,
+    });
+    expect(status(await refused({ endMonth: "2027-12" }))).toBe(400);
+    expect(budget.save).not.toHaveBeenCalled();
+  });
+
+  it("lets a linked line start and end, clears its changes on linking and refuses new ones", async () => {
+    const { service } = build();
+    const rent = await service.createEntry(USER, {
+      category: "housing",
+      name: "Rent",
+      amount: 900,
+      endMonth: "2027-06",
+      amountChanges: [{ month: "2027-02", amount: 950 }],
+    });
+    expect(
+      await service.updateEntry(USER, rent.id, { linkKind: "housing" }, undefined),
+    ).toMatchObject({ linkKind: "housing", amount: 0, endMonth: "2027-06", amountChanges: [] });
+    const amountChanges = [{ month: "2027-03", amount: 990 }];
+    expect(
+      await caught(service.updateEntry(USER, rent.id, { amountChanges }, undefined)),
+    ).toMatchObject({ message: LINKED_LINE_CHANGES_MESSAGE });
+    // Unlinked in the same write, the line has an amount of its own again.
+    expect(
+      await service.updateEntry(
+        USER,
+        rent.id,
+        { linkKind: null, amount: 900, amountChanges },
+        undefined,
+      ),
+    ).toMatchObject({ linkKind: null, amount: 900, amountChanges });
+  });
+
+  it("with the area off refuses to set a date (404), and still saves and clears", async () => {
+    const budget = createInMemoryRepository();
+    const { id } = await build(budget).service.createEntry(USER, nursery);
+    const off = build(budget, undefined, undefined, false).service;
+    expect(status(await caught(off.createEntry(USER, nursery)))).toBe(404);
+    for (const body of [
+      { startMonth: "2027-02" },
+      { endMonth: "2028-07" },
+      { amountChanges: [{ month: "2027-10", amount: 1 }] },
+    ]) {
+      expect(status(await caught(off.updateEntry(USER, id, body, undefined)))).toBe(404);
+    }
+    // Closing the area never strands a line: other edits keep the dates, and clearing works.
+    expect(await off.updateEntry(USER, id, { name: "Nursery fees" }, undefined)).toMatchObject({
+      startMonth: "2027-01",
+      amountChanges: sorted,
+    });
+    const cleared = { startMonth: null, endMonth: null, amountChanges: [] };
+    expect(await off.updateEntry(USER, id, cleared, undefined)).toMatchObject(cleared);
+    expect(await off.createEntry(USER, { ...spending, ...cleared })).toMatchObject(cleared);
   });
 });

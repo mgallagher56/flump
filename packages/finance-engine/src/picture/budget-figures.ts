@@ -1,4 +1,5 @@
 import type { BudgetEntryItem } from "../ai-context-pack.js";
+import type { BudgetMonth } from "../budget-dates.js";
 import type { PortfolioSnapshot, RawAccount } from "../portfolio.js";
 import type { UkTaxYear } from "../types.js";
 import type { Figure } from "./figure.js";
@@ -27,7 +28,8 @@ export interface BudgetFigures {
 export function selectBudgetFigures(
   input: { profile: ProfileFacts; accounts: Array<RawAccount>; budget: Array<BudgetEntryItem> },
   snapshot: PortfolioSnapshot,
-  opts: { taxYear?: UkTaxYear } = {},
+  /** `month` is the month the budget is counted in (`getUkMonth`): no caller can leave it out. */
+  opts: { month: BudgetMonth; taxYear?: UkTaxYear },
 ): BudgetFigures {
   const takeHome = selectTakeHome(input.profile, { taxYear: opts.taxYear });
   const housingPayment = selectHousingPayment(
@@ -40,6 +42,7 @@ export function selectBudgetFigures(
     takeHome,
     housing: housingPayment,
     accounts: snapshot,
+    month: opts.month,
   });
   return {
     takeHome,

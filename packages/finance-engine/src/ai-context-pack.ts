@@ -8,6 +8,7 @@ import {
   genericAccountLabel,
 } from "./anonymise.js";
 import { formatBreathingRoomFigure } from "./breathing-room-wording.js";
+import type { BudgetLineDates } from "./budget-dates.js";
 import { selectSavedNetWorthSeries } from "./check-in.js";
 import {
   calculateDebtSchedule,
@@ -115,6 +116,11 @@ export interface BudgetEntryItem {
   linkAccountId?: string | null;
   /** On an engine line standing in for a row the person linked: that row's stored id. */
   linkedRowId?: string;
+  /** Budget dates (`budget-dates.ts`): the first and last month the line counts, "YYYY-MM". */
+  startMonth?: BudgetLineDates["startMonth"];
+  endMonth?: BudgetLineDates["endMonth"];
+  /** Amounts from later months on. Saved rows only: a row of one month is at its amount then. */
+  amountChanges?: BudgetLineDates["amountChanges"];
   /**
    * True on a linked line whose saved fact is not set (salary cleared, no rent saved). Its amount
    * is not a figure: it shows "Not set" with an action, and totals that would count it are unknown.

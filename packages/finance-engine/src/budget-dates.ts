@@ -1,0 +1,156 @@
+/**
+ * Budget lines with dates (owner, 22 Dec 2026): a line can start, end or change its amount in a
+ * month the person picks. This file holds the shape, the one saving rule and the one answer to
+ * "is this line running in that month, and at what amount". No imports, so the API contract can
+ * check a write with the same rule without bringing the tax engine into the web app's first load.
+ *
+ * The month is applied to a budget in one place, `withLinkedBudgetRows`: every figure reads the
+ * rows it returns, so no selector filters by month itself and no two totals can disagree.
+ */
+
+/** A calendar month, "YYYY-MM". Months compare in order as strings. */
+export type BudgetMonth = string;
+
+/** A new amount from a month on, in the line's own frequency. */
+export interface BudgetAmountChange {
+  /** The first month at this amount. */
+  month: BudgetMonth;
+  amount: number;
+}
+
+/** The dates a budget line can hold. All missing or empty: the line always counts, unchanged. */
+export interface BudgetLineDates {
+  /** The first month the line counts, in full. Null: it has always been there. */
+  startMonth?: BudgetMonth | null;
+  /** The last month the line counts, in full. Null: no end. */
+  endMonth?: BudgetMonth | null;
+  /** Later amounts, earliest first. The line's own amount counts until the first of them. */
+  amountChanges?: ReadonlyArray<BudgetAmountChange> | null;
+}
+
+/** The most changes of amount one line can hold. */
+export const MAX_BUDGET_AMOUNT_CHANGES = 24;
+
+const BUDGET_MONTH_PATTERN = /^[12]\d{3}-(?:0[1-9]|1[0-2])$/;
+
+/** A real month in "YYYY-MM" form, from 1000 to 2999. */
+export function isBudgetMonth(value: unknown): value is BudgetMonth {
+  return typeof value === "string" && BUDGET_MONTH_PATTERN.test(value);
+}
+
+/** The month `count` calendar months after `month` (before it when negative). */
+export function addBudgetMonths(month: BudgetMonth, count: number): BudgetMonth {
+  const index = Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1 + count;
+  const year = Math.floor(index / 12);
+  return `${year}-${String(index - year * 12 + 1).padStart(2, "0")}`;
+}
+
+export type BudgetDatesProblem =
+  /** Not a month. */
+  | "month"
+  /** The line ends before it starts. */
+  | "order"
+  /** A change of amount falls in or before the first month, or after the last. */
+  | "changeOutside"
+  /** Two changes of amount in one month. */
+  | "changeTwice";
+
+/**
+ * Why a line's dates cannot be saved, or null when they can. A change in the start month is
+ * refused because the line's own amount would then never count. The backend and both apps check
+ * with this one rule.
+ */
+export function budgetDatesProblem(line: BudgetLineDates): BudgetDatesProblem | null {
+  const start = line.startMonth ?? null;
+  const end = line.endMonth ?? null;
+  const changes = line.amountChanges ?? [];
+  if (
+    (start !== null && !isBudgetMonth(start)) ||
+    (end !== null && !isBudgetMonth(end)) ||
+    !changes.every((change) => isBudgetMonth(change.month))
+  ) {
+    return "month";
+  }
+  if (start !== null && end !== null && start > end) {
+    return "order";
+  }
+  if (
+    changes.some(({ month }) => (start !== null && month <= start) || (end !== null && month > end))
+  ) {
+    return "changeOutside";
+  }
+  return new Set(changes.map((change) => change.month)).size < changes.length
+    ? "changeTwice"
+    : null;
+}
+
+/** Changes of amount, earliest first. No line has two in one month (`budgetDatesProblem`). */
+export function sortedAmountChanges<C extends BudgetAmountChange>(
+  changes: ReadonlyArray<C>,
+): Array<C> {
+  return [...changes].sort((a, b) => (a.month < b.month ? -1 : 1));
+}
+
+/** A line's first and last month, only those it has: a line without is copied exactly as it was. */
+export function budgetLineMonths(line: { startMonth?: unknown; endMonth?: unknown }): {
+  startMonth?: BudgetMonth;
+  endMonth?: BudgetMonth;
+} {
+  const months: { startMonth?: BudgetMonth; endMonth?: BudgetMonth } = {};
+  if (isBudgetMonth(line.startMonth)) {
+    months.startMonth = line.startMonth;
+  }
+  if (isBudgetMonth(line.endMonth)) {
+    months.endMonth = line.endMonth;
+  }
+  return months;
+}
+
+/** Where a line is in a month: not started, counting, or finished. */
+export type BudgetLineTiming = "upcoming" | "running" | "ended";
+
+export function budgetLineTiming(line: BudgetLineDates, month: BudgetMonth): BudgetLineTiming {
+  if (line.startMonth && month < line.startMonth) {
+    return "upcoming";
+  }
+  return line.endMonth && month > line.endMonth ? "ended" : "running";
+}
+
+/** The line's amount in a month: its latest change on or before that month, else its own amount. */
+export function budgetAmountInMonth(
+  line: Pick<BudgetLineDates, "amountChanges"> & { amount: number },
+  month: BudgetMonth,
+): number {
+  let amount = line.amount;
+  for (const change of sortedAmountChanges(line.amountChanges ?? [])) {
+    if (change.month > month) {
+      break;
+    }
+    amount = change.amount;
+  }
+  return amount;
+}
+
+/**
+ * The line at its amount in a month, whether or not it is running then. The result holds no
+ * changes, so its amount is never worked out twice. A line with none is returned as it is.
+ */
+export function budgetLineAt<T extends BudgetLineDates & { amount: number }>(
+  line: T,
+  month: BudgetMonth,
+): T {
+  if (!line.amountChanges || line.amountChanges.length === 0) {
+    return line;
+  }
+  return { ...line, amount: budgetAmountInMonth(line, month), amountChanges: [] };
+}
+
+/** The lines running in a month, each at its amount then. The one month filter. */
+export function budgetLinesInMonth<T extends BudgetLineDates & { amount: number }>(
+  lines: ReadonlyArray<T>,
+  month: BudgetMonth,
+): Array<T> {
+  return lines.flatMap((line) =>
+    budgetLineTiming(line, month) === "running" ? [budgetLineAt(line, month)] : [],
+  );
+}

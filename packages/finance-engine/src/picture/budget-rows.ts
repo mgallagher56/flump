@@ -1,4 +1,6 @@
 import type { BudgetEntryItem } from "../ai-context-pack.js";
+import { budgetLineMonths, isBudgetMonth, sortedAmountChanges } from "../budget-dates.js";
+import type { BudgetAmountChange } from "../budget-dates.js";
 import { budgetRowLinkOf } from "./selectors/linked-budget-rows.js";
 
 /**
@@ -20,18 +22,36 @@ export interface BudgetRowLike {
   sharePercent?: unknown;
   linkKind?: unknown;
   linkAccountId?: unknown;
+  startMonth?: unknown;
+  endMonth?: unknown;
+  amountChanges?: unknown;
 }
 
-/** A stored share (1-100), or null when missing or unreadable. */
-function shareFromRow(value: unknown): number | null {
+/** A stored number, or null when missing or unreadable. */
+function numberFromRow(value: unknown): number | null {
   const n = typeof value === "string" && value !== "" ? Number(value) : value;
   return typeof n === "number" && Number.isFinite(n) ? n : null;
+}
+
+/** The readable changes of amount, earliest first. One with no real month or amount is left out. */
+function amountChangesFromRow(value: unknown): Array<BudgetAmountChange> {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return sortedAmountChanges(
+    value.flatMap((change: { month?: unknown; amount?: unknown } | null) => {
+      const month = change?.month;
+      const amount = numberFromRow(change?.amount);
+      return isBudgetMonth(month) && amount !== null ? [{ month, amount }] : [];
+    }),
+  );
 }
 
 /** Maps one budget row. Unreadable amounts become 0; a missing frequency means monthly. */
 export function budgetEntryFromRow(row: BudgetRowLike, index = 0): BudgetEntryItem {
   const amount = Number(row.amount);
-  return {
+  const amountChanges = amountChangesFromRow(row.amountChanges);
+  const entry: BudgetEntryItem = {
     id: typeof row.id === "string" && row.id !== "" ? row.id : `budget-${index}`,
     category: typeof row.category === "string" ? row.category : "",
     name: typeof row.name === "string" ? row.name : "",
@@ -41,12 +61,15 @@ export function budgetEntryFromRow(row: BudgetRowLike, index = 0): BudgetEntryIt
     isIncome: row.isIncome === true,
     isEssential: row.isEssential === true,
     ownership: row.ownership === "joint" ? "joint" : "sole",
-    sharePercent: shareFromRow(row.sharePercent),
+    sharePercent: numberFromRow(row.sharePercent),
     // A linked row's stored amount is never read: the linked-rows selector resolves it.
     ...(budgetRowLinkOf(row.linkKind) ? { linkKind: budgetRowLinkOf(row.linkKind) } : {}),
     // The account a savings or debt line reads; null once that account is deleted.
     ...(typeof row.linkAccountId === "string" && row.linkAccountId !== ""
       ? { linkAccountId: row.linkAccountId }
       : {}),
+    ...budgetLineMonths(row),
   };
+  // Only where the line has some: a line without is mapped exactly as it always was.
+  return amountChanges.length > 0 ? { ...entry, amountChanges } : entry;
 }

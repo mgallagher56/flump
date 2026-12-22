@@ -2468,6 +2468,42 @@ facts:
     findings: [BU-1, BU-2]
     note: "System audit decision 1 option A, PLAN slice 5. The profile or the account holds the only stored value: a linked line that cannot resolve shows Not set and makes the budget totals unknown. The savings and debt kinds name their account in link_account_id (budget-entry-link-account)."
 
+  - id: budget-entry-dates
+    name: The months a budget line counts, and its later amounts
+    area: budget
+    source_of_truth:
+      {
+        ref: budget_entries.start_month,
+        path: apps/backend/src/entities/budget-entry.entity.ts,
+        note: "with end_month and amount_changes; both months count in full, and a linked line never holds changes of amount",
+      }
+    writers:
+      - {
+          surface: budget,
+          path: apps/backend/src/modules/budget/budget-writes.ts,
+          note: "checked with the saved line by the engine's one rule (budgetDatesProblem); setting one needs the budgetDates area",
+        }
+    readers:
+      - {
+          surface: picture,
+          path: packages/finance-engine/src/picture/selectors/linked-budget-rows.ts,
+          note: "the one place a budget is cut down to the lines of a month, at that month's amounts",
+        }
+      - {
+          surface: retirement,
+          path: packages/finance-engine/src/retirement-input.ts,
+          note: "a line that has ended is left out, and one ending by the retirement year stops",
+        }
+      - {
+          surface: mcp-read,
+          path: packages/mcp/src/tools/read/listBudgetEntries.ts,
+          note: "the months and later amounts as stored",
+        }
+      - { surface: export, path: apps/backend/src/modules/privacy/account-export.service.ts }
+    links: []
+    verdict: holds
+    note: "Budget lines with dates (owner, 22 Dec 2026). Saved dates always count; the budgetDates area gates only setting them."
+
   - id: budget-entry-link-account
     name: Which account a savings or debt budget line reads
     area: budget
@@ -3435,6 +3471,7 @@ figures:
         budget-entries,
         budget-entry-link-kind,
         budget-entry-link-account,
+        budget-entry-dates,
         custom-budget-categories,
         salary,
         typed-take-home,

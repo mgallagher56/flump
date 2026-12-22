@@ -18,6 +18,7 @@ import type { UserProfileData } from "./profile.js";
 import type { UkTaxYear } from "./types.js";
 import {
   getUkCalendarDate,
+  getUkMonth,
   getUkTaxYearContext,
   getUkTaxYearForDate,
   UnsupportedUkTaxYearError,
@@ -342,7 +343,7 @@ export function selectHomeStripFromRows(rows: HomeStripRows): HomeStrip {
       budget: saved.flatMap((row, index) => (row == null ? [] : [budgetEntryFromRow(row, index)])),
     },
     snapshot,
-    { taxYear },
+    { month: getUkMonth(rows.today), taxYear },
   );
   const hasPension = accounts.some((a) => a.type === "Pension");
   const pensionPots = hasPension ? selectPensionPotsTotal(snapshot) : null;

@@ -12,6 +12,9 @@ import { selectMonthsOfCover } from "./months-of-cover.js";
 import { selectSafeToSpend } from "./safe-to-spend.js";
 import type { TakeHome } from "./take-home.js";
 
+/** No line here has dates, so the month changes nothing. */
+const MONTH = "2026-12";
+
 // Audit slice 5: budget lines linked to one savings or debt account (`link_account_id`).
 
 const row = (over: Partial<BudgetEntryItem>): BudgetEntryItem => ({
@@ -84,6 +87,7 @@ const debtLine = (accountId: string | null, over: Partial<BudgetEntryItem> = {})
 /** Resolves with no salary saved, so no take-home line joins the rows under test. */
 const resolve = (budget: Array<BudgetEntryItem>, accounts: Array<RawAccount>) =>
   withLinkedBudgetRows(budget, {
+    month: MONTH,
     takeHome: figureUnknown<TakeHome>(["annualSalary"], "not-set"),
     housing: null,
     accounts: new PortfolioSnapshot(accounts),
@@ -143,6 +147,7 @@ describe("withLinkedBudgetRows: savings and debt lines (audit slice 5)", () => {
   it("a sole loan: the £180 payment is the debt line and counts once in the commitments", () => {
     const snapshot = new PortfolioSnapshot([loan()]);
     const { rows } = withLinkedBudgetRows([debtLine("loan")], {
+      month: MONTH,
       takeHome: takeHome(2500),
       housing: null,
       accounts: snapshot,
@@ -164,6 +169,7 @@ describe("withLinkedBudgetRows: savings and debt lines (audit slice 5)", () => {
     });
     const snapshot = new PortfolioSnapshot([{ ...card, ownership: "joint", sharePercent: 50 }]);
     const { rows } = withLinkedBudgetRows([debtLine("card")], {
+      month: MONTH,
       takeHome: takeHome(2500),
       housing: null,
       accounts: snapshot,
@@ -206,6 +212,7 @@ describe("withLinkedBudgetRows: savings and debt lines (audit slice 5)", () => {
 
   it("reads Not set without the accounts to resolve it", () => {
     const { rows } = withLinkedBudgetRows([savingsLine("saver")], {
+      month: MONTH,
       takeHome: figureUnknown<TakeHome>(["annualSalary"], "not-set"),
       housing: null,
     });
@@ -268,6 +275,7 @@ describe("a budget with every kind of linked line, hand-worked (audit slice 5)",
   it.each(cases)("%s: totals, commitments, safe to spend and Breathing room", (_label, debt) => {
     const snapshot = new PortfolioSnapshot([saver({ ownership: "joint", sharePercent: 40 }), debt]);
     const { rows } = withLinkedBudgetRows(budget, {
+      month: MONTH,
       takeHome: takeHome(2500),
       housing: { kind: "rent", monthly: 900, paymentEstimated: false },
       accounts: snapshot,

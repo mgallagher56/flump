@@ -206,6 +206,12 @@ export const AccountExportBudgetEntry = z.strictObject({
   linkAccountId: NullableText.optional(),
   createdAt: ExportTimestamp,
   updatedAt: ExportTimestamp,
+  /** Budget lines with dates: "YYYY-MM" months. Optional so an older export still parses. */
+  startMonth: NullableText.optional(),
+  endMonth: NullableText.optional(),
+  amountChanges: z
+    .array(z.strictObject({ month: z.string(), amount: z.number().finite() }))
+    .optional(),
 });
 
 /** `taxRecords`: income and expense records, with any receipt as a base64 data URL. */

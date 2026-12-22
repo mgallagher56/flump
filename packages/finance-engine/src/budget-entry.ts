@@ -15,6 +15,25 @@ export {
   formatBreathingRoomFigure,
 } from "./breathing-room-wording.js";
 export {
+  type BudgetLineChange,
+  type BudgetMonthChange,
+  selectBudgetChangesAhead,
+} from "./budget-changes.js";
+export {
+  addBudgetMonths,
+  budgetAmountInMonth,
+  type BudgetAmountChange,
+  type BudgetDatesProblem,
+  budgetDatesProblem,
+  type BudgetLineDates,
+  budgetLinesInMonth,
+  type BudgetLineTiming,
+  budgetLineTiming,
+  type BudgetMonth,
+  isBudgetMonth,
+  MAX_BUDGET_AMOUNT_CHANGES,
+} from "./budget-dates.js";
+export {
   type BreathingRoomBasisFacts,
   type BreathingRoomFixedReason,
   type BudgetCategoryEntryFigure,
@@ -32,6 +51,7 @@ export {
   breathingRoomFixedReason,
   budgetCategoryEntries,
   budgetEntryShownMonthly,
+  budgetLinesOutsideMonth,
   budgetPageCategories,
   clampRunwayCut,
   clampRunwayLump,
@@ -81,7 +101,7 @@ export {
 export { type SafeToSpend, selectSafeToSpend } from "./picture/selectors/safe-to-spend.js";
 export { selectTakeHome, type TakeHome } from "./picture/selectors/take-home.js";
 export { PortfolioSnapshot, type RawAccount, type RawAccountDetail } from "./portfolio.js";
-export { getUkTaxYearContext, type UkTaxYearContext } from "./uk-tax-year-calendar.js";
+export { getUkMonth, getUkTaxYearContext, type UkTaxYearContext } from "./uk-tax-year-calendar.js";
 export { defaultIsEssential } from "./budget-entry-names.js";
 export { type HousingPayment } from "./picture/selectors/housing-cost.js";
 export {

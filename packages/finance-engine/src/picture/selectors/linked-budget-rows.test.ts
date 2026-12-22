@@ -18,6 +18,9 @@ import {
 } from "./linked-budget-rows.js";
 import type { TakeHome } from "./take-home.js";
 
+/** No line here has dates, so the month changes nothing. */
+const MONTH = "2026-12";
+
 const row = (over: Partial<BudgetEntryItem>): BudgetEntryItem => ({
   id: "r",
   category: "bills",
@@ -63,7 +66,7 @@ describe("withLinkedBudgetRows: take-home pay (owner item 7)", () => {
     // Income = 2,500 (linked), essentials = 1,000, left over = 2,500 - 1,000 = 1,500.
     const { rows, offers } = withLinkedBudgetRows(
       [row({ id: "bill", category: "bills", amount: 1000 })],
-      { takeHome: takeHome(2500), housing: null },
+      { month: MONTH, takeHome: takeHome(2500), housing: null },
     );
     expect(rows[0]).toMatchObject({ id: LINKED_TAKE_HOME_ID, amount: 2500, linked: "take_home" });
     expect(totalsOf(rows)).toMatchObject({ income: 2500, essentials: 1000, surplus: 1500 });
@@ -75,7 +78,7 @@ describe("withLinkedBudgetRows: take-home pay (owner item 7)", () => {
     // income = 2,000, not 2,000 + 2,500 = 4,500. The take-home is offered, not counted.
     const { rows, shadowedRowIds, offers } = withLinkedBudgetRows(
       [row({ id: "p", category: "income", name: "Paycheck", amount: 2000, isIncome: true })],
-      { takeHome: takeHome(2500), housing: null },
+      { month: MONTH, takeHome: takeHome(2500), housing: null },
     );
     expect(rows.map((r) => r.id)).toEqual(["p"]);
     expect(shadowedRowIds).toEqual([]);
@@ -90,7 +93,7 @@ describe("withLinkedBudgetRows: take-home pay (owner item 7)", () => {
     // salary is not in the budget yet), and the offer says so with the row it could replace.
     const { rows, offers } = withLinkedBudgetRows(
       [row({ id: "cb", category: "income", name: "Child benefit", amount: 100, isIncome: true })],
-      { takeHome: takeHome(2500), housing: null },
+      { month: MONTH, takeHome: takeHome(2500), housing: null },
     );
     expect(rows.map((r) => r.id)).toEqual(["cb"]);
     expect(totalsOf(rows).income).toBe(100);
@@ -103,7 +106,7 @@ describe("withLinkedBudgetRows: take-home pay (owner item 7)", () => {
       // Any income row of £1,800 is the person's own figure: income = 1,800, nothing linked.
       const { rows } = withLinkedBudgetRows(
         [row({ id: "o", category: "income", name, amount: 1800, isIncome: true })],
-        { takeHome: takeHome(2500), housing: null },
+        { month: MONTH, takeHome: takeHome(2500), housing: null },
       );
       expect(rows.map((r) => r.id)).toEqual(["o"]);
       expect(totalsOf(rows).income).toBe(1800);
@@ -114,7 +117,7 @@ describe("withLinkedBudgetRows: take-home pay (owner item 7)", () => {
     // A £0 "Salary" row is still a row of the person's: nothing is added. Income = 0; offered.
     const { rows, shadowedRowIds, offers } = withLinkedBudgetRows(
       [row({ id: "s", category: "income", name: "Salary", amount: 0, isIncome: true })],
-      { takeHome: takeHome(2500), housing: null },
+      { month: MONTH, takeHome: takeHome(2500), housing: null },
     );
     expect(rows.map((r) => r.id)).toEqual(["s"]);
     expect(shadowedRowIds).toEqual([]);
@@ -137,7 +140,7 @@ describe("withLinkedBudgetRows: take-home pay (owner item 7)", () => {
         }),
         row({ id: "cb", category: "income", name: "Child Benefit", amount: 102, isIncome: true }),
       ],
-      { takeHome: takeHome(2500), housing: null },
+      { month: MONTH, takeHome: takeHome(2500), housing: null },
     );
     expect(rows.map((r) => r.id)).toEqual([LINKED_TAKE_HOME_ID, "cb"]);
     expect(shadowedRowIds).toEqual(["p"]);
@@ -147,9 +150,9 @@ describe("withLinkedBudgetRows: take-home pay (owner item 7)", () => {
 
   it("adds nothing without a known take-home", () => {
     const budget = [row({ id: "a", amount: 50 })];
-    expect(withLinkedBudgetRows(budget, { takeHome: noTakeHome, housing: null }).rows).toEqual(
-      budget,
-    );
+    expect(
+      withLinkedBudgetRows(budget, { month: MONTH, takeHome: noTakeHome, housing: null }).rows,
+    ).toEqual(budget);
   });
 });
 
@@ -159,7 +162,7 @@ describe("withLinkedBudgetRows: housing (owner item 33b)", () => {
     // Essentials = 1,200.
     const { rows, shadowedRowIds, offers } = withLinkedBudgetRows(
       [row({ id: "h", category: "housing", name: "Rent", amount: 0, linkKind: "housing" })],
-      { takeHome: noTakeHome, housing: rent(1200) },
+      { month: MONTH, takeHome: noTakeHome, housing: rent(1200) },
     );
     expect(rows.map((r) => r.id)).toEqual([LINKED_HOUSING_ID]);
     expect(rows[0]).toMatchObject({
@@ -189,7 +192,7 @@ describe("withLinkedBudgetRows: housing (owner item 33b)", () => {
           linkKind: "housing",
         }),
       ],
-      { takeHome: noTakeHome, housing: rent(600) },
+      { month: MONTH, takeHome: noTakeHome, housing: rent(600) },
     );
     expect(rows[0]).toMatchObject({ id: LINKED_HOUSING_ID, ownership: "sole", sharePercent: null });
     expect(totalsOf(rows).essentials).toBe(600);
@@ -213,6 +216,7 @@ describe("withLinkedBudgetRows: housing (owner item 33b)", () => {
         }),
       ],
       {
+        month: MONTH,
         takeHome: noTakeHome,
         housing: { kind: "mortgage", monthly: 1234.56, paymentEstimated: true },
       },
@@ -228,7 +232,7 @@ describe("withLinkedBudgetRows: housing (owner item 33b)", () => {
     // essentials = 0, and the offer lists that row.
     const { rows, shadowedRowIds, offers } = withLinkedBudgetRows(
       [row({ id: "h", category: "housing", name: "Rent or mortgage", amount: 0 })],
-      { takeHome: noTakeHome, housing: rent(950) },
+      { month: MONTH, takeHome: noTakeHome, housing: rent(950) },
     );
     expect(rows.map((r) => r.id)).toEqual(["h"]);
     expect(shadowedRowIds).toEqual([]);
@@ -243,7 +247,7 @@ describe("withLinkedBudgetRows: housing (owner item 33b)", () => {
     // is not in the budget yet), and the rent is offered.
     const { rows, offers } = withLinkedBudgetRows(
       [row({ id: "hi", category: "housing", name: "Home insurance", amount: 30 })],
-      { takeHome: noTakeHome, housing: rent(1000) },
+      { month: MONTH, takeHome: noTakeHome, housing: rent(1000) },
     );
     expect(rows.map((r) => r.id)).toEqual(["hi"]);
     expect(totalsOf(rows).essentials).toBe(30);
@@ -261,6 +265,7 @@ describe("withLinkedBudgetRows: housing (owner item 33b)", () => {
         row({ id: "sc", category: "housing", name: "Service charge", amount: 80 }),
       ],
       {
+        month: MONTH,
         takeHome: noTakeHome,
         housing: { kind: "mortgage", monthly: 950, paymentEstimated: false },
       },
@@ -296,6 +301,7 @@ describe("withLinkedBudgetRows: housing (owner item 33b)", () => {
         row({ id: "sc", category: "housing", name: "Service charge", amount: 80 }),
       ],
       {
+        month: MONTH,
         takeHome: noTakeHome,
         housing: { kind: "mortgage", monthly: 950, paymentEstimated: false },
       },
@@ -307,6 +313,7 @@ describe("withLinkedBudgetRows: housing (owner item 33b)", () => {
 
   it("adds the housing row when the budget has no housing row", () => {
     const { rows } = withLinkedBudgetRows([row({ id: "g", category: "expenses", amount: 300 })], {
+      month: MONTH,
       takeHome: noTakeHome,
       housing: { kind: "mortgage", monthly: 1234.56, paymentEstimated: true },
     });
@@ -317,7 +324,11 @@ describe("withLinkedBudgetRows: housing (owner item 33b)", () => {
   });
 
   it("adds nothing to a budget with no rows, which stays unknown", () => {
-    const linked = withLinkedBudgetRows([], { takeHome: takeHome(2500), housing: rent(950) });
+    const linked = withLinkedBudgetRows([], {
+      month: MONTH,
+      takeHome: takeHome(2500),
+      housing: rent(950),
+    });
     expect(linked.rows).toEqual([]);
     expect(selectBudgetTotals(linked.rows).status).toBe("unknown");
   });
@@ -337,6 +348,7 @@ describe("withLinkedBudgetRows: housing (owner item 33b)", () => {
         }),
       ],
       {
+        month: MONTH,
         takeHome: noTakeHome,
         housing: { kind: "mortgage", monthly: 1234.56, paymentEstimated: true },
       },
@@ -357,9 +369,9 @@ describe("withLinkedBudgetRows: housing (owner item 33b)", () => {
 
   it("keeps the budget's own housing row while no housing payment is saved", () => {
     const budget = [row({ id: "rent", category: "housing", name: "Rent", amount: 900 })];
-    expect(withLinkedBudgetRows(budget, { takeHome: noTakeHome, housing: null }).rows).toEqual(
-      budget,
-    );
+    expect(
+      withLinkedBudgetRows(budget, { month: MONTH, takeHome: noTakeHome, housing: null }).rows,
+    ).toEqual(budget);
   });
 });
 
@@ -372,7 +384,7 @@ describe("withLinkedBudgetRows: a saved £0 is a real £0 (item 3)", () => {
     // and the totals stay known (so Breathing room stays known).
     const { rows } = withLinkedBudgetRows(
       [row({ id: "h", category: "housing", name: "Board", linkKind: "housing" }), food],
-      { takeHome: noTakeHome, housing: household0 },
+      { month: MONTH, takeHome: noTakeHome, housing: household0 },
     );
     expect(rows[0]).toMatchObject({ id: LINKED_HOUSING_ID, amount: 0, linkedRowId: "h" });
     expect(rows[0]?.notSet).toBeUndefined();
@@ -380,7 +392,11 @@ describe("withLinkedBudgetRows: a saved £0 is a real £0 (item 3)", () => {
   });
 
   it("adds a £0 household line when there are no housing rows, and offers nothing beside one", () => {
-    const added = withLinkedBudgetRows([food], { takeHome: noTakeHome, housing: household0 });
+    const added = withLinkedBudgetRows([food], {
+      month: MONTH,
+      takeHome: noTakeHome,
+      housing: household0,
+    });
     expect(added.rows.map((r) => [r.id, r.amount])).toEqual([
       ["food", 300],
       [LINKED_HOUSING_ID, 0],
@@ -388,7 +404,7 @@ describe("withLinkedBudgetRows: a saved £0 is a real £0 (item 3)", () => {
     // A £0 left out changes no figure, so beside a housing row it is not offered.
     const beside = withLinkedBudgetRows(
       [row({ id: "hi", category: "housing", name: "Home insurance", amount: 20 })],
-      { takeHome: noTakeHome, housing: household0 },
+      { month: MONTH, takeHome: noTakeHome, housing: household0 },
     );
     expect(beside.offers).toEqual([]);
   });
@@ -551,6 +567,7 @@ describe("withLinkedBudgetRows: a linked line's stored amount is never read (dec
 
   it("marks a linked take-home line Not set when no take-home can be worked out", () => {
     const { rows, shadowedRowIds } = withLinkedBudgetRows([pay, food], {
+      month: MONTH,
       takeHome: noTakeHome,
       housing: null,
     });
@@ -566,7 +583,11 @@ describe("withLinkedBudgetRows: a linked line's stored amount is never read (dec
   });
 
   it("marks a linked housing line Not set when no housing payment is saved, keeping its name", () => {
-    const { rows } = withLinkedBudgetRows([rentRow, food], { takeHome: noTakeHome, housing: null });
+    const { rows } = withLinkedBudgetRows([rentRow, food], {
+      month: MONTH,
+      takeHome: noTakeHome,
+      housing: null,
+    });
     expect(rows[0]).toMatchObject({
       id: LINKED_HOUSING_ID,
       name: "Our rent",
@@ -581,6 +602,7 @@ describe("withLinkedBudgetRows: a linked line's stored amount is never read (dec
     // Rent £1,000 saved as the person's own cost, the row joint at 50%: £1,000 counts.
     // Essentials = 1,000 + 300 = 1,300.
     const { rows } = withLinkedBudgetRows([rentRow, food], {
+      month: MONTH,
       takeHome: noTakeHome,
       housing: rent(1000),
     });
@@ -592,12 +614,14 @@ describe("withLinkedBudgetRows: a linked line's stored amount is never read (dec
   it("does not read a stored amount left on a linked row", () => {
     // A linked row that somehow kept £1,800 stored still reads the take-home of £2,500.
     const { rows } = withLinkedBudgetRows([{ ...pay, amount: 1800 }], {
+      month: MONTH,
       takeHome: takeHome(2500),
       housing: null,
     });
     expect(totalsOf(rows).income).toBe(2500);
     // With no take-home, the stored £1,800 is not used either.
     const unresolved = withLinkedBudgetRows([{ ...pay, amount: 1800 }], {
+      month: MONTH,
       takeHome: noTakeHome,
       housing: null,
     });
@@ -619,7 +643,11 @@ describe("listedBudgetEntries", () => {
       row({ id: "rent", name: "Our rent", category: "housing", linkKind: "housing" }),
       row({ id: "food", category: "expenses", amount: 300 }),
     ];
-    const { rows } = withLinkedBudgetRows(entries, { takeHome: takeHome(2500), housing: null });
+    const { rows } = withLinkedBudgetRows(entries, {
+      month: MONTH,
+      takeHome: takeHome(2500),
+      housing: null,
+    });
     const listed = listedBudgetEntries(entries, rows);
     expect(listed.map((e) => [e.id, e.name, e.amount, e.notSet ?? false])).toEqual([
       ["pay", "Paycheck", 2500, false],
@@ -641,6 +669,7 @@ describe("listedBudgetEntries", () => {
       }),
     ];
     const { rows } = withLinkedBudgetRows(entries, {
+      month: MONTH,
       takeHome: takeHome(2500),
       housing: rent(1000),
     });
@@ -664,7 +693,7 @@ describe("withLinkedBudgetRows: one row per linked fact", () => {
         row({ id: "a", category: "income", isIncome: true, linkKind: "take_home" }),
         row({ id: "b", category: "income", isIncome: true, linkKind: "take_home" }),
       ],
-      { takeHome: takeHome(2500), housing: null },
+      { month: MONTH, takeHome: takeHome(2500), housing: null },
     );
     expect(rows.map((r) => [r.id, r.linkedRowId, r.notSet ?? false])).toEqual([
       [LINKED_TAKE_HOME_ID, "a", false],
@@ -680,7 +709,7 @@ describe("withLinkedBudgetRows: one row per linked fact", () => {
         row({ id: "a", category: "housing", linkKind: "housing" }),
         row({ id: "b", category: "housing", linkKind: "housing" }),
       ],
-      { takeHome: noTakeHome, housing: rent(1000) },
+      { month: MONTH, takeHome: noTakeHome, housing: rent(1000) },
     );
     expect(rows.map((r) => [r.linkedRowId, r.amount, r.notSet ?? false])).toEqual([
       ["a", 1000, false],
@@ -729,7 +758,7 @@ describe("withLinkedBudgetRows: the housing line with a buy-to-let mortgage (sys
     );
     const { rows } = withLinkedBudgetRows(
       [row({ id: "h", category: "housing", name: "Mortgage", amount: 0, linkKind: "housing" })],
-      { takeHome: noTakeHome, housing },
+      { month: MONTH, takeHome: noTakeHome, housing },
     );
     expect(rows[0]).toMatchObject({ id: LINKED_HOUSING_ID, amount: 1033.85 });
   });

@@ -44,6 +44,17 @@ const savedPayAndRent = {
   monthlyHousingCost: 1000,
 };
 
+const budgetLine = (over: Record<string, unknown>) => ({
+  id: "e",
+  category: "bills",
+  name: "Entry",
+  amount: 0,
+  frequency: "monthly",
+  isIncome: false,
+  isEssential: true,
+  ...over,
+});
+
 describe("read tools v2: registration", () => {
   it("registers the seventeen read tools in a fixed order", () => {
     expect(READ_TOOLS.map((t) => t.name)).toEqual([
@@ -329,21 +340,47 @@ describe("read tools v2: oversized fixtures", () => {
     }
   });
 
-  it("get_budget_summary reads a linked line's saved fact, never its stored £0", async () => {
-    const entry = (over: Record<string, unknown>) => ({
-      id: "e",
-      category: "bills",
-      name: "Entry",
-      amount: 0,
-      frequency: "monthly",
-      isIncome: false,
-      isEssential: true,
-      ...over,
+  it("get_budget_summary counts only the lines running this month, and says some are not", async () => {
+    const h = await connectTestClient({
+      ...emptyUser,
+      budgetEntries: [
+        budgetLine({ id: "pay", category: "income", name: "Pay", isIncome: true, amount: 2000 }),
+        // Months far either side of today, so the test holds whatever day it runs.
+        budgetLine({ id: "gym", name: "Gym", amount: 40, endMonth: "2020-01" }),
+        budgetLine({ id: "van", name: "Van", amount: 250, startMonth: "2900-01" }),
+        budgetLine({
+          id: "food",
+          name: "Food",
+          amount: 300,
+          startMonth: "2020-01",
+          amountChanges: [{ month: "2021-01", amount: 350 }],
+        }),
+      ],
     });
+    try {
+      const out = await callResult(getBudgetSummaryResult, h, "get_budget_summary", {
+        responseFormat: "detailed",
+      });
+      // Food at its 2021 amount only: 350. Left over 2,000 - 350 = 1,650.
+      expect(out.result.essentialMonthlyGbp).toBe(350);
+      expect(out.result.monthlySurplusBeforeDebtGbp).toBe(1650);
+      expect(out.result.entries?.map((e) => [e.monthlyGbp, e.startMonth, e.endMonth])).toEqual([
+        [2000, null, null],
+        [350, "2020-01", null],
+      ]);
+      expect(out.result.notes.join(" ")).toContain(
+        "2 budget entries are not counted in these totals: they have not started yet or have ended.",
+      );
+    } finally {
+      await h.close();
+    }
+  });
+
+  it("get_budget_summary reads a linked line's saved fact, never its stored £0", async () => {
     const budgetEntries = [
-      entry({ id: "pay", category: "income", name: "Pay", isIncome: true, amount: 2000 }),
-      entry({ id: "rent", category: "housing", name: "Rent", linkKind: "housing" }),
-      entry({ id: "food", category: "expenses", name: "Food", amount: 300 }),
+      budgetLine({ id: "pay", category: "income", name: "Pay", isIncome: true, amount: 2000 }),
+      budgetLine({ id: "rent", category: "housing", name: "Rent", linkKind: "housing" }),
+      budgetLine({ id: "food", category: "expenses", name: "Food", amount: 300 }),
     ];
     // Rent saved at £950 a month: the linked line counts £950. Essentials 950 + 300 = 1,250;
     // left over 2,000 - 1,250 = 750.

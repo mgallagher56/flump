@@ -1,5 +1,7 @@
 import { categorizeAccountType } from "../../account-category.js";
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
+import { budgetLineMonths, budgetLinesInMonth, budgetLineTiming } from "../../budget-dates.js";
+import type { BudgetMonth } from "../../budget-dates.js";
 import { BUDGET_HOUSING_CATEGORY } from "../../budget-entry-names.js";
 import type { PortfolioSnapshot, ResolvedAccount } from "../../portfolio.js";
 import type { Figure } from "../figure.js";
@@ -96,8 +98,13 @@ export interface BudgetLinkOffer {
 }
 
 export interface LinkedBudgetRows {
-  /** The budget the figures count: saved rows, less the ones a linked row stands in for, plus it. */
+  /**
+   * The budget the figures count: saved rows, less the ones a linked row stands in for, plus it.
+   * Only the lines running in the month asked for, each at its amount in that month.
+   */
   rows: Array<BudgetEntryItem>;
+  /** The same lines before the month is applied: those yet to start or ended are in, with dates. */
+  everyMonth: Array<BudgetEntryItem>;
   /** Saved rows a linked row stands in for. Kept in storage, left out of every figure. */
   shadowedRowIds: Array<string>;
   /** Saved facts not in the budget yet, each with the rows it could replace. */
@@ -150,21 +157,29 @@ const isHousingRow = (row: BudgetEntryItem): boolean =>
  * amount, was deleted (the foreign key clears `linkAccountId`), or is no longer a savings or debt
  * account (its type changed): never the stored £0. Pass `accounts` whenever the budget may hold
  * such lines; without it they all read "Not set".
+ *
+ * `month` is applied last (budget lines with dates, 22 Dec 2026): `rows` holds only the lines
+ * running then, at that month's amount, so every figure read from them is that month's.
  */
 export function withLinkedBudgetRows(
   budget: ReadonlyArray<BudgetEntryItem>,
   sources: {
     takeHome: Figure<Pick<TakeHome, "monthly">>;
     housing: HousingPayment | null;
+    /** The month the figures are for, "YYYY-MM" (`getUkMonth` for this month). */
+    month: BudgetMonth;
     accounts?: Pick<PortfolioSnapshot, "getResolvedAccounts"> | null;
   },
 ): LinkedBudgetRows {
   // No budget yet stays no budget (unknown, never £0): linked rows join a budget once it is started.
   if (budget.length === 0) {
-    return { rows: [...budget], shadowedRowIds: [], offers: [] };
+    return { rows: [], everyMonth: [], shadowedRowIds: [], offers: [] };
   }
 
   const offers: Array<BudgetLinkOffer> = [];
+  // A line that has ended is not offered to be replaced: nobody pays it any more.
+  const replaceable = (rows: ReadonlyArray<BudgetEntryItem>): Array<string> =>
+    rows.flatMap((row) => (budgetLineTiming(row, sources.month) === "ended" ? [] : [row.id]));
   const replaced = new Map<string, BudgetEntryItem>();
   let addTakeHome: BudgetEntryItem | null = null;
   let addHousing: BudgetEntryItem | null = null;
@@ -206,7 +221,7 @@ export function withLinkedBudgetRows(
         monthly: takeHome,
         kind: null,
         paymentEstimated: false,
-        rowIds: incomeRows.map((row) => row.id),
+        rowIds: replaceable(incomeRows),
       });
     }
   }
@@ -249,7 +264,7 @@ export function withLinkedBudgetRows(
         monthly: housing.monthly,
         kind: housing.kind,
         paymentEstimated: housing.paymentEstimated,
-        rowIds: housingRows.map((row) => row.id),
+        rowIds: replaceable(housingRows),
       });
     }
   }
@@ -327,17 +342,22 @@ export function withLinkedBudgetRows(
     );
   }
 
-  if (replaced.size === 0 && !addTakeHome && !addHousing) {
-    return { rows: [...budget], shadowedRowIds: [], offers };
-  }
-  const rows: Array<BudgetEntryItem> = addTakeHome ? [addTakeHome] : [];
+  const everyMonth: Array<BudgetEntryItem> = addTakeHome ? [addTakeHome] : [];
   for (const row of budget) {
-    rows.push(replaced.get(row.id) ?? row);
+    const linked = replaced.get(row.id);
+    everyMonth.push(linked ? { ...linked, ...budgetLineMonths(row) } : row);
   }
   if (addHousing) {
-    rows.push(addHousing);
+    everyMonth.push(addHousing);
   }
-  return { rows, shadowedRowIds: [...replaced.keys()], offers };
+  return {
+    // The one place a budget is cut down to a month. Links are settled over every line first: a
+    // linked line that has ended still holds its fact, so the engine does not add it back.
+    rows: budgetLinesInMonth(everyMonth, sources.month),
+    everyMonth,
+    shadowedRowIds: [...replaced.keys()],
+    offers,
+  };
 }
 
 /**
@@ -359,7 +379,9 @@ export function listedBudgetEntries(
     const saved = savedId ? byId.get(savedId) : undefined;
     if (!row.linked) {
       if (saved) {
-        listed.push(saved);
+        // A line whose amount changes by month is listed at the amount the figures count.
+        const { amountChanges, ...line } = saved;
+        listed.push(amountChanges?.length ? { ...line, amount: row.amount } : saved);
       }
       continue;
     }

@@ -37,6 +37,7 @@ import {
   AI_DATA_ACCESS_DOWN_REFUSAL,
 } from "./AddAiDataAccess1797930000000";
 import { AddBreathingRoomChoices1797960000000 } from "./AddBreathingRoomChoices1797960000000";
+import { AddBudgetEntryDates1798100000000 } from "./AddBudgetEntryDates1798100000000";
 import {
   AddBudgetEntryJointShare1795350000000,
   BUDGET_JOINT_DOWN_REFUSAL,
@@ -2047,6 +2048,63 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       expect(await ratePeriodsColumn()).toEqual([]);
       await runUpInTransaction(new AddMortgageRatePeriods1797983000000());
       expect(await ratePeriodsColumn()).toEqual(["rate_periods"]);
+    });
+  });
+
+  const insertBudgetLine = (columns: string, values: string) =>
+    ds.query(
+      `INSERT INTO budget_entries (user_id, category, name, amount${columns})
+       VALUES ('u1', 'housing', 'Rent', 900${values})`,
+    );
+  const budgetLineDates = () =>
+    ds.query(`SELECT start_month, end_month, amount_changes FROM budget_entries ORDER BY name`);
+
+  describe("AddBudgetEntryDates1798100000000 (budget lines that start, end or change)", () => {
+    it("gives every line, existing and new, no dates, and up runs again", async () => {
+      await ds.runMigrations();
+      await runMigrationDown(new AddBudgetEntryDates1798100000000());
+      await insertBudgetLine("", "");
+      await runUpInTransaction(new AddBudgetEntryDates1798100000000());
+      await runUpInTransaction(new AddBudgetEntryDates1798100000000());
+      await insertBudgetLine("", "");
+      const none = { start_month: null, end_month: null, amount_changes: [] };
+      expect(await budgetLineDates()).toEqual([none, none]);
+    });
+
+    it("keeps months real and in order, changes a list, and none on a linked line", async () => {
+      await ds.runMigrations();
+      // One month only is allowed: it starts and ends in it.
+      await insertBudgetLine(", start_month, end_month", ", '2027-01', '2027-01'");
+      await insertBudgetLine(", link_kind, end_month", ", 'housing', '2027-01'");
+      await insertBudgetLine(", amount_changes", `, '[{"month":"2027-02","amount":1}]'`);
+      const months = /CHK_budget_entries_months/;
+      await expect(insertBudgetLine(", start_month", ", '2027-13'")).rejects.toThrow(months);
+      await expect(insertBudgetLine(", end_month", ", '2027-1'")).rejects.toThrow(months);
+      await expect(
+        insertBudgetLine(", start_month, end_month", ", '2027-02', '2027-01'"),
+      ).rejects.toThrow(months);
+      await expect(insertBudgetLine(", amount_changes", ", '{}'")).rejects.toThrow(
+        /CHK_budget_entries_amount_changes_array/,
+      );
+      await ds.query(`DELETE FROM budget_entries`);
+      await expect(
+        insertBudgetLine(
+          ", link_kind, amount_changes",
+          `, 'housing', '[{"month":"2027-02","amount":1}]'`,
+        ),
+      ).rejects.toThrow(/CHK_budget_entries_linked_no_amount_changes/);
+    });
+
+    it("down drops the columns", async () => {
+      await ds.runMigrations();
+      await runMigrationDown(new AddBudgetEntryDates1798100000000());
+      expect(
+        await ds.query(
+          `SELECT column_name FROM information_schema.columns
+            WHERE table_name = 'budget_entries'
+              AND column_name IN ('start_month', 'end_month', 'amount_changes')`,
+        ),
+      ).toEqual([]);
     });
   });
 

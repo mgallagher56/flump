@@ -2010,7 +2010,7 @@
     "packages/mcp/src/testing/client.ts": 1,
     "packages/mcp/src/testing/fake-imports.ts": 1,
     "packages/mcp/src/tools/read/query-tools.test.ts": 2,
-    "packages/mcp/src/tools/read/read-tools.test.ts": 2,
+    "packages/mcp/src/tools/read/read-tools.test.ts": 1,
     "packages/mcp/src/tools/read/retirement-tools.test.ts": 1,
     "packages/mcp/src/transports/http.test.ts": 9,
     "packages/observability/src/redact.test.ts": 1,

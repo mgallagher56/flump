@@ -325,6 +325,58 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(must(await entry(b.id))).toMatchObject({ linkKind: "savings", linkAccountId: null });
     });
 
+    it("undoes a delete and a link with the line's dates as they were", async () => {
+      const now = new Date();
+      const nursery = await insertEntry(OWNER_ID, { name: "Nursery", amount: 600 });
+      const rent = await insertEntry(OWNER_ID, { name: "Rent", category: "housing", amount: 900 });
+      await ds.query(
+        `UPDATE budget_entries
+            SET start_month = '2027-01', end_month = '2028-08',
+                amount_changes = '[{"month":"2027-09","amount":500}]'
+          WHERE user_id = $1`,
+        [OWNER_ID],
+      );
+      const dates = (): Promise<Array<{ name: string; amount: number }>> =>
+        ds.query(
+          `SELECT name, amount::float AS amount, link_kind, start_month, end_month, amount_changes
+             FROM budget_entries WHERE user_id = $1 ORDER BY name`,
+          [OWNER_ID],
+        );
+      const before = await dates();
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "budget-changes-dates",
+          changes: [
+            { ref: "d", kind: "budget_entry", action: "delete", targetId: nursery.id },
+            {
+              ref: "l",
+              kind: "budget_entry",
+              action: "edit",
+              targetId: rent.id,
+              fields: { linkKind: "housing" },
+            },
+          ],
+        },
+        now,
+      );
+      expect(staged.changeErrors).toEqual([]);
+      await svc.commit(OWNER_ID, staged.batchId, { rows: ["d", "l"], confirmDeletes: true }, now);
+      expect(await dates()).toEqual([
+        {
+          name: "Rent",
+          amount: 0,
+          link_kind: "housing",
+          start_month: "2027-01",
+          end_month: "2028-08",
+          amount_changes: [],
+        },
+      ]);
+      const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+      expect(reverted.revert).toEqual({ restored: 2, removed: 0, kept: 0 });
+      expect(await dates()).toEqual(before);
+    });
+
     it("undoes an unlink by putting the line's own account back", async () => {
       const now = new Date();
       const saver = await insertAccount(OWNER_ID);
