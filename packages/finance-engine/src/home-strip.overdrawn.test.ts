@@ -86,9 +86,9 @@ describe("Home's What you owe (ruled 27 November 2026)", () => {
   });
 
   it("outside the UK no page's working names student loans, which cannot be added there", () => {
-    const rows = { accounts: [CARD] as never, today: TODAY };
+    const rows = { accounts: [CARD], today: TODAY };
     const notesFor = (country: string) => {
-      const profile = { country } as never;
+      const profile = { country };
       const home = selectHomeStripFromRows({ ...rows, profile }).second;
       const picture = buildFinancialPicture(
         financialPictureInputFromRows({ profile, accounts: rows.accounts, budgetEntries: [] }),
