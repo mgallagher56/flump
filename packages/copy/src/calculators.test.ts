@@ -9,7 +9,7 @@ describe("Calculators words only the phone shows", () => {
 
   it("the line over the pay rise tool when opened from Pay (ruling 6)", () => {
     expect(PAY_RISE_FROM_PAY).toBe(
-      "This starts from your saved pay details. Nothing you change here is saved.",
+      "This starts from your saved pay details. They stay as they are, whatever you change here.",
     );
   });
 

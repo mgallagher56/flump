@@ -177,11 +177,12 @@ interface HeldMeasure {
 /**
  * One calculator (E12 S14, plan 9.10g), as web's `/tools/<slug>`: the line under the title (the
  * header names the tool), the outcome above the inputs, closed drawers, the one projection notice,
- * then the website link to the tool's guide. Nothing is read, saved or sent here, so there is no
+ * then the website link to the tool's guide. No figure is read, saved or sent here, so there is no
  * loading, empty, error or offline state: the tools work with no connection (ruling 7). Every
  * figure, limit, starting value and state choice is the engine's
  * (`@flump/finance-engine/calculators`). The pay rise tool alone may start from saved pay, when
- * Pay opens it (`fromPay`), and takes the household's Child Benefit answer from its route.
+ * Pay opens it (`fromPay`), and takes the household's Child Benefit answer, and the
+ * person's own comparison switch, from its route.
  */
 export function Calculator({
   slug,

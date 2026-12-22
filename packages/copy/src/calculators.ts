@@ -468,7 +468,7 @@ export const DEDUCTION_ROWS = [
  * details to start from (ruling 6). Nothing typed here goes back to them.
  */
 export const PAY_RISE_FROM_PAY =
-  "This starts from your saved pay details. Nothing you change here is saved.";
+  "This starts from your saved pay details. They stay as they are, whatever you change here.";
 
 /** Pounds, with pence only when the engine says to (`penceDigits`, `takeHomeDigits`). */
 const pounds = (n: number, digits: 0 | 2) =>

@@ -144,7 +144,7 @@ export const WhatIShareSection: FC<WhatIShareSectionProps> = ({
               <Switch
                 checked={sharesIncomeComparison}
                 disabled={incomeComparisonPending || !onIncomeComparisonChange}
-                hint={HOUSEHOLD_INCOME_COMPARISON.hint}
+                hint={HOUSEHOLD_INCOME_COMPARISON.hintWeb}
                 id="household-share-income-comparison"
                 label={HOUSEHOLD_INCOME_COMPARISON.label}
                 onChange={(event) => onIncomeComparisonChange?.(event.currentTarget.checked)}

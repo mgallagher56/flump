@@ -227,7 +227,7 @@ describe("Calculator: what you keep from a pay rise", () => {
     it("starts from the saved pay, with pence where the figures have them", async () => {
       await show(SAVED);
       expect(screen.getByTestId("pay-rise-from-pay")).toHaveTextContent(
-        "This starts from your saved pay details. Nothing you change here is saved.",
+        "This starts from your saved pay details. They stay as they are, whatever you change here.",
       );
       expect(screen.getByTestId("tool-inputs-grossPay")).toHaveDisplayValue("52,000");
       await open("pay-rise-options");

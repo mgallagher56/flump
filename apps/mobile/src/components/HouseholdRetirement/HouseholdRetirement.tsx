@@ -15,6 +15,7 @@ import {
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { CHECK_IN } from "../../copy/checkIn";
+import type { SharingFailure } from "../../data/household";
 import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
@@ -45,7 +46,7 @@ export interface HouseholdRetirementProps {
   sharesRetirementEstimate: boolean;
   onShareChange: (shares: boolean) => void;
   sharePending?: boolean;
-  shareFailed?: boolean;
+  shareFailed?: SharingFailure | null;
   /** Saves the household target, or clears it with null. */
   onSaveTarget: (yearlyGbp: number | null) => void;
   targetSaving?: boolean;
@@ -71,7 +72,7 @@ export function HouseholdRetirement({
   sharesRetirementEstimate,
   onShareChange,
   sharePending = false,
-  shareFailed = false,
+  shareFailed = null,
   onSaveTarget,
   targetSaving = false,
   targetError = null,
@@ -94,14 +95,7 @@ export function HouseholdRetirement({
         onValueChange={onShareChange}
       />
       {shareFailed ? (
-        <Text
-          textStyle="body.sm"
-          color="danger"
-          accessibilityLiveRegion="polite"
-          testID={`${testID}-share-error`}
-        >
-          {HOUSEHOLD_SHARING.failed}
-        </Text>
+        <InlineAlert message={HOUSEHOLD_SHARING[shareFailed]} testID={`${testID}-share-error`} />
       ) : null}
       <Text textStyle="body.sm" color="secondary">
         {HOUSEHOLD_RETIREMENT.sharedOnly}

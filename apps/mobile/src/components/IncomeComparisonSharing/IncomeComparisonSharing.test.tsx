@@ -25,6 +25,7 @@ describe("IncomeComparisonSharing (E34 C6)", () => {
     expect(
       screen.getByText(/they could narrow yours down by changing their own saved salary/),
     ).toBeOnTheScreen();
+    expect(screen.getByText(/never the figures you try in this calculator/)).toBeOnTheScreen();
     await fireEvent.press(toggle());
     expect(onShareChange).toHaveBeenCalledTimes(1);
     expect(onShareChange).toHaveBeenCalledWith(true);
@@ -35,16 +36,6 @@ describe("IncomeComparisonSharing (E34 C6)", () => {
     await show({ ...states.on, onShareChange });
     await fireEvent.press(toggle());
     expect(onShareChange).toHaveBeenCalledWith(false);
-    expect(screen.queryByTestId("income-comparison-sharing-no-answer")).toBeNull();
-  });
-
-  it("on with no answer: one line that does not say whose side it is on; none while off", async () => {
-    await show(states.noAnswer);
-    expect(screen.getByTestId("income-comparison-sharing-no-answer")).toHaveTextContent(
-      "The answer shows here once you have both switched this on and saved a salary.",
-    );
-    await show({ ...states.noAnswer, shares: false });
-    expect(screen.queryByTestId("income-comparison-sharing-no-answer")).toBeNull();
   });
 
   it("saving: busy, and a press does nothing", async () => {
@@ -63,6 +54,13 @@ describe("IncomeComparisonSharing (E34 C6)", () => {
     await show(states.failed);
     expect(screen.getByTestId("income-comparison-sharing-error")).toHaveTextContent(
       "We could not change this. Nothing has changed. Try again.",
+    );
+  });
+
+  it("unconfirmed: does not claim that nothing has changed", async () => {
+    await show(states.unconfirmed);
+    expect(screen.getByTestId("income-comparison-sharing-error")).toHaveTextContent(
+      "We could not check whether this changed. Try again.",
     );
   });
 });
