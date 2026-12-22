@@ -505,4 +505,17 @@ describe("taxTrapTool when tax on benefits is more than the pay", () => {
     expect(at(10_000, { taxableBenefits: 30_000 }).refusal).not.toBeNull();
     expect(at(115_000, { taxableBenefits: 30_000 }).refusal).toBeNull();
   });
+
+  it("still gives an estimate when the pay left is exactly £0", () => {
+    // 40,000 all sacrificed; the 5,000 of benefits is under the 12,570 allowance, so no tax.
+    const tool = taxTrapTool({
+      ...TAX_TRAP_EXAMPLE,
+      grossIncome: 40_000,
+      contribution: 40_000,
+      taxableBenefits: 5000,
+      taxYear: "2026/27",
+    });
+    expect(tool.change.after.takeHome).toBe(0);
+    expect(tool.refusal).toBeNull();
+  });
 });

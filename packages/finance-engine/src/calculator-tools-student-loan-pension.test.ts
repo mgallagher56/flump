@@ -10,6 +10,9 @@ const NOW = new Date("2026-12-22T12:00:00Z");
 const stateOf = (change: Partial<StudentLoanPensionInput> = {}, now = NOW) =>
   studentLoanPensionTool({ ...STUDENT_LOAN_PENSION_EXAMPLE, ...change }, now).state;
 
+const exampleOn = (day: string) =>
+  studentLoanPensionTool(STUDENT_LOAN_PENSION_EXAMPLE, new Date(day));
+
 const estimateOf = (change: Partial<StudentLoanPensionInput> = {}) => {
   const state = stateOf(change);
   if (state.kind !== "estimate") {
@@ -98,6 +101,29 @@ describe("studentLoanPensionTool, 2026/27", () => {
     const now = new Date("2027-05-01T12:00:00Z");
     expect(stateOf({ region: "SCOTLAND" }, now).kind).toBe("notice");
     expect(stateOf({ plan: "plan1" }, now).kind).toBe("notice");
+  });
+
+  it("says no repayments were due, for a plan nobody repaid that year", () => {
+    // Plan 5 repayments start in 2026/27.
+    expect(stateOf({ plan: "plan5" }, new Date("2025-06-01T12:00:00Z"))).toEqual({
+      kind: "notice",
+      notice: "No Plan 5 repayments were due in the 2025 to 2026 tax year.",
+    });
+  });
+
+  it("shows the rates banner and marks the estimate for a provisional or missing year only", () => {
+    expect(exampleOn("2026-12-22")).toMatchObject({
+      banner: { show: false, isFallback: false, calendarYear: "2026/27" },
+      state: { kind: "estimate", unverified: false },
+    });
+    expect(exampleOn("2027-05-01")).toMatchObject({
+      banner: { show: true, isFallback: false, kind: "provisional", calendarYear: "2027/28" },
+      state: { kind: "estimate", unverified: true },
+    });
+    expect(exampleOn("2028-05-01")).toMatchObject({
+      year: "2027/28",
+      banner: { show: true, isFallback: true, calendarYear: "2028/29" },
+    });
   });
 
   it("asks for a blank figure, never reading it as £0", () => {
