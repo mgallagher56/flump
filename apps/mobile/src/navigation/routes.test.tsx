@@ -332,7 +332,7 @@ describe("the signed-in routes", () => {
     expect(await screen.findByText("No budget yet")).toBeOnTheScreen();
     expect(screen.queryByText(/This page is not in the app yet/)).toBeNull();
     // S15: the empty budget's action opens the app's own setup wizard, never the website.
-    await user.press(screen.getByRole("link", { name: "Add common budget items" }));
+    await user.press(screen.getByRole("button", { name: "Add common budget items" }));
     expect(await screen.findByText("Set up your budget")).toBeOnTheScreen();
     expect(Linking.openURL).not.toHaveBeenCalled();
   });

@@ -503,7 +503,7 @@ export function ConnectAi({
           <View style={styles.actionRow}>
             <Button
               label={copiedSummary ? CONTEXT_PACK.copied : CONTEXT_PACK.copySummary}
-              variant="secondary"
+              variant="outline"
               size="sm"
               pending={data.exporting}
               disabled={data.exporting || needsData}

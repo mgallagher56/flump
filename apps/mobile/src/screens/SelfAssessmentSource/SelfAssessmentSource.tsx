@@ -238,7 +238,7 @@ function Ready({
     <View style={styles.actions}>
       <Button
         label={SOURCE_PAGE.addIncome}
-        variant="secondary"
+        variant="outline"
         size="sm"
         testID="self-assessment-source-add-income"
         onPress={() => openAdd("income")}
@@ -384,7 +384,6 @@ function Ready({
             >
               <TaxRecordList
                 records={inYear}
-                caption={sourceRecordsFor(label, taxYear)}
                 onOpen={(id) => setSheet({ mode: "edit", id })}
                 testID="self-assessment-source-list"
               />

@@ -74,7 +74,7 @@ describe("Calculators", () => {
   it("shows no figure: the only pound sign is in a tool's name", async () => {
     await show();
     expect(screen.getAllByText(/£\d/).map((t) => stringProp(t, "children"))).toEqual([
-      "Pension contributions and income above £100,000",
+      "Pensions and income above £100,000",
     ]);
   });
   it("signed out, with its footer, holds at 200% text", async () => {

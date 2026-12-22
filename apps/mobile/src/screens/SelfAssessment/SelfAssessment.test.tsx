@@ -27,6 +27,7 @@ import { propHandler } from "../../testing/hostTree";
 import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { pageContentSide } from "../../testing/pageSide";
 import { layOutScreen } from "../../testing/pageWidth";
+import { chooseReceiptSource } from "../../testing/receiptSource";
 import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { SelfAssessment, SelfAssessmentOff } from "./SelfAssessment";
@@ -760,7 +761,7 @@ describe("SelfAssessment", () => {
         await selfAssessment(api, { receipts: device({ uploadApi: uploadApi.client }) });
         await openTradingRecord();
         await user().press(screen.getByTestId("tax-record-form-receipt-replace"));
-        await user().press(screen.getByTestId("tax-record-form-receipt-photos"));
+        await chooseReceiptSource(user(), "photos");
         expect(await screen.findByText("till.jpg")).toBeOnTheScreen();
         await user().press(screen.getByTestId("tax-record-form-save"));
         await settle();
@@ -808,7 +809,7 @@ describe("SelfAssessment", () => {
           await selfAssessment(api, { receipts: device({ uploadApi: uploadApi.client }) });
           await openTradingRecord();
           await user().press(screen.getByTestId("tax-record-form-receipt-replace"));
-          await user().press(screen.getByTestId("tax-record-form-receipt-photos"));
+          await chooseReceiptSource(user(), "photos");
           expect(await screen.findByText("till.jpg")).toBeOnTheScreen();
           announce.mockClear();
           scrollTo.mockClear();
@@ -845,7 +846,7 @@ describe("SelfAssessment", () => {
         await selfAssessment(api, { receipts: device({ uploadApi: uploadApi.client }) });
         await openTradingRecord();
         await user().press(screen.getByTestId("tax-record-form-receipt-replace"));
-        await user().press(screen.getByTestId("tax-record-form-receipt-photos"));
+        await chooseReceiptSource(user(), "photos");
         expect(await screen.findByText("till.jpg")).toBeOnTheScreen();
         await user().press(screen.getByTestId("tax-record-form-save"));
         await settle();
@@ -874,7 +875,7 @@ describe("SelfAssessment", () => {
         await selfAssessment(api, { receipts });
         await openTradingRecord();
         await user().press(screen.getByTestId("tax-record-form-receipt-replace"));
-        await user().press(screen.getByTestId("tax-record-form-receipt-photos"));
+        await chooseReceiptSource(user(), "photos");
         expect(await screen.findByText("till.jpg")).toBeOnTheScreen();
         expect(receipts.discardChosen).not.toHaveBeenCalled();
         await user().press(screen.getByTestId("tax-record-form-save"));
@@ -889,7 +890,7 @@ describe("SelfAssessment", () => {
         await selfAssessment(api, { receipts });
         await openTradingRecord();
         await user().press(screen.getByTestId("tax-record-form-receipt-replace"));
-        await user().press(screen.getByTestId("tax-record-form-receipt-photos"));
+        await chooseReceiptSource(user(), "photos");
         expect(await screen.findByText("till.jpg")).toBeOnTheScreen();
         await user().press(screen.getByTestId("tax-record-form-cancel"));
         await settle();

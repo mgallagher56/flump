@@ -23,6 +23,7 @@ import { Link } from "react-router";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import {
   balancesLabel,
+  changesLabel,
   changesToReview,
   formatDate,
   LIST_DESCRIPTION,
@@ -49,7 +50,10 @@ function outcome(b: ImportBatch): string {
     return `${changes ? (changes.saved ?? 0) : (b.counts.new ?? 0) + (b.counts.overwrite ?? 0)} saved`;
   }
   if (b.status === "reverted") {
-    return "Undone";
+    // The status beside it already says "Undone": this says what was undone.
+    return changes
+      ? changesLabel(changes.add + changes.edit + changes.delete)
+      : balancesLabel(b.counts.staged);
   }
   return "Cleared without saving";
 }

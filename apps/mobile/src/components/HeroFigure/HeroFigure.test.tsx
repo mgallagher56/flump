@@ -1,5 +1,5 @@
 import { dark, light, textStyles } from "@flump/tokens/native";
-import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { createElement } from "react";
 import { AccessibilityInfo, Dimensions, processColor, StyleSheet } from "react-native";
 import type { ViewStyle } from "react-native";
@@ -738,6 +738,43 @@ describe("HeroFigure workings (W5, G15)", () => {
     }
     // The answer line: its amount shows twice, on the figure and in the working.
     expect(screen.getAllByText("£450")).toHaveLength(2);
+  });
+
+  it("opens the working under the figure, so the figure being read does not move", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <HeroFigure label="Left over each month" value={450} working={working} testID="hero" />
+      </ThemeProvider>,
+    );
+    await userEvent.setup().press(screen.getByRole("button", { name: /worked out/ }));
+    const order = screen
+      .getAllByTestId(/^hero-(working-row|figure|working-body)$/)
+      .map((node) => stringProp(node, "testID"));
+    expect(order).toEqual(["hero-working-row", "hero-figure", "hero-working-body"]);
+  });
+
+  it("puts the caption figure's button straight after its name, with the sentence under both", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <HeroFigure
+          label="Left over each month"
+          value={450}
+          caption="£700 a month before flexible spending."
+          captionLabel="Safe to spend"
+          captionWorking={safeToSpend}
+          testID="hero"
+        />
+      </ThemeProvider>,
+    );
+    expect(
+      screen.getByLabelText(
+        "Left over each month, £450, Safe to spend, £700 a month before flexible spending.",
+      ),
+    ).toBeOnTheScreen();
+    const row = within(screen.getByTestId("hero-caption-working-row"));
+    expect(row.getByText("Safe to spend", { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(row.queryByText(/before flexible/, { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByText(/before flexible/, { includeHiddenElements: true })).toBeOnTheScreen();
   });
 
   it("has no working button while the figure is unknown", async () => {

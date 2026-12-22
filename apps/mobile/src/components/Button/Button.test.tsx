@@ -1,12 +1,13 @@
 import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { Dimensions } from "react-native";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { expectWholeWords } from "../../testing/wholeWords";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "./Button";
 import { buttonStates } from "./Button.states";
-import { IOS_PRESSED_OPACITY, pressedStyle, rippleFor } from "./Button.styles";
+import { buttonMaxWidth, IOS_PRESSED_OPACITY, pressedStyle, rippleFor } from "./Button.styles";
 
 const boxOf = (name: string) => viewStyle(screen.getByRole("button", { name }).props.style);
 const labelOf = (name: string) => textStyle(screen.getByText(name).props.style);
@@ -336,5 +337,26 @@ describe("Button", () => {
       </ThemeProvider>,
     );
     await expectWholeWords(() => screen.getByText("Add account"), 0.875);
+  });
+
+  it("stops at 360 points on a tablet, growing with the text; a phone's fills its column", () => {
+    expect(buttonMaxWidth(599, 1)).toBeUndefined();
+    expect(buttonMaxWidth(600, 1)).toBe(360);
+    expect(buttonMaxWidth(1366, 2)).toBe(720);
+    expect(buttonMaxWidth(1366, 0.8)).toBe(360);
+  });
+
+  it("caps a button in a tablet's window, and not a link, which is words to wrap", async () => {
+    const window = { width: 1024, height: 768, scale: 2, fontScale: 1 };
+    const dimensions = jest.spyOn(Dimensions, "get").mockReturnValue(window);
+    await render(
+      <ThemeProvider scheme="light">
+        <Button label="Start monthly check-in" />
+        <Button label="Your accounts" variant="link" />
+      </ThemeProvider>,
+    );
+    expect(boxOf("Start monthly check-in").maxWidth).toBe(360);
+    expect(boxOf("Your accounts").maxWidth).toBeUndefined();
+    dimensions.mockRestore();
   });
 });

@@ -39,6 +39,8 @@ export const SETTINGS = {
  */
 export const MOTION = {
   title: "Motion",
+  /** Web. */
+  description: "How much moves on the page.",
   reduce: "Reduce motion",
   hint: "Stops the slow movement of the decorative orbs in page headers. Your figures never move either way.",
   /** Shown in place of the hint while the phone already asks for reduced motion. */

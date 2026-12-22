@@ -29,8 +29,6 @@ interface TaxRecordListItem {
 
 export interface TaxRecordListProps {
   records: ReadonlyArray<TaxRecordListItem>;
-  /** Read before the rows, as web's table caption ("Self-employed records for 2026/27"). */
-  caption?: string;
   /** Opens the record to edit or delete it. */
   onOpen: (id: string) => void;
   /** Defaults to "tax-record-list". */
@@ -52,12 +50,7 @@ const shortDate = (iso: string) => formatDate(iso, { placeholder: iso });
  * entered with how often it is paid, an expense with a minus, and the type's seal before it. Each row is one control, read as one
  * item, that opens the record. The amount is the record's own; nothing is added up here.
  */
-export function TaxRecordList({
-  records,
-  caption,
-  onOpen,
-  testID = "tax-record-list",
-}: TaxRecordListProps) {
+export function TaxRecordList({ records, onOpen, testID = "tax-record-list" }: TaxRecordListProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   // At large text the seal keeps its size and the amount goes under the name, as the source rows
@@ -72,11 +65,6 @@ export function TaxRecordList({
   );
   return (
     <View style={styles.base} testID={testID}>
-      {caption ? (
-        <Text textStyle="label.md" color="secondary">
-          {caption}
-        </Text>
-      ) : null}
       <Card padding="none">
         {sorted.map((record, i) => {
           // The shared formatter's sign, as web's `Money` shows an expense: "-£245.50", and an

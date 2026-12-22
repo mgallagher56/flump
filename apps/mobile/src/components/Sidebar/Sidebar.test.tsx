@@ -376,7 +376,7 @@ describe("Sidebar", () => {
     expect(screen.queryByTestId("sidebar-row-takeHome-badge")).toBeNull();
   });
 
-  it("keeps the footer page rows and the theme switch in the scroll list, behind a hairline", async () => {
+  it("keeps the footer page rows in the scroll list, behind a hairline", async () => {
     await sidebar(sidebarStates.everyPage);
     const list = screen.getByTestId("sidebar-list");
     for (const id of [
@@ -385,7 +385,6 @@ describe("Sidebar", () => {
       "sidebar-row-connectAi",
       "sidebar-row-tools",
       "sidebar-row-learn",
-      "sidebar-theme",
     ]) {
       expect(within(list).getByTestId(id)).toBeOnTheScreen();
     }
@@ -394,11 +393,17 @@ describe("Sidebar", () => {
     });
   });
 
-  it("pins Profile, Send feedback and Sign out below the scroll list by default, inset with a hairline", async () => {
+  it("pins the theme switch, Profile, Send feedback and Sign out below the scroll list by default, inset with a hairline", async () => {
     await sidebar(sidebarStates.everyPage);
     const list = screen.getByTestId("sidebar-list");
     const column = screen.getByTestId("sidebar-column");
-    for (const id of ["sidebar-row-profile", "sidebar-send-feedback", "sidebar-sign-out"]) {
+    // The switch with them: at the list's end, the fading foot cut it in half (22 December 2026).
+    for (const id of [
+      "sidebar-theme",
+      "sidebar-row-profile",
+      "sidebar-send-feedback",
+      "sidebar-sign-out",
+    ]) {
       expect(within(list).queryByTestId(id)).toBeNull();
       expect(within(screen.getByTestId("sidebar-pinned")).getByTestId(id)).toBeOnTheScreen();
     }
@@ -433,8 +438,7 @@ describe("Sidebar", () => {
     expect(inList("sidebar-sign-out")).toBeNull();
     expect(screen.getByTestId("sidebar-pinned")).toBeOnTheScreen();
 
-    // Over 40% (321 of 800): they drop to the end of the scroll list, after the page rows and
-    // the theme switch.
+    // Over 40% (321 of 800): they drop to the end of the scroll list, after the page rows.
     await fireEvent(screen.getByTestId("sidebar-account-rows"), "layout", layoutEvent(321));
     expect(screen.getByTestId("sidebar-pinned")).toBeOnTheScreen();
     await fireEvent(screen.getByTestId("sidebar-column"), "layout", layoutEvent(800));

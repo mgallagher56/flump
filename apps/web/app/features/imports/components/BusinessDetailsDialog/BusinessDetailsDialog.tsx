@@ -4,7 +4,7 @@ import {
   paymentDetailFields,
 } from "@flump/finance-engine/imports";
 import type { ChangeField, ChangeRow } from "@flump/finance-engine/imports";
-import { ConfirmDialog, Table, TBody, Td, THead, Th, Tr } from "@repo/ui";
+import { ConfirmDialog } from "@repo/ui";
 import type { FC } from "react";
 import {
   AFTER_COLUMN,
@@ -15,12 +15,20 @@ import {
   BUSINESS_DIALOG_UNDO,
   BUSINESS_TABLE_CAPTION,
   emptyValueLabel,
-  FIELD_COLUMN,
   NOW_COLUMN,
   paymentDetailsNote,
   reviewFieldLabel,
 } from "../../importCopy";
-import { body, fieldTable, line, valueText } from "./BusinessDetailsDialog.styles";
+import {
+  body,
+  change,
+  field,
+  fieldList,
+  fieldName,
+  line,
+  values,
+  valueText,
+} from "./BusinessDetailsDialog.styles";
 
 export interface BusinessDetailsDialogProps {
   open: boolean;
@@ -66,26 +74,23 @@ export const BusinessDetailsDialog: FC<BusinessDetailsDialogProps> = ({
         {changes.map((row) => {
           const payment = paymentDetailFields(row);
           return (
-            <div className={fieldTable()} key={row.ref}>
+            <div className={change()} key={row.ref}>
               {payment.length > 0 ? <p className={line()}>{paymentDetailsNote(payment)}</p> : null}
-              <Table caption={BUSINESS_TABLE_CAPTION} stacked>
-                <THead>
-                  <Tr>
-                    <Th text>{FIELD_COLUMN}</Th>
-                    <Th text>{NOW_COLUMN}</Th>
-                    <Th text>{AFTER_COLUMN}</Th>
-                  </Tr>
-                </THead>
-                <TBody>
-                  {businessDetailFields(row).map((f) => (
-                    <Tr key={f.name}>
-                      <Th scope="row">{reviewFieldLabel(row.kind, f.name)}</Th>
-                      <Td label={NOW_COLUMN}>{value(row.kind, f, "before")}</Td>
-                      <Td label={AFTER_COLUMN}>{value(row.kind, f, "after")}</Td>
-                    </Tr>
-                  ))}
-                </TBody>
-              </Table>
+              {/* Each field at the dialog's full width, now above after, so a VAT number or an
+                  address reads as it will print rather than broken up in a narrow column. */}
+              <ul aria-label={BUSINESS_TABLE_CAPTION} className={fieldList()}>
+                {businessDetailFields(row).map((f) => (
+                  <li className={field()} key={f.name}>
+                    <p className={fieldName()}>{reviewFieldLabel(row.kind, f.name)}</p>
+                    <dl className={values()}>
+                      <dt>{NOW_COLUMN}</dt>
+                      <dd>{value(row.kind, f, "before")}</dd>
+                      <dt>{AFTER_COLUMN}</dt>
+                      <dd>{value(row.kind, f, "after")}</dd>
+                    </dl>
+                  </li>
+                ))}
+              </ul>
             </div>
           );
         })}

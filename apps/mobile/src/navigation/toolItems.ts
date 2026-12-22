@@ -88,7 +88,7 @@ export const TOOL_ITEMS = [
   },
   {
     slug: "uk-100k-tax-trap-calculator",
-    title: "Pension contributions and income above £100,000",
+    title: "Pensions and income above £100,000",
     description:
       "Estimate how a pension contribution changes adjusted net income, the Personal Allowance and take-home pay.",
     domain: "tax",

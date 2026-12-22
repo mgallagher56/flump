@@ -15,7 +15,7 @@ export interface ImportListRowProps {
   /** The date it arrived, as web's list shows it ("20 Dec 2026"). */
   received: string;
   status: ImportStatus;
-  /** What it holds or did: "12 monthly balances to review", "5 saved", "Undone". */
+  /** What it holds or did: "12 monthly balances to review", "5 saved". */
   outcome: string;
   /** For an import still waiting: "This import expires in 3 days." */
   expiry?: string | null;

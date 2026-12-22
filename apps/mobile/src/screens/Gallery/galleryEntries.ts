@@ -266,6 +266,9 @@ import { QuickBalanceUpdate } from "../../components/QuickBalanceUpdate/QuickBal
 import { quickBalanceUpdateStates } from "../../components/QuickBalanceUpdate/QuickBalanceUpdate.states";
 import { RateChangeTool } from "../../components/RateChangeTool/RateChangeTool";
 import { rateChangeToolStates } from "../../components/RateChangeTool/RateChangeTool.states";
+import { ReceiptSourceSheet } from "../../components/ReceiptSourceSheet/ReceiptSourceSheet";
+import type { ReceiptSourceSheetProps } from "../../components/ReceiptSourceSheet/ReceiptSourceSheet";
+import { receiptSourceSheetStates } from "../../components/ReceiptSourceSheet/ReceiptSourceSheet.states";
 import { RecordedReturns } from "../../components/RecordedReturns/RecordedReturns";
 import { recordedReturnsStates } from "../../components/RecordedReturns/RecordedReturns.states";
 import { RetirementPlanForm } from "../../components/RetirementPlanForm/RetirementPlanForm";
@@ -559,6 +562,24 @@ function WarningSheetPreview(props: WarningSheetProps) {
   );
 }
 
+function ReceiptSourceSheetPreview(props: ReceiptSourceSheetProps) {
+  const [open, setOpen] = useState(false);
+  return createElement(
+    Fragment,
+    null,
+    createElement(Button, {
+      label: "Open: where a receipt comes from",
+      variant: "secondary",
+      onPress: () => setOpen(true),
+    }),
+    createElement(ReceiptSourceSheet, {
+      ...props,
+      visible: open,
+      onClose: () => setOpen(false),
+    }),
+  );
+}
+
 function DeleteChangesSheetPreview(props: DeleteChangesSheetProps) {
   const [open, setOpen] = useState(false);
   return createElement(
@@ -840,6 +861,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("MtdNotice", MtdNotice, mtdNoticeStates),
   entry("TaxRecordList", TaxRecordList, taxRecordListStates),
   entry("TaxReceiptViewer", TaxReceiptViewer, taxReceiptViewerStates),
+  entry("ReceiptSourceSheet", ReceiptSourceSheetPreview, receiptSourceSheetStates),
   entry("TaxRecordForm", TaxRecordForm, taxRecordFormStates),
   entry("ToolList", ToolList, toolListStates),
   entry("ToolOutcome", ToolOutcome, toolOutcomeStates),

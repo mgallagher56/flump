@@ -1,4 +1,5 @@
-import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { act, render, screen, userEvent, within } from "@testing-library/react-native";
+import { chooseReceiptSource } from "../../testing/receiptSource";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { SheetEditContext } from "../SheetModal/sheetEdit";
@@ -251,10 +252,20 @@ describe("TaxRecordForm", () => {
       const user = userEvent.setup();
       await user.press(screen.getByTestId("tax-record-form-receipt-add"));
       for (const label of ["Take a photo", "Choose a photo", "Choose a file", "Cancel"]) {
-        expect(screen.getAllByRole("button", { name: label }).length).toBeGreaterThan(0);
+        expect(
+          within(screen.getByTestId("tax-record-form-receipt-source-sheet")).getByRole("button", {
+            name: label,
+          }),
+        ).toBeOnTheScreen();
       }
-      await user.press(screen.getByTestId("tax-record-form-receipt-choice-cancel"));
-      expect(screen.queryByTestId("tax-record-form-receipt-choice")).toBeNull();
+      // The form itself holds one Cancel: the sheet's is over it, not above it.
+      expect(
+        within(screen.getByTestId("tax-record-form-receipt")).queryByTestId(
+          "tax-record-form-receipt-cancel",
+        ),
+      ).toBeNull();
+      await user.press(screen.getByTestId("tax-record-form-receipt-source-cancel"));
+      expect(screen.queryByTestId("tax-record-form-receipt-source")).toBeNull();
     });
 
     it("a chosen file shows its name and Save sends it as an upload", async () => {
@@ -264,7 +275,7 @@ describe("TaxRecordForm", () => {
       const user = userEvent.setup();
       await fillIn(user);
       await user.press(screen.getByTestId("tax-record-form-receipt-add"));
-      await user.press(screen.getByTestId("tax-record-form-receipt-photos"));
+      await chooseReceiptSource(user, "photos");
       expect(pickReceipt).toHaveBeenCalledWith("photos");
       expect(await screen.findByText("till.jpg")).toBeOnTheScreen();
       await user.press(screen.getByTestId("tax-record-form-save"));
@@ -284,7 +295,7 @@ describe("TaxRecordForm", () => {
       const user = userEvent.setup();
       await fillIn(user);
       await user.press(screen.getByTestId("tax-record-form-receipt-add"));
-      await user.press(screen.getByTestId("tax-record-form-receipt-files"));
+      await chooseReceiptSource(user, "files");
       expect(await screen.findByText("Use a PNG, JPEG, WebP or PDF file.")).toBeOnTheScreen();
       await user.press(screen.getByTestId("tax-record-form-save"));
       expect(onSave).toHaveBeenCalledWith(expect.anything(), { kind: "keep" });
@@ -297,7 +308,7 @@ describe("TaxRecordForm", () => {
       const user = userEvent.setup();
       await fillIn(user);
       await user.press(screen.getByTestId("tax-record-form-receipt-add"));
-      await user.press(screen.getByTestId("tax-record-form-receipt-camera"));
+      await chooseReceiptSource(user, "camera");
       expect(screen.getByTestId("tax-record-form-receipt-status")).toHaveTextContent(
         "Getting the file ready.",
       );
@@ -319,7 +330,7 @@ describe("TaxRecordForm", () => {
       await inSheet({ ...taxRecordFormStates.addWithReceipt, pickReceipt: jest.fn(neverSettles) });
       await user.press(screen.getByTestId("tax-record-form-receipt-add"));
       expect(edited).not.toHaveBeenCalled();
-      await user.press(screen.getByTestId("tax-record-form-receipt-camera"));
+      await chooseReceiptSource(user, "camera");
       expect(edited).toHaveBeenCalledTimes(1);
       await screen.unmount();
       await inSheet(taxRecordFormStates.editWithReceipt);
@@ -350,7 +361,7 @@ describe("TaxRecordForm", () => {
       await user.press(screen.getByTestId("tax-record-form-save"));
       expect(onSave).toHaveBeenLastCalledWith(expect.anything(), { kind: "keep" });
       await user.press(screen.getByTestId("tax-record-form-receipt-replace"));
-      await user.press(screen.getByTestId("tax-record-form-receipt-camera"));
+      await chooseReceiptSource(user, "camera");
       expect(await screen.findByText("till.jpg")).toBeOnTheScreen();
       // A new file is not the stored one: nothing to view until it is saved.
       expect(screen.queryByTestId("tax-record-form-receipt-view")).toBeNull();
@@ -371,11 +382,11 @@ describe("TaxRecordForm", () => {
         await draw({ ...taxRecordFormStates.addWithReceipt, pickReceipt, discardReceipt });
         const user = userEvent.setup();
         await user.press(screen.getByTestId("tax-record-form-receipt-add"));
-        await user.press(screen.getByTestId("tax-record-form-receipt-photos"));
+        await chooseReceiptSource(user, "photos");
         expect(await screen.findByText("till-1.jpg")).toBeOnTheScreen();
         expect(discardReceipt).not.toHaveBeenCalled();
         await user.press(screen.getByTestId("tax-record-form-receipt-replace"));
-        await user.press(screen.getByTestId("tax-record-form-receipt-files"));
+        await chooseReceiptSource(user, "files");
         expect(await screen.findByText("till-2.jpg")).toBeOnTheScreen();
         expect(discardReceipt).toHaveBeenCalledTimes(1);
         expect(discardReceipt).toHaveBeenCalledWith(file(1));
@@ -390,10 +401,10 @@ describe("TaxRecordForm", () => {
         await draw({ ...taxRecordFormStates.addWithReceipt, pickReceipt, discardReceipt });
         const user = userEvent.setup();
         await user.press(screen.getByTestId("tax-record-form-receipt-add"));
-        await user.press(screen.getByTestId("tax-record-form-receipt-photos"));
+        await chooseReceiptSource(user, "photos");
         expect(await screen.findByText("till-1.jpg")).toBeOnTheScreen();
         await user.press(screen.getByTestId("tax-record-form-receipt-replace"));
-        await user.press(screen.getByTestId("tax-record-form-receipt-files"));
+        await chooseReceiptSource(user, "files");
         expect(await screen.findByText("Use a PNG, JPEG, WebP or PDF file.")).toBeOnTheScreen();
         expect(discardReceipt).not.toHaveBeenCalled();
       });
@@ -408,7 +419,7 @@ describe("TaxRecordForm", () => {
         });
         const user = userEvent.setup();
         await user.press(screen.getByTestId("tax-record-form-receipt-add"));
-        await user.press(screen.getByTestId("tax-record-form-receipt-photos"));
+        await chooseReceiptSource(user, "photos");
         expect(await screen.findByText("till-1.jpg")).toBeOnTheScreen();
         await user.press(screen.getByTestId("tax-record-form-receipt-remove"));
         expect(discardReceipt).toHaveBeenCalledTimes(1);
@@ -428,7 +439,7 @@ describe("TaxRecordForm", () => {
         });
         const user = userEvent.setup();
         await user.press(screen.getByTestId("tax-record-form-receipt-add"));
-        await user.press(screen.getByTestId("tax-record-form-receipt-photos"));
+        await chooseReceiptSource(user, "photos");
         expect(await screen.findByText("till-1.jpg")).toBeOnTheScreen();
         await view.unmount();
         expect(discardReceipt).toHaveBeenCalledTimes(1);
@@ -453,7 +464,7 @@ describe("TaxRecordForm", () => {
         });
         const user = userEvent.setup();
         await user.press(screen.getByTestId("tax-record-form-receipt-add"));
-        await user.press(screen.getByTestId("tax-record-form-receipt-photos"));
+        await chooseReceiptSource(user, "photos");
         await view.unmount();
         expect(discardReceipt).not.toHaveBeenCalled();
         await act(async () => {
@@ -470,7 +481,7 @@ describe("TaxRecordForm", () => {
         await draw({ ...taxRecordFormStates.editWithReceipt, pickReceipt, discardReceipt });
         const user = userEvent.setup();
         await user.press(screen.getByTestId("tax-record-form-receipt-replace"));
-        await user.press(screen.getByTestId("tax-record-form-receipt-photos"));
+        await chooseReceiptSource(user, "photos");
         await user.press(screen.getByTestId("tax-record-form-receipt-remove"));
         await act(async () => {
           pending.resolve(ready(1));

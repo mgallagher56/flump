@@ -6,7 +6,6 @@ const noop = () => undefined;
 export const taxRecordListStates = {
   /** Rent in and mortgage interest out, each monthly, and a one-off repair with pence. */
   rental: {
-    caption: "Rental property records for 2026/27",
     onOpen: noop,
     records: [
       {

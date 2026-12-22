@@ -74,17 +74,17 @@ describe("BusinessDetailsDialog", () => {
         { name: "invoicePrefix", before: "INV-", after: "NS-", format: "text" },
       ],
     });
-    const table = within(screen.getByRole("table", { name: "Business details, now and after" }));
-    const rows = table.getAllByRole("row").slice(1);
-    expect(rows.map((r) => within(r).getByRole("rowheader").textContent)).toEqual([
+    const list = within(screen.getByRole("list", { name: "Business details, now and after" }));
+    const items = list.getAllByRole("listitem");
+    expect(items.map((item) => item.querySelector("p")?.textContent)).toEqual([
       "Business name",
       "Business address",
       "VAT number",
     ]);
     const cells = (i: number) =>
-      within(must(rows[i]))
-        .getAllByRole("cell")
-        .map((c) => c.textContent);
+      within(must(items[i]))
+        .getAllByRole("definition")
+        .map((d) => d.textContent);
     expect(cells(0)).toEqual(["Studio Ltd", "North Studio Ltd"]);
     expect(cells(1)).toEqual([
       "1 Mill Lane\nLeeds LS1 4AB",
@@ -92,7 +92,7 @@ describe("BusinessDetailsDialog", () => {
     ]);
     // A cleared VAT number reads as not set.
     expect(cells(2)).toEqual(["GB123456789", "Not set"]);
-    expect(table.queryByText("Invoice prefix")).toBeNull();
+    expect(list.queryByText("Invoice prefix")).toBeNull();
   });
 
   it("confirms only from its own button, and Cancel closes it", async () => {

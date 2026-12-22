@@ -28,6 +28,7 @@ import { DateField } from "../DateField/DateField";
 import { FormField } from "../FormField/FormField";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { OptionList } from "../OptionList/OptionList";
+import { ReceiptSourceSheet } from "../ReceiptSourceSheet/ReceiptSourceSheet";
 import { useMarkSheetEdited } from "../SheetModal/sheetEdit";
 import { Text } from "../Text/Text";
 import { TextField } from "../TextField/TextField";
@@ -82,12 +83,6 @@ type ReceiptDraft =
   | { kind: "saved"; receipt: SavedReceipt }
   | { kind: "chosen"; file: ReadyReceipt }
   | { kind: "none"; cleared: boolean };
-
-const RECEIPT_SOURCES: ReadonlyArray<{ source: ReceiptSource; label: string }> = [
-  { source: "camera", label: RECEIPT.takePhoto },
-  { source: "photos", label: RECEIPT.choosePhoto },
-  { source: "files", label: RECEIPT.chooseFile },
-];
 
 export interface TaxRecordFormProps {
   mode: "add" | "edit";
@@ -268,7 +263,6 @@ export function TaxRecordForm({
     if (!pickReceipt) {
       return;
     }
-    setChoosing(false);
     receiptPick.current += 1;
     const current = receiptPick.current;
     setReceiptError(null);
@@ -506,7 +500,7 @@ export function TaxRecordForm({
               variant="secondary"
               style={styles.link}
               pending={preparing}
-              disabled={offline || saving || choosing}
+              disabled={offline || saving}
               testID={`${testID}-receipt-add`}
               onPress={() => setChoosing(true)}
             />
@@ -529,7 +523,7 @@ export function TaxRecordForm({
                 variant="secondary"
                 style={styles.link}
                 pending={preparing}
-                disabled={offline || saving || choosing}
+                disabled={offline || saving}
                 testID={`${testID}-receipt-replace`}
                 onPress={() => setChoosing(true)}
               />
@@ -543,27 +537,12 @@ export function TaxRecordForm({
               />
             </View>
           )}
-          {/* Where the receipt comes from, with Cancel: the same three on both phones. */}
-          {choosing && !offline ? (
-            <View style={styles.receiptActions} testID={`${testID}-receipt-choice`}>
-              {RECEIPT_SOURCES.map(({ source, label }) => (
-                <Button
-                  key={source}
-                  label={label}
-                  variant="secondary"
-                  disabled={saving}
-                  testID={`${testID}-receipt-${source}`}
-                  onPress={() => void pick(source)}
-                />
-              ))}
-              <Button
-                label={RECORD_FORM.cancel}
-                variant="ghost"
-                testID={`${testID}-receipt-choice-cancel`}
-                onPress={() => setChoosing(false)}
-              />
-            </View>
-          ) : null}
+          <ReceiptSourceSheet
+            visible={choosing && !offline}
+            onClose={() => setChoosing(false)}
+            onChoose={(source) => void pick(source)}
+            testID={`${testID}-receipt-source`}
+          />
           {/* Always present, so a screen reader hears its text change (web's output). */}
           <Text
             color="secondary"

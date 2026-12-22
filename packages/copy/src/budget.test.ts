@@ -61,7 +61,7 @@ describe("the Budget page's words", () => {
 
   it("writes the sentences with figures in them", () => {
     expect(safeToSpendLine(320)).toBe(
-      "Safe to spend before flexible spending: £320 a month, after essential spending, debt payments and savings.",
+      "£320 a month before flexible spending, after essential spending, debt payments and savings.",
     );
     expect(moneyLastsSummary("about 5 months")).toBe("Breathing room: about 5 months.");
     expect(breathingRoomSource(4500, 1675)).toBe(
