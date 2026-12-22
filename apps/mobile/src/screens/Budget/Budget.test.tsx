@@ -2171,7 +2171,7 @@ describe("the Help with living costs note", () => {
       notes.push(words.map((line) => String(line.props.children)).join(" | "));
       const order = screen
         .getAllByTestId(/^(living-costs-help|debt-help-link)$/)
-        .map((node) => node.props.testID);
+        .map((node) => String(node.props.testID));
       expect(order).toEqual(["living-costs-help", "debt-help-link"]);
       await user().press(screen.getByRole("link", { name: /^Read the guide/ }));
       expect(onOpenGuide.mock.calls).toEqual([["help-with-living-costs"]]);
@@ -2187,8 +2187,24 @@ describe("the Help with living costs note", () => {
     expect(screen.queryByTestId("living-costs-help")).toBeNull();
     await screen.unmount();
 
-    await budgetWithAreas(renterHousehold(), ["budget", "helpSignposts"], { country: "IE" });
+    // The areas cannot be read: unknown counts as off.
+    const unread = await budget(
+      fakeApi(routes(renterHousehold(), { "GET /features": () => fail("unavailable", 503) })),
+    );
+    await screen.findByTestId("debt-help-link");
+    await settle();
+    expect(unread.queryClient.getQueryData(queryKeys.features())).toBeUndefined();
+    expect(screen.queryByTestId("living-costs-help")).toBeNull();
+    await screen.unmount();
+
+    const abroad = await budgetWithAreas(renterHousehold(), ["budget", "helpSignposts"], {
+      country: "IE",
+    });
     await screen.findByText("Where your money goes");
+    await settle();
+    expect(abroad.queryClient.getQueryData(queryKeys.features())).toEqual({
+      features: ["budget", "helpSignposts"],
+    });
     expect(screen.queryByTestId("living-costs-help")).toBeNull();
     await screen.unmount();
 
