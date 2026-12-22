@@ -30,18 +30,19 @@ Source: section 2 of `docs/audit/plans/E20-plan-draft.md`. This is a living summ
 
 ## Trust boundaries
 
-| ID   | Between                       | Credential                                  |
-| ---- | ----------------------------- | ------------------------------------------- |
-| TB1  | browser and web SSR           | cookie                                      |
-| TB2  | browser and backend directly  | bearer plus CORS (to be removed in Phase 1) |
-| TB3  | web server and backend        | bearer, server to server                    |
-| TB4  | backend and Postgres          | TLS                                         |
-| TB5  | backend and WorkOS API        | API key                                     |
-| TB6  | backend and bank providers    | user tokens, fixed hosts                    |
-| TB7  | AI client and `/mcp`          | PAT                                         |
-| TB8  | tool output and LLM context   | stored third-party text                     |
-| TB9  | CI and GitHub/Railway secrets |                                             |
-| TB10 | marketing and web             | shared parent-domain cookies                |
+| ID   | Between                                  | Credential                                                                          |
+| ---- | ---------------------------------------- | ----------------------------------------------------------------------------------- |
+| TB1  | browser and web SSR                      | cookie                                                                              |
+| TB2  | browser and backend directly             | bearer plus CORS (to be removed in Phase 1)                                         |
+| TB3  | web server and backend                   | bearer, server to server                                                            |
+| TB4  | backend and Postgres                     | TLS                                                                                 |
+| TB5  | backend and WorkOS API                   | API key                                                                             |
+| TB6  | backend and bank providers               | user tokens, fixed hosts                                                            |
+| TB7  | AI client and `/mcp`                     | PAT                                                                                 |
+| TB8  | tool output and LLM context              | stored third-party text                                                             |
+| TB9  | CI and GitHub/Railway secrets            |                                                                                     |
+| TB10 | marketing and web                        | shared parent-domain cookies                                                        |
+| TB11 | backend and Frankfurter (exchange rates) | none; fixed host, no redirects, the answer checked and cut to the listed currencies |
 
 ## Principal risks and mitigation tasks
 

@@ -59,6 +59,8 @@ export const MODULE_DEPENDENCIES: Readonly<Record<string, ReadonlyArray<string>>
   "split-costs": [],
   // Business: a company's own costs, kept apart from the person's money, so it imports nothing.
   business: [],
+  // The world's exchange rates by day: public figures, with nothing about a person.
+  "exchange-rates": [],
   // GET /workspace: each list read by its own module's service inside one read-only transaction;
   // privacy: that transaction runs outside the user-data write fence, as the export's does.
   workspace: ["budget", "finance", "privacy", "profile", "tax"],

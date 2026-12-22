@@ -30,6 +30,7 @@ export type MatrixRow =
         | "ask"
         | "check-in-reminders"
         | "receipt-reading"
+        | "exchange-rates"
         | "split-costs"
         | "business";
     }
@@ -63,6 +64,7 @@ const billing = { status: "covered", spec: "billing" } as const;
 const receiptReading = { status: "covered", spec: "receipt-reading" } as const;
 const ask = { status: "covered", spec: "ask" } as const;
 const checkInReminders = { status: "covered", spec: "check-in-reminders" } as const;
+const exchangeRates = { status: "covered", spec: "exchange-rates" } as const;
 const splitCosts = { status: "covered", spec: "split-costs" } as const;
 const business = { status: "covered", spec: "business" } as const;
 const mcpTransport = {
@@ -248,6 +250,9 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
     status: "public",
     reason: "the area keys on for everyone, for the marketing site: no user data, no user ids",
   },
+
+  // Public rates, for anyone signed in with Group expenses open.
+  "GET /exchange-rates/:date": exchangeRates,
 
   // Split costs: signed-in people only; a group answers only the people in it.
   "GET /split-groups": splitCosts,

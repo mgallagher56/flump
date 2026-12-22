@@ -24,6 +24,7 @@ export * from "./debt-payoff-goal.js";
 export * from "./debt-payoff.js";
 export * from "./deposit-timeline.js";
 export * from "./disclaimers.js";
+export * from "./exchange-rates.js";
 export * from "./figure-working.js";
 export * from "./forecast.js";
 export * from "./health-score.js";

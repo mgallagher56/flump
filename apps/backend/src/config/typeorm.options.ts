@@ -22,6 +22,7 @@ import { CheckInReminderConsent } from "../entities/check-in-reminder-consent.en
 import { CheckInReminderSend } from "../entities/check-in-reminder-send.entity";
 import { Consent } from "../entities/consent.entity";
 import { EntitlementGrant } from "../entities/entitlement-grant.entity";
+import { ExchangeRateDay } from "../entities/exchange-rate-day.entity";
 import { FeatureReview } from "../entities/feature-review.entity";
 import { FeatureState } from "../entities/feature-state.entity";
 import { FeedbackReport } from "../entities/feedback-report.entity";
@@ -109,6 +110,7 @@ export const ENTITIES: Array<abstract new (...args: never) => object> = [
   HouseholdSharedAccount,
   ReceiptObjectDeletion,
   FeatureState,
+  ExchangeRateDay,
   FeatureReview,
   FeedbackReport,
   BillingCustomer,

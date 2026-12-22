@@ -28,6 +28,7 @@ import { budgetEntryHandler } from "./modules/budget/budget-entry-change.handler
 import { BudgetModule } from "./modules/budget/budget.module";
 import { BusinessModule } from "./modules/business/business.module";
 import { CheckInRemindersModule } from "./modules/check-in-reminders/check-in-reminders.module";
+import { ExchangeRatesModule } from "./modules/exchange-rates/exchange-rates.module";
 import { accountHandler } from "./modules/finance/account-change.handler";
 import { debtPayoffGoalHandler } from "./modules/finance/debt-payoff-goal-change.handler";
 import { FinanceModule } from "./modules/finance/finance.module";
@@ -125,6 +126,7 @@ const changeHandlers: Record<ChangeKind, ChangeHandler> = {
     HouseholdModule,
     SplitCostsModule,
     BusinessModule,
+    ExchangeRatesModule,
     SessionModule,
   ],
   controllers: [AppController, HealthController],
