@@ -1,3 +1,4 @@
+import { differenceSentence, FORECAST_COPY, forecastSummary } from "@flump/copy/historyForecast";
 import {
   forecastAddedLaterSentence,
   forecastFlatSentence,
@@ -60,31 +61,6 @@ import {
   forecastStack,
   forecastText,
 } from "./ForecastComparison.styles";
-
-/** The section's fixed words (E30 v2 V4). Neutral whichever figure is higher (R1). */
-export const FORECAST_COPY = {
-  chartTitle: "Recorded net worth against the estimate",
-  method:
-    "The estimate starts from your recorded net worth in the month you pick. Each account then grows or pays down at its saved rate and monthly payment.",
-  pastRates: "It uses today's saved rates and payments for past months too.",
-  startLabel: "Start month",
-  figureLabel: "Difference from the estimate",
-  recorded: "Recorded",
-  estimate: "Estimate",
-  notRecorded: "Not recorded",
-  tableCaption: "Recorded net worth and the estimate by month",
-  differenceColumn: "Recorded minus estimate",
-} as const;
-
-/** "Your recorded net worth was £120 different from the estimate in March 2026." */
-export const differenceSentence = (sizeText: string, size: number, monthName: string): string =>
-  size === 0
-    ? `Your recorded net worth was the same as the estimate in ${monthName}.`
-    : `Your recorded net worth was ${sizeText} different from the estimate in ${monthName}.`;
-
-/** The chart summary, two figures: "In March 2026 your recorded net worth was £A and the estimate was £B." */
-export const forecastSummary = (monthName: string, recorded: string, estimate: string): string =>
-  `In ${monthName} your recorded net worth was ${recorded} and the estimate was ${estimate}.`;
 
 export interface ForecastComparisonProps {
   accounts: ReadonlyArray<CheckInAccountInput>;
@@ -217,7 +193,7 @@ export const ForecastComparison: FC<ForecastComparisonProps> = ({
                 swatch: "dashed",
               },
             ]}
-            label="Lines on the chart"
+            label={FORECAST_COPY.keyLabel}
           />
         }
         pointCount={months.length}

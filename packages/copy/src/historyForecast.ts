@@ -1,13 +1,14 @@
 /**
- * Net worth history's "Show recorded against estimate" (E30 v2 V4 on the phone), copied from web's
- * `ForecastComparison` (`FORECAST_COPY`, `differenceSentence`, `forecastSummary`) and the drawer's
- * words in `SnapshotHistoryPage`'s `HISTORY_COPY`. Web's `historyForecastCopyParity.test.tsx` pins
- * each one to web's own. Neutral whichever figure is higher (advice policy R1).
+ * Net worth history's "Show recorded against estimate" words (E30 v2 V4), read by web's
+ * `ForecastComparison` and `SnapshotHistoryPage` and the phone's net worth history, so one edit
+ * here changes both. Words only one app shows say "Web." or "Phone." on their line. Neutral
+ * whichever figure is higher (advice policy R1).
  */
 
 export const FORECAST_COPY = {
-  /** Web's quiet drawer. */
+  /** The quiet drawer. */
   show: "Show recorded against estimate",
+  /** Phone. */
   hide: "Hide recorded against estimate",
   chartTitle: "Recorded net worth against the estimate",
   method:
@@ -20,16 +21,16 @@ export const FORECAST_COPY = {
   notRecorded: "Not recorded",
   tableCaption: "Recorded net worth and the estimate by month",
   differenceColumn: "Recorded minus estimate",
-  /** Web's legend label. */
+  /** The chart legend's label. */
   keyLabel: "Lines on the chart",
 } as const;
 
-/** Web's `differenceSentence`: "Your recorded net worth was £120 different from the estimate in March 2026." */
+/** "Your recorded net worth was £120 different from the estimate in March 2026." */
 export const differenceSentence = (sizeText: string, size: number, monthName: string): string =>
   size === 0
     ? `Your recorded net worth was the same as the estimate in ${monthName}.`
     : `Your recorded net worth was ${sizeText} different from the estimate in ${monthName}.`;
 
-/** Web's `forecastSummary`: "In March 2026 your recorded net worth was £A and the estimate was £B." */
+/** "In March 2026 your recorded net worth was £A and the estimate was £B." */
 export const forecastSummary = (monthName: string, recorded: string, estimate: string): string =>
   `In ${monthName} your recorded net worth was ${recorded} and the estimate was ${estimate}.`;
