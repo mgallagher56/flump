@@ -122,10 +122,13 @@ describe.skipIf(dbMode === "skip")("authz: rollout flags (real Postgres)", () =>
 
   it("GET /features: with nothing set every area is on for everyone, up to its older switch", async () => {
     // HOUSEHOLD_ENABLED is unset here, so household stays off under its ceiling (env-ceilings.ts);
-    // plus, ask, budgetDates and driveReceipts ship dark (default "off") until enabled by the owner,
-    // and ASK_ENABLED is unset.
+    // plus, ask, budgetDates, driveReceipts and parentalLeave ship dark (default "off") until
+    // enabled by the owner, and ASK_ENABLED is unset.
     const open = FEATURE_KEYS.filter(
-      (key) => !["household", "plus", "ask", "budgetDates", "driveReceipts"].includes(key),
+      (key) =>
+        !["household", "plus", "ask", "budgetDates", "driveReceipts", "parentalLeave"].includes(
+          key,
+        ),
     );
     expect(await featuresOf(h.tokens.a)).toEqual(open);
     expect(await featuresOf(h.tokens.b)).toEqual(open);
@@ -488,14 +491,21 @@ describe.skipIf(dbMode === "skip")("authz: rollout flags (real Postgres)", () =>
     const { features } = parseBody(PublicFeatureListResponse, res.body);
     // Tests run outside production, so the bank and MCP switches are open to all; HOUSEHOLD_ENABLED
     // is unset, so household stays out. Plus has no row and starts off (FEATURE_DEFAULTS), so it
-    // stays out too, and so do ask (default "off", ASK_ENABLED unset), budgetDates and driveReceipts
-    // (default "off").
+    // stays out too, and so do ask (default "off", ASK_ENABLED unset), budgetDates,
+    // driveReceipts and parentalLeave (default "off").
     expect(features).toEqual(
       FEATURE_KEYS.filter(
         (key) =>
-          !["savings", "debt", "household", "plus", "ask", "budgetDates", "driveReceipts"].includes(
-            key,
-          ),
+          ![
+            "savings",
+            "debt",
+            "household",
+            "plus",
+            "ask",
+            "budgetDates",
+            "driveReceipts",
+            "parentalLeave",
+          ].includes(key),
       ),
     );
   });
