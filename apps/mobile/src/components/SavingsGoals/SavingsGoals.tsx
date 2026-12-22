@@ -18,6 +18,7 @@ import { SectionHeader } from "../SectionHeader/SectionHeader";
 import { SheetModal } from "../SheetModal/SheetModal";
 import { Text } from "../Text/Text";
 import { Toast } from "../Toast/Toast";
+import type { ToastTone } from "../Toast/Toast";
 import { createStyles } from "./SavingsGoals.styles";
 
 /** One goal as the section shows it, in the engine's words. */
@@ -115,7 +116,9 @@ export function SavingsGoals({
   const [removing, setRemoving] = useState<AppGoal | null>(null);
   // Outside the sheet: a failed remove, and what the last save did.
   const [listError, setListError] = useState<string | null>(null);
-  const [toast, setToast] = useState<{ message: string; count: number } | null>(null);
+  const [toast, setToast] = useState<{ message: string; tone: ToastTone; count: number } | null>(
+    null,
+  );
   const sheetScroll = useRef<ScreenHandle>(null);
   // The same add tried again keeps its key, so one that landed but lost its answer is not made twice.
   const lastAdd = useRef<{ sheet: string; body: string; key: string } | null>(null);
@@ -124,11 +127,11 @@ export function SavingsGoals({
   // A change sheet whose goal left the list (a 412's fresh read found it removed elsewhere).
   const goneWhileOpen = sheet?.mode === "change" && record === undefined && !saving;
   const canAdd = !legacy && accounts.length > 0 && !offline && status === "ready";
-  const done = (message: string) => {
+  const done = (message: string, tone: ToastTone = "done") => {
     setSheet(null);
     setError(null);
     setListError(null);
-    setToast((t) => ({ message, count: (t?.count ?? 0) + 1 }));
+    setToast((t) => ({ message, tone, count: (t?.count ?? 0) + 1 }));
   };
   const open = (next: Sheet) => {
     setError(null);
@@ -160,7 +163,7 @@ export function SavingsGoals({
     setSaving(false);
     if (result.status === "gone") {
       // Nothing left to change: the sheet closes and says why.
-      done(GOAL_FORM.removedElsewhere);
+      done(GOAL_FORM.removedElsewhere, "notice");
       return;
     }
     const words = failedWords(result);
@@ -251,7 +254,7 @@ export function SavingsGoals({
       ) : null}
       {status === "error" ? (
         <>
-          <InlineAlert message={GOALS.loadError} testID={`${testID}-error`} />
+          <InlineAlert haptic={false} message={GOALS.loadError} testID={`${testID}-error`} />
           {onRetry ? (
             <Button
               label={GOALS.tryAgain}
@@ -310,7 +313,12 @@ export function SavingsGoals({
       ) : null}
       {listError ? <InlineAlert message={listError} testID={`${testID}-list-error`} /> : null}
       {toast ? (
-        <Toast key={toast.count} message={toast.message} testID={`${testID}-toast`} />
+        <Toast
+          key={toast.count}
+          message={toast.message}
+          tone={toast.tone}
+          testID={`${testID}-toast`}
+        />
       ) : null}
       <SheetModal
         visible={sheet !== null && initial !== null}
@@ -339,7 +347,7 @@ export function SavingsGoals({
         ) : null}
       </SheetModal>
       {removing ? (
-        // The platform's own alert, above the sheet when one is open.
+        // The question, above the sheet when one is open.
         <ConfirmDialog
           visible
           title={removeGoalTitle(titleOf(removing))}

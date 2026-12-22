@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Platform, View } from "react-native";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
+import { selectionHaptic } from "../../device/haptics";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText } from "../../theme/useTextScale";
 import { pressedStyle } from "../Button/Button.styles";
@@ -90,6 +91,7 @@ export function Switch({
           ? undefined
           : () => {
               markEdited();
+              selectionHaptic();
               onValueChange(!value);
             }
       }

@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
+import { problemHaptic } from "../../device/haptics";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Text } from "../Text/Text";
 import { createStyles } from "./InlineAlert.styles";
@@ -15,18 +16,25 @@ export interface InlineAlertProps {
    * caller already reads it out on both platforms, so it is never said twice.
    */
   announce?: boolean;
+  /**
+   * The error tap a problem gives (default true). Off where the person did nothing that failed just
+   * now: a read that failed as the page opened, a line that comes and goes while they type, or a
+   * notice beside a saved message, which has its own tap.
+   */
+  haptic?: boolean;
   testID?: string;
 }
 
 /**
  * A message in the flow of the screen, read out by screen readers when it appears: Android through
  * the live region, iOS (where a live region is not read) through an announcement, as web's
- * role="alert". Not a toast: it stays until the next action, so nobody has to catch it in time.
+ * role="alert". A problem also gives the phone's error tap (CROSS-PLATFORM section 5). Not a toast: it stays until the next action, so nobody has to catch it in time.
  */
 export function InlineAlert({
   message,
   tone = "danger",
   announce = true,
+  haptic = true,
   testID,
 }: InlineAlertProps) {
   const theme = useTheme();
@@ -36,6 +44,11 @@ export function InlineAlert({
       AccessibilityInfo.announceForAccessibility(message);
     }
   }, [announce, message]);
+  useEffect(() => {
+    if (haptic && tone === "danger" && message) {
+      problemHaptic();
+    }
+  }, [haptic, tone, message]);
   return (
     <View
       accessible

@@ -1,5 +1,5 @@
 import { light } from "@flump/tokens/native";
-import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Dimensions, Linking, StyleSheet } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { OFFLINE_EDITS } from "../../copy/offline";
@@ -290,6 +290,16 @@ describe("Home", () => {
     await screen.findByTestId("home-hero");
     expect(screen.queryByTestId("home-open-accounts")).toBeNull();
     expect(screen.queryByTestId("home-view-history")).toBeNull();
+  });
+
+  it("the hero's two links share one line, in one style, wrapping when they do not fit", async () => {
+    await home(fakeApi(routes(household(RISING))));
+    const row = await screen.findByTestId("home-hero-links");
+    expect(viewStyle(row.props.style)).toMatchObject({ flexDirection: "row", flexWrap: "wrap" });
+    const links = within(row).getAllByRole("link");
+    expect(links).toHaveLength(2);
+    const [first, second] = links.map((link) => viewStyle(link.props.style));
+    expect(first).toEqual(second);
   });
 
   it("empty accounts still offer Add an account in the app, never the website (S8)", async () => {

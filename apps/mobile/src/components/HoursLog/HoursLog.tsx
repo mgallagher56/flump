@@ -148,7 +148,7 @@ export function HoursLog({
     <View style={styles.base} testID={testID}>
       <SectionHeader title={HOURS_LOG.title} description={HOURS_LOG.description} />
       {loadError ? (
-        <InlineAlert message={loadError} testID={`${testID}-load-error`} />
+        <InlineAlert haptic={false} message={loadError} testID={`${testID}-load-error`} />
       ) : (
         <Text tabular testID={`${testID}-summary`}>
           {hoursLogSummary(list?.loggedHoursAWeek ?? null, usualHoursAWeek)}

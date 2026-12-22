@@ -530,11 +530,7 @@ export function ConnectAi({
             void handleConfirmRevoke(target);
           }
         }}
-        onCancel={() => {
-          if (!data.revoking) {
-            setRevokeTarget(null);
-          }
-        }}
+        onCancel={() => setRevokeTarget(null)}
       />
     </Screen>
   );

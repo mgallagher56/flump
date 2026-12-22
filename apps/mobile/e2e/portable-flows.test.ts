@@ -4,7 +4,7 @@
 /**
  * Keeps Maestro flows portable between Android and iOS (E12 S18 ruling 12):
  * - keyboard dismissal goes through `subflows/hide-keyboard.yaml`, so a per-platform fix lands once,
- * - native alert taps go through `subflows/confirm-alert.yaml` (iOS has no `android:id/button*`),
+ * - confirmation taps go through `subflows/confirm-alert.yaml` (iOS has no `android:id/button*`),
  * - going back goes through `subflows/go-back.yaml`, and closing the share sheet through
  *   `subflows/close-share-sheet.yaml` (Maestro's `back` is Android only),
  *   and every call passes BUTTON "positive" or "negative", a non-empty LABEL and a TITLE ending in an

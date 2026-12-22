@@ -27,7 +27,6 @@ export const createStyles = (theme: Theme, side: number = theme.spacing["page.gu
       gap: theme.spacing["2"],
       paddingLeft: theme.spacing["page.gutter.sm"],
       paddingRight: theme.spacing["1"],
-      paddingVertical: theme.spacing["1"],
     },
     // Back sits where the gutter would, at the start of the bar.
     rowWithBack: { paddingLeft: theme.spacing["1"] },
@@ -37,16 +36,20 @@ export const createStyles = (theme: Theme, side: number = theme.spacing["page.gu
     titleBlock: {
       marginHorizontal: side,
       marginTop: theme.spacing["4"],
-      marginBottom: theme.spacing["2"],
+      marginBottom: theme.spacing["1"],
     },
     // Under the buttons the title sits close, in the same band; with no buttons it keeps the full
     // space under the status bar.
-    titleBlockUnderButtons: { marginTop: theme.spacing["1"] },
+    titleBlockUnderButtons: { marginTop: theme.spacing["0"] },
     // With orbs the band is at least the orb group's height, so the orbs sit inside the header and
     // never hang over the rows scrolled under it; the clip keeps anything ornamental inside too.
     titleBlockWithOrbs: { minHeight: ORB_GROUP_BOX.height, overflow: "hidden" },
-    // Web's title stops the orb group's width short of the edge (PageHeader.styles, 112px).
-    titleBesideOrbs: { paddingRight: ORB_GROUP_BOX.width },
+    // The title stops the orb group's width short of the edge, as web's does (PageHeader.styles).
+    // The heading font's g and y reach a little below its tight line, so the clip leaves them room.
+    titleBesideOrbs: {
+      paddingRight: ORB_GROUP_BOX.width,
+      paddingBottom: theme.spacing["1"],
+    },
     // The glyph keeps this padding inside the button: at 200% text the icon fills 48 points, so the
     // button grows rather than put the glyph against the screen edge (PauseMotionButton matches).
     menu: {

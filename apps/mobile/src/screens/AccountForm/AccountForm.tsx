@@ -1,4 +1,4 @@
-import { ACCOUNT_FORM, DELETE_ACCOUNT } from "@flump/copy/accountForms";
+import { ACCOUNT_FORM, DELETE_ACCOUNT, FIX_FIELDS } from "@flump/copy/accountForms";
 import { ACCOUNT, ACCOUNTS, TYPE_LABEL } from "@flump/copy/accounts";
 import { PAST_POT_MONTHLY } from "@flump/copy/pension";
 import {
@@ -280,7 +280,7 @@ function AccountForm(props: AccountFormProps) {
 /**
  * Add or edit one account (E12 S8, plan 9.9b), with web's fields for its type, web's words and
  * web's rules from the engine's shared form logic. Delete sits inside edit, as web's, and asks
- * first with the platform's own alert, saying what is removed.
+ * first with `ConfirmDialog`, saying what is removed.
  */
 function TypedAccountForm({
   mode,
@@ -318,8 +318,14 @@ function TypedAccountForm({
           <InlineAlert tone="info" message={OFFLINE_EDITS.formNote} testID="account-form-later" />
         ) : null}
         {form.alert ? (
-          // useAccountForm reads it out on both platforms.
-          <InlineAlert message={form.alert} announce={false} testID="account-form-alert" />
+          // useAccountForm reads it out on both platforms. "Fix the fields" goes and comes back as
+          // the person types, so it gives no buzz.
+          <InlineAlert
+            message={form.alert}
+            announce={false}
+            haptic={form.alert !== FIX_FIELDS}
+            testID="account-form-alert"
+          />
         ) : null}
         <Fields form={form} landlordOn={landlordOn} onChooseHome={onChooseHome} />
         <Button
@@ -800,7 +806,12 @@ function HomeAccountForm({
           <InlineAlert tone="info" message={SAVE_NEEDS_CONNECTION} testID="account-form-offline" />
         ) : null}
         {form.alert ? (
-          <InlineAlert message={form.alert} announce={false} testID="account-form-alert" />
+          <InlineAlert
+            message={form.alert}
+            announce={false}
+            haptic={form.alert !== FIX_FIELDS}
+            testID="account-form-alert"
+          />
         ) : null}
         <HomeFields
           form={form}

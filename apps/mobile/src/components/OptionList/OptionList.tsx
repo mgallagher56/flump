@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Platform, View } from "react-native";
 import { tabPosition } from "../../copy/navigation";
+import { selectionHaptic } from "../../device/haptics";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { pressedStyle } from "../Button/Button.styles";
 import { Pressable } from "../Pressable/Pressable";
@@ -109,6 +110,7 @@ export function OptionList<T extends string>({
               onPress={() => {
                 if (!chosen && !disabled) {
                   markEdited();
+                  selectionHaptic();
                   onChange(option.value);
                 }
               }}

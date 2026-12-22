@@ -109,7 +109,7 @@ export function Accounts({
   return (
     <HideAmountsContext.Provider value={amounts}>
       <Screen edges={TAB_EDGES} column="wide" testID="accounts" onRefresh={refresh}>
-        <Toast message={notice} testID="accounts-notice" />
+        <Toast message={notice} tone="notice" testID="accounts-notice" />
         {kept ? <Toast key={kept.count} message={kept.message} testID="accounts-kept" /> : null}
         <Body
           state={state}

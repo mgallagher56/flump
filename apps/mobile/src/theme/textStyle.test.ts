@@ -1,8 +1,8 @@
 import { textStyles } from "@flump/tokens/native";
-import { textStyle } from "./textStyle";
+import { HEADING_FONT, textStyle } from "./textStyle";
 
 describe("textStyle", () => {
-  it("copies the token's size, weight and line height and drops the font role", () => {
+  it("copies the token's size, weight and line height, in the phone's own font", () => {
     // body.md in the tokens: 16 px, weight 400, line height 24.
     expect(textStyle("body.md")).toEqual({
       fontSize: 16,
@@ -19,8 +19,9 @@ describe("textStyle", () => {
   it("draws the page title at web's phone size: the clamp's minimum", () => {
     // pageTitle in the tokens: clamp(2rem, 1.45rem + 1.8vw, 3rem), line height 1.15 and -0.02em.
     // At 390 points 1.45rem + 1.8vw is 23.2 + 7.02 = 30.2, under 2rem, so 32; 32 x 1.15 = 36.8;
-    // 32 x -0.02 = -0.64. The font role is dropped, as for the fixed styles.
+    // 32 x -0.02 = -0.64.
     expect(textStyle("pageTitle")).toEqual({
+      fontFamily: HEADING_FONT,
       fontSize: 32,
       fontWeight: "700",
       lineHeight: 36.8,
@@ -38,6 +39,15 @@ describe("textStyle", () => {
       letterSpacing: -0.72,
       fontVariant: ["tabular-nums"],
     });
+  });
+
+  it("puts every heading in the brand's heading font, and nothing else", () => {
+    for (const key of ["pageTitle", "heading.lg", "heading.md", "heading.sm"] as const) {
+      expect(textStyle(key).fontFamily).toBe(HEADING_FONT);
+    }
+    for (const key of ["body.md", "label.md", "numeric.kpi", "numeric.hero"] as const) {
+      expect(textStyle(key)).not.toHaveProperty("fontFamily");
+    }
   });
 
   it("reads the tokens rather than a copy", () => {

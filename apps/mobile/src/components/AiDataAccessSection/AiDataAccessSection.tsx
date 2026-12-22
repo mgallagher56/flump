@@ -41,7 +41,7 @@ const sameSets = (a: ReadonlyArray<AiDataSet>, b: ReadonlyArray<AiDataSet>) =>
 /**
  * What AI can use (web's `AiDataAccessCard`, owner 20 Dec 2026): one switch per data set and the
  * names and details switch, all off until the person turns them on, saved together with Save.
- * Turning names and details on asks first through the platform alert; turning it off does not. A
+ * Turning names and details on asks first through `ConfirmDialog`; turning it off does not. A
  * set whose area is not open is not offered, and a choice saved for it earlier is kept as it was.
  *
  * The screen remounts it on each new saved version, so the switches start from what is saved.
@@ -102,7 +102,11 @@ export function AiDataAccessSection({
     body =
       status === "failed" ? (
         <>
-          <InlineAlert message={AI_DATA_ACCESS.loadFailed} testID="ai-data-access-load-error" />
+          <InlineAlert
+            haptic={false}
+            message={AI_DATA_ACCESS.loadFailed}
+            testID="ai-data-access-load-error"
+          />
           <View style={styles.actionRow}>
             <Button
               label={AI_DATA_ACCESS.tryAgain}

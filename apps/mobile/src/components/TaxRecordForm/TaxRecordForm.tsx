@@ -357,7 +357,7 @@ export function TaxRecordForm({
       ) : null}
       {error ? <InlineAlert message={error} testID={`${testID}-error`} /> : null}
       {tried && invalid !== null ? (
-        <InlineAlert message={FIX_FIELDS} testID={`${testID}-fix`} />
+        <InlineAlert haptic={false} message={FIX_FIELDS} testID={`${testID}-fix`} />
       ) : null}
       <FormField
         label={RECORD_FORM.name}
@@ -482,7 +482,7 @@ export function TaxRecordForm({
           testID={`${testID}-category`}
         />
         {tried && categoryError ? (
-          <InlineAlert message={categoryError} testID={`${testID}-category-error`} />
+          <InlineAlert haptic={false} message={categoryError} testID={`${testID}-category-error`} />
         ) : null}
         <FormField label={RECORD_FORM.notes}>
           <TextField

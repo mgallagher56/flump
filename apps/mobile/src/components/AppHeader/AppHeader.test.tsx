@@ -272,21 +272,21 @@ describe("AppHeader", () => {
     });
     afterEach(() => jest.restoreAllMocks());
 
-    it("at the normal text size: three orbs, and the title stops 112 points short of them", async () => {
+    it("at the normal text size: three orbs, and the title stops 80 points short of them", async () => {
       phone(1);
       await draw({ title: "Accounts", onOpenMenu: () => {}, orbArea: "accounts" });
       expect(screen.getByTestId("header-orbs", { includeHiddenElements: true })).toBeTruthy();
       expect(screen.queryByTestId("header-orbs")).toBeNull();
-      expect(titleStyle("Accounts").paddingRight).toBe(112);
+      expect(titleStyle("Accounts").paddingRight).toBe(80);
     });
 
-    it("the orbs stay inside the header: the band is at least their 56 points, clipped, and touches pass", async () => {
-      // Device check (M1 step 5): the 56 point group hung below a 45 point band over the rows
+    it("the orbs stay inside the header: the band is at least their 40 points, clipped, and touches pass", async () => {
+      // Device check (M1 step 5): the group, then 56 points, hung below a 45 point band over the rows
       // scrolled under the header.
       phone(1);
       await draw({ title: "Accounts", onOpenMenu: () => {}, orbArea: "accounts" });
       const band = viewStyle(screen.getByTestId("header-title-block").props.style);
-      expect(band).toMatchObject({ minHeight: 56, overflow: "hidden" });
+      expect(band).toMatchObject({ minHeight: 40, overflow: "hidden" });
       expect(
         screen.getByTestId("header-orbs", { includeHiddenElements: true }).props.pointerEvents,
       ).toBe("none");

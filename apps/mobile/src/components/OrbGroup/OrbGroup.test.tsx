@@ -94,24 +94,24 @@ describe("OrbGroup", () => {
     expect(screen.queryByTestId("o")).toBeNull();
   });
 
-  it("sits in web's 112 by 56 box with web's phone slots, each round and drawn at 140%", async () => {
+  it("sits in an 80 by 40 box, web's phone group at five sevenths, each orb round and drawn at 140%", async () => {
     await draw("accounts");
     expect(StyleSheet.flatten(screen.getByTestId("o", HIDDEN).props.style)).toMatchObject({
       position: "absolute",
       top: 0,
       right: 0,
-      width: 112,
-      height: 56,
+      width: 80,
+      height: 40,
     });
     const slot = (n: number) => viewStyle(screen.getByTestId(`o-${n}`, HIDDEN).props.style);
-    expect(slot(1)).toMatchObject({ width: 48, height: 48, borderRadius: 24, right: 22, top: 0 });
-    expect(slot(2)).toMatchObject({ width: 24, height: 24, right: 0, top: 30 });
-    expect(slot(3)).toMatchObject({ width: 16, height: 16, right: 80, top: 34 });
+    expect(slot(1)).toMatchObject({ width: 34, height: 34, borderRadius: 17, right: 16, top: 0 });
+    expect(slot(2)).toMatchObject({ width: 17, height: 17, right: 0, top: 21 });
+    expect(slot(3)).toMatchObject({ width: 11, height: 11, right: 57, top: 24 });
     expect(slot(1).overflow).toBe("hidden");
     const image = asElement(screen.getByTestId("o-1", HIDDEN).children[0]);
     const picture = viewStyle(image?.props.style);
-    expect(picture.width).toBeCloseTo(67.2, 6);
-    expect(picture.left).toBeCloseTo(-9.6, 6);
+    expect(picture.width).toBeCloseTo(47.6, 6);
+    expect(picture.left).toBeCloseTo(-6.8, 6);
   });
 
   it("draws nothing under Reduce transparency, as the grain", async () => {
@@ -219,8 +219,8 @@ describe("OrbGroup drift (A4, G6)", () => {
       expect(transformOf(slot)).toEqual(DRIFTING);
     }
     // Slot 1's phase is 0, so at the clock's start it is at rest across and in size, and a quarter
-    // cycle into its up-and-down move (half way, 1.5 of its 3 points); slot 2 is 0.075 further on.
-    expect(transformOf(1)).toEqual([{ translateX: 0 }, { translateY: 1.5 }, { scale: 1 }]);
+    // cycle into its up-and-down move (half way, 1 of its 2 points); slot 2 is 0.075 further on.
+    expect(transformOf(1)).toEqual([{ translateX: 0 }, { translateY: 1 }, { scale: 1 }]);
     expect(transformOf(2)).not.toEqual(transformOf(1));
   });
 

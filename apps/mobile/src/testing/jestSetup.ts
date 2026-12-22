@@ -29,6 +29,15 @@ if (typedArray !== null) {
   }
 }
 
+// The phone's haptics: jest-expo's stub of the native module answers nothing, where the real one
+// answers a promise the app catches. `src/device/haptics.test.ts` checks the calls.
+jest.mock("expo-haptics", () => ({
+  ...jest.requireActual<object>("expo-haptics"),
+  notificationAsync: jest.fn(() => Promise.resolve()),
+  selectionAsync: jest.fn(() => Promise.resolve()),
+  performAndroidHapticsAsync: jest.fn(() => Promise.resolve()),
+}));
+
 // react-native-purchases (RevenueCat) ships ES modules Jest cannot load, and Settings' plan control
 // reaches it through every route test. No test talks to the real store: the plus tests pass a fake
 // `PlusPurchases`, and without a RevenueCat key the app's own instance never calls the SDK.

@@ -140,7 +140,9 @@ export function GoalForm({
         <InlineAlert tone="info" message={SAVE_NEEDS_CONNECTION} testID={`${testID}-offline`} />
       ) : null}
       {error ? <InlineAlert message={error} testID={`${testID}-error`} /> : null}
-      {invalid ? <InlineAlert message={GOAL_FORM.fixFields} testID={`${testID}-fix`} /> : null}
+      {invalid ? (
+        <InlineAlert haptic={false} message={GOAL_FORM.fixFields} testID={`${testID}-fix`} />
+      ) : null}
       <FormField label={GOAL_FORM.label} error={shown(labelProblem)}>
         <TextField
           value={label}

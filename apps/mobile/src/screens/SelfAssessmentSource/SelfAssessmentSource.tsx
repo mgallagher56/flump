@@ -32,6 +32,7 @@ import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
 import { TaxRecordList } from "../../components/TaxRecordList/TaxRecordList";
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
+import type { ToastTone } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useSelfAssessmentSourceData } from "../../features/tax/useSelfAssessmentData";
@@ -212,7 +213,11 @@ function Ready({
   const yearParam = taxYearToParam(taxYear);
   const yearLink = links.website(links.yearRoute(yearParam));
   const label = SOURCE_LABEL[source];
-  const [toast, setToast] = useState<{ message: string; count: number } | null>(null);
+  const [toast, setToast] = useState<{
+    message: string;
+    tone: ToastTone | undefined;
+    count: number;
+  } | null>(null);
   const [receiptNotice, setReceiptNotice] = useState<ReceiptNotice | null>(null);
   const toasts = useRef(0);
   useEffect(() => {
@@ -251,10 +256,16 @@ function Ready({
   return (
     <>
       {toast ? (
-        <Toast key={toast.count} message={toast.message} testID="self-assessment-source-toast" />
+        <Toast
+          key={toast.count}
+          message={toast.message}
+          tone={toast.tone}
+          testID="self-assessment-source-toast"
+        />
       ) : null}
       {receiptNotice ? (
         <InlineAlert
+          haptic={false}
           tone={receiptNotice.tone}
           message={receiptNotice.message}
           // Said by `useReceiptNoticeShown` on both platforms, after the saved toast, so once.
@@ -398,11 +409,11 @@ function Ready({
         yearLink={yearLink}
         offline={offline}
         onClose={() => setSheet(null)}
-        onDone={(message, notice) => {
+        onDone={(message, notice, tone) => {
           setReceiptNotice(notice ?? null);
           setSheet(null);
           toasts.current += 1;
-          setToast({ message, count: toasts.current });
+          setToast({ message, tone, count: toasts.current });
         }}
       />
     </>

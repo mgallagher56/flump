@@ -2,6 +2,7 @@ import { ACCOUNT_FORM_TYPES, accountFieldSet } from "@flump/finance-engine/accou
 import { setDisplayCurrency } from "@flump/format";
 import { spacing } from "@flump/tokens/native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { notificationAsync } from "expo-haptics";
 import { AccessibilityInfo, Alert } from "react-native";
 import { Text } from "../../components/Text/Text";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
@@ -478,6 +479,20 @@ describe("AccountForm: add", () => {
     await type("account-form-balance", "500");
     expect(screen.queryByText("Enter the balance. Use 0 if it is empty.")).toBeNull();
     expect(screen.queryByTestId("account-form-alert")).toBeNull();
+  });
+
+  it("gives no error buzz as the fix-the-fields message goes and comes back while typing", async () => {
+    jest.mocked(notificationAsync).mockClear();
+    await form(fakeApi(routes(household())), { kind: "add" });
+    await choose("account-form-type", "Saving");
+    await type("account-form-balance", "500");
+    await save();
+    expect(screen.getByTestId("account-form-alert")).toBeOnTheScreen();
+    await type("account-form-name", "Holiday fund");
+    expect(screen.queryByTestId("account-form-alert")).toBeNull();
+    await type("account-form-name", "");
+    expect(screen.getByTestId("account-form-alert")).toBeOnTheScreen();
+    expect(notificationAsync).not.toHaveBeenCalled();
   });
 
   it("recomputes negative balance errors in both directions when switching account types", async () => {
