@@ -1,4 +1,18 @@
 import {
+  bandHelper,
+  DEPOSIT,
+  depositLabel,
+  depositValue,
+  INCOME,
+  incomeNote,
+  PAYMENT,
+  paymentNote,
+  resultAnnouncement,
+  spanText,
+  staleNotice,
+  ZONE,
+} from "@flump/copy/mortgageEstimates";
+import {
   depositDrawerStartsOpen,
   INCOME_MULTIPLE_LIMITS,
   incomeMultipleView,
@@ -15,20 +29,6 @@ import type {
 } from "@flump/finance-engine/mortgage-estimates";
 import { useMemo } from "react";
 import { View } from "react-native";
-import {
-  bandHelper,
-  DEPOSIT,
-  depositLabel,
-  depositValue,
-  INCOME,
-  incomeNote,
-  PAYMENT,
-  paymentNote,
-  resultAnnouncement,
-  spanText,
-  staleNotice,
-  ZONE,
-} from "../../copy/mortgageEstimates";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
 import { OptionList } from "../OptionList/OptionList";

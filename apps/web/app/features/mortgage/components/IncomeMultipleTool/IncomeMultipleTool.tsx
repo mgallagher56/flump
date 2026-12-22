@@ -1,4 +1,11 @@
 import {
+  DEPOSIT,
+  depositLabel,
+  depositValue,
+  INCOME,
+  incomeNote,
+} from "@flump/copy/mortgageEstimates";
+import {
   depositDrawerStartsOpen,
   estimateSpanText,
   incomeMultipleFallback,
@@ -20,7 +27,6 @@ import {
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 import type { FC } from "react";
-import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { wholePoundsText } from "~/utils/roundEstimate";
 import {
   controlsColumn,
@@ -54,8 +60,6 @@ export interface IncomeMultipleToolProps {
   propertyTax?: PropertyPriceTaxAnswers | null;
 }
 
-const multipleFormat = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
-
 /**
  * Estimates a borrowing range from yearly income before tax, optional second income, and an
  * editable low/high income multiple range (default 4 to 4.5) (E39 sections 4a, 6, 10a MA2).
@@ -75,7 +79,6 @@ export const IncomeMultipleTool: FC<IncomeMultipleToolProps> = ({
   onBuyingCostsChange,
   propertyTax = null,
 }) => {
-  const { formatCurrency } = useFormatCurrency();
   const hintId = useId();
   const [depositOpen, setDepositOpen] = useState(() =>
     depositDrawerStartsOpen(depositGbp, buyingCostsGbp),
@@ -144,8 +147,8 @@ export const IncomeMultipleTool: FC<IncomeMultipleToolProps> = ({
   const depositRow: { label: string; value: string } | undefined =
     row?.loanToValuePct.kind === "range"
       ? {
-          label: `With a ${formatCurrency(row.depositGbp)} deposit`,
-          value: `Property price ${estimateSpanText(row.propertyPrice, wholePoundsText)}, loan to value ${row.loanToValuePct.low}% to ${row.loanToValuePct.high}%`,
+          label: depositLabel(row.depositGbp),
+          value: depositValue(row),
         }
       : undefined;
 
@@ -153,7 +156,7 @@ export const IncomeMultipleTool: FC<IncomeMultipleToolProps> = ({
     <div className={controlsColumn()}>
       <SliderField
         format="currency"
-        label="Yearly income before tax"
+        label={INCOME.primary}
         max={incomeMax}
         min={0}
         step={1000}
@@ -164,7 +167,7 @@ export const IncomeMultipleTool: FC<IncomeMultipleToolProps> = ({
 
       <SliderField
         format="currency"
-        label="Another person's yearly income"
+        label={INCOME.second}
         max={secondIncomeMax}
         min={0}
         step={1000}
@@ -174,12 +177,12 @@ export const IncomeMultipleTool: FC<IncomeMultipleToolProps> = ({
       />
 
       <div className={multipleGroup}>
-        <span className={multipleLabel}>Multiple of yearly income</span>
+        <span className={multipleLabel}>{INCOME.multiples}</span>
         <div className={multipleRow}>
           <div className={multipleInputWrap}>
             <TextInput
               aria-describedby={hintId}
-              aria-label="Lower multiple of yearly income"
+              aria-label={INCOME.low}
               inputMode="decimal"
               value={lowText}
               onBlur={() =>
@@ -203,7 +206,7 @@ export const IncomeMultipleTool: FC<IncomeMultipleToolProps> = ({
           <div className={multipleInputWrap}>
             <TextInput
               aria-describedby={hintId}
-              aria-label="Upper multiple of yearly income"
+              aria-label={INCOME.high}
               inputMode="decimal"
               value={highText}
               onBlur={() =>
@@ -225,8 +228,7 @@ export const IncomeMultipleTool: FC<IncomeMultipleToolProps> = ({
           </div>
         </div>
         <p className={multipleHint} id={hintId}>
-          Assumption: 4 to 4.5 times yearly income. Lenders set their own limits and checks. You can
-          change these.
+          {INCOME.hint}
         </p>
       </div>
 
@@ -237,13 +239,13 @@ export const IncomeMultipleTool: FC<IncomeMultipleToolProps> = ({
           variant="outline"
           onClick={() => setDepositOpen((prev) => !prev)}
         >
-          Deposit and buying costs
+          {DEPOSIT.drawer}
           <Icon aria-hidden icon={depositOpen ? ChevronUp : ChevronDown} size="sm" />
         </Button>
 
         {depositOpen ? (
           <div className={depositPanel}>
-            <FormField label="Deposit">
+            <FormField label={DEPOSIT.deposit}>
               {(field) => (
                 <CurrencyInput
                   {...controlProps(field)}
@@ -253,10 +255,7 @@ export const IncomeMultipleTool: FC<IncomeMultipleToolProps> = ({
                 />
               )}
             </FormField>
-            <FormField
-              hint="Taken off your deposit, with any stamp duty estimate, before working out property price and loan to value."
-              label="Other buying costs"
-            >
+            <FormField hint={DEPOSIT.buyingCostsHint} label={DEPOSIT.buyingCosts}>
               {(field) => (
                 <CurrencyInput
                   {...controlProps(field)}
@@ -278,13 +277,13 @@ export const IncomeMultipleTool: FC<IncomeMultipleToolProps> = ({
       controlsSpan={5}
       content={
         <ResultBlock
-          emptyPrompt="Enter yearly income to see an estimated borrowing range."
+          emptyPrompt={INCOME.prompt}
           figure={figureText}
           id="income-multiple-result"
-          label="Estimated borrowing range"
+          label={INCOME.result}
           note={
             view.note
-              ? `Based on ${formatCurrency(view.note.incomeGbp)} yearly income at ${multipleFormat.format(view.note.lowMultiple)} to ${multipleFormat.format(view.note.highMultiple)} times income.`
+              ? incomeNote(view.note.incomeGbp, view.note.lowMultiple, view.note.highMultiple)
               : undefined
           }
           row={depositRow}

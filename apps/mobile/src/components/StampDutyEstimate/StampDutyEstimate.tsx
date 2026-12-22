@@ -1,3 +1,9 @@
+import {
+  STAMP_DUTY,
+  stampDutyAnnouncement,
+  stampDutyDates,
+  stampDutyLabel,
+} from "@flump/copy/mortgageEstimates";
 import { stampDutyView } from "@flump/finance-engine/mortgage-estimates";
 import type {
   StampDutyFromEstimate,
@@ -7,12 +13,6 @@ import type {
 } from "@flump/finance-engine/mortgage-estimates";
 import { useMemo } from "react";
 import { View } from "react-native";
-import {
-  STAMP_DUTY,
-  stampDutyAnnouncement,
-  stampDutyDates,
-  stampDutyLabel,
-} from "../../copy/mortgageEstimates";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
 import { OptionList } from "../OptionList/OptionList";

@@ -8,6 +8,7 @@ import {
   rateChangeBasis,
   rateChangeNote,
 } from "@flump/copy/mortgage";
+import { RATE_NEW_LOAN } from "@flump/copy/mortgageEstimates";
 import {
   DEFAULT_RATE_CHANGE_DELTA_PCT,
   RATE_CHANGE_LIMITS,
@@ -141,7 +142,7 @@ export const RateChangeTool: FC<RateChangeToolProps> = ({
         <>
           <SliderField
             format="currency"
-            label="Loan amount"
+            label={RATE_NEW_LOAN.loan}
             max={loanSliderMax}
             min={0}
             step={5000}
@@ -152,7 +153,7 @@ export const RateChangeTool: FC<RateChangeToolProps> = ({
           <SliderField
             format="percent"
             fractionDigits={2}
-            label="Interest rate"
+            label={RATE_NEW_LOAN.rate}
             max={RATE_CHANGE_LIMITS.ratePct.max}
             min={RATE_CHANGE_LIMITS.ratePct.min}
             step={RATE_CHANGE_LIMITS.ratePct.step}

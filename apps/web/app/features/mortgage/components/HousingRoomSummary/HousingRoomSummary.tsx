@@ -1,3 +1,4 @@
+import { aMonth, DETAILS, housingFactValue } from "@flump/copy/mortgageEstimates";
 import { currentHousingFact, isFigureKnown } from "@flump/finance-engine/mortgage-estimates";
 import type {
   CurrentHousingLabel,
@@ -6,7 +7,6 @@ import type {
 } from "@flump/finance-engine/mortgage-estimates";
 import { Button, Switch } from "@repo/ui";
 import type { FC } from "react";
-import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import {
   factLabel,
   factRow,
@@ -31,9 +31,9 @@ export interface HousingRoomSummaryProps {
 }
 
 const HOUSING_LABELS: Record<CurrentHousingLabel, string> = {
-  rent: "Current rent",
-  mortgage: "Current mortgage payment",
-  housing: "Current housing payment",
+  rent: DETAILS.rent,
+  mortgage: DETAILS.mortgage,
+  housing: DETAILS.housing,
 };
 
 /**
@@ -48,27 +48,22 @@ export const HousingRoomSummary: FC<HousingRoomSummaryProps> = ({
   onIncludeOtherSpendingChange,
   onNavigate,
 }) => {
-  const { formatCurrency } = useFormatCurrency();
-
   if (!isFigureKnown(housingRoom)) {
     return (
       <section aria-labelledby="housing-room-heading" className={summaryCard()}>
         <div className={summaryHeader}>
           <h2 className={summaryTitle} id="housing-room-heading">
-            Your details
+            {DETAILS.title}
           </h2>
-          <p className={summarySubtitle}>
-            Add your salary in Profile and your essentials in Budget to see what your figures leave
-            each month before housing.
-          </p>
+          <p className={summarySubtitle}>{DETAILS.missingProfile}</p>
         </div>
         {onNavigate ? (
           <div className={missingActions}>
             <Button size="sm" variant="outline" onClick={() => onNavigate("/app/profile")}>
-              Open Profile
+              {DETAILS.openProfile}
             </Button>
             <Button size="sm" variant="outline" onClick={() => onNavigate("/app/budget")}>
-              Open Budget
+              {DETAILS.openBudget}
             </Button>
           </div>
         ) : null}
@@ -83,18 +78,16 @@ export const HousingRoomSummary: FC<HousingRoomSummaryProps> = ({
     <section aria-labelledby="housing-room-heading" className={summaryCard()}>
       <div className={summaryHeader}>
         <h2 className={summaryTitle} id="housing-room-heading">
-          Your details
+          {DETAILS.title}
         </h2>
-        <p className={summarySubtitle}>
-          Choose whether to subtract your planned savings or other spending from the figure above.
-        </p>
+        <p className={summarySubtitle}>{DETAILS.subtitle}</p>
       </div>
 
       <div className={toggleList}>
         <div className={toggleRow}>
           <Switch
             checked={includeSavings}
-            label="Subtract planned savings"
+            label={DETAILS.savings}
             onChange={(e) => onIncludeSavingsChange(e.target.checked)}
           />
           <span
@@ -102,14 +95,14 @@ export const HousingRoomSummary: FC<HousingRoomSummaryProps> = ({
             data-testid="planned-savings-amount"
             id="planned-savings-amount"
           >
-            {formatCurrency(room.plannedSavings)} a month
+            {aMonth(room.plannedSavings)}
           </span>
         </div>
 
         <div className={toggleRow}>
           <Switch
             checked={includeOtherSpending}
-            label="Subtract other spending"
+            label={DETAILS.otherSpending}
             onChange={(e) => onIncludeOtherSpendingChange(e.target.checked)}
           />
           <span
@@ -117,7 +110,7 @@ export const HousingRoomSummary: FC<HousingRoomSummaryProps> = ({
             data-testid="other-spending-amount"
             id="other-spending-amount"
           >
-            {formatCurrency(room.otherSpending)} a month
+            {aMonth(room.otherSpending)}
           </span>
         </div>
       </div>
@@ -126,8 +119,7 @@ export const HousingRoomSummary: FC<HousingRoomSummaryProps> = ({
         <div className={factRow} data-testid="current-housing-fact" id="current-housing-fact">
           <span className={factLabel}>{HOUSING_LABELS[housingFact.label]}</span>
           <span className={factValue}>
-            {formatCurrency(housingFact.monthly)} a month
-            {housingFact.estimated ? " (estimate)" : ""}
+            {housingFactValue(housingFact.monthly, housingFact.estimated)}
           </span>
         </div>
       ) : null}

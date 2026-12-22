@@ -1,3 +1,9 @@
+import {
+  STAMP_DUTY,
+  stampDutyAnnouncement,
+  stampDutyDates,
+  stampDutyLabel,
+} from "@flump/copy/mortgageEstimates";
 import { stampDutyView } from "@flump/finance-engine/mortgage-estimates";
 import type {
   StampDutyFromEstimate,
@@ -46,26 +52,26 @@ const TOGGLE_ID = "stamp-duty-toggle";
 const PANEL_ID = "stamp-duty-panel";
 
 const LOCATION_OPTIONS = [
-  { value: "ENGLAND_NI", label: "England or Northern Ireland" },
-  { value: "SCOTLAND", label: "Scotland" },
-  { value: "WALES", label: "Wales" },
+  { value: "ENGLAND_NI", label: STAMP_DUTY.englandNi },
+  { value: "SCOTLAND", label: STAMP_DUTY.scotland },
+  { value: "WALES", label: STAMP_DUTY.wales },
 ] as const satisfies ReadonlyArray<{ value: UkPropertyTaxJurisdiction; label: string }>;
 
 const YES_NO_OPTIONS = [
-  { value: "yes", label: "Yes" },
-  { value: "no", label: "No" },
+  { value: "yes", label: STAMP_DUTY.yes },
+  { value: "no", label: STAMP_DUTY.no },
 ] as const;
 
 const PROMPTS: Record<StampDutyPrompt, string> = {
-  price: "Enter a property price to see an estimate.",
-  place: "Choose where the property is to see an estimate.",
-  rate: "No default rate fits once the tax comes off your deposit. Enter an interest rate to see an estimate.",
-  "first-time-buyer": "Answer the first-time buyer question to see an estimate.",
+  price: STAMP_DUTY.promptPrice,
+  place: STAMP_DUTY.promptPlace,
+  rate: STAMP_DUTY.promptRate,
+  "first-time-buyer": STAMP_DUTY.promptFirstTimeBuyer,
 };
 
 const SHORT_NOTES = {
-  low: "Your deposit, less other buying costs, does not cover this, so no property price is shown.",
-  high: "At the higher estimate, your deposit, less other buying costs, does not cover this, so no property price is shown.",
+  low: STAMP_DUTY.shortLow,
+  high: STAMP_DUTY.shortHigh,
 } as const;
 
 /**
@@ -94,7 +100,7 @@ export const StampDutyEstimate: FC<StampDutyEstimateProps> = ({
   const { usesEstimate, result, figure } = view;
   const asksFtb = view.asksFirstTimeBuyer;
   const emptyPrompt = PROMPTS[view.prompt];
-  const lineLabel = view.taxLabel ? `Estimated ${view.taxLabel}` : null;
+  const lineLabel = view.taxLabel ? stampDutyLabel(view.taxLabel) : null;
   const shortNote = view.shortNote ? SHORT_NOTES[view.shortNote] : null;
 
   return (
@@ -110,7 +116,7 @@ export const StampDutyEstimate: FC<StampDutyEstimateProps> = ({
         variant="outline"
         onClick={() => setOpen((prev) => !prev)}
       >
-        Stamp duty estimate
+        {STAMP_DUTY.drawer}
         <Icon aria-hidden icon={open ? ChevronUp : ChevronDown} size="sm" />
       </Button>
 
@@ -118,11 +124,10 @@ export const StampDutyEstimate: FC<StampDutyEstimateProps> = ({
         <div className={stampDutyPanel} data-testid={PANEL_ID} id={PANEL_ID}>
           {usesEstimate ? (
             <p className={stampDutyNote} data-testid="stamp-duty-basis" id="stamp-duty-basis">
-              Worked out on the property price in your estimate above, and taken off your deposit
-              with other buying costs.
+              {STAMP_DUTY.basis}
             </p>
           ) : (
-            <FormField label="Property price">
+            <FormField label={STAMP_DUTY.price}>
               {(field) => (
                 <CurrencyInput
                   {...controlProps(field)}
@@ -135,7 +140,7 @@ export const StampDutyEstimate: FC<StampDutyEstimateProps> = ({
           )}
 
           <RadioCardGroup
-            legend="Where is the property?"
+            legend={STAMP_DUTY.place}
             name="stamp-duty-location"
             options={LOCATION_OPTIONS}
             value={jurisdiction ?? ""}
@@ -149,8 +154,8 @@ export const StampDutyEstimate: FC<StampDutyEstimateProps> = ({
 
           {asksFtb ? (
             <RadioCardGroup
-              hint="A first-time buyer has never owned a home, in the UK or anywhere else."
-              legend="Are all the buyers first-time buyers, buying this as their main home?"
+              hint={STAMP_DUTY.firstTimeBuyerHint}
+              legend={STAMP_DUTY.firstTimeBuyer}
               name="stamp-duty-first-time"
               options={YES_NO_OPTIONS}
               value={
@@ -171,8 +176,7 @@ export const StampDutyEstimate: FC<StampDutyEstimateProps> = ({
                 </p>
               ) : null}
               <p className={stampDutyNote}>
-                Rates in effect from {view.ratesEffectiveFrom}. Sources checked on{" "}
-                {view.sourcesCheckedOn}.
+                {stampDutyDates(view.ratesEffectiveFrom, view.sourcesCheckedOn)}
               </p>
             </div>
           ) : (
@@ -181,12 +185,11 @@ export const StampDutyEstimate: FC<StampDutyEstimateProps> = ({
             </p>
           )}
 
-          <p className={stampDutyNote}>
-            This is for a main home where no buyer owns another home. Higher rates for additional
-            homes and for buyers who are not UK residents are not included.
-          </p>
+          <p className={stampDutyNote}>{STAMP_DUTY.notIncluded}</p>
 
-          <LiveRegion message={figure && lineLabel ? `Illustration: ${lineLabel} ${figure}` : ""} />
+          <LiveRegion
+            message={figure && lineLabel ? stampDutyAnnouncement(lineLabel, figure) : ""}
+          />
         </div>
       ) : null}
     </div>

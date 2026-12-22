@@ -8,12 +8,12 @@ import {
   rateChangeBasis,
   rateChangeNote,
 } from "@flump/copy/mortgage";
+import { RATE_NEW_LOAN, resultAnnouncement } from "@flump/copy/mortgageEstimates";
 import { roundRateChange, selectRateChange } from "@flump/finance-engine/mortgage";
 import type { FixedRateEndFact, RepaymentType } from "@flump/finance-engine/mortgage";
 import { RATE_CHANGE_LIMITS, rateChangeView } from "@flump/finance-engine/mortgage-estimates";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { RATE_NEW_LOAN, resultAnnouncement } from "../../copy/mortgageEstimates";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { DataList } from "../DataList/DataList";
 import { FormField } from "../FormField/FormField";

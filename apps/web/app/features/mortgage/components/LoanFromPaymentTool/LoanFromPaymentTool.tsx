@@ -1,4 +1,13 @@
 import {
+  bandHelper,
+  DEPOSIT,
+  depositLabel,
+  depositValue,
+  PAYMENT,
+  paymentNote,
+  staleNotice as staleRatesNotice,
+} from "@flump/copy/mortgageEstimates";
+import {
   depositDrawerStartsOpen,
   estimateSpanText,
   LOAN_FROM_PAYMENT_LIMITS,
@@ -22,7 +31,6 @@ import {
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { FC } from "react";
-import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { wholePoundsText } from "~/utils/roundEstimate";
 import {
   controlsColumn,
@@ -61,12 +69,10 @@ const PAYMENT_SLIDER_BANDS = [
   { upTo: PAYMENT_SLIDER_MAX, step: 100 },
 ] as const;
 
-const rateFormat = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
-
 const PROMPTS: Record<LoanFromPaymentPrompt, string> = {
-  payment: "Enter a monthly payment to see an estimated loan.",
-  "above-90": "No default rate above 90% loan to value. Enter an interest rate.",
-  "rate-or-deposit": "Enter an interest rate or add a deposit to see an estimated loan.",
+  payment: PAYMENT.promptPayment,
+  "above-90": PAYMENT.promptAbove90,
+  "rate-or-deposit": PAYMENT.promptRateOrDeposit,
 };
 
 /**
@@ -87,7 +93,6 @@ export const LoanFromPaymentTool: FC<LoanFromPaymentToolProps> = ({
   propertyTax = null,
   referenceDate = new Date(),
 }) => {
-  const { formatCurrency } = useFormatCurrency();
   const [depositOpen, setDepositOpen] = useState(() =>
     depositDrawerStartsOpen(depositGbp, buyingCostsGbp),
   );
@@ -118,21 +123,18 @@ export const LoanFromPaymentTool: FC<LoanFromPaymentToolProps> = ({
   const matchedBand = view.band;
   const rateHelperText =
     view.rateHelper === "band" && matchedBand
-      ? `Using ${rateFormat.format(matchedBand.lowAnnualRatePct)}% to ${rateFormat.format(matchedBand.highAnnualRatePct)}%. Assumption: rates seen in ${rateTableMonth} for this loan to value. You can change it.`
+      ? bandHelper(matchedBand.lowAnnualRatePct, matchedBand.highAnnualRatePct, rateTableMonth)
       : view.rateHelper === "above-90"
-        ? "No default rate above 90% loan to value. Enter an interest rate."
-        : "Assumption: one rate for the whole term.";
+        ? PAYMENT.above90
+        : PAYMENT.oneRate;
 
   const figureText = view.figure ? estimateSpanText(view.figure, wholePoundsText) : null;
 
   const row = view.depositRow;
   const depositRow: { label: string; value: string } | undefined = row
     ? {
-        label: `With a ${formatCurrency(row.depositGbp)} deposit`,
-        value:
-          row.loanToValuePct.kind === "one"
-            ? `Property price ${estimateSpanText(row.propertyPrice, wholePoundsText)}, loan to value ${row.loanToValuePct.value}%`
-            : `Property price ${estimateSpanText(row.propertyPrice, wholePoundsText)}, loan to value ${row.loanToValuePct.low}% to ${row.loanToValuePct.high}%`,
+        label: depositLabel(row.depositGbp),
+        value: depositValue(row),
       }
     : undefined;
 
@@ -142,7 +144,7 @@ export const LoanFromPaymentTool: FC<LoanFromPaymentToolProps> = ({
     <div className={controlsColumn()}>
       <SliderField
         format="currency"
-        label="Monthly payment"
+        label={PAYMENT.payment}
         bands={PAYMENT_SLIDER_BANDS}
         max={PAYMENT_SLIDER_MAX}
         min={0}
@@ -156,7 +158,7 @@ export const LoanFromPaymentTool: FC<LoanFromPaymentToolProps> = ({
           format="percent"
           fractionDigits={2}
           helperText={rateHelperText}
-          label="Interest rate"
+          label={PAYMENT.rate}
           max={LOAN_FROM_PAYMENT_LIMITS.ratePct.max}
           min={LOAN_FROM_PAYMENT_LIMITS.ratePct.min}
           step={LOAN_FROM_PAYMENT_LIMITS.ratePct.step}
@@ -166,8 +168,7 @@ export const LoanFromPaymentTool: FC<LoanFromPaymentToolProps> = ({
         />
         {view.showsStaleNotice ? (
           <p className={staleNotice} data-testid="stale-rate-notice" id="stale-rate-notice">
-            These rates are from {rateTableMonth}, more than six months ago. You can type a current
-            rate.
+            {staleRatesNotice(rateTableMonth)}
           </p>
         ) : null}
       </div>
@@ -175,11 +176,11 @@ export const LoanFromPaymentTool: FC<LoanFromPaymentToolProps> = ({
       <SliderField
         format="number"
         fractionDigits={view.termFractionDigits}
-        label="Term in years"
+        label={PAYMENT.term}
         max={LOAN_FROM_PAYMENT_LIMITS.termYears.max}
         min={LOAN_FROM_PAYMENT_LIMITS.termYears.min}
         step={LOAN_FROM_PAYMENT_LIMITS.termYears.step}
-        unitSuffix=" years"
+        unitSuffix={` ${PAYMENT.termUnit}`}
         value={termYears}
         onChange={(v) => onTermYearsChange(v)}
       />
@@ -191,13 +192,13 @@ export const LoanFromPaymentTool: FC<LoanFromPaymentToolProps> = ({
           variant="outline"
           onClick={() => setDepositOpen((prev) => !prev)}
         >
-          Deposit and buying costs
+          {DEPOSIT.drawer}
           <Icon aria-hidden icon={depositOpen ? ChevronUp : ChevronDown} size="sm" />
         </Button>
 
         {depositOpen ? (
           <div className={depositPanel}>
-            <FormField label="Deposit">
+            <FormField label={DEPOSIT.deposit}>
               {(field) => (
                 <CurrencyInput
                   {...controlProps(field)}
@@ -207,10 +208,7 @@ export const LoanFromPaymentTool: FC<LoanFromPaymentToolProps> = ({
                 />
               )}
             </FormField>
-            <FormField
-              hint="Taken off your deposit, with any stamp duty estimate, before working out property price and loan to value."
-              label="Other buying costs"
-            >
+            <FormField hint={DEPOSIT.buyingCostsHint} label={DEPOSIT.buyingCosts}>
               {(field) => (
                 <CurrencyInput
                   {...controlProps(field)}
@@ -235,12 +233,8 @@ export const LoanFromPaymentTool: FC<LoanFromPaymentToolProps> = ({
           emptyPrompt={emptyPrompt}
           figure={figureText}
           id="loan-from-payment-result"
-          label="Estimated loan for this payment"
-          note={
-            figureText
-              ? `Repayment mortgage over ${rateFormat.format(termYears)} years, one rate for the whole term, no fees.`
-              : undefined
-          }
+          label={PAYMENT.result}
+          note={figureText ? paymentNote(termYears) : undefined}
           row={depositRow}
         />
       }

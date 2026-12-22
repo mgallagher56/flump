@@ -1,3 +1,4 @@
+import { ESTIMATES, SAVED, ZONE } from "@flump/copy/mortgageEstimates";
 import {
   calculateBudgetLoanEstimate,
   estimatesBudgetLoanInput,
@@ -46,8 +47,8 @@ import {
 } from "./MortgageEstimatesContainer.styles";
 
 const ESTIMATE_TABS = [
-  { value: "from-payment", label: "From a monthly payment" },
-  { value: "from-income", label: "From income" },
+  { value: "from-payment", label: ZONE.fromPayment },
+  { value: "from-income", label: ZONE.fromIncome },
 ] as const satisfies ReadonlyArray<{ value: MortgageEstimateTool; label: string }>;
 
 interface RawMortgageAccount extends MortgageEstimatesAccount {
@@ -191,34 +192,34 @@ const MortgageEstimatesContainer: FC = () => {
   return (
     <PageBody className={pageRoot()}>
       <PageHeader
-        description="Estimates of a loan size and monthly payment, from your figures and the assumptions you set."
+        description={ESTIMATES.description}
         illustration="empty-accounts"
-        title="Mortgage estimates"
+        title={ESTIMATES.title}
       />
 
-      <section aria-label="Left each month before housing" className={savedSection()}>
+      <section aria-label={SAVED.hero} className={savedSection()}>
         <HeroFigure
-          emptyPrompt="Add your salary in Profile and your essentials in Budget to see what your figures leave."
-          explain="Your take-home pay, less your essentials and debt payments. Housing is not counted."
+          emptyPrompt={SAVED.heroEmptyPromptProfile}
+          explain={SAVED.heroExplain}
           id="mortgage-estimates-hero"
-          label="Left each month before housing"
+          label={SAVED.hero}
           value={shown?.monthly ?? null}
           valueFormat={{ fractionDigits: 0 }}
         />
 
         <KpiStrip columns={3}>
           <KpiCard
-            label="Take-home pay"
+            label={SAVED.takeHome}
             value={shown?.takeHomeMonthly ?? null}
             valueFormat={{ fractionDigits: 0 }}
           />
           <KpiCard
-            label="Essentials without housing"
+            label={SAVED.essentials}
             value={shown?.essentialsWithoutHousing ?? null}
             valueFormat={{ fractionDigits: 0 }}
           />
           <KpiCard
-            label="Debt payments"
+            label={SAVED.debts}
             value={shown?.debtCommitment ?? null}
             valueFormat={{ fractionDigits: 0 }}
           />
@@ -236,7 +237,7 @@ const MortgageEstimatesContainer: FC = () => {
 
       <ScenarioZone
         id="mortgage-estimates-scenario"
-        intro="See an estimate of the loan size from a monthly payment or from your income."
+        intro={ZONE.intro}
         isModified={scenario.isModified}
         notice={
           <div>
@@ -246,11 +247,11 @@ const MortgageEstimatesContainer: FC = () => {
             />
           </div>
         }
-        title="Estimate a mortgage"
+        title={ZONE.title}
         onReset={scenario.reset}
       >
         <Tabs
-          aria-label="Mortgage estimate tools"
+          aria-label={ZONE.tools}
           items={[...ESTIMATE_TABS]}
           panelClassName={tabPanel()}
           panels={{
@@ -304,9 +305,7 @@ const MortgageEstimatesContainer: FC = () => {
             data-testid="estimates-rate-change-link"
             id="estimates-rate-change-link"
           >
-            <Link to="/app/mortgage?tool=rate-change">
-              See what a rate change would do to your mortgage
-            </Link>
+            <Link to="/app/mortgage?tool=rate-change">{ESTIMATES.rateChangeLink}</Link>
           </p>
         ) : null}
 

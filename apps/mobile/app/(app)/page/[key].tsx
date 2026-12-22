@@ -1,9 +1,9 @@
 import { isPhoneTabKey } from "@flump/api-contract";
+import { ESTIMATES } from "@flump/copy/mortgageEstimates";
 import { Redirect, router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import type { Href } from "expo-router";
 import { useCallback, useContext, useMemo } from "react";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
-import { ESTIMATES } from "../../../src/copy/mortgageEstimates";
 import { AreaGate } from "../../../src/navigation/areaGate";
 import { learnGuidePath } from "../../../src/navigation/learnItems";
 import { findMorePage, MORTGAGE_ESTIMATES_KEY } from "../../../src/navigation/navItems";
