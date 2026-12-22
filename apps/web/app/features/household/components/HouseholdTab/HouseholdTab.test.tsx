@@ -1,3 +1,4 @@
+import { HOUSEHOLD_SHARING } from "@flump/copy/household";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -8,7 +9,6 @@ vi.mock("react-router", async () => await vi.importActual("react-router"));
 import type { HouseholdActionData, HouseholdSettingsData } from "../../household";
 import {
   SHARE_INCOME_COMPARISON_LABEL,
-  SHARE_RETIREMENT_LABEL,
   SHARE_SWITCH_LABEL,
 } from "../WhatIShareSection/WhatIShareSection";
 import { HouseholdTab } from "./HouseholdTab";
@@ -103,7 +103,7 @@ describe("<HouseholdTab />", () => {
       sharesRetirementEstimate: true,
     }));
     const toggle = await screen.findByRole<HTMLInputElement>("switch", {
-      name: SHARE_RETIREMENT_LABEL,
+      name: HOUSEHOLD_SHARING.label,
     });
     expect(toggle.checked).toBe(false);
     await act(async () => fireEvent.click(toggle));

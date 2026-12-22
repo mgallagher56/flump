@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { FEEDBACK } from "@flump/copy/feedback";
 import { RouterContextProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -7,7 +8,7 @@ vi.mock("~/utils/auth.server", () => ({ getAuthSession: vi.fn() }));
 
 import { getAuthSession } from "~/utils/auth.server";
 import { APP_VERSION } from "~/utils/support";
-import { action, SEND_FEEDBACK_INVALID } from "./app.send-feedback";
+import { action } from "./app.send-feedback";
 
 const realFetch = globalThis.fetch;
 const json = (status: number, body: unknown) =>
@@ -68,7 +69,7 @@ describe("/app/send-feedback", () => {
     globalThis.fetch = fetchMock;
     const result = await send({ kind: "bug", message: "   ", source: "app", key: "k" });
     expect(result.init?.status).toBe(400);
-    expect(result.data).toEqual({ success: false, error: SEND_FEEDBACK_INVALID });
+    expect(result.data).toEqual({ success: false, error: FEEDBACK.invalid });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

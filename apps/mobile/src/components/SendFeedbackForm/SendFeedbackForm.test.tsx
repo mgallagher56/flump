@@ -1,6 +1,6 @@
+import { FEEDBACK } from "@flump/copy/feedback";
 import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
-import { FEEDBACK } from "../../copy/feedback";
 import { ScrollFieldIntoView } from "../../device/keyboardInset";
 import { stringProp } from "../../testing/hostTree";
 import { onPlatform } from "../../testing/platformOs";

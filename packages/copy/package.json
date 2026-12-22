@@ -160,6 +160,30 @@
       "bun": "./src/homeEquity.ts",
       "import": "./dist/homeEquity.js",
       "default": "./src/homeEquity.ts"
+    },
+    "./household": {
+      "types": "./dist/household.d.ts",
+      "bun": "./src/household.ts",
+      "import": "./dist/household.js",
+      "default": "./src/household.ts"
+    },
+    "./plan": {
+      "types": "./dist/plan.d.ts",
+      "bun": "./src/plan.ts",
+      "import": "./dist/plan.js",
+      "default": "./src/plan.ts"
+    },
+    "./feedback": {
+      "types": "./dist/feedback.d.ts",
+      "bun": "./src/feedback.ts",
+      "import": "./dist/feedback.js",
+      "default": "./src/feedback.ts"
+    },
+    "./savingsGoals": {
+      "types": "./dist/savingsGoals.d.ts",
+      "bun": "./src/savingsGoals.ts",
+      "import": "./dist/savingsGoals.js",
+      "default": "./src/savingsGoals.ts"
     }
   },
   "scripts": {

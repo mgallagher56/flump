@@ -1,7 +1,7 @@
+import { GOAL_FORM } from "@flump/copy/savingsGoals";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
-import { GOAL_FORM } from "../../copy/savingsGoals";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { CurrencyInput } from "../CurrencyInput/CurrencyInput";

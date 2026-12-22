@@ -1,3 +1,4 @@
+import { HOUSEHOLD_RETIREMENT, HOUSEHOLD_SWITCH } from "@flump/copy/household";
 import { NOT_SET, contributionInputError } from "@flump/copy/pension";
 import {
   ageInputError,
@@ -42,7 +43,6 @@ import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
 import { CHECK_IN } from "../../copy/checkIn";
-import { HOUSEHOLD_RETIREMENT, HOUSEHOLD_SWITCH } from "../../copy/household";
 import { OPEN_FLUMP_WEBSITE } from "../../copy/navigation";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import { useBudgetEntriesQuery } from "../../data/budget";

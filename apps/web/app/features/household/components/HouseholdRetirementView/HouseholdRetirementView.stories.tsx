@@ -1,11 +1,8 @@
+import { HOUSEHOLD_RETIREMENT } from "@flump/copy/household";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import type { HouseholdRetirementViewData } from "../../household";
-import {
-  HouseholdRetirementView,
-  LATER_RETIREMENT_NOTE,
-  PER_PERSON_TAX_NOTE,
-} from "./HouseholdRetirementView";
+import { HouseholdRetirementView } from "./HouseholdRetirementView";
 
 const BOTH_SHARING: HouseholdRetirementViewData = {
   withName: "Sam",
@@ -118,8 +115,8 @@ export const BothSharing: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("You")).toBeInTheDocument();
     await expect(canvas.getByText("Sam")).toBeInTheDocument();
-    await expect(canvas.getByText(PER_PERSON_TAX_NOTE)).toBeInTheDocument();
-    await expect(canvas.getByText(LATER_RETIREMENT_NOTE)).toBeInTheDocument();
+    await expect(canvas.getByText(HOUSEHOLD_RETIREMENT.perPersonTaxNote)).toBeInTheDocument();
+    await expect(canvas.getByText(HOUSEHOLD_RETIREMENT.laterRetirementNote)).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "Clear target" }));
     await expect(args.onSaveTarget).toHaveBeenCalledWith(null);
   },

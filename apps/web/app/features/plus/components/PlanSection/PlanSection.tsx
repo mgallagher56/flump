@@ -1,14 +1,10 @@
 import type { EntitlementsResponse } from "@flump/api-contract";
+import { PLAN, PLAN_ACTION, planStatusLine } from "@flump/copy/plan";
 import { WalletCards } from "@flump/icons/web";
 import { Button, Card, InlineAlert, PageSection, Switch } from "@repo/ui";
 import type { FC } from "react";
 import type { BillingOutcome } from "~/features/plus/billing";
-import {
-  FREE_PLAN_NAME,
-  PLUS_PAGE_PATH,
-  PLUS_PLAN_NAME,
-  planStatusLine,
-} from "~/features/plus/plusCopy";
+import { PLUS_PAGE_PATH } from "~/features/plus/plusCopy";
 import { usePlusOn } from "~/features/plus/usePlusOn";
 import {
   adminPlusDivider,
@@ -19,11 +15,6 @@ import {
   planStatus,
 } from "./PlanSection.styles";
 
-/** The section's title and description, also pinned by the mobile app's copy parity test. */
-export const PLAN_TITLE = "Your plan";
-export const PLAN_DESCRIPTION = "The plan your account is on.";
-/** Said when the plan could not be read. */
-export const PLAN_UNAVAILABLE = "We could not load your plan. Reload the page to try again.";
 /** Said when the Stripe subscription page did not open. */
 export const PORTAL_FAILED =
   "We could not open your subscription page. Nothing has changed. Try again.";
@@ -74,23 +65,23 @@ export const PlanSection: FC<PlanSectionProps> = ({
   const status = entitlements ? planStatusLine(entitlements) : null;
   return (
     <PageSection
-      description={PLAN_DESCRIPTION}
+      description={PLAN.description}
       headingId="settings-plan-heading"
       icon={WalletCards}
       id="settings-plan"
-      title={PLAN_TITLE}
+      title={PLAN.title}
       tone="neutral"
     >
       <Card grain="standard" className={planCard()}>
         {entitlements === null ? (
           <p className={planHint()} data-testid="plan-unavailable" id="plan-unavailable">
-            {PLAN_UNAVAILABLE}
+            {PLAN.unavailableWeb}
           </p>
         ) : (
           <div className={planRow()}>
             <div>
               <p className={planName()} data-testid="plan-name" id="plan-name">
-                {entitlements.plus ? PLUS_PLAN_NAME : FREE_PLAN_NAME}
+                {entitlements.plus ? PLAN.plusName : PLAN.freeName}
               </p>
               {status ? (
                 <p className={planStatus()} data-testid="plan-status" id="plan-status">
@@ -108,7 +99,7 @@ export const PlanSection: FC<PlanSectionProps> = ({
                 variant="outline"
                 onClick={onManage}
               >
-                Manage subscription
+                {PLAN_ACTION.manageSubscription}
               </Button>
             ) : null}
             {entitlements.plus ? null : (

@@ -1,8 +1,8 @@
 import type { EntitlementsResponse } from "@flump/api-contract";
+import { PLAN, planStatusLine } from "@flump/copy/plan";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
-import { PLAN, planStatusLine } from "../../copy/plan";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Card } from "../Card/Card";
 import { Text } from "../Text/Text";

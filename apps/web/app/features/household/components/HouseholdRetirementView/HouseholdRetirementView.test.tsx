@@ -1,11 +1,8 @@
+import { HOUSEHOLD_RETIREMENT } from "@flump/copy/household";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { HouseholdRetirementViewData } from "../../household";
-import {
-  HouseholdRetirementView,
-  LATER_RETIREMENT_NOTE,
-  PER_PERSON_TAX_NOTE,
-} from "./HouseholdRetirementView";
+import { HouseholdRetirementView } from "./HouseholdRetirementView";
 
 const BOTH_SHARING: HouseholdRetirementViewData = {
   withName: "Sam",
@@ -74,10 +71,10 @@ describe("<HouseholdRetirementView />", () => {
     expect(within(otherCard).getByText("Not included")).toBeDefined();
 
     expect(screen.getByTestId("household-retirement-per-person-note").textContent).toBe(
-      PER_PERSON_TAX_NOTE,
+      HOUSEHOLD_RETIREMENT.perPersonTaxNote,
     );
     expect(screen.getByTestId("household-retirement-later-note").textContent).toBe(
-      LATER_RETIREMENT_NOTE,
+      HOUSEHOLD_RETIREMENT.laterRetirementNote,
     );
 
     const table = screen.getByTestId("household-retirement-combined-table");

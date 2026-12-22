@@ -1,4 +1,5 @@
 import type { AccountGoalDto } from "@flump/api-contract";
+import { GOALS } from "@flump/copy/savingsGoals";
 import { goalsSpentTodayText } from "@flump/finance-engine";
 import type { GoalPounds, SavingsGoals as SavingsGoalsFigures } from "@flump/finance-engine";
 import { CalendarCheck, Plus } from "@flump/icons/web";
@@ -59,11 +60,11 @@ export const SavingsGoals: FC<SavingsGoalsProps> = ({
   const editing = done ? null : openForm;
   const statusNote =
     done === "change"
-      ? "Goal changed."
+      ? GOALS.changed
       : done === "remove"
-        ? "Goal removed."
+        ? GOALS.removed
         : done
-          ? "Goal saved."
+          ? GOALS.saved
           : null;
 
   const open = (next: Editing) => {
@@ -93,20 +94,16 @@ export const SavingsGoals: FC<SavingsGoalsProps> = ({
         canAdd && editing?.kind !== "create" ? (
           <Button onClick={() => open({ kind: "create" })} size="sm" variant="outline">
             <Icon icon={Plus} size="sm" />
-            Add a goal
+            {GOALS.add}
           </Button>
         ) : undefined
       }
-      description={
-        figures.goals.length > 0
-          ? "Estimates from each account's balance, monthly saving and interest rate."
-          : "Add a goal to see how long it could take."
-      }
+      description={figures.goals.length > 0 ? GOALS.description : GOALS.emptyDescription}
       domain="savings"
       headingId="savings-goals-heading"
       icon={CalendarCheck}
       id="savings-goals"
-      title="Your goals"
+      title={GOALS.title}
     >
       {editing?.kind === "create" ? (
         <GoalForm

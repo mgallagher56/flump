@@ -1,3 +1,4 @@
+import { FEEDBACK } from "@flump/copy/feedback";
 import { Dialog } from "@repo/ui";
 import { useRef, useState } from "react";
 import type { FC } from "react";
@@ -76,11 +77,11 @@ export const SendFeedbackDialog: FC<SendFeedbackDialogProps> = ({
   returnFocusTo,
 }) => (
   <Dialog
-    description="Tell us about a bug, a problem or an idea."
+    description={FEEDBACK.intro}
     id="send-feedback-dialog"
     open={open}
     returnFocusTo={returnFocusTo}
-    title="Send feedback"
+    title={FEEDBACK.title}
     onOpenChange={(next) => {
       if (!next) {
         onClose();
