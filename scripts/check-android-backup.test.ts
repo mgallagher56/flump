@@ -4,9 +4,10 @@ import { checkBackup } from "./check-android-backup";
 const manifest = (attrs: string) =>
   `<manifest><application android:name=".MainApplication" ${attrs}><activity/></application></manifest>`;
 const both = 'android:fullBackupContent="@xml/backup" android:dataExtractionRules="@xml/extract"';
-const fullRules = `<full-backup-content><include domain="sharedpref" path="."/><exclude domain="sharedpref" path="SecureStore"/></full-backup-content>`;
+const widget = `<exclude domain="sharedpref" path="expo.modules.widgets.xml"/>`;
+const fullRules = `<full-backup-content><include domain="sharedpref" path="."/><exclude domain="sharedpref" path="SecureStore"/>${widget}</full-backup-content>`;
 const extractRules = (transferExcludes = true) =>
-  `<data-extraction-rules><cloud-backup><include domain="sharedpref" path="."/><exclude domain="sharedpref" path="SecureStore"/></cloud-backup><device-transfer><include domain="sharedpref" path="."/>${transferExcludes ? '<exclude domain="sharedpref" path="SecureStore"/>' : ""}</device-transfer></data-extraction-rules>`;
+  `<data-extraction-rules><cloud-backup><include domain="sharedpref" path="."/><exclude domain="sharedpref" path="SecureStore"/>${widget}</cloud-backup><device-transfer><include domain="sharedpref" path="."/>${transferExcludes ? '<exclude domain="sharedpref" path="SecureStore"/>' : ""}${widget}</device-transfer></data-extraction-rules>`;
 const rules =
   (extract = extractRules()) =>
   (name: string) =>
@@ -33,6 +34,13 @@ describe("check-android-backup", () => {
   test("fails when device transfer would carry the secure store", () => {
     expect(checkBackup(manifest(both), rules(extractRules(false))).map((f) => f.problem)).toEqual([
       "extract.xml: <device-transfer> does not exclude the SecureStore shared preferences",
+    ]);
+  });
+
+  test("fails when a section would carry what the home screen widget shows", () => {
+    const noWidget = extractRules().replace(widget, "");
+    expect(checkBackup(manifest(both), rules(noWidget)).map((f) => f.problem)).toEqual([
+      "extract.xml: <cloud-backup> does not exclude the expo.modules.widgets shared preferences",
     ]);
   });
 

@@ -4,6 +4,8 @@ import { FACE_ID_PERMISSION as COPY_FACE_ID_PERMISSION } from "@flump/copy/accou
 import { dark, light } from "@flump/tokens/native";
 import type { AndroidManifest } from "expo/config-plugins";
 import config, {
+  BACKUP_EXCLUDED_PREFERENCES,
+  BACKUP_RULE_FILES,
   CAMERA_PERMISSION,
   FACE_ID_PERMISSION,
   FONTS,
@@ -39,6 +41,33 @@ describe("app.config (E12 S9)", () => {
 
   it("the sentence says what Face ID does and claims nothing more", () => {
     expect(FACE_ID_PERMISSION).not.toMatch(/encrypt|protect|secure|account|!/i);
+  });
+});
+
+describe("app.config Android backup rules", () => {
+  it("replaces both of expo-secure-store's rule files, by the names its plugin gives the manifest", () => {
+    const library = resolve(
+      require.resolve("expo-secure-store/package.json"),
+      "../android/src/main/res/xml",
+    );
+    expect(Object.keys(BACKUP_RULE_FILES)).toEqual([
+      "secure_store_backup_rules.xml",
+      "secure_store_data_extraction_rules.xml",
+    ]);
+    for (const name of Object.keys(BACKUP_RULE_FILES)) {
+      expect(existsSync(resolve(library, name))).toBe(true);
+    }
+  });
+
+  it("leaves the secure store and the widget's preferences out of every section", () => {
+    expect(BACKUP_EXCLUDED_PREFERENCES).toEqual(["SecureStore", "expo.modules.widgets"]);
+    const count = (file: string, name: string) =>
+      BACKUP_RULE_FILES[file]?.split(`<exclude domain="sharedpref" path="${name}.xml"/>`).length;
+    for (const name of BACKUP_EXCLUDED_PREFERENCES) {
+      // One section in the older file, two (cloud backup, device transfer) in the newer one.
+      expect(count("secure_store_backup_rules.xml", name)).toBe(1 + 1);
+      expect(count("secure_store_data_extraction_rules.xml", name)).toBe(2 + 1);
+    }
   });
 });
 

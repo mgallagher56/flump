@@ -1,11 +1,12 @@
 /**
  * Proves from the `expo prebuild` output that Android Auto Backup and device transfer leave out the
- * secure store, where the app keeps the refresh token (E12 S2a, storage design condition):
+ * secure store, where the app keeps the refresh token (E12 S2a, storage design condition), and
+ * expo-widgets' preferences, where what a home screen widget shows is kept unsealed:
  *
  *   bun scripts/check-android-backup.ts apps/mobile/android
  *
  * Passes when the app's manifest turns backup off, or when it names both rule files and each one
- * excludes the `SecureStore` shared preferences (Android adds ".xml" to a sharedpref path) in every
+ * excludes both shared preferences files (Android adds ".xml" to a sharedpref path) in every
  * section that includes shared preferences. The rule files are looked up in the app's resources,
  * then in expo-secure-store's, which Gradle merges into the app.
  */
@@ -22,19 +23,30 @@ const attr = (manifest: string, name: string): string | undefined => {
   return application.match(new RegExp(`android:${name}="([^"]*)"`))?.[1];
 };
 
-/** Each section that backs up shared preferences must exclude the secure store. */
-export function rulesExcludeSecureStore(
+/** The shared preferences no backup may carry (`BACKUP_EXCLUDED_PREFERENCES` in app.config.ts). */
+const EXCLUDED = ["SecureStore", "expo.modules.widgets"] as const;
+
+const excludes = (body: string, name: string): boolean =>
+  new RegExp(
+    `<exclude\\s+domain="sharedpref"\\s+path="${name.replaceAll(".", String.raw`\.`)}(?:\\.xml)?"\\s*/>`,
+  ).test(body);
+
+/** Each section that backs up shared preferences must exclude every one of `EXCLUDED`. */
+export function rulesExcludePrivatePreferences(
   xml: string,
   sections: ReadonlyArray<string>,
 ): Array<string> {
   const problems: Array<string> = [];
-  const excludes = /<exclude\s+domain="sharedpref"\s+path="SecureStore(?:\.xml)?"\s*\/>/;
   for (const section of sections) {
     const body = xml.match(new RegExp(`<${section}\\b[^>]*>([\\s\\S]*?)</${section}>`))?.[1];
     if (body === undefined) {
       problems.push(`<${section}> is missing, so its default backs up everything`);
-    } else if (!excludes.test(body)) {
-      problems.push(`<${section}> does not exclude the SecureStore shared preferences`);
+      continue;
+    }
+    for (const name of EXCLUDED) {
+      if (!excludes(body, name)) {
+        problems.push(`<${section}> does not exclude the ${name} shared preferences`);
+      }
     }
   }
   return problems;
@@ -66,7 +78,7 @@ export function checkBackup(
       findings.push({ problem: `${file}.xml was not found` });
       continue;
     }
-    for (const problem of rulesExcludeSecureStore(xml, sections)) {
+    for (const problem of rulesExcludePrivatePreferences(xml, sections)) {
       findings.push({ problem: `${file}.xml: ${problem}` });
     }
   }
@@ -102,6 +114,6 @@ if (import.meta.main) {
     process.exit(1);
   }
   console.log(
-    "check-android-backup: OK (Auto Backup and device transfer leave out the secure store)",
+    "check-android-backup: OK (Auto Backup and device transfer leave out the secure store and the widget)",
   );
 }

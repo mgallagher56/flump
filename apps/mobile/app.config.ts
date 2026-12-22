@@ -1,5 +1,7 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { ExpoConfig } from "expo/config";
-import { AndroidConfig, withAndroidManifest } from "expo/config-plugins";
+import { AndroidConfig, withAndroidManifest, withDangerousMod } from "expo/config-plugins";
 import type { ExportedConfig } from "expo/config-plugins";
 
 /** The iOS Face ID sentence (E12 S9): neutral en-GB, the same words as `packages/copy/src/accountData.ts`. */
@@ -51,6 +53,42 @@ const HEADING_FONT_FILES = [
 export const FONTS = {
   android: { fonts: [{ fontFamily: "Flump Heading", fontDefinitions: HEADING_FONT_FILES }] },
   ios: { fonts: HEADING_FONT_FILES.map(({ path }) => path) },
+};
+
+/**
+ * The Android shared preferences that never leave the phone: expo-secure-store's (the refresh token
+ * and the keys), and expo-widgets', which holds what a home screen widget shows, unsealed.
+ */
+export const BACKUP_EXCLUDED_PREFERENCES = ["SecureStore", "expo.modules.widgets"] as const;
+
+const backupRules = [
+  `<include domain="sharedpref" path="."/>`,
+  // The file's own name on the phone: Android stores preferences called "SecureStore" in "SecureStore.xml".
+  ...BACKUP_EXCLUDED_PREFERENCES.map((name) => `<exclude domain="sharedpref" path="${name}.xml"/>`),
+].join("\n    ");
+
+/**
+ * Android's backup rules, by file name. expo-secure-store's plugin points the manifest at these two
+ * names and ships its own copies, which leave out the secure store alone; a file of the same name in
+ * the app's resources replaces the library's when Gradle merges them.
+ * scripts/check-android-backup.ts reads them the same way.
+ */
+export const BACKUP_RULE_FILES: Readonly<Record<string, string>> = {
+  "secure_store_backup_rules.xml": `<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    ${backupRules}
+</full-backup-content>
+`,
+  "secure_store_data_extraction_rules.xml": `<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+  <cloud-backup>
+    ${backupRules}
+  </cloud-backup>
+  <device-transfer>
+    ${backupRules}
+  </device-transfer>
+</data-extraction-rules>
+`,
 };
 
 /**
@@ -126,7 +164,7 @@ const baseConfig: ExpoConfig = {
  * Keep Android from restarting MainActivity on system text size (fontScale) and display size
  * (density) changes (E12 S18), so the current route is preserved instead of resetting to Home.
  */
-const config: ExportedConfig = withAndroidManifest(baseConfig, (modConfig) => {
+const withActivity: ExportedConfig = withAndroidManifest(baseConfig, (modConfig) => {
   const mainActivity = AndroidConfig.Manifest.getMainActivityOrThrow(modConfig.modResults);
   const current = mainActivity.$["android:configChanges"] ?? "";
   const values = current
@@ -141,5 +179,18 @@ const config: ExportedConfig = withAndroidManifest(baseConfig, (modConfig) => {
   mainActivity.$["android:configChanges"] = values.join("|");
   return modConfig;
 });
+
+/** Writes `BACKUP_RULE_FILES` into the app's Android resources. */
+const config: ExportedConfig = withDangerousMod(withActivity, [
+  "android",
+  (modConfig) => {
+    const dir = join(modConfig.modRequest.platformProjectRoot, "app/src/main/res/xml");
+    mkdirSync(dir, { recursive: true });
+    for (const [name, xml] of Object.entries(BACKUP_RULE_FILES)) {
+      writeFileSync(join(dir, name), xml);
+    }
+    return modConfig;
+  },
+]);
 
 export default config;
