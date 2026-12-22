@@ -3,6 +3,7 @@ import {
   HouseholdInvitationPreviewResponse,
   HouseholdResponse,
 } from "@flump/api-contract";
+import { HOUSEHOLD_CURRENCY } from "@flump/copy/household";
 import { Button, Card, DocumentIllustration, EmptyState, Heading, PageBody } from "@repo/ui";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import {
@@ -30,13 +31,14 @@ import {
   householdSwitchOn,
   isAlreadyInHousehold,
   isBackendStatus,
+  isCurrenciesDiffer,
 } from "~/features/household/household.server";
 import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { throwRouteError } from "~/services/route-error.server";
 import { getAuthSession } from "~/utils/auth.server";
 
-export type JoinOutcome = "ready" | "unusable" | "already" | "busy";
+export type JoinOutcome = "ready" | "unusable" | "already" | "currency" | "busy";
 
 export const meta: MetaFunction = ({ error }) => [
   { title: error ? "We cannot find that page | Flump" : "Join a household | Flump" },
@@ -64,6 +66,9 @@ function outcomeFor(error: unknown): Exclude<JoinOutcome, "ready"> {
   }
   if (isAlreadyInHousehold(error)) {
     return "already";
+  }
+  if (isCurrenciesDiffer(error)) {
+    return "currency";
   }
   if (isBackendStatus(error, 429)) {
     return "busy";
@@ -162,6 +167,10 @@ const PROBLEM_COPY: Record<
 > = {
   unusable: { title: "This link cannot be used", description: INVITE_UNUSABLE_MESSAGE },
   already: { title: "You are already in a household", description: ALREADY_IN_HOUSEHOLD_MESSAGE },
+  currency: {
+    title: HOUSEHOLD_CURRENCY.joinTitle,
+    description: HOUSEHOLD_CURRENCY.joinDescription,
+  },
   busy: { title: "We could not check this link", description: JOIN_BUSY_MESSAGE },
 };
 

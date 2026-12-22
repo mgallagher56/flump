@@ -21,6 +21,29 @@ export const HOUSEHOLD_SWITCH = {
   household: "Household",
 } as const;
 
+/**
+ * A household works in one currency: the two people's amounts are added together and never
+ * converted. Joining across two currencies is refused, and so is a change of country that would
+ * split a household. Should a household be mixed all the same, its figures are not shown.
+ */
+export const HOUSEHOLD_CURRENCY = {
+  /** Web. Opening or accepting an invitation link; the phone opens these links on the website. */
+  joinTitle: "You use different currencies",
+  joinDescription:
+    "A household works in one currency, and the person who invited you uses a different one. Nothing has been shared, and your own figures stay as they are.",
+  /** A change of country, refused. */
+  countryRefused:
+    "Your household works in one currency. To change to a country with a different one, leave the household first.",
+  /** In place of the figures of a household in two currencies. */
+  mixedTitle: "Household figures are not shown",
+  mixedDescription: (otherName: string | null) =>
+    `You and ${otherName ?? "the other person"} use different currencies, so your amounts cannot be added together. Your own figures stay as they are.`,
+  /** Web, on the pages outside Settings. */
+  manageHousehold: "Manage your household",
+  /** Phone, which has no household settings. */
+  leaveOnWebsite: "You can leave the household in Settings on the Flump website.",
+} as const;
+
 /** The three growth cases, in order. */
 export const HOUSEHOLD_CASES = [
   { key: "lower", label: "Lower" },

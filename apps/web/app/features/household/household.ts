@@ -43,6 +43,8 @@ export interface HouseholdPageViewData {
   withName: string | null;
   /** From GET /household/view; null when the view could not be read while in a household. */
   view: HouseholdViewResponse | null;
+  /** The two people use different currencies: a notice shows in place of the figures. */
+  currenciesDiffer?: boolean;
 }
 
 /**
@@ -53,6 +55,8 @@ export interface HouseholdRetirementViewData {
   withName: string | null;
   /** From GET /household/retirement; null when it could not be read while in a household. */
   retirement: HouseholdRetirementResponse | null;
+  /** The two people use different currencies: a notice shows in place of the figures. */
+  currenciesDiffer?: boolean;
 }
 
 /** The Me / Household switch choice on Dashboard, Accounts, History and Retirement. */

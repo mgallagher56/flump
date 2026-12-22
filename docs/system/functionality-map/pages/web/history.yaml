@@ -97,6 +97,9 @@ sections:
       - check-in-calculated-balance
       - net-worth
 
+  - id: household-currency-notice
+    component: apps/web/app/features/household/components/HouseholdCurrencyNotice/HouseholdCurrencyNotice.tsx
+
   - id: household-view
     component: apps/web/app/features/household/components/HouseholdHistoryView/HouseholdHistoryView.tsx
     facts_read:

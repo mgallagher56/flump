@@ -54,6 +54,13 @@ export const HouseholdMembershipDto = z.strictObject({
    * C6). Off by default; false from a backend that does not send it, which is the true state there.
    */
   sharesIncomeComparison: z.boolean().default(false),
+  /**
+   * Whether the two people use different currencies. Joining and a change of country refuse that,
+   * so it is a safeguard: while true, every household figure answers 409
+   * `household_currencies_differ`. False from a backend that does not send it, which is the true
+   * state there: no country outside the UK was open.
+   */
+  currenciesDiffer: z.boolean().default(false),
 });
 export type HouseholdMembershipDto = z.infer<typeof HouseholdMembershipDto>;
 
@@ -93,7 +100,8 @@ export type HouseholdInvitationTokenRequest = z.infer<typeof HouseholdInvitation
 /**
  * POST /household/invitations/preview: what joining shares, which is nothing (G8). No inviter
  * name and no figure. Any unusable link (expired, used, cancelled, unknown, your own) is one 410
- * `invite_unusable` that does not say which.
+ * `invite_unusable` that does not say which. 409 `household_currencies_differ` when the link works
+ * but the two people use different currencies: a household works in one.
  */
 export const HouseholdInvitationPreviewResponse = z.strictObject({
   shares: z.array(z.never()).length(0),
@@ -102,7 +110,8 @@ export type HouseholdInvitationPreviewResponse = z.infer<typeof HouseholdInvitat
 
 /**
  * POST /household/invitations/accept. 410 `invite_unusable` for any unusable link; 409
- * `already_in_household` when the caller is already in one (their own state, checked first).
+ * `already_in_household` when the caller is already in one (their own state, checked first); 409
+ * `household_currencies_differ` as in the preview, and the link is not used up.
  */
 export const AcceptHouseholdInvitationResponse = z.strictObject({
   status: z.literal("joined"),

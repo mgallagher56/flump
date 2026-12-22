@@ -13,6 +13,7 @@ const member = {
   withName: "Sam",
   sharesRetirementEstimate: true,
   sharesIncomeComparison: false,
+  currenciesDiffer: false,
 };
 
 describe("fetchHouseholdMembership (E34 C7): fails closed", () => {
@@ -35,6 +36,7 @@ describe("fetchHouseholdMembership (E34 C7): fails closed", () => {
       withName: null,
       sharesRetirementEstimate: false,
       sharesIncomeComparison: false,
+      currenciesDiffer: false,
     });
   });
 

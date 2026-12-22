@@ -42,6 +42,10 @@ export const isBackendStatus = (error: unknown, status: number, code?: string): 
 export const isAlreadyInHousehold = (error: unknown): boolean =>
   isBackendStatus(error, 409, "already_in_household");
 
+/** Joining refused: the two people use different currencies. */
+export const isCurrenciesDiffer = (error: unknown): boolean =>
+  isBackendStatus(error, 409, "household_currencies_differ");
+
 /** The web's ordinary unknown-route answer, the same as the catch-all route (`$.tsx`). */
 export const householdNotFound = () =>
   new Response("Not Found", { status: 404, statusText: "Not Found" });
@@ -115,7 +119,7 @@ export async function loadHouseholdSettings(
   } catch {
     return null;
   }
-  if (!state.household) {
+  if (!state.household || state.household.currenciesDiffer) {
     return { state, jointSummary: null, shareableAccounts: null };
   }
   const [jointSummary, view] = await Promise.all([
@@ -168,6 +172,9 @@ export async function loadHouseholdPageView(
   if (!state.household) {
     return null;
   }
+  if (state.household.currenciesDiffer) {
+    return { withName: state.household.withName, view: null, currenciesDiffer: true };
+  }
   const view = await backendFetch("/household/view", {
     accessToken,
     signal,
@@ -199,6 +206,9 @@ export async function loadHouseholdRetirement(
   }
   if (!state.household) {
     return null;
+  }
+  if (state.household.currenciesDiffer) {
+    return { withName: state.household.withName, retirement: null, currenciesDiffer: true };
   }
   const retirement = await backendFetch("/household/retirement", {
     accessToken,

@@ -21,6 +21,7 @@ import { useState } from "react";
 import type { FC, FormEvent } from "react";
 import { Link } from "react-router";
 import type { HouseholdRetirementViewData } from "../../household";
+import { HouseholdCurrencyNotice } from "../HouseholdCurrencyNotice/HouseholdCurrencyNotice";
 import {
   caseLabel,
   caseList,
@@ -104,6 +105,14 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
     setTargetInput(savedTargetGbp === null ? "" : String(savedTargetGbp));
     setInvalidRaw(null);
     setFormError(null);
+  }
+
+  if (data.currenciesDiffer) {
+    return (
+      <div className={retirementViewStack()} data-testid="household-retirement-view">
+        <HouseholdCurrencyNotice otherName={data.withName} />
+      </div>
+    );
   }
 
   if (data.retirement === null) {

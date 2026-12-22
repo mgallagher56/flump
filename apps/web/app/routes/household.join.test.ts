@@ -350,4 +350,20 @@ describe("/household/join", () => {
     expect(result.data.outcome).toBe("busy");
     expect(result.init.headers["Set-Cookie"]).toBeUndefined();
   });
+
+  it.each([
+    ["opening", "household/invitations/preview", () => joinLoader(args("GET", COOKIE))],
+    ["accepting", "household/invitations/accept", () => joinAction(args("POST", COOKIE))],
+  ])("%s a link from someone in another currency gets its own outcome", async (_n, path, run) => {
+    backend({
+      household: NOT_IN_ONE,
+      [path]: {
+        status: 409,
+        body: { code: "household_currencies_differ", message: "Different currencies." },
+      },
+    });
+    const result = dataResult(await run());
+    expect(result.data.outcome).toBe("currency");
+    expect(result.init.headers["Set-Cookie"]).toContain("Max-Age=0");
+  });
 });

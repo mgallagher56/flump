@@ -2,6 +2,7 @@ import type { HouseholdRetirementResponse } from "@flump/api-contract";
 import {
   currentTargetLine,
   HOUSEHOLD_CASES,
+  HOUSEHOLD_CURRENCY,
   HOUSEHOLD_RETIREMENT,
   HOUSEHOLD_SHARING,
   memberAgeLine,
@@ -33,6 +34,8 @@ import { createStyles } from "./HouseholdRetirement.styles";
 export interface HouseholdRetirementProps {
   /** The other member's first name, else null ("The other person"). */
   withName: string | null;
+  /** The two people use different currencies: a notice shows in place of everything here. */
+  currenciesDiffer?: boolean;
   /** `GET /household/retirement`; null while it loads or when it failed (`failed`). */
   retirement: HouseholdRetirementResponse | null;
   /** The read failed: an error with Try again in place of the figures. */
@@ -61,6 +64,7 @@ export interface HouseholdRetirementProps {
  */
 export function HouseholdRetirement({
   withName,
+  currenciesDiffer = false,
   retirement,
   failed = false,
   onRetry,
@@ -105,6 +109,17 @@ export function HouseholdRetirement({
     </View>
   );
 
+  if (currenciesDiffer) {
+    return (
+      <View style={styles.base} testID={testID}>
+        <EmptyState
+          title={HOUSEHOLD_CURRENCY.mixedTitle}
+          description={`${HOUSEHOLD_CURRENCY.mixedDescription(withName)} ${HOUSEHOLD_CURRENCY.leaveOnWebsite}`}
+          testID={`${testID}-currency`}
+        />
+      </View>
+    );
+  }
   if (failed) {
     return (
       <View style={styles.base} testID={testID}>

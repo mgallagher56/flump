@@ -309,6 +309,22 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
     h.call("post", "/household/income-comparison-sharing", token, { shares });
   const childBenefitCharge = (token: string) =>
     h.call("get", "/household/child-benefit-charge", token);
+  /** Straight into the table, past the routes that refuse it. */
+  const setCountry = (userId: string, country: "GB" | "IE") =>
+    h.dataSource.query(
+      `INSERT INTO user_profiles (user_id, country, currency) VALUES ($1, $2, $3)
+       ON CONFLICT (user_id) DO UPDATE SET country = $2, currency = $3`,
+      [userId, country, country === "IE" ? "EUR" : "GBP"],
+    );
+  const moveTo = (token: string, country: "GB" | "IE") =>
+    h.call("patch", "/user-profile", token, { country });
+  const currencyOf = async (userId: string) => {
+    const rows: Array<{ currency: string }> = await h.dataSource.query(
+      `SELECT currency FROM user_profiles WHERE user_id = $1`,
+      [userId],
+    );
+    return rows[0]?.currency;
+  };
   /** Each household's stored comparison answer: the higher member's slot and when. */
   const storedAnswer = async () => {
     const rows: Array<{ slot: number | null; at: Date | null }> = await h.dataSource.query(
@@ -529,11 +545,13 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
         const state = await getHousehold(token);
         expect(Object.keys(state).sort()).toEqual(["household", "invitation"]);
         expect(Object.keys(state.household).sort()).toEqual([
+          "currenciesDiffer",
           "sharesIncomeComparison",
           "sharesJointSummary",
           "sharesRetirementEstimate",
           "withName",
         ]);
+        expect(state.household.currenciesDiffer).toBe(false);
         expect(state.household.sharesJointSummary).toBe(false);
         expect(state.household.sharesRetirementEstimate).toBe(false);
         expect(state.household.sharesIncomeComparison).toBe(false);
@@ -543,6 +561,124 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
         expect(s.body).toEqual({ items: [] });
       }
       ran("POST /household/invitations/accept");
+    });
+
+    describe("one currency per household", () => {
+      const savedCountries = process.env.OPEN_COUNTRIES;
+      beforeEach(() => {
+        process.env.OPEN_COUNTRIES = "GB,IE";
+      });
+      afterEach(() => {
+        if (savedCountries === undefined) {
+          delete process.env.OPEN_COUNTRIES;
+        } else {
+          process.env.OPEN_COUNTRIES = savedCountries;
+        }
+      });
+      const DIFFER = { code: "household_currencies_differ" };
+
+      it("two people in different currencies cannot join, and the link still works after", async () => {
+        await setCountry(USER_A, "GB");
+        await setCountry(USER_B, "IE");
+        const link = await createLink(h.tokens.a);
+        for (const attempt of [preview, accept]) {
+          const res = await attempt(h.tokens.b, link.token);
+          expect(res.status).toBe(409);
+          expect(res.body).toMatchObject(DIFFER);
+          // Which currency or country the inviter uses is not said.
+          expect(res.text).not.toMatch(/GBP|EUR|pound|euro/i);
+        }
+        expect(await tables()).toEqual({ households: 0, members: 0, invitations: 1 });
+        await setCountry(USER_B, "GB");
+        expect((await accept(h.tokens.b, link.token)).status).toBe(200);
+      });
+
+      it("a person with no profile yet counts as pounds", async () => {
+        await setCountry(USER_A, "IE");
+        const link = await createLink(h.tokens.a);
+        const refused = await accept(h.tokens.b, link.token);
+        expect(refused.status).toBe(409);
+        expect(refused.body).toMatchObject(DIFFER);
+      });
+
+      it("two people in euros can join", async () => {
+        await setCountry(USER_A, "IE");
+        await setCountry(USER_B, "IE");
+        await joinAandB();
+        expect((await view(h.tokens.a)).status).toBe(200);
+      });
+
+      it("an unusable link says nothing about currency", async () => {
+        await setCountry(USER_B, "IE");
+        expect((await preview(h.tokens.b, unknownToken())).status).toBe(410);
+      });
+
+      it("a member cannot change to a country with another currency until they leave", async () => {
+        await setCountry(USER_A, "GB");
+        await setCountry(USER_B, "GB");
+        await joinAandB();
+        const account = await addAccount(USER_A, { name: "Mine" });
+        const refused = await moveTo(h.tokens.a, "IE");
+        expect(refused.status).toBe(409);
+        expect(refused.body).toMatchObject({ code: "household_currency_fixed" });
+        expect(await currencyOf(USER_A)).toBe("GBP");
+        expect((await accountsOf(USER_A))[0]).toMatchObject({ id: account.id, currency: "GBP" });
+        // A save that keeps the currency is untouched.
+        expect((await moveTo(h.tokens.a, "GB")).status).toBe(200);
+
+        expect((await h.call("post", "/household/leave", h.tokens.a, {})).status).toBe(200);
+        expect((await moveTo(h.tokens.a, "IE")).status).toBe(200);
+        expect(await currencyOf(USER_A)).toBe("EUR");
+      });
+
+      it("with the household switch off, nobody can leave, so a change of country is not refused", async () => {
+        await setCountry(USER_A, "GB");
+        await joinAandB();
+        off();
+        expect((await moveTo(h.tokens.a, "IE")).status).toBe(200);
+      });
+
+      it("a household already in two currencies gives no figure to either, and can be put right or left", async () => {
+        await setCountry(USER_A, "GB");
+        await setCountry(USER_B, "GB");
+        await joinAandB();
+        const account = await addAccount(USER_A, { name: "Mine", ownership: "joint" });
+        expect((await shareAccount(h.tokens.a, account.id)).status).toBe(200);
+        // Straight into the table: no route allows it.
+        await setCountry(USER_B, "IE");
+        for (const token of [h.tokens.a, h.tokens.b]) {
+          expect((await getHousehold(token)).household.currenciesDiffer).toBe(true);
+          for (const read of [view, summary, retirement, childBenefitCharge]) {
+            const res = await read(token);
+            expect(res.status).toBe(409);
+            expect(res.body).toMatchObject(DIFFER);
+          }
+        }
+        // Moving to the other person's currency is what puts it right.
+        expect((await moveTo(h.tokens.b, "GB")).status).toBe(200);
+        expect((await getHousehold(h.tokens.a)).household.currenciesDiffer).toBe(false);
+        expect((await view(h.tokens.a)).body.accounts).toHaveLength(1);
+
+        await setCountry(USER_B, "IE");
+        expect((await h.call("post", "/household/leave", h.tokens.b, {})).status).toBe(200);
+        expect(await tables()).toEqual({ households: 0, members: 0, invitations: 0 });
+      });
+
+      it("joining and changing country at the same moment never leaves a mixed household", async () => {
+        for (let i = 0; i < 12; i++) {
+          await h.resetRateLimits();
+          await h.dataSource.query(`DELETE FROM households`);
+          await setCountry(USER_A, "GB");
+          await setCountry(USER_B, "GB");
+          const link = await createLink(h.tokens.a);
+          const [joined, moved] = await Promise.all([
+            accept(h.tokens.b, link.token),
+            moveTo(h.tokens.a, "IE"),
+          ]);
+          // Exactly one of the two wins.
+          expect([joined.status, moved.status].sort((a, b) => a - b)).toEqual([200, 409]);
+        }
+      });
     });
 
     it("withName is the other person's first name, else display name, else null, and nothing else", async () => {

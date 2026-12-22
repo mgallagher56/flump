@@ -59,6 +59,11 @@ import { readName } from "../../security/name-cipher";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
 import { leaveHousehold } from "../privacy/household-leave";
 import { lockUserDataShared } from "../privacy/user-data-lock";
+import {
+  householdCurrenciesDiffer,
+  isMixedCurrencyHousehold,
+  lockSameCurrency,
+} from "./household-currency";
 import { loadIncomeComparisonFacts } from "./household-income-comparison-rows";
 import { computeMemberRetirement } from "./household-retirement-rows";
 import {
@@ -128,9 +133,20 @@ const parseSharedChoice = (shared: unknown): boolean =>
 /** The switch is off: the same answer as a route that does not exist. Defence in depth only. */
 const switchedOff = () => new NotFoundException("Not found");
 
+const acceptRefusal = (outcome: AcceptRefused["outcome"]) => {
+  switch (outcome) {
+    case "already-in-household":
+      return alreadyInHousehold();
+    case "currencies-differ":
+      return householdCurrenciesDiffer();
+    case "unusable":
+      return householdInviteUnusable();
+  }
+};
+
 /** Thrown inside the accept transaction to roll it back, so the link is not used up. */
 class AcceptRefused extends Error {
-  constructor(readonly outcome: "unusable" | "already-in-household") {
+  constructor(readonly outcome: "unusable" | "already-in-household" | "currencies-differ") {
     super(outcome);
   }
 }
@@ -280,6 +296,13 @@ export class HouseholdService {
     }
   }
 
+  /** Household figures are in one currency: a mixed household gets a 409, never a mixed total. */
+  private async assertOneCurrency(m: EntityManager | DataSource, userId: string): Promise<void> {
+    if (await isMixedCurrencyHousehold(m, userId)) {
+      throw householdCurrenciesDiffer();
+    }
+  }
+
   private async isMember(m: EntityManager | DataSource, userId: string): Promise<boolean> {
     const rows = parseRows(
       "household.is-member",
@@ -333,6 +356,7 @@ export class HouseholdService {
         withName: names[0]?.name ?? null,
         sharesRetirementEstimate: member.shares_retirement_estimate === true,
         sharesIncomeComparison: member.shares_income_comparison === true,
+        currenciesDiffer: await isMixedCurrencyHousehold(this.dataSource, userId),
       };
     }
     const invitation = invitations[0];
@@ -422,7 +446,8 @@ export class HouseholdService {
 
   /**
    * What joining shares: nothing (G8). The same checks as accepting, without using the link up.
-   * No inviter name and no figure.
+   * No inviter name and no figure. A usable link between two people in different currencies is a
+   * 409 `household_currencies_differ`: only someone holding a working link is told that much.
    */
   async previewInvitation(
     userId: string,
@@ -437,12 +462,20 @@ export class HouseholdService {
       this.logger.warn("household_invitation_preview_refused reason=unusable");
       throw householdInviteUnusable();
     }
-    const inviter = await this.dataSource.transaction((m) =>
-      this.usableInviter(m, userId, hashInviteToken(parsedToken.data)),
-    );
+    const { inviter, sameCurrency } = await this.dataSource.transaction(async (m) => {
+      const found = await this.usableInviter(m, userId, hashInviteToken(parsedToken.data));
+      return {
+        inviter: found,
+        sameCurrency: found !== null && (await lockSameCurrency(m, [found, userId])),
+      };
+    });
     if (!inviter) {
       this.logger.warn("household_invitation_preview_refused reason=unusable");
       throw householdInviteUnusable();
+    }
+    if (!sameCurrency) {
+      this.logger.warn("household_invitation_preview_refused reason=currencies-differ");
+      throw householdCurrenciesDiffer();
     }
     return { shares: [] };
   }
@@ -452,7 +485,8 @@ export class HouseholdService {
    * own state is checked first (409), before any token lookup, so the answer is no oracle. Then, in
    * one transaction: the shared user-data lock on both people in sorted order (so an erasure of
    * either serialises with this), the link claimed by one conditional DELETE (so two people racing
-   * for one link cannot both win), the inviter checked (not erased, not in a household), the
+   * for one link cannot both win), the inviter checked (not erased, not in a household), both
+   * people's currencies checked and held (409 `household_currencies_differ` when they differ), the
    * household and both member rows (sharing off for both, G2) written, and the caller's own open
    * link removed. Any refusal or unique violation rolls the whole transaction back, so the link is
    * not used up by a refused attempt.
@@ -511,6 +545,9 @@ export class HouseholdService {
         if (await this.isMember(m, inviter)) {
           throw new AcceptRefused("unusable");
         }
+        if (!(await lockSameCurrency(m, [inviter, userId]))) {
+          throw new AcceptRefused("currencies-differ");
+        }
         const households = parseRows(
           "household.accept.create",
           IdRow,
@@ -530,9 +567,7 @@ export class HouseholdService {
     } catch (error) {
       if (error instanceof AcceptRefused) {
         this.logger.warn(`household_invitation_accept_refused reason=${error.outcome}`);
-        throw error.outcome === "already-in-household"
-          ? alreadyInHousehold()
-          : householdInviteUnusable();
+        throw acceptRefusal(error.outcome);
       }
       if (isUniqueViolation(error)) {
         this.logger.warn("household_invitation_accept_refused reason=conflict");
@@ -594,6 +629,7 @@ export class HouseholdService {
    */
   async jointSummary(userId: string): Promise<HouseholdJointSummaryResponse> {
     this.assertEnabled();
+    await this.assertOneCurrency(this.dataSource, userId);
     const visible = await jointSummarySourceUserIds(this.dataSource.manager, userId);
     if (!visible) {
       throw householdNotFound();
@@ -715,6 +751,7 @@ export class HouseholdService {
    */
   async view(userId: string): Promise<HouseholdViewResponse> {
     this.assertEnabled();
+    await this.assertOneCurrency(this.dataSource, userId);
     const visible = await householdVisibleAccounts(this.dataSource.manager, userId);
     if (!visible) {
       throw householdNotFound();
@@ -862,6 +899,7 @@ export class HouseholdService {
       if (!sources) {
         return null;
       }
+      await this.assertOneCurrency(m, userId);
       const members: Array<HouseholdRetirementMember> = [];
       for (const source of sources.members) {
         const computed = await computeMemberRetirement(m, source.userId, now);
@@ -956,6 +994,7 @@ export class HouseholdService {
       if (!sources || sources.householdId !== stored.id) {
         return null;
       }
+      await this.assertOneCurrency(m, userId);
       const pair = sources.pair;
       if (!pair) {
         return compareHouseholdAdjustedNetIncome(NO_SHARED_PROFILE, NO_SHARED_PROFILE, { now });

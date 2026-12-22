@@ -15,6 +15,7 @@ import type { FC } from "react";
 import { Link } from "react-router";
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
 import type { HouseholdPageViewData } from "../../household";
+import { HouseholdCurrencyNotice } from "../HouseholdCurrencyNotice/HouseholdCurrencyNotice";
 import { HouseholdPensionsSideBySide } from "../HouseholdPensionsSideBySide/HouseholdPensionsSideBySide";
 import { DUPLICATE_NOTE } from "../JointSummaryList/JointSummaryList";
 import {
@@ -44,6 +45,14 @@ const addedByLabel = (addedBy: HouseholdViewAccount["addedBy"], otherName: strin
  * merged.
  */
 export const HouseholdDashboardView: FC<HouseholdDashboardViewProps> = ({ data }) => {
+  if (data.currenciesDiffer) {
+    return (
+      <div className={householdViewStack()} data-testid="household-dashboard-view">
+        <HouseholdCurrencyNotice otherName={data.withName} />
+      </div>
+    );
+  }
+
   if (data.view === null) {
     return (
       <div className={householdViewStack()} data-testid="household-dashboard-view">

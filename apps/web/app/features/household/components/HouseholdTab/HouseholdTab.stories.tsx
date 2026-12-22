@@ -14,6 +14,7 @@ const meta: Meta<typeof HouseholdTab> = {
           withName: "Sam",
           sharesRetirementEstimate: false,
           sharesIncomeComparison: false,
+          currenciesDiffer: false,
         },
         invitation: null,
       },
@@ -55,6 +56,27 @@ export const InAHousehold: Story = {
 };
 
 export const InAHouseholdDark: Story = { globals: { theme: "dark" } };
+
+export const TwoCurrencies: Story = {
+  args: {
+    data: {
+      state: {
+        household: {
+          sharesJointSummary: true,
+          withName: "Sam",
+          sharesRetirementEstimate: false,
+          sharesIncomeComparison: false,
+          currenciesDiffer: true,
+        },
+        invitation: null,
+      },
+      jointSummary: null,
+      shareableAccounts: null,
+    },
+  },
+};
+
+export const TwoCurrenciesDark: Story = { ...TwoCurrencies, globals: { theme: "dark" } };
 
 export const NotInAHousehold: Story = {
   args: {

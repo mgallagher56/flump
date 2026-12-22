@@ -310,6 +310,7 @@ describe("Pay rise calculator: the household's Child Benefit answer (E34 C6)", (
       withName: "Sam",
       sharesRetirementEstimate: false,
       sharesIncomeComparison: true,
+      currenciesDiffer: false,
     },
     invitation: null,
   };

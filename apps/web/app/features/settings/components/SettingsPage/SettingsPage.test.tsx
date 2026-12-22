@@ -255,6 +255,7 @@ describe("<SettingsPage />", () => {
                     withName: "Sam",
                     sharesRetirementEstimate: false,
                     sharesIncomeComparison: false,
+                    currenciesDiffer: false,
                   },
                   invitation: null,
                 },

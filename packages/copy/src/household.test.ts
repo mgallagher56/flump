@@ -1,6 +1,7 @@
 import type { HouseholdRetirementMember } from "@flump/api-contract";
 import { describe, expect, it } from "vite-plus/test";
 import {
+  HOUSEHOLD_CURRENCY,
   currentTargetLine,
   HOUSEHOLD_CASES,
   HOUSEHOLD_RETIREMENT,
@@ -155,5 +156,12 @@ describe("household words", () => {
     expect(targetDifferenceLine(0)).toBe("Matches target");
     expect(currentTargetLine(40_000)).toBe("Current target: £40,000 a year");
     expect(currentTargetLine(null)).toBe("Current target: Not set");
+  });
+
+  it("names the other person in the two-currency notice, or says 'the other person'", () => {
+    expect(HOUSEHOLD_CURRENCY.mixedDescription("Sam")).toBe(
+      "You and Sam use different currencies, so your amounts cannot be added together. Your own figures stay as they are.",
+    );
+    expect(HOUSEHOLD_CURRENCY.mixedDescription(null)).toContain("You and the other person use");
   });
 });

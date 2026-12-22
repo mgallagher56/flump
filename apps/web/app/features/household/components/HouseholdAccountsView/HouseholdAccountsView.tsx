@@ -5,6 +5,7 @@ import type { FC } from "react";
 import { Link } from "react-router";
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
 import type { HouseholdPageViewData } from "../../household";
+import { HouseholdCurrencyNotice } from "../HouseholdCurrencyNotice/HouseholdCurrencyNotice";
 import { HouseholdPensionsSideBySide } from "../HouseholdPensionsSideBySide/HouseholdPensionsSideBySide";
 import { DUPLICATE_NOTE } from "../JointSummaryList/JointSummaryList";
 import {
@@ -85,6 +86,14 @@ const renderAccountRows = (
  * into what is owned and what is owed, and displays shared pensions side by side, never merged.
  */
 export const HouseholdAccountsView: FC<HouseholdAccountsViewProps> = ({ data }) => {
+  if (data.currenciesDiffer) {
+    return (
+      <div className={accountsViewStack()} data-testid="household-accounts-view">
+        <HouseholdCurrencyNotice otherName={data.withName} />
+      </div>
+    );
+  }
+
   if (data.view === null) {
     return (
       <div className={accountsViewStack()} data-testid="household-accounts-view">

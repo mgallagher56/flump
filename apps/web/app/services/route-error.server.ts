@@ -1,4 +1,5 @@
 import { SAVE_FAILED } from "@flump/copy/accountForms";
+import { HOUSEHOLD_CURRENCY } from "@flump/copy/household";
 import { data, redirect } from "react-router";
 import {
   ACCOUNT_ERASED_PATH,
@@ -72,6 +73,13 @@ export function actionErrorResponse(err: unknown) {
     return data(
       { success: false as const, error: CONFLICT_MESSAGE, conflict: true as const },
       { status: CONFLICT_STATUS },
+    );
+  }
+  // A change of country that would put the person's household in two currencies.
+  if (err.status === 409 && err.code === "household_currency_fixed") {
+    return data(
+      { success: false as const, error: HOUSEHOLD_CURRENCY.countryRefused },
+      { status: 409 },
     );
   }
   return data(

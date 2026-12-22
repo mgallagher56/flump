@@ -12638,6 +12638,10 @@
                         {
                           "additionalProperties": false,
                           "properties": {
+                            "currenciesDiffer": {
+                              "default": false,
+                              "type": "boolean"
+                            },
                             "sharesIncomeComparison": {
                               "default": false,
                               "type": "boolean"
@@ -12657,7 +12661,8 @@
                             "sharesJointSummary",
                             "withName",
                             "sharesRetirementEstimate",
-                            "sharesIncomeComparison"
+                            "sharesIncomeComparison",
+                            "currenciesDiffer"
                           ],
                           "type": "object"
                         },
