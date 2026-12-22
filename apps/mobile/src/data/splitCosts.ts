@@ -24,10 +24,12 @@ import {
   SplitCostDto,
   SplitGroupResponse,
   SplitGroupSummaryDto,
+  SplitLinkResponse,
   SplitPaymentDto,
   SplitPersonDto,
   SplitPersonRequest,
   SplitRemovedResponse,
+  TurnOnSplitLinkRequest,
   UpdateSplitCostRequest,
   UpdateSplitGroupRequest,
   UpdateSplitPersonRequest,
@@ -70,6 +72,11 @@ const Group = SplitGroupResponse.extend({
 const ActivityList = AnyObject.extend({ activity: AnyObject.array() });
 const ActivityLine = SplitActivityDto.strip();
 const Changed = SplitActivityDto.shape.changed.element;
+const Link = SplitLinkResponse.extend({
+  link: SplitLinkResponse.shape.link.unwrap().strip().nullable(),
+}).strip();
+/** The answer to a change. Only one to the link says anything the app uses. */
+const Answer = SplitRemovedResponse.partial().extend({ link: Link.shape.link.optional() }).loose();
 const AddedCost = AnyObject.extend({ cost: Cost });
 
 /** The list and one group as this phone holds them, for the sealed offline cache. */
@@ -202,6 +209,23 @@ export function useSplitGroup(id: string, { enabled }: { enabled: boolean }) {
   return { ...query, read };
 }
 
+/**
+ * The secret of the group's share link, null while there is none, read only while the form that
+ * shows it is open. Never written to the phone, and dropped from memory once that form closes.
+ */
+export function useSplitGroupLink(id: string, { enabled }: { enabled: boolean }) {
+  const api = useApi();
+  return useQuery({
+    gcTime: 0,
+    queryKey: queryKeys.splitGroupLink(id),
+    queryFn: async ({ signal }) => {
+      const { link } = await need(api).request(`${groupPath(id)}/link`, { schema: Link, signal });
+      return link?.token ?? null;
+    },
+    enabled,
+  });
+}
+
 const readingKey = (id: string | null): QueryKey =>
   id === null ? queryKeys.splitGroups() : queryKeys.splitGroup(id);
 
@@ -266,6 +290,8 @@ export function hasLanded(change: SplitChange, group: SplitGroupResponse): boole
       return group.costs.some((c) => c.id === change.id);
     case "remove-person":
       return !group.people.some((p) => p.id === change.id);
+    case "end-access":
+      return !group.people.some((p) => p.id === change.id && p.hasFlump);
     default:
       return false;
   }
@@ -283,7 +309,10 @@ export type SplitChange =
   | { intent: "delete-cost"; id: string }
   | { intent: "restore-cost"; id: string }
   | { intent: "add-payment"; body: AddSplitPaymentRequest }
-  | { intent: "delete-payment"; id: string };
+  | { intent: "delete-payment"; id: string }
+  | { intent: "turn-on-link" }
+  | { intent: "turn-off-link" }
+  | { intent: "end-access"; id: string; version: string };
 
 /**
  * How a change ended:
@@ -371,23 +400,39 @@ function requestFor(change: SplitChange): Sent {
       return { method: "POST", path: "/payments", body: AddSplitPaymentRequest.parse(change.body) };
     case "delete-payment":
       return { method: "DELETE", path: at("payments", change.id) };
+    case "turn-on-link":
+      return { method: "POST", path: "/link", body: TurnOnSplitLinkRequest.parse({}) };
+    case "turn-off-link":
+      return { method: "DELETE", path: "/link" };
+    case "end-access":
+      return {
+        method: "DELETE",
+        path: `${at("people", change.id)}/access`,
+        version: change.version,
+      };
     default:
       return change satisfies never;
   }
 }
 
-async function send(api: ApiClient | null, group: string, change: SplitChange): Promise<void> {
+/** Sends a change. Answers with the secret of the group's link, where the change was to that. */
+async function send(
+  api: ApiClient | null,
+  group: string,
+  change: SplitChange,
+): Promise<string | null> {
   const { method, path, body, version } = requestFor(change);
   const ifMatch = version === undefined ? undefined : ifMatchFor(version);
   if (version !== undefined && !ifMatch) {
     throw new Error("A change to a group is never sent without the version it was made against");
   }
-  await need(api).request(`${groupPath(group)}${path}`, {
+  const { link } = await need(api).request(`${groupPath(group)}${path}`, {
     method,
     body,
-    schema: SplitRemovedResponse.partial().loose(),
+    schema: Answer,
     ifMatch,
   });
+  return link?.token ?? null;
 }
 
 /** Whether anybody has changed a cost since it was added. */
@@ -566,13 +611,22 @@ export function useSplitGroupChanges(id: string): (change: SplitChange) => Promi
             return here;
           }
         }
-        await send(api, id, change);
+        const token = await send(api, id, change);
+        if (change.intent === "turn-on-link" || change.intent === "turn-off-link") {
+          // From the answer itself: a read that failed now would leave the new link unseen.
+          await writeAnswer<string | null>(queryClient, queryKeys.splitGroupLink(id), token);
+        }
       } catch (error) {
         if (outbox && held && change.intent === "add-cost" && cannotReach(error)) {
           // The network may be up. Under the same id, so it is there once even if this send landed.
           return keepCost(outbox, held, change.body, sentAt);
         }
         outcome = outcomeOf(error, change.intent);
+      }
+      if (outcome.status !== "saved" || change.intent === "end-access") {
+        // Whether the link is on may have changed without an answer, or in somebody else's hands.
+        // Ending somebody's access turns it off.
+        void queryClient.invalidateQueries({ queryKey: queryKeys.splitGroupLink(id) });
       }
       const left = change.intent === "leave-group" && outcome.status === "saved";
       void queryClient.invalidateQueries({ queryKey: queryKeys.splitGroups() });

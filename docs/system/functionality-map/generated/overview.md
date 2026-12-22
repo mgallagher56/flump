@@ -1708,6 +1708,7 @@
 - Purpose:
   - See your balance and your own cost in one group, one way to settle up, every cost, the people, the payments and what changed.
   - Add and edit costs (equally, by shares or exact amounts, in any currency), record payments, and leave or delete the group.
+  - Share the group by a link anyone can look at on the website, turn the link off, and end the access of somebody who joined later under a name.
   - The figures come from the group alone and count towards nothing else in Flump.
   - With no signal it shows the group as last read, and a cost added there is kept on the phone, counted at once and marked Not sent yet, and sent when Flump answers; every other change needs a connection.
   - Closed until the splitCosts rollout flag is on.
@@ -1718,6 +1719,7 @@
 | `cost-form` | `apps/mobile/src/components/SplitCostForm/SplitCostForm.tsx` | - | - |
 | `payment-form` | `apps/mobile/src/components/SplitPaymentForm/SplitPaymentForm.tsx` | - | - |
 | `person-form` | `apps/mobile/src/components/SplitPersonForm/SplitPersonForm.tsx` | - | - |
+| `share-form` | `apps/mobile/src/components/SplitShareForm/SplitShareForm.tsx` | - | - |
 | `group-form` | `apps/mobile/src/components/SplitEditGroupForm/SplitEditGroupForm.tsx` | - | - |
 
 ### mobile-tax: Self Assessment

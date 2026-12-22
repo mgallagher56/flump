@@ -1,4 +1,9 @@
-import type { SplitActivityDto, SplitCostDto, SplitPersonDto } from "@flump/api-contract";
+import type {
+  SplitActivityDto,
+  SplitCostDto,
+  SplitGroupResponse,
+  SplitPersonDto,
+} from "@flump/api-contract";
 import { CONFLICT_MESSAGE } from "@flump/copy/conflict";
 import {
   activityLine,
@@ -6,6 +11,8 @@ import {
   deletePaymentLabel,
   deletePaymentTitle,
   deleteTitle,
+  endAccessLabel,
+  endAccessTitle,
   groupTotalLine,
   leaveGroupTitle,
   markPaidLabel,
@@ -21,11 +28,14 @@ import {
   SPLIT_CONFIRM,
   SPLIT_COST_FORM,
   SPLIT_COSTS_PAGE,
+  SPLIT_END_ACCESS,
   SPLIT_GONE,
   SPLIT_GROUP_PAGE as COPY,
   SPLIT_PHONE,
   SPLIT_SAVED,
+  SPLIT_SHARE,
   splitPersonName,
+  splitShareText,
   yourCostLine,
   yourPartLine,
 } from "@flump/copy/splitCosts";
@@ -56,21 +66,28 @@ import { SplitPaymentForm } from "../../components/SplitPaymentForm/SplitPayment
 import type { SplitPaymentDraft } from "../../components/SplitPaymentForm/SplitPaymentForm";
 import { SplitPersonForm } from "../../components/SplitPersonForm/SplitPersonForm";
 import { SplitRow } from "../../components/SplitRow/SplitRow";
+import { SplitShareForm } from "../../components/SplitShareForm/SplitShareForm";
+import type { SplitShareFormProps } from "../../components/SplitShareForm/SplitShareForm";
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { TRY_AGAIN } from "../../copy/auth";
 import { OFFLINE_EDITS, rowNotes } from "../../copy/offline";
 import { useOutboxContext, useOutboxState } from "../../data/OutboxProvider";
+import { shareLink } from "../../data/shareLink";
+import type { ShareLink } from "../../data/shareLink";
 import {
   hasLanded,
   isGroupGone,
   isUntouched,
   useSplitGroup,
   useSplitGroupChanges,
+  useSplitGroupLink,
 } from "../../data/splitCosts";
 import type { SplitChange, SplitGroupRead } from "../../data/splitCosts";
 import { isStillHere, keptCost } from "../../data/splitCostsKept";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
+import { createDeviceClipboard } from "../../device/clipboard";
+import type { ClipboardWriter } from "../../device/clipboard";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Offline } from "../Offline/Offline";
@@ -81,6 +98,9 @@ const EDGES = ["right", "bottom", "left"] as const;
 
 /** The costs shown before "Show older costs". */
 const NEWEST_COSTS = 20;
+
+/** The website's page a share link opens (`SPLIT_LINK_ROUTE` there), with no account needed. */
+const LINK_ROUTE = "/split";
 
 export interface SplitGroupProps {
   /** The group's id, from the route. */
@@ -94,9 +114,18 @@ export interface SplitGroupProps {
   onSignOut: () => void;
   /** Back to the list: after leaving, or when the group is not there. */
   onOpenList: () => void;
+  /** The website, where a share link opens. Without it in this build, sharing is not offered. */
+  webAppOrigin: string | null;
   /** Injected clock for tests. */
   now?: () => Date;
+  /** The phone's own share sheet and clipboard; replaced in tests. */
+  share?: ShareLink;
+  clipboard?: ClipboardWriter;
 }
+
+const deviceClipboard = createDeviceClipboard();
+
+const SAVED = { ...SPLIT_SAVED, "turn-on-link": SPLIT_PHONE.linkMade };
 
 /**
  * One group, as web's `/app/split-costs/:group`: where the reader stands, how to settle up, every
@@ -108,7 +137,10 @@ export function SplitGroup({
   onRetry,
   onSignOut,
   onOpenList,
+  webAppOrigin,
   now = () => new Date(),
+  share = shareLink,
+  clipboard = deviceClipboard,
 }: SplitGroupProps) {
   const query = useSplitGroup(id, { enabled: !offline });
   const { read } = query;
@@ -163,6 +195,9 @@ export function SplitGroup({
       onRetry={onRetry}
       onSignOut={onSignOut}
       onLeft={onOpenList}
+      webAppOrigin={webAppOrigin}
+      share={share}
+      clipboard={clipboard}
     />
   );
 }
@@ -180,10 +215,12 @@ type Open =
   | { kind: "edit-person"; id: string; form: string }
   | { kind: "group"; form: string }
   | { kind: "payment"; draft: SplitPaymentDraft; newId: string }
+  | { kind: "share" }
+  | { kind: "end-access"; id: string; form: string }
   | { kind: "leave" }
   | { kind: "delete-payment"; id: string };
 
-type Question = "delete-cost" | "remove-person";
+type Question = "delete-cost" | "remove-person" | "turn-off-link";
 
 /** What went wrong, shown where it belongs: on the form that sent it, or on the page (null). */
 interface Problem {
@@ -210,6 +247,9 @@ function GroupPage({
   onRetry,
   onSignOut,
   onLeft,
+  webAppOrigin,
+  share,
+  clipboard,
 }: {
   read: SplitGroupRead;
   now: () => Date;
@@ -221,6 +261,9 @@ function GroupPage({
   onRetry: () => void;
   onSignOut: () => void;
   onLeft: () => void;
+  webAppOrigin: string | null;
+  share: ShareLink;
+  clipboard: ClipboardWriter;
 }) {
   const { group, activity } = read;
   const theme = useTheme();
@@ -261,6 +304,11 @@ function GroupPage({
   const openPerson = open?.kind === "edit-person" ? byId.get(open.id) : undefined;
   const openPayment =
     open?.kind === "delete-payment" ? group.payments.find((p) => p.id === open.id) : undefined;
+  // Whoever can no longer be put out is not: nothing is left to ask.
+  const toEnd =
+    open?.kind === "end-access"
+      ? group.people.find((p) => p.id === open.id && p.canEndAccess)
+      : undefined;
   const isGone =
     (open?.kind === "edit-cost" && !openCost) ||
     (open?.kind === "edit-person" && !openPerson) ||
@@ -286,12 +334,15 @@ function GroupPage({
         say(
           tried.request.intent === "add-payment"
             ? paymentRecordedLine(moneyIn(group.currency)(tried.request.body.amount))
-            : SPLIT_SAVED[tried.request.intent],
+            : SAVED[tried.request.intent],
         );
       }
       if (open !== null && problem.from === open) {
         closeSheet();
       }
+    } else if (open?.kind === "end-access" && !toEnd) {
+      // Out already. Left open, the question would come back should anybody join under that name.
+      setOpen(null);
     } else if (isGone) {
       closeSheet();
       // A cost Flump has turned down is not gone: the box above the page says what happened to it.
@@ -352,7 +403,7 @@ function GroupPage({
       if (request.intent === "add-payment") {
         setPaymentId(Crypto.randomUUID());
       }
-      say(outcome.status === "kept" ? OFFLINE_EDITS.kept : SPLIT_SAVED[request.intent]);
+      say(outcome.status === "kept" ? OFFLINE_EDITS.kept : SAVED[request.intent]);
       if (from !== null) {
         setOpen((now) => (now === from ? next : now));
       }
@@ -461,6 +512,17 @@ function GroupPage({
             : undefined
         }
         accessibilityHint={canEdit ? SPLIT_PHONE.editPerson : undefined}
+        action={
+          person.canEndAccess && !offline
+            ? {
+                label: COPY.endAccess,
+                accessibilityLabel: endAccessLabel(splitPersonName(person)),
+                variant: "dangerSubtle",
+                pending: saving,
+                onPress: () => start({ kind: "end-access", id: person.id, form: person.updatedAt }),
+              }
+            : undefined
+        }
         testID={`split-person-${person.id}`}
       />
     );
@@ -613,6 +675,32 @@ function GroupPage({
             onCancel={close}
           />
         );
+      case "share":
+        return (
+          <ShareGroup
+            group={group}
+            webAppOrigin={webAppOrigin}
+            tried={mine?.tried?.request.intent}
+            saving={saving}
+            offline={offline}
+            error={error}
+            // The form stays open, now with the link to send.
+            onMake={() => void send(open, { intent: "turn-on-link" }, open)}
+            onSend={(url) =>
+              void share({ title: group.name, text: splitShareText(group.name), url })
+            }
+            onCopy={async (url) => {
+              setToast(null);
+              const copied = await clipboard.copy(url);
+              if (copied) {
+                say(SPLIT_SHARE.copiedSaid);
+              }
+              return copied;
+            }}
+            onTurnOff={() => setAsking("turn-off-link")}
+            onClose={close}
+          />
+        );
       default:
         return null;
     }
@@ -753,6 +841,14 @@ function GroupPage({
             onPress={() => start({ kind: "add-person", newId: Crypto.randomUUID() })}
           />
         )}
+        {offline || webAppOrigin === null ? null : (
+          <Button
+            label={SPLIT_SHARE.title}
+            variant="secondary"
+            testID="split-share"
+            onPress={() => start({ kind: "share" })}
+          />
+        )}
       </View>
       {group.payments.length > 0 ? (
         <CollapsibleSection title={COPY.paymentsTitle} testID="split-payments">
@@ -847,7 +943,31 @@ function GroupPage({
           }}
           onCancel={() => setAsking(null)}
         />
+        <ConfirmDialog
+          visible={asking === "turn-off-link" && open?.kind === "share"}
+          title={SPLIT_SHARE.turnOffTitle}
+          message={SPLIT_SHARE.turnOffDescription}
+          confirmLabel={SPLIT_SHARE.turnOff}
+          onConfirm={() => {
+            setAsking(null);
+            void send(open, { intent: "turn-off-link" });
+          }}
+          onCancel={() => setAsking(null)}
+        />
       </SheetModal>
+      <ConfirmDialog
+        visible={toEnd !== undefined && !saving}
+        title={endAccessTitle(splitPersonName(toEnd))}
+        message={SPLIT_END_ACCESS.description}
+        confirmLabel={SPLIT_END_ACCESS.confirm}
+        onConfirm={() => {
+          setOpen(null);
+          if (open?.kind === "end-access") {
+            void send(null, { intent: "end-access", id: open.id, version: open.form });
+          }
+        }}
+        onCancel={close}
+      />
       <ConfirmDialog
         visible={open?.kind === "leave" && !saving}
         title={leavingDeletes ? deleteTitle(group.name) : leaveGroupTitle(group.name)}
@@ -876,6 +996,46 @@ function GroupPage({
   );
 }
 
+/**
+ * The sheet that shares the group. It alone reads the link, so the link is only in memory while the
+ * sheet is open.
+ */
+function ShareGroup({
+  group,
+  webAppOrigin,
+  tried,
+  error,
+  ...form
+}: Omit<SplitShareFormProps, "link" | "loadFailed" | "onTryAgain"> & {
+  group: SplitGroupResponse;
+  webAppOrigin: string | null;
+  /** What `error` is about. */
+  tried: SplitChange["intent"] | undefined;
+}) {
+  const {
+    data: token,
+    isError,
+    isFetching,
+    refetch,
+  } = useSplitGroupLink(group.id, {
+    enabled: !form.offline,
+  });
+  // The answer was lost, and the link shows the change was made.
+  const done = tried === "turn-on-link" ? Boolean(token) : token === null;
+  return (
+    <SplitShareForm
+      {...form}
+      link={token ? `${webAppOrigin}${LINK_ROUTE}/${token}` : token}
+      loadFailed={isError && !isFetching}
+      error={tried !== undefined && done ? null : error}
+      onTryAgain={() => void refetch()}
+    />
+  );
+}
+
+/** Asked over the page itself. */
+const QUESTIONS: ReadonlySet<Open["kind"]> = new Set(["leave", "delete-payment", "end-access"]);
+
 /** Whether what is open is a sheet, and not a question asked over the page. */
 const sheetOf = (open: Open | null, isGone: boolean): boolean =>
-  open !== null && !isGone && open.kind !== "leave" && open.kind !== "delete-payment";
+  open !== null && !isGone && !QUESTIONS.has(open.kind);

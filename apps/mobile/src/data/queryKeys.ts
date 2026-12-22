@@ -66,6 +66,8 @@ export const queryKeys = {
   splitGroups: () => [...all, "split-costs", "groups"] as const,
   /** One group with its activity. */
   splitGroup: (id: string) => [...all, "split-costs", "group", id] as const,
+  /** A group's share link. Not in the offline cache: whoever has the link can look at the group. */
+  splitGroupLink: (id: string) => [...all, "split-costs", "link", id] as const,
   /** The company and what it pays for (`GET /business`). Not in the offline cache. */
   business: () => [...all, "business"] as const,
   /** Every import read, for one invalidation after a commit or an undo. Not in the offline cache. */
