@@ -48,20 +48,3 @@ export function stringField(value: unknown, key: string): string {
   }
   return found;
 }
-
-/** A flat i18n file: every key maps to its string. */
-export interface LocaleStrings {
-  [key: string]: string;
-}
-
-/** A parsed JSON object whose every value is a string (a flat i18n file), or throws. */
-export function stringRecord(value: unknown): LocaleStrings {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new Error(`Expected an object of strings, got ${show(value)}`);
-  }
-  const record: LocaleStrings = {};
-  for (const key of Object.keys(value)) {
-    record[key] = stringField(value, key);
-  }
-  return record;
-}
