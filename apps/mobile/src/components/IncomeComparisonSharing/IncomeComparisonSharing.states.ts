@@ -6,7 +6,7 @@ const noop = () => undefined;
 export const incomeComparisonSharingStates = {
   off: { shares: false, onShareChange: noop },
   on: { shares: true, onShareChange: noop },
-  noAnswer: { shares: true, noAnswer: true, onShareChange: noop },
   saving: { shares: false, pending: true, onShareChange: noop },
-  failed: { shares: false, failed: true, onShareChange: noop },
+  failed: { shares: false, failed: "failed", onShareChange: noop },
+  unconfirmed: { shares: false, failed: "unconfirmed", onShareChange: noop },
 } satisfies Record<string, IncomeComparisonSharingProps>;

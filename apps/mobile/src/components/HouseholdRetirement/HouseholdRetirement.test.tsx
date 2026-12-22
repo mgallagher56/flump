@@ -153,7 +153,7 @@ describe("HouseholdRetirement (E34 C7)", () => {
 
   it("the sharing switch asks for the opposite of its state, and says when a change failed", async () => {
     const onShareChange = jest.fn();
-    await show({ ...householdRetirementStates.bothSharing, onShareChange, shareFailed: true });
+    await show({ ...householdRetirementStates.bothSharing, onShareChange, shareFailed: "failed" });
     await userEvent.setup().press(screen.getByRole("switch", { name: HOUSEHOLD_SHARING.label }));
     expect(onShareChange.mock.calls).toEqual([[false]]);
     expect(screen.getByTestId("household-retirement-share-error")).toHaveTextContent(

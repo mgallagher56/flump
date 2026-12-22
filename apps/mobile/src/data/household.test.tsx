@@ -108,7 +108,7 @@ async function childBenefit(startsOn: boolean, over: Parameters<typeof fakeApi>[
   const asked = (path: string) => api.calls.filter((c) => c.path === path);
   const change = (next: boolean) =>
     act(async () => hook.result.current.sharing?.onShareChange(next));
-  return { ...hook, asked, change };
+  return { ...hook, asked, change, queryClient };
 }
 
 describe("useHouseholdChildBenefit (E34 C6)", () => {
@@ -121,12 +121,12 @@ describe("useHouseholdChildBenefit (E34 C6)", () => {
 
   it("switched off: the charge is not asked; switching on saves the choice, then asks", async () => {
     const { result, asked, change } = await childBenefit(false);
-    expect(result.current.sharing).toMatchObject({ shares: false, noAnswer: false });
+    expect(result.current.sharing).toMatchObject({ shares: false });
     expect(asked(CHARGE)).toHaveLength(0);
     await change(true);
     await waitFor(() => expect(result.current.higherIncome).toBe("other"));
     expect(asked(SHARING).map((c) => [c.method, c.body])).toEqual([["POST", { shares: true }]]);
-    expect(result.current.sharing).toMatchObject({ shares: true, failed: false, noAnswer: false });
+    expect(result.current.sharing).toMatchObject({ shares: true, failed: null });
   });
 
   it("switching off drops the answer, and back on asks again", async () => {
@@ -166,20 +166,92 @@ describe("useHouseholdChildBenefit (E34 C6)", () => {
     expect(api.calls.map((c) => c.path)).not.toContain(CHARGE);
   });
 
-  it("on with no answer says so", async () => {
-    const { result } = await childBenefit(true, {
-      [`GET ${CHARGE}`]: () => ({ higherIncome: null, taxYear: "2026/27" }),
-    });
-    await waitFor(() => expect(result.current.sharing?.noAnswer).toBe(true));
-  });
-
   it("a failed save keeps the saved choice and says it failed", async () => {
     const { result, asked, change } = await childBenefit(false, {
       [`POST ${SHARING}`]: () => fail("unavailable", 503),
     });
     await change(true);
-    await waitFor(() => expect(result.current.sharing?.failed).toBe(true));
+    await waitFor(() => expect(result.current.sharing?.failed).toBe("failed"));
     expect(result.current.sharing?.shares).toBe(false);
     expect(asked(CHARGE)).toHaveLength(0);
+  });
+
+  it("a save that lands but loses its reply shows as saved, and asks the charge", async () => {
+    let landed = false;
+    const { result, change } = await childBenefit(false, {
+      "GET /household": () => ({
+        household: { ...member, sharesIncomeComparison: landed },
+        invitation: null,
+      }),
+      [`POST ${SHARING}`]: () => {
+        landed = true;
+        return fail("unavailable");
+      },
+      [`GET ${CHARGE}`]: () => ({ higherIncome: "other", taxYear: "2026/27" }),
+    });
+    await change(true);
+    await waitFor(() => expect(result.current.higherIncome).toBe("other"));
+    expect(result.current.sharing).toMatchObject({ shares: true, failed: null });
+  });
+
+  it("a failed save whose choice cannot be read again is unconfirmed, not unchanged", async () => {
+    let down = false;
+    const { result, change } = await childBenefit(false, {
+      "GET /household": () =>
+        down ? fail("unavailable", 503) : { household: member, invitation: null },
+      [`POST ${SHARING}`]: () => {
+        down = true;
+        return fail("unavailable");
+      },
+    });
+    await change(true);
+    await waitFor(() => expect(result.current.sharing?.failed).toBe("unconfirmed"));
+  });
+
+  it("a save refused because the household has ended takes the switch away", async () => {
+    let ended = false;
+    const { result, change } = await childBenefit(false, {
+      "GET /household": () => ({ household: ended ? null : member, invitation: null }),
+      [`POST ${SHARING}`]: () => {
+        ended = true;
+        return fail("not-found", 404);
+      },
+    });
+    await change(true);
+    await waitFor(() => expect(result.current.sharing).toBeNull());
+  });
+
+  it("a membership read from before the save cannot put the old choice back", async () => {
+    let saved = false;
+    let hold: Promise<void> | null = null;
+    let release: (() => void) | undefined;
+    const { result, change, queryClient } = await childBenefit(false, {
+      "GET /household": async () => {
+        const answer = {
+          household: { ...member, sharesIncomeComparison: saved },
+          invitation: null,
+        };
+        await hold;
+        return answer;
+      },
+      [`POST ${SHARING}`]: () => {
+        saved = true;
+        hold = null;
+        return { sharesIncomeComparison: true };
+      },
+    });
+    hold = new Promise((resolve) => {
+      release = resolve;
+    });
+    await act(async () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.household() }).catch(() => undefined);
+    });
+    await change(true);
+    await act(async () => release?.());
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    expect(queryClient.getQueryData(queryKeys.household())).toMatchObject({
+      sharesIncomeComparison: true,
+    });
+    await waitFor(() => expect(result.current.sharing?.shares).toBe(true));
   });
 });

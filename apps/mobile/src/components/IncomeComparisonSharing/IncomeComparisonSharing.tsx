@@ -1,9 +1,10 @@
 import { HOUSEHOLD_INCOME_COMPARISON, HOUSEHOLD_SHARING } from "@flump/copy/household";
 import { useMemo } from "react";
 import { View } from "react-native";
+import type { SharingFailure } from "../../data/household";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { Switch } from "../Switch/Switch";
-import { Text } from "../Text/Text";
 import { createStyles } from "./IncomeComparisonSharing.styles";
 
 export interface IncomeComparisonSharingProps {
@@ -12,25 +13,23 @@ export interface IncomeComparisonSharingProps {
   onShareChange: (shares: boolean) => void;
   /** The choice is being saved. */
   pending?: boolean;
-  /** The last save failed: the saved choice stands. */
-  failed?: boolean;
-  /** Switched on, and Flump has no answer to show. It never says why, or whose side it is on. */
-  noAnswer?: boolean;
+  /** The last save failed: the saved choice stands, or Flump could not check whether it does. */
+  failed?: SharingFailure | null;
   testID?: string;
 }
 
 /**
  * The person's own "Compare my income for the Child Benefit charge" (E34 C6), web's Settings switch
- * in web's words. It sits in the pay rise calculator, where its answer shows, as the phone has no
- * Settings household tab. Off by default, and what the other member can learn is said before it is
- * switched on.
+ * in web's words, with who and which income it is about, as nothing around it says so here. It sits
+ * in the pay rise calculator, where its answer shows, as the phone has no Settings household tab.
+ * Off by default, and what the other member can learn is said before it is switched on. With no
+ * answer it says nothing, as web: a line would point at the other member.
  */
 export function IncomeComparisonSharing({
   shares,
   onShareChange,
   pending = false,
-  failed = false,
-  noAnswer = false,
+  failed = null,
   testID = "income-comparison-sharing",
 }: IncomeComparisonSharingProps) {
   const theme = useTheme();
@@ -46,19 +45,7 @@ export function IncomeComparisonSharing({
         testID={`${testID}-switch`}
       />
       {failed ? (
-        <Text
-          textStyle="body.sm"
-          color="danger"
-          accessibilityLiveRegion="polite"
-          testID={`${testID}-error`}
-        >
-          {HOUSEHOLD_SHARING.failed}
-        </Text>
-      ) : null}
-      {shares && noAnswer ? (
-        <Text textStyle="body.sm" color="secondary" testID={`${testID}-no-answer`}>
-          {HOUSEHOLD_INCOME_COMPARISON.noAnswer}
-        </Text>
+        <InlineAlert message={HOUSEHOLD_SHARING[failed]} testID={`${testID}-error`} />
       ) : null}
     </View>
   );

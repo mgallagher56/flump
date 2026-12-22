@@ -253,9 +253,9 @@ function HouseholdView({
       failed={retirement.isError}
       onRetry={() => void retirement.refetch()}
       sharesRetirementEstimate={sharesRetirementEstimate}
-      onShareChange={(shares) => sharing.mutate(shares)}
-      sharePending={sharing.isPending}
-      shareFailed={sharing.isError}
+      onShareChange={sharing.change}
+      sharePending={sharing.pending}
+      shareFailed={sharing.failure}
       onSaveTarget={(yearlyGbp) => {
         setTargetSuccess(null);
         setTargetError(null);

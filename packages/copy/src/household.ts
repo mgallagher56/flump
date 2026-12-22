@@ -126,7 +126,12 @@ export const HOUSEHOLD_SHARING = {
   hint: `${SHARE_HINT} Figures only, never the details you entered. You can stop sharing at any time.`,
   /** Phone. */
   failed: "We could not change this. Nothing has changed. Try again.",
+  /** Phone. The save got no reply, and the saved choice could not be read either. */
+  unconfirmed: "We could not check whether this changed. Try again.",
 } as const;
+
+const COMPARISON_HINT =
+  "Flump tells each of you only who has the higher income, checked at most once every 30 days. The other member can tell whether your income is higher or lower than theirs. Over many months, they could narrow yours down by changing their own saved salary. No amounts are shown.";
 
 /**
  * The person's own "compare my income" switch (E34 C6): web's Settings, and the phone's pay rise
@@ -134,9 +139,14 @@ export const HOUSEHOLD_SHARING = {
  */
 export const HOUSEHOLD_INCOME_COMPARISON = {
   label: "Compare my income for the Child Benefit charge",
-  hint: "Flump tells each of you only who has the higher income, checked at most once every 30 days. The other member can tell whether your income is higher or lower than theirs. Over many months, they could narrow yours down by changing their own saved salary. No amounts are shown.",
-  /** Phone. Switched on with no answer: never why, or whose side it is on. */
-  noAnswer: "The answer shows here once you have both switched this on and saved a salary.",
+  /** Web, under "What I share". */
+  hintWeb: COMPARISON_HINT,
+  /**
+   * Phone. The calculator has no household heading, so web's hint is wrapped in who it is about,
+   * which income it uses, and that it can be switched off (signed by fable-decider, 22 December
+   * 2026).
+   */
+  hint: `Compares your income with the other member of your household, using the pay details each of you has saved, never the figures you try in this calculator. Nothing is compared until you have both switched this on. ${COMPARISON_HINT} You can switch this off at any time.`,
 } as const;
 
 const pounds = (value: number) => formatCurrency(value, undefined, { fractionDigits: 0 });

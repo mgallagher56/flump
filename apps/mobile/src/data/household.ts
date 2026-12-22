@@ -36,6 +36,7 @@ import { useApi } from "./ApiProvider";
 import { isFeatureOn, useFeaturesRead } from "./features";
 import type { RolloutFeatures } from "./features";
 import { queryKeys } from "./queryKeys";
+import { writeAnswer } from "./writeAnswer";
 
 function need(api: ApiClient | null): ApiClient {
   if (!api) {
@@ -107,6 +108,71 @@ export async function fetchHouseholdHigherIncome(
   }
 }
 
+/** "failed": read again, and the choice is as it was. "unconfirmed": it could not be read again. */
+export type SharingFailure = "failed" | "unconfirmed";
+
+class UnconfirmedChoiceError extends Error {}
+
+/**
+ * Saves one of the person's own sharing switches and puts the answer in the probe's membership.
+ *
+ * A save with no reply may still have landed, and the person must never be told they are not sharing
+ * when they are. So a failed save reads the membership again and goes by that: the choice made is a
+ * save, the old one a failure, and no membership means the household has ended.
+ */
+function useSharingChoice({
+  field,
+  send,
+  onSaved,
+  onSettled,
+}: {
+  field: "sharesIncomeComparison" | "sharesRetirementEstimate";
+  /** Sends the choice and gives back the saved one. */
+  send: (api: ApiClient, shares: boolean) => Promise<boolean>;
+  /** The choice is saved, just before the membership says so. */
+  onSaved?: () => void;
+  onSettled?: () => Promise<void>;
+}) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: async (shares: boolean) => {
+      const client = need(api);
+      try {
+        const saved = await send(client, shares);
+        onSaved?.();
+        await writeAnswer<HouseholdMembershipDto | null>(
+          queryClient,
+          queryKeys.household(),
+          (was) => (was ? { ...was, [field]: saved } : was),
+        );
+      } catch (error) {
+        const now = await client.request("/household", { schema: HouseholdResponse }).catch(() => {
+          throw new UnconfirmedChoiceError();
+        });
+        const landed = now.household?.[field] === shares;
+        if (landed) {
+          onSaved?.();
+        }
+        await writeAnswer<HouseholdMembershipDto | null>(
+          queryClient,
+          queryKeys.household(),
+          now.household,
+        );
+        if (!landed) {
+          throw error;
+        }
+      }
+    },
+    onSettled,
+  });
+  let failure: SharingFailure | null = null;
+  if (mutation.isError) {
+    failure = mutation.error instanceof UnconfirmedChoiceError ? "unconfirmed" : "failed";
+  }
+  return { change: mutation.mutate, pending: mutation.isPending, failure };
+}
+
 /** What the pay rise calculator shows of the household (E34 C6). */
 export interface HouseholdChildBenefit {
   /** Whose saved income is higher, or null with no answer. */
@@ -116,9 +182,7 @@ export interface HouseholdChildBenefit {
     shares: boolean;
     onShareChange: (shares: boolean) => void;
     pending: boolean;
-    failed: boolean;
-    /** Asked and answered, with nothing to show. */
-    noAnswer: boolean;
+    failed: SharingFailure | null;
   } | null;
 }
 
@@ -150,10 +214,9 @@ export function useHouseholdChildBenefit({ enabled }: { enabled: boolean }): Hou
     sharing: member
       ? {
           shares,
-          onShareChange: (next) => sharing.mutate(next),
-          pending: sharing.isPending,
-          failed: sharing.isError,
-          noAnswer: shares && query.data === null && !query.isFetching,
+          onShareChange: sharing.change,
+          pending: sharing.pending,
+          failed: sharing.failure,
         }
       : null,
   };
@@ -161,25 +224,22 @@ export function useHouseholdChildBenefit({ enabled }: { enabled: boolean }): Hou
 
 /**
  * The person's own "Compare my income for the Child Benefit charge" (POST, `{ shares }`). The answer
- * goes into the probe's membership. The answer held from before is dropped, so switching off and on
- * asks again and never shows an old one.
+ * held from before is dropped once the choice is saved, so switching off and on asks again and never
+ * shows an old one.
  */
 function useHouseholdIncomeComparisonSharing() {
-  const api = useApi();
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (shares: boolean) =>
-      need(api).request("/household/income-comparison-sharing", {
+  return useSharingChoice({
+    field: "sharesIncomeComparison",
+    send: async (api, shares) => {
+      const answer = await api.request("/household/income-comparison-sharing", {
         method: "POST",
         body: UpdateHouseholdIncomeComparisonSharingRequest.parse({ shares }),
         schema: UpdateHouseholdIncomeComparisonSharingResponse,
-      }),
-    onSuccess: (answer) => {
-      queryClient.removeQueries({ queryKey: queryKeys.householdHigherIncome() });
-      queryClient.setQueryData<HouseholdMembershipDto | null>(queryKeys.household(), (was) =>
-        was ? { ...was, sharesIncomeComparison: answer.sharesIncomeComparison } : was,
-      );
+      });
+      return answer.sharesIncomeComparison;
     },
+    onSaved: () => queryClient.removeQueries({ queryKey: queryKeys.householdHigherIncome() }),
   });
 }
 
@@ -210,19 +270,16 @@ export function useHouseholdRetirement({ enabled }: { enabled: boolean }) {
  * join or leave it.
  */
 export function useHouseholdRetirementSharing() {
-  const api = useApi();
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (shares: boolean) =>
-      need(api).request("/household/retirement-sharing", {
+  return useSharingChoice({
+    field: "sharesRetirementEstimate",
+    send: async (api, shares) => {
+      const answer = await api.request("/household/retirement-sharing", {
         method: "POST",
         body: UpdateHouseholdRetirementSharingRequest.parse({ shares }),
         schema: UpdateHouseholdRetirementSharingResponse,
-      }),
-    onSuccess: (answer) => {
-      queryClient.setQueryData<HouseholdMembershipDto | null>(queryKeys.household(), (was) =>
-        was ? { ...was, sharesRetirementEstimate: answer.sharesRetirementEstimate } : was,
-      );
+      });
+      return answer.sharesRetirementEstimate;
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.householdRetirement() }),
   });

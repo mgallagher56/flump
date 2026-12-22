@@ -60,8 +60,9 @@ describe("household words", () => {
   it("pins the income comparison switch, with what the other member can learn", () => {
     expect(HOUSEHOLD_INCOME_COMPARISON).toEqual({
       label: "Compare my income for the Child Benefit charge",
-      hint: "Flump tells each of you only who has the higher income, checked at most once every 30 days. The other member can tell whether your income is higher or lower than theirs. Over many months, they could narrow yours down by changing their own saved salary. No amounts are shown.",
-      noAnswer: "The answer shows here once you have both switched this on and saved a salary.",
+      hintWeb:
+        "Flump tells each of you only who has the higher income, checked at most once every 30 days. The other member can tell whether your income is higher or lower than theirs. Over many months, they could narrow yours down by changing their own saved salary. No amounts are shown.",
+      hint: "Compares your income with the other member of your household, using the pay details each of you has saved, never the figures you try in this calculator. Nothing is compared until you have both switched this on. Flump tells each of you only who has the higher income, checked at most once every 30 days. The other member can tell whether your income is higher or lower than theirs. Over many months, they could narrow yours down by changing their own saved salary. No amounts are shown. You can switch this off at any time.",
     });
   });
 

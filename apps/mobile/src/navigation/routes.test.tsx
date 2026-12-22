@@ -895,16 +895,26 @@ describe("the signed-in routes", () => {
       expect(screen.queryByRole("switch", { name })).toBeNull();
     });
 
-    it("outside the UK the comparison switch does not show, as in web's Settings", async () => {
+    it("outside the UK the switch is not offered, but someone already sharing can stop", async () => {
+      let shares = true;
       const abroad = household();
       const { api } = await openApp(PAY_RISE_URL, undefined, undefined, undefined, {
         ...householdRoutes,
         "GET /user-profile": () => ({ ...abroad.profile, country: "IE", currency: "EUR" }),
+        "GET /household": () => ({
+          ...MEMBER,
+          household: { ...MEMBER.household, sharesIncomeComparison: shares },
+        }),
+        "POST /household/income-comparison-sharing": () => {
+          shares = false;
+          return { sharesIncomeComparison: false };
+        },
       });
       await waitFor(() => expect(householdReads(api)).toHaveLength(2));
       await includeChildBenefit();
-      await waitFor(() => expect(householdLine()).not.toBeNull());
-      expect(screen.queryByTestId("income-comparison-sharing")).toBeNull();
+      await userEvent.setup().press(await screen.findByTestId("income-comparison-sharing-switch"));
+      await waitFor(() => expect(screen.queryByTestId("income-comparison-sharing")).toBeNull());
+      expect(shares).toBe(false);
     });
 
     it("the backend's household switch off (404): the charge is not asked and no line shows", async () => {
