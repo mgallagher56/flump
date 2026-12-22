@@ -4,7 +4,7 @@ import {
   BudgetEntryResponse,
   DeleteBudgetEntryResponse,
 } from "@flump/api-contract";
-import { BUDGET, budgetDatesText, CATEGORIES, EDITOR, EMPTY } from "@flump/copy/budget";
+import { BUDGET, budgetDatesText, CATEGORIES, EDITOR, EMPTY, WIZARD } from "@flump/copy/budget";
 import {
   linkedBudgetEntry,
   linkedLineToKeep,
@@ -53,7 +53,7 @@ import { BudgetCategoryList } from "~/features/budget/components/BudgetCategoryL
 import { BudgetEditor } from "~/features/budget/components/BudgetEditor/BudgetEditor";
 import { BudgetLinkNotice } from "~/features/budget/components/BudgetLinkNotice/BudgetLinkNotice";
 import { BudgetOverview } from "~/features/budget/components/BudgetOverview/BudgetOverview";
-import { BudgetSetupWizard } from "~/features/budget/components/BudgetSetupWizard/BudgetSetupWizard";
+import { useLateBudgetSetupWizard } from "~/features/budget/components/BudgetSetupWizard/useLateBudgetSetupWizard";
 import { DatedBudgetLines } from "~/features/budget/components/DatedBudgetLines/DatedBudgetLines";
 import { GoingOutShareLabel } from "~/features/budget/components/GoingOutShareLabel/GoingOutShareLabel";
 import { goingOutShareWithAmount } from "~/features/budget/components/GoingOutShareLabel/GoingOutShareLabel.styles";
@@ -135,6 +135,7 @@ const BudgetContainer: FC = () => {
    * 10 Dec 2026).
    */
   const [choosingEntry, setChoosingEntry] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   // Fixed when the wizard opens, so saving amounts part way through never switches its mode.
   const [wizardMode, setWizardMode] = useState<"setup" | "add">("setup");
   const [searchParams, setSearchParams] = useSearchParams();
@@ -303,9 +304,16 @@ const BudgetContainer: FC = () => {
   // person still gets the setup wizard.
   const isBudgetEmpty = useMemo(() => isBudgetEmptyRows(entries), [entries]);
 
+  const { Wizard, open: openLateWizard, isSlow: isWizardSlow } = useLateBudgetSetupWizard();
   const openWizard = () => {
-    setWizardMode(isBudgetEmpty ? "setup" : "add");
-    setView("wizard");
+    setActionError(null);
+    openLateWizard(
+      () => {
+        setWizardMode(isBudgetEmpty ? "setup" : "add");
+        setView("wizard");
+      },
+      () => setActionError(WIZARD.openFailed),
+    );
   };
 
   // Common items the wizard can still add: none, and the "add" entry point is not offered.
@@ -353,7 +361,6 @@ const BudgetContainer: FC = () => {
     setView("editing");
   });
 
-  const [actionError, setActionError] = useState<string | null>(null);
   // The saved entries as of the last write, so adds made one after another (before a re-render)
   // see each other.
   const savedEntriesRef = useRef(entries);
@@ -537,6 +544,7 @@ const BudgetContainer: FC = () => {
   };
 
   const openEditor = () => {
+    setActionError(null);
     setChoosingEntry(false);
     setAddRequest(0);
     setView("editing");
@@ -687,8 +695,10 @@ const BudgetContainer: FC = () => {
 
       {actionError && <InlineAlert tone="danger">{actionError}</InlineAlert>}
 
-      {view === "wizard" ? (
-        <BudgetSetupWizard
+      {isWizardSlow && <InlineAlert tone="info">{WIZARD.opening}</InlineAlert>}
+
+      {view === "wizard" && Wizard ? (
+        <Wizard
           entries={entries}
           mode={wizardMode}
           monthlyTakeHome={

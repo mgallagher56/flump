@@ -393,6 +393,9 @@ export const CHILD_COSTS = {
 /** The budget setup wizard: the welcome and the common entries (the steps the phone has). */
 export const WIZARD = {
   setupLabel: "Budget setup",
+  /** Web: shown only while a slow connection fetches the wizard, and when that fails. */
+  opening: "Opening. This can take a moment on a slow connection.",
+  openFailed: "We could not open this. Check your connection and try again.",
   addTitle: "Add common budget items",
   addDescription:
     "Add the common items your budget does not have yet. Your saved entries stay as they are.",
