@@ -1,4 +1,6 @@
 import { TAX_RECORD_TYPES } from "@flump/api-contract";
+import type { ReceiptReading } from "@flump/api-contract";
+import { fillFromReceipt, receiptFilledLine, receiptSourceOf } from "@flump/copy/receiptReading";
 import {
   categoryHint,
   RECEIPT,
@@ -29,6 +31,7 @@ import { isDriveFileId } from "../../driveReceipts";
 import { chooseDriveReceipt } from "../../googleDrivePicker";
 import { linkableAccountsFor, linkFits } from "../../linkedAccounts";
 import type { TaxAccount } from "../../linkedAccounts";
+import type { ReceiptReadingClient } from "../../receiptReading";
 import {
   categoryShortLabel,
   FREQUENCY_OPTIONS,
@@ -36,6 +39,7 @@ import {
   selectableCategories,
   TYPE_OPTIONS,
 } from "../../tax-labels";
+import { ReceiptReader } from "../ReceiptReader/ReceiptReader";
 import {
   fieldRow,
   footer,
@@ -93,7 +97,7 @@ export interface TaxRecordDialogProps {
   accounts?: ReadonlyArray<TaxAccount>;
   /**
    * Adding only: saves this record and keeps the dialog open for the next one (E38 S2). The
-   * caller then passes a fresh `initial` and `savedName`; the dialog moves the focus to Name.
+   * caller then passes a fresh `initial` and `savedName`; the dialog moves the focus to the first field.
    */
   onSaveAndAddAnother?: (draft: TaxRecordDraft) => void;
   /** The record just saved with "Add and start another", said quietly at the top of the form. */
@@ -107,6 +111,11 @@ export interface TaxRecordDialogProps {
    * `driveReceipts` flag is on and the config is set); null or missing leaves it out.
    */
   driveReceipts?: DriveReceiptsConfig | null;
+  /**
+   * The receipt reading calls, when "Fill in from receipt" is offered on a new expense (the
+   * `receiptReading` flag is on); null or missing leaves it out.
+   */
+  receiptReading?: ReceiptReadingClient | null;
 }
 
 /** The Name field's id, so the focus can return to it for the next record. */
@@ -157,7 +166,10 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
   savedCount = 0,
   pending = false,
   driveReceipts = null,
+  receiptReading: receiptReadingClient = null,
 }) => {
+  // Adding only: an edit already holds figures the person saved.
+  const receiptReading = mode === "add" ? receiptReadingClient : null;
   const [draft, setDraft] = useState<TaxRecordDraft>(initial);
   const [errors, setErrors] = useState<Errors>({});
   const [lastInitial, setLastInitial] = useState(initial);
@@ -170,9 +182,12 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
   // here, so the dialog comes back as it was, with the chosen file. It comes back when the copy
   // starts, or with the outcome of a pick that copied nothing.
   const [pickerOpen, setPickerOpen] = useState(false);
-  const busy = pending || preparingReceipt;
-  // Set by "Add and start another": when the next blank record arrives, Name takes the focus.
-  const focusNameNext = useRef(false);
+  // A receipt is being read: saving waits for it, so the form's starting date and "monthly" are not
+  // saved in place of the receipt's.
+  const [readingReceipt, setReadingReceipt] = useState(false);
+  const busy = pending || preparingReceipt || readingReceipt;
+  // Set by "Add and start another": when the next blank record arrives, its first field takes the focus.
+  const focusFirstNext = useRef(false);
   // Counts file picks: a result that arrives after a later pick (or a reset) is dropped.
   const receiptPick = useRef(0);
   // Where focus goes once the receipt part has redrawn: "Remove receipt" or "Upload a file".
@@ -183,6 +198,16 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
   // What had focus when the dialog opened, kept through the Picker's hide and show, so closing
   // the dialog still returns focus there (the dialog's own record of it starts again on each show).
   const opener = useRef<HTMLElement | null>(null);
+
+  // The draft as it is now, and as Flump last set it: a field that differs is the person's own, and
+  // a read receipt leaves it alone.
+  const latestDraft = useRef(draft);
+  const untouchedDraft = useRef(initial);
+  useEffect(() => {
+    latestDraft.current = draft;
+  }, [draft]);
+  // Counts reads that left a category to check, each of which opens "Category and notes".
+  const [categoryToCheck, setCategoryToCheck] = useState(0);
 
   // Reset when the dialog is reopened for a different record.
   if (initial !== lastInitial) {
@@ -197,6 +222,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
   // A reset drops any file still being prepared for the record before.
   useEffect(() => {
     receiptPick.current += 1;
+    untouchedDraft.current = initial;
   }, [initial]);
 
   const set = <K extends keyof TaxRecordDraft>(key: K, value: TaxRecordDraft[K]) =>
@@ -204,15 +230,18 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
 
   // A record saved as PAYE salary keeps that category on offer; a new record never has it.
   const keptCategory = mode === "edit" ? initial.category : undefined;
-  const changeSourceOrType = (source: TaxSource, type: "income" | "expense") =>
+  const changeSourceOrType = (source: TaxSource, type: "income" | "expense") => {
+    const category = selectableCategories(source, type, keptCategory)[0]?.id ?? "";
+    untouchedDraft.current = { ...untouchedDraft.current, category };
     setDraft((d) => ({
       ...d,
       source,
       type,
-      category: selectableCategories(source, type, keptCategory)[0]?.id ?? "",
+      category,
       // A link to an account that does not fit the new source is cleared.
       accountId: linkFits(source, d.accountId, accounts) ? d.accountId : null,
     }));
+  };
 
   const categories = selectableCategories(draft.source, draft.type, keptCategory);
   const linkable = linkableAccountsFor(draft.source, accounts);
@@ -307,6 +336,31 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
     await acceptReceipt(result.file, driveFileId, pick);
   };
 
+  const readSource = receiptSourceOf(draft);
+  // First in the form when the record opens as one a receipt can fill in. It then stays put while
+  // the source and type change, so the chosen file is not lost.
+  const receiptFirst = receiptReading !== null && receiptSourceOf(initial) !== null;
+
+  /** Puts a read receipt into the form for the person to check. Returns the line that says so. */
+  const onReceiptRead = (reading: ReceiptReading): string => {
+    const result = fillFromReceipt(
+      latestDraft.current,
+      untouchedDraft.current,
+      reading,
+      categories.map((c) => c.id),
+    );
+    untouchedDraft.current = result.untouched;
+    setDraft(result.form);
+    setErrors((x) => ({
+      ...x,
+      ...Object.fromEntries(result.filled.map((field) => [field, undefined])),
+    }));
+    if (result.filled.includes("category") || result.blank.includes("category")) {
+      setCategoryToCheck((n) => n + 1);
+    }
+    return receiptFilledLine(result);
+  };
+
   const clearReceipt = () => {
     receiptFocus.current = "upload";
     setDraft((d) => ({
@@ -369,7 +423,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
     if (busy) {
       return;
     }
-    focusNameNext.current = false;
+    focusFirstNext.current = false;
     const ready = checked();
     if (ready) {
       onSave(ready);
@@ -384,18 +438,18 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
     if (!ready || !onSaveAndAddAnother) {
       return;
     }
-    focusNameNext.current = true;
+    focusFirstNext.current = true;
     onSaveAndAddAnother(ready);
   };
 
-  // The next blank record has arrived after "Add and start another": start it at Name.
+  // The next blank record has arrived after "Add and start another": start it at its first field.
   useEffect(() => {
-    if (!focusNameNext.current || !savedName) {
+    if (!focusFirstNext.current || !savedName) {
       return;
     }
-    focusNameNext.current = false;
-    document.getElementById(NAME_FIELD_ID)?.focus();
-  }, [savedName, lastInitial]);
+    focusFirstNext.current = false;
+    document.getElementById(receiptFirst ? RECEIPT_UPLOAD_ID : NAME_FIELD_ID)?.focus();
+  }, [savedName, lastInitial, receiptFirst]);
 
   const isPdf = draft.receiptMimeType?.includes("pdf");
   const receiptDescribedBy = errors.receipt
@@ -408,6 +462,92 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
   );
   const hasDetails = initial.notes.trim() !== "" || initialUnlisted;
   const draftUnlisted = !categories.some((c) => c.id === draft.category);
+
+  // Goes first or last: see `receiptFirst`.
+  const receiptPart = (
+    <div className={receiptBox()}>
+      <span className={receiptLabel()} id="tax-receipt-label">
+        {RECORD_FORM.receipt}
+      </span>
+      <p className={receiptHint()}>{RECEIPT_HINT}</p>
+      {draft.receiptFilename ? (
+        <div className={receiptChosen()}>
+          <span className={receiptName()}>
+            <Icon icon={isPdf ? FileText : ImageIcon} size="sm" />
+            <span>{draft.receiptFilename}</span>
+          </span>
+          <Button
+            id={RECEIPT_REMOVE_ID}
+            size="sm"
+            type="button"
+            variant="dangerSubtle"
+            onClick={clearReceipt}
+          >
+            {RECEIPT.remove}
+          </Button>
+        </div>
+      ) : (
+        <div className={uploadRow()}>
+          <label className={uploadLabel()}>
+            <Icon icon={Upload} size="sm" />
+            Upload a file
+            <input
+              accept={RECEIPT_ACCEPT}
+              aria-describedby={receiptDescribedBy}
+              aria-invalid={errors.receipt ? true : undefined}
+              disabled={preparingReceipt || choosingFromDrive}
+              id={RECEIPT_UPLOAD_ID}
+              type="file"
+              onChange={(e) => void onFile(e)}
+            />
+          </label>
+          <label className={uploadLabel()}>
+            <Icon icon={Camera} size="sm" />
+            {RECEIPT.takePhoto}
+            <input
+              accept={RECEIPT_ACCEPT}
+              aria-describedby={receiptDescribedBy}
+              aria-invalid={errors.receipt ? true : undefined}
+              capture="environment"
+              disabled={preparingReceipt || choosingFromDrive}
+              type="file"
+              onChange={(e) => void onFile(e)}
+            />
+          </label>
+          {driveReceipts ? (
+            <button
+              aria-describedby={receiptDescribedBy}
+              className={uploadLabel()}
+              disabled={preparingReceipt || choosingFromDrive}
+              id={RECEIPT_DRIVE_ID}
+              type="button"
+              onClick={() => void onChooseFromDrive()}
+            >
+              <Icon icon={Folder} size="sm" />
+              {RECEIPT.chooseFromDrive}
+            </button>
+          ) : null}
+        </div>
+      )}
+      {receiptReading && draft.receiptFile && readSource ? (
+        <ReceiptReader
+          key={readSource}
+          client={receiptReading}
+          file={draft.receiptFile}
+          source={readSource}
+          onRead={onReceiptRead}
+          onReadingChange={setReadingReceipt}
+        />
+      ) : null}
+      {/* Always present, so a screen reader hears its text change. */}
+      <output className={receiptHint()}>{preparingReceipt ? RECEIPT.preparing : ""}</output>
+      {errors.receipt ? (
+        <p className={receiptHint()} id={RECEIPT_ERROR_ID} role="alert">
+          {errors.receipt}
+        </p>
+      ) : null}
+    </div>
+  );
 
   return (
     <Dialog
@@ -436,6 +576,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
             ) : null}
           </p>
         ) : null}
+        {receiptFirst ? receiptPart : null}
         {/* Amount comes straight after the name; category and notes wait under a toggle named for them. */}
         <FormField id={NAME_FIELD_ID} label={RECORD_FORM.name} required error={errors.name}>
           {(field) => (
@@ -584,78 +725,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
             )}
           </FormField>
         ) : null}
-        <div className={receiptBox()}>
-          <span className={receiptLabel()} id="tax-receipt-label">
-            {RECORD_FORM.receipt}
-          </span>
-          <p className={receiptHint()}>{RECEIPT_HINT}</p>
-          {draft.receiptFilename ? (
-            <div className={receiptChosen()}>
-              <span className={receiptName()}>
-                <Icon icon={isPdf ? FileText : ImageIcon} size="sm" />
-                <span>{draft.receiptFilename}</span>
-              </span>
-              <Button
-                id={RECEIPT_REMOVE_ID}
-                size="sm"
-                type="button"
-                variant="dangerSubtle"
-                onClick={clearReceipt}
-              >
-                {RECEIPT.remove}
-              </Button>
-            </div>
-          ) : (
-            <div className={uploadRow()}>
-              <label className={uploadLabel()}>
-                <Icon icon={Upload} size="sm" />
-                Upload a file
-                <input
-                  accept={RECEIPT_ACCEPT}
-                  aria-describedby={receiptDescribedBy}
-                  aria-invalid={errors.receipt ? true : undefined}
-                  disabled={preparingReceipt || choosingFromDrive}
-                  id={RECEIPT_UPLOAD_ID}
-                  type="file"
-                  onChange={(e) => void onFile(e)}
-                />
-              </label>
-              <label className={uploadLabel()}>
-                <Icon icon={Camera} size="sm" />
-                {RECEIPT.takePhoto}
-                <input
-                  accept={RECEIPT_ACCEPT}
-                  aria-describedby={receiptDescribedBy}
-                  aria-invalid={errors.receipt ? true : undefined}
-                  capture="environment"
-                  disabled={preparingReceipt || choosingFromDrive}
-                  type="file"
-                  onChange={(e) => void onFile(e)}
-                />
-              </label>
-              {driveReceipts ? (
-                <button
-                  aria-describedby={receiptDescribedBy}
-                  className={uploadLabel()}
-                  disabled={preparingReceipt || choosingFromDrive}
-                  id={RECEIPT_DRIVE_ID}
-                  type="button"
-                  onClick={() => void onChooseFromDrive()}
-                >
-                  <Icon icon={Folder} size="sm" />
-                  {RECEIPT.chooseFromDrive}
-                </button>
-              ) : null}
-            </div>
-          )}
-          {/* Always present, so a screen reader hears its text change. */}
-          <output className={receiptHint()}>{preparingReceipt ? RECEIPT.preparing : ""}</output>
-          {errors.receipt ? (
-            <p className={receiptHint()} id={RECEIPT_ERROR_ID} role="alert">
-              {errors.receipt}
-            </p>
-          ) : null}
-        </div>
+        {receiptFirst ? null : receiptPart}
         {saveError ? (
           <p className={saveErrorText()} role="alert">
             {saveError}
@@ -665,6 +735,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
           title={RECORD_FORM.categoryAndNotes}
           variant="quiet"
           defaultOpen={hasDetails}
+          openSignal={categoryToCheck}
         >
           <div className={moreDetails()}>
             <FormField

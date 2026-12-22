@@ -21,7 +21,7 @@ const SAMPLE_UUID = "123e4567-e89b-42d3-a456-426614174000";
 /** A sample value for each path parameter the contract uses, by name. */
 const SAMPLE_PARAM: Record<string, string> = { id: SAMPLE_UUID, month: "2026-01" };
 /** A sample value for each query parameter a browser call builds at runtime, by name. */
-const SAMPLE_QUERY: Record<string, string> = { anonymize: "true" };
+const SAMPLE_QUERY: Record<string, string> = { anonymize: "true", source: "rental" };
 
 /**
  * Calls whose endpoint or method is not a literal in the call itself, per file: how many such

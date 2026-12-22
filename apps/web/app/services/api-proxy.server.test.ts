@@ -91,6 +91,9 @@ describe("allow-list", () => {
         "POST /ask",
         "GET /ask/status",
         "PUT /me/ask-consent",
+        "POST /tax-records/read-receipt",
+        "GET /receipt-reading/status",
+        "PUT /me/receipt-reading-consent",
         "GET /household",
         "GET /household/child-benefit-charge",
       ]
@@ -413,6 +416,70 @@ describe("body handling", () => {
     const [, init] = fetchImpl.mock.calls[0];
     expect(Object.keys(init?.headers as object).sort()).toEqual(["Authorization", "Content-Type"]);
     expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer secret-token");
+  });
+});
+
+/** Sends one request through the proxy to a backend that answers 200. */
+const sendThrough = async (request: Request) => {
+  const fetchImpl = vi.fn<typeof fetch>(async () => new Response("{}", { status: 200 }));
+  return { res: await run(request, { fetchImpl }), fetchImpl };
+};
+
+describe("a receipt sent to be read (raw bytes)", () => {
+  const READ = "/api/tax-records/read-receipt";
+  const PDF_LIMIT = 4 * 1024 * 1024;
+  const IMAGE_LIMIT = 2 * 1024 * 1024;
+  const upload = (bytes: number, type: string | null, query = "?source=rental") =>
+    new Request(`${ORIGIN}${READ}${query}`, {
+      method: "POST",
+      headers: {
+        "X-Flump-Request": "1",
+        Origin: ORIGIN,
+        ...(type && { "Content-Type": type }),
+      },
+      body: new Uint8Array(bytes).fill(7),
+    });
+
+  it("forwards the bytes unchanged, with their type and the income source", async () => {
+    const { res, fetchImpl } = await sendThrough(upload(PDF_LIMIT, "application/pdf"));
+    expect(res.status).toBe(200);
+    const [url, init] = fetchImpl.mock.calls[0] ?? [];
+    expect(url).toBe("https://backend.test/v1/tax-records/read-receipt?source=rental");
+    expect(new Headers(init?.headers).get("Content-Type")).toBe("application/pdf");
+    const sent = new Uint8Array(await new Response(init?.body).arrayBuffer());
+    expect(sent.byteLength).toBe(PDF_LIMIT);
+    expect(sent[PDF_LIMIT - 1]).toBe(7);
+  });
+
+  it.each([
+    ["a PDF a byte over its limit", PDF_LIMIT + 1, "application/pdf", 413],
+    ["an image a byte over its smaller limit", IMAGE_LIMIT + 1, "image/jpeg", 413],
+    ["JSON", 10, "application/json", 415],
+    ["another type", 10, "text/html", 415],
+    ["a name every object has", 10, "constructor", 415],
+    ["no type", 10, null, 415],
+  ])("refuses %s, and sends nothing", async (_what, bytes, type, status) => {
+    const { res, fetchImpl } = await sendThrough(upload(bytes, type));
+    expect(res.status).toBe(status);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it.each(["?source=paye", "?source=rental&source=rental", "?source=rental&limit=1"])(
+    "refuses the query %s",
+    async (query) => {
+      const { res, fetchImpl } = await sendThrough(upload(10, "image/png", query));
+      expect(res.status).toBe(400);
+      expect(fetchImpl).not.toHaveBeenCalled();
+    },
+  );
+
+  it("takes raw bytes on no other route", async () => {
+    const request = new Request(`${ORIGIN}/api/accounts`, {
+      method: "POST",
+      headers: { "X-Flump-Request": "1", Origin: ORIGIN, "Content-Type": "image/jpeg" },
+      body: new Uint8Array(10),
+    });
+    expect((await sendThrough(request)).res.status).toBe(415);
   });
 });
 

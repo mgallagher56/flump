@@ -272,3 +272,49 @@ export const ChooseFromDriveErrorDark: Story = {
   globals: { theme: "dark" },
   play: driveErrorPlay,
 };
+
+/**
+ * "Fill in from receipt" on a new expense, shown when the receiptReading flag is on: the
+ * receipt comes first, and the form is filled in for the person to check. Made-up answer only.
+ */
+const readingArgs: Story["args"] = {
+  receiptReading: {
+    status: async () => ({ enabled: true, optedIn: true }),
+    setConsent: async (optedIn) => ({ enabled: true, optedIn }),
+    read: async () => ({
+      status: "read",
+      reading: {
+        merchant: "Bell Hardware",
+        date: "2026-07-14",
+        amount: 29.74,
+        currency: "GBP",
+        category: "office_costs",
+      },
+    }),
+  },
+};
+
+const readingPlay: Story["play"] = async () => {
+  const scope = within(within(document.body).getByRole("dialog"));
+  const till = new File([new Uint8Array(16)], "till.pdf", { type: "application/pdf" });
+  await userEvent.upload(scope.getByLabelText("Upload a file"), till);
+  await userEvent.click(await scope.findByRole("button", { name: "Fill in from receipt" }));
+  await expect(
+    await scope.findByText(
+      "Filled in the name, amount, date and category. Check them before you save.",
+    ),
+  ).toBeVisible();
+  await expect(scope.getByLabelText(/^Name/)).toHaveValue("Bell Hardware");
+};
+
+export const FilledInFromReceipt: Story = {
+  args: readingArgs,
+  globals: { theme: "light" },
+  play: readingPlay,
+};
+
+export const FilledInFromReceiptDark: Story = {
+  args: readingArgs,
+  globals: { theme: "dark" },
+  play: readingPlay,
+};

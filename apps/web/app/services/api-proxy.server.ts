@@ -8,6 +8,9 @@ import {
   PageCursor,
   parseEtag,
   parseEtagList,
+  RECEIPT_MIME_TYPES,
+  RECEIPT_READING_SOURCES,
+  receiptMaxBytes,
 } from "@flump/api-contract";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { apiConfig } from "~/config.server";
@@ -40,8 +43,13 @@ export interface ProxyRule {
   methods: ReadonlyArray<string>;
   /** Path pattern relative to `/api`, matched against the whole normalised path. */
   pattern: string;
-  /** Query parameters this route forwards on GET. Default: the paging parameters. */
+  /**
+   * Query parameters this route forwards, each with its check. Default: the paging parameters on a
+   * GET, and none on a write.
+   */
   query?: Readonly<Record<string, QueryCheck>>;
+  /** Raw bytes this route takes in place of JSON: the most bytes of each Content-Type, by type. */
+  upload?: Readonly<Record<string, number>>;
   /** How long the proxy waits for the backend, when longer than the default. */
   timeoutMs?: number;
 }
@@ -89,6 +97,17 @@ export const API_ALLOW_LIST: ReadonlyArray<ProxyRule> = [
   { methods: ["POST"], pattern: "/ask", timeoutMs: 40_000 },
   { methods: ["GET"], pattern: "/ask/status" },
   { methods: ["PUT"], pattern: "/me/ask-consent" },
+  // Reading a receipt into an expense form: the file as raw bytes (the receipt types and sizes
+  // only), then the opt-in. The backend may take 10 seconds to count a PDF and 30 to read it.
+  {
+    methods: ["POST"],
+    pattern: "/tax-records/read-receipt",
+    query: { source: (value) => RECEIPT_READING_SOURCES.some((source) => source === value) },
+    upload: Object.fromEntries(RECEIPT_MIME_TYPES.map((type) => [type, receiptMaxBytes(type)])),
+    timeoutMs: 45_000,
+  },
+  { methods: ["GET"], pattern: "/receipt-reading/status" },
+  { methods: ["PUT"], pattern: "/me/receipt-reading-consent" },
   // The Child Benefit charge for two (Income page): whether the person is in a household, then
   // whose income is higher. Read once the section is opened; both answer about the person's own.
   { methods: ["GET"], pattern: "/household" },
@@ -98,7 +117,8 @@ export const API_ALLOW_LIST: ReadonlyArray<ProxyRule> = [
 const COMPILED = API_ALLOW_LIST.map((rule) => ({
   methods: rule.methods,
   regex: new RegExp(`^${rule.pattern}$`),
-  query: rule.query ?? PAGE_QUERY,
+  query: rule.query,
+  upload: rule.upload,
   timeoutMs: rule.timeoutMs,
 }));
 
@@ -144,8 +164,8 @@ export function matchAllowList(method: string, path: string): boolean {
 }
 
 /**
- * The query string forwarded upstream: on GET only, and only the parameters the matched rule
- * lists (by default `limit` and `cursor`), each passing its check. Empty string when there is
+ * The query string forwarded upstream: only the parameters the matched rule lists (by default
+ * `limit` and `cursor` on a GET, and none on a write), each passing its check. Empty string when there is
  * none; null when anything else is present, so the proxy stays an allow-list for query
  * parameters too.
  */
@@ -154,10 +174,10 @@ export function forwardedQuery(
   method: string,
   path: string,
 ): string | null {
-  const allowed = findRule(method, path)?.query ?? PAGE_QUERY;
+  const allowed = findRule(method, path)?.query ?? (method === "GET" ? PAGE_QUERY : {});
   const out = new URLSearchParams();
   for (const [key, value] of params) {
-    if (method !== "GET" || out.has(key)) {
+    if (out.has(key)) {
       return null;
     }
     const check = Object.hasOwn(allowed, key) ? allowed[key] : undefined;
@@ -178,13 +198,17 @@ function json(status: number, body: unknown, headers?: Headers): Response {
   return new Response(JSON.stringify(body), { status, headers: out });
 }
 
-async function readCappedBody(request: Request): Promise<string | "too-large"> {
+/** The request's body, or null when it is over `maxBytes`, declared or read. */
+async function readCappedBody(
+  request: Request,
+  maxBytes: number,
+): Promise<Uint8Array<ArrayBuffer> | null> {
   const declared = Number(request.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
-    return "too-large";
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    return null;
   }
   if (!request.body) {
-    return "";
+    return new Uint8Array(0);
   }
   const reader = request.body.getReader();
   const chunks: Array<Uint8Array> = [];
@@ -195,9 +219,9 @@ async function readCappedBody(request: Request): Promise<string | "too-large"> {
       break;
     }
     total += value.byteLength;
-    if (total > MAX_BODY_BYTES) {
+    if (total > maxBytes) {
       await reader.cancel().catch(() => undefined);
-      return "too-large";
+      return null;
     }
     chunks.push(value);
   }
@@ -207,7 +231,44 @@ async function readCappedBody(request: Request): Promise<string | "too-large"> {
     merged.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return new TextDecoder().decode(merged);
+  return merged;
+}
+
+type ProxyBody =
+  | { kind: "none" }
+  | { kind: "send"; body: string | Uint8Array<ArrayBuffer>; contentType: string }
+  | { kind: "refused"; status: 400 | 413 | 415 };
+
+/**
+ * The body to forward: JSON up to `MAX_BODY_BYTES`, or, on a rule that lists an `upload`, raw bytes
+ * of one of its types up to that type's own limit. An upload route takes nothing else.
+ */
+async function forwardedBody(request: Request, upload: ProxyRule["upload"]): Promise<ProxyBody> {
+  const type = request.headers.get("content-type") ?? "";
+  const uploadLimit = upload && Object.hasOwn(upload, type) ? upload[type] : undefined;
+  if (upload && uploadLimit === undefined) {
+    return { kind: "refused", status: 415 };
+  }
+  let bytes: Uint8Array<ArrayBuffer> | null;
+  try {
+    bytes = await readCappedBody(request, uploadLimit ?? MAX_BODY_BYTES);
+  } catch {
+    // The client aborted or the stream failed mid-body.
+    return { kind: "refused", status: 400 };
+  }
+  if (bytes === null) {
+    return { kind: "refused", status: 413 };
+  }
+  if (bytes.byteLength === 0) {
+    return { kind: "none" };
+  }
+  if (upload) {
+    return { kind: "send", body: bytes, contentType: type };
+  }
+  if (!/^application\/json(\s*;|$)/i.test(type)) {
+    return { kind: "refused", status: 415 };
+  }
+  return { kind: "send", body: new TextDecoder().decode(bytes), contentType: "application/json" };
 }
 
 export interface ProxySession {
@@ -293,37 +354,24 @@ export async function handleApiProxy(
     cookieHeaders.append("Set-Cookie", cookie);
   }
 
-  // 4. Body: capped, JSON only.
-  let body: string | undefined;
-  if (method !== "GET" && method !== "HEAD") {
-    let text: string;
-    try {
-      text = await readCappedBody(request);
-    } catch {
-      // The client aborted or the stream failed mid-body.
-      return json(400, {}, cookieHeaders);
-    }
-    if (text === "too-large") {
-      return json(413, {}, cookieHeaders);
-    }
-    if (text !== "") {
-      const type = request.headers.get("content-type") ?? "";
-      if (!/^application\/json(\s*;|$)/i.test(type)) {
-        return json(415, {}, cookieHeaders);
-      }
-      body = text;
-    }
+  // 4. Body: capped, JSON only, but for a rule's own upload types.
+  const sent: ProxyBody =
+    method === "GET" || method === "HEAD"
+      ? { kind: "none" }
+      : await forwardedBody(request, rule.upload);
+  if (sent.kind === "refused") {
+    return json(sent.status, {}, cookieHeaders);
   }
 
   // 5. Forward to the stable `/v1` surface (BE-10, D10). Only Content-Type, the Bearer token, the
   // request id, the signed client IP and the validated write-convention headers (Idempotency-Key
-  // on POST, If-Match on updates) go upstream; only `limit` and `cursor` survive from the query.
+  // on POST, If-Match on updates) go upstream, and only the query parameters the rule lists.
   const headers: Record<string, string> = withRequestIdHeader({
     Authorization: `Bearer ${session.accessToken}`,
     ...signedClientIpHeaders(request, deps.env, now()),
   });
-  if (body !== undefined) {
-    headers["Content-Type"] = "application/json";
+  if (sent.kind === "send") {
+    headers["Content-Type"] = sent.contentType;
   }
   const idempotencyKey = request.headers.get(IDEMPOTENCY_KEY_HEADER);
   if (idempotencyKey !== null) {
@@ -360,7 +408,7 @@ export async function handleApiProxy(
       res = await doFetch(`${deps.baseUrl ?? apiConfig.apiBaseUrl}/v1${endpoint}${query}`, {
         method,
         headers,
-        body,
+        body: sent.kind === "send" ? sent.body : undefined,
         signal: controller.signal,
         redirect: "manual",
       });

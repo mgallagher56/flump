@@ -32,6 +32,11 @@ export interface CollapsibleDrawerProps {
   /** Collapsed by default: schedules of more than 8 rows should not render uncollapsed. */
   defaultOpen?: boolean;
   /**
+   * Opens the drawer each time this changes, for content that something else on the page has just
+   * filled in. It never closes it, and what is inside keeps its focus and state.
+   */
+  openSignal?: number;
+  /**
    * Trailing action text while open. Defaults to "Hide schedule". When either label is supplied
    * the trailing text is a visual cue only (aria-hidden) and `title` alone names the button.
    */
@@ -85,6 +90,7 @@ export const CollapsibleDrawer: FC<CollapsibleDrawerProps> = ({
   itemCount,
   itemNoun = { one: "row", other: "rows" },
   defaultOpen = false,
+  openSignal,
   openLabel,
   closedLabel,
   variant = "card",
@@ -93,6 +99,11 @@ export const CollapsibleDrawer: FC<CollapsibleDrawerProps> = ({
   className,
 }) => {
   const [isOpen, setIsOpen] = useState(defaultOpen);
+  const [lastSignal, setLastSignal] = useState(openSignal);
+  if (openSignal !== lastSignal) {
+    setLastSignal(openSignal);
+    setIsOpen(true);
+  }
   const bodyId = useId();
   const customLabels = openLabel !== undefined || closedLabel !== undefined;
   const countText =
