@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
 import { MARKETING_URL } from "../support/env";
+import { sayGraphicsChip, sceneSettled } from "../support/graphicsChip";
 import { holdIdle, motionRangeEntered, releaseIdle } from "../support/idleHold";
 import { axeBothThemes, scrollInSteps, untilStill } from "../support/marketingMotion";
 
@@ -87,19 +88,26 @@ async function liveBeforeScroll(page: Page): Promise<void> {
 
 /**
  * The time limit for a test that scrolls through the pinned scene: the whole page, or the journey
- * flicked both ways. Its time is mostly the scene drawing each frame in software (about 0.15 s a
- * frame on a busy runner) and the moments finishing by time, so it varies with the runner: 22 s at
+ * flicked both ways. Its time is mostly the moments finishing by time and, where the scene runs, its
+ * frames drawn in software (about 0.15 s each on a busy runner), so it varies with the runner: 22 s at
  * the slowest CI run measured (PR 985), against 30 s for every other test. 60 s keeps more than
  * twice that in hand; a test that hangs still fails.
  */
 const SCENE_SCROLL_BUDGET = 60_000;
 
-/** A page in its own context (axe needs one), at the home page. Close it with `page.context().close()`. */
+/**
+ * A page in its own context (axe needs one), at the home page. Close it with `page.context().close()`.
+ * With `scene` its 3D scene runs, as with a graphics chip; otherwise the still image stands in.
+ */
 async function openPage(
   browser: Browser,
   options: Parameters<Browser["newContext"]>[0],
+  { scene = false } = {},
 ): Promise<Page> {
   const context = await browser.newContext(options);
+  if (scene) {
+    await sayGraphicsChip(context);
+  }
   const page = await context.newPage();
   await page.goto(HOME);
   return page;
@@ -249,6 +257,8 @@ test.describe("marketing home: without JavaScript and with reduced motion (MK1)"
     browser,
   }) => {
     const page = await browser.newPage({ reducedMotion: "reduce" });
+    // Reduced motion alone must keep the scene off here, not the missing graphics chip.
+    await sayGraphicsChip(page);
     const scripts: Array<string> = [];
     page.on("request", (request) => {
       if (request.resourceType() === "script") {
@@ -343,7 +353,7 @@ test.describe("marketing home: the close's stack (owner, 28 Nov 2026)", () => {
   test("gathers once and comes to rest exactly where reduced motion shows it", async ({
     browser,
   }) => {
-    // It scrolls the journey scene on the way to the close.
+    // It scrolls the whole page on the way to the close.
     test.setTimeout(SCENE_SCROLL_BUDGET);
     const still = await browser.newPage({ reducedMotion: "reduce" });
     await still.goto(HOME);
@@ -668,9 +678,16 @@ test.describe("marketing home: controls", () => {
   test("the header's Reduce motion is reached by Tab and stops all ambient motion at once (MK14)", async ({
     page,
   }) => {
+    test.setTimeout(SCENE_SCROLL_BUDGET);
+    await sayGraphicsChip(page);
     await page.goto(HOME);
     const reduce = page.getByRole("banner").getByRole("button", { name: "Reduce motion" });
     await expect(reduce).toHaveAttribute("aria-pressed", "false");
+    // The scene waits for the first scroll once the page is hydrated and the power policy allows it.
+    // Start it, so the press below has a scene to stop.
+    await expect(page.getByTestId("journey-stage")).toHaveAttribute("data-still-reason", "loading");
+    await page.mouse.wheel(0, 100);
+    await sceneSettled(page, "journey-stage");
     await tabTo(page, "[data-motion-toggle]");
     await page.keyboard.press("Enter");
     await expect(reduce).toHaveAttribute("aria-pressed", "true");
@@ -692,12 +709,15 @@ test.describe("marketing home: controls", () => {
     await expect(page.locator("html")).not.toHaveAttribute("data-motion", "reduce");
     expect(await driftNames(page)).not.toContain("none");
     expect(await stepOpacities(page)).toEqual(["1", "1", "1", "1"]);
+    // The scene comes back too. Drawn in software here, it takes seconds to start.
+    await sceneSettled(page, "journey-stage");
   });
 
   test("with Reduce motion on, the next load requests no motion library and the page is still and complete", async ({
     page,
   }) => {
     test.setTimeout(SCENE_SCROLL_BUDGET);
+    await sayGraphicsChip(page);
     await page.goto(HOME);
     await page.getByRole("banner").getByRole("button", { name: "Reduce motion" }).click();
     const scripts: Array<string> = [];
@@ -733,6 +753,7 @@ test.describe("marketing home: controls", () => {
     // The libraries wait for the browser's first idle moment after load (MK12). Every idle
     // callback is held, so the press always lands inside that wait (support/idleHold.ts).
     await holdIdle(page);
+    await sayGraphicsChip(page);
     await page.goto(HOME);
     // The hero's moment has asked for GSAP: its observer has fired, so loadGsapKit is waiting.
     await expect.poll(() => motionRangeEntered(page, "#home-hero")).toBe(true);
@@ -1162,7 +1183,9 @@ test.describe("marketing home: controls", () => {
       browser,
     }) => {
       test.setTimeout(SCENE_SCROLL_BUDGET);
-      const page = await openPage(browser, { viewport: { width, height } });
+      // One size runs with the scene starting and being given up behind the stops (PR 1439).
+      const scene = width === 1440 && height === 900;
+      const page = await openPage(browser, { viewport: { width, height } }, { scene });
       await liveBeforeScroll(page);
       const stops = page.locator("#journey [data-journey-stop]");
       const count = await stops.count();
@@ -1202,6 +1225,9 @@ test.describe("marketing home: controls", () => {
           // Taller than the space: it starts just under the header.
           expect(at.top, label).toBeLessThan(at.header + 42);
         }
+      }
+      if (scene) {
+        await sceneSettled(page, "journey-stage");
       }
       await page.context().close();
     });
@@ -1677,6 +1703,7 @@ test.describe("marketing home: page length (MK11)", () => {
     test.setTimeout(SCENE_SCROLL_BUDGET);
     // Every frame about 45 ms late: a steady 20 fps, under the 28 fps floor.
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    await sayGraphicsChip(context);
     await context.addInitScript(() => {
       const raf = window.requestAnimationFrame.bind(window);
       const cancelled = new Set<number>();
@@ -1748,7 +1775,7 @@ test.describe("marketing home: no errors", () => {
   for (const width of [390, 1000, 1440] as const) {
     test(`a full scroll at ${width}px throws nothing and logs no error`, async ({ browser }) => {
       test.setTimeout(SCENE_SCROLL_BUDGET);
-      const page = await openPage(browser, { viewport: { width, height: 900 } });
+      const page = await openPage(browser, { viewport: { width, height: 900 } }, { scene: true });
       const problems: Array<string> = [];
       page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));
       page.on("console", (message) => {
@@ -1761,6 +1788,7 @@ test.describe("marketing home: no errors", () => {
       await page.locator("#journey").scrollIntoViewIfNeeded();
       await page.setViewportSize({ width: width - 40, height: 860 });
       await page.waitForTimeout(1500);
+      await sceneSettled(page, "journey-stage");
       expect(problems).toEqual([]);
       await page.context().close();
     });
@@ -1772,11 +1800,13 @@ test.describe("marketing home: accessibility", () => {
     browser,
   }) => {
     test.setTimeout(SCENE_SCROLL_BUDGET);
-    const page = await openPage(browser, {
-      viewport: { width: 1280, height: 900 },
-      colorScheme: "light",
-    });
+    const page = await openPage(
+      browser,
+      { viewport: { width: 1280, height: 900 }, colorScheme: "light" },
+      { scene: true },
+    );
     await scrollThrough(page);
+    await sceneSettled(page, "journey-stage");
     expect(await axeBothThemes(page)).toEqual([]);
     await page.context().close();
   });

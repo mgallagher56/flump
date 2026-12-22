@@ -65,12 +65,12 @@ export interface SceneStageProps {
  *
  * The server render, a page without JavaScript and a reduced-motion page show the still layer.
  * The scene loads after first paint, by the caller's dynamic import, only when `useScenePower()`
- * says `live` (not under reduced motion, data saver, under 4 GB or 4 cores, without WebGL or
- * under 28 fps) and the range is within `reach` screens (a screen and a half unless set). A `screen`
- * stage that starts below the fold also waits for the first scroll. It stops its frames the moment
- * reduced motion applies (the header's "Reduce motion" too), re-reads its colours on a theme
- * change, and if it gives up (context lost, too slow, download failed) the still stays for this
- * visit.
+ * says `live` (not under reduced motion, data saver, under 4 GB or 4 cores, without WebGL or a
+ * graphics chip to draw it, or under 28 fps) and the range is within `reach` screens (a screen and
+ * a half unless set). A `screen` stage that starts below the fold also waits for the first scroll.
+ * It stops its frames the moment reduced motion applies (the header's "Reduce motion" too),
+ * re-reads its colours on a theme change, and if it gives up (context lost, too slow, download
+ * failed) the still stays for this visit.
  */
 export const SceneStage: FC<SceneStageProps> = ({
   start,
