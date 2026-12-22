@@ -192,7 +192,10 @@ for (const header of HEADER_CASES) {
             const after = getComputedStyle(el, "::after");
             const own = getComputedStyle(el);
             const hasMark = after.content !== "none" && after.display !== "none";
-            const hasFill = !isTransparent(own.backgroundColor);
+            // The top bar draws its pill as the link's `::before`, so it can slide between links.
+            const before = getComputedStyle(el, "::before");
+            const hasPill = before.content !== "none" && !isTransparent(before.backgroundColor);
+            const hasFill = !isTransparent(own.backgroundColor) || hasPill;
             return hasMark || hasFill;
           }),
         );
