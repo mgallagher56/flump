@@ -239,11 +239,11 @@ function Row({
  * current page moves into it. The current row is announced as selected and drawn in the primary
  * subtle fill and primary ink; closed, the group holding it is drawn and announced so in its
  * place. A tap on the current row does nothing on its own page and goes back to it from a page
- * under it. Profile, Send feedback and Sign out stay pinned below the scrolling list, so Sign out
- * stays in view when groups open (the page rows and the theme switch scroll at the end of the
- * list); if that pinned block would take more than 40% of the sidebar column height (for example
- * at large text), it drops to the end of the scroll list, after the page rows and theme switch, so
- * the whole sidebar scrolls together. While pinned, the list's foot fades over its last 48 points (the
+ * under it. The theme switch, Profile, Send feedback and Sign out stay pinned below the scrolling
+ * list, so they stay in view when groups open and the list's fading foot never cuts the switch in
+ * half (the page rows scroll at the end of the list); if that pinned block would take more than 40%
+ * of the sidebar column height (for example at large text), it drops to the end of the scroll list,
+ * after the page rows, so the whole sidebar scrolls together. While pinned, the list's foot fades over its last 48 points (the
  * last 16 solid) while more of it is below, and its top fades over 24 points (solid at the top edge)
  * while it is scrolled down (`ListEndFade`); the scroll viewport has its own clearance below the status
  * bar, so scrolled rows stop short of it. The menu opens beside the sidebar over a scrim, at
@@ -410,10 +410,14 @@ export function Sidebar({
     />
   );
 
-  // Profile, Send feedback and Sign out: pinned below the scroll list, or at the end of it. One
-  // block measured wherever it is, so the pin decision follows its height in both places.
+  // The theme switch, Profile, Send feedback and Sign out: pinned below the scroll list, or at the
+  // end of it. One block measured wherever it is, so the pin decision follows its height in both places.
   const accountRows = (
     <View style={styles.accountRows} onLayout={onAccountLayout} testID="sidebar-account-rows">
+      {/* The colour theme, in the menu as on a phone's More, not over the pages. */}
+      <View style={styles.theme}>
+        <ThemeSwitch testID="sidebar-theme" />
+      </View>
       <Row
         label={trimmedName || SETTINGS.profile}
         // Read as "Profile, Sam Taylor", so a name alone never hides where the row goes.
@@ -551,10 +555,6 @@ export function Sidebar({
                   <View style={styles.spacer} />
                   <View style={styles.footer} testID="sidebar-footer">
                     {footerPages.map((page) => pageRow(page, false))}
-                    {/* The colour theme, in the menu as on a phone's More, not over the pages. */}
-                    <View style={styles.theme}>
-                      <ThemeSwitch testID="sidebar-theme" />
-                    </View>
                     {pinAccount ? null : accountRows}
                   </View>
                 </ScrollView>

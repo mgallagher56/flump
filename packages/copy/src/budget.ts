@@ -99,9 +99,12 @@ export const OVERVIEW = {
   supportingPrompt: "Add your income and spending to see money in and going out",
 } as const;
 
-/** Phone. The safe-to-spend sub-line, with the monthly figure. */
+/** Phone. The name of the hero's second figure, over its line, with its workings button after it. */
+export const SAFE_TO_SPEND_LABEL = "Safe to spend";
+
+/** Phone. The safe-to-spend sub-line under its name, with the monthly figure. */
 export function safeToSpendLine(monthly: number): string {
-  return `Safe to spend before flexible spending: ${pounds(monthly)} a month, after essential spending, debt payments and savings.`;
+  return `${pounds(monthly)} a month before flexible spending, after essential spending, debt payments and savings.`;
 }
 
 /** The list of categories. */

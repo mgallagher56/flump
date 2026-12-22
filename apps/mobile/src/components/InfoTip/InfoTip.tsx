@@ -49,11 +49,19 @@ export interface InfoTipProps {
   testID?: string;
 }
 
+/** An `InfoTip` in its two parts, for a caller that draws something between them. */
+export interface InfoTipParts {
+  /** The label with its button beside it, or the button alone; null when there is neither. */
+  row: ReactNode;
+  /** The explanation, or null while closed. */
+  panel: ReactNode;
+}
+
 /**
- * Quiet "i" button that toggles a plain-English explanation in place and announces it to screen
- * readers when opened. Keeps a 48 by 48 point target via `Pressable`.
+ * `InfoTip` as its row and its panel, with one open state. A headline figure draws its figure
+ * between them, so opening the explanation never moves the figure being read.
  */
-export function InfoTip({
+export function useInfoTip({
   term,
   body,
   label,
@@ -67,7 +75,7 @@ export function InfoTip({
   reachBack = true,
   offered = true,
   testID,
-}: InfoTipProps) {
+}: InfoTipProps): InfoTipParts {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [open, setOpen] = useState(initiallyOpen);
@@ -116,46 +124,56 @@ export function InfoTip({
     </Pressable>
   );
 
+  const row = children ? (
+    <View
+      style={stacked ? styles.rowStacked : styles.row}
+      testID={testID ? `${testID}-row` : undefined}
+    >
+      <View
+        style={[styles.labelSlot, fill ? styles.fill : null, stacked ? styles.slotStacked : null]}
+      >
+        {children}
+      </View>
+      {offered ? trigger : null}
+    </View>
+  ) : offered ? (
+    trigger
+  ) : null;
+
+  const panel = open ? (
+    <View
+      accessible
+      accessibilityLabel={title || spokenBody ? spoken : undefined}
+      style={styles.panel}
+      testID={testID ? `${testID}-body` : undefined}
+    >
+      {title ? (
+        <Text textStyle="label.md" testID={testID ? `${testID}-title` : undefined}>
+          {title}
+        </Text>
+      ) : null}
+      {content ?? (
+        <Text textStyle="body.sm" tabular={title !== undefined} color="secondary">
+          {body}
+        </Text>
+      )}
+    </View>
+  ) : null;
+  return { row, panel };
+}
+
+/**
+ * Quiet "i" button that toggles a plain-English explanation in place and announces it to screen
+ * readers when opened. Keeps a 48 by 48 point target via `Pressable`.
+ */
+export function InfoTip(props: InfoTipProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const { row, panel } = useInfoTip(props);
   return (
-    <View style={styles.base} testID={testID}>
-      {children ? (
-        <View
-          style={stacked ? styles.rowStacked : styles.row}
-          testID={testID ? `${testID}-row` : undefined}
-        >
-          <View
-            style={[
-              styles.labelSlot,
-              fill ? styles.fill : null,
-              stacked ? styles.slotStacked : null,
-            ]}
-          >
-            {children}
-          </View>
-          {offered ? trigger : null}
-        </View>
-      ) : offered ? (
-        trigger
-      ) : null}
-      {open ? (
-        <View
-          accessible
-          accessibilityLabel={title || spokenBody ? spoken : undefined}
-          style={styles.panel}
-          testID={testID ? `${testID}-body` : undefined}
-        >
-          {title ? (
-            <Text textStyle="label.md" testID={testID ? `${testID}-title` : undefined}>
-              {title}
-            </Text>
-          ) : null}
-          {content ?? (
-            <Text textStyle="body.sm" tabular={title !== undefined} color="secondary">
-              {body}
-            </Text>
-          )}
-        </View>
-      ) : null}
+    <View style={styles.base} testID={props.testID}>
+      {row}
+      {panel}
     </View>
   );
 }

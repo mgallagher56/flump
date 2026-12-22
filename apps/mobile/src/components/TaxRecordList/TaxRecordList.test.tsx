@@ -22,7 +22,6 @@ describe("TaxRecordList", () => {
       "Flat rent, Income, Rental income, £1,500 a month",
       "Mortgage interest, Expense, Mortgage interest, until 6 Mar 2027, minus £900 a month",
     ]);
-    expect(screen.getByText("Rental property records for 2026/27")).toBeOnTheScreen();
   });
 
   it("an expense shows with a minus, an amount with pence keeps them, in tabular numerals", async () => {

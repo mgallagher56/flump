@@ -55,7 +55,7 @@ describe("ToolList", () => {
       "Student loan repayment calculator",
       "What you keep from a pay rise",
       "Section 24 landlord tax calculator",
-      "Pension contributions and income above £100,000",
+      "Pensions and income above £100,000",
     ]);
   });
 

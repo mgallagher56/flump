@@ -531,7 +531,7 @@ describe("the words web's components say inline", () => {
         ]);
       }
     }
-    for (const text of ["Undone", "Cleared without saving", "to review"]) {
+    for (const text of ["Cleared without saving", "to review"]) {
       expect(WEB).toContain(text);
     }
   });
@@ -627,7 +627,7 @@ function expectedOutcome(status: string, mode: string): string {
     case "committed":
       return changes ? "4 saved" : "4 saved";
     case "reverted":
-      return "Undone";
+      return changes ? "7 changes" : "6 monthly balances";
     default:
       return "Cleared without saving";
   }

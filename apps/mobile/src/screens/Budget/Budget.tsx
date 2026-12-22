@@ -16,6 +16,7 @@ import {
   runwayResultSpoken,
   runwaySummaryModified,
   runwaySummarySaved,
+  SAFE_TO_SPEND_LABEL,
   safeToSpendLine,
 } from "@flump/copy/budget";
 import { childcareBudgetNote } from "@flump/copy/childcare";
@@ -529,7 +530,7 @@ function Ready({
               : [
                   {
                     label: EMPTY.action,
-                    variant: "link",
+                    variant: "primary",
                     onPress: () => setView("wizardSetup"),
                     testID: "budget-empty-action",
                   },
@@ -675,6 +676,7 @@ function Overview({
         caption={subline}
         working={heroWorking}
         captionWorking={safeToSpendWorking}
+        captionLabel={o.subline === "safeToSpend" ? SAFE_TO_SPEND_LABEL : undefined}
         emptyPrompt={prompt}
         emptyAction={
           action

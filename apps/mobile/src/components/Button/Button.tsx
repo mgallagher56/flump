@@ -1,13 +1,15 @@
 import { useMemo } from "react";
-import { ActivityIndicator, Platform } from "react-native";
+import { ActivityIndicator, Platform, useWindowDimensions } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useTextScale } from "../../theme/useTextScale";
 import { PlainIcons } from "../Icon/Icon";
 import { Pressable } from "../Pressable/Pressable";
 import type { PressableProps } from "../Pressable/Pressable";
 import { Text } from "../Text/Text";
 import { TokenGradient } from "../TokenGradient/TokenGradient";
 import {
+  buttonMaxWidth,
   createStyles,
   DASHED_WHEN_DISABLED,
   pressedColours,
@@ -60,6 +62,9 @@ export function Button({
 }: ButtonProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const widest = buttonMaxWidth(useWindowDimensions().width, useTextScale());
+  // A link is words, not a bar: it keeps its column's width to wrap in.
+  const maxWidth = variant === "link" ? undefined : widest;
   const colours = VARIANT_COLOURS[variant];
   const quiet = variant === "ghost" || variant === "link";
   const dashed = disabled && DASHED_WHEN_DISABLED.has(variant);
@@ -109,6 +114,7 @@ export function Button({
         variant === "link" ? styles.link : null,
         size === "inline" ? styles.inline : null,
         {
+          maxWidth,
           backgroundColor: colours.fill ? theme.colors[colours.fill] : "transparent",
           borderColor: colours.edge ? theme.colors[colours.edge] : "transparent",
         },

@@ -8,10 +8,10 @@ import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
-import { FigureWorking } from "../FigureWorking/FigureWorking";
+import { FigureWorking, workingTip } from "../FigureWorking/FigureWorking";
 import { GrainLayer } from "../GrainLayer/GrainLayer";
 import { Icon } from "../Icon/Icon";
-import { InfoTip } from "../InfoTip/InfoTip";
+import { useInfoTip } from "../InfoTip/InfoTip";
 import { Money, spokenPounds } from "../Money/Money";
 import { fitScale } from "../Money/Money.styles";
 import { Text } from "../Text/Text";
@@ -32,6 +32,12 @@ interface HeroAction {
   onPress: () => void;
   testID?: string;
 }
+
+/** For words a neighbour already reads out. */
+const HIDDEN_FROM_READER = {
+  accessibilityElementsHidden: true,
+  importantForAccessibility: "no-hide-descendants",
+} as const;
 
 export interface HeroFigureProps {
   /** What the figure is ("Net worth"). */
@@ -78,10 +84,13 @@ export interface HeroFigureProps {
    */
   working?: FigureWorkingModel | null;
   /**
-   * The working for a figure named in the caption (Budget's safe to spend, W5): its button beside
-   * the caption, which then sits under the figure's item and is still read as part of it.
+   * The working for a figure named in the caption (Budget's safe to spend, W5): its button straight
+   * after `captionLabel`, the figure's name, or beside the whole caption without one. Both then sit
+   * under the figure's item and are still read as part of it.
    */
   captionWorking?: FigureWorkingModel | null;
+  /** The name of the caption's figure ("Safe to spend"), on its own line over the caption. */
+  captionLabel?: string;
   /**
    * Marks a known figure as an estimate, inside the hero, as web's `estimateLabel` ("Unverified
    * estimate"): only on a screen whose answer is one (take-home pay, an estimated tax bill). Saved
@@ -134,6 +143,7 @@ export function HeroFigure({
   aside,
   working,
   captionWorking,
+  captionLabel,
   estimateLabel,
   explain,
   status,
@@ -145,6 +155,39 @@ export function HeroFigure({
   const amountsHidden = useAmountsHidden();
   const beside = asideBeside(theme, usePageLayout(), fontScale);
   const statusTestID = testID ? `${testID}-status` : undefined;
+
+  // "Not set" is no headline: an unknown figure takes the ordinary card, as on web.
+  const known = value !== null || text !== undefined;
+  // Hidden: the mask in place of the figure, and nothing beside it that carries an amount.
+  const masked = amountsHidden && known;
+  const labelNode = (hidden: boolean) => (
+    <Text
+      textStyle="label.md"
+      color={known ? "onHero" : "onCardSecondary"}
+      {...(hidden ? HIDDEN_FROM_READER : {})}
+    >
+      {label}
+    </Text>
+  );
+  const workingShown = workingTip(known && !masked && !loading && working ? working : null);
+  // The working, when there is one, replaces the free-text explanation (G15), as on a KPI card.
+  // Its "i" is on the stamp too, so Mortgage estimates' hero matches Home's (Android check).
+  const tip =
+    workingShown ??
+    (known && !loading && !working && explain ? { term: label, body: explain, stamp: true } : null);
+  const tipTestID = testID ? `${testID}-${workingShown ? "working" : "explain"}` : undefined;
+  // In two parts, so its panel opens under the figure and never moves the figure being read.
+  const explained = useInfoTip({
+    ...(tip ?? { term: label, body: "" }),
+    offered: tip !== null,
+    // The hero is full width: the button's target reaches forward, never over the label's end,
+    // and the label wraps beside it (S22 device check at 320 dp).
+    reachBack: false,
+    testID: tipTestID,
+    // With the button beside it, the label sits outside the figure's one item; the item still
+    // reads it first, so it is hidden here rather than read twice.
+    children: labelNode(true),
+  });
 
   if (loading) {
     const heights = skeletonHeights(theme, fontScale);
@@ -231,61 +274,20 @@ export function HeroFigure({
     );
   }
 
-  // "Not set" is no headline: an unknown figure takes the ordinary card, as on web.
-  const known = value !== null || text !== undefined;
-  // Hidden: the mask in place of the figure, and nothing beside it that carries an amount.
-  const masked = amountsHidden && known;
   const shownChange = masked ? null : change;
   const shownCaption = masked ? null : caption;
-  const line = shownChange ? shownChange.spoken : shownCaption;
+  const shownCaptionLabel = shownCaption && !shownChange ? captionLabel : undefined;
+  const line = shownChange
+    ? shownChange.spoken
+    : [shownCaptionLabel, shownCaption].filter(Boolean).join(", ") || null;
   const shownEstimate = known && estimateLabel ? estimateLabel : null;
   const spokenFigure = masked ? HIDE_AMOUNTS.spoken : (text ?? spokenPounds(value, signed));
   const spoken = [label, shownEstimate, spokenFigure, line, status].filter(Boolean).join(", ");
-  const shownWorking = known && !masked && working ? working : null;
-  // The working, when there is one, replaces the free-text explanation (G15), as on a KPI card.
-  const shownExplain = known && !shownWorking && explain ? explain : null;
-  const besideLabel = shownWorking !== null || shownExplain !== null;
   const shownCaptionWorking =
     known && shownCaption && !shownChange && captionWorking ? captionWorking : null;
-  const hiddenFromReader = {
-    accessibilityElementsHidden: true,
-    importantForAccessibility: "no-hide-descendants" as const,
-  };
-  const labelNode = (
-    <Text
-      textStyle="label.md"
-      color={known ? "onHero" : "onCardSecondary"}
-      // With the working's or the explanation's button beside it, the label sits outside the
-      // figure's one item; the item still reads it first, so it is hidden here rather than read twice.
-      {...(besideLabel ? hiddenFromReader : {})}
-    >
-      {label}
-    </Text>
-  );
   const content = (
     <>
-      {/* The hero is full width: the button's target reaches forward, never over the label's
-          end, and the label wraps beside it (S22 device check at 320 dp). */}
-      {shownWorking ? (
-        <FigureWorking
-          working={shownWorking}
-          reachBack={false}
-          testID={testID ? `${testID}-working` : undefined}
-        >
-          {labelNode}
-        </FigureWorking>
-      ) : shownExplain ? (
-        <InfoTip
-          term={label}
-          body={shownExplain}
-          // The stamp, as FigureWorking's, so Mortgage estimates' hero matches Home's (Android check).
-          stamp
-          reachBack={false}
-          testID={testID ? `${testID}-explain` : undefined}
-        >
-          {labelNode}
-        </InfoTip>
-      ) : null}
+      {tip ? <View testID={tipTestID}>{explained.row}</View> : null}
       {/* Busy is cleared outright as well: a screen reader never hears a loaded figure as busy. */}
       <View
         accessible
@@ -294,7 +296,7 @@ export function HeroFigure({
         style={styles.group}
         testID={testID ? `${testID}-group` : undefined}
       >
-        {besideLabel ? null : labelNode}
+        {tip ? null : labelNode(false)}
         {shownEstimate ? (
           <View style={styles.estimate} testID={testID ? `${testID}-estimate` : undefined}>
             <Text textStyle="label.sm" color="onHero">
@@ -341,9 +343,16 @@ export function HeroFigure({
             </Text>
           </View>
         ) : shownCaption && !shownCaptionWorking ? (
-          <Text textStyle="body.sm" color={known ? "onHero" : "onCardSecondary"}>
-            {shownCaption}
-          </Text>
+          <>
+            {shownCaptionLabel ? (
+              <Text textStyle="label.md" color={known ? "onHero" : "onCardSecondary"}>
+                {shownCaptionLabel}
+              </Text>
+            ) : null}
+            <Text textStyle="body.sm" color={known ? "onHero" : "onCardSecondary"}>
+              {shownCaption}
+            </Text>
+          </>
         ) : null}
         {status && !shownCaptionWorking ? (
           <Text
@@ -355,20 +364,31 @@ export function HeroFigure({
           </Text>
         ) : null}
       </View>
+      {/* Under the figure, so opening it never moves the figure being read. */}
+      {explained.panel}
       {shownCaptionWorking ? (
         <FigureWorking
           working={shownCaptionWorking}
           reachBack={false}
           testID={testID ? `${testID}-caption-working` : undefined}
         >
-          <Text textStyle="body.sm" color="onHero" {...hiddenFromReader}>
-            {shownCaption}
+          <Text
+            textStyle={shownCaptionLabel ? "label.md" : "body.sm"}
+            color="onHero"
+            {...HIDDEN_FROM_READER}
+          >
+            {shownCaptionLabel ?? shownCaption}
           </Text>
         </FigureWorking>
       ) : null}
+      {shownCaptionWorking && shownCaptionLabel ? (
+        <Text textStyle="body.sm" color="onHero" {...HIDDEN_FROM_READER}>
+          {shownCaption}
+        </Text>
+      ) : null}
       {/* After the caption's working, so the lines keep their order; read with the figure. */}
       {status && shownCaptionWorking ? (
-        <Text textStyle="body.sm" color="onHero" testID={statusTestID} {...hiddenFromReader}>
+        <Text textStyle="body.sm" color="onHero" testID={statusTestID} {...HIDDEN_FROM_READER}>
           {status}
         </Text>
       ) : null}

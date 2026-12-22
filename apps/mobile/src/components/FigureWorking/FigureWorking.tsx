@@ -14,6 +14,7 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { InfoTip } from "../InfoTip/InfoTip";
+import type { InfoTipProps } from "../InfoTip/InfoTip";
 import { Text } from "../Text/Text";
 import { createStyles } from "./FigureWorking.styles";
 
@@ -114,6 +115,28 @@ function WorkingLines({ formatted }: { formatted: FormattedFigureWorking }) {
   );
 }
 
+/** What an `InfoTip` shows for a working, or null when there is none to show (`formattedOrNull`). */
+export function workingTip(
+  working: FigureWorkingModel | null,
+): Pick<
+  InfoTipProps,
+  "term" | "label" | "title" | "body" | "spokenBody" | "content" | "stamp"
+> | null {
+  const formatted = working ? formattedOrNull(working) : null;
+  if (!working || !formatted) {
+    return null;
+  }
+  return {
+    term: working.figureLabel,
+    label: figureWorkingButtonLabel(working.figureLabel),
+    title: FIGURE_WORKING_TITLE,
+    body: formatted.text,
+    spokenBody: spokenWorking(formatted),
+    content: <WorkingLines formatted={formatted} />,
+    stamp: true,
+  };
+}
+
 /**
  * An explained figure's button (W5, G15; web's `FigureWorking`): a small stamp "i" beside the
  * figure's label, named for its figure ("How left over each month is worked out"), that opens
@@ -129,24 +152,12 @@ export function FigureWorking({
   offered,
   testID,
 }: FigureWorkingProps) {
-  const formatted = formattedOrNull(working);
-  if (!formatted) {
+  const tip = workingTip(working);
+  if (!tip) {
     return children ?? null;
   }
   return (
-    <InfoTip
-      term={working.figureLabel}
-      label={figureWorkingButtonLabel(working.figureLabel)}
-      title={FIGURE_WORKING_TITLE}
-      body={formatted.text}
-      spokenBody={spokenWorking(formatted)}
-      content={<WorkingLines formatted={formatted} />}
-      stamp
-      fill={fill}
-      reachBack={reachBack}
-      offered={offered}
-      testID={testID}
-    >
+    <InfoTip {...tip} fill={fill} reachBack={reachBack} offered={offered} testID={testID}>
       {children}
     </InfoTip>
   );

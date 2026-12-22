@@ -19,7 +19,12 @@ export const importListRowStates = {
     onOpen: noop,
   },
   saved: { received: "10 Dec 2026", status: "committed", outcome: "9 saved", onOpen: noop },
-  undone: { received: "2 Dec 2026", status: "reverted", outcome: "Undone", onOpen: noop },
+  undone: {
+    received: "2 Dec 2026",
+    status: "reverted",
+    outcome: "12 monthly balances",
+    onOpen: noop,
+  },
   expired: {
     received: "1 Nov 2026",
     status: "expired",

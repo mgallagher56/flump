@@ -1,6 +1,7 @@
 import type { ColorKey } from "@flump/tokens/native";
 import { Platform, StyleSheet } from "react-native";
 import { CONTROL_BORDER_WIDTH } from "../../theme/borders";
+import { MOBILE_WIDTH_STEPS } from "../../theme/pageColumn";
 import type { FixedTextStyleKey } from "../../theme/textStyle";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
@@ -122,6 +123,20 @@ export const SIZE_TEXT: Record<ButtonSize, FixedTextStyleKey> = {
   lg: "body.lg",
   inline: "body.sm",
 };
+
+/**
+ * The widest a button grows on a tablet at the default text size, from the start of its column. A
+ * page's column is up to 1200 points wide there, and a button stretched across it is a bar whose
+ * words are far from everything they belong to (owner's design review, 22 December 2026).
+ */
+const TABLET_BUTTON_MAX = 360;
+
+/** The widest a button grows in a window this wide: the whole column on a phone. */
+export function buttonMaxWidth(windowWidth: number, textScale: number): number | undefined {
+  return windowWidth >= MOBILE_WIDTH_STEPS.tablet
+    ? Math.round(TABLET_BUTTON_MAX * Math.max(1, textScale))
+    : undefined;
+}
 
 /** How far a pressed button dims on iOS. */
 export const IOS_PRESSED_OPACITY = 0.7;

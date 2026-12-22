@@ -785,7 +785,10 @@ export function outcomeLine(batch: {
     return `${changes ? (changes.saved ?? 0) : (batch.counts.new ?? 0) + (batch.counts.overwrite ?? 0)} saved`;
   }
   if (batch.status === "reverted") {
-    return "Undone";
+    // The status beside it already says "Undone": this says what was undone.
+    return changes
+      ? changesLabel(changes.add + changes.edit + changes.delete)
+      : balancesLabel(batch.counts.staged);
   }
   return "Cleared without saving";
 }

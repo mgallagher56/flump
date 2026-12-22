@@ -289,7 +289,7 @@ describe("Budget", () => {
       ).toBeOnTheScreen();
       // The hero's sub-line names safe to spend first, as web's.
       expect(screen.getByLabelText(HERO).props.accessibilityLabel).toMatch(
-        /Safe to spend before flexible spending: £[\d,]+ a month, after essential spending, debt payments and savings\.$/,
+        /Safe to spend, £[\d,]+ a month before flexible spending, after essential spending, debt payments and savings\.$/,
       );
     });
   });
@@ -329,7 +329,7 @@ describe("Budget", () => {
       expect(screen.queryByTestId("budget-hero")).toBeNull();
       // The debt help line is for everyone, empty budget included.
       expect(screen.getByTestId("debt-help-link")).toBeOnTheScreen();
-      await user().press(screen.getByRole("link", { name: "Add common budget items" }));
+      await user().press(screen.getByRole("button", { name: "Add common budget items" }));
       expect(screen.getByRole("header", { name: "Set up your budget" })).toBeOnTheScreen();
       expect(Linking.openURL).not.toHaveBeenCalled();
     });
@@ -1497,7 +1497,7 @@ describe("Budget setup wizard (S15)", () => {
     const api = fakeApi(wizardRoutes(h));
     await budget(api);
     const u = user();
-    await u.press(await screen.findByRole("link", { name: "Add common budget items" }));
+    await u.press(await screen.findByRole("button", { name: "Add common budget items" }));
     await u.press(screen.getByRole("button", { name: "Next" }));
     await u.press(screen.getByRole("button", { name: "Add common entries" }));
     await settle();
@@ -1525,7 +1525,7 @@ describe("Budget setup wizard (S15)", () => {
     const api = fakeApi(wizardRoutes(h));
     await budget(api);
     const u = user();
-    await u.press(await screen.findByRole("link", { name: "Add common budget items" }));
+    await u.press(await screen.findByRole("button", { name: "Add common budget items" }));
     await u.press(screen.getByRole("button", { name: "Next" }));
     await u.press(screen.getByRole("button", { name: "Costs for children" }));
     await u.press(screen.getByRole("button", { name: "Add childcare or nursery" }));
@@ -1584,7 +1584,7 @@ describe("Budget setup wizard (S15)", () => {
     });
     await budget(api);
     const u = user();
-    await u.press(await screen.findByRole("link", { name: "Add common budget items" }));
+    await u.press(await screen.findByRole("button", { name: "Add common budget items" }));
     await u.press(screen.getByRole("button", { name: "Next" }));
     await u.press(screen.getByRole("button", { name: "Add common entries" }));
     await settle();

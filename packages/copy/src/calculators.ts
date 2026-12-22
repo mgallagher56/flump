@@ -331,7 +331,7 @@ export const TAX_TRAP = {
 
 /** The same as `TAX_TRAP_COPY.regionOptions`. */
 export const TAX_TRAP_REGIONS = {
-  ENGLAND_NI_WALES: "England, Wales or Northern Ireland",
+  ENGLAND_NI_WALES: "England, Wales or N. Ireland",
   SCOTLAND: "Scotland",
 } as const;
 

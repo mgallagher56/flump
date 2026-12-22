@@ -33,8 +33,8 @@ const SIDEBAR_MENU_WIDTH = 360;
 export const ROW_STAMP_SIZE = 24 as const;
 
 /**
- * Maximum share of the sidebar column's height the pinned account rows (Profile, Send feedback and
- * Sign out) may take before they drop into the scroll list: 40% leaves the scroll list at least
+ * Maximum share of the sidebar column's height the pinned block (the theme switch, Profile, Send
+ * feedback and Sign out) may take before they drop into the scroll list: 40% leaves the scroll list at least
  * 60% of the column, keeping them pinned at default text on every iPad (including landscape) while
  * falling back to one scroll list at large text.
  */
@@ -156,7 +156,7 @@ export const createStyles = (theme: Theme) =>
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.colors.border,
     },
-    // Profile, Send feedback and Sign out as one block, measured for the pin threshold.
+    // The theme switch, Profile, Send feedback and Sign out as one block, measured for the pin threshold.
     accountRows: {
       gap: theme.spacing["1"],
     },

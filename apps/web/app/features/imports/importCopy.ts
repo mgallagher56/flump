@@ -188,7 +188,7 @@ export const formatDate = formatImportDate;
 
 // --- Change sets (agent change sets, spec section 5) ---
 
-const changesLabel = (n: number) => plural(n, "change", "changes");
+export const changesLabel = (n: number) => plural(n, "change", "changes");
 
 /** The section heading for each kind of record a change set can change. */
 const KIND_LABEL = new Map([

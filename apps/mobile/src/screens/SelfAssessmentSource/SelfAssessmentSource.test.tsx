@@ -22,6 +22,7 @@ import type { profileWith } from "../../features/tax/selfAssessmentTestData";
 import { ShellContext } from "../../navigation/shell";
 import { pageContentSide } from "../../testing/pageSide";
 import { layOutScreen } from "../../testing/pageWidth";
+import { chooseReceiptSource } from "../../testing/receiptSource";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import type { SelfAssessmentLinks } from "../SelfAssessment/SelfAssessment";
 import { SelfAssessmentSource } from "./SelfAssessmentSource";
@@ -314,7 +315,7 @@ describe("SelfAssessmentSource", () => {
     await user().type(await screen.findByTestId("tax-record-form-name"), "Design work");
     await user().type(screen.getByTestId("tax-record-form-amount"), "2000");
     await user().press(screen.getByTestId("tax-record-form-receipt-add"));
-    await user().press(screen.getByTestId("tax-record-form-receipt-photos"));
+    await chooseReceiptSource(user(), "photos");
     expect(await screen.findByText("till.jpg")).toBeOnTheScreen();
     announce.mockClear();
     scrollTo.mockClear();
