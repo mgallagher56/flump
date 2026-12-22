@@ -2,7 +2,15 @@ import { act, render, screen, userEvent, waitFor } from "@testing-library/react-
 import { router as appRouter, Stack } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
 import type { ComponentProps } from "react";
-import { Alert, AppState, Dimensions, Linking, ScrollView, View } from "react-native";
+import {
+  AccessibilityInfo,
+  Alert,
+  AppState,
+  Dimensions,
+  Linking,
+  ScrollView,
+  View,
+} from "react-native";
 import type { AppStateStatus } from "react-native";
 import { createScreenCaptureGuard } from "../../auth/screenCaptureGuard";
 import { SessionProvider } from "../../auth/SessionProvider";
@@ -828,8 +836,16 @@ describe("ConnectAi", () => {
   });
 });
 
+type Measured = (x: number, y: number, width: number, height: number) => void;
+const isMeasured = (value: unknown): value is Measured => typeof value === "function";
+
 describe("the new token's banner", () => {
-  it("comes to the top of the page once, so its title and Copy it now show", async () => {
+  it.each([
+    { motion: "allowed", reduce: false },
+    { motion: "reduced on the phone", reduce: true },
+  ])("comes to the top once for each new token, with motion $motion", async ({ reduce }) => {
+    const reduceMotion = jest.mocked(AccessibilityInfo.isReduceMotionEnabled);
+    reduceMotion.mockResolvedValue(reduce);
     const content = { name: "content" };
     const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
     const inner = jest
@@ -838,13 +854,16 @@ describe("the new token's banner", () => {
     const measureLayout = jest
       .spyOn(View.prototype, "measureLayout")
       .mockImplementation((...args) => {
-        const done = args[1] as (x: number, y: number, width: number, height: number) => void;
-        done(0, 900, 300, 200);
+        const done = args[1];
+        if (isMeasured(done)) {
+          done(0, 900, 300, 200);
+        }
       });
     try {
+      const raw = ["a", "b"].map((letter) => `flump_pat_${letter.repeat(32)}`);
       const api = fakeApi({
         "GET /mcp-tokens": () => [token()],
-        "POST /mcp-tokens": () => createdToken(),
+        "POST /mcp-tokens": () => createdToken({ rawToken: raw.shift() ?? "" }),
       });
       const { ui } = renderScreen(api, { queryClient: testQueryClient() });
       await render(ui);
@@ -853,14 +872,25 @@ describe("the new token's banner", () => {
 
       await createOnce();
       // 900 down the page, less the 16 points of space kept above it.
-      expect(scrollTo.mock.calls).toEqual([[{ y: 884, animated: true }]]);
+      const toBanner = [{ y: 884, animated: !reduce }];
+      expect(scrollTo.mock.calls).toEqual([toBanner]);
       expect(measureLayout.mock.calls.map((args) => args[0])).toEqual([content]);
 
       // Drawn again (the Copied words), the page stays where the person has it.
       await userEvent.setup().press(screen.getByTestId("new-token-banner-copy"));
       expect(await screen.findByText("Token copied")).toBeOnTheScreen();
       expect(scrollTo).toHaveBeenCalledTimes(1);
+
+      // A second token made while the first one's banner is up is brought to the top too.
+      await createOnce();
+      await waitFor(() =>
+        expect(screen.getByTestId("new-token-banner-value")).toHaveTextContent(
+          `flump_pat_${"b".repeat(32)}`,
+        ),
+      );
+      expect(scrollTo.mock.calls).toEqual([toBanner, toBanner]);
     } finally {
+      reduceMotion.mockResolvedValue(false);
       scrollTo.mockRestore();
       inner.mockRestore();
       measureLayout.mockRestore();
