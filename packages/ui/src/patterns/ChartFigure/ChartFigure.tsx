@@ -3,6 +3,7 @@ import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { CHART_AXIS_DEFAULTS } from "../../charts/axisDefaults";
 import { CHART_RULES } from "../../charts/chartRules";
+import { useDrawOnce } from "../../hooks/useDrawOnce";
 import { CollapsibleDrawer } from "../../primitives/CollapsibleDrawer/CollapsibleDrawer";
 import { visuallyHiddenRecipe } from "../../primitives/VisuallyHidden/VisuallyHidden.styles";
 import {
@@ -10,6 +11,7 @@ import {
   chartFigureData,
   chartFigureLegend,
   chartFigureNotice,
+  chartFigurePlot,
   chartFigurePrompt,
   chartFigureRoot,
   chartFigureSummary,
@@ -190,7 +192,10 @@ export interface ChartFigureProps {
   minPoints?: number;
   /** The one-line prompt shown instead of a chart with too few points. */
   notEnoughDataText?: string;
-  /** The chart itself (for example a Recharts SVG). Hidden from assistive tech. */
+  /**
+   * The chart itself (for example a Recharts SVG). Hidden from assistive tech. Its marks draw in
+   * once a visit, the first time they are seen, so leave Recharts' own animation off.
+   */
   children: ReactNode;
   className?: string;
 }
@@ -220,6 +225,7 @@ export const ChartFigure: FC<ChartFigureProps> = ({
   const chartRef = useRef<HTMLDivElement>(null);
   const tooFewPoints = pointCount !== undefined && pointCount < minPoints;
   useRemoveFromTabOrder(chartRef, !tooFewPoints);
+  const draw = useDrawOnce(chartRef, `chart.${title}`, !tooFewPoints);
   // With too few points the summary is the content, so it is always shown.
   const summaryVisible = showSummary || tooFewPoints;
   const hidden = visuallyHiddenRecipe({ focusable: false });
@@ -257,7 +263,7 @@ export const ChartFigure: FC<ChartFigureProps> = ({
       ) : (
         <>
           <ChartFigureContext.Provider value={config}>
-            <div aria-hidden="true" ref={chartRef}>
+            <div aria-hidden="true" className={chartFigurePlot()} data-draw={draw} ref={chartRef}>
               {children}
             </div>
           </ChartFigureContext.Provider>

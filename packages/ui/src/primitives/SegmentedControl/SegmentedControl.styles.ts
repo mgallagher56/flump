@@ -25,6 +25,8 @@ export const segmentedControlRecipe = sva({
     },
     track: {
       display: "inline-flex",
+      // The marker (a segment's `::before`) stacks inside the track: over its fill, under every label.
+      isolation: "isolate",
       flexWrap: "wrap",
       alignSelf: "flex-start",
       maxWidth: "100%",
@@ -53,8 +55,8 @@ export const segmentedControlRecipe = sva({
       textAlign: "center",
       "@media (pointer: coarse)": { minHeight: "touch" },
       _motionSafe: {
-        transitionProperty: "background-color, border-color, color, box-shadow",
-        transitionDuration: "fast",
+        transitionProperty: "background-color, color",
+        transitionDuration: "base",
         transitionTimingFunction: "standard",
       },
       "@media (hover: hover)": {
@@ -62,10 +64,23 @@ export const segmentedControlRecipe = sva({
       },
       // The chosen segment is raised (card fill, an edge and a shadow), so it does not rest on
       // colour alone. The weight stays the same, so choosing never shifts the neighbours.
+      // The raise is its own layer behind the label, so it can slide from segment to segment
+      // (`useSlidingMarker`).
       "&:has(input:checked)": {
-        backgroundColor: "surface.card",
-        borderColor: "primary",
         color: "primary",
+        "&, &:hover": { backgroundColor: "transparent" },
+      },
+      "&:has(input:checked)::before": {
+        content: '""',
+        position: "absolute",
+        // Over the segment's own clear border.
+        inset: "-1px",
+        zIndex: "-1",
+        borderRadius: "inherit",
+        borderWidth: "1px",
+        borderStyle: "solid",
+        borderColor: "primary",
+        backgroundColor: "surface.card",
         boxShadow: "xs",
       },
       "&:has(input:focus-visible)": {
@@ -73,7 +88,6 @@ export const segmentedControlRecipe = sva({
         outlineStyle: "solid",
         outlineColor: "border.focusRing",
         outlineOffset: "2px",
-        zIndex: 1,
       },
       "&[data-disabled=true]": { color: "text.muted", cursor: "not-allowed" },
     },

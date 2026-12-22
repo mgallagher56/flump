@@ -1,6 +1,7 @@
 import { useId } from "react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
+import { ChangingFigure } from "../../primitives/ChangingFigure/ChangingFigure";
 import { InfoTip } from "../../primitives/InfoTip/InfoTip";
 import { VisuallyHidden } from "../../primitives/VisuallyHidden/VisuallyHidden";
 import { resultBlock } from "./ResultBlock.styles";
@@ -100,7 +101,7 @@ export const ResultBlock: FC<ResultBlockProps> = ({
         <p className={slots.answer}>
           {leadIn ? <span className={slots.leadIn}>{leadIn} </span> : null}
           <span className={slots.figure} data-slot="figure">
-            {figure}
+            <ChangingFigure>{figure}</ChangingFigure>
           </span>
         </p>
       ) : (

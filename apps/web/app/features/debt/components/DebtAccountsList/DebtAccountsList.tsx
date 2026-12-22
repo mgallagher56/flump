@@ -11,7 +11,7 @@ import {
 import { payoffGoalTitle } from "@flump/finance-engine";
 import type { DebtItem, OverdrawnCurrentAccount } from "@flump/finance-engine";
 import { CreditCard, Pencil } from "@flump/icons/web";
-import { Button, CollapsibleDrawer, Icon, PageSection } from "@repo/ui";
+import { Button, CollapsibleDrawer, Icon, PageSection, RowList } from "@repo/ui";
 import type { PageAction } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
@@ -94,7 +94,7 @@ export const DebtAccountsList: FC<DebtAccountsListProps> = ({
   const editingDebt = debts.find((d) => d.id === editingId);
 
   const renderRows = (rows: Array<DebtItem>, label: string) => (
-    <ul aria-label={label} className={listReset}>
+    <RowList aria-label={label} className={listReset} ids={rows.map((debt) => debt.id)}>
       {rows.map((debt) => (
         <li className={rowItem} data-list-row="" key={debt.id}>
           <div className={rowMain}>
@@ -151,7 +151,7 @@ export const DebtAccountsList: FC<DebtAccountsListProps> = ({
           </div>
         </li>
       ))}
-    </ul>
+    </RowList>
   );
 
   const renderOverdrawn = (rows: ReadonlyArray<OverdrawnCurrentAccount>, label: string) => (

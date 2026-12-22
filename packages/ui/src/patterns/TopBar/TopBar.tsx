@@ -1,7 +1,7 @@
 import { Menu } from "@flump/icons/web";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import type { FC, ReactNode } from "react";
+import type { FC, ReactNode, Ref } from "react";
 import { cx } from "../../../styled-system/css";
 import { Button } from "../../primitives/Button/Button";
 import { focusWithoutJump } from "../../primitives/Dialog/useDialogFocusReturn";
@@ -65,6 +65,8 @@ export interface TopBarProps {
   menuControls?: string;
   /** Accessible name of the inline navigation landmark. */
   navLabel?: string;
+  /** The list of links, for a bar whose current mark slides (`useSlidingMarker`, web app). */
+  listRef?: Ref<HTMLUListElement>;
   className?: string;
 }
 
@@ -187,13 +189,14 @@ export const TopBar: FC<TopBarProps> = ({
   menuExpanded,
   menuControls,
   navLabel = "Primary",
+  listRef,
   className,
 }) => (
   <header className={cx(topBarRoot(), className)} data-sticky-header="" data-top-bar="">
     <div className={topBarInner()}>
       {logo && <div className={topBarLogo()}>{logo}</div>}
       <nav aria-label={navLabel} className={topBarNav({ from: linksFrom })}>
-        <ul className={topBarList()}>
+        <ul className={topBarList()} ref={listRef}>
           {items.map((item) => {
             const active = isActiveItem(item, activeKey);
             if (item.children && item.children.length > 0) {

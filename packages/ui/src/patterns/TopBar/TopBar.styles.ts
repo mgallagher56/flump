@@ -100,6 +100,10 @@ export const topBarNav = cva({
 
 export const topBarList = cva({
   base: {
+    // The marker (a link's `::before`) stacks inside the list: over the bar, under every link's
+    // words. The z-index keeps an open flyout over the actions beside the list.
+    position: "relative",
+    zIndex: "1",
     display: "flex",
     alignItems: "center",
     // The links' own padding spaces their words; the gap keeps one link's hover fill clear of the
@@ -125,6 +129,7 @@ export const topBarNavItem = cva({
 
 export const topBarLink = cva({
   base: {
+    position: "relative",
     display: "inline-flex",
     alignItems: "center",
     gap: "2",
@@ -155,7 +160,20 @@ export const topBarLink = cva({
       outlineColor: "border.focusRing",
       outlineOffset: "2px",
     },
-    '&[aria-current="page"]': { backgroundColor: "primary.subtle", color: "primary" },
+    // The current page's pill is its own layer behind the words, so the web app can slide it from
+    // link to link (`useSlidingMarker` in its Header).
+    '&[aria-current="page"]': {
+      color: "primary",
+      "&, &:hover": { backgroundColor: "transparent" },
+    },
+    '&[aria-current="page"]::before': {
+      content: '""',
+      position: "absolute",
+      inset: "0",
+      zIndex: "-1",
+      borderRadius: "inherit",
+      backgroundColor: "primary.subtle",
+    },
   },
 });
 

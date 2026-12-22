@@ -49,6 +49,11 @@ interface HeroFigureBaseProps {
    */
   value?: number | ReactNode;
   /**
+   * Wraps the drawn value, for a page that follows the figure itself from one page to the next (the
+   * web app's `SharedFigure`). It must draw what it is given.
+   */
+  frameValue?: (value: ReactNode) => ReactNode;
+  /**
    * How this figure is worked out (UX extra C): one or two plain sentences naming its inputs,
    * source and assumptions. Shown as an `InfoTip` beside the label, titled with the label.
    */
@@ -145,6 +150,8 @@ const renderValue = (
   );
 };
 
+const asIs = (value: ReactNode): ReactNode => value;
+
 /**
  * The page's one headline figure (E16 P2), placed directly under `PageHeader`. Draws the single
  * `surface.hero` block on the page (`data-tone="hero"`), with no decoration (E16 round 4: the disc crossed the sub-line on a phone). It never
@@ -156,6 +163,7 @@ export const HeroFigure: FC<HeroFigureProps> = ({
   label,
   value,
   valueFormat,
+  frameValue = asIs,
   explain,
   explainOpens,
   working,
@@ -249,11 +257,11 @@ export const HeroFigure: FC<HeroFigureProps> = ({
       ) : null}
       {isValidElement(value) ? (
         <div className={slots.value} data-hero-figure-value="">
-          {value}
+          {frameValue(value)}
         </div>
       ) : (
         <p className={slots.value} data-hero-figure-value="">
-          {renderValue(value, valueFormat)}
+          {frameValue(renderValue(value, valueFormat))}
         </p>
       )}
       {delta ? (

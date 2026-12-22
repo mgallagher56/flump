@@ -1,6 +1,7 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { ReactElement } from "react";
 import { cx } from "../../../styled-system/css";
+import { useSlidingMarker } from "../../hooks/useSlidingMarker";
 import { visuallyHiddenRecipe } from "../VisuallyHidden/VisuallyHidden.styles";
 import { segmentedControlRecipe } from "./SegmentedControl.styles";
 
@@ -58,6 +59,8 @@ export const SegmentedControl = <V extends string = string>({
   const [internal, setInternal] = useState(defaultValue);
   const selected = value !== undefined ? value : internal;
   const classes = segmentedControlRecipe();
+  const trackRef = useRef<HTMLDivElement>(null);
+  useSlidingMarker(trackRef, { selector: "label:has(input:checked)", current: selected });
 
   const select = (next: V) => {
     if (value === undefined) {
@@ -75,7 +78,7 @@ export const SegmentedControl = <V extends string = string>({
       id={baseId}
     >
       <legend className={cx(classes.legend, hideLegend && visuallyHiddenRecipe())}>{legend}</legend>
-      <div className={classes.track}>
+      <div className={classes.track} ref={trackRef}>
         {options.map((option) => {
           const optionId = `${baseId}-${option.value}`;
           const isDisabled = disabled || option.disabled;

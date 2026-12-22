@@ -10,6 +10,34 @@ export const chartFigureRoot = cva({
   },
 });
 
+const LINES = "& :is(.recharts-line, .recharts-area)";
+/** The layer that holds every series of bars, so a stack rises as one. */
+const BARS = "& g:has(> .recharts-bar)";
+const CALLED_OUT = "& .recharts-reference-dot";
+
+/**
+ * Holds the drawing, and draws its marks in the first time the chart is seen (`useDrawOnce`). A
+ * window opens over the finished chart, so the axes, the gridlines and the scale are there from the
+ * start and no mark ever shows a figure that is not its own. At rest nothing here applies.
+ */
+export const chartFigurePlot = cva({
+  base: {
+    "&[data-draw]": {
+      _motionSafe: {
+        [LINES]: { animation: "drawAcross token(durations.draw) token(easings.standard) both" },
+        [BARS]: { animation: "drawUp token(durations.draw) token(easings.standard) both" },
+        [CALLED_OUT]: { animation: "drawEnd token(durations.draw) token(easings.standard) both" },
+      },
+      // On paper the chart is always whole.
+      _print: { [`${LINES}, ${BARS}, ${CALLED_OUT}`]: { animation: "none" } },
+    },
+    // Below the fold: held at the start until it scrolls into view.
+    "&[data-draw=waiting]": {
+      [`${LINES}, ${BARS}, ${CALLED_OUT}`]: { animationPlayState: "paused" },
+    },
+  },
+});
+
 /**
  * `heading.sm` carries the heading face with the wider word spacing that keeps "Your pension pot"
  * from reading as one word at semibold weight. Tracking is reset to the `normal` token so no

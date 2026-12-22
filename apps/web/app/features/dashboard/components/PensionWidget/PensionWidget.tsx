@@ -1,6 +1,7 @@
 import type { FigureWorking } from "@flump/finance-engine";
 import { Money } from "@repo/ui";
 import type { FC } from "react";
+import { SharedFigure } from "~/components/motion/SharedFigure/SharedFigure";
 import { QUICK_ACTION_ROUTES } from "~/components/navigation/quickActions";
 import { WIDGET_ICONS } from "../../widgetIcons";
 import { WidgetCard } from "../WidgetCard/WidgetCard";
@@ -19,7 +20,11 @@ export const PensionWidget: FC<PensionWidgetProps> = ({ data }) => {
   return (
     <WidgetCard
       figure={
-        known ? <Money fractionDigits={0} size="lg" value={data.totalPensionBalance} /> : null
+        known ? (
+          <SharedFigure name="pension-total">
+            <Money fractionDigits={0} size="lg" value={data.totalPensionBalance} />
+          </SharedFigure>
+        ) : null
       }
       icon={WIDGET_ICONS.pension}
       id="pension"

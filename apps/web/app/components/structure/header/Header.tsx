@@ -1,5 +1,5 @@
-import { HomeLogo, ThemeToggle, TopBar } from "@repo/ui";
-import { useCallback, useMemo, useState } from "react";
+import { HomeLogo, ThemeToggle, TopBar, useSlidingMarker } from "@repo/ui";
+import { useCallback, useMemo, useRef, useState } from "react";
 import type { FC, ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
@@ -58,6 +58,11 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
   );
   const renderLink = useMemo(() => createRenderNavLink(), []);
   const activeKey = findActiveNavKey(items, pathname);
+  const linksRef = useRef<HTMLUListElement>(null);
+  useSlidingMarker(linksRef, {
+    selector: ':scope > li > [aria-current="page"]',
+    current: activeKey,
+  });
   // Only where the page header's orbs move (every area but Settings and onboarding); on a page
   // with no page header the button hides itself in CSS before paint.
   const showPause = hasOrbs(areaFor(pathname));
@@ -108,6 +113,7 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
         // and its drawer hold every page and the inline links wait for navWide, where every group
         // fits. Links beside a menu button left the drawer's pages easy to miss, as on marketing (P72).
         linksFrom="wide"
+        listRef={linksRef}
         menuBelow="wide"
         menuLabel="Open navigation menu"
         navLabel="Primary"

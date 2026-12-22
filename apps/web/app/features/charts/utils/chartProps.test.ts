@@ -54,10 +54,8 @@ describe("chartProps", () => {
     expect(chartLineProps("projection", { projection: true }).strokeDasharray).toBe("6 6");
   });
 
-  it("only animates when asked (feed it useChartAnimation)", () => {
+  it("never animates by itself: ChartFigure draws the marks in, once a visit", () => {
     expect(chartLineProps("primary").isAnimationActive).toBe(false);
-    expect(chartLineProps("primary", { animate: true }).isAnimationActive).toBe(true);
-    expect(chartLineProps("primary", { animate: false }).isAnimationActive).toBe(false);
   });
 
   it("shades projections with chart.band", () => {

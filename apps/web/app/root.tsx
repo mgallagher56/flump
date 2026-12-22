@@ -58,6 +58,7 @@ import { TermsChangeNotice } from "~/features/legal/components/TermsChangeNotice
 import { isUpcoming } from "~/features/legal/terms";
 import { backendFetch } from "~/services/backend-client.server";
 import { getMarketingUrl } from "~/utils/marketingUrl";
+import { PageTransition } from "./components/motion/PageTransition/PageTransition";
 import { offerDataDownload } from "./features/settings/exportSummary.server";
 import styles from "./index.css?url";
 
@@ -447,7 +448,9 @@ export default function App() {
           <RolloutFeaturesContext.Provider value={features ?? null}>
             <ResponsiveProvider serverIsMobile={isMobileClient}>
               <AppShell key={currency} focused={focused} user={user}>
-                <RouteOutlet />
+                <PageTransition>
+                  <RouteOutlet />
+                </PageTransition>
                 {/* Below the page, never above its h1 (UX-GUIDELINES E8). */}
                 {termsUpcoming && !focused ? (
                   <TermsChangeNotice

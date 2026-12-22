@@ -10,6 +10,7 @@ import {
 } from "react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
+import { useSlidingMarker } from "../../hooks/useSlidingMarker";
 import { tabPanel, tabsList, tabsRoot, tabsScroller, tabTrigger } from "./Tabs.styles";
 
 /**
@@ -264,6 +265,8 @@ const TabsRoot: FC<TabsProps> = ({
   }, []);
   const registry = useMemo(() => ({ setMounted }), [setMounted]);
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  useSlidingMarker(listRef, { selector: '[role="tab"][data-state="active"]', current: value });
 
   // Keep the selected tab visible in a list that scrolls (on mount and when the value changes).
   useEffect(() => {
@@ -310,7 +313,7 @@ const TabsRoot: FC<TabsProps> = ({
         onValueChange={onValueChange}
       >
         <div className={tabsScroller()} data-tabs-scroller="" ref={scrollerRef}>
-          <RadixTabs.List aria-label={ariaLabel} className={cx(tabsList({ size }))}>
+          <RadixTabs.List aria-label={ariaLabel} className={cx(tabsList({ size }))} ref={listRef}>
             {items.map((item) => (
               <RadixTabs.Trigger
                 key={item.value}

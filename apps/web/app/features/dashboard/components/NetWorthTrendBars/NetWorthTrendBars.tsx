@@ -1,7 +1,7 @@
 import { barLine, missedLine, readoutLine, todayLine, trendIntro } from "@flump/copy/home";
 import { TREND_MAX_GAP_DOTS } from "@flump/finance-engine";
 import type { NetWorthTrend, NetWorthTrendBar } from "@flump/finance-engine";
-import { VisuallyHidden } from "@repo/ui";
+import { useDrawOnce, VisuallyHidden } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
 import type { FC, KeyboardEvent as ReactKeyboardEvent } from "react";
 import { trendBars } from "./NetWorthTrendBars.styles";
@@ -89,6 +89,7 @@ export const NetWorthTrendBars: FC<NetWorthTrendBarsProps> = ({
 }) => {
   const slots = trendBars();
   const rootRef = useRef<HTMLDivElement>(null);
+  const draw = useDrawOnce(rootRef, `chart.${id}`);
   const itemRefs = useRef(new Map<string, HTMLButtonElement>());
   const [active, setActive] = useState<string | null>(null);
   const [focusedMonth, setFocusedMonth] = useState<string | null>(null);
@@ -197,6 +198,7 @@ export const NetWorthTrendBars: FC<NetWorthTrendBarsProps> = ({
   return (
     <div
       className={slots.root}
+      data-draw={draw}
       data-testid={id}
       id={id}
       // On the root, not the plot, so the pointer can move onto the readout (WCAG 1.4.13). Back to

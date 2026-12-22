@@ -8,6 +8,7 @@ import {
 import { orbGroupGlobalCss } from "../../packages/ui/src/patterns/OrbGroup/OrbGroup.styles";
 import { areaInkGlobalCss } from "../../packages/ui/src/primitives/IconTile/IconTile.areaInk";
 import { orbImageGlobalCss } from "../../packages/ui/src/primitives/OrbImage/OrbImage.styles";
+import { pageTransitionGlobalCss } from "./app/components/motion/PageTransition/PageTransition.styles";
 import { pauseMotionGlobalCss } from "./app/components/structure/header/PauseMotionButton/PauseMotionButton.styles";
 
 export default defineConfig({
@@ -63,6 +64,7 @@ export default defineConfig({
   // app shell sets `--area-ink`), which the marketing site never uses.
   globalCss: {
     ...areaInkGlobalCss,
+    ...pageTransitionGlobalCss,
     ...orbImageGlobalCss,
     ...orbGroupGlobalCss,
     ...pauseMotionGlobalCss,

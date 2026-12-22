@@ -365,12 +365,15 @@ describe("TopBar surface (app redesign 2.11)", () => {
   });
 
   it("raises the current page's pill: a lit top (36% light, 4.5% Midnight) and its edge", () => {
-    const pill = topBarLink.raw()['&[aria-current="page"]'];
+    const link = topBarLink.raw();
+    expect(link['&[aria-current="page"]']?.color).toBe("primary");
+    // The pill is a layer behind the words, so it can slide from link to link.
+    const pill = link['&[aria-current="page"]::before'];
     expect(pill?.backgroundColor).toBe("primary.subtle");
-    expect(pill?.color).toBe("primary");
+    expect(pill?.zIndex).toBe("-1");
     expect(pill?.boxShadow).toBeUndefined();
-    const current = ':is(a, button)[aria-current="page"]';
-    expect(appLookRule(`${current} {`)).toEqual({
+    const current = '> :is(a, button)[aria-current="page"]::before';
+    expect(appLookRule(`${current},`)).toEqual({
       "background-image": "var(--gradients-nav-pill)",
       "box-shadow": "var(--shadows-nav-pill)",
     });

@@ -17,6 +17,7 @@ import {
 } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import type { FC, ReactNode } from "react";
+import { SharedFigure } from "~/components/motion/SharedFigure/SharedFigure";
 import { actions, date, root } from "./TaxHeadline.styles";
 
 export interface TaxHeadlineProps {
@@ -109,6 +110,7 @@ export const TaxHeadline: FC<TaxHeadlineProps> = ({
         explainOpens={
           onOpenWorkings ? { label: WORKINGS_TITLE, onOpen: onOpenWorkings } : undefined
         }
+        frameValue={(value) => <SharedFigure name="tax-due">{value}</SharedFigure>}
         label={HERO.label}
         // The allowance changes this figure, so the line about it sits here.
         subline={hasIncome ? (allowance ?? HERO.subline) : undefined}

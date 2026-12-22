@@ -19,6 +19,7 @@ import {
 import { payFrequencyFromApi, selectPayDayFigures } from "@flump/finance-engine";
 import {
   ButtonLink,
+  ChangingFigure,
   DELTA_PANEL_COPY,
   HeroFigure,
   KpiCard,
@@ -213,6 +214,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
   const takeHomeHero = (
     <HeroFigure
       estimateLabel={DELTA_PANEL_COPY.takeHomeEstimateBadge}
+      frameValue={(value) => <ChangingFigure>{value}</ChangingFigure>}
       label={HERO.label}
       subline={loanLeftOutNotice ?? HERO.workedOut}
       value={parts.takeHome}

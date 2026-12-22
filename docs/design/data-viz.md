@@ -12,7 +12,7 @@ The same rules are exported as `CHART_RULES` from `@repo/ui`.
 4. **Donut and pie: at most 5 slices.** Group the tail into "Other" with `capSeriesWithOther(items)`, which defaults to `CHART_RULES.donutMaxSlices` (the result has at most 5 slices including "Other"). The cap was 6 until the owner ruling of 2026-11-14 (UX assessment decision U6), which follows UK Government Analysis Function guidance. No donut where a ranked list already shows the split (P10.8).
 5. **Colour identifies the entity, not the outcome.** An account, asset or scenario keeps its colour wherever it appears. Good or bad is shown by text, icon and the `status.*` tokens, not by switching a bar from one series colour to another. Liabilities use amber (`chart.debt`), never red; red is reserved for errors.
 6. **Unknown is "Not set".** Never plot or print `0`, `NaN` or an empty cell for a missing figure.
-7. **Honour reduced motion.** Use `useChartAnimation({ isDragging })`: it is false under reduced motion and while dragging a slider that redraws the chart.
+7. **Honour reduced motion.** `ChartFigure` draws the marks in once a visit (`useDrawOnce`), never under reduced motion or while a slider moves. Keep `isAnimationActive={false}` on every Recharts mark.
 8. **Text alternative.** Give each chart a `role="img"` and `aria-label` summary, or a data table in a `CollapsibleDrawer` (K-05).
 
 ## Colour in code
@@ -66,7 +66,7 @@ Any projected line or band gets a caption under the chart stating the assumption
 | K-06 axis and grid fall back to defaults in dark mode | `chart.grid`, `chart.baseline`, `axisText` (token colour).                        |
 | K-07 inconsistent axis and tooltip formats            | `formatAxisCurrency` plus numeric textStyles.                                     |
 | K-08 unbounded donut categories                       | Rule 4, `capSeriesWithOther`.                                                     |
-| K-09 animation left on                                | Rule 7, `useChartAnimation`.                                                      |
+| K-09 animation left on                                | Rule 7, `ChartFigure` only.                                                       |
 | K-10 mobile bars clamp small values and drop the sign | `formatAxisCurrency` keeps the sign; sizing is a mobile follow-up.                |
 | K-11, K-12 chart-type fit, empty/loading/error states | Not covered by these helpers.                                                     |
 | K-13 recharts bundle cost                             | The helpers are framework-free, so they add no chart library weight.              |

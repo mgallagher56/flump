@@ -3,6 +3,7 @@ import { selectSavingsStrip } from "@flump/finance-engine";
 import type { FigureWorking, SavingsInterestEstimate } from "@flump/finance-engine";
 import { HeroFigure, KpiCard, KpiStrip } from "@repo/ui";
 import type { FC, ReactElement } from "react";
+import { SharedFigure } from "~/components/motion/SharedFigure/SharedFigure";
 import { kpiFigure } from "./SavingsSummaryCards.styles";
 
 export interface SavingsSummaryCardsProps {
@@ -95,6 +96,7 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
   return (
     <>
       <HeroFigure
+        frameValue={(value) => <SharedFigure name="savings-total">{value}</SharedFigure>}
         label={SUMMARY.total}
         subline={acrossAccounts(accountCount)}
         value={totalSavingsBalance}
