@@ -1,4 +1,5 @@
 import {
+  deleteAllRecordsFor,
   EMPTY,
   OFF,
   otherDatesHeading,
@@ -425,7 +426,7 @@ const SelfAssessmentPage: FC<{
                 items={[
                   {
                     id: "delete-tax-year",
-                    label: `Delete all records for ${selectedTaxYear}`,
+                    label: deleteAllRecordsFor(selectedTaxYear),
                     tone: "danger",
                     onSelect: () => setTaxYearToDelete(selectedTaxYear),
                   },

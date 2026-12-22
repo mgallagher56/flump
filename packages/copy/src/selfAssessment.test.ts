@@ -8,6 +8,7 @@ import {
   CATEGORY_SHORT_LABEL,
   categoryHint,
   categoryShortLabel,
+  deleteAllRecordsFor,
   deleteTitle,
   dueOn,
   mtdNoticeCopy,
@@ -141,6 +142,7 @@ describe("Self Assessment sentences", () => {
     expect(deleteTitle("Flat rent")).toBe("Delete Flat rent?");
     expect(deleteTitle("")).toBe("Delete this record?");
     expect(WEBSITE.deleteYear("2026/27")).toBe("Delete all records for 2026/27 on the website");
+    expect(deleteAllRecordsFor("2026/27")).toBe("Delete all records for 2026/27");
   });
 
   it("the foot notice's lead, with and without each extra sentence", () => {

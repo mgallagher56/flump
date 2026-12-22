@@ -37,6 +37,7 @@ import {
   lineAmountLabel,
   META_SEPARATOR,
   nextInvoiceFormatLine,
+  invoicesSectionLabel,
   paidInTaxYearCaption,
   paidInTaxYearLabel,
   paidOn,
@@ -2341,10 +2342,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           aria-label={INVOICING_PAGE.sectionsLabel}
           items={[
             { value: "work-log", label: INVOICING_SECTIONS.workLog },
-            {
-              value: "invoices",
-              label: `${INVOICING_SECTIONS.invoicesTitle} (${savedPage.invoiceCount})`,
-            },
+            { value: "invoices", label: invoicesSectionLabel(savedPage.invoiceCount) },
             { value: "settings", label: INVOICING_SECTIONS.settings },
           ]}
           value={activeTab}

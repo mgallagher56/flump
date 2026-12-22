@@ -454,12 +454,15 @@ export function noticeLead(
  * Phone. Website links for what the app does not have (decisions 6 and 8): web's own names for
  * each, with "on the website".
  */
+/** "Delete all records for 2025/26": web's tax year menu item. */
+export const deleteAllRecordsFor = (taxYear: string) => `Delete all records for ${taxYear}`;
+
 export const WEBSITE = {
   heading: "On the website",
   allowanceComparison: "Compare expenses with the allowance on the website",
   yearByYear: "Year by year on the website",
   figuresToCheck: "Figures to check on the website",
-  deleteYear: (taxYear: string) => `Delete all records for ${taxYear} on the website`,
+  deleteYear: (taxYear: string) => `${deleteAllRecordsFor(taxYear)} on the website`,
   linkRecord: "Link this record to an account on the website",
   linkRentalRecords: "Link rental records to their property on the website",
 } as const;
