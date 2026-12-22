@@ -41,21 +41,12 @@ export const toggleList = css({
   gap: "12px",
 });
 
+/** The switch fills its row, so its track sits at the right edge with the amount under its name. */
 export const toggleRow = css({
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  gap: "16px",
   paddingTop: "12px",
   borderTopWidth: "1px",
   borderTopStyle: "solid",
   borderTopColor: "border.subtle",
-});
-
-export const toggleAmount = css({
-  textStyle: "numeric.sm",
-  color: "text.secondary",
-  flexShrink: 0,
   ...numeric,
 });
 

@@ -359,7 +359,7 @@ describe("Accounts", () => {
     expect(props.onAddAccount).toHaveBeenCalledTimes(1);
     // A mortgage with no home listed: the line asks for an estimate, added in the app.
     expect(
-      screen.getByText("Your home's value is not counted until you add an estimate."),
+      screen.getByText("A mortgaged property is not counted until you add its value."),
     ).toBeOnTheScreen();
     await user.press(screen.getByRole("link", { name: "Add an estimate" }));
     expect(props.onAddEstimate).toHaveBeenCalledTimes(1);
@@ -720,7 +720,7 @@ describe("Accounts with saved figures offline (E12 S7 with S8)", () => {
     expect(probe.actions()).toEqual([]);
     // A mortgage with no home listed: the sentence stays, with no link to add one.
     expect(
-      screen.getByText("Your home's value is not counted until you add an estimate."),
+      screen.getByText("A mortgaged property is not counted until you add its value."),
     ).toBeOnTheScreen();
     expect(screen.queryByRole("link", { name: "Add an estimate" })).toBeNull();
     expect(screen.queryByTestId("accounts-add-account")).toBeNull();

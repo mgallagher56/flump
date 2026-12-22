@@ -67,6 +67,27 @@ export const NoPaymentEntered: Story = {
   },
 };
 
+/** Two possible homes: the form asks which one the mortgage is on. */
+export const ChooseProperty: Story = {
+  args: {
+    homeValueMode: "fromAccounts",
+    propertyOptions: [
+      { id: "h1", name: "Home" },
+      { id: "h2", name: "Holiday cottage" },
+    ],
+    editPropertyId: "",
+    onEditPropertyChange: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.selectOptions(
+      body.getByLabelText("Which property is this mortgage on"),
+      "Holiday cottage",
+    );
+    await expect(args.onEditPropertyChange).toHaveBeenCalledWith("h2");
+  },
+};
+
 export const BuyToLet: Story = {
   args: { propertyCategory: "btl", canSaveTerm: false, mortgageAccounts: [] },
 };

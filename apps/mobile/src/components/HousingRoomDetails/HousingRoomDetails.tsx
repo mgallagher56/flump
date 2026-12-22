@@ -111,14 +111,14 @@ export function HousingRoomDetails({
             {fact ? (
               <View
                 accessible
-                accessibilityLabel={`${HOUSING_LABELS[fact.label]}, ${housingFactValue(fact.monthly, fact.estimated)}`}
+                accessibilityLabel={`${HOUSING_LABELS[fact.label]}, ${housingFactValue(fact.monthly, fact.estimated, fact.shared)}`}
                 style={styles.fact}
                 testID={`${testID}-housing`}
               >
                 <Text textStyle="label.md" color="secondary">
                   {HOUSING_LABELS[fact.label]}
                 </Text>
-                <Text tabular>{housingFactValue(fact.monthly, fact.estimated)}</Text>
+                <Text tabular>{housingFactValue(fact.monthly, fact.estimated, fact.shared)}</Text>
               </View>
             ) : null}
           </>

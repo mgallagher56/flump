@@ -63,7 +63,7 @@ describe("NetWorthBasisLine", () => {
   it("a missing home value asks for an estimate instead, one notice only", async () => {
     const { onAddEstimate } = await line({ leftOut: ["studentLoan", "homeValueMissing"] });
     expect(
-      screen.getByText("Your home's value is not counted until you add an estimate."),
+      screen.getByText("A mortgaged property is not counted until you add its value."),
     ).toBeOnTheScreen();
     expect(screen.queryByText(/Not counting/)).toBeNull();
     await userEvent.setup().press(screen.getByRole("link", { name: "Add an estimate" }));

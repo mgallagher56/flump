@@ -7,6 +7,7 @@ purpose: |-
   Your mortgage when shown as a tab in the phone bottom bar, rendering the Mortgage screen with saved balances, buy-to-let overview, details, rate-change what-if and links to Mortgage estimates and Accounts (buy to let Edit on Accounts, once a rental property is saved).
   A home value is added through the mortgage form in place, and so is a buy to let mortgage's first rental property ("Add the property you let").
   Adding from the Buy to let tab starts the form on a rental.
+  With more than one property the mortgage could be on, its own form asks which, and every page then reads that one as the home.
 route_file: apps/mobile/app/(app)/(tabs)/mortgage.tsx
 
 sections:

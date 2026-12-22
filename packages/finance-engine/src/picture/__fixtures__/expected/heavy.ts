@@ -39,10 +39,12 @@ export const heavyExpected: PersonaExpected = {
   },
   cover: {
     // Minimums: PCP 265 + card A 70 + card B 50 = 385 (an overdrawn current account has none).
-    monthsOfCover: 18, // (27,050 cash + 36,000 investments) / (3,245 - 120 budgeted debt + max(385 minimums, 120)) = 63,050 / 3,510 = 17.96
-    essentialCommitments: 3510, // 3,245 - 120 + 385
-    // Audit slice 5: from the budget's income, as left over is: 6,990 - 3,510 - 900 = 2,580.
-    safeToSpendMonthly: 2580,
+    // Budgeted debt payments: "Card payments" 120 + "Car PCP" 265, saved under transport but named
+    // for the PCP account, whose 265 is already in the minimums = 385.
+    monthsOfCover: 19.4, // (27,050 cash + 36,000 investments) / (3,245 - 385 budgeted debt + max(385 minimums, 385)) = 63,050 / 3,245 = 19.43
+    essentialCommitments: 3245, // 3,245 - 385 + 385
+    // Audit slice 5: from the budget's income, as left over is: 6,990 - 3,245 - 900 = 2,845.
+    safeToSpendMonthly: 2845,
   },
 };
 

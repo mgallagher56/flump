@@ -16,7 +16,6 @@ import {
   summaryHeader,
   summarySubtitle,
   summaryTitle,
-  toggleAmount,
   toggleList,
   toggleRow,
 } from "./HousingRoomSummary.styles";
@@ -84,42 +83,35 @@ export const HousingRoomSummary: FC<HousingRoomSummaryProps> = ({
       </div>
 
       <div className={toggleList}>
-        <div className={toggleRow}>
-          <Switch
-            checked={includeSavings}
-            label={DETAILS.savings}
-            onChange={(e) => onIncludeSavingsChange(e.target.checked)}
-          />
-          <span
-            className={toggleAmount}
-            data-testid="planned-savings-amount"
-            id="planned-savings-amount"
-          >
-            {aMonth(room.plannedSavings)}
-          </span>
-        </div>
-
-        <div className={toggleRow}>
-          <Switch
-            checked={includeOtherSpending}
-            label={DETAILS.otherSpending}
-            onChange={(e) => onIncludeOtherSpendingChange(e.target.checked)}
-          />
-          <span
-            className={toggleAmount}
-            data-testid="other-spending-amount"
-            id="other-spending-amount"
-          >
-            {aMonth(room.otherSpending)}
-          </span>
-        </div>
+        <Switch
+          checked={includeSavings}
+          className={toggleRow}
+          hint={
+            <span data-testid="planned-savings-amount" id="planned-savings-amount">
+              {aMonth(room.plannedSavings)}
+            </span>
+          }
+          label={DETAILS.savings}
+          onChange={(e) => onIncludeSavingsChange(e.target.checked)}
+        />
+        <Switch
+          checked={includeOtherSpending}
+          className={toggleRow}
+          hint={
+            <span data-testid="other-spending-amount" id="other-spending-amount">
+              {aMonth(room.otherSpending)}
+            </span>
+          }
+          label={DETAILS.otherSpending}
+          onChange={(e) => onIncludeOtherSpendingChange(e.target.checked)}
+        />
       </div>
 
       {housingFact ? (
         <div className={factRow} data-testid="current-housing-fact" id="current-housing-fact">
           <span className={factLabel}>{HOUSING_LABELS[housingFact.label]}</span>
           <span className={factValue}>
-            {housingFactValue(housingFact.monthly, housingFact.estimated)}
+            {housingFactValue(housingFact.monthly, housingFact.estimated, housingFact.shared)}
           </span>
         </div>
       ) : null}

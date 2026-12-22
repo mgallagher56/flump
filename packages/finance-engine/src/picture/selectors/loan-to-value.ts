@@ -37,8 +37,14 @@ export function selectLoanToValue(
   opts: SelectLoanToValueOptions = {},
 ): Figure<LoanToValue> {
   const withSubtype = <T extends { id: string; name: string; rawType: string }>(rows: Array<T>) =>
-    rows.map((a) => ({ ...a, type: a.rawType, accountSubtype: snapshot.getAccountSubtype(a.id) }));
+    rows.map((a) => ({
+      ...a,
+      type: a.rawType,
+      accountSubtype: snapshot.getAccountSubtype(a.id),
+      linkedAccountId: snapshot.getLinkedAccountId(a.id),
+    }));
   const properties = withSubtype(snapshot.getAccountsByCategory("property"));
+  const allMortgages = withSubtype(snapshot.getAccountsByCategory("mortgages"));
   const linkedId = opts.mortgageAccountId
     ? snapshot.getLinkedAccountId(opts.mortgageAccountId)
     : null;
@@ -47,11 +53,20 @@ export function selectLoanToValue(
     : undefined;
   const home = linked
     ? ({ status: "one", account: linked } as const)
-    : pickHomeProperty(properties);
+    : pickHomeProperty([...properties, ...allMortgages], { forMortgageId: opts.mortgageAccountId });
   const homeValue = home.status === "one" ? home.account.nominalBalance : 0;
-  const mortgages = withSubtype(snapshot.getAccountsByCategory("mortgages")).filter(
-    (a) => !isBuyToLetAccount(a) && (!opts.mortgageAccountId || a.id === opts.mortgageAccountId),
-  );
+  const homeId = home.status === "one" ? home.account.id : null;
+  const mortgages = allMortgages.filter((a) => {
+    if (isBuyToLetAccount(a)) {
+      return false;
+    }
+    if (opts.mortgageAccountId) {
+      return a.id === opts.mortgageAccountId;
+    }
+    // A mortgage linked to another property is not owed on this one.
+    const on = a.linkedAccountId;
+    return !homeId || !on || on === homeId || !properties.some((p) => p.id === on);
+  });
   const mortgageBalance = mortgages.reduce((sum, a) => sum + a.nominalBalance, 0);
 
   const missing: Array<MissingKey> = [];

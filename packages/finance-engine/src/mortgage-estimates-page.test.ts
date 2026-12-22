@@ -57,6 +57,7 @@ const ROOM: HousingRoom = {
   currentHousingMonthly: 900,
   currentHousingKind: "rent",
   currentHousingEstimated: false,
+  currentHousingShared: false,
 };
 const known = (over: Partial<HousingRoom> = {}) =>
   figureKnown<HousingRoom>({ ...ROOM, ...over }, "derived");
@@ -250,12 +251,23 @@ describe("the hero, the strip and the first payment", () => {
 });
 
 describe("the scenario", () => {
-  it("starts from the saved payment, term and salary, web's multiples and a 1 point change, with no place", () => {
+  it("leaves the rate empty with no mortgage rate above 0 saved, so the default band is used", () => {
+    const start = { monthlyPaymentGbp: 1235, termYears: 25, salaryGbp: 45_000 };
+    expect(mortgageEstimatesSavedScenario({ ...start, ratePct: null }).annualRatePct).toBeNull();
+    expect(mortgageEstimatesSavedScenario({ ...start, ratePct: 0 }).annualRatePct).toBeNull();
+  });
+
+  it("starts from the saved payment, term, rate and salary, web's multiples and a 1 point change, with no place", () => {
     expect(
-      mortgageEstimatesSavedScenario({ monthlyPaymentGbp: 1235, termYears: 25, salaryGbp: 45_000 }),
+      mortgageEstimatesSavedScenario({
+        monthlyPaymentGbp: 1235,
+        termYears: 25,
+        salaryGbp: 45_000,
+        ratePct: 4.2,
+      }),
     ).toEqual({
       monthlyPaymentGbp: 1235,
-      annualRatePct: null,
+      annualRatePct: 4.2,
       termYears: 25,
       depositGbp: null,
       buyingCostsGbp: null,
@@ -560,14 +572,20 @@ describe("whether a stamp duty figure shows", () => {
 
 describe("Your details", () => {
   it("labels the current payment by its kind, with the estimate flag", () => {
-    expect(currentHousingFact(ROOM)).toEqual({ label: "rent", monthly: 900, estimated: false });
+    expect(currentHousingFact(ROOM)).toEqual({
+      label: "rent",
+      monthly: 900,
+      estimated: false,
+      shared: false,
+    });
     expect(
       currentHousingFact({
         ...ROOM,
         currentHousingKind: "mortgage",
         currentHousingEstimated: true,
+        currentHousingShared: true,
       }),
-    ).toEqual({ label: "mortgage", monthly: 900, estimated: true });
+    ).toEqual({ label: "mortgage", monthly: 900, estimated: true, shared: true });
     expect(currentHousingFact({ ...ROOM, currentHousingKind: "household" })?.label).toBe("housing");
     expect(currentHousingFact({ ...ROOM, currentHousingKind: null })?.label).toBe("housing");
     expect(currentHousingFact({ ...ROOM, currentHousingMonthly: null })).toBeNull();

@@ -306,9 +306,11 @@ export const mortgageEstimatesSavedScenario = (saved: {
   monthlyPaymentGbp: number | null;
   termYears: number;
   salaryGbp: number | null;
+  /** The saved mortgage's rate: the zone starts from it, so a result shows at once. */
+  ratePct: number | null;
 }): MortgageEstimatesScenario => ({
   monthlyPaymentGbp: saved.monthlyPaymentGbp,
-  annualRatePct: null,
+  annualRatePct: saved.ratePct !== null && saved.ratePct > 0 ? saved.ratePct : null,
   termYears: saved.termYears,
   depositGbp: null,
   buyingCostsGbp: null,
@@ -449,6 +451,8 @@ export interface CurrentHousingFact {
   monthly: number;
   /** Shown with "(estimate)". */
   estimated: boolean;
+  /** Shown with "your share": Mortgage shows the whole loan's payment. */
+  shared: boolean;
 }
 
 /** The current housing payment as a plain fact, or null when none is saved. */
@@ -461,6 +465,7 @@ export const currentHousingFact = (room: HousingRoom): CurrentHousingFact | null
     label: kind === "rent" ? "rent" : kind === "mortgage" ? "mortgage" : "housing",
     monthly: room.currentHousingMonthly,
     estimated: room.currentHousingEstimated,
+    shared: room.currentHousingShared,
   };
 };
 

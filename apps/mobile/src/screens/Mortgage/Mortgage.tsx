@@ -415,13 +415,20 @@ function Ready({
   }
 
   const jointNote = page.jointBalance ? FIGURES.jointBalance : null;
+  // Nothing to choose when another mortgage is already on each property it could be, or this one is
+  // saved on a rental: its form then shows that pair and offers no other property.
+  const linkedId = page.selectedMortgageRow?.linkedAccountId;
+  const canChooseProperty =
+    page.propertyChoice.status === "ambiguous" &&
+    page.propertyChoice.accounts.length > 0 &&
+    !page.rentalProperties.some((property) => property.id === linkedId);
   return (
     <>
       {page.heroIsPayment ? (
         <HeroFigure
           label={FIGURES.payment}
           value={page.storedPayment}
-          caption={page.heroSubline}
+          caption={jointNote ? `${FIGURES.jointPayment}. ${page.heroSubline}` : page.heroSubline}
           testID="mortgage-hero"
         />
       ) : (
@@ -482,21 +489,28 @@ function Ready({
                   ? FIGURES.ambiguousRental
                   : undefined,
             emptyAction:
-              offline || page.homeAmbiguous
+              offline || (page.homeAmbiguous && !canChooseProperty)
                 ? undefined
-                : page.isBtl
+                : page.homeAmbiguous
                   ? {
-                      label: FIGURES.addPropertyValue,
+                      // The mortgage's form asks which property it is on.
+                      label: page.isBtl ? FIGURES.chooseRental : FIGURES.chooseHome,
                       onPress: editChosen,
-                      testID: "mortgage-add-value",
+                      testID: "mortgage-choose-property",
                     }
-                  : {
-                      // The mortgage's form holds the home's value, as it does a rental's, so
-                      // Mortgage adds it in place (owner, 12 Dec 2026).
-                      label: FIGURES.addHomeValue,
-                      onPress: editChosen,
-                      testID: "mortgage-add-value",
-                    },
+                  : page.isBtl
+                    ? {
+                        label: FIGURES.addPropertyValue,
+                        onPress: editChosen,
+                        testID: "mortgage-add-value",
+                      }
+                    : {
+                        // The mortgage's form holds the home's value, as it does a rental's, so
+                        // Mortgage adds it in place (owner, 12 Dec 2026).
+                        label: FIGURES.addHomeValue,
+                        onPress: editChosen,
+                        testID: "mortgage-add-value",
+                      },
           },
         ]}
         testID="mortgage-figures"
@@ -549,7 +563,7 @@ function Ready({
 }
 
 /**
- * The fixed rate line, "Your details" and the what-if zone, which "Model a rate change" opens on
+ * The fixed rate line, "Your details" and the what-if zone, which "Try a rate change" opens on
  * the rate change tool. The zone's figures are its own copy of the saved ones: typing in it never
  * changes a saved figure and sends nothing (no storage, no network).
  */

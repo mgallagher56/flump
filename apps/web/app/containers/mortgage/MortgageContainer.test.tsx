@@ -473,7 +473,7 @@ describe("<MortgageContainer />", () => {
       expect(getByText(/Your fixed rate ends in [23] months\./)).toBeDefined();
       const line = container.querySelector("#mortgage-refinance-warning");
       expect(line?.textContent).not.toMatch(/worth comparing|usually raises|shock/i);
-      fireEvent.click(screen.getByRole("button", { name: "Model a rate change" }));
+      fireEvent.click(screen.getByRole("button", { name: "Try a rate change" }));
       expect(screen.getByRole("tab", { name: "Rate change" }).getAttribute("aria-selected")).toBe(
         "true",
       );
@@ -1952,7 +1952,7 @@ describe("<MortgageContainer />", () => {
       expect(dialog.queryByLabelText(/^What your home is worth/)).toBeNull();
       expect(
         dialog.getByText(
-          "You have more than one property on Accounts, so we cannot tell which is your home. Change each value on Accounts.",
+          "You have more than one property on Accounts, so we cannot tell which is your home.",
         ),
       ).toBeDefined();
       fireEvent.change(field(/^Interest rate/), { target: { value: "4.6" } });
@@ -1962,6 +1962,53 @@ describe("<MortgageContainer />", () => {
         false,
       );
       expect(posts(fetchSpy).some(([url]) => String(url) === "/api/accounts")).toBe(false);
+    });
+
+    test("with two homes, choosing one links the mortgage to it", async () => {
+      setApiEnv();
+      loaderData = {
+        ...loaded(),
+        accounts: [
+          ...loaded().accounts,
+          { id: "home2", name: "Holiday cottage", type: "Property", balance: 150_000 },
+        ],
+      };
+      const fetchSpy = okFetch();
+      const { findAllByText } = customRender(<MortgageContainer />);
+      fireEvent.click(screen.getByRole("button", { name: "Choose your home" }));
+      const choice = await screen.findByLabelText("Which property is this mortgage on");
+      fireEvent.change(choice, { target: { value: "home2" } });
+      save();
+      await findAllByText("Saved property");
+      const sent = patches(fetchSpy).filter(([url]) => String(url).endsWith("/accounts/m1"));
+      expect(sent).toHaveLength(1);
+      expect(JSON.parse(bodyOf(sent[0]))).toEqual({ linkedAccountId: "home2" });
+    });
+
+    test("a property chosen for one mortgage is not carried to another", async () => {
+      setApiEnv();
+      loaderData = {
+        ...loaded(),
+        accounts: [
+          ...loaded().accounts,
+          { id: "home2", name: "Holiday cottage", type: "Property", balance: 150_000 },
+          { id: "m2", name: "Second charge", type: "Mortgage", balance: -30_000, interestRate: 5 },
+        ],
+      };
+      const fetchSpy = okFetch();
+      const { findAllByText } = customRender(<MortgageContainer />);
+      fireEvent.click(screen.getByRole("button", { name: "Choose your home" }));
+      const choice = await screen.findByLabelText("Which property is this mortgage on");
+      fireEvent.change(choice, { target: { value: "home2" } });
+      fireEvent.change(within(screen.getByRole("dialog")).getByLabelText("Mortgage account"), {
+        target: { value: "m2" },
+      });
+      fireEvent.change(field(/^Interest rate/), { target: { value: "4.6" } });
+      save();
+      await findAllByText(/^Saved /);
+      const sent = patches(fetchSpy).filter(([url]) => String(url).endsWith("/accounts/m2"));
+      expect(sent).toHaveLength(1);
+      expect(JSON.parse(bodyOf(sent[0]))).not.toHaveProperty("linkedAccountId");
     });
 
     test("the home is the property the mortgage is linked to, even with two possible homes", async () => {

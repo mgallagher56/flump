@@ -17,6 +17,7 @@ const RENTER: HousingRoom = {
   currentHousingMonthly: 950,
   currentHousingKind: "rent",
   currentHousingEstimated: false,
+  currentHousingShared: false,
 };
 
 const base = {
@@ -43,6 +44,17 @@ export const housingRoomDetailsStates = {
       currentHousingMonthly: 1250,
       currentHousingKind: "mortgage",
       currentHousingEstimated: true,
+      currentHousingShared: false,
+    }),
+  },
+  /** A joint mortgage: the payment is the person's share. */
+  sharedMortgage: {
+    ...base,
+    housingRoom: figureKnown<HousingRoom>({
+      ...RENTER,
+      currentHousingMonthly: 700,
+      currentHousingKind: "mortgage",
+      currentHousingShared: true,
     }),
   },
   /** No housing payment saved: no fact row. */

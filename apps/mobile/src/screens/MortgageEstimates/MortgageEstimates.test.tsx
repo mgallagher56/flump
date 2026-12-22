@@ -120,13 +120,14 @@ describe("MortgageEstimates", () => {
       // £58,000: 8% of £37,700 (£3,016) plus 2% of £7,730 (£154.60): £3,170.60. Take-home
       // 58,000 - 2,900 - 9,472 - 3,170.60 = £42,457.40 a year, £3,538 a month.
       expect(await screen.findByLabelText("Take-home pay, £3,538")).toBeOnTheScreen();
-      // Essentials less housing: 190 + 140 + 45 + 55 + 30 + 265 + 520 + 180 = £1,425.
-      expect(screen.getByLabelText("Essentials without housing, £1,425")).toBeOnTheScreen();
+      // Essentials less housing: 190 + 140 + 45 + 55 + 30 + 520 + 180 = £1,160. The £265 "Car loan
+      // payment" under bills is the car loan's own payment, so it is with the debts.
+      expect(screen.getByLabelText("Essentials without housing, £1,160")).toBeOnTheScreen();
       // Debt payments: the car loan's £265 and the card's £40 a month = £305.
       expect(screen.getByLabelText("Debt payments, £305")).toBeOnTheScreen();
-      // 3,538.12 - 1,425 - 305 = 1,808.12: £1,808.
+      // 3,538.12 - 1,160 - 305 = 2,073.12: £2,073.
       expect(heroText()).toContain("Left each month before housing");
-      expect(heroText()).toContain("£1,808");
+      expect(heroText()).toContain("£2,073");
       expect(screen.getByLabelText("Current mortgage payment, £1,250 a month")).toBeOnTheScreen();
       // Planned savings 100 + 200 = £300; other spending 120 + 40 + 180 = £340.
       // Each amount is read as part of its switch's name.
@@ -146,15 +147,15 @@ describe("MortgageEstimates", () => {
     it("the renter: the same words, rent as a plain fact, and the zone from the figure", async () => {
       await estimates(fakeApi(routes(renterHousehold())));
       // Take-home £2,087 (Pay.test.tsx works it out: £32,000, 5% pension, Plan 2). Essentials
-      // less rent 115 + 80 + 40 + 250 + 120 + 60 = £665; the card's £60 a month; 2,087 - 665 -
-      // 60 = £1,362.
+      // less rent 115 + 80 + 40 + 250 + 120 = £605; the card's £60 a month, once; 2,087 - 605 -
+      // 60 = £1,422.
       expect(await screen.findByLabelText("Take-home pay, £2,087")).toBeOnTheScreen();
-      expect(screen.getByLabelText("Essentials without housing, £665")).toBeOnTheScreen();
+      expect(screen.getByLabelText("Essentials without housing, £605")).toBeOnTheScreen();
       expect(screen.getByLabelText("Debt payments, £60")).toBeOnTheScreen();
-      expect(heroText()).toContain("£1,362");
+      expect(heroText()).toContain("£1,422");
       expect(screen.getByLabelText("Current rent, £950 a month")).toBeOnTheScreen();
       // The zone starts from the figure as the payment and the saved salary as the income.
-      expect(screen.getByLabelText("Monthly payment")).toHaveDisplayValue("1,362");
+      expect(screen.getByLabelText("Monthly payment")).toHaveDisplayValue("1,422");
       expect(screen.getByLabelText("Term in years")).toHaveDisplayValue("25");
       expect(
         screen.getByText("Enter an interest rate or add a deposit to see an estimated loan."),
@@ -204,9 +205,12 @@ describe("MortgageEstimates", () => {
       const before = heroText();
       const sent = api.calls.length;
       const u = user();
+      // The zone starts from the mortgage's own saved rate, so a loan shows before anything is typed.
+      expect(screen.getByLabelText("Interest rate")).toHaveDisplayValue("4.5");
+      await u.clear(screen.getByLabelText("Interest rate"));
       await u.type(screen.getByLabelText("Interest rate"), "5");
-      // By hand: 1,808 x 171.059 (5% over 300 months, as above) = 309,275: ~£309,000.
-      expect(screen.getByText("~£309,000")).toBeOnTheScreen();
+      // By hand: 2,073 x 171.059 (5% over 300 months, as above) = 354,605: ~£355,000.
+      expect(screen.getByText("~£355,000")).toBeOnTheScreen();
       await u.press(screen.getByRole("radio", { name: /From income/ }));
       await u.clear(screen.getByLabelText("Yearly income before tax"));
       await u.type(screen.getByLabelText("Yearly income before tax"), "70000");
@@ -227,13 +231,13 @@ describe("MortgageEstimates", () => {
       const sent = api.calls.length;
       const u = user();
       await u.press(screen.getByRole("switch", { name: /^Subtract planned savings, / }));
-      // 1,362 less £150 planned savings = £1,212.
-      expect(heroText()).toContain("£1,212");
+      // 1,422 less £150 planned savings = £1,272.
+      expect(heroText()).toContain("£1,272");
       await u.press(screen.getByRole("switch", { name: /^Subtract other spending, / }));
-      // 1,212 less other spending 90 + 25 + 80 = £195: £1,017.
-      expect(heroText()).toContain("£1,017");
+      // 1,272 less other spending 90 + 25 + 80 = £195: £1,077.
+      expect(heroText()).toContain("£1,077");
       // The zone's payment follows the figure while it is not typed.
-      expect(screen.getByLabelText("Monthly payment")).toHaveDisplayValue("1,017");
+      expect(screen.getByLabelText("Monthly payment")).toHaveDisplayValue("1,077");
       expect(api.calls.length).toBe(sent);
     });
   });
@@ -258,7 +262,7 @@ describe("MortgageEstimates", () => {
       expect(screen.getByLabelText("Loading your mortgage estimates")).toBeOnTheScreen();
       await act(async () => answer?.(h.budgetEntries));
       await act(async () => jest.advanceTimersByTimeAsync(500));
-      expect(heroText()).toContain("£1,808");
+      expect(heroText()).toContain("£2,073");
     });
 
     it("a failed read is an error with Try again, never an empty page", async () => {
@@ -278,7 +282,7 @@ describe("MortgageEstimates", () => {
       down = false;
       await user().press(screen.getByTestId("mortgage-estimates-retry"));
       await act(async () => jest.advanceTimersByTimeAsync(500));
-      expect(heroText()).toContain("£1,808");
+      expect(heroText()).toContain("£2,073");
     });
 
     it("terms not agreed: the terms screen", async () => {
@@ -312,8 +316,9 @@ describe("MortgageEstimates", () => {
       await estimates(api, { offline: true });
       await screen.findByLabelText("Take-home pay, £3,538");
       const sent = api.calls.length;
+      await user().clear(screen.getByLabelText("Interest rate"));
       await user().type(screen.getByLabelText("Interest rate"), "5");
-      expect(screen.getByText("~£309,000")).toBeOnTheScreen();
+      expect(screen.getByText("~£355,000")).toBeOnTheScreen();
       expect(screen.getByRole("switch", { name: /^Subtract planned savings, / })).toBeOnTheScreen();
       expect(api.calls.length).toBe(sent);
     });
@@ -455,14 +460,14 @@ describe("MortgageEstimates", () => {
     ] as const)(
       "a negative figure is a minus sign in the default ink, no red, in %s",
       async (scheme, set) => {
-        // The renter with £1,500 more essentials: 2,087 - 2,165 - 60 = -138.
+        // The renter with £1,500 more essentials: 2,087 - 2,105 - 60 = -78.
         const h = renterHousehold();
         const rows = h.budgetEntries.map((row) =>
           row.name === "Groceries" ? { ...row, amount: 1750 } : row,
         );
         await estimates(fakeApi(routes({ ...h, budgetEntries: rows })), { scheme });
         await screen.findByLabelText("Take-home pay, £2,087");
-        expect(heroText()).toMatch(/minus £138|-£138/);
+        expect(heroText()).toMatch(/minus £78|-£78/);
         const json = treeText();
         for (const token of [
           "status.danger.text",

@@ -76,12 +76,26 @@ export type HomeProperty<T> =
  * decides it: exactly one such property is the home, and two are ambiguous. Only when no property
  * is saved as the home does the older rule apply, for rows with no kind saved: the Property
  * accounts that are not buy to let by name (`isResidentialHomeAccount`). A rental is never the
- * home. Callers leave home figures (loan to value, home equity, the mortgage page's home value)
- * out when the answer is ambiguous.
+ * home. When more than one could be it, the one a residential mortgage is linked to is the home:
+ * that is the person's own answer to "which property?" (page review 4.3), so pass the mortgage rows
+ * too. While another residential mortgage has no link the answer is only half given, because that
+ * one may be on the other property, so it stays ambiguous. Callers leave home figures (loan to
+ * value, home equity, the mortgage page's home value) out when the answer is ambiguous.
+ *
+ * With `forMortgageId` the question is which property that mortgage is on, so only its own link is
+ * read: another mortgage's link never picks between two homes. The only home is taken for a
+ * mortgage linked to a rental (the link is wrong, as a rental is never the home), unless another
+ * mortgage is linked to that home: then it is that one's, and the answer is ambiguous.
  */
 export function pickHomeProperty<
-  T extends { type?: string | null; name?: string | null; accountSubtype?: string | null },
->(accounts: ReadonlyArray<T>): HomeProperty<T> {
+  T extends {
+    id?: string | null;
+    type?: string | null;
+    name?: string | null;
+    accountSubtype?: string | null;
+    linkedAccountId?: string | null;
+  },
+>(accounts: ReadonlyArray<T>, options: { forMortgageId?: string | null } = {}): HomeProperty<T> {
   const saved = accounts.filter(
     (a) => categorizeAccountType(a.type) === "property" && a.accountSubtype === "home",
   );
@@ -89,8 +103,32 @@ export function pickHomeProperty<
   if (homes.length === 0) {
     return { status: "none" };
   }
+  const residential = accounts.filter(
+    (a) => categorizeAccountType(a.type) === "mortgages" && !isBuyToLetAccount(a),
+  );
+  const own = options.forMortgageId
+    ? residential.find((a) => a.id === options.forMortgageId)
+    : undefined;
   if (homes.length === 1) {
-    return { status: "one", account: homes[0] as T };
+    const [home] = homes as [T];
+    const onAnother = accounts.some(
+      (a) =>
+        a !== home &&
+        !!a.id &&
+        a.id === own?.linkedAccountId &&
+        categorizeAccountType(a.type) === "property",
+    );
+    const taken = residential.some((a) => a !== own && !!home.id && a.linkedAccountId === home.id);
+    return onAnother && taken
+      ? { status: "ambiguous", accounts: homes }
+      : { status: "one", account: home };
+  }
+  const mortgages = options.forMortgageId ? residential.filter((a) => a === own) : residential;
+  const [mortgaged, another] = homes.filter((home) =>
+    mortgages.some((mortgage) => !!home.id && mortgage.linkedAccountId === home.id),
+  );
+  if (mortgaged && !another && mortgages.every((mortgage) => !!mortgage.linkedAccountId)) {
+    return { status: "one", account: mortgaged };
   }
   return { status: "ambiguous", accounts: homes };
 }

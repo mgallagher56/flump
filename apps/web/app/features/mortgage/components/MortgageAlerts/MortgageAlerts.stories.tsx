@@ -20,10 +20,10 @@ export const EndsSoon: Story = {
     const text = canvasElement.textContent ?? "";
     await expect(text).not.toMatch(/worth comparing|usually raises|shock/i);
     const button = within(canvasElement).getAllByRole("button", {
-      name: "Model a rate change",
+      name: "Try a rate change",
     })[0];
     if (!button) {
-      throw new Error("Model a rate change button missing");
+      throw new Error("Try a rate change button missing");
     }
     await userEvent.click(button);
     await expect(args.onModelRateChange).toHaveBeenCalled();

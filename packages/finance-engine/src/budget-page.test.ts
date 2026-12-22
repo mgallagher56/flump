@@ -769,6 +769,26 @@ describe("what breathing room counts", () => {
     expect(basis.counted).toBe(3);
   });
 
+  it("counts a debt payment saved under Bills, in the list and the illustration", () => {
+    // "Car loan payment" under Bills, not essential, with the loan on Accounts: it always counts.
+    const accounts = [
+      { id: "cur", name: "Current", type: "Current", balance: 1000 },
+      { id: "loan", name: "Car loan", type: "Loan", balance: -9000, monthlyContribution: 265 },
+    ];
+    const payment = row({ id: "p", category: "bills", name: "Car loan payment", amount: 265 });
+    const phone = row({ id: "t", category: "bills", name: "Phone", amount: 20 });
+    const basis = selectBreathingRoomBasis([payment, phone], accounts, []);
+    expect(basis.spending.map((s) => [s.fixedReason, s.counted])).toEqual([
+      ["debt", true],
+      [null, false],
+    ]);
+    const unknown = figureUnknown<MonthsOfCover>(["budgetEssentials"], "not-set");
+    expect(runwaySetup(unknown, [payment, phone], accounts, []).defaultExpenses).toEqual({
+      p: true,
+      t: false,
+    });
+  });
+
   it("never draws on a pension, a card or a property", () => {
     // Breathing room counts cash, savings and investments only: the current account's 700.
     const accounts = [
@@ -948,6 +968,7 @@ describe("the breathing room illustration", () => {
         accountMinimums: 0,
         minimumsEstimated: false,
         budgetDebtPayments: 0,
+        debtPaymentRowIds: [],
         debtCommitment: 0,
         total: 1500,
         essentialSavings: 0,

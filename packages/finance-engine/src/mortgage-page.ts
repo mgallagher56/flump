@@ -217,15 +217,15 @@ export const propertyForMortgage = <R extends MortgagePageRow>(
   const linked = linkedId
     ? withId.find((row) => row.id === linkedId && isPropertyRow(row))
     : undefined;
+  const taken = new Set<string | undefined>(
+    withId.flatMap((row) =>
+      row.id !== mortgage?.id && row.linkedAccountId ? [row.linkedAccountId] : [],
+    ),
+  );
   if (category === "btl") {
     if (linked) {
       return { status: "one", account: linked };
     }
-    const taken = new Set<string | undefined>(
-      withId.flatMap((row) =>
-        row.id !== mortgage?.id && row.linkedAccountId ? [row.linkedAccountId] : [],
-      ),
-    );
     const free = withId.filter(
       (row) => isPropertyRow(row) && isBuyToLetAccount(row) && !taken.has(row.id),
     );
@@ -240,7 +240,11 @@ export const propertyForMortgage = <R extends MortgagePageRow>(
   if (linked && !isBuyToLetAccount(linked)) {
     return { status: "one", account: linked };
   }
-  return pickHomeProperty(withId);
+  const home = pickHomeProperty(withId, { forMortgageId: mortgage?.id });
+  // The choice offered leaves out a home another mortgage is on, as the phone's form does.
+  return home.status === "ambiguous"
+    ? { status: "ambiguous", accounts: home.accounts.filter((row) => !taken.has(row.id)) }
+    : home;
 };
 
 type SnapshotAccounts = NonNullable<ConstructorParameters<typeof PortfolioSnapshot>[0]>;

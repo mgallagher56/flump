@@ -10,6 +10,7 @@ const commitments: EssentialCommitments = {
   accountMinimums: 0,
   minimumsEstimated: false,
   budgetDebtPayments: 0,
+  debtPaymentRowIds: [],
   debtCommitment: 0,
   total: 2800,
   essentialSavings: 0,

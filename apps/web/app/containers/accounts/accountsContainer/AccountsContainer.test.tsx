@@ -370,7 +370,7 @@ describe("<AccountsContainer />", () => {
       loaderData({ accounts, accountDetails: [], userProfile: { homeValue: null } }),
     );
     const without = customRender(<AccountsContainer />);
-    expect(without.queryByText(/not counted until you add an estimate/)).not.toBeNull();
+    expect(without.queryByText(/not counted until you add its value/)).not.toBeNull();
     without.unmount();
 
     mocks.mockUseLoaderData.mockReturnValue({
@@ -378,7 +378,7 @@ describe("<AccountsContainer />", () => {
       userProfile: { homeValue: 250_000 },
     });
     const withHome = customRender(<AccountsContainer />);
-    expect(withHome.queryByText(/not counted until you add an estimate/)).toBeNull();
+    expect(withHome.queryByText(/not counted until you add its value/)).toBeNull();
   });
   describe("arrival parameters and the check-in", () => {
     afterEach(() => {

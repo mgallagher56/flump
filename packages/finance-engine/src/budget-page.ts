@@ -14,6 +14,7 @@ import type { BudgetRowLike } from "./picture/budget-rows.js";
 import { isFigureKnown } from "./picture/figure.js";
 import type { Figure } from "./picture/figure.js";
 import { profileFactsFromProfile } from "./picture/input.js";
+import { debtPaymentRowTest } from "./picture/selectors/account-link-offers.js";
 import {
   budgetGoingOut,
   budgetRowMonthly,
@@ -66,6 +67,7 @@ export const STANDARD_BUDGET_CATEGORIES: ReadonlyArray<string> = [
 /** A budget row as the page holds it: a saved row, or a linked line the engine made. */
 export interface BudgetPageEntry {
   id: string;
+  name: string;
   category: string;
   amount: number;
   frequency: string;
@@ -550,14 +552,15 @@ export function isBudgetEmpty(
 /** Why a spending row always counts in breathing room, or null when its switch can change. */
 export type BreathingRoomFixedReason = "housing" | "debt";
 
-export function breathingRoomFixedReason(entry: {
-  linked?: BudgetRowLink;
-  category: string;
-}): BreathingRoomFixedReason | null {
+export function breathingRoomFixedReason(
+  entry: { linked?: BudgetRowLink; category: string },
+  /** True when the row pays a debt though it is saved in another category (`debtPaymentRowTest`). */
+  paysDebt = false,
+): BreathingRoomFixedReason | null {
   if (entry.linked === "housing") {
     return "housing";
   }
-  if (entry.category === DEBT_CATEGORY) {
+  if (entry.category === DEBT_CATEGORY || paysDebt) {
     return "debt";
   }
   return null;
@@ -591,12 +594,13 @@ export function selectBreathingRoomBasis<A extends RawAccount, E extends BudgetP
       ? [{ account, balance: Math.max(0, snapshot.getLatestBalance(account.id ?? "")) }]
       : [];
   });
+  const paysDebt = debtPaymentRowTest(snapshot);
   const spending = entries.flatMap((entry) => {
     // `> 0`, not `<= 0` negated, so a NaN monthly figure stays left out as before.
     if (!(!isIncomeEntry(entry) && budgetRowMonthly(entry) > 0)) {
       return [];
     }
-    const fixedReason = breathingRoomFixedReason(entry);
+    const fixedReason = breathingRoomFixedReason(entry, paysDebt(entry));
     return [
       {
         entry,
@@ -668,6 +672,7 @@ export function runwaySetup<A extends RawAccount & { id: string }, E extends Bud
   });
   const excluded = new Set(saved?.choices.excludedAccountIds ?? []);
   const keptIds = new Set(saved?.choices.keptIncomeIds ?? []);
+  const paysDebt = debtPaymentRowTest(snapshot);
   // Take-home pay is the income that stops, so a linked line is left out unless the person chose
   // to keep it in Breathing room's choices.
   const otherIncome = entries.flatMap((entry) =>
@@ -696,10 +701,7 @@ export function runwaySetup<A extends RawAccount & { id: string }, E extends Bud
     ),
     // Debt-payment rows always count in the saved figure, whatever their essential flag.
     defaultExpenses: Object.fromEntries(
-      expenses.map(({ entry }) => [
-        entry.id,
-        entry.isEssential || entry.category === DEBT_CATEGORY,
-      ]),
+      expenses.map(({ entry }) => [entry.id, entry.isEssential || paysDebt(entry)]),
     ),
   };
 }

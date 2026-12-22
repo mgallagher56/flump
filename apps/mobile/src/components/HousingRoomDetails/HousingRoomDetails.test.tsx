@@ -53,6 +53,13 @@ describe("HousingRoomDetails", () => {
     expect(onIncludeOtherSpendingChange).toHaveBeenLastCalledWith(true);
   });
 
+  it("a joint mortgage payment says it is your share", async () => {
+    await draw(housingRoomDetailsStates.sharedMortgage);
+    expect(
+      screen.getByLabelText("Current mortgage payment, £700 a month, your share"),
+    ).toBeOnTheScreen();
+  });
+
   it("an estimated mortgage payment says (estimate); none saved shows no fact", async () => {
     await draw(housingRoomDetailsStates.estimatedMortgage);
     expect(

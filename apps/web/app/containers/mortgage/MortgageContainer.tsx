@@ -5,6 +5,7 @@ import {
   usesUkRules,
 } from "@flump/api-contract";
 import type { UpdateAccountRequest } from "@flump/api-contract";
+import { ACCOUNT_FORM } from "@flump/copy/accountForms";
 import {
   ADD_DETAILS,
   COST,
@@ -253,6 +254,7 @@ const MortgageContainer: FC = () => {
   const [editMonthlyPayment, setEditMonthlyPayment] = useState<number | null>(null);
   // The home value typed in the form; sent only when it differs from the stored one.
   const [editHomeValue, setEditHomeValue] = useState<number | null>(null);
+  const [editPropertyId, setEditPropertyId] = useState("");
   // Account fields saved on this page, laid over the loader rows until the next load, so the
   // picture below reads what was just stored.
   const [accountPatches, setAccountPatches] = useState<
@@ -386,6 +388,7 @@ const MortgageContainer: FC = () => {
     setEditFixEndTouched(false);
     setEditMonthlyPayment(storedPayment > 0 ? storedPayment : null);
     setEditHomeValue(savedPropertyValue > 0 ? savedPropertyValue : null);
+    setEditPropertyId("");
     setEditRequested(true);
     setIsEditing(true);
   };
@@ -477,6 +480,11 @@ const MortgageContainer: FC = () => {
         if (editMortgageType !== mortgageType) {
           body.repaymentType = editMortgageType;
         }
+        // Which property the mortgage is on, asked only when more than one could be it. One link
+        // answers it for every page that reads the home.
+        if (homeAmbiguous && editPropertyId !== "") {
+          body.linkedAccountId = editPropertyId;
+        }
         if (Object.keys(body).length > 0) {
           const accountId = selectedAccountId;
           const updated = await apiFetch(`/accounts/${accountId}`, {
@@ -512,6 +520,9 @@ const MortgageContainer: FC = () => {
         if (body.monthlyContribution !== undefined) {
           saved.push("monthly payment");
         }
+        if (body.linkedAccountId !== undefined) {
+          saved.push("property");
+        }
       }
       mortgageStored = true;
       // The property value is stored on a Property account. With two or more candidates the form
@@ -529,7 +540,10 @@ const MortgageContainer: FC = () => {
             const current = (await apiFetchAll("/accounts", {
               schema: AccountListResponse,
             })) as Array<PropertyRow>;
-            existing = pickHomeProperty(current.filter((a) => !!a.id));
+            existing = pickHomeProperty(
+              current.filter((a) => !!a.id),
+              { forMortgageId: mortgageId },
+            );
           }
           if (existing.status === "one" && existing.account.id) {
             await patchProperty({ ...existing.account, id: existing.account.id }, typedHome);
@@ -692,6 +706,7 @@ const MortgageContainer: FC = () => {
   // and the form. The choice itself is not stored.
   const selectAccount = (id: string | null) => {
     setSelectedAccountId(id);
+    setEditPropertyId("");
     scenario.reset();
     const figures = id ? accountFigures(id) : { balance: 0, rate: 0, term: 0 };
     setLoanAmount(figures.balance);
@@ -801,6 +816,12 @@ const MortgageContainer: FC = () => {
 
   // Two or more possible properties: the value comes from Accounts, where each one is kept.
   const homeFromAccounts = homeAmbiguous;
+  const propertyOptions =
+    page.propertyChoice.status === "ambiguous"
+      ? page.propertyChoice.accounts.flatMap((p) =>
+          p.id ? [{ id: p.id, name: p.name || ACCOUNT_FORM.propertyFallback }] : [],
+        )
+      : [];
 
   const editDialog = (
     <>
@@ -832,6 +853,9 @@ const MortgageContainer: FC = () => {
             homeSharePercent={homeSharePercent}
             mortgageSharePercent={mortgageSharePercent}
             homeValueMode={homeFromAccounts ? "fromAccounts" : "input"}
+            editPropertyId={editPropertyId}
+            propertyOptions={propertyOptions}
+            onEditPropertyChange={selectedAccountId ? setEditPropertyId : undefined}
             onEditHomeValueChange={setEditHomeValue}
             onEditLoanAmountChange={setEditLoanAmount}
             onEditMonthlyPaymentChange={setEditMonthlyPayment}
@@ -1033,7 +1057,7 @@ const MortgageContainer: FC = () => {
           <HeroFigure
             id="mortgage-hero"
             label={FIGURES.payment}
-            subline={heroSubline}
+            subline={page.jointBalance ? `${FIGURES.jointPayment}. ${heroSubline}` : heroSubline}
             value={Math.round(storedPayment)}
             valueFormat={{ fractionDigits: 0 }}
           />
@@ -1087,11 +1111,15 @@ const MortgageContainer: FC = () => {
           <KpiCard
             emptyAction={
               homeFromAccounts ? (
-                isBtl ? (
-                  FIGURES.ambiguousRental
-                ) : (
-                  FIGURES.ambiguousHome
-                )
+                // The edit form asks which property the mortgage is on.
+                <>
+                  {isBtl ? FIGURES.ambiguousRental : FIGURES.ambiguousHome}
+                  {propertyOptions.length > 0 ? (
+                    <Button size="sm" variant="ghost" onClick={startEditing}>
+                      {isBtl ? FIGURES.chooseRental : FIGURES.chooseHome}
+                    </Button>
+                  ) : null}
+                </>
               ) : isBtl ? (
                 // The edit form holds the property value, saved on the rental's account.
                 <Button size="sm" variant="ghost" onClick={startEditing}>

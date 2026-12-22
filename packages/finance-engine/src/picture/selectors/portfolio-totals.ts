@@ -82,6 +82,7 @@ export function resolveSnapshotNetWorthScope(snapshot: PortfolioSnapshot, basis:
       name: a.name,
       type: a.rawType,
       balance: a.nominalBalance,
+      accountSubtype: snapshot.getAccountSubtype(a.id),
       childMoney: a.category === "childSavings",
     })),
     basis,
