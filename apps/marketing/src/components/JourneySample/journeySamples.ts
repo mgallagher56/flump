@@ -1,5 +1,5 @@
 import {
-  buildFinancialPicture,
+  selectHeadlineFigures,
   calculateDebtSchedule,
   calculateWorkplacePensionContributions,
   DEFAULT_RETIREMENT_GROWTH_CASES,
@@ -75,7 +75,7 @@ export function sampleFiguresFor(
   }: { extraMonthly?: number; retirementYears?: number } = {},
 ) {
   const snapshot = new PortfolioSnapshot(fixture.accounts, fixture.details);
-  const picture = buildFinancialPicture(fixture, { snapshot });
+  const headline = selectHeadlineFigures(fixture, { snapshot });
   const account = (type: string) => fixture.accounts.find((a) => a.type === type);
   const accounts = {
     savings: account("Saving"),
@@ -90,10 +90,10 @@ export function sampleFiguresFor(
 
   /** The Home page's three figures, from the engine (null when the engine does not know one). */
   const home = {
-    netWorth: picture.netWorth.netWorth,
-    leftOverMonthly: picture.budget.status === "known" ? picture.budget.value.surplus : null,
+    netWorth: headline.netWorth.netWorth,
+    leftOverMonthly: headline.budget.status === "known" ? headline.budget.value.surplus : null,
     monthsOfCover:
-      picture.monthsOfCover.status === "known" ? picture.monthsOfCover.value.months : null,
+      headline.monthsOfCover.status === "known" ? headline.monthsOfCover.value.months : null,
   } as const;
 
   /**
@@ -102,7 +102,7 @@ export function sampleFiguresFor(
    * here.
    */
   const homeSummary = {
-    owed: picture.consumerDebtTotal,
+    owed: headline.consumerDebtTotal,
   } as const;
 
   /** The six account cards, what you have first, then what you owe. */
@@ -138,7 +138,7 @@ export function sampleFiguresFor(
   /** The payslip: the engine's take-home breakdown for the sample salary, one month of it. */
   const payslip = (() => {
     const salary = fixture.profile.annualSalary ?? 0;
-    const takeHome = picture.takeHome.status === "known" ? picture.takeHome.value : null;
+    const takeHome = headline.takeHome.status === "known" ? headline.takeHome.value : null;
     const gross = salary / 12;
     const rows = [
       { id: "tax", label: "Income Tax", amount: month(takeHome?.incomeTax) },

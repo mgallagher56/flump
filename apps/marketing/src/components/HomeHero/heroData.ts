@@ -1,4 +1,4 @@
-import { buildFinancialPicture, SAMPLE_HOUSEHOLDS } from "@flump/finance-engine";
+import { selectHeadlineFigures, SAMPLE_HOUSEHOLDS } from "@flump/finance-engine";
 import type { SampleHousehold } from "@flump/finance-engine";
 import { breathingRoomValue } from "@repo/ui";
 
@@ -44,7 +44,7 @@ const formatMonthYear = (isoDate: string) => {
  * or rate reads as £0 or blank; a figure the engine does not know is null.
  */
 export function heroFiguresFor(fixture: Fixture) {
-  const picture = buildFinancialPicture(fixture);
+  const headline = selectHeadlineFigures(fixture);
   const account = (type: string) => fixture.accounts.find((a) => a.type === type);
   const savings = account("Saving");
   const pension = account("Pension");
@@ -73,12 +73,12 @@ export function heroFiguresFor(fixture: Fixture) {
     cardMonthly: formatGbp(Number(card?.monthlyContribution ?? 0)),
     home: formatGbp(balanceOf(home)),
     loan: formatGbp(balanceOf(loan)),
-    netWorth: formatGbp(picture.netWorth.netWorth),
+    netWorth: formatGbp(headline.netWorth.netWorth),
     leftOverMonthly:
-      picture.budget.status === "known" ? formatGbp(picture.budget.value.surplus) : null,
+      headline.budget.status === "known" ? formatGbp(headline.budget.value.surplus) : null,
     breathingRoom:
-      picture.monthsOfCover.status === "known"
-        ? breathingRoomValue(picture.monthsOfCover.value.months)
+      headline.monthsOfCover.status === "known"
+        ? breathingRoomValue(headline.monthsOfCover.value.months)
         : null,
   } as const;
 }

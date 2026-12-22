@@ -1,8 +1,9 @@
 import {
-  buildFinancialPicture,
   PortfolioSnapshot,
   SAMPLE_AS_OF,
   SAMPLE_HOUSEHOLDS,
+  selectDebtSummary,
+  selectFixedRateEnds,
 } from "@flump/finance-engine";
 import type { SampleHouseholdKey } from "@flump/finance-engine";
 import { CreditCard, House } from "@flump/icons/web";
@@ -97,9 +98,9 @@ export const DebtBorrowingPreview: FC<DebtBorrowingPreviewProps> = ({
 }) => {
   const { fixture } = SAMPLE_HOUSEHOLDS[household];
   const snapshot = new PortfolioSnapshot(fixture.accounts, fixture.details);
-  const picture = buildFinancialPicture(fixture, { snapshot, asOf });
   const resolved = snapshot.getResolvedAccounts();
-  const { debtSummary } = picture;
+  const debtSummary = selectDebtSummary(snapshot, asOf);
+  const fixedRateEnds = selectFixedRateEnds(fixture.accounts, asOf);
 
   const rateLine = (known: boolean, rate: number, unit: string) =>
     known ? `${percentFormat.format(rate)}% ${unit}` : `${unit}: ${NOT_SET}`;
@@ -117,7 +118,7 @@ export const DebtBorrowingPreview: FC<DebtBorrowingPreviewProps> = ({
   const mortgages: Array<PreviewRow> = resolved
     .filter((account) => account.category === "mortgages")
     .map((account) => {
-      const fixEnd = picture.fixedRateEnds.find((f) => f.accountId === account.id);
+      const fixEnd = fixedRateEnds.find((f) => f.accountId === account.id);
       const rate = rateLine(account.interestRateKnown, account.interestRate, "interest");
       return {
         id: account.id,

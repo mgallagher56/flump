@@ -1,6 +1,6 @@
 import {
   breathingRoomShownMonths,
-  buildFinancialPicture,
+  selectHeadlineFigures,
   monthsOfCoverFor,
   SAMPLE_HOUSEHOLDS,
 } from "@flump/finance-engine";
@@ -47,7 +47,7 @@ const deltaFormat = new Intl.NumberFormat("en-GB", {
 
 /**
  * Breathing room for a sample household, with a what-if zone on top of it. Every figure comes
- * from the engine's picture of the fixture; when the picture does not know the figure, nothing
+ * from the engine over the fixture; when it does not know the figure, nothing
  * renders (no invented fallback).
  */
 export const BreathingRoomPreview: FC<BreathingRoomPreviewProps> = ({
@@ -58,8 +58,8 @@ export const BreathingRoomPreview: FC<BreathingRoomPreviewProps> = ({
   const [spendingChange, setSpendingChange] = useState<number>(0);
   const [savingsChange, setSavingsChange] = useState<number>(0);
 
-  const picture = buildFinancialPicture(SAMPLE_HOUSEHOLDS[household].fixture);
-  if (picture.monthsOfCover.status !== "known") {
+  const headline = selectHeadlineFigures(SAMPLE_HOUSEHOLDS[household].fixture);
+  if (headline.monthsOfCover.status !== "known") {
     return null;
   }
 
@@ -67,7 +67,7 @@ export const BreathingRoomPreview: FC<BreathingRoomPreviewProps> = ({
     liquidCash: baselineSavings,
     monthlyEssentials: baselineEssentials,
     months: baselineMonths,
-  } = picture.monthsOfCover.value;
+  } = headline.monthsOfCover.value;
 
   const isModified = spendingChange !== 0 || savingsChange !== 0;
 

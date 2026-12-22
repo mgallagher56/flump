@@ -13,11 +13,11 @@ import type { UkTaxYear } from "../types.js";
 import { getUkMonth } from "../uk-tax-year-calendar.js";
 import { selectPensionPotsTotal, selectPensionRateShare } from "../workplace-pension.js";
 import type { PensionRateShare } from "../workplace-pension.js";
-import { selectBudgetFigures } from "./budget-figures.js";
 import { budgetEntryFromRow } from "./budget-rows.js";
 import type { BudgetRowLike } from "./budget-rows.js";
 import { figureUnknown } from "./figure.js";
 import type { Figure } from "./figure.js";
+import { selectHeadlineFigures } from "./headline-figures.js";
 import { profileFactsFromProfile } from "./input.js";
 import type { FinancialPictureInput } from "./input.js";
 
@@ -43,14 +43,9 @@ import { withLinkedBudgetRows } from "./selectors/linked-budget-rows.js";
 import type { BudgetLinkOffer, LinkedBudgetRows } from "./selectors/linked-budget-rows.js";
 import { selectLoanToValue } from "./selectors/loan-to-value.js";
 import type { LoanToValue } from "./selectors/loan-to-value.js";
-import { selectMonthsOfCover } from "./selectors/months-of-cover.js";
 import type { MonthsOfCover } from "./selectors/months-of-cover.js";
 import { selectPensionContributionMonthly } from "./selectors/pension-contribution.js";
-import {
-  selectConsumerDebtTotal,
-  selectDebtTotals,
-  selectNetWorth,
-} from "./selectors/portfolio-totals.js";
+import { selectDebtTotals } from "./selectors/portfolio-totals.js";
 import type { DebtTotals, NetWorthTotals } from "./selectors/portfolio-totals.js";
 import { selectSafeToSpend } from "./selectors/safe-to-spend.js";
 import type { SafeToSpend } from "./selectors/safe-to-spend.js";
@@ -148,7 +143,7 @@ export function buildFinancialPicture(
   const snapshot = opts.snapshot ?? new PortfolioSnapshot(input.accounts, input.details);
   const asOf = opts.asOf ?? new Date();
   const month = getUkMonth(asOf);
-  const figures = selectBudgetFigures(input, snapshot, { month, taxYear: opts.taxYear });
+  const figures = selectHeadlineFigures(input, { asOf, snapshot, taxYear: opts.taxYear });
   const { takeHome, housingPayment, linked } = figures;
   const budget = linked.rows;
   const safeToSpend = selectSafeToSpend(takeHome, budget, snapshot);
@@ -175,8 +170,8 @@ export function buildFinancialPicture(
     housingPayment,
     budget: figures.budget,
     safeToSpend,
-    monthsOfCover: selectMonthsOfCover(budget, snapshot, input.breathingRoomChoices),
-    netWorth: selectNetWorth(snapshot, input.netWorthBasis),
+    monthsOfCover: figures.monthsOfCover,
+    netWorth: figures.netWorth,
     debt,
     housingCost: selectHousingCost(input.profile, takeHome, snapshot, input.accounts, input.budget),
     housingRoom: selectHousingRoom(
@@ -193,7 +188,7 @@ export function buildFinancialPicture(
       : figureUnknown([], "not-set"),
     savings: selectSavingsTotals(snapshot),
     debtSummary: selectDebtSummary(snapshot, asOf, { ukRules }),
-    consumerDebtTotal: selectConsumerDebtTotal(snapshot),
+    consumerDebtTotal: figures.consumerDebtTotal,
     consumerDebtWorking: debt.consumerDebtWorking,
     isaAllowanceUsed: ukRules ? isa.used : null,
     isaAllowanceWorking: isa.working,
