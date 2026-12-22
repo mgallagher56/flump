@@ -6,12 +6,13 @@ import { FEATURE_DEFAULTS, featuresOnFor, isOnFor, stateOf } from "./feature-fla
 const saved = (entries: Array<[FeatureKey, FeatureState]>) => new Map(entries);
 
 describe("rollout flag rules", () => {
-  it("every area that existed on 12 Dec 2026 defaults to on, and plus, ask, budgetDates, driveReceipts, parentalLeave and splitCosts default to off", () => {
+  it("every area that existed on 12 Dec 2026 defaults to on, and plus, ask, budgetDates, driveReceipts, receiptReading, parentalLeave and splitCosts default to off", () => {
     expect(Object.keys(FEATURE_DEFAULTS).sort()).toEqual([...FEATURE_KEYS].sort());
     expect(FEATURE_DEFAULTS.plus).toBe("off");
     expect(FEATURE_DEFAULTS.ask).toBe("off");
     expect(FEATURE_DEFAULTS.budgetDates).toBe("off");
     expect(FEATURE_DEFAULTS.driveReceipts).toBe("off");
+    expect(FEATURE_DEFAULTS.receiptReading).toBe("off");
     expect(FEATURE_DEFAULTS.parentalLeave).toBe("off");
     expect(FEATURE_DEFAULTS.splitCosts).toBe("off");
     const dark = new Set<FeatureKey>([
@@ -19,6 +20,7 @@ describe("rollout flag rules", () => {
       "ask",
       "budgetDates",
       "driveReceipts",
+      "receiptReading",
       "parentalLeave",
       "splitCosts",
     ]);
@@ -61,10 +63,11 @@ describe("rollout flag rules", () => {
     expect(everyone).not.toContain("budgetDates");
     expect(everyone).not.toContain("driveReceipts");
     expect(everyone).not.toContain("splitCosts");
+    expect(everyone).not.toContain("receiptReading");
     expect(everyone.slice(0, 3)).toEqual(["pay", "budget", "checkIn"]);
     expect(everyone).not.toContain("parentalLeave");
-    // savings, debt, plus, ask, budgetDates, driveReceipts, parentalLeave and splitCosts are off for everyone.
-    expect(everyone).toHaveLength(FEATURE_KEYS.length - 8);
+    // savings, debt, plus, ask, budgetDates, driveReceipts, receiptReading, parentalLeave and splitCosts are off for everyone.
+    expect(everyone).toHaveLength(FEATURE_KEYS.length - 9);
 
     const tester = featuresOnFor(states, true);
     expect(tester).toContain("savings");
@@ -72,9 +75,10 @@ describe("rollout flag rules", () => {
     expect(tester).not.toContain("plus");
     expect(tester).not.toContain("budgetDates");
     expect(tester).not.toContain("driveReceipts");
+    expect(tester).not.toContain("receiptReading");
     expect(tester).not.toContain("parentalLeave");
     expect(tester).not.toContain("splitCosts");
-    // debt, plus, ask, budgetDates, driveReceipts, parentalLeave and splitCosts are off for a tester too.
-    expect(tester).toHaveLength(FEATURE_KEYS.length - 7);
+    // debt, plus, ask, budgetDates, driveReceipts, receiptReading, parentalLeave and splitCosts are off for a tester too.
+    expect(tester).toHaveLength(FEATURE_KEYS.length - 8);
   });
 });

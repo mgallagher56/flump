@@ -24,8 +24,8 @@ describe("receiptReadingOf", () => {
     });
   });
 
-  it("gives nothing for something that is not a receipt or not the agreed shape", () => {
-    expect(read({ is_receipt: false })).toBeNull();
+  it("says so when the file is not a receipt, and gives nothing for another shape", () => {
+    expect(read({ is_receipt: false })).toBe("not_receipt");
     expect(read({ total: 29.74 })).toBeNull();
     expect(receiptReadingOf({ ...answer, extra: 1 }, "self-employed", TODAY)).toBeNull();
     expect(receiptReadingOf(null, "self-employed", TODAY)).toBeNull();
@@ -60,7 +60,7 @@ describe("receiptReadingOf", () => {
     expect(read({ merchant: "  Bell\u202Eweather\n Hardware " })).toMatchObject({
       merchant: "Bell weather Hardware",
     });
-    expect(read({ merchant: "x".repeat(200) })?.merchant).toHaveLength(120);
+    expect(read({ merchant: "x".repeat(200) })).toMatchObject({ merchant: "x".repeat(120) });
     expect(read({ merchant: " " })).toMatchObject({ merchant: null });
   });
 

@@ -1,6 +1,8 @@
 # Receipt trial (reading receipts with AI)
 
-`bun run eval:receipts` measures how well Claude reads a receipt into an expense: the amount, date, shop and category. It is the step before the feature is built (owner, 22 December 2026: read and fill in first). It uses 40 made-up receipts and no real person's data. Nothing in the app calls this code yet.
+`bun run eval:receipts` measures how well Claude reads a receipt into an expense: the amount, date, shop and category. It uses 40 made-up receipts and no real person's data. Run it again after any change to the model, the prompt or the schema in `receipt-read.ts`.
+
+The owner ran it on 22 December 2026 and both models passed. Haiku 5.5 read the amount right on 100% of receipts, the date on 97.5%, the shop on 100% and the category on 95% (2.5% wrong), at about US$0.0006 a receipt. Sonnet 5.5 had 100%, 100%, 100% and 90% (none wrong), at about US$0.0115. The feature uses Haiku 5.5 (`RECEIPT_READING_MODEL`), behind the `receiptReading` flag, off by default.
 
 It calls real models and costs money, so only a person runs it, on their own machine. It refuses when `CI` or `GITHUB_ACTIONS` is set, and `scripts/ci-config.test.ts` fails if a workflow calls it.
 

@@ -40,6 +40,7 @@ import { LegalNotice } from "../../entities/legal-notice.entity";
 import { McpOAuthConnection } from "../../entities/mcp-oauth-connection.entity";
 import { McpToken } from "../../entities/mcp-token.entity";
 import { PayHoursEntry } from "../../entities/pay-hours-entry.entity";
+import { ReceiptRead } from "../../entities/receipt-read.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
 import { SnapshotCheckin } from "../../entities/snapshot-checkin.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
@@ -356,6 +357,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
         reason: null,
       }),
     );
+    await m.save(m.create(ReceiptRead, { userId, outcome: "read", costMicroUsd: 700 }));
     await m.save(
       m.create(AiDataAccess, {
         userId,
@@ -1428,6 +1430,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       },
     });
     expect(text).not.toContain("B answer");
+    expect(doc.receiptReads[0]).toMatchObject({ outcome: "read", costMicroUsd: 700 });
     expect(doc.askUsage[0]).toMatchObject({ outcome: "shown", costMicroUsd: 11_150, reason: null });
     expect(doc.feedbackReports[0]).toMatchObject({
       kind: "idea",
@@ -1641,6 +1644,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       terms_acceptances: 1,
       // Nor is the record of legal change emails: a reset keeps it, so nobody is emailed twice.
       legal_notices: 1,
+      // Nor is the log of receipts read: a reset would otherwise clear the daily limit.
+      receipt_reads: 1,
       // Nor are reminder consents and sends: a reset neither changes consent nor re-sends a month.
       check_in_reminder_consents: 1,
       check_in_reminder_sends: 1,

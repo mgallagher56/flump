@@ -41,14 +41,16 @@ const readOne = async (
 ): Promise<TrialRead> => {
   const started = now();
   const call = await client
-    .read(model, { ...file, source: receipt.source })
+    .read(model, { ...file, source: receipt.source }, () => Promise.resolve(true))
     // The error's name only: an API error message can quote the request.
     .catch((error: unknown) => ({
       outcome: `failed: ${error instanceof Error ? error.name : "error"}`,
       answer: null,
       costMicroUsd: 0,
     }));
-  const reading = receiptReadingOf(call.answer, receipt.source, TRIAL_TODAY);
+  const read = receiptReadingOf(call.answer, receipt.source, TRIAL_TODAY);
+  // A file that is no receipt fills in nothing, which is what its expected blanks check.
+  const reading = read === "not_receipt" ? null : read;
   return {
     id: receipt.id,
     model,

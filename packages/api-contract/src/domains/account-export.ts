@@ -559,6 +559,18 @@ export const AccountExportAskUsage = z.strictObject({
 });
 export type AccountExportAskUsage = z.infer<typeof AccountExportAskUsage>;
 
+/**
+ * `receiptReads`: one row per receipt sent to be read with AI: the cost and how it ended. Never the
+ * file or anything read from it.
+ */
+export const AccountExportReceiptRead = z.strictObject({
+  id: Uuid,
+  outcome: z.string(),
+  costMicroUsd: z.number().int(),
+  createdAt: ExportTimestamp,
+});
+export type AccountExportReceiptRead = z.infer<typeof AccountExportReceiptRead>;
+
 /** `billingCustomer`: Stripe customer link for Flump Plus billing (if one exists). */
 export const AccountExportBillingCustomer = z.strictObject({
   stripeCustomerId: z.string(),
@@ -632,6 +644,8 @@ export const AccountExportDocument = z.strictObject({
   mcpOAuthConnections: z.array(AccountExportMcpOAuthConnection).default([]),
   /** Added 21 Dec 2026 with the work timer; empty against an older backend. */
   workTimers: z.array(AccountExportWorkTimer).default([]),
+  /** Added 22 Dec 2026 with receipt reading; empty against an older backend. */
+  receiptReads: z.array(AccountExportReceiptRead).default([]),
 });
 export type AccountExportDocument = z.infer<typeof AccountExportDocument>;
 
@@ -679,4 +693,5 @@ export const ACCOUNT_EXPORT_SECTIONS = {
   aiDataAccess: AccountExportAiDataAccess,
   mcpOAuthConnections: AccountExportMcpOAuthConnection,
   workTimers: AccountExportWorkTimer,
+  receiptReads: AccountExportReceiptRead,
 } as const satisfies Record<AccountExportKey, z.ZodType>;

@@ -17,6 +17,7 @@ import { allowAuditDelete } from "../audit/audit-delete-guard";
 import { parseRows } from "../common/parse-rows";
 import { ASK_PENDING_STALE_MINUTES, ASK_STALE_REASON } from "../entities/ask-usage.entity";
 import { BLANK_STAGED_PAYLOAD_SQL } from "../entities/import-batch.entity";
+import { RECEIPT_READ_STALE_MINUTES } from "../entities/receipt-read.entity";
 
 /**
  * One dedicated connection that runs a parameterised query: a TypeORM QueryRunner or a pg client.
@@ -82,6 +83,21 @@ export const RETENTION_POLICIES: ReadonlyArray<RetentionPolicy> = [
     clear: `"outcome" = 'fallback', "reason" = '${ASK_STALE_REASON}'`,
     reason:
       "an AI question that never finished (a crash or deploy) is settled as a fallback, so it stops holding a place in the month",
+  },
+  {
+    name: "receipt_reads",
+    table: "receipt_reads",
+    where: `"created_at" < $1::timestamptz - interval '13 months'`,
+    reason: "the log of receipts read with AI is kept 13 months, like the AI question log (D4)",
+  },
+  {
+    name: "receipt_reads_stale_pending",
+    table: "receipt_reads",
+    // The cost (the hold) is kept: the read may have been billed. The earlier of the two clocks.
+    where: `"outcome" = 'pending'
+            AND "created_at" <= LEAST($1::timestamptz, now()) - interval '${RECEIPT_READ_STALE_MINUTES} minutes'`,
+    clear: `"outcome" = 'failed'`,
+    reason: "a receipt read that never finished (a crash or deploy) is settled as failed",
   },
   {
     name: "import_batches",

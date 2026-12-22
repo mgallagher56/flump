@@ -1,4 +1,4 @@
-import type { ReceiptSource } from "../../receipt-read";
+import type { ReceiptReadingSource } from "@flump/api-contract";
 
 /**
  * The made-up receipts of the accuracy trial (`bun run eval:receipts`). Every shop, person and
@@ -18,7 +18,7 @@ export type Damage =
 
 export interface TrialReceipt {
   id: string;
-  source: ReceiptSource;
+  source: ReceiptReadingSource;
   look: "till" | "invoice" | "handwritten" | "email";
   /** A PDF, not a photo. */
   pdf?: boolean;
@@ -50,7 +50,7 @@ type Case = Omit<TrialReceipt, "source" | "expect"> & {
 };
 
 const receipt =
-  (source: ReceiptSource) =>
+  (source: ReceiptReadingSource) =>
   ({ date, amount, merchant, categories, ...printed }: Case): TrialReceipt => ({
     ...printed,
     source,

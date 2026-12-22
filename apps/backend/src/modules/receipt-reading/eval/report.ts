@@ -1,4 +1,4 @@
-import type { ReceiptReading } from "../receipt-read";
+import type { ReceiptReading } from "@flump/api-contract";
 import type { ReceiptModel } from "../receipt-read.client";
 import type { TrialReceipt } from "./__fixtures__/receipts";
 

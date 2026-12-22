@@ -40,6 +40,7 @@ export const ERROR_CODES = [
   "billing_unavailable",
   "no_billing_customer",
   "ask_consent_required",
+  "receipt_reading_consent_required",
   "reminders_unavailable",
   "consent_outdated",
   "ai_data_access_required",

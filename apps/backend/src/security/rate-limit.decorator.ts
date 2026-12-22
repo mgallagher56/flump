@@ -66,6 +66,12 @@ export const RATE_LIMIT_POLICIES = {
    * Shared so replicas cannot multiply it; fails open, as the allowance and caps still hold.
    */
   askQuestion: [{ limit: 30, windowMs: HOUR }],
+  /**
+   * Sending a receipt to be read with AI (POST /tax-records/read-receipt) costs money: 40 an hour
+   * per user, the most the day allows (RECEIPT_READS_A_DAY). Shared so replicas cannot multiply it;
+   * fails open, as the daily limit and the spend cap still hold.
+   */
+  receiptScan: [{ limit: 40, windowMs: HOUR }],
   /** Billing checkout and portal session creation call Stripe: ten an hour per user. */
   billing: [{ limit: 10, windowMs: HOUR }],
   /**
@@ -106,6 +112,7 @@ export const SHARED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> = new Set<Ra
   "sessionSignOut",
   "feedbackSubmit",
   "askQuestion",
+  "receiptScan",
   "billing",
 ]);
 

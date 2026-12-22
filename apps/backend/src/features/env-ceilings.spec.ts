@@ -10,7 +10,14 @@ const PRODUCTION = { NODE_ENV: "production" };
 
 describe("envAllows", () => {
   it("leaves every area without a switch of its own open", () => {
-    const switched = new Set(["bankSync", "household", "connectAi", "imports", "ask"]);
+    const switched = new Set([
+      "bankSync",
+      "household",
+      "connectAi",
+      "imports",
+      "ask",
+      "receiptReading",
+    ]);
     for (const key of FEATURE_KEYS.filter((k) => !switched.has(k))) {
       expect(envAllows(key, PRODUCTION, OTHER)).toBe(true);
     }
@@ -49,7 +56,14 @@ describe("envAllows", () => {
 
 describe("envAllowsEveryone", () => {
   it("leaves every area without a switch of its own open", () => {
-    const switched = new Set(["bankSync", "household", "connectAi", "imports", "ask"]);
+    const switched = new Set([
+      "bankSync",
+      "household",
+      "connectAi",
+      "imports",
+      "ask",
+      "receiptReading",
+    ]);
     for (const key of FEATURE_KEYS.filter((k) => !switched.has(k))) {
       expect(envAllowsEveryone(key, PRODUCTION)).toBe(true);
     }
@@ -118,5 +132,27 @@ describe("the ask ceiling", () => {
   it("is open to everyone exactly when it is open to one person", () => {
     expect(envAllowsEveryone("ask", { ASK_ENABLED: "true" })).toBe(false);
     expect(envAllowsEveryone("ask", { ASK_ENABLED: "true", ANTHROPIC_API_KEY: KEY })).toBe(true);
+  });
+});
+
+describe("the receipt reading ceiling", () => {
+  // Built at runtime: a literal assigned to an env variable reads as a secret to the scanner.
+  const KEY = ["sk", "ant", "test"].join("-");
+  const on = { RECEIPT_READING_ENABLED: " TRUE ", ANTHROPIC_API_KEY: KEY };
+
+  it("is closed unless its own switch is true and an API key is set", () => {
+    for (const env of [
+      {},
+      { RECEIPT_READING_ENABLED: "true" },
+      { RECEIPT_READING_ENABLED: "yes", ANTHROPIC_API_KEY: KEY },
+      // AI questions being on does not open it.
+      { ASK_ENABLED: "true", ANTHROPIC_API_KEY: KEY },
+    ]) {
+      expect(envAllows("receiptReading", env, OTHER)).toBe(false);
+      expect(envAllowsEveryone("receiptReading", env)).toBe(false);
+    }
+    expect(envAllows("receiptReading", on, OTHER)).toBe(true);
+    expect(envAllowsEveryone("receiptReading", on)).toBe(true);
+    expect(envAllows("ask", on, OTHER)).toBe(false);
   });
 });

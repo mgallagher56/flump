@@ -43,6 +43,7 @@ import { UserDataWriteFenceInterceptor } from "./modules/privacy/user-data-write
 import { payHoursEntryHandler } from "./modules/profile/pay-hours-entry-change.handler";
 import { profileFinanceHandler } from "./modules/profile/profile-finance-change.handler";
 import { ProfileModule } from "./modules/profile/profile.module";
+import { ReceiptReadingModule } from "./modules/receipt-reading/receipt-reading.module";
 import { retirementPlanHandler } from "./modules/retirement/retirement-plan-change.handler";
 import { RetirementModule } from "./modules/retirement/retirement.module";
 import { SessionModule } from "./modules/session/session.module";
@@ -110,6 +111,7 @@ const changeHandlers: Record<ChangeKind, ChangeHandler> = {
     ImportsModule,
     AgentModule,
     AskModule,
+    ReceiptReadingModule,
     AiDataAccessModule,
     PrivacyModule,
     BetaModule,

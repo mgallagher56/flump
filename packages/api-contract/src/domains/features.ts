@@ -37,6 +37,7 @@ export const FEATURE_KEYS = [
   "plus",
   "ask",
   "driveReceipts",
+  "receiptReading",
   "parentalLeave",
   "splitCosts",
 ] as const;
@@ -72,6 +73,7 @@ export const FEATURE_NAME: Readonly<Record<FeatureKey, string>> = {
   plus: "Flump Plus",
   ask: "AI questions",
   driveReceipts: "Receipts from Google Drive",
+  receiptReading: "Fill in from a receipt",
   parentalLeave: "Parental leave pay",
   splitCosts: "Split costs",
 };

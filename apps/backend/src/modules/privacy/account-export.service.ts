@@ -133,6 +133,7 @@ export const EXPORT_SECTION_KIND: Record<AccountExportKey, "data" | "bookkeeping
   workTimers: "data",
   askAnswers: "data",
   askUsage: "bookkeeping",
+  receiptReads: "bookkeeping",
   legalNotices: "bookkeeping",
   checkInReminderConsent: "bookkeeping",
   checkInReminderSends: "bookkeeping",

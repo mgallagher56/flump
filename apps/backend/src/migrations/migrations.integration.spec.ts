@@ -63,6 +63,10 @@ import { AddPayDayAmount1798410000000 } from "./AddPayDayAmount1798410000000";
 import { AddProfileFacts1794355723000 } from "./AddProfileFacts1794355723000";
 import { AddRateLimitBuckets1794632012000 } from "./AddRateLimitBuckets1794632012000";
 import {
+  AddReceiptReads1798431000000,
+  RECEIPT_READS_DOWN_REFUSAL,
+} from "./AddReceiptReads1798431000000";
+import {
   AddRevenueCatCustomerDeletions1798000000000,
   REVENUECAT_QUEUE_DOWN_REFUSAL,
 } from "./AddRevenueCatCustomerDeletions1798000000000";
@@ -2237,6 +2241,36 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       await expect(ds.query(`SELECT pay_day_amount FROM user_profiles`)).rejects.toThrow(
         /pay_day_amount/,
       );
+    });
+  });
+
+  describe("AddReceiptReads1798431000000", () => {
+    const optIn = `INSERT INTO consents (user_id, kind, version) VALUES ('u1', 'ai_receipts', 'v')`;
+
+    it("adds the log and the consent kind, and runs again", async () => {
+      await ds.runMigrations();
+      await runMigrationDown(new AddReceiptReads1798431000000());
+      await expect(ds.query(optIn)).rejects.toThrow(/CHK_consents_kind/);
+      await runUpInTransaction(new AddReceiptReads1798431000000());
+      await runUpInTransaction(new AddReceiptReads1798431000000());
+      await ds.query(optIn);
+      await expect(
+        ds.query(`INSERT INTO receipt_reads (user_id, outcome) VALUES ('u1', 'other')`),
+      ).rejects.toThrow(/CHK_receipt_reads_outcome/);
+    });
+
+    it("down refuses while there is an opt-in or a logged read", async () => {
+      await ds.runMigrations();
+      for (const [insert, table] of [
+        [optIn, "consents"],
+        [`INSERT INTO receipt_reads (user_id, outcome) VALUES ('u1', 'read')`, "receipt_reads"],
+      ] as const) {
+        await ds.query(insert);
+        await expect(runMigrationDown(new AddReceiptReads1798431000000())).rejects.toThrow(
+          RECEIPT_READS_DOWN_REFUSAL,
+        );
+        await ds.query(`DELETE FROM "${table}"`);
+      }
     });
   });
 

@@ -68,6 +68,8 @@ export const USER_DATA_TABLES = [
   // key). Cleared so a persona starts with AI answers off and nothing asked.
   "ask_answers",
   "ask_usage",
+  // The log of receipts read with AI (user_id is a plain column, no foreign key).
+  "receipt_reads",
   // AI data access choices (user_id is a plain column, no foreign key). Cleared so a persona starts
   // with nothing shared with AI and personal details hidden.
   "ai_data_access",

@@ -199,6 +199,7 @@ describe("conditional updates (BE-09, audit M7, L15)", () => {
       "ask.setConsent",
       "checkInReminders.update",
       "profile.updateChecklist",
+      "receiptReading.setConsent",
     ]);
   });
 

@@ -29,6 +29,7 @@ export type MatrixRow =
         | "billing"
         | "ask"
         | "check-in-reminders"
+        | "receipt-reading"
         | "split-costs";
     }
   | {
@@ -58,6 +59,7 @@ const workspace = { status: "covered", spec: "workspace" } as const;
 const feedback = { status: "covered", spec: "feedback" } as const;
 const features = { status: "covered", spec: "features" } as const;
 const billing = { status: "covered", spec: "billing" } as const;
+const receiptReading = { status: "covered", spec: "receipt-reading" } as const;
 const ask = { status: "covered", spec: "ask" } as const;
 const checkInReminders = { status: "covered", spec: "check-in-reminders" } as const;
 const splitCosts = { status: "covered", spec: "split-costs" } as const;
@@ -221,6 +223,10 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   "POST /ask": ask,
   "GET /ask/status": ask,
   "PUT /me/ask-consent": ask,
+  // Reading a receipt with AI: signed-in sessions only, as for AI questions.
+  "POST /tax-records/read-receipt": receiptReading,
+  "GET /receipt-reading/status": receiptReading,
+  "PUT /me/receipt-reading-consent": receiptReading,
   // Check-in reminder emails: the caller's own consent only.
   "GET /check-in-reminders": checkInReminders,
   "PUT /check-in-reminders": checkInReminders,

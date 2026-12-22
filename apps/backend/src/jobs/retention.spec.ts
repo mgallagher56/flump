@@ -34,14 +34,18 @@ describe("retention policies (BE-06, D4)", () => {
     const clears = RETENTION_POLICIES.filter((p) => p.clear);
     expect(clears.map((p) => p.name)).toEqual([
       "ask_usage_stale_pending",
+      "receipt_reads_stale_pending",
       "import_batches_staged_expired",
     ]);
     // Pending AI questions are settled as fallbacks, outside the where.
     expect(clears[0]?.where).toContain(`"outcome" = 'pending'`);
     expect(clears[0]?.clear).toBe(`"outcome" = 'fallback', "reason" = 'stale'`);
+    // Receipts still being read are settled as failed.
+    expect(clears[1]?.where).toContain(`"outcome" = 'pending'`);
+    expect(clears[1]?.clear).toBe(`"outcome" = 'failed'`);
     // The where selects staged rows; the SET moves them to expired, outside the where.
-    expect(clears[1]?.where).toContain(`"status" = 'staged'`);
-    expect(clears[1]?.clear).toContain(`"status" = 'expired'`);
+    expect(clears[2]?.where).toContain(`"status" = 'staged'`);
+    expect(clears[2]?.clear).toContain(`"status" = 'expired'`);
   });
 
   it("deletes a feedback note 12 months after it was sent (owner, 11 Dec 2026)", () => {

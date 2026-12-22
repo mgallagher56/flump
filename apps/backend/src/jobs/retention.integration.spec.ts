@@ -86,6 +86,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         "audit_events",
         "agent_audit_events",
         "ask_usage",
+        "receipt_reads",
         "import_batches",
         "mcp_tokens",
         "bank_oauth_states",
@@ -123,12 +124,21 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
          VALUES ($1, 'budget-improve', '2025-11', 'shown', ${ago(age)})`,
           [OWNER_ID],
         );
+        await ds.query(
+          `INSERT INTO receipt_reads (user_id, outcome, created_at) VALUES ($1, 'read', ${ago(age)})`,
+          [OWNER_ID],
+        );
       }
       // An AI question that never finished (5 minutes is the stale window) and one still running.
       for (const age of ["5 minutes 1 second", "4 minutes 59 seconds"]) {
         await ds.query(
           `INSERT INTO ask_usage (user_id, question, month, outcome, cost_micro_usd, created_at)
          VALUES ($1, 'budget-keep-to', '2026-11', 'pending', 62972, ${ago(age)})`,
+          [OWNER_ID],
+        );
+        await ds.query(
+          `INSERT INTO receipt_reads (user_id, outcome, cost_micro_usd, created_at)
+         VALUES ($1, 'pending', 4427, ${ago(age)})`,
           [OWNER_ID],
         );
       }
@@ -388,6 +398,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           agent_audit_events: 1,
           ask_usage: 1,
           ask_usage_stale_pending: 1,
+          receipt_reads: 1,
+          receipt_reads_stale_pending: 1,
           import_batches: 1,
           import_batches_staged_expired: 1,
           mcp_tokens_closed: 2,
@@ -429,6 +441,15 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       ).toEqual([
         { outcome: "fallback", reason: "stale", cost_micro_usd: 62_972 },
         { outcome: "pending", reason: null, cost_micro_usd: 62_972 },
+      ]);
+      // The same for receipts read: the 12-month row, the stale one settled at its hold, and the
+      // one still being read.
+      expect(
+        await ds.query(`SELECT outcome, cost_micro_usd FROM receipt_reads ORDER BY created_at`),
+      ).toEqual([
+        { outcome: "read", cost_micro_usd: 0 },
+        { outcome: "failed", cost_micro_usd: 4427 },
+        { outcome: "pending", cost_micro_usd: 4427 },
       ]);
       // The 29-day batch and both staged ones.
       expect(await count("import_batches")).toBe(3);
