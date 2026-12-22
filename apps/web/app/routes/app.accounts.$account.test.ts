@@ -301,6 +301,15 @@ describe("app.accounts.$account action", () => {
     expect(res.headers.get("Location")).toBe("/app/accounts");
   });
 
+  it.each([
+    ["savings", "/app/savings"],
+    ["pension", "/app/pension"],
+    ["https://elsewhere.example", "/app/accounts"],
+  ])("a delete from the list %s goes back to %s", async (accountListPage, to) => {
+    const res = responseAnswer(await post({ intent: "delete", accountId: "a1", accountListPage }));
+    expect(res.headers.get("Location")).toBe(to);
+  });
+
   it("refuses an unknown intent with 400 and calls nothing", async () => {
     const res = dataAnswer(await post({ intent: "archive" }));
     expect(res.init.status).toBe(400);

@@ -72,7 +72,7 @@ Use `textStyle` instead of ad hoc `fontSize` / `fontWeight` / `lineHeight`: `dis
 
 ### Motion
 
-Animate only under `_motionSafe` so the operating-system reduced-motion setting wins, using the duration and easing tokens (`fast`, `base`, `slow`; `standard`, `enter`, `exit`) and the shared keyframes (`fadeIn`, `slideUp`, `scaleIn`, `shimmer`). For a "show more" button use `DisclosurePanel`, and for a menu placed by its own CSS `FloatingPanel`: both close the way they opened (STYLE-GUIDE 11.1), and content you add must stay rendered while they leave. Draw a chart inside `ChartFigure`, which draws its marks in once a visit, and leave Recharts' own animation off; a list of the person's own rows is a `RowList` or a `DataList`, which make room for a new row; `usePrefersReducedMotion()` is available for other JavaScript-driven motion.
+Animate only under `_motionSafe` so the operating-system reduced-motion setting wins, using the duration and easing tokens (`fast`, `base`, `slow`; `standard`, `enter`, `exit`) and the shared keyframes (`fadeIn`, `slideUp`, `scaleIn`, `shimmer`). For a "show more" button use `DisclosurePanel`, and for a menu placed by its own CSS `FloatingPanel`: both close the way they opened (STYLE-GUIDE 11.1), and content you add must stay rendered while they leave. Draw a chart inside `ChartFigure`, which draws its marks in once a visit, and leave Recharts' own animation off; a list of the person's own rows is a `DataList`, which makes room for a new row; `usePrefersReducedMotion()` is available for other JavaScript-driven motion.
 
 ```ts
 css({

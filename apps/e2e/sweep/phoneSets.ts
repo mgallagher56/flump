@@ -382,7 +382,7 @@ export const PHONE_SETS: Array<PhoneSet> = [
       {
         name: "edit-pension-pot",
         url: "/app/pension",
-        open: button(/^Edit SIPP|^Edit Current workplace/),
+        open: editFromRow(/SIPP|Current workplace/),
         walkFields: true,
       },
     ],

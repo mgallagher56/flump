@@ -17,7 +17,7 @@
 ### account-detail: The account's name
 
 - Route: `/app/accounts/:account` (auth: `required`, file: `apps/web/app/routes/app.accounts.$account.tsx`)
-- Purpose: View an account's current balance (or amount owed), update its balance quickly, set and manage a savings or investment account's goals (progress, estimated time to reach each, savings with it spent), set a card's, loan's or mortgage's paid-off-by month and see the monthly payment it takes against the saved payment (other account types keep goals saved earlier but take no new ones), inspect its monthly balance history, edit or delete the account (a pension also says whether it is a current or past pot), and jump to the mortgage or debt page for those account types.
+- Purpose: View an account's current balance (or amount owed), update its balance quickly, set and manage a savings or investment account's goals (progress, estimated time to reach each, savings with it spent), set a card's, loan's or mortgage's paid-off-by month and see the monthly payment it takes against the saved payment (other account types keep goals saved earlier but take no new ones), inspect its monthly balance history, edit or delete the account (a delete goes back to the list it was opened from; a pension also says whether it is a current or past pot), and jump to the mortgage or debt page for those account types.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -927,7 +927,7 @@
 - Purpose:
   - Edit or delete an account (E12 S8), also opened by flump://accounts/<id>/edit and by the Debt, Mortgage, Savings and Pension pages' edit buttons, with the same fields as adding.
   - An edit sends only what changed, with If-Match for the version read.
-  - Delete sits inside edit, as on web, asks first with the platform alert and goes back to the Accounts list.
+  - Delete sits inside edit, as on web, asks first (the platform alert on iOS, Flump's own dialog on Android) and goes back to the Accounts list.
   - Opened offline (or left open when the connection drops) Save keeps the change sealed on the phone, says so, and sends it with If-Match once Flump answers, merged field by field if the account changed elsewhere (11 December 2026); Delete still needs a connection.
 
 | Section | Component | Facts read | Figures |

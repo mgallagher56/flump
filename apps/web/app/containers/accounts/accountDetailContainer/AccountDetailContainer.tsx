@@ -26,7 +26,7 @@ import AccountDetails from "~/components/accounts/AccountDetails/AccountDetails"
 import AddEditAccountsDialogBtn from "~/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import { isLiabilityType } from "~/containers/accounts/utils";
-import { accountWayBack } from "~/features/accounts/accountWayBack";
+import { accountListPageOf, accountWayBack } from "~/features/accounts/accountWayBack";
 import { AccountGoalSection } from "~/features/accounts/components/AccountGoalSection/AccountGoalSection";
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
 import { QuickBalanceUpdate } from "~/features/accounts/components/QuickBalanceUpdate/QuickBalanceUpdate";
@@ -120,6 +120,7 @@ const WayBack: FC = () => {
 };
 
 const AccountDetailContainer: FC = () => {
+  const listPage = accountListPageOf(useLocation().state);
   const {
     account,
     accountDetails = [],
@@ -257,6 +258,7 @@ const AccountDetailContainer: FC = () => {
       <PageHeader
         actions={
           <AddEditAccountsDialogBtn
+            listPage={listPage}
             account={{
               id: String(account.id ?? ""),
               name: account.name ?? "",

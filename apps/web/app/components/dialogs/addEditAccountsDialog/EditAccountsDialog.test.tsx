@@ -97,6 +97,23 @@ describe("<EditAccountDialogBtn", () => {
     );
   });
 
+  test("a delete says which list the account was opened from", async () => {
+    mocks.mockUseLoaderData.mockReturnValue({
+      accounts: [{ id: "123456", name: "Rainy day", type: "Saving", balance: 10 }],
+    });
+    mocks.mockFetcherSubmit.mockClear();
+    const { getByText, getByRole, user } = customRender(
+      <AddEditAccountsDialogBtn isEditAccount accountId="123456" listPage="savings" />,
+    );
+    await user.click(getByText("Edit"));
+    await user.click(getByText("Delete"));
+    await user.click(getByRole("button", { name: "Delete Rainy day" }));
+    expect(mocks.mockFetcherSubmit).toHaveBeenCalledWith(
+      { intent: "delete", accountId: "123456", accountListPage: "savings" },
+      expect.anything(),
+    );
+  });
+
   test("cancel goes back to the form, returns focus to Delete and submits nothing", async () => {
     mocks.mockUseLoaderData.mockReturnValue({
       accounts: [{ id: "123456", name: "Monzo Current", type: "Current", balance: 10 }],
