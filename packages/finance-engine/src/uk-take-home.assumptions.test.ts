@@ -279,7 +279,7 @@ describe("computeUkTakeHome: unverified rule groups", () => {
 
 describe("salarySacrificeCapExtraNi: employer NI near the secondary threshold", () => {
   it("charges employer NI on the excess over the cap above the threshold", () => {
-    // 2029 cap (announced, GOV.UK policy paper): sacrifice above 2,000 a year stays liable to NI.
+    // 2029 cap (2026 c. 15, regulations not made yet): sacrifice above 2,000 a year stays liable to NI.
     // Salary 10,000, sacrifice 5,000: pay after sacrifice 5,000; excess 5,000 - 2,000 = 3,000.
     // GOV.UK Rates and thresholds for employers 2026 to 2027: secondary threshold 5,000, 15%.
     // Employer: liable pay 5,000 + 3,000 = 8,000; above threshold 3,000; 3,000 x 15% = 450.

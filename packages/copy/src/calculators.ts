@@ -388,7 +388,8 @@ export const TAX_ASSUMPTIONS = {
   reliefAtSourceScotland: "Relief at source for Scottish rates is not yet confirmed.",
   multipleUndergraduatePlans:
     "With more than one undergraduate plan, repayments are worked out once, on the lowest threshold.",
-  scheduledRuleIllustration: "Illustration: the April 2029 change is not yet law and may change.",
+  scheduledRuleIllustration:
+    "Illustration: Parliament has passed an Act for the April 2029 change, but the regulations that apply it are not made yet. The details may change.",
   studentLoanUnderScheduledCap:
     "How student loans work under the April 2029 change is not yet known.",
 } as const;
