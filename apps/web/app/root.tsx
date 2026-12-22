@@ -7,9 +7,10 @@ import {
   ToastProvider,
   useThemePreference,
   VisuallyHidden,
+  usePageArrival,
 } from "@repo/ui";
 import { css, cx } from "@repo/ui/styled-system/css";
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import type { LoaderFunctionArgs } from "react-router";
 import {
@@ -59,7 +60,6 @@ import { TermsChangeNotice } from "~/features/legal/components/TermsChangeNotice
 import { isUpcoming } from "~/features/legal/terms";
 import { backendFetch } from "~/services/backend-client.server";
 import { getMarketingUrl } from "~/utils/marketingUrl";
-import { PageTransition } from "./components/motion/PageTransition/PageTransition";
 import { offerDataDownload } from "./features/settings/exportSummary.server";
 import styles from "./index.css?url";
 
@@ -284,6 +284,8 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
   useEffect(() => watchLogoutForms(), []);
   // A new page starts with focus on <main>; <ScrollRestoration> below puts it at the top.
   useRouteFocus();
+  const mainRef = useRef<HTMLElement>(null);
+  usePageArrival(mainRef, useMatches().at(-1)?.id);
   // Back and Forward keep the saved place while a page that sizes itself late (charts) grows.
   useScrollRestoreAfterGrowth();
   // The page's area: its header orbs' images (A4), and `data-area` for area styling. Settings and
@@ -341,6 +343,7 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
                 <main
                   data-page-shell="web"
                   id="main-content"
+                  ref={mainRef}
                   tabIndex={-1}
                   className={css({
                     // One gap between the sticky header and every page's first block, so no
@@ -389,7 +392,6 @@ export default function App() {
   }
   const currency = displayCurrency();
   const location = useLocation();
-  const page = useMatches().at(-1)?.id;
   const nonce = useNonce();
   const { theme, preference, setPreference, toggleTheme } = useThemePreference();
   const focused = useIsFocusedShell() || notInvited;
@@ -449,9 +451,7 @@ export default function App() {
           <RolloutFeaturesContext.Provider value={features ?? null}>
             <ResponsiveProvider serverIsMobile={isMobileClient}>
               <AppShell key={currency} focused={focused} user={user}>
-                <PageTransition page={page}>
-                  <RouteOutlet />
-                </PageTransition>
+                <RouteOutlet />
                 {/* Below the page, never above its h1 (UX-GUIDELINES E8). */}
                 {termsUpcoming && !focused ? (
                   <TermsChangeNotice

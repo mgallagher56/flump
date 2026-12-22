@@ -29,7 +29,7 @@ export const MobileBottomBar: FC<MobileBottomBarProps> = ({
   label = "Primary mobile",
   className,
 }) => (
-  <nav aria-label={label} className={cx(mobileBottomBarRoot(), className)} data-bottom-bar="">
+  <nav aria-label={label} className={cx(mobileBottomBarRoot(), className)}>
     <ul className={mobileBottomBarList()}>
       {items.slice(0, MOBILE_BOTTOM_BAR_SLOTS).map((item) => {
         const current = isActiveItem(item, activeKey);

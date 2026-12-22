@@ -143,7 +143,7 @@ export const QuickActionsButton: FC<QuickActionsButtonProps> = ({ user, profile 
   });
 
   return (
-    <div className={quickActionsSpot()} data-quick-actions="">
+    <div className={quickActionsSpot()}>
       <Menu
         align="end"
         aria-label={QUICK_ACTIONS_COPY.button}

@@ -1,20 +1,9 @@
-import { render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { act, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { PAGE_FIGURE } from "../PageTransition/PageTransition.styles";
 import { SharedFigure } from "./SharedFigure";
 
-const transition = vi.hoisted(() => vi.fn());
-vi.mock("react", async (original) => ({
-  ...(await original<typeof import("react")>()),
-  ViewTransition: ({ children, ...props }: { children: ReactNode }) => {
-    transition(props);
-    return children;
-  },
-}));
-
-afterEach(() => document.documentElement.removeAttribute("data-motion"));
+afterEach(() => vi.restoreAllMocks());
 
 describe("SharedFigure", () => {
   it("draws the figure as it is given, and nothing else", () => {
@@ -32,14 +21,15 @@ describe("SharedFigure", () => {
     );
   });
 
-  it("is carried by its name, and not with reduced motion", () => {
-    const { unmount } = render(<SharedFigure name="net-worth">£231,400</SharedFigure>);
-    expect(transition).toHaveBeenLastCalledWith(
-      expect.objectContaining({ name: "figure-net-worth", share: PAGE_FIGURE }),
+  it("is carried from one page to the next by its name", async () => {
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(20, 100, 80, 20),
     );
-    unmount();
-    document.documentElement.setAttribute("data-motion", "reduce");
-    render(<SharedFigure name="net-worth">£231,400</SharedFigure>);
-    expect(transition).toHaveBeenLastCalledWith(expect.objectContaining({ share: "none" }));
+    const figure = <SharedFigure name="net-worth">£231,400</SharedFigure>;
+    const view = render(<div key="home">{figure}</div>);
+    expect(document.querySelector("[data-carried]")).toBeNull();
+    await act(async () => view.rerender(<div key="accounts">{figure}</div>));
+    expect(document.querySelector("[data-carried]")?.getAttribute("data-carried")).toBe("£231,400");
+    view.unmount();
   });
 });
