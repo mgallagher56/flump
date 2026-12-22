@@ -247,6 +247,8 @@ describe("Retirement", () => {
   beforeEach(() => {
     jest.useFakeTimers();
     jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    // React Native's Jest setup makes this a mock already, and a Reset in an earlier test calls it.
+    jest.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
   });
   afterEach(() => {
     jest.useRealTimers();

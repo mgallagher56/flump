@@ -8,6 +8,7 @@ import {
   leaveHeadline,
   leaveMonthDetail,
   leaveMonthName,
+  leaveMonthsHeading,
   leaveNote,
   leavePrompt,
   leaveSummary,
@@ -18,6 +19,7 @@ import {
 import { ZONE, zoneSummarySaved } from "@flump/copy/pay";
 import {
   defaultParentalLeaveChoices,
+  employerPayToFinish,
   keptLeaveChoices,
   leaveStartMonths,
   leaveTypesFor,
@@ -95,7 +97,7 @@ export function ParentalLeavePlanner({
       summary={changed && plan ? leaveSummary(plan) : zoneSummarySaved(page.savedSalary)}
       isModified={changed !== null}
       onReset={() => setChanged(null)}
-      announcement={changed ? leaveAnnouncement(plan, choices) : ""}
+      announcement={changed ? leaveAnnouncement(plan, choices, employerPayToFinish(choices)) : ""}
       noticeLead={ZONE.unverifiedBanner}
       result={
         <LeaveResult choices={choices} plan={plan} onOpenSavings={onOpenSavings} testID={testID} />
@@ -127,10 +129,10 @@ function LeaveFields({
   testID: string;
 }) {
   const type = UK_LEAVE_TYPES[choices.type];
-  const unreadable = useUnreadable({
-    weeksOff: choices.weeksOff,
-    allowance: choices.allowanceWeekly,
-  });
+  const unreadable = useUnreadable(
+    { weeksOff: choices.weeksOff, allowance: choices.allowanceWeekly },
+    { blankWhileUnread: true },
+  );
   const holdWeeks = (value: number) => Math.min(value, type.maxWeeksOff);
   return (
     <>
@@ -142,7 +144,11 @@ function LeaveFields({
             label: LEAVE_TYPE_NAME[id],
           }))}
           value={choices.type}
-          onChange={(next) => onChange(withLeaveType(choices, next))}
+          onChange={(next) => {
+            // The weeks are refilled and the allowance field may go, so what was wrong goes too.
+            unreadable.clear();
+            onChange(withLeaveType(choices, next));
+          }}
           testID={`${testID}-type`}
         />
       </FormField>
@@ -243,7 +249,10 @@ function EmployerRun({
   onChange: (run: Run) => void;
   testID: string;
 }) {
-  const unreadable = useUnreadable({ weeks: run.weeks, percent: run.percent });
+  const unreadable = useUnreadable(
+    { weeks: run.weeks, percent: run.percent },
+    { blankWhileUnread: true },
+  );
   const weeksLabel = PARENTAL_LEAVE.runWeeks(place);
   const percentLabel = PARENTAL_LEAVE.runPercent(place);
   return (
@@ -328,6 +337,9 @@ function LeaveResult({
       note: leaveMonthDetail(month),
     })) ?? [];
   const later = rows.slice(MONTHS_SHOWN);
+  // Held here, since the drawer goes while a retyped number of weeks is short ("5" on the way to
+  // "52"), and comes back as the person left it.
+  const [laterOpen, setLaterOpen] = useState(false);
   return (
     <View style={styles.results}>
       <ToolOutcome
@@ -359,14 +371,19 @@ function LeaveResult({
         testID={`${testID}-guide`}
         onPress={() => void Linking.openURL(eligibility)}
       />
+      {plan && employerPayToFinish(choices) ? (
+        <Text textStyle="body.sm" color="secondary">
+          {PARENTAL_LEAVE.employerPayToFinish}
+        </Text>
+      ) : null}
       {plan?.notes.map((note) => (
         <Text key={leaveNote(note)} textStyle="body.sm" color="secondary" tabular>
           {leaveNote(note)}
         </Text>
       ))}
-      {rows.length > 0 ? (
+      {plan ? (
         <DataList
-          caption={PARENTAL_LEAVE.monthsHeading}
+          caption={leaveMonthsHeading(plan)}
           captionHeading
           rows={rows.slice(0, MONTHS_SHOWN)}
           testID={`${testID}-months`}
@@ -376,6 +393,8 @@ function LeaveResult({
         <CollapsibleDrawer
           label={PARENTAL_LEAVE.showAllMonths}
           openLabel={PARENTAL_LEAVE.hideLaterMonths}
+          open={laterOpen}
+          onOpenChange={setLaterOpen}
           testID={`${testID}-later`}
         >
           <DataList rows={later} testID={`${testID}-later-months`} />

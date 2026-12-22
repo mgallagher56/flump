@@ -213,6 +213,19 @@ export const withLeaveType = (
   type: UkLeaveTypeId,
 ): ParentalLeaveChoices => ({ ...choices, type, weeksOff: UK_LEAVE_TYPES[type].maxWeeksPaid });
 
+/**
+ * Whether the employer is said to pay more but the form cannot count all of it yet: a run has its
+ * weeks or its share but not both, or no run is filled in. The plan leaves that pay out, so the
+ * screen has to say so.
+ */
+export function employerPayToFinish(choices: ParentalLeaveChoices): boolean {
+  if (!choices.employerPaysMore || UK_LEAVE_TYPES[choices.type].pay.kind !== "statutory") {
+    return false;
+  }
+  const half = choices.employerPay.some((run) => (run.weeks === null) !== (run.percent === null));
+  return half || choices.employerPay.every((run) => run.weeks === null);
+}
+
 /** The choices as the plan takes them. A run with a blank weeks field lasts no time. */
 export const parentalLeaveInputFrom = (choices: ParentalLeaveChoices): ParentalLeaveInput => ({
   type: choices.type,

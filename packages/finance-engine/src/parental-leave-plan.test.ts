@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import {
   defaultLeaveStartMonth,
   defaultParentalLeaveChoices,
+  employerPayToFinish,
   keptLeaveChoices,
   leaveStartMonths,
   leaveTypesFor,
@@ -489,6 +490,26 @@ describe("the form's choices", () => {
     expect(keptLeaveChoices(start, "employed")).toBe(start);
     expect(keptLeaveChoices(start, "self-employed")).toBeNull();
     expect(keptLeaveChoices(allowance, "self-employed")).toBe(allowance);
+  });
+
+  it("says when the employer's pay is not all filled in", () => {
+    const blank = { weeks: null, percent: null };
+    const full = { weeks: 6, percent: 90 };
+    const toFinish = (...employerPay: Array<(typeof start)["employerPay"][number]>) =>
+      employerPayToFinish({ ...start, employerPaysMore: true, employerPay });
+    expect(toFinish(blank, blank)).toBe(true);
+    expect(toFinish({ weeks: null, percent: 90 }, blank)).toBe(true);
+    expect(toFinish({ weeks: 6, percent: null }, blank)).toBe(true);
+    expect(toFinish(full, { weeks: null, percent: 0 })).toBe(true);
+    expect(toFinish(full, blank)).toBe(false);
+    expect(toFinish(blank, full)).toBe(false);
+    // 0 is an answer, not a blank.
+    expect(toFinish({ weeks: 6, percent: 0 }, blank)).toBe(false);
+    // Switched off, or an allowance with no employer: nothing to finish.
+    expect(employerPayToFinish(start)).toBe(false);
+    expect(
+      employerPayToFinish({ ...start, type: "maternityAllowance", employerPaysMore: true }),
+    ).toBe(false);
   });
 
   it("counts the employer's runs only while switched on, and a blank as none", () => {

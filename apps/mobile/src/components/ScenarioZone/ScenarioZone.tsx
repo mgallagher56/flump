@@ -1,7 +1,8 @@
 import { SCENARIO } from "@flump/copy/budget";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { AccessibilityInfo, View } from "react-native";
+import { focusScreenReader } from "../../device/focusScreenReader";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { FieldResets } from "../FormField/FormField";
@@ -11,6 +12,7 @@ import { ProjectionNotice } from "../ProjectionNotice/ProjectionNotice";
 import { SimulatorSplitLayout } from "../SimulatorSplitLayout/SimulatorSplitLayout";
 import { StatusBadge } from "../StatusBadge/StatusBadge";
 import { Text } from "../Text/Text";
+import type { TextRef } from "../Text/Text";
 import { createStyles } from "./ScenarioZone.styles";
 
 export interface ScenarioZoneProps {
@@ -119,6 +121,15 @@ export function ScenarioZone({
     }
   }, [announcement]);
 
+  // Reset goes once it is pressed, so a screen reader's focus moves to the zone's heading, as on
+  // web. Nothing is announced with it: the two would talk over each other.
+  const heading = useRef<TextRef>(null);
+  useEffect(() => {
+    if (resets > 0) {
+      focusScreenReader(heading.current);
+    }
+  }, [resets]);
+
   const inputs = (
     <View style={styles.inputs}>
       <FieldResets.Provider value={resets}>{children}</FieldResets.Provider>
@@ -135,6 +146,7 @@ export function ScenarioZone({
       <View style={styles.header}>
         <View style={styles.titleRow}>
           <Text
+            ref={heading}
             accessibilityRole="header"
             textStyle="heading.sm"
             style={styles.title}

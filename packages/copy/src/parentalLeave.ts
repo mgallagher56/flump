@@ -49,12 +49,14 @@ export const PARENTAL_LEAVE = {
     run === 1 ? "Share of usual pay for those weeks" : "Share of usual pay after that",
   onTop: "Statutory pay is added on top",
   onTopHint: "Up to your usual pay. Your employer's policy says which applies.",
+  /** The employer's pay is left out until a run has both its weeks and its share. */
+  employerPayToFinish:
+    "Your employer's extra pay is not all counted yet. Enter both the weeks and the share of usual pay.",
   /** No weeks typed: the plan has nothing to show. */
   noWeeks: "Enter the weeks off to see an estimate.",
   /** An allowance with no amount typed: blank is never £0. */
   noAllowance: "Enter the weekly allowance to see an estimate.",
   percentError: "Enter a percentage from 0 to 100.",
-  monthsHeading: "Month by month",
   noPayLabel: "Months with no pay",
   showAllMonths: "Show the later months",
   hideLaterMonths: "Hide the later months",
@@ -97,6 +99,10 @@ export const leavePrompt = (choices: Pick<ParentalLeaveChoices, "weeksOff">) =>
 
 const payName = (plan: ParentalLeavePlan) =>
   plan.basis === "take-home" ? "take-home pay" : "pay before tax";
+
+/** Over the months: what each amount in the list is. */
+export const leaveMonthsHeading = (plan: ParentalLeavePlan) =>
+  `Estimated ${payName(plan)} by month`;
 
 /** How the whole of the leave compares with usual pay: its label, and the figure with no sign. */
 export function leaveHeadline(plan: ParentalLeavePlan): { label: string; amount: number } {
@@ -164,7 +170,15 @@ export function leaveNote(note: ParentalLeaveNote): string {
 /** The closed zone's line once something has changed, and the announcement. */
 export const leaveSummary = (plan: ParentalLeavePlan) =>
   `Your illustration: ${comparedWithUsual(plan)} over ${count(plan.weeksOff, "week")} of leave.`;
-export const leaveAnnouncement = (
+/** What is read out: the comparison, then anything still to fill in. */
+export function leaveAnnouncement(
   plan: ParentalLeavePlan | null,
   choices: Pick<ParentalLeaveChoices, "weeksOff">,
-) => (plan ? `${comparedWithUsual(plan)} during leave` : leavePrompt(choices));
+  employerPayUnfinished: boolean,
+): string {
+  if (!plan) {
+    return leavePrompt(choices);
+  }
+  const compared = `${comparedWithUsual(plan)} during leave`;
+  return employerPayUnfinished ? `${compared}. ${PARENTAL_LEAVE.employerPayToFinish}` : compared;
+}
