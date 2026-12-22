@@ -15,6 +15,7 @@ import {
   TextInput,
   useOptionalToast,
 } from "@repo/ui";
+import { cx } from "@repo/ui/styled-system/css";
 import { useRef, useState } from "react";
 import type { ChangeEvent, FC, MouseEvent } from "react";
 import UserAvatar from "~/components/navigation/UserAvatar";
@@ -32,6 +33,7 @@ import {
   avatarText,
   avatarTitle,
   linkRow,
+  profileGrid,
 } from "./ProfileSections.styles";
 
 const MULTIPLE_PLANS = "MULTIPLE";
@@ -224,7 +226,11 @@ export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, user }) => 
   };
 
   return (
-    <div className={tabGrid()} id="profile-sections" data-testid="profile-sections">
+    <div
+      className={cx(tabGrid(), profileGrid())}
+      id="profile-sections"
+      data-testid="profile-sections"
+    >
       <PageSection
         description="Your name and profile picture."
         headingId="your-details-heading"

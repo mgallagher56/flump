@@ -10,8 +10,16 @@ export const faqList = css({
   "@media (min-width: 90rem)": { gap: "3.5" },
 });
 
+/**
+ * In dark a step lighter than its band, as every other card is; the stronger border keeps its edge
+ * (design review, 22 Dec 2026).
+ */
+const FAQ_ITEM_DARK = { backgroundColor: "surface.overlay", borderColor: "border.strong" } as const;
+
 /** As prototype 11: canvas with a soft shadow, a rounder corner. */
 export const faqItem = css({
+  _dark: FAQ_ITEM_DARK,
+  _systemDark: FAQ_ITEM_DARK,
   backgroundColor: "surface.canvas",
   borderWidth: "1px",
   borderStyle: "solid",

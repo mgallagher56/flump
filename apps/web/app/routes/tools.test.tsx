@@ -224,7 +224,7 @@ describe("Tools Routes", () => {
     );
     expect(crumbs.map((c) => c.textContent?.trim())).toEqual([
       "All calculators",
-      "Pension contributions and income above £100,000",
+      "Pensions and income above £100,000",
     ]);
   });
 

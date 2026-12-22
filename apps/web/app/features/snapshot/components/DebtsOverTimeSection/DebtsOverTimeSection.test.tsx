@@ -44,8 +44,8 @@ describe("DebtsOverTimeSection", () => {
       ).length,
     ).toBeGreaterThan(0);
     expect(document.getElementById("debts-total")?.textContent).toBe("£119,700");
-    // Three series, each with a segment in October: named by end labels, so no legend (C3).
-    expect(screen.queryByTestId("snapshot-debts-legend")).toBeNull();
+    // Three series are stacked, so the chart has a key (C3).
+    expect(screen.getByTestId("snapshot-debts-legend").children).toHaveLength(3);
     expect(screen.getByRole("button", { name: "How what you owe is worked out" })).toBeDefined();
   });
 

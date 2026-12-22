@@ -25,14 +25,8 @@ describe.each(MONEY_AREAS.map((area) => [area.name, area] as const))("AreaPage: 
   it("leads with the area name, the h1, the lead and one call to action", () => {
     renderArea(area);
     const heroBlock = screen.getByTestId("feature-hero");
-    // The area's name as a small label, left out where it would only repeat the h1 (the approved
-    // Debt and borrowing prototype).
-    const label = within(heroBlock).queryByText(area.name, { selector: "p" });
-    if (area.name === area.h1) {
-      expect(label).toBeNull();
-    } else {
-      expect(label).not.toBeNull();
-    }
+    // No small label above the h1 on any area page (design review, 22 Dec 2026).
+    expect(within(heroBlock).queryByText(area.name, { selector: "p" })).toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: area.h1 })).toBeDefined();
     expect(within(heroBlock).getByText(area.lead)).toBeDefined();
     const ctas = Array.from(heroBlock.querySelectorAll("[data-lit-ctas] a"));
@@ -120,6 +114,9 @@ describe("AreaPage samples (D6)", () => {
   it("adds the Retirement plan to Savings and retirement, with the MoneyHelper line word for word (D10)", () => {
     renderArea(byKey("savings-and-pension"));
     const section = screen.getByRole("region", { name: "Retirement plan" });
+    // Under the facts in "What you see", not in a band of its own.
+    expect(section.closest("#what-you-see")).not.toBeNull();
+    expect(section.id).toBe("retirement");
     expect(
       within(section).getByText(
         /^Set a target and see an estimate of your yearly income in retirement/,
@@ -183,13 +180,13 @@ describe("AreaPage samples (D6)", () => {
   // hand from each page's band order:
   //   Accounts, Budget: what-you-see card, see-it canvas, more-detail card, one-picture canvas, close card
   //   Pay (no sample): what-you-see card, more-detail canvas, one-picture card, try-it canvas, close card
-  //   Savings and retirement: card, see-it canvas, retirement card, more-detail canvas, one-picture card, close canvas
+  //   Savings and retirement: card, see-it canvas, more-detail card, one-picture canvas, close card
   //   Debt and borrowing: card, see-it canvas, more-detail card, one-picture canvas, try-it canvas, close card
   it.each([
     ["accounts", ["card", "canvas", "card", "canvas", "card"]],
     ["budget", ["card", "canvas", "card", "canvas", "card"]],
     ["pay", ["card", "canvas", "card", "canvas", "card"]],
-    ["savings-and-pension", ["card", "canvas", "card", "canvas", "card", "canvas"]],
+    ["savings-and-pension", ["card", "canvas", "card", "canvas", "card"]],
     ["debt-and-borrowing", ["card", "canvas", "card", "canvas", "canvas", "card"]],
   ])("alternates the band tones on %s", (key, tones) => {
     const area = MONEY_AREAS.find((a) => a.key === key) as MoneyArea;

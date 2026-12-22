@@ -1,5 +1,14 @@
 import type { FC } from "react";
-import { PLOT, pct, plotPath, readoutWidth, shareFromTop } from "./chartGeometry";
+import {
+  PLOT,
+  pct,
+  plotPath,
+  READOUT_HEIGHT,
+  readoutBaseline,
+  readoutLift,
+  readoutWidth,
+  shareFromTop,
+} from "./chartGeometry";
 import * as s from "./DrawnLineChart.styles";
 
 export interface DrawnLineChartProps {
@@ -19,10 +28,6 @@ export interface DrawnLineChartProps {
   /** `setPiece`: an area page's set piece, taller at mid widths (the approved area prototypes). */
   size?: "journey" | "setPiece";
 }
-
-/** Readout box height and its lift above the marker, in CSS pixels. */
-const BOX_H = 26;
-const LIFT = 12;
 
 /**
  * A sample line chart that can draw itself (STYLE-GUIDE 11.2, "Self-drawing chart"), from
@@ -50,6 +55,7 @@ export const DrawnLineChart: FC<DrawnLineChartProps> = ({
   const lastY = shareFromTop(values[lastIndex] ?? min, max, min);
   const label = readouts[lastIndex] ?? "";
   const width = readoutWidth(label);
+  const lift = readoutLift(values, true);
   const clipId = `drawn-chart-${id}`;
   const anchor = (index: number) =>
     index <= 0 ? "start" : index >= lastIndex ? "end" : ("middle" as const);
@@ -113,13 +119,18 @@ export const DrawnLineChart: FC<DrawnLineChartProps> = ({
           <rect
             className={s.readoutBox}
             data-readout-box=""
-            height={BOX_H}
+            height={READOUT_HEIGHT}
             rx="8"
             width={width}
             x={-width}
-            y={-(BOX_H + LIFT)}
+            y={-(READOUT_HEIGHT + lift)}
           />
-          <text className={s.readoutText} data-readout-text="" x={-width + 9} y={-(LIFT + 8)}>
+          <text
+            className={s.readoutText}
+            data-readout-text=""
+            x={-width + 9}
+            y={readoutBaseline(lift)}
+          >
             {label}
           </text>
         </svg>

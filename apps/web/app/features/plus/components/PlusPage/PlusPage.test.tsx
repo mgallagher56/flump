@@ -130,12 +130,10 @@ describe("<PlusPage />", () => {
   it("says Checkout did not open when it failed", () => {
     withFeatures(["plus"], <PlusPage entitlements={FREE} outcome="failed" onCheckout={vi.fn()} />);
     fireEvent.click(screen.getByRole("radio", { name: /Monthly/ }));
-    // A recoverable failure, not data loss or security: the warning tone, read out as status
-    // (COPY-GUIDE 5.7), never the danger style or an alert.
+    // Something the person asked for did not happen: the error tone, read out at once.
     const note = screen.getByTestId("plus-checkout-error");
-    expect(note.getAttribute("role")).toBe("status");
-    expect(note.textContent).toBe(`Warning: ${CHECKOUT_FAILED}`);
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(note.getAttribute("role")).toBe("alert");
+    expect(note.textContent).toBe(`Error: ${CHECKOUT_FAILED}`);
     expect(screen.queryByTestId("plus-already")).toBeNull();
   });
 

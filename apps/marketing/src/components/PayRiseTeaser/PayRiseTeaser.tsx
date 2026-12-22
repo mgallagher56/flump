@@ -134,6 +134,7 @@ export const PayRiseTeaser: FC<PayRiseTeaserProps> = ({ link = "area", embedded 
         </div>
       </div>
       <ProjectionNotice
+        icon={false}
         lead={
           <>
             <UnverifiedLabel className={unverifiedLabel()} />{" "}

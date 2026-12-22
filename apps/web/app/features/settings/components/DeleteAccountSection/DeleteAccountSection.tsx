@@ -7,7 +7,13 @@ import type { FC } from "react";
 import { DELETE_ACCOUNT_CONFIRMATION, RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
 import type { AllowedReturnPath, DeleteAccountStatus } from "~/features/settings/account";
 import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
-import { compactCard, compactSection, sectionCard } from "~/features/settings/settings.styles";
+import {
+  actionRow,
+  actionWords,
+  compactCard,
+  compactSection,
+  sectionCard,
+} from "~/features/settings/settings.styles";
 import { useUkRules } from "~/hooks/useUkRules";
 import { deleteDialogBody, deleteList } from "./DeleteAccountSection.styles";
 
@@ -29,7 +35,7 @@ export interface DeleteAccountSectionProps {
   reauthReturnPath?: AllowedReturnPath;
   /** False where "Download your data" is not offered, so the description does not mention it. */
   offerDownload?: boolean;
-  /** The Settings Data tab's compact look: no header rule, no tile, a card sized to its button. */
+  /** The Settings Data tab's compact look: no header rule, no tile, a smaller card. */
   compact?: boolean;
 }
 
@@ -77,16 +83,18 @@ export const DeleteAccountSection: FC<DeleteAccountSectionProps> = ({
   return (
     <PageSection
       className={compact ? compactSection() : undefined}
-      description={offerDownload ? WEB_DELETE.description : "This deletes your Flump account."}
       headingId="delete-account-heading"
       icon={UserX}
       id="delete-account-section"
       title={WEB_DELETE.heading}
       tone="neutral"
     >
-      <Card grain="standard" className={cx(sectionCard(), compact && compactCard({ fit: true }))}>
+      <Card grain="standard" className={cx(sectionCard(), compact && compactCard())}>
         {/* Subtle danger at rest (owner item 25); the confirmation dialog carries the full danger button. */}
-        <div>
+        <div className={actionRow()}>
+          <p className={actionWords()}>
+            {offerDownload ? WEB_DELETE.description : "This deletes your Flump account."}
+          </p>
           <Button
             data-testid="delete-account-trigger"
             id="delete-account-trigger"

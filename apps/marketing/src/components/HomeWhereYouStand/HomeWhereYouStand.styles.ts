@@ -52,6 +52,9 @@ export const outcomeRow = css({
   // Set back from the card, with an edge at 3:1 or more in both themes so each sheet reads.
   borderColor: "border.strong",
   backgroundColor: "surface.sunken",
+  // In dark a step lighter than the band, as every other card is (design review, 22 Dec 2026).
+  _dark: { backgroundColor: "surface.overlay" },
+  _systemDark: { backgroundColor: "surface.overlay" },
 });
 
 export const outcomeTerm = css({ textStyle: "label.md", color: "text.secondary" });

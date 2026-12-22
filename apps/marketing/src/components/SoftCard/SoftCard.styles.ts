@@ -14,12 +14,13 @@ const DARK = {
  */
 export const softCard = cva({
   base: {
-    borderColor: "border",
     boxShadow: "card",
     _dark: DARK,
     _systemDark: DARK,
   },
   variants: {
+    /** `strong`: 3:1 or more against the band, for a card its fill alone would not set apart. */
+    edge: { soft: { borderColor: "border" }, strong: { borderColor: "border.strong" } },
     band: {
       card: {
         backgroundColor: "surface.canvas",
@@ -29,5 +30,5 @@ export const softCard = cva({
       canvas: { backgroundColor: "surface.card", backgroundImage: "none" },
     },
   },
-  defaultVariants: { band: "card" },
+  defaultVariants: { band: "card", edge: "soft" },
 });

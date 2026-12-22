@@ -11,6 +11,8 @@ import { PrivacyChoicesSection } from "~/features/settings/components/PrivacyCho
 import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
 import { useDeleteAccount } from "~/features/settings/hooks/useDeleteAccount";
 import {
+  actionRow,
+  actionWords,
   compactCard,
   compactSection,
   sectionCard,
@@ -98,16 +100,16 @@ export const DataTab: FC = () => {
 
       <PageSection
         className={compactSection()}
-        description={WEB_RESET.description(ukRules)}
         headingId="reset-data-heading"
         icon={Eraser}
         id="settings-reset-data"
         title={WEB_RESET.heading}
         tone="neutral"
       >
-        <Card grain="standard" className={cx(sectionCard(), compactCard({ fit: true }))}>
+        <Card grain="standard" className={cx(sectionCard(), compactCard())}>
           {/* Subtle danger at rest (owner item 25); the confirmation dialog carries the full danger button. */}
-          <div>
+          <div className={actionRow()}>
+            <p className={actionWords()}>{WEB_RESET.description(ukRules)}</p>
             <Button
               data-testid="reset-financial-data-trigger"
               id="reset-financial-data-trigger"

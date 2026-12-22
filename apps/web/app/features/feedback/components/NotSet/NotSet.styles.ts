@@ -18,7 +18,7 @@ export const notSetAction = cva({
   base: {
     fontSize: "xs",
     fontWeight: "semibold",
-    color: "status.info.text",
+    color: "primary",
     textDecoration: "underline",
     textUnderlineOffset: "2px",
     _hover: { textDecorationThickness: "2px" },

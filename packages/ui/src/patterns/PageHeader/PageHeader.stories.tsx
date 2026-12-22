@@ -320,7 +320,7 @@ export const PhoneLandscapeDark: Story = {
   globals: { ...PhoneLandscape.globals, theme: "dark" },
 };
 
-/** A phone with orbs and a title that wraps: the control stays on the first line, clear of the orbs. */
+/** A phone with orbs and a title that wraps: the control follows its last word, clear of the orbs. */
 export const TitleAsidePhoneWithOrbs: Story = {
   globals: { viewport: { value: "phone375" } },
   args: {
@@ -337,10 +337,31 @@ export const TitleAsidePhoneWithOrbs: Story = {
       .getByRole("button", { name: "How this page works" })
       .getBoundingClientRect();
     const orbs = canvasElement.querySelector("[data-orb-group]")?.getBoundingClientRect();
-    // On the title's first line, and left of the orbs.
-    await expect(help.top < heading.getBoundingClientRect().top + 40).toBe(true);
+    // Straight after the title's last word, on its line, and left of the orbs.
+    const text = document.createRange();
+    text.selectNodeContents(heading);
+    const lines = [...text.getClientRects()];
+    const last = lines.at(-1);
+    await expect(help.left).toBeGreaterThanOrEqual(last?.right ?? Infinity);
+    await expect(help.left - (last?.right ?? 0)).toBeLessThanOrEqual(24);
+    await expect(help.bottom > (last?.top ?? Infinity) && help.top < (last?.bottom ?? 0)).toBe(
+      true,
+    );
     if (orbs) {
       await expect(help.right <= orbs.left + 1).toBe(true);
     }
   },
+};
+
+/** One long word on a narrow phone: with no room for both on a line, the control still goes with it. */
+export const TitleAsideOneWordNarrow: Story = {
+  ...TitleAsidePhoneWithOrbs,
+  args: { ...TitleAsidePhoneWithOrbs.args, title: "Self Assessment" },
+  decorators: [
+    (Story) => (
+      <div style={{ width: "272px" }}>
+        <Story />
+      </div>
+    ),
+  ],
 };

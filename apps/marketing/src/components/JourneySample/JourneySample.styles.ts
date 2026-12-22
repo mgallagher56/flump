@@ -135,7 +135,7 @@ export const readoutLayer = css({
 /** The legend's columns: one, or two once the panel is wide enough. */
 const legendGrid = {
   display: "grid",
-  gap: { base: "3px 16px", md: "6px 24px" },
+  gap: { base: "3px 16px", md: "6px 40px" },
   "@container (min-width: 26rem)": { gridTemplateColumns: "repeat(2, minmax(0, 1fr))" },
 } as const;
 

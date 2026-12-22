@@ -66,13 +66,20 @@ describe("endLabelDy", () => {
     expect(endLabelDy(dot, [{ x: 400, y: 150 }, dot], 80, -14)).toBe(-14);
   });
 
-  it("lifts the label clear of a line that comes down into the end point", () => {
-    // 80px left of the dot the line is 40 * 80 / 100 = 32px above it, plus the 8px gap.
-    expect(endLabelDy(dot, [{ x: 400, y: 60 }, dot], 80, -14)).toBeCloseTo(-40);
+  it("puts the label under a line that comes down into the end point, not beside the peak", () => {
+    // Above, it would have to clear the line 32px up. Under: the 8px gap and the text's height.
+    expect(endLabelDy(dot, [{ x: 400, y: 60 }, dot], 80, -14)).toBe(22);
   });
 
-  it("uses the highest point of the line within the label's span", () => {
+  it("clears the lowest point of the line within the label's span", () => {
+    const line = [{ x: 420, y: 90 }, { x: 440, y: 120 }, { x: 470, y: 60 }, dot];
+    expect(endLabelDy(dot, line, 70, -14)).toBe(42);
+  });
+
+  it("lifts the label clear of the line when the plot's floor leaves no room under it", () => {
+    // 80px left of the dot the line is 40 * 80 / 100 = 32px above it, plus the 8px gap.
+    expect(endLabelDy(dot, [{ x: 400, y: 60 }, dot], 80, -14, 110)).toBeCloseTo(-40);
     const line = [{ x: 300, y: 100 }, { x: 440, y: 50 }, dot];
-    expect(endLabelDy(dot, line, 100, -14)).toBe(-58);
+    expect(endLabelDy(dot, line, 100, -14, 110)).toBe(-58);
   });
 });

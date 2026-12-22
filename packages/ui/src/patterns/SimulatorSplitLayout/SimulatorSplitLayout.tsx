@@ -138,6 +138,9 @@ export const SimulatorSplitLayout: FC<SimulatorSplitLayoutProps> = ({
   // State, not a ref: the section remounts when the controls move into a custom container and back.
   const [controlsEl, setControlsEl] = useState<HTMLElement | null>(null);
   const sticky = useFitsViewport(controlsEl);
+  // The results stay in view too, beside controls taller than they are.
+  const [contentEl, setContentEl] = useState<HTMLElement | null>(null);
+  const contentSticky = useFitsViewport(contentEl);
 
   return (
     <div className={cx(splitGrid(), className)}>
@@ -179,7 +182,12 @@ export const SimulatorSplitLayout: FC<SimulatorSplitLayoutProps> = ({
           {controls}
         </section>
       )}
-      <section aria-label={contentLabel} className={cx(splitRightContent({ span: contentSpan }))}>
+      <section
+        aria-label={contentLabel}
+        className={cx(splitRightContent({ span: contentSpan, sticky: contentSticky }))}
+        data-sticky={contentSticky}
+        ref={setContentEl}
+      >
         {content}
       </section>
     </div>

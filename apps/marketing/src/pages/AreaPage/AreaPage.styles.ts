@@ -60,10 +60,13 @@ export const setPiece = css({
   justifySelf: "center",
 });
 
-/** Retirement plan (Savings and retirement only): production's words in a reading column. */
-export const retirementBody = css({ display: "grid", gap: "4", maxWidth: "3xl" });
+/**
+ * Retirement plan (Savings and retirement only): four short lines under the facts, where a band of
+ * its own was mostly blank (design review, 22 Dec 2026).
+ */
+export const retirement = css({ display: "grid", gap: "3", mt: "6", px: "1.25rem" });
 
-export const retirementText = css({ margin: 0, textStyle: "body.lg", color: "text.secondary" });
+export const retirementText = css({ margin: 0, color: "text.secondary" });
 
 /** "More detail when you want it": each deeper tool on a small card with its area's orb. */
 export const depthList = css({

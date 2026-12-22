@@ -367,13 +367,14 @@ describe("SimulatorSplitLayout layout switching and measuring", () => {
     });
 
     it("re-measures when the column itself resizes", () => {
-      let callback: (() => void) | undefined;
+      // One observer per column.
+      const callbacks: Array<() => void> = [];
       const disconnect = vi.fn();
       vi.stubGlobal(
         "ResizeObserver",
         class {
           constructor(fn: () => void) {
-            callback = fn;
+            callbacks.push(fn);
           }
           observe() {}
           disconnect = disconnect;
@@ -390,8 +391,14 @@ describe("SimulatorSplitLayout layout switching and measuring", () => {
       const region = screen.getByRole("region", { name: "Parameters" });
       expect(region.dataset.sticky).toBe("false");
       height = 400;
-      act(() => callback?.());
+      act(() => {
+        for (const measure of callbacks) {
+          measure();
+        }
+      });
       expect(region.dataset.sticky).toBe("true");
+      // The results are measured the same way, so they stay in view beside taller controls.
+      expect(screen.getByRole("region", { name: "Results" }).dataset.sticky).toBe("true");
       unmount();
       expect(disconnect).toHaveBeenCalled();
     });

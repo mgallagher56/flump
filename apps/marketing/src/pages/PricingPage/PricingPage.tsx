@@ -33,10 +33,10 @@ import {
   planName,
   planNote,
   planPrice,
-  priceFigure,
+  plans,
   priceList,
+  pricePeriod,
   priceRow,
-  stack,
 } from "./PricingPage.styles";
 
 /** The plans' names, as the web app says them (apps/web plusCopy.ts). */
@@ -144,8 +144,14 @@ export const PricingPage: FC<PricingPageProps> = ({ plusOpen = isPlusOpen() }) =
           title="Pricing"
           titleId="pricing-title"
         />
-        <MarketingBand bubbles="c" className={planBand} id="plans" tone="card" width="narrow">
-          <div className={stack} ref={ref}>
+        <MarketingBand
+          bubbles="c"
+          className={planBand}
+          id="plans"
+          tone="card"
+          width={plusOpen ? "wide" : "narrow"}
+        >
+          <div className={plans({ pair: plusOpen })} ref={ref}>
             <SoftCard
               aria-labelledby="plan-free"
               as="section"
@@ -157,7 +163,7 @@ export const PricingPage: FC<PricingPageProps> = ({ plusOpen = isPlusOpen() }) =
                 <h2 className={planName} id="plan-free">
                   {plusOpen ? FREE_PLAN_NAME : "Free during the beta"}
                 </h2>
-                {plusOpen && <span className={planPrice}>Free</span>}
+                {plusOpen && <p className={planPrice}>Free</p>}
               </div>
               {renderFeatures(
                 plusOpen ? [...BETA_FEATURES, `Up to ${FREE_PLAN_LIMITS_PHRASE}`] : BETA_FEATURES,
@@ -178,20 +184,27 @@ export const PricingPage: FC<PricingPageProps> = ({ plusOpen = isPlusOpen() }) =
                 data-plan="plus"
                 radius="showcase"
               >
-                <h2 className={planName} id="plan-plus">
-                  {PLUS_PLAN_NAME}
-                </h2>
+                <div className={planHeading}>
+                  <h2 className={planName} id="plan-plus">
+                    {PLUS_PLAN_NAME}
+                  </h2>
+                  {PLUS_PRICE_OPTIONS.length > 0 && (
+                    <dl className={priceList}>
+                      {PLUS_PRICE_OPTIONS.map((option) => {
+                        const [amount, ...period] = option.price.split(" ");
+                        return (
+                          <div className={priceRow} key={option.label}>
+                            <dt>{option.label}</dt>
+                            <dd className={planPrice}>
+                              {amount} <span className={pricePeriod}>{period.join(" ")}</span>
+                            </dd>
+                          </div>
+                        );
+                      })}
+                    </dl>
+                  )}
+                </div>
                 {renderFeatures(plusFeatures(connectAiOpen))}
-                {PLUS_PRICE_OPTIONS.length > 0 && (
-                  <dl className={priceList}>
-                    {PLUS_PRICE_OPTIONS.map((option) => (
-                      <div className={priceRow} key={option.label}>
-                        <dt>{option.label}</dt>
-                        <dd className={priceFigure}>{option.price}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                )}
                 <p className={planNote}>{PLUS_TERMS_NOTE}</p>
                 <p className={planNote}>{PLUS_WHERE_NOTE}</p>
               </SoftCard>

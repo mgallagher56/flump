@@ -1,6 +1,14 @@
 import { cva } from "@repo/ui/styled-system/css";
 
 /**
+ * The bar's column is the bands' own (72rem inside a 16px gutter), as the footer's is, so the logo,
+ * the page and the footer share one left edge at every width (design review, 22 Dec 2026).
+ */
+export const headerColumn = cva({
+  base: { "& > div": { maxWidth: "calc(token(sizes.6xl) + 2 * token(spacing.4))", px: "4" } },
+});
+
+/**
  * Sign in / CTA group in the top bar. Header.tsx adds `topBarOptionalAction`, so on a cramped bar
  * (a phone at large text) it goes; Sign in and the invite stay in the menu.
  */

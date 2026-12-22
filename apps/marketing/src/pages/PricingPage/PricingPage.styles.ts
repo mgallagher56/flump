@@ -1,4 +1,4 @@
-import { css } from "@repo/ui/styled-system/css";
+import { css, cva } from "@repo/ui/styled-system/css";
 
 /*
  * The approved pricing prototype (`others.css`, `o1-plan` and `o1-paid`): the plan as a glass card,
@@ -14,6 +14,7 @@ export const planBand = css({
 
 export const planCard = css({
   display: "grid",
+  alignContent: "start",
   gap: "5",
   p: "clamp(24px, 3vw, 48px)",
   // Its 28px corner is SoftCard's `showcase` radius step.
@@ -58,31 +59,47 @@ export const featureIcon = css({
   color: "primary",
 });
 
-/** The plan's name with its price beside it ("Flump", "Free"). */
-export const planHeading = css({
+/** The plan's name with its price under it ("Flump", "Free"). */
+export const planHeading = css({ display: "grid", gap: "3" });
+
+/** A plan's price: the largest thing on its card, on both cards alike (design review, 22 Dec 2026). */
+export const planPrice = css({
+  margin: 0,
+  color: "text.primary",
+  fontWeight: "bold",
+  fontSize: "4xl",
+  lineHeight: "1.15",
+  fontVariantNumeric: "tabular-nums",
+});
+
+/** Flump Plus's two prices side by side, each under its name. */
+export const priceList = css({
+  margin: 0,
   display: "flex",
   flexWrap: "wrap",
-  alignItems: "baseline",
-  columnGap: "3",
-  rowGap: "1",
+  columnGap: "8",
+  rowGap: "3",
 });
 
-export const planPrice = css({ color: "text.secondary", fontSize: "md" });
+export const priceRow = css({ "& dt": { textStyle: "body.sm", color: "text.secondary" } });
 
-/** Flump Plus's two prices: name on the left, price on the right, one row each. */
-export const priceList = css({ margin: 0, display: "grid", gap: "2" });
-
-export const priceRow = css({
-  display: "flex",
-  justifyContent: "space-between",
-  gap: "4",
-  color: "text.primary",
-  "& dd": { margin: 0 },
+/** "a month", "a year": quiet beside the amount. */
+export const pricePeriod = css({
+  fontSize: "sm",
+  fontWeight: "normal",
+  color: "text.secondary",
+  whiteSpace: "nowrap",
 });
-
-export const priceFigure = css({ fontWeight: "bold", fontVariantNumeric: "tabular-nums" });
 
 export const planNote = css({ margin: 0, color: "text.secondary", fontSize: "sm" });
 
-/** The band's own column gap (`SectionBand`'s 2rem), kept around the moment's wrapper. */
-export const stack = css({ display: "flex", flexDirection: "column", gap: "8" });
+/** One plan in a reading column; two side by side from `md`, so they can be compared line by line. */
+export const plans = cva({
+  base: { display: "grid", gap: "6" },
+  variants: {
+    pair: {
+      true: { md: { gridTemplateColumns: "repeat(2, minmax(0, 1fr))" } },
+      false: {},
+    },
+  },
+});

@@ -1,9 +1,10 @@
 import { cva } from "@repo/ui/styled-system/css";
 
 /**
- * No extra space above the footer: each page already ends in its own padded section. The inner
- * column widens to the header's 1536px and, from the nav breakpoint, adds 16px to the footer's
- * own 24px so its left edge lines up with the header's 40px gutter.
+ * No extra space above the footer: each page already ends in its own padded section. Its column is
+ * the bands' own (72rem inside a 16px gutter), as the header's is, so the header, the page and the
+ * footer share one left edge (design review, 22 Dec 2026). Product, about three times as long as
+ * the other lists, runs in two columns from `md`.
  *
  * Midnight and Mint (owner, 24 Nov 2026): the footer is the dark `surface.contrast` band. The shared
  * footer's text, links and rules are made for a light page, so every text colour inside it is
@@ -24,7 +25,13 @@ export const footerSpacing = cva({
     "& div": {
       borderColor: "color-mix(in srgb, token(colors.text.onContrast) 20%, transparent)",
     },
-    "& > div": { maxWidth: "1536px", px: { base: "0", _navInline: "4" } },
+    paddingInline: "4",
+    "& > div": { maxWidth: "6xl" },
+    md: {
+      "& > div > div:first-child": { gridTemplateColumns: "1.6fr 2fr" },
+      "& nav:first-of-type ul": { display: "block", columnCount: 2, columnGap: "8" },
+      "& nav:first-of-type li": { breakInside: "avoid", pb: "10px" },
+    },
     // The column heading sits as far from its first link as the links sit from each other.
     "& nav h3": { mb: "3" },
   },

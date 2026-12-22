@@ -79,7 +79,7 @@ export const HoldingsOverTimeSection: FC<HoldingsOverTimeSectionProps> = ({
           headingLevel="h3"
           hideTitle
           legend={
-            needsLegend(series, rows) ? (
+            needsLegend(series) ? (
               <ChartLegend
                 id="snapshot-holdings-legend"
                 items={series.map((s) => ({

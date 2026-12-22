@@ -319,7 +319,8 @@ describe("<DataTab />", () => {
       const card = section.querySelector<HTMLElement>("[data-card]");
       expect(card.className).toContain("py_3.5");
       expect(card.className).toContain("px_4");
-      expect(card.className.includes("w_fit-content")).toBe(id !== "settings-privacy-choices");
+      // Full width: a card, not a frame around a button.
+      expect(card.className).not.toContain("w_fit-content");
     }
   });
 

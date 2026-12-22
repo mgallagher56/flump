@@ -3,6 +3,7 @@ import { INVOICING_FIELD_MESSAGES as LINES } from "@flump/finance-engine/invoici
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { clearDate, offersDate, pickDate } from "~/testUtils/pickDate";
 import { InvoicingWorkspace } from "./InvoicingWorkspace";
 import type { InvoicingWorkspaceProps } from "./InvoicingWorkspace";
 import { filterBar } from "./InvoicingWorkspace.styles";
@@ -232,10 +233,10 @@ const pickSomeWorkToBill = () => {
   const dialog = within(screen.getByRole("dialog", { name: /^Create invoice / }));
   expect(dialog.getByTestId("invoice-pick-count").textContent).toMatch(/^0 selected/);
   expect(dialog.getByLabelText<HTMLSelectElement>("Client").value).toBe("");
-  expect(dialog.getByLabelText<HTMLInputElement>("From date").value).toBe("");
+  expect(dialog.getByLabelText("From date").textContent).toBe("Select date");
   expect(dialog.getByLabelText<HTMLInputElement>("Client name").value).toBe("");
   fireEvent.change(dialog.getByLabelText("Client"), { target: { value: "Acme" } });
-  fireEvent.change(dialog.getByLabelText("From date"), { target: { value: "2026-09-01" } });
+  pickDate(dialog.getByLabelText("From date"), "2026-09-01");
   fireEvent.click(dialog.getByRole("checkbox", { name: "Select all shown (1)" }));
   expect(dialog.getByTestId("invoice-pick-count").textContent).toMatch(/^1 selected/);
   // Each entry reads its date, client, hours and amount as one hint, the amount after a spoken " · ".
@@ -308,7 +309,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
       "2026-11-18",
     );
     openLogWork();
-    expect(screen.getByLabelText<HTMLInputElement>("Date worked").value).toBe("2026-11-21");
+    expect(screen.getByLabelText("Date worked").textContent).toBe("21 Nov 2026");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     // Matching any count, so a wrong count fails on its value, not on a missing element.
     expect(screen.getAllByText(/^\d+ unbilled entries$/).map((el) => el.textContent)).toEqual([
@@ -650,7 +651,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     ]);
     fireEvent.change(client, { target: { value: "Acme" } });
     expect(rows()).toEqual(["a1", "a2"]);
-    fireEvent.change(screen.getByLabelText("To date"), { target: { value: "2026-08-31" } });
+    pickDate(screen.getByLabelText("To date"), "2026-08-31");
     expect(rows()).toEqual(["a1"]);
 
     openCreateInvoice();
@@ -662,7 +663,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
       "select-work-log-22222222-2222-4222-8222-0000000000a1",
     ]);
     // Widened in the dialog only: the list keeps its own filters.
-    fireEvent.change(dialog.getByLabelText("To date"), { target: { value: "" } });
+    clearDate(dialog.getByLabelText("To date"));
     fireEvent.click(dialog.getByRole("checkbox", { name: "Select all shown (2)" }));
     fireEvent.click(dialog.getByRole("button", { name: "Create draft invoice" }));
     expect(onCreateInvoice).toHaveBeenCalledWith(
@@ -754,18 +755,16 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     );
     const group = screen.getByRole("group", { name: "Date worked" });
     const to = within(group).getByLabelText("To date");
-    fireEvent.change(within(group).getByLabelText("From date"), {
-      target: { value: "2026-09-10" },
-    });
-    fireEvent.change(to, { target: { value: "2026-09-10" } });
+    pickDate(within(group).getByLabelText("From date"), "2026-09-10");
+    pickDate(to, "2026-09-10");
     // The same day is a range of one day.
     expect(to.getAttribute("aria-invalid")).toBeNull();
     expect(rows()).toEqual(["a2"]);
-    fireEvent.change(to, { target: { value: "2026-09-09" } });
+    pickDate(to, "2026-09-09");
     expect(to.getAttribute("aria-invalid")).toBe("true");
     const line = screen.getByTestId("work-log-filter-to-error");
     expect(line.textContent).toBe("The to date must be on or after the from date.");
-    expect(to.getAttribute("aria-describedby")).toBe(line.id);
+    expect(to.getAttribute("aria-describedby")).toContain(line.id);
   });
 
   it("edits from the pencil, and deletes from the bin only once the confirm is accepted", () => {
@@ -832,32 +831,13 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     const field = within(dialog).getByLabelText("Paid date");
     const confirm = within(dialog).getByRole("button", { name: "Mark as paid" });
 
-    // Before the issue date (6 Nov 2026): the field line names it on submit and nothing is sent.
-    fireEvent.change(field, { target: { value: "2026-11-05" } });
-    expect(screen.getByTestId("mark-paid-tax-year").textContent).toBe("");
-    expect(
-      within(dialog).queryByText("The paid date cannot be before the issue date, 6 Nov 2026."),
-    ).toBeNull();
-    fireEvent.click(confirm);
-    expect(
-      within(dialog).getByText("The paid date cannot be before the issue date, 6 Nov 2026."),
-    ).toBeTruthy();
-    expect(onMarkInvoicePaid).not.toHaveBeenCalled();
-
-    // Tomorrow is refused too; the edit clears the old line until the next submit.
-    fireEvent.change(field, { target: { value: "2026-11-22" } });
-    expect(within(dialog).queryByText(/The paid date cannot be/)).toBeNull();
-    fireEvent.click(confirm);
-    expect(within(dialog).getByText("The paid date cannot be after today.")).toBeTruthy();
-
-    // Cleared: not a date.
-    fireEvent.change(field, { target: { value: "" } });
-    fireEvent.click(confirm);
-    expect(within(dialog).getByText("Enter a valid paid date.")).toBeTruthy();
+    // Neither the day before the issue date (6 Nov 2026) nor tomorrow can be picked.
+    expect(offersDate(field, "2026-11-05")).toBe(false);
+    expect(offersDate(field, "2026-11-22")).toBe(false);
     expect(onMarkInvoicePaid).not.toHaveBeenCalled();
 
     // The issue date itself is fine, and its tax year shows.
-    fireEvent.change(field, { target: { value: "2026-11-06" } });
+    pickDate(field, "2026-11-06");
     expect(screen.getByTestId("mark-paid-tax-year").textContent).toBe(
       "It will count as paid in the 2026/27 tax year.",
     );
@@ -888,8 +868,8 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     fireEvent.click(screen.getByTestId("mark-paid-33333333-3333-4333-8333-333333333301"));
     const dialog = screen.getByRole("dialog", { name: "Mark INV-0001 as paid?" });
     const field = within(dialog).getByLabelText("Paid date");
-    expect(field).toHaveProperty("value", "2026-11-22");
-    expect(field.getAttribute("max")).toBe("2026-11-22");
+    expect(field.textContent).toBe("22 Nov 2026");
+    expect(offersDate(field, "2026-11-23")).toBe(false);
     fireEvent.click(within(dialog).getByRole("button", { name: "Mark as paid" }));
     expect(onMarkInvoicePaid).toHaveBeenCalledWith(
       "33333333-3333-4333-8333-333333333301",
@@ -982,7 +962,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
         "This cannot be undone, and the paid date cannot be changed afterwards.",
       ),
     ).toBeTruthy();
-    expect(within(dialog).getByLabelText("Paid date")).toHaveProperty("value", "2026-11-21");
+    expect(within(dialog).getByLabelText("Paid date").textContent).toBe("21 Nov 2026");
     expect(within(dialog).getByText("The date the money reached you.")).toBeTruthy();
     expect(screen.getByTestId("mark-paid-tax-year").textContent).toBe(
       "It will count as paid in the 2026/27 tax year.",

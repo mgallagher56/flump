@@ -2,8 +2,8 @@ import { css } from "@repo/ui/styled-system/css";
 
 /*
  * "Start here" as four glass cards (the approved features prototype, `others.css`): the goal in
- * heading.md over its links at 16px semibold, the links side by side in wrapped rows, each a 44px
- * target, so the card stays short.
+ * heading.md over its links at 16px semibold, one to a line so two never read as one (design review,
+ * 22 Dec 2026), each a 44px target.
  */
 
 /** Layout a's small left bubble would drift up behind the heading here, so this band leaves it out. */
@@ -36,9 +36,8 @@ export const goalLinks = css({
   listStyle: "none",
   margin: 0,
   padding: 0,
-  display: "flex",
-  flexWrap: "wrap",
-  columnGap: "4",
+  display: "grid",
+  justifyItems: "start",
 });
 
 export const goalLink = css({

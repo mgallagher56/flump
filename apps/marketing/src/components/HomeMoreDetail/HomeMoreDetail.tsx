@@ -1,4 +1,3 @@
-import { Card } from "@repo/ui";
 import { useRef } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
@@ -7,6 +6,7 @@ import { useGsapMoment } from "../../motion/useGsapMoment";
 import { MONEY_AREAS } from "../../utils/featureAreas";
 import type { MoneyAreaKey } from "../../utils/featureAreas";
 import { MarketingBand } from "../MarketingBand/MarketingBand";
+import { SoftCard } from "../SoftCard/SoftCard";
 import { TiltLight } from "../TiltLight/TiltLight";
 import { detailItem, detailLink, detailList, detailText } from "./HomeMoreDetail.styles";
 
@@ -64,14 +64,14 @@ export const HomeMoreDetail: FC = () => {
           const area = areaFor(item.area);
           return (
             <TiltLight as="li" data-deal-item="" key={item.area}>
-              <Card className={detailItem} padding="none" radius="panel" surface="sunken">
+              <SoftCard className={detailItem} edge="strong" radius="panel">
                 <span className={detailText}>{item.text}</span>
                 {area && (
                   <Link className={detailLink} to={area.path}>
                     About {area.name.toLowerCase()} in Flump
                   </Link>
                 )}
-              </Card>
+              </SoftCard>
             </TiltLight>
           );
         })}

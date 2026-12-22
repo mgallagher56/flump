@@ -20,7 +20,6 @@ import {
   formatMonthTick,
   InfoTip,
   ResultBlock,
-  SimulatorSplitLayout,
   SliderField,
   Table,
   Tabs,
@@ -60,12 +59,16 @@ import {
   chartLabel,
   chartWrap,
   contentStack,
+  controlsRow,
   controlsStack,
   dataCell,
   leftOverRow,
   mutedNote,
   noteLink,
-  orderRow,
+  orderField,
+  orderLabel,
+  orderLabelRow,
+  toolStack,
 } from "./PayExtraTool.styles";
 
 export type { PayoffOrder };
@@ -327,52 +330,55 @@ export const PayExtraTool: FC<PayExtraToolProps> = ({
     : PAY_EXTRA.summaryNotPaid;
 
   const controls = (
-    <div className={controlsStack}>
-      <SliderField
-        describedBy={EXTRA_PAYMENT_INFO_ID}
-        format="currency"
-        label={PAY_EXTRA.extra}
-        labelAddon={
-          <InfoTip descriptionId={EXTRA_PAYMENT_INFO_ID} term={PAY_EXTRA.extra}>
-            {PAY_EXTRA.extraInfo}
+    <div className={controlsRow}>
+      <div className={controlsStack}>
+        <SliderField
+          describedBy={EXTRA_PAYMENT_INFO_ID}
+          format="currency"
+          label={PAY_EXTRA.extra}
+          labelAddon={
+            <InfoTip descriptionId={EXTRA_PAYMENT_INFO_ID} term={PAY_EXTRA.extra}>
+              {PAY_EXTRA.extraInfo}
+            </InfoTip>
+          }
+          bands={EXTRA_PAYMENT_BANDS}
+          max={max}
+          min={0}
+          value={extraPayment}
+          onChange={onChangeExtraPayment}
+        />
+        {budgetLeftOver === null ? (
+          <p className={mutedNote}>
+            <Link className={noteLink} to="/app/budget">
+              {PAY_EXTRA.setUpBudget}
+            </Link>
+          </p>
+        ) : leftOver > 0 && extraPayment !== useTarget ? (
+          // The button alone names the amount, so it is said once; once used, it hides.
+          <div className={leftOverRow}>
+            <Button
+              size="sm"
+              type="button"
+              variant="outline"
+              onClick={() => onChangeExtraPayment(useTarget)}
+            >
+              {leftOverLabel(leftOver)}
+            </Button>
+          </div>
+        ) : null}
+        {budgetLeftOver !== null && budgetLeftOverNote ? (
+          <p className={mutedNote} data-testid="pay-extra-left-over-note">
+            {budgetLeftOverNote}
+          </p>
+        ) : null}
+      </div>
+      <div className={orderField}>
+        <div className={orderLabelRow}>
+          <span className={orderLabel}>{PAY_EXTRA.order}</span>
+          <InfoTip id="payoff-order-info" term={PAY_EXTRA.order}>
+            {sameResult ? PAY_EXTRA.sameResult : activeOrder.hint}
           </InfoTip>
-        }
-        bands={EXTRA_PAYMENT_BANDS}
-        max={max}
-        min={0}
-        value={extraPayment}
-        onChange={onChangeExtraPayment}
-      />
-      {budgetLeftOver === null ? (
-        <p className={mutedNote}>
-          <Link className={noteLink} to="/app/budget">
-            {PAY_EXTRA.setUpBudget}
-          </Link>
-        </p>
-      ) : leftOver > 0 && extraPayment !== useTarget ? (
-        // The button alone names the amount, so it is said once; once used, it hides.
-        <div className={leftOverRow}>
-          <Button
-            size="sm"
-            type="button"
-            variant="outline"
-            onClick={() => onChangeExtraPayment(useTarget)}
-          >
-            {leftOverLabel(leftOver)}
-          </Button>
         </div>
-      ) : null}
-      {budgetLeftOver !== null && budgetLeftOverNote ? (
-        <p className={mutedNote} data-testid="pay-extra-left-over-note">
-          {budgetLeftOverNote}
-        </p>
-      ) : null}
-    </div>
-  );
-
-  const content = (
-    <div className={contentStack}>
-      <div className={orderRow}>
         <Tabs
           aria-label={PAY_EXTRA.order}
           items={ORDERS.map(({ value, label }) => ({ value, label }))}
@@ -385,11 +391,12 @@ export const PayExtraTool: FC<PayExtraToolProps> = ({
             }
           }}
         />
-        <InfoTip id="payoff-order-info" term={PAY_EXTRA.order}>
-          {sameResult ? PAY_EXTRA.sameResult : activeOrder.hint}
-        </InfoTip>
       </div>
+    </div>
+  );
 
+  const content = (
+    <div className={contentStack}>
       {/* The zone's one result card (E17 5A): the change, one sentence and one supporting row. */}
       <ResultBlock
         emptyPrompt={PAY_EXTRA.emptyPromptSlider}
@@ -444,12 +451,9 @@ export const PayExtraTool: FC<PayExtraToolProps> = ({
   );
 
   return (
-    <SimulatorSplitLayout
-      content={content}
-      contentLabel={PAY_EXTRA.contentLabel}
-      controls={controls}
-      controlsLabel={PAY_EXTRA.controlsLabel}
-      controlsSpan={5}
-    />
+    <div className={toolStack}>
+      <section aria-label={PAY_EXTRA.controlsLabel}>{controls}</section>
+      <section aria-label={PAY_EXTRA.contentLabel}>{content}</section>
+    </div>
   );
 };

@@ -34,8 +34,30 @@ export const leftOverRow = css({
   fontVariantNumeric: "tabular-nums",
 });
 
-/** The payoff order tabs with the InfoTip that explains the selected order beside them. */
-export const orderRow = css({ display: "flex", alignItems: "center", gap: "2", flexWrap: "wrap" });
+/** The two choices above, the result and its chart at the full width below. */
+export const toolStack = css({ display: "flex", flexDirection: "column", gap: "6", minWidth: 0 });
+
+/** The extra payment, with the payoff order beside it from lg. */
+export const controlsRow = css({
+  display: "grid",
+  gridTemplateColumns: { base: "minmax(0, 1fr)", lg: "repeat(2, minmax(0, 1fr))" },
+  columnGap: "10",
+  rowGap: "5",
+  alignItems: "start",
+});
+
+/** The payoff order under its own label, which holds the InfoTip that explains the chosen one. */
+export const orderField = css({
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "flex-start",
+  gap: "2",
+  minWidth: 0,
+});
+
+export const orderLabelRow = css({ display: "inline-flex", alignItems: "center", gap: "1" });
+
+export const orderLabel = css({ textStyle: "label.md", color: "text.primary" });
 
 export const chartWrap = css({ width: "100%", height: "240px", minWidth: 0 });
 

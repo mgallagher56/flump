@@ -9,12 +9,14 @@ import {
   downloadAccountExport as defaultDownload,
 } from "~/features/settings/accountExport";
 import {
+  actionRow,
+  actionWords,
   compactCard,
   compactSection,
   sectionCard,
   statusText,
 } from "~/features/settings/settings.styles";
-import { exportCard, exportRow } from "./DataExportSection.styles";
+import { exportMessage } from "./DataExportSection.styles";
 
 type ExportState = "idle" | "pending" | "done" | "rate_limited" | "failed";
 
@@ -65,18 +67,15 @@ export const DataExportSection: FC<DataExportSectionProps> = ({
   return (
     <PageSection
       className={compact ? compactSection() : undefined}
-      description={WEB_EXPORT.description}
       headingId="export-data-heading"
       icon={Download}
       id="export-data-section"
       title={WEB_EXPORT.heading}
       tone="neutral"
     >
-      <Card
-        grain="standard"
-        className={cx(sectionCard(), exportCard(), compact && compactCard({ fit: true }))}
-      >
-        <div className={exportRow()}>
+      <Card grain="standard" className={cx(sectionCard(), compact && compactCard())}>
+        <div className={actionRow()}>
+          <p className={actionWords()}>{WEB_EXPORT.description}</p>
           <Button
             id="export-data-button"
             data-testid="export-data-button"
@@ -88,6 +87,8 @@ export const DataExportSection: FC<DataExportSectionProps> = ({
           >
             {state === "pending" ? WEB_EXPORT.pending : WEB_EXPORT.button}
           </Button>
+        </div>
+        <div className={exportMessage()}>
           {/* The status region stays mounted so the success message is announced; errors are alerts. */}
           {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree. */}
           <div role="status">

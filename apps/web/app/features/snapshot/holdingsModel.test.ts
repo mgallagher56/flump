@@ -185,13 +185,10 @@ describe("chart series and rows", () => {
     expect(new Set(all).size).toBe(all.length);
   });
 
-  it("needs a legend at 4 series or when a series has no segment in the last month", () => {
-    const three = [{ key: "a" }, { key: "b" }, { key: "c" }];
-    expect(needsLegend(three, [row({ a: 1, b: 1, c: 1 })])).toBe(false);
-    expect(needsLegend([...three, { key: "d" }], [row({ a: 1, b: 1, c: 1, d: 1 })])).toBe(true);
-    // "c" is drawn in October but has nothing in November, so no end label can name it.
-    expect(needsLegend(three, [row({ a: 1, b: 1, c: 5 }), row({ a: 1, b: 1, c: 0 })])).toBe(true);
-    expect(needsLegend(three, [row({ a: 1, b: 1 })])).toBe(true);
+  it("has a key whenever two or more series are stacked", () => {
+    expect(needsLegend([{ key: "a" }])).toBe(false);
+    expect(needsLegend([{ key: "a" }, { key: "b" }])).toBe(true);
+    expect(needsLegend([{ key: "a" }, { key: "b" }, { key: "c" }, { key: "d" }])).toBe(true);
   });
 
   it("puts the folded groups' sum in the rest column", () => {

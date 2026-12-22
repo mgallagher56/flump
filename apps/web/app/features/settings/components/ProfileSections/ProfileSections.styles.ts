@@ -28,3 +28,11 @@ export const avatarActions = cva({
 export const linkRow = cva({
   base: { display: "flex", flexWrap: "wrap", gap: "3" },
 });
+
+/**
+ * The pay details are the tall card. From lg it takes the right side of the first two rows, so the
+ * short cards sit one under the other beside it with no gap (design review, 22 Dec 2026).
+ */
+export const profileGrid = cva({
+  base: { lg: { alignItems: "start", "& > :nth-child(2)": { gridRow: "span 2" } } },
+});

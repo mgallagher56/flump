@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { MomentTimeline } from "../../motion/moments/arrive";
-import { plotPath, pointAt, readoutWidth, shareFromTop } from "./chartGeometry";
+import { plotPath, pointAt, readoutLift, readoutWidth, shareFromTop } from "./chartGeometry";
 import { drawChartMoment, placeChart, settleDrawnCharts } from "./drawChartMoment";
 import { DrawnLineChart } from "./DrawnLineChart";
 import type { DrawnLineChartProps } from "./DrawnLineChart";
@@ -145,5 +145,12 @@ describe("drawChartMoment", () => {
     expect(chart.querySelector("[data-readout-box]")?.getAttribute("x")).toBe(
       String(-readoutWidth("£100, Mar")),
     );
+  });
+
+  it("lifts the readout clear of a line that falls into its end, and only then", () => {
+    const falling = [6000, 4500, 3000, 1500, 0];
+    expect(readoutLift(falling, true)).toBeGreaterThan(60);
+    expect(readoutLift(falling, false)).toBe(12);
+    expect(readoutLift([...falling].reverse(), true)).toBe(12);
   });
 });

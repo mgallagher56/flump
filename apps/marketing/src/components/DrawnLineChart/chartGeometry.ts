@@ -42,5 +42,22 @@ export function pointAt(
 /** The readout box's width for a label, in CSS pixels (14px tabular text and its padding). */
 export const readoutWidth = (label: string) => Math.round(label.length * 7.4 + 18);
 
+/** The readout box's height, in CSS pixels. */
+export const READOUT_HEIGHT = 26;
+
+/**
+ * How far the readout's foot sits above the marker, in CSS pixels. Beside a line that falls into
+ * its end, a readout on the marker's left would lie on the line, so there it is lifted clear of it:
+ * the line climbs about 60px across the widest readout at every size the chart is drawn.
+ */
+export const readoutLift = (values: ReadonlyArray<number>, left: boolean) => {
+  const last = values.length - 1;
+  const earlier = values[Math.floor(last * 0.75)] ?? 0;
+  return left && earlier > (values[last] ?? 0) ? 72 : 12;
+};
+
+/** The readout text's baseline above the marker, for a lift. */
+export const readoutBaseline = (lift: number) => -(lift + 8);
+
 /** A share as an SVG percentage attribute. */
 export const pct = (share: number) => `${(share * 100).toFixed(3)}%`;

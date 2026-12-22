@@ -143,15 +143,15 @@ export const uploadLabel = cva({
 export const footer = cva({
   base: {
     position: "sticky",
-    bottom: { base: "-5", sm: "-7" },
+    bottom: { base: "-5", md: "-7" },
     display: "flex",
     justifyContent: "flex-end",
     flexWrap: "wrap",
     gap: "2",
     marginTop: "2",
-    marginBottom: { base: "-5", sm: "-7" },
+    marginBottom: { base: "-5", md: "-7" },
     paddingTop: "3",
-    paddingBottom: { base: "5", sm: "7" },
+    paddingBottom: { base: "5", md: "7" },
     backgroundColor: "surface.overlay",
     borderTopWidth: "1px",
     borderTopStyle: "solid",

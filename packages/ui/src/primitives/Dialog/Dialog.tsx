@@ -115,11 +115,6 @@ export const Dialog: FC<DialogProps> = ({
                 >
                   {title}
                 </RadixDialog.Title>
-                {description ? (
-                  <RadixDialog.Description className={dialogDescriptionRecipe()}>
-                    {description}
-                  </RadixDialog.Description>
-                ) : null}
                 {headerStart}
               </div>
               <RadixDialog.Close asChild>
@@ -128,6 +123,11 @@ export const Dialog: FC<DialogProps> = ({
                 </button>
               </RadixDialog.Close>
             </div>
+            {description ? (
+              <RadixDialog.Description className={dialogDescriptionRecipe()}>
+                {description}
+              </RadixDialog.Description>
+            ) : null}
             {children}
             {footer ? (
               <FormActions className={dialogFooterRecipe()} leading={footerLeading}>

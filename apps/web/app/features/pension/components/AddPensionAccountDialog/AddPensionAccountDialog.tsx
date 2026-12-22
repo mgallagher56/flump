@@ -8,16 +8,18 @@ import {
   FormActions,
   FormField,
   formFieldRowRecipe,
+  Icon,
   InlineAlert,
   PercentInput,
   RadioCardGroup,
   TextInput,
 } from "@repo/ui";
+import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import type { FC, FormEvent, ReactNode } from "react";
 import { useFetcher } from "react-router";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
-import { accountForm } from "./AddPensionAccountDialog.styles";
+import { accountForm, providerField } from "./AddPensionAccountDialog.styles";
 
 export interface AddPensionAccountDialogProps {
   isOpen: boolean;
@@ -94,7 +96,9 @@ const PotForm: FC<PotFormProps> = ({ onClose }) => {
           <>
             <TextInput
               {...controlProps(field)}
+              className={providerField()}
               list="pension-provider-suggestions"
+              suffix={<Icon icon={ChevronDown} size="sm" />}
               placeholder="For example, Nest workplace pension or Vanguard SIPP"
               value={name}
               onChange={(e) => setName(e.target.value)}

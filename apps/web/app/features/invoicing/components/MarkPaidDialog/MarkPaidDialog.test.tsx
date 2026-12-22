@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { offersDate, pickDate } from "~/testUtils/pickDate";
 import { MarkPaidDialog } from "./MarkPaidDialog";
 
 const invoice = { invoiceNumber: "INV-0007", issueDate: "2026-03-30" };
@@ -30,9 +31,7 @@ describe("MarkPaidDialog", () => {
       ),
     ).toBeTruthy();
     expect(within(dialog).getByText("The date the money reached you.")).toBeTruthy();
-    expect(field).toHaveProperty("value", "2026-04-10");
-    expect(field.getAttribute("min")).toBe("2026-03-30");
-    expect(field.getAttribute("max")).toBe("2026-04-10");
+    expect(field.textContent).toBe("10 Apr 2026");
     expect(screen.getByTestId("mark-paid-tax-year").textContent).toBe(
       "It will count as paid in the 2026/27 tax year.",
     );
@@ -40,41 +39,35 @@ describe("MarkPaidDialog", () => {
 
   it("moves the tax year line across 5 and 6 April", () => {
     const { field } = renderDialog();
-    fireEvent.change(field, { target: { value: "2026-04-05" } });
+    pickDate(field, "2026-04-05");
     expect(screen.getByTestId("mark-paid-tax-year").textContent).toBe(
       "It will count as paid in the 2025/26 tax year.",
     );
-    fireEvent.change(field, { target: { value: "2026-04-06" } });
+    pickDate(field, "2026-04-06");
     expect(screen.getByTestId("mark-paid-tax-year").textContent).toBe(
       "It will count as paid in the 2026/27 tax year.",
     );
   });
 
-  it("shows the field line and sends nothing for a date after today", () => {
-    const { dialog, field, onConfirm } = renderDialog();
-    fireEvent.change(field, { target: { value: "2026-04-11" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Mark as paid" }));
-    expect(within(dialog).getByText("The paid date cannot be after today.")).toBeTruthy();
-    expect(field.getAttribute("aria-invalid")).toBe("true");
-    expect(onConfirm).not.toHaveBeenCalled();
+  it("offers no date before the issue date or after today", () => {
+    const { field } = renderDialog();
+    expect(offersDate(field, "2026-03-29")).toBe(false);
+    expect(offersDate(field, "2026-03-30")).toBe(true);
+    expect(offersDate(field, "2026-04-10")).toBe(true);
+    expect(offersDate(field, "2026-04-11")).toBe(false);
   });
 
-  it("shows the field line only on a submit, and clears it on the next edit", () => {
-    const { dialog, field } = renderDialog();
-    fireEvent.change(field, { target: { value: "2026-04-11" } });
-    expect(within(dialog).queryByText("The paid date cannot be after today.")).toBeNull();
+  it("shows the field line on a submit, and sends nothing, for an invoice dated ahead of today", () => {
+    const { dialog, field, onConfirm } = renderDialog({
+      invoice: { invoiceNumber: "INV-0007", issueDate: "2026-04-12" },
+    });
+    const line = "The paid date cannot be before the issue date, 12 Apr 2026.";
+    expect(within(dialog).queryByText(line)).toBeNull();
     expect(field.getAttribute("aria-invalid")).toBeNull();
     fireEvent.click(within(dialog).getByRole("button", { name: "Mark as paid" }));
-    expect(within(dialog).getByText("The paid date cannot be after today.")).toBeTruthy();
-    fireEvent.change(field, { target: { value: "2026-03-29" } });
-    expect(within(dialog).queryByText("The paid date cannot be after today.")).toBeNull();
-    expect(
-      within(dialog).queryByText("The paid date cannot be before the issue date, 30 Mar 2026."),
-    ).toBeNull();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Mark as paid" }));
-    expect(
-      within(dialog).getByText("The paid date cannot be before the issue date, 30 Mar 2026."),
-    ).toBeTruthy();
+    expect(within(dialog).getByText(line)).toBeTruthy();
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 
   it("Escape and the close button cancel without sending anything", () => {
@@ -88,7 +81,7 @@ describe("MarkPaidDialog", () => {
 
   it("sends the date picked, and Cancel sends nothing", () => {
     const { dialog, field, onConfirm, onCancel } = renderDialog();
-    fireEvent.change(field, { target: { value: "2026-03-30" } });
+    pickDate(field, "2026-03-30");
     fireEvent.click(within(dialog).getByRole("button", { name: "Mark as paid" }));
     expect(onConfirm).toHaveBeenCalledWith("2026-03-30", true);
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));

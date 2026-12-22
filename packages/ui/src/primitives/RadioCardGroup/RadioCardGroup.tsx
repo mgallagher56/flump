@@ -84,7 +84,7 @@ export const RadioCardGroup: FC<RadioCardGroupProps> = ({
           {hint}
         </p>
       ) : null}
-      <div className={classes.grid}>
+      <div className={classes.grid} data-three={options.length === 3 ? "" : undefined}>
         {options.map((option) => {
           const optionId = `${baseId}-${option.value}`;
           const descriptionId = option.description ? `${optionId}-description` : undefined;

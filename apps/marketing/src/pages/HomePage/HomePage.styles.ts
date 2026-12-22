@@ -56,9 +56,10 @@ export const mainContent = cva({
     // Reserves after the yearly salary and its estimate notice came in (owner, 20 Dec 2026): main's
     // reserve plus the band's growth, measured with reduced motion and every band laid out, on main
     // and on this change side by side: +186.0 at 390, +81.0 at 768, +82.4 from 960 to 1000, +81.0
-    // from 1024 (1280, 1440 and 1600 alike).
+    // from 1024 (1280, 1440 and 1600 alike). 22 Dec 2026: the estimate notice lost its icon and so
+    // a line, -21.0 at 390 and -24.0 from 1024 (no change from 768 to 1023).
     "& > #start": {
-      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 2117px" },
+      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 2096px" },
       "@media (min-width: 48rem) and (max-width: 59.99rem)": {
         containIntrinsicSize: "auto 1257px",
       },
@@ -66,12 +67,12 @@ export const mainContent = cva({
         containIntrinsicSize: "auto 1103px",
       },
       "@media (min-width: 64rem) and (max-width: 79.99rem)": {
-        containIntrinsicSize: "auto 1084px",
+        containIntrinsicSize: "auto 1061px",
       },
       "@media (min-width: 80rem) and (max-width: 95.99rem)": {
-        containIntrinsicSize: "auto 1106px",
+        containIntrinsicSize: "auto 1082px",
       },
-      "@media (min-width: 96rem)": { containIntrinsicSize: "auto 1157px" },
+      "@media (min-width: 96rem)": { containIntrinsicSize: "auto 1133px" },
     },
     // The mobile app (9 Dec 2026; the real app in a phone, 11 Dec 2026): stacked below 48rem, the
     // phone beside the words from there. Content height (less the band's padding), measured on the

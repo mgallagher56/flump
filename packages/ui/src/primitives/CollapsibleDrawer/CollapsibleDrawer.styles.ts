@@ -160,7 +160,13 @@ export const drawerQuietButton = cva({
 // rather than sitting on the pill (owner, 10 December 2026: "Hide details" touched its table).
 export const drawerQuietBody = cva({
   base: {
-    width: "100%",
+    // 4px of room at the sides and foot, taken back outside, so a focus ring on a control at the
+    // edge is not cut off by the scroll box.
+    width: "calc(100% + {spacing.2})",
+    mx: "-1",
+    mb: "-1",
+    px: "1",
+    pb: "1",
     pt: "5",
     overflowX: "auto",
     fontVariantNumeric: "tabular-nums",

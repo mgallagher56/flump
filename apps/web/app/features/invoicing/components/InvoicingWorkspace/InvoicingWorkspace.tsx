@@ -101,10 +101,12 @@ import {
   Checkbox,
   CollapsibleDrawer,
   ConfirmDialog,
+  controlProps,
+  DatePicker,
   Dialog,
+  FormActions,
   formatDate,
   formatMoney,
-  FormActions,
   FormField,
   Icon,
   IconButton,
@@ -308,34 +310,14 @@ const DateRangeFields: FC<DateRangeFieldsProps> = ({ idPrefix, from, onFrom, to,
         <VisuallyHidden>Date worked</VisuallyHidden>
       </legend>
       <FormField id={`${idPrefix}-from`} label="From date">
-        {(field) => (
-          <TextInput
-            id={field.id}
-            data-testid={`${idPrefix}-from`}
-            type="date"
-            value={from}
-            max={to || undefined}
-            onChange={(e) => onFrom(e.target.value)}
-          />
-        )}
+        {(field) => <DatePicker {...controlProps(field)} value={from} onValueChange={onFrom} />}
       </FormField>
       <FormField
         id={`${idPrefix}-to`}
         label="To date"
         error={reversed ? REVERSED_RANGE_LINE : undefined}
       >
-        {(field) => (
-          <TextInput
-            id={field.id}
-            data-testid={`${idPrefix}-to`}
-            type="date"
-            value={to}
-            min={from || undefined}
-            invalid={field.invalid}
-            aria-describedby={field.describedBy}
-            onChange={(e) => onTo(e.target.value)}
-          />
-        )}
+        {(field) => <DatePicker {...controlProps(field)} value={to} onValueChange={onTo} />}
       </FormField>
     </fieldset>
   );
@@ -1208,14 +1190,11 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
           <FormField id="invoice-issue-date" label={DRAFT_INVOICE_FORM.issueDateLabel} required>
             {(field) => (
-              <TextInput
-                id={field.id}
-                data-testid="invoice-issue-date"
-                type="date"
-                aria-describedby={field.describedBy}
+              <DatePicker
+                {...controlProps(field)}
+                clearable={false}
                 value={newIssueDate}
-                onChange={(e) => setNewIssueDate(e.target.value)}
-                required={field.required}
+                onValueChange={setNewIssueDate}
               />
             )}
           </FormField>
@@ -1375,15 +1354,12 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             required
           >
             {(field) => (
-              <TextInput
-                id={field.id}
-                data-testid="work-log-date"
-                type="date"
-                invalid={field.invalid}
-                aria-describedby={field.describedBy}
+              <DatePicker
+                {...controlProps(field)}
+                clearable={false}
                 value={entryDate}
-                onChange={(e) => {
-                  setEntryDate(e.target.value);
+                onValueChange={(next) => {
+                  setEntryDate(next);
                   if (addWorkLogErrors.date) {
                     setAddWorkLogErrors((prev) => ({
                       ...prev,
@@ -1391,7 +1367,6 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                     }));
                   }
                 }}
-                required={field.required}
               />
             )}
           </FormField>

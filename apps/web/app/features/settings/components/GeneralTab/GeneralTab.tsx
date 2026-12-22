@@ -90,8 +90,8 @@ export const GeneralTab: FC<GeneralTabProps> = ({ profile, netWorthChoices, chec
             }
           />
         )}
+        <MotionSetting />
       </div>
-      <MotionSetting />
     </div>
   );
 };

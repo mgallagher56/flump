@@ -826,6 +826,11 @@ test.describe("marketing home: controls", () => {
     const dock = page.locator("[data-stop-control]");
     const next = dock.getByRole("button", { name: /^Next section/ });
     const label = dock.getByTestId("stop-control-label");
+    // Out of the way of the main picture until the first screen has passed, but Tab still reaches
+    // it (design review, 22 Dec 2026).
+    await expect(dock).toHaveCSS("opacity", "0");
+    await next.focus();
+    await expect(dock).toHaveCSS("opacity", "1");
     // Step well into the page, past a two-digit count's width ("9 of 14").
     for (let i = 0; i < 8; i++) {
       await next.click();

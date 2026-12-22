@@ -42,6 +42,11 @@ export interface ProjectionNoticeProps {
    * one notice instead of adding a second one (E16 P4.1, P4.3).
    */
   lead?: ReactNode;
+  /**
+   * False when the `lead` opens its own info tip: the notice then draws no icon of its own, so a
+   * line never carries two (design review, 22 Dec 2026).
+   */
+  icon?: boolean;
   className?: string;
 }
 
@@ -55,7 +60,12 @@ export interface ProjectionNoticeProps {
  * decision, 19 December 2026). The short line is never hidden or reworded. With `children`, the
  * override shows in full with no button.
  */
-export const ProjectionNotice: FC<ProjectionNoticeProps> = ({ children, lead, className }) => {
+export const ProjectionNotice: FC<ProjectionNoticeProps> = ({
+  children,
+  lead,
+  icon = true,
+  className,
+}) => {
   const [open, setOpen] = useState(false);
   const restId = useId();
   return (
@@ -66,9 +76,11 @@ export const ProjectionNotice: FC<ProjectionNoticeProps> = ({ children, lead, cl
       data-testid="projection-notice"
       role="note"
     >
-      <span className={projectionNoticeIcon()}>
-        <Icon icon={Info} size="sm" stamp="small" />
-      </span>
+      {icon ? (
+        <span className={projectionNoticeIcon()}>
+          <Icon icon={Info} size="sm" stamp="small" />
+        </span>
+      ) : null}
       <div className={projectionNoticeText()}>
         {lead ? (
           <>

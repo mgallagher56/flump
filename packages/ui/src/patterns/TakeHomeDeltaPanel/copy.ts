@@ -92,7 +92,7 @@ export const EXPLORER_COPY = {
   bonus: "Bonus a year",
   region: "Where you pay tax",
   regionOptions: {
-    ENGLAND_NI_WALES: "England, Wales or Northern Ireland",
+    ENGLAND_NI_WALES: "England, Wales or N. Ireland",
     SCOTLAND: "Scotland",
   },
   pensionMethod: "Pension contribution type",

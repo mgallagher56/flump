@@ -52,7 +52,7 @@ export const UnsubscribeNotice: FC<UnsubscribeNoticeProps> = ({
             <>
               <p className={noticeCopy()}>{UNSUBSCRIBE_ASK}</p>
               {outcome === "failed" ? (
-                <InlineAlert id="unsubscribe-error" tone="warning">
+                <InlineAlert id="unsubscribe-error" tone="danger">
                   {UNSUBSCRIBE_FAILED}
                 </InlineAlert>
               ) : null}

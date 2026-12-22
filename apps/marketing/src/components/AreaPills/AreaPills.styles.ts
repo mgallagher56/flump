@@ -1,13 +1,12 @@
 import { css } from "@repo/ui/styled-system/css";
 
-/** "Part of one picture": the five areas as pills, each with its area's orb. */
+/** "Part of one picture": the five areas as pills from the heading's own left edge, each with its area's orb. */
 export const pills = css({
   listStyle: "none",
   margin: 0,
   padding: 0,
   display: "flex",
   flexWrap: "wrap",
-  justifyContent: "center",
   gap: "3",
 });
 

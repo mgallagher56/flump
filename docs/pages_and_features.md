@@ -141,7 +141,7 @@ Includes `TryItSection` with the embedded `PayRiseTeaser`, which shows what you 
 
 Component: `AreaPage` (`savings-and-pension`). Status: Usable.
 
-Explains savings accounts (AER and growth estimates), pension pots and salary sacrifice, ISA allowance used, a deposit timeline, investment returns, and the **Retirement plan** section with the fixed `MoneyHelperGuidance` line.
+Explains savings accounts (AER and growth estimates), pension pots and salary sacrifice, ISA allowance used, a deposit timeline, investment returns, and, in "What you see", the **Retirement plan** (`#retirement`) with the fixed `MoneyHelperGuidance` line.
 Its What you see set piece shows the savings line, the pension pot with what is paid in each month, and an estimate of the pot in an example 30 years (middle growth, today's money), with a slider for the years.
 Includes an interactive `SavingsPensionPreview` sample (no household switch), which shows the pension paid in each month in total first, then the employee and employer split, with the basis of the estimate in an info tip.
 
@@ -167,6 +167,7 @@ Component: `PricingPage`. Status: Usable.
 Until the `plus` rollout area is on for everyone (public open-areas list, read at build), shows one plan (**Free during the beta**) covering all five areas with your own typed figures, and names no price.
 Once it is, shows **Flump** (free, up to 3 invoices a month and 20 receipts a tax year) then **Flump Plus** (everything in Flump, Connect AI while its area is open, no invoice or receipt limits) at £4.99 a month or £44.99 a year, with the key terms in brief and "upgrade in the web app, Settings, Your plan".
 Prices and limits come from `packages/business-details`.
+The two plans sit side by side from 768px, one above the other on a phone.
 No billing toggle and no buy button.
 The free plan card ends on "Join the waitlist" and the sign-in line for an invite link.
 
@@ -418,7 +419,8 @@ Always-on page under **Income** (`AUTH_NAV_ROUTES`), headed Income (owner, 20 De
 Shows UK take-home pay from the saved salary and profile (`TakeHomeCalculator`, `salaryProfileFirst`) with its breakdown (for pay that is not monthly, the details also give one pay day's take-home and, except for pay twice a month, say the monthly figures are for an average month: `PayDayFigures`); for hourly pay, an hours log (`HoursLog`, `/v1/user-profile/pay-hours`) where weeks or months of hours are logged and removed (each saying "Hours logged." or "Hours removed." once it goes through), and the salary uses their 13-week average over the usual hours; and estimates an increase or decrease in pay (`PayChangeTool`) with the changes in each part.
 The hero is tagged "Estimated"; "Show details" holds the monthly table (and the pay day line for pay that is not monthly).
 In the UK a closed **Child Benefit** section (`ChildBenefit`, 22 December 2026) estimates what Child Benefit pays a year for a number of children and the High Income Child Benefit Charge on the higher income of the household, starting from saved pay; only the number of children is saved, on Save.
-Behind the `parentalLeave` switch (off by default, UK only), a closed "Parental leave pay" section (`ParentalLeavePlanner`) sits under "Estimate a change": it shows take-home pay month by month during leave beside usual pay, says when the employer's extra pay is not all filled in, saves and sends nothing typed, and does not say who qualifies. The phone's Income tab shows the same.
+Behind the `parentalLeave` switch (off by default, UK only), a closed "Parental leave pay" section (`ParentalLeavePlanner`) sits under "Estimate a change": it shows take-home pay month by month during leave beside usual pay, says when the employer's extra pay is not all filled in, saves and sends nothing typed, and does not say who qualifies.
+The phone's Income tab shows the same.
 
 #### `/app/self-assessment`
 
@@ -511,7 +513,10 @@ Rate changes live on Mortgage only: owners with a saved balance get a link to `/
 
 #### `/app/split-costs`, `/app/split-costs/:group`
 
-Components: `SplitGroupList`, `SplitGroupView`. Status: Closed (`splitCosts` rollout flag, off). The phone app has the same pages at `flump://split-costs` and `flump://split-costs/<id>`, where a cost can also be added with no signal: it is kept on the phone and sent when Flump answers. No menu entry yet on either.
+Components: `SplitGroupList`, `SplitGroupView`.
+Status: Closed (`splitCosts` rollout flag, off).
+The phone app has the same pages at `flump://split-costs` and `flump://split-costs/<id>`, where a cost can also be added with no signal: it is kept on the phone and sent when Flump answers.
+No menu entry yet on either.
 
 Free for everyone, always, with no Flump Plus check.
 The list shows each group with your balance in it, keeps settled groups apart, and starts a new group from a name and the people in it.
@@ -526,6 +531,7 @@ Balances are a record only: nothing here counts towards net worth, the budget or
 Component: `ImportsListPage`, `ImportReviewPage`. Status: Usable.
 
 Lists staged, saved, undone, and expired imports and change sets created via MCP (`stage_import`, `stage_changes`).
+Each row says what the import holds or saved beside its status, for example "12 monthly balances" beside "Undone".
 A change set proposes adds, edits and deletes of ten kinds: work log entries, Self Assessment records, budget entries, draft invoices (never issued, sent or marked paid), invoicing settings (edit only), accounts (edit and delete; a bank-connected account cannot be deleted or have its bank-set fields changed), month-end balances (for a bank-connected account, this month only), savings goals, the retirement plan (edit only) and the profile's financial details (edit only; never the name, email or picture).
 The user reviews a dry-run preview (`ChangeSetReview`, `ChangeReviewTable`), ticks and saves rows (any delete needs the delete warning confirmed, `DeleteChangesDialog`; a change to the business name, email, address or VAT number starts unticked and needs the business details warning, `BusinessDetailsDialog`), or undoes a saved set within 30 days, which puts back only records not changed since and keeps later changes.
 A set not saved within 7 days expires.
@@ -813,9 +819,9 @@ Profile (name, net worth switches, check-in day, the Self Assessment switch), Th
   Phones stay in portrait; on an iPad or Android tablet (smallest width 600 dp or more) the app turns with the device, and every page keeps one column of at most 720 points (dp on Android) in the middle with the page title lined up over it, measured from the page's own width so Split View windows and sheets keep the phone gutter.
   From 600 points wide (less the side safe areas, so a narrow Split View window keeps the phone layout) a sidebar 264 points wide replaces the tab bar, More, the header menu button and the floating plus.
   Top to bottom it shows the Flump logo and name; Add, which opens the same menu the plus does for the page in view (its own actions, then the person's quick actions; none offline, while typing or where the plus would not show); Home; every page the person has switched on, in web's groups and names (a group left with one page is one row; groups open and close, and the one holding the current page starts open); then Settings, Connect AI, Calculators, the colour theme switch, the Profile row with the person's name, Send feedback and Sign out.
-  Settings, Connect AI, Calculators and the theme switch scroll at the end of the list; Profile, Send feedback and Sign out stay pinned below it so Sign out stays in view when groups open (17 December 2026).
+  Settings, Connect AI and Calculators scroll at the end of the list; the theme switch, Profile, Send feedback and Sign out stay pinned below it so they stay in view when groups open (17 December 2026; the theme switch since 22 December 2026, as the list's fading foot cut it in half).
   While more of the list is below, its foot fades into the sidebar over the last 48 points above the pinned rows (the last 16 solid, so a row cut at the edge never shows as a strip), so a row cut at the edge reads as the list going on; scrolled to the end, the fade goes.
-  If those three rows would take more than 40% of the sidebar's height (for example at large text), they drop to the end of the scroll list, after the theme switch, so the whole sidebar scrolls together.
+  If that pinned block would take more than 40% of the sidebar's height (for example at large text), it drops to the end of the scroll list, so the whole sidebar scrolls together.
   The current page is marked and announced as selected, and a closed group holding it is marked in its place.
   A tap on the current row does nothing on that page itself and goes back to it from a page under it (an account, net worth history, a Settings page, a calculator, Mortgage estimates).
   More is not shown beside the sidebar: a link to it, or More open as the window widens, goes to Home.

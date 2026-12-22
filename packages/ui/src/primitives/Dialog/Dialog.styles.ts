@@ -43,7 +43,12 @@ export const dialogContentRecipe = cva({
       md: "min(85dvh, calc(var(--visual-viewport-height, 100dvh) * 0.85))",
     },
     overflowY: "auto",
+    // A field reached with Tab stops clear of the header held at the top.
+    scrollPaddingTop: "20",
     padding: { base: "5", md: "7" },
+    // The header holds the space above itself: browsers measure a sticky header from inside the
+    // scroller's own padding, so padding here pushed it down over the words under it.
+    paddingTop: { base: "0", md: "0" },
     // Phone: clear of the home indicator, like a bottom sheet.
     paddingBottom: { base: "calc({spacing.5} + env(safe-area-inset-bottom, 0px))", md: "7" },
     display: "flex",
@@ -73,12 +78,29 @@ export const dialogContentRecipe = cva({
   defaultVariants: { size: "md" },
 });
 
+/**
+ * The title and the close button stay in view while the rest scrolls under them (design review,
+ * 22 Dec 2026: a long dialog scrolled both away). It holds the dialog's space above the title and
+ * covers the space at its sides, so nothing shows above or beside it. The strip under the title is
+ * no taller than the gap to the description, which it would otherwise cover.
+ */
 export const dialogHeaderRecipe = cva({
   base: {
     display: "flex",
     alignItems: "flex-start",
     justifyContent: "space-between",
     gap: "3",
+    position: "sticky",
+    top: "0",
+    zIndex: 1,
+    backgroundColor: "surface.overlay",
+    marginInline: { base: "-5", md: "-7" },
+    marginBottom: "-1",
+    paddingTop: { base: "5", md: "7" },
+    paddingInline: { base: "5", md: "7" },
+    paddingBottom: "1",
+    // The on-screen keyboard is open: the fields get the little height there is.
+    "html[data-keyboard-open] &": { position: "static" },
   },
 });
 
@@ -87,7 +109,8 @@ export const dialogTitleRecipe = cva({
 });
 
 export const dialogDescriptionRecipe = cva({
-  base: { textStyle: "body.sm", color: "text.muted", marginTop: "1", marginBottom: 0 },
+  // 4px under the title: the header's own 20px gap, taken back.
+  base: { textStyle: "body.sm", color: "text.muted", marginTop: "-4", marginBottom: 0 },
 });
 
 /** Space above the footer's action row; the row itself is `FormActions`. */
