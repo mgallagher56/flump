@@ -44,6 +44,10 @@ import type { BusinessDetailsSheetProps } from "../../components/BusinessDetails
 import { businessDetailsSheetStates } from "../../components/BusinessDetailsSheet/BusinessDetailsSheet.states";
 import { BusinessNameForm } from "../../components/BusinessNameForm/BusinessNameForm";
 import { businessNameFormStates } from "../../components/BusinessNameForm/BusinessNameForm.states";
+import { BusinessPaymentForm } from "../../components/BusinessPaymentForm/BusinessPaymentForm";
+import { businessPaymentFormStates } from "../../components/BusinessPaymentForm/BusinessPaymentForm.states";
+import { BusinessRepayForm } from "../../components/BusinessRepayForm/BusinessRepayForm";
+import { businessRepayFormStates } from "../../components/BusinessRepayForm/BusinessRepayForm.states";
 import { Button } from "../../components/Button/Button";
 import { buttonStates } from "../../components/Button/Button.states";
 import { Card } from "../../components/Card/Card";
@@ -288,6 +292,8 @@ import { QuickBalanceUpdate } from "../../components/QuickBalanceUpdate/QuickBal
 import { quickBalanceUpdateStates } from "../../components/QuickBalanceUpdate/QuickBalanceUpdate.states";
 import { RateChangeTool } from "../../components/RateChangeTool/RateChangeTool";
 import { rateChangeToolStates } from "../../components/RateChangeTool/RateChangeTool.states";
+import { ReceiptField } from "../../components/ReceiptField/ReceiptField";
+import { receiptFieldStates } from "../../components/ReceiptField/ReceiptField.states";
 import { ReceiptReader } from "../../components/ReceiptReader/ReceiptReader";
 import { receiptReaderStates } from "../../components/ReceiptReader/ReceiptReader.states";
 import { ReceiptReadingSetting } from "../../components/ReceiptReadingSetting/ReceiptReadingSetting";
@@ -295,6 +301,8 @@ import { receiptReadingSettingStates } from "../../components/ReceiptReadingSett
 import { ReceiptSourceSheet } from "../../components/ReceiptSourceSheet/ReceiptSourceSheet";
 import type { ReceiptSourceSheetProps } from "../../components/ReceiptSourceSheet/ReceiptSourceSheet";
 import { receiptSourceSheetStates } from "../../components/ReceiptSourceSheet/ReceiptSourceSheet.states";
+import { ReceiptViewerSheet } from "../../components/ReceiptViewerSheet/ReceiptViewerSheet";
+import { receiptViewerSheetStates } from "../../components/ReceiptViewerSheet/ReceiptViewerSheet.states";
 import { RecordedReturns } from "../../components/RecordedReturns/RecordedReturns";
 import { recordedReturnsStates } from "../../components/RecordedReturns/RecordedReturns.states";
 import { RetirementPlanForm } from "../../components/RetirementPlanForm/RetirementPlanForm";
@@ -840,7 +848,9 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("AppLockSetting", AppLockSetting, appLockSettingStates),
   entry("HideAmountsSetting", HideAmountsSetting, hideAmountsSettingStates),
   entry("AiAnswersSetting", AiAnswersSetting, aiAnswersSettingStates),
+  entry("ReceiptViewerSheet", ReceiptViewerSheet, receiptViewerSheetStates),
   entry("ReceiptReadingSetting", ReceiptReadingSetting, receiptReadingSettingStates),
+  entry("ReceiptField", ReceiptField, receiptFieldStates),
   entry("ReceiptReader", ReceiptReader, receiptReaderStates),
   entry("VisitCountSetting", VisitCountSetting, visitCountSettingStates),
   entry("CheckInEmailReminder", CheckInEmailReminder, checkInEmailReminderStates),
@@ -955,6 +965,8 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("CurrencyFields", CurrencyFieldsPreview, currencyFieldsStates),
   entry("BusinessCostForm", BusinessCostForm, businessCostFormStates),
   entry("BusinessNameForm", BusinessNameForm, businessNameFormStates),
+  entry("BusinessPaymentForm", BusinessPaymentForm, businessPaymentFormStates),
+  entry("BusinessRepayForm", BusinessRepayForm, businessRepayFormStates),
   entry("SplitRow", SplitRow, splitRowStates),
   entry("SplitCostForm", SplitCostForm, splitCostFormStates),
   entry("SplitPaymentForm", SplitPaymentForm, splitPaymentFormStates),

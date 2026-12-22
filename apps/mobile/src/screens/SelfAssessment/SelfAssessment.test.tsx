@@ -735,7 +735,10 @@ describe("SelfAssessment", () => {
         expect(screen.getByText("invoice.pdf")).toBeOnTheScreen();
         await user().press(screen.getByTestId("tax-record-form-receipt-view"));
         await settle();
-        expect(receipts.download).toHaveBeenCalledWith(IDS.trading, "application/pdf");
+        expect(receipts.download).toHaveBeenCalledWith(
+          `/tax-records/${IDS.trading}/receipt`,
+          "application/pdf",
+        );
         expect(await screen.findByText("Receipt for Design work")).toBeOnTheScreen();
         expect(screen.getByText("PDF document")).toBeOnTheScreen();
         await user().press(screen.getByTestId("tax-receipt-viewer-open"));
@@ -808,6 +811,11 @@ describe("SelfAssessment", () => {
           "a failed upload",
           () => fail("client", 409, "receipt_allowance_full"),
           "We saved the record but not the receipt, because this file would take you past your receipt space. Remove a receipt you no longer need, then try again.",
+        ],
+        [
+          "a change made meanwhile",
+          () => fail("client", 412),
+          "We saved the record, but it changed while its receipt was on the way. Open it to check whether the receipt is there.",
         ],
         [
           "the Plus note",
@@ -911,6 +919,45 @@ describe("SelfAssessment", () => {
         await settle();
         expect(screen.queryByTestId("tax-record-sheet")).toBeNull();
         expect(receipts.discardChosen).toHaveBeenCalledWith(READY_FILE);
+      });
+
+      it("keeps the chosen file until its bytes are read, though the record has a new version", async () => {
+        const order: Array<string> = [];
+        let read: (() => void) | undefined;
+        const uploadApi = fakeApi({
+          [`PUT /tax-records/${IDS.trading}/receipt`]: () => withReceipt,
+        });
+        const receipts = device({
+          uploadApi: uploadApi.client,
+          bytesOf: jest.fn(async () => {
+            await new Promise<void>((resolve) => {
+              read = resolve;
+            });
+            order.push("read");
+            return new Blob(["x"]);
+          }),
+          discardChosen: jest.fn(async () => {
+            order.push("let go");
+          }),
+        });
+        const saved = { ...withReceipt, updatedAt: "2026-11-20T12:05:00.000Z" };
+        const api = fakeApi(
+          routesFor({
+            records: [withReceipt],
+            overrides: { [`PATCH /tax-records/${IDS.trading}`]: () => saved },
+          }),
+        );
+        await selfAssessment(api, { receipts });
+        await openTradingRecord();
+        await user().press(screen.getByTestId("tax-record-form-receipt-replace"));
+        await chooseReceiptSource(user(), "photos");
+        await screen.findByText("till.jpg");
+        await user().press(screen.getByTestId("tax-record-form-save"));
+        await settle();
+        read?.();
+        await settle();
+        expect(screen.queryByTestId("tax-record-sheet")).toBeNull();
+        expect(order[0]).toBe("read");
       });
 
       it("removes the chosen file when the sheet is cancelled without saving", async () => {

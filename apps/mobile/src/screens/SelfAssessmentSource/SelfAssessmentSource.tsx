@@ -35,23 +35,16 @@ import { Toast } from "../../components/Toast/Toast";
 import type { ToastTone } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
+import { useReceiptNoticeShown } from "../../features/receipts/useReceiptNotice";
+import type { ReceiptNotice } from "../../features/receipts/useReceiptNotice";
 import { useSelfAssessmentSourceData } from "../../features/tax/useSelfAssessmentData";
 import type { SelfAssessmentSourceDataState } from "../../features/tax/useSelfAssessmentData";
 import { ShellContext } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { Offline } from "../Offline/Offline";
-import {
-  RecordSheet,
-  SelfAssessmentOff,
-  useReceiptNoticeShown,
-  WebsiteLink,
-} from "../SelfAssessment/SelfAssessment";
-import type {
-  ReceiptNotice,
-  RecordSheetState,
-  SelfAssessmentLinks,
-} from "../SelfAssessment/SelfAssessment";
+import { RecordSheet, SelfAssessmentOff, WebsiteLink } from "../SelfAssessment/SelfAssessment";
+import type { RecordSheetState, SelfAssessmentLinks } from "../SelfAssessment/SelfAssessment";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
 import { createStyles } from "./SelfAssessmentSource.styles";
 

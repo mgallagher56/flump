@@ -14,15 +14,23 @@ import {
   BusinessDto,
   BusinessOverviewResponse,
   BusinessPaymentDto,
+  BusinessPaymentResponse,
+  RepayBusinessPaymentsRequest,
   SaveBusinessCostRequest,
+  SaveBusinessPaymentRequest,
   SaveBusinessRequest,
 } from "@flump/api-contract";
 import { businessRefusedLine } from "@flump/copy/business";
+import { RECEIPT } from "@flump/copy/selfAssessment";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
-import { useApi } from "./ApiProvider";
+import { useApi, useReceiptDevice } from "./ApiProvider";
 import { ifMatchFor } from "./profile";
 import { queryKeys } from "./queryKeys";
+import { businessReceiptPath } from "./receiptFiles";
+import type { ReceiptChange, ReceiptDevice } from "./receiptFiles";
+import { uploadReceiptTo } from "./receiptUpload";
+import type { ReceiptUploadProblem } from "./receiptUpload";
 
 /** Unknown fields are dropped, so a newer backend never breaks an older app. */
 const Cost = BusinessCostDto.extend({
@@ -37,6 +45,10 @@ const Overview = BusinessOverviewResponse.extend({
   payments: Payment.array(),
 }).strip();
 const Answer = BusinessCostRemovedResponse.partial().loose();
+/** What a payment's receipt is then saved with. */
+const PaymentAnswer = BusinessPaymentResponse.extend({
+  payment: BusinessPaymentDto.pick({ id: true, updatedAt: true, receiptFilename: true }).strip(),
+}).strip();
 
 function need(api: ApiClient | null): ApiClient {
   if (!api) {
@@ -62,18 +74,34 @@ export type BusinessChange =
   | { intent: "save-business"; body: SaveBusinessRequest; version: string | undefined }
   | { intent: "add-cost"; body: SaveBusinessCostRequest; key: string }
   | { intent: "update-cost"; id: string; body: SaveBusinessCostRequest; version: string }
-  | { intent: "delete-cost"; id: string };
+  | { intent: "delete-cost"; id: string }
+  | {
+      intent: "add-payment";
+      body: SaveBusinessPaymentRequest;
+      key: string;
+      receipt: ReceiptChange;
+    }
+  | {
+      intent: "update-payment";
+      id: string;
+      body: SaveBusinessPaymentRequest;
+      version: string;
+      receipt: ReceiptChange;
+    }
+  | { intent: "delete-payment"; id: string }
+  | { intent: "repay-payments"; body: RepayBusinessPaymentsRequest };
 
 /**
  * How a change ended:
- * - `saved`
+ * - `saved`. `receipt`: why a payment's receipt did not save or was not taken off, when the payment
+ *   itself did save
  * - `conflict`: changed somewhere else since the form was opened (412)
  * - `refused`: a definite no, with the line that says why. `keyUsed`: an add's key was saved before
  *   with other details, so the next add needs a new one
  * - `failed`: no clear answer (no signal, a timeout, the server failing). It may have been saved
  */
 export type BusinessOutcome =
-  | { status: "saved" }
+  | { status: "saved"; receipt?: ReceiptUploadProblem }
   | { status: "conflict" }
   | { status: "refused"; line: string; keyUsed: boolean }
   | { status: "failed" };
@@ -94,12 +122,48 @@ function outcomeOf(error: unknown, intent: BusinessChange["intent"]): BusinessOu
     ? {
         status: "refused",
         line: businessRefusedLine(intent, status),
-        keyUsed: intent === "add-cost" && status === 422,
+        keyUsed: (intent === "add-cost" || intent === "add-payment") && status === 422,
       }
     : { status: "failed" };
 }
 
-async function send(api: ApiClient, change: BusinessChange): Promise<void> {
+/**
+ * Saves or takes off the receipt of a payment that has just been saved, for that version of it. The
+ * payment is saved whatever happens here, so what goes wrong is said beside a success.
+ */
+async function saveReceipt(
+  api: ApiClient,
+  receipts: ReceiptDevice | null,
+  payment: Pick<BusinessPaymentDto, "id" | "updatedAt" | "receiptFilename">,
+  change: ReceiptChange,
+): Promise<ReceiptUploadProblem | undefined> {
+  const path = businessReceiptPath(payment.id);
+  if (change.kind === "upload") {
+    const { file } = change;
+    const sent = await uploadReceiptTo(receipts, {
+      path,
+      file,
+      version: payment.updatedAt,
+      schema: Answer,
+    });
+    return sent.kind === "saved" ? undefined : sent;
+  }
+  if (change.kind === "clear" && payment.receiptFilename !== null) {
+    try {
+      await api.request(path, { method: "DELETE", schema: Answer });
+    } catch {
+      return { kind: "error", message: RECEIPT.removeFailed };
+    }
+  }
+  return undefined;
+}
+
+/** Answers with what went wrong with a payment's receipt, if anything did. */
+async function send(
+  api: ApiClient,
+  receipts: ReceiptDevice | null,
+  change: BusinessChange,
+): Promise<ReceiptUploadProblem | undefined> {
   switch (change.intent) {
     case "save-business": {
       await api.request("/business", {
@@ -108,7 +172,7 @@ async function send(api: ApiClient, change: BusinessChange): Promise<void> {
         schema: Answer,
         ifMatch: ifMatchFor(change.version),
       });
-      return;
+      return undefined;
     }
     case "add-cost": {
       await api.request("/business/costs", {
@@ -117,7 +181,7 @@ async function send(api: ApiClient, change: BusinessChange): Promise<void> {
         schema: Answer,
         idempotencyKey: change.key,
       });
-      return;
+      return undefined;
     }
     case "update-cost": {
       await api.request(`/business/costs/${encodeURIComponent(change.id)}`, {
@@ -126,17 +190,51 @@ async function send(api: ApiClient, change: BusinessChange): Promise<void> {
         schema: Answer,
         ifMatch: ifMatchFor(change.version),
       });
-      return;
+      return undefined;
     }
     case "delete-cost": {
       await api.request(`/business/costs/${encodeURIComponent(change.id)}`, {
         method: "DELETE",
         schema: Answer,
       });
-      return;
+      return undefined;
+    }
+    case "add-payment": {
+      const added = await api.request("/business/payments", {
+        method: "POST",
+        body: SaveBusinessPaymentRequest.parse(change.body),
+        schema: PaymentAnswer,
+        idempotencyKey: change.key,
+      });
+      return saveReceipt(api, receipts, added.payment, change.receipt);
+    }
+    case "update-payment": {
+      const updated = await api.request(`/business/payments/${encodeURIComponent(change.id)}`, {
+        method: "PATCH",
+        body: SaveBusinessPaymentRequest.parse(change.body),
+        schema: PaymentAnswer,
+        ifMatch: ifMatchFor(change.version),
+      });
+      return saveReceipt(api, receipts, updated.payment, change.receipt);
+    }
+    case "delete-payment": {
+      await api.request(`/business/payments/${encodeURIComponent(change.id)}`, {
+        method: "DELETE",
+        schema: Answer,
+      });
+      return undefined;
+    }
+    case "repay-payments": {
+      await api.request("/business/payments/repaid", {
+        method: "POST",
+        body: RepayBusinessPaymentsRequest.parse(change.body),
+        schema: Answer,
+      });
+      return undefined;
     }
     default:
       change satisfies never;
+      return undefined;
   }
 }
 
@@ -148,13 +246,15 @@ export function useBusinessChanges(): (
   change: BusinessChange,
 ) => Promise<{ outcome: BusinessOutcome; latest: BusinessOverviewResponse | undefined }> {
   const api = useApi();
+  const receipts = useReceiptDevice();
   const queryClient = useQueryClient();
   return useCallback(
     async (change) => {
       const queryKey = queryKeys.business();
-      let outcome: BusinessOutcome = { status: "saved" };
+      let outcome: BusinessOutcome;
       try {
-        await send(need(api), change);
+        const receipt = await send(need(api), receipts, change);
+        outcome = { status: "saved", ...(receipt && { receipt }) };
       } catch (error) {
         outcome = outcomeOf(error, change.intent);
       }
@@ -165,6 +265,6 @@ export function useBusinessChanges(): (
       }
       return { outcome, latest: queryClient.getQueryData<BusinessOverviewResponse>(queryKey) };
     },
-    [api, queryClient],
+    [api, receipts, queryClient],
   );
 }

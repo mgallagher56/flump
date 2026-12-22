@@ -255,8 +255,21 @@ const RECEIPT_EXTENSION: Record<ReceiptMimeType, string> = {
 
 let receiptDownloads = 0;
 
+/** What the save does with the receipt: keep the stored one, remove it, or send a new file. */
+export type ReceiptChange =
+  | { kind: "keep" }
+  | { kind: "clear" }
+  | { kind: "upload"; file: ReadyReceipt };
+
+/** A Self Assessment record's receipt: `PUT` sends one, `GET` answers with its bytes. */
+export const taxReceiptPath = (id: string) => `/tax-records/${encodeURIComponent(id)}/receipt`;
+
+/** The same for a payment in the Business area. */
+export const businessReceiptPath = (id: string) =>
+  `/business/payments/${encodeURIComponent(id)}/receipt`;
+
 /**
- * `GET /v1/tax-records/:id/receipt` straight to a file with the bearer token, as the data export
+ * `GET /v1` + a receipt's path straight to a file with the bearer token, as the data export
  * downloads (`exportData.ts`): `@flump/api-client` reads JSON only. On a 401 the session's one
  * shared refresh runs and the download is tried once more.
  */
@@ -287,7 +300,7 @@ export function createReceiptDownload(deps: ReceiptDownloadDeps) {
     }
   }
 
-  const download = async (id: string, mimeType: string | null): Promise<ReceiptDownload> => {
+  const download = async (path: string, mimeType: string | null): Promise<ReceiptDownload> => {
     const folder = files.cacheDirectory ? `${files.cacheDirectory}${RECEIPT_FOLDER}/` : null;
     const token = deps.session.getAccessToken();
     if (!folder || !token) {
@@ -301,7 +314,7 @@ export function createReceiptDownload(deps: ReceiptDownloadDeps) {
     receiptDownloads += 1;
     const extension = isReceiptType(mimeType) ? RECEIPT_EXTENSION[mimeType] : "bin";
     const to = `${folder}receipt-${receiptDownloads}.${extension}`;
-    const url = `${base}/v1/tax-records/${encodeURIComponent(id)}/receipt`;
+    const url = `${base}/v1${path}`;
 
     let used = token;
     let status = await attempt(url, to, token);
@@ -380,8 +393,8 @@ export interface ReceiptDevice {
   bytesOf(uri: string): Promise<Blob>;
   pick: ReceiptPicker;
   prepare(picked: PickedReceipt): Promise<PreparedReceipt>;
-  /** Downloads a stored receipt to the cache folder's `receipts` folder. */
-  download(id: string, mimeType: string | null): Promise<ReceiptDownload>;
+  /** Downloads the stored receipt at a path to the cache folder's `receipts` folder. */
+  download(path: string, mimeType: string | null): Promise<ReceiptDownload>;
   /** Removes a downloaded receipt (the viewer closed). */
   discard(uri: string): Promise<void>;
   /** Removes a chosen receipt's file and the picker's copy it came from (never outside the cache). */

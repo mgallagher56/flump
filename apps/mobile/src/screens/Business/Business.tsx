@@ -1,33 +1,54 @@
-import type { BusinessCostDto } from "@flump/api-contract";
+import type {
+  BusinessCostDto,
+  BusinessOverviewResponse,
+  BusinessPaymentDto,
+} from "@flump/api-contract";
 import {
   BUSINESS_AMOUNT_WORD,
   BUSINESS_CONFIRM,
   BUSINESS_PAGE as COPY,
   BUSINESS_PHONE,
+  BUSINESS_RECEIPT_CHECK,
   BUSINESS_SAVED,
   businessCostLine,
   businessMonthLine,
+  businessOwedLabel,
+  businessOwedLine,
+  businessPaidLine,
+  businessPaymentLine,
+  businessRepaidLine,
   deleteBusinessCostTitle,
 } from "@flump/copy/business";
 import { CONFLICT_MESSAGE } from "@flump/copy/conflict";
 import { moneyIn } from "@flump/copy/splitCosts";
-import { businessCostTotals, groupBusinessCosts } from "@flump/finance-engine/business-costs";
+import {
+  businessCostTotals,
+  businessPaymentTotals,
+  businessShare,
+  groupBusinessCosts,
+  isOwedBack,
+} from "@flump/finance-engine/business-costs";
 import type { BusinessCostRow } from "@flump/finance-engine/business-costs";
 import { getUkCalendarDate } from "@flump/finance-engine/self-assessment";
 import { displayCurrency, formatDate } from "@flump/format";
 import * as Crypto from "expo-crypto";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { BusinessCostForm } from "../../components/BusinessCostForm/BusinessCostForm";
 import { BusinessNameForm } from "../../components/BusinessNameForm/BusinessNameForm";
+import { BusinessPaymentForm } from "../../components/BusinessPaymentForm/BusinessPaymentForm";
+import { BusinessRepayForm } from "../../components/BusinessRepayForm/BusinessRepayForm";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
+import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/CollapsibleDrawer";
 import { CollapsibleSection } from "../../components/CollapsibleSection/CollapsibleSection";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
+import { ReceiptViewerSheet } from "../../components/ReceiptViewerSheet/ReceiptViewerSheet";
+import { receiptName } from "../../components/ReceiptViewerSheet/useReceiptViewer";
 import { Screen } from "../../components/Screen/Screen";
 import type { ScreenHandle } from "../../components/Screen/Screen";
 import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
@@ -40,7 +61,11 @@ import { TRY_AGAIN } from "../../copy/auth";
 import { useBusiness, useBusinessChanges } from "../../data/business";
 import type { BusinessChange } from "../../data/business";
 import { useProfile } from "../../data/profile";
+import { businessReceiptPath } from "../../data/receiptFiles";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
+import { useReceiptNoticeShown } from "../../features/receipts/useReceiptNotice";
+import type { ReceiptNotice } from "../../features/receipts/useReceiptNotice";
+import { useReceiptPick } from "../../features/receipts/useReceiptPick";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Offline } from "../Offline/Offline";
@@ -65,7 +90,23 @@ export interface BusinessProps {
 type Open =
   | { kind: "name"; version: string | undefined }
   | { kind: "new-cost" }
-  | { kind: "cost"; cost: BusinessCostDto; version: string };
+  | { kind: "cost"; cost: BusinessCostDto; version: string }
+  | { kind: "new-payment" }
+  | { kind: "payment"; payment: BusinessPaymentDto; version: string }
+  /** `owed` is what it said it would mark when it opened. */
+  | { kind: "repay"; owed: string };
+
+type Add = "add-cost" | "add-payment";
+const newKeys = () => ({ "add-cost": Crypto.randomUUID(), "add-payment": Crypto.randomUUID() });
+
+/** A list of more keeps the rest behind a control. */
+const VISIBLE_PAYMENTS = 8;
+
+const REPAY = "repay";
+
+/** The cost or payment that is open, if one is. */
+const recordIn = (open: Open | null) =>
+  open?.kind === "cost" ? open.cost : open?.kind === "payment" ? open.payment : null;
 
 /** `/app/business` on the phone: what the company pays for, and what that comes to. */
 export function Business({ offline, onRetry, onSignOut, now = () => new Date() }: BusinessProps) {
@@ -77,19 +118,32 @@ export function Business({ offline, onRetry, onSignOut, now = () => new Date() }
   const change = useBusinessChanges();
   const sheetScroll = useRef<ScreenHandle>(null);
   const [open, setOpen] = useState<Open | null>(null);
-  /** Asked over the open cost. */
+  /** Asked over the open cost or payment. */
   const [asking, setAsking] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [gone, setGone] = useState(false);
+  /** What became of a form that closed by itself, said on the page. */
+  const [gone, setGone] = useState<string | null>(null);
+  const [receiptNotice, setReceiptNotice] = useState<ReceiptNotice | null>(null);
   const [toast, setToast] = useState<{ text: string; count: number } | null>(null);
-  /** The cost whose delete had no clear answer. */
+  /** The cost or payment whose delete had no clear answer, or `REPAY` for marking as paid back. */
   const [unsureOf, setUnsureOf] = useState<string | null>(null);
   /**
-   * The key the next new cost is sent with. It is kept, even from one form to the next, until an
-   * answer says what became of it, so a cost whose answer was lost is never added twice.
+   * The key the next new cost, and the next new payment, is sent with. It is kept, even from one
+   * form to the next, until an answer says what became of it, so one whose answer was lost is never
+   * added twice.
    */
-  const [addKey, setAddKey] = useState(() => Crypto.randomUUID());
+  const [addKeys, setAddKeys] = useState<Record<Add, string>>(newKeys);
+  const receiptPick = useReceiptPick();
+  const page = useRef<ScreenHandle>(null);
+  const showTop = useCallback(() => page.current?.scrollToTop(), []);
+  useReceiptNoticeShown(receiptNotice, showTop);
+  // What came of a save is said at the top, and the lists are long.
+  useEffect(() => {
+    if (toast || gone) {
+      showTop();
+    }
+  }, [toast, gone, showTop]);
   // One save at a time, also between a press and the next render.
   const sending = useRef(false);
   const mounted = useRef(true);
@@ -109,10 +163,9 @@ export function Business({ offline, onRetry, onSignOut, now = () => new Date() }
     setError(null);
     setOpen(null);
   };
-  const say = (intent: BusinessChange["intent"]) =>
-    setToast((last) => ({ text: BUSINESS_SAVED[intent], count: (last?.count ?? 0) + 1 }));
+  const say = (text: string) => setToast((last) => ({ text, count: (last?.count ?? 0) + 1 }));
   const start = (next: Open) => {
-    setGone(false);
+    setGone(null);
     setToast(null);
     setUnsureOf(null);
     setError(null);
@@ -120,12 +173,22 @@ export function Business({ offline, onRetry, onSignOut, now = () => new Date() }
   };
 
   // Deleted somewhere else, or here with the answer lost: there is nothing left to change.
-  if (open?.kind === "cost" && !saving && data && !data.costs.some((c) => c.id === open.cost.id)) {
+  const openRecord = recordIn(open);
+  if (openRecord && !saving && data && !holds(data, openRecord.id)) {
+    const payment = open?.kind === "payment";
     close();
-    if (unsureOf === open.cost.id) {
-      say("delete-cost");
+    if (unsureOf === openRecord.id) {
+      say(BUSINESS_SAVED[payment ? "delete-payment" : "delete-cost"]);
     } else {
-      setGone(true);
+      setGone(payment ? BUSINESS_PHONE.paymentGone : BUSINESS_PHONE.gone);
+    }
+  }
+
+  // Nothing is left to mark: it was marked somewhere else, or here with the answer lost.
+  if (open?.kind === "repay" && !saving && data && !data.payments.some(isOwedBack)) {
+    close();
+    if (unsureOf === REPAY) {
+      say(BUSINESS_SAVED["repay-payments"]);
     }
   }
 
@@ -136,6 +199,7 @@ export function Business({ offline, onRetry, onSignOut, now = () => new Date() }
     sending.current = true;
     setSaving(true);
     setError(null);
+    setReceiptNotice(null);
     const { outcome, latest } = await change(request);
     sending.current = false;
     if (!mounted.current) {
@@ -143,21 +207,38 @@ export function Business({ offline, onRetry, onSignOut, now = () => new Date() }
     }
     setSaving(false);
     if (
-      request.intent === "add-cost" &&
+      (request.intent === "add-cost" || request.intent === "add-payment") &&
       (outcome.status === "saved" || (outcome.status === "refused" && outcome.keyUsed))
     ) {
-      setAddKey(Crypto.randomUUID());
+      setAddKeys((keys) => ({ ...keys, [request.intent]: Crypto.randomUUID() }));
     }
+    const deleting = request.intent === "delete-cost" || request.intent === "delete-payment";
     // A delete that finds nothing to delete has done its job.
-    const deleted =
-      request.intent === "delete-cost" && !latest?.costs.some((c) => c.id === request.id);
-    if (outcome.status === "saved" || deleted) {
+    if (outcome.status === "saved" || (deleting && latest && !holds(latest, request.id))) {
+      const problem = outcome.status === "saved" ? outcome.receipt : undefined;
       close();
-      say(request.intent);
+      say(problem ? BUSINESS_RECEIPT_CHECK : BUSINESS_SAVED[request.intent]);
+      if (problem) {
+        setReceiptNotice({
+          tone: problem.kind === "note" ? "info" : "danger",
+          message: problem.message,
+        });
+      }
       return;
     }
-    if (request.intent === "delete-cost" && outcome.status === "failed") {
-      setUnsureOf(request.id);
+    if (outcome.status === "failed" && (deleting || request.intent === "repay-payments")) {
+      setUnsureOf(deleting ? request.id : REPAY);
+    }
+    if (
+      request.intent === "repay-payments" &&
+      outcome.status === "refused" &&
+      latest &&
+      !latest.payments.some(isOwedBack)
+    ) {
+      // Nothing is left to mark, so why it was refused is said on the page.
+      close();
+      setGone(outcome.line);
+      return;
     }
     if (outcome.status === "conflict") {
       // What was typed stays, and the next save replaces the latest.
@@ -177,6 +258,15 @@ export function Business({ offline, onRetry, onSignOut, now = () => new Date() }
   if (offline && open === null) {
     return <Offline onRetry={onRetry} onSignOut={onSignOut} />;
   }
+
+  const money = (amount: number, other = currency) => moneyIn(other)(amount);
+  const today = getUkCalendarDate(now());
+  const costs = data?.costs ?? [];
+  const totals = businessCostTotals(costs);
+  const groups = groupBusinessCosts(costs, today);
+  const payments = data?.payments ?? [];
+  const paid = businessPaymentTotals(payments);
+  const owedLine = businessOwedLine(money(paid.owedBack), paid.owedCount);
 
   const form = () => {
     switch (open?.kind) {
@@ -206,10 +296,79 @@ export function Business({ offline, onRetry, onSignOut, now = () => new Date() }
               void send(
                 open.kind === "cost"
                   ? { intent: "update-cost", id: open.cost.id, body, version: open.version }
-                  : { intent: "add-cost", body, key: addKey },
+                  : { intent: "add-cost", body, key: addKeys["add-cost"] },
               )
             }
             onDelete={() => setAsking(true)}
+            onInvalid={() => sheetScroll.current?.scrollToTop()}
+            onCancel={close}
+          />
+        );
+      case "new-payment":
+      case "payment": {
+        const payment = open.kind === "payment" ? open.payment : null;
+        return (
+          <ReceiptViewerSheet>
+            {(view) => (
+              <BusinessPaymentForm
+                payment={payment}
+                costs={costs}
+                currency={currency}
+                today={today}
+                offline={offline}
+                saving={saving}
+                error={error}
+                {...receiptPick}
+                onViewReceipt={
+                  payment?.receiptFilename && view
+                    ? () =>
+                        view({
+                          path: businessReceiptPath(payment.id),
+                          recordName: payment.name,
+                          filename: receiptName(payment.receiptFilename, payment.receiptMimeType),
+                          mimeType: payment.receiptMimeType,
+                        })
+                    : undefined
+                }
+                onSave={(body, receipt) =>
+                  void send(
+                    open.kind === "payment"
+                      ? {
+                          intent: "update-payment",
+                          id: open.payment.id,
+                          body,
+                          version: open.version,
+                          receipt,
+                        }
+                      : { intent: "add-payment", body, key: addKeys["add-payment"], receipt },
+                  )
+                }
+                onDelete={() => setAsking(true)}
+                onInvalid={() => sheetScroll.current?.scrollToTop()}
+                onCancel={close}
+              />
+            )}
+          </ReceiptViewerSheet>
+        );
+      }
+      case "repay":
+        return (
+          <BusinessRepayForm
+            owed={paid.owedCount > 0 ? owedLine : open.owed}
+            today={today}
+            offline={offline}
+            saving={saving}
+            error={error}
+            onSave={(repaidOn) =>
+              void send({
+                intent: "repay-payments",
+                body: {
+                  paymentIds: payments.filter(isOwedBack).map((p) => p.id),
+                  total: paid.owedBack,
+                  repaidOn,
+                },
+              })
+            }
             onInvalid={() => sheetScroll.current?.scrollToTop()}
             onCancel={close}
           />
@@ -219,10 +378,6 @@ export function Business({ offline, onRetry, onSignOut, now = () => new Date() }
     }
   };
 
-  const money = (amount: number, other = currency) => moneyIn(other)(amount);
-  const costs = data?.costs ?? [];
-  const totals = businessCostTotals(costs);
-  const groups = groupBusinessCosts(costs, getUkCalendarDate(now()));
   const rows = (of: Array<BusinessCostRow<BusinessCostDto>>) => (
     <Card padding="none">
       {of.map((row, i) => (
@@ -240,6 +395,27 @@ export function Business({ offline, onRetry, onSignOut, now = () => new Date() }
       ))}
     </Card>
   );
+
+  const paymentRow = (payment: BusinessPaymentDto, i: number) => (
+    <SplitRow
+      key={payment.id}
+      label={payment.name}
+      detail={businessPaymentLine(payment, { money, date: formatDate })}
+      figure={money(businessShare(payment.amount, payment.sharePercent))}
+      figureDetail={
+        isOwedBack(payment)
+          ? COPY.owed
+          : payment.repaidOn
+            ? businessRepaidLine(formatDate(payment.repaidOn))
+            : undefined
+      }
+      divided={i > 0}
+      onPress={() => start({ kind: "payment", payment, version: payment.updatedAt })}
+      accessibilityHint={BUSINESS_PHONE.openPayment}
+      testID={`business-payment-${payment.id}`}
+    />
+  );
+  const olderPayments = payments.slice(VISIBLE_PAYMENTS);
 
   const body = () => {
     if (data === undefined) {
@@ -341,6 +517,67 @@ export function Business({ offline, onRetry, onSignOut, now = () => new Date() }
             {rows(groups.ended)}
           </CollapsibleSection>
         ) : null}
+        {paid.owedCount > 0 ? (
+          <View style={styles.section}>
+            <SectionHeader
+              title={COPY.owedTitle}
+              description={COPY.owedDescription}
+              tile={{ name: "hand-coins", tone: "rose" }}
+              testID="business-owed"
+            />
+            <Card padding="none">
+              <SplitRow
+                label={businessOwedLabel(paid.owedCount)}
+                figure={money(paid.owedBack)}
+                testID="business-owed-total"
+              />
+            </Card>
+            <Button
+              label={COPY.repay}
+              variant="secondary"
+              testID="business-repay"
+              onPress={() => start({ kind: "repay", owed: owedLine })}
+            />
+          </View>
+        ) : null}
+        <View style={styles.section}>
+          <SectionHeader
+            title={COPY.paymentsTitle}
+            tile={{ name: "receipt", tone: "rose" }}
+            testID="business-payments"
+          />
+          {payments.length > 0 ? (
+            <Text color="secondary" tabular>
+              {businessPaidLine(money(paid.paid), payments.length)}
+            </Text>
+          ) : null}
+          <Button
+            label={COPY.addPayment}
+            variant="secondary"
+            testID="business-add-payment"
+            onPress={() => start({ kind: "new-payment" })}
+          />
+          {payments.length > 0 ? (
+            <Card padding="none">
+              {payments.slice(0, VISIBLE_PAYMENTS).map(paymentRow)}
+              {olderPayments.length > 0 ? (
+                <CollapsibleDrawer
+                  label={BUSINESS_PHONE.allPayments}
+                  openLabel={BUSINESS_PHONE.fewerPayments}
+                  testID="business-older-payments"
+                >
+                  {olderPayments.map(paymentRow)}
+                </CollapsibleDrawer>
+              ) : null}
+            </Card>
+          ) : (
+            <EmptyState
+              title={COPY.noPaymentsTitle}
+              description={COPY.noPaymentsDescription}
+              testID="business-no-payments"
+            />
+          )}
+        </View>
         <Button
           label={COPY.editName}
           variant="secondary"
@@ -355,12 +592,23 @@ export function Business({ offline, onRetry, onSignOut, now = () => new Date() }
     <Screen
       edges={EDGES}
       testID="business"
+      ref={page}
       onRefresh={data === undefined || offline ? undefined : () => query.refetch()}
     >
       {toast && open === null ? (
         <Toast key={toast.count} message={toast.text} testID="business-toast" />
       ) : null}
-      {gone ? <InlineAlert message={BUSINESS_PHONE.gone} testID="business-gone" /> : null}
+      {receiptNotice && open === null ? (
+        <InlineAlert
+          haptic={false}
+          tone={receiptNotice.tone}
+          message={receiptNotice.message}
+          // Said by `useReceiptNoticeShown`, after the saved toast, so once.
+          announce={false}
+          testID="business-receipt-notice"
+        />
+      ) : null}
+      {gone ? <InlineAlert message={gone} testID="business-gone" /> : null}
       {body()}
       <SheetModal
         visible={open !== null}
@@ -374,14 +622,21 @@ export function Business({ offline, onRetry, onSignOut, now = () => new Date() }
           </Screen>
         ) : null}
         <ConfirmDialog
-          visible={asking && open?.kind === "cost"}
-          title={deleteBusinessCostTitle(open?.kind === "cost" ? open.cost.name : "")}
-          message={BUSINESS_CONFIRM.deleteDescription}
-          confirmLabel={BUSINESS_CONFIRM.delete}
+          visible={asking && openRecord !== null}
+          title={deleteBusinessCostTitle(openRecord?.name ?? "")}
+          message={
+            open?.kind === "payment"
+              ? BUSINESS_CONFIRM.deletePaymentDescription
+              : BUSINESS_CONFIRM.deleteDescription
+          }
+          confirmLabel={
+            open?.kind === "payment" ? BUSINESS_CONFIRM.deletePayment : BUSINESS_CONFIRM.delete
+          }
           onConfirm={() => {
             setAsking(false);
-            if (open?.kind === "cost") {
-              void send({ intent: "delete-cost", id: open.cost.id });
+            if (openRecord) {
+              const intent = open?.kind === "payment" ? "delete-payment" : "delete-cost";
+              void send({ intent, id: openRecord.id });
             }
           }}
           onCancel={() => setAsking(false)}
@@ -400,6 +655,14 @@ function withLatest(
     // None once the business itself is gone, so the next save starts it again.
     return { ...form, version: latest?.business?.updatedAt };
   }
+  if (form?.kind === "payment") {
+    const payment = latest?.payments.find((p) => p.id === form.payment.id);
+    return payment ? { kind: "payment", payment, version: payment.updatedAt } : form;
+  }
   const cost = form?.kind === "cost" && latest?.costs.find((c) => c.id === form.cost.id);
   return cost ? { kind: "cost", cost, version: cost.updatedAt } : form;
 }
+
+/** Whether a cost or a payment is still there. */
+const holds = ({ costs, payments }: BusinessOverviewResponse, id: string) =>
+  costs.some((c) => c.id === id) || payments.some((p) => p.id === id);

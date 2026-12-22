@@ -34,6 +34,12 @@ export interface PriceOptions {
   rates?: RateStart;
 }
 
+/** The rate a saved price was kept with, as if the person had typed it. */
+function savedRate(original: OriginalPrice | null) {
+  const rate = original?.rate ?? null;
+  return rate === null ? null : { rate };
+}
+
 /**
  * An amount as it is typed: in your own currency, or in another with either a rate or what the bank
  * charged. `CurrencyFields` draws all but the amount.
@@ -45,13 +51,20 @@ export function usePrice({ ownCurrency, saved, optional = false, rates }: PriceO
   const [asked, setAsked] = useState<number | null>(original?.amount ?? saved?.amount ?? null);
   const [byRate, setByRate] = useState(original ? (original.rate ?? null) !== null : true);
   // Null until the person changes the rate: until then it follows the currency and the date.
-  const [typedRate, setTypedRate] = useState<{ rate: number | null } | null>(() => {
-    const rate = original?.rate ?? null;
-    return rate === null ? null : { rate };
-  });
+  const [typedRate, setTypedRate] = useState<{ rate: number | null } | null>(savedRate(original));
   // As the form opened, so a cost somebody else adds meanwhile never changes the rate shown.
   const [costs] = useState(rates?.costs ?? []);
   const [charged, setCharged] = useState<number | null>(original ? (saved?.amount ?? null) : null);
+
+  /** Starts the price again from another one. */
+  const fill = (from: PriceOptions["saved"]) => {
+    const other = from?.original ?? null;
+    setCurrency(other?.currency ?? ownCurrency);
+    setAsked(other?.amount ?? from?.amount ?? null);
+    setByRate(other ? (other.rate ?? null) !== null : true);
+    setTypedRate(savedRate(other));
+    setCharged(other ? (from?.amount ?? null) : null);
+  };
 
   const abroad = currency !== ownCurrency;
   const day = rates?.day ?? null;
@@ -74,6 +87,7 @@ export function usePrice({ ownCurrency, saved, optional = false, rates }: PriceO
   const { rate } = offered;
 
   return {
+    fill,
     ...readPrice({
       ownCurrency,
       currency,

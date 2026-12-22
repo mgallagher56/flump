@@ -23,18 +23,18 @@ import type { ApiClient } from "@flump/api-client";
 import {
   CreateTaxRecordRequest,
   DeleteTaxRecordResponse,
-  etagFor,
-  RECEIPT_ERROR_CODES,
-  RECEIPT_FILENAME_HEADER,
   TaxRecordDto,
   UpdateTaxRecordRequest,
 } from "@flump/api-contract";
-import { RECEIPT } from "@flump/copy/selfAssessment";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useApi, useReceiptDevice } from "./ApiProvider";
+import { ifMatchFor } from "./profile";
 import { queryKeys } from "./queryKeys";
+import { taxReceiptPath } from "./receiptFiles";
 import type { ReadyReceipt } from "./receiptFiles";
+import { uploadReceiptTo } from "./receiptUpload";
+import type { ReceiptUploadProblem } from "./receiptUpload";
 import { writeAnswer } from "./writeAnswer";
 
 /**
@@ -192,14 +192,6 @@ function taxRecordBody(values: TaxRecordValues) {
   };
 }
 
-/** Web's `versionEtag`: the `If-Match` for a version, or none when it is missing or not a date. */
-function ifMatchFor(updatedAt: string | null | undefined): string | undefined {
-  if (typeof updatedAt !== "string" || Number.isNaN(Date.parse(updatedAt))) {
-    return undefined;
-  }
-  return etagFor(updatedAt);
-}
-
 /**
  * `POST /tax-records`. Throws before sending a body the contract refuses, or a BackendError. The
  * caller names the Idempotency-Key (one per add, the same on its retries).
@@ -243,55 +235,6 @@ async function updateTaxRecord(
   return asRecord(saved);
 }
 
-/**
- * `PUT /tax-records/:id/receipt` with the file's bytes, its type, its name percent-encoded in
- * `X-Receipt-Filename` and the record's version as `If-Match`. Answers with the saved record.
- */
-async function putReceipt(
-  api: ApiClient | null,
-  id: string,
-  file: ReadyReceipt,
-  bytes: Blob,
-  updatedAt: string | null | undefined,
-): Promise<AppTaxRecord> {
-  const ifMatch = ifMatchFor(updatedAt);
-  const saved = await need(api).request(`/tax-records/${encodeURIComponent(id)}/receipt`, {
-    method: "PUT",
-    upload: {
-      bytes,
-      contentType: file.mimeType,
-      headers: { [RECEIPT_FILENAME_HEADER]: encodeURIComponent(file.name) },
-    },
-    schema: AppTaxRecordRow,
-    ...(ifMatch && { ifMatch }),
-  });
-  return asRecord(saved);
-}
-
-const PLUS_REQUIRED = "plus_required";
-const PLAN_LIMIT_REACHED = "plan_limit_reached";
-
-/** Web's `isPlusRefusal`: a 403 for a Flump Plus feature or a free-plan limit. */
-const isPlusRefusal = (error: unknown) =>
-  error instanceof BackendError &&
-  error.status === 403 &&
-  (error.code === PLUS_REQUIRED || error.code === PLAN_LIMIT_REACHED);
-
-/** Web's `receiptUploadError`: why the receipt alone did not save, never a code or server words. */
-function receiptUploadError(error: unknown): string {
-  const code = error instanceof BackendError ? error.code : undefined;
-  if (code === RECEIPT_ERROR_CODES.tooLarge || code === "payload_too_large") {
-    return RECEIPT.uploadTooLarge;
-  }
-  if (code === RECEIPT_ERROR_CODES.allowanceFull) {
-    return RECEIPT.uploadAllowanceFull;
-  }
-  if (code === "unsupported_media_type") {
-    return RECEIPT.uploadUnreadable;
-  }
-  return RECEIPT.uploadFailed;
-}
-
 /** `DELETE /tax-records/:id`. An empty answer is a delete too. */
 async function deleteTaxRecord(api: ApiClient | null, id: string): Promise<void> {
   await need(api).request(`/tax-records/${encodeURIComponent(id)}`, {
@@ -307,14 +250,8 @@ async function deleteTaxRecord(api: ApiClient | null, id: string): Promise<void>
  */
 type TaxRecordWriteResult = "saved" | "conflict" | "failed";
 
-/**
- * How a receipt upload ended, for a record that saved: saved, a note (Flump Plus: the free plan's
- * receipts are used up) or an error, each in web's words.
- */
-export type ReceiptUploadResult =
-  | { kind: "saved" }
-  | { kind: "note"; message: string }
-  | { kind: "error"; message: string };
+/** How a receipt upload ended, for a record that saved. */
+export type ReceiptUploadResult = { kind: "saved" } | ReceiptUploadProblem;
 
 /** A record write's result, and the saved record's id when it saved (for its receipt). */
 export interface TaxRecordSaved {
@@ -421,23 +358,18 @@ export function useTaxRecordWrites(): TaxRecordWrites {
       const current = queryClient
         .getQueryData<Array<AppTaxRecord>>(key)
         ?.find((row) => row.id === id);
-      try {
-        if (!receipts) {
-          throw new Error("No receipt device");
-        }
-        const bytes = await receipts.bytesOf(file.uri);
-        const saved = await putReceipt(receipts.uploadApi, id, file, bytes, current?.updatedAt);
-        await setRows((rows) => rows.map((row) => (row.id === id ? saved : row)));
-        return { kind: "saved" };
-      } catch (error) {
-        if (isPlusRefusal(error)) {
-          return { kind: "note", message: RECEIPT.plusNote };
-        }
-        return { kind: "error", message: receiptUploadError(error) };
-      } finally {
-        // Saved, refused or failed, the upload is over: the file and the picker's copy go.
-        await receipts?.discardChosen(file).catch(() => undefined);
+      const result = await uploadReceiptTo(receipts, {
+        path: taxReceiptPath(id),
+        file,
+        version: current?.updatedAt,
+        schema: AppTaxRecordRow,
+      });
+      if (result.kind !== "saved") {
+        return result;
       }
+      const saved = asRecord(result.answer);
+      await setRows((rows) => rows.map((row) => (row.id === id ? saved : row)));
+      return { kind: "saved" };
     },
     [queryClient, receipts, setRows],
   );
