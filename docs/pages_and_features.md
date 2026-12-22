@@ -412,6 +412,7 @@ Always-on page under **Income** (`AUTH_NAV_ROUTES`), headed Income (owner, 20 De
 Shows UK take-home pay from the saved salary and profile (`TakeHomeCalculator`, `salaryProfileFirst`) with its breakdown (for pay that is not monthly, the details also give one pay day's take-home and, except for pay twice a month, say the monthly figures are for an average month: `PayDayFigures`); for hourly pay, an hours log (`HoursLog`, `/v1/user-profile/pay-hours`) where weeks or months of hours are logged and removed (each saying "Hours logged." or "Hours removed." once it goes through), and the salary uses their 13-week average over the usual hours; and estimates an increase or decrease in pay (`PayChangeTool`) with the changes in each part.
 The hero is tagged "Estimated"; "Show details" holds the monthly table (and the pay day line for pay that is not monthly).
 In the UK a closed **Child Benefit** section (`ChildBenefit`, 22 December 2026) estimates what Child Benefit pays a year for a number of children and the High Income Child Benefit Charge on the higher income of the household, starting from saved pay; only the number of children is saved, on Save.
+Behind the `parentalLeave` switch (off by default, UK only), a closed "Parental leave pay" section (`ParentalLeavePlanner`) sits under "Estimate a change": it shows take-home pay month by month during leave beside usual pay, saves and sends nothing typed, and does not say who qualifies. The phone's Income tab shows the same.
 
 #### `/app/self-assessment`
 
