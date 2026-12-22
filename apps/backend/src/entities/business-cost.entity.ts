@@ -6,8 +6,10 @@ import { numericTransformer } from "./numeric.transformer";
  * One thing a business pays for, as typed. Totals and next dates are worked out by the finance
  * engine when they are shown, never stored. The foreign key is declared in the migration, on the
  * business and its owner together, so a cost can never hang on somebody else's business.
+ * The pair of id and owner is unique so that a payment's foreign key can cover both.
  */
 @Entity("business_costs")
+@Index("UQ_business_costs_id_user", ["id", "userId"], { unique: true })
 @Index("IDX_business_costs_user", ["userId"])
 @Index("IDX_business_costs_business", ["businessId", "userId"])
 @Check("CHK_business_costs_frequency", `"frequency" IN ('monthly', 'yearly', 'once', 'as-you-go')`)

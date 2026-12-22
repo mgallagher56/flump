@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import "reflect-metadata";
 import { AccountExportDocument } from "@flump/api-contract";
+import { encryptReceiptBytes } from "@flump/banking/server";
 import { Logger } from "@nestjs/common";
 import { DataSource, Repository } from "typeorm";
 import type { DataSourceOptions } from "typeorm";
@@ -30,6 +31,7 @@ import { BankConnection } from "../../entities/bank-connection.entity";
 import { BankOAuthState } from "../../entities/bank-oauth-state.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { BusinessCost } from "../../entities/business-cost.entity";
+import { BusinessPayment } from "../../entities/business-payment.entity";
 import { Business } from "../../entities/business.entity";
 import { CheckInReminderConsent } from "../../entities/check-in-reminder-consent.entity";
 import { CheckInReminderSend } from "../../entities/check-in-reminder-send.entity";
@@ -295,7 +297,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       }),
     );
     const business = await m.save(m.create(Business, { userId, name: `${label} Ltd` }));
-    await m.save(
+    const businessCost = await m.save(
       m.create(BusinessCost, {
         userId,
         businessId: business.id,
@@ -309,6 +311,24 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
         status: "active",
         dueDate: "2026-05-03",
         sharePercent: 60,
+        notes: null,
+      }),
+    );
+    await m.save(
+      m.create(BusinessPayment, {
+        userId,
+        businessId: business.id,
+        costId: businessCost.id,
+        name: `${label} hosting`,
+        paidTo: "Railway",
+        amount: 15.33,
+        originalAmount: 20,
+        originalCurrency: "USD",
+        rate: 1.305,
+        paidOn: "2026-05-03",
+        paidBy: "owner",
+        sharePercent: 60,
+        repaidOn: null,
         notes: null,
       }),
     );
@@ -1143,6 +1163,57 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(receiptStore.objects.has(keyB)).toBe(true);
   });
 
+  it("exports a business payment's receipt, and deletes the file with the account", async () => {
+    await seed(USER_A, "A");
+    const payments = ds.getRepository(BusinessPayment);
+    const plain = await payments.findOneByOrFail({ userId: USER_A });
+    const key = newReceiptKey();
+    const { id } = await payments.save(
+      payments.create({
+        userId: USER_A,
+        businessId: plain.businessId,
+        name: "A domain",
+        amount: 59.99,
+        paidOn: "2026-12-07",
+        paidBy: "business",
+        receiptKey: key,
+        receiptSize: 8,
+        receiptFilename: "domain.pdf",
+        receiptMimeType: "application/pdf",
+        receiptAttachedAt: new Date(),
+      }),
+    );
+    const pdf = Buffer.from("%PDF-1.7");
+    await receiptStore.put(key, encryptReceiptBytes(pdf, id));
+    const receiptData = `data:application/pdf;base64,${pdf.toString("base64")}`;
+
+    const doc = AccountExportDocument.parse(JSON.parse(await exportFor(USER_A)));
+    // The payment with a file comes after the one without.
+    expect(doc.businessPayments).toMatchObject([
+      { id: plain.id, paidBy: "owner", receiptFilename: null, receiptData: null },
+      { id, costId: null, receiptFilename: "domain.pdf", receiptData },
+    ]);
+    const csv = async (section?: "businessPayments") => {
+      const chunks: Array<string> = [];
+      await exporter.writeCsvExport(USER_A, async (chunk) => void chunks.push(chunk), { section });
+      return chunks.join("");
+    };
+    const alone = await csv("businessPayments");
+    expect(alone).toContain(receiptData);
+    expect(alone).toContain(plain.id);
+    // The spreadsheet lists both payments too, and says where the file is.
+    const [listed = ""] = (await csv()).split("\r\nsection,businessPayments\r\n").slice(1);
+    const rows = listed.split("\r\n\r\n")[0]?.split("\r\n").slice(1) ?? [];
+    expect(rows.map((row) => row.split(",")[0])).toEqual([plain.id, id]);
+    expect(at(rows, 1)).toContain("Receipt file. The JSON file has it.");
+    expect(listed).not.toContain(receiptData);
+
+    await deletion.deleteAccount(USER_A);
+    expect(await payments.countBy({ userId: USER_A })).toBe(0);
+    await receiptCleanup.drain();
+    expect(receiptStore.objects.has(key)).toBe(false);
+  });
+
   it("also removes history and transactions keyed to the user's accounts under another user_id", async () => {
     await seed(USER_A, "A");
     const account = at(await ds.getRepository(Account).findBy({ userId: USER_A }), 0);
@@ -1762,6 +1833,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       work_log_entries: 0,
       work_timers: 0,
       business_costs: 0,
+      business_payments: 0,
       businesses: 0,
       pay_hours: 0,
       // A note sent about the app is not financial data: a reset keeps it.

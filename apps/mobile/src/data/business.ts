@@ -13,6 +13,7 @@ import {
   BusinessCostRemovedResponse,
   BusinessDto,
   BusinessOverviewResponse,
+  BusinessPaymentDto,
   SaveBusinessCostRequest,
   SaveBusinessRequest,
 } from "@flump/api-contract";
@@ -27,9 +28,13 @@ import { queryKeys } from "./queryKeys";
 const Cost = BusinessCostDto.extend({
   original: BusinessCostDto.shape.original.unwrap().strip().nullable(),
 }).strip();
+const Payment = BusinessPaymentDto.extend({
+  original: BusinessPaymentDto.shape.original.unwrap().strip().nullable(),
+}).strip();
 const Overview = BusinessOverviewResponse.extend({
   business: BusinessDto.strip().nullable(),
   costs: Cost.array(),
+  payments: Payment.array(),
 }).strip();
 const Answer = BusinessCostRemovedResponse.partial().loose();
 

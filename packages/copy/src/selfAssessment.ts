@@ -633,6 +633,7 @@ export const RECEIPT = {
   imageSizeError: "We could not make this image small enough. Try another file.",
   preparing: "Getting the file ready.",
   remove: "Remove receipt",
+  upload: "Upload a file",
   takePhoto: "Take a photo",
   chooseFromDrive: "Choose from Google Drive",
   openInDrive: "Open in Google Drive",
@@ -657,6 +658,10 @@ export const RECEIPT = {
     "We saved the record but not the receipt, because this file would take you past your receipt space. Remove a receipt you no longer need, then try again.",
   uploadUnreadable:
     "We saved the record but not the receipt, because we could not read the file. Try a PNG, JPEG, WebP or PDF file.",
+  uploadConflict:
+    "We saved the record, but it changed while its receipt was on the way. Open it to check whether the receipt is there.",
+  /** Taking a saved receipt off failed, for a record that did save. */
+  removeFailed: "We saved the record but could not remove its receipt. Try again.",
   uploadFailed:
     "We saved the record but not the receipt. Edit the record to add the receipt again.",
   /** Phone. With the free allowance of 20, which web's `plusCopy.test.ts` pins to web's own. */

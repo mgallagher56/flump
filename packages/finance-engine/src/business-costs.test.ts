@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   businessCostTotals,
+  businessPaymentTotals,
   businessShare,
   groupBusinessCosts,
   nextBusinessCostDate,
@@ -147,5 +148,26 @@ describe("groupBusinessCosts", () => {
       ["a", 10],
       ["b", null],
     ]);
+  });
+});
+
+describe("businessPaymentTotals", () => {
+  it("owes the owner only for what they paid and have not had back", () => {
+    expect(
+      businessPaymentTotals([
+        { amount: 180, paidBy: "owner", sharePercent: 60, repaidOn: null },
+        { amount: 4.6, paidBy: "owner" },
+        { amount: 50, paidBy: "owner", repaidOn: "2026-12-22" },
+        { amount: 59.99, paidBy: "business" },
+      ]),
+      // Paid: 60% of 180.00 = 108.00, + 4.60 + 50.00 + 59.99 = 222.59. Owed: 108.00 + 4.60.
+    ).toEqual({ paid: 222.59, owedBack: 112.6, owedCount: 2 });
+  });
+
+  it("rounds each payment before it adds them", () => {
+    // 33% of £9.99 = £3.2967, so £3.30 each: £9.90 (not £9.89).
+    const payment = { amount: 9.99, paidBy: "owner", sharePercent: 33 } as const;
+    expect(businessPaymentTotals([payment, payment, payment]).owedBack).toBe(9.9);
+    expect(businessPaymentTotals([])).toEqual({ paid: 0, owedBack: 0, owedCount: 0 });
   });
 });

@@ -12,6 +12,7 @@ import type {
   BusinessCostRow,
   BusinessCostStatus,
   BusinessCostInput,
+  BusinessPaymentInput,
 } from "@flump/finance-engine/business-costs";
 
 export const BUSINESS_PAGE = {
@@ -35,6 +36,15 @@ export const BUSINESS_PAGE = {
   noActiveTitle: "No active costs",
   noActiveDescription: "Add what the company pays for, such as software, insurance or fees.",
   varies: "Varies",
+  addPayment: "Add a payment",
+  owedTitle: "Owed back to you",
+  owedDescription:
+    "The business's part of what you paid with your own money and have not marked as paid back.",
+  repay: "Mark as paid back",
+  paymentsTitle: "Payments",
+  noPaymentsTitle: "No payments yet",
+  noPaymentsDescription: "Add what has been paid, with its receipt if you have one.",
+  owed: "owed back to you",
 } as const;
 
 export const BUSINESS_NAME_FORM = {
@@ -70,6 +80,49 @@ export const BUSINESS_COST_FORM = {
   delete: "Delete cost",
   cancel: "Cancel",
 } as const;
+
+export const BUSINESS_PAYMENT_FORM = {
+  addTitle: "Add a payment",
+  editTitle: "Edit payment",
+  cost: "Which cost is it for?",
+  noCost: "None of these",
+  name: "What was it for?",
+  nameMissing: "Enter what it was for.",
+  paidOn: "Date paid",
+  paidOnMissing: "Enter the full date it was paid.",
+  paidBy: "Who paid?",
+  repaidOn: "Date the business paid you back",
+  repaidHint: "Leave it empty until it has.",
+  receipt: "Receipt",
+  viewReceipt: "View",
+  delete: "Delete payment",
+} as const;
+
+export const BUSINESS_PAID_BY: Record<BusinessPaymentInput["paidBy"], string> = {
+  business: "The business",
+  owner: "Me",
+};
+
+export const BUSINESS_REPAY_FORM = {
+  title: "Mark as paid back",
+  date: "Date the business paid you back",
+  dateMissing: "Enter the full date it paid you back.",
+  part: "If only some of it was paid back, open each of those payments and add the date there.",
+  save: "Mark as paid back",
+} as const;
+
+const paymentCount = (payments: number) => `${payments} ${payments === 1 ? "payment" : "payments"}`;
+
+/** "£46.20 for 3 payments". */
+export const businessOwedLine = (money: string, payments: number) =>
+  `${money} for ${paymentCount(payments)}`;
+
+/** "£1,204.10 paid so far, in 12 payments". */
+export const businessPaidLine = (money: string, payments: number) =>
+  `${money} paid so far, in ${paymentCount(payments)}.`;
+
+/** The label of the one figure that is owed: "3 payments you made". */
+export const businessOwedLabel = (payments: number) => `${paymentCount(payments)} you made`;
 
 export const BUSINESS_FREQUENCY: Record<BusinessCostFrequency, string> = {
   monthly: "Every month",
@@ -111,22 +164,57 @@ export function businessCostLine(
 ): string {
   const { cost, nextDate } = row;
   const repeats = cost.frequency === "monthly" || cost.frequency === "yearly";
-  const parts = [
+  return sentence([
     cost.paidTo ? `paid to ${cost.paidTo}` : null,
     nextDate ? `${repeats ? "next due" : "due"} ${write.date(nextDate)}` : null,
-    cost.original ? `priced at ${write.money(cost.original.amount, cost.original.currency)}` : null,
-    cost.sharePercent && typeof cost.amount === "number"
-      ? `${cost.sharePercent}% of ${write.money(cost.amount)}`
-      : null,
-  ].filter((part) => part !== null);
-  const line = parts.join(", ");
-  return line.charAt(0).toUpperCase() + line.slice(1);
+    ...howItCameAbout(cost, write.money),
+  ]);
 }
+
+const sentence = (parts: ReadonlyArray<string | null>): string => {
+  const line = parts.filter((part) => part !== null).join(", ");
+  return line.charAt(0).toUpperCase() + line.slice(1);
+};
+
+const howItCameAbout = (
+  priced: {
+    amount?: number | null | undefined;
+    sharePercent?: number | null | undefined;
+    original?: { amount: number; currency: string } | null | undefined;
+  },
+  money: (amount: number, currency?: string) => string,
+) => [
+  priced.original ? `priced at ${money(priced.original.amount, priced.original.currency)}` : null,
+  priced.sharePercent && typeof priced.amount === "number"
+    ? `${priced.sharePercent}% of ${money(priced.amount)}`
+    : null,
+];
+
+/** What is said under a payment's name: "Paid 3 Dec 2026 to Railway, priced at US$5.00, with a receipt". */
+export const businessPaymentLine = (
+  payment: BusinessPaymentInput & {
+    paidOn: string;
+    paidTo?: string | null;
+    original?: { amount: number; currency: string } | null;
+    receiptFilename?: string | null;
+  },
+  write: { money: (amount: number, currency?: string) => string; date: (date: string) => string },
+): string =>
+  sentence([
+    `paid ${write.date(payment.paidOn)}${payment.paidTo ? ` to ${payment.paidTo}` : ""}`,
+    ...howItCameAbout(payment, write.money),
+    payment.receiptFilename ? "with a receipt" : null,
+  ]);
+
+/** Said under the amount of a payment the person made: what became of it. */
+export const businessRepaidLine = (date: string) => `paid back ${date}`;
 
 export const BUSINESS_CONFIRM = {
   deleteDescription:
     "It goes for good. If you have stopped paying it, you can mark it as ended instead and keep the record.",
   delete: "Delete cost",
+  deletePaymentDescription: "It goes for good, and so does its receipt.",
+  deletePayment: "Delete payment",
 } as const;
 export const deleteBusinessCostTitle = (name: string) => `Delete ${name}?`;
 
@@ -149,7 +237,14 @@ export const BUSINESS_SAVED = {
   "add-cost": "Cost added",
   "update-cost": "Cost saved",
   "delete-cost": "Cost deleted",
+  "add-payment": "Payment added",
+  "update-payment": "Payment saved",
+  "delete-payment": "Payment deleted",
+  "repay-payments": "Marked as paid back",
 } as const;
+
+/** In place of the above when the payment was saved and something went wrong with its receipt. */
+export const BUSINESS_RECEIPT_CHECK = "Payment saved. Check its receipt.";
 
 /** The server refused a change. The page has already reloaded by the time this shows. */
 const BUSINESS_REFUSED =
@@ -161,7 +256,23 @@ const BUSINESS_REFUSED =
 const BUSINESS_ADD_REFUSED =
   "This cost was not added. It may already be in your costs, so check there first. You can keep up to 500.";
 
-export const businessRefusedLine = (intent: string | undefined, status?: number): string =>
-  intent === "add-cost" && (status === 409 || status === 422)
-    ? BUSINESS_ADD_REFUSED
-    : BUSINESS_REFUSED;
+/** The same for a payment: `BUSINESS_PAYMENTS_MAX`. */
+const BUSINESS_ADD_PAYMENT_REFUSED =
+  "This payment was not added. It may already be in your payments, so check there first. You can keep up to 2,000.";
+
+/** Also said when it was marked the first time and the answer to that was lost. */
+const BUSINESS_REPAY_REFUSED =
+  "What you are owed had already changed, so this did not mark anything. The page now shows the latest, so check it first.";
+
+export const businessRefusedLine = (intent: string | undefined, status?: number): string => {
+  if (status !== 409 && status !== 422) {
+    return BUSINESS_REFUSED;
+  }
+  if (intent === "add-cost") {
+    return BUSINESS_ADD_REFUSED;
+  }
+  if (intent === "repay-payments") {
+    return BUSINESS_REPAY_REFUSED;
+  }
+  return intent === "add-payment" ? BUSINESS_ADD_PAYMENT_REFUSED : BUSINESS_REFUSED;
+};

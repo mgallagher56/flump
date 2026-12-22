@@ -1,21 +1,11 @@
-import {
-  DRIVE_FILE_ID_PATTERN,
-  MAX_BULK_TAX_RECORDS as CONTRACT_MAX_BULK_TAX_RECORDS,
-} from "@flump/api-contract";
+import { MAX_BULK_TAX_RECORDS as CONTRACT_MAX_BULK_TAX_RECORDS } from "@flump/api-contract";
 import type {
   CreateTaxRecordRequest,
-  ReceiptMimeType,
   TaxRecordCap,
   UpdateTaxRecordRequest,
 } from "@flump/api-contract";
 import { decryptReceiptData, isEncryptedToken } from "@flump/banking/server";
-import {
-  BadRequestException,
-  Inject,
-  Injectable,
-  NotFoundException,
-  ServiceUnavailableException,
-} from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import type { EntityManager } from "typeorm";
@@ -25,26 +15,14 @@ import { keysetPage } from "../../contract/pagination";
 import type { KeysetOrder, Page, PageRequest } from "../../contract/pagination";
 import { Account } from "../../entities/account.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
+import { assertReceiptAllowance } from "../../receipts/receipt-allowance";
 import { ReceiptCleanup } from "../../receipts/receipt-cleanup";
+import { readStoredReceipt, storeReceipt } from "../../receipts/receipt-files";
+import type { ReceiptFile, ReceiptUpload } from "../../receipts/receipt-files";
 import { RECEIPT_OBJECT_STORE } from "../../receipts/receipt-object-store";
 import type { ReceiptObjectStore } from "../../receipts/receipt-object-store";
+import { sniffReceiptMime, validateReceipt } from "../../security/receipt-validation";
 import {
-  abandonReceiptKey,
-  claimReceiptKey,
-  getReceiptObject,
-  putReceiptObject,
-  ReceiptReservationLostError,
-  reserveReceiptKey,
-} from "../../receipts/receipt-objects";
-import {
-  receiptBytes,
-  sniffReceiptMime,
-  validateReceipt,
-  validateReceiptFilename,
-  validateReceiptUpload,
-} from "../../security/receipt-validation";
-import {
-  assertReceiptAllowance,
   assertTaxAccountLinks,
   createTaxRecordWith,
   isIsoCalendarDate,
@@ -67,13 +45,6 @@ const TAX_ORDER: KeysetOrder = {
   ],
   direction: "DESC",
 };
-
-/** A stored receipt that passed re-validation, ready to stream. */
-export interface ReceiptFile {
-  bytes: Buffer;
-  type: string;
-  filename: string | null;
-}
 
 /**
  * Maximum tax records (and capPreviousRecordIds items) accepted by one `POST tax-records/bulk`
@@ -117,58 +88,6 @@ export const toTaxRecordResponse = (record: TaxRecord): TaxRecordResponse => {
     hasReceipt,
   };
 };
-
-/** The file name a receipt upload carries, else `receipt.<ext>` for its type. */
-const EXTENSION: Record<ReceiptMimeType, string> = {
-  "image/png": "png",
-  "image/jpeg": "jpg",
-  "image/webp": "webp",
-  "application/pdf": "pdf",
-};
-
-/** The upload's file name from its percent-encoded header; 400 when it does not decode or fails. */
-const receiptFilenameFrom = (header: unknown, mime: ReceiptMimeType): string => {
-  if (header === undefined || header === null || header === "") {
-    return `receipt.${EXTENSION[mime]}`;
-  }
-  // A repeated header arrives as a list: refused like any other malformed name.
-  if (typeof header !== "string") {
-    throw new BadRequestException("Invalid receipt filename");
-  }
-  let name: string;
-  try {
-    name = decodeURIComponent(header);
-  } catch {
-    throw new BadRequestException("Invalid receipt filename");
-  }
-  validateReceiptFilename(name);
-  return name;
-};
-
-/**
- * The Drive file id from `X-Receipt-Drive-File-Id`, else null (a file from the device); 400 when
- * it is not a Drive id's shape. The id is only a link back: the bytes are checked as any upload.
- */
-const receiptDriveFileIdFrom = (header: unknown): string | null => {
-  if (header === undefined || header === null || header === "") {
-    return null;
-  }
-  // A repeated header arrives as a list: refused like any other malformed id.
-  if (typeof header !== "string" || !DRIVE_FILE_ID_PATTERN.test(header)) {
-    throw new BadRequestException("Invalid Google Drive file id");
-  }
-  return header;
-};
-
-/** One receipt upload, as `PUT tax-records/:id/receipt` receives it. */
-export interface ReceiptUpload {
-  body: unknown;
-  contentType: unknown;
-  filenameHeader: unknown;
-  /** `X-Receipt-Drive-File-Id`, when the file was picked from Google Drive. */
-  driveFileIdHeader?: unknown;
-  expected: Date | undefined;
-}
 
 export interface BulkTaxRecordsBody {
   records: Array<Partial<TaxRecord>>;
@@ -285,18 +204,7 @@ export class TaxService {
     });
     const notFound = new NotFoundException("Receipt not found");
     if (record?.receiptKey) {
-      let bytes: Buffer | null;
-      try {
-        bytes = await getReceiptObject(this.receiptStore, record.receiptKey, record.id);
-      } catch {
-        // The bucket failed or timed out: the receipt may well be there, so not a 404.
-        throw new ServiceUnavailableException("Receipts cannot be read just now. Try again.");
-      }
-      const type = bytes ? sniffReceiptMime(bytes) : null;
-      if (!bytes || !type) {
-        throw notFound;
-      }
-      return { bytes, type, filename: record.receiptFilename ?? null };
+      return readStoredReceipt(this.receiptStore, record.receiptKey, record);
     }
     if (!record?.receiptData) {
       throw notFound;
@@ -305,59 +213,41 @@ export class TaxService {
   }
 
   /**
-   * Stores an uploaded receipt (`PUT tax-records/:id/receipt`): checks type, size and name, then
-   * the record and the allowance (a quick refusal before any upload), encrypts the bytes for the
-   * record, writes them under a new opaque key and saves the key on the record. The key is queued
-   * for deletion before the write, and the save removes that entry in its own transaction, so an
-   * object whose save failed (or never ran) is deleted by the clean-up.
+   * Stores an uploaded receipt (`PUT tax-records/:id/receipt`) through `storeReceipt`: the record,
+   * the allowance and the plan limit are checked before any upload, and again as it is saved.
    */
   async uploadReceipt(userId: string, id: string, upload: ReceiptUpload): Promise<TaxRecord> {
-    const bytes = receiptBytes(upload.body);
-    const mimeType = validateReceiptUpload(bytes, upload.contentType);
-    const filename = receiptFilenameFrom(upload.filenameHeader, mimeType);
-    const driveFileId = receiptDriveFileIdFrom(upload.driveFileIdHeader);
     const manager = this.taxRecordRepository.manager;
-    if (!(await this.taxRecordRepository.exists({ where: { id, userId } }))) {
-      throw new NotFoundException("Tax record not found");
-    }
-    await assertReceiptAllowance(manager, userId, id, bytes.length);
-    await this.planService.assertWithinLimit(userId, "receipts_per_tax_year", {
-      manager,
-      taxRecordId: id,
-    });
-
-    const reservation = await reserveReceiptKey(manager);
-    const { key } = reservation;
-    try {
-      await putReceiptObject(this.receiptStore, key, id, bytes);
-      const { record, replaced } = await manager.transaction(async (em) => {
-        const saved = await saveTaxRecordReceiptIn(
-          em,
-          userId,
-          id,
-          { key, size: bytes.length, mimeType, filename, driveFileId },
-          upload.expected,
-          (txEm) =>
-            this.planService.assertWithinLimit(userId, "receipts_per_tax_year", {
-              manager: txEm,
-              taxRecordId: id,
-            }),
-        );
-        await claimReceiptKey(em, reservation);
-        return saved;
+    const checkPlan = (em: EntityManager) =>
+      this.planService.assertWithinLimit(userId, "receipts_per_tax_year", {
+        manager: em,
+        receiptOn: id,
       });
-      if (replaced) {
-        this.receiptCleanup.kick();
-      }
-      return record;
-    } catch (error) {
-      await abandonReceiptKey(manager, key);
-      this.receiptCleanup.kick();
-      if (error instanceof ReceiptReservationLostError) {
-        throw new ServiceUnavailableException("The receipt upload took too long. Try again.");
-      }
-      throw error;
-    }
+    return storeReceipt(
+      { manager, store: this.receiptStore, cleanup: this.receiptCleanup },
+      id,
+      upload,
+      {
+        check: async (size) => {
+          if (!(await this.taxRecordRepository.exists({ where: { id, userId } }))) {
+            throw new NotFoundException("Tax record not found");
+          }
+          await assertReceiptAllowance(manager, userId, id, size);
+          await checkPlan(manager);
+        },
+        save: async (em, receipt) => {
+          const saved = await saveTaxRecordReceiptIn(
+            em,
+            userId,
+            id,
+            receipt,
+            upload.expected,
+            checkPlan,
+          );
+          return { row: saved.record, replaced: saved.replaced };
+        },
+      },
+    );
   }
 
   async createRecord(userId: string, body: CreateTaxRecordRequest): Promise<TaxRecordResponse> {

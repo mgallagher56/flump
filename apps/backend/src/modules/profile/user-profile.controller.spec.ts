@@ -343,6 +343,7 @@ describe("UserProfileController", () => {
         invoices: 0,
         invoicingSettings: 0,
         businessCosts: 0,
+        businessPayments: 0,
         businesses: 0,
         taxRecords: 4,
         mcpTokens: 0,

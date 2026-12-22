@@ -577,7 +577,7 @@ describe("TaxService.uploadReceipt", () => {
     expect(assertWithinLimit).toHaveBeenCalledWith(
       "u1",
       "receipts_per_tax_year",
-      expect.objectContaining({ manager: h.manager, taxRecordId: RECORD_ID }),
+      expect.objectContaining({ manager: h.manager, receiptOn: RECORD_ID }),
     );
     expect(h.store.objects.size).toBe(0);
     expect(h.reservation()).toEqual([]);
@@ -592,7 +592,7 @@ describe("TaxService.uploadReceipt", () => {
       2,
       "u1",
       "receipts_per_tax_year",
-      expect.objectContaining({ taxRecordId: RECORD_ID, manager: expect.anything() }),
+      expect.objectContaining({ receiptOn: RECORD_ID, manager: expect.anything() }),
     );
   });
 });

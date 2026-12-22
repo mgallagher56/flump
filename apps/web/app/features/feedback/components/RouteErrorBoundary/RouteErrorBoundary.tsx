@@ -27,7 +27,7 @@ const ACCOUNT_DETAIL = /^\/app\/accounts\/[^/]+/;
 /** Dynamic routes whose segment is always a record id, whatever it looks like. */
 const ID_ROUTES: ReadonlyArray<RegExp> = [
   /^(\/app\/accounts\/)[^/]+/,
-  /^(\/app\/tax\/receipts\/)[^/]+/,
+  /^(\/app\/(?:tax|business)\/receipts\/)[^/]+/,
   /^(\/app\/split-costs\/)[^/]+/,
   // An invite token: a secret, never in a feedback subject whatever it looks like.
   /^(\/invite\/)[^/]+/,

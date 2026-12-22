@@ -2,17 +2,25 @@ import {
   BusinessCostRemovedResponse,
   BusinessCostResponse,
   BusinessOverviewResponse,
+  BusinessPaymentRemovedResponse,
+  BusinessPaymentResponse,
   BusinessResponse,
+  RepayBusinessPaymentsRequest,
+  RepayBusinessPaymentsResponse,
   SaveBusinessCostRequest,
+  SaveBusinessPaymentRequest,
   SaveBusinessRequest,
 } from "@flump/api-contract";
 import { businessRefusedLine } from "@flump/copy/business";
+import { RECEIPT } from "@flump/copy/selfAssessment";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { data } from "react-router";
+import { isPlusRefusal } from "~/features/plus/plusPrompt";
 import { londonDate } from "~/features/snapshot/snapshotModel";
 import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
-import { ifMatchFromForm, REFUSED_STATUS } from "~/services/conflict";
+import { ifMatchFromForm, REFUSED_STATUS, versionEtag } from "~/services/conflict";
+import { receiptFileFrom, receiptUpload, receiptUploadError } from "~/services/receipts.server";
 import { actionErrorResponse, throwRouteError } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
 import { BUSINESS_INTENTS } from "./business";
@@ -32,6 +40,43 @@ export async function loadBusiness(args: LoaderFunctionArgs) {
     method: "GET",
   }).catch(throwRouteError);
   return { ...overview, today: londonDate() };
+}
+
+/**
+ * Saves or takes off the receipt of a payment this action has just saved, for that version of it.
+ * The payment is saved whatever happens here, so what goes wrong is said beside a success, and
+ * sending the form again never adds the payment twice.
+ */
+async function saveReceipt(
+  accessToken: string,
+  { payment }: BusinessPaymentResponse,
+  formData: FormData,
+) {
+  const id = encodeURIComponent(payment.id);
+  const file = receiptFileFrom(formData);
+  try {
+    if (file) {
+      await backendFetch(`/business/payments/${id}/receipt`, {
+        accessToken,
+        schema: BusinessPaymentResponse,
+        method: "PUT",
+        ...(await receiptUpload(file)),
+        ifMatch: versionEtag(payment.updatedAt),
+      });
+    } else if (formData.get("receiptClear") === "1" && payment.receiptFilename !== null) {
+      await backendFetch(`/business/payments/${id}/receipt`, {
+        accessToken,
+        schema: BusinessPaymentResponse,
+        method: "DELETE",
+      });
+    }
+    return {};
+  } catch (error) {
+    if (isPlusRefusal(error)) {
+      return { plusPrompt: "receipts" as const };
+    }
+    return { receiptError: file ? receiptUploadError(error) : RECEIPT.removeFailed };
+  }
 }
 
 export async function businessAction(args: ActionFunctionArgs) {
@@ -84,6 +129,43 @@ export async function businessAction(args: ActionFunctionArgs) {
           accessToken,
           schema: BusinessCostRemovedResponse,
           method: "DELETE",
+        });
+        break;
+      }
+      case "add-payment": {
+        const added = await backendFetch("/business/payments", {
+          accessToken,
+          schema: BusinessPaymentResponse,
+          method: "POST",
+          body: payloadOf(SaveBusinessPaymentRequest),
+          idempotencyKey: key,
+        });
+        return { success: true as const, ...(await saveReceipt(accessToken, added, formData)) };
+      }
+      case "update-payment": {
+        const updated = await backendFetch(`/business/payments/${id}`, {
+          accessToken,
+          schema: BusinessPaymentResponse,
+          method: "PATCH",
+          body: payloadOf(SaveBusinessPaymentRequest),
+          ifMatch,
+        });
+        return { success: true as const, ...(await saveReceipt(accessToken, updated, formData)) };
+      }
+      case "delete-payment": {
+        await backendFetch(`/business/payments/${id}`, {
+          accessToken,
+          schema: BusinessPaymentRemovedResponse,
+          method: "DELETE",
+        });
+        break;
+      }
+      case "repay-payments": {
+        await backendFetch("/business/payments/repaid", {
+          accessToken,
+          schema: RepayBusinessPaymentsResponse,
+          method: "POST",
+          body: payloadOf(RepayBusinessPaymentsRequest),
         });
         break;
       }

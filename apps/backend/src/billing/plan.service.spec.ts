@@ -269,7 +269,7 @@ describe("PlanService", () => {
     await expect(
       below.service.assertWithinLimit("user_1", "receipts_per_tax_year", {
         now,
-        taxRecordId: "rec-1",
+        receiptOn: "rec-1",
       }),
     ).resolves.toBeUndefined();
     expect(below.query).toHaveBeenCalledWith(expect.stringContaining('"receipt_attached_at"'), [
@@ -282,7 +282,7 @@ describe("PlanService", () => {
     const err = await caught(
       atLimit.service.assertWithinLimit("user_1", "receipts_per_tax_year", {
         now,
-        taxRecordId: "rec-1",
+        receiptOn: "rec-1",
       }),
       ForbiddenException,
     );
@@ -301,7 +301,7 @@ describe("PlanService", () => {
     await expect(
       replacing.service.assertWithinLimit("user_1", "receipts_per_tax_year", {
         now,
-        taxRecordId: "rec-1",
+        receiptOn: "rec-1",
       }),
     ).resolves.toBeUndefined();
     expect(replacing.query).toHaveBeenCalledWith(expect.stringContaining('SELECT 1 AS "found"'), [
@@ -310,7 +310,7 @@ describe("PlanService", () => {
     ]);
   });
 
-  it("skips existing-receipt check when taxRecordId is omitted and treats empty count rows as zero", async () => {
+  it("skips existing-receipt check when receiptOn is omitted and treats empty count rows as zero", async () => {
     const query = vi.fn(async (_sql: string) => []);
     const features = {
       isEnabled: vi.fn(async () => true),

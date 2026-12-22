@@ -50,6 +50,7 @@ describe("route manifest", () => {
     expect(raw.map((r) => r.id).sort()).toEqual([
       "billing.revenueCatWebhook",
       "billing.stripeWebhook",
+      "business.uploadReceipt",
       "newsEmails.resendWebhook",
       "receiptReading.read",
       "tax.uploadReceipt",

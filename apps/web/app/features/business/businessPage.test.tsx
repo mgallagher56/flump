@@ -14,11 +14,17 @@ interface Sent {
   id: string | undefined;
   version: string | undefined;
   payload: unknown;
+  /** The name of the receipt's file, or "remove". */
+  receipt: string | undefined;
 }
 const server = vi.hoisted(() => ({
   load: vi.fn<() => object>(),
   act: vi.fn<(sent: Sent) => object>(),
 }));
+const receiptOf = vi.hoisted(() => (form: FormData) => {
+  const file = form.get("receiptFile");
+  return file instanceof File ? file.name : form.has("receiptClear") ? "remove" : undefined;
+});
 vi.mock("./business.server", () => ({
   loadBusiness: async () => server.load(),
   businessAction: async ({ request }: ActionFunctionArgs) => {
@@ -29,13 +35,14 @@ vi.mock("./business.server", () => ({
       id: read("id"),
       version: read("version"),
       payload: JSON.parse(read("payload") ?? "null"),
+      receipt: receiptOf(form),
     });
   },
 }));
 
 import BusinessRoute, { action, loader, shouldRevalidate } from "~/routes/app.business";
 import { CONFLICT_MESSAGE } from "~/services/conflict";
-import { ACME, HOSTING, TODAY, VERSION } from "./business.fixtures";
+import { ACME, HOSTING, HOSTING_BILL, LAPTOP, TODAY, VERSION } from "./business.fixtures";
 
 const saved = () => ({ success: true });
 const LATER = "2026-12-20T12:00:00.000Z";
@@ -86,12 +93,12 @@ const add = async (user: ReturnType<typeof userEvent.setup>) => {
 
 describe("a save on the Business page", () => {
   it("names the business the first time, with no version", async () => {
-    page = { business: null, costs: [] };
+    page = { business: null, costs: [], payments: [] };
     const user = await open("Business");
     await user.click(press("Name your business"));
     await user.type(field("Business name"), " Acme Ltd ");
     server.act.mockImplementation(() => {
-      page = { ...ACME, costs: [] };
+      page = { ...ACME, costs: [], payments: [] };
       return saved();
     });
     await user.click(press("Save"));
@@ -102,6 +109,7 @@ describe("a save on the Business page", () => {
       id: undefined,
       version: undefined,
       payload: { name: "Acme Ltd" },
+      receipt: undefined,
     });
   });
 
@@ -152,7 +160,7 @@ describe("a save on the Business page", () => {
     const user = await open();
     await user.click(press("Edit name"));
     server.act.mockImplementationOnce(() => {
-      page = { business: null, costs: [] };
+      page = { business: null, costs: [], payments: [] };
       return refused(412, CONFLICT_MESSAGE, true);
     });
     await user.click(press("Save"));
@@ -233,5 +241,108 @@ describe("a save on the Business page", () => {
     await waitFor(() => expect(screen.queryByRole("button", { name: "Hosting" })).toBeNull());
     expect(server.act.mock.lastCall?.[0]).toMatchObject({ intent: "delete-cost", id: HOSTING });
     expect((await screen.findAllByText("Cost deleted")).length).toBeGreaterThan(0);
+  });
+});
+
+const PDF = new File(["%PDF"], "bill.pdf", { type: "application/pdf" });
+const addPayment = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(screen.getByTestId("business-add-payment"));
+  await screen.findByRole("dialog");
+  await user.type(field("What was it for?"), "Domain");
+  await user.type(field("Amount"), "5");
+};
+
+describe("a payment on the Business page", () => {
+  it("sends an add and its receipt again with the same key, apart from a cost's", async () => {
+    const user = await open();
+    await addPayment(user);
+    await user.upload(screen.getByLabelText("Upload a file"), PDF);
+    await screen.findByText("bill.pdf");
+    server.act.mockReturnValueOnce(refused(503, DOWN)).mockImplementation(saved);
+    await user.click(press("Save"));
+    await screen.findByText(DOWN);
+    await user.click(press("Save"));
+    await waitFor(() => expect(dialog()).toBeNull());
+    await add(user);
+    await user.click(press("Save"));
+    await waitFor(() => expect(dialog()).toBeNull());
+    const [first, second, cost] = server.act.mock.calls.map(([sent]) => sent);
+    expect(first).toMatchObject({ intent: "add-payment", receipt: "bill.pdf" });
+    expect(second).toEqual(first);
+    expect(cost?.id).not.toBe(first?.id);
+  });
+
+  it("says on the page when the payment was saved and its receipt was not", async () => {
+    const user = await open();
+    await user.click(press("Laptop"));
+    await screen.findByRole("dialog");
+    server.act.mockReturnValueOnce({ success: true, receiptError: "Not the receipt" });
+    await user.click(press("Save"));
+    expect(await screen.findByText("Not the receipt")).toBeDefined();
+    expect(screen.getAllByText("Payment saved. Check its receipt.").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Payment saved")).toBeNull();
+    expect(dialog()).toBeNull();
+    await user.click(press("Laptop"));
+    await screen.findByRole("dialog");
+    server.act.mockReturnValueOnce({ success: true, plusPrompt: "receipts" });
+    await user.click(press("Save"));
+    expect(await screen.findByTestId("plus-prompt")).toBeDefined();
+    expect(screen.queryByText("Not the receipt")).toBeNull();
+    expect(server.act.mock.lastCall?.[0]).toMatchObject({ id: LAPTOP, version: VERSION });
+  });
+
+  it("takes a receipt off, and deletes a payment once asked again", async () => {
+    const user = await open();
+    server.act.mockImplementation(saved);
+    await user.click(press("December hosting"));
+    await screen.findByRole("dialog");
+    await user.click(press("Remove receipt"));
+    await user.click(press("Save"));
+    await waitFor(() => expect(dialog()).toBeNull());
+    expect(server.act.mock.lastCall?.[0]).toMatchObject({ id: HOSTING_BILL, receipt: "remove" });
+    await user.click(press("December hosting"));
+    await screen.findByRole("dialog");
+    await user.click(press("Delete payment"));
+    server.act.mockImplementation(() => {
+      page = { ...ACME, payments: ACME.payments.filter((p) => p.id !== HOSTING_BILL) };
+      return saved();
+    });
+    await user.click(press("Delete payment"));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(server.act.mock.lastCall?.[0]).toMatchObject({
+      intent: "delete-payment",
+      id: HOSTING_BILL,
+    });
+  });
+
+  it("closes the form and says so on the page once nothing is left to mark", async () => {
+    const user = await open();
+    await user.click(press("Mark as paid back"));
+    server.act.mockImplementationOnce(() => {
+      page = { ...ACME, payments: ACME.payments.slice(2) };
+      return refused(409, "Refused");
+    });
+    await user.click(press("Mark as paid back"));
+    expect(await screen.findByText("Refused")).toBeDefined();
+    await waitFor(() => expect(dialog()).toBeNull());
+  });
+
+  it("marks what is owed as paid back, and starts from the latest after a refusal", async () => {
+    const user = await open();
+    await user.click(press("Mark as paid back"));
+    server.act.mockImplementationOnce(() => {
+      page = { ...ACME, payments: ACME.payments.filter((p) => p.id !== HOSTING_BILL) };
+      return refused(409, "Refused");
+    });
+    await user.click(press("Mark as paid back"));
+    await screen.findByText("Refused");
+    expect(screen.getByText("£600.00 for 1 payment")).toBeDefined();
+    server.act.mockImplementation(saved);
+    await user.click(press("Mark as paid back"));
+    await waitFor(() => expect(dialog()).toBeNull());
+    expect(server.act.mock.calls.map(([sent]) => sent.payload)).toEqual([
+      { paymentIds: [HOSTING_BILL, LAPTOP], total: 604.6, repaidOn: TODAY },
+      { paymentIds: [LAPTOP], total: 600, repaidOn: TODAY },
+    ]);
   });
 });

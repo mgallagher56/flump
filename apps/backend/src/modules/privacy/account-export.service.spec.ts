@@ -440,7 +440,8 @@ describe("AccountExportService receipts in object storage", () => {
         chunks.push(chunk);
       });
       const csv = chunks.join("");
-      const taxRows = csv.slice(csv.indexOf("section,taxRecords")).split("\r\n").slice(2, -3);
+      const taxSection = csv.slice(csv.indexOf("section,taxRecords")).split("\r\n\r\n")[0] ?? "";
+      const taxRows = taxSection.split("\r\n").slice(2);
       expect(taxRows.map((r) => r.split(",")[0])).toEqual(ids);
       expect(taxRows.filter((r) => r.includes("Receipt file. The JSON file has it."))).toHaveLength(
         COUNT,

@@ -17,4 +17,4 @@ export const Default: Story = {};
 
 export const Dark: Story = { globals: { theme: "dark" } };
 
-export const Empty: Story = { args: { business: null, costs: [] } };
+export const Empty: Story = { args: { business: null, costs: [], payments: [] } };

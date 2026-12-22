@@ -32,7 +32,18 @@ export function usePrice({ ownCurrency, saved, optional = false, rateFor }: Pric
   const [rate, setRate] = useState<number | null>(original?.rate ?? null);
   const [charged, setCharged] = useState<number | null>(original ? (saved?.amount ?? null) : null);
 
+  /** Starts again from another amount, such as that of the cost a payment is for. */
+  const fill = (from: PriceOptions["saved"]) => {
+    const other = from?.original ?? null;
+    setCurrency(other?.currency ?? ownCurrency);
+    setAsked(other?.amount ?? from?.amount ?? null);
+    setByRate(other ? (other.rate ?? null) !== null : true);
+    setRate(other?.rate ?? null);
+    setCharged(other ? (from?.amount ?? null) : null);
+  };
+
   return {
+    fill,
     ...readPrice({ ownCurrency, currency, asked, byRate, rate, charged, optional }),
     ownCurrency,
     optional,

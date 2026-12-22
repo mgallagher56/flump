@@ -17,6 +17,7 @@ import { BillingCustomer } from "../entities/billing-customer.entity";
 import { BillingEvent } from "../entities/billing-event.entity";
 import { BudgetEntry } from "../entities/budget-entry.entity";
 import { BusinessCost } from "../entities/business-cost.entity";
+import { BusinessPayment } from "../entities/business-payment.entity";
 import { Business } from "../entities/business.entity";
 import { CheckInReminderConsent } from "../entities/check-in-reminder-consent.entity";
 import { CheckInReminderSend } from "../entities/check-in-reminder-send.entity";
@@ -109,6 +110,7 @@ export const ENTITIES: Array<abstract new (...args: never) => object> = [
   SplitActivity,
   Business,
   BusinessCost,
+  BusinessPayment,
   SplitLink,
   PayHoursEntry,
   Invoice,

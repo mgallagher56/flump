@@ -1,6 +1,11 @@
 // @vitest-environment node
-import { BUSINESS_COSTS_MAX } from "@flump/api-contract";
+import {
+  BUSINESS_COSTS_MAX,
+  BUSINESS_PAYMENTS_MAX,
+  RECEIPT_ERROR_CODES,
+} from "@flump/api-contract";
 import { businessRefusedLine } from "@flump/copy/business";
+import { RECEIPT } from "@flump/copy/selfAssessment";
 import type { LoaderFunctionArgs } from "react-router";
 import { RouterContextProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -13,6 +18,7 @@ interface Sent {
   body?: object;
   ifMatch?: string;
   idempotencyKey?: string;
+  upload?: { contentType: string; headers: Record<string, string> };
 }
 const backendFetch = vi.fn<(path: string, options: Sent) => Promise<object>>();
 vi.mock("~/services/backend-client.server", () => ({
@@ -25,7 +31,7 @@ vi.mock("~/utils/auth.server", () => ({
 
 import { BackendError } from "~/services/backend-error";
 import { CONFLICT_MESSAGE } from "~/services/conflict";
-import { ACME, HOSTING, VERSION } from "./business.fixtures";
+import { ACME, HOSTING, HOSTING_BILL, VERSION } from "./business.fixtures";
 import { businessAction, loadBusiness } from "./business.server";
 
 const args = (request: Request): LoaderFunctionArgs => ({
@@ -36,11 +42,21 @@ const args = (request: Request): LoaderFunctionArgs => ({
   context: new RouterContextProvider(),
 });
 const PAGE = "http://localhost/app/business";
-const post = (intent: string, fields: { id?: string; version?: string; payload?: object } = {}) => {
+interface Fields {
+  id?: string;
+  version?: string;
+  payload?: object;
+  receiptFile?: File;
+  receiptClear?: string;
+}
+const post = (intent: string, fields: Fields = {}) => {
   const body = new FormData();
   body.set("intent", intent);
   for (const [key, value] of Object.entries(fields)) {
-    body.set(key, typeof value === "string" ? value : JSON.stringify(value));
+    body.set(
+      key,
+      typeof value === "string" || value instanceof File ? value : JSON.stringify(value),
+    );
   }
   return businessAction(args(new Request(PAGE, { method: "POST", body })));
 };
@@ -55,6 +71,20 @@ const cost = {
   sharePercent: null,
   notes: null,
 };
+const payment = {
+  costId: null,
+  name: "Domain",
+  paidTo: null,
+  amount: 60,
+  original: null,
+  paidOn: "2026-12-20",
+  paidBy: "owner",
+  sharePercent: null,
+  repaidOn: null,
+  notes: null,
+};
+const repaid = { paymentIds: [HOSTING_BILL], total: 4.6, repaidOn: "2026-12-22" };
+const PAYMENT = `/business/payments/${HOSTING_BILL}`;
 const COST = `/business/costs/${HOSTING}`;
 
 describe("the Business page's server side", () => {
@@ -76,6 +106,8 @@ describe("the Business page's server side", () => {
     ["add-cost", { id: "key-1", payload: cost }, "POST", "/business/costs"],
     ["update-cost", { id: HOSTING, payload: cost, version: VERSION }, "PATCH", COST],
     ["delete-cost", { id: HOSTING }, "DELETE", COST],
+    ["delete-payment", { id: HOSTING_BILL }, "DELETE", PAYMENT],
+    ["repay-payments", { payload: repaid }, "POST", "/business/payments/repaid"],
   ] as const)(
     "%s sends one request, an edit with its version and an add with its key",
     async (intent, fields, method, path) => {
@@ -85,7 +117,7 @@ describe("the Business page's server side", () => {
       expect([sentTo, sent?.method, sent?.accessToken]).toEqual([path, method, "tok"]);
       expect(sent?.body).toEqual("payload" in fields ? fields.payload : undefined);
       expect(sent?.ifMatch).toBe("version" in fields ? `"${VERSION}"` : undefined);
-      expect(sent?.idempotencyKey).toBe(method === "POST" ? "key-1" : undefined);
+      expect(sent?.idempotencyKey).toBe(intent === "add-cost" ? "key-1" : undefined);
     },
   );
 
@@ -99,6 +131,9 @@ describe("the Business page's server side", () => {
 
   it("says how many costs there is room for", () => {
     expect(businessRefusedLine("add-cost", 409)).toContain(`up to ${BUSINESS_COSTS_MAX}`);
+    expect(businessRefusedLine("add-payment", 409)).toContain(
+      `up to ${BUSINESS_PAYMENTS_MAX.toLocaleString("en-GB")}`,
+    );
   });
 
   it("keeps the form open for a value the request schema refuses", async () => {
@@ -116,5 +151,79 @@ describe("the Business page's server side", () => {
       data: { success: false, error: CONFLICT_MESSAGE, conflict: true },
       init: { status: 412 },
     });
+  });
+});
+
+const addPayment = (more: Fields = {}) =>
+  post("add-payment", { id: "key-1", payload: payment, ...more });
+const failure = (status: number, code?: string) => {
+  const error = new BackendError("client", `${PAYMENT}/receipt`, status);
+  error.code = code;
+  return error;
+};
+
+describe("a payment and its receipt", () => {
+  const receiptFile = new File(["%PDF"], "My bill.pdf", { type: "application/pdf" });
+  const SAVED = { payment: ACME.payments[0] };
+  const RECEIPT_PATH = `${PAYMENT}/receipt`;
+  beforeEach(() => {
+    backendFetch.mockReset();
+    backendFetch.mockResolvedValue(SAVED);
+  });
+
+  it("adds the payment with its key, then its receipt for the version just saved", async () => {
+    expect(await addPayment({ receiptFile })).toEqual({ success: true });
+    const [path, sent] = backendFetch.mock.calls[0] ?? [];
+    const [receiptPath, receipt] = backendFetch.mock.calls[1] ?? [];
+    expect([path, sent?.method, sent?.idempotencyKey]).toEqual([
+      "/business/payments",
+      "POST",
+      "key-1",
+    ]);
+    expect(sent?.body).toEqual(payment);
+    expect([receiptPath, receipt?.method, receipt?.ifMatch]).toEqual([
+      RECEIPT_PATH,
+      "PUT",
+      `"${VERSION}"`,
+    ]);
+    expect(receipt?.upload?.contentType).toBe("application/pdf");
+    expect(Object.values(receipt?.upload?.headers ?? {})).toEqual(["My%20bill.pdf"]);
+  });
+
+  it("changes a payment with its version, and takes its receipt off when asked", async () => {
+    const edit = { id: HOSTING_BILL, payload: payment, version: VERSION };
+    await post("update-payment", edit);
+    expect(
+      backendFetch.mock.calls.map(([path, sent]) => [path, sent?.method, sent?.ifMatch]),
+    ).toEqual([[PAYMENT, "PATCH", `"${VERSION}"`]]);
+    await post("update-payment", { ...edit, receiptClear: "1" });
+    expect(backendFetch.mock.lastCall).toMatchObject([RECEIPT_PATH, { method: "DELETE" }]);
+  });
+
+  it("asks for nothing to be taken off once the receipt has gone", async () => {
+    backendFetch.mockResolvedValue({ payment: { ...ACME.payments[1] } });
+    await post("update-payment", { id: HOSTING_BILL, payload: payment, receiptClear: "1" });
+    expect(backendFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [failure(413, RECEIPT_ERROR_CODES.tooLarge), { receiptError: RECEIPT.uploadTooLarge }],
+    [
+      failure(409, RECEIPT_ERROR_CODES.allowanceFull),
+      { receiptError: RECEIPT.uploadAllowanceFull },
+    ],
+    [failure(412), { receiptError: RECEIPT.uploadConflict }],
+    [failure(503), { receiptError: RECEIPT.uploadFailed }],
+    [failure(403, "plan_limit_reached"), { plusPrompt: "receipts" }],
+  ])("keeps the payment when its receipt is refused: %s", async (error, said) => {
+    backendFetch.mockResolvedValueOnce(SAVED).mockRejectedValueOnce(error);
+    expect(await addPayment({ receiptFile })).toEqual({ success: true, ...said });
+  });
+
+  it("says when a receipt could not be taken off", async () => {
+    backendFetch.mockResolvedValueOnce(SAVED).mockRejectedValueOnce(failure(503));
+    expect(
+      await post("update-payment", { id: HOSTING_BILL, payload: payment, receiptClear: "1" }),
+    ).toEqual({ success: true, receiptError: RECEIPT.removeFailed });
   });
 });

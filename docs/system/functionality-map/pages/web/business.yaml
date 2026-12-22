@@ -6,6 +6,7 @@ auth: required
 purpose: |-
   Name your company, list what it pays for, and see what its regular costs come to in a year and a month.
   Planned and ended costs are kept apart and left out of the totals.
+  List each payment with its receipt, and see what the company owes you for what you paid yourself.
   None of it counts in your budget, net worth or Self Assessment, and it says nothing about what can be claimed.
   Closed until the business rollout flag is on.
 route_file: apps/web/app/routes/app.business.tsx
@@ -26,3 +27,19 @@ sections:
     component: apps/web/app/features/business/components/BusinessCostDialog/BusinessCostDialog.tsx
     facts_read:
       - business-costs
+
+  - id: payments
+    component: apps/web/app/features/business/components/BusinessPayments/BusinessPayments.tsx
+    facts_read:
+      - business-payments
+
+  - id: payment-form
+    component: apps/web/app/features/business/components/BusinessPaymentDialog/BusinessPaymentDialog.tsx
+    facts_read:
+      - business-costs
+      - business-payments
+
+  - id: repay-form
+    component: apps/web/app/features/business/components/BusinessRepayDialog/BusinessRepayDialog.tsx
+    facts_read:
+      - business-payments

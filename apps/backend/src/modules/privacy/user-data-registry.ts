@@ -15,6 +15,7 @@ import { BetaMember } from "../../entities/beta-member.entity";
 import { BillingCustomer } from "../../entities/billing-customer.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { BusinessCost } from "../../entities/business-cost.entity";
+import { BusinessPayment } from "../../entities/business-payment.entity";
 import { Business } from "../../entities/business.entity";
 import { CheckInReminderConsent } from "../../entities/check-in-reminder-consent.entity";
 import { CheckInReminderSend } from "../../entities/check-in-reminder-send.entity";
@@ -69,7 +70,7 @@ interface DerivedExportColumn<E> {
   /** The stored column it is computed from; read even when it is not itself exported. */
   from: keyof E & string;
   /** Turns the stored value into the exported one. */
-  compute: (stored: unknown) => string;
+  compute: (stored: unknown) => string | null;
   /** Why the field is derived rather than stored. */
   reason: string;
 }
@@ -718,7 +719,85 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
       },
     },
   }),
-  // Costs before the business they belong to: the foreign key goes that way.
+  // Payments, then costs, then the business they belong to: the foreign keys go that way.
+  table({
+    entity: BusinessPayment,
+    key: "businessPayments",
+    deleteOnErasure: true,
+    export: {
+      shape: "rows",
+      columns: [
+        "id",
+        "businessId",
+        "costId",
+        "name",
+        "paidTo",
+        "amount",
+        "originalAmount",
+        "originalCurrency",
+        "rate",
+        "paidOn",
+        "paidBy",
+        "sharePercent",
+        "repaidOn",
+        "notes",
+        "receiptFilename",
+        "receiptMimeType",
+        "receiptData",
+        "createdAt",
+        "updatedAt",
+      ],
+      derived: {
+        receiptData: {
+          from: "receiptFilename",
+          compute: () => null,
+          reason:
+            "the receipt file is not in the table: the export reads it from object storage by its key, and a payment with no receipt has null",
+        },
+      },
+      excluded: {
+        userId: USER_ID_IN_ENVELOPE,
+        receiptKey:
+          "the receipt's opaque key in object storage, meaningless outside Flump; the file itself is exported as receiptData",
+        receiptSize:
+          "the receipt file's size, kept for the receipt allowance; the file itself is exported as receiptData",
+        receiptAttachedAt:
+          "internal timestamp of when the receipt was attached, for the per-tax-year plan limit",
+      },
+      orderBy: ["id"],
+      batchSize: 500,
+    },
+    reset: { kind: "financial-clear", reason: "what a company paid is financial data" },
+    valueMap: {
+      facts: {
+        costId: "business-payments",
+        name: "business-payments",
+        paidTo: "business-payments",
+        amount: "business-payments",
+        originalAmount: "business-payments",
+        originalCurrency: "business-payments",
+        rate: "business-payments",
+        paidOn: "business-payments",
+        paidBy: "business-payments",
+        sharePercent: "business-payments",
+        repaidOn: "business-payments",
+        notes: "business-payments",
+        receiptFilename: "business-payments",
+        receiptMimeType: "business-payments",
+      },
+      notFacts: {
+        id: ROW_ID,
+        userId: OWNER,
+        businessId: "the business the payment belongs to",
+        receiptKey:
+          "where the receipt file is kept in object storage, an opaque key; the file is the business-payments fact",
+        receiptSize: "the receipt file's size, for the receipt allowance; not a fact about money",
+        receiptAttachedAt: "when the receipt was attached, for the per-tax-year plan limit",
+        createdAt: WRITTEN_AT,
+        updatedAt: WRITTEN_AT,
+      },
+    },
+  }),
   table({
     entity: BusinessCost,
     key: "businessCosts",

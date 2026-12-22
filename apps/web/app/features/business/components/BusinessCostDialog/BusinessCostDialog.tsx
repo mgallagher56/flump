@@ -23,6 +23,7 @@ import { fieldPair } from "~/components/dialogs/PriceFields/PriceFields.styles";
 import { usePrice } from "~/components/dialogs/PriceFields/usePrice";
 import { useFormCheck } from "~/hooks/useFormCheck";
 import type { SaveState } from "~/hooks/useIntentSave";
+import { isFullDate, isShare } from "../../business";
 import { costForm } from "./BusinessCostDialog.styles";
 
 export interface BusinessCostDialogProps {
@@ -86,13 +87,8 @@ const CostForm: FC<Omit<BusinessCostDialogProps, "open" | "formKey">> = ({
   const { formRef, check, shown } = useFormCheck();
 
   const nameLine = name.trim() ? undefined : COPY.nameMissing;
-  // A date box can hold a year of five or six digits, which no date here can be.
-  const dateLine =
-    dueDate === "" || /^\d{4}-\d{2}-\d{2}$/.test(dueDate) ? undefined : COPY.dateWrong;
-  const shareLine =
-    share === null || (Number.isInteger(share) && share >= 1 && share <= 99)
-      ? undefined
-      : COPY.shareWrong;
+  const dateLine = dueDate === "" || isFullDate(dueDate) ? undefined : COPY.dateWrong;
+  const shareLine = isShare(share) ? undefined : COPY.shareWrong;
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

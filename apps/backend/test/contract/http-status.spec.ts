@@ -90,6 +90,7 @@ describe("HTTP success status", () => {
         "budget.addCategory",
         "budget.create",
         "business.addCost",
+        "business.addPayment",
         "features.addReview",
         "feedback.create",
         "household.createInvitation",

@@ -18,8 +18,9 @@ import {
  *   Flump works out no tax for it and never says what can be claimed.
  * - One business a person. Amounts are in the person's own currency. A cost priced in another keeps
  *   both, with a typed rate: Flump looks no rates up.
- * - The API sends what was put in. Totals and next dates come from the finance engine
- *   (`business-costs`), the same on every screen.
+ * - The API sends what was put in. Totals, next dates and what the business owes them come from the
+ *   finance engine (`business-costs`), the same on every screen.
+ * - Flump never assumes that a cost was paid: a payment is there because somebody typed it.
  */
 
 /** A ceiling that stops misuse, far above any real list. Never a plan limit. */
@@ -67,6 +68,51 @@ export const SaveBusinessCostRequest = z
   });
 export type SaveBusinessCostRequest = z.infer<typeof SaveBusinessCostRequest>;
 
+/** A ceiling that stops misuse: decades of payments for a small company. Never a plan limit. */
+export const BUSINESS_PAYMENTS_MAX = 2000;
+
+/** Who paid: the business itself, or its owner with their own money, which it then owes them. */
+export const BusinessPaidBy = z.enum(["business", "owner"]);
+
+/** A payment as its form has it: the same fields to add one and to change one. */
+export const SaveBusinessPaymentRequest = z
+  .strictObject({
+    /** The cost it was for. Null when it was not for one on the list. */
+    costId: Uuid.nullable(),
+    name: Name,
+    paidTo: Name.nullable(),
+    amount: PositiveMoney,
+    original: BusinessOriginalAmount.nullable(),
+    paidOn: IsoDate,
+    paidBy: BusinessPaidBy,
+    /** How much of the payment was for the business. Null when all of it was. */
+    sharePercent: z.number().int().min(1).max(99).nullable(),
+    /** The day the business paid its owner back. Null until it has. */
+    repaidOn: IsoDate.nullable(),
+    notes: Notes.nullable(),
+  })
+  .refine((v) => v.repaidOn === null || v.paidBy === "owner", {
+    path: ["repaidOn"],
+    message: "is only for a payment the owner made",
+  });
+export type SaveBusinessPaymentRequest = z.infer<typeof SaveBusinessPaymentRequest>;
+
+/**
+ * POST /business/payments/repaid: the business paid its owner back for these payments. `total` is
+ * what the person was shown. When they no longer add up to it, or one is already repaid or gone,
+ * nothing is changed (409).
+ */
+export const RepayBusinessPaymentsRequest = z.strictObject({
+  paymentIds: z
+    .array(Uuid)
+    .min(1)
+    .max(BUSINESS_PAYMENTS_MAX)
+    .refine((ids) => new Set(ids).size === ids.length, "each payment once"),
+  total: PositiveMoney,
+  repaidOn: IsoDate,
+});
+export type RepayBusinessPaymentsRequest = z.infer<typeof RepayBusinessPaymentsRequest>;
+
 /** PUT /business: names the business, or renames it. */
 export const SaveBusinessRequest = z.strictObject({ name: Name });
 export type SaveBusinessRequest = z.infer<typeof SaveBusinessRequest>;
@@ -95,10 +141,35 @@ export const BusinessCostDto = z.strictObject({
 });
 export type BusinessCostDto = z.infer<typeof BusinessCostDto>;
 
-/** GET /business: the business, or null before it has a name, and its costs, oldest first. */
+/** `receiptFilename` is null when the payment has no receipt. */
+export const BusinessPaymentDto = z.strictObject({
+  id: Uuid,
+  costId: Uuid.nullable(),
+  name: z.string(),
+  paidTo: z.string().nullable(),
+  amount: ResponseMoney,
+  original: BusinessOriginalAmount.nullable(),
+  paidOn: IsoDate,
+  paidBy: BusinessPaidBy,
+  sharePercent: z.number().int().nullable(),
+  repaidOn: IsoDate.nullable(),
+  notes: z.string().nullable(),
+  receiptFilename: z.string().nullable(),
+  receiptMimeType: z.string().nullable(),
+  createdAt: IsoDateTime,
+  updatedAt: IsoDateTime,
+});
+export type BusinessPaymentDto = z.infer<typeof BusinessPaymentDto>;
+
+/**
+ * GET /business: the business, or null before it has a name, its costs, oldest first, and its
+ * payments, latest first.
+ */
 export const BusinessOverviewResponse = z.strictObject({
   business: BusinessDto.nullable(),
   costs: z.array(BusinessCostDto),
+  // Empty from a backend that had costs but not payments yet.
+  payments: z.array(BusinessPaymentDto).default([]),
 });
 export type BusinessOverviewResponse = z.infer<typeof BusinessOverviewResponse>;
 
@@ -109,3 +180,13 @@ export type BusinessCostResponse = z.infer<typeof BusinessCostResponse>;
 /** What a delete answers: the id of what went. */
 export const BusinessCostRemovedResponse = z.strictObject({ id: Uuid });
 export type BusinessCostRemovedResponse = z.infer<typeof BusinessCostRemovedResponse>;
+
+export const BusinessPaymentResponse = z.strictObject({ payment: BusinessPaymentDto });
+export type BusinessPaymentResponse = z.infer<typeof BusinessPaymentResponse>;
+export const BusinessPaymentRemovedResponse = z.strictObject({ id: Uuid });
+export type BusinessPaymentRemovedResponse = z.infer<typeof BusinessPaymentRemovedResponse>;
+/** The payments that were marked as repaid. */
+export const RepayBusinessPaymentsResponse = z.strictObject({
+  payments: z.array(BusinessPaymentDto),
+});
+export type RepayBusinessPaymentsResponse = z.infer<typeof RepayBusinessPaymentsResponse>;

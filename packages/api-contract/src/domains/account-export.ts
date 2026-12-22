@@ -532,6 +532,30 @@ export const AccountExportBusinessCost = z.strictObject({
 });
 export type AccountExportBusinessCost = z.infer<typeof AccountExportBusinessCost>;
 
+/** `businessPayments`: what was paid for it, as typed, with any receipt as a base64 data URL. */
+export const AccountExportBusinessPayment = z.strictObject({
+  id: Uuid,
+  businessId: Uuid,
+  costId: Uuid.nullable(),
+  name: z.string(),
+  paidTo: z.string().nullable(),
+  amount: z.number(),
+  originalAmount: z.number().nullable(),
+  originalCurrency: z.string().nullable(),
+  rate: z.number().nullable(),
+  paidOn: z.string(),
+  paidBy: z.string(),
+  sharePercent: z.number().nullable(),
+  repaidOn: z.string().nullable(),
+  notes: z.string().nullable(),
+  receiptFilename: z.string().nullable(),
+  receiptMimeType: z.string().nullable(),
+  receiptData: z.string().nullable(),
+  createdAt: IsoDateTime,
+  updatedAt: IsoDateTime,
+});
+export type AccountExportBusinessPayment = z.infer<typeof AccountExportBusinessPayment>;
+
 export const AccountExportInvoice = z.strictObject({
   id: z.string().uuid(),
   invoiceNumber: z.string(),
@@ -701,6 +725,7 @@ export const AccountExportDocument = z.strictObject({
   businessCosts: z.array(AccountExportBusinessCost).default([]),
   /** Added 22 Dec 2026 with news and offers by email; null against an older backend. */
   newsEmails: AccountExportNewsEmails.nullable().default(null),
+  businessPayments: z.array(AccountExportBusinessPayment).default([]),
 });
 export type AccountExportDocument = z.infer<typeof AccountExportDocument>;
 
@@ -752,4 +777,5 @@ export const ACCOUNT_EXPORT_SECTIONS = {
   businesses: AccountExportBusiness,
   businessCosts: AccountExportBusinessCost,
   newsEmails: AccountExportNewsEmails,
+  businessPayments: AccountExportBusinessPayment,
 } as const satisfies Record<AccountExportKey, z.ZodType>;

@@ -309,6 +309,13 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   "POST /business/costs": business,
   "PATCH /business/costs/:id": business,
   "DELETE /business/costs/:id": business,
+  "POST /business/payments": business,
+  "POST /business/payments/repaid": business,
+  "PATCH /business/payments/:id": business,
+  "DELETE /business/payments/:id": business,
+  "GET /business/payments/:id/receipt": business,
+  "PUT /business/payments/:id/receipt": business,
+  "DELETE /business/payments/:id/receipt": business,
 
   // Households (E34 C3), behind the household switch: an unknown route while it is off. Every
   // route is the caller's own; none reads or changes the other person's settings (G6).
