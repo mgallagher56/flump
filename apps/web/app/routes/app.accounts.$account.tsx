@@ -15,6 +15,7 @@ import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data, redirect } from "react-router";
 import AccountDetailContainer from "~/containers/accounts/accountDetailContainer/AccountDetailContainer";
+import { accountWayBack } from "~/features/accounts/accountWayBack";
 import { isGoalIntent, runGoalIntent } from "~/features/savings/goalActions.server";
 import { backendFetch, backendFetchAll } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
@@ -35,12 +36,14 @@ export const action = async (args: ActionFunctionArgs) => {
   );
 
   try {
+    // The list the account was opened from, else Accounts: the same place its way back leads.
+    const list = accountWayBack({ accountListPage: formData.get("accountListPage") }).to;
     if (isHomeIntent(intent)) {
       // The combined home form: a home and its mortgage saved or deleted together. Deleting the
-      // row this page shows leaves for the accounts list; deleting only its pair stays.
+      // row this page shows leaves for its list; deleting only its pair stays.
       const result = await sendHomeIntent({ intent, formData, token });
       const shown = args.params.account ?? "";
-      return result?.deleted.includes(shown) ? redirect("/app/accounts") : data({ success: true });
+      return result?.deleted.includes(shown) ? redirect(list) : data({ success: true });
     }
     if (intent === "update") {
       const request = accountRequestFrom({
@@ -67,7 +70,7 @@ export const action = async (args: ActionFunctionArgs) => {
         method: "DELETE",
         schema: DeleteAccountResponse,
       });
-      return redirect("/app/accounts");
+      return redirect(list);
     }
     if (isGoalIntent(intent)) {
       // A new goal goes on this page's account, whatever the form posted.

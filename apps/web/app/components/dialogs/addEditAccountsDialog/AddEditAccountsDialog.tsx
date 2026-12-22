@@ -68,6 +68,7 @@ import type { FC } from "react";
 import { useFetcher, useLoaderData } from "react-router";
 import { AccountTypeEnum, isLiabilityType } from "~/containers/accounts/utils";
 import type { AccountType } from "~/containers/accounts/utils";
+import type { AccountListPage } from "~/features/accounts/accountWayBack";
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
 import { ChildMoneyField } from "~/features/accounts/components/ChildMoneyField/ChildMoneyField";
 import { HomeFormFields } from "~/features/accounts/components/HomeFormFields/HomeFormFields";
@@ -232,6 +233,8 @@ interface AddEditAccountsDialogBtnProp {
    * switch is on (`offersBuyToLet`, owner 16 Dec 2026). A row saved as buy to let keeps its kind.
    */
   offersBuyToLet?: boolean;
+  /** Edit: the list the account was opened from, where a delete goes back to. Accounts if not. */
+  listPage?: AccountListPage;
 }
 
 /** The form shows a pension's "Pot status", as the phone's does. */
@@ -269,6 +272,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
   action,
   showTrigger = true,
   offersBuyToLet: landlordOn = false,
+  listPage,
 }) => {
   const { accounts = [] }: { accounts?: Array<AccountOption> } =
     useLoaderData<typeof loader>() ?? {};
@@ -531,6 +535,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
       void fetcher.submit(
         {
           intent: "deleteHome",
+          ...(listPage && { accountListPage: listPage }),
           // An empty id is not sent on (home-pair.server.ts).
           ...(confirmDeleteMortgage
             ? { propertyId: "", mortgageIds: homePair.mortgage?.id ?? "" }
@@ -548,6 +553,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
       {
         intent: "delete",
         accountId: accountId || "",
+        ...(listPage && { accountListPage: listPage }),
       },
       { method: "POST", action },
     );
@@ -561,6 +567,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
     homePair.mortgage?.id,
     homeDelete?.propertyId,
     homeDelete?.mortgageIds,
+    listPage,
   ]);
 
   const cancelDelete = useCallback(() => {

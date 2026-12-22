@@ -240,7 +240,6 @@ export * from "./primitives/ProgressRing/ProgressRing";
 export * from "./primitives/ProgressRing/ProgressRing.styles";
 export * from "./primitives/RadioCardGroup/RadioCardGroup";
 export * from "./primitives/RadioCardGroup/RadioCardGroup.styles";
-export * from "./primitives/RowList/RowList";
 export * from "./primitives/SavedFigure/SavedFigure";
 export * from "./primitives/SavedFigure/SavedFigure.styles";
 export * from "./primitives/SegmentedControl/SegmentedControl";
