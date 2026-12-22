@@ -4,6 +4,8 @@ import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
+import { ChildCosts } from "../ChildCosts/ChildCosts";
+import type { ChildCostsProps } from "../ChildCosts/ChildCosts";
 import { Icon } from "../Icon/Icon";
 import { formatPounds, Money } from "../Money/Money";
 import { Pressable } from "../Pressable/Pressable";
@@ -36,6 +38,8 @@ export interface BudgetEditorProps {
   /** Opens web's Budget page, where linked and joint entries are changed for now. */
   onOpenWebsite: () => void;
   onFinish: () => void;
+  /** Web's "Costs for children" at the foot, so a budget made before the set-up had them has them. */
+  childCosts: Pick<ChildCostsProps, "entries" | "onAdd" | "makeKey">;
   /** Defaults to "budget-editor". */
   testID?: string;
 }
@@ -58,6 +62,7 @@ export function BudgetEditor({
   onAdd,
   onOpenWebsite,
   onFinish,
+  childCosts,
   testID = "budget-editor",
 }: BudgetEditorProps) {
   const theme = useTheme();
@@ -145,6 +150,7 @@ export function BudgetEditor({
           </View>
         );
       })}
+      <ChildCosts {...childCosts} testID={`${testID}-child-costs`} />
       <Button label={EDITOR.finish} testID={`${testID}-finish`} onPress={onFinish} />
     </View>
   );

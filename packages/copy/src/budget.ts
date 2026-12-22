@@ -365,6 +365,21 @@ export function runwayResultSpoken(figure: string, pool: number): string {
   return `${RUNWAY.result}, ${figure}, ${BREATHING_ROOM.moneyToDrawOn} ${pounds(pool)}`;
 }
 
+/**
+ * Costs for children, offered one at a time in the budget setup and at the foot of Edit budget.
+ * Shown to everyone: Flump never asks who has children.
+ */
+export const CHILD_COSTS = {
+  title: "Costs for children",
+  hint: "Add any that you pay. Each goes under Children with its amount left for you to fill in.",
+  /** An item's button: "Add school meals". */
+  add: (label: string) => `Add ${label.toLowerCase()}`,
+  /** Said and shown once an item is saved: "School meals added under Children." */
+  added: (label: string) => `${label} added under Children.`,
+  allPresent: "Your budget already has all of these.",
+  addFailed: "We could not add that item. Nothing has changed. Try again.",
+} as const;
+
 /** The budget setup wizard: the welcome and the common entries (the steps the phone has). */
 export const WIZARD = {
   setupLabel: "Budget setup",

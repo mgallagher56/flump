@@ -1,6 +1,7 @@
-import { WIZARD } from "@flump/copy/budget";
+import { categoryLabel, WIZARD } from "@flump/copy/budget";
 import {
   BUDGET_ACCOUNT_LINK_CATEGORY,
+  BUDGET_CHILDREN_CATEGORY,
   budgetRowMonthly,
   defaultIsEssential,
   isBudgetAccountLink,
@@ -39,6 +40,7 @@ import type { BudgetEntry } from "~/types/budget";
 import { ESSENTIAL_SPENDING_HINT, ESSENTIAL_SPENDING_LABEL } from "../../essentialSpending";
 import { linkedSourceText } from "../../linkedEntries";
 import type { LinkableAccount } from "../../linkedEntries";
+import { ChildCosts } from "../ChildCosts/ChildCosts";
 import { LeaveBudgetStepsDialog } from "../LeaveBudgetStepsDialog/LeaveBudgetStepsDialog";
 import { WizardEntryRow } from "../WizardEntryRow/WizardEntryRow";
 import {
@@ -929,6 +931,19 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
                     {getCategoryEntries(BUDGET_ACCOUNT_LINK_CATEGORY.debt).length > 0 &&
                       renderEntries(BUDGET_ACCOUNT_LINK_CATEGORY.debt, "")}
                     {renderAccountChoices("debt")}
+                  </>
+                )}
+                {/* The costs for children sit with the expenses, so the amount of one just added is
+                  filled in here. */}
+                {currentStep === "expenses" && (
+                  <>
+                    {getCategoryEntries(BUDGET_CHILDREN_CATEGORY).length > 0 && (
+                      <>
+                        <h3 className={choiceTitle()}>{categoryLabel(BUDGET_CHILDREN_CATEGORY)}</h3>
+                        {renderEntries(BUDGET_CHILDREN_CATEGORY, "")}
+                      </>
+                    )}
+                    <ChildCosts entries={entries} onAdd={onAddEntry} />
                   </>
                 )}
                 {renderAddSection()}

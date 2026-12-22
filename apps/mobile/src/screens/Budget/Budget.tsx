@@ -33,13 +33,17 @@ import { AccessibilityInfo, Linking, View } from "react-native";
 import { BreathingRoom } from "../../components/BreathingRoom/BreathingRoom";
 import { BudgetCategoryList } from "../../components/BudgetCategoryList/BudgetCategoryList";
 import { BudgetEditor } from "../../components/BudgetEditor/BudgetEditor";
-import type { EditorSectionView } from "../../components/BudgetEditor/BudgetEditor";
+import type {
+  BudgetEditorProps,
+  EditorSectionView,
+} from "../../components/BudgetEditor/BudgetEditor";
 import { BudgetEntryForm } from "../../components/BudgetEntryForm/BudgetEntryForm";
 import type {
   EntryValues,
   ValidEntryValues,
 } from "../../components/BudgetEntryForm/BudgetEntryForm";
 import { BudgetSetupWizard } from "../../components/BudgetSetupWizard/BudgetSetupWizard";
+import type { BudgetSetupWizardProps } from "../../components/BudgetSetupWizard/BudgetSetupWizard";
 import { Button } from "../../components/Button/Button";
 import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/CollapsibleDrawer";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
@@ -356,6 +360,12 @@ function Ready({
       })),
     [saved],
   );
+  // A suggested entry from the wizard or the editor. The contract's create fields: the template's
+  // own flags (`isDefault`) are web's only.
+  const addSuggested: BudgetSetupWizardProps["onAddEntry"] = (
+    { category, name, amount, frequency, isIncome, isEssential, linkKind },
+    key,
+  ) => writes.add({ category, name, amount, frequency, isIncome, isEssential, linkKind }, key);
   const missingCommon = missingWizardCommonItems(savedRows, ukRules).length > 0;
   // Web's header button "Add common budget items" (only while some common item is missing, never
   // offline) is the page's own action in the quick actions plus menu ("On this page").
@@ -433,24 +443,7 @@ function Ready({
           ukRules={ukRules}
           entries={savedRows}
           housingPayment={wizardHousingPayment(page.rows)}
-          // The contract's create fields: the template's own flags (`isDefault`) are web's only.
-          onAddEntry={(
-            { category, name, amount, frequency, isIncome, isEssential, linkKind },
-            key,
-          ) =>
-            writes.add(
-              {
-                category,
-                name,
-                amount,
-                frequency,
-                isIncome,
-                isEssential,
-                linkKind,
-              },
-              key,
-            )
-          }
+          onAddEntry={addSuggested}
           onComplete={() => {
             // As web's: the checklist step is marked, and a failed mark changes nothing here.
             markStep("budget", true).catch(() => undefined);
@@ -471,6 +464,7 @@ function Ready({
             }
             onOpenWebsite={open(links.budget)}
             onFinish={() => setView("budget")}
+            childCosts={{ entries: savedRows, onAdd: addSuggested, makeKey: Crypto.randomUUID }}
           />
         </>
       ) : page.isEmpty ? (
@@ -684,6 +678,7 @@ function Editor({
   onAdd,
   onOpenWebsite,
   onFinish,
+  childCosts,
 }: {
   data: ReadyData;
   /** Rows with a change kept on this phone and not sent yet. */
@@ -692,6 +687,7 @@ function Editor({
   onAdd: (category: string) => void;
   onOpenWebsite: () => void;
   onFinish: () => void;
+  childCosts: BudgetEditorProps["childCosts"];
 }) {
   const { page, saved, customCategories } = data;
   // Taken once on opening, so a section never jumps while it is being filled in (web's rule).
@@ -739,6 +735,7 @@ function Editor({
       onAdd={onAdd}
       onOpenWebsite={onOpenWebsite}
       onFinish={onFinish}
+      childCosts={childCosts}
     />
   );
 }

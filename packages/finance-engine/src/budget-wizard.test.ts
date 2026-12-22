@@ -2,8 +2,10 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   buildWizardCommonEntryPayload,
+  CHILD_COST_ITEMS,
   hasCommonEntry,
   isSameCommonEntry,
+  missingChildCostItems,
   missingWizardCommonItems,
   selectBudgetWizardTotals,
   selectWizardAccountChoices,
@@ -159,5 +161,83 @@ describe("common items by country", () => {
   it("never counts council tax as missing outside the UK", () => {
     expect(missingWizardCommonItems([]).map((m) => m.label)).toContain("Council tax");
     expect(missingWizardCommonItems([], false).map((m) => m.label)).not.toContain("Council tax");
+  });
+});
+
+const labels = (items: ReadonlyArray<{ label: string }>) => items.map((item) => item.label);
+
+describe("costs for children", () => {
+  it("offers seven costs under Children, each with no amount, and uniform by the year", () => {
+    expect(
+      CHILD_COST_ITEMS.map(({ label, entry }) => [label, entry.isEssential, entry.frequency]),
+    ).toEqual([
+      ["Childcare or nursery", true, "monthly"],
+      ["After-school club", false, "monthly"],
+      ["School meals", true, "monthly"],
+      ["School uniform", false, "annual"],
+      ["Children's activities", false, "monthly"],
+      ["Pocket money", false, "monthly"],
+      ["Child maintenance", true, "monthly"],
+    ]);
+    for (const { label, entry } of CHILD_COST_ITEMS) {
+      expect(entry).toMatchObject({
+        name: label,
+        category: "children",
+        amount: 0,
+        isIncome: false,
+      });
+    }
+  });
+
+  it("is never part of the common entries", () => {
+    expect(WIZARD_COMMON_ITEMS.map((item) => item.entry.category)).not.toContain("children");
+  });
+
+  it("offers all of them to a budget with none", () => {
+    expect(missingChildCostItems([])).toEqual(CHILD_COST_ITEMS);
+  });
+
+  it("leaves out a cost the budget has, under any spending category and any of its names", () => {
+    expect(
+      labels(
+        missingChildCostItems([
+          { name: "Nursery", category: "expenses" },
+          { name: "School dinners", category: "Bills" },
+          { name: "pocket money", category: "children" },
+          { name: "Groceries", category: "expenses" },
+        ]),
+      ),
+    ).toEqual([
+      "After-school club",
+      "School uniform",
+      "Children's activities",
+      "Child maintenance",
+    ]);
+  });
+
+  it("still offers child maintenance paid when child maintenance comes in", () => {
+    const comingIn = [
+      { name: "Child maintenance", category: "income" },
+      { name: "Child maintenance", category: "children", isIncome: true },
+    ];
+    expect(labels(missingChildCostItems(comingIn))).toContain("Child maintenance");
+    expect(
+      labels(missingChildCostItems([{ name: "Child maintenance", category: "children" }])),
+    ).not.toContain("Child maintenance");
+  });
+
+  it("counts a twelfth of the yearly uniform cost in the monthly total", () => {
+    const nursery = CHILD_COST_ITEMS[0]?.entry;
+    const uniform = CHILD_COST_ITEMS[3]?.entry;
+    // Nursery £850 a month + uniform £180 a year (£15 a month) = £865 a month.
+    expect(
+      selectBudgetWizardTotals(
+        [
+          { ...nursery, id: "nursery", amount: 850 },
+          { ...uniform, id: "uniform", amount: 180 },
+        ],
+        { monthlyTakeHome: null, housingPayment: null, accounts: null },
+      ).totalExpenses,
+    ).toBe(865);
   });
 });
