@@ -1,5 +1,16 @@
-import { CHECK_IN_REMINDER_CONSENT, UpdateCheckInRemindersRequest } from "@flump/api-contract";
-import { CHECK_IN_REMINDER, PHONE_TABS, QUICK_ACTIONS, SAVE } from "@flump/copy/settings";
+import {
+  CHECK_IN_REMINDER_CONSENT,
+  NEWS_EMAIL_CONSENT,
+  UpdateCheckInRemindersRequest,
+  UpdateNewsEmailsRequest,
+} from "@flump/api-contract";
+import {
+  CHECK_IN_REMINDER,
+  NEWS_EMAILS,
+  PHONE_TABS,
+  QUICK_ACTIONS,
+  SAVE,
+} from "@flump/copy/settings";
 import { durations, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Linking, ScrollView, StyleSheet } from "react-native";
@@ -46,6 +57,8 @@ const patchProfile = (profile: AppProfile, body: unknown, extra: Partial<AppProf
 const emailSwitch = () => screen.queryByRole("switch", { name: CHECK_IN_REMINDER_CONSENT.label });
 const pressEmailSwitch = (user: ReturnType<typeof userEvent.setup>) =>
   user.press(screen.getByRole("switch", { name: CHECK_IN_REMINDER_CONSENT.label }));
+
+const newsSwitch = () => screen.queryByRole("switch", { name: NEWS_EMAIL_CONSENT.label });
 
 const pensionSwitch = () =>
   screen.getByRole("switch", { name: "Count your pensions in what you own" });
@@ -1173,5 +1186,72 @@ describe("SettingsPreferences", () => {
       SAVE.failed,
     );
     expect(emailSwitch()?.props.accessibilityState.checked).toBe(false);
+  });
+
+  it.each([
+    [{ available: false, subscribed: false }, false],
+    [null, false],
+    [{ available: true, subscribed: false }, true],
+    // The list has closed, but someone on it can still leave.
+    [{ available: false, subscribed: true }, true],
+  ])("news by email, %o: shows the switch %s", async (answer, shows) => {
+    await preferencesPage(
+      fakeApi(
+        routes(household(OWNER), {
+          "GET /news-emails": () => answer ?? fail("client", 404),
+        }),
+      ),
+    );
+    await act(async () => jest.advanceTimersByTimeAsync(60_000));
+    expect(screen.getByTestId("settings-check-in")).toBeOnTheScreen();
+    expect(newsSwitch() !== null).toBe(shows);
+  });
+
+  it("news by email: joining sends the consent version, leaving sends none", async () => {
+    let subscribed = false;
+    const put = jest.fn((body: unknown) => {
+      subscribed = UpdateNewsEmailsRequest.parse(body).subscribed;
+      return { available: true, subscribed };
+    });
+    await preferencesPage(
+      fakeApi(
+        routes(household(OWNER), {
+          "GET /news-emails": () => ({ available: true, subscribed }),
+          "PUT /news-emails": put,
+        }),
+      ),
+    );
+    await arrive();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    for (const on of [true, false]) {
+      await user.press(screen.getByRole("switch", { name: NEWS_EMAIL_CONSENT.label }));
+      await settle();
+      expect(newsSwitch()?.props.accessibilityState.checked).toBe(on);
+    }
+    expect(put.mock.calls).toEqual([
+      [{ subscribed: true, consentVersion: NEWS_EMAIL_CONSENT.version, source: "settings" }],
+      [{ subscribed: false }],
+    ]);
+  });
+
+  it.each([
+    ["email_unverified", NEWS_EMAILS.unverified],
+    ["news_unavailable", SAVE.failed],
+  ])("news by email: refused with %s, says why and stays off", async (code, words) => {
+    await preferencesPage(
+      fakeApi(
+        routes(household(OWNER), {
+          "GET /news-emails": () => ({ available: true, subscribed: false }),
+          "PUT /news-emails": () => fail("client", 409, code),
+        }),
+      ),
+    );
+    await arrive();
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(screen.getByRole("switch", { name: NEWS_EMAIL_CONSENT.label }));
+    await settle();
+    expect(screen.getByTestId("settings-news-emails-error")).toHaveTextContent(words);
+    expect(newsSwitch()?.props.accessibilityState.checked).toBe(false);
   });
 });

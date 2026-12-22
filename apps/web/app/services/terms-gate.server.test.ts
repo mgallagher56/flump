@@ -101,6 +101,7 @@ describe("termsGateMiddleware", () => {
       "/login",
       "/account/export",
       "/account-deleted",
+      "/email/confirm",
       "/invite/abc",
       "/api/user-profile",
     ]) {

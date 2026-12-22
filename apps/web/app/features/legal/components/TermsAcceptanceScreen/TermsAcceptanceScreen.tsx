@@ -1,7 +1,9 @@
+import { NEWS_EMAIL_CONSENT } from "@flump/api-contract";
 import {
   Button,
   ButtonLink,
   Card,
+  Checkbox,
   DocumentIllustration,
   InlineAlert,
   OrbImage,
@@ -19,6 +21,8 @@ import {
   heading,
   legalLink,
   logoutForm,
+  newsGroup,
+  newsLegend,
   screenCard,
   screenWrap,
   srOnly,
@@ -57,6 +61,8 @@ export interface TermsAcceptanceScreenProps {
    * nothing, so only "Delete your account" is offered and the line under the button says so.
    */
   offerDownload?: boolean;
+  /** Whether a new person can ask for news and offers by email here. */
+  offerNews?: boolean;
 }
 
 /** A legal page on the marketing site, opening in a new tab so this page keeps its place. */
@@ -81,7 +87,9 @@ const TermsDataActions = lazy(async () => ({
  * Terms acceptance: the first page after sign-up (and the invite), before onboarding, and again
  * when a version of the terms or the privacy notice changes. The terms of use are a contract the
  * person agrees to; the privacy notice is information they are shown, never agreed or consented
- * to. One clear action, no checkbox, nothing pre-ticked, no marketing consent. A person who does
+ * to. One clear action. A new person may also ask for news and offers by email: a box of its own
+ * marked optional, never ticked for them and nothing to do with the agreement (it replaces the "no
+ * marketing consent" rule of round 6, docs/legal/legal-pages-review.md round 25). A person who does
  * not agree can still download their data (when there is any), delete their account or sign out.
  */
 export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
@@ -92,6 +100,7 @@ export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
   submitting = false,
   download,
   offerDownload = true,
+  offerNews = false,
 }) => {
   const origin = marketingOrigin.replace(/\/+$/, "");
   const termsHref = `${origin}${status.terms.path}`;
@@ -142,6 +151,19 @@ export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
             <input type="hidden" name="termsVersion" value={status.terms.version} />
             <input type="hidden" name="privacyNoticeVersion" value={status.privacyNotice.version} />
             <input type="hidden" name="next" value={next} />
+            {offerNews && status.firstTime ? (
+              <fieldset className={newsGroup()} data-testid="terms-news" id="terms-news">
+                <input name="newsConsentVersion" type="hidden" value={NEWS_EMAIL_CONSENT.version} />
+                <legend className={newsLegend()}>Optional</legend>
+                <Checkbox
+                  hint={NEWS_EMAIL_CONSENT.hint}
+                  id="terms-news-box"
+                  label={NEWS_EMAIL_CONSENT.label}
+                  name="news"
+                  value="yes"
+                />
+              </fieldset>
+            ) : null}
             {ask === "agree" ? (
               <p className={copy()}>
                 By selecting Agree and continue, you agree to the{" "}

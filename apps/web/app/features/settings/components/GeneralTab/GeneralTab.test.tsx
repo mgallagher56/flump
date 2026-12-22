@@ -1,8 +1,11 @@
+import { NEWS_EMAIL_CONSENT } from "@flump/api-contract";
+import { NEWS_EMAILS } from "@flump/copy/settings";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createRoutesStub } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { DEFAULT_PROFILE } from "~/hooks/useUserProfile";
 import { GeneralTab } from "./GeneralTab";
+import type { GeneralTabProps } from "./GeneralTab";
 
 // The reminder switch submits through a router fetcher; the global setup stubs parts of react-router.
 vi.mock("react-router", async () => await vi.importActual("react-router"));
@@ -11,6 +14,13 @@ function ReminderAvailableTab() {
   return (
     <GeneralTab profile={DEFAULT_PROFILE} checkInReminders={{ available: true, optedIn: false }} />
   );
+}
+
+/** What the next NewsTab is given. */
+let news: GeneralTabProps["newsEmails"] = null;
+
+function NewsTab() {
+  return <GeneralTab profile={DEFAULT_PROFILE} newsEmails={news} />;
 }
 
 const mockUpdateProfile = vi.fn().mockResolvedValue(undefined);
@@ -123,5 +133,46 @@ describe("<GeneralTab />", () => {
     expect(submitted).toEqual([{ intent: "check-in-reminders", optedIn: "true" }]);
     // Not saved: the switch shows the saved state again.
     expect(isChecked()).toBe(false);
+  });
+});
+
+const newsSwitch = () =>
+  screen.queryByRole<HTMLInputElement>("switch", { name: NEWS_EMAIL_CONSENT.label });
+
+describe("<GeneralTab /> news by email", () => {
+  it.each([
+    [{ available: false, subscribed: false }, false],
+    [null, false],
+    [{ available: true, subscribed: false }, true],
+    // The list has closed, but someone on it can still leave.
+    [{ available: false, subscribed: true }, true],
+  ])("%o: shows the switch %s", async (newsEmails, shows) => {
+    news = newsEmails;
+    const Stub = createRoutesStub([{ path: "/", Component: NewsTab }]);
+    render(<Stub initialEntries={["/"]} />);
+    await screen.findByTestId("settings-general-tab");
+    expect(newsSwitch() !== null).toBe(shows);
+  });
+
+  it("saves through the settings action and says why it could not", async () => {
+    news = { available: true, subscribed: false };
+    const submitted: Array<Record<string, FormDataEntryValue>> = [];
+    const Stub = createRoutesStub([
+      {
+        path: "/",
+        Component: NewsTab,
+        action: async ({ request }) => {
+          submitted.push(Object.fromEntries(await request.formData()));
+          return { intent: "news-emails", ok: false, reason: "unverified" };
+        },
+      },
+    ]);
+    render(<Stub initialEntries={["/"]} />);
+    fireEvent.click(await screen.findByRole("switch", { name: NEWS_EMAIL_CONSENT.label }));
+    expect((await screen.findByRole("alert")).textContent).toBe(NEWS_EMAILS.unverified);
+    expect(submitted).toEqual([
+      { intent: "news-emails", subscribed: "true", consentVersion: NEWS_EMAIL_CONSENT.version },
+    ]);
+    expect(newsSwitch()?.checked).toBe(false);
   });
 });

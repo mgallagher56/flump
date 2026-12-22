@@ -61,6 +61,7 @@ Web application (apps/web)
 ├── /app/plus, /app/plus/return     # Flump Plus: what it adds, the two ways to pay and Checkout; the page Stripe returns to (plus rollout flag)
 ├── /terms-acceptance               # Agree to the terms of use before using the app, and again when they change
 ├── /split, /split/:token, /split/join  # A Split costs group by its share link: look with no account, or join it
+├── /email/confirm, /email/unsubscribe  # Public pages the news confirm email and the check-in reminder email link to
 ├── /household/join, /household/join/:token  # Accept a household invitation (404 while the household switch is off)
 ├── /tools, /tools/:slug            # Calculators: public signed-out calculators with guides and FAQs
 ├── /learn/help                     # Where to get help with money: UK public bodies and charities by topic
@@ -283,7 +284,15 @@ Component: `terms-acceptance.tsx`. Status: Usable.
 
 Signed-in gate (`terms-gate.server.ts`): asks the person to agree to the terms of use and shows the privacy notice before they use Flump, and again when either changes.
 When only the privacy notice changed, the person reads it and selects Continue under the terms already agreed (nothing new is agreed); a terms change not yet in force shows its date and can be agreed early.
+While the `mailingList` rollout area is on for everyone, a new person also sees an unticked, optional box for news and offers by email, apart from the agreement; it is saved only once the agreement is.
 Someone who does not agree can download their data (when there is something to export), delete their account or sign out.
+
+#### `/email/confirm`
+
+Component: `email.confirm.tsx` (`NewsConfirmNotice`). Status: Behind a switch.
+
+Signed-out page (`noindex`) the news confirm email's button opens. Opening it changes nothing; its "Sign me up" button adds the address to the news and offers list.
+A link that is too old, or was used before a later choice, says so. While the `mailingList` area is off the page still opens, but the button adds nobody and says to try again.
 
 #### `/household/join`, `/household/join/:token`
 
@@ -652,6 +661,7 @@ Component: `app.settings.tsx` (`SettingsPage`). Status: Usable.
 Settings page ("Settings") with a link back to Profile and five tabs (`?tab=general`, `what-you-use`, `security`, `connect-ai`, `data`; the old `ai_connections` and `profile_security` names still work), plus `Plan` (`?tab=plan`) while the `plus` rollout flag is on and `Household` only when the backend's household switch is on (share individual accounts via per-account switches in "What I share", off by default with pensions included, share your retirement estimate off by default, compare your income for the Child Benefit charge off by default (with both members' switches on, the backend tells each only who has the higher saved income, worked out at most once every 30 days, shown in the pay rise calculator at `/tools/uk-pay-rise-take-home-calculator` when signed in), all with one other person; the page says what the other person will see before a link is made):
 
 - **General**: Net worth choices (`NetWorthChoices`, anchor `#net-worth`: property less its mortgage, the student loan and pensions, each shown once the person has such an account; pensions are left out until turned on), monthly check-in day (`CheckInDaySetting`), Motion (reduce motion), then, last, as they matter on a phone: Phone tabs (`PhoneTabsSetting`, anchor `#settings-phone-tabs`: the three tabs between Home and More on the phone bar, saved as `phoneTabs`; a page already used swaps places, switched-off pages are marked and give way on the bar, and Use the default tabs goes back to Accounts, Budget and Income) and quick actions.
+  News by email (`NewsEmailSetting`, `GET` and `PUT /v1/news-emails`): shown only while the `mailingList` rollout area is on for the person, or they still get the emails.
 - **What you use** (`WhatYouUseTab`, also the menus' "Add or remove features" row; the phone has the same page at `flump://page/whatYouUse`): Every feature a person can switch on and off, in three groups (Your money: Cards and loans, Home and mortgage, and in the UK Pension and retirement; Work and property: Work log and invoicing, and in the UK Self Assessment and Landlord and buy to let; With other people: Group expenses once its area is open, and Partner mode); one just switched off says what is kept, and nothing is deleted. Retirement follows Pension. Partner mode is `partnerMode`, gating sole/joint ownership and share controls across accounts, debts, savings and budget while keeping already-joint items visible.
 - **Security**: Account email, password reset email, and for beta admins only a link to `/app/invites` and a "Feedback and rollout" section linking `/app/feedback` and `/app/features`.
 - **Plan**: `PlanSection`, only while the `plus` rollout flag is on: "Flump" or "Flump Plus" with the London date it is paid until or "No end date"; "Manage subscription" opens the Stripe customer portal for a Stripe plan; Flump links to `/app/plus`; beta admins also get the "Give this account Plus" switch posting `intent=admin-plus` to `POST /v1/beta/admin/plus`, its state read by the loader from `GET /v1/beta/admin/plus` and hidden if that read fails.

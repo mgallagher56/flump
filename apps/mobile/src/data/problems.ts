@@ -8,6 +8,7 @@
  * screen (`TermsRequired`), which sends the person to the website to agree.
  */
 import { BackendError } from "@flump/api-client";
+import type { ErrorCode } from "@flump/api-contract";
 
 export type ApiProblem =
   | "termsNotAccepted"
@@ -43,4 +44,11 @@ export function classifyApiError(error: unknown): ApiProblem {
     return "outOfStep";
   }
   return "other";
+}
+
+const EMAIL_UNVERIFIED: ErrorCode = "email_unverified";
+
+/** Whether a change was refused because the sign-in email address has not been verified yet. */
+export function isEmailUnverified(error: unknown): boolean {
+  return error instanceof BackendError && error.code === EMAIL_UNVERIFIED;
 }

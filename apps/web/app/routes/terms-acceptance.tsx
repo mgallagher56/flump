@@ -1,4 +1,8 @@
-import { AcceptTermsResponse, TermsStatusResponse } from "@flump/api-contract";
+import {
+  AcceptTermsResponse,
+  PublicFeatureListResponse,
+  TermsStatusResponse,
+} from "@flump/api-contract";
 import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data, redirect, useActionData, useLoaderData, useNavigation } from "react-router";
@@ -7,6 +11,7 @@ import type { TermsAcceptanceError } from "~/features/legal/components/TermsAcce
 import { safeNext } from "~/features/legal/terms";
 import { FOCUSED_SHELL_HANDLE } from "~/features/onboarding/focusedShell";
 import { offerDataDownload } from "~/features/settings/exportSummary.server";
+import { joinNewsAtSignUp } from "~/features/settings/newsEmails.server";
 import { backendFetch } from "~/services/backend-client.server";
 import { ACCOUNT_ERASED_PATH, BackendError, isAccountErased } from "~/services/backend-error";
 import { throwRouteError } from "~/services/route-error.server";
@@ -20,6 +25,16 @@ import { getMarketingUrl } from "~/utils/marketingUrl";
 export const handle = FOCUSED_SHELL_HANDLE;
 
 const NO_STORE = { "Cache-Control": "no-store" } as const;
+
+/**
+ * Whether a new person can be offered news by email. From the list of areas on for everyone, as
+ * the person's own list needs the terms agreed first. Unread counts as off.
+ */
+const offersNews = (accessToken: string, signal: AbortSignal): Promise<boolean> =>
+  backendFetch("/features/public", { accessToken, schema: PublicFeatureListResponse, signal }).then(
+    ({ features }) => features.includes("mailingList"),
+    () => false,
+  );
 
 export const loader = async (args: LoaderFunctionArgs) => {
   const token = requireAccessToken(await getAuthSession(args, { ensureSignedIn: true }));
@@ -49,6 +64,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
       next,
       marketingUrl: getMarketingUrl(args.request.url),
       offerDownload: await offerDownload,
+      offerNews: status.firstTime && (await offersNews(token, args.request.signal)),
     },
     { headers: NO_STORE },
   );
@@ -84,6 +100,9 @@ export const action = async (args: ActionFunctionArgs) => {
     }
     throw error;
   }
+  if (form.get("news") === "yes") {
+    await joinNewsAtSignUp(token, form.get("newsConsentVersion"), args.request.signal);
+  }
   throw redirect(next, { headers: NO_STORE });
 };
 
@@ -93,7 +112,7 @@ export const meta: MetaFunction = () => [
 ];
 
 const TermsAcceptanceRoute = (): ReactElement => {
-  const { status, next, marketingUrl, offerDownload } = useLoaderData<typeof loader>();
+  const { status, next, marketingUrl, offerDownload, offerNews } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   return (
@@ -101,6 +120,7 @@ const TermsAcceptanceRoute = (): ReactElement => {
       status={status}
       marketingOrigin={marketingUrl}
       offerDownload={offerDownload}
+      offerNews={offerNews}
       next={next}
       error={actionData?.error ?? null}
       submitting={navigation.state !== "idle" && navigation.formMethod === "POST"}

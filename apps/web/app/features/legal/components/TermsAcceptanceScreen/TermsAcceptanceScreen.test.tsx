@@ -1,3 +1,4 @@
+import { NEWS_EMAIL_CONSENT } from "@flump/api-contract";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createRoutesStub } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -89,9 +90,37 @@ describe("<TermsAcceptanceScreen />", () => {
     expect(
       screen.getByText(/By selecting Agree and continue, you agree to the/, { selector: "p" }),
     ).toBeTruthy();
-    // No checkbox to tick, and nothing about consent or marketing.
+    // No checkbox to tick while the news list is not open.
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(document.body.textContent).not.toMatch(/consent|marketing/i);
+  });
+
+  it("offers news in a group of its own, unticked, and agreeing works either way", async () => {
+    const { posted } = setup({ offerNews: true });
+    const box = await screen.findByRole<HTMLInputElement>("checkbox", {
+      name: NEWS_EMAIL_CONSENT.label,
+    });
+    expect(box.checked).toBe(false);
+    expect(box.required).toBe(false);
+    expect(within(screen.getByRole("group", { name: "Optional" })).getByRole("checkbox")).toBe(box);
+    expect(screen.getByText(NEWS_EMAIL_CONSENT.hint)).toBeTruthy();
+    const agree = screen.getByRole("button", { name: "Agree and continue" });
+    fireEvent.click(agree);
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).not.toHaveProperty("news");
+    fireEvent.click(box);
+    fireEvent.click(agree);
+    await waitFor(() => expect(posted).toHaveLength(2));
+    expect(posted[1]).toMatchObject({
+      news: "yes",
+      newsConsentVersion: NEWS_EMAIL_CONSENT.version,
+    });
+  });
+
+  it("never offers news to a person asked again after a change", async () => {
+    setup({ offerNews: true, status: { ...firstTime, firstTime: false } });
+    await screen.findByTestId("terms-acceptance");
+    expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
   it("posts the versions it showed and where to go next", async () => {

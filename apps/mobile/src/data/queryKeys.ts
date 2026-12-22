@@ -40,6 +40,8 @@ export const queryKeys = {
   entitlements: () => [...all, "me", "entitlements"] as const,
   /** Not in the offline cache: the email reminder choice is read and changed online only. */
   checkInReminders: () => [...all, "check-in-reminders"] as const,
+  /** Not in the offline cache: the news email choice is read and changed online only. */
+  newsEmails: () => [...all, "news-emails"] as const,
   /** Not in the offline cache: goal labels are names the backend encrypts. */
   accountGoals: () => [...all, "account-goals"] as const,
   /**

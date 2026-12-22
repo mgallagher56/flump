@@ -30,6 +30,8 @@ import {
 import { SettingsPage } from "~/features/settings/components/SettingsPage/SettingsPage";
 import { LEGAL_NOTICES_INTENT } from "~/features/settings/legalNotices";
 import { legalNoticesAction } from "~/features/settings/legalNotices.server";
+import { NEWS_EMAILS_INTENT } from "~/features/settings/newsEmails";
+import { newsEmailsAction, readNewsEmails } from "~/features/settings/newsEmails.server";
 import { parseSettingsTab } from "~/features/settings/settings-tabs";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import { backendFetch, backendFetchAll } from "~/services/backend-client.server";
@@ -81,6 +83,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
       plan,
       adminPlus,
       checkInReminders,
+      newsEmails,
     ] = await Promise.all([
       backendFetch("/user-profile", {
         accessToken,
@@ -123,6 +126,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
       // The reminder email switch: shown only while the server can send. Any failure: null, no
       // switch.
       readCheckInReminders(accessToken, args.request.signal),
+      // News and offers by email: shown to someone who can join or already has. Any failure: null.
+      readNewsEmails(accessToken, args.request.signal),
     ]);
     // Chosen here so the first HTML already shows the tab `?tab=` names; unknown names, and a
     // Plan or Household tab that is not there, open General.
@@ -141,6 +146,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
       plan,
       adminPlus,
       checkInReminders,
+      newsEmails,
       user,
       aiGuideUrl: `${getMarketingUrl(args.request.url)}/features/ai-connection#setup`,
       mcpServerUrl: `${apiConfig.publicApiBaseUrl}/mcp`,
@@ -184,6 +190,13 @@ export const action = async (args: ActionFunctionArgs) => {
     }
     return checkInRemindersAction(accessToken, formData);
   }
+  if (intent === NEWS_EMAILS_INTENT) {
+    const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
+    if (!accessToken) {
+      throwRouteError(new BackendError("unauthorised", "/news-emails"));
+    }
+    return newsEmailsAction(accessToken, formData);
+  }
   return data({ outcome: "failed" as const }, { status: 400 });
 };
 
@@ -206,6 +219,7 @@ const SettingsRoute = (): ReactElement => {
     plan,
     adminPlus,
     checkInReminders,
+    newsEmails,
   } = useLoaderData<typeof loader>();
 
   return (
@@ -221,6 +235,7 @@ const SettingsRoute = (): ReactElement => {
       isBetaAdmin={isBetaAdmin}
       netWorthChoices={netWorthChoices}
       checkInReminders={checkInReminders}
+      newsEmails={newsEmails}
       user={user}
     />
   );
