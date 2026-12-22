@@ -400,6 +400,9 @@ Component: `BudgetContainer`. Status: Usable.
 - **Linked figures**: Links take-home income (`take_home`), account contributions, and housing details (`HousingDetails`) so figures stay in one home (E40).
 - **Editing and setup**: `BudgetCategoryList` (housing, bills, expenses, savings, income, and custom categories), inline `BudgetEditor`, and `BudgetSetupWizard` (including `?setup=common`).
   **Costs for children** (`ChildCosts`), a closed group on the wizard's Expenses step and at the foot of the editor, adds childcare, uniform and the like one at a time under Children (22 December 2026).
+- **Entries with dates** (22 December 2026): an entry can have a first month, a last month and new amounts from later months (`EntryDates`, `BudgetDatesDialog`).
+  New dates need the `budgetDates` rollout area, Off by default; dates already saved always count, show and can be removed.
+  The page counts this month's entries at this month's amounts, and `DatedBudgetLines` lists what changes over the next 12 months, the entries coming up and those that have ended.
 
 #### `/app/take-home`
 
