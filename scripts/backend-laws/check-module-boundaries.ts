@@ -46,6 +46,8 @@ export const MODULE_DEPENDENCIES: Readonly<Record<string, ReadonlyArray<string>>
   // In-app AI questions: the figure pack is built from agent's one server-side picture assembler;
   // ai-data-access: each question needs its data set shared.
   ask: ["agent", "ai-data-access"],
+  // Reading a receipt into an expense draft (accuracy trial only so far): imports no other module.
+  "receipt-reading": [],
   // privacy: Stripe webhook writes run under the shared user-data lock and erased-account check.
   billing: ["privacy"],
   // privacy: each legal change email is sent under the shared user-data lock and erased-account check.

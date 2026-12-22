@@ -90,12 +90,12 @@ Dotted lines: Umami only when switched on, and GitHub only checks and releases (
 
 ## Product features
 
-| Service                           | What it is for                                                                                                          | Where it is configured                                                                  | Status               |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------- |
-| Anthropic (Claude API)            | "Ask about this page" answers.                                                                                          | `@anthropic-ai/sdk` in `apps/backend`, `docs/runbooks/ask-eval.md`; `ANTHROPIC_API_KEY` | Built, behind a flag |
-| Umami (self-hosted on Railway)    | Cookie-free visit counts for the marketing site. Off unless both its variables are set.                                 | `packages/ui/src/analytics/umami.ts`, `docs/runbooks/umami.md`                          | Owner setup          |
-| Sentry                            | Error reporting for backend and web.                                                                                    | `apps/backend/src/instrument.ts`, `apps/web/app/entry.client.tsx`; `SENTRY_*` variables | Check dashboard      |
-| Bank and investment sync provider | Not built. The interface lists TrueLayer, Monzo and Starling as provider names, but only the CSV import adapter exists. | `packages/banking/`                                                                     | Planned              |
+| Service                           | What it is for                                                                                                          | Where it is configured                                                                                                   | Status               |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------- |
+| Anthropic (Claude API)            | "Ask about this page" answers, and the receipt reading trial.                                                           | `@anthropic-ai/sdk` in `apps/backend`, `docs/runbooks/ask-eval.md`, `docs/runbooks/receipt-eval.md`; `ANTHROPIC_API_KEY` | Built, behind a flag |
+| Umami (self-hosted on Railway)    | Cookie-free visit counts for the marketing site. Off unless both its variables are set.                                 | `packages/ui/src/analytics/umami.ts`, `docs/runbooks/umami.md`                                                           | Owner setup          |
+| Sentry                            | Error reporting for backend and web.                                                                                    | `apps/backend/src/instrument.ts`, `apps/web/app/entry.client.tsx`; `SENTRY_*` variables                                  | Check dashboard      |
+| Bank and investment sync provider | Not built. The interface lists TrueLayer, Monzo and Starling as provider names, but only the CSV import adapter exists. | `packages/banking/`                                                                                                      | Planned              |
 
 ## Phone apps and stores
 

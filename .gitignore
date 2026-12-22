@@ -68,3 +68,6 @@ copy-map/
 
 # bun run eval:ask JSON reports (docs/runbooks/ask-eval.md): local only
 .ask-eval/
+
+# bun run eval:receipts drawings and reports (docs/runbooks/receipt-eval.md): local only
+.receipt-eval/
