@@ -89,7 +89,8 @@ export interface SessionDeps {
    */
   clearCache?(): Promise<void>;
   /**
-   * Forgets the edits waiting to sync (`data/outbox.ts`, 11 December 2026). Runs with every wipe
+   * Forgets the edits waiting to sync (`data/outbox.ts`, 11 December 2026), and sets the home screen
+   * widgets back to only opening the app (F4). Runs with every wipe
    * above, on a launch with no stored session, before every new sign-in, and when Flump says the
    * person is not invited or the account is erased. Not when new terms wait to be accepted, nor when
    * a re-sign-in brings back someone else: the session they belong to is still this one, and the

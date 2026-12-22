@@ -10,11 +10,22 @@ import config, {
   FACE_ID_PERMISSION,
   FONTS,
   PHOTOS_PERMISSION,
+  homeWidgetsOn,
   ICON_BACKGROUND,
   SPLASH,
   SPLASH_BACKGROUND,
+  vectorDrawable,
+  WIDGET_GLYPHS,
+  WIDGETS_PLUGIN,
 } from "../app.config";
+import { QUICK_ADD_WIDGET_COPY } from "./copy/homeWidgets";
 import { HEADING_FONT } from "./theme/textStyle";
+import { QUICK_ACTION_ART } from "./widgets/quickAddContent";
+import { QUICK_ADD_WIDGET } from "./widgets/quickAddResting";
+
+/** How many pieces a backup rule file falls into at this file's exclude line: one more than its count. */
+const excludeParts = (file: string, name: string) =>
+  BACKUP_RULE_FILES[file]?.split(`<exclude domain="sharedpref" path="${name}.xml"/>`).length;
 
 const options = (name: string) =>
   (config.plugins ?? []).find((plugin) => Array.isArray(plugin) && plugin[0] === name)?.[1];
@@ -61,12 +72,10 @@ describe("app.config Android backup rules", () => {
 
   it("leaves the secure store and the widget's preferences out of every section", () => {
     expect(BACKUP_EXCLUDED_PREFERENCES).toEqual(["SecureStore", "expo.modules.widgets"]);
-    const count = (file: string, name: string) =>
-      BACKUP_RULE_FILES[file]?.split(`<exclude domain="sharedpref" path="${name}.xml"/>`).length;
     for (const name of BACKUP_EXCLUDED_PREFERENCES) {
       // One section in the older file, two (cloud backup, device transfer) in the newer one.
-      expect(count("secure_store_backup_rules.xml", name)).toBe(1 + 1);
-      expect(count("secure_store_data_extraction_rules.xml", name)).toBe(2 + 1);
+      expect(excludeParts("secure_store_backup_rules.xml", name)).toBe(1 + 1);
+      expect(excludeParts("secure_store_data_extraction_rules.xml", name)).toBe(2 + 1);
     }
   });
 });
@@ -258,5 +267,43 @@ describe("the headings' font", () => {
     expect(android?.fontDefinitions.map(({ weight }) => weight)).toEqual([600, 700]);
     expect(FONTS.ios.fonts).toEqual(android?.fontDefinitions.map(({ path }) => path));
     expect(FONTS.ios.fonts.map(familyOf)).toEqual([HEADING_FONT, HEADING_FONT]);
+  });
+});
+
+const captures = (text: string, pattern: RegExp) =>
+  [...text.matchAll(pattern)].map(([, found]) => found);
+
+describe("app.config home screen widgets (F4)", () => {
+  it("builds no widget unless the switch is on, as the phone's own picker lists every one", () => {
+    expect(options("expo-widgets")).toBeUndefined();
+    expect(homeWidgetsOn({})).toBe(false);
+    expect(homeWidgetsOn({ EXPO_PUBLIC_HOME_WIDGETS: "off" })).toBe(false);
+    expect(homeWidgetsOn({ EXPO_PUBLIC_HOME_WIDGETS: "on" })).toBe(true);
+  });
+
+  it("names the widget as the app draws it and the copy says it", () => {
+    const [quickAdd] = WIDGETS_PLUGIN.widgets;
+    expect(quickAdd.name).toBe(QUICK_ADD_WIDGET);
+    expect(quickAdd.displayName).toBe(QUICK_ADD_WIDGET_COPY.title);
+    expect(quickAdd.description).toBe(QUICK_ADD_WIDGET_COPY.description);
+    for (const platform of [quickAdd.ios, quickAdd.android]) {
+      expect(existsSync(resolve(__dirname, "..", platform.initialLayout))).toBe(true);
+    }
+  });
+
+  it("copies in a drawing for every quick action, with every part of its glyph", () => {
+    const drawn = Object.values(QUICK_ACTION_ART).map((art) => art.glyph);
+    expect(new Set(WIDGET_GLYPHS)).toEqual(new Set(drawn));
+    for (const glyph of WIDGET_GLYPHS) {
+      const svg = readFileSync(
+        resolve(__dirname, `../../../packages/icons/svg/${glyph}.svg`),
+        "utf8",
+      );
+      expect(captures(vectorDrawable(svg), /pathData="([^"]+)"/g)).toEqual(
+        captures(svg, /\sd="([^"]+)"/g),
+      );
+      // Only paths are carried over: another shape would be lost from the drawing.
+      expect(svg.match(/<(?!\/|svg|path)\w+/)).toBeNull();
+    }
   });
 });

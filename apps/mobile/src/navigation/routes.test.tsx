@@ -716,6 +716,12 @@ describe("the signed-in routes", () => {
     expect(screen.queryByText(/This page is not in the app yet/)).toBeNull();
   });
 
+  it("a widget's Add expense link lands on the one Budget tab at its add sheet (F4)", async () => {
+    const { router } = await openApp("/page/budget?add=expense-1-1");
+    expect(router.getPathname()).toBe("/budget");
+    expect(await screen.findByTestId("budget-entry-sheet")).toBeOnTheScreen();
+  });
+
   it("More shows Work log and invoicing with the invoicing switch on and opens it (S23)", async () => {
     const se = household();
     se.profile = {

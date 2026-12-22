@@ -31,6 +31,7 @@ const PARTS: Record<Part, { part: string }> = {
   connectivity: { part: "connectivity" },
   checkInReminder: { part: "checkInReminder" },
   dateReminders: { part: "dateReminders" },
+  homeWidgets: { part: "homeWidgets" },
 };
 
 const loadCreateAppSession = jest.fn((): typeof createAppSession => mockCreate);

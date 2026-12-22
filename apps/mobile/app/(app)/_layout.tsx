@@ -15,6 +15,7 @@ import { useSignedInStackOptions } from "../../src/navigation/signedInStackOptio
 import { DisplayCurrencyProvider } from "../../src/screens/DisplayCurrencyProvider/DisplayCurrencyProvider";
 import { HideAmountsProvider } from "../../src/screens/HideAmountsProvider/HideAmountsProvider";
 import { SessionGate } from "../../src/screens/SessionGate/SessionGate";
+import { useHomeWidgetSync } from "../../src/widgets/useHomeWidgetSync";
 
 /**
  * The tabs sit under every page, so a page opened cold by a `flump://` link still has Back to them
@@ -26,6 +27,11 @@ export const unstable_settings = { anchor: "(tabs)" };
 function RemindersBridge() {
   useCheckInReminderSync();
   useDateReminderSync();
+  return null;
+}
+
+function HomeWidgetBridge() {
+  useHomeWidgetSync();
   return null;
 }
 
@@ -67,6 +73,7 @@ export default function SignedInLayout() {
   return (
     <SessionGate>
       <RemindersBridge />
+      <HomeWidgetBridge />
       <DisplayCurrencyProvider>
         <HideAmountsProvider>
           <CountryProvider>

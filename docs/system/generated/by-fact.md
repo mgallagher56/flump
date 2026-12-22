@@ -2090,6 +2090,7 @@ Read by:
 - Settings: `packages/api-contract/src/domains/quick-actions.ts` (resolveQuickActions: the quick actions to show, in order, without unavailable ones)
 - App navigation (header: `apps/web/app/components/navigation/quickActions.ts` (quickActionsFor: the web phone plus button's Your quick actions, from the saved profile)
 - App navigation (header: `apps/mobile/src/navigation/quickActions.ts` (resolveMobileQuickActions: the mobile plus menu's Your quick actions, from the live or cached profile, less switched-off pages)
+- App navigation (header: `apps/mobile/src/widgets/useHomeWidgetSync.ts` (the Quick add home screen widget's buttons (homeWidget switch, off; in no build yet): the same list as the plus menu, copied to the phone's own widget storage, unsealed and with no figures; emptied on sign-out, session end and deletion)
 - Data export and erasure: `apps/backend/src/modules/privacy/user-data-registry.ts`
 
 ### Enabled pages and dashboard widgets

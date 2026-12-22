@@ -1,3 +1,7 @@
+import { isQuickActionKey } from "@flump/api-contract";
+import type { Href } from "expo-router";
+import { quickActionPath } from "./quickActions";
+
 /**
  * Links the system opens the app with (`app/+native-intent.ts`, Expo Router). Android also opens the
  * app at the sign-in redirect, `flump://auth/callback`, while the browser sheet hands the same
@@ -12,9 +16,15 @@
  *
  * The money guides: web's `/learn` is the app's Money guides list, `flump://page/learn`, so a bare
  * `flump://learn` goes there; `flump://learn/<slug>` is already the guide's own route.
+ *
+ * The home screen widgets (F4): `flump://quick/<key>` opens that quick action's form, after sign-in
+ * and the app lock like every other link. A key this build does not know opens Home.
  */
 const SIGN_IN_CALLBACK = /^(?:flump:\/\/\/?|\/)?auth\/callback(?:[/?#]|$)/;
 const SIGNED_OUT_TOOLS = /^(?:flump:\/\/\/?|\/)?tools(?:\/([^/?#]+))?\/?(?:[?#].*)?$/;
+const QUICK_ACTION = /^(?:flump:\/\/\/?|\/)?quick\/([^/?#]+)\/?(?:[?#].*)?$/;
+/** The app's own links alone: anything else that opens the app is not a page. */
+const APP_LINK = /^flump:\/\/\/?/;
 const LEARN_INDEX = /^(?:flump:\/\/\/?|\/)?learn\/?(?:[?#].*)?$/;
 
 export function redirectSystemPath({
@@ -34,5 +44,21 @@ export function redirectSystemPath({
   if (LEARN_INDEX.test(path)) {
     return "/page/learn";
   }
+  const quick = QUICK_ACTION.exec(path)?.[1];
+  if (quick !== undefined) {
+    return isQuickActionKey(quick) ? quickActionPath(quick) : "/";
+  }
   return path;
+}
+
+/** A path from the app's root, which the router opens (or answers with its own "not found" page). */
+const isPagePath = (path: string): path is Extract<Href, string> => path.startsWith("/");
+
+/** The page a `flump://` link opens, for a link that has to wait (the app lock); null: none. */
+export function linkedPath(url: string): Extract<Href, string> | null {
+  if (!APP_LINK.test(url)) {
+    return null;
+  }
+  const path = redirectSystemPath({ path: url, initial: false })?.replace(APP_LINK, "/");
+  return path !== undefined && isPagePath(path) ? path : null;
 }

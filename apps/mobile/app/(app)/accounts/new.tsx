@@ -6,6 +6,9 @@ import { useShell } from "../../../src/navigation/shell";
 import { AccountFormScreen } from "../../../src/screens/AccountForm/AccountForm";
 import { Offline } from "../../../src/screens/Offline/Offline";
 
+/** Opened by a link after signing in, the form can be the only page: then there is only Home to go to. */
+const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
+
 /**
  * Add an account (S8), also opened by `flump://accounts/new`; `?estimate=1` opens it as web's
  * "Add an estimate" does, and `?type=Mortgage` on a starting type (the Debt and Mortgage screens'
@@ -32,15 +35,18 @@ export default function NewAccountRoute() {
   }
   return (
     <AccountFormScreen
+      // A second link (a widget's Add savings after its Add debt) lands on this same open page, and the
+      // form reads its starting type once: another start is another form.
+      key={`${estimate}|${startType}|${startKind}`}
       offline={shell.offline}
       open={{ kind: "add", estimate: estimate === "1", type: startType, subtype: startKind }}
       onSaved={(notice) =>
         notice
           ? openTab({ pathname: "/accounts", params: { notice: "mortgage-not-linked" } })
-          : router.back()
+          : close()
       }
       onDeleted={() => openTab("/accounts")}
-      onCancel={() => router.back()}
+      onCancel={close}
       onBackToAccounts={() => openTab("/accounts")}
       header={(title) => <Stack.Screen options={{ title }} />}
     />

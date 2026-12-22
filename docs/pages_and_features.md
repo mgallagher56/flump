@@ -833,6 +833,11 @@ Sign-out, deleting the account and a financial data reset cancel them all.
 
 - **Hide amounts**: a switch on this phone, off by default, that draws a mask in place of every amount on Home and the Accounts list, and with them whether a figure is below zero (the labels, colours and test ids that would say so are neutral too).
   Other pages still show their figures.
+- **Quick add widget** (22 December 2026): a home screen widget with a button for each of the person's quick actions, up to four (one on the small iPhone size), that shows no figures.
+  Each button opens that form in the app (`flump://quick/<key>`), after sign-in and App lock like any link.
+  Signed out, or with no quick actions, it only opens Flump.
+  Status: Closed twice over: the `homeWidget` rollout flag is off, and a build holds the widget only when made with `EXPO_PUBLIC_HOME_WIDGETS=on`, because a flag cannot hide it from the phone's own widget list.
+  Not yet tried on a phone or simulator.
 - **App lock**: locks the app with the phone's own unlock on a cold start and after 60 seconds away, and covers it in the app switcher.
   On iOS the switcher snapshot is always covered.
   On Android, screenshots and the recents card are blocked while app lock or Hide amounts is on, or while a new AI connection token is on screen.
