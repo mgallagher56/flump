@@ -1,5 +1,6 @@
 import { asAtTaxYear } from "@flump/copy/pension";
 import {
+  coupleHicbcLiableIsViewer,
   DEBT_METHODS_EXAMPLE_DEBTS,
   DEBT_METHODS_EXAMPLE_EXTRA,
   DEBT_METHODS_LIMITS,
@@ -41,6 +42,7 @@ import {
 import type {
   DebtMethodCard,
   DebtMethodsRow,
+  HouseholdHigherIncome,
   PayRisePensionMethod,
   PayRiseSaved,
   PayRiseValues,
@@ -86,6 +88,7 @@ import {
   overdraftMonthLine,
   PAY_RISE,
   PAY_RISE_FROM_PAY,
+  PAY_RISE_HOUSEHOLD,
   PAY_RISE_PENSION_METHODS,
   PAY_RISE_PLAN_LABELS,
   payRiseAnnouncement,
@@ -135,6 +138,12 @@ export interface CalculatorProps {
    * of web's examples. Read once, when the tool opens; nothing typed goes back.
    */
   fromPay?: PayRiseSaved;
+  /**
+   * The pay rise tool, signed in only (E34 C6): whose saved income is higher in the person's
+   * household. While Child Benefit is on and this is not null, it decides whether the charge is the
+   * person's, and one line says so. Null or left out, nothing changes. Never pass it signed out.
+   */
+  householdHigherIncome?: HouseholdHigherIncome | null;
   /** Shown at the foot of the screen (used by signed-out routes for the sign-in prompt). */
   footer?: ReactNode;
 }
@@ -161,13 +170,19 @@ interface HeldMeasure {
 /**
  * One calculator (E12 S14, plan 9.10g), as web's `/tools/<slug>`: the line under the title (the
  * header names the tool), the outcome above the inputs, closed drawers, the one projection notice,
- * then the website link to the tool's guide. Nothing is read, saved or sent, so there is no
+ * then the website link to the tool's guide. Nothing is read, saved or sent here, so there is no
  * loading, empty, error or offline state: the tools work with no connection (ruling 7). Every
  * figure, limit, starting value and state choice is the engine's
  * (`@flump/finance-engine/calculators`). The pay rise tool alone may start from saved pay, when
- * Pay opens it (`fromPay`).
+ * Pay opens it (`fromPay`), and takes the household's Child Benefit answer from its route.
  */
-export function Calculator({ slug, guide, fromPay, footer }: CalculatorProps) {
+export function Calculator({
+  slug,
+  guide,
+  fromPay,
+  householdHigherIncome = null,
+  footer,
+}: CalculatorProps) {
   const page: Page = { slug, guide, footer };
   switch (slug) {
     case "uk-debt-snowball-vs-avalanche-calculator":
@@ -185,7 +200,9 @@ export function Calculator({ slug, guide, fromPay, footer }: CalculatorProps) {
     case "uk-100k-tax-trap-calculator":
       return <TaxTrap page={page} />;
     case "uk-pay-rise-take-home-calculator":
-      return <PayRise page={page} fromPay={fromPay} />;
+      return (
+        <PayRise page={page} fromPay={fromPay} householdHigherIncome={householdHigherIncome} />
+      );
     default:
       return <ToolPage page={page} />;
   }
@@ -1357,7 +1374,15 @@ function payRiseStart(fromPay: PayRiseSaved | undefined): PayRiseStart {
  * 2026), and the page's one website link is the guide, as on every tool.
  * Scotland in a year with no Scottish rates shows the engine's line in place of every figure.
  */
-function PayRise({ page, fromPay }: { page: Page; fromPay?: PayRiseSaved }) {
+function PayRise({
+  page,
+  fromPay,
+  householdHigherIncome,
+}: {
+  page: Page;
+  fromPay?: PayRiseSaved;
+  householdHigherIncome: HouseholdHigherIncome | null;
+}) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   // Read once: the hand-over only seeds the tool, as web's `useScenarioState` seeds its values.
@@ -1392,7 +1417,20 @@ function PayRise({ page, fromPay }: { page: Page; fromPay?: PayRiseSaved }) {
     }),
     [typed, region, pensionMethod, studentLoans, childBenefit, taxYear],
   );
-  const tool = useMemo(() => payRiseTool(values), [values]);
+  // Who claims Child Benefit stays on this screen only (DECISIONS E25 D4): never sent or stored.
+  const [iClaim, setIClaim] = useState(false);
+  const household = childBenefit ? householdHigherIncome : null;
+  const claimantIsHigherEarner =
+    household === null ? undefined : coupleHicbcLiableIsViewer(household, iClaim);
+  const tool = useMemo(
+    () =>
+      payRiseTool(
+        values,
+        undefined,
+        claimantIsHigherEarner === undefined ? {} : { claimantIsHigherEarner },
+      ),
+    [values, claimantIsHigherEarner],
+  );
   const { refusal, delta, pension, plansForYear, loanLeftOut } = tool;
   const change = (key: PayRiseKey, value: number | null) =>
     setTyped((was) => ({ ...was, [key]: value }));
@@ -1486,6 +1524,27 @@ function PayRise({ page, fromPay }: { page: Page; fromPay?: PayRiseSaved }) {
               onChange={change}
             />
           ) : null}
+          {household === null ? null : (
+            <View style={styles.paragraphs} testID="pay-rise-household-child-benefit">
+              <Text textStyle="body.sm" color="secondary">
+                {PAY_RISE_HOUSEHOLD[household]}
+              </Text>
+              {household === "equal" ? (
+                <Switch
+                  label={PAY_RISE_HOUSEHOLD.iClaim}
+                  value={iClaim}
+                  onValueChange={setIClaim}
+                  testID="pay-rise-i-claim"
+                />
+              ) : null}
+              <Text textStyle="body.sm" color="secondary">
+                {PAY_RISE_HOUSEHOLD.savedSalaries}
+              </Text>
+              <Text textStyle="body.sm" color="secondary">
+                {PAY_RISE_HOUSEHOLD.partnersOnly}
+              </Text>
+            </View>
+          )}
           <FormField label={PAY_RISE.taxYear}>
             <SelectField
               label={PAY_RISE.taxYear}

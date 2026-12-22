@@ -52,6 +52,11 @@ export const queryKeys = {
    * figures must not sit on the phone.
    */
   householdRetirement: () => [...all, "household", "retirement"] as const,
+  /**
+   * Whose saved income is higher in the household (`GET /household/child-benefit-charge`). Not in
+   * the offline cache: it says something about the other member's income.
+   */
+  householdHigherIncome: () => [...all, "household", "child-benefit-charge"] as const,
   /** Every import read, for one invalidation after a commit or an undo. Not in the offline cache. */
   imports: () => [...all, "imports"] as const,
   /** The person's imports, newest first (`GET /imports`, every page). */

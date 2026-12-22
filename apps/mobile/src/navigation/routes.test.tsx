@@ -215,6 +215,16 @@ async function openApp(
   return { app, router, api };
 }
 
+/** The household routes asked, in order (the pay rise tool, E34 C6). */
+const householdReads = (api: Awaited<ReturnType<typeof openApp>>["api"]) =>
+  api.calls.filter((c) => c.path.startsWith("/household")).map((c) => c.path);
+const householdLine = () => screen.queryByTestId("pay-rise-household-child-benefit");
+async function includeChildBenefit() {
+  const u = userEvent.setup();
+  await u.press(await screen.findByTestId("pay-rise-options-toggle"));
+  await u.press(screen.getByTestId("pay-rise-child-benefit"));
+}
+
 const tab = (name: string) => screen.getByRole("tab", { name });
 
 /** A route in the router's state, as far as these tests read it. */
@@ -832,6 +842,79 @@ describe("the signed-in routes", () => {
     await act(async () => appRouter.push("/calculators/uk-pay-rise-take-home-calculator"));
     expect(await screen.findByTestId("tool-inputs-grossPay")).toHaveDisplayValue("39,000");
     expect(screen.queryByTestId("pay-rise-from-pay")).toBeNull();
+  });
+
+  describe("the pay rise tool's household answer (E34 C6)", () => {
+    const PAY_RISE_URL = "/calculators/uk-pay-rise-take-home-calculator";
+    const MEMBER = {
+      household: {
+        sharesJointSummary: false,
+        withName: "Sam",
+        sharesRetirementEstimate: false,
+        sharesIncomeComparison: true,
+      },
+      invitation: null,
+    };
+    const householdRoutes = {
+      "GET /household": () => MEMBER,
+      "GET /household/child-benefit-charge": () => ({ higherIncome: "other", taxYear: "2026/27" }),
+    };
+
+    it("a household member with an answer sees whose the charge is", async () => {
+      const { api } = await openApp(PAY_RISE_URL, undefined, undefined, undefined, householdRoutes);
+      await waitFor(() =>
+        expect(householdReads(api)).toEqual(["/household", "/household/child-benefit-charge"]),
+      );
+      await includeChildBenefit();
+      await waitFor(() =>
+        expect(householdLine()).toHaveTextContent(
+          /^Based on both saved incomes, the Child Benefit charge falls on the other member/,
+        ),
+      );
+    });
+
+    it("the backend's household switch off (404): the charge is not asked and no line shows", async () => {
+      const { api } = await openApp(PAY_RISE_URL);
+      await waitFor(() => expect(householdReads(api)).toEqual(["/household"]));
+      await includeChildBenefit();
+      expect(householdLine()).toBeNull();
+    });
+
+    it("rollout flags that leave out household: nothing is asked", async () => {
+      const { api } = await openApp(PAY_RISE_URL, undefined, undefined, undefined, {
+        ...householdRoutes,
+        "GET /features": () => ({ features: ["pay", "calculators"] }),
+      });
+      await includeChildBenefit();
+      expect(householdReads(api)).toEqual([]);
+      expect(householdLine()).toBeNull();
+    });
+
+    it("restored offline: nothing is asked and the tool still works", async () => {
+      const { api } = await openApp(
+        PAY_RISE_URL,
+        { status: "restoredOffline" },
+        undefined,
+        undefined,
+        householdRoutes,
+      );
+      await includeChildBenefit();
+      expect(householdReads(api)).toEqual([]);
+      expect(householdLine()).toBeNull();
+      expect(screen.getByTestId("tool-outcome-headline-figure")).toHaveTextContent("£720");
+    });
+
+    it("another calculator asks nothing of the household", async () => {
+      const { api } = await openApp(
+        "/calculators/overdraft-cost-and-payoff-calculator",
+        undefined,
+        undefined,
+        undefined,
+        householdRoutes,
+      );
+      expect(await screen.findByText("Estimated interest a year")).toBeOnTheScreen();
+      expect(householdReads(api)).toEqual([]);
+    });
   });
 
   it("an unknown calculator says so and offers one way back, to More", async () => {

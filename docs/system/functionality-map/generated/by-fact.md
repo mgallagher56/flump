@@ -1011,6 +1011,7 @@
 | `home-equity`                       | `web.mortgage.details-summary`                                    | web/mortgage                    | `/app/mortgage`                |
 | `home-equity`                       | `web.onboarding.step-housing`                                     | web/onboarding                  | `/app/onboarding`              |
 | `home-strip`                        | `mobile.sign-in.kpis`                                             | mobile/sign-in                  | `/`                            |
+| `household-income-comparison`       | `mobile.mobile-calculator.inputs`                                 | mobile/mobile-calculator        | `/calculators/:slug`           |
 | `household-income-comparison`       | `web.tool-detail.calculator`                                      | web/tool-detail                 | `/tools/:slug`                 |
 | `household-joint-summary`           | `web.settings.household-joint-summary`                            | web/settings                    | `/app/settings`                |
 | `household-net-worth`               | `web.accounts.household-view`                                     | web/accounts                    | `/app/accounts`                |

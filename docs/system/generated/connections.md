@@ -14,6 +14,7 @@ flowchart LR
   s_mobile_onboarding["Mobile app Onboarding"]
   s_mobile_account_form["Mobile app Add or edit account"]
   s_mobile_budget["Mobile app Budget"]
+  s_mobile_calculator["Mobile calculators"]
   s_mobile_mortgage_estimates["Mobile app Mortgage estimates"]
   s_mobile_pension["Mobile app Pension"]
   s_mobile_retirement["Mobile app Retirement"]
@@ -193,6 +194,7 @@ flowchart LR
   f_student_loan_plan ==> g_household_income_comparison
   g_household_income_comparison -.-> s_household_child_benefit
   g_household_income_comparison -.-> s_public_tools
+  g_household_income_comparison -.-> s_mobile_calculator
   g_household_income_comparison -.-> s_export
   g_pay_page{{"Pay page (take-home breakdown and pay rise what-if)"}}
   f_salary ==> g_pay_page

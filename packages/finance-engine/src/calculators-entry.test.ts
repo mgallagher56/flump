@@ -8,6 +8,7 @@ const entry = await import("./calculators-entry.js");
 const tools = await import("./calculator-tools.js");
 const taxTools = await import("./calculator-tools-tax.js");
 const payRise = await import("./calculator-tools-pay-rise.js");
+const hicbc = await import("./uk-hicbc.js");
 
 /** Every module a file reaches through value imports and re-exports (type-only ones are erased). */
 function reach(file: string, seen = new Set<string>()): Set<string> {
@@ -62,6 +63,7 @@ describe("the calculators entry", () => {
     expect(entry.debtMethodsTool).toBe(tools.debtMethodsTool);
     expect(entry.taxTrapTool).toBe(taxTools.taxTrapTool);
     expect(entry.payRiseTool).toBe(payRise.payRiseTool);
+    expect(entry.coupleHicbcLiableIsViewer).toBe(hicbc.coupleHicbcLiableIsViewer);
     expect(entry.DEBT_METHODS_MAX_DEBTS).toBe(6);
   });
 

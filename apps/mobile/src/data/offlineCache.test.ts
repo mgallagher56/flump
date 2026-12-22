@@ -86,6 +86,7 @@ describe("what the sealed file may hold", () => {
     const held = Object.values(CACHED_READS).map((read) => JSON.stringify(read.key));
     expect(held).not.toContain(JSON.stringify(queryKeys.household()));
     expect(held).not.toContain(JSON.stringify(queryKeys.householdRetirement()));
+    expect(held).not.toContain(JSON.stringify(queryKeys.householdHigherIncome()));
     expect(held.some((key) => key.includes("household"))).toBe(false);
   });
 });

@@ -31,11 +31,20 @@ const SAVED: PayRiseSaved = Object.freeze({
   taxYear: "2026/27",
 });
 
-async function show(fromPay?: PayRiseSaved, scheme: "light" | "dark" = "light") {
+async function show(
+  fromPay?: PayRiseSaved,
+  scheme: "light" | "dark" = "light",
+  householdHigherIncome?: "you" | "other" | "equal" | null,
+) {
   // No ApiProvider and no ShellContext: a tool that read anything would throw here.
   await render(
     <ThemeProvider scheme={scheme}>
-      <Calculator slug={SLUG} guide={{ url: GUIDE, exact: true }} fromPay={fromPay} />
+      <Calculator
+        slug={SLUG}
+        guide={{ url: GUIDE, exact: true }}
+        fromPay={fromPay}
+        householdHigherIncome={householdHigherIncome}
+      />
     </ThemeProvider>,
   );
 }
@@ -57,8 +66,20 @@ async function choose(testID: string, value: string) {
   await fireEvent.press(screen.getByTestId(`${testID}-option-${value}`));
 }
 
+const note = () => screen.queryByTestId("pay-rise-household-child-benefit");
 const headline = () => screen.getByTestId("tool-outcome-headline-figure");
 const deduction = (key: string) => screen.getByTestId(`pay-rise-deductions-list-row-${key}`);
+
+/** The tool at £70,000 with a household answer, Child Benefit then switched on (E34 C6). */
+async function showWith(answer: "you" | "other" | "equal" | null | undefined) {
+  await show(undefined, "light", answer);
+  await retype("tool-inputs-grossPay", "70000");
+  await open("pay-rise-options");
+  // Before Child Benefit is on, the answer changes nothing: no charge either way, £580.
+  expect(headline()).toHaveTextContent("£580");
+  expect(note()).toBeNull();
+  await fireEvent.press(screen.getByTestId("pay-rise-child-benefit"));
+}
 
 function treeText(): string {
   const seen = new WeakSet<object>();
@@ -324,6 +345,78 @@ describe("Calculator: what you keep from a pay rise", () => {
         "Scottish Income Tax rates for 2027/28 are not published yet, so there is no estimate for this year.",
       );
       expect(screen.queryByTestId("tool-outcome")).toBeNull();
+    });
+  });
+
+  /**
+   * The household's answer (E34 C6), web's cases. By hand, 2026/27, £70,000, England, no pension,
+   * one child: the next £1,000 is taxed 40% (£400) and 2% NI (£20). Child Benefit is 27.05 x 53 =
+   * 1,433.65, so £1,433; the charge goes from 50% (£716) to 55% (£788), £72 more. With the charge on
+   * the person: 1,000 - 400 - 20 - 72 = £508. With it on the other member: £580.
+   */
+  describe("with the household's Child Benefit answer (E34 C6)", () => {
+    const ALWAYS = [
+      "Uses saved salaries, checked at most once every 30 days, not the change you are trying here.",
+      "This applies if you are married or civil partners and not separated, or living together as a couple.",
+    ];
+    it.each([null, undefined])("no answer (%s): the charge is included, no line", async (none) => {
+      await showWith(none);
+      expect(headline()).toHaveTextContent("£508");
+      expect(note()).toBeNull();
+      await open("pay-rise-assumptions");
+      expect(
+        screen.getByText(
+          "The Child Benefit charge assumes you are the higher earner in your household.",
+        ),
+      ).toBeOnTheScreen();
+    });
+
+    it("'you': the charge falls on the person, included, and the lines say so", async () => {
+      await showWith("you");
+      expect(headline()).toHaveTextContent("£508");
+      expect(note()).toHaveTextContent(
+        ["Based on both saved incomes, any Child Benefit charge falls on you.", ...ALWAYS].join(""),
+      );
+      expect(screen.queryByRole("switch", { name: "I claim it" })).toBeNull();
+      await open("pay-rise-deductions");
+      expect(deduction("hicbc")).toHaveProp("accessibilityLabel", "Child Benefit charge, £72");
+    });
+
+    it("'other': the charge falls on the other member, left out of figures and workings", async () => {
+      await showWith("other");
+      expect(headline()).toHaveTextContent("£580");
+      expect(note()).toHaveTextContent(
+        [
+          "Based on both saved incomes, the Child Benefit charge falls on the other member, so it is not included.",
+          ...ALWAYS,
+        ].join(""),
+      );
+      await open("pay-rise-deductions");
+      expect(screen.queryByTestId("pay-rise-deductions-list-row-hicbc")).toBeNull();
+      await open("pay-rise-assumptions");
+      expect(
+        screen.getByText(
+          "The Child Benefit charge would fall on your partner, so it is not included.",
+        ),
+      ).toBeOnTheScreen();
+    });
+
+    it("'equal': the charge follows the I claim it switch, off to start, and sends nothing", async () => {
+      await showWith("equal");
+      expect(headline()).toHaveTextContent("£580");
+      expect(
+        screen.getByText(
+          "Your saved incomes are equal, so the charge falls on whoever claims Child Benefit.",
+        ),
+      ).toBeOnTheScreen();
+      for (const line of ALWAYS) {
+        expect(screen.getByText(line)).toBeOnTheScreen();
+      }
+      await fireEvent.press(screen.getByRole("switch", { name: "I claim it" }));
+      expect(headline()).toHaveTextContent("£508");
+      await fireEvent.press(screen.getByRole("switch", { name: "I claim it" }));
+      expect(headline()).toHaveTextContent("£580");
+      expect(fetchSpy).toHaveBeenCalledTimes(0);
     });
   });
 

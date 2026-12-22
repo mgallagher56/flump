@@ -1,6 +1,7 @@
 /**
- * Retirement for two on the phone (E34 C7, E33 S9): the household reads and writes the Retirement
- * screen's Me / Household switch uses, the same `/v1` routes web's Retirement page and Settings use.
+ * The household on the phone (E34 C7, E33 S9): the reads and writes the Retirement screen's Me /
+ * Household switch uses, and the pay rise calculator's Child Benefit answer (E34 C6), the same
+ * `/v1` routes web's Retirement page, calculator and Settings use.
  *
  * - `GET /household`: the person's own membership, or null. Any failure is null (fail closed, as
  *   web's `loadHouseholdRetirement`): with the backend's household switch off every route here is a
@@ -9,6 +10,8 @@
  * - `GET /household/retirement`: each sharing member's figures, the combined figure and the target.
  * - `POST /household/retirement-sharing` and `POST /household/retirement-target`: single values sent
  *   whole, so no `If-Match` (as the contract says). Each write reads the household retirement again.
+ * - `GET /household/child-benefit-charge`: whose saved income is higher, one of three words or null.
+ *   Any failure is null too, and the calculator is then as it is for one person.
  *
  * Online only. None of these is in the sealed offline cache (`offlineCache.ts` keeps an allow-list):
  * the other member's figures must not sit on the phone. Offline the switch does not show and no
@@ -16,6 +19,7 @@
  */
 import type { ApiClient } from "@flump/api-client";
 import {
+  HouseholdChildBenefitChargeResponse,
   HouseholdResponse,
   HouseholdRetirementResponse,
   UpdateHouseholdRetirementSharingRequest,
@@ -26,7 +30,7 @@ import {
 import type { HouseholdMembershipDto } from "@flump/api-contract";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApi } from "./ApiProvider";
-import { isFeatureOn } from "./features";
+import { isFeatureOn, useFeaturesRead } from "./features";
 import type { RolloutFeatures } from "./features";
 import { queryKeys } from "./queryKeys";
 
@@ -77,6 +81,52 @@ export function useHouseholdMembership({
     membership: on ? (query.data ?? null) : null,
     refetch: () => (on ? query.refetch().then(() => undefined) : Promise.resolve()),
   };
+}
+
+/**
+ * `GET /household/child-benefit-charge` (E34 C6): whose adjusted net income is higher, `you`,
+ * `other` or `equal`, never an amount. Null when the backend has no answer (a member has not
+ * switched the comparison on, or has no usable saved salary) or the read failed for any reason, as
+ * web's `loadHouseholdHigherIncome`. Never throws.
+ */
+export async function fetchHouseholdHigherIncome(
+  api: ApiClient | null,
+  signal?: AbortSignal,
+): Promise<HouseholdChildBenefitChargeResponse["higherIncome"]> {
+  try {
+    const answer = await need(api).request("/household/child-benefit-charge", {
+      schema: HouseholdChildBenefitChargeResponse,
+      signal,
+    });
+    return answer.higherIncome;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The pay rise calculator's household answer, or null. It asks as Retirement does: online only, once
+ * the rollout flags' first read is in, and the charge only for a household member. `enabled: false`
+ * (another calculator, or offline) sends nothing and gives null whatever was read before.
+ */
+export function useHouseholdHigherIncome({
+  enabled,
+}: {
+  enabled: boolean;
+}): HouseholdChildBenefitChargeResponse["higherIncome"] {
+  const api = useApi();
+  const flags = useFeaturesRead({ enabled });
+  const { membership } = useHouseholdMembership({
+    enabled: enabled && !flags.waiting,
+    features: flags.features,
+  });
+  const on = membership !== null;
+  const query = useQuery({
+    queryKey: queryKeys.householdHigherIncome(),
+    queryFn: ({ signal }) => fetchHouseholdHigherIncome(api, signal),
+    enabled: on,
+  });
+  return on ? (query.data ?? null) : null;
 }
 
 /** `GET /household/retirement`. */

@@ -112,6 +112,7 @@ export {
   type UkTaxYear,
   type ZeroPercentCliffResult,
 } from "./types.js";
+export { coupleHicbcLiableIsViewer, type HouseholdHigherIncome } from "./uk-hicbc.js";
 export type { UkIncomeScenario } from "./uk-take-home-core.js";
 export { getUkTaxYearContext, type UkTaxYearContext } from "./uk-tax-year-calendar.js";
 export type { UkRefusal, UkStudentLoanPlanKey } from "./uk-tax-year.js";

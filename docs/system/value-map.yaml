@@ -80,6 +80,12 @@ surfaces:
       path: apps/mobile/src/features/budget/useBudgetData.ts,
     }
   - {
+      id: mobile-calculator,
+      name: Mobile calculators,
+      kind: screen,
+      path: "apps/mobile/app/(app)/calculators/[slug].tsx",
+    }
+  - {
       id: mobile-debt,
       name: Mobile app Cards and loans,
       kind: page,
@@ -4668,6 +4674,11 @@ figures:
           surface: public-tools,
           path: apps/web/app/routes/tools.$slug.tsx,
           note: "The pay rise calculator, signed in only (loadHouseholdHigherIncome); never read signed out",
+        }
+      - {
+          surface: mobile-calculator,
+          path: "apps/mobile/app/(app)/calculators/[slug].tsx",
+          note: "The phone's pay rise calculator, signed in and online only (useHouseholdHigherIncome); never kept offline",
         }
       - {
           surface: export,

@@ -413,6 +413,22 @@ export const PAY_RISE = {
   extraPension: "Extra pension contribution",
 } as const;
 
+/**
+ * Web's `HOUSEHOLD_CHILD_BENEFIT_COPY`: whose the Child Benefit charge is in the person's household
+ * (E34 C6), shown signed in only, while Child Benefit is on and the answer is known.
+ */
+export const PAY_RISE_HOUSEHOLD = {
+  you: "Based on both saved incomes, any Child Benefit charge falls on you.",
+  other:
+    "Based on both saved incomes, the Child Benefit charge falls on the other member, so it is not included.",
+  equal: "Your saved incomes are equal, so the charge falls on whoever claims Child Benefit.",
+  iClaim: "I claim it",
+  savedSalaries:
+    "Uses saved salaries, checked at most once every 30 days, not the change you are trying here.",
+  partnersOnly:
+    "This applies if you are married or civil partners and not separated, or living together as a couple.",
+} as const;
+
 /** Web's `EXPLORER_COPY.pensionMethodOptions`, in web's order. */
 export const PAY_RISE_PENSION_METHODS = {
   none: "None",
