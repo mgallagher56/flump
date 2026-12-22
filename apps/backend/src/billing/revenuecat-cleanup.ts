@@ -6,7 +6,7 @@ import { z } from "zod";
 import { safeErrorSummary } from "../common/log-safe";
 import { parseRows } from "../common/parse-rows";
 import { revenueCatWebhookAuth } from "./revenuecat";
-import { REVENUECAT_CLIENT, revenueCatApiConfig } from "./revenuecat.client";
+import { REVENUECAT_CLIENT } from "./revenuecat.client";
 import type { RevenueCatClient } from "./revenuecat.client";
 import type { BillingQueryDb } from "./stripe.client";
 
@@ -30,12 +30,21 @@ const LeasedCustomerRowSchema = z.object({
 });
 type LeasedCustomerRow = z.infer<typeof LeasedCustomerRowSchema>;
 
+/** Whether any RevenueCat variable is set, so that people may have customers there. */
+function revenueCatInUse(env: Record<string, string | undefined>): boolean {
+  return (
+    revenueCatWebhookAuth(env) !== null ||
+    Boolean(env.REVENUECAT_SECRET_KEY?.trim()) ||
+    Boolean(env.REVENUECAT_PROJECT_ID?.trim())
+  );
+}
+
 /**
  * Queues an erased user's RevenueCat customer for deletion, in the caller's transaction. Every
  * erased user is queued, not only those with a store grant: the phone app gives RevenueCat the
  * Flump user id at sign-in, before anything is bought.
  *
- * Does nothing where RevenueCat is not in use (neither its webhook nor its API is configured):
+ * Does nothing where RevenueCat is not in use (none of its webhook and API variables is set):
  * nobody has a customer there, and the queue would keep erased people's ids for no reason.
  */
 export async function queueRevenueCatDeletion(
@@ -43,7 +52,7 @@ export async function queueRevenueCatDeletion(
   userId: string,
   env: Record<string, string | undefined> = process.env,
 ): Promise<void> {
-  if (!revenueCatWebhookAuth(env) && !revenueCatApiConfig(env)) {
+  if (!revenueCatInUse(env)) {
     return;
   }
   await manager.query(
@@ -62,7 +71,8 @@ export async function queueRevenueCatDeletion(
  *
  * RevenueCat deletes some time after it accepts a request, and says to treat a later 404 as the
  * proof. So a row goes only on "gone": an accepted request stays leased and is asked again after
- * the lease, which also catches a customer that a phone still signed in made again meanwhile.
+ * the lease, which also catches a customer that a phone still signed in made again meanwhile. One made after
+ * that is found only by a later webhook event (`RevenueCatWebhookService`).
  */
 @Injectable()
 export class RevenueCatCleanup implements OnApplicationBootstrap, OnModuleDestroy {
@@ -79,7 +89,7 @@ export class RevenueCatCleanup implements OnApplicationBootstrap, OnModuleDestro
   ) {}
 
   onApplicationBootstrap(): void {
-    if (!this.revenueCat && revenueCatWebhookAuth(process.env)) {
+    if (!this.revenueCat && revenueCatInUse(process.env)) {
       // The names of the variables only, never a value.
       this.logger.warn(
         "RevenueCat customers of deleted accounts are queued but not deleted: set REVENUECAT_SECRET_KEY and REVENUECAT_PROJECT_ID (docs/runbooks/revenuecat.md)",
@@ -130,6 +140,10 @@ export class RevenueCatCleanup implements OnApplicationBootstrap, OnModuleDestro
       for (;;) {
         const rows = await this.lease(now);
         for (const row of rows) {
+          // A shutdown does not wait for the rest of a batch: its leases run out and it is retried.
+          if (this.stopped) {
+            break;
+          }
           report[await this.deleteOne(this.revenueCat, row)] += 1;
         }
         if (rows.length < DRAIN_BATCH || this.stopped) {
