@@ -5,6 +5,7 @@ import type {
   SplitPaymentDto,
   SplitPersonDto,
 } from "@flump/api-contract";
+import { CONFLICT_MESSAGE } from "@flump/copy/conflict";
 import {
   activityLine,
   BALANCE_WORDS,
@@ -53,7 +54,7 @@ import {
 } from "@repo/ui";
 import type { DataListItem, PageAction } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FC } from "react";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import { SPLIT_COSTS_ROUTE } from "../../splitCosts";
@@ -89,6 +90,12 @@ type Open =
   | { kind: "remove-person"; id: string }
   | { kind: "delete-payment"; id: string };
 
+const DELETES: ReadonlySet<Open["kind"] | undefined> = new Set([
+  "delete-cost",
+  "remove-person",
+  "delete-payment",
+]);
+
 /** `/app/split-costs/:group`: where the reader stands, how to settle up, and every cost. */
 export const SplitGroupView: FC<SplitGroupViewProps> = ({
   group,
@@ -102,6 +109,13 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
   // or shows why it was refused. Each opening is a new object, so an older one never matches.
   const [sent, setSent] = useState<{ from: Open | null; another: boolean } | null>(null);
   const [landed, setLanded] = useState(state.count);
+  // The next payment's id, kept until one with it is known to be recorded. So a payment tried again
+  // after a lost answer, from the same form or a new one, is never recorded twice.
+  const [paymentId, setPaymentId] = useState(() => crypto.randomUUID());
+  // The form that started again as somebody had changed what it was about to save over.
+  const [restarted, setRestarted] = useState<Open | null>(null);
+  // Each id and name a new person was sent with: one whose answer was lost may have been saved.
+  const addedAs = useRef(new Set<string>());
   const newCost = (): Open => ({ kind: "cost", id: "new", form: `new ${state.count}` });
   const close = () => setOpen(null);
 
@@ -122,13 +136,18 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
   if (landed !== state.count) {
     setLanded(state.count);
     setSent(null);
+    if (open?.kind === "payment" && sent?.from === open) {
+      setPaymentId(crypto.randomUUID());
+    }
     if (open !== null && sent?.from === open) {
       setOpen(sent.another ? newCost() : null);
     }
   } else if (isGone || isRecorded) {
-    // Deleted by somebody else, or saved already. What was refused is then said on the page.
+    // Deleted by somebody else, or saved already. What was refused is then said on the page, but
+    // not of a delete: what it was to delete has gone, so it did what was asked.
+    const isDone = isGone && DELETES.has(open?.kind);
     setOpen(null);
-    setSent(sent?.from === open ? { from: null, another: false } : null);
+    setSent(sent?.from === open && !isDone ? { from: null, another: false } : null);
   } else if (
     state.conflict &&
     open !== null &&
@@ -163,9 +182,19 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
       return;
     }
     setSent({ from: open, another });
+    setRestarted(null);
     save(request);
   };
-  const error = sent?.from === open ? state.error : null;
+  /**
+   * An add whose answer was lost turns out to have been saved, and somebody has changed it since.
+   * Sending it again would undo their change, so the form starts again from what is there.
+   */
+  const startFromSaved = (again: Open) => {
+    setOpen(again);
+    setRestarted(again);
+  };
+  const failed = sent?.from === open ? state.error : null;
+  const error = open !== null && restarted === open && !failed ? CONFLICT_MESSAGE : failed;
   const stateIn: SaveState = { ...state, error };
 
   const addCost: PageAction = {
@@ -174,8 +203,12 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
     icon: Plus,
     onSelect: () => setOpen(newCost()),
   };
-  const startPayment = (draft: PaymentDraft) =>
-    setOpen({ kind: "payment", draft, newId: crypto.randomUUID() });
+  const startPayment = (draft: PaymentDraft) => {
+    const used = group.payments.some((p) => p.id === paymentId);
+    const newId = used ? crypto.randomUUID() : paymentId;
+    setPaymentId(newId);
+    setOpen({ kind: "payment", draft, newId });
+  };
   const [firstToSettle] = standing.toSettle;
 
   const costRow = (cost: SplitCostDto): DataListItem => {
@@ -470,15 +503,17 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
         onCancel={close}
         onDelete={() => openCost && setOpen({ kind: "delete-cost", id: openCost.id })}
         onSave={({ id, ...cost }, another) => {
-          // An add whose answer was lost, sent again with a correction, is by now an edit.
           const saved = openCost ?? group.costs.find((c) => c.id === id);
-          const version = openCost && open?.kind === "cost" ? open.form : saved?.updatedAt;
-          send(
-            saved
-              ? { intent: "update-cost", id, payload: cost, version }
-              : { intent: "add-cost", payload: { id, ...cost } },
-            another,
-          );
+          if (!saved) {
+            send({ intent: "add-cost", payload: { id, ...cost } }, another);
+          } else if (openCost && open?.kind === "cost") {
+            send({ intent: "update-cost", id, payload: cost, version: open.form }, another);
+          } else if (saved.updatedAt === saved.createdAt) {
+            // An add whose answer was lost, and nobody has touched it since: this corrects it.
+            send({ intent: "update-cost", id, payload: cost, version: saved.updatedAt }, another);
+          } else {
+            startFromSaved({ kind: "cost", id, form: saved.updatedAt });
+          }
         }}
       />
       <PaymentDialog
@@ -501,11 +536,17 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
         state={stateIn}
         onAdd={({ id, name: typed }) => {
           const saved = byId.get(id);
-          send(
-            saved
-              ? { intent: "update-person", id, payload: { name: typed }, version: saved.updatedAt }
-              : { intent: "add-person", payload: { id, name: typed } },
-          );
+          if (!saved) {
+            addedAs.current.add(`${id} ${typed}`);
+            send({ intent: "add-person", payload: { id, name: typed } });
+          } else if (addedAs.current.has(`${id} ${saved.name}`) && !saved.hasLeft) {
+            // Still as this form sent it, so what is typed now is a correction to it.
+            const { updatedAt } = saved;
+            addedAs.current.add(`${id} ${typed}`);
+            send({ intent: "update-person", id, payload: { name: typed }, version: updatedAt });
+          } else {
+            startFromSaved({ kind: "person", id, form: saved.updatedAt });
+          }
         }}
         onCancel={close}
         onRemove={() => openPerson && setOpen({ kind: "remove-person", id: openPerson.id })}

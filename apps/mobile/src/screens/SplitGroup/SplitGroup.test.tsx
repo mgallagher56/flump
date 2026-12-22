@@ -1,8 +1,14 @@
-import { AddSplitCostRequest, AddSplitPaymentRequest } from "@flump/api-contract";
+import {
+  AddSplitCostRequest,
+  AddSplitPaymentRequest,
+  SplitPersonRequest,
+} from "@flump/api-contract";
 import type { SplitGroupResponse } from "@flump/api-contract";
 import { CONFLICT_MESSAGE } from "@flump/copy/conflict";
+import { SPLIT_GONE as GONE, SPLIT_PHONE } from "@flump/copy/splitCosts";
 import { act, render, screen, userEvent, waitFor, within } from "@testing-library/react-native";
 import { Alert } from "react-native";
+import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { ApiProvider } from "../../data/ApiProvider";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import {
@@ -22,6 +28,7 @@ import {
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { SplitGroup } from "./SplitGroup";
 
+const SAVE_FAILED = SPLIT_PHONE.saveFailed;
 const LATER = "2026-12-21T09:00:00.000Z";
 const PATH = `/split-groups/${GROUP}`;
 const now = () => new Date(`${TODAY}T10:00:00.000Z`);
@@ -44,12 +51,24 @@ async function show(
     ...routes,
   });
   const props = { offline, onRetry: jest.fn(), onSignOut: jest.fn(), onOpenList: jest.fn() };
-  const { ui, queryClient } = withApi(<SplitGroup id={GROUP} now={now} {...props} />, api.client);
-  await render(ui);
+  const page = (over: { offline?: boolean } = {}) => (
+    <SplitGroup id={GROUP} now={now} {...props} {...over} />
+  );
+  const { ui, queryClient } = withApi(page(), api.client);
+  const view = await render(ui);
   if (!offline) {
     await waitFor(() => expect(api.calls.length).toBeGreaterThan(1));
   }
-  return { api, props, state, queryClient, user: userEvent.setup() };
+  return {
+    api,
+    props,
+    state,
+    queryClient,
+    user: userEvent.setup(),
+    unmount: view.unmount,
+    rerender: (over: { offline?: boolean }) =>
+      view.rerender(withApi(page(over), api.client, queryClient).ui),
+  };
 }
 
 const writes = (api: ReturnType<typeof fakeApi>) => api.calls.filter((c) => c.method !== "GET");
@@ -57,6 +76,8 @@ const reads = (api: ReturnType<typeof fakeApi>) =>
   api.calls.filter((c) => c.method === "GET" && c.path === PATH).length;
 
 const field = (name: string) => screen.getByTestId(`split-cost-form-${name}`);
+
+const personName = () => screen.getByTestId("split-person-form-name");
 
 /** Presses a button of the last system question asked. */
 async function answer(button: string) {
@@ -192,7 +213,7 @@ describe("SplitGroup", () => {
       {
         [`POST ${PATH}/costs`]: (body) => {
           savedId = AddSplitCostRequest.parse(body).id;
-          const cost = { ...LISBON_COSTS[1], id: savedId, what: "Musuem", updatedAt: LATER };
+          const cost = { ...LISBON_COSTS[1], id: savedId, what: "Musuem", createdAt: VERSION };
           state.group = { ...state.group, costs: [cost, ...state.group.costs] };
           return fail("unavailable", 503);
         },
@@ -216,9 +237,71 @@ describe("SplitGroup", () => {
     expect(writes(api)[1]).toMatchObject({
       method: "PATCH",
       path: `${PATH}/costs/${savedId}`,
-      ifMatch: `"${LATER}"`,
+      ifMatch: `"${VERSION}"`,
       body: { what: "Museum" },
     });
+  });
+
+  it("an add that was saved never undoes what somebody else has changed since", async () => {
+    const state = server();
+    let savedId = "";
+    const { api, user } = await show(
+      {
+        [`POST ${PATH}/costs`]: (body) => {
+          savedId = AddSplitCostRequest.parse(body).id;
+          // Priya has put the amount right by the time the page reads it again.
+          const parts = [SAM, PRIYA].map((personId) => ({ personId, amount: 30, shares: null }));
+          const saved = { id: savedId, what: "Museum", amount: 60, parts, updatedAt: LATER };
+          state.group = {
+            ...state.group,
+            costs: [{ ...LISBON_COSTS[1], ...saved }, ...state.group.costs],
+          };
+          return fail("unavailable", 503);
+        },
+      },
+      { state },
+    );
+    await user.press(await screen.findByTestId("split-add-cost"));
+    await user.type(field("amount"), "30");
+    await user.type(field("what"), "Museum");
+    await user.press(field("submit"));
+    await screen.findByText(SAVE_FAILED);
+    await waitFor(() => expect(reads(api)).toBe(2));
+    await user.press(field("submit"));
+    expect(await screen.findByText(CONFLICT_MESSAGE)).toBeOnTheScreen();
+    expect(writes(api)).toHaveLength(1);
+    expect(field("amount").props.value).toBe("60");
+  });
+
+  it("a person whose add was saved can be corrected, unless somebody has renamed them", async () => {
+    const state = server();
+    let saved = { id: "", name: "", hasFlump: false, hasLeft: false, updatedAt: VERSION };
+    const put = (name: string) => {
+      saved = { ...saved, name };
+      state.group = { ...state.group, people: [...LISBON.people, saved] };
+    };
+    const { api, queryClient, user } = await show(
+      {
+        [`POST ${PATH}/people`]: (body) => {
+          const { id, name } = SplitPersonRequest.parse(body);
+          saved = { ...saved, id };
+          put(name);
+          return fail("unavailable", 503);
+        },
+      },
+      { state },
+    );
+    await user.press(await screen.findByTestId("split-add-person"));
+    await user.type(personName(), "An");
+    await user.press(screen.getByTestId("split-person-form-submit"));
+    await screen.findByText(SAVE_FAILED);
+    await waitFor(() => expect(reads(api)).toBe(2));
+    put("Annabel");
+    await act(() => queryClient.invalidateQueries());
+    await user.press(screen.getByTestId("split-person-form-submit"));
+    expect(await screen.findByText(CONFLICT_MESSAGE)).toBeOnTheScreen();
+    expect(writes(api)).toHaveLength(1);
+    expect(personName().props.value).toBe("Annabel");
   });
 
   it("deletes a cost after asking, and puts it back from the activity", async () => {
@@ -258,12 +341,20 @@ describe("SplitGroup", () => {
     );
     await user.press(await screen.findByTestId(`split-cost-${DINNER}`));
     await user.press(field("submit"));
-    expect(await screen.findByTestId("split-group-alert")).toHaveTextContent(
-      /^That change could not be saved\./,
-    );
+    expect(await screen.findByText(GONE)).toBeOnTheScreen();
     expect(screen.queryByTestId("split-sheet")).toBeNull();
     await user.press(screen.getByTestId("split-add-cost"));
-    expect(screen.queryByText(/^That change could not be saved\./)).toBeNull();
+    expect(screen.queryByText(GONE)).toBeNull();
+  });
+
+  it("says so too when the cost goes while its form is only open", async () => {
+    const state = server();
+    const { queryClient, user } = await show({}, { state });
+    await user.press(await screen.findByTestId(`split-cost-${DINNER}`));
+    state.group = { ...state.group, costs: [LISBON_COSTS[1]] };
+    await act(() => queryClient.invalidateQueries());
+    expect(await screen.findByText(GONE)).toBeOnTheScreen();
+    expect(screen.queryByTestId("split-sheet")).toBeNull();
   });
 
   it("marks a line as paid, changing the amount if only part was", async () => {
@@ -301,6 +392,200 @@ describe("SplitGroup", () => {
       /^This payment may already be recorded/,
     );
     expect(screen.queryByTestId("split-sheet")).toBeNull();
+  });
+
+  it("a payment that was saved is said to be recorded, though its answer was lost", async () => {
+    const state = server();
+    const { api, user } = await show(
+      {
+        [`POST ${PATH}/payments`]: (body) => {
+          const payment = { ...AddSplitPaymentRequest.parse(body), createdAt: LATER };
+          state.group = { ...state.group, payments: [payment] };
+          return fail("unavailable", 503);
+        },
+      },
+      { state },
+    );
+    await user.press(await screen.findByRole("button", { name: "Mark as paid: Priya pays you" }));
+    await user.press(screen.getByTestId("split-payment-form-submit"));
+    expect(await screen.findByText("Payment of £5.00 recorded")).toBeOnTheScreen();
+    expect(screen.queryByTestId("split-sheet")).toBeNull();
+    expect(screen.queryByText(SAVE_FAILED)).toBeNull();
+    expect(writes(api)).toHaveLength(1);
+  });
+
+  it("a payment tried again from a new form after a lost answer is the same payment", async () => {
+    const { api, user } = await show({
+      [`POST ${PATH}/payments`]: () => fail("unavailable", 503),
+    });
+    await screen.findByText("Dinner");
+    for (const tries of [1, 2]) {
+      await user.press(screen.getByRole("button", { name: "Mark as paid: Priya pays you" }));
+      await user.press(screen.getByTestId("split-payment-form-submit"));
+      await screen.findByText(SAVE_FAILED);
+      expect(writes(api)).toHaveLength(tries);
+      await user.press(screen.getByTestId("split-payment-form-cancel"));
+    }
+    const ids = writes(api).map((c) => AddSplitPaymentRequest.parse(c.body).id);
+    expect(ids[1]).toBe(ids[0]);
+  });
+
+  it("the payment after one that was recorded has an id of its own", async () => {
+    const { api, user } = await show({ [`POST ${PATH}/payments`]: () => ({}) });
+    await screen.findByText("Dinner");
+    for (const count of [1, 2]) {
+      await user.press(screen.getByRole("button", { name: "Mark as paid: Priya pays you" }));
+      await user.press(screen.getByTestId("split-payment-form-submit"));
+      await waitFor(() => expect(writes(api)).toHaveLength(count));
+      await waitFor(() => expect(screen.queryByTestId("split-sheet")).toBeNull());
+    }
+    const ids = writes(api).map((c) => AddSplitPaymentRequest.parse(c.body).id);
+    expect(ids[1]).not.toBe(ids[0]);
+  });
+
+  it("a save made from the page that fails behind a form is said once the form closes", async () => {
+    let finish: () => void = noop;
+    const { user } = await show({
+      [`POST ${PATH}/costs/${TAXI}/restore`]: async () => {
+        await new Promise<void>((resolve) => {
+          finish = resolve;
+        });
+        return fail("client", 409);
+      },
+    });
+    await user.press(await screen.findByText("Activity"));
+    await user.press(screen.getByRole("button", { name: "Put it back: Taxi" }));
+    await user.press(screen.getByTestId("split-add-cost"));
+    await act(async () => finish());
+    expect(screen.queryByTestId("split-cost-form-error")).toBeNull();
+    await waitFor(() => expect(field("cancel").props.accessibilityState?.disabled).not.toBe(true));
+    await user.press(field("cancel"));
+    expect(screen.getByTestId("split-group-alert")).toHaveTextContent(
+      /^That change could not be saved\./,
+    );
+  });
+
+  it("a form started again after a conflict is not started again by a later change", async () => {
+    const state = server();
+    const change = (updatedAt: string) => {
+      state.group = { ...state.group, costs: [{ ...LISBON_COSTS[0], updatedAt }, LISBON_COSTS[1]] };
+    };
+    const { queryClient, user } = await show(
+      {
+        [`PATCH ${PATH}/costs/${DINNER}`]: () => {
+          change(LATER);
+          return fail("client", 412);
+        },
+      },
+      { state },
+    );
+    await user.press(await screen.findByTestId(`split-cost-${DINNER}`));
+    await user.press(field("submit"));
+    await screen.findByText(CONFLICT_MESSAGE);
+    await user.clear(field("what"));
+    await user.type(field("what"), "Late dinner");
+    change("2026-12-21T10:00:00.000Z");
+    await act(() => queryClient.invalidateQueries());
+    expect(field("what").props.value).toBe("Late dinner");
+  });
+
+  it("a delete that was made is said to be done, though its answer was lost", async () => {
+    const payment = { id: TAXI, from: PRIYA, to: SAM, amount: 5, date: TODAY, createdAt: LATER };
+    const state = server({ payments: [payment] });
+    const { user } = await show(
+      {
+        [`DELETE ${PATH}/costs/${DINNER}`]: () => {
+          state.group = { ...state.group, costs: [LISBON_COSTS[1]] };
+          return fail("unavailable", 503);
+        },
+        [`DELETE ${PATH}/payments/${TAXI}`]: () => {
+          state.group = { ...state.group, payments: [] };
+          return fail("unavailable", 503);
+        },
+      },
+      { state },
+    );
+    await user.press(await screen.findByText("Payments"));
+    await user.press(screen.getByRole("button", { name: "Delete payment: Priya paid you" }));
+    await answer("Delete payment");
+    expect(await screen.findByText("Payment deleted")).toBeOnTheScreen();
+    expect(screen.queryByText(SAVE_FAILED)).toBeNull();
+    await user.press(screen.getByTestId(`split-cost-${DINNER}`));
+    await user.press(field("delete"));
+    await answer("Delete cost");
+    expect(await screen.findByText("Cost deleted")).toBeOnTheScreen();
+    expect(screen.queryByText(SAVE_FAILED)).toBeNull();
+    expect(screen.queryByTestId("split-sheet")).toBeNull();
+  });
+
+  it("two presses before the answer are one save", async () => {
+    const { api, user } = await show({ [`POST ${PATH}/payments`]: () => ({}) });
+    await user.press(await screen.findByRole("button", { name: "Mark as paid: Priya pays you" }));
+    const press: () => void = screen.getByTestId("split-payment-form-submit").props.onClick;
+    // Both land in the same render, so the button does not look busy to the second.
+    await act(async () => {
+      press();
+      press();
+    });
+    expect(await screen.findByText("Payment recorded")).toBeOnTheScreen();
+    expect(writes(api)).toHaveLength(1);
+  });
+
+  it("a save made from the page leaves alone a form opened while it was on its way", async () => {
+    let finish: () => void = noop;
+    const { user } = await show({
+      [`POST ${PATH}/costs/${TAXI}/restore`]: () =>
+        new Promise((resolve) => {
+          finish = () => resolve({ cost: LISBON_COSTS[0] });
+        }),
+    });
+    await user.press(await screen.findByText("Activity"));
+    await user.press(screen.getByRole("button", { name: "Put it back: Taxi" }));
+    await user.press(screen.getByTestId("split-add-cost"));
+    await user.type(field("what"), "Museum");
+    await act(async () => finish());
+    expect(await screen.findByText("Cost put back")).toBeOnTheScreen();
+    expect(field("what").props.value).toBe("Museum");
+  });
+
+  it("losing the connection keeps an open form, which saves once it is back", async () => {
+    const { api, rerender, user } = await show({ [`POST ${PATH}/costs`]: () => ({}) });
+    await user.press(await screen.findByTestId("split-add-cost"));
+    await user.type(field("amount"), "30");
+    await user.type(field("what"), "Museum");
+    await rerender({ offline: true });
+    expect(screen.getByText(SAVE_NEEDS_CONNECTION)).toBeOnTheScreen();
+    await user.press(field("submit"));
+    expect(writes(api)).toHaveLength(0);
+    await rerender({ offline: false });
+    expect(field("what").props.value).toBe("Museum");
+    await user.press(field("submit"));
+    expect(await screen.findByText("Cost added")).toBeOnTheScreen();
+    await rerender({ offline: true });
+    expect(screen.getByText("We could not reach Flump")).toBeOnTheScreen();
+  });
+
+  it("figures it could not read again are said to be old, and settle nothing until they are read", async () => {
+    let fails = false;
+    const { user } = await show({
+      [`POST ${PATH}/payments`]: () => {
+        fails = true;
+        return {};
+      },
+      [`GET ${PATH}`]: () => (fails ? fail("client", 400) : LISBON),
+    });
+    await user.press(await screen.findByRole("button", { name: "Mark as paid: Priya pays you" }));
+    await user.press(screen.getByTestId("split-payment-form-submit"));
+    expect(await screen.findByText("Payment recorded")).toBeOnTheScreen();
+    expect(screen.getByTestId("split-out-of-date")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Mark as paid: Priya pays you" })).toBeNull();
+    expect(screen.queryByTestId("split-record-payment")).toBeNull();
+    fails = false;
+    await user.press(screen.getByTestId("split-read-again"));
+    expect(
+      await screen.findByRole("button", { name: "Mark as paid: Priya pays you" }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByTestId("split-out-of-date")).toBeNull();
   });
 
   it("deletes a payment after asking", async () => {
@@ -385,6 +670,21 @@ describe("SplitGroup", () => {
     expect(reads(api)).toBe(1);
   });
 
+  it("an answer to leaving that comes after the page has closed takes the reader nowhere", async () => {
+    let finish: () => void = noop;
+    const { props, unmount, user } = await show({
+      [`POST ${PATH}/leave`]: () =>
+        new Promise((resolve) => {
+          finish = () => resolve({ groupDeleted: true });
+        }),
+    });
+    await user.press(await screen.findByTestId("split-leave-group"));
+    await answer("Delete group");
+    await unmount();
+    await act(async () => finish());
+    expect(props.onOpenList).not.toHaveBeenCalled();
+  });
+
   it("leaves a group others can still open, and stays put when that is refused", async () => {
     const people = LISBON.people.map((p) => (p.id === PRIYA ? { ...p, hasFlump: true } : p));
     const { api, props, user } = await show(
@@ -421,12 +721,27 @@ describe("SplitGroup", () => {
 
   it("leaves out a kind of change this version has no words for, and keeps the rest", async () => {
     const newer = { ...LISBON_ACTIVITY[1], id: TOM, kind: "costPinned" };
-    const state = server({}, [newer, ...LISBON_ACTIVITY]);
+    const moved = {
+      ...LISBON_ACTIVITY[0],
+      id: PRIYA,
+      kind: "costChanged",
+      changed: ["pinned", "amount"],
+    };
+    const state = server({}, [newer, moved, ...LISBON_ACTIVITY]);
     const { user } = await show({}, { state });
     await user.press(await screen.findByText("Activity"));
     const list = within(screen.getByTestId("split-activity"));
     expect(list.getByText("You deleted Taxi, £12.50")).toBeOnTheScreen();
     expect(list.queryByTestId(`split-activity-${TOM}`)).toBeNull();
+    expect(list.getByTestId(`split-activity-${PRIYA}`)).toBeOnTheScreen();
+  });
+
+  it("reads a cost split in a way this version does not know by what each person's part is", async () => {
+    const [dinner, flat] = LISBON_COSTS;
+    const costs: Array<unknown> = [{ ...dinner, method: "percent" }, flat];
+    await show({ [`GET ${PATH}`]: () => ({ ...LISBON, costs }) });
+    expect(await screen.findByText("Dinner")).toBeOnTheScreen();
+    expect(screen.getByLabelText("You are owed, £35.00, Your cost is £55.00.")).toBeTruthy();
   });
 
   it("says the group is not here when it is gone, even with its figures still held", async () => {

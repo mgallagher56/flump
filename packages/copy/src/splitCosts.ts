@@ -266,11 +266,17 @@ export const SPLIT_SAVED = {
   "delete-payment": "Payment deleted",
 } as const;
 
+/** Said once it is seen that a payment was recorded by a try whose answer was lost. */
+export const paymentRecordedLine = (money: string) => `Payment of ${money} recorded`;
+
 export const deletePaymentLabel = (line: string) => `Delete payment: ${line}`;
 
 /** The server refused a change. The page has already reloaded by the time this shows. */
 export const SPLIT_REFUSED =
   "That change could not be saved. The page now shows the latest details, so check them and try again.";
+
+/** What a form or a question was about has been deleted by somebody else since it was opened. */
+export const SPLIT_GONE = "Somebody deleted that while you had it open, so nothing was changed.";
 
 /** Making a group was refused: most often it was saved by an earlier try whose answer was lost. */
 export const SPLIT_GROUP_REFUSED =
@@ -295,6 +301,8 @@ export const SPLIT_PHONE = {
   goneBody: "It may have been deleted, or you may have left it.",
   /** No clear answer. Sending the same thing again never adds it twice. */
   saveFailed: "We could not save that. Check your connection and try again.",
+  /** The figures are held from an earlier read, as the last one failed. */
+  outOfDate: "We could not get the latest figures, so these may be out of date.",
   olderCosts: "Show older costs",
   hideOlderCosts: "Hide older costs",
   openGroup: "Opens the group",

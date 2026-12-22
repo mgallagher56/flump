@@ -2,6 +2,7 @@ import { SPLIT_NAME_MAX } from "@flump/api-contract";
 import { SPLIT_GROUP_FORM as COPY, splitCurrencyOptions } from "@flump/copy/splitCosts";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
+import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { FormField } from "../FormField/FormField";
@@ -16,6 +17,8 @@ export interface SplitEditGroupFormProps {
   currency: string;
   /** False once there is a cost or a payment: their amounts are in the currency they were typed in. */
   canChangeCurrency: boolean;
+  /** The connection dropped with the form open: it stays, and saves once Flump answers. */
+  offline?: boolean;
   saving?: boolean;
   error?: string | null;
   /** `currency` is there only where the form offers it. */
@@ -30,6 +33,7 @@ export function SplitEditGroupForm({
   name: savedName,
   currency: savedCurrency,
   canChangeCurrency,
+  offline = false,
   saving = false,
   error = null,
   onSave,
@@ -44,7 +48,7 @@ export function SplitEditGroupForm({
   const missing = name.trim() === "";
 
   const submit = () => {
-    if (saving) {
+    if (saving || offline) {
       return;
     }
     setTried(true);
@@ -58,6 +62,9 @@ export function SplitEditGroupForm({
       <Text accessibilityRole="header" textStyle="heading.md">
         {COPY.editTitle}
       </Text>
+      {offline ? (
+        <InlineAlert tone="info" message={SAVE_NEEDS_CONNECTION} testID={`${testID}-offline`} />
+      ) : null}
       {error ? <InlineAlert message={error} testID={`${testID}-error`} /> : null}
       <FormField label={COPY.name} error={tried && missing ? COPY.nameMissing : undefined}>
         <TextField
@@ -81,7 +88,13 @@ export function SplitEditGroupForm({
         </FormField>
       ) : null}
       <View style={styles.actions}>
-        <Button label={COPY.save} pending={saving} testID={`${testID}-submit`} onPress={submit} />
+        <Button
+          label={COPY.save}
+          pending={saving}
+          disabled={offline}
+          testID={`${testID}-submit`}
+          onPress={submit}
+        />
         <Button
           label={COPY.cancel}
           variant="ghost"

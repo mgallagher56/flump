@@ -180,7 +180,10 @@ describe("a save on the group page", () => {
       throw new Error("no cost was sent");
     }
     server.act.mockImplementationOnce(() => {
-      group = { ...LISBON, costs: [{ ...dinner, id: first.id, updatedAt: LATER }] };
+      group = {
+        ...LISBON,
+        costs: [{ ...dinner, id: first.id, createdAt: LATER, updatedAt: LATER }],
+      };
       return refused(409, SPLIT_REFUSED);
     });
     await user.click(press("Save"));
