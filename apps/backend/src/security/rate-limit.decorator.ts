@@ -50,6 +50,14 @@ export const RATE_LIMIT_POLICIES = {
   /** Making a household invitation link (each replaces the last): ten an hour per user. */
   householdInviteCreate: [{ limit: 10, windowMs: HOUR }],
   /**
+   * Looking at a Split costs group by its share link, with no account: 60 a minute per client
+   * address, in place of the general ceiling. A link cannot be guessed (256 random bits); this keeps
+   * one address from reading a large group over and over.
+   */
+  splitLinkOpen: [{ limit: 60, windowMs: MINUTE }],
+  /** Joining a group by its link: 20 an hour, per user and per client address. */
+  splitLinkJoin: [{ limit: 20, windowMs: HOUR }],
+  /**
    * The mobile app's own sign-out (E12 S2b), which calls WorkOS: ten an hour per user. Shared so
    * replicas cannot multiply it; fails open, so a database fault never stops a person signing out.
    */
@@ -109,6 +117,7 @@ export const SHARED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> = new Set<Ra
   "inviteRedeem",
   "householdInviteAccept",
   "householdInviteCreate",
+  "splitLinkJoin",
   "sessionSignOut",
   "feedbackSubmit",
   "askQuestion",
@@ -128,6 +137,7 @@ export const FAIL_CLOSED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> = new S
   "inviteRedeem",
   "householdInviteAccept",
   "householdInviteCreate",
+  "splitLinkJoin",
 ]);
 
 /**
@@ -135,7 +145,7 @@ export const FAIL_CLOSED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> = new S
  * uses), each against the class's own windows. A request is refused when either is spent.
  */
 export const ADDRESS_KEYED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> =
-  new Set<RateLimitClass>(["inviteRedeem", "householdInviteAccept"]);
+  new Set<RateLimitClass>(["inviteRedeem", "householdInviteAccept", "splitLinkJoin"]);
 
 /**
  * Classes whose `@RateLimit(cls)` policy replaces the default `IP_RATE_LIMIT` ceiling in
@@ -143,6 +153,7 @@ export const ADDRESS_KEYED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> =
  */
 export const IP_OVERRIDE_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> = new Set<RateLimitClass>([
   "stripeWebhook",
+  "splitLinkOpen",
 ]);
 
 export const RATE_LIMIT_CLASS = "flump:rate-limit-class";

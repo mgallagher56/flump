@@ -9,10 +9,12 @@ import type {
   SplitCostResponse,
   SplitGroupListResponse,
   SplitGroupResponse,
+  SplitLinkResponse,
   SplitPaymentResponse,
   SplitPersonRequest,
   SplitPersonResponse,
   SplitRemovedResponse,
+  TurnOnSplitLinkRequest,
   UpdateSplitCostRequest,
   UpdateSplitGroupRequest,
   UpdateSplitPersonRequest,
@@ -151,6 +153,53 @@ export class SplitCostsController {
     @Param("personId", new ParseUUIDPipe()) personId: string,
   ): Promise<SplitRemovedResponse> {
     return this.splitCosts.removePerson(req.user.id, id, personId);
+  }
+
+  @Delete(":id/people/:personId/access")
+  @HttpCode(200)
+  async endAccess(
+    @Req() req: AuthenticatedRequest,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Param("personId", new ParseUUIDPipe()) personId: string,
+    @Headers("if-match") ifMatch?: string,
+    @Res({ passthrough: true }) res?: Response,
+  ): Promise<SplitPersonResponse> {
+    const result = await this.splitCosts.endAccess(
+      req.user.id,
+      id,
+      personId,
+      expectedVersion(ifMatch),
+    );
+    setEtag(res, result.person.updatedAt);
+    return result;
+  }
+
+  @Get(":id/link")
+  @HttpCode(200)
+  getLink(
+    @Req() req: AuthenticatedRequest,
+    @Param("id", new ParseUUIDPipe()) id: string,
+  ): Promise<SplitLinkResponse> {
+    return this.splitCosts.getLink(req.user.id, id);
+  }
+
+  @Post(":id/link")
+  @HttpCode(200)
+  turnOnLink(
+    @Req() req: AuthenticatedRequest,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body() _body: TurnOnSplitLinkRequest,
+  ): Promise<SplitLinkResponse> {
+    return this.splitCosts.turnOnLink(req.user.id, id);
+  }
+
+  @Delete(":id/link")
+  @HttpCode(200)
+  turnOffLink(
+    @Req() req: AuthenticatedRequest,
+    @Param("id", new ParseUUIDPipe()) id: string,
+  ): Promise<SplitLinkResponse> {
+    return this.splitCosts.turnOffLink(req.user.id, id);
   }
 
   @Post(":id/costs")

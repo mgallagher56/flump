@@ -1888,11 +1888,12 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
     erasure: "blank-column",
     export: {
       via: "the export's notes: each group the person is in, their name there, since when, and the costs and payments they are part of",
-      columns: ["name", "createdAt"],
+      columns: ["name", "joinedAt"],
       excluded: {
         id: ROW_ID,
         groupId: "the group's own id, meaningless outside Flump; its name is given instead",
         memberUserId: USER_ID_IN_ENVELOPE,
+        createdAt: "when somebody added the name to the group, before the person joined it",
         hasLeft: "whether the group leaves them out of new costs, a setting of the group's",
         updatedAt: WRITTEN_AT,
       },
@@ -1904,7 +1905,16 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
     valueMap: {
       noUserFacts:
         "who is in which Split costs group; a group's costs belong to the group and never feed the person's own figures",
-      columns: ["id", "groupId", "memberUserId", "name", "hasLeft", "createdAt", "updatedAt"],
+      columns: [
+        "id",
+        "groupId",
+        "memberUserId",
+        "joinedAt",
+        "name",
+        "hasLeft",
+        "createdAt",
+        "updatedAt",
+      ],
     },
   }),
 ];
@@ -1934,6 +1944,8 @@ export const NON_USER_ENTITIES: Readonly<Record<string, string>> = {
     "who in a Split costs group changed what, tied to people in the group and to no user id; it goes with its group and is not exported: it is the group's shared history of its costs and payments, earlier wording and amounts included",
   ExchangeRateDay:
     "average exchange rates for a day, from Frankfurter: a date, currency codes and rates, no user id and nothing about who needed them",
+  SplitLink:
+    "a Split costs group's share link: its secret (encrypted), the secret's hash and when it was made; it belongs to the group and to no person, goes with the group, and is never exported",
   FeatureState:
     "the rollout state the owner set for an area of Flump: an area key, off, testers or on, and when; no user id (testers are the beta admins)",
   FeatureReview:

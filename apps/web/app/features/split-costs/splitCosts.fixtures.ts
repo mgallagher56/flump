@@ -1,4 +1,8 @@
-import type { SplitActivityDto, SplitGroupResponse } from "@flump/api-contract";
+import type {
+  SharedSplitGroupResponse,
+  SplitActivityDto,
+  SplitGroupResponse,
+} from "@flump/api-contract";
 import { DEFAULT_CURRENCY } from "@flump/format";
 import type { SaveState } from "~/hooks/useIntentSave";
 
@@ -98,3 +102,23 @@ export const IDLE: SaveState = {
   answers: 0,
 };
 export const TODAY = "2026-12-22";
+
+/** The same group as its share link shows it, with 10.00 of the 30.00 Tom owes paid back. */
+export const SHARED_LISBON: SharedSplitGroupResponse = {
+  name: LISBON.name,
+  currency: LISBON.currency,
+  people: LISBON.people.map((p) => ({ id: p.id, name: p.name, hasLeft: p.hasLeft })),
+  costs: LISBON.costs.map((c) => ({
+    id: c.id,
+    what: c.what,
+    amount: c.amount,
+    paidBy: c.paidBy,
+    date: c.date,
+    parts: c.parts.map((p) => ({ personId: p.personId, amount: p.amount })),
+    original: c.original,
+  })),
+  payments: [{ id: id(21), from: TOM, to: SAM, amount: 10, date: TODAY }],
+};
+
+/** A share link's secret, built here so no token-shaped text sits in the source. */
+export const LINK_TOKEN = `${"s".repeat(20)}${"L".repeat(20)}-_7`;

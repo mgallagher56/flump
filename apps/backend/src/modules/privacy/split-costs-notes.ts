@@ -38,7 +38,7 @@ export async function splitCostsNotes(
       order: { paidOn: "ASC", createdAt: "ASC", id: "ASC" },
     });
     notes.push(
-      `Split costs: you are "${me.name ?? ""}" in the group "${group.name}", which you have been in since ${getUkCalendarDate(me.createdAt)}.`,
+      `Split costs: you are "${me.name ?? ""}" in the group "${group.name}", which you have been in since ${getUkCalendarDate(me.joinedAt ?? me.createdAt)}.`,
       ...costs.flatMap((cost) => {
         const part = partOf.get(cost.id);
         if (cost.paidById !== me.id && part === undefined) {

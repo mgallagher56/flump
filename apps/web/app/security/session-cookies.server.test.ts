@@ -59,7 +59,11 @@ afterEach(() => vi.unstubAllEnvs());
 describe("sessionClearCookies", () => {
   it("clears the session and presence cookies, Secure over https", () => {
     const cookies = sessionClearCookies(new Request(`${APP}/x`), { NODE_ENV: "test" });
-    expect(cookies.map(cookieName)).toEqual(["wos-session", "flump_has_session"]);
+    expect(cookies.map(cookieName)).toEqual([
+      "wos-session",
+      "flump_has_session",
+      "flump_split_link",
+    ]);
     expect(cookies[1]).toBe("flump_has_session=; Path=/; SameSite=Lax; Max-Age=0; Secure");
     const http = sessionClearCookies(new Request("http://localhost/x"), { NODE_ENV: "test" });
     expect(http[1]).toBe("flump_has_session=; Path=/; SameSite=Lax; Max-Age=0");
@@ -78,6 +82,7 @@ describe("sessionClearCookies", () => {
     expect(cookies.map(cookieName)).toEqual([
       "__Host-wos-session",
       "flump_has_session",
+      "flump_split_link",
       "wos-session",
     ]);
   });
@@ -88,14 +93,22 @@ describe("sessionClearCookies", () => {
       E2E_DEV_SESSION: "true",
       AUTH_DEV_BYPASS: "true",
     });
-    expect(cookies.map(cookieName)).toEqual(["flump_dev_session", "flump_has_session"]);
+    expect(cookies.map(cookieName)).toEqual([
+      "flump_dev_session",
+      "flump_has_session",
+      "flump_split_link",
+    ]);
   });
 
   it("appendSessionClearCookies never doubles a cookie the response already sets", () => {
     const headers = new Headers();
     headers.append("Set-Cookie", "wos-session=; Path=/; Max-Age=0; HttpOnly");
     appendSessionClearCookies(headers, new Request(`${APP}/x`), { NODE_ENV: "test" });
-    expect(headers.getSetCookie().map(cookieName)).toEqual(["wos-session", "flump_has_session"]);
+    expect(headers.getSetCookie().map(cookieName)).toEqual([
+      "wos-session",
+      "flump_has_session",
+      "flump_split_link",
+    ]);
     expect(headers.getSetCookie()[0]).toBe("wos-session=; Path=/; Max-Age=0; HttpOnly");
   });
 });
@@ -128,7 +141,11 @@ describe("/logout and account deletion clear the same cookie set", () => {
     const fromLogout = (await logout()).headers.getSetCookie();
     const fromDelete = (await deleteAccount()).headers.getSetCookie();
     expect(fromDelete.sort()).toEqual(fromLogout.sort());
-    expect(fromLogout.map(cookieName).sort()).toEqual(["flump_dev_session", "flump_has_session"]);
+    expect(fromLogout.map(cookieName).sort()).toEqual([
+      "flump_dev_session",
+      "flump_has_session",
+      "flump_split_link",
+    ]);
   });
 
   it("when authkit ends the WorkOS session, logout keeps its destroy cookie and adds the rest", async () => {

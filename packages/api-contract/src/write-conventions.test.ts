@@ -178,6 +178,7 @@ describe("conditional updates (BE-09, audit M7, L15)", () => {
       "profile.update",
       "retirementPlan.upsert",
       "snapshots.upsert",
+      "splitCosts.endAccess",
       "splitCosts.updateCost",
       "splitCosts.updateGroup",
       "splitCosts.updatePerson",

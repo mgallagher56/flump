@@ -12,7 +12,8 @@ import { throwRouteError } from "./route-error.server";
 /**
  * Paths the gate never checks: signing in and out, invite links (an uninvited person must reach
  * them to join), the erased-account page, the reminder email's unsubscribe page (turning emails
- * off must always work, signed in or not), and resource routes that answer for themselves (the
+ * off must always work, signed in or not), a group shared by its link (anyone with the link may
+ * look), and resource routes that answer for themselves (the
  * `/api` proxy passes the backend's own 403 on).
  */
 const UNGATED = [
@@ -23,6 +24,9 @@ const UNGATED = [
   /^\/invite(\/|$)/,
   /^\/account-deleted\/?$/,
   /^\/email\/unsubscribe\/?$/,
+  // Looking at a Split costs group by its share link. The secret is matched by its shape, so no
+  // spelling of `/split/join`, which is checked, passes as one.
+  /^\/split(\/[\w-]{43})?\/?$/,
   /^\/account\/export\/?$/,
   /^\/api(\/|$)/,
   /^\/healthz\/?$/,

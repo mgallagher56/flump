@@ -1,3 +1,4 @@
+import { clearSplitLinkCookie } from "~/features/split-costs/split-link-cookie.server";
 import { devSessionClearCookie, isDevSessionEnabled } from "~/utils/devSession.server";
 import { legacySessionCookieClear, sessionCookieClear } from "~/utils/sessionPolicy.server";
 
@@ -91,18 +92,25 @@ function isHttpsRequest(request: Request): boolean {
 /**
  * The one list of Set-Cookie values that ends the web session, shared by `/logout` and the
  * account-delete action so the two can never drift: the authkit session cookie, the presence
- * cookie and (in production, when the name changed) the legacy session cookie; or, in the e2e
+ * cookie, the last Split costs share link opened and (in production, when the name changed) the
+ * legacy session cookie; or, in the e2e
  * dev-session mode, the dev session cookie and the presence cookie. The WorkOS session itself is
  * ended separately by `/logout` (authkit `signOut`), not here.
  */
 export function sessionClearCookies(request: Request, env: Env = process.env): Array<string> {
   if (isDevSessionEnabled(env)) {
-    return [devSessionClearCookie, `${PRESENCE_COOKIE_NAME}=; Path=/; SameSite=Lax; Max-Age=0`];
+    return [
+      devSessionClearCookie,
+      `${PRESENCE_COOKIE_NAME}=; Path=/; SameSite=Lax; Max-Age=0`,
+      clearSplitLinkCookie(request),
+    ];
   }
   const secure = isHttpsRequest(request) ? "; Secure" : "";
   const cookies = [
     sessionCookieClear(env),
     `${PRESENCE_COOKIE_NAME}=; Path=/; SameSite=Lax; Max-Age=0${secure}`,
+    // On a shared computer the next person must not find the last one's group.
+    clearSplitLinkCookie(request),
   ];
   const legacy = legacySessionCookieClear(env);
   if (legacy) {

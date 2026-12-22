@@ -51,3 +51,5 @@ excluded_routes:
     reason: Resource route serving plain-text /robots.txt; no UI.
   - route_file: apps/web/app/routes/signup._index.tsx
     reason: Pure redirect route sending the browser to WorkOS sign-up (or /login when invite-only).
+  - route_file: apps/web/app/routes/split.$token.tsx
+    reason: Pure redirect route storing a Split costs share link's secret in an HttpOnly cookie and redirecting to /split.

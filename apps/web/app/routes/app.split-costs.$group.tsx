@@ -17,13 +17,14 @@ export const action = splitCostsAction;
 export const shouldRevalidate = revalidateOnRefusal;
 
 export default function SplitGroupRoute(): ReactElement {
-  const { group, activity, today } = useLoaderData<typeof loader>();
+  const { group, activity, link, today } = useLoaderData<typeof loader>();
   const { save, state } = useIntentSave<SplitCostsIntent>(SPLIT_SAVED);
   return (
     <SplitGroupView
       activity={activity}
       group={group}
       key={group.id}
+      linkToken={link?.token ?? null}
       save={save}
       state={state}
       today={today}

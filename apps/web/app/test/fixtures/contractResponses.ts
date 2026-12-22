@@ -4,7 +4,11 @@
  * `backendFetch` / `apiFetch` answer with these, because the clients validate every body (BE-10).
  */
 import { ACME } from "../../features/business/business.fixtures";
-import { LISBON, LISBON_ACTIVITY } from "../../features/split-costs/splitCosts.fixtures";
+import {
+  LISBON,
+  LISBON_ACTIVITY,
+  SHARED_LISBON,
+} from "../../features/split-costs/splitCosts.fixtures";
 
 export const ACCOUNT_ID = "6f1c2a4e-8b3d-4c5e-9f70-1a2b3c4d5e6f";
 /** The property a mortgage-with-property create returns beside the mortgage. */
@@ -410,6 +414,12 @@ export function contractBody(method: string, path: string) {
   }
   if (/^\/split-groups\/[^/]+\/activity$/.test(p)) {
     return { activity: LISBON_ACTIVITY };
+  }
+  if (/^\/split-groups\/[^/]+\/link$/.test(p)) {
+    return { link: null };
+  }
+  if (p === "/split-links/open") {
+    return SHARED_LISBON;
   }
   if (p === "/me/entitlements") {
     return { plus: false, until: null, source: null };

@@ -646,6 +646,7 @@ export const PAGES_NOT_LISTED: Readonly<Record<string, string>> = {
   "split-costs":
     "Behind an off switch (22 December 2026): gets its line when it opens to everyone.",
   "split-costs-group": "Part of 'split-costs': one group, its costs and settling up.",
+  "split-join": "Part of 'split-costs': joining a group somebody shared.",
   "plus-return":
     "Part of 'plus': where Stripe Checkout returns people while the payment is confirmed.",
 };

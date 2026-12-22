@@ -47,6 +47,7 @@ const responseOf = (value: unknown): Response => {
 };
 
 const CLEAR_COOKIE = "flump_has_session=; Path=/; SameSite=Lax; Max-Age=0";
+const CLEAR_LINK = "flump_split_link=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0";
 // Added by the shared `sessionClearCookies` when authkit's response did not clear the session itself.
 const SESSION_CLEAR = "wos-session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax";
 
@@ -155,7 +156,7 @@ describe("logout action", () => {
 
   it("clears the presence cookie host-only (no Domain) on localhost", async () => {
     const res = responseOf(await action(makeArgs("http://localhost:3000/logout", "POST")));
-    expect(res.headers.getSetCookie()).toEqual([SESSION_CLEAR, CLEAR_COOKIE]);
+    expect(res.headers.getSetCookie()).toEqual([SESSION_CLEAR, CLEAR_COOKIE, CLEAR_LINK]);
   });
 
   it("appends the legacy wos-session clear without clobbering authkit cookies in production", async () => {
@@ -171,6 +172,7 @@ describe("logout action", () => {
     expect(res.headers.getSetCookie()).toEqual([
       "__Host-wos-session=; Max-Age=0; Path=/",
       `${CLEAR_COOKIE}; Secure`,
+      `${CLEAR_LINK}; Secure`,
       "wos-session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax",
     ]);
   });
@@ -182,6 +184,7 @@ describe("logout action", () => {
     expect(res.headers.getSetCookie()).toEqual([
       "wos-session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax",
       `${CLEAR_COOKIE}; Secure`,
+      `${CLEAR_LINK}; Secure`,
     ]);
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("WORKOS_COOKIE_NAME", "__Host-wos-session");
@@ -189,12 +192,17 @@ describe("logout action", () => {
     expect(res.headers.getSetCookie()).toEqual([
       "__Host-wos-session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax",
       `${CLEAR_COOKIE}; Secure`,
+      `${CLEAR_LINK}; Secure`,
     ]);
   });
 
   it("clears the presence cookie host-only with Secure on https hosts", async () => {
     const res = responseOf(await action(makeArgs("https://web.example.test/logout", "POST")));
-    expect(res.headers.getSetCookie()).toEqual([SESSION_CLEAR, `${CLEAR_COOKIE}; Secure`]);
+    expect(res.headers.getSetCookie()).toEqual([
+      SESSION_CLEAR,
+      `${CLEAR_COOKIE}; Secure`,
+      `${CLEAR_LINK}; Secure`,
+    ]);
   });
 
   it("keeps WorkOS Set-Cookie headers and status", async () => {
@@ -206,7 +214,11 @@ describe("logout action", () => {
     const res = responseOf(await action(makeArgs("http://localhost:3000/logout", "POST")));
     expect(res.status).toBe(302);
     expect(res.headers.get("Location")).toBe("https://marketing.example.test");
-    expect(res.headers.getSetCookie()).toEqual(["wos-session=; Max-Age=0; Path=/", CLEAR_COOKIE]);
+    expect(res.headers.getSetCookie()).toEqual([
+      "wos-session=; Max-Age=0; Path=/",
+      CLEAR_COOKIE,
+      CLEAR_LINK,
+    ]);
   });
 
   it("returns a non-Response signOut result unchanged", async () => {
@@ -221,7 +233,11 @@ describe("logout action", () => {
         makeArgs("http://web.up.railway.app/logout", "POST", { "x-forwarded-proto": "https" }),
       ),
     );
-    expect(res.headers.getSetCookie()).toEqual([SESSION_CLEAR, `${CLEAR_COOKIE}; Secure`]);
+    expect(res.headers.getSetCookie()).toEqual([
+      SESSION_CLEAR,
+      `${CLEAR_COOKIE}; Secure`,
+      `${CLEAR_LINK}; Secure`,
+    ]);
   });
 
   it("does not add Secure when x-forwarded-proto is http", async () => {
@@ -230,7 +246,7 @@ describe("logout action", () => {
         makeArgs("http://localhost:3000/logout", "POST", { "x-forwarded-proto": "http" }),
       ),
     );
-    expect(res.headers.getSetCookie()).toEqual([SESSION_CLEAR, CLEAR_COOKIE]);
+    expect(res.headers.getSetCookie()).toEqual([SESSION_CLEAR, CLEAR_COOKIE, CLEAR_LINK]);
   });
 });
 
@@ -247,6 +263,7 @@ describe("logout action without a usable session", () => {
     expect(res.headers.getSetCookie()).toEqual([
       PROD_SESSION_CLEAR,
       `${CLEAR_COOKIE}; Secure`,
+      `${CLEAR_LINK}; Secure`,
       LEGACY_CLEAR,
     ]);
   };
@@ -256,7 +273,7 @@ describe("logout action without a usable session", () => {
     vi.stubEnv("WORKOS_COOKIE_NAME", "__Host-wos-session");
   });
 
-  it("no session cookie: 302 to marketing, no signOut, three cookie clears", async () => {
+  it("no session cookie: 302 to marketing, no signOut, four cookie clears", async () => {
     mocks.hasSealedSession.mockResolvedValue(false);
     const res = responseOf(await action(makeArgs("https://web.example.test/logout", "POST")));
     expectClearedRedirect(res);
@@ -289,6 +306,7 @@ describe("logout action without a usable session", () => {
     expect(res.headers.getSetCookie()).toEqual([
       "__Host-wos-session=; Max-Age=0; Path=/",
       `${CLEAR_COOKIE}; Secure`,
+      `${CLEAR_LINK}; Secure`,
       LEGACY_CLEAR,
     ]);
   });
@@ -303,6 +321,7 @@ describe("logout action without a usable session", () => {
     expect(res.headers.getSetCookie()).toEqual([
       "wos-session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax",
       CLEAR_COOKIE,
+      CLEAR_LINK,
     ]);
   });
 
@@ -320,6 +339,7 @@ describe("logout action without a usable session", () => {
     expect(res.headers.getSetCookie()).toEqual([
       PROD_SESSION_CLEAR,
       `${CLEAR_COOKIE}; Secure`,
+      `${CLEAR_LINK}; Secure`,
       LEGACY_CLEAR,
     ]);
     expect(warn.mock.calls.flat().join(" ")).toContain("TypeError");

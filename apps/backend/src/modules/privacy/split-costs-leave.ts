@@ -44,7 +44,7 @@ export async function forgetSplitCosts(
   await manager.query(`DELETE FROM "split_groups" WHERE "id" = ANY($1::uuid[])`, [last]);
   await manager.query(
     `UPDATE "split_people"
-     SET "member_user_id" = NULL, "name" = NULL, "has_left" = true, "updated_at" = now()
+     SET "member_user_id" = NULL, "joined_at" = NULL, "name" = NULL, "has_left" = true, "updated_at" = now()
      WHERE "member_user_id" = $1`,
     [userId],
   );

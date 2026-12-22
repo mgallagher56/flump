@@ -1,16 +1,20 @@
+import { createHash, randomBytes } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { SPLIT_ACTIVITY_LIMIT, SPLIT_COSTS_LIMITS } from "@flump/api-contract";
 import type {
   AddSplitCostRequest,
   AddSplitPaymentRequest,
   CreateSplitGroupRequest,
+  JoinSplitGroupRequest,
   LeaveSplitGroupRequest,
   LeaveSplitGroupResponse,
+  SharedSplitGroupResponse,
   SplitActivityResponse,
   SplitCostChange,
   SplitCostDto,
   SplitGroupListResponse,
   SplitGroupResponse,
+  SplitLinkResponse,
   SplitPaymentDto,
   SplitPersonDto,
   SplitPersonRequest,
@@ -33,11 +37,12 @@ import { z } from "zod";
 import { isUniqueViolation } from "../../changes/dry-run";
 import { parseRows } from "../../common/parse-rows";
 import { personCurrency } from "../../common/person-currency";
-import { assertVersion, versionAfter } from "../../contract/etag";
+import { assertVersion, preconditionFailed, versionAfter } from "../../contract/etag";
 import { SplitActivity } from "../../entities/split-activity.entity";
 import { SplitCostPart } from "../../entities/split-cost-part.entity";
 import { SplitCost } from "../../entities/split-cost.entity";
 import { SplitGroup } from "../../entities/split-group.entity";
+import { SplitLink } from "../../entities/split-link.entity";
 import { SplitPayment } from "../../entities/split-payment.entity";
 import { SplitPerson } from "../../entities/split-person.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
@@ -95,11 +100,19 @@ const SummaryRow = z.object({
   all_zero: z.boolean(),
 });
 
-const personDto = (row: SplitPerson): SplitPersonDto => ({
+/** The person with an account who came in first can end the access of those who came after. */
+const canEndAccess = (row: SplitPerson, me: SplitPerson): boolean =>
+  row.memberUserId !== null &&
+  row.joinedAt !== null &&
+  me.joinedAt !== null &&
+  row.joinedAt > me.joinedAt;
+
+const personDto = (row: SplitPerson, me: SplitPerson): SplitPersonDto => ({
   id: row.id,
   name: row.name,
   hasFlump: row.memberUserId !== null,
   hasLeft: row.hasLeft,
+  canEndAccess: canEndAccess(row, me),
   updatedAt: row.updatedAt.toISOString(),
 });
 
@@ -217,13 +230,69 @@ function readCost(
   };
 }
 
+/** Everyone in a group, in the order they were added. */
+const peopleOf = (em: EntityManager, groupId: string): Promise<Array<SplitPerson>> =>
+  em
+    .getRepository(SplitPerson)
+    .find({ where: { groupId }, order: { createdAt: "ASC", id: "ASC" } });
+
+/** A group's costs and payments, newest first. */
+async function moneyOf(
+  em: EntityManager,
+  groupId: string,
+): Promise<{ costs: Array<SplitCostDto>; payments: Array<SplitPaymentDto> }> {
+  const costs = await em.getRepository(SplitCost).find({
+    where: { groupId, deletedAt: IsNull() },
+    order: { spentOn: "DESC", createdAt: "DESC", id: "ASC" },
+  });
+  const payments = await em.getRepository(SplitPayment).find({
+    where: { groupId },
+    order: { paidOn: "DESC", createdAt: "DESC", id: "ASC" },
+  });
+  const parts = await em
+    .getRepository(SplitCostPart)
+    .createQueryBuilder("part")
+    .innerJoin(SplitCost, "cost", "cost.id = part.costId")
+    .where("cost.groupId = :groupId AND cost.deletedAt IS NULL", { groupId })
+    .orderBy("part.personId")
+    .getMany();
+  const byCost = new Map<string, Array<SplitCostPart>>();
+  for (const part of parts) {
+    const list = byCost.get(part.costId) ?? [];
+    list.push(part);
+    byCost.set(part.costId, list);
+  }
+  return {
+    costs: costs.map((c) => costDto(c, byCost.get(c.id) ?? [])),
+    payments: payments.map(paymentDto),
+  };
+}
+
+async function assertRoomFor(em: EntityManager, userId: string): Promise<void> {
+  const own = await em.getRepository(SplitPerson).count({ where: { memberUserId: userId } });
+  if (own >= SPLIT_COSTS_LIMITS.groups) {
+    throw new ConflictException({
+      code: "split_group_limit",
+      message: `You can be in up to ${SPLIT_COSTS_LIMITS.groups} groups.`,
+    });
+  }
+}
+
+const hashLink = (token: string): string =>
+  createHash("sha256").update(token, "utf8").digest("hex");
+
+const linkDto = (link: SplitLink | null): SplitLinkResponse => ({
+  link: link && { token: link.token },
+});
+
 /**
  * Split costs (owner, 22 Dec 2026). Free for everyone: nothing here may ask about Flump Plus
  * (split-costs-free.spec.ts holds that).
  *
- * Every read and write goes through `open`, the one place that decides who may see a group: the
- * caller must be one of its people with their own Flump account. Anyone else gets the same 404 as
- * for a group that does not exist. `open` also locks the group, so its changes happen one at a time
+ * Everything a person in a group does goes through `open`, which decides who may: the caller must be
+ * one of its people with their own Flump account. Anyone else gets the same 404 as for a group that
+ * does not exist. The only other way to a group is its share link, through `byLink`: to look
+ * (`openLink`) and to join (`join`). `open` also locks the group, so its changes happen one at a time
  * and the ceilings and the last-person rule hold.
  */
 @Injectable()
@@ -307,10 +376,7 @@ export class SplitCostsService {
       if (await em.getRepository(SplitGroup).exists({ where: { id: body.id } })) {
         return;
       }
-      const own = await em.getRepository(SplitPerson).count({ where: { memberUserId: userId } });
-      if (own >= SPLIT_COSTS_LIMITS.groups) {
-        throw conflict(`You can be in up to ${SPLIT_COSTS_LIMITS.groups} groups.`);
-      }
+      await assertRoomFor(em, userId);
       const currency =
         body.currency ?? (await personCurrency(em.getRepository(UserProfile), userId));
       await em.getRepository(SplitGroup).insert({ id: body.id, name: body.name, currency });
@@ -322,6 +388,7 @@ export class SplitCostsService {
           name,
           groupId: body.id,
           memberUserId: i === 0 ? userId : null,
+          joinedAt: i === 0 ? new Date(start) : null,
           createdAt: new Date(start + i),
         }),
       );
@@ -392,6 +459,7 @@ export class SplitCostsService {
       const { em, group, people, me } = open;
       if (people.some((p) => p.memberUserId !== null && p.id !== me.id)) {
         me.memberUserId = null;
+        me.joinedAt = null;
         me.hasLeft = true;
         me.updatedAt = versionAfter(me.updatedAt);
         await em.getRepository(SplitPerson).save(me);
@@ -447,13 +515,13 @@ export class SplitCostsService {
     body: SplitPersonRequest,
   ): Promise<{ person: SplitPersonDto }> {
     return this.open(userId, groupId, async (open) => {
-      const { em, people } = open;
+      const { em, people, me } = open;
       const existing = people.find((p) => p.id === body.id);
       if (existing) {
         if (existing.name !== body.name) {
           throw savedDifferently();
         }
-        return { person: personDto(existing) };
+        return { person: personDto(existing, me) };
       }
       if (people.length >= SPLIT_COSTS_LIMITS.people) {
         throw conflict(`A group can have up to ${SPLIT_COSTS_LIMITS.people} people.`);
@@ -462,7 +530,7 @@ export class SplitCostsService {
       const person = repo.create({ ...body, groupId, memberUserId: null });
       await repo.insert(person);
       await this.record(open, { kind: "personAdded", personId: person.id });
-      return { person: personDto(await repo.findOneByOrFail({ id: person.id })) };
+      return { person: personDto(await repo.findOneByOrFail({ id: person.id }), me) };
     });
   }
 
@@ -489,7 +557,7 @@ export class SplitCostsService {
       person.hasLeft = body.hasLeft ?? person.hasLeft;
       person.updatedAt = versionAfter(person.updatedAt);
       await em.getRepository(SplitPerson).save(person);
-      return { person: personDto(person) };
+      return { person: personDto(person, me) };
     });
   }
 
@@ -514,6 +582,160 @@ export class SplitCostsService {
       }
       await em.getRepository(SplitPerson).delete({ id: personId });
       return { id: personId };
+    });
+  }
+
+  /**
+   * Ends the access of someone who should not be here, or who took the wrong name. The name and its
+   * costs stay for whoever it belongs to. Only someone who was in the group first can do it, so a
+   * stranger with the link can never put the others out. The link goes too: they still have it.
+   */
+  endAccess(
+    userId: string,
+    groupId: string,
+    personId: string,
+    expected: Date | undefined,
+  ): Promise<{ person: SplitPersonDto }> {
+    return this.open(userId, groupId, async (open) => {
+      const { em, people, me } = open;
+      const person = people.find((p) => p.id === personId);
+      if (!person) {
+        throw notFound("Person");
+      }
+      if (person.memberUserId === null) {
+        return { person: personDto(person, me) };
+      }
+      if (!canEndAccess(person, me)) {
+        throw conflict("Only someone who was in the group before them can do this.");
+      }
+      // Somebody else may have the name by now: the page must have been read since they joined. A
+      // change to the name is no reason to refuse, or whoever is being put out could stop it.
+      if (expected && person.joinedAt && expected < person.joinedAt) {
+        throw preconditionFailed();
+      }
+      person.memberUserId = null;
+      person.joinedAt = null;
+      person.updatedAt = versionAfter(person.updatedAt);
+      await em.getRepository(SplitPerson).save(person);
+      const { affected } = await em.getRepository(SplitLink).delete({ groupId });
+      if (affected) {
+        await this.record(open, { kind: "linkOff" });
+      }
+      await this.record(open, { kind: "accessEnded", personId });
+      return { person: personDto(person, me) };
+    });
+  }
+
+  getLink(userId: string, groupId: string): Promise<SplitLinkResponse> {
+    return this.open(
+      userId,
+      groupId,
+      async ({ em }) => linkDto(await em.getRepository(SplitLink).findOneBy({ groupId })),
+      "read",
+    );
+  }
+
+  /** The link there is, or a new one, so two people sharing at once send the same link. */
+  turnOnLink(userId: string, groupId: string): Promise<SplitLinkResponse> {
+    return this.open(userId, groupId, async (open) => {
+      const repo = open.em.getRepository(SplitLink);
+      const existing = await repo.findOneBy({ groupId });
+      if (existing) {
+        return linkDto(existing);
+      }
+      const token = randomBytes(32).toString("base64url");
+      const link = await repo.save(repo.create({ groupId, token, tokenHash: hashLink(token) }));
+      await this.record(open, { kind: "linkOn" });
+      return linkDto(link);
+    });
+  }
+
+  turnOffLink(userId: string, groupId: string): Promise<SplitLinkResponse> {
+    return this.open(userId, groupId, async (open) => {
+      const { affected } = await open.em.getRepository(SplitLink).delete({ groupId });
+      if (affected) {
+        await this.record(open, { kind: "linkOff" });
+      }
+      return linkDto(null);
+    });
+  }
+
+  /**
+   * What the link shows, to anyone who has it. The one read here with no caller, so it works from
+   * the token alone, changes nothing, and answers every link that does not work the same way.
+   * Split costs must be open to somebody in the group (`isOpenTo`): once none of them can reach the
+   * page that turns the link off, the link stops working too.
+   */
+  async openLink(
+    token: string,
+    isOpenTo: (userId: string) => Promise<boolean>,
+  ): Promise<SharedSplitGroupResponse> {
+    // Asked before the transaction: `isOpenTo` may read the database too, and waiting for a second
+    // connection while holding one could leave every connection waiting.
+    const link = await this.dataSource
+      .getRepository(SplitLink)
+      .findOneBy({ tokenHash: hashLink(token) });
+    const people = link ? await peopleOf(this.dataSource.manager, link.groupId) : [];
+    const members = people.flatMap((p) => (p.memberUserId === null ? [] : [p.memberUserId]));
+    const open = await Promise.all(members.map(isOpenTo));
+    if (!open.includes(true)) {
+      throw notFound("Link");
+    }
+    return this.byLink(token, "pessimistic_read", async (em, group) => {
+      const people = await peopleOf(em, group.id);
+      const { costs, payments } = await moneyOf(em, group.id);
+      return {
+        name: group.name,
+        currency: group.currency,
+        people: people.map(({ id, name, hasLeft }) => ({ id, name, hasLeft })),
+        costs: costs.map(({ id, what, amount, paidBy, date, parts, original }) => ({
+          id,
+          what,
+          amount,
+          paidBy,
+          date,
+          parts: parts.map((p) => ({ personId: p.personId, amount: p.amount })),
+          original,
+        })),
+        payments: payments.map(({ id, from, to, amount, date }) => ({
+          id,
+          from,
+          to,
+          amount,
+          date,
+        })),
+      };
+    });
+  }
+
+  /** The caller takes the place of a name nobody's account has, with the costs already on it. */
+  join(userId: string, { token, personId }: JoinSplitGroupRequest): Promise<{ groupId: string }> {
+    return this.byLink(token, "pessimistic_write", async (em, group) => {
+      const people = await peopleOf(em, group.id);
+      if (people.some((p) => p.memberUserId === userId)) {
+        return { groupId: group.id };
+      }
+      const me = people.find((p) => p.id === personId);
+      if (!me || me.name === null) {
+        throw notFound("Person");
+      }
+      if (me.memberUserId !== null) {
+        throw conflict("Somebody with a Flump account already has this place.");
+      }
+      await assertRoomFor(em, userId);
+      // After everything the group and the name have had, so `joinedAt` says who was here first
+      // and whether a page was read since.
+      const [used, changed] = [versionAfter(group.lastUsedAt), versionAfter(me.updatedAt)];
+      const now = used > changed ? used : changed;
+      group.lastUsedAt = now;
+      me.memberUserId = userId;
+      me.hasLeft = false;
+      me.joinedAt = now;
+      me.updatedAt = now;
+      await em.getRepository(SplitPerson).save(me);
+      await em.getRepository(SplitGroup).save(group);
+      await this.record({ em, group, me }, { kind: "personJoined", personId: me.id });
+      return { groupId: group.id };
     });
   }
 
@@ -669,10 +891,7 @@ export class SplitCostsService {
           lock: { mode: mode === "write" ? "pessimistic_write" : "pessimistic_read" },
         });
         // Read under the lock: the caller may have left on another device a moment ago.
-        const people = await peopleRepo.find({
-          where: { groupId },
-          order: { createdAt: "ASC", id: "ASC" },
-        });
+        const people = await peopleOf(em, groupId);
         const me = people.find((p) => p.memberUserId === userId);
         if (!group || !me) {
           throw notFound("Group");
@@ -691,6 +910,30 @@ export class SplitCostsService {
     );
   }
 
+  /**
+   * Finds a group by its share link and holds its lock while `work` runs. The link is looked for
+   * again under the lock, as it may have been turned off a moment ago.
+   */
+  private byLink<T>(
+    token: string,
+    mode: "pessimistic_read" | "pessimistic_write",
+    work: (em: EntityManager, group: SplitGroup) => Promise<T>,
+  ): Promise<T> {
+    return this.dataSource.transaction(async (em) => {
+      const where = { tokenHash: hashLink(token) };
+      const link = await em.getRepository(SplitLink).findOneBy(where);
+      const group =
+        link &&
+        (await em
+          .getRepository(SplitGroup)
+          .findOne({ where: { id: link.groupId }, lock: { mode } }));
+      if (!group || !(await em.getRepository(SplitLink).existsBy(where))) {
+        throw notFound("Link");
+      }
+      return work(em, group);
+    });
+  }
+
   /** An id the app made that belongs to something else is a 409, never a database error. */
   private async unlessIdTaken<T>(work: () => Promise<T>): Promise<T> {
     try {
@@ -702,35 +945,15 @@ export class SplitCostsService {
 
   private async read({ em, group, people, me }: OpenGroup): Promise<SplitGroupResponse> {
     const groupId = group.id;
-    const costs = await em.getRepository(SplitCost).find({
-      where: { groupId, deletedAt: IsNull() },
-      order: { spentOn: "DESC", createdAt: "DESC", id: "ASC" },
-    });
-    const payments = await em.getRepository(SplitPayment).find({
-      where: { groupId },
-      order: { paidOn: "DESC", createdAt: "DESC", id: "ASC" },
-    });
-    const parts = await em
-      .getRepository(SplitCostPart)
-      .createQueryBuilder("part")
-      .innerJoin(SplitCost, "cost", "cost.id = part.costId")
-      .where("cost.groupId = :groupId AND cost.deletedAt IS NULL", { groupId })
-      .orderBy("part.personId")
-      .getMany();
-    const byCost = new Map<string, Array<SplitCostPart>>();
-    for (const part of parts) {
-      const list = byCost.get(part.costId) ?? [];
-      list.push(part);
-      byCost.set(part.costId, list);
-    }
+    const { costs, payments } = await moneyOf(em, groupId);
     return {
       id: group.id,
       name: group.name,
       currency: group.currency,
       you: me.id,
-      people: people.map(personDto),
-      costs: costs.map((c) => costDto(c, byCost.get(c.id) ?? [])),
-      payments: payments.map(paymentDto),
+      people: people.map((p) => personDto(p, me)),
+      costs,
+      payments,
       createdAt: group.createdAt.toISOString(),
       updatedAt: group.updatedAt.toISOString(),
     };
@@ -768,12 +991,14 @@ export class SplitCostsService {
   }
 
   private async record(
-    { em, group, me }: OpenGroup,
+    { em, group, me }: Pick<OpenGroup, "em" | "group" | "me">,
     line: Pick<SplitActivity, "kind"> & Partial<SplitActivity>,
   ): Promise<void> {
     const repo = em.getRepository(SplitActivity);
     // The group's own time for this change, taken under its lock, so the list is in the right order.
     const createdAt = group.lastUsedAt;
     await repo.insert(repo.create({ groupId: group.id, byId: me.id, createdAt, ...line }));
+    // A second line in the same change comes after the first.
+    group.lastUsedAt = versionAfter(createdAt);
   }
 }

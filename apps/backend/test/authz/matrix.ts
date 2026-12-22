@@ -283,6 +283,16 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   "PATCH /split-groups/:id": splitCosts,
   "POST /split-groups/:id/leave": splitCosts,
   "GET /split-groups/:id/activity": splitCosts,
+  "GET /split-groups/:id/link": splitCosts,
+  "POST /split-groups/:id/link": splitCosts,
+  "DELETE /split-groups/:id/link": splitCosts,
+  "DELETE /split-groups/:id/people/:personId/access": splitCosts,
+  "POST /split-links/join": splitCosts,
+  "POST /split-links/open": {
+    status: "public",
+    reason:
+      "a Split costs group for whoever holds its share link (256 random bits, sent in the body): names, costs and payments to look at, nothing to change; 404 for any link that does not work and while the area is off; authz.split-costs.spec.ts holds what it shows",
+  },
   "POST /split-groups/:id/people": splitCosts,
   "PATCH /split-groups/:id/people/:personId": splitCosts,
   "DELETE /split-groups/:id/people/:personId": splitCosts,
@@ -363,4 +373,6 @@ export const UNGUARDED_ALLOWLIST: ReadonlyArray<string> = [
   "POST /news-emails/site-requests",
   "POST /news-emails/confirm",
   "POST /check-in-reminders/unsubscribe",
+  // Looking at a Split costs group by its share link: the link's secret is the way in, and it only reads.
+  "POST /split-links/open",
 ];

@@ -156,7 +156,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
       if (error instanceof BackendError && error.kind === "not-invited") {
         // A client navigation lands here rather than in the invite gate: the page offers
         // "Download your data" only when there is something to download, as the gate's does.
-        if (!isInvitePath(args.url.pathname)) {
+        if (!isOpenToUninvited(args.url.pathname)) {
           throwRouteError(error, {
             offerDataDownload: await offerDataDownload(accessToken, args.request.signal),
           });
@@ -470,9 +470,12 @@ export default function App() {
   );
 }
 
-/** Invite links: `/invite/<token>` and `/invite`. */
-function isInvitePath(pathname: string): boolean {
-  return /^\/invite(\/|$)/.test(pathname);
+/**
+ * Pages somebody signed in but not invited still sees: invite links (`/invite/<token>`, `/invite`)
+ * and a Split costs group shared by its link (`/split`).
+ */
+function isOpenToUninvited(pathname: string): boolean {
+  return /^\/(invite(\/|$)|split\/?$)/.test(pathname);
 }
 
 /** The invite gate's refusal (or the root loader's): a 403 whose payload kind is "not-invited". */

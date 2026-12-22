@@ -8,6 +8,7 @@ import {
   SplitCostResponse,
   SplitGroupListResponse,
   SplitGroupResponse,
+  SplitLinkResponse,
   SplitPaymentResponse,
   SplitPersonRequest,
   SplitPersonResponse,
@@ -48,7 +49,7 @@ export async function loadSplitGroup(args: LoaderFunctionArgs) {
   const accessToken = await tokenOf(args);
   const id = encodeURIComponent(args.params.group ?? "");
   const { signal } = args.request;
-  const [group, { activity }] = await Promise.all([
+  const [group, { activity }, { link }] = await Promise.all([
     backendFetch(`/split-groups/${id}`, {
       schema: SplitGroupResponse,
       accessToken,
@@ -61,9 +62,15 @@ export async function loadSplitGroup(args: LoaderFunctionArgs) {
       signal,
       method: "GET",
     }),
+    backendFetch(`/split-groups/${id}/link`, {
+      schema: SplitLinkResponse,
+      accessToken,
+      signal,
+      method: "GET",
+    }),
   ]).catch(throwRouteError);
   // New costs and payments start on today, on the London clock.
-  return { group, activity, today: londonDate() };
+  return { group, activity, link, today: londonDate() };
 }
 
 /** The form's JSON `payload`, checked by the request schema of its route. */
@@ -195,6 +202,32 @@ export async function splitCostsAction(args: ActionFunctionArgs) {
           accessToken,
           schema: SplitRemovedResponse,
           method: "DELETE",
+        });
+        break;
+      }
+      case "turn-on-link": {
+        await backendFetch(`/split-groups/${group}/link`, {
+          accessToken,
+          schema: SplitLinkResponse,
+          method: "POST",
+          body: {},
+        });
+        break;
+      }
+      case "turn-off-link": {
+        await backendFetch(`/split-groups/${group}/link`, {
+          accessToken,
+          schema: SplitLinkResponse,
+          method: "DELETE",
+        });
+        break;
+      }
+      case "end-access": {
+        await backendFetch(`/split-groups/${group}/people/${id}/access`, {
+          accessToken,
+          schema: SplitPersonResponse,
+          method: "DELETE",
+          ifMatch,
         });
         break;
       }

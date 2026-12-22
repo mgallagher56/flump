@@ -289,6 +289,24 @@
         "cssGzip": 41406
       }
     },
+    "routes/split.$token": {
+      "baseline": {
+        "firstLoadJsGzip": 269461,
+        "cssGzip": 41406
+      }
+    },
+    "routes/split._index": {
+      "baseline": {
+        "firstLoadJsGzip": 309266,
+        "cssGzip": 41406
+      }
+    },
+    "routes/split.join": {
+      "baseline": {
+        "firstLoadJsGzip": 274533,
+        "cssGzip": 41406
+      }
+    },
     "routes/tools.$slug": {
       "baseline": {
         "firstLoadJsGzip": 410943,

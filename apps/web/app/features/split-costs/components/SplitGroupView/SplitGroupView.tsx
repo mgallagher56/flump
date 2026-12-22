@@ -13,6 +13,8 @@ import {
   deletePaymentTitle,
   deleteTitle,
   editPersonLabel,
+  endAccessLabel,
+  endAccessTitle,
   groupTotalLine,
   leaveGroupTitle,
   markPaidLabel,
@@ -26,7 +28,9 @@ import {
   removePersonTitle,
   SPLIT_CONFIRM,
   SPLIT_COSTS_PAGE,
+  SPLIT_END_ACCESS,
   SPLIT_GROUP_PAGE as COPY,
+  SPLIT_SHARE,
   splitPersonName as nameOf,
   yourCostLine,
   yourPartLine,
@@ -65,12 +69,15 @@ import { EditGroupDialog } from "../EditGroupDialog/EditGroupDialog";
 import { PaymentDialog } from "../PaymentDialog/PaymentDialog";
 import type { PaymentDraft } from "../PaymentDialog/PaymentDialog";
 import { PersonDialog } from "../PersonDialog/PersonDialog";
+import { ShareDialog } from "../ShareDialog/ShareDialog";
 import { headerActions, rowButton, rowEnd } from "./SplitGroupView.styles";
 
 export interface SplitGroupViewProps {
   group: SplitGroupResponse;
   /** Newest first. */
   activity: ReadonlyArray<SplitActivityDto>;
+  /** The secret of the group's share link, or null while it is off. */
+  linkToken: string | null;
   /** Today in London, "YYYY-MM-DD". */
   today: string;
   state: SaveState;
@@ -87,6 +94,9 @@ type Open =
   | { kind: "group"; form: string }
   | { kind: "payment"; draft: PaymentDraft; newId: string }
   | { kind: "leave" }
+  | { kind: "share" }
+  | { kind: "turn-off-link" }
+  | { kind: "end-access"; id: string; form: string }
   | { kind: "delete-cost"; id: string }
   | { kind: "remove-person"; id: string }
   | { kind: "delete-payment"; id: string };
@@ -101,6 +111,7 @@ const DELETES: ReadonlySet<Open["kind"] | undefined> = new Set([
 export const SplitGroupView: FC<SplitGroupViewProps> = ({
   group,
   activity,
+  linkToken,
   today,
   state,
   save,
@@ -140,7 +151,8 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
     if (open?.kind === "payment" && sent?.from === open) {
       setPaymentId(crypto.randomUUID());
     }
-    if (open !== null && sent?.from === open) {
+    // Making the link is only the start: its form stays, now with the link to copy.
+    if (open !== null && sent?.from === open && open.kind !== "share") {
       setOpen(sent.another ? newCost() : null);
     }
   } else if (isGone || isRecorded) {
@@ -258,6 +270,16 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
               <Money currency={group.currency} fractionDigits={2} value={Math.abs(stands)} />
             </span>
           )}
+          {person.canEndAccess ? (
+            <Button
+              aria-label={endAccessLabel(nameOf(person))}
+              size="sm"
+              variant="ghost"
+              onClick={() => setOpen({ kind: "end-access", id: person.id, form: person.updatedAt })}
+            >
+              {COPY.endAccess}
+            </Button>
+          ) : null}
           {canEdit ? (
             <IconButton
               label={editPersonLabel(nameOf(person))}
@@ -331,6 +353,9 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
       <PageHeader
         actions={
           <div className={headerActions()}>
+            <Button size="sm" variant="outline" onClick={() => setOpen({ kind: "share" })}>
+              {COPY.share}
+            </Button>
             <Button
               size="sm"
               variant="outline"
@@ -581,6 +606,44 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
         title={leavingDeletes ? deleteTitle(group.name) : leaveGroupTitle(group.name)}
         tone={leavingDeletes ? "danger" : "default"}
         onConfirm={() => send({ intent: "leave-group", payload: { deletesGroup: leavingDeletes } })}
+        onOpenChange={(next) => !next && close()}
+      />
+      <ShareDialog
+        group={group.name}
+        open={open?.kind === "share"}
+        state={stateIn}
+        token={linkToken}
+        onClose={close}
+        onMake={() => send({ intent: "turn-on-link" })}
+        onTurnOff={() => setOpen({ kind: "turn-off-link" })}
+      />
+      <ConfirmDialog
+        confirmLabel={SPLIT_SHARE.turnOff}
+        description={SPLIT_SHARE.turnOffDescription}
+        error={error}
+        id="split-turn-off-link"
+        open={open?.kind === "turn-off-link"}
+        pending={state.saving}
+        scope="single"
+        title={SPLIT_SHARE.turnOffTitle}
+        tone="danger"
+        onConfirm={() => send({ intent: "turn-off-link" })}
+        onOpenChange={(next) => !next && close()}
+      />
+      <ConfirmDialog
+        confirmLabel={SPLIT_END_ACCESS.confirm}
+        description={SPLIT_END_ACCESS.description}
+        error={error}
+        id="split-end-access"
+        open={open?.kind === "end-access"}
+        pending={state.saving}
+        scope="single"
+        title={endAccessTitle(nameOf(openPerson))}
+        tone="danger"
+        onConfirm={() =>
+          openPerson &&
+          send({ intent: "end-access", id: openPerson.id, version: openPerson.updatedAt })
+        }
         onOpenChange={(next) => !next && close()}
       />
       <ConfirmDialog

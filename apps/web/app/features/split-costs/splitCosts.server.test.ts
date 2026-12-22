@@ -28,7 +28,15 @@ vi.mock("~/utils/auth.server", () => ({
 
 import { BackendError } from "~/services/backend-error";
 import { CONFLICT_MESSAGE } from "~/services/conflict";
-import { LISBON, LISBON_ACTIVITY, PRIYA, SAM, TODAY, VERSION } from "./splitCosts.fixtures";
+import {
+  LINK_TOKEN,
+  LISBON,
+  LISBON_ACTIVITY,
+  PRIYA,
+  SAM,
+  TODAY,
+  VERSION,
+} from "./splitCosts.fixtures";
 import { loadSplitGroup, splitCostsAction } from "./splitCosts.server";
 
 const args = (request: Request, group = LISBON.id): LoaderFunctionArgs => ({
@@ -92,6 +100,8 @@ describe("the Split costs action", () => {
     ["restore-cost", { id: COST, payload: {} }, "POST", `${PATH}/costs/${COST}/restore`],
     ["add-payment", { payload: payment }, "POST", `${PATH}/payments`],
     ["delete-payment", { id: COST }, "DELETE", `${PATH}/payments/${COST}`],
+    ["turn-off-link", {}, "DELETE", `${PATH}/link`],
+    ["end-access", { id: PRIYA }, "DELETE", `${PATH}/people/${PRIYA}/access`],
   ] as const)(
     "%s sends one request, and an edit sends its version",
     async (intent, fields, method, path) => {
@@ -103,6 +113,14 @@ describe("the Split costs action", () => {
       expect(sent?.ifMatch).toBe(method === "PATCH" ? `"${VERSION}"` : undefined);
     },
   );
+
+  it("makes the group's link", async () => {
+    expect(await post("turn-on-link")).toEqual({ success: true });
+    expect(backendFetch).toHaveBeenCalledWith(
+      `${PATH}/link`,
+      expect.objectContaining({ method: "POST", accessToken: "tok", body: {} }),
+    );
+  });
 
   it("opens a new group, and goes back to the list after leaving one", async () => {
     const created = await post("create-group", {
@@ -162,16 +180,21 @@ describe("the Split costs action", () => {
 });
 
 describe("the group's loader", () => {
-  it("reads the group and its activity, and today in London", async () => {
+  it("reads the group, its activity and its link, and today in London", async () => {
     vi.useFakeTimers({ now: new Date("2026-06-30T23:30:00Z"), toFake: ["Date"] });
     backendFetch.mockReset();
-    backendFetch.mockImplementation(async (path) =>
-      path.endsWith("/activity") ? { activity: LISBON_ACTIVITY } : LISBON,
-    );
+    const link = { token: LINK_TOKEN };
+    backendFetch.mockImplementation(async (path) => {
+      if (path.endsWith("/link")) {
+        return { link };
+      }
+      return path.endsWith("/activity") ? { activity: LISBON_ACTIVITY } : LISBON;
+    });
     // Half past midnight in London, in British Summer Time.
     expect(await loadSplitGroup(args(new Request(URL_OF_GROUP)))).toEqual({
       group: LISBON,
       activity: LISBON_ACTIVITY,
+      link,
       today: "2026-07-01",
     });
     vi.useRealTimers();

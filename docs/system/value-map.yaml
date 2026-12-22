@@ -5406,6 +5406,13 @@ browser_storage:
       note: "the raw household invitation token from /household/join/<token> (E34 C3, behind the household switch), held until the person accepts on /household/join; Path=/household, HttpOnly, SameSite=Lax, Max-Age 3600; cleared on accepting or when the link cannot be used; only its SHA-256 hash is stored, in household_invitations.token_hash",
     }
   - {
+      key: flump_split_link,
+      storage: cookie,
+      user_data: false,
+      path: apps/web/app/features/split-costs/split-link-cookie.server.ts,
+      note: "the secret of the last Split costs share link opened, from /split/<token>, so the shared group on /split can be opened again without the message it came in; Path=/, HttpOnly, SameSite=Lax, Max-Age 604800 (a week); cleared on sign-out, on joining or when the link no longer works; stored in split_links, encrypted, with a hash to look it up by",
+    }
+  - {
       key: flump_dev_session,
       storage: cookie,
       user_data: false,
