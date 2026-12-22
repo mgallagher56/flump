@@ -118,7 +118,7 @@ export const SplitGroupList: FC<SplitGroupListProps> = ({ groups, state, onCreat
           title={COPY.openGroups}
         >
           {open.length > 0 ? (
-            <Card>
+            <Card grain="standard">
               <DataList interactive items={open.map(rowOf)} label={COPY.openGroups} noun={NOUN} />
             </Card>
           ) : null}
@@ -133,7 +133,7 @@ export const SplitGroupList: FC<SplitGroupListProps> = ({ groups, state, onCreat
           summary={`${settled.length} ${settled.length === 1 ? NOUN.one : NOUN.other}`}
           title={COPY.settledGroups}
         >
-          <Card>
+          <Card grain="standard">
             <DataList
               interactive
               items={settled.map(rowOf)}

@@ -175,6 +175,18 @@
         "cssGzip": 41406
       }
     },
+    "routes/app.split-costs._index": {
+      "baseline": {
+        "firstLoadJsGzip": 299774,
+        "cssGzip": 41406
+      }
+    },
+    "routes/app.split-costs.$group": {
+      "baseline": {
+        "firstLoadJsGzip": 336647,
+        "cssGzip": 41406
+      }
+    },
     "routes/app.take-home": {
       "baseline": {
         "firstLoadJsGzip": 407654,
