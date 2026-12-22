@@ -16,13 +16,17 @@ export interface QuickBalanceUpdateProps {
   owed: boolean;
   /** The saved figure as the page shows it: the balance, or the amount owed as a positive figure. */
   current: number | null;
+  /** The saved figure's version (the account's `updatedAt`), handed back to `onSave`. */
+  version?: string | null;
   /** The joint account's note the edit form shows under the same field, when there is one. */
   hint?: string | null;
   /**
    * Saves the figure typed, as shown (the caller stores a debt as minus the amount owed). Resolves
-   * with what went wrong in web's words, or null once it saved.
+   * with what went wrong in web's words, or null once it saved. `version` is the one of the figure
+   * the person changed, so a newer figure saved elsewhere meanwhile is a conflict, never replaced
+   * without a word. After a failed save it is the version read since: they have been told.
    */
-  onSave: (value: number) => Promise<string | null>;
+  onSave: (value: number, version: string | null | undefined) => Promise<string | null>;
   /**
    * The form's check of what was typed (the account forms' own, so both say the same): what is
    * wrong under the field, or null. Runs on Save before anything is sent.
@@ -33,8 +37,13 @@ export interface QuickBalanceUpdateProps {
    * dropped, the field keeps what was typed, Save is off and one line says saving needs a connection.
    */
   offline?: boolean;
+  /** Open from the start: the person came here to update it. */
+  startsOpen?: boolean;
   testID?: string;
 }
+
+/** The saved figure as the field's words start out. */
+const shownText = (current: number | null) => (current === null ? "" : String(current));
 
 /**
  * Updates one account's balance where it is shown, as web's (E38 S2), so a new figure needs no
@@ -46,21 +55,44 @@ export function QuickBalanceUpdate({
   accountName,
   owed,
   current,
+  version,
   hint,
   onSave,
   check = () => null,
   offline = false,
+  startsOpen = false,
   testID = "quick-balance",
 }: QuickBalanceUpdateProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startsOpen && !offline);
   const [value, setValue] = useState<number | null>(current);
   // What was typed, so a minus or text that is not an amount can be told apart from blank.
-  const [text, setText] = useState("");
+  const [text, setText] = useState(startsOpen ? shownText(current) : "");
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  // The saved figure the field was filled from. Until something is typed the field follows a newer
+  // one; after that, what was typed stays, with the version it was typed over.
+  const [from, setFrom] = useState({ current, version });
+  const [typed, setTyped] = useState(false);
+  const [refused, setRefused] = useState(false);
+  const fill = () => {
+    setValue(current);
+    setText(shownText(current));
+    setFrom({ current, version });
+    setTyped(false);
+    setRefused(false);
+  };
+  if (
+    open &&
+    !typed &&
+    !refused &&
+    !pending &&
+    (from.current !== current || from.version !== version)
+  ) {
+    fill();
+  }
 
   if (!open) {
     if (offline) {
@@ -75,8 +107,7 @@ export function QuickBalanceUpdate({
         style={styles.open}
         testID={`${testID}-open`}
         onPress={() => {
-          setValue(current);
-          setText(current === null ? "" : String(current));
+          fill();
           setFieldError(null);
           setError(null);
           setOpen(true);
@@ -102,10 +133,11 @@ export function QuickBalanceUpdate({
     }
     setPending(true);
     setError(null);
-    const failed = await onSave(value);
+    const failed = await onSave(value, refused ? version : from.version);
     setPending(false);
     if (failed) {
       setError(failed);
+      setRefused(true);
       // Read out on both platforms: the alert's live region reaches Android only.
       AccessibilityInfo.announceForAccessibility(failed);
     } else {
@@ -120,9 +152,10 @@ export function QuickBalanceUpdate({
           value={value}
           // A debt's amount owed is never below zero (web refuses one); a balance can be.
           allowNegative={!owed}
-          onValueChange={(next, typed) => {
+          onValueChange={(next, words) => {
             setValue(next);
-            setText(typed);
+            setText(words);
+            setTyped(true);
             // A new figure replaces what was said about the last one.
             setFieldError(null);
             setError(null);

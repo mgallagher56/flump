@@ -1,5 +1,5 @@
 import { dark, light } from "@flump/tokens/native";
-import { render, screen, userEvent, within } from "@testing-library/react-native";
+import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { Dimensions, StyleSheet } from "react-native";
 import { asElement, stringProp } from "../../testing/hostTree";
 import { textStyle } from "../../testing/styles";
@@ -54,6 +54,32 @@ describe("AccountRow", () => {
     expect(
       screen.getByRole("link", { name: "Workplace pension, Current pot, £96,000" }),
     ).toBeOnTheScreen();
+  });
+
+  it("offers its swipe actions in a screen reader's Actions menu too", async () => {
+    const update = jest.fn();
+    const edit = jest.fn();
+    await render(
+      ui({
+        ...accountRowStates.asset,
+        swipe: {
+          open: false,
+          onOpenChange: jest.fn(),
+          actions: [
+            { id: "update", label: "Update balance", onPress: update },
+            { id: "edit", label: "Edit", onPress: edit },
+          ],
+        },
+      }),
+    );
+    const link = screen.getByRole("link");
+    expect(link.props.accessibilityActions).toEqual([
+      { name: "update", label: "Update balance" },
+      { name: "edit", label: "Edit" },
+    ]);
+    await fireEvent(link, "accessibilityAction", { nativeEvent: { actionName: "edit" } });
+    expect(edit).toHaveBeenCalledTimes(1);
+    expect(update).not.toHaveBeenCalled();
   });
 
   it("is one link read as name, type and balance, and opens the account", async () => {

@@ -47,7 +47,7 @@ export function styleNow(testID: string) {
 }
 
 /** One part of an animated element's transform as it is drawn now, such as `translateX`. */
-export function transformNow(testID: string, part: "translateX" | "scaleX"): number {
+export function transformNow(testID: string, part: "translateX" | "translateY" | "scaleX"): number {
   const { transform } = styleNow(testID);
   const steps: ReadonlyArray<object> = Array.isArray(transform) ? transform : [];
   const found = steps.flatMap((s) => Object.entries(s)).find(([name]) => name === part);

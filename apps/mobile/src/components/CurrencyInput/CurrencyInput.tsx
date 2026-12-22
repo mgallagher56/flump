@@ -8,6 +8,7 @@ import { useScrollFieldIntoView } from "../../device/keyboardInset";
 import { numericKeyboardProps } from "../../device/numericKeyboard";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useFieldName } from "../FormField/FormField";
+import { useMarkSheetEdited } from "../SheetModal/sheetEdit";
 import { Text } from "../Text/Text";
 import { createStyles } from "./CurrencyInput.styles";
 
@@ -116,6 +117,7 @@ export function CurrencyInput({
   keepTextWhileFocused = false,
 }: CurrencyInputProps) {
   const theme = useTheme();
+  const markEdited = useMarkSheetEdited();
   const spokenName = useFieldName(accessibilityLabel);
   // In a form, the field scrolls above the keyboard when it gains focus.
   const showField = useScrollFieldIntoView();
@@ -153,6 +155,7 @@ export function CurrencyInput({
   }, [value, keepTextWhileFocused]);
 
   const handleChange = (next: string) => {
+    markEdited();
     setText(next);
     const parsed = parseMoneyInput(next, allowNegative);
     reported.current = parsed;

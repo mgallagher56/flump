@@ -30,6 +30,8 @@ export const createStyles = (theme: Theme) =>
       paddingTop: theme.spacing["12"],
       backgroundColor: theme.colors["surface.scrim"],
     },
+    // Moves with the finger; a long list still scrolls inside the room it has.
+    dragged: { flexShrink: 1 },
     sheetAndroid: {
       flexShrink: 1,
       borderTopLeftRadius: theme.radii.tray,

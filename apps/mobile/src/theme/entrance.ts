@@ -11,7 +11,7 @@ import { useScreenFocused } from "../navigation/screenFocus";
 import { useMotionPreference } from "./MotionProvider/MotionProvider";
 
 /** Whether one-off motion may play: the phone is known to allow it and the person has not chosen Reduce motion. */
-function useMayMove(): boolean {
+export function useMayMove(): boolean {
   const motion = useMotionPreference();
   return !motion.system && !motion.chosen;
 }

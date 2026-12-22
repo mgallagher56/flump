@@ -325,6 +325,8 @@ import { StampDutyEstimate } from "../../components/StampDutyEstimate/StampDutyE
 import { stampDutyEstimateStates } from "../../components/StampDutyEstimate/StampDutyEstimate.states";
 import { StatusBadge } from "../../components/StatusBadge/StatusBadge";
 import { statusBadgeStates } from "../../components/StatusBadge/StatusBadge.states";
+import { SwipeRow } from "../../components/SwipeRow/SwipeRow";
+import { swipeRowStates } from "../../components/SwipeRow/SwipeRow.states";
 import { Switch } from "../../components/Switch/Switch";
 import { switchStates } from "../../components/Switch/Switch.states";
 import { TabBar } from "../../components/TabBar/TabBar";
@@ -840,6 +842,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("McpTokenList", McpTokenList, mcpTokenListStates),
   entry("McpSetupSteps", McpSetupSteps, mcpSetupStepsStates),
   entry("DrawIn", DrawInPreview, drawInStates),
+  entry("SwipeRow", SwipeRow, swipeRowStates),
   entry("FillBar", FillBar, fillBarStates),
   entry("ProgressRing", ProgressRing, progressRingStates),
   entry("HomeEquityLine", HomeEquityLine, homeEquityLineStates),

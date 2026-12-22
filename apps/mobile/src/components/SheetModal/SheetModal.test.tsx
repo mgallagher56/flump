@@ -1,12 +1,22 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
-import { render, renderHook, screen, within } from "@testing-library/react-native";
+import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react-native";
 import type { ReactElement, ReactNode } from "react";
 import { View } from "react-native";
 import { SwitcherCoverContext } from "../../navigation/switcherCover";
+import { callProp } from "../../testing/hostTree";
+import { onPlatform } from "../../testing/platformOs";
 import { pageLayoutFor, PageLayoutContext, usePageLayout } from "../../theme/pageColumn";
 import { ThemeProvider, useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
+import { DateField } from "../DateField/DateField";
+import { OptionList } from "../OptionList/OptionList";
+import { PercentInput } from "../PercentInput/PercentInput";
+import { Switch } from "../Switch/Switch";
 import { Text } from "../Text/Text";
+import { TextField } from "../TextField/TextField";
+import { TickBox } from "../TickBox/TickBox";
+import { WholeNumberInput } from "../WholeNumberInput/WholeNumberInput";
 import { SheetModal } from "./SheetModal";
 import { sheetModalStates } from "./SheetModal.states";
 import { createStyles } from "./SheetModal.styles";
@@ -30,6 +40,13 @@ function WideProbe() {
   return <Text testID="wide-probe">{String(usePageLayout().wide)}</Text>;
 }
 
+const modal = () => screen.getByTestId("probe-sheet");
+const pull = () => act(() => callProp(modal(), "onRequestClose"));
+const NAME = { accessibilityLabel: "Field", testID: "field" };
+const type = (testID = "field") =>
+  act(async () => fireEvent.changeText(screen.getByTestId(testID), "12"));
+const press = (testID = "field") => act(async () => fireEvent.press(screen.getByTestId(testID)));
+
 describe("SheetModal", () => {
   it("lays out what it holds as one column, even over a wide page (tablet plan, piece 3)", async () => {
     await render(
@@ -45,6 +62,99 @@ describe("SheetModal", () => {
     const [page, sheetContent] = screen.getAllByTestId("wide-probe");
     expect(page?.props.children).toBe("true");
     expect(sheetContent?.props.children).toBe("false");
+  });
+
+  describe("pulled down (iOS)", () => {
+    const closes = jest.fn();
+    const form = (visible = true) => (
+      <ThemeProvider scheme="light">
+        <SheetModal visible={visible} onRequestClose={closes} testID="probe-sheet">
+          <Switch label="Essential" value={false} onValueChange={jest.fn()} testID="switch" />
+          <SheetModal visible={visible} onRequestClose={jest.fn()} testID="inner-sheet">
+            <Switch label="Chosen" value={false} onValueChange={jest.fn()} testID="inner" />
+          </SheetModal>
+        </SheetModal>
+      </ThemeProvider>
+    );
+    beforeEach(() => closes.mockClear());
+
+    it("closes by the platform's own swipe while nothing in it has changed", async () => {
+      await render(form());
+      expect(modal()).toHaveProp("allowSwipeDismissal", true);
+      await pull();
+      expect(closes).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(["switch", "inner"])(
+      "stays once something is changed in it (%s), and starts clean the next time",
+      async (control) => {
+        const view = await render(form());
+        await act(async () => fireEvent.press(screen.getByTestId(control)));
+        expect(modal()).toHaveProp("allowSwipeDismissal", false);
+        expect(modal().props.onRequestClose).toBeUndefined();
+        await view.rerender(form(false));
+        await view.rerender(form());
+        expect(modal()).toHaveProp("allowSwipeDismissal", true);
+      },
+    );
+
+    const none = jest.fn();
+    it.each([
+      ["text", <TextField key="f" value="" onChangeText={none} {...NAME} />, type],
+      ["money", <CurrencyInput key="f" value={null} onValueChange={none} {...NAME} />, type],
+      ["percent", <PercentInput key="f" value={null} onValueChange={none} {...NAME} />, type],
+      ["number", <WholeNumberInput key="f" value={null} onValueChange={none} {...NAME} />, type],
+      [
+        "date",
+        <DateField key="f" label="Date" value="" onValueChange={none} testID="field" />,
+        () => type("field-day"),
+      ],
+      [
+        "tick box",
+        <TickBox key="f" label="Tick" checked={false} onChange={none} testID="field" />,
+        press,
+      ],
+      [
+        "options",
+        <OptionList
+          key="f"
+          label="Choose"
+          options={[
+            { value: "a", label: "A" },
+            { value: "b", label: "B" },
+          ]}
+          value="a"
+          onChange={none}
+          testID="field"
+        />,
+        () => press("field-b"),
+      ],
+    ])("a change to a %s field holds the sheet", async (_name, field, change) => {
+      await render(
+        <ThemeProvider scheme="light">
+          <SheetModal visible onRequestClose={closes} testID="probe-sheet">
+            {field}
+          </SheetModal>
+        </ThemeProvider>,
+      );
+      expect(modal()).toHaveProp("allowSwipeDismissal", true);
+      await change();
+      expect(modal()).toHaveProp("allowSwipeDismissal", false);
+    });
+
+    it("a sheet that cannot be closed now (saving) does not swipe away", async () => {
+      await sheet(null);
+      expect(modal()).toHaveProp("allowSwipeDismissal", false);
+    });
+
+    it("Android's Back still closes a changed form", async () => {
+      await onPlatform("android", async () => {
+        await render(form());
+        await act(async () => fireEvent.press(screen.getByTestId("switch")));
+        await pull();
+        expect(closes).toHaveBeenCalledTimes(1);
+      });
+    });
   });
 
   it("with the app switcher cover on (SessionGate provides it on iOS only), draws the cover inside the sheet, over its page", async () => {

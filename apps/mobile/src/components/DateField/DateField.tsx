@@ -7,6 +7,7 @@ import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
 import { Button } from "../Button/Button";
 import { useFieldName } from "../FormField/FormField";
+import { useMarkSheetEdited } from "../SheetModal/sheetEdit";
 import { Text } from "../Text/Text";
 import { boxWidth, createStyles } from "./DateField.styles";
 
@@ -116,6 +117,7 @@ export function DateField({
   testID,
 }: DateFieldProps) {
   const theme = useTheme();
+  const markEdited = useMarkSheetEdited();
   // The field's error, said after each box's name.
   const withError = useFieldName("");
   // In a form, the field scrolls above the keyboard when it gains focus.
@@ -136,6 +138,7 @@ export function DateField({
   }, [value]);
 
   const report = (next: Parts) => {
+    markEdited();
     setParts(next);
     const iso = isoFromParts(next.day, next.month, next.year);
     reported.current = iso ?? "";

@@ -7,6 +7,7 @@ import { numericKeyboardProps } from "../../device/numericKeyboard";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
 import { useFieldName } from "../FormField/FormField";
+import { useMarkSheetEdited } from "../SheetModal/sheetEdit";
 import { createStyles } from "./TextField.styles";
 
 export interface TextFieldProps {
@@ -52,6 +53,7 @@ export function TextField({
   testID,
 }: TextFieldProps) {
   const theme = useTheme();
+  const markEdited = useMarkSheetEdited();
   const spokenName = useFieldName(accessibilityLabel);
   // In a form, the field scrolls above the keyboard when it gains focus.
   const showField = useScrollFieldIntoView();
@@ -72,7 +74,10 @@ export function TextField({
     >
       <TextInput
         value={value}
-        onChangeText={onChangeText}
+        onChangeText={(text) => {
+          markEdited();
+          onChangeText(text);
+        }}
         onFocus={() => {
           setFocused(true);
           showField();
