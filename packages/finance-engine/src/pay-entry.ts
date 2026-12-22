@@ -30,6 +30,20 @@ export {
   selectChildBenefit,
 } from "./child-benefit.js";
 export {
+  defaultParentalLeaveChoices,
+  type EmployerLeavePay,
+  leaveStartMonths,
+  leaveTypesFor,
+  type ParentalLeaveChoices,
+  type ParentalLeaveInput,
+  parentalLeaveInputFrom,
+  type ParentalLeaveMonth,
+  type ParentalLeaveNote,
+  type ParentalLeavePlan,
+  selectParentalLeavePlan,
+  withLeaveType,
+} from "./parental-leave-plan.js";
+export {
   DEFAULT_PAY_CHANGE,
   listWords,
   MISSING_LABELS,
@@ -85,3 +99,9 @@ export {
 } from "./pay-frequency.js";
 export type { UkTaxYear } from "./types.js";
 export { formatTaxYearLabel } from "./uk-tax-year.js";
+export {
+  UK_LEAVE_TYPE_IDS,
+  UK_LEAVE_TYPES,
+  type UkLeaveType,
+  type UkLeaveTypeId,
+} from "./uk-parental-leave-rules.js";

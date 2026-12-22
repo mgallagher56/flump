@@ -217,6 +217,8 @@ import { PageGrid } from "../../components/PageGrid/PageGrid";
 import { pageGridStates } from "../../components/PageGrid/PageGrid.states";
 import { PageHelp } from "../../components/PageHelp/PageHelp";
 import { pageHelpStates } from "../../components/PageHelp/PageHelp.states";
+import { ParentalLeavePlanner } from "../../components/ParentalLeavePlanner/ParentalLeavePlanner";
+import { parentalLeavePlannerStates } from "../../components/ParentalLeavePlanner/ParentalLeavePlanner.states";
 import { PauseMotionButton } from "../../components/PauseMotionButton/PauseMotionButton";
 import { pauseMotionButtonStates } from "../../components/PauseMotionButton/PauseMotionButton.states";
 import { PayChangeTool } from "../../components/PayChangeTool/PayChangeTool";
@@ -792,6 +794,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("RateChangeTool", RateChangeTool, rateChangeToolStates),
   entry("StampDutyEstimate", StampDutyEstimate, stampDutyEstimateStates),
   entry("PayChangeTool", PayChangeTool, payChangeToolStates),
+  entry("ParentalLeavePlanner", ParentalLeavePlanner, parentalLeavePlannerStates),
   entry("PayDetailsForm", PayDetailsForm, payDetailsFormStates),
   entry("ChildBenefit", ChildBenefit, childBenefitStates),
   entry("HoursLog", HoursLog, hoursLogStates),

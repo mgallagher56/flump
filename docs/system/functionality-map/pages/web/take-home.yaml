@@ -3,7 +3,11 @@ app: web
 route: /app/take-home
 title: Income
 auth: required
-purpose: The Income page (headed Income, the area's name, since 20 December 2026; it was Take-home pay). View estimated monthly take-home pay from saved salary, tax region, pension, and student loan settings, inspect deductions, and estimate a change in pay up to £50,000 either way with the changes in each part a month; prompts for missing details when the estimate cannot be made. In the UK a closed Child Benefit section estimates what it pays a year for a number of children (saved on Save, the number only) and the High Income Child Benefit Charge on the higher income of the household.
+purpose: |-
+  The Income page (headed Income, the area's name, since 20 December 2026; it was Take-home pay).
+  View estimated monthly take-home pay from saved salary, tax region, pension, and student loan settings, inspect deductions, and estimate a change in pay up to £50,000 either way with the changes in each part a month; prompts for missing details when the estimate cannot be made.
+  In the UK a closed Child Benefit section estimates what it pays a year for a number of children (saved on Save, the number only) and the High Income Child Benefit Charge on the higher income of the household.
+  Behind the parentalLeave switch (off by default, UK only), a closed "Parental leave pay" what-if gives estimated take-home pay month by month during leave beside usual pay; nothing in it is saved or sent.
 route_file: apps/web/app/routes/app.take-home.tsx
 
 sections:
@@ -57,3 +61,14 @@ sections:
     figures_shown:
       - child-benefit
       - household-income-comparison
+
+  - id: parental-leave
+    component: apps/web/app/features/take-home/components/ParentalLeavePlanner/ParentalLeavePlanner.tsx
+    facts_read:
+      - salary
+      - employment-type
+      - tax-region
+      - pension-rates
+      - student-loan-plan
+    figures_shown:
+      - parental-leave-plan

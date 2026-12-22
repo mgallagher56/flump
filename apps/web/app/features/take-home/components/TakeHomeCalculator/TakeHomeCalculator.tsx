@@ -10,6 +10,7 @@ import {
 } from "@flump/copy/pay";
 import {
   DEFAULT_PAY_CHANGE,
+  getUkCalendarDate,
   getUkTaxYearContext,
   payChangeMin,
   selectPayChange,
@@ -29,8 +30,11 @@ import {
 import { useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link, useInRouterContext } from "react-router";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
+import { isFeatureOn } from "~/utils/rollout";
+import { ParentalLeavePlanner } from "../ParentalLeavePlanner/ParentalLeavePlanner";
 import { PayChangeTool } from "../PayChangeTool/PayChangeTool";
 import { PayDayFigures } from "../PayDayFigures/PayDayFigures";
 import { TakeHomeBreakdown } from "../TakeHomeBreakdown/TakeHomeBreakdown";
@@ -69,6 +73,8 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
   // after a save, so the first render and later ones read the same figures (P61).
   const profile = savedProfile ?? rootProfile;
   const inRouter = useInRouterContext();
+  const features = useRolloutFeatures();
+  const [today] = useState(() => getUkCalendarDate(new Date()));
 
   // One decision about which rates apply today. When the calendar is past the latest supported
   // year the banner says "Using {ratesYear} rates"; there is no silent fallback.
@@ -311,6 +317,16 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
           onChangeChange={setChange}
         />
       </ScenarioZone>
+
+      {/* Off until it has been reviewed, so unknown flags (null) count as off here. The flag is
+          never on outside the UK (UK_ONLY_FEATURES), where this page has no worked-out pay. */}
+      {features?.includes("parentalLeave") ? (
+        <ParentalLeavePlanner
+          goalsOpen={isFeatureOn(features, "savingsGoals")}
+          page={page}
+          today={today}
+        />
+      ) : null}
 
       {/* The hero's tag reads "Estimated" (owner, 20 Dec 2026), so the full unverified sentence
           and "Guidance, not advice." stay on the page whether or not the zone is open (R6). */}

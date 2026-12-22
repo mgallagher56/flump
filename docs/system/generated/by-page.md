@@ -401,6 +401,7 @@ What each page, tool and service writes, reads and shows.
   - [Child Benefit a year, and the High Income Child Benefit Charge](by-fact.md#child-benefit)
   - [Whose saved income is higher in a household, for the Child Benefit charge](by-fact.md#household-income-comparison)
   - [Pay page (take-home breakdown and pay rise what-if)](by-fact.md#pay-page)
+  - [Parental leave pay plan (take-home pay month by month during leave)](by-fact.md#parental-leave-plan)
 
 ## Mobile app Self Assessment
 
@@ -721,6 +722,7 @@ What each page, tool and service writes, reads and shows.
   - [Child Benefit a year, and the High Income Child Benefit Charge](by-fact.md#child-benefit)
   - [Whose saved income is higher in a household, for the Child Benefit charge](by-fact.md#household-income-comparison)
   - [Pay page (take-home breakdown and pay rise what-if)](by-fact.md#pay-page)
+  - [Parental leave pay plan (take-home pay month by month during leave)](by-fact.md#parental-leave-plan)
 
 ## Self Assessment
 

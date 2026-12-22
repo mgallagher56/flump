@@ -1,0 +1,154 @@
+import { render, screen, userEvent, within } from "@testing-library/react-native";
+import { Linking } from "react-native";
+import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { ParentalLeavePlanner } from "./ParentalLeavePlanner";
+import type { ParentalLeavePlannerProps } from "./ParentalLeavePlanner";
+import { parentalLeavePlannerStates } from "./ParentalLeavePlanner.states";
+
+const user = userEvent.setup();
+
+async function open(props: ParentalLeavePlannerProps) {
+  await render(
+    <ThemeProvider scheme="light">
+      <ParentalLeavePlanner {...props} />
+    </ThemeProvider>,
+  );
+  await user.press(screen.getByRole("button", { name: "Show estimate: parental leave pay" }));
+}
+
+const retype = async (label: string, text: string) => {
+  const field = screen.getByLabelText(label);
+  await user.clear(field);
+  if (text) {
+    await user.type(field, text);
+  }
+};
+const outcome = () => screen.getByTestId("parental-leave-outcome");
+
+describe("ParentalLeavePlanner", () => {
+  it("is closed at first, with nothing worked out on screen", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <ParentalLeavePlanner {...parentalLeavePlannerStates.employed} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText("Parental leave pay")).toBeOnTheScreen();
+    expect(screen.queryByTestId("parental-leave-outcome")).toBeNull();
+  });
+
+  it("shows web's worked example, with the ninth month a press away", async () => {
+    await open(parentalLeavePlannerStates.employed);
+    // The engine test's figures: £32,000, 39 weeks of maternity leave from January 2027.
+    expect(
+      screen.getByLabelText(
+        "Less than usual during leave, £10,446, Estimated take-home pay is £9,471 over 9 months. Usually it is £19,917.",
+      ),
+    ).toBeOnTheScreen();
+    const months = within(screen.getByTestId("parental-leave-months"));
+    expect(months.getByText("January 2027")).toBeOnTheScreen();
+    expect(months.getByText("£2,059")).toBeOnTheScreen();
+    expect(
+      months.getByText("£1,315 less than usual, includes £37 of tax paid back"),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText("September 2027")).toBeNull();
+    await user.press(screen.getByRole("button", { name: "Show the later months" }));
+    expect(screen.getByText("September 2027")).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        "From April 2027 this uses the proposed rate of £201.11 a week, which is not yet law.",
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it("a later start spreads the shortfall over the months left, and reset puts it back", async () => {
+    await open(parentalLeavePlannerStates.employed);
+    expect(within(outcome()).queryByText(/before leave/)).toBeNull();
+    await user.press(screen.getByTestId("parental-leave-start"));
+    await user.press(screen.getByTestId("parental-leave-start-option-2027-03"));
+    expect(within(outcome()).getByText("Spread over the 2 months before leave")).toBeOnTheScreen();
+    await user.press(screen.getByTestId("parental-leave-reset"));
+    expect(within(outcome()).getByText("£10,446")).toBeOnTheScreen();
+  });
+
+  it("a new kind of leave starts at its paid weeks and opens its own GOV.UK page", async () => {
+    const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    await open(parentalLeavePlannerStates.employed);
+    await user.press(screen.getByTestId("parental-leave-type"));
+    await user.press(screen.getByTestId("parental-leave-type-option-paternity"));
+    expect(screen.getByLabelText("Weeks off")).toHaveDisplayValue("2");
+    await user.press(screen.getByRole("link", { name: /^Paternity leave on GOV.UK/ }));
+    expect(openURL).toHaveBeenCalledWith("https://www.gov.uk/paternity-pay-leave/pay");
+    openURL.mockRestore();
+  });
+
+  it("holds the weeks at the most allowed, and counts the months with no pay", async () => {
+    await open(parentalLeavePlannerStates.employed);
+    await retype("Weeks off", "60");
+    expect(screen.getByLabelText("Weeks off")).toHaveDisplayValue("52");
+    // Paid to 30 September, off to 30 December: October and November have no pay.
+    expect(screen.getByLabelText("Months with no pay, 2")).toBeOnTheScreen();
+  });
+
+  it("blank weeks ask for them instead of showing £0", async () => {
+    await open(parentalLeavePlannerStates.employed);
+    await retype("Weeks off", "");
+    expect(
+      within(outcome()).getByText("Enter the weeks off to see an estimate."),
+    ).toBeOnTheScreen();
+    expect(screen.queryByTestId("parental-leave-months")).toBeNull();
+  });
+
+  it("takes the employer's two runs, and statutory pay on top up to usual pay", async () => {
+    await open(parentalLeavePlannerStates.employed);
+    await retype("Weeks off", "4");
+    expect(screen.queryByLabelText("First weeks at a higher rate")).toBeNull();
+    await user.press(
+      screen.getByRole("switch", { name: "My employer pays more than the statutory amount" }),
+    );
+    await retype("First weeks at a higher rate", "2");
+    await retype("Share of usual pay for those weeks", "100");
+    await retype("Weeks after that", "2");
+    await retype("Share of usual pay after that", "50");
+    expect(within(outcome()).getByText("Less than usual during leave")).toBeOnTheScreen();
+    await user.press(screen.getByRole("switch", { name: /Statutory pay is added on top/ }));
+    expect(within(outcome()).getByText("The same as usual during leave")).toBeOnTheScreen();
+    // Nothing to save towards, so no link to goals.
+    expect(screen.queryByRole("link", { name: "Go to Savings goals" })).toBeNull();
+  });
+
+  it("a self-employed person types their Maternity Allowance, with no employer pay to add", async () => {
+    await open(parentalLeavePlannerStates.selfEmployed);
+    expect(screen.queryByRole("switch")).toBeNull();
+    await retype("Maternity Allowance a week", "140");
+    // 31 days at £20, in January, March, May, July and August.
+    expect(within(screen.getByTestId("parental-leave-months")).getAllByText("£620")).toHaveLength(
+      5,
+    );
+  });
+
+  it("says when every month is before tax", async () => {
+    await open(parentalLeavePlannerStates.beforeTax);
+    expect(
+      screen.getByText("Every month is shown before tax, usual pay included."),
+    ).toBeOnTheScreen();
+  });
+
+  it("opens Savings for a goal, only while goals are open to the person", async () => {
+    const onOpenSavings = jest.fn();
+    await open({ ...parentalLeavePlannerStates.employed, onOpenSavings });
+    await user.press(screen.getByRole("link", { name: "Go to Savings goals" }));
+    expect(onOpenSavings).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves the goals link out while they are not", async () => {
+    await open(parentalLeavePlannerStates.noGoals);
+    expect(screen.queryByRole("link", { name: "Go to Savings goals" })).toBeNull();
+  });
+
+  it("holds at double text size", async () => {
+    await expectHoldsAtDoubleText(
+      <ParentalLeavePlanner {...parentalLeavePlannerStates.employed} />,
+    );
+  });
+});

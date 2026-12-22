@@ -3,6 +3,7 @@ import type { FigureWorking, FigureWorkingLine, FigureWorkingPart } from "../../
 import { FIGURE_WORKINGS_BUILT, OMITTED_FIGURE_WORKING } from "../../figure-workings-switch.js";
 import { normalizeStudentLoanPlan, pickEnginePlan } from "../../profile.js";
 import type { UkStudentLoanPlan, UkTaxRegion, UkTaxYear } from "../../types.js";
+import type { UkTaxCalculationInput } from "../../types.js";
 import {
   getUkTaxYearRules,
   resolveUkTaxYear,
@@ -204,6 +205,76 @@ function formatAnnualToMonthly(
   };
 }
 
+/** A person's saved facts as the tax calculation takes them, before any pay is given. */
+export type TakeHomeTaxInputs =
+  | { refusal: UkRefusal }
+  | {
+      refusal: null;
+      /** Everything but the pay, which the caller gives as `grossSalary`. */
+      input: Omit<UkTaxCalculationInput, "grossSalary"> & { region: UkTaxRegion };
+      /** What was assumed or left out, in the engine's words. */
+      assumptions: Array<string>;
+    };
+
+/**
+ * How the saved facts become a tax calculation for a year: the one reading of region, pension
+ * method, student loan and employment type, shared by take-home pay and the parental leave plan.
+ */
+export function takeHomeTaxInputs(
+  f: ProfileFacts,
+  pensionPercent: number,
+  taxYear: UkTaxYear,
+): TakeHomeTaxInputs {
+  const assumptions: Array<string> = [];
+  const region: UkTaxRegion = f.taxRegion === "SCOTLAND" ? "SCOTLAND" : "ENGLAND_NI_WALES";
+  if (f.taxRegion === null) {
+    assumptions.push(ASSUMED_REGION_NOTE);
+  }
+
+  // Refused, never carried forward: no Scottish rates for the year means no take-home figure.
+  const rules = getUkTaxYearRules(taxYear);
+  const scottish = scottishRatesRefusal(rules, region);
+  if (scottish) {
+    return { refusal: scottish };
+  }
+
+  let studentLoanPlan: UkStudentLoanPlan = "NONE";
+  if (f.studentLoanPlans === null) {
+    assumptions.push(ASSUMED_NO_STUDENT_LOAN_NOTE);
+  } else if (f.studentLoanPlans.length > 0) {
+    // A plan with no published threshold for the year is left out before the engine's one plan
+    // is picked, so a published plan saved beside it (Plan 2 with Plan 1) is still charged.
+    const { kept, refusal } = withoutRefusedPlans(f.studentLoanPlans, rules);
+    if (refusal) {
+      assumptions.push(refusal.notice);
+    }
+    if (kept.length > 0) {
+      studentLoanPlan = normalizeStudentLoanPlan(pickEnginePlan(kept));
+    }
+  }
+
+  const selfEmployed = f.employmentType === "self-employed";
+  return {
+    refusal: null,
+    input: {
+      pensionContributionPct: pensionPercent,
+      isSalarySacrifice: selfEmployed ? false : f.isSalarySacrifice === true,
+      // A saved "relief at source" answer wins; salary sacrifice is a payroll arrangement only.
+      pensionMethod: selfEmployed
+        ? f.pensionMethod === "relief-at-source"
+          ? "relief-at-source"
+          : undefined
+        : (f.pensionMethod ?? undefined),
+      // Self-employed: the saved income is profit, so Class 4 National Insurance applies.
+      selfEmployed,
+      studentLoanPlan,
+      region,
+      taxYear,
+    },
+    assumptions,
+  };
+}
+
 /** Take-home pay: the one selector every signed-in take-home figure uses. */
 export function selectTakeHome(
   facts: ProfileFacts,
@@ -271,51 +342,13 @@ export function selectTakeHome(
     throw error;
   }
 
-  const assumptions: Array<string> = [];
-  const region: UkTaxRegion = f.taxRegion === "SCOTLAND" ? "SCOTLAND" : "ENGLAND_NI_WALES";
-  if (f.taxRegion === null) {
-    assumptions.push(ASSUMED_REGION_NOTE);
+  const inputs = takeHomeTaxInputs(f, pensionPercent, taxYear);
+  if (inputs.refusal) {
+    return figureRefused(inputs.refusal);
   }
-
-  // Refused, never carried forward: no Scottish rates for the year means no take-home figure.
-  const rules = getUkTaxYearRules(taxYear);
-  const scottish = scottishRatesRefusal(rules, region);
-  if (scottish) {
-    return figureRefused(scottish);
-  }
-
-  let studentLoanPlan: UkStudentLoanPlan = "NONE";
-  if (f.studentLoanPlans === null) {
-    assumptions.push(ASSUMED_NO_STUDENT_LOAN_NOTE);
-  } else if (f.studentLoanPlans.length > 0) {
-    // A plan with no published threshold for the year is left out before the engine's one plan
-    // is picked, so a published plan saved beside it (Plan 2 with Plan 1) is still charged.
-    const { kept, refusal } = withoutRefusedPlans(f.studentLoanPlans, rules);
-    if (refusal) {
-      assumptions.push(refusal.notice);
-    }
-    if (kept.length > 0) {
-      studentLoanPlan = normalizeStudentLoanPlan(pickEnginePlan(kept));
-    }
-  }
-
-  const selfEmployed = f.employmentType === "self-employed";
-  const result = calculateUkTax({
-    grossSalary: salary,
-    pensionContributionPct: pensionPercent,
-    isSalarySacrifice: selfEmployed ? false : f.isSalarySacrifice === true,
-    // A saved "relief at source" answer wins; salary sacrifice is a payroll arrangement only.
-    pensionMethod: selfEmployed
-      ? f.pensionMethod === "relief-at-source"
-        ? "relief-at-source"
-        : undefined
-      : (f.pensionMethod ?? undefined),
-    // Self-employed: the saved income is profit, so Class 4 National Insurance applies.
-    selfEmployed,
-    studentLoanPlan,
-    region,
-    taxYear,
-  });
+  const { assumptions } = inputs;
+  const { region } = inputs.input;
+  const result = calculateUkTax({ ...inputs.input, grossSalary: salary });
 
   const nationalInsurance = result.nationalInsuranceGbp;
   const pension = result.employeePensionDeductionGbp;

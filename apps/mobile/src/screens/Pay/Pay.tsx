@@ -42,6 +42,7 @@ import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
 import { HoursLog } from "../../components/HoursLog/HoursLog";
 import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
 import { formatWholePounds } from "../../components/Money/Money";
+import { ParentalLeavePlanner } from "../../components/ParentalLeavePlanner/ParentalLeavePlanner";
 import { PayChangeTool } from "../../components/PayChangeTool/PayChangeTool";
 import { PayDetailsForm } from "../../components/PayDetailsForm/PayDetailsForm";
 import type {
@@ -60,6 +61,7 @@ import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import { useUkRules } from "../../country/ukRules";
 import { useHouseholdChildBenefit } from "../../data/household";
+import { isFeatureOn, useFeatures } from "../../data/features";
 import { PROFILE_ROW } from "../../data/outbox";
 import { useNotSentNote, useOutboxContext } from "../../data/OutboxProvider";
 import { CHILD_BENEFIT_FIELDS, PAY_PROFILE_FIELDS } from "../../data/pay";
@@ -96,6 +98,8 @@ export interface PayProps {
   links: PayWebLinks;
   /** Opens the app's own Pension page for employer contributions. */
   onOpenPension: () => void;
+  /** Opens Savings, where goals are, from "Parental leave pay". */
+  onOpenSavings: () => void;
   /** The link under "Change your pay": the app's pay rise calculator, handed this page's saved details (S14). */
   onOpenPayCalculator: (page: PayPage) => void;
   /** Opens the pay details sheet once (for example from Budget's "Add your salary"). */
@@ -125,6 +129,7 @@ export function Pay({
   marketingOrigin,
   links,
   onOpenPension,
+  onOpenSavings,
   onOpenPayCalculator,
   openDetails = false,
   onDetailsOpened,
@@ -167,6 +172,7 @@ export function Pay({
         skeleton={skeleton}
         links={links}
         onOpenPension={onOpenPension}
+        onOpenSavings={onOpenSavings}
         onOpenPayCalculator={onOpenPayCalculator}
         openDetails={openDetails}
         onDetailsOpened={onDetailsOpened}
@@ -181,6 +187,7 @@ function Body({
   skeleton,
   links,
   onOpenPension,
+  onOpenSavings,
   onOpenPayCalculator,
   openDetails,
   onDetailsOpened,
@@ -190,6 +197,7 @@ function Body({
   skeleton: boolean;
   links: PayWebLinks;
   onOpenPension: () => void;
+  onOpenSavings: () => void;
   onOpenPayCalculator: (page: PayPage) => void;
   openDetails: boolean;
   onDetailsOpened?: () => void;
@@ -226,6 +234,7 @@ function Body({
       data={data}
       links={links}
       onOpenPension={onOpenPension}
+      onOpenSavings={onOpenSavings}
       onOpenPayCalculator={onOpenPayCalculator}
       openDetails={openDetails}
       onDetailsOpened={onDetailsOpened}
@@ -339,6 +348,7 @@ function Ready({
   data,
   links,
   onOpenPension,
+  onOpenSavings,
   onOpenPayCalculator,
   openDetails,
   onDetailsOpened,
@@ -347,6 +357,7 @@ function Ready({
   data: ReadyData;
   links: PayWebLinks;
   onOpenPension: () => void;
+  onOpenSavings: () => void;
   onOpenPayCalculator: (page: PayPage) => void;
   openDetails: boolean;
   onDetailsOpened?: () => void;
@@ -489,7 +500,9 @@ function Ready({
         payDay={selectPayDayFigures(page.takeHome, payFrequencyFromApi(facts))}
         state={state}
         taxYear={rates.ratesYear}
+        onOpenSavings={onOpenSavings}
         onOpenPayCalculator={onOpenPayCalculator}
+        offline={shellOffline}
         notSent={notSent}
       />
     );
@@ -566,7 +579,9 @@ function WorkedOut({
   payDay,
   state,
   taxYear,
+  onOpenSavings,
   onOpenPayCalculator,
+  offline,
   notSent,
 }: {
   page: PayPage;
@@ -574,7 +589,9 @@ function WorkedOut({
   payDay: PayDayFigures | null;
   state: WorkedOutState;
   taxYear: string;
+  onOpenSavings: () => void;
   onOpenPayCalculator: (page: PayPage) => void;
+  offline: boolean;
   /** "Not sent yet" while a change to the pay details waits on this phone. */
   notSent: string | null;
 }) {
@@ -582,6 +599,8 @@ function WorkedOut({
   const v = state.takeHome;
   const parts = v.monthlyParts;
   const w = v.workings;
+  const features = useFeatures({ enabled: !offline });
+  const [today] = useState(() => getUkCalendarDate(new Date()));
   const second =
     strip.kind === "taxAndNiThenDeductions"
       ? {
@@ -695,6 +714,15 @@ function WorkedOut({
         savedSalary={page.savedSalary}
         onOpenPayCalculator={() => onOpenPayCalculator(page)}
       />
+      {/* Off until it has been reviewed, so unknown flags count as off here. The flag is never on
+          outside the UK (UK_ONLY_FEATURES), where this page has no worked-out pay. */}
+      {features?.includes("parentalLeave") ? (
+        <ParentalLeavePlanner
+          page={page}
+          today={today}
+          onOpenSavings={isFeatureOn(features, "savingsGoals") ? onOpenSavings : undefined}
+        />
+      ) : null}
     </>
   );
 }

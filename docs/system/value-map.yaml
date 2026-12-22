@@ -4894,6 +4894,29 @@ figures:
     verdict: not-checked
     note: "Built on selectTakeHome (take-home) and selectPayChange; web and the mobile app call the same builder. Added after the audit; not checked by it."
 
+  - id: parental-leave-plan
+    name: Parental leave pay plan (take-home pay month by month during leave)
+    area: pay
+    computed_by:
+      {
+        function: selectParentalLeavePlan,
+        path: packages/finance-engine/src/parental-leave-plan.ts,
+      }
+    other_paths: []
+    inputs: [salary, employment-type, tax-region, student-loan-plan, pension-rates]
+    shown_on:
+      - {
+          surface: take-home,
+          path: apps/web/app/features/take-home/components/ParentalLeavePlanner/ParentalLeavePlanner.tsx,
+        }
+      - {
+          surface: mobile-pay,
+          path: apps/mobile/src/components/ParentalLeavePlanner/ParentalLeavePlanner.tsx,
+        }
+    links: [L24]
+    verdict: not-checked
+    note: "Statutory rates and kinds of leave are data in uk-parental-leave-rules.ts, the one place to edit when they change. What is typed is never stored: it would reveal a pregnancy or an adoption. Behind the parentalLeave switch. Added after the audit; not checked by it."
+
   - id: pension-page
     name: Pension page (pots total, going in, contribution what-if, tax trap)
     area: pay

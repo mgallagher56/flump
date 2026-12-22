@@ -61,6 +61,7 @@ async function pay(
   const onSignOut = jest.fn();
   const onOpenPension = jest.fn();
   const onOpenPayCalculator = jest.fn();
+  const onOpenSavings = jest.fn();
   const client = testQueryClient();
   const page = (
     <ThemeProvider scheme={scheme}>
@@ -79,6 +80,7 @@ async function pay(
           links={LINKS}
           onOpenPension={onOpenPension}
           onOpenPayCalculator={onOpenPayCalculator}
+          onOpenSavings={onOpenSavings}
           now={now}
         />
       </ShellContext.Provider>
@@ -101,7 +103,7 @@ async function pay(
     client,
   );
   await render(ui);
-  return { onSignOut, onOpenPension, onOpenPayCalculator, queryClient };
+  return { onSignOut, onOpenPension, onOpenPayCalculator, onOpenSavings, queryClient };
 }
 
 /** "row" where the node with this test id is side by side (a wide page), else stacked. */
@@ -825,6 +827,7 @@ describe("Pay", () => {
                 marketingOrigin="https://m.test.invalid"
                 links={LINKS}
                 onOpenPension={jest.fn()}
+                onOpenSavings={jest.fn()}
                 onOpenPayCalculator={jest.fn()}
                 openDetails={openDetails}
                 onDetailsOpened={onDetailsOpened}
@@ -871,6 +874,7 @@ describe("Pay", () => {
                 marketingOrigin="https://m.test.invalid"
                 links={LINKS}
                 onOpenPension={jest.fn()}
+                onOpenSavings={jest.fn()}
                 onOpenPayCalculator={jest.fn()}
                 openDetails
                 onDetailsOpened={onDetailsOpened}
@@ -1088,5 +1092,43 @@ describe("outside the UK", () => {
     expect(patch.mock.calls.map(([body]) => body)).toEqual([
       expect.objectContaining({ monthlyTakeHome: 2700 }),
     ]);
+  });
+});
+
+/** The household with these areas open to the person. */
+const withFeatures = (features: ReadonlyArray<string>) =>
+  fakeApi(routes(payHousehold(), { "GET /features": () => ({ features }) }));
+
+describe("Parental leave pay on the Income tab", () => {
+  const TITLE = "Parental leave pay";
+
+  it("shows while its own switch is on, and its link opens Savings", async () => {
+    const { onOpenSavings } = await pay(withFeatures(["pay", "parentalLeave", "savingsGoals"]));
+    // The flags are read once the figures show.
+    expect(await screen.findByText(TITLE)).toBeOnTheScreen();
+    await user().press(screen.getByTestId("parental-leave-toggle"));
+    await user().press(screen.getByTestId("parental-leave-goals"));
+    expect(onOpenSavings).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves the goals link out while Savings goals are closed", async () => {
+    await pay(withFeatures(["pay", "parentalLeave"]));
+    await user().press(await screen.findByTestId("parental-leave-toggle"));
+    expect(screen.getByTestId("parental-leave-outcome")).toBeOnTheScreen();
+    expect(screen.queryByTestId("parental-leave-goals")).toBeNull();
+  });
+
+  it("stays hidden while its switch is off, or not known", async () => {
+    await pay(withFeatures(["pay"]));
+    expect(await screen.findByLabelText(HERO)).toBeOnTheScreen();
+    await settle();
+    await settle();
+    expect(screen.queryByText(TITLE)).toBeNull();
+    await screen.unmount();
+    await pay(fakeApi(routes(payHousehold(), { "GET /features": () => fail("server", 500) })));
+    expect(await screen.findByLabelText(HERO)).toBeOnTheScreen();
+    await settle();
+    await settle();
+    expect(screen.queryByText(TITLE)).toBeNull();
   });
 });
