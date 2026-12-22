@@ -21,6 +21,8 @@ import { AskSection } from "../../components/AskSection/AskSection";
 import { askSectionStates } from "../../components/AskSection/AskSection.states";
 import { BreathingRoom } from "../../components/BreathingRoom/BreathingRoom";
 import { breathingRoomStates } from "../../components/BreathingRoom/BreathingRoom.states";
+import { BreathingRoomTarget } from "../../components/BreathingRoomTarget/BreathingRoomTarget";
+import { breathingRoomTargetStates } from "../../components/BreathingRoomTarget/BreathingRoomTarget.states";
 import { BtlOverview } from "../../components/BtlOverview/BtlOverview";
 import { btlOverviewStates } from "../../components/BtlOverview/BtlOverview.states";
 import { BudgetCategoryList } from "../../components/BudgetCategoryList/BudgetCategoryList";
@@ -852,6 +854,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("DebtHelpLink", DebtHelpLink, debtHelpLinkStates),
   entry("BudgetCategoryList", BudgetCategoryList, budgetCategoryListStates),
   entry("BreathingRoom", BreathingRoom, breathingRoomStates),
+  entry("BreathingRoomTarget", BreathingRoomTarget, breathingRoomTargetStates),
   entry("BudgetEntryForm", BudgetEntryForm, budgetEntryFormStates),
   entry("BudgetEditor", BudgetEditor, budgetEditorStates),
   entry("ChildCosts", ChildCosts, childCostsStates),

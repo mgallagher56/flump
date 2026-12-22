@@ -102,6 +102,7 @@ import { apiFetch, apiFetchAll } from "~/services/api-client";
 import { BackendError, kindFromStatus } from "~/services/backend-error";
 import { OutsideUk } from "~/testUtils/outsideUk";
 import type { BudgetEntry } from "~/types/budget";
+import type { RolloutFeatures } from "~/utils/rollout";
 import BudgetContainer from "./BudgetContainer";
 
 const baseLoaderData = mockLoaderData;
@@ -142,6 +143,24 @@ const withBudget = [
   }),
   row({ id: "b-3", name: "Eating out", category: "expenses", amount: 300, isEssential: false }),
 ];
+
+/** £7,600 to draw on over the £1,200 mortgage, the one essential, and the person's own target. */
+const loadTarget = (breathingRoomTargetMonths: number | null): void => {
+  mockLoaderData = {
+    ...baseLoaderData,
+    accounts: [{ id: "acc-s", name: "Savings", type: "Saving", balance: 7600 }],
+    accountDetails: [],
+    budgetEntries: withBudget,
+    userProfile: { ...baseLoaderData.userProfile, breathingRoomTargetMonths },
+  };
+};
+const renderWithAreas = (features: RolloutFeatures) =>
+  render(
+    <RolloutFeaturesContext.Provider value={features}>
+      <BudgetContainer />
+    </RolloutFeaturesContext.Provider>,
+  );
+const roomSummary = () => screen.getByTestId("breathing-room-summary").textContent;
 
 const withDuplicate = () => ({
   ...baseLoaderData,
@@ -867,6 +886,44 @@ describe("BudgetContainer", () => {
     await waitFor(() => expect(document.activeElement?.id).toBe("budget-editor-heading"));
     expect(focus).toHaveBeenCalledWith({ preventScroll: false });
     focus.mockRestore();
+  });
+
+  describe("the person's own Breathing room target", () => {
+    it("measures it against breathing room's own figures and saves the months typed", async () => {
+      loadTarget(8);
+      renderWithAreas(["budget", "breathingRoomTarget"]);
+      await waitFor(() => expect(roomSummary()).toMatch(/ Your target: 8 months\.$/));
+      fireEvent.click(screen.getByRole("button", { name: "How long your money lasts" }));
+      const target = await screen.findByRole("region", { name: "Your target" });
+      // 8 x £1,200 = £9,600. £9,600 - £7,600 = £2,000.
+      expect(target.textContent).toContain("£7,600 of £9,600");
+      expect(target.textContent).toContain(
+        "That is £2,000 more than the money you have to draw on now.",
+      );
+      fireEvent.click(within(target).getByRole("button", { name: "Change target" }));
+      fireEvent.change(within(target).getByLabelText("Months of essentials"), {
+        target: { value: "5" },
+      });
+      fireEvent.click(within(target).getByRole("button", { name: "Save target" }));
+      await within(target).findByText("Target saved.");
+      expect(mockUpdateProfile).toHaveBeenCalledWith({ breathingRoomTargetMonths: 5 });
+    });
+
+    it("shows nothing of it while the area is off or the flags are not read, saved or not", async () => {
+      // The target's own file is already here, so it would draw at once if it were let through.
+      await import("~/features/budget/components/BreathingRoomTarget/BreathingRoomTarget");
+      for (const features of [["budget"] as const, null]) {
+        loadTarget(8);
+        const { unmount } = renderWithAreas(features);
+        await act(async () => {});
+        expect(roomSummary()).not.toContain("target");
+        fireEvent.click(screen.getByRole("button", { name: "How long your money lasts" }));
+        await act(async () => {});
+        expect(screen.queryByRole("region", { name: "Your target" })).toBeNull();
+        unmount();
+        localStorage.clear();
+      }
+    });
   });
 
   it("keeps breathing room inputs for the visit only: not saved, not requested, not in the hero", async () => {

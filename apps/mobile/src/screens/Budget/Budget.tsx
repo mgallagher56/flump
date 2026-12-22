@@ -30,6 +30,7 @@ import {
   isFigureKnown,
   listedEntryDates,
   runwayIllustration,
+  savedBreathingRoomTarget,
   sortedAmountChanges,
 } from "@flump/finance-engine/budget";
 import type {
@@ -43,6 +44,7 @@ import * as Crypto from "expo-crypto";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Linking, View } from "react-native";
 import { BreathingRoom } from "../../components/BreathingRoom/BreathingRoom";
+import { BreathingRoomTarget } from "../../components/BreathingRoomTarget/BreathingRoomTarget";
 import { BudgetCategoryList } from "../../components/BudgetCategoryList/BudgetCategoryList";
 import { BudgetEditor } from "../../components/BudgetEditor/BudgetEditor";
 import type {
@@ -82,13 +84,17 @@ import { CHECK_IN } from "../../copy/checkIn";
 import { OPEN_FLUMP_WEBSITE } from "../../copy/navigation";
 import { OFFLINE_EDITS, rowNotes } from "../../copy/offline";
 import { useUkRules } from "../../country/ukRules";
-import { useBudgetEntriesQuery, useBudgetWrites } from "../../data/budget";
+import {
+  BREATHING_ROOM_TARGET_FIELDS,
+  useBudgetEntriesQuery,
+  useBudgetWrites,
+} from "../../data/budget";
 import type { AppBudgetEntry, BudgetWriteResult } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
 import { useFeatures } from "../../data/features";
-import { isLocalRow } from "../../data/outbox";
-import { useOutboxContext, useWaitingRows } from "../../data/OutboxProvider";
-import { useChecklistMutations } from "../../data/profile";
+import { isLocalRow, PROFILE_ROW } from "../../data/outbox";
+import { useNotSentNote, useOutboxContext, useWaitingRows } from "../../data/OutboxProvider";
+import { useChecklistMutations, useProfile, useSaveProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
 import {
@@ -117,6 +123,9 @@ const ADD_EXPENSE_CATEGORY = "expenses";
 
 /** The Budget tab sits under the tab header and above the tab bar, which pad the top and bottom. */
 const TAB_EDGES = ["right", "left"] as const;
+
+/** The rows whose waiting change marks the Breathing room target "Not sent yet". */
+const TARGET_ROWS = [{ row: PROFILE_ROW, fields: BREATHING_ROOM_TARGET_FIELDS }];
 
 /** The website pages the Budget tab links to until the app has them (S12, S15). */
 export interface BudgetWebLinks {
@@ -392,6 +401,11 @@ function Ready({
   // Never read (null) is off here: the server refuses new dates while the area is closed.
   const features = useFeatures({ enabled: !shellOffline });
   const canSetDates = features?.includes("budgetDates") === true;
+  // The person's own Breathing room target is not open yet, so never read hides it. The server still
+  // takes one while the area is closed (DECISIONS, 22 Dec 2026).
+  const showsTarget = features?.includes("breathingRoomTarget") === true;
+  const savedTarget = savedBreathingRoomTarget(useProfile({ enabled: !shellOffline }).data);
+  const targetMonths = showsTarget ? savedTarget : null;
   const [chosenView, setView] = useState<PageView>("budget");
   const view =
     offline || (shellOffline && (chosenView === "wizardSetup" || chosenView === "wizardAdd"))
@@ -602,6 +616,12 @@ function Ready({
             onViewSavings={onOpenAccounts}
             // The Essential switch lives in Edit budget only (choice D); offline nothing is edited.
             onEditEssentials={offline ? undefined : () => setView("editing")}
+            targetMonths={targetMonths}
+            target={
+              showsTarget ? (
+                <TargetSection page={page} months={targetMonths} offline={offline} />
+              ) : null
+            }
             whatIf={<Runway page={page} />}
           />
         </>
@@ -633,6 +653,30 @@ function Ready({
         }}
       />
     </>
+  );
+}
+
+/** The person's own Breathing room target, worked out from the page's saved figure. */
+function TargetSection({
+  page,
+  months,
+  offline,
+}: {
+  page: ReadyData["page"];
+  months: number | null;
+  /** No connection and nothing kept to send later: Save waits. */
+  offline: boolean;
+}) {
+  const save = useSaveProfile();
+  const notSent = useNotSentNote(TARGET_ROWS);
+  return (
+    <BreathingRoomTarget
+      months={months}
+      basis={isFigureKnown(page.monthsOfCover) ? page.monthsOfCover.value : null}
+      notSent={notSent}
+      offline={offline}
+      onSave={(breathingRoomTargetMonths) => save({ breathingRoomTargetMonths })}
+    />
   );
 }
 

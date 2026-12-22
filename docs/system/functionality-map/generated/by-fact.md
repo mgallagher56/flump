@@ -18,6 +18,7 @@
 | `account-balance` | `mobile.mobile-accounts.accounts-lists` | mobile/mobile-accounts | `/accounts` |
 | `account-balance` | `mobile.mobile-accounts.net-worth-summary` | mobile/mobile-accounts | `/accounts` |
 | `account-balance` | `mobile.mobile-budget.breathing-room` | mobile/mobile-budget | `/budget` |
+| `account-balance` | `mobile.mobile-budget.breathing-room-target` | mobile/mobile-budget | `/budget` |
 | `account-balance` | `mobile.mobile-budget.runway-scenario` | mobile/mobile-budget | `/budget` |
 | `account-balance` | `mobile.mobile-debt.hero-and-kpis` | mobile/mobile-debt | `/debt` |
 | `account-balance` | `mobile.mobile-debt.list` | mobile/mobile-debt | `/debt` |
@@ -81,6 +82,7 @@
 | `account-balance` | `web.accounts.net-worth-summary` | web/accounts | `/app/accounts` |
 | `account-balance` | `web.budget.breathing-room` | web/budget | `/app/budget` |
 | `account-balance` | `web.budget.breathing-room-choices` | web/budget | `/app/budget` |
+| `account-balance` | `web.budget.breathing-room-target` | web/budget | `/app/budget` |
 | `account-balance` | `web.budget.runway-calculator` | web/budget | `/app/budget` |
 | `account-balance` | `web.dashboard.hero` | web/dashboard | `/` |
 | `account-balance` | `web.dashboard.household-view` | web/dashboard | `/` |
@@ -403,11 +405,16 @@
 | `birth-year` | `web.onboarding.step-review` | web/onboarding | `/app/onboarding` |
 | `birth-year` | `web.profile.age-and-pay` | web/profile | `/app/profile` |
 | `birth-year` | `web.retirement.hero` | web/retirement | `/app/retirement` |
+| `breathing-room-choices` | `mobile.mobile-budget.breathing-room-target` | mobile/mobile-budget | `/budget` |
 | `breathing-room-choices` | `web.budget.breathing-room` | web/budget | `/app/budget` |
 | `breathing-room-choices` | `web.budget.breathing-room-choices` | web/budget | `/app/budget` |
+| `breathing-room-choices` | `web.budget.breathing-room-target` | web/budget | `/app/budget` |
 | `breathing-room-choices` | `web.budget.runway-calculator` | web/budget | `/app/budget` |
 | `breathing-room-choices` | `web.savings.breathing-room-line` | web/savings | `/app/savings` |
+| `breathing-room-target` | `mobile.mobile-budget.breathing-room-target` | mobile/mobile-budget | `/budget` |
+| `breathing-room-target` | `web.budget.breathing-room-target` | web/budget | `/app/budget` |
 | `budget-entries` | `mobile.mobile-budget.breathing-room` | mobile/mobile-budget | `/budget` |
+| `budget-entries` | `mobile.mobile-budget.breathing-room-target` | mobile/mobile-budget | `/budget` |
 | `budget-entries` | `mobile.mobile-budget.category-list` | mobile/mobile-budget | `/budget` |
 | `budget-entries` | `mobile.mobile-budget.child-costs` | mobile/mobile-budget | `/budget` |
 | `budget-entries` | `mobile.mobile-budget.dated-lines` | mobile/mobile-budget | `/budget` |
@@ -429,6 +436,7 @@
 | `budget-entries` | `web.budget.account-link-notices` | web/budget | `/app/budget` |
 | `budget-entries` | `web.budget.breathing-room` | web/budget | `/app/budget` |
 | `budget-entries` | `web.budget.breathing-room-choices` | web/budget | `/app/budget` |
+| `budget-entries` | `web.budget.breathing-room-target` | web/budget | `/app/budget` |
 | `budget-entries` | `web.budget.category-list` | web/budget | `/app/budget` |
 | `budget-entries` | `web.budget.child-costs` | web/budget | `/app/budget` |
 | `budget-entries` | `web.budget.childcare-entry` | web/budget | `/app/budget` |
@@ -1163,9 +1171,11 @@
 | `loan-to-value` | `mobile.mobile-mortgage.hero-and-kpis` | mobile/mobile-mortgage | `/mortgage` |
 | `loan-to-value` | `web.mortgage.hero-and-kpis` | web/mortgage | `/app/mortgage` |
 | `months-of-cover` | `mobile.mobile-budget.breathing-room` | mobile/mobile-budget | `/budget` |
+| `months-of-cover` | `mobile.mobile-budget.breathing-room-target` | mobile/mobile-budget | `/budget` |
 | `months-of-cover` | `mobile.mobile-budget.runway-scenario` | mobile/mobile-budget | `/budget` |
 | `months-of-cover` | `mobile.mobile-settings-home-screen.previews` | mobile/mobile-settings-home-screen | `/settings/widgets` |
 | `months-of-cover` | `web.budget.breathing-room` | web/budget | `/app/budget` |
+| `months-of-cover` | `web.budget.breathing-room-target` | web/budget | `/app/budget` |
 | `months-of-cover` | `web.budget.runway-calculator` | web/budget | `/app/budget` |
 | `months-of-cover` | `web.dashboard.sections-grid` | web/dashboard | `/` |
 | `months-of-cover` | `web.savings.breathing-room-line` | web/savings | `/app/savings` |

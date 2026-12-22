@@ -127,6 +127,9 @@ const BudgetProfile = StripProfile.extend(
 ).loose();
 export type BudgetProfile = ReturnType<typeof BudgetProfile.parse>;
 
+/** What the Breathing room target saves: a change to it marks that part of the page only. */
+export const BREATHING_ROOM_TARGET_FIELDS: ReadonlyArray<string> = ["breathingRoomTargetMonths"];
+
 /** The Budget tab's profile facts from the cached profile answer, or null when they do not parse. */
 export function parseBudgetProfile(profile: unknown): BudgetProfile | null {
   const parsed = BudgetProfile.safeParse(profile ?? {});

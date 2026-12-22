@@ -62,6 +62,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Partner mode toggle](#partner-mode) | fact | preferences | Holds |
 | [Net worth choices (count the home, count the student loan, count pensions)](#net-worth-choices) | fact | preferences | Holds |
 | [Breathing room choices (accounts left out, income kept)](#breathing-room-choices) | fact | preferences | Holds |
+| [The person's own Breathing room target, in months of essentials](#breathing-room-target) | fact | preferences | Holds |
 | [Check-in day of the month](#check-in-day) | fact | preferences | Holds |
 | [Number of children Child Benefit is paid for](#child-benefit-children) | fact | pay | Holds |
 | [Phone bottom bar middle tabs](#phone-tabs) | fact | preferences | Holds |
@@ -2042,6 +2043,29 @@ Read by:
 - Engine picture (headline figures): `packages/finance-engine/src/breathing-room-choices.ts`
 - AI read tools: `packages/mcp/src/tools/read/getFinancialSnapshot.ts`
 - Mobile app Budget: `apps/mobile/src/features/budget/useBudgetData.ts`
+
+### The person's own Breathing room target, in months of essentials
+
+<a id="breathing-room-target"></a>
+
+- Id: `breathing-room-target` (stored fact)
+- Verdict: Holds. Findings: none. Links: none.
+- Source of truth: `user_profiles.breathing_room_target_months` in `apps/backend/src/entities/user-profile.entity.ts`
+- Note: Owner, 22 Dec 2026. 1 to 120 whole months, null (the default) for none: Flump suggests no number. The apps show and set it only while the breathingRoomTarget area, Off by default, is on. A reset clears it. The AI tools never read or set it.
+
+Other stores:
+
+- none
+
+Entered or changed by:
+
+- Budget: `apps/web/app/features/budget/components/BreathingRoomTarget/BreathingRoomTarget.tsx`
+- Mobile app Budget: `apps/mobile/src/components/BreathingRoomTarget/BreathingRoomTarget.tsx`
+
+Read by:
+
+- Budget: `apps/web/app/containers/budget/BudgetContainer.tsx` (selectBreathingRoomTarget: the months at months-of-cover's own monthly figure, beside its own money to draw on; no second sum)
+- Mobile app Budget: `apps/mobile/src/screens/Budget/Budget.tsx`
 
 ### Check-in day of the month
 

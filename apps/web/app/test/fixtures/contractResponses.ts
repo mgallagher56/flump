@@ -102,6 +102,7 @@ export const profileFixture = {
   netWorthCountsPension: false,
   breathingRoomExcludedAccountIds: [],
   breathingRoomKeptIncomeIds: [],
+  breathingRoomTargetMonths: null,
   partnerMode: false,
   createdAt: "2026-11-01T09:00:00.000Z",
   updatedAt: "2026-11-13T10:15:00.000Z",

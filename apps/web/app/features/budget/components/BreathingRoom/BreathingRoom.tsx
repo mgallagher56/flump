@@ -3,6 +3,7 @@ import { isFigureKnown } from "@flump/finance-engine";
 import type { Figure, MonthsOfCover } from "@flump/finance-engine";
 import { LifeBuoy } from "@flump/icons/web";
 import { CollapsibleSection, FigureWorking, InfoTip, ResultBlock } from "@repo/ui";
+import { Suspense } from "react";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
 import {
@@ -12,6 +13,7 @@ import {
   breathingRoomPhrase,
   describeBreathingRoom,
 } from "~/utils/breathingRoom";
+import { LazyBreathingRoomTargetSummary } from "../BreathingRoomTarget/lazyBreathingRoomTarget";
 import {
   breathingRoomFigure,
   breathingRoomResult,
@@ -27,6 +29,10 @@ export interface BreathingRoomProps {
    * and its what-if are one section (collapsible sections spec, choice C).
    */
   whatIf?: ReactNode;
+  /** The person's own target in months, said in the closed summary; null or absent for none. */
+  targetMonths?: number | null;
+  /** Between the figure and the what-if: the person's own target (`BreathingRoomTarget`). */
+  target?: ReactNode;
   /** The section's corner: the edit button that opens what the figure counts (B14). */
   action?: ReactNode;
 }
@@ -49,11 +55,18 @@ const SAVINGS_LINK = (
  * S10), in one collapsible section with it (collapsible sections spec, choice C). It shows the
  * figure and the owner's one-line description. Where the figure comes from is in its info button,
  * with a link to the savings accounts it draws on; the line under the card that repeated it and
- * the "What Breathing room counts" drawer were taken out (owner, 20 Dec 2026). Facts only: no
- * target, no colour that says a number is good or bad. No scene of its own: the budget page's
- * illustration is its page icon in the header (owner direction, 18 Nov 2026).
+ * the "What Breathing room counts" drawer were taken out (owner, 20 Dec 2026). Facts only: Flump
+ * sets no target (the person can set their own, `target`), and no colour says a number is good or
+ * bad. No scene of its own: the budget page's illustration is its page icon in the header (owner
+ * direction, 18 Nov 2026).
  */
-export const BreathingRoom: FC<BreathingRoomProps> = ({ figure, whatIf, action }) => {
+export const BreathingRoom: FC<BreathingRoomProps> = ({
+  figure,
+  targetMonths = null,
+  target,
+  whatIf,
+  action,
+}) => {
   const saved = isFigureKnown(figure) ? figure.value : null;
   const wording = saved ? describeBreathingRoom(saved.months) : null;
   return (
@@ -72,6 +85,11 @@ export const BreathingRoom: FC<BreathingRoomProps> = ({ figure, whatIf, action }
           {saved
             ? moneyLastsSummary(breathingRoomPhrase(saved.months))
             : MONEY_LASTS.summaryUnsaved}
+          {targetMonths === null ? null : (
+            <Suspense fallback={null}>
+              <LazyBreathingRoomTargetSummary months={targetMonths} />
+            </Suspense>
+          )}
         </span>
       }
       // The budget tile: the figure is about the budget, and the accent stays off money figures (C8).
@@ -107,6 +125,7 @@ export const BreathingRoom: FC<BreathingRoomProps> = ({ figure, whatIf, action }
         label={BREATHING_ROOM_LABEL}
         leadIn={wording?.leadIn}
       />
+      {target}
       {whatIf}
     </CollapsibleSection>
   );

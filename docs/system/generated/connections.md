@@ -883,6 +883,11 @@ flowchart LR
   f_breathing_room_choices -.-> s_picture
   f_breathing_room_choices -.-> s_mcp_read
   f_breathing_room_choices -.-> s_mobile_budget
+  f_breathing_room_target(["The person's own Breathing room target, in months of essentials"])
+  s_budget --> f_breathing_room_target
+  s_mobile_budget --> f_breathing_room_target
+  f_breathing_room_target -.-> s_budget
+  f_breathing_room_target -.-> s_mobile_budget
   f_check_in_day(["Check-in day of the month"])
   s_settings --> f_check_in_day
   s_mobile_settings --> f_check_in_day

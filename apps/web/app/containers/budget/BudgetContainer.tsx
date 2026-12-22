@@ -18,6 +18,7 @@ import {
   getUkTaxYearContext,
   isBudgetEmpty as isBudgetEmptyRows,
   PortfolioSnapshot,
+  savedBreathingRoomTarget,
   selectBudgetChangesAhead,
   STANDARD_BUDGET_CATEGORIES,
   takeHomeLeavesOut,
@@ -50,6 +51,7 @@ import { AccountLinkNotice } from "~/features/budget/components/AccountLinkNotic
 import { AddCategoryModal } from "~/features/budget/components/AddCategoryModal/AddCategoryModal";
 import { BreathingRoom } from "~/features/budget/components/BreathingRoom/BreathingRoom";
 import { BreathingRoomChoicesDialog } from "~/features/budget/components/BreathingRoomChoicesDialog/BreathingRoomChoicesDialog";
+import { LazyBreathingRoomTarget } from "~/features/budget/components/BreathingRoomTarget/lazyBreathingRoomTarget";
 import { BudgetCategoryList } from "~/features/budget/components/BudgetCategoryList/BudgetCategoryList";
 import { BudgetEditor } from "~/features/budget/components/BudgetEditor/BudgetEditor";
 import { BudgetLinkNotice } from "~/features/budget/components/BudgetLinkNotice/BudgetLinkNotice";
@@ -141,6 +143,9 @@ const BudgetContainer: FC = () => {
   const canSetDates = isFeatureOn(features, "budgetDates");
   // Unknown flags (null) count as off: the note stays hidden until the owner opens it.
   const showLivingCostsHelp = ukRules && features?.includes("helpSignposts") === true;
+  // The person's own Breathing room target. Unread flags (null) hide it: it is not open yet.
+  const showsTarget = features?.includes("breathingRoomTarget") === true;
+  const targetMonths = showsTarget ? savedBreathingRoomTarget(userProfile) : null;
   const [month] = useState(() => getUkMonth(new Date()));
 
   const [view, setView] = useState<BudgetView>("budget");
@@ -872,6 +877,24 @@ const BudgetContainer: FC = () => {
                 ) : null
               }
               figure={picture.monthsOfCover}
+              target={
+                showsTarget ? (
+                  <Suspense fallback={null}>
+                    <LazyBreathingRoomTarget
+                      basis={
+                        picture.monthsOfCover.status === "known"
+                          ? picture.monthsOfCover.value
+                          : null
+                      }
+                      months={targetMonths}
+                      onSave={(breathingRoomTargetMonths) =>
+                        updateProfile({ breathingRoomTargetMonths })
+                      }
+                    />
+                  </Suspense>
+                ) : null
+              }
+              targetMonths={targetMonths}
               whatIf={
                 <RunwayCalculator
                   accountDetails={normalizedAccountDetails}

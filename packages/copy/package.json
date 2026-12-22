@@ -11,6 +11,12 @@
       "import": "./dist/brand.js",
       "default": "./src/brand.ts"
     },
+    "./breathingRoomTarget": {
+      "types": "./dist/breathingRoomTarget.d.ts",
+      "bun": "./src/breathingRoomTarget.ts",
+      "import": "./dist/breathingRoomTarget.js",
+      "default": "./src/breathingRoomTarget.ts"
+    },
     "./conflict": {
       "types": "./dist/conflict.d.ts",
       "bun": "./src/conflict.ts",

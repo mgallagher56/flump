@@ -19,6 +19,7 @@ describe("response shapes", () => {
         "birthYear",
         "breathingRoomExcludedAccountIds",
         "breathingRoomKeptIncomeIds",
+        "breathingRoomTargetMonths",
         "checkInDay",
         "childBenefitChildren",
         "country",

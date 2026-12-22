@@ -656,6 +656,32 @@ describe("UserProfileService (Deep Module)", () => {
     });
   });
 
+  describe("Breathing room target", () => {
+    it("saves the months, formats them, and null clears them", async () => {
+      mockUserProfileRepo.findOne.mockResolvedValue({ id: "profile-1", userId: "user-123" });
+
+      const saved = await service.updateProfile("user-123", { breathingRoomTargetMonths: 6 });
+      expect(at(mockUserProfileRepo.save.mock.calls, -1)[0]).toMatchObject({
+        breathingRoomTargetMonths: 6,
+      });
+      expect(saved.breathingRoomTargetMonths).toBe(6);
+
+      const cleared = await service.updateProfile("user-123", { breathingRoomTargetMonths: null });
+      expect(cleared.breathingRoomTargetMonths).toBeNull();
+    });
+
+    it("reads a profile with none set as null, and refuses 0, 121 and fractions", async () => {
+      mockUserProfileRepo.findOne.mockResolvedValue({ id: "profile-1", userId: "user-123" });
+
+      expect((await service.getProfile("user-123")).breathingRoomTargetMonths).toBeNull();
+      for (const breathingRoomTargetMonths of [0, 121, 1.5]) {
+        await expect(
+          service.updateProfile("user-123", { breathingRoomTargetMonths }),
+        ).rejects.toThrow("breathingRoomTargetMonths must be a whole number from 1 to 120 or null");
+      }
+    });
+  });
+
   describe("check-in day", () => {
     it("saves a chosen day and formats it, and null clears it", async () => {
       mockUserProfileRepo.findOne.mockResolvedValue({ id: "profile-1", userId: "user-123" });

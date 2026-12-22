@@ -108,6 +108,12 @@ const openRunway = () =>
     screen.getByRole("button", { name: "Show estimate: redundancy pay, a spending cut" }),
   );
 
+// Without the budget's own card line, so the card's £60 minimum is the one count of it.
+const renterWithTarget = (breathingRoomTargetMonths: number | null) => {
+  const h = renterHousehold(RENTER_BUDGET.filter((r) => r.name !== "Credit card payment"));
+  return { ...h, profile: { ...h.profile, breathingRoomTargetMonths } };
+};
+
 /** Every test id on screen, in the order a screen reader meets them. */
 function testIdsInOrder(): Array<string> {
   const ids: Array<string> = [];
@@ -1414,6 +1420,45 @@ describe("Budget", () => {
       expect(
         screen.getByRole("button", { name: MONEY_LASTS }).props.accessibilityState,
       ).toMatchObject({ expanded: false });
+    });
+  });
+
+  describe("the person's own Breathing room target", () => {
+    /** The renter's £125 and the £60 taken out of the budget. */
+    const LEFT = /^Left over each month, £185, /;
+
+    it("measures it against breathing room's own figures and saves the months typed", async () => {
+      const h = renterWithTarget(4);
+      const patch = jest.fn((body: unknown) => answered(h.profile, body));
+      await budget(fakeApi(routes(h, { "PATCH /user-profile": patch })));
+      await screen.findByLabelText(LEFT);
+      expect(screen.getByRole("button", { name: MONEY_LASTS }).props.accessibilityHint).toMatch(
+        / Your target: 4 months\.$/,
+      );
+      await openMoneyLasts();
+      // Essentials: 950 + 115 + 80 + 40 + 250 + 120 + the card's 60 = £1,615.
+      // 4 x £1,615 = £6,460 beside the £1,300 and £3,200: £4,500. £6,460 - £4,500 = £1,960.
+      expect(screen.getByText("£4,500 of £6,460")).toBeOnTheScreen();
+      expect(
+        screen.getByText("That is £1,960 more than the money you have to draw on now."),
+      ).toBeOnTheScreen();
+      await user().press(screen.getByRole("button", { name: "Change target" }));
+      await fireEvent.changeText(screen.getByTestId("breathing-room-target-months"), "2");
+      await user().press(screen.getByRole("button", { name: "Save target" }));
+      await settle();
+      expect(patch.mock.calls.map(([body]) => body)).toEqual([{ breathingRoomTargetMonths: 2 }]);
+    });
+
+    it("shows nothing of it while the area is off, saved or not", async () => {
+      await budget(
+        fakeApi(routes(renterWithTarget(4), { "GET /features": () => ({ features: ["budget"] }) })),
+      );
+      await screen.findByLabelText(LEFT);
+      expect(
+        screen.getByRole("button", { name: MONEY_LASTS }).props.accessibilityHint,
+      ).not.toContain("target");
+      await openMoneyLasts();
+      expect(screen.queryByTestId("breathing-room-target")).toBeNull();
     });
   });
 

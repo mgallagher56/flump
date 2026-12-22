@@ -15,6 +15,15 @@ export {
   formatBreathingRoomFigure,
 } from "./breathing-room-wording.js";
 export {
+  type BreathingRoomTarget,
+  type BreathingRoomTargetBasis,
+  breathingRoomTargetLabel,
+  isBreathingRoomTarget,
+  MAX_BREATHING_ROOM_TARGET_MONTHS,
+  savedBreathingRoomTarget,
+  selectBreathingRoomTarget,
+} from "./breathing-room-target.js";
+export {
   type BudgetLineChange,
   type BudgetMonthChange,
   selectBudgetChangesAhead,

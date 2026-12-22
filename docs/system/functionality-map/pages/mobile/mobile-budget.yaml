@@ -6,6 +6,7 @@ auth: required
 purpose: |-
   The Budget tab (E12 S10, S15), as web's Budget page for the same rows.
   The line under the title, the rates banner, what is left over each month with safe to spend, money in, going out (spending only) and saved each month when the budget has savings (each with its working), where the money goes, Breathing room with the switches that set which entries are essential, the what-if zone (nothing in it is saved or sent) and the debt help line.
+  Under Breathing room, "Your target" is web's: the months of essentials the person types (none suggested), what that comes to, what they have to draw on now and the difference, changed or removed there, kept on the phone offline and sent later (only while the breathingRoomTarget rollout flag, Off by default, is on).
   Edit budget opens the editor in place, where the person's own sole, unlinked entries are added, changed and deleted in a sheet; an entry can be given a first month, a last month and later amounts in its sheet (setting new dates only while the budgetDates rollout flag, Off by default, is on; saved dates always count, show and can be removed), so the page counts this month's entries at this month's amounts and lists what changes over the next 12 months, the entries yet to start and those that have ended; adding income or housing keeps the line read from a saved figure beside it; a mortgage holder's housing row opens the app's Mortgage page; Add common budget items (and ?setup=common from setup's Finish) opens the setup wizard, which adds the common entries the budget lacks with empty amounts and then opens the editor.
   The wizard and the editor's foot both hold Costs for children, a closed group that adds childcare, uniform and the like one at a time under Children.
   The childcare calculator's "Add to budget" opens the same sheet filled in with its cost a month, as web's.
@@ -90,6 +91,16 @@ sections:
     facts_read:
       - account-balance
       - budget-entries
+    figures_shown:
+      - months-of-cover
+
+  - id: breathing-room-target
+    component: apps/mobile/src/components/BreathingRoomTarget/BreathingRoomTarget.tsx
+    facts_read:
+      - breathing-room-target
+      - account-balance
+      - budget-entries
+      - breathing-room-choices
     figures_shown:
       - months-of-cover
 

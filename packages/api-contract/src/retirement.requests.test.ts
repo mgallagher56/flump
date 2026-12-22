@@ -140,6 +140,7 @@ describe("agent change set schemas (retirement_plan, profile_finance)", () => {
       ["onboardingCompleted", true],
       ["checkInDay", 5],
       ["childBenefitChildren", 2],
+      ["breathingRoomTargetMonths", 6],
       ["partnerMode", true],
       ["netWorthCountsProperty", false],
       ["netWorthCountsStudentLoan", false],

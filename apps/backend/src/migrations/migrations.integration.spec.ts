@@ -38,6 +38,7 @@ import {
   AI_DATA_ACCESS_DOWN_REFUSAL,
 } from "./AddAiDataAccess1797930000000";
 import { AddBreathingRoomChoices1797960000000 } from "./AddBreathingRoomChoices1797960000000";
+import { AddBreathingRoomTarget1798472000000 } from "./AddBreathingRoomTarget1798472000000";
 import { AddBudgetEntryDates1798100000000 } from "./AddBudgetEntryDates1798100000000";
 import {
   AddBudgetEntryJointShare1795350000000,
@@ -2019,6 +2020,55 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  const targetColumn = async (): Promise<Array<unknown>> =>
+    ds.query(
+      `SELECT is_nullable FROM information_schema.columns
+        WHERE table_name = 'user_profiles' AND column_name = 'breathing_room_target_months'`,
+    );
+
+  const saveTarget = async (userId: string, months: number | null): Promise<void> => {
+    await ds.query(
+      "INSERT INTO user_profiles (user_id, breathing_room_target_months) VALUES ($1, $2)",
+      [userId, months],
+    );
+  };
+
+  describe("AddBreathingRoomTarget1798472000000 (the person's own target)", () => {
+    it("leaves existing profiles with none, and keeps 1 to 120 only", async () => {
+      await ds.runMigrations();
+      await runMigrationDown(new AddBreathingRoomTarget1798472000000());
+      await ds.query("INSERT INTO user_profiles (user_id) VALUES ('existing')");
+      await runUpInTransaction(new AddBreathingRoomTarget1798472000000());
+      await saveTarget("least", 1);
+      await saveTarget("most", 120);
+      expect(
+        await ds.query(
+          "SELECT user_id, breathing_room_target_months AS months FROM user_profiles ORDER BY user_id",
+        ),
+      ).toEqual([
+        { user_id: "existing", months: null },
+        { user_id: "least", months: 1 },
+        { user_id: "most", months: 120 },
+      ]);
+      await expect(saveTarget("zero", 0)).rejects.toThrow(
+        /CHK_user_profiles_breathing_room_target_months/,
+      );
+      await expect(saveTarget("over", 121)).rejects.toThrow(
+        /CHK_user_profiles_breathing_room_target_months/,
+      );
+    });
+
+    it("down drops the column, and up is idempotent before and after", async () => {
+      await ds.runMigrations();
+      await runUpInTransaction(new AddBreathingRoomTarget1798472000000());
+      expect(await targetColumn()).toEqual([{ is_nullable: "YES" }]);
+      await runMigrationDown(new AddBreathingRoomTarget1798472000000());
+      expect(await targetColumn()).toEqual([]);
+      await runUpInTransaction(new AddBreathingRoomTarget1798472000000());
+      expect(await targetColumn()).toEqual([{ is_nullable: "YES" }]);
+    });
+  });
+
   describe("AddNetWorthCountsPension1797700100000 (the pension choice)", () => {
     it("leaves pensions out for existing and new profiles, and refuses null", async () => {
       await ds.runMigrations();
@@ -2053,7 +2103,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
   const choiceColumns = async (): Promise<Array<string>> => {
     const rows: Array<{ column_name: string }> = await ds.query(
       `SELECT column_name FROM information_schema.columns
-        WHERE table_name = 'user_profiles' AND column_name LIKE 'breathing_room_%'
+        WHERE table_name = 'user_profiles' AND column_name LIKE 'breathing_room_%_ids'
         ORDER BY column_name`,
     );
     return rows.map((r) => r.column_name);

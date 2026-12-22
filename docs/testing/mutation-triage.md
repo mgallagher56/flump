@@ -4709,3 +4709,11 @@ Stryker on `packages/finance-engine/src/split-costs.ts`: 377 faults, 365 killed 
 | L310      | ArithmeticOperator `sum - side.pennies`                    | Equivalent | The total with its sign turned round, and only "is it zero" is asked                                                |
 | L313 (×3) | The filter on `owed` dropped, `true` or `>= 0`             | Equivalent | Extra rows are zero or below: they never match an amount owing, sort last, and stop the loop as an empty list would |
 | L336 (×2) | LogicalOperator `&&`, OptionalChaining dropped on `to`     | Equivalent | The balances add up to zero, so both sides run out together, and both lists are empty only together                 |
+
+## Breathing room target (22 December 2026)
+
+`--mutate src/breathing-room-target.ts` in `packages/finance-engine`: 50 faults, 49 killed, one survivor, equivalent.
+
+| Line | Fault                                                    | Class      | Reason                                                                             |
+| ---- | -------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------- |
+| L15  | ConditionalExpression `typeof value === "number"` → true | Equivalent | `Number.isInteger` is false for anything but a number. The test is there for types |
