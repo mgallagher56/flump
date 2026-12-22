@@ -1,6 +1,6 @@
 import { budgetMonthLabel, DATES } from "@flump/copy/budget";
 import type { BudgetMonth } from "@flump/finance-engine";
-import { controlProps, FormField, Select } from "@repo/ui";
+import { controlProps, FormField, InfoTip, Select } from "@repo/ui";
 import type { FC } from "react";
 import { monthAndYear } from "./BudgetMonthField.styles";
 
@@ -18,7 +18,10 @@ export interface BudgetMonthFieldProps {
   /** Prefix for the two lists' ids: `-month` and `-year` after it. */
   id: string;
   label: string;
-  hint?: string;
+  /** What the month means, behind an i beside the label (F14). */
+  info?: string;
+  /** Marks the label "(optional)". */
+  optional?: boolean;
   error?: string;
   /** "YYYY-MM", or null for none. */
   value: BudgetMonth | null;
@@ -37,7 +40,8 @@ export interface BudgetMonthFieldProps {
 export const BudgetMonthField: FC<BudgetMonthFieldProps> = ({
   id,
   label,
-  hint,
+  info,
+  optional = false,
   error,
   value,
   today,
@@ -63,12 +67,29 @@ export const BudgetMonthField: FC<BudgetMonthFieldProps> = ({
     onChange(`${nextYear}-${next}`);
   };
 
+  const infoId = `${id}-info`;
+
   return (
-    <FormField error={error} hint={hint} id={`${id}-month`} label={label}>
+    <FormField
+      error={error}
+      id={`${id}-month`}
+      label={label}
+      labelAddon={
+        info ? (
+          <InfoTip descriptionId={infoId} term={label}>
+            {info}
+          </InfoTip>
+        ) : undefined
+      }
+      optional={optional}
+    >
       {(field) => (
         <div className={monthAndYear()}>
           <Select
             {...controlProps(field)}
+            aria-describedby={
+              [field.describedBy, info ? infoId : undefined].filter(Boolean).join(" ") || undefined
+            }
             aria-label={`${label}, ${DATES.month.toLowerCase()}`}
             data-testid={`${id}-month`}
             options={MONTH_OPTIONS}
@@ -78,6 +99,9 @@ export const BudgetMonthField: FC<BudgetMonthFieldProps> = ({
           />
           <Select
             {...controlProps(field)}
+            aria-describedby={
+              [field.describedBy, info ? infoId : undefined].filter(Boolean).join(" ") || undefined
+            }
             aria-label={`${label}, ${DATES.year.toLowerCase()}`}
             data-testid={`${id}-year`}
             disabled={value === null}

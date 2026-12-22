@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   addBudgetMonths,
   budgetAmountInMonth,
+  budgetAmountUpdate,
   budgetDatesProblem,
   budgetLinesInMonth,
   budgetLineTiming,
@@ -109,5 +110,34 @@ describe("a line in a month", () => {
     expect(rows[0]).toBe(plain);
     const none = { ...plain, amountChanges: [] };
     expect(budgetLinesInMonth([none], "2027-04")[0]).toBe(none);
+  });
+});
+
+describe("budgetAmountUpdate", () => {
+  const rent = {
+    amountChanges: [
+      { month: "2027-09", amount: 950 },
+      { month: "2027-04", amount: 900 },
+    ],
+  };
+
+  it("writes the line's own amount until its first change is in force", () => {
+    expect(budgetAmountUpdate(rent, "2027-03", 800)).toEqual({ amount: 800 });
+    expect(budgetAmountUpdate({}, "2027-03", 800)).toEqual({ amount: 800 });
+  });
+
+  it("writes the change in force, and leaves the others as they are", () => {
+    expect(budgetAmountUpdate(rent, "2027-04", 910)).toEqual({
+      amountChanges: [
+        { month: "2027-04", amount: 910 },
+        { month: "2027-09", amount: 950 },
+      ],
+    });
+    expect(budgetAmountUpdate(rent, "2028-01", 999)).toEqual({
+      amountChanges: [
+        { month: "2027-04", amount: 900 },
+        { month: "2027-09", amount: 999 },
+      ],
+    });
   });
 });

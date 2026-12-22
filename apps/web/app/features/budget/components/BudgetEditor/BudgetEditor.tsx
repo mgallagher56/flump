@@ -2,6 +2,8 @@ import { addToLabel, deleteTitle, EDITOR, perFrequency } from "@flump/copy/budge
 import {
   applyBudgetEntryShare,
   BUDGET_ACCOUNT_LINK_CATEGORY,
+  budgetAmountInMonth,
+  budgetAmountUpdate,
   defaultIsEssential,
   INCOME_CATEGORY as INCOME,
   isBudgetAccountLink,
@@ -218,20 +220,25 @@ const EntryRow: FC<EntryRowProps> = ({
   month,
   canSetDates,
 }) => {
+  // The amount that counts this month: a change of amount already in force, else the entry's own.
+  const saved = budgetAmountInMonth(
+    { amount: toAmount(entry.amount), amountChanges: entry.amountChanges },
+    month,
+  );
   const [name, setName] = useState(entry.name);
-  const [amount, setAmount] = useState<number | null>(toAmount(entry.amount));
+  const [amount, setAmount] = useState<number | null>(saved);
   const [pendingEssential, setPendingEssential] = useState(false);
   const seenJoint = useSeenJoint(entry.ownership === "joint");
   // The latest typed amount, read on blur after CurrencyInput's own rounding has run.
-  const amountRef = useRef<number | null>(toAmount(entry.amount));
+  const amountRef = useRef<number | null>(saved);
 
   // A saved change (or a reload after a conflict) shows the saved value. A failed save leaves the
   // entry as it was, so what was typed stays for another try.
   useEffect(() => setName(entry.name), [entry.name]);
   useEffect(() => {
-    amountRef.current = toAmount(entry.amount);
-    setAmount(toAmount(entry.amount));
-  }, [entry.amount]);
+    amountRef.current = saved;
+    setAmount(saved);
+  }, [saved]);
 
   const saveName = () => {
     const trimmed = name.trim();
@@ -248,14 +255,14 @@ const EntryRow: FC<EntryRowProps> = ({
     const next = amountRef.current;
     if (next === null) {
       // A cleared amount is not a change: show the saved amount again and save nothing.
-      amountRef.current = toAmount(entry.amount);
-      setAmount(toAmount(entry.amount));
+      amountRef.current = saved;
+      setAmount(saved);
       return;
     }
-    if (next === toAmount(entry.amount)) {
+    if (next === saved) {
       return;
     }
-    void onSave(entry.id, { amount: next });
+    void onSave(entry.id, budgetAmountUpdate(entry, month, next));
   };
 
   return (
@@ -391,7 +398,7 @@ interface LinkedEntryRowProps {
     onChange: (ownership: "sole" | "joint", sharePercent: number | null) => void;
   };
   /** Saves the person's own pay entry in place of the take-home from the profile. */
-  onOverrideTakeHome: (amount: number) => Promise<boolean>;
+  onOverrideTakeHome: (amount: number, endMonth: BudgetMonth | null) => Promise<boolean>;
   onSaveHousing?: (monthly: number) => Promise<void>;
   /**
    * Unlinks the row the person linked (`entry.linkedRowId`): its figure becomes their own, typed
@@ -474,7 +481,7 @@ const LinkedEntryRow: FC<LinkedEntryRowProps> = ({
       return;
     }
     if (isTakeHome) {
-      await onOverrideTakeHome(next);
+      await onOverrideTakeHome(next, entry.endMonth ?? null);
       return;
     }
     try {
@@ -1097,7 +1104,8 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
 
   // Typing over the linked take-home saves the person's own pay (owner item 7): back on the row it
   // replaced, unlinked, when there is one, else as a new entry. Either way it is then their figure.
-  const overrideTakeHome = (amount: number) => {
+  // An entry of theirs that starts later still takes over from it when it did before.
+  const overrideTakeHome = (amount: number, endMonth: BudgetMonth | null) => {
     const replaced = entries.find((e) => shadowedIds.includes(e.id) && e.linkKind === "take_home");
     if (replaced) {
       return save(replaced.id, { amount, linkKind: null });
@@ -1109,6 +1117,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
       isEssential: true,
       ownership: "sole",
       sharePercent: null,
+      dates: endMonth ? { ...NO_BUDGET_DATES, endMonth } : undefined,
     });
   };
 
@@ -1355,7 +1364,10 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
             <p>
               {toRemove.name},{" "}
               <span className={figure()}>
-                {formatCurrency(toAmount(toRemove.amount), { maximumFractionDigits: 0 })}
+                {formatCurrency(
+                  budgetAmountInMonth({ ...toRemove, amount: toAmount(toRemove.amount) }, month),
+                  { maximumFractionDigits: 0 },
+                )}
               </span>{" "}
               {perFrequency(toRemove.frequency)}, {EDITOR.deleteTail}
             </p>

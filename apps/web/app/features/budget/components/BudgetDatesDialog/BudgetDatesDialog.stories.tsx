@@ -36,7 +36,7 @@ export const Problems: Story = {
   play: async () => {
     await userEvent.click(screen.getAllByRole("button", { name: "Save dates" })[0]);
     await expect(
-      screen.getAllByText("The last month must be the first month or later")[0],
-    ).toBeVisible();
+      (await screen.findAllByText("The last month must be the first month or later."))[0],
+    ).toBeInTheDocument();
   },
 };

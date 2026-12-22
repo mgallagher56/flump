@@ -52,6 +52,16 @@ describe("EntryDates", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove dates, Nursery" }));
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(NO_BUDGET_DATES));
     expect(screen.queryByRole("dialog")).toBeNull();
+    view.rerender(
+      <EntryDates
+        canSetDates={false}
+        entry={plain}
+        idPrefix="row"
+        month="2026-12"
+        onSave={onSave}
+      />,
+    );
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Dates removed."));
   });
 
   it("offers nothing on a line Flump adds itself, and says when it gives way", () => {

@@ -722,6 +722,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
             deleting={deletingId === e.id}
             entry={e}
             linked={linkedFor(e)}
+            month={month}
             onDelete={setPendingDeleteId}
             onUpdate={localUpdate}
           />

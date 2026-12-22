@@ -1,7 +1,7 @@
 import { budgetDatesText, DATES } from "@flump/copy/budget";
 import type { BudgetMonth } from "@flump/finance-engine";
 import { Button } from "@repo/ui";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import type { BudgetEntry } from "~/types/budget";
 import { BudgetDatesDialog, NO_BUDGET_DATES } from "../BudgetDatesDialog/BudgetDatesDialog";
@@ -37,9 +37,21 @@ export const EntryDates: FC<EntryDatesProps> = ({
 }) => {
   const [open, setOpen] = useState(false);
   const [removing, setRemoving] = useState(false);
+  // Said in place of the button that has gone, and focused, so focus never falls to the page.
+  const [removed, setRemoved] = useState(false);
+  const removedRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (removed) {
+      removedRef.current?.focus();
+    }
+  }, [removed]);
   const text = budgetDatesText({ ...entry, madeFromSavedFigure: !onSave }, month);
   if (!text && !(canSetDates && onSave)) {
-    return null;
+    return removed ? (
+      <span className={entryDates()} ref={removedRef} tabIndex={-1}>
+        {DATES.removed}
+      </span>
+    ) : null;
   }
 
   const remove = async () => {
@@ -47,8 +59,9 @@ export const EntryDates: FC<EntryDatesProps> = ({
       return;
     }
     setRemoving(true);
-    await onSave(NO_BUDGET_DATES);
+    const done = await onSave(NO_BUDGET_DATES);
     setRemoving(false);
+    setRemoved(done);
   };
   const label = canSetDates ? (text ? DATES.change : DATES.add) : DATES.remove;
 

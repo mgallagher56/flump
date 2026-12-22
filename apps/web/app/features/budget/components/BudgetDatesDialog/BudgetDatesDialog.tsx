@@ -60,7 +60,21 @@ interface DatesErrors {
   amounts: Map<number, string>;
 }
 
-const NO_ERRORS: DatesErrors = { months: new Map(), amounts: new Map() };
+/** The id of the first control with an error, in the order they show. */
+function firstErrorId(errors: DatesErrors, drafts: ReadonlyArray<ChangeDraft>): string | null {
+  if (errors.end) {
+    return "budget-dates-end-month";
+  }
+  for (const { key } of drafts) {
+    if (errors.months.has(key)) {
+      return `budget-dates-change-${key}-month`;
+    }
+    if (errors.amounts.has(key)) {
+      return `budget-dates-amount-${key}`;
+    }
+  }
+  return null;
+}
 
 /** What stops the dates from being saved, each beside its own field, by the engine's one rule. */
 function findErrors(
@@ -114,7 +128,15 @@ export const BudgetDatesDialog: FC<BudgetDatesDialogProps> = ({
     initial.amountChanges.map((change, key) => ({ key, ...change })),
   );
   const nextKey = useRef(initial.amountChanges.length);
-  const [errors, setErrors] = useState<DatesErrors>(NO_ERRORS);
+  // Errors show once Save was pressed, then follow each edit, so one goes when it is put right and
+  // the others stay. A change added since is not told off before it is filled in.
+  const [checked, setChecked] = useState<ReadonlySet<number> | null>(null);
+  const errors = findErrors(
+    startMonth,
+    endMonth,
+    checked ? drafts.filter(({ key }) => checked.has(key)) : [],
+  );
+  const endError = checked ? errors.end : undefined;
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   // The control to focus once it is on the page: a new change's month, or "Add a change" after one
@@ -134,12 +156,10 @@ export const BudgetDatesDialog: FC<BudgetDatesDialogProps> = ({
   };
 
   const editChange = (key: number, update: Partial<ChangeDraft>) => {
-    setErrors(NO_ERRORS);
     setDrafts((prev) => prev.map((draft) => (draft.key === key ? { ...draft, ...update } : draft)));
   };
 
   const removeChange = (key: number) => {
-    setErrors(NO_ERRORS);
     focusNext.current = "budget-dates-add-change";
     setDrafts((prev) => prev.filter((draft) => draft.key !== key));
   };
@@ -153,8 +173,10 @@ export const BudgetDatesDialog: FC<BudgetDatesDialogProps> = ({
       return;
     }
     const found = findErrors(startMonth, endMonth, drafts);
-    setErrors(found);
-    if (found.end || found.months.size > 0 || found.amounts.size > 0) {
+    setChecked(new Set(drafts.map(({ key }) => key)));
+    const firstError = firstErrorId(found, drafts);
+    if (firstError) {
+      document.getElementById(firstError)?.focus();
       return;
     }
     setSaving(true);
@@ -191,26 +213,26 @@ export const BudgetDatesDialog: FC<BudgetDatesDialogProps> = ({
       <form className={datesForm()} noValidate onSubmit={(event) => void submit(event)}>
         <BudgetMonthField
           emptyLabel={DATES.noMonth}
-          hint={DATES.startsHint}
+          info={DATES.startsInfo}
           id="budget-dates-start"
           label={DATES.starts}
+          optional
           today={today}
           value={startMonth}
           onChange={(month) => {
-            setErrors(NO_ERRORS);
             setStartMonth(month);
           }}
         />
         <BudgetMonthField
           emptyLabel={DATES.noMonth}
-          error={errors.end}
-          hint={DATES.endsHint}
+          error={endError}
+          info={DATES.endsInfo}
           id="budget-dates-end"
           label={DATES.ends}
+          optional
           today={today}
           value={endMonth}
           onChange={(month) => {
-            setErrors(NO_ERRORS);
             setEndMonth(month);
           }}
         />
@@ -222,42 +244,44 @@ export const BudgetDatesDialog: FC<BudgetDatesDialogProps> = ({
             <>
               {drafts.length > 0 ? (
                 <ul aria-labelledby="budget-dates-changes-heading" className={slots.list}>
-                  {drafts.map(({ key, month, amount }) => (
-                    <li className={slots.item} key={key}>
-                      <BudgetMonthField
-                        emptyLabel={DATES.chooseMonth}
-                        error={errors.months.get(key)}
-                        id={`budget-dates-change-${key}`}
-                        label={DATES.from}
-                        today={today}
-                        value={month}
-                        onChange={(next) => editChange(key, { month: next })}
-                      />
-                      <FormField
-                        error={errors.amounts.get(key)}
-                        id={`budget-dates-amount-${key}`}
-                        label={DATES.newAmount}
-                      >
-                        {(field) => (
-                          <CurrencyInput
-                            {...controlProps(field)}
-                            value={amount}
-                            onValueChange={(next) => editChange(key, { amount: next })}
-                          />
-                        )}
-                      </FormField>
-                      <div className={slots.foot}>
-                        <Button
-                          data-testid={`budget-dates-remove-change-${key}`}
-                          id={`budget-dates-remove-change-${key}`}
-                          size="sm"
-                          type="button"
-                          variant="ghost"
-                          onClick={() => removeChange(key)}
+                  {drafts.map(({ key, month, amount }, index) => (
+                    <li key={key}>
+                      <fieldset aria-label={DATES.changeNumber(index + 1)} className={slots.item}>
+                        <BudgetMonthField
+                          emptyLabel={DATES.chooseMonth}
+                          error={errors.months.get(key)}
+                          id={`budget-dates-change-${key}`}
+                          label={DATES.from}
+                          today={today}
+                          value={month}
+                          onChange={(next) => editChange(key, { month: next })}
+                        />
+                        <FormField
+                          error={errors.amounts.get(key)}
+                          id={`budget-dates-amount-${key}`}
+                          label={DATES.newAmount}
                         >
-                          {DATES.removeChange}
-                        </Button>
-                      </div>
+                          {(field) => (
+                            <CurrencyInput
+                              {...controlProps(field)}
+                              value={amount}
+                              onValueChange={(next) => editChange(key, { amount: next })}
+                            />
+                          )}
+                        </FormField>
+                        <div className={slots.foot}>
+                          <Button
+                            data-testid={`budget-dates-remove-change-${key}`}
+                            id={`budget-dates-remove-change-${key}`}
+                            size="sm"
+                            type="button"
+                            variant="ghost"
+                            onClick={() => removeChange(key)}
+                          >
+                            {DATES.removeChange}
+                          </Button>
+                        </div>
+                      </fieldset>
                     </li>
                   ))}
                 </ul>
@@ -286,7 +310,12 @@ export const BudgetDatesDialog: FC<BudgetDatesDialogProps> = ({
           <Button type="button" variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button id="budget-dates-save" pending={saving} type="submit">
+          <Button
+            data-testid="budget-dates-save"
+            id="budget-dates-save"
+            pending={saving}
+            type="submit"
+          >
             {DATES.save}
           </Button>
         </FormActions>

@@ -445,6 +445,8 @@ export const DATES = {
   add: "Add dates",
   change: "Change dates",
   remove: "Remove dates",
+  /** In place of the button once they are gone. */
+  removed: "Dates removed.",
   title: (name: string) => (name ? `Dates for ${name}` : "Dates for this entry"),
   description: "Set these only if this entry starts, ends or changes amount in a month you know.",
   month: "Month",
@@ -452,14 +454,16 @@ export const DATES = {
   noMonth: "No month",
   chooseMonth: "Choose a month",
   starts: "Starts",
-  startsHint: "The first month it counts, in full.",
+  startsInfo: "The first month it counts, in full. Leave it empty if it already does.",
   ends: "Ends",
-  endsHint: "The last month it counts, in full.",
+  endsInfo: "The last month it counts, in full. Leave it empty if it has no end.",
   changes: "Changes of amount",
   addChange: "Add a change",
   from: "From",
   newAmount: "New amount",
   removeChange: "Remove this change",
+  /** Names each change for a screen reader: "Change 2". */
+  changeNumber: (position: number) => `Change ${position}`,
   /** A linked line's amount lives on its own page, so it holds no changes here. */
   linkedAmount: "The amount comes from your saved details, so it changes when they do.",
   save: "Save dates",
@@ -468,11 +472,11 @@ export const DATES = {
 
 /** What is wrong with a line's dates, beside the field it is about. */
 export const DATES_PROBLEM: Record<BudgetDatesProblem | "amount", string> = {
-  month: "Choose a month",
-  order: "The last month must be the first month or later",
-  changeOutside: "This must be after the first month and no later than the last month",
-  changeTwice: "There is already a change in this month",
-  amount: "Enter an amount",
+  month: "Choose a month.",
+  order: "The last month must be the first month or later.",
+  changeOutside: "This must be after the first month and no later than the last month.",
+  changeTwice: "There is already a change in this month.",
+  amount: "Enter an amount.",
 };
 
 /**

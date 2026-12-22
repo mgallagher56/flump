@@ -78,20 +78,26 @@ describe("BudgetDatesDialog", () => {
     );
     expect(screen.getByLabelText("Ends, month").getAttribute("aria-invalid")).toBe("true");
     expect(screen.getByLabelText("Starts, month").getAttribute("aria-invalid")).toBeNull();
-    // Putting it right clears the message.
+    // Focus goes to it, and putting it right clears the message.
+    expect(document.activeElement).toBe(screen.getByLabelText("Ends, month"));
     choose("Ends, year", "2028");
     expect(screen.queryByRole("alert")).toBeNull();
 
+    // A change added since the last try is not told off before it is filled in.
     addChange();
+    expect(screen.queryByRole("alert")).toBeNull();
     save();
+    expect(document.activeElement).toBe(screen.getByLabelText("From, month"));
     expect(screen.getAllByRole("alert").map((alert) => alert.textContent)).toEqual([
-      "Choose a month",
-      "Enter an amount",
+      "Choose a month.",
+      "Enter an amount.",
     ]);
     // The first month itself: the entry's own amount would never count.
     choose("From, month", "06");
     choose("From, year", "2027");
+    // The month is still wrong, so it still says so while the amount is put right.
     fireEvent.change(screen.getByLabelText("New amount"), { target: { value: "10" } });
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
     save();
     expect(screen.getByRole("alert").textContent).toContain(
       "This must be after the first month and no later than the last month",

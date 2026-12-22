@@ -132,6 +132,27 @@ export function budgetAmountInMonth(
 }
 
 /**
+ * What saving a new amount for a month writes: the change in force then, or the line's own amount
+ * while none is. So an amount typed on a row is the one that counts this month, and the months
+ * before and after keep theirs.
+ */
+export function budgetAmountUpdate(
+  line: Pick<BudgetLineDates, "amountChanges">,
+  month: BudgetMonth,
+  amount: number,
+): { amount: number } | { amountChanges: Array<BudgetAmountChange> } {
+  const changes = sortedAmountChanges(line.amountChanges ?? []);
+  const inForce = changes.filter((change) => change.month <= month).at(-1);
+  return inForce
+    ? {
+        amountChanges: changes.map((change) =>
+          change === inForce ? { month: change.month, amount } : change,
+        ),
+      }
+    : { amount };
+}
+
+/**
  * The line at its amount in a month, whether or not it is running then. The result holds no
  * changes, so its amount is never worked out twice. A line with none is returned as it is.
  */
