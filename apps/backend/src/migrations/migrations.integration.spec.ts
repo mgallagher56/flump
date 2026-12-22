@@ -68,6 +68,7 @@ import {
 } from "./AddRevenueCatCustomerDeletions1798000000000";
 import { AddUserIdIndexes1794358100000, USER_ID_INDEXES } from "./AddUserIdIndexes1794358100000";
 import { AddWellbeingAnswers1795740000000 } from "./AddWellbeingAnswers1795740000000";
+import { AllowPayTwiceAMonth1798420000000 } from "./AllowPayTwiceAMonth1798420000000";
 import {
   ApproveMcpOAuthConnections1797950000000,
   MCP_OAUTH_APPROVAL_DOWN_REFUSAL,
@@ -2236,6 +2237,42 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       await expect(ds.query(`SELECT pay_day_amount FROM user_profiles`)).rejects.toThrow(
         /pay_day_amount/,
       );
+    });
+  });
+
+  describe("AllowPayTwiceAMonth1798420000000", () => {
+    it("takes pay twice a month, runs again, and still refuses an unknown frequency", async () => {
+      await ds.runMigrations();
+      await runMigrationDown(new AllowPayTwiceAMonth1798420000000());
+      await ds.query(`INSERT INTO user_profiles (user_id, pay_frequency) VALUES ('u1', 'weekly')`);
+      const toTwice = `UPDATE user_profiles SET pay_frequency = 'twice-monthly'`;
+      await expect(ds.query(toTwice)).rejects.toThrow(/CHK_user_profiles_pay/);
+      await runUpInTransaction(new AllowPayTwiceAMonth1798420000000());
+      await runUpInTransaction(new AllowPayTwiceAMonth1798420000000());
+      await ds.query(toTwice);
+      await expect(ds.query(`UPDATE user_profiles SET pay_frequency = 'daily'`)).rejects.toThrow(
+        /CHK_user_profiles_pay/,
+      );
+      await expect(ds.query(`UPDATE user_profiles SET hourly_rate = -1`)).rejects.toThrow(
+        /CHK_user_profiles_pay/,
+      );
+    });
+
+    it("down turns pay twice a month monthly, keeping the salary and no amount", async () => {
+      await ds.runMigrations();
+      await ds.query(
+        `INSERT INTO user_profiles (user_id, pay_frequency, annual_salary, pay_day_amount)
+         VALUES ('u1', 'twice-monthly', 24000, 1000), ('u2', 'weekly', 27040, 520)`,
+      );
+      await runMigrationDown(new AllowPayTwiceAMonth1798420000000());
+      expect(
+        await ds.query(
+          `SELECT pay_frequency, annual_salary, pay_day_amount FROM user_profiles ORDER BY user_id`,
+        ),
+      ).toEqual([
+        { pay_frequency: "monthly", annual_salary: "24000.00", pay_day_amount: null },
+        { pay_frequency: "weekly", annual_salary: "27040.00", pay_day_amount: "520.00" },
+      ]);
     });
   });
 

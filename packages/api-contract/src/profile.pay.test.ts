@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { PAY_BASES, PAY_FREQUENCIES } from "@flump/finance-engine";
+import { API_PAY_FREQUENCIES, PAY_BASES } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
 import {
   AgentUpdateProfileFinanceRequest,
@@ -11,8 +11,17 @@ import {
 
 describe("pay frequency and basis on the wire", () => {
   it("lists the same choices as the engine", () => {
-    expect(PayFrequency.options).toEqual([...PAY_FREQUENCIES]);
+    expect(PayFrequency.options).toEqual([...API_PAY_FREQUENCIES]);
     expect(PayBasis.options).toEqual([...PAY_BASES]);
+  });
+
+  it("never names pay twice a month in payFrequency, which an installed app would refuse", () => {
+    // The four values the apps already installed know. Adding one here breaks them.
+    expect(PayFrequency.options).toEqual(["monthly", "four-weekly", "fortnightly", "weekly"]);
+    const twice = { payFrequency: "monthly", paidTwiceAMonth: true };
+    expect(UpdateProfileRequest.safeParse(twice).data).toEqual(twice);
+    expect(AgentUpdateProfileFinanceRequest.safeParse(twice).data).toEqual(twice);
+    expect(UpdateProfileRequest.safeParse({ paidTwiceAMonth: "yes" }).success).toBe(false);
   });
 
   it("accepts hourly answers and refuses hours outside a week", () => {

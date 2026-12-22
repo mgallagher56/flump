@@ -23,6 +23,7 @@ const profile = {
   employmentType: "employed",
   annualSalary: 42_000,
   payFrequency: "monthly",
+  paidTwiceAMonth: false,
   payBasis: "salary",
   hourlyRate: null,
   usualHoursAWeek: null,

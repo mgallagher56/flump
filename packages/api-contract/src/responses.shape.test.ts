@@ -50,6 +50,7 @@ describe("response shapes", () => {
         "netWorthCountsProperty",
         "netWorthCountsStudentLoan",
         "onboardingCompleted",
+        "paidTwiceAMonth",
         "partnerMode",
         "payBasis",
         "payDayAmount",

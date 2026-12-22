@@ -29056,6 +29056,10 @@
                     "onboardingCompleted": {
                       "type": "boolean"
                     },
+                    "paidTwiceAMonth": {
+                      "default": false,
+                      "type": "boolean"
+                    },
                     "partnerMode": {
                       "default": false,
                       "type": "boolean"
@@ -29199,6 +29203,7 @@
                     "employmentType",
                     "annualSalary",
                     "payFrequency",
+                    "paidTwiceAMonth",
                     "payBasis",
                     "hourlyRate",
                     "usualHoursAWeek",
@@ -29592,6 +29597,9 @@
                     "type": "boolean"
                   },
                   "onboardingCompleted": {
+                    "type": "boolean"
+                  },
+                  "paidTwiceAMonth": {
                     "type": "boolean"
                   },
                   "partnerMode": {
@@ -29991,6 +29999,10 @@
                     "onboardingCompleted": {
                       "type": "boolean"
                     },
+                    "paidTwiceAMonth": {
+                      "default": false,
+                      "type": "boolean"
+                    },
                     "partnerMode": {
                       "default": false,
                       "type": "boolean"
@@ -30134,6 +30146,7 @@
                     "employmentType",
                     "annualSalary",
                     "payFrequency",
+                    "paidTwiceAMonth",
                     "payBasis",
                     "hourlyRate",
                     "usualHoursAWeek",
@@ -30547,6 +30560,10 @@
                     "onboardingCompleted": {
                       "type": "boolean"
                     },
+                    "paidTwiceAMonth": {
+                      "default": false,
+                      "type": "boolean"
+                    },
                     "partnerMode": {
                       "default": false,
                       "type": "boolean"
@@ -30690,6 +30707,7 @@
                     "employmentType",
                     "annualSalary",
                     "payFrequency",
+                    "paidTwiceAMonth",
                     "payBasis",
                     "hourlyRate",
                     "usualHoursAWeek",
@@ -31846,6 +31864,10 @@
                         "onboardingCompleted": {
                           "type": "boolean"
                         },
+                        "paidTwiceAMonth": {
+                          "default": false,
+                          "type": "boolean"
+                        },
                         "partnerMode": {
                           "default": false,
                           "type": "boolean"
@@ -31989,6 +32011,7 @@
                         "employmentType",
                         "annualSalary",
                         "payFrequency",
+                        "paidTwiceAMonth",
                         "payBasis",
                         "hourlyRate",
                         "usualHoursAWeek",
@@ -35014,6 +35037,10 @@
                         "onboardingCompleted": {
                           "type": "boolean"
                         },
+                        "paidTwiceAMonth": {
+                          "default": false,
+                          "type": "boolean"
+                        },
                         "partnerMode": {
                           "default": false,
                           "type": "boolean"
@@ -35157,6 +35184,7 @@
                         "employmentType",
                         "annualSalary",
                         "payFrequency",
+                        "paidTwiceAMonth",
                         "payBasis",
                         "hourlyRate",
                         "usualHoursAWeek",

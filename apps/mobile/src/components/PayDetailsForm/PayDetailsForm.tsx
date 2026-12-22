@@ -17,6 +17,7 @@ import type { PayEntry } from "@flump/copy/pay";
 import {
   amountPerPayDay,
   annualFromPayDay,
+  apiPayFrequency,
   annualPayFromHourlyRate,
   MAX_HOURLY_RATE,
   MAX_HOURS_A_WEEK,
@@ -71,6 +72,7 @@ export type PayDetailsUpdate = Pick<
   | "annualSalary"
   | "monthlyTakeHome"
   | "payFrequency"
+  | "paidTwiceAMonth"
   | "payBasis"
   | "hourlyRate"
   | "usualHoursAWeek"
@@ -294,7 +296,7 @@ export function PayDetailsForm({
       update.monthlyTakeHome = takeHome;
     }
     if (changed.has("payFrequency")) {
-      update.payFrequency = frequency;
+      Object.assign(update, apiPayFrequency(frequency));
     }
     if (hourly) {
       // Sent together, so the server works the salary out from this rate and these hours.
@@ -320,7 +322,7 @@ export function PayDetailsForm({
         changed.has("payBasis") || changed.has("payDayAmount") || changed.has("payFrequency");
       if (payDayChanged && amount !== null) {
         update.payBasis = "salary";
-        update.payFrequency = frequency;
+        Object.assign(update, apiPayFrequency(frequency));
         update.payDayAmount = amount;
         update.annualSalary = annualFromPayDay(amount, frequency);
       }

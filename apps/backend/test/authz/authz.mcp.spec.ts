@@ -938,9 +938,9 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
       ]);
       await h.dataSource.query(
         `INSERT INTO "user_profiles" ("user_id", "first_name", "last_name", "annual_salary",
-                                      "student_loan_plans", "tax_region")
-         VALUES ($1, 'Ada', 'Lovelace', 41000, '', 'WALES'),
-                ($2, 'Bea', 'Other', 99000, 'PLAN_1', 'SCOTLAND')`,
+                                      "student_loan_plans", "tax_region", "pay_frequency")
+         VALUES ($1, 'Ada', 'Lovelace', 41000, '', 'WALES', 'twice-monthly'),
+                ($2, 'Bea', 'Other', 99000, 'PLAN_1', 'SCOTLAND', 'weekly')`,
         [USER_A, USER_B],
       );
       await h.dataSource.query(
@@ -953,6 +953,9 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
       expect(mine.profile).toMatchObject({
         annualSalary: 41_000,
         taxRegion: "WALES",
+        // Stored as one value, told as the API's two.
+        payFrequency: "monthly",
+        paidTwiceAMonth: true,
         // '' is "no student loan".
         studentLoanPlans: [],
       });
@@ -970,7 +973,9 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
         "monthlyHousingCost",
         "monthlyOtherOutgoings",
         "monthlyTakeHome",
+        "paidTwiceAMonth",
         "payBasis",
+        "payDayAmount",
         "payFrequency",
         "pensionEmployerPercent",
         "pensionPercent",
@@ -991,7 +996,11 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
       });
       const theirs = await provider().getEditableDetails(USER_B);
       expect(theirs.retirementPlan).toMatchObject({ retirementAge: 61, targetYearlyGbp: 50_000 });
-      expect(theirs.profile?.annualSalary).toBe(99_000);
+      expect(theirs.profile).toMatchObject({
+        annualSalary: 99_000,
+        payFrequency: "weekly",
+        paidTwiceAMonth: false,
+      });
     });
 
     it("getEditableDetails gives only the caller's own accounts and budget lines a plan names", async () => {

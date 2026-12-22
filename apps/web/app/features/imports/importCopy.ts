@@ -315,6 +315,7 @@ const FIELD_LABEL = new Map([
   ["employmentType", "Employment type"],
   ["annualSalary", "Yearly salary before tax"],
   ["payFrequency", "How often you are paid"],
+  ["paidTwiceAMonth", "Paid twice a month"],
   ["payBasis", "Your pay is set by"],
   ["usualHoursAWeek", "Usual hours a week"],
   ["payDayAmount", "Pay each pay day, before tax"],

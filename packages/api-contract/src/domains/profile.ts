@@ -72,7 +72,10 @@ const IntrosSeen = z
   .max(INTRO_KEYS.length)
   .refine((keys) => new Set(keys).size === keys.length, { message: "Each intro may appear once." });
 
-/** How often pay arrives (finance-engine PAY_FREQUENCIES). "four-weekly" is every 4 weeks. */
+/**
+ * How often pay arrives (finance-engine API_PAY_FREQUENCIES). "four-weekly" is every 4 weeks. Pay
+ * twice a month is "monthly" with `paidTwiceAMonth`: an installed app refuses any other value here.
+ */
 export const PayFrequency = z.enum(["monthly", "four-weekly", "fortnightly", "weekly"]);
 export type PayFrequency = z.infer<typeof PayFrequency>;
 
@@ -218,6 +221,12 @@ export const UpdateProfileRequest = z.strictObject({
   annualSalary: Money.nullish(),
   /** How often pay arrives; the salary stays a yearly figure. */
   payFrequency: PayFrequency.optional(),
+  /**
+   * True: pay arrives twice a month, 24 pay days a year (payFrequency is then "monthly", sent or
+   * not). false ends it. Not sent, "monthly" on its own leaves pay twice a month as it is, since an
+   * older app is shown "monthly" and sends it back; with a payDayAmount it means 12 pay days.
+   */
+  paidTwiceAMonth: z.boolean().optional(),
   /** "hourly": the salary is worked out from the hourly rate and hours, never typed. */
   payBasis: PayBasis.optional(),
   hourlyRate: HourlyRate.nullish(),
@@ -298,8 +307,8 @@ export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequest>;
  * - birthYear: the current age the pension, retirement and State Pension figures start from.
  * - employmentType: whether pay is taxed through PAYE or Self Assessment, and the pension pages.
  * - annualSalary: take-home pay, Income Tax, National Insurance and workplace pension figures.
- * - payFrequency, payBasis, hourlyRate, usualHoursAWeek, payDayAmount: how the person is paid,
- *   which sets the salary for hourly pay and pay typed per pay day, and the pay day figures.
+ * - payFrequency, paidTwiceAMonth, payBasis, hourlyRate, usualHoursAWeek, payDayAmount: how the
+ *   person is paid, which sets the salary for hourly pay and pay typed per pay day, and the pay day figures.
  * - monthlyTakeHome: the take-home pay the budget uses when no salary is saved.
  * - secondIncomeMonthly: other income each month, counted in the financial picture.
  * - hasRentalIncome, rentalIncomeMonthly: rental income each month, counted the same way.
@@ -324,6 +333,7 @@ export const PROFILE_FINANCE_FIELDS = [
   "employmentType",
   "annualSalary",
   "payFrequency",
+  "paidTwiceAMonth",
   "payBasis",
   "hourlyRate",
   "usualHoursAWeek",
@@ -395,6 +405,7 @@ export const AgentUpdateProfileFinanceRequest = UpdateProfileRequest.pick({
   employmentType: true,
   annualSalary: true,
   payFrequency: true,
+  paidTwiceAMonth: true,
   payBasis: true,
   hourlyRate: true,
   usualHoursAWeek: true,
@@ -473,6 +484,11 @@ export const UserProfileDto = z.strictObject({
   annualSalary: NullableAmount,
   /** How often pay arrives. An older backend sends none: monthly, as every salary was then. */
   payFrequency: PayFrequency.default("monthly"),
+  /**
+   * Pay arrives twice a month (24 pay days a year), with payFrequency "monthly". An older backend
+   * sends none: false, as it could not save it.
+   */
+  paidTwiceAMonth: z.boolean().default(false),
   /**
    * "hourly": annualSalary is worked out by the server from the hourly rate and hours. An older
    * backend sends none: a salary, as every salary was then.

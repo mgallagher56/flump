@@ -212,6 +212,7 @@ export const PAY_DETAILS = {
 /** How often pay arrives (finance-engine PAY_FREQUENCIES). */
 export const PAY_FREQUENCY_OPTIONS = [
   { value: "monthly", label: "Every month" },
+  { value: "twice-monthly", label: "Twice a month" },
   { value: "four-weekly", label: "Every 4 weeks" },
   { value: "fortnightly", label: "Every 2 weeks" },
   { value: "weekly", label: "Every week" },
@@ -238,6 +239,7 @@ export type PayEntry = (typeof PAY_ENTRY_OPTIONS)[number]["value"];
 /** The amount's label by how often pay arrives, so it says the period and that it is before tax. */
 const PAY_DAY_AMOUNT_LABELS: Record<PayFrequency, string> = {
   monthly: "Pay each month, before tax",
+  "twice-monthly": "Pay each pay day, before tax",
   "four-weekly": "Pay every 4 weeks, before tax",
   fortnightly: "Pay every 2 weeks, before tax",
   weekly: "Pay each week, before tax",
@@ -256,6 +258,7 @@ export const payDayAmountHint = (year: number | null, payDays: number) =>
 /** One pay day's figure, after the amount: "£520 a week". */
 export const PER_PAY_DAY: Record<PayFrequency, string> = {
   monthly: "a month",
+  "twice-monthly": "twice a month",
   "four-weekly": "every 4 weeks",
   fortnightly: "every 2 weeks",
   weekly: "a week",
@@ -279,13 +282,17 @@ export const hourlyPayHint = (
     frequency === "monthly" ? "" : ` That is ${pounds(perPayDay)} ${PER_PAY_DAY[frequency]}.`
   }`;
 
-/** The line in the take-home details, for pay every week, 2 weeks or 4 weeks. */
+/** The line in the take-home details, for pay that is not monthly. */
 export const payDayLine = (figures: PayDayFigures) =>
   `Each pay day: about ${pounds(figures.takeHome)} take-home ${PER_PAY_DAY[figures.frequency]}.`;
 
 /** Under that line. */
 export const PAY_DAY_AVERAGE_NOTE =
   "Some months have an extra pay day, so the monthly figures are for an average month.";
+
+/** The note under a pay day's line, or null: pay twice a month brings 2 pay days in every month. */
+export const payDayNote = (figures: Pick<PayDayFigures, "frequency">) =>
+  figures.frequency === "twice-monthly" ? null : PAY_DAY_AVERAGE_NOTE;
 
 /** Employment types. */
 export const EMPLOYMENT_TYPE_OPTIONS = [

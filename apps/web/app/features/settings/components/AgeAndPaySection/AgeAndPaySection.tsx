@@ -21,7 +21,8 @@ import {
   MAX_HOURS_A_WEEK,
   MAX_PAY_DAY_AMOUNT,
   PAY_DAYS_A_YEAR,
-  payFrequencyOrMonthly,
+  apiPayFrequency,
+  payFrequencyFromApi,
   salaryFromHourlyAnswers,
   savedPensionRate,
 } from "@flump/finance-engine";
@@ -120,7 +121,7 @@ const valuesFromProfile = (profile: UserProfile): AgeAndPayValues => ({
   employmentType: profile.employmentType ?? null,
   annualSalary: profile.annualSalary ?? null,
   monthlyTakeHome: profile.monthlyTakeHome ?? null,
-  payFrequency: payFrequencyOrMonthly(profile.payFrequency),
+  payFrequency: payFrequencyFromApi(profile),
   payBasis: profile.payBasis === "hourly" ? "hourly" : "salary",
   hourlyRate: profile.hourlyRate ?? null,
   usualHoursAWeek: profile.usualHoursAWeek ?? null,
@@ -184,6 +185,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
   const [salary, setSalary] = useState<number | null>(initial.annualSalary);
   const [takeHome, setTakeHome] = useState<number | null>(initial.monthlyTakeHome);
   const [payFrequency, setPayFrequency] = useState<PayFrequency>(initial.payFrequency);
+  const twiceAMonthHeld = useRef(initial.payFrequency === "twice-monthly");
   const [payEntry, setPayEntry] = useState<PayEntry>(payEntryOf(initial));
   const [hourlyRate, setHourlyRate] = useState<number | null>(initial.hourlyRate);
   const [hours, setHours] = useState<number | null>(initial.usualHoursAWeek);
@@ -263,7 +265,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
    * ends (Enter then leaving the field) is not repeated. On failure only this change goes back, to
    * what the other saves leave there.
    */
-  const saveFields = async (patch: Partial<AgeAndPayValues>, sent: UserProfileUpdate = patch) => {
+  const saveFields = async (patch: Partial<AgeAndPayValues>, sent: UserProfileUpdate) => {
     const settle = () => {
       waiting.current = waiting.current.filter((other) => other !== patch);
     };
@@ -293,6 +295,10 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
     }
   };
 
+  /** Saves a change the server takes as it is; how often pay arrives has its own (`sentFrequency`). */
+  const saveAsTyped = (patch: Partial<Omit<AgeAndPayValues, "payFrequency">>) =>
+    saveFields(patch, patch);
+
   const yearOutOfRange = `Enter a year between ${EARLIEST_BIRTH_YEAR} and ${currentYear}.`;
 
   const commitYear = () => {
@@ -305,7 +311,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
     if (parsed === saved.current.birthYear) {
       return;
     }
-    void saveFields({ birthYear: parsed });
+    void saveAsTyped({ birthYear: parsed });
   };
 
   const commitSalary = () => {
@@ -325,7 +331,19 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
     if (value === saved.current.monthlyTakeHome) {
       return;
     }
-    void saveFields({ monthlyTakeHome: value });
+    void saveAsTyped({ monthlyTakeHome: value });
+  };
+
+  /**
+   * The frequency as the server takes it. Pay twice a month is named only once this page has held
+   * it: the server keeps it when "monthly" comes alone, and an older backend knows no such field.
+   */
+  const sentFrequency = (value: PayFrequency): UserProfileUpdate => {
+    twiceAMonthHeld.current = twiceAMonthHeld.current || value === "twice-monthly";
+    const { payFrequency: frequency, paidTwiceAMonth } = apiPayFrequency(value);
+    return twiceAMonthHeld.current
+      ? { payFrequency: frequency, paidTwiceAMonth }
+      : { payFrequency: frequency };
   };
 
   const commitPayFrequency = (value: PayFrequency) => {
@@ -336,7 +354,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
     // the frequency: on its own the server would keep the salary and clear the amount.
     const amount = saved.current.payDayAmount;
     if (amount === null) {
-      void saveFields({ payFrequency: value, payDayAmount: null }, { payFrequency: value });
+      void saveFields({ payFrequency: value, payDayAmount: null }, sentFrequency(value));
       return;
     }
     void saveFields(
@@ -346,7 +364,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
         payDayAmount: amount,
         annualSalary: annualFromPayDay(amount, value),
       },
-      { payBasis: "salary", payFrequency: value, payDayAmount: amount },
+      { payBasis: "salary", ...sentFrequency(value), payDayAmount: amount },
     );
   };
 
@@ -370,7 +388,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
         payDayAmount: amount,
         annualSalary: annualFromPayDay(amount, frequency),
       },
-      { payBasis: "salary", payFrequency: frequency, payDayAmount: amount },
+      { payBasis: "salary", ...sentFrequency(frequency), payDayAmount: amount },
     );
   };
 
@@ -424,7 +442,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
     }
     // The amount is named only when there is one to clear, so an older backend, which knows no
     // such field, still takes the change from hourly pay.
-    void saveFields(
+    void saveAsTyped(
       saved.current.payDayAmount === null
         ? { payBasis: "salary" }
         : { payBasis: "salary", payDayAmount: null },
@@ -435,7 +453,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
     if (value === saved.current.employmentType) {
       return;
     }
-    void saveFields({ employmentType: value });
+    void saveAsTyped({ employmentType: value });
   };
 
   /**
@@ -455,7 +473,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
     if (own === saved.current.pensionPercent && theirs === saved.current.pensionEmployerPercent) {
       return;
     }
-    void saveFields({ pensionPercent: own, pensionEmployerPercent: theirs });
+    void saveAsTyped({ pensionPercent: own, pensionEmployerPercent: theirs });
   };
 
   /** Moving between the two rate fields is not leaving them: the pair saves once focus goes. */

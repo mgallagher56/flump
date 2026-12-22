@@ -13,6 +13,7 @@ import {
 import { categoryLabel, FREQUENCY_OPTIONS } from "@flump/copy/budget";
 import { HIDE_AMOUNTS } from "@flump/copy/settings";
 import { categorizeAccountType, isLiabilityCategory } from "@flump/finance-engine/check-in";
+import { payFrequencyFromApi } from "@flump/finance-engine/pay";
 import { formatCurrency, formatDate, formatMonthYear, formatPercent } from "@flump/format";
 import { QueryClientContext } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
@@ -21,7 +22,7 @@ import type { ChangeToCheck, ClashField } from "../../components/ChangesToCheck/
 import { EDIT_FIELD_LABELS, OFFLINE_EDITS } from "../../copy/offline";
 import { checkInMonthOf } from "../../data/checkInEdit";
 import { fieldValues } from "../../data/outbox";
-import type { FieldValue, Outbox, QueuedEdit } from "../../data/outbox";
+import type { EditFields, FieldValue, Outbox, QueuedEdit } from "../../data/outbox";
 import { useOutboxContext, useOutboxState } from "../../data/OutboxProvider";
 import { queryKeys } from "../../data/queryKeys";
 import { useHideAmountsChoice } from "../../theme/hideAmounts";
@@ -141,6 +142,22 @@ export function shownValue(field: string, value: FieldValue | undefined): string
 }
 
 /**
+ * How often pay arrives is sent as two fields and is one answer to the person, so a clash on either
+ * shows it once, in the form's words ("Twice a month"). A half that does not clash is the same on
+ * both sides.
+ */
+function withOneFrequency(mine: EditFields, theirs: EditFields) {
+  if (!("payFrequency" in theirs || "paidTwiceAMonth" in theirs)) {
+    return { mine, theirs };
+  }
+  const { paidTwiceAMonth: _twice, payFrequency: _often, ...rest } = theirs;
+  return {
+    mine: { ...mine, payFrequency: payFrequencyFromApi(mine) },
+    theirs: { ...rest, payFrequency: payFrequencyFromApi({ ...mine, ...theirs }) },
+  };
+}
+
+/**
  * The fields of a clash, as both sides hold them; money is the mask while amounts are hidden. In a
  * check-in each field is an account's balance for the month, labelled with the account's name.
  */
@@ -154,7 +171,8 @@ export function clashFields(
     return [];
   }
   const isCheckIn = edit.kind === "checkIn.save";
-  return Object.entries(edit.check.theirs).map(([field, theirs]) => {
+  const { mine: body, theirs: saved } = withOneFrequency(edit.body, edit.check.theirs);
+  return Object.entries(saved).map(([field, theirs]) => {
     const money = isCheckIn || MONEY_FIELDS.has(field);
     // A debt the check-in asks for as what is owed, so both figures read as it does: positive.
     const owed = isCheckIn && asksOwed(field);
@@ -169,7 +187,7 @@ export function clashFields(
       : EDIT_FIELD_LABELS.get(field);
     return {
       label: label ?? OFFLINE_EDITS.otherField,
-      mine: shown(edit.body[field]),
+      mine: shown(body[field]),
       theirs: shown(theirs),
       money,
     };

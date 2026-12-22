@@ -7,7 +7,9 @@ import {
   hoursText,
   missingFactsPrompt,
   PAY_DETAILS,
+  PAY_DAY_AVERAGE_NOTE,
   payDayLine,
+  payDayNote,
   pensionContributionLabel,
   removeHoursLabel,
   removeHoursTitle,
@@ -58,6 +60,12 @@ describe("the Income page's words", () => {
     expect(payDayLine({ frequency: "fortnightly", payDays: 26, takeHome: 850 })).toBe(
       "Each pay day: about £850 take-home every 2 weeks.",
     );
+    expect(salaryPerPayDay(1000, "twice-monthly")).toBe("£1,000 twice a month before tax");
+  });
+
+  it("says a month is an average only when some months have an extra pay day", () => {
+    expect(payDayNote({ frequency: "fortnightly" })).toBe(PAY_DAY_AVERAGE_NOTE);
+    expect(payDayNote({ frequency: "twice-monthly" })).toBeNull();
   });
 
   it("explains hourly pay, monthly or not, usual or logged", () => {

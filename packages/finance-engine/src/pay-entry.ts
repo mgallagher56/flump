@@ -74,6 +74,8 @@ export {
   type PayBasis,
   type PayDayFigures,
   type PayFrequency,
+  apiPayFrequency,
+  payFrequencyFromApi,
   payFrequencyOrMonthly,
   finishedMonthStarts,
   latestWeekStart,

@@ -1261,6 +1261,150 @@ describe("pay and profile details (owner, 11 December 2026)", () => {
     },
   );
 
+  it.each([
+    // Web picked twice a month, which Flump still sends as "monthly".
+    ["weekly, picked here from monthly", "monthly", "weekly"],
+    ["monthly, picked here from weekly", "weekly", "monthly"],
+  ])("pay twice a month saved elsewhere clashes with %s", async (_, was, picked) => {
+    const { outbox, api } = setup({
+      "PATCH /user-profile": () => fail("client", 412, "precondition_failed"),
+      "GET /user-profile": () => ({
+        ...PROFILE,
+        payFrequency: "monthly",
+        paidTwiceAMonth: true,
+        updatedAt: V2,
+      }),
+    });
+    await outbox.update({
+      kind: "profile.update",
+      target: "profile",
+      body: { payFrequency: picked, paidTwiceAMonth: false },
+      base: { payFrequency: was, paidTwiceAMonth: false },
+      version: V1,
+    });
+    await outbox.flush();
+    expect(outbox.getState().edits[0]?.check).toMatchObject({
+      reason: "clash",
+      theirs: { paidTwiceAMonth: true },
+    });
+    // Sent as an older backend takes it: "not twice a month" was already so.
+    expect(api.calls.find((call) => call.method === "PATCH")?.body).toEqual({
+      payFrequency: picked,
+    });
+  });
+
+  const WEEKLY = { payFrequency: "weekly", paidTwiceAMonth: false };
+  const MONTHLY = { payFrequency: "monthly", paidTwiceAMonth: false };
+  const TWICE = { payFrequency: "monthly", paidTwiceAMonth: true };
+
+  it.each([
+    // Each field alone matches what was there before or what was picked here.
+    ["monthly, over weekly to twice a month", WEEKLY, MONTHLY, TWICE, TWICE],
+    ["monthly, over twice a month to weekly", TWICE, MONTHLY, WEEKLY, { payFrequency: "weekly" }],
+    // Kept by an app from before pay twice a month, with the one field.
+    [
+      "twice a month, over an older app's monthly to weekly",
+      { payFrequency: "monthly" },
+      TWICE,
+      { payFrequency: "weekly" },
+      WEEKLY,
+    ],
+    [
+      "twice a month, over an older app's weekly to monthly",
+      { payFrequency: "weekly" },
+      TWICE,
+      { payFrequency: "monthly" },
+      MONTHLY,
+    ],
+  ])("asks about a pay frequency saved elsewhere: %s", async (_, base, saved, body, sent) => {
+    let sends = 0;
+    const row = { ...PROFILE, ...saved, updatedAt: V2 };
+    const { outbox, api } = setup({
+      "PATCH /user-profile": (change: unknown) => {
+        sends += 1;
+        if (sends === 1) {
+          fail("client", 412, "precondition_failed");
+        }
+        return { ...row, ...fieldValues(change), updatedAt: V3 };
+      },
+      "GET /user-profile": () => row,
+    });
+    await outbox.update({
+      kind: "profile.update",
+      target: "profile",
+      body,
+      base,
+      version: V1,
+    });
+    await outbox.flush();
+    const [edit] = outbox.getState().edits;
+    expect(edit?.check?.reason === "clash" && edit.check.theirs).toEqual(saved);
+    await outbox.resolve(edit?.id ?? "", "mine");
+    await outbox.flush();
+    expect(api.calls.filter((call) => call.method === "PATCH").at(-1)?.body).toEqual(sent);
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
+  it("does not ask about pay when the profile was read before Flump had twice a month", async () => {
+    let sends = 0;
+    const row = { ...PROFILE, ...MONTHLY, taxRegion: "WALES", updatedAt: V2 };
+    const { outbox, api } = setup({
+      "PATCH /user-profile": (change: unknown) => {
+        sends += 1;
+        if (sends === 1) {
+          fail("client", 412, "precondition_failed");
+        }
+        return { ...row, ...fieldValues(change), updatedAt: V3 };
+      },
+      "GET /user-profile": () => row,
+    });
+    await outbox.update({
+      kind: "profile.update",
+      target: "profile",
+      body: TWICE,
+      base: { payFrequency: "monthly", paidTwiceAMonth: null },
+      version: V1,
+    });
+    await outbox.flush();
+    expect(outbox.getState().edits).toEqual([]);
+    expect(api.calls.filter((call) => call.method === "PATCH").at(-1)?.body).toEqual(TWICE);
+  });
+
+  it("puts back a profile Pay can read when a dropped change replaced no twice a month", () => {
+    const { queryClient } = setup({});
+    queryClient.setQueryData(queryKeys.userProfile(), { ...PROFILE, ...TWICE });
+    OUTBOX_KINDS["profile.update"].hide(queryClient, {
+      id: "e",
+      kind: "profile.update",
+      target: "profile",
+      body: TWICE,
+      base: { payFrequency: "monthly", paidTwiceAMonth: null },
+      version: V1,
+      queuedAt: 0,
+    });
+    expect(queryClient.getQueryData(queryKeys.userProfile())).toMatchObject(MONTHLY);
+  });
+
+  it("sends that pay is no longer twice a month", async () => {
+    const { outbox, api } = setup({
+      "PATCH /user-profile": (body: unknown) => ({
+        ...PROFILE,
+        ...fieldValues(body),
+        updatedAt: V2,
+      }),
+    });
+    const body = { payFrequency: "monthly", paidTwiceAMonth: false };
+    await outbox.update({
+      kind: "profile.update",
+      target: "profile",
+      body,
+      base: { payFrequency: "monthly", paidTwiceAMonth: true },
+      version: V1,
+    });
+    await outbox.flush();
+    expect(api.calls.find((call) => call.method === "PATCH")?.body).toEqual(body);
+  });
+
   it("a clash on something else shows only that, and keeps the pay changes", async () => {
     let sends = 0;
     const saved = { ...PROFILE, taxRegion: "WALES", updatedAt: V2 };

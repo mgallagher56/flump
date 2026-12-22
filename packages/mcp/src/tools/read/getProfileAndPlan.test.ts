@@ -92,6 +92,7 @@ describe("get_profile_and_plan", () => {
       monthlyHousingCostGbp: 950,
       annualSalaryGbp: null,
       payFrequency: "monthly",
+      paidTwiceAMonth: false,
       payBasis: "salary",
       hourlyRateGbp: null,
       usualHoursAWeek: null,
@@ -111,6 +112,16 @@ describe("get_profile_and_plan", () => {
     await h.close();
   });
 
+  it("says when pay arrives twice a month", async () => {
+    const details = data.editableDetails;
+    if (!details?.profile) {
+      throw new Error("The data set has a profile");
+    }
+    const profile = { ...details.profile, payFrequency: "monthly", paidTwiceAMonth: true };
+    const out = await call({ ...data, editableDetails: { ...details, profile } });
+    expect(out.result.profile).toMatchObject({ payFrequency: "monthly", paidTwiceAMonth: true });
+  });
+
   it("returns the editable values with the versions stage_changes sends back", async () => {
     const out = await call(data);
     const key = shortIdKey(TEST_TOKEN);
@@ -122,6 +133,7 @@ describe("get_profile_and_plan", () => {
         // Pounds to the penny: 42,000.456 rounds to 42,000.46.
         annualSalaryGbp: 42_000.46,
         payFrequency: "fortnightly",
+        paidTwiceAMonth: false,
         payBasis: "hourly",
         hourlyRateGbp: 21.53,
         usualHoursAWeek: 37.5,

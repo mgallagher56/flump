@@ -197,6 +197,18 @@ describe("Pay", () => {
       );
     });
 
+    it("paid twice a month: one of the 24 pay days, with no word of an average month", async () => {
+      const twice = { ...EMPLOYEE, payFrequency: "monthly" as const, paidTwiceAMonth: true };
+      await pay(fakeApi(routes(payHousehold(twice))));
+      expect(await screen.findByLabelText(HERO)).toBeOnTheScreen();
+      await user().press(screen.getByRole("button", { name: "Show details" }));
+      // The £25,280 a year above / 24 = £1,053.33.
+      expect(screen.getByTestId("pay-day-figures")).toHaveTextContent(
+        "Each pay day: about £1,053 take-home twice a month.",
+      );
+      expect(screen.queryByTestId("pay-day-note")).toBeNull();
+    });
+
     it("paid by the hour: the hours log shows, and a logged week reads the profile again", async () => {
       // £15 x 20 usual hours x 52 = £15,600.
       const hourly = payHousehold({
