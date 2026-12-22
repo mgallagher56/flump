@@ -37,6 +37,9 @@ import { SplitGroup } from "./SplitGroup";
 const SAVE_FAILED = SPLIT_PHONE.saveFailed;
 const LATER = "2026-12-21T09:00:00.000Z";
 const PATH = `/split-groups/${GROUP}`;
+const WEB = "https://app.flump.test";
+const TOKEN = "a1B2c3D4e5".repeat(4) + "xyz";
+const LINK = `${WEB}/split/${TOKEN}`;
 const now = () => new Date(`${TODAY}T10:00:00.000Z`);
 
 /** The group on the server: a route changes `group` and `activity`, and the next read has them. */
@@ -56,8 +59,16 @@ async function show(
     [`GET ${PATH}/activity`]: () => ({ activity: state.activity }),
     ...routes,
   });
-  const props = { offline, onRetry: jest.fn(), onSignOut: jest.fn(), onOpenList: jest.fn() };
-  const page = (over: { offline?: boolean } = {}) => (
+  const props = {
+    offline,
+    onRetry: jest.fn(),
+    onSignOut: jest.fn(),
+    onOpenList: jest.fn(),
+    webAppOrigin: WEB,
+    share: jest.fn().mockResolvedValue(undefined),
+    clipboard: { copy: jest.fn().mockResolvedValue(true) },
+  };
+  const page = (over: { offline?: boolean; webAppOrigin?: string | null } = {}) => (
     <SplitGroup id={GROUP} now={now} {...props} {...over} />
   );
   const { ui, queryClient } = withApi(page(), api.client);
@@ -72,7 +83,7 @@ async function show(
     queryClient,
     user: userEvent.setup(),
     unmount: view.unmount,
-    rerender: (over: { offline?: boolean }) =>
+    rerender: (over: { offline?: boolean; webAppOrigin?: string | null }) =>
       view.rerender(withApi(page(over), api.client, queryClient).ui),
   };
 }
@@ -82,6 +93,8 @@ const reads = (api: ReturnType<typeof fakeApi>) =>
   api.calls.filter((c) => c.method === "GET" && c.path === PATH).length;
 
 const field = (name: string) => screen.getByTestId(`split-cost-form-${name}`);
+
+const shareButton = (name: string) => screen.getByTestId(`split-share-form-${name}`);
 
 const personName = () => screen.getByTestId("split-person-form-name");
 
@@ -93,6 +106,22 @@ async function answer(button: string) {
   });
   return title;
 }
+
+/** The group's link on the server, as `state.token`. */
+const linkRoutes = (state: { token: string | null }) => {
+  const answer = () => ({ link: state.token === null ? null : { token: state.token } });
+  return {
+    [`GET ${PATH}/link`]: answer,
+    [`POST ${PATH}/link`]: () => {
+      state.token = TOKEN;
+      return answer();
+    },
+    [`DELETE ${PATH}/link`]: () => {
+      state.token = null;
+      return answer();
+    },
+  };
+};
 
 const noop = () => undefined;
 
@@ -704,6 +733,192 @@ describe("SplitGroup", () => {
     expect(props.onOpenList).not.toHaveBeenCalled();
   });
 
+  describe("sharing by a link", () => {
+    it("makes the link, keeps the form open with it, and sends and copies it", async () => {
+      const { api, props, user } = await show(linkRoutes({ token: null }));
+      expect(api.calls.some((c) => c.path.endsWith("/link"))).toBe(false);
+      await user.press(await screen.findByTestId("split-share"));
+      await user.press(await screen.findByTestId("split-share-form-make"));
+      expect(await screen.findByText(LINK)).toBeOnTheScreen();
+      expect(screen.getByText("Link made")).toBeOnTheScreen();
+      expect(writes(api)).toMatchObject([{ method: "POST", path: `${PATH}/link`, body: {} }]);
+      await user.press(shareButton("send"));
+      expect(props.share).toHaveBeenCalledWith({
+        title: "Lisbon",
+        text: "Our shared costs for Lisbon",
+        url: LINK,
+      });
+      await user.press(shareButton("copy"));
+      expect(props.clipboard.copy).toHaveBeenCalledWith(LINK);
+      expect(await screen.findByText("Link copied")).toBeOnTheScreen();
+    });
+
+    it("turns the link off after asking, and closes", async () => {
+      const state = { token: TOKEN };
+      const { api, user } = await show(linkRoutes(state));
+      await user.press(await screen.findByTestId("split-share"));
+      await screen.findByText(LINK);
+      await user.press(shareButton("turn-off"));
+      expect(writes(api)).toEqual([]);
+      expect(await answer("Turn off the link")).toBe("Turn off the link?");
+      expect(await screen.findByText("Link turned off")).toBeOnTheScreen();
+      expect(screen.queryByTestId("split-share-form")).toBeNull();
+      expect(state.token).toBeNull();
+    });
+
+    it("a link made by a try whose answer was lost is shown, and nothing is said to have failed", async () => {
+      const state: { token: string | null } = { token: null };
+      const { user } = await show({
+        ...linkRoutes(state),
+        [`POST ${PATH}/link`]: () => {
+          state.token = TOKEN;
+          return fail("unavailable");
+        },
+      });
+      await user.press(await screen.findByTestId("split-share"));
+      await user.press(await screen.findByTestId("split-share-form-make"));
+      expect(await screen.findByText(LINK)).toBeOnTheScreen();
+      expect(screen.queryByTestId("split-share-form-error")).toBeNull();
+    });
+
+    it("a link turned off by a try whose answer was lost is gone, and nothing is said to have failed", async () => {
+      const state: { token: string | null } = { token: TOKEN };
+      const { user } = await show({
+        ...linkRoutes(state),
+        [`DELETE ${PATH}/link`]: () => {
+          state.token = null;
+          return fail("unavailable");
+        },
+      });
+      await user.press(await screen.findByTestId("split-share"));
+      await screen.findByText(LINK);
+      await user.press(shareButton("turn-off"));
+      await answer("Turn off the link");
+      expect(await screen.findByTestId("split-share-form-make")).toBeOnTheScreen();
+      expect(screen.queryByTestId("split-share-form-error")).toBeNull();
+    });
+
+    it("says so when making it failed, and can be tried again", async () => {
+      const { user } = await show({
+        ...linkRoutes({ token: null }),
+        [`POST ${PATH}/link`]: () => fail("server", 503),
+      });
+      await user.press(await screen.findByTestId("split-share"));
+      await user.press(await screen.findByTestId("split-share-form-make"));
+      expect(await screen.findByText(SAVE_FAILED)).toBeOnTheScreen();
+      expect(shareButton("make")).toBeEnabled();
+    });
+
+    it("the link is dropped from memory once the form closes", async () => {
+      const { queryClient, user } = await show(linkRoutes({ token: TOKEN }));
+      await user.press(await screen.findByTestId("split-share"));
+      await screen.findByText(LINK);
+      await user.press(shareButton("close"));
+      await waitFor(() =>
+        expect(queryClient.getQueryData(queryKeys.splitGroupLink(GROUP))).toBeUndefined(),
+      );
+    });
+
+    it("a link on screen can still be sent once the connection drops, but not turned off", async () => {
+      const { props, rerender, user } = await show(linkRoutes({ token: TOKEN }));
+      await user.press(await screen.findByTestId("split-share"));
+      await screen.findByText(LINK);
+      // On a phone that keeps nothing: the open form stays.
+      await rerender({ offline: true });
+      expect(shareButton("turn-off")).toBeDisabled();
+      await user.press(shareButton("send"));
+      expect(props.share).toHaveBeenCalledTimes(1);
+    });
+
+    it("is not offered in a build that has no website address", async () => {
+      const { rerender } = await show();
+      expect(await screen.findByTestId("split-share")).toBeOnTheScreen();
+      await rerender({ webAppOrigin: null });
+      expect(screen.queryByTestId("split-share")).toBeNull();
+    });
+
+    const joined = {
+      people: LISBON.people.map((p) =>
+        p.id === PRIYA ? { ...p, hasFlump: true, canEndAccess: true } : p,
+      ),
+    };
+    const ACCESS = `DELETE ${PATH}/people/${PRIYA}/access`;
+
+    it("ends the access of somebody who joined, with the version that was on the page", async () => {
+      const state = server(joined);
+      const { api, user } = await show(
+        {
+          [ACCESS]: () => {
+            state.group = { ...LISBON };
+            return { person: LISBON.people[1] };
+          },
+        },
+        { state },
+      );
+      await user.press(await screen.findByRole("button", { name: "End access: Priya" }));
+      expect(await answer("End access")).toBe("End Priya's access?");
+      expect(await screen.findByText("Access ended")).toBeOnTheScreen();
+      expect(writes(api)).toMatchObject([
+        { method: "DELETE", path: `${PATH}/people/${PRIYA}/access`, ifMatch: `"${VERSION}"` },
+      ]);
+      expect(screen.queryByRole("button", { name: "End access: Priya" })).toBeNull();
+    });
+
+    it("a link read while access was being ended is read again, as ending it turned the link off", async () => {
+      const state = server(joined);
+      const link: { token: string | null } = { token: TOKEN };
+      let end = noop as () => void;
+      const ending = new Promise<void>((resolve) => {
+        end = resolve;
+      });
+      const { user } = await show(
+        {
+          ...linkRoutes(link),
+          [ACCESS]: async () => {
+            await ending;
+            link.token = null;
+            state.group = { ...LISBON };
+            return { person: LISBON.people[1] };
+          },
+        },
+        { state },
+      );
+      await user.press(await screen.findByRole("button", { name: "End access: Priya" }));
+      await answer("End access");
+      await user.press(screen.getByTestId("split-share"));
+      await screen.findByText(LINK);
+      await act(async () => end());
+      expect(await screen.findByTestId("split-share-form-make")).toBeOnTheScreen();
+      expect(screen.queryByText(LINK)).toBeNull();
+    });
+
+    it("a question about somebody who is out already does not come back when a name is joined again", async () => {
+      const state = server(joined);
+      const { queryClient, user } = await show({}, { state });
+      await user.press(await screen.findByRole("button", { name: "End access: Priya" }));
+      const asked = jest.mocked(Alert.alert).mock.calls.length;
+      const readAgain = () =>
+        act(() => queryClient.invalidateQueries({ queryKey: queryKeys.splitGroup(GROUP) }));
+      state.group = { ...LISBON };
+      await readAgain();
+      state.group = { ...LISBON, ...joined };
+      await readAgain();
+      expect(await screen.findByRole("button", { name: "End access: Priya" })).toBeOnTheScreen();
+      expect(Alert.alert).toHaveBeenCalledTimes(asked);
+    });
+
+    it("says so when that person changed since, rather than ending somebody else's access", async () => {
+      const { user } = await show(
+        { [ACCESS]: () => fail("client", 412) },
+        { state: server(joined) },
+      );
+      await user.press(await screen.findByRole("button", { name: "End access: Priya" }));
+      await answer("End access");
+      expect(await screen.findByText(CONFLICT_MESSAGE)).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: "End access: Priya" })).toBeOnTheScreen();
+    });
+  });
+
   it("an empty group asks for its first cost and has nothing to settle", async () => {
     await show({}, { state: server({ costs: [] }, []) });
     expect(await screen.findByText("No costs yet")).toBeOnTheScreen();
@@ -793,6 +1008,7 @@ describe("SplitGroup", () => {
     await expectHoldsAtDoubleText(
       <ApiProvider client={api.client} queryClient={testQueryClient()}>
         <SplitGroup
+          webAppOrigin={WEB}
           id={GROUP}
           offline={false}
           now={now}
@@ -837,6 +1053,7 @@ async function away(
         offline={isOffline}
       >
         <SplitGroup
+          webAppOrigin={WEB}
           id={GROUP}
           now={now}
           offline={isOffline}

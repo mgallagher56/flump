@@ -423,6 +423,10 @@ export const SPLIT_PHONE = {
   openGroup: "Opens the group",
   editCost: "Opens the cost to change or delete",
   editPerson: "Opens this person to change",
+  loadingLink: "Checking for a link",
+  linkError:
+    "We could not check whether this group has a link. Check your connection and try again.",
+  linkMade: "Link made",
 } as const;
 
 /** Why a save was refused, in words that fit what was being done. */

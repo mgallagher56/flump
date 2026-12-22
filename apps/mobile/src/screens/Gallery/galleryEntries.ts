@@ -358,6 +358,8 @@ import { SplitPersonForm } from "../../components/SplitPersonForm/SplitPersonFor
 import { splitPersonFormStates } from "../../components/SplitPersonForm/SplitPersonForm.states";
 import { SplitRow } from "../../components/SplitRow/SplitRow";
 import { splitRowStates } from "../../components/SplitRow/SplitRow.states";
+import { SplitShareForm } from "../../components/SplitShareForm/SplitShareForm";
+import { splitShareFormStates } from "../../components/SplitShareForm/SplitShareForm.states";
 import { StampDutyEstimate } from "../../components/StampDutyEstimate/StampDutyEstimate";
 import { stampDutyEstimateStates } from "../../components/StampDutyEstimate/StampDutyEstimate.states";
 import { StatusBadge } from "../../components/StatusBadge/StatusBadge";
@@ -945,6 +947,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("SplitCostForm", SplitCostForm, splitCostFormStates),
   entry("SplitPaymentForm", SplitPaymentForm, splitPaymentFormStates),
   entry("SplitPersonForm", SplitPersonForm, splitPersonFormStates),
+  entry("SplitShareForm", SplitShareForm, splitShareFormStates),
   entry("SplitNewGroupForm", SplitNewGroupForm, splitNewGroupFormStates),
   entry("SplitEditGroupForm", SplitEditGroupForm, splitEditGroupFormStates),
   entry("TickBox", TickBox, tickBoxStates),

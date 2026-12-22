@@ -27,6 +27,7 @@ export default function SplitGroupRoute() {
             onRetry={shell.retry}
             onSignOut={shell.signOut}
             onOpenList={openGroups}
+            webAppOrigin={shell.webAppOrigin}
           />
         </SplitCostsReading>
       </FocusedScreen>
