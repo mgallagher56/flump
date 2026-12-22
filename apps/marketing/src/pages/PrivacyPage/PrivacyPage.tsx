@@ -200,11 +200,11 @@ export const PrivacyPage: FC = () => (
       </p>
       <p>
         We keep the reference Stripe gives you as its customer. For each plan you have had, we keep
-        whether it is monthly, annual or lifetime, and Stripe&apos;s reference for it. We also keep
-        whether it is on, the date it is paid until and why it ended, if it has. If we give you
-        Flump Plus ourselves, we keep that too. We also keep a log of the payment messages Stripe
-        and RevenueCat send us: each message&apos;s reference, its type and when it came. The log
-        holds no details about you. Lawful basis: our contract with you.
+        whether it is monthly or annual, and Stripe&apos;s reference for it. We also keep whether it
+        is on, the date it is paid until and why it ended, if it has. If we give you Flump Plus
+        ourselves, we keep that too. We also keep a log of the payment messages Stripe and
+        RevenueCat send us: each message&apos;s reference, its type and when it came. The log holds
+        no details about you. Lawful basis: our contract with you.
       </p>
       <p>
         If you buy Flump Plus in our phone app, you pay through the App Store or Google Play. We
@@ -608,8 +608,9 @@ export const PrivacyPage: FC = () => (
         <li>
           Version 0.12, 22 December 2026: our phone app gives RevenueCat your account reference only
           when you choose to see the plans or restore purchases, no longer when you open Security in
-          Settings. Also carries version 0.11&apos;s changes: counting visits, which you can turn
-          off, and asking RevenueCat to delete its record when you delete your account.
+          Settings. No longer mentions a lifetime plan, because Flump Plus is now monthly or annual
+          only. Also carries version 0.11&apos;s changes: counting visits, which you can turn off,
+          and asking RevenueCat to delete its record when you delete your account.
         </li>
         <li>
           Version 0.11, 21 December 2026: adds counting visits to our website, the Flump app and our

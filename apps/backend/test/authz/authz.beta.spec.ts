@@ -443,31 +443,31 @@ describe.skipIf(dbMode === "skip")("authz: beta invite links (real Postgres)", (
       }),
     ]);
 
-    // With a lifetime purchase made before the manual grant, the entitlement may name either as
-    // its source; the switch state comes from the manual grant alone, so it reads on and can be
+    // With another open-ended grant made before the admin one, the entitlement may name either as
+    // its source; the switch state comes from the admin grant alone, so it reads on and can be
     // turned off.
     expect((await h.call("post", "/beta/admin/plus", h.tokens.a, { enabled: false })).status).toBe(
       200,
     );
     await h.dataSource.query(
       `INSERT INTO entitlement_grants (user_id, source, plan, provider_ref, status, current_period_end)
-       VALUES ($1, 'stripe', 'lifetime', $2, 'active', NULL)`,
+       VALUES ($1, 'stripe', 'manual', $2, 'active', NULL)`,
       [USER_A, `pi_${USER_A}`],
     );
-    const onWithLifetime = await h.call("post", "/beta/admin/plus", h.tokens.a, { enabled: true });
-    expect(parseBody(AdminPlusResponse, onWithLifetime.body)).toMatchObject({
+    const onWithOther = await h.call("post", "/beta/admin/plus", h.tokens.a, { enabled: true });
+    expect(parseBody(AdminPlusResponse, onWithOther.body)).toMatchObject({
       enabled: true,
       entitlements: { plus: true, until: null },
     });
-    const withLifetime = await h.call("get", "/beta/admin/plus", h.tokens.a);
-    expect(parseBody(AdminPlusResponse, withLifetime.body)).toMatchObject({
+    const withOther = await h.call("get", "/beta/admin/plus", h.tokens.a);
+    expect(parseBody(AdminPlusResponse, withOther.body)).toMatchObject({
       enabled: true,
       entitlements: { plus: true, until: null },
     });
-    const offWithLifetime = await h.call("post", "/beta/admin/plus", h.tokens.a, {
+    const offWithOther = await h.call("post", "/beta/admin/plus", h.tokens.a, {
       enabled: false,
     });
-    expect(parseBody(AdminPlusResponse, offWithLifetime.body)).toEqual({
+    expect(parseBody(AdminPlusResponse, offWithOther.body)).toEqual({
       enabled: false,
       entitlements: { plus: true, until: null, source: "stripe" },
     });

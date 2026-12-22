@@ -39,13 +39,11 @@ interface RecordedAudit {
   };
 }
 
-/** Mirrors the upsert guard: a grant ended by a refund or a lost chargeback is never reactivated. */
+/** Mirrors the upsert guard: a grant ended by a lost chargeback is never reactivated. */
 function blockedByReactivationGuard(sql: string, existing: FakeGrant): boolean {
   return (
-    sql.includes(
-      `COALESCE("entitlement_grants"."ended_reason", '') NOT IN ('refunded', 'dispute_lost')`,
-    ) &&
-    (existing.endedReason === "refunded" || existing.endedReason === "dispute_lost")
+    sql.includes(`COALESCE("entitlement_grants"."ended_reason", '') <> 'dispute_lost'`) &&
+    existing.endedReason === "dispute_lost"
   );
 }
 
@@ -153,53 +151,16 @@ function makeFakeDb(
         });
         return [];
       }
-      if (sql.includes('INSERT INTO "entitlement_grants"') && sql.includes("'lifetime'")) {
-        if (failGrantWrite) {
-          throw new Error("db write failed");
-        }
-        const userId = String(params[0]);
-        const providerRef = String(params[1]);
-        const key = `stripe:${providerRef}`;
-        const existingGrant = stagedGrants.get(key) ?? grants.get(key);
-        if (existingGrant) {
-          if (existingGrant.userId !== userId) {
-            return [];
-          }
-          if (blockedByReactivationGuard(sql, existingGrant)) {
-            return [];
-          }
-        }
-        stagedGrants.set(key, {
-          userId,
-          source: "stripe",
-          plan: "lifetime",
-          providerRef,
-          status: "active",
-          currentPeriodEnd: null,
-          endedReason: null,
-        });
-        return [];
-      }
       if (sql.includes('UPDATE "entitlement_grants"')) {
         grantUpdates.push(params);
         const userId = String(params[0]);
         const providerRef = String(params[1]);
         const g = stagedGrants.get(`stripe:${providerRef}`) ?? grants.get(`stripe:${providerRef}`);
-        if (sql.includes("'dispute_lost'")) {
-          if (g?.userId === userId) {
-            stagedGrants.set(`stripe:${providerRef}`, {
-              ...g,
-              status: "ended",
-              endedReason: "dispute_lost",
-            });
-          }
-          return [];
-        }
-        if (g?.userId === userId && g.plan === "lifetime") {
+        if (sql.includes("'dispute_lost'") && g?.userId === userId) {
           stagedGrants.set(`stripe:${providerRef}`, {
             ...g,
             status: "ended",
-            endedReason: "refunded",
+            endedReason: "dispute_lost",
           });
         }
         return [];
@@ -299,10 +260,8 @@ function makeStripeStub(overrides: Partial<BillingStripeClient> = {}): BillingSt
     retrieveSubscription: vi.fn(),
     retrieveInvoice: vi.fn(),
     retrieveCharge: vi.fn(),
-    listPaymentIntentCharges: vi.fn(async () => []),
     retrieveDispute: vi.fn(),
     findPaymentIntentInvoiceId: vi.fn(async () => null),
-    listChargeDisputes: vi.fn(async () => []),
     retrieveEarlyFraudWarning: vi.fn(),
     listCustomerSubscriptions: vi.fn(),
     cancelSubscription: vi.fn(),
@@ -334,8 +293,6 @@ const setUpDisputeClosed = (opts: {
       id,
       customer: custId,
       payment_intent: piId,
-      refunded: false,
-      disputed: true,
       metadata: {},
     })),
     findPaymentIntentInvoiceId: vi.fn(async () => opts.invoiceId),
@@ -675,11 +632,10 @@ describe("StripeWebhookService", () => {
     );
   });
 
-  it("ignores subscriptions and paid checkouts without an approved Flump Plus lookup_key and derives plan from lookup_key only", async () => {
+  it("ignores one-off payments and subscriptions without an approved Flump Plus lookup_key, and derives plan from lookup_key only", async () => {
     const custId = idOf("cus");
     const subBadId = idOf("sub_bad");
     const subGoodId = idOf("sub_good");
-    const piBadId = idOf("pi_bad");
     const db = makeFakeDb({ customerUser: new Map([[custId, "user_1"]]) });
     const warnSpy = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
 
@@ -723,13 +679,10 @@ describe("StripeWebhookService", () => {
       retrieveCheckoutSession: vi.fn(async () => ({
         id: idOf("cs"),
         mode: "payment",
-        payment_status: "paid",
         customer: custId,
         subscription: null,
-        payment_intent: piBadId,
         client_reference_id: "user_1",
-        metadata: { user_id: "user_1", plan: "lifetime" },
-        line_items: { data: [{ price: { lookup_key: "some_other_oneoff" } }] },
+        metadata: { user_id: "user_1", plan: "annual" },
       })),
     });
     const service = new StripeWebhookService(db.dataSource, stripe);
@@ -746,7 +699,7 @@ describe("StripeWebhookService", () => {
     });
     expect(db.grants.has(`stripe:${subBadId}`)).toBe(false);
 
-    // 2. Unrecognized payment checkout lookup_key -> logged and ignored (even with metadata.plan=lifetime)
+    // 2. A paid one-off checkout -> recorded and ignored (even with metadata.plan=annual)
     const checkoutEventId = idOf("evt");
     nextEvent = {
       id: checkoutEventId,
@@ -756,8 +709,10 @@ describe("StripeWebhookService", () => {
     await expect(service.handleWebhook(Buffer.from("{}"), "sig")).resolves.toEqual({
       received: true,
     });
-    expect(db.grants.has(`stripe:${piBadId}`)).toBe(false);
-    // One exact line per ignored event: the subscription id, then the lifetime payment intent.
+    expect(db.events.has(checkoutEventId)).toBe(true);
+    expect(db.grants.size).toBe(0);
+    // Only the subscription took a lock and logged a line.
+    expect(db.locksAcquired).toEqual([`stripe_grant:${subBadId}`]);
     expect(warnSpy.mock.calls).toEqual([
       [
         JSON.stringify({
@@ -765,14 +720,6 @@ describe("StripeWebhookService", () => {
           eventId: subEventId,
           type: "customer.subscription.created",
           providerRef: subBadId,
-        }),
-      ],
-      [
-        JSON.stringify({
-          event: "stripe_webhook_ignored_unrecognized_price",
-          eventId: checkoutEventId,
-          type: "checkout.session.completed",
-          providerRef: piBadId,
         }),
       ],
     ]);
@@ -790,11 +737,9 @@ describe("StripeWebhookService", () => {
     });
   });
 
-  it("handles lifetime checkout, full refund, partial refund, subscription refund, dispute, fraud warning, and unknown events", async () => {
+  it("handles a failed invoice, subscription refund, dispute, fraud warning, and unknown events", async () => {
     const custId = idOf("cus");
-    const piLifetime = idOf("pi");
     const piSub = idOf("pi");
-    const chLifetime = idOf("ch");
     const chSub = idOf("ch");
     const subId = idOf("sub");
     const invId = idOf("in");
@@ -807,17 +752,6 @@ describe("StripeWebhookService", () => {
     let nextEvent!: BillingStripeEvent;
     const stripe = makeStripeStub({
       verifyWebhookEvent: vi.fn(() => nextEvent),
-      retrieveCheckoutSession: vi.fn(async () => ({
-        id: idOf("cs"),
-        mode: "payment",
-        payment_status: "paid",
-        customer: custId,
-        subscription: null,
-        payment_intent: piLifetime,
-        client_reference_id: "user_1",
-        metadata: { user_id: "user_1", plan: "lifetime" },
-        line_items: { data: [{ price: { lookup_key: "flump_plus_lifetime" } }] },
-      })),
       retrieveInvoice: vi.fn(async () => ({
         id: invId,
         customer: custId,
@@ -835,66 +769,27 @@ describe("StripeWebhookService", () => {
           ],
         },
       })),
-      retrieveCharge: vi.fn(async (id: string): Promise<BillingCharge> => {
-        if (id === chLifetime) {
-          return {
-            id,
-            customer: custId,
-            payment_intent: piLifetime,
-            refunded: true,
-            disputed: false,
-            metadata: {},
-          };
-        }
-        return {
-          id,
-          customer: custId,
-          payment_intent: piSub,
-          refunded: true,
-          disputed: false,
-          metadata: {},
-        };
-      }),
+      retrieveCharge: vi.fn(async (id: string): Promise<BillingCharge> => ({
+        id,
+        customer: custId,
+        payment_intent: piSub,
+        metadata: {},
+      })),
       retrieveDispute: vi.fn(async () => ({
         id: dpId,
         status: "needs_response",
-        charge: chLifetime,
+        charge: chSub,
         metadata: {},
       })),
       retrieveEarlyFraudWarning: vi.fn(async () => ({
         id: efwId,
         fraud_type: "made_with_stolen_card",
-        charge: chLifetime,
+        charge: chSub,
       })),
     });
     const service = new StripeWebhookService(db.dataSource, stripe);
 
-    // 1. Lifetime checkout completed
-    const lifetimeEventId = idOf("evt");
-    nextEvent = {
-      id: lifetimeEventId,
-      type: "checkout.session.completed",
-      data: { object: { id: idOf("cs") } },
-    };
-    await service.handleWebhook(Buffer.from("{}"), "sig");
-    expect(db.locksAcquired).toContain(`stripe_grant:${piLifetime}`);
-    expect(db.grants.get(`stripe:${piLifetime}`)).toMatchObject({
-      plan: "lifetime",
-      status: "active",
-      currentPeriodEnd: null,
-    });
-    expect(logSpy).toHaveBeenCalledWith(
-      JSON.stringify({
-        event: "stripe_webhook_grant_synced",
-        eventId: lifetimeEventId,
-        type: "checkout.session.completed",
-        providerRef: piLifetime,
-        plan: "lifetime",
-        status: "active",
-      }),
-    );
-
-    // 2. Invoice payment failed -> re-syncs subscription (past_due keeps active)
+    // 1. Invoice payment failed -> re-syncs subscription (past_due keeps active)
     const invoiceEventId = idOf("evt");
     nextEvent = {
       id: invoiceEventId,
@@ -917,7 +812,7 @@ describe("StripeWebhookService", () => {
       }),
     );
 
-    // 3. Subscription charge refunded -> does NOT touch subscription grant
+    // 2. Subscription charge refunded -> recorded only: the subscription's own events end Plus
     nextEvent = {
       id: idOf("evt"),
       type: "charge.refunded",
@@ -925,62 +820,10 @@ describe("StripeWebhookService", () => {
     };
     await service.handleWebhook(Buffer.from("{}"), "sig");
     expect(db.grants.get(`stripe:${subId}`)?.status).toBe("active");
+    expect(db.grantUpdates).toEqual([]);
+    expect(stripe.retrieveCharge).not.toHaveBeenCalled();
 
-    // 4. Partial lifetime refund (refunded: false) -> keeps lifetime grant active;
-    //    then full lifetime refund (refunded: true) -> ends lifetime grant
-    let lifetimeRefunded = false;
-    vi.mocked(stripe.retrieveCharge).mockImplementation(
-      async (id: string): Promise<BillingCharge> => {
-        if (id === chLifetime) {
-          return {
-            id,
-            customer: custId,
-            payment_intent: piLifetime,
-            refunded: lifetimeRefunded,
-            disputed: false,
-            metadata: {},
-          };
-        }
-        return {
-          id,
-          customer: custId,
-          payment_intent: piSub,
-          refunded: true,
-          disputed: false,
-          metadata: {},
-        };
-      },
-    );
-    nextEvent = {
-      id: idOf("evt"),
-      type: "charge.refunded",
-      data: { object: { id: chLifetime } },
-    };
-    await service.handleWebhook(Buffer.from("{}"), "sig");
-    expect(db.grants.get(`stripe:${piLifetime}`)?.status).toBe("active");
-
-    lifetimeRefunded = true;
-    const refundEventId = idOf("evt");
-    nextEvent = {
-      id: refundEventId,
-      type: "charge.refunded",
-      data: { object: { id: chLifetime } },
-    };
-    await service.handleWebhook(Buffer.from("{}"), "sig");
-    expect(db.grants.get(`stripe:${piLifetime}`)).toMatchObject({
-      status: "ended",
-      endedReason: "refunded",
-    });
-    expect(logSpy).toHaveBeenCalledWith(
-      JSON.stringify({
-        event: "stripe_webhook_charge_refunded",
-        eventId: refundEventId,
-        type: "charge.refunded",
-        providerRef: piLifetime,
-      }),
-    );
-
-    // 5. Dispute and early fraud warning -> structured log + audit event, no grant change
+    // 3. Dispute and early fraud warning -> structured log + audit event, no grant change
     const disputeEventId = idOf("evt");
     nextEvent = {
       id: disputeEventId,
@@ -1029,7 +872,7 @@ describe("StripeWebhookService", () => {
       },
     });
 
-    // 6. Unknown event type -> 200, recorded, ignored
+    // 4. Unknown event type -> 200, recorded, ignored
     const unknownId = idOf("evt");
     nextEvent = {
       id: unknownId,
@@ -1047,7 +890,7 @@ describe("StripeWebhookService", () => {
     expect(allLogs).not.toContain("user_1");
   });
 
-  it("enforces erasure fence under user lock across subscription, lifetime checkout, charge refund, and dispute", async () => {
+  it("enforces erasure fence under user lock across subscription, checkout, and dispute", async () => {
     const custId = idOf("cus");
     const subId = idOf("sub");
     const piId = idOf("pi");
@@ -1073,21 +916,16 @@ describe("StripeWebhookService", () => {
       })),
       retrieveCheckoutSession: vi.fn(async () => ({
         id: csId,
-        mode: "payment",
-        payment_status: "paid",
+        mode: "subscription",
         customer: custId,
-        subscription: null,
-        payment_intent: piId,
+        subscription: subId,
         client_reference_id: "user_erased",
-        metadata: { user_id: "user_erased", plan: "lifetime" },
-        line_items: { data: [{ price: { lookup_key: "flump_plus_lifetime" } }] },
+        metadata: { user_id: "user_erased", plan: "monthly" },
       })),
       retrieveCharge: vi.fn(async () => ({
         id: chId,
         customer: custId,
         payment_intent: piId,
-        refunded: true,
-        disputed: false,
         metadata: { user_id: "user_erased" },
       })),
       retrieveDispute: vi.fn(async () => ({
@@ -1127,24 +965,12 @@ describe("StripeWebhookService", () => {
     };
     await service.handleWebhook(Buffer.from("{}"), "sig");
 
-    // Seed an existing lifetime row to prove charge.refunded does not update when erased
-    db.grants.set(`stripe:${piId}`, {
-      userId: "user_erased",
-      source: "stripe",
-      plan: "lifetime",
-      providerRef: piId,
-      status: "active",
-      currentPeriodEnd: null,
-      endedReason: null,
-    });
-    nextEvent = { id: idOf("evt"), type: "charge.refunded", data: { object: { id: chId } } };
-    await service.handleWebhook(Buffer.from("{}"), "sig");
-    expect(db.grants.get(`stripe:${piId}`)?.status).toBe("active");
-
     nextEvent = { id: idOf("evt"), type: "charge.dispute.created", data: { object: { id: dpId } } };
     await service.handleWebhook(Buffer.from("{}"), "sig");
 
-    expect(db.grants.size).toBe(1);
+    // Each of the three events took the user lock before finding the account erased.
+    expect(db.userLocksAcquired).toEqual(Array(3).fill("user-data:user_erased"));
+    expect(db.grants.size).toBe(0);
     expect(db.audits).toHaveLength(0);
   });
 
@@ -1165,10 +991,8 @@ describe("StripeWebhookService", () => {
       retrieveCheckoutSession: vi.fn(async () => ({
         id: idOf("cs"),
         mode: "subscription",
-        payment_status: "paid",
         customer: custId,
         subscription: subId,
-        payment_intent: null,
         client_reference_id: null,
         metadata: {},
       })),
@@ -1210,10 +1034,8 @@ describe("StripeWebhookService", () => {
       retrieveCheckoutSession: vi.fn(async () => ({
         id: csId,
         mode: "subscription",
-        payment_status: "paid",
         customer: { id: custId },
         subscription: { id: subId },
-        payment_intent: null,
         client_reference_id: null,
         metadata: { user_id: "user_1" },
       })),
@@ -1234,8 +1056,6 @@ describe("StripeWebhookService", () => {
         id: idOf("ch"),
         customer: custId,
         payment_intent: null,
-        refunded: true,
-        disputed: false,
       })),
       retrieveDispute: vi.fn(async () => ({
         id: "dp_obj",
@@ -1244,8 +1064,6 @@ describe("StripeWebhookService", () => {
           id: "ch_obj",
           customer: { id: custId },
           payment_intent: piId,
-          refunded: false,
-          disputed: true,
         },
         metadata: { user_id: "user_1" },
       })),
@@ -1256,8 +1074,6 @@ describe("StripeWebhookService", () => {
           id: "ch_obj2",
           customer: null,
           payment_intent: null,
-          refunded: false,
-          disputed: false,
         },
       })),
     });
@@ -1292,12 +1108,6 @@ describe("StripeWebhookService", () => {
     });
     expect(stripe.retrieveSubscription).not.toHaveBeenCalled();
 
-    // Charge refunded without payment_intent -> no-op
-    nextEvent = { id: idOf("evt"), type: "charge.refunded", data: { object: { id: idOf("ch") } } };
-    await expect(service.handleWebhook(Buffer.from("{}"), "sig")).resolves.toEqual({
-      received: true,
-    });
-
     // Dispute with embedded charge object records audit metadata
     nextEvent = {
       id: idOf("evt"),
@@ -1321,36 +1131,12 @@ describe("StripeWebhookService", () => {
     await service.handleWebhook(Buffer.from("{}"), "sig");
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("stripe_webhook_unmatched"));
 
-    // Unpaid payment checkout -> no-op (does not acquire lock or re-fetch inside tx)
-    vi.mocked(stripe.retrieveCheckoutSession).mockResolvedValueOnce({
-      id: csId,
-      mode: "payment",
-      payment_status: "unpaid",
-      customer: custId,
-      subscription: null,
-      payment_intent: piId,
-      client_reference_id: null,
-      metadata: { user_id: "user_1" },
-      line_items: { data: [{ price: { lookup_key: "flump_plus_lifetime" } }] },
-    });
-    const locksBeforeUnpaid = db.locksAcquired.length;
-    nextEvent = {
-      id: idOf("evt"),
-      type: "checkout.session.async_payment_succeeded",
-      data: { object: { id: csId } },
-    };
-    await service.handleWebhook(Buffer.from("{}"), "sig");
-    expect(db.grants.has(`stripe:${piId}`)).toBe(false);
-    expect(db.locksAcquired).toHaveLength(locksBeforeUnpaid);
-
     // Checkout session in subscription mode with missing subscription id -> no-op
     vi.mocked(stripe.retrieveCheckoutSession).mockResolvedValueOnce({
       id: csId,
       mode: "subscription",
-      payment_status: "paid",
       customer: custId,
       subscription: null,
-      payment_intent: null,
       client_reference_id: null,
       metadata: null,
     });
@@ -1360,56 +1146,6 @@ describe("StripeWebhookService", () => {
       data: { object: { id: csId } },
     };
     await service.handleWebhook(Buffer.from("{}"), "sig");
-
-    // Checkout session in payment mode with missing payment_intent -> no-op
-    vi.mocked(stripe.retrieveCheckoutSession).mockResolvedValueOnce({
-      id: csId,
-      mode: "payment",
-      payment_status: "paid",
-      customer: custId,
-      subscription: null,
-      payment_intent: null,
-      client_reference_id: null,
-      metadata: null,
-    });
-    nextEvent = {
-      id: idOf("evt"),
-      type: "checkout.session.completed",
-      data: { object: { id: csId } },
-    };
-    await service.handleWebhook(Buffer.from("{}"), "sig");
-
-    // Lifetime checkout with multiple line items (second item matches) and fallback metadata user
-    const lifetimeSession = {
-      id: csId,
-      mode: "payment",
-      payment_status: "paid",
-      customer: null,
-      subscription: null,
-      payment_intent: piId,
-      client_reference_id: null,
-      metadata: { user_id: " user_meta " },
-      line_items: {
-        data: [
-          { price: { lookup_key: "unrelated_item" } },
-          { price: { lookup_key: "flump_plus_lifetime" } },
-        ],
-      },
-    };
-    vi.mocked(stripe.retrieveCheckoutSession)
-      .mockResolvedValueOnce(lifetimeSession)
-      .mockResolvedValueOnce(lifetimeSession);
-    nextEvent = {
-      id: idOf("evt"),
-      type: "checkout.session.completed",
-      data: { object: { id: csId } },
-    };
-    await service.handleWebhook(Buffer.from("{}"), "sig");
-    expect(db.grants.get(`stripe:${piId}`)).toMatchObject({
-      userId: "user_meta",
-      plan: "lifetime",
-      status: "active",
-    });
 
     // Subscription with multiple items where second item matches, and metadata fallback user
     vi.mocked(stripe.retrieveSubscription).mockResolvedValueOnce({
@@ -1479,383 +1215,7 @@ describe("StripeWebhookService", () => {
     expect(db.audits).toHaveLength(auditsBefore);
   });
 
-  it("does not grant lifetime when charge.refunded arrives before checkout.session.completed", async () => {
-    const custId = idOf("cus");
-    const piId = idOf("pi");
-    const chId = idOf("ch");
-    const csId = idOf("cs");
-    const db = makeFakeDb({ customerUser: new Map([[custId, "user_1"]]) });
-    const logSpy = vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
-
-    let nextEvent!: BillingStripeEvent;
-    const stripe = makeStripeStub({
-      verifyWebhookEvent: vi.fn(() => nextEvent),
-      retrieveCharge: vi.fn(async () => ({
-        id: chId,
-        customer: custId,
-        payment_intent: piId,
-        refunded: true,
-        disputed: false,
-        metadata: {},
-      })),
-      retrieveCheckoutSession: vi.fn(async () => ({
-        id: csId,
-        mode: "payment",
-        payment_status: "paid",
-        customer: custId,
-        subscription: null,
-        payment_intent: piId,
-        client_reference_id: "user_1",
-        metadata: { user_id: "user_1", plan: "lifetime" },
-        line_items: { data: [{ price: { lookup_key: "flump_plus_lifetime" } }] },
-      })),
-      listPaymentIntentCharges: vi.fn(async () => [
-        {
-          id: chId,
-          customer: custId,
-          payment_intent: piId,
-          refunded: true,
-          disputed: false,
-          metadata: {},
-        },
-      ]),
-    });
-    const service = new StripeWebhookService(db.dataSource, stripe);
-
-    // 1. Out-of-order charge.refunded arrives before checkout.session.completed (UPDATE finds 0 rows)
-    nextEvent = { id: idOf("evt"), type: "charge.refunded", data: { object: { id: chId } } };
-    await expect(service.handleWebhook(Buffer.from("{}"), "sig")).resolves.toEqual({
-      received: true,
-    });
-    expect(db.grants.size).toBe(0);
-
-    // 2. Late checkout.session.completed arrives -> re-fetches charge inside lock and skips grant
-    nextEvent = {
-      id: idOf("evt"),
-      type: "checkout.session.completed",
-      data: { object: { id: csId } },
-    };
-    await expect(service.handleWebhook(Buffer.from("{}"), "sig")).resolves.toEqual({
-      received: true,
-    });
-    expect(db.grants.has(`stripe:${piId}`)).toBe(false);
-    expect(stripe.listPaymentIntentCharges).toHaveBeenCalledWith(piId);
-    expect(logSpy).toHaveBeenCalledWith(
-      expect.stringContaining("stripe_webhook_lifetime_skipped_refunded"),
-    );
-  });
-
-  it("never reactivates a refunded lifetime grant on replayed checkout (both Stripe check and SQL guard)", async () => {
-    const custId = idOf("cus");
-    const piId = idOf("pi");
-    const chId = idOf("ch");
-    const csId = idOf("cs");
-    const db = makeFakeDb({ customerUser: new Map([[custId, "user_1"]]) });
-
-    let chargeRefunded = false;
-    let nextEvent!: BillingStripeEvent;
-    const stripe = makeStripeStub({
-      verifyWebhookEvent: vi.fn(() => nextEvent),
-      retrieveCheckoutSession: vi.fn(async () => ({
-        id: csId,
-        mode: "payment",
-        payment_status: "paid",
-        customer: custId,
-        subscription: null,
-        payment_intent: piId,
-        client_reference_id: "user_1",
-        metadata: { user_id: "user_1", plan: "lifetime" },
-        line_items: { data: [{ price: { lookup_key: "flump_plus_lifetime" } }] },
-      })),
-      retrieveCharge: vi.fn(async () => ({
-        id: chId,
-        customer: custId,
-        payment_intent: piId,
-        refunded: chargeRefunded,
-        disputed: false,
-        metadata: {},
-      })),
-      listPaymentIntentCharges: vi.fn(async () => [
-        {
-          id: chId,
-          customer: custId,
-          payment_intent: piId,
-          refunded: chargeRefunded,
-          disputed: false,
-          metadata: {},
-        },
-      ]),
-    });
-    const service = new StripeWebhookService(db.dataSource, stripe);
-
-    // 1. Initial lifetime checkout -> active grant
-    nextEvent = {
-      id: idOf("evt"),
-      type: "checkout.session.completed",
-      data: { object: { id: csId } },
-    };
-    await service.handleWebhook(Buffer.from("{}"), "sig");
-    expect(db.grants.get(`stripe:${piId}`)).toMatchObject({ status: "active", endedReason: null });
-
-    // 2. Full refund -> ended/refunded
-    chargeRefunded = true;
-    nextEvent = { id: idOf("evt"), type: "charge.refunded", data: { object: { id: chId } } };
-    await service.handleWebhook(Buffer.from("{}"), "sig");
-    expect(db.grants.get(`stripe:${piId}`)).toMatchObject({
-      status: "ended",
-      endedReason: "refunded",
-    });
-
-    // 3. Replayed checkout with new event_id while charge reports refunded: true -> stays ended/refunded
-    nextEvent = {
-      id: idOf("evt"),
-      type: "checkout.session.completed",
-      data: { object: { id: csId } },
-    };
-    await service.handleWebhook(Buffer.from("{}"), "sig");
-    expect(db.grants.get(`stripe:${piId}`)).toMatchObject({
-      status: "ended",
-      endedReason: "refunded",
-    });
-
-    // 4. SQL defense-in-depth: even if Stripe charge list appears non-refunded, upsert never reactivates ended_reason='refunded'
-    vi.mocked(stripe.listPaymentIntentCharges).mockResolvedValueOnce([
-      {
-        id: chId,
-        customer: custId,
-        payment_intent: piId,
-        refunded: false,
-        disputed: false,
-        metadata: {},
-      },
-    ]);
-    vi.mocked(stripe.listChargeDisputes).mockClear();
-    nextEvent = {
-      id: idOf("evt"),
-      type: "checkout.session.completed",
-      data: { object: { id: csId } },
-    };
-    await service.handleWebhook(Buffer.from("{}"), "sig");
-    expect(stripe.listChargeDisputes).not.toHaveBeenCalled();
-    expect(db.grants.get(`stripe:${piId}`)).toMatchObject({
-      status: "ended",
-      endedReason: "refunded",
-    });
-  });
-
-  it("refuses lifetime grant when charge has a lost dispute, but allows open disputes or empty charge list", async () => {
-    const custId = idOf("cus");
-    const piLost = idOf("pi_lost");
-    const piOpen = idOf("pi_open");
-    const piEmpty = idOf("pi_empty");
-    const chLost = idOf("ch_lost");
-    const chOpen = idOf("ch_open");
-    const csLost = idOf("cs_lost");
-    const csOpen = idOf("cs_open");
-    const csEmpty = idOf("cs_empty");
-    const db = makeFakeDb({ customerUser: new Map([[custId, "user_1"]]) });
-    const logSpy = vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
-
-    let nextEvent!: BillingStripeEvent;
-    const stripe = makeStripeStub({
-      verifyWebhookEvent: vi.fn(() => nextEvent),
-      retrieveCheckoutSession: vi.fn(async (id: string) => ({
-        id,
-        mode: "payment",
-        payment_status: "paid",
-        customer: custId,
-        subscription: null,
-        payment_intent: id === csLost ? piLost : id === csOpen ? piOpen : piEmpty,
-        client_reference_id: "user_1",
-        metadata: { user_id: "user_1", plan: "lifetime" },
-        line_items: { data: [{ price: { lookup_key: "flump_plus_lifetime" } }] },
-      })),
-      listPaymentIntentCharges: vi.fn(async (pi: string) => {
-        if (pi === piLost) {
-          return [
-            {
-              id: chLost,
-              customer: custId,
-              payment_intent: piLost,
-              refunded: false,
-              disputed: true,
-              metadata: {},
-            },
-          ];
-        }
-        if (pi === piOpen) {
-          return [
-            {
-              id: chOpen,
-              customer: custId,
-              payment_intent: piOpen,
-              refunded: false,
-              disputed: true,
-              metadata: {},
-            },
-          ];
-        }
-        return [];
-      }),
-      listChargeDisputes: vi.fn(async (chId: string) =>
-        chId === chLost
-          ? [
-              { id: "dp_won", status: "won" },
-              { id: "dp_lost", status: "lost" },
-            ]
-          : [{ id: "dp_open", status: "needs_response" }],
-      ),
-    });
-    const service = new StripeWebhookService(db.dataSource, stripe);
-
-    // 1. Disputed-lost -> skipped, no grant
-    nextEvent = {
-      id: idOf("evt"),
-      type: "checkout.session.completed",
-      data: { object: { id: csLost } },
-    };
-    await service.handleWebhook(Buffer.from("{}"), "sig");
-    expect(db.grants.has(`stripe:${piLost}`)).toBe(false);
-    expect(stripe.listChargeDisputes).toHaveBeenCalledWith(chLost);
-    expect(logSpy).toHaveBeenCalledWith(
-      expect.stringContaining("stripe_webhook_lifetime_skipped_dispute_lost"),
-    );
-
-    // 2. Disputed-open (needs_response) -> grant created
-    nextEvent = {
-      id: idOf("evt"),
-      type: "checkout.session.completed",
-      data: { object: { id: csOpen } },
-    };
-    await service.handleWebhook(Buffer.from("{}"), "sig");
-    expect(db.grants.get(`stripe:${piOpen}`)).toMatchObject({
-      plan: "lifetime",
-      status: "active",
-    });
-
-    // 3. Empty charges list -> grant created without calling listChargeDisputes
-    vi.mocked(stripe.listChargeDisputes).mockClear();
-    nextEvent = {
-      id: idOf("evt"),
-      type: "checkout.session.completed",
-      data: { object: { id: csEmpty } },
-    };
-    await service.handleWebhook(Buffer.from("{}"), "sig");
-    expect(db.grants.get(`stripe:${piEmpty}`)).toMatchObject({
-      plan: "lifetime",
-      status: "active",
-    });
-    expect(stripe.listChargeDisputes).not.toHaveBeenCalled();
-  });
-
-  it("acquires per-ref lock before inside-tx Stripe fetches and honours re-fetched lifetime/refund state", async () => {
-    const custId = idOf("cus");
-    const piLifetime = idOf("pi_lt");
-    const piRefund = idOf("pi_ref");
-    const csId = idOf("cs");
-    const chId = idOf("ch");
-    const trace: Array<string> = [];
-    const db = makeFakeDb({
-      customerUser: new Map([[custId, "user_1"]]),
-      onLock: (key) => trace.push(`lock:${key}`),
-    });
-
-    let sessionCall = 0;
-    let chargeCall = 0;
-    let nextEvent!: BillingStripeEvent;
-    const stripe = makeStripeStub({
-      verifyWebhookEvent: vi.fn(() => nextEvent),
-      retrieveCheckoutSession: vi.fn(async () => {
-        sessionCall += 1;
-        trace.push(`session:${sessionCall}`);
-        return {
-          id: csId,
-          mode: sessionCall === 3 ? "setup" : "payment",
-          payment_status: sessionCall === 2 ? "unpaid" : "paid",
-          customer: custId,
-          subscription: null,
-          payment_intent: piLifetime,
-          client_reference_id: "user_1",
-          metadata: { user_id: "user_1" },
-          line_items: { data: [{ price: { lookup_key: "flump_plus_lifetime" } }] },
-        };
-      }),
-      retrieveCharge: vi.fn(async () => {
-        chargeCall += 1;
-        trace.push(`charge:${chargeCall}`);
-        return {
-          id: chId,
-          customer: custId,
-          payment_intent: piRefund,
-          refunded: chargeCall === 1,
-          disputed: false,
-          metadata: {},
-        };
-      }),
-    });
-    const service = new StripeWebhookService(db.dataSource, stripe);
-
-    // 1. Lifetime checkout: discoverTarget sees paid, inside-lock re-fetch sees unpaid -> no grant
-    nextEvent = {
-      id: idOf("evt"),
-      type: "checkout.session.completed",
-      data: { object: { id: csId } },
-    };
-    await service.handleWebhook(Buffer.from("{}"), "sig");
-    expect(trace).toEqual(["session:1", `lock:stripe_grant:${piLifetime}`, "session:2"]);
-    expect(db.grants.has(`stripe:${piLifetime}`)).toBe(false);
-
-    // 2. Lifetime checkout: discoverTarget sees payment+paid, inside-lock re-fetch sees mode=setup -> no grant
-    sessionCall = 1; // call 2 in discoverTarget (payment+paid), call 3 inside lock (setup+paid)
-    vi.mocked(stripe.retrieveCheckoutSession)
-      .mockResolvedValueOnce({
-        id: csId,
-        mode: "payment",
-        payment_status: "paid",
-        customer: custId,
-        subscription: null,
-        payment_intent: piLifetime,
-        client_reference_id: "user_1",
-        metadata: { user_id: "user_1" },
-        line_items: { data: [{ price: { lookup_key: "flump_plus_lifetime" } }] },
-      })
-      .mockResolvedValueOnce({
-        id: csId,
-        mode: "setup",
-        payment_status: "paid",
-        customer: custId,
-        subscription: null,
-        payment_intent: piLifetime,
-        client_reference_id: "user_1",
-        metadata: { user_id: "user_1" },
-        line_items: { data: [{ price: { lookup_key: "flump_plus_lifetime" } }] },
-      });
-    nextEvent = {
-      id: idOf("evt"),
-      type: "checkout.session.completed",
-      data: { object: { id: csId } },
-    };
-    await service.handleWebhook(Buffer.from("{}"), "sig");
-    expect(db.grants.has(`stripe:${piLifetime}`)).toBe(false);
-
-    // 3. Charge refund: discoverTarget sees refunded: true, inside-lock re-fetch sees refunded: false -> grant stays active
-    db.grants.set(`stripe:${piRefund}`, {
-      userId: "user_1",
-      source: "stripe",
-      plan: "lifetime",
-      providerRef: piRefund,
-      status: "active",
-      currentPeriodEnd: null,
-      endedReason: null,
-    });
-    trace.length = 0;
-    nextEvent = { id: idOf("evt"), type: "charge.refunded", data: { object: { id: chId } } };
-    await service.handleWebhook(Buffer.from("{}"), "sig");
-    expect(trace).toEqual(["charge:1", `lock:stripe_grant:${piRefund}`, "charge:2"]);
-    expect(db.grants.get(`stripe:${piRefund}`)?.status).toBe("active");
-  });
-
-  it("handles missing items/price, kind:none short-circuits without warnings or locks, invoice.paid, dispute precedence, and unmatched users", async () => {
+  it("handles missing items/price, kind:none short-circuits without warnings or locks, invoice.paid, and dispute precedence", async () => {
     const custId = idOf("cus");
     const subId = idOf("sub");
     const piId = idOf("pi");
@@ -1886,10 +1246,8 @@ describe("StripeWebhookService", () => {
       retrieveCheckoutSession: vi.fn(async () => ({
         id: csId,
         mode: "setup",
-        payment_status: "paid",
         customer: custId,
         subscription: null,
-        payment_intent: piId,
         client_reference_id: null,
         metadata: null,
       })),
@@ -1897,8 +1255,6 @@ describe("StripeWebhookService", () => {
         id: chId,
         customer: null,
         payment_intent: piId,
-        refunded: true,
-        disputed: false,
         metadata: null,
       })),
       retrieveDispute: vi.fn(async () => ({
@@ -1908,8 +1264,6 @@ describe("StripeWebhookService", () => {
           id: "ch_emb",
           customer: null,
           payment_intent: piId,
-          refunded: false,
-          disputed: true,
           metadata: { user_id: "user_from_charge" },
         },
         metadata: { user_id: "   " },
@@ -1946,10 +1300,8 @@ describe("StripeWebhookService", () => {
         vi.mocked(stripe.retrieveCheckoutSession).mockResolvedValueOnce({
           id: csId,
           mode: "subscription",
-          payment_status: "paid",
           customer: custId,
           subscription: "",
-          payment_intent: null,
           client_reference_id: null,
           metadata: null,
         });
@@ -1960,40 +1312,6 @@ describe("StripeWebhookService", () => {
         };
       },
       () => {
-        vi.mocked(stripe.retrieveCheckoutSession).mockResolvedValueOnce({
-          id: csId,
-          mode: "payment",
-          payment_status: "paid",
-          customer: custId,
-          subscription: null,
-          payment_intent: "",
-          client_reference_id: null,
-          metadata: null,
-        });
-        nextEvent = {
-          id: idOf("evt"),
-          type: "checkout.session.completed",
-          data: { object: { id: csId } },
-        };
-      },
-      () => {
-        vi.mocked(stripe.retrieveCharge).mockResolvedValueOnce({
-          id: chId,
-          customer: custId,
-          payment_intent: piId,
-          refunded: false,
-          disputed: false,
-        });
-        nextEvent = { id: idOf("evt"), type: "charge.refunded", data: { object: { id: chId } } };
-      },
-      () => {
-        vi.mocked(stripe.retrieveCharge).mockResolvedValueOnce({
-          id: chId,
-          customer: custId,
-          payment_intent: "",
-          refunded: true,
-          disputed: false,
-        });
         nextEvent = { id: idOf("evt"), type: "charge.refunded", data: { object: { id: chId } } };
       },
       () => {
@@ -2024,7 +1342,7 @@ describe("StripeWebhookService", () => {
     await service.handleWebhook(Buffer.from("{}"), "sig");
     expect(db.grants.get(`stripe:${subId}`)).toMatchObject({ plan: "monthly", status: "active" });
 
-    // 3. Missing items / missing price on subscription & lifetime checkout -> ignored with warning
+    // 3. Missing items / missing price on a subscription -> ignored with warning
     vi.mocked(stripe.retrieveSubscription).mockResolvedValueOnce({
       id: "sub_no_items",
       customer: custId,
@@ -2049,38 +1367,8 @@ describe("StripeWebhookService", () => {
     };
     await service.handleWebhook(Buffer.from("{}"), "sig");
 
-    for (const lineItems of [undefined, { data: [{ price: null }] }]) {
-      vi.mocked(stripe.retrieveCheckoutSession)
-        .mockResolvedValueOnce({
-          id: csId,
-          mode: "payment",
-          payment_status: "paid",
-          customer: custId,
-          subscription: null,
-          payment_intent: piId,
-          client_reference_id: "user_1",
-          metadata: { user_id: "user_1" },
-          line_items: lineItems,
-        })
-        .mockResolvedValueOnce({
-          id: csId,
-          mode: "payment",
-          payment_status: "paid",
-          customer: custId,
-          subscription: null,
-          payment_intent: piId,
-          client_reference_id: "user_1",
-          metadata: { user_id: "user_1" },
-          line_items: lineItems,
-        });
-      nextEvent = {
-        id: idOf("evt"),
-        type: "checkout.session.completed",
-        data: { object: { id: csId } },
-      };
-      await service.handleWebhook(Buffer.from("{}"), "sig");
-    }
-    expect(db.grants.has(`stripe:${piId}`)).toBe(false);
+    expect(warnSpy).toHaveBeenCalledTimes(2);
+    expect([...db.grants.keys()]).toEqual([`stripe:${subId}`]);
 
     // 4. Dispute: blank dispute metadata falls back to embedded charge metadata without retrieveCharge;
     //    non-blank dispute metadata overrides embedded charge metadata.
@@ -2101,8 +1389,6 @@ describe("StripeWebhookService", () => {
         id: "ch_emb",
         customer: null,
         payment_intent: piId,
-        refunded: false,
-        disputed: true,
         metadata: { user_id: "user_from_charge" },
       },
       metadata: { user_id: "user_from_dispute" },
@@ -2114,75 +1400,67 @@ describe("StripeWebhookService", () => {
     };
     await service.handleWebhook(Buffer.from("{}"), "sig");
     expect(db.audits.at(-1)).toMatchObject({ userId: "user_from_dispute" });
-
-    // 5. Unmatched lifetime checkout and charge refund log unmatched and write nothing
-    warnSpy.mockClear();
-    db.customerLookups.length = 0;
-    const lifetimeNoUser = {
-      id: csId,
-      mode: "payment",
-      payment_status: "paid",
-      customer: null,
-      subscription: null,
-      payment_intent: "pi_unmatched",
-      client_reference_id: null,
-      metadata: null,
-      line_items: { data: [{ price: { lookup_key: "flump_plus_lifetime" } }] },
-    };
-    vi.mocked(stripe.retrieveCheckoutSession)
-      .mockResolvedValueOnce(lifetimeNoUser)
-      .mockResolvedValueOnce(lifetimeNoUser);
-    nextEvent = {
-      id: idOf("evt"),
-      type: "checkout.session.completed",
-      data: { object: { id: csId } },
-    };
-    await service.handleWebhook(Buffer.from("{}"), "sig");
-    expect(db.customerLookups).toEqual([]);
-    expect(db.grants.has("stripe:pi_unmatched")).toBe(false);
-
-    db.grants.set(`stripe:${piId}`, {
-      userId: "other_user",
-      source: "stripe",
-      plan: "lifetime",
-      providerRef: piId,
-      status: "active",
-      currentPeriodEnd: null,
-      endedReason: null,
-    });
-    db.grantUpdates.length = 0;
-    nextEvent = { id: idOf("evt"), type: "charge.refunded", data: { object: { id: chId } } };
-    await service.handleWebhook(Buffer.from("{}"), "sig");
-    expect(warnSpy).toHaveBeenCalledTimes(2);
-    expect(db.grantUpdates).toEqual([]);
-    expect(db.grants.get(`stripe:${piId}`)?.status).toBe("active");
   });
 
   describe("charge.dispute.closed", () => {
-    it("ends a lifetime grant on a lost dispute without touching subscriptions, and audits ids and status only", async () => {
+    it("audits only, with no lock, grant change or cancellation, when a lost dispute's payment belongs to no subscription", async () => {
       const t = setUpDisputeClosed({ invoiceId: null, subId: null });
+
+      const eventId = await t.send("charge.dispute.closed", t.dpId);
+
+      expect(t.stripe.findPaymentIntentInvoiceId).toHaveBeenCalledWith(t.piId);
+      expect(t.stripe.retrieveInvoice).not.toHaveBeenCalled();
+      expect(t.db.locksAcquired).toEqual([]);
+      expect(t.db.grantUpdates).toEqual([]);
+      expect(t.stripe.retrieveSubscription).not.toHaveBeenCalled();
+      expect(t.stripe.cancelSubscription).not.toHaveBeenCalled();
+      expect(t.db.audits).toEqual([
+        expect.objectContaining({
+          userId: "user_1",
+          action: "billing.dispute_closed",
+          actorType: "system",
+          metadata: { providerEventId: eventId, providerRef: t.dpId, status: "lost" },
+        }),
+      ]);
+      expect(t.warnSpy).toHaveBeenCalledWith(
+        JSON.stringify({
+          event: "stripe_webhook_dispute_closed",
+          eventId,
+          type: "charge.dispute.closed",
+          providerRef: t.dpId,
+          grantRef: null,
+          status: "lost",
+        }),
+      );
+    });
+
+    it("ends a subscription grant on a lost dispute and cancels the subscription once; a later subscription.updated(active) does not revive it", async () => {
+      const subId = idOf("sub");
+      const invoiceId = idOf("in");
+      const t = setUpDisputeClosed({ invoiceId, subId });
       t.seedGrant({
         userId: "user_1",
         source: "stripe",
-        plan: "lifetime",
-        providerRef: t.piId,
+        plan: "monthly",
+        providerRef: subId,
         status: "active",
-        currentPeriodEnd: null,
+        currentPeriodEnd: new Date(1_900_000_000_000),
         endedReason: null,
       });
 
       const eventId = await t.send("charge.dispute.closed", t.dpId);
 
-      expect(t.db.grants.get(`stripe:${t.piId}`)).toMatchObject({
+      expect(t.stripe.retrieveInvoice).toHaveBeenCalledWith(invoiceId);
+      expect(t.db.locksAcquired).toContain(`stripe_grant:${subId}`);
+      expect(t.db.locksAcquired).not.toContain(`stripe_grant:${t.piId}`);
+      expect(t.db.grants.get(`stripe:${subId}`)).toMatchObject({
+        plan: "monthly",
         status: "ended",
         endedReason: "dispute_lost",
       });
-      expect(t.db.grantUpdates).toEqual([["user_1", t.piId]]);
-      expect(t.db.locksAcquired).toContain(`stripe_grant:${t.piId}`);
-      expect(t.stripe.cancelSubscription).not.toHaveBeenCalled();
-      expect(t.stripe.retrieveSubscription).not.toHaveBeenCalled();
-      expect(t.stripe.findPaymentIntentInvoiceId).toHaveBeenCalledWith(t.piId);
-      expect(t.stripe.retrieveInvoice).not.toHaveBeenCalled();
+      expect(t.stripe.cancelSubscription).toHaveBeenCalledTimes(1);
+      expect(t.stripe.cancelSubscription).toHaveBeenCalledWith(subId);
+      expect(t.db.grantUpdates).toEqual([["user_1", subId]]);
       // Discovery fetches the dispute once, then it is re-fetched inside the lock.
       expect(t.stripe.retrieveDispute).toHaveBeenCalledTimes(2);
       expect(t.db.audits).toEqual([
@@ -2204,38 +1482,10 @@ describe("StripeWebhookService", () => {
           eventId,
           type: "charge.dispute.closed",
           providerRef: t.dpId,
-          grantRef: t.piId,
+          grantRef: subId,
           status: "lost",
         }),
       );
-    });
-
-    it("ends a subscription grant on a lost dispute and cancels the subscription once; a later subscription.updated(active) does not revive it", async () => {
-      const subId = idOf("sub");
-      const invoiceId = idOf("in");
-      const t = setUpDisputeClosed({ invoiceId, subId });
-      t.seedGrant({
-        userId: "user_1",
-        source: "stripe",
-        plan: "monthly",
-        providerRef: subId,
-        status: "active",
-        currentPeriodEnd: new Date(1_900_000_000_000),
-        endedReason: null,
-      });
-
-      await t.send("charge.dispute.closed", t.dpId);
-
-      expect(t.stripe.retrieveInvoice).toHaveBeenCalledWith(invoiceId);
-      expect(t.db.locksAcquired).toContain(`stripe_grant:${subId}`);
-      expect(t.db.locksAcquired).not.toContain(`stripe_grant:${t.piId}`);
-      expect(t.db.grants.get(`stripe:${subId}`)).toMatchObject({
-        plan: "monthly",
-        status: "ended",
-        endedReason: "dispute_lost",
-      });
-      expect(t.stripe.cancelSubscription).toHaveBeenCalledTimes(1);
-      expect(t.stripe.cancelSubscription).toHaveBeenCalledWith(subId);
 
       // Stripe later reports the subscription active again (or replays an old update): stays ended.
       vi.mocked(t.stripe.retrieveSubscription).mockResolvedValueOnce({
@@ -2294,14 +1544,15 @@ describe("StripeWebhookService", () => {
     });
 
     it("decides on the dispute re-fetched inside the lock, not the status seen at discovery", async () => {
-      const t = setUpDisputeClosed({ invoiceId: null, subId: null });
+      const subId = idOf("sub");
+      const t = setUpDisputeClosed({ invoiceId: idOf("in"), subId });
       t.seedGrant({
         userId: "user_1",
         source: "stripe",
-        plan: "lifetime",
-        providerRef: t.piId,
+        plan: "annual",
+        providerRef: subId,
         status: "active",
-        currentPeriodEnd: null,
+        currentPeriodEnd: new Date(1_900_000_000_000),
         endedReason: null,
       });
       vi.mocked(t.stripe.retrieveDispute)
@@ -2310,19 +1561,20 @@ describe("StripeWebhookService", () => {
 
       await t.send("charge.dispute.closed", t.dpId);
 
-      expect(t.db.grants.get(`stripe:${t.piId}`)?.status).toBe("active");
+      expect(t.db.grants.get(`stripe:${subId}`)?.status).toBe("active");
       expect(t.db.audits.at(-1)?.metadata).toMatchObject({ status: "won" });
     });
 
     it("treats a duplicate event as a no-op and never reactivates a grant ended by a lost dispute on a replayed checkout", async () => {
-      const t = setUpDisputeClosed({ invoiceId: null, subId: null });
+      const subId = idOf("sub");
+      const t = setUpDisputeClosed({ invoiceId: idOf("in"), subId });
       t.seedGrant({
         userId: "user_1",
         source: "stripe",
-        plan: "lifetime",
-        providerRef: t.piId,
+        plan: "annual",
+        providerRef: subId,
         status: "active",
-        currentPeriodEnd: null,
+        currentPeriodEnd: new Date(1_900_000_000_000),
         endedReason: null,
       });
 
@@ -2333,20 +1585,26 @@ describe("StripeWebhookService", () => {
       expect(t.db.audits).toHaveLength(1);
       expect(t.db.grantUpdates).toHaveLength(1);
 
-      // Replayed lifetime checkout whose charge list hides the dispute: SQL guard keeps it ended.
+      // A replayed checkout while Stripe still says active: the SQL guard keeps the grant ended.
+      vi.mocked(t.stripe.retrieveSubscription).mockResolvedValueOnce({
+        id: subId,
+        customer: t.custId,
+        status: "active",
+        metadata: {},
+        items: {
+          data: [{ current_period_end: 1_950_000_000, price: { lookup_key: "flump_plus_annual" } }],
+        },
+      });
       vi.mocked(t.stripe.retrieveCheckoutSession).mockResolvedValue({
         id: "cs_replay",
-        mode: "payment",
-        payment_status: "paid",
+        mode: "subscription",
         customer: t.custId,
-        subscription: null,
-        payment_intent: t.piId,
+        subscription: subId,
         client_reference_id: "user_1",
-        metadata: { user_id: "user_1", plan: "lifetime" },
-        line_items: { data: [{ price: { lookup_key: "flump_plus_lifetime" } }] },
+        metadata: { user_id: "user_1", plan: "annual" },
       });
       await t.send("checkout.session.completed", "cs_replay");
-      expect(t.db.grants.get(`stripe:${t.piId}`)).toMatchObject({
+      expect(t.db.grants.get(`stripe:${subId}`)).toMatchObject({
         status: "ended",
         endedReason: "dispute_lost",
       });
@@ -2359,8 +1617,6 @@ describe("StripeWebhookService", () => {
         id: idOf("ch"),
         customer: unknownCustomer,
         payment_intent: null,
-        refunded: false,
-        disputed: true,
         metadata: { user_id: userId },
       });
 
@@ -2387,8 +1643,6 @@ describe("StripeWebhookService", () => {
         id: idOf("ch"),
         customer: t.custId,
         payment_intent: null,
-        refunded: false,
-        disputed: true,
         metadata: {},
       });
 
@@ -2410,8 +1664,6 @@ describe("StripeWebhookService", () => {
         id: idOf("ch"),
         customer: idOf("cus_unknown"),
         payment_intent: t.piId,
-        refunded: false,
-        disputed: true,
         metadata: {},
       });
       await t.send("charge.dispute.closed", t.dpId);

@@ -40,6 +40,9 @@ const COUNTING_VISITS_VERSIONS = new Map([["privacy", "0.11"]]);
 /** Added on 22 December 2026 with "See plans", applying with AI answers: privacy notice 0.12. */
 const SEE_PLANS_VERSIONS = new Map([["privacy", "0.12"]]);
 
+/** Added on 22 December 2026 without the lifetime option: terms 0.5. */
+const NO_LIFETIME_VERSIONS = new Map([["terms", "0.5"]]);
+
 /** Versions added with Flump Plus on 20 December 2026: terms 0.3 and privacy notice 0.9. */
 const PLUS_VERSIONS = new Map([
   ["terms", "0.3"],
@@ -57,9 +60,13 @@ const pagesWithout = (...left: Array<Map<string, string>>) =>
     }),
   );
 
+/** LEGAL_PAGES without the lifetime removal: newest terms 0.4 and privacy notice 0.12. */
+const PAGES_WITH_AI_ANSWERS = pagesWithout(NO_LIFETIME_VERSIONS);
+
 /** LEGAL_PAGES as they stood on 20 December 2026: newest terms 0.3 and privacy notice 0.9. */
 const PAGES_BEFORE_AI_ANSWERS = pagesWithout(
   SEE_PLANS_VERSIONS,
+  NO_LIFETIME_VERSIONS,
   COUNTING_VISITS_VERSIONS,
   AI_ANSWERS_VERSIONS,
 );
@@ -67,6 +74,7 @@ const PAGES_BEFORE_AI_ANSWERS = pagesWithout(
 /** LEGAL_PAGES without the Flump Plus or later versions: the pages as on 11 December 2026. */
 const PAGES_BEFORE_PLUS = pagesWithout(
   SEE_PLANS_VERSIONS,
+  NO_LIFETIME_VERSIONS,
   COUNTING_VISITS_VERSIONS,
   AI_ANSWERS_VERSIONS,
   PLUS_VERSIONS,
@@ -708,14 +716,14 @@ describe("TermsAcceptanceService with Flump Plus terms 0.3 and privacy 0.9 newes
   });
 });
 
-/** A service on the real LEGAL_PAGES: terms 0.4 and privacy 0.12 newest, both from 5 January. */
-function onLegalPages(rows: Array<Row>) {
+/** A service on the pages before terms 0.5: terms 0.4 and privacy 0.12 newest, both from 5 January. */
+function onLegalPages(rows: Array<Row>, pages = PAGES_WITH_AI_ANSWERS) {
   const made = serviceWith(rows);
-  made.service.pages = LEGAL_PAGES;
+  made.service.pages = pages;
   return made;
 }
 
-describe("TermsAcceptanceService with LEGAL_PAGES: AI answers terms 0.4 and privacy 0.12", () => {
+describe("TermsAcceptanceService with AI answers: terms 0.4 and privacy 0.12", () => {
   // Owner, 21 December 2026: terms 0.4 and privacy 0.10 both apply from 5 January 2027 (UK).
   // Privacy 0.11 (counting visits) and 0.12 ("See plans", written 22 December) apply with them, so
   // 0.10 and 0.11 never apply on their own and the pair to agree to is terms 0.4 with privacy 0.12.
@@ -730,11 +738,26 @@ describe("TermsAcceptanceService with LEGAL_PAGES: AI answers terms 0.4 and priv
   const on5Jan = new Date("2027-01-05T12:00:00Z");
 
   it("has the newest pair 0.4 and 0.12, and the pair in force on each date", () => {
-    expect(newestPair()).toEqual({ termsVersion: "0.4", privacyNoticeVersion: "0.12" });
-    expect(inForcePair(on21)).toEqual({ termsVersion: "0.1", privacyNoticeVersion: "0.9" });
-    expect(inForcePair(on3Jan)).toEqual({ termsVersion: "0.3", privacyNoticeVersion: "0.9" });
-    expect(inForcePair(on4JanLate)).toEqual({ termsVersion: "0.3", privacyNoticeVersion: "0.9" });
-    expect(inForcePair(on5JanEarly)).toEqual({ termsVersion: "0.4", privacyNoticeVersion: "0.12" });
+    expect(newestPair(PAGES_WITH_AI_ANSWERS)).toEqual({
+      termsVersion: "0.4",
+      privacyNoticeVersion: "0.12",
+    });
+    expect(inForcePair(on21, PAGES_WITH_AI_ANSWERS)).toEqual({
+      termsVersion: "0.1",
+      privacyNoticeVersion: "0.9",
+    });
+    expect(inForcePair(on3Jan, PAGES_WITH_AI_ANSWERS)).toEqual({
+      termsVersion: "0.3",
+      privacyNoticeVersion: "0.9",
+    });
+    expect(inForcePair(on4JanLate, PAGES_WITH_AI_ANSWERS)).toEqual({
+      termsVersion: "0.3",
+      privacyNoticeVersion: "0.9",
+    });
+    expect(inForcePair(on5JanEarly, PAGES_WITH_AI_ANSWERS)).toEqual({
+      termsVersion: "0.4",
+      privacyNoticeVersion: "0.12",
+    });
   });
 
   describe("(a) someone who agreed to terms 0.3 with privacy 0.9 on 20 December", () => {
@@ -880,5 +903,34 @@ describe("TermsAcceptanceService with LEGAL_PAGES: AI answers terms 0.4 and priv
       const tookIt = onLegalPages([...rows, row("u1", "0.4", "0.12", "2027-01-03T12:01:00Z")]);
       expect(await tookIt.service.hasAgreedToTermsInForce("u1", on5JanEarly)).toBe(true);
     });
+  });
+});
+
+describe("TermsAcceptanceService with LEGAL_PAGES: no lifetime option, terms 0.5", () => {
+  // Terms 0.5 applies from 12 January 2027, a week after privacy 0.12 (Fable decider, 22 December
+  // 2026): the terms promise 14 days' notice.
+  const on5Jan = new Date("2027-01-05T12:00:00Z");
+  const on11JanLate = new Date("2027-01-11T23:59:50Z");
+  const on12Jan = new Date("2027-01-12T00:00:05Z");
+
+  it("has the newest pair 0.5 and 0.12, terms 0.5 from 12 January", () => {
+    expect(newestPair()).toEqual({ termsVersion: "0.5", privacyNoticeVersion: "0.12" });
+    expect(inForcePair(on11JanLate)).toEqual({ termsVersion: "0.4", privacyNoticeVersion: "0.12" });
+    expect(inForcePair(on12Jan)).toEqual({ termsVersion: "0.5", privacyNoticeVersion: "0.12" });
+  });
+
+  it("asks someone on 0.4 and 0.12 again from 12 January, not before", async () => {
+    const rows = [row("u1", "0.4", "0.12", "2027-01-05T09:00:00Z")];
+    const { service } = onLegalPages(rows, [...LEGAL_PAGES]);
+    expect(await service.hasAgreedToTermsInForce("u1", on11JanLate)).toBe(true);
+    expect(await service.hasAgreedToTermsInForce("u1", on12Jan)).toBe(false);
+  });
+
+  it("asks nothing more, on 5 or 12 January, of someone who agreed to the new pair early", async () => {
+    const rows = [row("u1", "0.5", "0.12", "2026-12-23T09:00:00Z")];
+    const { service } = onLegalPages(rows, [...LEGAL_PAGES]);
+    for (const now of [on5Jan, on12Jan]) {
+      expect(await service.hasAgreedToTermsInForce("u1", now)).toBe(true);
+    }
   });
 });

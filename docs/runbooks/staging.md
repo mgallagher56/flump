@@ -141,17 +141,17 @@ Rows come from the code (`process.env.X`, `env.X` and `configService.get("X")` i
 
 The restricted key (`STRIPE_SECRET_KEY`) needs these permissions, taken from every call in `apps/backend/src/billing/stripe.client.ts`; leave every other permission at None:
 
-| Stripe permission   | Level | Calls that need it                                                                                                                                                        |
-| ------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Customers           | Write | `customers.create` (first checkout), `customers.del` (account deletion clean-up)                                                                                          |
-| Checkout Sessions   | Write | `checkout.sessions.create` (upgrade), `checkout.sessions.retrieve` with `line_items.data.price` expanded (webhook)                                                        |
-| Customer portal     | Write | `billingPortal.sessions.create` (manage plan)                                                                                                                             |
-| Subscriptions       | Write | `subscriptions.retrieve` with `items.data.price` expanded and `subscriptions.list` (webhook, clean-up), `subscriptions.cancel` (lost chargeback, clean-up)                |
-| Prices              | Read  | `prices.list` by lookup key (checkout), and the expanded prices above                                                                                                     |
-| Products            | Read  | not called directly; harmless with the prices                                                                                                                             |
-| Invoices            | Read  | `invoices.retrieve` (`invoice.*` events), `invoicePayments.list` (which invoice a disputed payment paid; check it in test mode, see below)                                |
-| Charges and Refunds | Read  | `charges.retrieve` and `charges.list` by payment intent (refunds, disputes, lifetime checkout), `radar.earlyFraudWarnings.retrieve` (`radar.early_fraud_warning.created`) |
-| Disputes            | Read  | `disputes.retrieve` and `disputes.list` by charge (chargebacks)                                                                                                           |
+| Stripe permission   | Level | Calls that need it                                                                                                                                         |
+| ------------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Customers           | Write | `customers.create` (first checkout), `customers.del` (account deletion clean-up)                                                                           |
+| Checkout Sessions   | Write | `checkout.sessions.create` (upgrade), `checkout.sessions.retrieve` (webhook)                                                                               |
+| Customer portal     | Write | `billingPortal.sessions.create` (manage plan)                                                                                                              |
+| Subscriptions       | Write | `subscriptions.retrieve` with `items.data.price` expanded and `subscriptions.list` (webhook, clean-up), `subscriptions.cancel` (lost chargeback, clean-up) |
+| Prices              | Read  | `prices.list` by lookup key (checkout), and the expanded prices above                                                                                      |
+| Products            | Read  | not called directly; harmless with the prices                                                                                                              |
+| Invoices            | Read  | `invoices.retrieve` (`invoice.*` events), `invoicePayments.list` (which invoice a disputed payment paid; check it in test mode, see below)                 |
+| Charges and Refunds | Read  | `charges.retrieve` (disputes and fraud warnings), `radar.earlyFraudWarnings.retrieve` (`radar.early_fraud_warning.created`)                                |
+| Disputes            | Read  | `disputes.retrieve` (chargebacks)                                                                                                                          |
 
 `invoicePayments.list` is the newer Invoice Payments API. Before relying on the key, send a `charge.dispute.closed` test event for a subscription payment and check the backend log shows no Stripe permission error; if it does, add the permission the error names. The key editor has no separate Radar early fraud warnings permission: Stripe's permissions reference puts `GET /v1/radar/early_fraud_warnings/{id}` under Charges (`charge_read`), so Charges and Refunds Read covers it.
 
@@ -160,7 +160,6 @@ The webhook endpoint (`<BACKEND_URL>/webhooks/stripe`, whose signing secret is `
 - `checkout.session.completed`, `checkout.session.async_payment_succeeded`
 - `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`
 - `invoice.paid`, `invoice.payment_failed`
-- `charge.refunded`
 - `charge.dispute.created`, `charge.dispute.closed`
 - `radar.early_fraud_warning.created`
 

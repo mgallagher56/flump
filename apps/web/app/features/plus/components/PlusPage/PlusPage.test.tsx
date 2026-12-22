@@ -27,7 +27,7 @@ const tick = () => {
 };
 
 describe("<PlusPage />", () => {
-  it("lists what Plus adds, the free limits and the three prices, with no option chosen", () => {
+  it("lists what Plus adds, the free limits and the two prices, with no option chosen", () => {
     withFeatures(["plus"], <PlusPage entitlements={FREE} onCheckout={vi.fn()} />);
     expect(screen.getByRole("heading", { level: 1, name: "Flump Plus" })).toBeDefined();
     const facts = screen.getByTestId("plus-facts").textContent ?? "";
@@ -44,9 +44,8 @@ describe("<PlusPage />", () => {
     expect(screen.getByRole("radio", { name: /Annual/ }).closest("label")?.textContent).toContain(
       "£44.99 a year",
     );
-    expect(screen.getByRole("radio", { name: /Lifetime/ }).closest("label")?.textContent).toContain(
-      "£149 once",
-    );
+    // Monthly and annual only: no lifetime option (owner, 22 December 2026).
+    expect(screen.getAllByRole("radio")).toHaveLength(2);
     // Nothing is offered for payment until an option is chosen.
     expect(screen.queryByTestId("plus-key-terms")).toBeNull();
     expect(screen.queryByRole("button", { name: "Continue to payment" })).toBeNull();
@@ -82,15 +81,15 @@ describe("<PlusPage />", () => {
     fireEvent.click(screen.getByRole("radio", { name: /Monthly/ }));
     fireEvent.click(tick());
     expect(tick().checked).toBe(true);
-    fireEvent.click(screen.getByRole("radio", { name: /Lifetime/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /Annual/ }));
     expect(tick().checked).toBe(false);
     expect(checkout().disabled).toBe(true);
-    expect(screen.getByTestId("plus-key-terms").textContent).toBe(
-      "Flump Plus lifetime. £149, paid once today. It does not renew. Lifetime means for as long as Flump runs. You can change your mind within 14 days of paying and get a full refund. To ask, use Send feedback in the menu.",
+    expect(screen.getByTestId("plus-key-terms").textContent).toMatch(
+      /^Flump Plus annual\. £44\.99 a year, paid today/,
     );
     fireEvent.click(tick());
     fireEvent.click(checkout());
-    expect(onCheckout).toHaveBeenCalledWith("lifetime");
+    expect(onCheckout).toHaveBeenCalledWith("annual");
   });
 
   it("marks the button busy while Checkout opens", () => {
@@ -126,7 +125,7 @@ describe("<PlusPage />", () => {
   });
 
   it.each([
-    [{ plus: true, until: null, source: "stripe" } as const, "Lifetime"],
+    [{ plus: true, until: null, source: "manual" } as const, "No end date"],
     [
       { plus: true, until: "2027-01-16T12:00:00.000Z", source: "stripe" } as const,
       "Paid until 16 January 2027",

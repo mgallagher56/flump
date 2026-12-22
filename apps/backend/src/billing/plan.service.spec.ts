@@ -121,7 +121,7 @@ describe("PlanService", () => {
       vi.stubEnv("BETA_ADMIN_USER_IDS", otherAdminId);
       const { service } = makeService({
         plusFlagOn: true,
-        grants: [{ ...adminGrant, source: "stripe", plan: "lifetime" }],
+        grants: [{ ...adminGrant, source: "stripe" }],
       });
       expect(await service.getEntitlement(adminId, now)).toEqual({
         plus: true,
@@ -144,7 +144,7 @@ describe("PlanService", () => {
     });
   });
 
-  it("denies Plus when an active non-lifetime grant has null current_period_end", async () => {
+  it("denies Plus when an active subscription grant has null current_period_end", async () => {
     const { service } = makeService({
       plusFlagOn: true,
       grants: [{ source: "stripe", plan: "monthly", status: "active", current_period_end: null }],
@@ -234,7 +234,14 @@ describe("PlanService", () => {
     // Paid user -> allowed even at 10
     const paid = makeService({
       plusFlagOn: true,
-      grants: [{ source: "stripe", plan: "lifetime", status: "active", current_period_end: null }],
+      grants: [
+        {
+          source: "stripe",
+          plan: "annual",
+          status: "active",
+          current_period_end: new Date("2099-01-01T00:00:00.000Z"),
+        },
+      ],
       count: 10,
     });
     await expect(

@@ -18,7 +18,6 @@ describe("plan words", () => {
     expect(Object.values(PLAN_ACTION.plans).map((p) => [p.label, p.period])).toEqual([
       ["Monthly", "a month"],
       ["Annual", "a year"],
-      ["Lifetime", "once"],
     ]);
     expect(storePriceLine("£4.99", "monthly")).toBe("£4.99 a month");
   });
@@ -30,9 +29,9 @@ describe("plan words", () => {
     ).toBeNull();
   });
 
-  it("says Lifetime for Plus with no end date", () => {
-    expect(planStatusLine({ plus: true, until: null, source: "stripe" })).toBe("Lifetime");
-    expect(planStatusLine({ plus: true, until: null, source: "manual" })).toBe("Lifetime");
+  it("says No end date for Plus with no end date", () => {
+    expect(planStatusLine({ plus: true, until: null, source: "stripe" })).toBe("No end date");
+    expect(planStatusLine({ plus: true, until: null, source: "manual" })).toBe("No end date");
   });
 
   it("says Paid until for Stripe and Until for any other grant, on the London date", () => {

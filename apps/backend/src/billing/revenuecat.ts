@@ -86,8 +86,7 @@ export type RevenueCatAction =
   | { kind: "ignore"; reason: string }
   | (GrantTarget & {
       kind: "activate";
-      /** Null only for lifetime. */
-      periodEnd: Date | null;
+      periodEnd: Date;
       /**
        * When the store transaction behind this event was bought. A grant ended by a refund is
        * reactivated only by an event bought after the refund: Apple keeps one
@@ -100,15 +99,15 @@ export type RevenueCatAction =
       /**
        * Expiry: `expiration_at_ms`. Refund: the moment of the refund (`event_timestamp_ms`, else
        * null for "now"), kept so a later purchase on the same `original_transaction_id` can be
-       * told apart from a stale event of the refunded one. Null for lifetime.
+       * told apart from a stale event of the refunded one.
        */
       periodEnd: Date | null;
       endedReason: "refunded" | "expired";
     })
   | (GrantTarget & {
       kind: "restore";
-      /** A refund was reversed: the grant is active again until here (null for lifetime). */
-      periodEnd: Date | null;
+      /** A refund was reversed: the grant is active again until here. */
+      periodEnd: Date;
     })
   | {
       kind: "transfer";
@@ -172,8 +171,6 @@ export function planForProduct(productId: string | null | undefined): BillingPla
       return "monthly";
     case "flump_plus_annual":
       return "annual";
-    case "flump_plus_lifetime":
-      return "lifetime";
     default:
       return null;
   }
@@ -208,17 +205,17 @@ function candidateUserIds(event: RevenueCatEvent): Array<string> {
  * - `INITIAL_PURCHASE`, `RENEWAL`, `UNCANCELLATION`, `SUBSCRIPTION_EXTENDED`, `BILLING_ISSUE` and a
  *   `CANCELLATION` that is not a refund keep a monthly or annual grant active until
  *   `expiration_at_ms`.
- * - `NON_RENEWING_PURCHASE` of the lifetime product grants lifetime (no end).
- * - `CANCELLATION` with `cancel_reason` `CUSTOMER_SUPPORT` is a refund: it ends the grant, lifetime
- *   included. Only an event whose `purchased_at_ms` is after the refund reactivates it (Apple keeps
+ * - `CANCELLATION` with `cancel_reason` `CUSTOMER_SUPPORT` is a refund: it ends the grant.
+ *   Only an event whose `purchased_at_ms` is after the refund reactivates it (Apple keeps
  *   the `original_transaction_id` when the person subscribes again in the same group); a stale
- *   event of the refunded purchase never does, and a refunded lifetime grant never comes back.
- * - `REFUND_REVERSED` restores a refunded grant until `expiration_at_ms` (lifetime: no end).
+ *   event of the refunded purchase never does.
+ * - `REFUND_REVERSED` restores a refunded grant until `expiration_at_ms`.
  * - `EXPIRATION` ends the grant.
  * - `TRANSFER` moves the `transferred_from` users' grants of the event's store to the
  *   `transferred_to` user.
  * - `PRODUCT_CHANGE` (the next `RENEWAL` carries the new product), `SUBSCRIPTION_PAUSED` (access
- *   stays until the `EXPIRATION` that starts the pause), `TEST` and every other type change nothing.
+ *   stays until the `EXPIRATION` that starts the pause), `NON_RENEWING_PURCHASE` (Plus is sold only as
+ *   a subscription), `TEST` and every other type change nothing.
  *
  * Only App Store, Mac App Store and Play Store purchases count; RevenueCat's own Stripe, Amazon,
  * web billing and promotional grants are ignored (web Plus comes from Flump's own Stripe webhook).
@@ -237,12 +234,10 @@ export function planRevenueCatEvent(
   }
   const isRefund = event.type === "CANCELLATION" && event.cancel_reason === REFUND_CANCEL_REASON;
   const isRefundReversed = event.type === "REFUND_REVERSED";
-  const isLifetimePurchase = event.type === "NON_RENEWING_PURCHASE";
   if (
     !ACTIVE_SUBSCRIPTION_EVENTS.has(event.type) &&
     event.type !== "EXPIRATION" &&
-    !isRefundReversed &&
-    !isLifetimePurchase
+    !isRefundReversed
   ) {
     return ignore("unhandled_type");
   }
@@ -267,22 +262,6 @@ export function planRevenueCatEvent(
   const expiresAt = dateFromMs(event.expiration_at_ms);
   const purchasedAt = dateFromMs(event.purchased_at_ms);
 
-  if (plan === "lifetime") {
-    if (isRefund) {
-      return { ...target, kind: "end", periodEnd: null, endedReason: "refunded" };
-    }
-    if (isRefundReversed) {
-      return { ...target, kind: "restore", periodEnd: null };
-    }
-    // A lifetime purchase ends only by refund; any other event for it changes nothing.
-    return isLifetimePurchase
-      ? { ...target, kind: "activate", periodEnd: null, purchasedAt }
-      : ignore("lifetime_unchanged");
-  }
-
-  if (isLifetimePurchase) {
-    return ignore("unrecognised_product");
-  }
   if (isRefund) {
     return {
       ...target,

@@ -23,19 +23,10 @@ export interface BillingStripeEvent {
 interface BillingCheckoutSession {
   id: string;
   mode: string | null;
-  payment_status: string;
   customer: string | { id: string } | null;
   subscription: string | { id: string } | null;
-  payment_intent: string | { id: string } | null;
   client_reference_id: string | null;
   metadata?: Partial<Record<string, string>> | null;
-  line_items?: {
-    data?: Array<{
-      price?: {
-        lookup_key?: string | null;
-      } | null;
-    }>;
-  } | null;
 }
 
 export interface BillingSubscription {
@@ -69,8 +60,6 @@ export interface BillingCharge {
   id: string;
   customer: string | { id: string } | null;
   payment_intent: string | { id: string } | null;
-  refunded: boolean;
-  disputed: boolean;
   metadata?: Partial<Record<string, string>> | null;
 }
 
@@ -88,7 +77,6 @@ interface BillingEarlyFraudWarning {
 }
 
 export interface BillingCheckoutSessionInput {
-  mode: "subscription" | "payment";
   customerId: string;
   priceId: string;
   userId: string;
@@ -115,10 +103,8 @@ export interface BillingStripeClient {
   retrieveSubscription(subscriptionId: string): Promise<BillingSubscription>;
   retrieveInvoice(invoiceId: string): Promise<BillingInvoice>;
   retrieveCharge(chargeId: string): Promise<BillingCharge>;
-  listPaymentIntentCharges(paymentIntentId: string): Promise<Array<BillingCharge>>;
   retrieveDispute(disputeId: string): Promise<BillingDispute>;
   findPaymentIntentInvoiceId(paymentIntentId: string): Promise<string | null>;
-  listChargeDisputes(chargeId: string): Promise<Array<{ id: string; status: string }>>;
   retrieveEarlyFraudWarning(warningId: string): Promise<BillingEarlyFraudWarning>;
   listCustomerSubscriptions(customerId: string): Promise<Array<{ id: string; status: string }>>;
   cancelSubscription(subscriptionId: string): Promise<void>;
@@ -181,14 +167,12 @@ export class StripeSdkClient implements BillingStripeClient {
   ): Promise<{ id: string; url: string | null }> {
     const metadata = { user_id: input.userId, plan: input.plan };
     const session = await this.sdk.checkout.sessions.create({
-      mode: input.mode,
+      mode: "subscription",
       customer: input.customerId,
       client_reference_id: input.userId,
       line_items: [{ price: input.priceId, quantity: 1 }],
       metadata,
-      ...(input.mode === "subscription"
-        ? { subscription_data: { metadata } }
-        : { payment_intent_data: { metadata } }),
+      subscription_data: { metadata },
       success_url: input.successUrl,
       cancel_url: input.cancelUrl,
       automatic_tax: { enabled: false },
@@ -210,9 +194,7 @@ export class StripeSdkClient implements BillingStripeClient {
   }
 
   async retrieveCheckoutSession(sessionId: string): Promise<Stripe.Checkout.Session> {
-    return this.sdk.checkout.sessions.retrieve(sessionId, {
-      expand: ["line_items.data.price"],
-    });
+    return this.sdk.checkout.sessions.retrieve(sessionId);
   }
 
   async retrieveSubscription(subscriptionId: string): Promise<Stripe.Subscription> {
@@ -229,14 +211,6 @@ export class StripeSdkClient implements BillingStripeClient {
     return this.sdk.charges.retrieve(chargeId);
   }
 
-  async listPaymentIntentCharges(paymentIntentId: string): Promise<Array<BillingCharge>> {
-    const list = await this.sdk.charges.list({
-      payment_intent: paymentIntentId,
-      limit: 10,
-    });
-    return list.data;
-  }
-
   async retrieveDispute(disputeId: string): Promise<Stripe.Dispute> {
     return this.sdk.disputes.retrieve(disputeId);
   }
@@ -251,14 +225,6 @@ export class StripeSdkClient implements BillingStripeClient {
       return null;
     }
     return typeof invoice === "string" ? invoice : (invoice.id ?? null);
-  }
-
-  async listChargeDisputes(chargeId: string): Promise<Array<{ id: string; status: string }>> {
-    const list = await this.sdk.disputes.list({
-      charge: chargeId,
-      limit: 10,
-    });
-    return list.data.map((d) => ({ id: d.id, status: d.status }));
   }
 
   async retrieveEarlyFraudWarning(warningId: string): Promise<Stripe.Radar.EarlyFraudWarning> {

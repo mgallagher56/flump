@@ -39,10 +39,8 @@ function makeStripeStub(overrides: Partial<BillingStripeClient> = {}): BillingSt
     retrieveSubscription: vi.fn(),
     retrieveInvoice: vi.fn(),
     retrieveCharge: vi.fn(),
-    listPaymentIntentCharges: vi.fn(async () => []),
     retrieveDispute: vi.fn(),
     findPaymentIntentInvoiceId: vi.fn(async () => null),
-    listChargeDisputes: vi.fn(async () => []),
     retrieveEarlyFraudWarning: vi.fn(),
     listCustomerSubscriptions: vi.fn(async () => []),
     cancelSubscription: vi.fn(async () => undefined),
@@ -116,7 +114,7 @@ describe("BillingService", () => {
     expect(stripe.createCustomer).not.toHaveBeenCalled();
   });
 
-  it("creates a customer once without queueing deletion, caches price lookup, and configures subscription vs lifetime checkout", async () => {
+  it("creates a customer once without queueing deletion, caches price lookup, and checks out each plan at its own price", async () => {
     const customerId = ["cus", randHex()].join("_");
     const customers = new Map<string, string>();
     const deletions: Array<string> = [];
@@ -159,7 +157,6 @@ describe("BillingService", () => {
     expect(stripe.findPriceByLookupKey).toHaveBeenCalledWith("flump_plus_monthly");
     expect(stripe.createCheckoutSession).toHaveBeenCalledWith(
       expect.objectContaining({
-        mode: "subscription",
         customerId,
         userId: "user_1",
         plan: "monthly",
@@ -175,11 +172,10 @@ describe("BillingService", () => {
     expect(deletions).toEqual([]);
     expect(cleanup.kick).not.toHaveBeenCalled();
 
-    // Lifetime uses payment mode
-    await service.createCheckoutSession("user_1", "lifetime");
-    expect(stripe.findPriceByLookupKey).toHaveBeenCalledWith("flump_plus_lifetime");
+    await service.createCheckoutSession("user_1", "annual");
+    expect(stripe.findPriceByLookupKey).toHaveBeenCalledWith("flump_plus_annual");
     expect(stripe.createCheckoutSession).toHaveBeenLastCalledWith(
-      expect.objectContaining({ mode: "payment", plan: "lifetime" }),
+      expect.objectContaining({ plan: "annual" }),
     );
   });
 

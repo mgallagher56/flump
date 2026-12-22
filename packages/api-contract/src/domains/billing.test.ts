@@ -48,10 +48,12 @@ describe("billing contract schemas", () => {
   });
 
   it("validates checkout and portal request and response shapes", () => {
-    for (const plan of ["monthly", "annual", "lifetime"] as const) {
+    for (const plan of ["monthly", "annual"] as const) {
       expect(checkAgainst(CreateCheckoutRequest, { plan }).ok).toBe(true);
     }
     expect(checkAgainst(CreateCheckoutRequest, { plan: "manual" }).ok).toBe(false);
+    // Dropped before it was ever sold (owner, 22 December 2026).
+    expect(checkAgainst(CreateCheckoutRequest, { plan: "lifetime" }).ok).toBe(false);
     expect(checkAgainst(CreateCheckoutRequest, { plan: "monthly", extra: true }).ok).toBe(false);
     expect(checkAgainst(CreatePortalRequest, {}).ok).toBe(true);
     expect(checkAgainst(CreatePortalRequest, { extra: 1 }).ok).toBe(false);
@@ -89,16 +91,16 @@ describe("billing contract schemas", () => {
   });
 
   it("reads the admin Plus switch on GET /beta/admin/plus with enabled apart from the source", () => {
-    const lifetime = { plus: true, until: null, source: "stripe" };
-    expect(checkAgainst(AdminPlusResponse, { enabled: true, entitlements: lifetime }).ok).toBe(
+    const openEnded = { plus: true, until: null, source: "manual" };
+    expect(checkAgainst(AdminPlusResponse, { enabled: true, entitlements: openEnded }).ok).toBe(
       true,
     );
-    expect(checkAgainst(AdminPlusResponse, { entitlements: lifetime }).ok).toBe(false);
-    expect(checkAgainst(AdminPlusResponse, { enabled: "true", entitlements: lifetime }).ok).toBe(
+    expect(checkAgainst(AdminPlusResponse, { entitlements: openEnded }).ok).toBe(false);
+    expect(checkAgainst(AdminPlusResponse, { enabled: "true", entitlements: openEnded }).ok).toBe(
       false,
     );
     expect(
-      checkAgainst(AdminPlusResponse, { enabled: true, entitlements: lifetime, extra: 1 }).ok,
+      checkAgainst(AdminPlusResponse, { enabled: true, entitlements: openEnded, extra: 1 }).ok,
     ).toBe(false);
     const route = findRoute("GET", "beta/admin/plus");
     expect(route).toMatchObject({ id: "billing.getAdminPlus", auth: "user", ownership: "user" });

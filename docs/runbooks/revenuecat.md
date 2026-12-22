@@ -9,15 +9,16 @@ Flump Plus is sold in the iPhone and Android apps through the App Store and Goog
 1. **RevenueCat project.** Create one project, `Flump`, with two apps: the App Store app (bundle id `app.flump.mobile`, from `apps/mobile/app.config.ts`) and the Google Play app (package `app.flump.mobile`). Connect App Store Connect (an in-app purchase key) and Google Play (a service account) as RevenueCat's guides say.
 2. **Store products.** Make these in App Store Connect and in the Play Console, with exactly these product ids (the same names as the Stripe price lookup keys):
 
-   | Product id            | Kind                                        | Price  |
-   | --------------------- | ------------------------------------------- | ------ |
-   | `flump_plus_monthly`  | auto-renewing subscription, 1 month         | £4.99  |
-   | `flump_plus_annual`   | auto-renewing subscription, 1 year          | £44.99 |
-   | `flump_plus_lifetime` | non-consumable (App Store), one-time (Play) | £149   |
+   | Product id           | Kind                                | Price  |
+   | -------------------- | ----------------------------------- | ------ |
+   | `flump_plus_monthly` | auto-renewing subscription, 1 month | £4.99  |
+   | `flump_plus_annual`  | auto-renewing subscription, 1 year  | £44.99 |
 
-   On Play the two subscriptions may have any base plan id: the backend reads only the part before `:`. Put both subscriptions in one subscription group on the App Store.
+   There is no lifetime product (owner, 22 December 2026): make these two in each store and no more.
 
-3. **Entitlement.** In RevenueCat make one entitlement, `plus`, and attach all three products of both stores to it. Make one offering, `default`, with the monthly, annual and lifetime packages, and mark it current.
+   On Play they may have any base plan id: the backend reads only the part before `:`. Put both subscriptions in one subscription group on the App Store.
+
+3. **Entitlement.** In RevenueCat make one entitlement, `plus`, and attach both products of both stores to it. Make one offering, `default`, with the monthly and annual packages, and mark it current.
 4. **Webhook.** In RevenueCat, Integrations, Webhooks, add:
    - URL: `https://api.flump.io/v1/webhooks/revenuecat` (staging: `<staging backend URL>/v1/webhooks/revenuecat`, on its own webhook).
    - Authorization header value: a new random value, for example `Bearer ` and 32 random bytes in hex. Set the same value as `REVENUECAT_WEBHOOK_AUTH` on the backend service (`docs/runbooks/staging.md` section 4.1). A different value for staging.
@@ -47,8 +48,8 @@ CocoaPods has taken no new versions since 2 December 2026, and 11.1.1 needs `Pur
 `apps/backend/src/billing/revenuecat.ts` (`planRevenueCatEvent`) is the full list. In short:
 
 - A purchase, renewal, uncancellation, extension, billing issue or a cancellation of auto-renew keeps Plus until `expiration_at_ms`.
-- A lifetime purchase gives Plus with no end.
-- A refund (a `CANCELLATION` with `cancel_reason` `CUSTOMER_SUPPORT`) ends Plus, lifetime included. Apple keeps the same `original_transaction_id` when the person subscribes again in the same subscription group, so only an event whose `purchased_at_ms` is after the refund turns Plus back on; a late event of the refunded purchase never does, and a refunded lifetime purchase never comes back.
+- A one-off purchase (`NON_RENEWING_PURCHASE`) changes nothing: Plus is sold only as a subscription.
+- A refund (a `CANCELLATION` with `cancel_reason` `CUSTOMER_SUPPORT`) ends Plus. Apple keeps the same `original_transaction_id` when the person subscribes again in the same subscription group, so only an event whose `purchased_at_ms` is after the refund turns Plus back on; a late event of the refunded purchase never does.
 - `REFUND_REVERSED` (Apple undid a refund) turns the refunded grant back on until `expiration_at_ms`.
 - `EXPIRATION` ends Plus. `TRANSFER` moves the old accounts' grants from the event's store to the new Flump account. The event names no transaction: RevenueCat moves every purchase of the Apple or Google account that restored, so all of that store's grants move.
 - Only a known Flump user gets a grant. The app calls `Purchases.logIn` with the Flump user id when the person presses "See plans" or "Restore purchases" under "Your plan" (Settings, Security), and from then on at each launch until they sign out. For a purchase made before that finished (an anonymous RevenueCat id), the backend tries `original_app_user_id` and the `aliases` and uses the first known Flump user; with none, the event is ignored.

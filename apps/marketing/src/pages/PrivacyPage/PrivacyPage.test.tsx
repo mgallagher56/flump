@@ -284,7 +284,7 @@ describe("PrivacyPage", () => {
     });
     const [newest12, newest11, newest, previous, older] = within(changes).getAllByRole("listitem");
     expect(newest12?.textContent).toBe(
-      "Version 0.12, 22 December 2026: our phone app gives RevenueCat your account reference only when you choose to see the plans or restore purchases, no longer when you open Security in Settings. Also carries version 0.11's changes: counting visits, which you can turn off, and asking RevenueCat to delete its record when you delete your account.",
+      "Version 0.12, 22 December 2026: our phone app gives RevenueCat your account reference only when you choose to see the plans or restore purchases, no longer when you open Security in Settings. No longer mentions a lifetime plan, because Flump Plus is now monthly or annual only. Also carries version 0.11's changes: counting visits, which you can turn off, and asking RevenueCat to delete its record when you delete your account.",
     );
     expect(newest11?.textContent).toBe(
       "Version 0.11, 21 December 2026: adds counting visits to our website, the Flump app and our phone app with our own tool, which sets no cookie and keeps no internet address, and how to turn it off. Says our phone app gives RevenueCat your account reference when it asks for the prices of Flump Plus to show you. Says we ask RevenueCat to delete its record when you delete your account.",
@@ -360,9 +360,7 @@ describe("PrivacyPage", () => {
     // the event id, type and time with no user id (NON_USER_ENTITIES in user-data-registry.ts).
     expect(what).toContain("We never see or store your full card number.");
     expect(what).toContain("We keep the reference Stripe gives you as its customer.");
-    expect(what).toContain(
-      "whether it is monthly, annual or lifetime, and Stripe's reference for it",
-    );
+    expect(what).toContain("whether it is monthly or annual, and Stripe's reference for it");
     expect(what).toContain("the date it is paid until and why it ended, if it has");
     expect(what).toContain("each message's reference, its type and when it came");
     expect(what).not.toContain("Flump takes no payments");

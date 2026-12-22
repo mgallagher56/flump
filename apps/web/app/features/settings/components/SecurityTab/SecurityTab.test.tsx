@@ -38,10 +38,13 @@ function AdminSecurityTabNoPlan() {
   return <SecurityTab adminPlusEnabled email="admin@example.com" isBetaAdmin />;
 }
 
-/** The Security tab with a lifetime Stripe plan, inside a data router. */
+/** The Security tab with a Stripe plan, inside a data router. */
 function SecurityTabWithPlan() {
   return (
-    <SecurityTab email="user@example.com" plan={{ plus: true, until: null, source: "stripe" }} />
+    <SecurityTab
+      email="user@example.com"
+      plan={{ plus: true, until: "2027-01-16T12:00:00.000Z", source: "stripe" }}
+    />
   );
 }
 
@@ -232,7 +235,7 @@ describe("<SecurityTab />", () => {
     ]);
     render(<Stub initialEntries={["/"]} />);
     expect(await screen.findByRole("heading", { name: "Your plan" })).toBeDefined();
-    expect(screen.getByTestId("plan-status").textContent).toBe("Lifetime");
+    expect(screen.getByTestId("plan-status").textContent).toBe("Paid until 16 January 2027");
     fireEvent.click(screen.getByRole("button", { name: "Manage subscription" }));
     await waitFor(() => expect(screen.getByTestId("plan-manage-error")).toBeDefined());
     expect(received).toEqual([{ intent: "portal" }]);
@@ -258,7 +261,7 @@ describe("<SecurityTab />", () => {
     expect(screen.queryByRole("switch", { name: ADMIN_PLUS_LABEL })).toBeNull();
   });
 
-  it("shows the switch on from the manual grant even when a lifetime grant is the plan's source, and can turn it off", async () => {
+  it("shows the switch on from the manual grant even when another open-ended grant is the plan's source, and can turn it off", async () => {
     const submitted: Array<Record<string, FormDataEntryValue>> = [];
     const state: AdminToggleHarnessState = {
       plan: { plus: true, until: null, source: "stripe" },

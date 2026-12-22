@@ -54,7 +54,7 @@ const refusal = (status: number, code: string) => {
 describe("billingAction", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it.each(["monthly", "annual", "lifetime"])(
+  it.each(["monthly", "annual"])(
     "checkout for %s posts the plan and answers Stripe's address",
     async (plan) => {
       backendFetch.mockResolvedValueOnce({ url: "https://checkout.stripe.com/c/pay/cs_1" });

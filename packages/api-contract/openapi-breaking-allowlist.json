@@ -268,5 +268,10 @@
     "kind": "removed-response-enum-value",
     "where": "POST /v1/ask 200 response.questionId",
     "reason": "Owner decision (20 December 2026, \"Ideas questions only\"): in-app AI questions offer only the two Budget ideas questions, so the five explain-only question ids are gone. POST /v1/ask has never been on for anyone: the ask rollout key and the ASK_ENABLED ceiling are both off, and no client shipped with the old ids. Signed by the thread under the owner's standing sign-off."
+  },
+  {
+    "kind": "narrowed-request-type",
+    "where": "POST /v1/billing/checkout request body.plan",
+    "reason": "Owner decision (22 December 2026, \"drop it\"): Flump Plus has no lifetime option, only monthly and annual, so a checkout naming it gets a 400. Nothing was ever sold: the plus rollout key has never been on for everyone. The web app is the only caller and stops offering it in the same change; the phone app buys through the stores. Signed by the thread under the owner's standing sign-off."
   }
 ]

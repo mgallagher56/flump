@@ -14,7 +14,6 @@ import { PLAN_ACTION } from "@flump/copy/plan";
 export const PLUS_PLAN_OPTIONS: ReadonlyArray<{ plan: BillingPlan; label: string }> = [
   { plan: "monthly", label: PLAN_ACTION.plans.monthly.label },
   { plan: "annual", label: PLAN_ACTION.plans.annual.label },
-  { plan: "lifetime", label: PLAN_ACTION.plans.lifetime.label },
 ];
 
 /** Invoices someone on Flump (the free plan) can issue each calendar month. */
@@ -23,12 +22,12 @@ export const FREE_INVOICES_PER_MONTH = FREE_PLAN_LIMITS.invoicesPerMonth;
 /** Receipts someone on Flump (the free plan) can attach each tax year. */
 export const FREE_RECEIPTS_PER_TAX_YEAR = FREE_PLAN_LIMITS.receiptsPerTaxYear;
 
-/** A plan's price in en-GB currency: pence only when there are some ("£4.99", "£149"). */
+/** A plan's price in en-GB currency: pence only when there are some ("£4.99", "£45"). */
 export function formatPlusPrice(plan: BillingPlan): string {
   return formatPrice(BUSINESS_DETAILS.price.value[plan]);
 }
 
-/** A plan's price with how often it is paid: "£4.99 a month", "£149 once". */
+/** A plan's price with how often it is paid: "£4.99 a month", "£44.99 a year". */
 export function plusPriceLine(plan: BillingPlan): string {
   return `${formatPlusPrice(plan)} ${PLAN_ACTION.plans[plan].period}`;
 }

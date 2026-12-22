@@ -105,7 +105,7 @@ describe("BillingAdminService", () => {
     expect(planService.getEntitlement).toHaveBeenCalledWith(userId, expect.any(Date), manager);
   });
 
-  it("writes no audit event when enabling while the manual grant already exists, and says enabled even when a lifetime grant is the source", async () => {
+  it("writes no audit event when enabling while the manual grant already exists, and says enabled even when another open-ended grant is the source", async () => {
     const userId = randId("user");
     const { service, auditInserts, planService } = makeHarness({
       queryResults: [[]],

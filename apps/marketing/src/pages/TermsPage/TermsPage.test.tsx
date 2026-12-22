@@ -86,19 +86,16 @@ describe("TermsPage", () => {
     expect(plus).toContain("Prices include VAT if any applies.");
     expect(plus).toContain("Monthly is £4.99 a month and annual is £44.99 a year.");
     expect(plus).toContain("Both renew until you cancel.");
-    expect(plus).toContain(
-      "Lifetime is £149, paid once, and does not renew. Lifetime means for as long as Flump runs.",
-    );
+    // No lifetime option (owner, 22 December 2026).
+    expect(plus).not.toMatch(/lifetime/i);
     expect(plus).toContain("We never see or store your full card number.");
     expect(plus).toContain("you tick that you want Flump Plus to start at once");
     expect(plus).toContain("in Settings, under Manage subscription");
     expect(plus).toContain("stays on until the end of the period you have paid for");
-    expect(plus).toContain(
-      "within 14 days of your first payment and get a full refund. For lifetime, that is 14 days from paying.",
-    );
+    expect(plus).toContain("within 14 days of your first payment and get a full refund.");
     expect(plus).toContain("use Send feedback in the menu");
     expect(plus).toContain(
-      "we lose the dispute, Flump Plus ends and any subscription is cancelled. This includes lifetime.",
+      "we lose the dispute, Flump Plus ends and any subscription is cancelled.",
     );
     expect(plus).toContain("at least 30 days before you pay the new price");
     expect(plus).toContain("If the app on your phone sells Flump Plus");
@@ -109,23 +106,28 @@ describe("TermsPage", () => {
   it("says deleting the account ends Flump Plus, as the Stripe clean-up does", () => {
     renderPage();
     expect(sectionText("Ending your account")).toContain(
-      "deleting your account ends it, including lifetime. We cancel a subscription bought on the web straight away. You cancel one bought in our phone app in the store.",
+      "deleting your account ends it. We cancel a subscription bought on the web straight away. You cancel one bought in our phone app in the store.",
     );
   });
 
-  it("dates version 0.4 from 5 January 2027, at least 14 days after it was written", () => {
+  it("dates versions 0.5 and 0.4 from 12 and 5 January 2027, each at least 14 days after it was written", () => {
     renderPage();
     const changes = screen.getByRole("region", { name: "Changes to these terms" });
-    const [newest, previous] = within(changes).getAllByRole("listitem").slice(-4);
+    const [latest, newest, previous] = within(changes).getAllByRole("listitem").slice(-5);
+    expect(latest?.textContent).toBe(
+      "Version 0.5, 22 December 2026, applying from 12 January 2027: removes the lifetime option from Flump Plus, which is now monthly or annual only.",
+    );
     expect(newest?.textContent).toBe(
       "Version 0.4, 21 December 2026, applying from 5 January 2027: adds AI answers, which are general ideas and not advice, and how many questions each plan includes.",
     );
     expect(previous?.textContent).toMatch(
       /^Version 0\.3, 20 December 2026, applying from 3 January 2027: adds Flump Plus/,
     );
+    // 22 December 2026 + 14 days = 5 January 2027, the earliest for 0.5; 12 January leaves a week to release it.
     // 21 December 2026 + 14 days = 4 January 2027, the earliest; the owner chose 5 January.
     // 20 December 2026 + 14 days = 3 January 2027 for 0.3.
-    expect(pageIn(LEGAL_PAGES, "terms").history.slice(0, 2)).toEqual([
+    expect(pageIn(LEGAL_PAGES, "terms").history.slice(0, 3)).toEqual([
+      { version: "0.5", updated: "22 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.4", updated: "21 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.3", updated: "20 December 2026", effectiveFrom: "2027-01-03" },
     ]);
@@ -205,9 +207,8 @@ describe("TermsPage", () => {
     expect(ending).toContain(
       "If you paid for a year, we refund the part of that year you have not used.",
     );
-    expect(ending).toContain(
-      "Lifetime ends with no refund. If Flump closes, that is because lifetime lasts only for as long as Flump runs.",
-    );
+    expect(ending).toContain("A monthly plan runs to the end of the month you paid for.");
+    expect(ending).not.toMatch(/lifetime/i);
   });
 
   it("leaves a consumer free to use the courts where they live", () => {

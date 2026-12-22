@@ -19,16 +19,14 @@ export interface BusinessField<T> {
 
 /**
  * Flump Plus prices in pounds, VAT included (owner, 11 December 2026). Stripe charges the same
- * figures through the prices with lookup keys `flump_plus_monthly`, `flump_plus_annual` and
- * `flump_plus_lifetime`: change both together, never one alone.
+ * figures through the prices with lookup keys `flump_plus_monthly` and `flump_plus_annual`: change
+ * both together, never one alone.
  */
 export interface BusinessPrice {
   /** Paid every month until cancelled. */
   monthly: number;
   /** Paid every year until cancelled. */
   annual: number;
-  /** Paid once; does not renew. */
-  lifetime: number;
 }
 
 export interface BusinessDetails {
@@ -53,7 +51,7 @@ export const BUSINESS_DETAILS: BusinessDetails = {
   supportEmail: { value: "support@flump.io", isPlaceholder: false },
   securityContact: { value: "security@flump.io", isPlaceholder: false },
   price: {
-    value: { monthly: 4.99, annual: 44.99, lifetime: 149 },
+    value: { monthly: 4.99, annual: 44.99 },
     isPlaceholder: false,
   },
 };
@@ -179,6 +177,13 @@ const TERMS_PLUS_EFFECTIVE_FROM = "2027-01-03";
 const AI_ANSWERS_EFFECTIVE_FROM = "2027-01-05";
 
 /**
+ * When terms 0.5 (Flump Plus without a lifetime option) apply: 12 January 2027. The terms promise 14
+ * days' notice on the page, so they must be released by 29 December 2026; released later, the date
+ * moves to release day plus 14, here and in the terms page's version line. People may agree early.
+ */
+const NO_LIFETIME_EFFECTIVE_FROM = "2027-01-12";
+
+/**
  * The legal pages (E19). Both apps' footers and the pages themselves read paths, names and version
  * lines from here, and the backend reads the terms and privacy versions people must agree to or be
  * shown (terms acceptance). Change a page's wording and add a version at the top of its `history`
@@ -209,8 +214,9 @@ export const LEGAL_PAGE_LINKS: ReadonlyArray<LegalPageLink> = [
 /** Every version of each legal page, newest first. */
 const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageVersion>>> = {
   privacy: [
-    // 0.12 (RevenueCat hears of a person only on "See plans" or "Restore purchases") applies with
-    // 0.10 and 0.11, so people are still asked to agree once, on 5 January 2027.
+    // 0.12 (RevenueCat hears of a person only on "See plans" or "Restore purchases"; no lifetime
+    // plan: rounds 21 and 22 of docs/legal/legal-pages-review.md) applies with 0.10 and 0.11, so
+    // people are still asked to agree to the notice once, on 5 January 2027.
     {
       version: "0.12",
       updated: "22 December 2026",
@@ -253,6 +259,11 @@ const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageV
     { version: "0.1", updated: "25 November 2026", effectiveFrom: "2026-11-25" },
   ],
   terms: [
+    {
+      version: "0.5",
+      updated: "22 December 2026",
+      effectiveFrom: NO_LIFETIME_EFFECTIVE_FROM,
+    },
     {
       version: "0.4",
       updated: "21 December 2026",
@@ -404,9 +415,7 @@ export interface PlaceholderField {
 function stringsFor(key: keyof BusinessDetails, details: BusinessDetails): Array<string> {
   const { value } = details[key];
   // A stand-in price would reach a build as its figures ("£4.99").
-  return typeof value === "string"
-    ? [value]
-    : [value.monthly, value.annual, value.lifetime].map(formatPrice);
+  return typeof value === "string" ? [value] : [value.monthly, value.annual].map(formatPrice);
 }
 
 /** Fields still marked as placeholders. Empty means the config is launch-ready. */

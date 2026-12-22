@@ -59,8 +59,6 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
   let nextChargeId = "";
   let subStatus = "active";
   let subPeriodEndSec = Math.floor(Date.now() / 1000) + 30 * 86_400;
-  let paymentStatus: "paid" | "unpaid" = "paid";
-  let chargeRefunded = false;
   let disputeStatus = "needs_response";
   let verifyShouldFail = false;
   const canceledSubscriptions: Array<string> = [];
@@ -90,16 +88,11 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
     },
     retrieveCheckoutSession: async (sessionId) => ({
       id: sessionId,
-      mode: nextSubId ? "subscription" : "payment",
-      payment_status: paymentStatus,
+      mode: "subscription",
       customer: nextCusId,
       subscription: nextSubId || null,
-      payment_intent: nextPiId || null,
       client_reference_id: USER_A,
-      metadata: { user_id: USER_A, plan: nextSubId ? "monthly" : "lifetime" },
-      line_items: nextSubId
-        ? undefined
-        : { data: [{ price: { lookup_key: "flump_plus_lifetime" } }] },
+      metadata: { user_id: USER_A, plan: "monthly" },
     }),
     retrieveSubscription: async (subscriptionId) => ({
       id: subscriptionId,
@@ -121,28 +114,13 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
       id: chargeId,
       customer: nextCusId,
       payment_intent: nextPiId,
-      refunded: chargeRefunded,
-      disputed: false,
     }),
-    listPaymentIntentCharges: async (paymentIntentId) =>
-      nextChargeId
-        ? [
-            {
-              id: nextChargeId,
-              customer: nextCusId,
-              payment_intent: paymentIntentId,
-              refunded: chargeRefunded,
-              disputed: false,
-            },
-          ]
-        : [],
     retrieveDispute: async (disputeId) => ({
       id: disputeId,
       charge: nextChargeId,
       status: disputeStatus,
     }),
     findPaymentIntentInvoiceId: async () => (nextSubId ? tok("in") : null),
-    listChargeDisputes: async () => [],
     retrieveEarlyFraudWarning: async (warningId) => ({
       id: warningId,
       charge: nextChargeId,
@@ -170,7 +148,7 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
     userId: string,
     opts: {
       source?: "stripe" | "app_store" | "play" | "manual";
-      plan?: "monthly" | "annual" | "lifetime" | "manual";
+      plan?: "monthly" | "annual" | "manual";
       currentPeriodEnd?: Date | null;
       status?: "active" | "ended";
     } = {},
@@ -178,7 +156,7 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
     await h.dataSource.getRepository(EntitlementGrant).insert({
       userId,
       source: opts.source ?? "manual",
-      plan: opts.plan ?? "lifetime",
+      plan: opts.plan ?? "manual",
       providerRef: tok("grant"),
       status: opts.status ?? "active",
       currentPeriodEnd: opts.currentPeriodEnd === undefined ? null : opts.currentPeriodEnd,
@@ -245,8 +223,6 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
     nextChargeId = tok("ch");
     subStatus = "active";
     subPeriodEndSec = Math.floor(Date.now() / 1000) + 30 * 86_400;
-    paymentStatus = "paid";
-    chargeRefunded = false;
     disputeStatus = "needs_response";
     verifyShouldFail = false;
     canceledSubscriptions.length = 0;
@@ -332,7 +308,7 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
         plan: "annual",
         currentPeriodEnd: new Date("2028-06-01T00:00:00.000Z"),
       });
-      // DB check constraint rejects non-lifetime grants with null current_period_end
+      // DB check constraint rejects subscription grants with null current_period_end
       await expect(
         grantPlusRow(USER_B, { source: "stripe", plan: "monthly", currentPeriodEnd: null }),
       ).rejects.toThrow("CHK_entitlement_grants_period_end");
@@ -348,7 +324,7 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
   });
 
   describe("Stripe webhook & erasure fence", () => {
-    it("verifies signature, processes checkout/refund/unknown idempotently, and blocks erased users", async () => {
+    it("verifies signature, processes checkout/unknown idempotently, and blocks erased users", async () => {
       // Missing signature -> 400, nothing written
       const missingSig = await sendWebhook(
         { id: tok("evt"), type: "invoice.paid", data: {} },
@@ -366,7 +342,7 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
       expect(badSig.status).toBe(400);
       verifyShouldFail = false;
 
-      // The Stripe customer POST /billing/checkout links to USER_A: refunds and erasure find the
+      // The Stripe customer POST /billing/checkout links to USER_A: erasure finds the
       // user through it (the fake charge carries no metadata).
       await h.dataSource.query(
         `INSERT INTO "billing_customers" ("user_id", "stripe_customer_id") VALUES ($1, $2)`,
@@ -404,21 +380,6 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
       });
       expect(unk.status).toBe(200);
       expect(parseBody(StripeWebhookResponse, unk.body)).toEqual({ received: true });
-
-      // Lifetime grant followed by full charge.refunded ends grant
-      nextSubId = "";
-      nextPiId = tok("pi");
-      await sendWebhook({
-        id: tok("evt"),
-        type: "checkout.session.async_payment_succeeded",
-        data: { object: { id: tok("cs") } },
-      });
-      chargeRefunded = true;
-      await sendWebhook({
-        id: tok("evt"),
-        type: "charge.refunded",
-        data: { object: { id: nextChargeId } },
-      });
 
       // Subscription ended via invoice.payment_failed re-sync (subStatus is canceled above)
       const subRows = await h.dataSource.query<Array<{ provider_ref: string }>>(
@@ -679,7 +640,7 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
       await sendRc(rcEvent({ ...play, type: "REFUND_REVERSED", expiration_at_ms: playEnd + day }));
       expect((await entitlementsOf(h.tokens.a)).plus).toBe(false);
 
-      // Lifetime purchase on the App Store grants Plus with no end
+      // A one-off purchase grants nothing: Plus is sold only as a subscription
       await sendRc(
         rcEvent({
           type: "NON_RENEWING_PURCHASE",
@@ -687,22 +648,30 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
           expiration_at_ms: null,
         }),
       );
-      expect(await entitlementsOf(h.tokens.a)).toEqual({
+      expect((await entitlementsOf(h.tokens.a)).plus).toBe(false);
+
+      // A new annual subscription on the App Store
+      const appStoreEnd = Date.now() + 400 * day;
+      await sendRc(
+        rcEvent({
+          product_id: "flump_plus_annual",
+          original_transaction_id: tok("otx"),
+          expiration_at_ms: appStoreEnd,
+        }),
+      );
+      const appStorePlus = {
         plus: true,
-        until: null,
+        until: new Date(appStoreEnd).toISOString(),
         source: "app_store",
-      });
+      };
+      expect(await entitlementsOf(h.tokens.a)).toEqual(appStorePlus);
 
       // TRANSFER moves user A's store grants to user B
       await sendRc(
         rcEvent({ type: "TRANSFER", transferred_from: [USER_A], transferred_to: [USER_B] }),
       );
       expect((await entitlementsOf(h.tokens.a)).plus).toBe(false);
-      expect(await entitlementsOf(h.tokens.b)).toEqual({
-        plus: true,
-        until: null,
-        source: "app_store",
-      });
+      expect(await entitlementsOf(h.tokens.b)).toEqual(appStorePlus);
 
       // An anonymous app user id falls back to a known Flump alias
       const aliasTx = tok("otx");

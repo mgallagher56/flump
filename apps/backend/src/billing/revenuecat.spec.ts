@@ -32,10 +32,11 @@ const event = (overrides: Partial<RevenueCatEvent> = {}): RevenueCatEvent => ({
 const plan = (e: RevenueCatEvent) => planRevenueCatEvent(e, { allowSandbox: false });
 
 describe("planForProduct", () => {
-  it("maps the three product ids, strips a Play base plan, and refuses anything else", () => {
+  it("maps the two product ids, strips a Play base plan, and refuses anything else", () => {
     expect(planForProduct("flump_plus_monthly")).toBe("monthly");
     expect(planForProduct("flump_plus_annual")).toBe("annual");
-    expect(planForProduct("flump_plus_lifetime")).toBe("lifetime");
+    // Dropped before it was ever sold (owner, 22 December 2026).
+    expect(planForProduct("flump_plus_lifetime")).toBeNull();
     expect(planForProduct("flump_plus_annual:annual-base")).toBe("annual");
     expect(planForProduct("flump_plus_weekly")).toBeNull();
     expect(planForProduct("toString")).toBeNull();
@@ -163,7 +164,7 @@ describe("planRevenueCatEvent", () => {
     });
   });
 
-  it("REFUND_REVERSED restores a subscription to expiration_at_ms and a lifetime with no end", () => {
+  it("REFUND_REVERSED restores a subscription to expiration_at_ms and needs one", () => {
     expect(plan(event({ type: "REFUND_REVERSED" }))).toEqual({
       kind: "restore",
       userIds: [USER],
@@ -172,15 +173,6 @@ describe("planRevenueCatEvent", () => {
       providerRef: "1000000001",
       periodEnd: new Date("2027-01-20T00:00:00.000Z"),
     });
-    expect(
-      plan(
-        event({
-          type: "REFUND_REVERSED",
-          product_id: "flump_plus_lifetime",
-          expiration_at_ms: null,
-        }),
-      ),
-    ).toMatchObject({ kind: "restore", plan: "lifetime", periodEnd: null });
     expect(plan(event({ type: "REFUND_REVERSED", expiration_at_ms: null }))).toEqual({
       kind: "ignore",
       reason: "missing_expiration",
@@ -231,31 +223,12 @@ describe("planRevenueCatEvent", () => {
     });
   });
 
-  it("a lifetime purchase grants lifetime with no end, and only a refund ends it", () => {
-    const lifetime = { product_id: "flump_plus_lifetime", expiration_at_ms: null };
-    expect(plan(event({ ...lifetime, type: "NON_RENEWING_PURCHASE" }))).toEqual({
-      kind: "activate",
-      userIds: [USER],
-      source: "app_store",
-      plan: "lifetime",
-      providerRef: "1000000001",
-      periodEnd: null,
-      purchasedAt: null,
-    });
-    expect(
-      plan(event({ ...lifetime, type: "CANCELLATION", cancel_reason: "CUSTOMER_SUPPORT" })),
-    ).toMatchObject({ kind: "end", plan: "lifetime", periodEnd: null, endedReason: "refunded" });
-    expect(plan(event({ ...lifetime, type: "EXPIRATION" }))).toEqual({
-      kind: "ignore",
-      reason: "lifetime_unchanged",
-    });
-  });
-
-  it("a non-renewing purchase of a subscription product grants nothing", () => {
-    expect(plan(event({ type: "NON_RENEWING_PURCHASE" }))).toEqual({
-      kind: "ignore",
-      reason: "unrecognised_product",
-    });
+  it("a one-off purchase grants nothing, whatever the product: Plus is sold only as a subscription", () => {
+    for (const product_id of ["flump_plus_monthly", "flump_plus_lifetime"]) {
+      expect(
+        plan(event({ type: "NON_RENEWING_PURCHASE", product_id, expiration_at_ms: null })),
+      ).toEqual({ kind: "ignore", reason: "unhandled_type" });
+    }
   });
 
   it("ignores anonymous users, unknown products, a missing transaction and a missing expiry", () => {

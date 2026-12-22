@@ -42,12 +42,16 @@ describe("<PlanSection />", () => {
     expect(onManage).toHaveBeenCalledTimes(1);
   });
 
-  it("on lifetime Plus, says Lifetime", () => {
+  it("on Plus given with no end date, says so and shows no button", () => {
     withFeatures(
       ["plus"],
-      <PlanSection entitlements={{ ...STRIPE_PLUS, until: null }} onManage={vi.fn()} />,
+      <PlanSection
+        entitlements={{ plus: true, until: null, source: "manual" }}
+        onManage={vi.fn()}
+      />,
     );
-    expect(screen.getByTestId("plan-status").textContent).toBe("Lifetime");
+    expect(screen.getByTestId("plan-status").textContent).toBe("No end date");
+    expect(screen.queryByRole("button", { name: "Manage subscription" })).toBeNull();
   });
 
   it.each(["manual", "app_store", "play"] as const)(

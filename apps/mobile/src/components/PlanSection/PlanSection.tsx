@@ -28,7 +28,7 @@ export interface PlanSectionProps {
 
 /**
  * Settings' "Your plan", as web's `PlanSection`: "Flump" or "Flump Plus", with the line under it
- * ("Lifetime", "Paid until 16 January 2027" or "Until 16 January 2027"). Status only: no button of
+ * ("No end date", "Paid until 16 January 2027" or "Until 16 January 2027"). Status only: no button of
  * its own. The caller draws it only while the `plus` area is open, as web renders nothing then.
  */
 export function PlanSection({ state, action, testID = "plan" }: PlanSectionProps) {

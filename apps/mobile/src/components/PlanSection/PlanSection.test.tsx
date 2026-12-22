@@ -25,7 +25,7 @@ describe("PlanSection", () => {
   // The grant ends 23:30 UTC on 31 March, 00:30 on 1 April in London (BST): the UK calendar date.
   it.each([
     ["monthly", "Paid until 16 January 2027"],
-    ["lifetime", "Lifetime"],
+    ["noEndDate", "No end date"],
     ["grant", "Until 1 April 2027"],
   ] as const)("names Flump Plus on a %s plan with the line %s", async (state, line) => {
     await show(states[state]);
