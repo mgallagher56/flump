@@ -1,4 +1,4 @@
-import { APP_LOCK } from "../../copy/accountData";
+import { APP_LOCK } from "@flump/copy/accountData";
 import type { AppLockSettingProps } from "./AppLockSetting";
 
 const onChange = () => undefined;

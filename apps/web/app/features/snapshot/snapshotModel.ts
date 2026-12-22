@@ -5,7 +5,6 @@ import {
   selectAccountChangeEffect,
   selectAccountDeltas,
   selectSavedNetWorthSeries,
-  selectSeriesChange,
   toSnapshotRows,
 } from "@flump/finance-engine";
 import type {
@@ -114,23 +113,6 @@ export interface AccountChange {
   carried: boolean;
   /** How this month's figure was given, when not typed: "calculated" or "confirmed" (R2-5). */
   currentSource?: "calculated" | "confirmed" | null;
-}
-
-/**
- * The history label for how a figure was given: "Calculated", or "Confirmed" for a figure kept with
- * the check-in's No change. Not "No change": a confirmed figure repeats the saved balance, which can
- * differ from last month's record, so it can sit beside a non-zero change.
- */
-export function historySourceLabel(
-  source: AccountChange["currentSource"],
-): "Calculated" | "Confirmed" | undefined {
-  if (source === "calculated") {
-    return "Calculated";
-  }
-  if (source === "confirmed") {
-    return "Confirmed";
-  }
-  return undefined;
 }
 
 export interface SnapshotHistory {
@@ -266,27 +248,6 @@ export function toChartPoints(series: ReadonlyArray<NetWorthPoint>): Array<Histo
   return toLinePoints(
     series.map((p) => ({ month: p.month, value: p.netWorth, carried: p.allCarried })),
   );
-}
-
-/**
- * The chart's takeaway, worded the same up or down (advice policy R1): "Up £15,000 since May
- * 2026.", "Down £1,200 since May 2026." or "No change since May 2026." Empty without two points.
- */
-export function changeSinceSentence(
-  points: ReadonlyArray<{ month: MonthKey; value: number }>,
-  format: (value: number) => string,
-): string {
-  const first = points[0];
-  // Whole pounds, so a few pence never reads as "Up £0" (the engine's one change figure, E12 S6).
-  const diff = selectSeriesChange(points);
-  if (!first || diff === null) {
-    return "";
-  }
-  const since = `since ${formatMonth(first.month)}.`;
-  if (diff === 0) {
-    return `No change ${since}`;
-  }
-  return `${diff > 0 ? "Up" : "Down"} ${format(Math.abs(diff))} ${since}`;
 }
 
 /**

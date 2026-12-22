@@ -5,9 +5,10 @@
  * token. Read synchronously, so the first frame already has the chosen colours. Kept through
  * sign-out: nothing that signs out touches this key.
  */
+import type { ThemePreference } from "@flump/copy/settings";
 import { THEME_KEY } from "./storageKeys";
 
-export type ThemePreference = "system" | "light" | "dark";
+export type { ThemePreference };
 
 /** The expo-secure-store calls this needs, so tests pass a memory store. */
 export interface SyncSecureStoreLike {

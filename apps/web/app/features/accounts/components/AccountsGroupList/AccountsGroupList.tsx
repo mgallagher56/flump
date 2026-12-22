@@ -1,7 +1,12 @@
 import {
-  ACCOUNT_SUBTYPE_LABEL,
+  ACCOUNTS,
+  STUDENT_LOAN_FACTS,
+  studentLoanFootnote,
+  TYPE_LABEL,
+  typeLine,
+} from "@flump/copy/accounts";
+import {
   categorizeAccountType,
-  jointShareLabel,
   netWorthChoicesAvailable,
   offersAnyNetWorthChoice,
   selectAccountGroups,
@@ -64,25 +69,8 @@ import {
   totalRow,
 } from "./AccountsGroupList.styles";
 
-/** The list's words, also pinned by the mobile app's copy parity test (E12 S6). */
-export const ACCOUNTS_LIST_COPY = {
-  heroLabel: "Total of the accounts listed",
-  seeHowItHasChanged: "See how it has changed",
-  ownTitle: "What you own",
-  ownDescription: "Money and property you own, from your saved balances.",
-  ownTotal: "Total you own",
-  oweTitle: "What you owe",
-  oweDescription: "Your debts, from your saved balances.",
-  oweTotal: "Total you owe",
-  notCountedTitle: "Not counted in net worth",
-  notCountedDescription: "Accounts your net worth choices leave out.",
-  /**
-   * On a row under what you owe that cannot be overdrawn (a savings, investment, pension, property
-   * or other balance below zero): a balance to check, not borrowing (`fable-decider`, 27 November
-   * 2026). It stays out of Home's "What you owe".
-   */
-  belowZeroToCheck: "This balance is below zero. Check the amount or the account type.",
-} as const;
+/** The list's words. */
+const ACCOUNTS_LIST_COPY = ACCOUNTS;
 
 /** The net worth history page, linked from the net worth figure. */
 export const HISTORY_HREF = "/app/accounts/history";
@@ -129,18 +117,6 @@ const basisLeftOut = (
   return hasHome ? leftOut.filter((item) => item !== "homeValueMissing") : leftOut;
 };
 
-export const STUDENT_LOAN_FACTS =
-  "Repayments come out of your pay as you earn, and any balance left at the end of the repayment term is written off.";
-
-/** The student loan footnote follows the user's choice; the facts about repayment stay. */
-export const studentLoanFootnote = (counted: boolean, ukRules = true): string => {
-  const choice = counted
-    ? "Student loans are in this total and your net worth."
-    : "Student loans are not in your net worth.";
-  // The facts are the UK's repayment rules.
-  return ukRules ? `${choice} ${STUDENT_LOAN_FACTS}` : choice;
-};
-
 const {
   CURRENT,
   SAVING,
@@ -154,19 +130,7 @@ const {
   STUDENT_LOAN,
 } = AccountTypeEnum;
 
-/** Plain names for the stored types (copy guide 6.1: sentence case, no jargon). */
-export const TYPE_LABEL: Record<string, string> = {
-  [CURRENT]: "Current account",
-  [SAVING]: "Savings",
-  [INVESTMENT]: "Investments",
-  [PENSION]: "Pension",
-  [PROPERTY]: "Property",
-  [OWED]: "Owed to you",
-  [MORTGAGE]: "Mortgage",
-  [CREDIT_CARD]: "Credit card",
-  [LOAN]: "Loan",
-  [STUDENT_LOAN]: "Student loan",
-};
+export { TYPE_LABEL };
 
 const TYPE_ICON: Record<string, IconComponent> = {
   [CURRENT]: Wallet,
@@ -200,18 +164,6 @@ const VISIBLE_ROWS = 8;
 
 /** An ISA is named as one by the user; its allowance lives on the savings page. */
 const isIsa = (row: AccountRow) => /\bisas?\b/i.test(row.name);
-
-/** The type under the name, unless the name already says it ("Current account"), plus joint share when joint. */
-export const typeLine = (row: AccountRow): string | null => {
-  const subtypeLabel = row.accountSubtype ? ACCOUNT_SUBTYPE_LABEL[row.accountSubtype] : undefined;
-  const label = subtypeLabel ?? TYPE_LABEL[row.type] ?? row.type;
-  const baseType = label.trim().toLowerCase() === row.name.trim().toLowerCase() ? null : label;
-  const jointLabel = jointShareLabel(row);
-  if (baseType && jointLabel) {
-    return `${baseType} · ${jointLabel}`;
-  }
-  return baseType ?? jointLabel;
-};
 
 const toItem = (row: AccountRow & { belowZeroToCheck?: true }, ukRules: boolean): DataListItem => {
   const type = typeLine(row);

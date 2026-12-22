@@ -1,5 +1,5 @@
+import { MOTION } from "@flump/copy/settings";
 import { useMemo } from "react";
-import { MOTION } from "../../copy/settings";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Icon } from "../Icon/Icon";
 import { Pressable } from "../Pressable/Pressable";

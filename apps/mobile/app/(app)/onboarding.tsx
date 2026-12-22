@@ -1,6 +1,6 @@
+import { HEADER } from "@flump/copy/onboarding";
 import { Stack } from "expo-router";
 import { useCallback } from "react";
-import { HEADER } from "../../src/copy/onboarding";
 import { useOpenTab } from "../../src/navigation/openTab";
 import { useShell } from "../../src/navigation/shell";
 import { Onboarding } from "../../src/screens/Onboarding/Onboarding";

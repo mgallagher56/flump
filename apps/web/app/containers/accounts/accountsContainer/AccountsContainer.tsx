@@ -1,4 +1,5 @@
 import { ACCOUNT_FORM } from "@flump/copy/accountForms";
+import { ACCOUNTS } from "@flump/copy/accounts";
 import type { RawAccountDetail } from "@flump/finance-engine";
 import { DEFAULT_NET_WORTH_BASIS, propertyPrefillFor } from "@flump/finance-engine";
 import type { MortgageLike } from "@flump/finance-engine";
@@ -33,10 +34,10 @@ import { emptyWrap } from "./AccountsContainer.styles";
 
 const ADD_HREF = ADD_ACCOUNT_ROUTE;
 const CHECK_IN_HREF = CHECK_IN_ROUTE;
-/** The empty list's words, also pinned by the mobile app's copy parity test (E12 S6). */
-export const ACCOUNTS_EMPTY = {
-  title: "No accounts yet",
-  description: "Add a current account, savings or pension and your totals will appear here.",
+/** The empty list's words. */
+const ACCOUNTS_EMPTY = {
+  title: ACCOUNTS.emptyTitle,
+  description: ACCOUNTS.emptyDescription,
 } as const;
 
 // Opened from "?checkIn=1", the check-in returns focus to the "Start monthly check-in" shown from
@@ -96,7 +97,7 @@ const AccountsContainer: FC = () => {
   const pageActions: Array<PageAction> = [
     {
       id: "accounts-open-check-in",
-      label: "Start monthly check-in",
+      label: ACCOUNTS.startCheckIn,
       variant: "outline",
       href: CHECK_IN_HREF,
       onSelect: () => setCheckInOpen(true),
@@ -144,10 +145,10 @@ const AccountsContainer: FC = () => {
       <PageHeader
         titleAside={<PageHelp page="accounts" />}
         pageActions={viewMode === "me" && hasAccounts && netWorth ? pageActions : undefined}
-        description="Everything you own and owe, in one place."
+        description={ACCOUNTS.pageDescription}
         // The page icon, empty or filled in; the empty state below has none, so one is in view.
         illustration="empty-accounts"
-        title="Your accounts"
+        title={ACCOUNTS.pageTitle}
       />
 
       {householdView ? <HouseholdViewSwitch value={viewMode} onChange={setViewMode} /> : null}

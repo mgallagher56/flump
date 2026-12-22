@@ -1,6 +1,6 @@
+import { HIDE_AMOUNTS } from "@flump/copy/settings";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { HIDE_AMOUNTS } from "../../copy/settings";
 import type { IconName } from "../../navigation/navItems";
 import { useAmountsHidden } from "../../theme/hideAmounts";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";

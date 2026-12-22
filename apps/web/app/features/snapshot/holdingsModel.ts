@@ -1,3 +1,16 @@
+import {
+  carriedSentences,
+  DEBTS,
+  debtsSummary,
+  debtsTotalLabel,
+  formatShare,
+  HELD_GROUP_LABELS,
+  HOLDINGS,
+  holdingsSummary,
+  holdingsTotalLabel,
+  monthSource,
+  OWED_GROUP_LABELS,
+} from "@flump/copy/historyOverTime";
 import type {
   DebtsOverTime,
   HeldGroup,
@@ -8,7 +21,6 @@ import type {
 import { holdingsRestAmount } from "@flump/finance-engine";
 import type { ChartColorRole } from "@repo/ui";
 import { formatMonthTick } from "@repo/ui";
-import { formatMonth } from "./snapshotModel";
 import type { MonthKey } from "./snapshotModel";
 
 /**
@@ -17,49 +29,9 @@ import type { MonthKey } from "./snapshotModel";
  * words them and shapes the chart rows. Saved data only.
  */
 
-export const HOLDINGS_COPY = {
-  title: "Where your money is held over time",
-  description: "What you own each month, split by the kind of account it is in.",
-  chartTitle: "What you own by month",
-  tableCaption: "What you own by month and group",
-  /** Read after "Show data", so the button names its chart. */
-  dataName: "what you own by month",
-  rest: "Everything else",
-} as const;
-
-export const DEBTS_COPY = {
-  title: "Debts over time",
-  description: "What you owe each month, split by the kind of debt.",
-  chartTitle: "What you owe by month",
-  tableCaption: "What you owe by month",
-  /** Read after "Show data", so the button names its chart. */
-  dataName: "what you owe by month",
-} as const;
-
-export const HELD_GROUP_LABELS: Record<HeldGroup, string> = {
-  cash: "Cash",
-  savings: "Savings",
-  investments: "Investments",
-  pensions: "Pensions",
-  property: "Property",
-  other: "Other",
-};
-
-/** A group as it reads inside a sentence: "the largest share in pensions". */
-const HELD_GROUP_WORDS: Record<HeldGroup, string> = {
-  cash: "cash",
-  savings: "savings",
-  investments: "investments",
-  pensions: "pensions",
-  property: "property",
-  other: "other accounts",
-};
-
-export const OWED_GROUP_LABELS: Record<OwedGroup, string> = {
-  debts: "Debts",
-  mortgages: "Mortgages",
-  studentLoans: "Student loans",
-};
+export const HOLDINGS_COPY = HOLDINGS;
+export const DEBTS_COPY = DEBTS;
+export { HELD_GROUP_LABELS, OWED_GROUP_LABELS };
 
 /**
  * One fixed colour per group (STYLE-GUIDE CH2: a colour names the thing), the same on a phone and
@@ -171,82 +143,12 @@ export function debtsRows(debts: DebtsOverTime): Array<StackedMonthRow> {
   });
 }
 
-/** "Recorded" or "Carried forward", as the net worth table's Source column says. */
-export const monthSource = (m: { carried: boolean }): string =>
-  m.carried ? "Carried forward" : "Recorded";
-
-/**
- * How the chart marks months with no check-in, in words (never the dash alone): earlier carried
- * months once, and a carried end month as this month's saved balances, as the net worth chart says.
- * A month counts as recorded when any account has a row (the net worth chart's rule), so when this
- * month is recorded but some of its figures are saved balances, one sentence says so.
- */
-export function carriedSentences(
-  months: ReadonlyArray<{ month: MonthKey; carried: boolean; someCarried?: boolean }>,
-  currentMonth: MonthKey,
-): Array<string> {
-  const end = months.at(-1);
-  const endIsCurrent = end?.month === currentMonth;
-  const endCarried = endIsCurrent && end.carried;
-  const endPartly = endIsCurrent && !end.carried && end.someCarried === true;
-  const earlier = months.slice(0, endCarried ? -1 : undefined).some((m) => m.carried);
-  return [
-    earlier ? "Months with no check-in show as dashed bars." : "",
-    endCarried ? "The dashed end is this month's saved balances, not yet recorded." : "",
-    endPartly ? "This month's bar includes saved balances, not yet recorded." : "",
-  ].filter(Boolean);
-}
-
-const percent = new Intl.NumberFormat("en-GB", { style: "percent", maximumFractionDigits: 0 });
-
-/** "60%". A share of a £0 total reads "0%", as every amount in it is £0 too. */
-export const formatShare = (share: number | null): string => percent.format(share ?? 0);
-
-/**
- * The chart summary (P10.1): the largest share, "The largest share is in pensions (60%).", then
- * how carried months show. The latest total is not repeated here: it sits on its own line under
- * the chart, beside its working (`holdingsTotalLabel`), so the page keeps to its figure budget. A
- * fact, never a judgement.
- */
-export function holdingsSummary(holdings: HoldingsOverTime, currentMonth: MonthKey): string {
-  const { latest, largest } = holdings;
-  if (!latest) {
-    return "";
-  }
-  const share = largest ? latest.shares[largest] : null;
-  const lead =
-    largest && share !== null
-      ? `The largest share is in ${HELD_GROUP_WORDS[largest]} (${formatShare(share)}).`
-      : "What you own by group, month by month.";
-  return [lead, ...carriedSentences(holdings.months, currentMonth)].join(" ");
-}
-
-/**
- * The debt summary, worded the same whichever way the total moved (advice policy R1, E30 D6):
- * "What you owe changed by £2,500 since May 2026." (the engine's `change`, unsigned) then how
- * carried months show. The latest total sits on its own line under the chart, beside its working
- * (`debtsTotalLabel`).
- */
-export function debtsSummary(
-  debts: DebtsOverTime,
-  currentMonth: MonthKey,
-  format: (value: number) => string,
-): string {
-  const { first, change } = debts;
-  if (!first) {
-    return "";
-  }
-  const lead =
-    change === null
-      ? "What you owe by kind, month by month."
-      : `What you owe changed by ${format(Math.abs(change))} since ${formatMonth(first.month)}.`;
-  return [lead, ...carriedSentences(debts.months, currentMonth)].join(" ");
-}
-
-/** The total line's label for the latest total: "What you own in November 2026:". */
-export const holdingsTotalLabel = (month: MonthKey): string =>
-  `What you own in ${formatMonth(month)}:`;
-
-/** The total line's label for the latest total: "What you owe in November 2026:". */
-export const debtsTotalLabel = (month: MonthKey): string =>
-  `What you owe in ${formatMonth(month)}:`;
+export {
+  carriedSentences,
+  debtsSummary,
+  debtsTotalLabel,
+  formatShare,
+  holdingsSummary,
+  holdingsTotalLabel,
+  monthSource,
+};

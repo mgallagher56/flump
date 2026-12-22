@@ -1,3 +1,4 @@
+import { HISTORY } from "@flump/copy/accounts";
 import {
   ChartFigure,
   Table,
@@ -38,13 +39,13 @@ export interface NetWorthHistoryChartProps {
   dataNote?: ReactNode;
 }
 
-export const sourceLabel = (p: Pick<HistoryChartPoint, "recorded">) =>
-  p.recorded !== null ? "Recorded" : "Carried forward";
+const sourceLabel = (p: Pick<HistoryChartPoint, "recorded">) =>
+  p.recorded !== null ? HISTORY.recorded : HISTORY.carriedForward;
 
-const SOURCE_OPTIONS = [
-  { value: "Recorded", label: "Recorded" },
-  { value: "Carried forward", label: "Carried forward" },
-];
+const SOURCE_OPTIONS = [HISTORY.recorded, HISTORY.carriedForward].map((label) => ({
+  value: label,
+  label,
+}));
 
 /**
  * The "Show data" table: every month oldest first until a header sorts it, with a filter for

@@ -1,6 +1,6 @@
+import { EXPORT, WEB_EXPORT } from "@flump/copy/accountData";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { EXPORT, WEB_EXPORT } from "../../copy/accountData";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { InlineAlert } from "../InlineAlert/InlineAlert";

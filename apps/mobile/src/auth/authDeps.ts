@@ -1,3 +1,4 @@
+import { APP_LOCK } from "@flump/copy/accountData";
 /**
  * The real devices behind the session (plan section 5.2): expo-crypto for PKCE, expo-secure-store
  * for the refresh token, the system browser sheet from expo-web-browser, and the app's API client.
@@ -11,7 +12,6 @@ import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
 import { Platform, Settings } from "react-native";
 import type { AuthConfig, MobileConfig } from "../config";
-import { APP_LOCK } from "../copy/accountData";
 import { createAccountCheck } from "../data/account";
 import { createAppApiClient } from "../data/apiClient";
 import type { ApiClient } from "../data/apiClient";

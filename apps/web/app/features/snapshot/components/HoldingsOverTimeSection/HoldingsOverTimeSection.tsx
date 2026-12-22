@@ -1,3 +1,4 @@
+import { chartKeyLabel } from "@flump/copy/historyOverTime";
 import { HELD_GROUPS, selectHoldingsChartGroups } from "@flump/finance-engine";
 import type { HoldingsOverTime } from "@flump/finance-engine";
 import { Layers } from "@flump/icons/web";
@@ -87,7 +88,7 @@ export const HoldingsOverTimeSection: FC<HoldingsOverTimeSectionProps> = ({
                   color: s.color,
                   swatch: "area" as const,
                 }))}
-                label="What you own: chart key"
+                label={chartKeyLabel(HOLDINGS_COPY.total)}
               />
             ) : undefined
           }
@@ -118,7 +119,7 @@ export const HoldingsOverTimeSection: FC<HoldingsOverTimeSectionProps> = ({
               columns={holdings.groups.map((g) => ({ key: g, label: HELD_GROUP_LABELS[g] }))}
               formatCurrency={formatCurrency}
               rows={tableRows}
-              totalLabel="What you own"
+              totalLabel={HOLDINGS_COPY.total}
             />
           }
         />

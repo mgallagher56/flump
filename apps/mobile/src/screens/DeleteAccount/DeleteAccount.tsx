@@ -1,14 +1,14 @@
-import { Button } from "../../components/Button/Button";
-import { PhraseConfirm } from "../../components/PhraseConfirm/PhraseConfirm";
-import { Screen } from "../../components/Screen/Screen";
-import { Text } from "../../components/Text/Text";
 import {
   CANCEL,
   DATA_PAGE,
   DELETE_PHRASE,
   typePhraseLabel,
   WEB_DELETE,
-} from "../../copy/accountData";
+} from "@flump/copy/accountData";
+import { Button } from "../../components/Button/Button";
+import { PhraseConfirm } from "../../components/PhraseConfirm/PhraseConfirm";
+import { Screen } from "../../components/Screen/Screen";
+import { Text } from "../../components/Text/Text";
 import { useDeletionFlow } from "../../features/account-data/useAccountData";
 
 export interface DeleteAccountProps {

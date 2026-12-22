@@ -1,4 +1,11 @@
 import {
+  ACCOUNT,
+  accountChartSummary as summaryWords,
+  accountChartTitle,
+  accountMonthNote,
+} from "@flump/copy/accounts";
+import { selectSeriesChange } from "@flump/finance-engine";
+import {
   ChartFigure,
   Table,
   TableFilterSelect,
@@ -14,7 +21,7 @@ import { useMemo } from "react";
 import type { FC } from "react";
 import { ChartDataRow } from "~/components/charts/ChartDataRow/ChartDataRow";
 import { MonthLinePlot } from "~/components/charts/MonthLinePlot/MonthLinePlot";
-import { changeSinceSentence, formatMonth, toLinePoints } from "~/features/snapshot/snapshotModel";
+import { formatMonth, toLinePoints } from "~/features/snapshot/snapshotModel";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { chartStack } from "./AccountDetailChart.styles";
 
@@ -36,9 +43,8 @@ interface AccountDetailChartProps {
   title?: string;
 }
 
-/** Said in place of the chart below two months (pinned by the mobile copy parity test). */
-export const ACCOUNT_CHART_NOT_ENOUGH =
-  "The chart appears once this account has more monthly balances.";
+/** Said in place of the chart below two months. */
+const ACCOUNT_CHART_NOT_ENOUGH = ACCOUNT.chartNotEnough;
 
 /** Fewest months worth a line on the account page. */
 const MIN_ACCOUNT_POINTS = 2;
@@ -46,43 +52,29 @@ const MIN_ACCOUNT_POINTS = 2;
 const monthKey = (r: AccountChartRow): string => `${r.year}-${String(r.month).padStart(2, "0")}`;
 
 /** How the figure was given, for the "Show data" table's Source column. */
-export const accountSourceLabel = (row: AccountChartRow): string => {
-  if (row.carried) {
-    return "Saved balance";
-  }
-  if (row.source === "calculated") {
-    return "Calculated";
-  }
-  if (row.source === "confirmed") {
-    return "Confirmed";
-  }
-  return "Recorded";
-};
+export const accountSourceLabel = (row: AccountChartRow): string =>
+  accountMonthNote({
+    source: typeof row.source === "string" ? row.source : null,
+    carried: row.carried === true ? true : undefined,
+  });
 
 /**
  * The summary under the account chart: the change since the first month and, when this month is
  * not recorded, one clause for the dashed end. Matches the net worth history summary.
  */
-export const accountChartSummary = (
-  rows: ReadonlyArray<AccountChartRow>,
-  format: (value: number) => string,
-): string => {
-  const takeaway = changeSinceSentence(
-    rows.map((r) => ({ month: monthKey(r), value: r.value })),
-    format,
+export const accountChartSummary = (rows: ReadonlyArray<AccountChartRow>): string =>
+  summaryWords(
+    rows[0] ? monthKey(rows[0]) : null,
+    selectSeriesChange(rows),
+    rows.at(-1)?.carried === true,
   );
-  const endCarried = rows.at(-1)?.carried === true;
-  return [
-    takeaway,
-    endCarried ? "The dashed end is this month's saved balance, not yet recorded." : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-};
 
-const SOURCE_FILTER_OPTIONS = ["Recorded", "Confirmed", "Calculated", "Saved balance"].map(
-  (label) => ({ value: label, label }),
-);
+const SOURCE_FILTER_OPTIONS = [
+  ACCOUNT.recorded,
+  ACCOUNT.confirmed,
+  ACCOUNT.calculated,
+  ACCOUNT.savedBalance,
+].map((label) => ({ value: label, label }));
 
 /**
  * The "Show data" table: every month in order, oldest first, until a header sorts it. The source
@@ -151,7 +143,7 @@ const AccountMonthTable: FC<{
  */
 const AccountDetailChart: FC<AccountDetailChartProps> = ({
   accountDetails,
-  title = "Account balance history",
+  title = accountChartTitle(""),
 }) => {
   const { formatCurrency } = useFormatCurrency();
   const points = useMemo(
@@ -166,7 +158,6 @@ const AccountDetailChart: FC<AccountDetailChartProps> = ({
     [accountDetails],
   );
   const last = points.at(-1);
-  const whole = (v: number) => formatCurrency(v, { maximumFractionDigits: 0 });
 
   return (
     <div className={chartStack()}>
@@ -178,7 +169,7 @@ const AccountDetailChart: FC<AccountDetailChartProps> = ({
         minPoints={MIN_ACCOUNT_POINTS}
         notEnoughDataText={ACCOUNT_CHART_NOT_ENOUGH}
         pointCount={points.length}
-        summary={accountChartSummary(accountDetails, whole)}
+        summary={accountChartSummary(accountDetails)}
         title={title}
       >
         <MonthLinePlot id="account-detail-chart" points={points} valueName="Balance" />

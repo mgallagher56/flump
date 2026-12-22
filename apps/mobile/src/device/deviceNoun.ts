@@ -1,5 +1,5 @@
+import type { DeviceNoun } from "@flump/copy/device";
 import { Dimensions, Platform } from "react-native";
-import type { DeviceNoun } from "../copy/device";
 import { MOBILE_WIDTH_STEPS } from "../theme/pageColumn";
 
 /** What the device is, as the copy names it. */

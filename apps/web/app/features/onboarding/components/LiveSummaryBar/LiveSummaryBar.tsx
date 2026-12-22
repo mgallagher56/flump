@@ -1,3 +1,4 @@
+import { LIVE_SUMMARY } from "@flump/copy/onboarding";
 import type { FC } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { REGION_ASSUMPTION_LABEL } from "~/utils/taxTrapCopy";
@@ -10,16 +11,6 @@ export interface LiveSummaryBarProps {
   assumingRegion: boolean;
 }
 
-const TAKE_HOME_LABEL = "Monthly take-home pay (estimate)";
-/** Take-home mode: the figure is the one the person typed, so it is not called an estimate. */
-const TYPED_TAKE_HOME_LABEL = "Monthly take-home pay";
-const NOT_SET = "Not set";
-
-/**
- * One live figure, the monthly take-home, from what has been entered so far (P1: one figure per
- * step). A note says why it moved (a pension or student loan answered on a later step) and when
- * a tax region is assumed. Unknown reads "Not set", never £0.
- */
 export const LiveSummaryBar: FC<LiveSummaryBarProps> = ({ summary, assumingRegion }) => {
   const { formatCurrency } = useFormatCurrency();
   const classes = liveSummaryRecipe({ tone: summary.hasIncome ? "neutral" : "unset" });
@@ -30,7 +21,7 @@ export const LiveSummaryBar: FC<LiveSummaryBarProps> = ({ summary, assumingRegio
       id="onboarding-live-summary"
     >
       <span className={classes.label} id="onboarding-take-home-label">
-        {summary.takeHomeTyped ? TYPED_TAKE_HOME_LABEL : TAKE_HOME_LABEL}
+        {summary.takeHomeTyped ? LIVE_SUMMARY.typedLabel : LIVE_SUMMARY.estimateLabel}
       </span>
       {summary.hasIncome && summary.takeHomeRefusal ? (
         // Refused (the year's rates are not published): one quiet line in place of the figure.
@@ -48,7 +39,7 @@ export const LiveSummaryBar: FC<LiveSummaryBarProps> = ({ summary, assumingRegio
           data-testid="onboarding-take-home"
           id="onboarding-take-home"
         >
-          {summary.hasIncome ? formatCurrency(summary.monthlyTakeHome) : NOT_SET}
+          {summary.hasIncome ? formatCurrency(summary.monthlyTakeHome) : LIVE_SUMMARY.notSet}
         </span>
       )}
       {assumingRegion && summary.hasIncome && !summary.takeHomeRefusal ? (

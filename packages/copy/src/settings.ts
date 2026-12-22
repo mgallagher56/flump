@@ -1,24 +1,27 @@
 /**
- * Settings words (E12 S9, plan 9.10), copied from web so both apps say the same: the settings tabs
- * (`settings-tabs.ts`), `ProfileTab`, `NetWorthChoices`, `CheckInDaySetting`, `SecurityTab`,
- * web's conflict message (`services/conflict.ts`) and the colour theme choice
- * (`ThemeToggle`). Web's `settingsCopyParity.test.tsx` pins each one to web's own. The words only
- * the app needs (This phone, the website links) follow web's style. Replaced by `packages/copy`
- * when P5 lands.
+ * The Settings and Profile words, read by web's settings pages and the phone's Settings screens
+ * (E12 S9, plan 9.10), so an edit here changes both. Words only one app shows say "Web." or
+ * "Phone." on their line. The words for the theme choice are written again in `@repo/ui`'s
+ * `ThemeToggle`, which may not depend on this package; web's `themeToggleNames.test.tsx` holds
+ * them together.
  *
  * Copy guide rules: plain en-GB, sentence case, no exclamation marks. The net worth choices state
  * what each one does and never suggest which is better (advice policy R1).
  */
 import type { SectionSwitchKey } from "@flump/api-contract";
-import { currencySymbol, ordinalDay } from "@flump/format";
-import type { ThemePreference } from "../device/themePreference";
-import { deviceNoun, thisDevice, thisDeviceStart, yourDevices } from "./device";
-import type { DeviceNoun } from "./device";
+import { ordinalDay } from "@flump/format";
+import { CONFLICT_MESSAGE, SAVE_FAILED, SAVED } from "./conflict.js";
+import { amountMask, deviceNoun, thisDevice, thisDeviceStart, yourDevices } from "./device.js";
+import type { DeviceNoun } from "./device.js";
+import { NET_WORTH_CHOICES } from "./netWorthChoices.js";
+
+/** The stored colour theme choice; System follows the device. */
+export type ThemePreference = "system" | "light" | "dark";
 
 export const SETTINGS = {
-  /** Web's drawer row and page title (`settings` in common.json). */
+  /** The page title. */
   title: "Settings",
-  /** Web's tab names, in web's order, with the app's own groups. */
+  /** The pages' names; `preferences` and `phone` are the phone's. */
   profile: "Profile",
   preferences: "Preferences",
   /** The page of choices kept on the device: "This phone", "This iPad" or "This device". */
@@ -32,7 +35,7 @@ export const SETTINGS = {
 
 /**
  * The lasting Reduce motion choice (app redesign A9, G6): web's `MotionSetting` card and the
- * header's `PauseMotionButton`, in web's words.
+ * header's pause button.
  */
 export const MOTION = {
   title: "Motion",
@@ -44,13 +47,12 @@ export const MOTION = {
   pause: "Pause motion",
 } as const;
 
-/** What a save says, as web's Profile tab. */
+/** What a save says. */
 export const SAVE = {
-  /** Web's `PROFILE_SAVED_MESSAGE`. */
-  saved: "Saved",
-  /** Web's `PROFILE_SAVE_FAILED` (also the net worth and check-in day errors). */
-  failed: "We could not save that change. Nothing has changed. Try again.",
-  /** Web's Sections you use errors, one per switch, each naming the switch. */
+  saved: SAVED,
+  /** Also the net worth and check-in day errors. */
+  failed: SAVE_FAILED,
+  /** The Sections you use errors, one per switch, each naming the switch. */
   sectionFailed: {
     tax: "We could not change the Self Assessment section. Nothing has changed. Try again.",
     mortgage:
@@ -60,28 +62,20 @@ export const SAVE = {
     invoicing:
       "We could not change the Self-employed and business invoicing section. Nothing has changed. Try again.",
   } satisfies Record<SectionSwitchKey, string>,
-  /** Web's `CONFLICT_MESSAGE`: refused with 412, the saved profile read again. */
-  conflict:
-    "We did not save this because it was changed somewhere else. The latest version is now loaded. Check it and save again.",
+  /** Refused with 412, the saved profile read again. */
+  conflict: CONFLICT_MESSAGE,
 } as const;
 
 export const PROFILE = {
-  /** Web's "Your details" section. */
+  /** The "Your details" section. */
   detailsTitle: "Your details",
   firstName: "First name",
   lastName: "Last name",
-  /**
-   * Web's `NET_WORTH_CHOICES_TITLE`, `PROPERTY_CHOICE_LABEL`, `STUDENT_LOAN_CHOICE_LABEL`,
-   * `PENSION_CHOICE_LABEL`.
-   */
-  netWorthTitle: "What counts in your net worth",
-  countProperty: "Count property you own, less the mortgage on it",
-  countStudentLoan: "Count your student loan as a debt",
-  countPension: "Count your pensions in what you own",
-  /** Web's `NET_WORTH_CHOICES_HELPER`. */
-  netWorthHelper:
-    "Other debts, including loans secured on your home, always count. Changes are saved straight away.",
-  /** Web's `CHECK_IN_SETTING_TITLE`, `CHECK_IN_DAY_LABEL`, `CHECK_IN_DAY_HINT`. */
+  netWorthTitle: NET_WORTH_CHOICES.title,
+  countProperty: NET_WORTH_CHOICES.countProperty,
+  countStudentLoan: NET_WORTH_CHOICES.countStudentLoan,
+  countPension: NET_WORTH_CHOICES.countPension,
+  netWorthHelper: NET_WORTH_CHOICES.helper,
   checkInTitle: "Monthly check-in",
   checkInDay: "Check-in day",
   checkInDayHint: "In months with fewer days, the check-in falls on the last day of the month.",
@@ -97,12 +91,12 @@ export const PROFILE = {
    */
   moreOnWebsite:
     "You can change your picture, year of birth and partner mode on the Flump website for now.",
-  /** The website link's words: it opens web's Profile page. */
+  /** Phone. The website link's words: it opens web's Profile page. */
   openOnWebsite: "Open Profile on the website",
   loading: "Loading your profile",
 } as const;
 
-/** Profile's money basics card: what the person has saved for pay, tax region, birth year and partner mode. */
+/** Phone. Profile's money basics card: what the person has saved for pay, tax region, birth year and partner mode. */
 export const PROFILE_BASICS = {
   title: "Your money basics",
   pay: "Pay",
@@ -123,22 +117,25 @@ export const PROFILE_BASICS = {
 export const checkInDayLabel = (day: number): string => ordinalDay(day);
 
 export const SECURITY = {
-  /** Web's "How you sign in" section. */
+  /** The "How you sign in" section. */
   title: "How you sign in",
-  /** Web's account email label, and what it shows while loading or when unavailable. */
+  /** The account email label, and what it shows while loading or when unavailable. */
   email: "Account email",
   emailLoading: "Loading your email…",
   emailNotSet: "Your email cannot be shown here right now.",
-  /** Web's button. In the app it opens the website, which emails the link. */
+  /** On the phone it opens the website, which emails the link. */
   changePassword: "Change password",
-  /** The app never shows or takes a password, so the line says where it happens. */
+  /** Web. */
+  webDescription: "Your sign-in email and password.",
+  /** Phone. The app never shows or takes a password, so the line says where it happens. */
   changePasswordLine: "You change your password on the Flump website, which emails you a link.",
   /** Restored without reaching Flump. */
   offline: "Changing your password needs a connection.",
 } as const;
 
+/** Phone. */
 export const PHONE = {
-  /** Web's `ThemeToggle` group name. */
+  /** The `ThemeToggle` group name. */
   themeTitle: "Colour theme",
   get themeHint() {
     return `System follows ${yourDevices()} setting. Your choice stays on ${thisDevice()}.`;
@@ -161,7 +158,7 @@ const HIDE_AMOUNTS_HINT: Readonly<Record<DeviceNoun, string>> = {
 };
 
 /**
- * Hide amounts on This phone (E12 S18), mobile only: web has no such switch. The mask is the same
+ * Phone. Hide amounts on This phone (E12 S18): web has no such switch. The mask is the same
  * length whatever the figure, so it gives nothing away, and a screen reader hears "Hidden".
  */
 export const HIDE_AMOUNTS = {
@@ -173,13 +170,13 @@ export const HIDE_AMOUNTS = {
   screenshotsOff: "While this is on, screenshots are off and the app switcher shows a blank card.",
   /** Drawn in place of every amount on Home and the Accounts list while hidden. */
   get mask() {
-    return `${currencySymbol()}••••`;
+    return amountMask();
   },
   /** What a screen reader hears in place of an amount, and the trend bars' summary. */
   spoken: "Hidden",
 } as const;
 
-/** Web's segmented `ThemeToggle` names for the menu's icon switch (System, Light, Dark). */
+/** Phone. The segmented theme switch's names for the menu's icon switch (System, Light, Dark). */
 export const THEME_SWITCH = {
   system: "System theme",
   light: "Light theme",
@@ -187,7 +184,7 @@ export const THEME_SWITCH = {
 } as const;
 
 /**
- * The colour theme choices in web's order (`ThemeToggle`): This phone's rows. The menu's switch
+ * Phone. The colour theme choices in web's order (`ThemeToggle`): This phone's rows. The menu's switch
  * (`ThemeSwitch`, More and the sidebar) writes the same stored choice.
  */
 export const THEME_OPTIONS: ReadonlyArray<{ value: ThemePreference; label: string }> = [
@@ -196,7 +193,7 @@ export const THEME_OPTIONS: ReadonlyArray<{ value: ThemePreference; label: strin
   { value: "dark", label: PHONE.dark },
 ];
 
-/** Local monthly check-in day reminder on Preferences (device-only, mobile only). */
+/** Phone. The local monthly check-in day reminder on Preferences (device-only). */
 export const CHECK_IN_REMINDER = {
   label: "Remind me on check-in day",
   get hint() {
@@ -214,10 +211,8 @@ export const CHECK_IN_REMINDER = {
 } as const;
 
 /**
- * Web's Phone tabs section in Settings, word for word (`PhoneTabsSetting.tsx`), except that the
- * description's second sentence names the other place the choice applies: on the phone, the website.
+ * The plus menu's "Your quick actions", picked in Settings beside Phone tabs.
  */
-/** The plus menu's "Your quick actions", picked in Settings beside Phone tabs (web's words). */
 export const QUICK_ACTIONS = {
   title: "Quick actions",
   description:
@@ -225,15 +220,25 @@ export const QUICK_ACTIONS = {
   choiceLine: "Choose them here. The Flump website uses the same choice.",
   slotLabels: ["First action", "Second action", "Third action", "Fourth action"] as const,
   none: "None",
+  /** Web. */
+  webDescription:
+    "On a phone, the round plus button above the bar opens a menu. It lists the main actions of the page you are on and up to four quick actions. Choose them here. The Flump app uses the same choice.",
+  /** Web. */
+  webSwitchedOffNote:
+    "An action for a page you have switched off is not shown in the menu until you switch the page on.",
   defaultButton: "Use the default actions",
   switchedOff: "(switched off)",
   switchedOffNote: "A quick action for a page you have switched off is not shown in the menu.",
 } as const;
 
+/** The Phone tabs section: each app's description names the other place the choice applies. */
 export const PHONE_TABS = {
   title: "Phone tabs",
   description:
     "Choose the three tabs between Home and More on your phone's bar. The Flump website uses the same choice.",
+  /** Web. */
+  webDescription:
+    "Choose the three tabs between Home and More on your phone's bar. The Flump app uses the same choice.",
   slotLabels: ["Second tab", "Third tab", "Fourth tab"] as const,
   defaultButton: "Use the default tabs",
   switchedOff: "(switched off)",
@@ -242,8 +247,7 @@ export const PHONE_TABS = {
 } as const;
 
 /**
- * "Count my visits" on each device, written out whole, as Hide amounts' hint: web's
- * `VisitCountSetting` words with "this browser" made the device in the person's hand.
+ * Phone. "Count my visits" on each device, written out whole, as Hide amounts' hint.
  */
 const VISIT_COUNT_HINT: Readonly<Record<DeviceNoun, string>> = {
   phone:
@@ -269,8 +273,8 @@ const VISIT_COUNT_UNKNOWN: Readonly<Record<DeviceNoun, string>> = {
 };
 
 /**
- * Counting visits on Settings, Data (privacy notice 0.11), as web's `VisitCountSetting` in its
- * privacy choices: the switch's label and link are web's own words.
+ * Counting visits, in the privacy choices (privacy notice 0.11): both apps show the label and the
+ * link.
  */
 export const VISIT_COUNT = {
   label: "Count my visits",
@@ -288,4 +292,14 @@ export const VISIT_COUNT = {
     return VISIT_COUNT_UNKNOWN[deviceNoun()];
   },
   link: "How counting visits works",
+  /** Web. */
+  webHint:
+    "Flump counts which pages are used, without cookies, and never sends your figures. This choice is for this browser only.",
+  /** Web. */
+  webOn: "On. Your visits in this browser are counted.",
+  /** Web. */
+  webOff: "Off. Your visits in this browser are not counted.",
+  /** Web. */
+  webBrowserAsks:
+    "Off. Your browser's setting asks sites not to track you, and that stops counting.",
 } as const;

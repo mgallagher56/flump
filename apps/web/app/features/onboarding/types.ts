@@ -1,7 +1,5 @@
 export {
-  type EmploymentType,
   type HousingStatus,
-  type IncomeMode,
   INITIAL_VALUES,
   isOnboardingFieldShown,
   type OnboardingArea,

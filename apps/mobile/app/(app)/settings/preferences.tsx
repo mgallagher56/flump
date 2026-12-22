@@ -1,5 +1,5 @@
+import { SETTINGS } from "@flump/copy/settings";
 import { Stack, useLocalSearchParams } from "expo-router";
-import { SETTINGS } from "../../../src/copy/settings";
 import { QUICK_ACTIONS_SETTINGS_FOCUS } from "../../../src/navigation/quickActions";
 import { PreferencesSettingsPage } from "../../../src/navigation/settingsPages";
 

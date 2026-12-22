@@ -5,6 +5,7 @@ import { EMPLOYMENT_TYPE_OPTIONS, formatPlans, TAX_REGION_OPTIONS } from "@flump
  * only the fields changed to something else in both places, each with both values.
  */
 import { categoryLabel, FREQUENCY_OPTIONS } from "@flump/copy/budget";
+import { HIDE_AMOUNTS } from "@flump/copy/settings";
 import { categorizeAccountType, isLiabilityCategory } from "@flump/finance-engine/check-in";
 import { formatCurrency, formatDate, formatMonthYear, formatPercent } from "@flump/format";
 import { QueryClientContext } from "@tanstack/react-query";
@@ -12,7 +13,6 @@ import type { QueryClient } from "@tanstack/react-query";
 import { useContext, useMemo } from "react";
 import type { ChangeToCheck, ClashField } from "../../components/ChangesToCheck/ChangesToCheck";
 import { EDIT_FIELD_LABELS, OFFLINE_EDITS } from "../../copy/offline";
-import { HIDE_AMOUNTS } from "../../copy/settings";
 import { checkInMonthOf } from "../../data/checkInEdit";
 import { fieldValues } from "../../data/outbox";
 import type { FieldValue, Outbox, QueuedEdit } from "../../data/outbox";

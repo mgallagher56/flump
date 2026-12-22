@@ -1,3 +1,4 @@
+import { WEB_DELETE } from "@flump/copy/accountData";
 import { Button } from "@repo/ui";
 import type { FC } from "react";
 import { useFetcher } from "react-router";
@@ -39,7 +40,7 @@ export const SignInAgainButton: FC<SignInAgainButtonProps> = ({
           void fetcher.submit({ next: returnPath }, { method: "post", action: "/logout" });
         }}
       >
-        Sign in again
+        {WEB_DELETE.signInAgain}
       </Button>
     </div>
   );

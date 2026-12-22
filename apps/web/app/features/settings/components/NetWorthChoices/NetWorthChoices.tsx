@@ -1,3 +1,5 @@
+import { SAVE_FAILED } from "@flump/copy/conflict";
+import { NET_WORTH_CHOICES } from "@flump/copy/netWorthChoices";
 import { Scale } from "@flump/icons/web";
 import { Card, PageSection, Switch } from "@repo/ui";
 import { useEffect, useState } from "react";
@@ -8,16 +10,14 @@ import { bareHelper, bareStack, choiceList, choicesAnchor } from "./NetWorthChoi
 /** The anchor the "Change what counts" links point at (/app/settings?tab=general#net-worth). */
 const NET_WORTH_CHOICES_ID = "net-worth";
 
-export const NET_WORTH_CHOICES_TITLE = "What counts in your net worth";
-export const PROPERTY_CHOICE_LABEL = "Count property you own, less the mortgage on it";
-export const STUDENT_LOAN_CHOICE_LABEL = "Count your student loan as a debt";
-export const PENSION_CHOICE_LABEL = "Count your pensions in what you own";
-export const NET_WORTH_CHOICES_HELPER =
-  "Other debts, including loans secured on your home, always count. Changes are saved straight away.";
+export const NET_WORTH_CHOICES_TITLE = NET_WORTH_CHOICES.title;
+const PROPERTY_CHOICE_LABEL = NET_WORTH_CHOICES.countProperty;
+const STUDENT_LOAN_CHOICE_LABEL = NET_WORTH_CHOICES.countStudentLoan;
+const PENSION_CHOICE_LABEL = NET_WORTH_CHOICES.countPension;
+const NET_WORTH_CHOICES_HELPER = NET_WORTH_CHOICES.helper;
 
 const HELPER_ID = "net-worth-choices-helper";
-export const NET_WORTH_CHOICES_ERROR =
-  "We could not save that change. Nothing has changed. Try again.";
+const NET_WORTH_CHOICES_ERROR = SAVE_FAILED;
 
 interface NetWorthChoicesUpdate {
   netWorthCountsProperty?: boolean;

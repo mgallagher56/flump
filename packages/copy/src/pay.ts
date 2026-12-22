@@ -9,6 +9,7 @@
  * figures come from the engine (`selectPayPage`, `selectPayChange`); these functions only put them
  * into words.
  */
+import type { HousingStatus } from "@flump/finance-engine/onboarding";
 import type { PayDayFigures, PayFrequency, PayThirdCard } from "@flump/finance-engine/pay";
 import { formatCurrency, formatPercent } from "@flump/format";
 import { DETAILS as PENSION_DETAILS, DETAILS_FORM, NOT_SET } from "./pension.js";
@@ -342,3 +343,11 @@ export const removeHoursLabel = (name: string) => `Remove hours for ${name}`;
 
 /** The remove confirmation's title. */
 export const removeHoursTitle = (name: string) => `Remove hours for ${name}?`;
+
+/** Where the person lives: four answers with equal weight, in a fixed order. */
+export const HOUSING_OPTIONS: ReadonlyArray<{ value: HousingStatus; label: string }> = [
+  { value: "renting", label: "Renting" },
+  { value: "mortgage", label: "Paying a mortgage" },
+  { value: "own_outright", label: "Own with no mortgage" },
+  { value: "living_with_family", label: "Living with family or friends" },
+];

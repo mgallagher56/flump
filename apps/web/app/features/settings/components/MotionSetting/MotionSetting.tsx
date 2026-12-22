@@ -1,3 +1,4 @@
+import { MOTION } from "@flump/copy/settings";
 import { Card, Switch, useMotionPreference } from "@repo/ui";
 import type { FC } from "react";
 import { motionCard, motionHeading, motionSection } from "./MotionSetting.styles";
@@ -19,17 +20,13 @@ export const MotionSetting: FC = () => {
     >
       <Card className={motionCard()} grain="standard">
         <h2 className={motionHeading()} id="motion-setting-heading">
-          Motion
+          {MOTION.title}
         </h2>
         <Switch
           checked={chosen}
-          hint={
-            system
-              ? "Your device already asks for reduced motion."
-              : "Stops the slow movement of the decorative orbs in page headers. Your figures never move either way."
-          }
+          hint={system ? MOTION.systemHint : MOTION.hint}
           id="reduce-motion-switch"
-          label="Reduce motion"
+          label={MOTION.reduce}
           onChange={(e) => setChosen(e.target.checked)}
         />
       </Card>

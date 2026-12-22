@@ -1,6 +1,6 @@
+import { HIDE_AMOUNTS } from "@flump/copy/settings";
 import { QueryClient } from "@tanstack/react-query";
 import { OFFLINE_EDITS } from "../../copy/offline";
-import { HIDE_AMOUNTS } from "../../copy/settings";
 import type { QueuedEdit } from "../../data/outbox";
 import { queryKeys } from "../../data/queryKeys";
 import {

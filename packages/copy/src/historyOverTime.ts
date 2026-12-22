@@ -1,8 +1,7 @@
 /**
- * Net worth history's over-time sections and its spreadsheet (E30 v2 on the phone), copied from web
- * so both apps say the same: `holdingsModel` (`HOLDINGS_COPY`, `DEBTS_COPY`, the group labels and
- * the summaries) and `SnapshotHistoryPage` (`HISTORY_COPY`'s drawer and download words). Web's
- * `historyOverTimeCopyParity.test.tsx` pins each one to web's own.
+ * Net worth history's over-time sections and its spreadsheet (E30 v2), read by web's history page
+ * and the phone's, so an edit here changes both. Words only one app shows say "Web." or "Phone."
+ * on their line.
  *
  * Copy guide rules: plain en-GB, sentence case. A change reads the same whichever way it went and
  * nothing grades the figure (advice policy R1). Every figure comes from the engine's
@@ -14,15 +13,15 @@ import type {
   HoldingsOverTime,
   OwedGroup,
 } from "@flump/finance-engine/net-worth";
-import { formatMonth, pounds } from "./accounts";
+import { formatMonth, pounds } from "./accounts.js";
 
 export const OVER_TIME = {
-  /** Web's quiet drawer over both sections. */
+  /** The quiet drawer over both sections. */
   show: "Show what you own and owe over time",
   hide: "Hide what you own and owe over time",
-  /** Web's link under the chart. */
+  /** The link under the chart. */
   downloadSpreadsheet: "Download spreadsheet",
-  /** Mobile only, as the invoicing exports say it: the file or the share sheet failed. */
+  /** Phone, as the invoicing exports say it: the file or the share sheet failed. */
   downloadFailed: "We could not prepare that file. Try again.",
 } as const;
 
@@ -31,6 +30,8 @@ export const HOLDINGS = {
   description: "What you own each month, split by the kind of account it is in.",
   chartTitle: "What you own by month",
   tableCaption: "What you own by month and group",
+  /** Web. Read after "Show data", so the button names its chart. */
+  dataName: "what you own by month",
   rest: "Everything else",
   total: "What you own",
 } as const;
@@ -40,6 +41,8 @@ export const DEBTS = {
   description: "What you owe each month, split by the kind of debt.",
   chartTitle: "What you owe by month",
   tableCaption: "What you owe by month",
+  /** Web. Read after "Show data", so the button names its chart. */
+  dataName: "what you owe by month",
   total: "What you owe",
 } as const;
 
@@ -68,16 +71,16 @@ export const OWED_GROUP_LABELS: Record<OwedGroup, string> = {
   studentLoans: "Student loans",
 };
 
-/** Web's `monthSource`: "Recorded" or "Carried forward". */
+/** "Recorded" or "Carried forward". */
 export const monthSource = (m: { carried: boolean }): string =>
   m.carried ? "Carried forward" : "Recorded";
 
 /**
- * Web's `carriedSentences`: how the chart marks months with no check-in, in words. Earlier carried
+ * How the chart marks months with no check-in, in words. Earlier carried
  * months once, a carried end month as this month's saved balances, and a recorded month that holds
  * some saved balances.
  */
-function carriedSentences(
+export function carriedSentences(
   months: ReadonlyArray<{ month: string; carried: boolean; someCarried?: boolean }>,
   currentMonth: string,
 ): Array<string> {
@@ -95,10 +98,10 @@ function carriedSentences(
 
 const percent = new Intl.NumberFormat("en-GB", { style: "percent", maximumFractionDigits: 0 });
 
-/** Web's `formatShare`: "60%". A share of a £0 total reads "0%". */
+/** "60%". A share of a £0 total reads "0%". */
 export const formatShare = (share: number | null): string => percent.format(share ?? 0);
 
-/** Web's `holdingsSummary`: the largest share, then how carried months show. */
+/** The largest share, then how carried months show. */
 export function holdingsSummary(holdings: HoldingsOverTime, currentMonth: string): string {
   const { latest, largest } = holdings;
   if (!latest) {
@@ -112,7 +115,7 @@ export function holdingsSummary(holdings: HoldingsOverTime, currentMonth: string
   return [lead, ...carriedSentences(holdings.months, currentMonth)].join(" ");
 }
 
-/** Web's `debtsSummary`: the change since the first month, unsigned, then how carried months show. */
+/** The change since the first month, unsigned, then how carried months show. */
 export function debtsSummary(debts: DebtsOverTime, currentMonth: string): string {
   const { first, change } = debts;
   if (!first) {
@@ -125,12 +128,12 @@ export function debtsSummary(debts: DebtsOverTime, currentMonth: string): string
   return [lead, ...carriedSentences(debts.months, currentMonth)].join(" ");
 }
 
-/** Web's `holdingsTotalLabel`: "What you own in November 2026:". */
+/** "What you own in November 2026:". */
 export const holdingsTotalLabel = (month: string): string =>
   `What you own in ${formatMonth(month)}:`;
 
-/** Web's `debtsTotalLabel`: "What you owe in November 2026:". */
+/** "What you owe in November 2026:". */
 export const debtsTotalLabel = (month: string): string => `What you owe in ${formatMonth(month)}:`;
 
-/** A chart key's name for a screen reader: "What you own: chart key", as web's legend. */
+/** A chart key's name for a screen reader: "What you own: chart key", as its legend. */
 export const chartKeyLabel = (total: string): string => `${total}: chart key`;

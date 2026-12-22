@@ -1,3 +1,4 @@
+import { SHOW_DATA } from "@flump/copy/accounts";
 import {
   OVERPAY,
   overpayEmptyPrompt,
@@ -18,7 +19,6 @@ import type {
 import { useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
-import { SHOW_DATA } from "../../copy/accounts";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";

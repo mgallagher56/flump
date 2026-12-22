@@ -1,11 +1,12 @@
+import { SETTINGS } from "@flump/copy/settings";
 const SETTINGS_TABS = ["general", "security", "connect-ai", "data", "household"] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 const BASE_TAB_ITEMS: ReadonlyArray<{ value: SettingsTab; label: string }> = [
   { value: "general", label: "General" },
-  { value: "security", label: "Security" },
-  { value: "connect-ai", label: "Connect AI" },
-  { value: "data", label: "Data" },
+  { value: "security", label: SETTINGS.security },
+  { value: "connect-ai", label: SETTINGS.connectAi },
+  { value: "data", label: SETTINGS.data },
 ];
 
 /**

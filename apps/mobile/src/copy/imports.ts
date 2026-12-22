@@ -8,6 +8,7 @@ import { FREQUENCY_OPTIONS as BUDGET_FREQUENCY_OPTIONS, categoryLabel } from "@f
  * Copy guide rules: plain en-GB, sentence case, no exclamation marks, em dashes or ampersands.
  * Facts and estimates, never advice: what a save will do, never whether to save.
  */
+import { TYPE_LABEL } from "@flump/copy/accounts";
 import {
   ACCOUNT_SUBTYPE_LABEL,
   MORTGAGE_REPAYMENT_OPTIONS,
@@ -25,7 +26,6 @@ import type {
 } from "@flump/finance-engine/imports";
 import { PLAN_TO_AGE_LABEL } from "@flump/finance-engine/retirement";
 import { formatMonthYear } from "@flump/format";
-import { TYPE_LABEL } from "./accounts";
 import {
   categoryShortLabel,
   FREQUENCY_OPTIONS as TAX_FREQUENCY_OPTIONS,

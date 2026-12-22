@@ -17,6 +17,7 @@ import type {
   MortgagePartialFigure,
 } from "@flump/finance-engine/mortgage";
 import { formatCurrency } from "@flump/format";
+import { HOME_EQUITY } from "./homeEquity.js";
 
 /** Whole pounds: "£186,000". */
 const pounds = (value: number) => formatCurrency(value);
@@ -186,7 +187,7 @@ export const DETAILS = {
   repayment: "Repayment",
   interestOnly: "Interest-only",
   yearsLeft: "Years left",
-  equity: "Your equity",
+  equity: HOME_EQUITY.label,
 } as const;
 
 /** "Last updated 2 December 2026", from a date already written out. */

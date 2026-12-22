@@ -1,3 +1,4 @@
+import { typePhraseLabel, WEB_FINISH_DELETION } from "@flump/copy/accountData";
 import { Button, Card, FormField, TextInput } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
 import type { FC, FormEvent } from "react";
@@ -19,10 +20,10 @@ import {
 } from "./FinishDeletionPanel.styles";
 
 const OUTCOME_MESSAGES: Partial<Record<DeleteAccountStatus, string>> = {
-  identity_pending: "We still could not remove your login. Try again.",
+  identity_pending: WEB_FINISH_DELETION.identityPending,
   recent_login_required: RECENT_LOGIN_MESSAGE,
-  rate_limited: "You have tried this a few times in a short while. Wait a little, then try again.",
-  failed: "We could not remove your login. Try again.",
+  rate_limited: WEB_FINISH_DELETION.rateLimited,
+  failed: WEB_FINISH_DELETION.failed,
 };
 
 export interface FinishDeletionPanelProps {
@@ -71,16 +72,14 @@ export const FinishDeletionPanel: FC<FinishDeletionPanelProps> = ({ status, onCo
       data-testid="finish-deletion-panel"
     >
       <h1 className={finishHeading()} id="finish-deletion-heading">
-        Finish deleting your account
+        {WEB_FINISH_DELETION.heading}
       </h1>
-      <p className={finishCopy()}>Your data has been deleted.</p>
-      <p className={finishCopy()}>
-        One last step remains: removing your login. After that you will be signed out.
-      </p>
+      <p className={finishCopy()}>{WEB_FINISH_DELETION.deleted}</p>
+      <p className={finishCopy()}>{WEB_FINISH_DELETION.lastStep}</p>
       <form className={finishForm()} onSubmit={handleSubmit} noValidate>
         <FormField
           id="finish-deletion-confirmation"
-          label={`Type ${DELETE_ACCOUNT_CONFIRMATION} to confirm`}
+          label={typePhraseLabel(DELETE_ACCOUNT_CONFIRMATION)}
         >
           {(field) => (
             <TextInput
@@ -105,10 +104,10 @@ export const FinishDeletionPanel: FC<FinishDeletionPanelProps> = ({ status, onCo
             pending={pending}
           >
             {pending
-              ? "Removing"
+              ? WEB_FINISH_DELETION.pending
               : status === "identity_pending" && attempted
-                ? "Try again"
-                : "Remove my login"}
+                ? WEB_FINISH_DELETION.retry
+                : WEB_FINISH_DELETION.confirm}
           </Button>
         </div>
       </form>

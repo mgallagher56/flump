@@ -1,6 +1,6 @@
+import { HIDE_AMOUNTS } from "@flump/copy/settings";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { Platform } from "react-native";
-import { HIDE_AMOUNTS } from "../../copy/settings";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { HideAmountsSetting } from "./HideAmountsSetting";

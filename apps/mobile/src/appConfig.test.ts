@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { FACE_ID_PERMISSION as COPY_FACE_ID_PERMISSION } from "@flump/copy/accountData";
 import { dark, light } from "@flump/tokens/native";
 import type { AndroidManifest } from "expo/config-plugins";
 import config, {
@@ -10,7 +11,6 @@ import config, {
   SPLASH,
   SPLASH_BACKGROUND,
 } from "../app.config";
-import { FACE_ID_PERMISSION as COPY_FACE_ID_PERMISSION } from "./copy/accountData";
 
 const options = (name: string) =>
   (config.plugins ?? []).find((plugin) => Array.isArray(plugin) && plugin[0] === name)?.[1];

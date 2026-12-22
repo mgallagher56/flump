@@ -1,4 +1,5 @@
 import { ACCOUNT_FORM, DELETE_ACCOUNT } from "@flump/copy/accountForms";
+import { ACCOUNT, ACCOUNTS, TYPE_LABEL } from "@flump/copy/accounts";
 import { PAST_POT_MONTHLY } from "@flump/copy/pension";
 import {
   accountFormSections,
@@ -46,7 +47,6 @@ import { Switch } from "../../components/Switch/Switch";
 import { Text } from "../../components/Text/Text";
 import { TextField } from "../../components/TextField/TextField";
 import { WholeNumberInput } from "../../components/WholeNumberInput/WholeNumberInput";
-import { ACCOUNT, ACCOUNTS, TYPE_LABEL } from "../../copy/accounts";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { useUkRules } from "../../country/ukRules";

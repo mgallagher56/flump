@@ -1,10 +1,10 @@
+import { thisDevice } from "@flump/copy/device";
 /**
  * Sign-in words (E12 S2a, plan section 9.5). Plain en-GB per docs/copy/COPY-GUIDE.md: each message
  * says what happened and what to do next, and never shows WorkOS's own text. The Not invited
  * heading and body are web's (`RouteErrorState`, kind `not-invited`), so both apps say the same.
  */
 import type { SignInNotice } from "../auth/sessionMachine";
-import { thisDevice } from "./device";
 
 export const SIGN_IN = "Sign in";
 export const CREATE_ACCOUNT = "Create account";

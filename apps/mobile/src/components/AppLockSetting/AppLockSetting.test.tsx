@@ -1,7 +1,7 @@
+import { APP_LOCK } from "@flump/copy/accountData";
 import { light } from "@flump/tokens/native";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { Platform, StyleSheet } from "react-native";
-import { APP_LOCK } from "../../copy/accountData";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { AppLockSetting } from "./AppLockSetting";

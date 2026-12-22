@@ -1,3 +1,4 @@
+import { MOTION, PHONE, THEME_OPTIONS } from "@flump/copy/settings";
 import { useMemo } from "react";
 import { Card } from "../../components/Card/Card";
 import { HideAmountsSetting } from "../../components/HideAmountsSetting/HideAmountsSetting";
@@ -5,7 +6,6 @@ import { OptionList } from "../../components/OptionList/OptionList";
 import { Screen } from "../../components/Screen/Screen";
 import { Switch } from "../../components/Switch/Switch";
 import { Text } from "../../components/Text/Text";
-import { MOTION, PHONE, THEME_OPTIONS } from "../../copy/settings";
 import { useHideAmountsChoice } from "../../theme/hideAmounts";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme, useThemeChoice } from "../../theme/ThemeProvider/ThemeProvider";

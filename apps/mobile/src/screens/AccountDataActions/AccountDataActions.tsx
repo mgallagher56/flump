@@ -1,9 +1,9 @@
+import { WEB_DELETE, WEB_RESET } from "@flump/copy/accountData";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { ExportDataSection } from "../../components/ExportDataSection/ExportDataSection";
 import { Text } from "../../components/Text/Text";
-import { WEB_DELETE, WEB_RESET } from "../../copy/accountData";
 import { useExportData } from "../../features/account-data/useAccountData";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./AccountDataActions.styles";

@@ -1,3 +1,4 @@
+import { WEB_ACCOUNT_DELETED } from "@flump/copy/accountData";
 import { Button, ButtonLink, Card, PageBody } from "@repo/ui";
 import { useEffect } from "react";
 import type { FC } from "react";
@@ -69,15 +70,13 @@ export const AccountDeletedNotice: FC<AccountDeletedNoticeProps> = ({
           className={noticeCard()}
         >
           <h1 className={noticeHeading()} id="account-deleted-heading">
-            Your account has been deleted
+            {WEB_ACCOUNT_DELETED.heading}
           </h1>
-          <p className={noticeCopy()}>
-            Your data and your login have been removed, and you have been signed out.
-          </p>
-          <p className={noticeCopy()}>Thank you for using Flump.</p>
+          <p className={noticeCopy()}>{WEB_ACCOUNT_DELETED.body}</p>
+          <p className={noticeCopy()}>{WEB_ACCOUNT_DELETED.thanks}</p>
           <div>
             <ButtonLink href={homeUrl} variant="outline">
-              Go to the home page
+              {WEB_ACCOUNT_DELETED.homeLink}
             </ButtonLink>
           </div>
         </Card>

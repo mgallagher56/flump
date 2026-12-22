@@ -1,8 +1,8 @@
+import { DELETE_PHRASE, typePhraseLabel, WEB_FINISH_DELETION } from "@flump/copy/accountData";
 import { Button } from "../../components/Button/Button";
 import { PhraseConfirm } from "../../components/PhraseConfirm/PhraseConfirm";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
-import { DELETE_PHRASE, typePhraseLabel, WEB_FINISH_DELETION } from "../../copy/accountData";
 import { SIGN_OUT } from "../../copy/auth";
 import { useDeletionFlow } from "../../features/account-data/useAccountData";
 

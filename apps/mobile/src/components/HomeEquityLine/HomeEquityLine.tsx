@@ -1,7 +1,7 @@
+import { HOME_EQUITY } from "@flump/copy/onboarding";
 import { estimateHomeEquity } from "@flump/finance-engine/onboarding";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { HOME_EQUITY } from "../../copy/onboarding";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Money } from "../Money/Money";
 import { Text } from "../Text/Text";

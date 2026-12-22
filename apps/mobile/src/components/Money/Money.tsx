@@ -1,6 +1,6 @@
+import { HIDE_AMOUNTS } from "@flump/copy/settings";
 import { formatCurrency } from "@flump/format";
 import { useMemo } from "react";
-import { HIDE_AMOUNTS } from "../../copy/settings";
 import { useAmountsHidden } from "../../theme/hideAmounts";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Text } from "../Text/Text";

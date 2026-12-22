@@ -364,3 +364,45 @@ export function optionHint(amount: number, perMonth: boolean): string {
 export function runwayResultSpoken(figure: string, pool: number): string {
   return `${RUNWAY.result}, ${figure}, ${BREATHING_ROOM.moneyToDrawOn} ${pounds(pool)}`;
 }
+
+/** The budget setup wizard: the welcome and the common entries (the steps the phone has). */
+export const WIZARD = {
+  setupLabel: "Budget setup",
+  addTitle: "Add common budget items",
+  addDescription:
+    "Add the common items your budget does not have yet. Your saved entries stay as they are.",
+  welcomeTitle: "Set up your budget",
+  welcomeDescription:
+    "Set up your monthly budget to see where your money goes and your breathing room.",
+  defaultsTitle: "Start with common entries",
+  defaultsDescription: "Start from common entries, or from a blank budget.",
+  welcomePoints: [
+    "Enter your income and monthly spending",
+    "Fill in the amounts for any common entries you add",
+    "See what is left over each month",
+    "See your breathing room",
+  ],
+  commonItemsLabel: "Common budget items",
+  alreadyIn: ": already in your budget",
+  addHint: "The amounts start empty for you to fill in. Select Next to go on without adding them.",
+  allPresent: "Your budget already has all of these.",
+  addOne: "Add this item",
+  addMany: "Add these items",
+  adding: "Adding…",
+  commonTitle: "Common entries",
+  /** `items` is the engine's `wizardCommonItemsInWords`, so the words match what is added. */
+  commonBody: (items: string) =>
+    `${items}, with the amounts left for you to fill in. You can change or remove each one in the next steps.`,
+  addCommon: "Add common entries",
+  blankTitle: "Start from scratch",
+  blankBody: "Begin with a blank budget and enter only what applies to you.",
+  startBlank: "Start blank",
+  cancel: "Cancel",
+  back: "Back",
+  /** The way out from any step to the Budget page. */
+  backToBudget: "Back to budget",
+  next: "Next",
+  stepOf: (step: number, total: number) => `Step ${step} of ${total}`,
+  /** Phone. An add that did not save. */
+  addFailed: "We could not add these items. Nothing has changed. Try again.",
+} as const;

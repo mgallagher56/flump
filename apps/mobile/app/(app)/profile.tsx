@@ -1,5 +1,5 @@
+import { SETTINGS } from "@flump/copy/settings";
 import { Stack } from "expo-router";
-import { SETTINGS } from "../../src/copy/settings";
 import { ProfileSettingsPage } from "../../src/navigation/settingsPages";
 
 /**

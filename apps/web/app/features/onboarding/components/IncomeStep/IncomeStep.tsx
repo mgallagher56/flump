@@ -1,4 +1,13 @@
 import {
+  EMPLOYMENT_OPTIONS,
+  EMPLOYMENT_OPTIONS_OUTSIDE_UK,
+  INCOME,
+  INCOME_MODE_OPTIONS,
+  REGION_OPTIONS,
+  STEP_ACTIONS,
+  STUDENT_LOAN_OPTIONS,
+} from "@flump/copy/onboarding";
+import {
   Button,
   CurrencyInput,
   controlProps,
@@ -9,68 +18,19 @@ import {
 } from "@repo/ui";
 import type { FC, ReactNode } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
-import type { TaxRegion } from "~/hooks/useUserProfile";
 import { optionValue } from "~/utils/optionValue";
 import { AGE_ERROR, AGE_MAX, AGE_MIN, isInvalidAge } from "../../age";
 import { STEP_LABELS } from "../../types";
-import type { EmploymentType, IncomeMode, OnboardingValues } from "../../types";
+import type { OnboardingValues } from "../../types";
 import { StepFrame } from "../StepFrame/StepFrame";
 import { incomeStepRecipe } from "./IncomeStep.styles";
 
 /** Example yearly salaries, offered as shortcuts. Not a recommendation or a comparison. */
 const SALARY_PRESETS = [32_000, 45_000, 65_000] as const;
 
-export const MISSING_GROSS_ERROR = "Enter your yearly salary before tax";
-export const MISSING_TAKE_HOME_ERROR = "Enter your monthly take-home pay";
-export const MISSING_REGION_ERROR = "Choose where you pay tax";
-
-const REGION_OPTIONS = [
-  { value: "ENGLAND", label: "England" },
-  { value: "WALES", label: "Wales" },
-  { value: "SCOTLAND", label: "Scotland" },
-  { value: "NORTHERN_IRELAND", label: "Northern Ireland" },
-] as const satisfies ReadonlyArray<{ readonly value: TaxRegion; readonly label: string }>;
-
-const STUDENT_LOAN_OPTIONS = [
-  { value: "NONE", label: "None" },
-  { value: "PLAN_1", label: "Plan 1" },
-  { value: "PLAN_2", label: "Plan 2" },
-  { value: "PLAN_4", label: "Plan 4 (Scotland)" },
-  { value: "PLAN_5", label: "Plan 5" },
-  { value: "POSTGRAD", label: "Postgraduate loan" },
-];
-
-const EMPLOYMENT_OPTIONS = [
-  { value: "employed", label: "Employed", description: "Paid through PAYE" },
-  {
-    value: "self-employed",
-    label: "Self-employed",
-    description: "You pay tax through Self Assessment",
-  },
-] as const satisfies ReadonlyArray<{
-  readonly value: EmploymentType;
-  readonly label: string;
-  readonly description: string;
-}>;
-
-/** The same answers without how the UK collects the tax. */
-const EMPLOYMENT_OPTIONS_OUTSIDE_UK = [
-  { value: "employed", label: "Employed", description: "Paid by an employer" },
-  { value: "self-employed", label: "Self-employed", description: "You work for yourself" },
-] as const satisfies ReadonlyArray<{
-  readonly value: EmploymentType;
-  readonly label: string;
-  readonly description: string;
-}>;
-
-const INCOME_MODE_OPTIONS = [
-  { value: "gross", label: "Salary before tax", description: "A year" },
-  { value: "net", label: "Take-home pay", description: "A month" },
-] as const satisfies ReadonlyArray<{
-  readonly value: IncomeMode;
-  readonly label: string;
-  readonly description: string;
-}>;
+export const MISSING_GROSS_ERROR = INCOME.missingGross;
+export const MISSING_TAKE_HOME_ERROR = INCOME.missingTakeHome;
+export const MISSING_REGION_ERROR = INCOME.missingRegion;
 
 export interface IncomeStepProps {
   values: OnboardingValues;
@@ -107,27 +67,23 @@ export const IncomeStep: FC<IncomeStepProps> = ({
 
   return (
     <StepFrame
-      description={
-        ukRules
-          ? "We work out your take-home pay from your income. Leave out anything you would rather add later."
-          : "Your budget starts from your take-home pay. Leave out anything you would rather add later."
-      }
+      description={ukRules ? INCOME.description : INCOME.descriptionOutsideUk}
       focusOnMount={focusOnMount}
       summary={summary}
       id="income"
-      nextLabel="Next"
+      nextLabel={STEP_ACTIONS.next}
       onNext={onNext}
       title={STEP_LABELS.income}
     >
       <div className={classes.pair}>
-        <FormField error={ageError} id="baseline-age" label="Your age">
+        <FormField error={ageError} id="baseline-age" label={INCOME.ageLabel}>
           {(field) => (
             <WholeNumberInput
               {...controlProps(field)}
               max={AGE_MAX}
               min={AGE_MIN}
               onValueChange={(age) => update({ age })}
-              placeholder="For example, 32"
+              placeholder={INCOME.agePlaceholder}
               value={values.age}
             />
           )}
@@ -136,7 +92,7 @@ export const IncomeStep: FC<IncomeStepProps> = ({
 
       <RadioCardGroup
         id="onboarding-employment"
-        legend="How you earn"
+        legend={INCOME.employmentLegend}
         name="onboarding-employment"
         onValueChange={(next) => {
           const employmentType = optionValue(EMPLOYMENT_OPTIONS, next);
@@ -151,7 +107,7 @@ export const IncomeStep: FC<IncomeStepProps> = ({
       {ukRules ? (
         <RadioCardGroup
           id="onboarding-income-mode"
-          legend="How to enter your income"
+          legend={INCOME.incomeModeLegend}
           name="onboarding-income-mode"
           onValueChange={(next) => {
             const incomeMode = optionValue(INCOME_MODE_OPTIONS, next);
@@ -165,23 +121,18 @@ export const IncomeStep: FC<IncomeStepProps> = ({
       ) : null}
 
       {gross ? (
-        <FormField
-          error={incomeError}
-          id="baseline-income"
-          label="Yearly salary before tax"
-          required
-        >
+        <FormField error={incomeError} id="baseline-income" label={INCOME.grossLabel} required>
           {(field) => (
             <>
               <CurrencyInput
                 {...controlProps(field)}
                 min={0}
                 onValueChange={(grossSalary) => update({ grossSalary })}
-                placeholder="For example, 45,000"
+                placeholder={INCOME.grossPlaceholder}
                 value={values.grossSalary}
               />
               <fieldset className={classes.presets}>
-                <legend className={classes.presetLabel}>Example salaries</legend>
+                <legend className={classes.presetLabel}>{INCOME.examplesLabel}</legend>
                 {SALARY_PRESETS.map((preset) => (
                   <Button
                     aria-pressed={values.grossSalary === preset}
@@ -200,13 +151,13 @@ export const IncomeStep: FC<IncomeStepProps> = ({
           )}
         </FormField>
       ) : (
-        <FormField error={incomeError} id="baseline-income" label="Monthly take-home pay" required>
+        <FormField error={incomeError} id="baseline-income" label={INCOME.takeHomeLabel} required>
           {(field) => (
             <CurrencyInput
               {...controlProps(field)}
               min={0}
               onValueChange={(monthlyTakeHome) => update({ monthlyTakeHome })}
-              placeholder="For example, 2,900"
+              placeholder={INCOME.takeHomePlaceholder}
               value={values.monthlyTakeHome}
             />
           )}
@@ -217,9 +168,9 @@ export const IncomeStep: FC<IncomeStepProps> = ({
         <>
           <FormField
             error={regionError}
-            hint="Scotland has its own income tax rates, so this changes your take-home pay."
+            hint={INCOME.regionHint}
             id="baseline-tax-region"
-            label="Where do you pay tax?"
+            label={INCOME.regionLabel}
             required
           >
             {(field) => (
@@ -229,13 +180,13 @@ export const IncomeStep: FC<IncomeStepProps> = ({
                   update({ taxRegion: optionValue(REGION_OPTIONS, event.target.value) ?? null })
                 }
                 options={REGION_OPTIONS}
-                placeholder="Choose where you pay tax"
+                placeholder={INCOME.regionPlaceholder}
                 value={values.taxRegion ?? ""}
               />
             )}
           </FormField>
 
-          <FormField id="baseline-student-loan" label="Student loan plan">
+          <FormField id="baseline-student-loan" label={INCOME.studentLoanLabel}>
             {(field) => (
               <Select
                 {...controlProps(field)}

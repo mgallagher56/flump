@@ -1,6 +1,6 @@
+import { ACCOUNT_DELETED_CLOSE, WEB_ACCOUNT_DELETED } from "@flump/copy/accountData";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { Linking } from "react-native";
-import { ACCOUNT_DELETED_CLOSE, WEB_ACCOUNT_DELETED } from "../../copy/accountData";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { AccountDeleted } from "./AccountDeleted";

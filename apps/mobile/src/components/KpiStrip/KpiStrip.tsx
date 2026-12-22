@@ -1,3 +1,5 @@
+import { STRIP, spokenPounds } from "@flump/copy/home";
+import { HIDE_AMOUNTS } from "@flump/copy/settings";
 import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine/accounts";
 import type {
   HomeStrip,
@@ -8,8 +10,6 @@ import { createContext, useCallback, useContext, useMemo, useState } from "react
 import type { ReactNode } from "react";
 import type { StyleProp, ViewStyle } from "react-native";
 import { useWindowDimensions, View } from "react-native";
-import { STRIP, spokenPounds } from "../../copy/home";
-import { HIDE_AMOUNTS } from "../../copy/settings";
 import { useAmountsHidden } from "../../theme/hideAmounts";
 import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";

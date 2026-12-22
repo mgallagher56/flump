@@ -1,9 +1,9 @@
-import { formatTrendTodayLine, TREND_MAX_GAP_DOTS } from "@flump/finance-engine";
+import { barLine, missedLine, readoutLine, todayLine, trendIntro } from "@flump/copy/home";
+import { TREND_MAX_GAP_DOTS } from "@flump/finance-engine";
 import type { NetWorthTrend, NetWorthTrendBar } from "@flump/finance-engine";
-import { formatMoney, VisuallyHidden } from "@repo/ui";
+import { VisuallyHidden } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
 import type { FC, KeyboardEvent as ReactKeyboardEvent } from "react";
-import { formatMonth } from "~/features/snapshot/snapshotModel";
 import { trendBars } from "./NetWorthTrendBars.styles";
 
 export interface NetWorthTrendBarsProps {
@@ -43,37 +43,9 @@ const round2 = (n: number): number => Math.round(n * 100) / 100;
 const xFor = (i: number, n: number): number =>
   n === 1 ? VIEW_WIDTH - 24 : round2(12 + (i * (VIEW_WIDTH - 36)) / (n - 1));
 
-/** "Net worth at your last 7 monthly check-ins, oldest first." (or singular for 1). */
-export const trendIntro = (count: number): string =>
-  count === 1
-    ? "Net worth at your latest monthly check-in."
-    : `Net worth at your last ${count} monthly check-ins, oldest first.`;
-
-/** "No check-in for August 2026", or "No check-ins from July to September 2026". */
-export const missedLine = (missed: NonNullable<NetWorthTrendBar["missedBefore"]>): string =>
-  missed.count === 1
-    ? `No check-in for ${formatMonth(missed.from)}`
-    : `No check-ins from ${formatMonth(missed.from)} to ${formatMonth(missed.to)}`;
-
-/** "November 2026, the latest: £52,100", with a minus read as "minus". */
-export const barLine = (bar: NetWorthTrendBar): string => {
-  const money = formatMoney(bar.netWorth, { fractionDigits: 0 });
-  return `${formatMonth(bar.month)}${bar.latest ? ", the latest" : ""}: ${money.spoken ?? money.text}`;
-};
-
-/** "Today: £641,700", appended only when this month has no check-in yet (G8, Q3). */
-export const todayLine = (netWorth: number): string => {
-  const money = formatMoney(netWorth, { fractionDigits: 0 });
-  return formatTrendTodayLine(money.spoken ?? money.text);
-};
-
 type Slot = NetWorthTrendBar | null;
 
-/** The readout under a pointed, tapped or focused bar (C8): "October 2026: £635,755". */
-export const readoutLine = (bar: NetWorthTrendBar): string => {
-  const money = formatMoney(bar.netWorth, { fractionDigits: 0 }).text;
-  return bar.isToday ? formatTrendTodayLine(money) : `${formatMonth(bar.month)}: ${money}`;
-};
+export { readoutLine, todayLine };
 
 /** Where a key moves focus from month `index` of `count` (C8), or null for any other key. */
 const stepTo = (key: string, index: number, count: number): number | null => {

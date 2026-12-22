@@ -1,4 +1,5 @@
 import type { EntitlementsResponse } from "@flump/api-contract";
+import { SECURITY } from "@flump/copy/settings";
 import { KeyRound, Mail, UserPlus } from "@flump/icons/web";
 import { Button, Card, Icon, PageSection, useOptionalToast } from "@repo/ui";
 import { useState } from "react";
@@ -80,11 +81,11 @@ export const SecurityTab: FC<SecurityTabProps> = ({
   return (
     <div className={tabStack()} id="settings-security-tab" data-testid="settings-security-tab">
       <PageSection
-        description="Your sign-in email and password."
+        description={SECURITY.webDescription}
         headingId="sign-in-heading"
         icon={KeyRound}
         id="settings-sign-in"
-        title="How you sign in"
+        title={SECURITY.title}
         tone="neutral"
       >
         <Card grain="standard" className={sectionCard()}>
@@ -94,14 +95,14 @@ export const SecurityTab: FC<SecurityTabProps> = ({
                 <Icon icon={Mail} size="md" />
               </span>
               <div>
-                <p className={accountLabel()}>Account email</p>
+                <p className={accountLabel()}>{SECURITY.email}</p>
                 <div
                   className={accountEmail()}
                   data-testid="user-email-display"
                   id="user-email-display"
                 >
                   {/* No "Verified" badge: nothing here reads the provider's verified flag (ruling 4). */}
-                  <span>{email || "Your email cannot be shown here right now."}</span>
+                  <span>{email || SECURITY.emailNotSet}</span>
                 </div>
               </div>
             </div>
@@ -115,7 +116,7 @@ export const SecurityTab: FC<SecurityTabProps> = ({
               onClick={() => void handleSendResetEmail()}
             >
               <Icon icon={KeyRound} size="sm" stamp="small" />
-              Change password
+              {SECURITY.changePassword}
             </Button>
           </div>
           <p className={sectionLead()}>We will email you a link to choose a new password.</p>

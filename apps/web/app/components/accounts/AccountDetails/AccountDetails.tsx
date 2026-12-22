@@ -1,3 +1,4 @@
+import { ACCOUNT, accountChartTitle, historySummary } from "@flump/copy/accounts";
 import {
   describeJointWholeHistory,
   isOwedAccountType,
@@ -17,21 +18,17 @@ import { detailsRoot } from "./AccountDetails.styles";
 
 /** How a month's figure was given, when it was not typed: shown wherever the figure appears. */
 export const sourceLabel = (source: unknown): string | null =>
-  source === "calculated" ? "Calculated" : source === "confirmed" ? "Confirmed" : null;
+  source === "calculated" ? ACCOUNT.calculated : source === "confirmed" ? ACCOUNT.confirmed : null;
 
-/** The section's other words, also pinned by the mobile app's copy parity test (E12 S6). */
-export const BALANCE_HISTORY_COPY = {
-  title: "Balance history",
-  emptyTitle: "No balance history yet",
-  emptyDescription: "Record this account's balance each month and its history shows here.",
+/** The section's other words. */
+const BALANCE_HISTORY_COPY = {
+  title: ACCOUNT.historyTitle,
+  emptyTitle: ACCOUNT.noHistoryTitle,
+  emptyDescription: ACCOUNT.noHistoryDescription,
 } as const;
 
-/** The closed section's one line: how many months are recorded (collapsible sections spec). */
-const historySummary = (months: number): string =>
-  `${months} ${months === 1 ? "month" : "months"} recorded`;
-
 /** The section's line for an account held alone. */
-export const HISTORY_DESCRIPTION = "This account's balance each month, as recorded.";
+const HISTORY_DESCRIPTION = ACCOUNT.historyDescription;
 
 /**
  * The section around the history (E17 5A): a header with an icon tile, a title and one line. A
@@ -133,7 +130,7 @@ const AccountDetails: FC = () => {
       <div className={detailsRoot()}>
         <AccountDetailChart
           accountDetails={rows}
-          title={`${account?.name ?? "Account"} balance history`}
+          title={accountChartTitle(account?.name ?? ACCOUNT.titleFallback)}
         />
         {isInvestment ? (
           <RecordedReturn

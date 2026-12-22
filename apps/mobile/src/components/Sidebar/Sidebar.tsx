@@ -1,5 +1,6 @@
 import type { QuickActionKey } from "@flump/api-contract";
 import { APP_NAME } from "@flump/copy/brand";
+import { SETTINGS } from "@flump/copy/settings";
 import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ComponentRef, ReactNode } from "react";
 import { AccessibilityInfo, BackHandler, findNodeHandle, ScrollView, View } from "react-native";
@@ -8,7 +9,6 @@ import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-cont
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { SIGN_OUT } from "../../copy/auth";
 import { COMING_SOON_TAG, SEND_FEEDBACK, SIDEBAR } from "../../copy/navigation";
-import { SETTINGS } from "../../copy/settings";
 import { HOME_TAB_ITEM, MORE_FOOTER, MORE_GROUPS } from "../../navigation/navItems";
 import type { IconName, MorePage } from "../../navigation/navItems";
 import { groupHolding } from "../../navigation/pageSwitches";

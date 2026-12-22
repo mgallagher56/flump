@@ -5,7 +5,8 @@ import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import type { DebtSummary } from "~/utils/debtSummary";
-import { HomeDashboard, selectSectionCards } from "./HomeDashboard";
+import { selectSectionCards } from "../../sectionOrder";
+import { HomeDashboard } from "./HomeDashboard";
 import type { HomeDashboardProps } from "./HomeDashboard";
 import { showHideButton } from "./HomeDashboard.styles";
 

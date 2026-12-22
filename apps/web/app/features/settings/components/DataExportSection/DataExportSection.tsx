@@ -1,3 +1,4 @@
+import { WEB_EXPORT } from "@flump/copy/accountData";
 import { Download } from "@flump/icons/web";
 import { Button, Card, PageSection } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
@@ -19,8 +20,8 @@ type ExportState = "idle" | "pending" | "done" | "rate_limited" | "failed";
 
 const MESSAGES: Partial<Record<ExportState, string>> = {
   done: "Your download has started.",
-  rate_limited: "You have tried this a few times in a short while. Wait a little, then try again.",
-  failed: "We could not prepare your download. Try again.",
+  rate_limited: WEB_EXPORT.rateLimited,
+  failed: WEB_EXPORT.failed,
 };
 
 export interface DataExportSectionProps {
@@ -64,11 +65,11 @@ export const DataExportSection: FC<DataExportSectionProps> = ({
   return (
     <PageSection
       className={compact ? compactSection() : undefined}
-      description="Get a copy of your Flump data as one JSON file."
+      description={WEB_EXPORT.description}
       headingId="export-data-heading"
       icon={Download}
       id="export-data-section"
-      title="Download your data"
+      title={WEB_EXPORT.heading}
       tone="neutral"
     >
       <Card
@@ -85,7 +86,7 @@ export const DataExportSection: FC<DataExportSectionProps> = ({
             pending={state === "pending"}
             onClick={() => void handleDownload()}
           >
-            {state === "pending" ? "Preparing your file" : "Download your data"}
+            {state === "pending" ? WEB_EXPORT.pending : WEB_EXPORT.button}
           </Button>
           {/* The status region stays mounted so the success message is announced; errors are alerts. */}
           {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree. */}

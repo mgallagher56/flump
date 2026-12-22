@@ -1,5 +1,6 @@
 import { usesUkRules } from "@flump/api-contract";
 import { TAX_REGION_OPTIONS } from "@flump/copy/pay";
+import { PROFILE, PROFILE_BASICS, SETTINGS } from "@flump/copy/settings";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Linking, View } from "react-native";
@@ -19,7 +20,6 @@ import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
-import { PROFILE, PROFILE_BASICS, SETTINGS } from "../../copy/settings";
 import { useOutboxContext } from "../../data/OutboxProvider";
 import { classifyApiError } from "../../data/problems";
 import { parseProfileSummary, useProfile } from "../../data/profile";

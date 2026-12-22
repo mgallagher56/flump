@@ -18,12 +18,12 @@ import type { UmamiConfig } from "@repo/ui/analytics";
  * screen. Fire and forget: a send never blocks the screen, is given up after a short timeout,
  * never retried or queued, and every failure is swallowed.
  */
+import { deviceNoun } from "@flump/copy/device";
+import type { DeviceNoun } from "@flump/copy/device";
 import { isFixedAppEvent, maskPath } from "@repo/ui/analytics/app-events";
 import type { AppEvent } from "@repo/ui/analytics/app-events";
 import { Platform } from "react-native";
 import { loadUmamiConfig } from "../config";
-import { deviceNoun } from "../copy/device";
-import type { DeviceNoun } from "../copy/device";
 import { visitCountingChoice } from "../device/visitCounting";
 
 /**

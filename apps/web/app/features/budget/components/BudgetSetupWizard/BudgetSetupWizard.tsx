@@ -1,3 +1,4 @@
+import { WIZARD } from "@flump/copy/budget";
 import {
   BUDGET_ACCOUNT_LINK_CATEGORY,
   budgetRowMonthly,
@@ -141,9 +142,8 @@ const EDIT_STEPS: Array<WizardStep> = STEPS.filter(
 /** Adding to a saved budget skips the welcome and starts at the common entries. */
 const ADD_STEPS: Array<WizardStep> = STEPS.filter((step) => step !== "welcome");
 
-const ADD_TITLE = "Add common budget items";
-const ADD_DESCRIPTION =
-  "Add the common items your budget does not have yet. Your saved entries stay as they are.";
+const ADD_TITLE = WIZARD.addTitle;
+const ADD_DESCRIPTION = WIZARD.addDescription;
 
 const STEP_LABELS: Record<WizardStep, string> = {
   welcome: "Welcome",
@@ -157,8 +157,8 @@ const STEP_LABELS: Record<WizardStep, string> = {
 };
 
 const STEP_TITLES: Record<WizardStep, string> = {
-  welcome: "Set up your budget",
-  defaults: "Start with common entries",
+  welcome: WIZARD.welcomeTitle,
+  defaults: WIZARD.defaultsTitle,
   income: "Income",
   housing: "Housing",
   bills: "Bills",
@@ -168,8 +168,8 @@ const STEP_TITLES: Record<WizardStep, string> = {
 };
 
 const STEP_DESCRIPTIONS: Record<WizardStep, string> = {
-  welcome: "Set up your monthly budget to see where your money goes and your breathing room.",
-  defaults: "Start from common entries, or from a blank budget.",
+  welcome: WIZARD.welcomeDescription,
+  defaults: WIZARD.defaultsDescription,
   income: "Enter your take-home pay and any other income sources.",
   housing: "Rent, mortgage, insurance and other home costs.",
   bills: "Gas, electricity, water, council tax and broadband.",
@@ -204,12 +204,7 @@ const SPENDING_STEPS: ReadonlySet<WizardStep> = new Set([
   "savings",
 ]);
 
-const WELCOME_POINTS = [
-  "Enter your income and monthly spending",
-  "Fill in the amounts for any common entries you add",
-  "See what is left over each month",
-  "See your breathing room",
-];
+const WELCOME_POINTS = WIZARD.welcomePoints;
 
 export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
   entries,
@@ -696,7 +691,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
         )}
         <div className={addActions()}>
           <Button disabled={adding} type="button" variant="ghost" onClick={resetAddForm}>
-            Cancel
+            {WIZARD.cancel}
           </Button>
           <Button
             // Pending, not disabled, while it saves, so keyboard focus never drops to the page.
@@ -747,11 +742,11 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
         id="wizard-back-to-budget"
         onClick={requestExit}
       >
-        Back to budget
+        {WIZARD.backToBudget}
       </BackLink>
       <ProgressBar
-        label={isEdit ? "Edit your budget" : isAdd ? ADD_TITLE : "Budget setup"}
-        valueDisplay={`Step ${stepIndex + 1} of ${steps.length}`}
+        label={isEdit ? "Edit your budget" : isAdd ? ADD_TITLE : WIZARD.setupLabel}
+        valueDisplay={WIZARD.stepOf(stepIndex + 1, steps.length)}
         value={stepIndex}
         max={steps.length - 1}
         height={6}
@@ -810,7 +805,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
 
             {currentStep === "defaults" && isAdd && (
               <div className={choiceCard({ featured: true })}>
-                <ul aria-label="Common budget items" className={pointList()}>
+                <ul aria-label={WIZARD.commonItemsLabel} className={pointList()}>
                   {wizardCommonItems(ukRules).map((item) => {
                     const has = !missingCommon.includes(item);
                     return (
@@ -819,22 +814,21 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
                           <Icon icon={has ? Check : Plus} size="sm" />
                         </span>
                         {item.label}
-                        {has ? ": already in your budget" : ""}
+                        {has ? WIZARD.alreadyIn : ""}
                       </li>
                     );
                   })}
                 </ul>
                 {missingCommon.length > 0 ? (
                   <>
-                    <p className={choiceText()}>
-                      The amounts start empty for you to fill in. Select Next to go on without
-                      adding them.
-                    </p>
+                    <p className={choiceText()}>{WIZARD.addHint}</p>
                     <Button disabled={saving} type="button" onClick={() => void applyDefaults()}>
                       <Icon icon={Plus} size="sm" />
                       {saving
-                        ? "Adding…"
-                        : `Add ${missingCommon.length === 1 ? "this item" : "these items"}`}
+                        ? WIZARD.adding
+                        : missingCommon.length === 1
+                          ? WIZARD.addOne
+                          : WIZARD.addMany}
                     </Button>
                   </>
                 ) : (
@@ -847,26 +841,23 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
               <div className={choiceGrid()}>
                 <div className={choiceCard({ featured: true })}>
                   <div>
-                    <h3 className={choiceTitle()}>Common entries</h3>
+                    <h3 className={choiceTitle()}>{WIZARD.commonTitle}</h3>
                     <p className={choiceText()}>
-                      {wizardCommonItemsInWords(ukRules)}, with the amounts left for you to fill in.
-                      You can change or remove each one in the next steps.
+                      {WIZARD.commonBody(wizardCommonItemsInWords(ukRules))}
                     </p>
                   </div>
                   <Button disabled={saving} type="button" onClick={() => void applyDefaults()}>
                     <Icon icon={Rocket} size="sm" />
-                    {saving ? "Adding…" : "Add common entries"}
+                    {saving ? WIZARD.adding : WIZARD.addCommon}
                   </Button>
                 </div>
                 <div className={choiceCard()}>
                   <div>
-                    <h3 className={choiceTitle()}>Start from scratch</h3>
-                    <p className={choiceText()}>
-                      Begin with a blank budget and enter only what applies to you.
-                    </p>
+                    <h3 className={choiceTitle()}>{WIZARD.blankTitle}</h3>
+                    <p className={choiceText()}>{WIZARD.blankBody}</p>
                   </div>
                   <Button type="button" variant="outline" onClick={() => void saveAllAndProceed()}>
-                    Start blank
+                    {WIZARD.startBlank}
                   </Button>
                 </div>
               </div>
@@ -991,11 +982,11 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
       <div className={navRow()}>
         <Button type="button" variant="outline" onClick={isFirst ? requestExit : goBack}>
           {isFirst ? (
-            "Cancel"
+            WIZARD.cancel
           ) : (
             <>
               <Icon icon={ArrowLeft} size="sm" />
-              Back
+              {WIZARD.back}
             </>
           )}
         </Button>
@@ -1010,7 +1001,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
               </>
             ) : (
               <>
-                Next
+                {WIZARD.next}
                 <Icon icon={ArrowRight} size="sm" />
               </>
             )}

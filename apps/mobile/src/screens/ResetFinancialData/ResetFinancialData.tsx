@@ -1,9 +1,9 @@
+import { DATA_PAGE, RESET_PHRASE, typePhraseLabel, WEB_RESET } from "@flump/copy/accountData";
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
 import { PhraseConfirm } from "../../components/PhraseConfirm/PhraseConfirm";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
-import { DATA_PAGE, RESET_PHRASE, typePhraseLabel, WEB_RESET } from "../../copy/accountData";
 import { useResetFinancialDataFlow } from "../../features/account-data/useAccountData";
 
 export interface ResetFinancialDataProps {

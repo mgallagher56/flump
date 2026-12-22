@@ -1,3 +1,4 @@
+import { STEP_ACTIONS } from "@flump/copy/onboarding";
 import { Button, Heading, Icon, Text } from "@repo/ui";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useEffect } from "react";
@@ -32,7 +33,7 @@ export const StepFrame: FC<StepFrameProps> = ({
   onBack,
   onSkip,
   onNext,
-  nextLabel = "Next",
+  nextLabel = STEP_ACTIONS.next,
   focusOnMount = false,
   summary,
 }) => {
@@ -72,7 +73,7 @@ export const StepFrame: FC<StepFrameProps> = ({
       <div className={classes.actions}>
         {onBack ? (
           <Button onClick={onBack} size="sm" type="button" variant="ghost">
-            <Icon icon={ArrowLeft} size="sm" /> Back
+            <Icon icon={ArrowLeft} size="sm" /> {STEP_ACTIONS.back}
           </Button>
         ) : (
           <span />
@@ -86,7 +87,7 @@ export const StepFrame: FC<StepFrameProps> = ({
       {onSkip ? (
         <div className={classes.skip}>
           <Button onClick={onSkip} size="sm" type="button" variant="link">
-            Skip this step
+            {STEP_ACTIONS.skip}
           </Button>
         </div>
       ) : null}

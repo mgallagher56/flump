@@ -1,6 +1,6 @@
+import { HIDE_AMOUNTS } from "@flump/copy/settings";
 import { useMemo } from "react";
 import { Platform, View } from "react-native";
-import { HIDE_AMOUNTS } from "../../copy/settings";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Switch } from "../Switch/Switch";
 import { Text } from "../Text/Text";

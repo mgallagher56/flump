@@ -1,6 +1,6 @@
+import { APP_LOCK } from "@flump/copy/accountData";
 import { useMemo } from "react";
 import { Platform, View } from "react-native";
-import { APP_LOCK } from "../../copy/accountData";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { Switch } from "../Switch/Switch";

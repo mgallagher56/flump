@@ -1,8 +1,8 @@
+import { HIDE_AMOUNTS } from "@flump/copy/settings";
 import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine/accounts";
 import { Children, isValidElement, useMemo } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
-import { HIDE_AMOUNTS } from "../../copy/settings";
 import type { IconName } from "../../navigation/navItems";
 import { useAmountsHidden } from "../../theme/hideAmounts";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";

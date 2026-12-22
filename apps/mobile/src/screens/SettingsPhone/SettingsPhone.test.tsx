@@ -1,8 +1,8 @@
+import { HIDE_AMOUNTS } from "@flump/copy/settings";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { useState } from "react";
 import { AccessibilityInfo, Appearance } from "react-native";
 import { ThemeSwitch } from "../../components/ThemeSwitch/ThemeSwitch";
-import { HIDE_AMOUNTS } from "../../copy/settings";
 import { memoryMotionPreferenceStore } from "../../device/motionPreference";
 import { memoryThemePreferenceStore } from "../../device/themePreference";
 import type { ThemePreferenceStore } from "../../device/themePreference";

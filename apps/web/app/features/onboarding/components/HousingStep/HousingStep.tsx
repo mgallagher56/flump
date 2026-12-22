@@ -1,3 +1,4 @@
+import { COST_FIELD, HOUSING } from "@flump/copy/onboarding";
 import { CurrencyInput, controlProps, FormField, RadioCardGroup } from "@repo/ui";
 import type { FC, ReactNode } from "react";
 import { HomeEquityLine } from "~/features/mortgage/components/HomeEquityLine/HomeEquityLine";
@@ -13,23 +14,6 @@ const HOUSING_OPTIONS: ReadonlyArray<{ value: HousingStatus; label: string }> =
   HOUSING_STATUS_OPTIONS;
 
 /** The monthly amount's label for each answer that has one. Own with no mortgage has none. */
-const COST_FIELD: Partial<Record<HousingStatus, { label: string; hint?: string }>> = {
-  // A rent is the whole rent for the home; a shared rent's share is set on the budget's rent line
-  // (audit slice 5, JO-8). A mortgage payment here is the person's own, counted once at 100%.
-  renting: {
-    label: "Monthly rent",
-    hint: "The whole rent for your home. If you share it, you can set your share in your budget.",
-  },
-  mortgage: {
-    label: "Monthly mortgage payment",
-    hint: "What you pay. Your own share if you split it.",
-  },
-  living_with_family: {
-    label: "What you pay each month (optional)",
-    hint: "You can add what you pay towards the household, if anything.",
-  },
-};
-
 export interface HousingStepProps {
   values: OnboardingValues;
   update: (patch: Partial<OnboardingValues>) => void;
@@ -62,7 +46,7 @@ export const HousingStep: FC<HousingStepProps> = ({
   const asksHome = ownsHome(status) && isShown("propertyValue");
   return (
     <StepFrame
-      description="Your regular costs show what is left over each month and your breathing room."
+      description={HOUSING.description}
       focusOnMount={focusOnMount}
       summary={summary}
       id="housing"
@@ -74,7 +58,7 @@ export const HousingStep: FC<HousingStepProps> = ({
       {isShown("housingStatus") ? (
         <RadioCardGroup
           id="onboarding-housing"
-          legend="Your housing"
+          legend={HOUSING.legend}
           name="onboarding-housing"
           onValueChange={(next) => {
             const housing = optionValue(HOUSING_OPTIONS, next);
@@ -94,7 +78,7 @@ export const HousingStep: FC<HousingStepProps> = ({
               {...controlProps(field)}
               min={0}
               onValueChange={(monthlyHousingCost) => update({ monthlyHousingCost })}
-              placeholder="For example, 900"
+              placeholder={HOUSING.costPlaceholder}
               value={values.monthlyHousingCost}
             />
           )}
@@ -103,25 +87,25 @@ export const HousingStep: FC<HousingStepProps> = ({
 
       {asksHome ? (
         <div className={classes.pair}>
-          <FormField id="baseline-property-val" label="What your home is worth">
+          <FormField id="baseline-property-val" label={HOUSING.homeValueLabel}>
             {(field) => (
               <CurrencyInput
                 {...controlProps(field)}
                 min={0}
                 onValueChange={(propertyValue) => update({ propertyValue })}
-                placeholder="For example, 300,000"
+                placeholder={HOUSING.homeValuePlaceholder}
                 value={values.propertyValue}
               />
             )}
           </FormField>
           {status === "mortgage" ? (
-            <FormField id="baseline-mortgage-bal" label="Mortgage left to pay">
+            <FormField id="baseline-mortgage-bal" label={HOUSING.mortgageLabel}>
               {(field) => (
                 <CurrencyInput
                   {...controlProps(field)}
                   min={0}
                   onValueChange={(mortgageBalance) => update({ mortgageBalance })}
-                  placeholder="For example, 200,000"
+                  placeholder={HOUSING.mortgagePlaceholder}
                   value={values.mortgageBalance}
                 />
               )}
@@ -140,16 +124,16 @@ export const HousingStep: FC<HousingStepProps> = ({
 
       {isShown("monthlyOtherOutgoings") ? (
         <FormField
-          hint="A ballpark figure is fine. You can split it into budget categories later."
+          hint={HOUSING.otherHint}
           id="baseline-other-outgoings"
-          label="Other monthly spending (bills, food, travel, subscriptions)"
+          label={HOUSING.otherLabel}
         >
           {(field) => (
             <CurrencyInput
               {...controlProps(field)}
               min={0}
               onValueChange={(monthlyOtherOutgoings) => update({ monthlyOtherOutgoings })}
-              placeholder="For example, 1,100"
+              placeholder={HOUSING.otherPlaceholder}
               value={values.monthlyOtherOutgoings}
             />
           )}

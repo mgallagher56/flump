@@ -1,6 +1,6 @@
 import { ASK_COPY } from "@flump/api-contract";
+import { HIDE_AMOUNTS } from "@flump/copy/settings";
 import { render, screen, userEvent } from "@testing-library/react-native";
-import { HIDE_AMOUNTS } from "../../copy/settings";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { HideAmountsContext } from "../../theme/hideAmounts";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";

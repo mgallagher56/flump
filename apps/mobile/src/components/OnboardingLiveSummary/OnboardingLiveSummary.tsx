@@ -1,7 +1,7 @@
+import { LIVE_SUMMARY } from "@flump/copy/onboarding";
 import type { OnboardingSummary } from "@flump/finance-engine/onboarding";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { LIVE_SUMMARY } from "../../copy/onboarding";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Money } from "../Money/Money";
 import { Text } from "../Text/Text";

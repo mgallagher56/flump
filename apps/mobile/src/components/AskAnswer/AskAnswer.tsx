@@ -1,10 +1,10 @@
 import { ASK_COPY, slotLabel } from "@flump/api-contract";
 import type { AskShownBlock, AskShownPiece } from "@flump/api-contract";
+import { HIDE_AMOUNTS } from "@flump/copy/settings";
 import { formatPercent } from "@flump/format";
 import { useMemo, useState } from "react";
 import type { Ref } from "react";
 import { View } from "react-native";
-import { HIDE_AMOUNTS } from "../../copy/settings";
 import { useAmountsHidden } from "../../theme/hideAmounts";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";

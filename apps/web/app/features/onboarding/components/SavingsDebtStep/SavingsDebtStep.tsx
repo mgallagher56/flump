@@ -1,11 +1,10 @@
+import { SAVINGS } from "@flump/copy/onboarding";
 import { CurrencyInput, controlProps, FormField, formFieldRowRecipe, PercentInput } from "@repo/ui";
 import type { FC, ReactNode } from "react";
 import type { OnboardingValues } from "../../types";
 import { StepFrame } from "../StepFrame/StepFrame";
 
 /** A blank contribution is never saved or presumed, so 0 is how to say there is none. */
-const PENSION_CONTRIBUTION_HINT = "Enter 0 if you do not pay into one.";
-
 export interface SavingsDebtStepProps {
   values: OnboardingValues;
   update: (patch: Partial<OnboardingValues>) => void;
@@ -34,24 +33,27 @@ export const SavingsDebtStep: FC<SavingsDebtStepProps> = ({
 }) => {
   return (
     <StepFrame
-      description="Ballpark balances are enough to work out your net worth. Leave a box empty if you do not know the figure."
+      description={SAVINGS.description}
       focusOnMount={focusOnMount}
       summary={summary}
       id="savings"
       onBack={onBack}
       onNext={onNext}
       onSkip={onSkip}
-      title="Savings and debt"
+      title={SAVINGS.title}
     >
       {/* Each answer waits while the area it feeds is not open (rollout flags). */}
       {isShown("cashSavings") ? (
-        <FormField id="baseline-savings" label={ukRules ? "Cash and ISA savings" : "Cash savings"}>
+        <FormField
+          id="baseline-savings"
+          label={ukRules ? SAVINGS.cashLabel : SAVINGS.cashLabelOutsideUk}
+        >
           {(field) => (
             <CurrencyInput
               {...controlProps(field)}
               min={0}
               onValueChange={(cashSavings) => update({ cashSavings })}
-              placeholder="For example, 5,000"
+              placeholder={SAVINGS.cashPlaceholder}
               value={values.cashSavings}
             />
           )}
@@ -60,21 +62,21 @@ export const SavingsDebtStep: FC<SavingsDebtStepProps> = ({
 
       {isShown("pensionPot") ? (
         <div className={formFieldRowRecipe()}>
-          <FormField id="baseline-pension-pot" label="Pension pot">
+          <FormField id="baseline-pension-pot" label={SAVINGS.potLabel}>
             {(field) => (
               <CurrencyInput
                 {...controlProps(field)}
                 min={0}
                 onValueChange={(pensionPot) => update({ pensionPot })}
-                placeholder="For example, 15,000"
+                placeholder={SAVINGS.potPlaceholder}
                 value={values.pensionPot}
               />
             )}
           </FormField>
           <FormField
-            hint={PENSION_CONTRIBUTION_HINT}
+            hint={SAVINGS.percentHint}
             id="baseline-pension-pct"
-            label="Your pension contribution (% of pay before tax)"
+            label={SAVINGS.percentLabel}
           >
             {(field) => (
               <PercentInput
@@ -83,7 +85,7 @@ export const SavingsDebtStep: FC<SavingsDebtStepProps> = ({
                 max={50}
                 min={0}
                 onValueChange={(pensionPercent) => update({ pensionPercent })}
-                placeholder="For example, 5"
+                placeholder={SAVINGS.percentPlaceholder}
                 value={values.pensionPercent}
               />
             )}
@@ -92,17 +94,13 @@ export const SavingsDebtStep: FC<SavingsDebtStepProps> = ({
       ) : null}
 
       {isShown("unsecuredDebt") ? (
-        <FormField
-          hint="Do not include a mortgage. Enter 0 if you owe nothing on cards or loans."
-          id="baseline-debt"
-          label="Owed on credit cards and loans"
-        >
+        <FormField hint={SAVINGS.debtHint} id="baseline-debt" label={SAVINGS.debtLabel}>
           {(field) => (
             <CurrencyInput
               {...controlProps(field)}
               min={0}
               onValueChange={(unsecuredDebt) => update({ unsecuredDebt })}
-              placeholder="For example, 2,000"
+              placeholder={SAVINGS.debtPlaceholder}
               value={values.unsecuredDebt}
             />
           )}

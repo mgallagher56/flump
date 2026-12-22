@@ -17,13 +17,6 @@ import {
   needsLegend,
 } from "./holdingsModel";
 
-const gbp = (v: number) =>
-  new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency: "GBP",
-    maximumFractionDigits: 0,
-  }).format(v);
-
 const value = (accountId: string, v: number, isLiability = false): SnapshotAccountValue => ({
   accountId,
   value: v,
@@ -141,10 +134,10 @@ const twoMonths = (first: number, last: number) =>
 describe("debtsSummary", () => {
   it("words a fall and a rise the same way (advice policy R1)", () => {
     // 12,000 to 9,500 and 9,500 to 12,000 are both a change of 2,500, in the same words.
-    expect(debtsSummary(twoMonths(12_000, 9500), "2026-11", gbp)).toBe(
+    expect(debtsSummary(twoMonths(12_000, 9500), "2026-11")).toBe(
       "What you owe changed by £2,500 since May 2026.",
     );
-    expect(debtsSummary(twoMonths(9500, 12_000), "2026-11", gbp)).toBe(
+    expect(debtsSummary(twoMonths(9500, 12_000), "2026-11")).toBe(
       "What you owe changed by £2,500 since May 2026.",
     );
     expect(debtsTotalLabel("2026-11")).toBe("What you owe in November 2026:");
@@ -152,8 +145,8 @@ describe("debtsSummary", () => {
 
   it("states one month on its own, and is empty with none", () => {
     const one = selectDebtsOverTime([point("2026-11", [value("k", 300, true)])], ACCOUNTS);
-    expect(debtsSummary(one, "2026-11", gbp)).toBe("What you owe by kind, month by month.");
-    expect(debtsSummary(selectDebtsOverTime([], ACCOUNTS), "2026-11", gbp)).toBe("");
+    expect(debtsSummary(one, "2026-11")).toBe("What you owe by kind, month by month.");
+    expect(debtsSummary(selectDebtsOverTime([], ACCOUNTS), "2026-11")).toBe("");
   });
 });
 

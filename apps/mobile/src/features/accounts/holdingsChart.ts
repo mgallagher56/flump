@@ -1,3 +1,17 @@
+import { formatMonth, pounds } from "@flump/copy/accounts";
+import {
+  chartKeyLabel,
+  DEBTS,
+  debtsSummary,
+  debtsTotalLabel,
+  formatShare,
+  HELD_GROUP_LABELS,
+  HOLDINGS,
+  holdingsSummary,
+  holdingsTotalLabel,
+  monthSource,
+  OWED_GROUP_LABELS,
+} from "@flump/copy/historyOverTime";
 /**
  * The stacked bars of net worth history's over-time sections (E30 v2 on the phone), shaped as web's
  * `holdingsModel` shapes them: one fixed colour per group, at most 3 series on a phone with the rest
@@ -14,20 +28,6 @@ import type {
 } from "@flump/finance-engine/net-worth";
 import type { ColorKey } from "@flump/tokens/native";
 import type { OverTimeSectionProps } from "../../components/OverTimeSection/OverTimeSection";
-import { formatMonth, pounds } from "../../copy/accounts";
-import {
-  chartKeyLabel,
-  DEBTS,
-  debtsSummary,
-  debtsTotalLabel,
-  formatShare,
-  HELD_GROUP_LABELS,
-  HOLDINGS,
-  holdingsSummary,
-  holdingsTotalLabel,
-  monthSource,
-  OWED_GROUP_LABELS,
-} from "../../copy/historyOverTime";
 import { GROUP_TILE } from "./accountTiles";
 
 /**

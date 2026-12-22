@@ -1,8 +1,8 @@
 import { AI_ANSWERS_COPY, ASK_COPY } from "@flump/api-contract";
 import type { AskResponse, AskStatusResponse } from "@flump/api-contract";
+import { HIDE_AMOUNTS } from "@flump/copy/settings";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
-import { HIDE_AMOUNTS } from "../../copy/settings";
 import type { AskClient } from "../../data/ask";
 import { fail } from "../../data/fakeApi";
 import type { RolloutFeatures } from "../../data/features";

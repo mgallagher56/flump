@@ -1,5 +1,5 @@
+import { WEB_RESET } from "@flump/copy/accountData";
 import { router, Stack } from "expo-router";
-import { WEB_RESET } from "../../../src/copy/accountData";
 import { useShell } from "../../../src/navigation/shell";
 import { ResetFinancialData } from "../../../src/screens/ResetFinancialData/ResetFinancialData";
 

@@ -1,3 +1,4 @@
+import { ACCOUNTS, STUDENT_LOAN_FACTS, studentLoanFootnote, typeLine } from "@flump/copy/accounts";
 import { useContext, useMemo } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { AccountGroup } from "../../components/AccountGroup/AccountGroup";
@@ -18,7 +19,6 @@ import { PageGrid } from "../../components/PageGrid/PageGrid";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
-import { ACCOUNTS, STUDENT_LOAN_FACTS, studentLoanFootnote, typeLine } from "../../copy/accounts";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OFFLINE_EDITS, rowNotes } from "../../copy/offline";
 import { useUkRules } from "../../country/ukRules";

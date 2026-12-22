@@ -1,4 +1,5 @@
 import type { SectionSwitchKey } from "@flump/api-contract";
+import { PROFILE, SAVE } from "@flump/copy/settings";
 import { LayoutGrid } from "@flump/icons/web";
 import { Card, PageSection, useOptionalToast } from "@repo/ui";
 import { useState } from "react";
@@ -9,17 +10,9 @@ import type { UserProfile, UserProfileUpdate } from "~/hooks/useUserProfile";
 import { ALL_DASHBOARD_WIDGET_KEYS, isPageEnabled, withSectionSwitches } from "~/utils/pageConfig";
 import { sectionsSwitches } from "./SectionsYouUse.styles";
 
-const SECTIONS_SAVED_MESSAGE = "Saved";
+const SECTIONS_SAVED_MESSAGE = SAVE.saved;
 /** What a failed save says on the card, by switch (each names the switch's label). */
-const SWITCH_FAILED: Readonly<Record<SectionSwitchKey, string>> = {
-  tax: "We could not change the Self Assessment section. Nothing has changed. Try again.",
-  mortgage:
-    "We could not change the Property and mortgage section. Nothing has changed. Try again.",
-  landlord:
-    "We could not change the Landlord and buy to let section. Nothing has changed. Try again.",
-  invoicing:
-    "We could not change the Self-employed and business invoicing section. Nothing has changed. Try again.",
-};
+const SWITCH_FAILED = SAVE.sectionFailed;
 
 /** A switch that is also a home section (Self Assessment, Mortgage) shows or hides its section. */
 const isDashboardSection = (key: string): boolean =>
@@ -79,11 +72,11 @@ export const SectionsYouUse: FC<SectionsYouUseProps> = ({ profile, switches, onS
 
   return (
     <PageSection
-      description="Turn on extra sections for your menu and dashboard."
+      description={PROFILE.sectionsDescription}
       headingId="modules-heading"
       icon={LayoutGrid}
       id="settings-modules"
-      title="Sections you use"
+      title={PROFILE.sectionsTitle}
       tone="neutral"
     >
       <Card grain="standard" className={sectionCard()}>

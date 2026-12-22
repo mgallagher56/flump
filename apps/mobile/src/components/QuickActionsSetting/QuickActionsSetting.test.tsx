@@ -1,5 +1,5 @@
+import { QUICK_ACTIONS } from "@flump/copy/settings";
 import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
-import { QUICK_ACTIONS } from "../../copy/settings";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { QuickActionsSetting } from "./QuickActionsSetting";
