@@ -2,8 +2,8 @@ name: 🔐 Security Scan
 
 # Security scanners, one job per tool. gitleaks and Semgrep are required checks on
 # pull requests (BE-01, .github/required-checks.json); ZAP stays advisory. The
-# weekly schedule and workflow_dispatch run only the ZAP job; gitleaks and Semgrep
-# run on push and pull_request. gitleaks scans a commit range, and the
+# weekly schedule and workflow_dispatch run ZAP and a full, report-only Semgrep scan;
+# gitleaks runs on push and pull_request. gitleaks scans a commit range, and the
 # full-history scan is a manual local command (docs/runbooks/secret-scan.md).
 
 on:
@@ -14,7 +14,7 @@ on:
     branches:
       - main
   schedule:
-    - cron: "17 3 * * 1" # Mondays 03:17 UTC, ZAP baseline only
+    - cron: "17 3 * * 1" # Mondays 03:17 UTC, ZAP baseline and full Semgrep report
   workflow_dispatch:
 
 concurrency:
@@ -68,10 +68,12 @@ jobs:
   # Blocking with a baseline (BE-01, H11): on a pull request Semgrep runs diff-aware against the
   # merge base with main and fails only on findings the PR introduces, so existing findings are the
   # baseline and never block. A false positive is silenced in code with `// nosemgrep: <rule-id>`
-  # plus a reason. On push to main it runs a full report-only scan for the SARIF artifact.
+  # plus a reason. Weekly and by hand it runs a full
+  # report-only scan for the SARIF artifact. Not on push to main: every commit there came through
+  # a pull request that this job already checked.
   semgrep:
     name: 🔎 SAST (Semgrep CE)
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

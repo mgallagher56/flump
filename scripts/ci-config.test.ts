@@ -129,6 +129,15 @@ describe("tax-year calendar guard (E22)", () => {
 type Job = {
   name?: string;
   if?: string;
+  needs?: string | Array<string>;
+  outputs?: Record<string, string>;
+  steps?: Array<{
+    id?: string;
+    if?: string;
+    run?: string;
+    env?: Record<string, string>;
+    with?: { name?: string };
+  }>;
   "continue-on-error"?: unknown;
   strategy?: { matrix?: { include?: Array<Record<string, unknown>>; specs?: unknown } };
 };
@@ -172,6 +181,8 @@ function runsOnPullRequest(condition: string | undefined): boolean {
     .replaceAll("github.event_name", "'pull_request'")
     // A pull_request event has no schedule; a cron string is compared only inside quotes.
     .replaceAll("github.event.schedule", "''")
+    // The already-tested job runs on a push only, so its outputs are empty on a pull request.
+    .replaceAll(/needs\.already-tested\.outputs\.\w+/g, "''")
     .replaceAll(/'[\d *]+'/g, "'cron'");
   if (!/^[\s'a-z_!=|&()]+$/.test(js)) {
     throw new Error(`unsupported if: ${condition}`);
@@ -240,13 +251,9 @@ describe("merge gate (BE-01)", () => {
   // a pass.
   test("the E2E smoke aggregate needs every shard, always runs and passes only on success", () => {
     const ci = readWorkflow("ci-pipeline.yml");
-    const job = ci.jobs["e2e-smoke"] as Job & {
-      needs?: string;
-      if?: string;
-      steps?: Array<unknown>;
-    };
+    const job = ci.jobs["e2e-smoke"] as Job;
     expect(job.name).toBe("🎭 E2E smoke");
-    expect(job.needs).toBe("e2e-smoke-shard");
+    expect(job.needs).toEqual(["already-tested", "e2e-smoke-shard"]);
     expect(job.if).toContain("always()");
     const [check] = (job.steps ?? []) as Array<{ env?: Record<string, string>; run?: string }>;
     expect(check?.env?.SHARDS).toBe("${{ needs.e2e-smoke-shard.result }}");
@@ -258,6 +265,71 @@ describe("merge gate (BE-01)", () => {
     // A spec named in SOLO_SPECS is left out of rest, so it must have its own matrix leg or it runs nowhere.
     expect(shard.strategy?.matrix?.specs).toEqual([...Object.keys(SOLO_SPECS), "rest"]);
     expect(shard.steps?.some((step) => step.env?.E2E_SPECS === "${{ matrix.specs }}")).toBe(true);
+  });
+
+  // 22 Dec 2026: a push to main skips the jobs a green PR run already did on the same files. A
+  // job that waits for already-tested must still run when that job is skipped (every PR), fails
+  // or prints anything but true, and the PR run must record the tree it tested.
+  test("only a push whose exact tree a PR run passed skips jobs", () => {
+    const { jobs } = readWorkflow("ci-pipeline.yml");
+    const gate = jobs["already-tested"];
+    expect(gate?.if).toBe("github.event_name == 'push'");
+    // A fault in the gate must not turn main red once everything has run and passed.
+    expect(gate?.["continue-on-error"]).toBe(true);
+    expect(gate?.outputs).toEqual({
+      tested: "${{ steps.tree.outputs.tested }}",
+      e2e: "${{ steps.tree.outputs.e2e }}",
+      stories: "${{ steps.tree.outputs.stories }}",
+      mobile: "${{ steps.tree.outputs.mobile }}",
+    });
+    expect(gate?.steps?.find((step) => step.id === "tree")?.run).toBe(
+      'bash .github/scripts/already-tested.sh | tee -a "$GITHUB_OUTPUT"',
+    );
+
+    const skippedBy: Record<string, string> = {};
+    for (const [id, job] of Object.entries(jobs)) {
+      const output = job.if?.match(/&& needs\.already-tested\.outputs\.(\w+) != 'true' \}\}$/)?.[1];
+      if (output) {
+        expect(job.if, id).toMatch(/!cancelled\(\)|always\(\)/);
+        expect(job.needs, id).toContain("already-tested");
+        skippedBy[id] = output;
+      }
+    }
+    // The dependency audit is not here: a new advisory can land without a code change.
+    expect(skippedBy).toEqual({
+      build: "tested",
+      lint: "tested",
+      "ops-scripts": "tested",
+      "storybook-a11y": "tested",
+      vitest: "tested",
+      "vitest-shard": "tested",
+      "e2e-smoke": "e2e",
+      "e2e-smoke-shard": "e2e",
+      "story-screenshots": "stories",
+      "mobile-checks": "mobile",
+    });
+  });
+
+  // A job that passes a PR without running (its diff cannot reach the suite) must not count as
+  // tested after the merge, so it uploads its marker only after the suite really ran.
+  test("the PR run records its tree, and each path-filtered suite records that it ran", () => {
+    const { jobs } = readWorkflow("ci-pipeline.yml");
+    const record = jobs.build?.steps?.find((step) =>
+      step.run?.includes("git rev-parse 'HEAD^{tree}'"),
+    );
+    expect(record?.if).toBe("github.event_name == 'pull_request'");
+    const uploads = jobs.build?.steps?.map((step) => step.with?.name);
+    expect(uploads).toContain("tested-tree-${{ steps.tree.outputs.sha }}");
+
+    for (const [id, suite] of [
+      ["e2e-smoke-shard", "e2e"],
+      ["story-screenshots", "stories"],
+      ["mobile-checks", "mobile"],
+    ] as const) {
+      const marker = jobs[id]?.steps?.find((step) => step.with?.name === `tested-suite-${suite}`);
+      expect(marker?.if, id).toContain("steps.changed.outputs.run == 'true'");
+      expect(marker?.if, id).not.toMatch(/always|cancelled|failure/);
+    }
   });
 
   // Owner, 4 Dec 2026: a PR that touches only what the smoke suite cannot reach skips the shards'
@@ -313,7 +385,7 @@ describe("merge gate (BE-01)", () => {
       needs?: unknown;
       steps?: Array<{ if?: string; env?: Record<string, string>; run?: string }>;
     };
-    expect(job.needs).toBeUndefined();
+    expect(job.needs).toEqual(["already-tested"]);
     expect(job.strategy?.matrix?.include).toEqual([
       { name: "a11y (light)", task: "test:storybook", "build-smoke": true },
       { name: "a11y (dark)", task: "test:storybook:dark", "build-smoke": false },
@@ -407,6 +479,10 @@ describe("merge gate (BE-01)", () => {
     const wf = readFileSync(resolve(repoRoot, ".github/workflows/security-scan.yml"), "utf8");
     expect(wf).toContain("--baseline-commit=");
     expect(wf).toContain("--error");
+    // The full report runs weekly, not after each merge.
+    const { on, jobs } = readWorkflow("security-scan.yml");
+    expect(on.schedule).toHaveLength(1);
+    expect(jobs.semgrep?.if).toBe("github.event_name != 'push'");
   });
 
   test("the Docker job builds on any backend, web, marketing, package or lockfile change", () => {
@@ -426,6 +502,22 @@ const workflowFiles = readdirSync(resolve(repoRoot, ".github/workflows")).filter
 const actionFiles = readdirSync(resolve(repoRoot, ".github/actions"))
   .map((dir) => `.github/actions/${dir}/action.yml`)
   .filter((rel) => existsSync(resolve(repoRoot, rel)));
+
+describe("advisory browser suites (22 Dec 2026)", () => {
+  test("run once per pull request and daily, and only the daily run can fail", () => {
+    for (const file of ["a11y-gate.yml", "interaction-cost.yml"]) {
+      const { on, jobs } = readWorkflow(file);
+      const pr = on.pull_request as { types: Array<string>; paths: Array<string> };
+      expect(pr.types, file).toEqual(["opened", "reopened", "ready_for_review"]);
+      expect(pr.paths[0], file).toBe("**");
+      expect(on.schedule, file).toHaveLength(1);
+      expect(Object.keys(on), file).not.toContain("push");
+      for (const job of Object.values(jobs)) {
+        expect(job["continue-on-error"], file).toBe("${{ github.event_name != 'schedule' }}");
+      }
+    }
+  });
+});
 
 describe("test database clean-up stays off CI (AGENTS.md section 18)", () => {
   // The script removes Docker containers and is for the local OrbStack Docker only. A workflow,

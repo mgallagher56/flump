@@ -6,12 +6,28 @@ name: ♿ Accessibility gate
 # Known failures live in apps/e2e/a11y/baseline.json: the job fails only on a new or worse
 # failure. See apps/e2e/README.md "Accessibility gate".
 #
-# Advisory: continue-on-error and not a required check. Its own workflow, so it never adds to the
-# required CI Pipeline jobs, and pull requests and manual runs only, so it cannot hold up deploys.
+# Advisory on pull requests: continue-on-error and not a required check. Its own workflow, so it
+# never adds to the required CI Pipeline jobs, and never on push to main, so a merge's deploy does
+# not wait for it (a red daily run can only stop a deploy still waiting for CI at that hour).
+#
+# Once per pull request, when it opens, and daily on main (22 Dec 2026): it ran on every push,
+# about four times a pull request. The daily run fails for real, so a regression pushed after
+# opening is reported within a day. To run it again on a branch:
+#   gh workflow run a11y-gate.yml --ref <branch> -f update=false
 on:
   pull_request:
     branches:
       - main
+    types: [opened, reopened, ready_for_review]
+    # Nothing these pages render. docs/brand is served by the marketing build.
+    paths:
+      - "**"
+      - "!docs/**"
+      - "docs/brand/**"
+      - "!apps/mobile/**"
+      - "!*.md"
+  schedule:
+    - cron: "41 3 * * *" # daily, 03:41 UTC
   workflow_dispatch:
     inputs:
       update:
@@ -35,8 +51,8 @@ jobs:
     name: ♿ Accessibility gate
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    # Advisory until the baseline is empty for a while: see apps/e2e/README.md.
-    continue-on-error: true
+    # Advisory on pull requests until the baseline is empty for a while: see apps/e2e/README.md.
+    continue-on-error: ${{ github.event_name != 'schedule' }}
     permissions:
       actions: write
       contents: read

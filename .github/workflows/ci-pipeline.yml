@@ -37,9 +37,46 @@ permissions:
   contents: read
 
 jobs:
+  # A push to main whose exact code a pull request run already passed skips the jobs below (about
+  # half of merges, 22 Dec 2026). E2E, story screenshots and mobile pass on a pull request that
+  # cannot reach them without running, so each has its own output: true only when it really ran.
+  # Skipped on every other event, so pull requests do not wait for it.
+  already-tested:
+    name: ♻️ Already tested
+    if: github.event_name == 'push'
+    # A fault here leaves the outputs empty, so everything runs and the workflow can still pass.
+    continue-on-error: true
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      tested: ${{ steps.tree.outputs.tested }}
+      e2e: ${{ steps.tree.outputs.e2e }}
+      stories: ${{ steps.tree.outputs.stories }}
+      mobile: ${{ steps.tree.outputs.mobile }}
+    steps:
+      - name: ⬇️ Checkout repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - name: ♻️ Did a pull request run pass on this exact code?
+        id: tree
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          REPO_ID: ${{ github.repository_id }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: bash .github/scripts/already-tested.sh | tee -a "$GITHUB_OUTPUT"
+
   lint:
     name: ⬣ Lint & Type Check
-    if: github.event_name != 'schedule'
+    needs: [already-tested]
+    if: ${{ !cancelled() && github.event_name != 'schedule' && needs.already-tested.outputs.tested != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -140,7 +177,8 @@ jobs:
   # the task hash.
   vitest-shard:
     name: ⚡ Vitest ${{ matrix.name }}
-    if: github.event_name != 'schedule'
+    needs: [already-tested]
+    if: ${{ !cancelled() && github.event_name != 'schedule' && needs.already-tested.outputs.tested != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     # pull-requests: write is for the coverage report comment.
@@ -204,9 +242,9 @@ jobs:
   # work happens in the shards above.
   vitest:
     name: ⚡ Vitest Tests
-    if: always() && github.event_name != 'schedule'
-    needs: [vitest-shard]
-    runs-on: ubuntu-latest
+    if: ${{ always() && github.event_name != 'schedule' && needs.already-tested.outputs.tested != 'true' }}
+    needs: [already-tested, vitest-shard]
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
       - name: ✅ All Vitest shards passed
@@ -221,7 +259,8 @@ jobs:
   # dependencies, no turbo.
   ops-scripts:
     name: 🧰 Ops script tests
-    if: github.event_name != 'schedule'
+    needs: [already-tested]
+    if: ${{ !cancelled() && github.event_name != 'schedule' && needs.already-tested.outputs.tested != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -261,7 +300,8 @@ jobs:
 
   build:
     name: 🏗️ Build
-    if: github.event_name != 'schedule'
+    needs: [already-tested]
+    if: ${{ !cancelled() && github.event_name != 'schedule' && needs.already-tested.outputs.tested != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -305,6 +345,24 @@ jobs:
           path: sboms/sbom-workspace.cdx.json
           retention-days: 30
 
+      # Names the exact files this run tested, for the already-tested job after the merge.
+      - name: ♻️ Record the tested tree
+        id: tree
+        if: github.event_name == 'pull_request'
+        run: |
+          tree=$(git rev-parse 'HEAD^{tree}')
+          echo "$tree" > tested-tree.txt
+          echo "sha=$tree" >> "$GITHUB_OUTPUT"
+
+      - name: 📎 Upload the tested tree
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tested-tree-${{ steps.tree.outputs.sha }}
+          path: tested-tree.txt
+          retention-days: 7
+          overwrite: true
+
   # E8 Storybook a11y gate. Blocking since BE-01 (green on main through the bedding-in period
   # that ended 2026-11-25): both legs are required checks (.github/required-checks.json).
   # Storybook a11y (E8 gate): every story in headless Chromium with the a11y addon, one job per
@@ -314,7 +372,8 @@ jobs:
   # for runners, and a whole theme still finishes well inside the E2E smoke shards.
   storybook-a11y:
     name: ♿ Storybook ${{ matrix.name }}
-    if: github.event_name != 'schedule'
+    needs: [already-tested]
+    if: ${{ !cancelled() && github.event_name != 'schedule' && needs.already-tested.outputs.tested != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -377,7 +436,8 @@ jobs:
   # look at every changed picture, commit. A PR that touches nothing a story can render skips it.
   story-screenshots:
     name: 🖼️ Story screenshots
-    if: github.event_name != 'schedule'
+    needs: [already-tested]
+    if: ${{ !cancelled() && github.event_name != 'schedule' && needs.already-tested.outputs.stories != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -390,7 +450,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # A push to main always runs. On a PR, diff first, so a git error fails the job.
+      # A push to main has no base branch, so it runs. On a PR, diff first, so a git error fails the job.
       - name: 🔎 Did anything a story renders change?
         id: changed
         env:
@@ -414,6 +474,16 @@ jobs:
         if: steps.changed.outputs.run == 'true'
         run: bash scripts/visual-docker.sh --stories
 
+      # Tells the already-tested job that this suite ran on these files, not only passed.
+      - name: ♻️ Record that the suite ran
+        if: github.event_name == 'pull_request' && steps.changed.outputs.run == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tested-suite-stories
+          path: package.json
+          retention-days: 7
+          overwrite: true
+
       - name: 📎 Upload story diffs
         if: failure() && steps.changed.outputs.run == 'true'
         # actions/upload-artifact v7.0.2
@@ -434,7 +504,8 @@ jobs:
   # under this job's old name.
   e2e-smoke-shard:
     name: 🎭 E2E smoke (${{ matrix.specs }})
-    if: github.event_name != 'schedule'
+    needs: [already-tested]
+    if: ${{ !cancelled() && github.event_name != 'schedule' && needs.already-tested.outputs.e2e != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -478,8 +549,8 @@ jobs:
 
       # Owner, 4 Dec 2026: a PR that touches only what the suite cannot reach (docs, the mobile
       # app, repo scripts, other workflows; .github/scripts/e2e-needed.sh) skips the steps below.
-      # The job still runs and passes, so the required aggregate reports. A push to main always
-      # runs. On a PR, diff first, so a git error fails the job.
+      # The job still runs and passes, so the required aggregate reports. A push to main that
+      # runs this job always runs them. On a PR, diff first, so a git error fails the job.
       - name: 🔎 Did anything the suite uses change?
         id: changed
         env:
@@ -537,6 +608,16 @@ jobs:
           E2E_SPECS: ${{ matrix.specs }}
         run: bun run test:e2e
 
+      # Tells the already-tested job that this suite ran on these files, not only passed.
+      - name: ♻️ Record that the suite ran
+        if: github.event_name == 'pull_request' && steps.changed.outputs.run == 'true' && matrix.specs == 'rest'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tested-suite-e2e
+          path: package.json
+          retention-days: 7
+          overwrite: true
+
       - name: 🧾 Report quarantined specs
         if: ${{ !cancelled() && steps.changed.outputs.run == 'true' }}
         run: bun apps/e2e/quarantine.ts >> "$GITHUB_STEP_SUMMARY"
@@ -560,9 +641,9 @@ jobs:
   # does this.
   e2e-smoke:
     name: 🎭 E2E smoke
-    needs: e2e-smoke-shard
-    if: ${{ always() && github.event_name != 'schedule' }}
-    runs-on: ubuntu-latest
+    needs: [already-tested, e2e-smoke-shard]
+    if: ${{ always() && github.event_name != 'schedule' && needs.already-tested.outputs.e2e != 'true' }}
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions: {}
     steps:
@@ -579,7 +660,8 @@ jobs:
   # so it always runs and reports; the steps run only when the app or something it uses changed.
   mobile-checks:
     name: 📱 Mobile checks
-    if: github.event_name != 'schedule'
+    needs: [already-tested]
+    if: ${{ !cancelled() && github.event_name != 'schedule' && needs.already-tested.outputs.mobile != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -599,7 +681,7 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           set -eo pipefail
-          # A push to main always runs. On a PR, diff first, so a git error fails the job.
+          # A push to main has no base branch, so it runs. On a PR, diff first, so a git error fails the job.
           if [ -z "$BASE_REF" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
             exit 0
@@ -652,6 +734,16 @@ jobs:
       - name: 🩺 expo-doctor
         if: steps.changed.outputs.run == 'true'
         run: bun scripts/run-expo-doctor.ts
+
+      # Tells the already-tested job that this suite ran on these files, not only passed.
+      - name: ♻️ Record that the suite ran
+        if: github.event_name == 'pull_request' && steps.changed.outputs.run == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tested-suite-mobile
+          path: package.json
+          retention-days: 7
+          overwrite: true
 
   # A change must never silently break the Railway images (E12 T2.23, BE-01 L10). The job is a
   # required check, so it always runs and reports; the build steps run whenever anything that
