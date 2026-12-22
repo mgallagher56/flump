@@ -14,27 +14,41 @@ const joinPath = (segments: ReadonlyArray<PropertyKey>): string =>
   segments.map(String).join(".") || "(root)";
 
 /**
+ * Issues built for one value, at most. A 1 MB body can hold over 100,000 unknown fields, and an
+ * issue for each took most of the time spent refusing it. Callers show 20.
+ */
+export const MAX_ISSUES = 100;
+
+/**
  * Issues from a zod error: paths, codes and the schema's messages, never values (they are personal
  * data). An `unrecognized_keys` issue is split into one issue per key, so each unknown key has its
- * own path, the same shape `unknownKeys` reports.
+ * own path, the same shape `unknownKeys` reports. Stops at MAX_ISSUES.
  */
-export const issuesFromZodError = (error: z.ZodError): Array<ValidationIssue> =>
-  error.issues.flatMap((issue): Array<ValidationIssue> => {
-    if (issue.code === "unrecognized_keys") {
-      return issue.keys.map((key) => ({
-        path: joinPath([...issue.path, key]),
-        code: issue.code,
-        message: "Unknown field",
-      }));
+export const issuesFromZodError = (error: z.ZodError): Array<ValidationIssue> => {
+  const issues: Array<ValidationIssue> = [];
+  for (const issue of error.issues) {
+    const room = MAX_ISSUES - issues.length;
+    if (room <= 0) {
+      break;
     }
-    return [
-      {
-        path: joinPath(issue.path),
-        code: issue.code,
-        message: issue.message.slice(0, MAX_MESSAGE_CHARS),
-      },
-    ];
-  });
+    if (issue.code === "unrecognized_keys") {
+      for (const key of issue.keys.slice(0, room)) {
+        issues.push({
+          path: joinPath([...issue.path, key]),
+          code: issue.code,
+          message: "Unknown field",
+        });
+      }
+      continue;
+    }
+    issues.push({
+      path: joinPath(issue.path),
+      code: issue.code,
+      message: issue.message.slice(0, MAX_MESSAGE_CHARS),
+    });
+  }
+  return issues;
+};
 
 /**
  * Keys present in a plain-object value that the schema does not declare. Strict schemas report
@@ -71,6 +85,9 @@ export const parseAgainst = (schema: z.ZodType, value: unknown): ParseResult => 
   const issues = result.success ? [] : issuesFromZodError(result.error);
   const seen = new Set(issues.map((issue) => `${issue.path}:${issue.code}`));
   for (const key of unknownKeys(schema, value)) {
+    if (issues.length >= MAX_ISSUES) {
+      break;
+    }
     if (seen.has(`${key}:unrecognized_keys`)) {
       continue;
     }

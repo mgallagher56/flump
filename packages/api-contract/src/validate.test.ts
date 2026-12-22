@@ -4,6 +4,7 @@ import {
   checkAgainst,
   checkServerResponse,
   issuesFromZodError,
+  MAX_ISSUES,
   parseAgainst,
   unknownKeys,
 } from "./validate.js";
@@ -37,6 +38,25 @@ describe("parseAgainst", () => {
     const result = parseAgainst(z.object({ name: z.string() }), null);
     expect(result.ok).toBe(false);
   });
+
+  it.each([
+    ["strict", z.strictObject({ name: z.string() })],
+    ["not strict", z.object({ name: z.string() })],
+    ["a map", z.record(z.string(), z.string())],
+  ])(
+    "refuses a value with very many faults on a schema (%s), and lists only the first",
+    (_, schema) => {
+      const value = Object.fromEntries(Array.from({ length: 1000 }, (__, n) => [`k${n}`, n]));
+      const result = parseAgainst(schema, value);
+      if (result.ok) {
+        throw new Error("expected a failure");
+      }
+      expect(result.issues).toHaveLength(MAX_ISSUES);
+      // `name` is missing from the two objects, so it is reported ahead of their unknown fields.
+      const paths = result.issues.map((issue) => issue.path).filter((path) => path !== "name");
+      expect(paths).toEqual(paths.map((_path, n) => `k${n}`));
+    },
+  );
 
   it("reports an unknown key on a strict schema once, not once from zod and once again", () => {
     const result = checkAgainst(z.strictObject({ name: z.string() }), { name: "a", extra: 1 });
