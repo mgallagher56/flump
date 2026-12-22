@@ -1,4 +1,4 @@
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { stringProp } from "../../testing/hostTree";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -63,6 +63,33 @@ describe("BudgetEditor", () => {
     const onFinish = jest.fn();
     await draw({ ...budgetEditorStates.renter, onFinish });
     await userEvent.setup().press(screen.getByRole("button", { name: "Finish editing" }));
+    expect(onFinish).toHaveBeenCalledTimes(1);
+  });
+
+  it("Finish editing waits for a child cost on its way, so a failed one is seen", async () => {
+    let finish: ((result: "failed") => void) | undefined;
+    const onFinish = jest.fn();
+    await draw({
+      ...budgetEditorStates.renter,
+      onFinish,
+      childCosts: {
+        ...budgetEditorStates.renter.childCosts,
+        onAdd: () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+      },
+    });
+    const user = userEvent.setup();
+    await user.press(screen.getByRole("button", { name: "Costs for children" }));
+    await user.press(screen.getByRole("button", { name: "Add pocket money" }));
+    await user.press(screen.getByRole("button", { name: "Finish editing" }));
+    expect(onFinish).not.toHaveBeenCalled();
+    await act(async () => finish?.("failed"));
+    expect(
+      screen.getByText("We could not add that item. Nothing has changed. Try again."),
+    ).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Finish editing" }));
     expect(onFinish).toHaveBeenCalledTimes(1);
   });
 

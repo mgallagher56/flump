@@ -8,6 +8,10 @@ export const childCostsText = cva({
   base: { textStyle: "body.sm", color: "text.secondary", margin: "0" },
 });
 
+export const childCostsFailed = cva({
+  base: { textStyle: "body.sm", color: "text.primary", margin: "0" },
+});
+
 export const childCostsItems = cva({
   base: {
     listStyle: "none",

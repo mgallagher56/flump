@@ -96,6 +96,51 @@ describe("ChildCosts", () => {
     });
     expect(screen.getByRole("button", { name: "Add pocket money" })).toBeDefined();
     expect(screen.queryByText(/added under Children/)).toBeNull();
+    const failure = "We could not add that item. Nothing has changed. Try again.";
+    expect(screen.getByText(failure)).toBeDefined();
+    save.mockResolvedValue(undefined);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add pocket money" }));
+    });
+    expect(screen.queryByText(failure)).toBeNull();
+    expect(screen.getByText("Pocket money added under Children.")).toBeDefined();
+  });
+
+  it("says so again, with focus, when a cost deleted since is added again", async () => {
+    // The entries never gain it, as if it was deleted straight after each add.
+    render(<ChildCosts entries={[]} onAdd={vi.fn().mockResolvedValue(undefined)} />);
+    open();
+    const button = screen.getByRole("button", { name: "Add pocket money" });
+    for (let time = 0; time < 2; time += 1) {
+      button.focus();
+      await act(async () => {
+        fireEvent.click(button);
+      });
+      expect(document.activeElement).toBe(screen.getByText("Pocket money added under Children."));
+    }
+  });
+
+  it("leaves focus with someone who moved to another field while it saved", async () => {
+    let finish: (() => void) | undefined;
+    render(
+      <>
+        <input aria-label="Amount for Rent" />
+        <Page
+          save={() =>
+            new Promise<void>((resolve) => {
+              finish = resolve;
+            })
+          }
+        />
+      </>,
+    );
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Add pocket money" }));
+    const field = screen.getByRole("textbox", { name: "Amount for Rent" });
+    field.focus();
+    await act(async () => finish?.());
+    expect(screen.getByText("Pocket money added under Children.")).toBeDefined();
+    expect(document.activeElement).toBe(field);
   });
 
   it("says when the budget has them all", async () => {

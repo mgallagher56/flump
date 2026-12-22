@@ -66,6 +66,30 @@ describe("BudgetSetupWizard", () => {
     expect(props.onComplete).toHaveBeenCalledTimes(1);
   });
 
+  it("every way on waits for a child cost on its way, so a failed one is seen", async () => {
+    let finish: ((result: "failed") => void) | undefined;
+    const { props, ui } = setup({
+      onAddEntry: jest.fn(
+        () =>
+          new Promise<"failed">((resolve) => {
+            finish = resolve;
+          }),
+      ),
+    });
+    await render(ui(props));
+    await fireEvent.press(screen.getByRole("button", { name: "Next" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Costs for children" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Add pocket money" }));
+    for (const name of ["Start blank", "Add common entries", "Back to budget", "Back"]) {
+      expect(screen.getByRole("button", { name })).toBeDisabled();
+    }
+    await act(async () => finish?.("failed"));
+    expect(
+      screen.getByText("We could not add that item. Nothing has changed. Try again."),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Start blank" })).toBeEnabled();
+  });
+
   it("the housing item is linked to the known housing payment, named as the linked line", async () => {
     const { props, ui, onAddEntry } = setup({
       mode: "add",

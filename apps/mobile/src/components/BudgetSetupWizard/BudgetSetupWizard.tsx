@@ -78,6 +78,9 @@ export function BudgetSetupWizard({
   );
   const [step, setStep] = useState<Step>(steps[0] ?? "defaults");
   const [adding, setAdding] = useState(false);
+  const [addingChild, setAddingChild] = useState(false);
+  // Leaving while an add is on its way would hide a failed one.
+  const locked = adding || addingChild;
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef(false);
   const keys = useRef(new Map<string, string>());
@@ -150,7 +153,7 @@ export function BudgetSetupWizard({
       <Button
         label={WIZARD.backToBudget}
         variant="link"
-        disabled={adding}
+        disabled={locked}
         onPress={onCancel}
         testID={`${testID}-exit`}
       />
@@ -190,7 +193,7 @@ export function BudgetSetupWizard({
                   <Button
                     label={missing.length === 1 ? WIZARD.addOne : WIZARD.addMany}
                     pending={adding}
-                    disabled={adding}
+                    disabled={locked}
                     onPress={() => void addCommon()}
                     testID={`${testID}-add`}
                   />
@@ -209,7 +212,7 @@ export function BudgetSetupWizard({
                 <Button
                   label={WIZARD.addCommon}
                   pending={adding}
-                  disabled={adding}
+                  disabled={locked}
                   onPress={() => void addCommon()}
                   testID={`${testID}-add`}
                 />
@@ -220,7 +223,7 @@ export function BudgetSetupWizard({
                 <Button
                   label={WIZARD.startBlank}
                   variant="outline"
-                  disabled={adding}
+                  disabled={locked}
                   onPress={onComplete}
                   testID={`${testID}-blank`}
                 />
@@ -233,6 +236,7 @@ export function BudgetSetupWizard({
               onAdd={onAddEntry}
               makeKey={makeKey}
               disabled={adding}
+              onSavingChange={setAddingChild}
               testID={`${testID}-child-costs`}
             />
           ) : null}
@@ -242,7 +246,7 @@ export function BudgetSetupWizard({
         <Button
           label={index === 0 ? WIZARD.cancel : WIZARD.back}
           variant="outline"
-          disabled={adding}
+          disabled={locked}
           onPress={index === 0 ? onCancel : () => setStep(steps[index - 1] ?? "welcome")}
           testID={`${testID}-${index === 0 ? "cancel" : "back"}`}
         />
@@ -257,7 +261,7 @@ export function BudgetSetupWizard({
           <Button
             label={WIZARD.next}
             variant="outline"
-            disabled={adding}
+            disabled={locked}
             onPress={onComplete}
             testID={`${testID}-next`}
           />
