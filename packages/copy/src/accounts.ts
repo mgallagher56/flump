@@ -313,8 +313,12 @@ export const HISTORY = {
    * whatever the build's configuration, so the page says it even beside "Open the Flump website".
    */
   onWebsite: "Adding earlier months is on the Flump website for now.",
-  showChanges: "Show changes by account",
-  hideChanges: "Hide changes by account",
+  /** The one drawer under the chart: the changes by account, then the longer views. */
+  showDetails: "Show details",
+  /** Phone. */
+  hideDetails: "Hide details",
+  /** Web's heading over the changes table. */
+  changesTitle: "Changes by account",
   effectOnNetWorth: "Effect on net worth",
   owed: " (owed)",
   carriedForward: "Carried forward",

@@ -107,7 +107,9 @@ export const ImportsListPage: FC<ImportsListPageProps> = ({ batches }) => {
               </Td>
               <Td label="Outcome">{outcome(b)}</Td>
               <Td align="end" label="Action">
-                <Button asChild size="sm" variant={b.status === "staged" ? "primary" : "ghost"}>
+                {/* Every row has one, so none is the page's solid button: outlined where there is
+                    something to do, a link where there is only something to read. */}
+                <Button asChild size="sm" variant={b.status === "staged" ? "outline" : "link"}>
                   <Link
                     aria-label={`${b.status === "staged" ? "Review" : "View"} import received ${formatDate(b.createdAt)}`}
                     data-testid={`import-open-${b.batchId}`}

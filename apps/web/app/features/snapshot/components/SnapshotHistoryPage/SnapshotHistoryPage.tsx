@@ -10,7 +10,6 @@ import {
   recordedForSentence,
   sentences,
 } from "@flump/copy/accounts";
-import { FORECAST_COPY } from "@flump/copy/historyForecast";
 import { OVER_TIME } from "@flump/copy/historyOverTime";
 import {
   formatSnapshotHistoryCsv,
@@ -22,7 +21,7 @@ import {
   snapshotCsvFileName,
 } from "@flump/finance-engine";
 import type { CheckInAccountInput, NetWorthBasis } from "@flump/finance-engine";
-import { ChartLine } from "@flump/icons/web";
+import { ChartLine, WalletCards } from "@flump/icons/web";
 import {
   Button,
   CollapsibleDrawer,
@@ -57,9 +56,8 @@ import {
   NetWorthHistoryChart,
 } from "../NetWorthHistoryChart/NetWorthHistoryChart";
 import {
-  changesBody,
-  overTimeBody,
-  overTimeStack,
+  detailsBody,
+  detailsStack,
   downloadRow,
   flushLink,
   heroPromptLink,
@@ -142,8 +140,6 @@ const ForecastComparison = lazy(async () => {
 const HISTORY_COPY = {
   ...HISTORY,
   addEarlierMonths: HISTORY.webAddEarlierMonths,
-  showOverTime: OVER_TIME.show,
-  showForecast: FORECAST_COPY.show,
   startCheckIn: ACCOUNTS.startCheckIn,
   downloadSpreadsheet: OVER_TIME.downloadSpreadsheet,
 } as const;
@@ -189,7 +185,7 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
   const enoughForChart = recordedMonths >= MIN_CHART_MONTHS;
   // Where the money is held and what is owed, month by month (E30 v2): the same series as the
   // chart, so every month adds up to its net worth. Offered with the chart, from 3 recorded months,
-  // behind "Show what you own and owe over time".
+  // behind "Show details".
   const holdings = useMemo(
     () => selectHoldingsOverTime(series, accounts, leftOut),
     [series, accounts, leftOut],
@@ -269,7 +265,7 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
       ? recordedForSentence(latest.month, latest.netWorth)
       : "";
 
-  // The change by account sits behind one quiet drawer. The month-by-month view is the chart's
+  // The change by account sits in the page's one quiet drawer. The month-by-month view is the chart's
   // "Show data" table, so it is not repeated here.
   const changes =
     latest && previous && history.accountChanges.length > 0 ? (
@@ -397,54 +393,48 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
             </div>
           </PageSection>
 
-          {changes ? (
+          {/* Everything past the chart sits behind one quiet "Show details" (owner, 22 December
+              2026: it was a stack of three), so the page keeps to its figure budget of 6 while it is
+              closed (P1.3). The charts load when it opens. */}
+          {changes || showHoldings || showDebts || enoughForChart ? (
             <CollapsibleDrawer
-              className={changesBody()}
-              title={HISTORY_COPY.showChanges}
+              className={detailsBody()}
+              title={HISTORY_COPY.showDetails}
               variant="quiet"
             >
-              {changes}
-            </CollapsibleDrawer>
-          ) : null}
-
-          {/* Both over-time sections sit behind one quiet drawer (progressive disclosure), so the
-              page keeps to its figure budget of 6 with the drawers closed (P1.3). */}
-          {showHoldings || showDebts ? (
-            <CollapsibleDrawer
-              className={overTimeBody()}
-              title={HISTORY_COPY.showOverTime}
-              variant="quiet"
-            >
-              <Suspense fallback={null}>
-                <div className={overTimeStack()}>
+              <div className={detailsStack()}>
+                {changes ? (
+                  <PageSection
+                    icon={WalletCards}
+                    id="snapshot-changes"
+                    title={HISTORY_COPY.changesTitle}
+                    tone="neutral"
+                  >
+                    {changes}
+                  </PageSection>
+                ) : null}
+                <Suspense fallback={null}>
                   {showHoldings ? (
                     <HoldingsOverTimeSection currentMonth={currentMonth} holdings={holdings} />
                   ) : null}
                   {showDebts ? (
                     <DebtsOverTimeSection currentMonth={currentMonth} debts={debts} />
                   ) : null}
-                </div>
-              </Suspense>
-            </CollapsibleDrawer>
-          ) : null}
-
-          {/* Recorded against the estimate from saved rates (E30 v2 V4): from 3 recorded months,
-              closed, so the page keeps its number budget until it is opened. */}
-          {enoughForChart ? (
-            <CollapsibleDrawer
-              className={changesBody()}
-              title={HISTORY_COPY.showForecast}
-              variant="quiet"
-            >
-              <Suspense fallback={null}>
-                <ForecastComparison
-                  accountDetails={accountDetails}
-                  accounts={accounts}
-                  basis={basis}
-                  currentMonth={currentMonth}
-                  leftOut={leftOut}
-                />
-              </Suspense>
+                </Suspense>
+                <Suspense fallback={null}>
+                  {/* Recorded against the estimate from saved rates (E30 v2 V4): from 3 recorded
+                      months. */}
+                  {enoughForChart ? (
+                    <ForecastComparison
+                      accountDetails={accountDetails}
+                      accounts={accounts}
+                      basis={basis}
+                      currentMonth={currentMonth}
+                      leftOut={leftOut}
+                    />
+                  ) : null}
+                </Suspense>
+              </div>
             </CollapsibleDrawer>
           ) : null}
         </>

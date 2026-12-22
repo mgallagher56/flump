@@ -64,7 +64,7 @@ export const Trend: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getAllByText(/^Up £[\d,]+ since November 2025\./)[0]).toBeDefined();
-    const toggle = canvas.getByRole("button", { name: "Show changes by account" });
+    const toggle = canvas.getByRole("button", { name: "Show details" });
     await userEvent.click(toggle);
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(canvas.getByRole("columnheader", { name: "Effect on net worth" })).toBeDefined();
@@ -112,8 +112,8 @@ export const WithWorking: Story = {
 export const WithWorkingDark: Story = { ...WithWorking, globals: { theme: "dark" } };
 
 /**
- * A wider spread of accounts (E30 v2): below the net worth chart, behind "Show what you own and owe
- * over time" (opened here so visual regression covers it), where the money is held by group and
+ * A wider spread of accounts (E30 v2): below the net worth chart, behind "Show details" (
+ * opened here so visual regression covers it), where the money is held by group and
  * what is owed, both over the same months, with a carried gap and this month's saved balances.
  */
 export const HoldingsAndDebts: Story = {
@@ -125,7 +125,7 @@ export const HoldingsAndDebts: Story = {
   globals: { theme: "light" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const toggle = canvas.getByRole("button", { name: "Show what you own and owe over time" });
+    const toggle = canvas.getByRole("button", { name: "Show details" });
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(toggle);
     await expect(toggle).toHaveAttribute("aria-expanded", "true");

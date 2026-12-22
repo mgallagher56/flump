@@ -336,7 +336,7 @@ export interface NetWorthHistory {
   /** Web's "Download spreadsheet": the engine's file name and CSV of the charted months. */
   spreadsheet: { fileName: string; content: string };
   /**
-   * What "Show recorded against estimate" hands the engine (E30 v2 V4): each account with its
+   * What recorded against estimate hands the engine (E30 v2 V4): each account with its
    * saved rate and monthly amount, the months, the basis and what it leaves out.
    */
   forecastInput: Omit<SnapshotForecastInput, "startMonth">;

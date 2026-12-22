@@ -16,9 +16,6 @@ import type {
 import { formatMonth, pounds } from "./accounts.js";
 
 export const OVER_TIME = {
-  /** The quiet drawer over both sections. */
-  show: "Show what you own and owe over time",
-  hide: "Hide what you own and owe over time",
   /** The link under the chart. */
   downloadSpreadsheet: "Download spreadsheet",
   /** Phone, as the invoicing exports say it: the file or the share sheet failed. */

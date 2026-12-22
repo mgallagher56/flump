@@ -4,9 +4,14 @@ import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 /** A step dot's side, in points (web's `1.5` dots, doubled for the current one's width). */
 const DOT = 6;
 
+/** The tallest picture with its note, in points. */
+const ART_HEIGHT = 288;
+
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    root: { gap: theme.spacing["4"] },
+    // The root and the words fill the screen, so the buttons stay at its foot from one step to the
+    // next, as web's do (owner, 22 December 2026).
+    root: { flexGrow: 1, gap: theme.spacing["4"] },
     // The brand at the start, Skip at the end.
     bar: {
       flexDirection: "row",
@@ -16,9 +21,10 @@ export const createStyles = (theme: Theme) =>
       gap: theme.spacing["2"],
     },
     brand: { flexDirection: "row", alignItems: "center", gap: theme.spacing["2"] },
-    art: { alignItems: "center", justifyContent: "center" },
+    // One height for the pictures, so the words under them start at one place.
+    art: { minHeight: ART_HEIGHT, alignItems: "center", justifyContent: "center" },
     logo: { paddingVertical: theme.spacing["8"] },
-    words: { gap: theme.spacing["3"] },
+    words: { flexGrow: 1, gap: theme.spacing["3"] },
     counter: { flexDirection: "row", alignItems: "center", gap: theme.spacing["2"] },
     dots: { flexDirection: "row", alignItems: "center", gap: theme.spacing["1"] },
     dot: {
@@ -44,7 +50,8 @@ export const createStyles = (theme: Theme) =>
       flexWrap: "wrap",
       justifyContent: "flex-end",
       gap: theme.spacing["3"],
-      marginTop: theme.spacing["2"],
+      marginTop: "auto",
+      paddingTop: theme.spacing["2"],
     },
     next: { flexGrow: 1 },
   });

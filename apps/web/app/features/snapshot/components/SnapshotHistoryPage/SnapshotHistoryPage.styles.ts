@@ -13,18 +13,13 @@ export const sectionStack = cva({
   },
 });
 
-/** The quiet drawer holding the change by account. */
-export const changesBody = cva({
+/** The one quiet drawer under the chart. */
+export const detailsBody = cva({
   base: { minWidth: 0 },
 });
 
-/** The quiet drawer holding where your money is held and debts over time. */
-export const overTimeBody = cva({
-  base: { minWidth: 0 },
-});
-
-/** The two over-time sections inside that drawer, spaced as page sections are. */
-export const overTimeStack = cva({
+/** The sections inside it, spaced as page sections are. */
+export const detailsStack = cva({
   base: { display: "flex", flexDirection: "column", gap: "page.section", minWidth: 0 },
 });
 

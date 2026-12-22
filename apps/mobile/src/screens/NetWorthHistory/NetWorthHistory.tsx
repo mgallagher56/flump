@@ -20,7 +20,7 @@ import {
 import { FORECAST_COPY } from "@flump/copy/historyForecast";
 import { OVER_TIME } from "@flump/copy/historyOverTime";
 import { useContext, useMemo, useState } from "react";
-import { Linking } from "react-native";
+import { Linking, View } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { ChartFigure, SAID_BY_CHART } from "../../components/ChartFigure/ChartFigure";
 import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/CollapsibleDrawer";
@@ -237,6 +237,10 @@ function Loaded({
   const basisText = basisSentence(history.leftOut);
   const { wide } = usePageLayout();
   const { comparison, latestRecorded, previousRecorded } = history;
+  const changesMonths =
+    latestRecorded && previousRecorded && history.accountChanges.length > 0
+      ? { latest: latestRecorded.month, previous: previousRecorded.month }
+      : null;
   const enoughForChart = history.recordedMonths >= MIN_CHART_MONTHS;
   const showHoldings = enoughForChart && history.holdings.groups.length > 0;
   const showDebts = enoughForChart && history.debts.groups.length > 0;
@@ -358,58 +362,48 @@ function Loaded({
           testID="history-months"
         />
       </CollapsibleDrawer>
-      {latestRecorded && previousRecorded && history.accountChanges.length > 0 ? (
+      {/* Everything past the chart sits in one quiet "Show details", as on web, so the page keeps
+          its figure budget while it is closed (owner, 22 December 2026: it was a stack of three). */}
+      {changesMonths || showHoldings || showDebts || enoughForChart ? (
         <CollapsibleDrawer
-          label={HISTORY.showChanges}
-          openLabel={HISTORY.hideChanges}
-          testID="history-changes"
+          label={HISTORY.showDetails}
+          openLabel={HISTORY.hideDetails}
+          testID="history-details"
         >
-          <DataList
-            caption={changeByAccountCaption(previousRecorded.month, latestRecorded.month)}
-            rows={history.accountChanges.map((c) => ({
-              id: c.accountId,
-              label: `${c.name}${c.isLiability ? HISTORY.owed : ""}`,
-              figure: formatSignedChange(c.effect),
-              spoken: spokenChange(c.effect),
-              // Web's latest-month column: the balance as saved, a debt as the amount owed.
-              detail: { label: formatMonth(latestRecorded.month), figure: pounds(c.current) },
-              note: c.carried ? HISTORY.carriedForward : historySourceLabel(c.currentSource),
-            }))}
-            testID="history-change-rows"
-          />
-        </CollapsibleDrawer>
-      ) : null}
-      {/* Both over-time sections behind one quiet drawer, from three recorded months (web's
-          "Show what you own and owe over time"), so the page keeps its figure budget. */}
-      {showHoldings || showDebts ? (
-        <CollapsibleDrawer
-          label={OVER_TIME.show}
-          openLabel={OVER_TIME.hide}
-          testID="history-over-time"
-        >
-          {showHoldings ? (
-            <OverTimeSection
-              {...holdingsSection(history.holdings, history.currentMonth)}
-              testID="history-holdings"
-            />
-          ) : null}
-          {showDebts ? (
-            <OverTimeSection
-              {...debtsSection(history.debts, history.currentMonth)}
-              testID="history-debts"
-            />
-          ) : null}
-        </CollapsibleDrawer>
-      ) : null}
-      {/* Recorded against the estimate from saved rates (web's E30 v2 V4): from three recorded
-          months, closed, so the page keeps its figure budget until it is opened. */}
-      {enoughForChart ? (
-        <CollapsibleDrawer
-          label={FORECAST_COPY.show}
-          openLabel={FORECAST_COPY.hide}
-          testID="history-forecast"
-        >
-          <ForecastComparison input={history.forecastInput} testID="history-forecast-body" />
+          <View style={styles.details}>
+            {changesMonths ? (
+              <DataList
+                caption={changeByAccountCaption(changesMonths.previous, changesMonths.latest)}
+                rows={history.accountChanges.map((c) => ({
+                  id: c.accountId,
+                  label: `${c.name}${c.isLiability ? HISTORY.owed : ""}`,
+                  figure: formatSignedChange(c.effect),
+                  spoken: spokenChange(c.effect),
+                  // Web's latest-month column: the balance as saved, a debt as the amount owed.
+                  detail: { label: formatMonth(changesMonths.latest), figure: pounds(c.current) },
+                  note: c.carried ? HISTORY.carriedForward : historySourceLabel(c.currentSource),
+                }))}
+                testID="history-change-rows"
+              />
+            ) : null}
+            {showHoldings ? (
+              <OverTimeSection
+                {...holdingsSection(history.holdings, history.currentMonth)}
+                testID="history-holdings"
+              />
+            ) : null}
+            {showDebts ? (
+              <OverTimeSection
+                {...debtsSection(history.debts, history.currentMonth)}
+                testID="history-debts"
+              />
+            ) : null}
+            {/* Recorded against the estimate from saved rates (web's E30 v2 V4): from three
+              recorded months. */}
+            {enoughForChart ? (
+              <ForecastComparison input={history.forecastInput} testID="history-forecast-body" />
+            ) : null}
+          </View>
         </CollapsibleDrawer>
       ) : null}
     </>

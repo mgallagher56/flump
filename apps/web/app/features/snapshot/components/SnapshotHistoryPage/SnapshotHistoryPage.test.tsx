@@ -148,11 +148,9 @@ describe("sentences", () => {
   });
 });
 
-/** Opens the quiet drawer that holds where your money is held and debts over time. */
+/** Opens the page's one quiet drawer. */
 const openOverTime = async () => {
-  await userEvent.click(
-    screen.getByRole("button", { name: "Show what you own and owe over time" }),
-  );
+  await userEvent.click(screen.getByRole("button", { name: "Show details" }));
   await settleOverTime();
 };
 
@@ -333,7 +331,7 @@ describe("SnapshotHistoryPage", () => {
     expect(screen.queryByText(/Next check-in/)).toBeNull();
     expectPageRules(container, { maxFigures: 6, projectionNotices: 0 });
     // One quiet drawer, no tabs, holding each account's effect on net worth.
-    await userEvent.click(screen.getByRole("button", { name: "Show changes by account" }));
+    await userEvent.click(screen.getByRole("button", { name: "Show details" }));
     expect(screen.queryByRole("tab")).toBeNull();
     const mortgage = screen.getByRole("rowheader", { name: "Mortgage (owed)" }).closest("tr");
     // The mortgage fell by £500, which raised net worth by £500.
@@ -376,7 +374,7 @@ describe("SnapshotHistoryPage", () => {
 
     // The change by account sits behind one quiet drawer; no "By month" tab (the chart's "Show
     // data" table already lists every month).
-    const toggle = screen.getByRole("button", { name: "Show changes by account" });
+    const toggle = screen.getByRole("button", { name: "Show details" });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     await userEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
@@ -392,9 +390,9 @@ describe("SnapshotHistoryPage", () => {
       row(MORTGAGE, 2026, 10, -8500),
     ];
 
-    it("keeps both sections behind one closed quiet drawer, inside the figure budget", async () => {
+    it("keeps both sections behind the closed drawer, inside the figure budget", async () => {
       const { container } = renderPage({ accountDetails: [...TREND, ...owedRows] });
-      const toggle = screen.getByRole("button", { name: "Show what you own and owe over time" });
+      const toggle = screen.getByRole("button", { name: "Show details" });
       expect(toggle.getAttribute("aria-expanded")).toBe("false");
       expect(
         screen.queryByRole("region", { name: "Where your money is held over time" }),
@@ -436,11 +434,10 @@ describe("SnapshotHistoryPage", () => {
       expect(document.getElementById("debts-total")?.textContent).toBe("£8,500");
     });
 
-    it("shows neither section with two recorded months", () => {
+    it("shows neither section with two recorded months", async () => {
       renderPage({ accountDetails: [...TREND.slice(0, 2), ...owedRows.slice(0, 2)] });
-      expect(
-        screen.queryByRole("button", { name: "Show what you own and owe over time" }),
-      ).toBeNull();
+      await openOverTime();
+      expect(screen.getByRole("region", { name: "Changes by account" })).toBeDefined();
       expect(
         screen.queryByRole("region", { name: "Where your money is held over time" }),
       ).toBeNull();
@@ -467,13 +464,14 @@ describe("SnapshotHistoryPage", () => {
   });
 
   it("keeps recorded against the estimate behind a closed drawer from three recorded months", async () => {
-    // Two recorded months: no drawer.
+    // Two recorded months: not in the drawer.
     const { unmount } = renderPage({ accountDetails: TREND.slice(0, 2) });
-    expect(screen.queryByRole("button", { name: "Show recorded against estimate" })).toBeNull();
+    await openOverTime();
+    expect(screen.queryByTestId("snapshot-forecast")).toBeNull();
     unmount();
 
     const { container } = renderPage({ accountDetails: TREND });
-    const toggle = screen.getByRole("button", { name: "Show recorded against estimate" });
+    const toggle = screen.getByRole("button", { name: "Show details" });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByTestId("snapshot-forecast")).toBeNull();
     expectPageRules(container, { maxFigures: 6, projectionNotices: 0 });

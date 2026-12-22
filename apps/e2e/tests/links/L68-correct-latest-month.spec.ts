@@ -41,7 +41,7 @@ test("L68 correcting the latest recorded month also corrects today's balance", a
     // History shows the corrected figure for last month, in the change by account table.
     await page.goto("/app/accounts/history");
     await waitForHydration(page);
-    await page.getByRole("button", { name: "Show changes by account" }).click();
+    await page.getByRole("button", { name: "Show details", exact: true }).click();
     const changes = page.getByTestId("snapshot-change-accounts");
     await expect(changes.locator("caption")).toContainText(
       `${monthLabel(lastMonth)} to ${monthLabel(monthKey(seedNow(), 0))}`,
