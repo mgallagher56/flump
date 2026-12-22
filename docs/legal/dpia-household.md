@@ -2,7 +2,7 @@
 
 > **DRAFT v0.1, written by an AI model, not legal advice; for the owner to sign, then solicitor review.**
 >
-> This document was written on 25 November 2026 by Claude Fable (an AI model) from the plan [`E34-shared-finances-research.md`](../audit/plans/E34-shared-finances-research.md), [`data-map.md`](./data-map.md), [`ropa.md`](./ropa.md) and the legislation listed in section 13. It has not been reviewed by a solicitor, by a specialist charity or by the owner. A separate AI reviewer read it; its verdict is in section 12 and is not a legal opinion. **This draft was written from the plan, not from code.** On 25 November 2026 the owner chose "Build it gated now": C3 is being built in another lane behind a switch that is off by default. The switch stays off until the charity review, the signed DPIA and the approved help line wording exist, and only the owner turns it on. Every statement about how the feature works describes the plan, and must be re-checked against the code before this document is signed.
+> This document was written on 25 November 2026 by Claude Fable (an AI model) from the plan [`E34-shared-finances-research.md`](../audit/plans/E34-shared-finances-research.md), [`data-map.md`](./data-map.md), [`ropa.md`](./ropa.md) and the legislation listed in section 13. No solicitor or specialist charity has reviewed any of it. The owner has not reviewed sections 0 to 11, and has approved addenda 12A and 12B only (section 12). A separate AI reviewer read it; its verdict is in section 12 and is not a legal opinion. **This draft was written from the plan, not from code.** On 25 November 2026 the owner chose "Build it gated now": C3 is being built in another lane behind a switch that is off by default. The switch stays off until the charity review, the signed DPIA and the approved help line wording exist, and only the owner turns it on. Every statement about how the feature works describes the plan, and must be re-checked against the code before this document is signed.
 
 Decisions: open. The owner decisions in section 11 are not answered here.
 
@@ -324,6 +324,8 @@ The combined block carries the two incomes added together per case and a flag th
 - **A3.** The phone app has the same view, target and switch. They work online only, and the household's answers are never written to the phone's offline copy.
 - **A4.** The help line (G10) was removed from the household screens on 22 December 2026 (owner), so it is not a safeguard for this addendum. The owner has not yet said what replaces it.
 
+**Clarification, 22 December 2026, added after the approval and not part of it.** The two countries Flump knows, the UK and Ireland, use different currencies. So a household with one member in each is a two-currency household, and gets the currency message, not a silent gap (A2). The silent gap appears only when a member outside the UK shares with someone in the same currency.
+
 ## 12B. Addendum: C6 income comparison for the Child Benefit charge (approved by the owner)
 
 > **AI draft, 21 December 2026, written by Claude (an AI model) from the C6 backend code behind the off switch. Approved by the owner on 22 December 2026 with corrections B1 to B6 below (section 12, "Addenda").** Not reviewed by a solicitor or the specialist charity. The approval covers this addendum only, not the rest of this document.
@@ -348,6 +350,12 @@ The combined block carries the two incomes added together per case and a flag th
 - **B4.** Each income is worked out from the member's saved employment type, salary, pension and region. Student loan plans are read with them and do not change it. Other income, such as rent or savings interest, is not counted, so the answer can be wrong for a member who has it. A member who is not saved as employed gives an empty answer.
 - **B5.** The answer is also empty when either member lives outside the UK. A household in two currencies gets no comparison.
 - **B6.** The switch and the answer are also on the phone app, online only, and never written to its offline copy. The help line (G10) was removed on 22 December 2026 (owner), so it is not a safeguard for this addendum.
+
+**Clarifications, 22 December 2026, added after the approval and not part of it.**
+
+- The two countries Flump knows, the UK and Ireland, use different currencies, and a member must leave the household before moving to a country with the other currency. So, in practice, an answer that turns empty within 30 days tells the other member that this member switched the comparison off (B2, B5).
+- A missing salary empties the answer only when it is next worked out, not within the 30 days.
+- "At once and silent" above means unannounced. Stopping can still be noticed (B2).
 
 ## 13. Sources read on 25 November 2026
 
