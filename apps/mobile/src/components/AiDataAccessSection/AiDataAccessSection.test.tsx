@@ -1,5 +1,6 @@
 import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { Alert } from "react-native";
+import { CountryContext } from "../../country/ukRules";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { AiDataAccessSection } from "./AiDataAccessSection";
 import type { AiDataAccessSectionProps } from "./AiDataAccessSection";
@@ -37,6 +38,22 @@ describe("AiDataAccessSection", () => {
     expect(isOn("Budget")).toBe(false);
     expect(isOn("Show names and details")).toBe(false);
     expect(saveButton().props.accessibilityState?.disabled).toBe(true);
+  });
+
+  it("names the tax code in the UK and not outside it", async () => {
+    const line = "Your income, tax code and other details from your profile.";
+    await renderSection(aiDataAccessSectionStates.nothingShared);
+    expect(screen.getByText(line)).toBeOnTheScreen();
+    await screen.unmount();
+    await render(
+      <CountryContext.Provider value="IE">
+        <ThemeProvider scheme="light">
+          <AiDataAccessSection {...aiDataAccessSectionStates.nothingShared} />
+        </ThemeProvider>
+      </CountryContext.Provider>,
+    );
+    expect(screen.getByText("Your income and other details from your profile.")).toBeOnTheScreen();
+    expect(screen.queryByText(line)).toBeNull();
   });
 
   it("saves the whole choice in settings order and says so", async () => {

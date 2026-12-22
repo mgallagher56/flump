@@ -1,3 +1,4 @@
+import { usesUkRules } from "./countries.js";
 import type { FigureWorking } from "./figure-working.js";
 import { selectBudgetFigures } from "./picture/budget-figures.js";
 import { budgetEntryFromRow } from "./picture/budget-rows.js";
@@ -355,7 +356,9 @@ export function selectHomeStripFromRows(rows: HomeStripRows): HomeStrip {
       savedRows: saved,
     }),
     consumerDebt: selectConsumerDebtTotal(snapshot),
-    consumerDebtWorking: buildConsumerDebtWorking(snapshot),
+    consumerDebtWorking: buildConsumerDebtWorking(snapshot, {
+      ukRules: usesUkRules(rows.profile?.country),
+    }),
     pensionPot: pensionPots ? pensionPots.total : null,
     pensionPotWorking: pensionPots ? pensionPots.working : null,
     takeHomeRates: budgetCountsWorkedOutTakeHome(figures.takeHome, figures.linked.rows)

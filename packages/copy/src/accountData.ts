@@ -31,10 +31,11 @@ export const WEB_DELETE = {
   trigger: "Delete account",
   confirmTitle: "Delete your account?",
   listIntro: "This deletes the following for good:",
-  list: [
+  /** Outside the UK there are no tax records, only what was added before a move, so the line fits both. */
+  list: (ukRules: boolean): ReadonlyArray<string> => [
     "Your profile and settings",
     "Your accounts and their balance history",
-    "Your budget, savings and tax records",
+    ukRules ? "Your budget, savings and tax records" : "Your budget, savings and other records",
     "Your check-ins and any imports not yet finished",
     "Your AI connections and their activity log",
     "Your sign-in",
@@ -56,15 +57,16 @@ export const WEB_DELETE = {
  */
 export const WEB_RESET = {
   heading: "Delete your financial data",
-  description:
-    "This deletes your accounts and balances, budget entries and tax records. You then set up Flump again.",
+  /** Outside the UK, records added before a move go too, named without UK tax words. */
+  description: (ukRules: boolean) =>
+    `This deletes your accounts and balances, budget entries and ${ukRules ? "tax" : "other"} records. You then set up Flump again.`,
   trigger: "Delete all data",
   confirmTitle: "Delete all your financial data?",
   listIntro: "This deletes the following for good:",
-  list: [
+  list: (ukRules: boolean): ReadonlyArray<string> => [
     "All accounts and their balance history",
     "All budget entries and recurring rules",
-    "All income and cost records by tax year",
+    ukRules ? "All income and cost records by tax year" : "All income and cost records",
     "Your property, salary and savings details",
   ],
   final: "This cannot be undone. Your sign-in stays, and you set up Flump again.",

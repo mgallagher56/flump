@@ -118,10 +118,19 @@ export function selectNetWorth(snapshot: PortfolioSnapshot, basis: NetWorthBasis
   };
 }
 
+/**
+ * What a consumer debt total leaves out. Outside the UK student loans are not an account type, so
+ * they are named only while one saved before a move is still there.
+ */
+export const consumerDebtLeavesOut = (snapshot: PortfolioSnapshot, ukRules: boolean): string =>
+  ukRules || snapshot.getTotalStudentLoans() > 0
+    ? "Student loans and mortgages are left out."
+    : "Mortgages are left out.";
+
 /** Working for Home and Debt "What you owe" (consumer debt plus overdrawn current accounts). */
 export function buildConsumerDebtWorking(
   snapshot: PortfolioSnapshot,
-  figureLabel = "what you owe",
+  { ukRules = true }: { ukRules?: boolean } = {},
 ): FigureWorking | null {
   const resolved = snapshot.getResolvedAccounts();
   const entries = resolved
@@ -142,7 +151,7 @@ export function buildConsumerDebtWorking(
   const hasJoint = entries.some((entry) => entry.account.sharePercent < 100);
   return {
     kind: "sum",
-    figureLabel,
+    figureLabel: "what you owe",
     parts: entries.map((entry) => ({
       labelKey: entry.account.id,
       label: entry.label,
@@ -152,7 +161,7 @@ export function buildConsumerDebtWorking(
     total,
     resultLabel: "you owe in total",
     notes: [
-      "Student loans and mortgages are left out.",
+      consumerDebtLeavesOut(snapshot, ukRules),
       ...(hasJoint ? ["Joint accounts count your share only."] : []),
     ],
   };
@@ -172,7 +181,10 @@ export function selectConsumerDebtTotal(snapshot: PortfolioSnapshot): number | n
 }
 
 /** Debt totals. Consumer debt is the one "total debt" figure every page shows. */
-export function selectDebtTotals(snapshot: PortfolioSnapshot): DebtTotals {
+export function selectDebtTotals(
+  snapshot: PortfolioSnapshot,
+  { ukRules = true }: { ukRules?: boolean } = {},
+): DebtTotals {
   const debts = snapshot.toDebtItems();
   return {
     consumerDebt: snapshot.getTotalConsumerDebt(),
@@ -181,7 +193,9 @@ export function selectDebtTotals(snapshot: PortfolioSnapshot): DebtTotals {
     debtCount: debts.length,
     monthlyMinimums: Math.round(debts.reduce((s, d) => s + (d.minimumPayment ?? 0), 0) * 100) / 100,
     minimumsEstimated: debts.some((d) => d.minimumPaymentEstimated === true),
-    consumerDebtWorking: FIGURE_WORKINGS_BUILT ? buildConsumerDebtWorking(snapshot) : null,
+    consumerDebtWorking: FIGURE_WORKINGS_BUILT
+      ? buildConsumerDebtWorking(snapshot, { ukRules })
+      : null,
   };
 }
 

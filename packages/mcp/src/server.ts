@@ -63,8 +63,8 @@ export interface CreateMcpServerOptions {
    */
   isToolAvailable?: (toolName: string) => boolean;
   /**
-   * Whether Flump's UK rules apply to the user. False leaves out the tools built on them and the
-   * saved UK answers in get_profile_and_plan. Absent: they apply, as for an unknown country.
+   * Whether Flump's UK rules apply to the user. False leaves out the tools built on them, what the
+   * prompts and the data dictionary say of them, and the saved UK answers in get_profile_and_plan. Absent: they apply, as for an unknown country.
    */
   ukRules?: boolean;
 }
@@ -114,9 +114,14 @@ export function createFlumpMcpServer(options: CreateMcpServerOptions): McpServer
   const scoped = withScopeEnforcement(withPrimitiveAudit(server, context), options.token.scopes);
 
   // Resource: the data dictionary, behind the scope facade.
-  registerSchemaResource(scoped, available);
+  registerSchemaResource(scoped, available, ukRules);
   // Prompts (re-plan PR D), behind the scope facade like the resource, while their set is on.
-  registerImportPrompts(scoped, undefined, (name) => isPromptInDataAccess(dataAccess, name));
+  registerImportPrompts(
+    scoped,
+    undefined,
+    (name) => isPromptInDataAccess(dataAccess, name),
+    ukRules,
+  );
 
   // Defined tools do their own scope check, so they take the raw server, not `scoped`.
   for (const tool of FLUMP_TOOLS) {

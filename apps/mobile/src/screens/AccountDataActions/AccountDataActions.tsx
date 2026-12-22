@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { ExportDataSection } from "../../components/ExportDataSection/ExportDataSection";
 import { Text } from "../../components/Text/Text";
+import { useUkRules } from "../../country/ukRules";
 import { useExportData } from "../../features/account-data/useAccountData";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./AccountDataActions.styles";
@@ -38,6 +39,7 @@ export function AccountDataActions({
 }: AccountDataActionsProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const ukRules = useUkRules();
   const exportData = useExportData();
   const disabled = offline || !exportData.available;
   const quiet = layout === "quiet";
@@ -54,7 +56,7 @@ export function AccountDataActions({
           <Text accessibilityRole="header" textStyle="heading.sm">
             {WEB_RESET.heading}
           </Text>
-          <Text color="secondary">{WEB_RESET.description}</Text>
+          <Text color="secondary">{WEB_RESET.description(ukRules)}</Text>
           <View style={styles.fit}>
             <Button
               label={WEB_RESET.trigger}

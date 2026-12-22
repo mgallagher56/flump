@@ -487,7 +487,7 @@ const sources =
       return [{ household_id: HOUSEHOLD, retirement_target_yearly_gbp: target }];
     }
     if (sql.includes(`"shares_retirement_estimate" = true`)) {
-      return sharers.map((user_id) => ({ user_id }));
+      return sharers.map((user_id) => ({ user_id, country: null }));
     }
     return [];
   };
@@ -825,6 +825,7 @@ const householdOf =
               user_id: VIEWER,
               slot: state.viewerSlot,
               shares_income_comparison: state.mine,
+              country: null,
             },
           ]),
       ...(state.theirs === null
@@ -835,6 +836,7 @@ const householdOf =
               user_id: OTHER,
               slot: 3 - state.viewerSlot,
               shares_income_comparison: state.theirs,
+              country: null,
             },
           ]),
     ];

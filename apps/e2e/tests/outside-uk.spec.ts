@@ -33,7 +33,7 @@ const UK_ONLY_PAGES = [
 
 /** Words and signs that belong to UK money rules, so none may show on a page open elsewhere. */
 const UK_WORDS =
-  /£|GBP|\bISAs?\b|\bLISA\b|\bSIPP\b|\bHMRC\b|GOV\.UK|MoneyHelper|National Insurance|Self Assessment|State Pension|Personal Allowance|student loan|council tax|stamp duty|tax year|buy-to-let/i;
+  /£|GBP|\bISAs?\b|\bLISA\b|\bSIPP\b|\bHMRC\b|GOV\.UK|MoneyHelper|National Insurance|Self Assessment|State Pension|Personal Allowance|student loan|council tax|stamp duty|tax year|tax records?|tax code|tax receipts|buy-to-let/i;
 
 /**
  * The open pages, each with figures worked out by hand from the persona (MOVED_TO_IRELAND):
@@ -58,6 +58,7 @@ const OPEN_PAGES: ReadonlyArray<{ path: string; shows: ReadonlyArray<string> }> 
   { path: "/app/profile", shows: ["Your budget uses your take-home pay."] },
   { path: "/app/settings?tab=general", shows: ["Property and mortgage"] },
   { path: "/app/settings?tab=connect-ai", shows: ["What AI can use"] },
+  { path: "/app/settings?tab=data", shows: ["Delete your financial data"] },
 ];
 
 async function open(page: Page, path: string) {

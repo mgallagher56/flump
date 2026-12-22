@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
+import { OutsideUk } from "~/testUtils/outsideUk";
 import type { RolloutFeatures } from "~/utils/rollout";
 import { CHECKOUT_FAILED, PlusPage } from "./PlusPage";
 
@@ -49,6 +50,20 @@ describe("<PlusPage />", () => {
     // Nothing is offered for payment until an option is chosen.
     expect(screen.queryByTestId("plus-key-terms")).toBeNull();
     expect(screen.queryByRole("button", { name: "Continue to payment" })).toBeNull();
+  });
+
+  it("leaves tax receipts out outside the UK, where no page takes one, and keeps the rest", () => {
+    withFeatures(
+      ["plus"],
+      <OutsideUk>
+        <PlusPage entitlements={FREE} onCheckout={vi.fn()} />
+      </OutsideUk>,
+    );
+    const facts = [...screen.getByTestId("plus-facts").children].map((li) => li.textContent);
+    expect(facts).toEqual([
+      "Connect AI: connect an AI assistant to Flump.",
+      "No monthly limit on issuing invoices. On Flump you can issue 3 a month.",
+    ]);
   });
 
   it("shows the chosen option's signed key terms, and the button opens only once ticked", () => {

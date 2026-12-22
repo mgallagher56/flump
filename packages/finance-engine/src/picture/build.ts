@@ -152,10 +152,10 @@ export function buildFinancialPicture(
   const { takeHome, housingPayment, linked } = figures;
   const budget = linked.rows;
   const safeToSpend = selectSafeToSpend(takeHome, budget, snapshot);
-  const debt = selectDebtTotals(snapshot);
-  const isa = selectIsaAllowanceDetails(input.accounts, asOf);
   // Outside the UK no figure is worked out from UK rules, whatever was saved while in the UK.
   const ukRules = input.profile.ukRules !== false;
+  const debt = selectDebtTotals(snapshot, { ukRules });
+  const isa = selectIsaAllowanceDetails(input.accounts, asOf);
   const pensionPots = selectPensionPotsTotal(snapshot);
   return {
     takeHome,
@@ -188,7 +188,7 @@ export function buildFinancialPicture(
         })
       : figureUnknown([], "not-set"),
     savings: selectSavingsTotals(snapshot),
-    debtSummary: selectDebtSummary(snapshot, asOf),
+    debtSummary: selectDebtSummary(snapshot, asOf, { ukRules }),
     consumerDebtTotal: selectConsumerDebtTotal(snapshot),
     consumerDebtWorking: debt.consumerDebtWorking,
     isaAllowanceUsed: ukRules ? isa.used : null,

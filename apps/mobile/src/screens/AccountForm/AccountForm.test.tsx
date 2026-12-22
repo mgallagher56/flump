@@ -1177,4 +1177,23 @@ describe("AccountForm outside the UK", () => {
     expect(shown("account-form-kind-option-easy_access")).toBe(true);
     expect(screen.queryByText(/ISA/)).toBeNull();
   });
+
+  it("a joint account made a pension names no ISA", async () => {
+    const h = household();
+    const id = h.idOf("Credit card");
+    const api = fakeApi(
+      routes(h, {
+        "GET /user-profile": () => ({ ...h.profile, country: "IE", partnerMode: true }),
+        "GET /accounts": () =>
+          h.accounts.map((a) =>
+            a.id === id ? { ...a, type: "Saving", ownership: "joint", sharePercent: 50 } : a,
+          ),
+      }),
+    );
+    await form(api, { kind: "edit", id });
+    await choose("account-form-type", "Pension");
+    expect(screen.getByTestId("account-form-becomes-sole")).toHaveTextContent(
+      "A pension is held in one name, so this account will be saved as sole.",
+    );
+  });
 });

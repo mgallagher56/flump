@@ -17,6 +17,7 @@ import {
   statusText,
 } from "~/features/settings/settings.styles";
 import { useNavigateOrLoad } from "~/hooks/useNavigateOrLoad";
+import { useUkRules } from "~/hooks/useUkRules";
 import {
   RESET_FINANCIAL_DATA_CONFIRMATION,
   RecentLoginRequiredError,
@@ -32,6 +33,7 @@ const RESET_FAILED_MESSAGE = WEB_RESET.failed;
 
 export const DataTab: FC = () => {
   const { resetFinancialData } = useUserProfile();
+  const ukRules = useUkRules();
   const { status: deleteStatus, submit: handleDeleteAccount } = useDeleteAccount();
 
   const navigate = useNavigateOrLoad();
@@ -96,7 +98,7 @@ export const DataTab: FC = () => {
 
       <PageSection
         className={compactSection()}
-        description={WEB_RESET.description}
+        description={WEB_RESET.description(ukRules)}
         headingId="reset-data-heading"
         icon={Eraser}
         id="settings-reset-data"
@@ -141,7 +143,7 @@ export const DataTab: FC = () => {
           <div className={dialogBody()}>
             <span>{WEB_RESET.listIntro}</span>
             <ul className={wipeList()}>
-              {WEB_RESET.list.map((item) => (
+              {WEB_RESET.list(ukRules).map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>

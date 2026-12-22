@@ -93,6 +93,23 @@ describe("selectDebtSummary", () => {
   });
 });
 
+describe("selectDebtSummary: what the total leaves out", () => {
+  const debt = { id: "c", name: "Card", type: "Credit Card", balance: -100 };
+  const loan = { id: "s", name: "Old loan", type: "Student Loan", balance: -9000 };
+  const notes = (accounts: Parameters<typeof snap>[0], ukRules?: boolean) =>
+    selectDebtSummary(snap(accounts), AS_OF, { ukRules })?.workings?.totalDebt.notes;
+
+  it("names student loans in the UK, and by default", () => {
+    expect(notes([debt], true)).toEqual(["Student loans and mortgages are left out."]);
+    expect(notes([debt])).toEqual(["Student loans and mortgages are left out."]);
+  });
+
+  it("names mortgages only outside the UK, unless a student loan is still saved", () => {
+    expect(notes([debt], false)).toEqual(["Mortgages are left out."]);
+    expect(notes([debt, loan], false)).toEqual(["Student loans and mortgages are left out."]);
+  });
+});
+
 describe("selectDebtSummary: edges", () => {
   it("is null when the only debt account has a £0 balance", () => {
     expect(

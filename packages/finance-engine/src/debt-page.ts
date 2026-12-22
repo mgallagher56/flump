@@ -1,5 +1,6 @@
 import { selectBudgetPageFromRows } from "./budget-page.js";
 import type { BudgetPageRows } from "./budget-page.js";
+import { usesUkRules } from "./countries.js";
 import {
   buildDebtFreeDateWorking,
   buildDebtMinimumsWorking,
@@ -417,7 +418,9 @@ export function selectDebtPageFromRows(rows: DebtPageRows): DebtPage {
     budgetEntries: rows.budgetEntries,
     today: rows.today,
   }).budget;
-  const debtTotals = selectDebtTotals(snapshot);
+  const debtTotals = selectDebtTotals(snapshot, {
+    ukRules: usesUkRules(rows.profile?.country),
+  });
   return {
     ...selectDebtPage({
       debts,

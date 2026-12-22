@@ -21,6 +21,7 @@ import {
   plusPriceLine,
 } from "~/features/plus/plusPlans";
 import { usePlusOn } from "~/features/plus/usePlusOn";
+import { useUkRules } from "~/hooks/useUkRules";
 import {
   factList,
   keyTerms,
@@ -59,6 +60,7 @@ export const PlusPage: FC<PlusPageProps> = ({
   outcome = null,
 }) => {
   const plusOn = usePlusOn();
+  const ukRules = useUkRules();
   const [plan, setPlan] = useState<BillingPlan | null>(null);
   const [ticked, setTicked] = useState(false);
   if (!plusOn) {
@@ -88,10 +90,13 @@ export const PlusPage: FC<PlusPageProps> = ({
             No monthly limit on issuing invoices. On Flump you can issue {FREE_INVOICES_PER_MONTH} a
             month.
           </li>
-          <li>
-            No yearly limit on tax receipts. On Flump you can attach {FREE_RECEIPTS_PER_TAX_YEAR}{" "}
-            each tax year.
-          </li>
+          {/* Receipts belong to Self Assessment, which is only for the UK. */}
+          {ukRules ? (
+            <li>
+              No yearly limit on tax receipts. On Flump you can attach {FREE_RECEIPTS_PER_TAX_YEAR}{" "}
+              each tax year.
+            </li>
+          ) : null}
         </ul>
         <p className={plusNote()}>
           Everything else in Flump stays free. Exporting and deleting your data is always free.

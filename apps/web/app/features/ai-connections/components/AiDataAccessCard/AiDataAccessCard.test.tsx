@@ -1,8 +1,9 @@
 import { AI_DATA_SETS } from "@flump/api-contract";
 import type { AiDataAccessResponse } from "@flump/api-contract";
 import { ToastProvider } from "@repo/ui";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { OutsideUk } from "~/testUtils/outsideUk";
 import { AiDataAccessCard } from "./AiDataAccessCard";
 
 const NOTHING: AiDataAccessResponse = {
@@ -51,6 +52,28 @@ describe("<AiDataAccessCard />", () => {
     ).toBeDefined();
     expect(detailsSwitch().checked).toBe(false);
     expect(screen.getByTestId<HTMLButtonElement>("ai-data-access-save").disabled).toBe(true);
+  });
+
+  it("names the tax code in the UK and not outside it", () => {
+    const line = "Your income, tax code and other details from your profile.";
+    renderCard();
+    expect(screen.getByText(line)).toBeDefined();
+    cleanup();
+    render(
+      <OutsideUk>
+        <ToastProvider>
+          <AiDataAccessCard
+            access={NOTHING}
+            offeredSets={["accounts", "profile"]}
+            status="ready"
+            onReload={vi.fn()}
+            onSave={vi.fn()}
+          />
+        </ToastProvider>
+      </OutsideUk>,
+    );
+    expect(screen.getByText("Your income and other details from your profile.")).toBeDefined();
+    expect(screen.queryByText(line)).toBeNull();
   });
 
   it("starts from the saved choice", () => {

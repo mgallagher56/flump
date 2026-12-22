@@ -165,7 +165,10 @@ describe("householdVisibleAccounts (E34 C4)", () => {
 });
 
 /** A manager answering the household statement, then the sharers statement. */
-const managerWith = (household: Array<object>, sharers: Array<{ user_id: string }>) => {
+const managerWith = (
+  household: Array<object>,
+  sharers: Array<{ user_id: string; country: string | null }>,
+) => {
   const query = vi.fn(async (sql: string, _params?: Array<unknown>) =>
     sql.includes("FOR KEY SHARE") ? household : sharers,
   );
@@ -175,7 +178,7 @@ const managerWith = (household: Array<object>, sharers: Array<{ user_id: string 
 
 describe("householdRetirementSources (E34 C6)", () => {
   it("null for a viewer in no household, without reading who shares", async () => {
-    const { manager, query } = managerWith([], [{ user_id: OTHER }]);
+    const { manager, query } = managerWith([], [{ user_id: OTHER, country: "GB" }]);
     expect(await householdRetirementSources(manager, VIEWER)).toBeNull();
     expect(query).toHaveBeenCalledTimes(1);
   });
@@ -183,7 +186,11 @@ describe("householdRetirementSources (E34 C6)", () => {
   it("the target as a number and only the sharers, each named you or other, never by id to the caller", async () => {
     const { manager, query } = managerWith(
       [{ household_id: HOUSEHOLD, retirement_target_yearly_gbp: "40000.50" }],
-      [{ user_id: VIEWER }, { user_id: OTHER }],
+      [
+        // No profile saved yet reads as the UK.
+        { user_id: VIEWER, country: null },
+        { user_id: OTHER, country: "GB" },
+      ],
     );
     expect(await householdRetirementSources(manager, VIEWER)).toEqual({
       householdId: HOUSEHOLD,
@@ -200,6 +207,25 @@ describe("householdRetirementSources (E34 C6)", () => {
     expect(query.mock.calls[1]?.[0]).toContain(`"shares_retirement_estimate" = true`);
   });
 
+  it("a sharer outside the UK is left out as one who does not share, whoever they are", async () => {
+    const household = [{ household_id: HOUSEHOLD, retirement_target_yearly_gbp: null }];
+    for (const [mine, theirs, members] of [
+      ["IE", "IE", []],
+      ["GB", "IE", [{ userId: VIEWER, addedBy: "you" }]],
+      ["IE", "GB", [{ userId: OTHER, addedBy: "other" }]],
+    ] as const) {
+      const { manager } = managerWith(household, [
+        { user_id: VIEWER, country: mine },
+        { user_id: OTHER, country: theirs },
+      ]);
+      expect(await householdRetirementSources(manager, VIEWER), `${mine} ${theirs}`).toEqual({
+        householdId: HOUSEHOLD,
+        targetYearlyGbp: null,
+        members,
+      });
+    }
+  });
+
   it("no target and no sharers: null and an empty list, nothing else", async () => {
     const { manager } = managerWith(
       [{ household_id: HOUSEHOLD, retirement_target_yearly_gbp: null }],
@@ -214,11 +240,17 @@ describe("householdRetirementSources (E34 C6)", () => {
 });
 
 /** One member row of the income comparison sources query. */
-const member = (user_id: string, shares: boolean, slot = user_id === VIEWER ? 2 : 1) => ({
+const member = (
+  user_id: string,
+  shares: boolean,
+  country: string | null = null,
+  slot = user_id === VIEWER ? 2 : 1,
+) => ({
   household_id: HOUSEHOLD,
   user_id,
   slot,
   shares_income_comparison: shares,
+  country,
 });
 
 describe("householdIncomeComparisonSources (E34 C6)", () => {
@@ -247,6 +279,23 @@ describe("householdIncomeComparisonSources (E34 C6)", () => {
       [false, false],
     ] as const) {
       const { manager } = managerReturning([member(OTHER, theirs), member(VIEWER, mine)]);
+      expect(await householdIncomeComparisonSources(manager, VIEWER), `${mine} ${theirs}`).toEqual({
+        householdId: HOUSEHOLD,
+        pair: null,
+      });
+    }
+  });
+
+  it("no pair when either member is outside the UK, with both switches on", async () => {
+    for (const [mine, theirs] of [
+      ["IE", "IE"],
+      ["GB", "IE"],
+      ["IE", "GB"],
+    ] as const) {
+      const { manager } = managerReturning([
+        member(VIEWER, true, mine),
+        member(OTHER, true, theirs),
+      ]);
       expect(await householdIncomeComparisonSources(manager, VIEWER), `${mine} ${theirs}`).toEqual({
         householdId: HOUSEHOLD,
         pair: null,

@@ -4,10 +4,10 @@ import { routes, UNCONDITIONAL_UPDATE_ROUTES } from "../manifest.js";
 import { ACCOUNT_EXPORT_SECTIONS, AccountExportDocument } from "./account-export.js";
 import {
   AI_DATA_SET_AREA,
-  AI_DATA_SET_DESCRIPTION,
   AI_DATA_SET_NAME,
   AI_DATA_SETS,
   AI_DATA_SETS_WITH_CHANGES,
+  aiDataSetDescription,
   AiDataAccessResponse,
   CHANGE_KIND_DATA_SET,
   isAiDataSet,
@@ -40,8 +40,24 @@ describe("AI data sets", () => {
   });
 
   it("describes every set once, in the settings order", () => {
-    expect(Object.keys(AI_DATA_SET_DESCRIPTION)).toEqual([...AI_DATA_SETS]);
-    expect(AI_DATA_SET_DESCRIPTION.workLog).toBe("Your work log, invoices and invoicing settings.");
+    for (const set of AI_DATA_SETS) {
+      expect(aiDataSetDescription(set, true), set).toMatch(/^[A-Z].*\.$/);
+    }
+    expect(aiDataSetDescription("workLog", true)).toBe(
+      "Your work log, invoices and invoicing settings.",
+    );
+  });
+
+  it("names the tax code in the UK only, and changes no other set's line", () => {
+    expect(aiDataSetDescription("profile", true)).toBe(
+      "Your income, tax code and other details from your profile.",
+    );
+    expect(aiDataSetDescription("profile", false)).toBe(
+      "Your income and other details from your profile.",
+    );
+    for (const set of AI_DATA_SETS.filter((s) => s !== "profile")) {
+      expect(aiDataSetDescription(set, false), set).toBe(aiDataSetDescription(set, true));
+    }
   });
 
   it("puts accounts and the profile in no area, every other set in its own", () => {
