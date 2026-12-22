@@ -1,5 +1,6 @@
 import { LEGAL_PAGES } from "@flump/business-details";
 import { FEATURES, FEATURES_INDEX } from "./featureAreas";
+import { FIGURES_PAGE } from "./figuresPage";
 import { MOBILE_APP } from "./mobileApp";
 
 /**
@@ -13,6 +14,7 @@ export const STATIC_PATHS: ReadonlyArray<string> = [
   ...FEATURES.map((feature) => feature.path),
   "/pricing",
   "/security",
+  FIGURES_PAGE.path,
   MOBILE_APP.path,
   "/contact",
   ...LEGAL_PAGES.map((page) => page.path),

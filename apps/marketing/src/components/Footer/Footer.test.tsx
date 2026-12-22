@@ -114,11 +114,12 @@ describe("Footer", () => {
     expect(document.querySelector('a[href^="/mcp"]')).toBeNull();
   });
 
-  it("puts Security and privacy, Contact and Sign in under Company", () => {
+  it("puts Security and privacy, How we check our figures, Contact and Sign in under Company", () => {
     renderFooter();
     const company = screen.getByRole("navigation", { name: "Company" });
     expect(Array.from(company.querySelectorAll("a")).map((a) => a.textContent)).toEqual([
       "Security and privacy",
+      "How we check our figures",
       "Contact",
       expect.stringMatching(/^Sign in/),
     ]);

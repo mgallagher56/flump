@@ -765,6 +765,21 @@
 | `section-control` | `apps/marketing/src/components/HomeStopControl/HomeStopControl.tsx` | - | - |
 | `site-footer` | `apps/marketing/src/components/Footer/Footer.tsx` | - | - |
 
+### how-we-check-our-figures: How we check our figures | Flump
+
+- Route: `/how-we-check-our-figures` (auth: `public`, file: `apps/marketing/src/pages/FiguresPage/FiguresPage.tsx`)
+- Purpose: Show how a published rule becomes a figure (find the rule, work out the answer, test every change), then six worked examples with invented people for 2026/27 that the finance engine's own tests hold to what Flump works out (a pay rise with a student loan, a job and a small business, a landlord with a mortgage, the Child Benefit charge, stopping work at 60, and the same pay in England and Scotland), each with its table and GOV.UK links; then what the figures cover and leave out, why some say "Unverified estimate", and a dated corrections list with an email link for a figure that looks wrong.
+
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `site-header` | `apps/marketing/src/components/Header/Header.tsx` | - | - |
+| `hero` | `apps/marketing/src/components/HeroBand/HeroBand.tsx` | - | - |
+| `from-rule-to-figure` | `apps/marketing/src/pages/FiguresPage/FiguresPage.tsx` | - | - |
+| `worked-examples` | `apps/marketing/src/components/WorkedExamples/WorkedExamples.tsx` | - | - |
+| `cover` | `apps/marketing/src/pages/FiguresPage/FiguresPage.tsx` | - | - |
+| `corrections` | `apps/marketing/src/pages/FiguresPage/FiguresPage.tsx` | - | - |
+| `site-footer` | `apps/marketing/src/components/Footer/Footer.tsx` | - | - |
+
 ### mobile-app: Flump mobile app for Android and iOS | Flump
 
 - Route: `/mobile-app` (auth: `public`, file: `apps/marketing/src/pages/MobileAppPage/MobileAppPage.tsx`)

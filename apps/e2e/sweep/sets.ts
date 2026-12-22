@@ -153,6 +153,7 @@ export const SWEEP_SETS: Array<SweepSet> = [
         "/features/ai-connection",
         "/pricing",
         "/security",
+        "/how-we-check-our-figures",
         "/contact",
       ].map((p) => ({
         name: stem(p),

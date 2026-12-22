@@ -16,6 +16,7 @@ describe("pageForPath", () => {
       ["/features/ai-connection", "AiConnectionPage"],
       ["/pricing", "PricingPage"],
       ["/security", "SecurityPage"],
+      ["/how-we-check-our-figures", "FiguresPage"],
       ["/mobile-app", "MobileAppPage"],
       ["/contact", "ContactPage"],
       ["/privacy", "PrivacyPage"],

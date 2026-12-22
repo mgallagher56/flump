@@ -108,6 +108,14 @@ const PAGES: ReadonlyArray<PageRow> = [
       orbs: HERO_ORBS,
     },
     {
+      name: "how we check our figures",
+      path: "/how-we-check-our-figures",
+      h1: "How we check our figures",
+      scene: "still",
+      bands: 5,
+      orbs: HERO_ORBS,
+    },
+    {
       name: "contact",
       path: "/contact",
       h1: "Contact Flump",
@@ -271,6 +279,7 @@ const OTHER_PATHS = [
   "/pricing",
   "/contact",
   "/security",
+  "/how-we-check-our-figures",
   "/privacy",
   "/terms",
   "/cookies",

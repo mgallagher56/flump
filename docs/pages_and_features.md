@@ -23,6 +23,7 @@ Marketing site (apps/marketing)
 ├── /features/ai-connection         # Connect AI (MCP): example questions, how to get it, 15 tools
 ├── /pricing                        # One plan ("Free during the beta") and a possible future paid plan with no price
 ├── /security                       # Six facts about what Flump can and cannot do, and the disclosure policy
+├── /how-we-check-our-figures       # Where the rules come from, six worked examples, what the figures cover, corrections
 ├── /mobile-app                     # The mobile app, coming soon to Android and iOS: store badges, Join the waitlist, what it does
 ├── /contact                        # Support email for questions, feedback, privacy requests and complaints
 ├── /privacy, /terms, /cookies, /accessibility  # Legal pages
@@ -78,7 +79,7 @@ Mobile app (apps/mobile, Expo Router; see section 4)
 
 Header: the logo, **Features** (a menu of the five areas, Connect AI and "All features") and **Pricing**, then Reduce motion, the theme switch and **Sign in** (or **Go to dashboard** when the `flump_has_session` cookie is present).
 The phone menu adds **Contact**.
-Footer: Product (the five areas, Connect AI, All features, Mobile app, Pricing), Company (Security and privacy, Contact, Sign in) and Legal (Privacy, Terms, Cookies and storage, Accessibility).
+Footer: Product (the five areas, Connect AI, All features, Mobile app, Pricing), Company (Security and privacy, How we check our figures, Contact, Sign in) and Legal (Privacy, Terms, Cookies and storage, Accessibility).
 Sign-up is invite-only (`SIGNUP_MODE` in `utils/site.ts`): no page offers sign-up, and the call to action is **Join the waitlist** (to the web app's sign-in page, which has the waitlist), and "Have an invite link?
 Sign in."
 
@@ -176,6 +177,14 @@ The free plan card ends on "Join the waitlist" and the sign-in line for an invit
 Component: `SecurityPage`. Status: Usable.
 
 States six facts true today (you type your own figures and Flump does not currently connect to your bank, no payment or money-moving feature, Connect AI, downloading your saved figures from Settings, deleting your account and saved data from Settings, and never asking for a password, code or bank login by email) followed by `DisclosurePolicySection`.
+
+#### `/how-we-check-our-figures`
+
+Component: `FiguresPage`. Status: Usable.
+
+How a published rule becomes a figure (three steps); six worked examples for 2026/27 (`WorkedExamples`: a pay rise with a student loan, a job and a small business, a landlord with a mortgage, the Child Benefit charge, stopping work at 60, and England against Scotland), each a native `details` with a table and its GOV.UK links; what the figures cover and leave out; and the corrections list, with an email link for a figure that looks wrong.
+Every example figure is read from `@flump/finance-engine/worked-examples`, which the engine's tests compare with what Flump works out.
+The footer's Company column links it.
 
 #### `/mobile-app`
 

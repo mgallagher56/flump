@@ -24,7 +24,20 @@ const openAreasFor = (command: string) =>
     ? fs.readFileSync(openAreasFile, "utf8").trim()
     : "";
 
-export default defineConfig(({ command }) => ({
+// Small parts nearly every page but the legal ones loads. Left alone, each becomes its own tiny
+// chunk as soon as one more page shares it, and many small files compress worse than one: the
+// "How we check our figures" page put the area pages over their first-load weight that way. Keep
+// out anything that reaches three.js (TiltLight, PageHero): the still pages must never load it.
+const PAGE_PARTS = new RegExp(
+  [
+    "marketing/src/components/(SoftCard|StillHeroOrbs|HeroBand)/",
+    "marketing/src/motion/moments/bandMoments",
+    "packages/ui/src/patterns/ProjectionNotice/",
+    "packages/ui/src/patterns/TakeHomeDeltaPanel/copy",
+  ].join("|"),
+);
+
+export default defineConfig(({ command, isSsrBuild }) => ({
   plugins: lazyPlugins(() => [oneStyledSystem(__dirname), react(), themeInitScript()]),
   define: {
     // The site never shows a working ("How this is worked out"), so the build drops the engine's
@@ -58,6 +71,17 @@ export default defineConfig(({ command }) => ({
     // The server reads it to preload each page's chunk (server/pageChunks.ts), and the weight
     // check measures the home page from it (scripts/check-marketing-weight.ts).
     manifest: true,
+    // The browser's build only: the server renders from one bundle and loads no chunks.
+    rolldownOptions: isSsrBuild
+      ? {}
+      : {
+          output: {
+            codeSplitting: {
+              includeDependenciesRecursively: false,
+              groups: [{ name: "page-parts", test: PAGE_PARTS }],
+            },
+          },
+        },
     commonjsOptions: {
       include: [/node_modules/],
     },

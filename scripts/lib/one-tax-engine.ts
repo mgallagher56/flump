@@ -49,6 +49,11 @@ export const ALLOWED_READERS: Readonly<Record<string, { max: number; reason: str
     reason:
       "Stacks savings and dividends on top of non-savings income (band edges and dividend rates). Income Tax, the taper and Class 4 come from the rule functions.",
   },
+  "packages/finance-engine/src/worked-examples.ts": {
+    max: 2,
+    reason:
+      "States two published thresholds in the marketing site's worked examples. It computes no tax, and its test holds both to the rules tables.",
+  },
   "packages/finance-engine/src/uk-tax-thresholds.ts": {
     max: 8,
     reason: "Lists the thresholds as labelled points for charts. It computes no tax.",

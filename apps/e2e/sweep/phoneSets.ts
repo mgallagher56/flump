@@ -162,6 +162,7 @@ const MARKETING_PAGES: Array<PhonePage> = [
     "/features/ai-connection",
     "/pricing",
     "/security",
+    "/how-we-check-our-figures",
     "/contact",
   ].map((path) => ({
     name: `mkt-${stem(path)}`,
@@ -476,6 +477,7 @@ export const PHONE_SETS: Array<PhoneSet> = [
         "/features/ai-connection",
         "/pricing",
         "/security",
+        "/how-we-check-our-figures",
         "/contact",
       ].map((path) => ({
         name: stem(path),

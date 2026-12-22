@@ -1,0 +1,29 @@
+id: how-we-check-our-figures
+app: marketing
+route: /how-we-check-our-figures
+title: How we check our figures | Flump
+auth: public
+purpose: Show how a published rule becomes a figure (find the rule, work out the answer, test every change), then six worked examples with invented people for 2026/27 that the finance engine's own tests hold to what Flump works out (a pay rise with a student loan, a job and a small business, a landlord with a mortgage, the Child Benefit charge, stopping work at 60, and the same pay in England and Scotland), each with its table and GOV.UK links; then what the figures cover and leave out, why some say "Unverified estimate", and a dated corrections list with an email link for a figure that looks wrong.
+route_file: apps/marketing/src/pages/FiguresPage/FiguresPage.tsx
+
+sections:
+  - id: site-header
+    component: apps/marketing/src/components/Header/Header.tsx
+
+  - id: hero
+    component: apps/marketing/src/components/HeroBand/HeroBand.tsx
+
+  - id: from-rule-to-figure
+    component: apps/marketing/src/pages/FiguresPage/FiguresPage.tsx
+
+  - id: worked-examples
+    component: apps/marketing/src/components/WorkedExamples/WorkedExamples.tsx
+
+  - id: cover
+    component: apps/marketing/src/pages/FiguresPage/FiguresPage.tsx
+
+  - id: corrections
+    component: apps/marketing/src/pages/FiguresPage/FiguresPage.tsx
+
+  - id: site-footer
+    component: apps/marketing/src/components/Footer/Footer.tsx
