@@ -155,7 +155,7 @@ describe("<AskSection />", () => {
       "The figures on this page, rounded, and Flump's own labels. Never your name, account names, notes or anything you typed.",
     );
     expect(consent.textContent).toContain(
-      "Anthropic, which runs Claude, in the US. Not used to train AI. Deleted within 30 days.",
+      "Anthropic, which runs Claude, in the US. Not used to train AI. Deleted within 30 days, unless the law or Anthropic's safety rules need it kept longer.",
     );
     expect(client.ask).not.toHaveBeenCalled();
 
