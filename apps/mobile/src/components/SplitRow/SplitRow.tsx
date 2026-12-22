@@ -39,7 +39,7 @@ export interface SplitRowProps {
 }
 
 /**
- * One line of a Split costs list: a group, a cost, a person, a payment or a change. Its words and
+ * One line of a Split costs or Business list: a group, a cost, a person, a payment or a change. Its words and
  * figure are one thing for a screen reader. A row either opens something or has a button, never
  * both, so nothing pressable sits inside another.
  */

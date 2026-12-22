@@ -170,6 +170,7 @@ const OTHER_PAGE_AREA = new Map<string, FeatureKey>([
   // The imports an AI connection staged belong to Connect AI's area.
   ["imports", "connectAi"],
   ["splitCosts", "splitCosts"],
+  ["business", "business"],
 ]);
 
 /**

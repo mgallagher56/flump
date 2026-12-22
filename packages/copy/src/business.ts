@@ -130,6 +130,19 @@ export const BUSINESS_CONFIRM = {
 } as const;
 export const deleteBusinessCostTitle = (name: string) => `Delete ${name}?`;
 
+/** The phone's own lines. */
+export const BUSINESS_PHONE = {
+  loading: "Loading your business",
+  errorTitle: "We could not load your business",
+  errorBody: "Nothing has changed. Check your connection and try again.",
+  /** No clear answer. Sending the same thing again never adds it twice. */
+  saveFailed: "We could not save that. Check your connection and try again.",
+  gone: "That cost was deleted somewhere else, so nothing was changed.",
+  /** The figures are held from an earlier read, as the last one failed. */
+  outOfDate: "We could not get the latest figures, so these may be out of date.",
+  openCost: "Opens the cost to change or delete",
+} as const;
+
 /** Said once a save lands, so it is seen and read out. */
 export const BUSINESS_SAVED = {
   "save-business": "Business name saved",

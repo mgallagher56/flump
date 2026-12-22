@@ -543,7 +543,7 @@ Balances are a record only: nothing here counts towards net worth, the budget or
 
 #### `/app/business`
 
-Component: `BusinessView`. Status: Closed (`business` rollout flag, off). Not on the phone yet, and no menu entry.
+Component: `BusinessView`. Status: Closed (`business` rollout flag, off). On the phone at `flump://business`, with a connection. No menu entry yet.
 
 A person names one company and lists what it pays for: monthly, yearly, once or pay as you go, and active, planned or ended.
 The page leads with the active monthly and yearly costs in a year and a month (`businessCostTotals` in the finance engine), then each cost with its next date, worked out from any one date it is due.

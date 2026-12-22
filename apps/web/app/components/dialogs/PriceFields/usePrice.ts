@@ -1,5 +1,4 @@
-import { amountProblem, SPLIT_COST_FORM } from "@flump/copy/splitCosts";
-import { convertCost } from "@flump/finance-engine/split-costs";
+import { readPrice } from "@flump/copy/splitCosts";
 import { useState } from "react";
 
 /** What was really asked, when it was in another currency. */
@@ -33,29 +32,10 @@ export function usePrice({ ownCurrency, saved, optional = false, rateFor }: Pric
   const [rate, setRate] = useState<number | null>(original?.rate ?? null);
   const [charged, setCharged] = useState<number | null>(original ? (saved?.amount ?? null) : null);
 
-  const abroad = currency !== ownCurrency;
-  const isEmpty = optional && asked === null;
-  const converted = asked !== null && rate !== null ? convertCost(asked, rate) : null;
-  const ownAmount = byRate ? converted : charged;
-  const askedLine = isEmpty ? undefined : amountProblem(asked);
-  // The rate is only wrong once there is an amount for it to turn into.
-  const rateLine =
-    abroad && byRate && !isEmpty && !askedLine && converted === null
-      ? SPLIT_COST_FORM.rateMissing
-      : undefined;
-  const chargedLine = abroad && !byRate && !isEmpty ? amountProblem(charged) : undefined;
-
   return {
+    ...readPrice({ ownCurrency, currency, asked, byRate, rate, charged, optional }),
     ownCurrency,
     optional,
-    /** In your own currency, or null while there is none. */
-    amount: abroad && !isEmpty ? ownAmount : asked,
-    original:
-      abroad && asked !== null ? { amount: asked, currency, rate: byRate ? rate : null } : null,
-    ready: !askedLine && !rateLine && !chargedLine,
-    lines: { asked: askedLine, rate: rateLine, charged: chargedLine },
-    abroad,
-    converted,
     currency,
     pickCurrency: (next: string) => {
       setCurrency(next);

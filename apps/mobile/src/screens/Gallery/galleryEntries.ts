@@ -35,9 +35,13 @@ import { BudgetMonthField } from "../../components/BudgetMonthField/BudgetMonthF
 import { budgetMonthFieldStates } from "../../components/BudgetMonthField/BudgetMonthField.states";
 import { BudgetSetupWizard } from "../../components/BudgetSetupWizard/BudgetSetupWizard";
 import { budgetSetupWizardStates } from "../../components/BudgetSetupWizard/BudgetSetupWizard.states";
+import { BusinessCostForm } from "../../components/BusinessCostForm/BusinessCostForm";
+import { businessCostFormStates } from "../../components/BusinessCostForm/BusinessCostForm.states";
 import { BusinessDetailsSheet } from "../../components/BusinessDetailsSheet/BusinessDetailsSheet";
 import type { BusinessDetailsSheetProps } from "../../components/BusinessDetailsSheet/BusinessDetailsSheet";
 import { businessDetailsSheetStates } from "../../components/BusinessDetailsSheet/BusinessDetailsSheet.states";
+import { BusinessNameForm } from "../../components/BusinessNameForm/BusinessNameForm";
+import { businessNameFormStates } from "../../components/BusinessNameForm/BusinessNameForm.states";
 import { Button } from "../../components/Button/Button";
 import { buttonStates } from "../../components/Button/Button.states";
 import { Card } from "../../components/Card/Card";
@@ -67,6 +71,10 @@ import { ContributionWhatIf } from "../../components/ContributionWhatIf/Contribu
 import { contributionWhatIfStates } from "../../components/ContributionWhatIf/ContributionWhatIf.states";
 import { CountStrip } from "../../components/CountStrip/CountStrip";
 import { countStripStates } from "../../components/CountStrip/CountStrip.states";
+import { CurrencyFields } from "../../components/CurrencyFields/CurrencyFields";
+import { currencyFieldsStates } from "../../components/CurrencyFields/CurrencyFields.states";
+import { usePrice } from "../../components/CurrencyFields/usePrice";
+import type { PriceOptions } from "../../components/CurrencyFields/usePrice";
 import { CurrencyInput } from "../../components/CurrencyInput/CurrencyInput";
 import { currencyInputStates } from "../../components/CurrencyInput/CurrencyInput.states";
 import { DataList } from "../../components/DataList/DataList";
@@ -504,6 +512,16 @@ function RetirementWhatIfPreview(props: RetirementWhatIfProps) {
   return createElement(SimulatorSplitLayout, { controls: inputs, results: outcome });
 }
 
+/** The fields with the price they are drawn from, so the gallery can change it. */
+function CurrencyFieldsPreview(options: PriceOptions) {
+  return createElement(CurrencyFields, {
+    price: usePrice(options),
+    shown: (line) => line,
+    chargedHint: "The figure on the bank statement.",
+    testID: "currency-fields",
+  });
+}
+
 /**
  * The dialog opens over the page (iOS's own alert, ours on Android), so the gallery shows a button that opens it rather than
  * opening one alert per panel on arrival.
@@ -913,6 +931,9 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("InvoiceEditForm", InvoiceEditForm, invoiceEditFormStates),
   entry("MarkPaidForm", MarkPaidForm, markPaidFormStates),
   entry("InvoicingSettingsForm", InvoicingSettingsForm, invoicingSettingsFormStates),
+  entry("CurrencyFields", CurrencyFieldsPreview, currencyFieldsStates),
+  entry("BusinessCostForm", BusinessCostForm, businessCostFormStates),
+  entry("BusinessNameForm", BusinessNameForm, businessNameFormStates),
   entry("SplitRow", SplitRow, splitRowStates),
   entry("SplitCostForm", SplitCostForm, splitCostFormStates),
   entry("SplitPaymentForm", SplitPaymentForm, splitPaymentFormStates),

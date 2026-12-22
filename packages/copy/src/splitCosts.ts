@@ -6,6 +6,7 @@
  * debt" or "late", and nobody is ranked by what they spent or owe.
  */
 
+import { convertCost } from "@flump/finance-engine/split-costs";
 import type { SplitProblem } from "@flump/finance-engine/split-costs";
 import { DEFAULT_CURRENCY, formatCurrency } from "@flump/format";
 
@@ -169,6 +170,47 @@ export function amountProblem(value: number | null): string | undefined {
     return SPLIT_COST_FORM.amountMissing;
   }
   return value < AMOUNT_BELOW ? undefined : SPLIT_COST_FORM.amountTooBig;
+}
+
+/** An amount as it is typed: in your own currency, or in another with a rate or the charge. */
+export interface TypedPrice {
+  /** The currency the amount is kept in. */
+  ownCurrency: string;
+  /** The currency it was asked in. */
+  currency: string;
+  asked: number | null;
+  /** Converted at `rate`; false when `charged`, what the bank took, was typed instead. */
+  byRate: boolean;
+  rate: number | null;
+  charged: number | null;
+  /** True where the amount can be left empty. */
+  optional?: boolean;
+}
+
+/** What a typed price comes to in your own currency, and the line under each box that is wrong. */
+export function readPrice(typed: TypedPrice) {
+  const { ownCurrency, currency, asked, byRate, rate, charged, optional = false } = typed;
+  const abroad = currency !== ownCurrency;
+  const isEmpty = optional && asked === null;
+  const converted = asked !== null && rate !== null ? convertCost(asked, rate) : null;
+  const ownAmount = byRate ? converted : charged;
+  const askedLine = isEmpty ? undefined : amountProblem(asked);
+  // The rate is only wrong once there is an amount for it to turn into.
+  const rateLine =
+    abroad && byRate && !isEmpty && !askedLine && converted === null
+      ? SPLIT_COST_FORM.rateMissing
+      : undefined;
+  const chargedLine = abroad && !byRate && !isEmpty ? amountProblem(charged) : undefined;
+  return {
+    abroad,
+    converted,
+    /** In your own currency, or null while there is none. */
+    amount: abroad && !isEmpty ? ownAmount : asked,
+    original:
+      abroad && asked !== null ? { amount: asked, currency, rate: byRate ? rate : null } : null,
+    ready: !askedLine && !rateLine && !chargedLine,
+    lines: { asked: askedLine, rate: rateLine, charged: chargedLine },
+  };
 }
 
 /** Currency codes, so it reads the same for every pair: "EUR for 1 GBP". */

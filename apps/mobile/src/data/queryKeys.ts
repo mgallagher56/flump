@@ -66,6 +66,8 @@ export const queryKeys = {
   splitGroups: () => [...all, "split-costs", "groups"] as const,
   /** One group with its activity. */
   splitGroup: (id: string) => [...all, "split-costs", "group", id] as const,
+  /** The company and what it pays for (`GET /business`). Not in the offline cache. */
+  business: () => [...all, "business"] as const,
   /** Every import read, for one invalidation after a commit or an undo. Not in the offline cache. */
   imports: () => [...all, "imports"] as const,
   /** The person's imports, newest first (`GET /imports`, every page). */

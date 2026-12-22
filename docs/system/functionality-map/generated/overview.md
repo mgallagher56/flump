@@ -1026,6 +1026,22 @@
 | `living-costs-help` | `apps/mobile/src/components/LivingCostsHelp/LivingCostsHelp.tsx` | - | - |
 | `debt-help` | `apps/mobile/src/components/DebtHelpLink/DebtHelpLink.tsx` | - | - |
 
+### mobile-business: Business
+
+- Route: `/business` (auth: `required`, file: `apps/mobile/app/(app)/business.tsx`)
+- Purpose:
+  - Name your company, list what it pays for, and see what its regular costs come to in a year and a month.
+  - Planned and ended costs are kept apart and left out of the totals.
+  - None of it counts in your budget, net worth or Self Assessment, and it says nothing about what can be claimed.
+  - Needs a connection.
+  - Closed until the business rollout flag is on.
+
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `costs` | `apps/mobile/src/screens/Business/Business.tsx` | - | - |
+| `name` | `apps/mobile/src/components/BusinessNameForm/BusinessNameForm.tsx` | - | - |
+| `cost-form` | `apps/mobile/src/components/BusinessCostForm/BusinessCostForm.tsx` | - | - |
+
 ### mobile-calculator: A calculator
 
 - Route: `/calculators/:slug` (auth: `required`, file: `apps/mobile/app/(app)/calculators/[slug].tsx`)
