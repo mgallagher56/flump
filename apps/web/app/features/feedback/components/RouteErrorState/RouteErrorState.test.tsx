@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, waitFor, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { RouteErrorState } from "./RouteErrorState";
 
@@ -191,9 +191,28 @@ describe("RouteErrorState", () => {
     }
   });
 
-  it("hides the illustration from assistive technology", () => {
+  it("hides the illustration from assistive technology", async () => {
     const { container } = render(<RouteErrorState kind="server" />);
+    await waitFor(() => expect(container.querySelector("svg")).not.toBeNull());
     expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("keeps the words and the actions when the picture cannot be fetched", async () => {
+    vi.resetModules();
+    vi.doMock("@repo/ui/primitives/DocumentIllustration/DocumentIllustration", () => ({
+      get DocumentIllustration(): never {
+        throw new TypeError("Failed to fetch dynamically imported module");
+      },
+    }));
+    const { RouteErrorState: Offline } = await import("./RouteErrorState");
+    const { container } = render(<Offline kind="unavailable" onRetry={vi.fn()} />);
+    await act(async () => {
+      await vi.dynamicImportSettled();
+    });
+    expect(screen.getByRole("heading", { name: "We could not reach Flump" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
+    expect(container.querySelector("svg")).toBeNull();
+    vi.doUnmock("@repo/ui/primitives/DocumentIllustration/DocumentIllustration");
   });
 
   it("shows the status code subtly only when given", () => {
