@@ -1,3 +1,4 @@
+import { FEATURE_KEYS } from "@flump/api-contract";
 import {
   COMMITTED_BATCH,
   EXISTING_ACCOUNTS,
@@ -40,6 +41,7 @@ import SettingsPhoneRoute from "../../app/(app)/settings/phone";
 import SettingsPreferencesRoute from "../../app/(app)/settings/preferences";
 import SettingsProfileRoute from "../../app/(app)/settings/profile";
 import SettingsSecurityRoute from "../../app/(app)/settings/security";
+import SplitCostsRoute from "../../app/(app)/split-costs/index";
 import AuthCallback from "../../app/auth/callback";
 import type { Session } from "../auth/session";
 import type { SessionState } from "../auth/sessionMachine";
@@ -187,6 +189,7 @@ async function openApp(
       "(app)/profile": ProfileRoute,
       "(app)/calculators/[slug]": CalculatorRoute,
       "(app)/imports/index": ImportsRoute,
+      "(app)/split-costs/index": SplitCostsRoute,
       "(app)/imports/[id]": ImportReviewRoute,
       "(app)/learn/[slug]": LearnGuideRoute,
       "(app)/self-assessment/[source]": SelfAssessmentSourceRoute,
@@ -1046,6 +1049,18 @@ describe("the signed-in routes", () => {
     expect(router.getPathname()).toBe("/imports");
   });
 
+  it("More lists Split costs under Budget once it is open, and its row opens the groups", async () => {
+    const { router } = await openApp("/more", { status: "signedIn" }, data, undefined, {
+      "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+      "GET /split-groups": () => ({ groups: [] }),
+    });
+    await userEvent.setup().press(await screen.findByRole("link", { name: "Split costs" }));
+    expect(await screen.findByText("Start your first group")).toBeOnTheScreen();
+    expect(router.getPathname()).toBe("/split-costs");
+    // Back goes to More: the redirect leaves no page of its own behind.
+    expect(appStack(router)).toEqual(["(tabs)", "split-costs/index"]);
+  });
+
   it("restored offline, the imports list says so and reads nothing", async () => {
     const { api } = await openApp("/imports", { status: "restoredOffline" });
     expect(await screen.findByText("We could not reach Flump")).toBeOnTheScreen();
@@ -1870,9 +1885,24 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     await screen.findByTestId("home");
     await act(async () => appRouter.push("/accounts/history"));
     expect(appStack(router)).toEqual(["(tabs)", "accounts/history"]);
+    await userEvent.setup().press(screen.getByTestId("sidebar-group-budget"));
     await userEvent.setup().press(screen.getByTestId("sidebar-row-budget"));
     expect(router.getPathname()).toBe("/budget");
     expect(appStack(router)).toEqual(["(tabs)"]);
+  });
+
+  it.each([
+    ["a sidebar row of its own once it is open: no Back", true],
+    ["no row while it is not open yet: Back stays", false],
+  ])("Split costs has %s", async (_name, open) => {
+    await openApp("/split-costs", { status: "signedIn" }, household(), undefined, {
+      "GET /split-groups": () => ({ groups: [] }),
+      "GET /features": () => ({
+        features: FEATURE_KEYS.filter((key) => open || key !== "splitCosts"),
+      }),
+    });
+    await screen.findByText(open ? "Start your first group" : /coming soon/i);
+    expect(backButton() === null).toBe(open);
   });
 
   it("from a page pushed over the tabs, Settings replaces it, with Back to the tabs", async () => {

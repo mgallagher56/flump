@@ -1,8 +1,10 @@
 import { useMemo } from "react";
 import { useWindowDimensions } from "react-native";
 import { AppHeader } from "../components/AppHeader/AppHeader";
+import type { RolloutFeatures } from "../data/features";
 import { orbAreaFor } from "./orbArea";
 import { pageHelpFor } from "./pageHelp";
+import { isMoreRowListed } from "./pageSwitches";
 import { useSidebarNav } from "./sidebarMode";
 import { sidebarPlace } from "./sidebarNav";
 import { useStackScreenOptions } from "./stackOptions";
@@ -49,9 +51,9 @@ function isRightOverTabs({ navigation, route }: StackHeaderProps): boolean {
 /**
  * The signed-in pages stacked over the tabs draw the tabs' own header, with Back, not the
  * platform's (device check, 26 November 2026). A page opened cold by a link still has the tabs
- * beneath (`anchor`), so Back is always there.
+ * beneath (`anchor`), so Back is always there. `features` are the areas open to the person.
  */
-export function useSignedInStackOptions() {
+export function useSignedInStackOptions(features: RolloutFeatures = null) {
   const base = useStackScreenOptions();
   // Beside the tablet sidebar a row is a place, not a page you came from: its own page (Settings,
   // Calculators, Profile) has no Back, since the sidebar is how you move between places. A page under
@@ -67,8 +69,11 @@ export function useSignedInStackOptions() {
       header: (props: StackHeaderProps) => {
         const { options, navigation, route, back } = props;
         const path = routePath(route.name, route.params);
+        const place = sidebar ? sidebarPlace(path) : null;
         const isSidebarPlace =
-          sidebar && sidebarPlace(path)?.atRoot === true && isRightOverTabs(props);
+          place?.atRoot === true &&
+          isMoreRowListed(place.key, { features }) &&
+          isRightOverTabs(props);
         return (
           <AppHeader
             title={typeof options.title === "string" ? options.title : ""}
@@ -83,6 +88,6 @@ export function useSignedInStackOptions() {
         );
       },
     }),
-    [base, sidebar, landscape],
+    [base, sidebar, landscape, features],
   );
 }

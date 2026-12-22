@@ -8,7 +8,7 @@ import { SplitCosts } from "../../../src/screens/SplitCosts/SplitCosts";
 
 /**
  * The person's Split costs groups, also opened by `flump://split-costs`, as web's
- * `/app/split-costs`. No menu row opens it yet; in a closed area it says it is coming soon.
+ * `/app/split-costs`. More's "Split costs" opens it; in a closed area it says it is coming soon.
  */
 export default function SplitCostsRoute() {
   const shell = useShell();

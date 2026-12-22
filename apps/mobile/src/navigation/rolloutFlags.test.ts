@@ -39,7 +39,8 @@ const soonOf = (entries: ReturnType<typeof moreEntries>) =>
 describe("rollout flags in the phone's navigation", () => {
   it("leaves More, the tabs and quick actions as they are while every area is open or unknown", () => {
     const profile = { enabledPages: ALL_PAGES, quickActions: null, phoneTabs: null };
-    expect(moreEntries(ALL_PAGES, NO_BAR, { features: openAllBut() })).toEqual(
+    // Split costs alone shows only once it is known to be open (below).
+    expect(moreEntries(ALL_PAGES, NO_BAR, { features: openAllBut("splitCosts") })).toEqual(
       moreEntries(ALL_PAGES, NO_BAR, { features: null }),
     );
     expect(resolveMobilePhoneTabs(profile, openAllBut())).toEqual(resolveMobilePhoneTabs(profile));
@@ -49,7 +50,7 @@ describe("rollout flags in the phone's navigation", () => {
   });
 
   it("keeps a chosen page whose area is closed in More, marked coming soon, and only that page", () => {
-    const facts = { features: openAllBut("debt", "pay", "pension") };
+    const facts = { features: openAllBut("debt", "pay", "pension", "splitCosts") };
     expect(isPageShown(ALL_PAGES, "debt", facts)).toBe(false);
     expect(keysOf(moreEntries(ALL_PAGES, NO_BAR, facts))).toEqual(
       keysOf(moreEntries(ALL_PAGES, NO_BAR, { features: null })),
@@ -60,6 +61,23 @@ describe("rollout flags in the phone's navigation", () => {
     expect(soonOf(noTax)).toEqual(["tax"]);
     expect(keysOf(noTax)).not.toContain("invoicing");
     expect(soonOf(moreEntries(ALL_PAGES, NO_BAR, { features: openAllBut() }))).toEqual([]);
+  });
+
+  it("lists Split costs under Budget only once it is open, never as coming soon", () => {
+    const budgetOf = (features: Array<FeatureKey> | null) =>
+      moreEntries(ALL_PAGES, NO_BAR, { features })[0];
+    expect(budgetOf(null)).toMatchObject({ kind: "row", pageKey: "budget" });
+    expect(budgetOf(openAllBut("splitCosts"))).toMatchObject({ kind: "row", pageKey: "budget" });
+    const open = moreEntries(ALL_PAGES, NO_BAR, { features: openAllBut() });
+    expect(open[0]).toMatchObject({
+      kind: "group",
+      key: "budget",
+      pages: [{ key: "budget" }, { key: "splitCosts", label: "Split costs" }],
+    });
+    // Budget on the tab bar leaves Split costs in More.
+    expect(
+      keysOf(moreEntries(ALL_PAGES, new Set(["budget"]), { features: openAllBut() })),
+    ).toContain("splitCosts");
   });
 
   it("never lists a page the person did not choose, open or not", () => {

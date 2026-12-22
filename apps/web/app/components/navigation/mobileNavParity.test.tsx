@@ -1,7 +1,7 @@
 // @vitest-environment node
-import type { FeatureKey } from "@flump/api-contract";
-
 import { fileURLToPath } from "node:url";
+import { FEATURE_KEYS } from "@flump/api-contract";
+import type { FeatureKey } from "@flump/api-contract";
 import { Ellipsis, webGlyphs } from "@flump/icons/web";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Minus } from "lucide-react";
 import { createElement } from "react";
@@ -232,9 +232,11 @@ describe("the mobile More list mirrors the phone drawer", () => {
 
   const EARLY_ACCESS: ReadonlyArray<FeatureKey> = ["pay", "budget", "calculators", "checkIn"];
   const FACT_CASES: ReadonlyArray<readonly [string, NavRouteFacts]> = [
-    ["every area open", {}],
+    ["flags unknown", {}],
     // Early access (rollout plan stage 1): the other chosen pages are listed "Coming soon".
     ["early access", { features: EARLY_ACCESS }],
+    // With every flag known to be on, Split costs is there too (it shows only once it is open).
+    ["every flag on", { features: FEATURE_KEYS }],
   ];
 
   it.each(
