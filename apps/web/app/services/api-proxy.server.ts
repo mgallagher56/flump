@@ -112,6 +112,8 @@ export const API_ALLOW_LIST: ReadonlyArray<ProxyRule> = [
   // whose income is higher. Read once the section is opened; both answer about the person's own.
   { methods: ["GET"], pattern: "/household" },
   { methods: ["GET"], pattern: "/household/child-benefit-charge" },
+  // Group expenses: a day's exchange rates, for a cost paid in another currency.
+  { methods: ["GET"], pattern: String.raw`/exchange-rates/\d{4}-\d{2}-\d{2}` },
 ];
 
 const COMPILED = API_ALLOW_LIST.map((rule) => ({

@@ -18,6 +18,7 @@ import {
   AddSplitCostRequest,
   AddSplitPaymentRequest,
   CreateSplitGroupRequest,
+  ExchangeRatesResponse,
   LeaveSplitGroupRequest,
   RestoreSplitCostRequest,
   SplitActivityDto,
@@ -75,6 +76,7 @@ const Changed = SplitActivityDto.shape.changed.element;
 const Link = SplitLinkResponse.extend({
   link: SplitLinkResponse.shape.link.unwrap().strip().nullable(),
 }).strip();
+const Rates = ExchangeRatesResponse.strip();
 /** The answer to a change. Only one to the link says anything the app uses. */
 const Answer = SplitRemovedResponse.partial().extend({ link: Link.shape.link.optional() }).loose();
 const AddedCost = AnyObject.extend({ cost: Cost });
@@ -224,6 +226,41 @@ export function useSplitGroupLink(id: string, { enabled }: { enabled: boolean })
     },
     enabled,
   });
+}
+
+/** The server refreshes a day's rates every six hours at most. */
+const RATES_STALE_MS = 6 * 60 * 60 * 1000;
+/** The server gives its source four seconds. On a weak signal the form stops waiting after this. */
+const RATES_WAIT_MS = 6000;
+
+/** Looks up a day's exchange rates for the cost form. Answers null when they cannot be had. */
+export function useLoadExchangeRates(): (day: string) => Promise<ExchangeRatesResponse | null> {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useCallback(
+    async (day) => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const tooLong = new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), RATES_WAIT_MS);
+      });
+      const rates = queryClient
+        .fetchQuery({
+          queryKey: queryKeys.exchangeRates(day),
+          queryFn: ({ signal }) =>
+            need(api).request(`/exchange-rates/${encodeURIComponent(day)}`, {
+              schema: Rates,
+              signal,
+            }),
+          // A day with none yet is asked for again.
+          staleTime: ({ state }) => (state.data?.rates ? RATES_STALE_MS : 0),
+          // Somebody is filling in a form, and can type the rate.
+          retry: false,
+        })
+        .catch(() => null);
+      return Promise.race([rates, tooLong]).finally(() => clearTimeout(timer));
+    },
+    [api, queryClient],
+  );
 }
 
 const readingKey = (id: string | null): QueryKey =>

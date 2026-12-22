@@ -1,10 +1,13 @@
 import {
-  convertedLine,
   moneyIn,
+  rateHint,
   rateLabel,
+  rateNews,
   SPLIT_COST_FORM as COPY,
   splitCurrencyOptions,
 } from "@flump/copy/splitCosts";
+import { useEffect } from "react";
+import { AccessibilityInfo } from "react-native";
 import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
 import { FormField } from "../FormField/FormField";
 import { OptionList } from "../OptionList/OptionList";
@@ -29,10 +32,18 @@ const RATE_CHOICES = [
 
 /**
  * The currency an amount was asked in. In another than the person's own it also asks for the rate,
- * or for what the bank charged. Flump looks up no rates.
+ * or for what the bank charged. A rate that fills itself in says where it came from, under the box
+ * and aloud.
  */
 export function CurrencyFields({ price, shown, chargedHint, testID }: CurrencyFieldsProps) {
   const { ownCurrency, currency, converted, lines } = price;
+  const news =
+    price.abroad && price.byRate ? rateNews(price.offered, rateLabel(currency, ownCurrency)) : "";
+  useEffect(() => {
+    if (news) {
+      AccessibilityInfo.announceForAccessibility(news);
+    }
+  }, [news]);
   return (
     <>
       <FormField label={COPY.currency}>
@@ -56,13 +67,17 @@ export function CurrencyFields({ price, shown, chargedHint, testID }: CurrencyFi
       {price.abroad && price.byRate ? (
         <FormField
           label={rateLabel(currency, ownCurrency)}
-          hint={converted === null ? undefined : convertedLine(moneyIn(ownCurrency)(converted))}
+          hint={rateHint(
+            price.offered,
+            converted === null ? null : moneyIn(ownCurrency)(converted),
+          )}
           error={shown(lines.rate)}
         >
           <PercentInput
-            value={price.rate}
-            onValueChange={price.setRate}
+            value={price.offered.rate}
+            onValueChange={price.typeRate}
             decimals={6}
+            keepTextWhileFocused
             suffix={null}
             accessibilityLabel={rateLabel(currency, ownCurrency)}
             testID={`${testID}-rate`}

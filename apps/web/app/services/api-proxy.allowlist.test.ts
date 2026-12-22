@@ -19,7 +19,11 @@ import { API_ALLOW_LIST, forwardedQuery, matchAllowList } from "./api-proxy.serv
 const APP_DIR = join(import.meta.dirname, "..");
 const SAMPLE_UUID = "123e4567-e89b-42d3-a456-426614174000";
 /** A sample value for each path parameter the contract uses, by name. */
-const SAMPLE_PARAM: Record<string, string> = { id: SAMPLE_UUID, month: "2026-01" };
+const SAMPLE_PARAM: Record<string, string> = {
+  id: SAMPLE_UUID,
+  month: "2026-01",
+  date: "2026-01-31",
+};
 /** A sample value for each query parameter a browser call builds at runtime, by name. */
 const SAMPLE_QUERY: Record<string, string> = { anonymize: "true", source: "rental" };
 

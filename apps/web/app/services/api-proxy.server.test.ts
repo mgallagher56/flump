@@ -96,6 +96,7 @@ describe("allow-list", () => {
         "PUT /me/receipt-reading-consent",
         "GET /household",
         "GET /household/child-benefit-charge",
+        "GET /exchange-rates/\\d{4}-\\d{2}-\\d{2}",
       ]
     `);
   });

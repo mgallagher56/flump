@@ -79,6 +79,7 @@ import {
   hasLanded,
   isGroupGone,
   isUntouched,
+  useLoadExchangeRates,
   useSplitGroup,
   useSplitGroupChanges,
   useSplitGroupLink,
@@ -270,6 +271,7 @@ function GroupPage({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { system, chosen } = useMotionPreference();
   const change = useSplitGroupChanges(group.id);
+  const loadRates = useLoadExchangeRates();
   // Whether this phone can keep a cost to send later. Without that, offline there is nothing to do.
   const keeps = useOutboxContext() !== null;
   const { edits } = useOutboxState();
@@ -578,6 +580,7 @@ function GroupPage({
             newId={open.kind === "add-cost" ? open.newId : ""}
             group={group}
             todayIso={today}
+            loadRates={offline ? undefined : loadRates}
             saving={saving}
             offline={offline}
             kept={keeps && (open.kind === "add-cost" || keptCost(edits, open.id) !== undefined)}

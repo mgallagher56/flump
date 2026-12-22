@@ -6,7 +6,15 @@ import {
 import type { SplitGroupResponse } from "@flump/api-contract";
 import { CONFLICT_MESSAGE } from "@flump/copy/conflict";
 import { SPLIT_GONE as GONE, SPLIT_PHONE } from "@flump/copy/splitCosts";
-import { act, render, screen, userEvent, waitFor, within } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  userEvent,
+  waitFor,
+  within,
+} from "@testing-library/react-native";
 import { Alert } from "react-native";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { ApiProvider } from "../../data/ApiProvider";
@@ -190,6 +198,68 @@ describe("SplitGroup", () => {
     await waitFor(() => expect(screen.queryByTestId("split-sheet")).toBeNull());
     const ids = writes(api).map((c) => AddSplitCostRequest.parse(c.body).id);
     expect(new Set(ids).size).toBe(2);
+  });
+
+  it("asks once for a day's exchange rate, and keeps it when the signal goes", async () => {
+    const { api, user, rerender } = await show({
+      [`GET /exchange-rates/${TODAY}`]: () => ({
+        day: TODAY,
+        rates: { EUR: 1, GBP: 0.8 },
+        source: "new to this version",
+      }),
+    });
+    const inEuros = async () => {
+      await user.press(await screen.findByTestId("split-add-cost"));
+      await user.press(field("currency"));
+      await user.press(field("currency-option-EUR"));
+    };
+    await inEuros();
+    // One pound buys 1 / 0.8 euros.
+    await waitFor(() => expect(field("rate").props.value).toBe("1.25"));
+    await user.press(field("cancel"));
+    await inEuros();
+    await waitFor(() => expect(field("rate").props.value).toBe("1.25"));
+    expect(api.calls.filter((c) => c.path.startsWith("/exchange-rates/"))).toHaveLength(1);
+    // Losing the signal never changes the rate in an open form.
+    await rerender({ offline: true });
+    expect(field("rate").props.value).toBe("1.25");
+  });
+
+  it("stops waiting for a rate after six seconds on a weak signal", async () => {
+    let answer: (body: unknown) => void = noop;
+    const { user } = await show({
+      [`GET /exchange-rates/${TODAY}`]: () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    });
+    await user.press(await screen.findByTestId("split-add-cost"));
+    await user.press(field("currency"));
+    jest.useFakeTimers();
+    try {
+      await act(async () => {
+        void fireEvent.press(field("currency-option-EUR"));
+        await Promise.resolve();
+      });
+      expect(field("rate").props.value).toBe("");
+      await act(async () => jest.advanceTimersByTimeAsync(6000));
+      expect(field("rate").props.value).toBe("1.16");
+      // Too late to change what the form shows.
+      await act(async () => answer({ day: TODAY, rates: { EUR: 1, GBP: 0.8 } }));
+      expect(field("rate").props.value).toBe("1.16");
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("an exchange rate that cannot be had leaves the last one used in the group", async () => {
+    const { user } = await show({
+      [`GET /exchange-rates/${TODAY}`]: () => fail("unavailable", 503),
+    });
+    await user.press(await screen.findByTestId("split-add-cost"));
+    await user.press(field("currency"));
+    await user.press(field("currency-option-EUR"));
+    await waitFor(() => expect(field("rate").props.value).toBe("1.16"));
   });
 
   it("an edit sends the version the form was opened with", async () => {

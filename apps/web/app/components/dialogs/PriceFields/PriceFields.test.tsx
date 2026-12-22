@@ -41,10 +41,11 @@ describe("PriceFields", () => {
     expect(price()).toMatchObject({ amount: null, original: null, ready: true });
   });
 
-  it("starts from the rate it is given, and shows what the price comes to", async () => {
-    const user = show({ rateFor: () => 1.32 });
+  it("turns the price into your own money at the rate typed", async () => {
+    const user = show();
     await user.type(field("Amount"), "99");
     await pickDollars(user);
+    await user.type(field("USD for 1 GBP"), "1.32");
     expect(screen.getByText("That is £75.00.")).toBeDefined();
     expect(price()).toMatchObject({
       amount: 75,

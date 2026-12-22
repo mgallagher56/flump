@@ -1,3 +1,4 @@
+import { EXCHANGE_RATE_CURRENCIES } from "@flump/api-contract";
 import { describe, expect, it } from "vite-plus/test";
 import {
   splitRefusedLine,
@@ -15,6 +16,8 @@ import {
   paidLine,
   paysLine,
   peopleCount,
+  rateHint,
+  rateNews,
   SPLIT_CURRENCIES,
   splitCurrencyOptions,
   splitProblemLine,
@@ -87,12 +90,35 @@ describe("the Group expenses words", () => {
 
   it("offers each currency once, and keeps one that is not on the list", () => {
     expect(new Set(SPLIT_CURRENCIES.map((c) => c.code)).size).toBe(SPLIT_CURRENCIES.length);
+    // The server looks up a rate for exactly these.
+    expect(new Set(SPLIT_CURRENCIES.map((c) => c.code))).toEqual(new Set(EXCHANGE_RATE_CURRENCIES));
     expect(splitCurrencyOptions("GBP")).toHaveLength(SPLIT_CURRENCIES.length);
     expect(splitCurrencyOptions("XOF")[0]).toEqual({ value: "XOF", label: "XOF" });
   });
 });
 
 describe("the lines worked out from a figure or an answer", () => {
+  it("says what a cost comes to, and where a rate nobody typed came from", () => {
+    const day = { from: "day", rate: 1.16, day: "2026-12-18" } as const;
+    const last = { from: "last", rate: 1.16 } as const;
+    const typed = { from: "typed", rate: 1.2 } as const;
+    const looking = { from: "looking", rate: null } as const;
+    const nowhere = { from: "nowhere", rate: null } as const;
+    const source = "the rate for 18 Dec 2026 from frankfurter.dev";
+    expect(rateHint(day, "£25.00")).toBe(`That is £25.00, at ${source}.`);
+    expect(rateHint(day, null)).toBe(`This is ${source}.`);
+    expect(rateHint(last, "£25.00")).toBe("That is £25.00, at the last rate used in this group.");
+    expect(rateHint(typed, "£25.00")).toBe("That is £25.00.");
+    expect(rateHint(typed, null)).toBeUndefined();
+    expect(rateHint(looking, null)).toBe("Looking up the rate for that day.");
+    expect(rateHint(nowhere, null)).toBe("Flump could not find a rate, so enter yours.");
+    const label = "EUR for 1 GBP";
+    expect(rateNews(day, label)).toBe(`EUR for 1 GBP: 1.16, ${source}.`);
+    expect(rateNews(last, label)).toBe("EUR for 1 GBP: 1.16, the last rate used in this group.");
+    expect(rateNews(nowhere, label)).toBe("Flump could not find a rate, so enter yours.");
+    expect([typed, looking].map((o) => rateNews(o, label))).toEqual(["", ""]);
+  });
+
   it("writes pennies in the group's own currency", () => {
     expect(moneyIn("GBP")(35)).toBe("£35.00");
     expect(moneyIn("EUR")(1234.5)).toBe("€1,234.50");

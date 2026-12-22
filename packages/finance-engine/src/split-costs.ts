@@ -6,8 +6,10 @@
  * places, as everywhere in Flump. Inside, every sum is in whole pennies, so the parts of a cost add
  * up to its amount and the balances of a group add up to zero, exactly.
  *
- * Self-contained (no imports), so the phone can load it on its own.
+ * It imports only `exchange-rates.ts`, which imports nothing, so the phone can load it on its own.
  */
+
+import { crossRate } from "./exchange-rates.js";
 
 /** `shares` also covers percentages: 60 and 40 are shares. */
 export type SplitMethod = "equal" | "shares" | "exact";
@@ -417,7 +419,7 @@ export function groupChanges(
   };
 }
 
-/** The rate last typed for a currency in this group, so it is typed once a trip. */
+/** The rate last used for a currency in this group, typed or looked up. */
 export function lastRate(
   costs: ReadonlyArray<{
     original?: { currency: string; rate?: number | null } | null;
@@ -433,4 +435,55 @@ export function lastRate(
     }
   }
   return latest?.rate ?? null;
+}
+
+/** Whether a day's rates can be had: those from more than `limit` days ago cannot. */
+export const hasRatesFor = (day: string, today: string, limit: number): boolean =>
+  Date.parse(today) - Date.parse(day) <= limit * 86_400_000;
+
+/** A day's rates as asked for: still on their way, here, or not to be had. */
+export type RatesLookup =
+  | "looking"
+  | { day?: string | null; rates?: Readonly<Record<string, number>> | null }
+  | null;
+
+/** The rate a cost form shows, and where it came from, so the form can say so. */
+export type OfferedRate =
+  | { from: "typed"; rate: number | null }
+  | { from: "looking"; rate: null }
+  | { from: "day"; rate: number; day: string }
+  | { from: "last"; rate: number }
+  | { from: "nowhere"; rate: null };
+
+/**
+ * What a cost form starts a conversion from: what was typed, else the day's rate, else the rate last
+ * used in the group. `typed` is null until the person changes the rate, so a rate they cleared to
+ * type another does not come back.
+ */
+export function offeredRate({
+  typed,
+  lookup,
+  costs,
+  group,
+  other,
+}: {
+  typed: { rate: number | null } | null;
+  lookup: RatesLookup;
+  costs: Parameters<typeof lastRate>[0];
+  group: string;
+  other: string;
+}): OfferedRate {
+  if (typed) {
+    return { from: "typed", rate: typed.rate };
+  }
+  if (lookup === "looking") {
+    return { from: "looking", rate: null };
+  }
+  const { day = null, rates = null } = lookup ?? {};
+  const found = rates ? crossRate(rates, group, other) : null;
+  if (day !== null && found !== null) {
+    return { from: "day", rate: found, day };
+  }
+  const last = lastRate(costs, other);
+  return last === null ? { from: "nowhere", rate: null } : { from: "last", rate: last };
 }

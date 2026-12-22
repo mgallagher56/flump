@@ -1,7 +1,8 @@
 import {
-  convertedLine,
   moneyIn,
+  rateHint,
   rateLabel,
+  rateNews,
   SPLIT_COST_FORM as COPY,
   splitCurrencyOptions,
 } from "@flump/copy/splitCosts";
@@ -13,6 +14,7 @@ import {
   FormField,
   SegmentedControl,
   Select,
+  VisuallyHidden,
 } from "@repo/ui";
 import type { FC, RefObject } from "react";
 import { fieldPair } from "./PriceFields.styles";
@@ -32,7 +34,7 @@ export interface PriceFieldsProps {
 
 /**
  * An amount and its currency. In another currency it also asks for the rate, or for what the bank
- * charged. Flump looks up no rates.
+ * charged. A rate that fills itself in says where it came from, under the box and aloud.
  */
 export const PriceFields: FC<PriceFieldsProps> = ({
   idPrefix,
@@ -88,7 +90,10 @@ export const PriceFields: FC<PriceFieldsProps> = ({
           {price.byRate ? (
             <FormField
               error={shown(lines.rate)}
-              hint={converted === null ? undefined : convertedLine(moneyIn(ownCurrency)(converted))}
+              hint={rateHint(
+                price.offered,
+                converted === null ? null : moneyIn(ownCurrency)(converted),
+              )}
               id={`${idPrefix}-rate`}
               label={rateLabel(currency, ownCurrency)}
               required={!price.optional}
@@ -97,8 +102,10 @@ export const PriceFields: FC<PriceFieldsProps> = ({
                 <DecimalInput
                   {...controlProps(field)}
                   decimals={6}
-                  value={price.rate}
-                  onValueChange={price.setRate}
+                  value={price.offered.rate}
+                  onBlur={price.leaveRateBox}
+                  onFocus={price.enterRateBox}
+                  onValueChange={price.typeRate}
                 />
               )}
             </FormField>
@@ -122,6 +129,11 @@ export const PriceFields: FC<PriceFieldsProps> = ({
           )}
         </>
       ) : null}
+      <VisuallyHidden aria-live="polite">
+        {price.abroad && price.byRate
+          ? rateNews(price.offered, rateLabel(currency, ownCurrency))
+          : null}
+      </VisuallyHidden>
     </>
   );
 };
