@@ -86,6 +86,7 @@ interface MobileCalculators {
   TAX_ASSUMPTIONS: Words;
   NOT_CONFIRMED: string;
   PAY_RISE: Words;
+  PAY_RISE_HOUSEHOLD: Words;
   PAY_RISE_PENSION_METHODS: Words;
   PAY_RISE_PLAN_LABELS: Words;
   DEDUCTIONS: Words;
@@ -103,6 +104,7 @@ interface MobileCalculators {
 /** The pay rise tool's words (`TakeHomeDeltaPanel/copy.ts`), which no package entry exports whole. */
 interface WebPayRise {
   EXPLORER_COPY: WebWords & { regionOptions: Words; pensionMethodOptions: Words };
+  HOUSEHOLD_CHILD_BENEFIT_COPY: Words;
   DELTA_PANEL_COPY: WebWords;
   DELTA_TABLE_ROWS: ReadonlyArray<{ key: string; label: string }>;
   STUDENT_LOAN_PLAN_LABELS: Words;
@@ -319,6 +321,7 @@ describe("the mobile Calculators say what web's tools say", () => {
     const web = await loadPayRise();
     expectSubset(m.PAY_RISE, web.EXPLORER_COPY);
     expect(Object.keys(m.PAY_RISE)).toHaveLength(15);
+    expect(m.PAY_RISE_HOUSEHOLD).toEqual(web.HOUSEHOLD_CHILD_BENEFIT_COPY);
     expect(m.TAX_TRAP_REGIONS).toEqual(web.EXPLORER_COPY.regionOptions);
     expect(m.PAY_RISE_PENSION_METHODS).toEqual(web.EXPLORER_COPY.pensionMethodOptions);
     // Same order as web's, so the options list in web's order.

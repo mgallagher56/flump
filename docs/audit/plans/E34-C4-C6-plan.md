@@ -58,3 +58,5 @@ C5 shared budget, Breathing room and check-in. Turning the switch on stays the o
 ## Phone (C7)
 
 Built on 21 December 2026, behind the same switch: the phone Retirement screen gains the Me / Household switch (`OptionList` segmented), shown only online to a household member (`GET /household` fails closed, and is not asked when the rollout flags leave out "household"). Household mirrors web's view in `HouseholdRetirement`, with the person's own "Share my retirement estimate" switch in the view itself, since the phone has no Settings household tab. The household reads are online only and stay out of the sealed offline cache, so the other member's figures never sit on the phone.
+
+The pay rise calculator followed on 22 December 2026: signed in and online, the phone asks the same two reads as web (`useHouseholdHigherIncome`, fail closed to null) and shows web's lines and the "I claim it" switch, from the same `coupleHicbcLiableIsViewer` and `payRiseTool`. The answer stays out of the offline cache. The person's own "Compare my income for the Child Benefit charge" switch is on the website only.

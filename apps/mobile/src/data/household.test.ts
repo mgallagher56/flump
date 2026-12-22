@@ -1,5 +1,5 @@
 import { fail, fakeApi } from "./fakeApi";
-import { fetchHouseholdMembership } from "./household";
+import { fetchHouseholdHigherIncome, fetchHouseholdMembership } from "./household";
 
 const member = {
   sharesJointSummary: false,
@@ -42,5 +42,26 @@ describe("fetchHouseholdMembership (E34 C7): fails closed", () => {
 
   it("no API client is null", async () => {
     expect(await fetchHouseholdMembership(null)).toBeNull();
+  });
+});
+
+describe("fetchHouseholdHigherIncome (E34 C6): one of three words, fails closed", () => {
+  const PATH = "GET /household/child-benefit-charge";
+
+  it.each(["you", "other", "equal", null] as const)("gives the answer %s", async (higherIncome) => {
+    const api = fakeApi({ [PATH]: () => ({ higherIncome, taxYear: "2026/27" }) });
+    expect(await fetchHouseholdHigherIncome(api.client)).toBe(higherIncome);
+  });
+
+  it.each([
+    ["404, in no household or the switch off", () => fail("not-found", 404)],
+    ["an outage", () => fail("unavailable", 503)],
+    ["a word it does not know", () => ({ higherIncome: "both", taxYear: "2026/27" })],
+  ])("%s is null", async (_name, route) => {
+    expect(await fetchHouseholdHigherIncome(fakeApi({ [PATH]: route }).client)).toBeNull();
+  });
+
+  it("no API client is null", async () => {
+    expect(await fetchHouseholdHigherIncome(null)).toBeNull();
   });
 });

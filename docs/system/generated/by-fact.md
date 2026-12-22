@@ -538,6 +538,7 @@ Shown on:
 
 - Backend household Child Benefit income comparison (GET /household/child-benefit-charge): `apps/backend/src/modules/household/household.service.ts` (GET /household/child-benefit-charge, one of three words or null (E34 C6, behind the household switch))
 - Public calculators: `apps/web/app/routes/tools.$slug.tsx` (The pay rise calculator, signed in only (loadHouseholdHigherIncome); never read signed out)
+- Mobile calculators: `apps/mobile/app/(app)/calculators/[slug].tsx` (The phone's pay rise calculator, signed in and online only (useHouseholdHigherIncome); never kept offline)
 - Data export and erasure: `apps/backend/src/modules/privacy/account-export.service.ts` (the household's last answer, from the person's own side and with its date, a note in each member's own export)
 
 ### Pay page (take-home breakdown and pay rise what-if)
