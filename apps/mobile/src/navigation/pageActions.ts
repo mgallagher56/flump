@@ -47,6 +47,12 @@ export const PageActionsContext = createContext<PageActionsRegistry | null>(null
  */
 export const QuickActionsRoomContext = createContext(0);
 
+/**
+ * Tells the plus's host how far the page is scrolled, on every scroll event, so the plus can fade
+ * while the page scrolls down. Null where no plus shows.
+ */
+export const QuickActionsScrollContext = createContext<((y: number) => void) | null>(null);
+
 const NONE: ReadonlyArray<PageAction> = [];
 
 /** The host's side: the focused page's actions and the registry pages report them to. */

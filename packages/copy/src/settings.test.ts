@@ -7,7 +7,7 @@ describe("web-only settings words", () => {
       "Choose the three tabs between Home and More on your phone's bar. The Flump app uses the same choice.",
     );
     expect(QUICK_ACTIONS.webDescription).toBe(
-      "On a phone, the round plus button above the bar opens a menu. It lists the main actions of the page you are on and up to four quick actions. Choose them here. The Flump app uses the same choice.",
+      "The Add button opens a menu of up to four quick actions. On a computer or tablet it also offers Log work if you use invoicing. On a phone it is the round plus above the bar, and it also lists the main actions of the page you are on. Choose your quick actions here. The Flump app uses the same choice.",
     );
     expect(QUICK_ACTIONS.webSwitchedOffNote).toBe(
       "An action for a page you have switched off is not shown in the menu until you switch the page on.",

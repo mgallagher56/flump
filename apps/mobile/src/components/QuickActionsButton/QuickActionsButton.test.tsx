@@ -1,6 +1,6 @@
-import { light, radii } from "@flump/tokens/native";
+import { durations, light, radii } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
-import { AccessibilityInfo, BackHandler, processColor } from "react-native";
+import { AccessibilityInfo, Animated, BackHandler, processColor } from "react-native";
 import { onPlatform } from "../../testing/platformOs";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { QuickActionsButton } from "./QuickActionsButton";
@@ -43,6 +43,8 @@ function focusSentTo(): Array<unknown> {
   });
 }
 
+const layer = () => screen.getByTestId("quick-actions-plus-layer", { includeHiddenElements: true });
+
 describe("QuickActionsButton", () => {
   afterEach(() => jest.restoreAllMocks());
 
@@ -51,6 +53,44 @@ describe("QuickActionsButton", () => {
     expect(plus().props.accessibilityState).toMatchObject({ expanded: false });
     expect(plus()).toHaveStyle({ width: 56, height: 56, bottom: 90 });
     expect(screen.queryByTestId("quick-actions-menu")).toBeNull();
+  });
+
+  it("fades out of the way while the page scrolls down, but not with its menu open", async () => {
+    const { rerender } = await render(renderButton({ away: true }).ui);
+    expect(layer().props.pointerEvents).toBe("none");
+    await rerender(renderButton({ away: false }).ui);
+    expect(layer().props.pointerEvents).toBe("box-none");
+    // Nor while it holds focus.
+    await fireEvent(plus(), "focus");
+    await rerender(renderButton({ away: true }).ui);
+    expect(layer().props.pointerEvents).toBe("box-none");
+    await fireEvent(plus(), "blur");
+    expect(layer().props.pointerEvents).toBe("none");
+    await rerender(renderButton({ away: false }).ui);
+    await userEvent.press(plus());
+    await rerender(renderButton({ away: true }).ui);
+    expect(layer().props.pointerEvents).toBe("box-none");
+  });
+
+  it.each([
+    ["over fast", false, durations.fast],
+    ["at once with reduced motion", true, 0],
+  ])("fades right out and back %s", async (_name, reduced, duration) => {
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(reduced);
+    const timing = jest.spyOn(Animated, "timing");
+    const { rerender } = await render(renderButton({ away: false }).ui);
+    await act(async () => {});
+    await rerender(renderButton({ away: true }).ui);
+    expect(timing.mock.lastCall?.[1]).toMatchObject({ toValue: 0, duration });
+    await rerender(renderButton({ away: false }).ui);
+    expect(timing.mock.lastCall?.[1]).toMatchObject({ toValue: 1, duration });
+  });
+
+  it("stays put while a screen reader is on", async () => {
+    jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(true);
+    await render(renderButton({ away: true }).ui);
+    await act(async () => {});
+    expect(layer().props.pointerEvents).toBe("box-none");
   });
 
   it("ripples over its face, clipped to the circle, on Android (phone look, PR 1214)", async () => {

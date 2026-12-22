@@ -58,11 +58,17 @@ export const topBarInner = cva({
     // The floor is the px touch size, not a rem step, so at large text the bar does not grow past
     // its content (P19). The 50px logo and the padding set the height at every width.
     minHeight: "touch",
-    px: { base: "4", _navInline: "6", _navWide: "10" },
     py: "2",
     maxWidth: "1536px",
     marginX: "auto",
   },
+  variants: {
+    controls: {
+      standard: { px: { base: "4", _navInline: "6", _navWide: "10" } },
+      many: { px: { base: "4", _navInline: "6", _navSpacious: "10" } },
+    },
+  },
+  defaultVariants: { controls: "standard" },
 });
 
 export const topBarLogo = cva({
@@ -273,7 +279,24 @@ export const topBarFlyoutDescription = cva({
 });
 
 export const topBarActions = cva({
-  base: { display: "flex", alignItems: "center", gap: "3", marginLeft: "auto", flexShrink: 0 },
+  base: {
+    display: "flex",
+    alignItems: "center",
+    marginLeft: "auto",
+    flexShrink: 0,
+  },
+  variants: {
+    controls: {
+      standard: { gap: "3" },
+      // Every nav group is inline from navWide, so the controls sit closer until navSpacious, and
+      // closer still on a touch screen, where each one is 44px wide.
+      many: {
+        gap: { base: "3", _navWide: "2", _navSpacious: "3" },
+        "@media (pointer: coarse)": { gap: { _navWide: "1", _navSpacious: "3" } },
+      },
+    },
+  },
+  defaultVariants: { controls: "standard" },
 });
 
 export const topBarInlineActions = cva({

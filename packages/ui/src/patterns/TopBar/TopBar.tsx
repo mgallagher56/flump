@@ -39,6 +39,11 @@ export interface TopBarProps {
   /** Right-hand slot: account menu, sign-in buttons. */
   actions?: ReactNode;
   /**
+   * `many` for a bar with a long row of controls beside its inline links (the web app's): they sit
+   * closer, with less side padding, until `NAV_SPACIOUS_BREAKPOINT`. Defaults to `standard`.
+   */
+  controls?: "standard" | "many";
+  /**
    * Right-hand slot shown only from the shared nav breakpoint up, for controls that the mobile
    * drawer already offers (the theme toggle), so the bar fits on small screens.
    */
@@ -190,10 +195,11 @@ export const TopBar: FC<TopBarProps> = ({
   menuControls,
   navLabel = "Primary",
   listRef,
+  controls = "standard",
   className,
 }) => (
   <header className={cx(topBarRoot(), className)} data-sticky-header="" data-top-bar="">
-    <div className={topBarInner()}>
+    <div className={topBarInner({ controls })}>
       {logo && <div className={topBarLogo()}>{logo}</div>}
       <nav aria-label={navLabel} className={topBarNav({ from: linksFrom })}>
         <ul className={topBarList()} ref={listRef}>
@@ -230,7 +236,7 @@ export const TopBar: FC<TopBarProps> = ({
         </ul>
       </nav>
       {(actions || inlineActions || onMenuClick) && (
-        <div className={topBarActions()}>
+        <div className={topBarActions({ controls })}>
           {inlineActions && <div className={topBarInlineActions()}>{inlineActions}</div>}
           {actions}
           {/* Last on the right: the drawer it opens slides in from the right edge, and the right

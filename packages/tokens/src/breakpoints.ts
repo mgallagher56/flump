@@ -28,6 +28,14 @@ export const NAV_WIDE_BREAKPOINT = "64rem";
  */
 export const NAV_ROOMY_BREAKPOINT = "84rem";
 
+/**
+ * Width from which the web app's top bar also has room for the Add button's label, the full side
+ * padding and the full space between its controls (90rem, 1440px). At 84rem the wide controls and
+ * the label together ran the last nav group under them. Use it through the `navSpacious` condition
+ * (`_navSpacious`).
+ */
+export const NAV_SPACIOUS_BREAKPOINT = "90rem";
+
 /** Media query that matches when the inline top navigation is shown. */
 export const NAV_INLINE_MEDIA_QUERY = `(min-width: ${NAV_BREAKPOINT})`;
 
@@ -37,4 +45,5 @@ export const navConditions = {
   navCollapsed: `@media screen and (max-width: calc(${NAV_BREAKPOINT} - 0.02px))`,
   navWide: `@media screen and (min-width: ${NAV_WIDE_BREAKPOINT})`,
   navRoomy: `@media screen and (min-width: ${NAV_ROOMY_BREAKPOINT})`,
+  navSpacious: `@media screen and (min-width: ${NAV_SPACIOUS_BREAKPOINT})`,
 } as const;

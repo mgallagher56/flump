@@ -3,6 +3,7 @@ import { FEATURE_KEYS, QUICK_ACTION_KEYS } from "@flump/api-contract";
 import type { FeatureKey } from "@flump/api-contract";
 import { describe, expect, it } from "vite-plus/test";
 import {
+  addMenuActionsFor,
   isQuickActionAreaOn,
   isQuickActionAvailable,
   LOG_WORK_ROUTE,
@@ -102,5 +103,24 @@ describe("quick actions and rollout flags", () => {
     expect(isQuickActionAreaOn("logWork", openAllBut("selfAssessment"))).toBe(true);
     expect(isQuickActionAreaOn("addAccount", openAllBut("accountsList"))).toBe(false);
     expect(isQuickActionAreaOn("addAccount", null)).toBe(true);
+  });
+});
+
+describe("addMenuActionsFor", () => {
+  it("adds Log work for anyone with invoicing on, after the actions they picked", () => {
+    expect(addMenuActionsFor({ quickActions: null, enabledPages: [] })).toEqual([
+      "addExpense",
+      "addAccount",
+      "checkIn",
+    ]);
+    expect(
+      addMenuActionsFor({ quickActions: ["addDebt"], enabledPages: ["debt", "invoicing"] }),
+    ).toEqual(["addDebt", "logWork"]);
+    expect(
+      addMenuActionsFor({
+        quickActions: ["logWork", "addDebt"],
+        enabledPages: ["debt", "invoicing"],
+      }),
+    ).toEqual(["logWork", "addDebt"]);
   });
 });

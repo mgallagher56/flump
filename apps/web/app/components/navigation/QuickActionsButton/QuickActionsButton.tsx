@@ -7,6 +7,7 @@ import { useState } from "react";
 import type { FC } from "react";
 import { useNavigate } from "react-router";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
+import { useScrollingDown } from "~/hooks/useScrollingDown";
 import {
   QUICK_ACTION_ICONS,
   QUICK_ACTION_ROUTES,
@@ -109,47 +110,55 @@ export interface QuickActionsButtonProps {
 }
 
 /**
+ * Follows a menu entry once the menu has closed (the select closes it in the same event), with
+ * focus put back on the button first, so a dialog it opens returns focus there on closing.
+ */
+export const useRunEntry = (buttonId: string): QuickActionsMenuInput["run"] => {
+  const navigate = useNavigate();
+  return ({ onSelect, href }) => {
+    setTimeout(() => {
+      document.getElementById(buttonId)?.focus();
+      if (onSelect) {
+        onSelect();
+      } else if (href) {
+        void navigate(href);
+      }
+    }, 0);
+  };
+};
+
+/**
  * The phone quick actions button (owner, 10 Dec 2026): one round plus above the bottom bar on
  * every signed-in app page, below md only. Pages show no in-page main button on a phone, so its
  * menu is the one place for them. A real menu (the `Menu` primitive): focus moves into it, arrow
  * keys move between items, and Escape closes it and returns focus to the plus. The menu does not
- * animate under reduced motion (the primitive's motion is `_motionSafe`).
+ * animate under reduced motion (the primitive's motion is `_motionSafe`). It fades away while the
+ * page scrolls down, so it never covers what is being read, and is back when the scroll stops or
+ * turns upwards (STYLE-GUIDE 11.1); never while its menu is open or it holds focus.
  */
 export const QuickActionsButton: FC<QuickActionsButtonProps> = ({ user, profile }) => {
-  const navigate = useNavigate();
   const pageActions = useRegisteredPageActions();
   const [open, setOpen] = useState(false);
   const features = useRolloutFeatures();
+  const run = useRunEntry(QUICK_ACTIONS_BUTTON_ID);
+  const scrollingDown = useScrollingDown();
 
   if (!user) {
     return null;
   }
 
-  const items = buildQuickActionsMenu({
-    pageActions,
-    quickActions: quickActionsFor(profile, features),
-    // The chosen entry runs once the menu has closed (the select closes it in the same event),
-    // with focus put back on the plus first, so a dialog it opens returns focus there on closing.
-    run: ({ onSelect, href }) => {
-      setTimeout(() => {
-        document.getElementById(QUICK_ACTIONS_BUTTON_ID)?.focus();
-        if (onSelect) {
-          onSelect();
-        } else if (href) {
-          void navigate(href);
-        }
-      }, 0);
-    },
-  });
-
   return (
-    <div className={quickActionsSpot()}>
+    <div className={quickActionsSpot()} data-away={scrollingDown && !open ? "" : undefined}>
       <Menu
         align="end"
         aria-label={QUICK_ACTIONS_COPY.button}
         className={quickActionsMenu()}
         id="quick-actions-menu"
-        items={items}
+        items={buildQuickActionsMenu({
+          pageActions,
+          quickActions: quickActionsFor(profile, features),
+          run,
+        })}
         open={open}
         side="top"
         onOpenChange={setOpen}

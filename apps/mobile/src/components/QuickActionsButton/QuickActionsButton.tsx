@@ -1,9 +1,20 @@
 import type { QuickActionKey } from "@flump/api-contract";
+import { easings } from "@flump/tokens/native";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentRef } from "react";
-import { AccessibilityInfo, BackHandler, findNodeHandle, View } from "react-native";
+import {
+  AccessibilityInfo,
+  Animated,
+  BackHandler,
+  Easing,
+  findNodeHandle,
+  StyleSheet,
+  View,
+} from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { QUICK_ACTIONS_MENU } from "../../copy/navigation";
+import { useScreenReaderOn } from "../../device/useScreenReaderOn";
+import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Icon, PlainIcons } from "../Icon/Icon";
 import { Pressable } from "../Pressable/Pressable";
@@ -26,6 +37,8 @@ export interface QuickActionsButtonProps {
   onChoose: () => void;
   /** How far the plus's bottom edge sits above the layer's bottom (clear of the tab bar). */
   bottom: number;
+  /** The page is being scrolled down: the plus fades out of the way until it stops or turns. */
+  away?: boolean;
   /** Told when the menu opens and closes, so the host can hide the page from screen readers. */
   onOpenChange?: (open: boolean) => void;
   /** Starts open (the dev gallery). */
@@ -60,6 +73,7 @@ export function QuickActionsButton({
   onQuickAction,
   onChoose,
   bottom,
+  away = false,
   onOpenChange,
   initiallyOpen = false,
 }: QuickActionsButtonProps) {
@@ -114,12 +128,32 @@ export function QuickActionsButton({
     return () => subscription.remove();
   }, [open, dismiss]);
 
+  // Never while it holds focus: a keyboard or switch user would lose their place. Nor with a screen
+  // reader on, whose own scrolling would otherwise make a control it can reach go blank.
+  const [focused, setFocused] = useState(false);
+  const readerOn = useScreenReaderOn();
+  const hidden = away && !open && !focused && !readerOn;
+  const { system, chosen } = useMotionPreference();
+  const fades = system === false && !chosen;
+  const [opacity] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    const run = Animated.timing(opacity, {
+      toValue: hidden ? 0 : 1,
+      duration: fades ? theme.durations.fast : 0,
+      easing: Easing.bezier(...easings.standard),
+      useNativeDriver: true,
+    });
+    run.start();
+    return () => run.stop();
+  }, [hidden, fades, opacity, theme]);
+
   return (
     <View pointerEvents="box-none" style={styles.layer} testID="quick-actions">
       {open ? (
         <>
           <Pressable
             accessible={false}
+            focusable={false}
             style={styles.scrim}
             testID="quick-actions-scrim"
             onPress={dismiss}
@@ -157,32 +191,41 @@ export function QuickActionsButton({
           </View>
         </>
       ) : null}
-      <Pressable
-        ref={plusRef}
-        accessibilityLabel={QUICK_ACTIONS_MENU.button}
-        accessibilityState={{ expanded: open }}
-        testID="quick-actions-button"
-        // Not borderless: with no mask Android projects the ripple onto a parent, and with it the
-        // whole background layer it sits in, so the plus lost its fill. Not in the background
-        // either: its mask is square, and the background is not clipped to the circle, so it lit
-        // the corners. Drawn over the face instead, where the plus's own clip keeps it round.
-        android_ripple={{
-          color: theme.colors["primary.foreground"],
-          alpha: RIPPLE_ALPHA,
-          foreground: true,
-        }}
-        style={({ pressed }) => [
-          styles.plus,
-          { right, bottom },
-          pressed ? styles.plusPressed : null,
-        ]}
-        onPress={() => (open ? dismiss() : setMenu(true))}
+      {/* Faded out, a touch goes to the page under the plus. */}
+      <Animated.View
+        pointerEvents={hidden ? "none" : "box-none"}
+        style={[StyleSheet.absoluteFill, { opacity }]}
+        testID="quick-actions-plus-layer"
       >
-        <TokenGradient name="buttonPrimary" borderRadius={QUICK_ACTIONS_BUTTON_SIZE / 2} />
-        <PlainIcons>
-          <Icon name="plus" color="onPrimary" />
-        </PlainIcons>
-      </Pressable>
+        <Pressable
+          ref={plusRef}
+          accessibilityLabel={QUICK_ACTIONS_MENU.button}
+          accessibilityState={{ expanded: open }}
+          testID="quick-actions-button"
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          // Not borderless: with no mask Android projects the ripple onto a parent, and with it the
+          // whole background layer it sits in, so the plus lost its fill. Not in the background
+          // either: its mask is square, and the background is not clipped to the circle, so it lit
+          // the corners. Drawn over the face instead, where the plus's own clip keeps it round.
+          android_ripple={{
+            color: theme.colors["primary.foreground"],
+            alpha: RIPPLE_ALPHA,
+            foreground: true,
+          }}
+          style={({ pressed }) => [
+            styles.plus,
+            { right, bottom },
+            pressed ? styles.plusPressed : null,
+          ]}
+          onPress={() => (open ? dismiss() : setMenu(true))}
+        >
+          <TokenGradient name="buttonPrimary" borderRadius={QUICK_ACTIONS_BUTTON_SIZE / 2} />
+          <PlainIcons>
+            <Icon name="plus" color="onPrimary" />
+          </PlainIcons>
+        </Pressable>
+      </Animated.View>
     </View>
   );
 }

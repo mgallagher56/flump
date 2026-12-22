@@ -347,7 +347,7 @@ export function renderEvolutionChapter(tokens: BrandTokens): string {
               <h3 class="card-title">A design pass over the site and the web app</h3>
             </div>
             <p class="prose">
-              A review looked at every page of the site and the apps, and the first fixes brought small details back in line. Headings got back the word spacing they were drawn with, orbs were given room so they never sit behind a title or the line under it, summary cards took the same corners and padding as every other card, with slightly tighter padding on a phone, and guides and calculators opened from the app show the app's one footer.
+              A review looked at every page of the site and the apps, and the first fixes brought small details back in line. Headings got back the word spacing they were drawn with, orbs were given room so they never sit behind a title or the line under it, summary cards took the same corners and padding as every other card, with slightly tighter padding on a phone, and guides and calculators opened from the app show the app's one footer. The add button from phones came to the top bar on tablets and desktops, and on phones it steps aside while the page scrolls down.
             </p>
             ${renderProvenanceComment("STYLE-GUIDE 2.7 (MC5), 3, 5, 12; PR 1476")}
           </article>
