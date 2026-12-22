@@ -1055,13 +1055,28 @@ export const CONTEXT_PACK_NOT_SHARED_LINE =
 export interface ContextPackMarkdownOptions {
   /** Parts the person has not shared: each says so instead of showing its figures. */
   leaveOut?: ReadonlyArray<ContextPackMarkdownPart>;
+  /** Budget figures left out because they count something not shared: "Not shared", not "Not set". */
+  budgetNotShared?: ReadonlyArray<ContextPackBudgetFigure>;
 }
+
+/** The budget figures in the pack that can count another data set. */
+export type ContextPackBudgetFigure =
+  | "monthlyIncome"
+  | "essentialBillsMonthly"
+  | "discretionarySpendMonthly"
+  | "plannedSavingsMonthly"
+  | "monthlySurplus"
+  | "safeToSpend"
+  | "emergencyRunwayMonths";
 
 export function formatAiContextPackMarkdown(
   pack: FlumpAiContextPack,
   options: ContextPackMarkdownOptions = {},
 ): string {
   const left = new Set(options.leaveOut ?? []);
+  const budgetNotShared = new Set(options.budgetNotShared ?? []);
+  const budgetFigure = (key: ContextPackBudgetFigure, text: string): string =>
+    budgetNotShared.has(key) ? "Not shared" : text;
   // A left-out part says so instead; a whole section keeps the blank line before the next one.
   const part = (key: ContextPackMarkdownPart, text: () => string, gap = ""): string =>
     left.has(key) ? CONTEXT_PACK_NOT_SHARED_LINE + gap : text();
@@ -1145,11 +1160,11 @@ ${
   const budget = `## 4. Budget
 ${part(
   "budget",
-  () => `- **Income in your budget, a month:** ${gbpOrNotSet(bg.monthlyIncome)}
-- **Essential spending, a month:** ${gbpOrNotSet(bg.essentialBillsMonthly)}
-- **Breathing room:** ${formatBreathingRoomFigure(bg.emergencyRunwayMonths)}
-- **Safe to spend:** ${bg.safeToSpend ? `${formatSignedGbp(bg.safeToSpend.weeklyAllowance)} a week` : "Not set"}
-- **Income minus spending, a month:** ${gbpOrNotSet(bg.monthlySurplus)}
+  () => `- **Income in your budget, a month:** ${budgetFigure("monthlyIncome", gbpOrNotSet(bg.monthlyIncome))}
+- **Essential spending, a month:** ${budgetFigure("essentialBillsMonthly", gbpOrNotSet(bg.essentialBillsMonthly))}
+- **Breathing room:** ${budgetFigure("emergencyRunwayMonths", formatBreathingRoomFigure(bg.emergencyRunwayMonths))}
+- **Safe to spend:** ${budgetFigure("safeToSpend", bg.safeToSpend ? `${formatSignedGbp(bg.safeToSpend.weeklyAllowance)} a week` : "Not set")}
+- **Income minus spending, a month:** ${budgetFigure("monthlySurplus", gbpOrNotSet(bg.monthlySurplus))}
 
 `,
   "\n",

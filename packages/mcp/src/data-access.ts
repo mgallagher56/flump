@@ -5,7 +5,7 @@ import {
   CHANGE_KIND_DATA_SET,
 } from "@flump/api-contract";
 import type { AiDataSet, ChangeKind } from "@flump/api-contract";
-import type { BudgetRowLink, HousingPayment } from "@flump/finance-engine";
+import type { AccountCategory, BudgetRowLink, HousingPayment } from "@flump/finance-engine";
 
 /**
  * AI data access (owner, 20 Dec 2026): what the user lets AI read. Read per request by the host
@@ -182,6 +182,23 @@ export function budgetLinkDataSets(
       return ["accounts"];
     case "debt":
       return ["debt"];
+  }
+}
+
+/**
+ * Whether an account's saved rate is what borrowing costs, so "Debt details" rather than
+ * "Accounts and net worth": debts, mortgages, student loans, and a current account, whose rate is
+ * its arranged overdraft's. Balances always belong to the accounts.
+ */
+export function isBorrowingRate(category: AccountCategory): boolean {
+  switch (category) {
+    case "cash":
+    case "debt":
+    case "mortgages":
+    case "studentLoans":
+      return true;
+    default:
+      return false;
   }
 }
 

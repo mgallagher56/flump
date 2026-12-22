@@ -278,7 +278,7 @@ export class McpService {
     const anonymizeInstitutions = anonymize || !access.showPersonalDetails;
     const rawData = await this.agentData.getUserFinancialData(userId, { anonymizeInstitutions });
     return withDisplayCurrency(rawData.currency, () => {
-      const pack = redactContextPack(
+      const { pack, budgetNotShared } = redactContextPack(
         buildFlumpAiContextPack(rawData, { anonymizeInstitutions }),
         access.dataSets,
         rawData.picture.housingPayment,
@@ -291,6 +291,7 @@ export class McpService {
         // From the same redacted pack as the JSON, so the two can never differ.
         markdown: formatAiContextPackMarkdown(pack, {
           leaveOut: contextPackPartsLeftOut(access.dataSets),
+          budgetNotShared,
         }),
         notShared: notSharedSets(access.dataSets),
       };

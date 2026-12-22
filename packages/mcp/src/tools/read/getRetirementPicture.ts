@@ -1,3 +1,5 @@
+import { AI_DATA_SETS } from "@flump/api-contract";
+import type { AiDataSet } from "@flump/api-contract";
 import {
   buildRetirementPlanInput,
   calculateRetirementPlan,
@@ -190,7 +192,43 @@ export async function runRetirementPlan(
   }
 
   const plan = built.ok ? calculateRetirementPlan(built.input) : null;
-  if (plan?.targetYearlyIncome === null) {
+  // Two figures are read from outside the plan: housing (unless the plan has its own housing
+  // choice), and a target built from the budget, which adds that housing and counts debt lines.
+  const housingSets: ReadonlyArray<AiDataSet> =
+    plan === null || plan.housing.overridden
+      ? []
+      : [
+          "profile",
+          ...(built.ok && built.input.housing?.housingStatus === "mortgage"
+            ? (["accounts"] as const)
+            : []),
+        ];
+  const targetSets: ReadonlyArray<AiDataSet> =
+    plan !== null && savedPlan?.target?.kind === "budget"
+      ? [
+          "budget",
+          ...housingSets,
+          ...(m.picture.budgetRows.some((row) => row.linked === "debt") ? (["debt"] as const) : []),
+        ]
+      : [];
+  const isOff = (set: AiDataSet) => !dataSetOn(ctx, set);
+  const housingHidden = housingSets.some(isOff);
+  const targetHidden = targetSets.some(isOff);
+  const notShared: Array<Missing> = [];
+  for (const set of AI_DATA_SETS.filter(isOff)) {
+    const fields = [
+      ...(housingSets.includes(set) ? ["housingKind", "housingAverageAnnualGbp"] : []),
+      ...(targetSets.includes(set) ? ["targetYearlyIncomeGbp"] : []),
+    ];
+    if (fields.length > 0) {
+      notShared.push(notSharedMissing(set, fields.join(",")));
+    }
+  }
+  const target = targetHidden ? null : (plan?.targetYearlyIncome ?? null);
+  // The differences are income less the target, so they go with it.
+  const targetBand = (b: RetirementGrowthBand<number> | null | undefined) =>
+    targetHidden ? null : band(b ?? null);
+  if (plan?.targetYearlyIncome === null && !targetHidden) {
     missing.push(ASK.targetYearlyGbp);
   }
 
@@ -260,24 +298,24 @@ export async function runRetirementPlan(
     ),
     taxFreeLumpSumGbp: band(plan?.tax.taxFreeLumpSumGbp ?? null),
     projectedPotAtRetirementGbp: band(plan?.projectedPotAtRetirementGbp ?? null),
-    targetYearlyIncomeGbp:
-      plan?.targetYearlyIncome === null || plan === null ? null : round2(plan.targetYearlyIncome),
-    differenceYearlyGbp: band(plan?.differenceYearly ?? null),
-    differenceBeforeStatePensionAgeGbp: band(plan?.differenceBeforeStatePensionAgeYearly ?? null),
-    differenceFromStatePensionAgeGbp: band(plan?.differenceFromStatePensionAgeYearly ?? null),
-    differenceYearlyAfterTaxGbp: band(plan?.differenceYearlyAfterTax ?? null),
-    differenceBeforeStatePensionAgeAfterTaxGbp: band(
-      plan?.differenceBeforeStatePensionAgeYearlyAfterTax ?? null,
+    targetYearlyIncomeGbp: target === null ? null : round2(target),
+    differenceYearlyGbp: targetBand(plan?.differenceYearly),
+    differenceBeforeStatePensionAgeGbp: targetBand(plan?.differenceBeforeStatePensionAgeYearly),
+    differenceFromStatePensionAgeGbp: targetBand(plan?.differenceFromStatePensionAgeYearly),
+    differenceYearlyAfterTaxGbp: targetBand(plan?.differenceYearlyAfterTax),
+    differenceBeforeStatePensionAgeAfterTaxGbp: targetBand(
+      plan?.differenceBeforeStatePensionAgeYearlyAfterTax,
     ),
-    differenceFromStatePensionAgeAfterTaxGbp: band(
-      plan?.differenceFromStatePensionAgeYearlyAfterTax ?? null,
+    differenceFromStatePensionAgeAfterTaxGbp: targetBand(
+      plan?.differenceFromStatePensionAgeYearlyAfterTax,
     ),
     incomeTaxNotice: plan?.tax.refusal?.notice ?? null,
     statePensionIncluded: plan?.statePension != null,
     statePensionAnnualGbp: plan?.statePension ? round2(plan.statePension.annualAmountGbp) : null,
     statePensionAge: plan?.statePension?.statePensionAge ?? null,
-    housingKind: plan?.housing.kind ?? null,
-    housingAverageAnnualGbp: plan ? round2(plan.housing.averageAnnualCostGbp) : null,
+    housingKind: housingHidden ? null : (plan?.housing.kind ?? null),
+    housingAverageAnnualGbp:
+      plan && !housingHidden ? round2(plan.housing.averageAnnualCostGbp) : null,
     assumptions: {
       growthRates: rates,
       inflationRate,
@@ -292,11 +330,15 @@ export async function runRetirementPlan(
     m,
     counted,
     figures,
-    missing: capMissing(missing, {
-      field: "retirementDetails",
-      why: "Several retirement plan details are not saved.",
-      askUser: "Which retirement plan details would you like to add?",
-    }),
+    // The sets not shared are always named, whatever else is folded together.
+    missing: [
+      ...capMissing(missing, {
+        field: "retirementDetails",
+        why: "Several retirement plan details are not saved.",
+        askUser: "Which retirement plan details would you like to add?",
+      }),
+      ...notShared,
+    ],
     assumptions,
   };
 }
