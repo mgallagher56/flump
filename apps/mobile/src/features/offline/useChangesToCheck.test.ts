@@ -48,6 +48,10 @@ describe("shownValue", () => {
   });
 });
 
+/** A clash on the pay answers, as the box lists it. */
+const pay = (body: QueuedEdit["body"], theirs: QueuedEdit["body"]) =>
+  clashFields(edit({ body, check: { reason: "clash", theirs, version: null } }));
+
 describe("clashFields", () => {
   it("lists only the clashing fields, each with this phone's value and the saved one", () => {
     const fields = clashFields(
@@ -71,6 +75,20 @@ describe("clashFields", () => {
       [HIDE_AMOUNTS.mask, HIDE_AMOUNTS.mask],
       ["Pool", "Swim"],
     ]);
+  });
+
+  it("shows how often pay arrives once, in the form's words, whichever half clashes", () => {
+    const label = "How often you are paid";
+    expect(
+      pay(
+        { payFrequency: "four-weekly", paidTwiceAMonth: false },
+        { payFrequency: "monthly", paidTwiceAMonth: true },
+      ),
+    ).toEqual([{ label, mine: "Every 4 weeks", theirs: "Twice a month", money: false }]);
+    // Only the second half differs: monthly here, twice a month there.
+    expect(
+      pay({ payFrequency: "monthly", paidTwiceAMonth: false }, { paidTwiceAMonth: true }),
+    ).toEqual([{ label, mine: "Every month", theirs: "Twice a month", money: false }]);
   });
 
   it("is empty for any other check", () => {

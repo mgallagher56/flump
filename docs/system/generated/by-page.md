@@ -374,7 +374,7 @@ What each page, tool and service writes, reads and shows.
 - Code: `apps/mobile/src/features/pay/usePayData.ts`
 - Writes:
   - [Salary (yearly pay before tax)](by-fact.md#salary)
-  - [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency)
+  - [How often pay arrives (monthly, twice a month, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency)
   - [Pay before tax typed as the amount for one pay day](by-fact.md#pay-day-amount)
   - [Hourly pay (pay basis, hourly rate and usual hours a week)](by-fact.md#hourly-pay)
   - [Hours log for hourly pay (weeks or months of hours worked)](by-fact.md#hours-log)
@@ -385,7 +385,7 @@ What each page, tool and service writes, reads and shows.
   - [Number of children Child Benefit is paid for](by-fact.md#child-benefit-children)
 - Reads:
   - [Salary (yearly pay before tax)](by-fact.md#salary)
-  - [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency)
+  - [How often pay arrives (monthly, twice a month, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency)
   - [Pay before tax typed as the amount for one pay day](by-fact.md#pay-day-amount)
   - [Hourly pay (pay basis, hourly rate and usual hours a week)](by-fact.md#hourly-pay)
   - [Hours log for hourly pay (weeks or months of hours worked)](by-fact.md#hours-log)
@@ -712,7 +712,7 @@ What each page, tool and service writes, reads and shows.
   - [Number of children Child Benefit is paid for](by-fact.md#child-benefit-children)
 - Reads:
   - [Salary (yearly pay before tax)](by-fact.md#salary)
-  - [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency)
+  - [How often pay arrives (monthly, twice a month, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency)
   - [Hours log for hourly pay (weeks or months of hours worked)](by-fact.md#hours-log)
   - [Number of children Child Benefit is paid for](by-fact.md#child-benefit-children)
 - Shows figures:
@@ -783,7 +783,7 @@ What each page, tool and service writes, reads and shows.
 - Code: `apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx`
 - Writes:
   - [Salary (yearly pay before tax)](by-fact.md#salary)
-  - [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency)
+  - [How often pay arrives (monthly, twice a month, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency)
   - [Pay before tax typed as the amount for one pay day](by-fact.md#pay-day-amount)
   - [Hourly pay (pay basis, hourly rate and usual hours a week)](by-fact.md#hourly-pay)
   - [Employment type](by-fact.md#employment-type)
@@ -794,7 +794,7 @@ What each page, tool and service writes, reads and shows.
   - [Name and profile picture](by-fact.md#name-and-avatar)
   - [Partner mode toggle](by-fact.md#partner-mode)
 - Reads:
-  - [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency)
+  - [How often pay arrives (monthly, twice a month, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency)
   - [Pay before tax typed as the amount for one pay day](by-fact.md#pay-day-amount)
   - [Hourly pay (pay basis, hourly rate and usual hours a week)](by-fact.md#hourly-pay)
   - [Name and profile picture](by-fact.md#name-and-avatar)
@@ -960,7 +960,7 @@ What each page, tool and service writes, reads and shows.
 - Kind: tool
 - Code: `packages/mcp/src/tools/write/index.ts`
 - Writes:
-  - [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency)
+  - [How often pay arrives (monthly, twice a month, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency)
   - [Pay before tax typed as the amount for one pay day](by-fact.md#pay-day-amount)
   - [Hourly pay (pay basis, hourly rate and usual hours a week)](by-fact.md#hourly-pay)
   - [Account balance today](by-fact.md#account-balance)
@@ -1084,7 +1084,7 @@ W = writes, R = reads. Facts down, pages and tools across.
 | Fact | Onboarding | Welcome tour | Dashboard | Mobile app Home | Mobile app Onboarding | Mobile app Accounts | Mobile app Account page | Mobile app Add or edit account | Mobile app Net worth history | Mobile app Monthly check-in | Mobile app Budget | Mobile calculators | Mobile app Cards and loans | Mobile app Mortgage | Mobile app Mortgage estimates | Mobile app Savings | Mobile app Pension | Mobile app Retirement | Mobile app Pay | Mobile app Self Assessment | Mobile app Settings (Profile) | Accounts | Account page | History | Monthly check-in | Mortgage | Mortgage estimates | Budget | Savings | Debt | Pension | Retirement plan | Take-home | Self Assessment | Self Assessment source page | Invoicing and work log | Profile | Settings | App navigation (header | Engine picture (headline figures) | Backend account service | Backend snapshot writer | Staged import | AI read tools | AI write tools (stage an import) | AI context pack | Public calculators | Data export and erasure | Reset financial data | Backend household view (GET /household/view) | Backend household retirement (GET /household/retirement) | Backend household Child Benefit income comparison (GET /household/child-benefit-charge) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Salary (yearly pay before tax) | W |  | R | R | WR |  |  |  |  |  | R |  |  |  | R |  | WR | R | WR | R |  |  |  |  |  |  |  |  |  |  | WR | R | R | WR |  |  | W |  |  | R |  |  |  | R |  | R |  |  |  |  |  |  |
-| How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  | WR |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |
+| How often pay arrives (monthly, twice a month, every 4 weeks, every 2 weeks or weekly) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  | WR |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |
 | Pay before tax typed as the amount for one pay day |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  | R | W |  |  |  |  |  |  |  |
 | Hourly pay (pay basis, hourly rate and usual hours a week) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  | R |  |  |  |  | W |  |  |  |  |  |  |  |
 | Hours log for hourly pay (weeks or months of hours worked) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  | R |  |  |  | R |  |  |  | R |  |  |  |  |

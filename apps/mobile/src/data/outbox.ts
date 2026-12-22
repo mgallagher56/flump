@@ -330,6 +330,11 @@ export interface EditKindSpec {
    */
   together?: ReadonlyArray<string>;
   /**
+   * One answer the row holds in several fields: a merge compares what they say together, since each
+   * field alone can match one side while the answer matches neither.
+   */
+  oneAnswer?: { fields: ReadonlyArray<string>; of(fields: EditFields): string };
+  /**
    * A change to several rows, one of which Flump answered was gone (404): the change without the
    * rows gone, to send again, or null when nothing of it is left. Rejects as `current` does.
    */
@@ -522,6 +527,26 @@ export function sameValue(a: FieldValue | undefined, b: FieldValue | undefined):
     return x === y;
   }
   return (a ?? null) === (b ?? null);
+}
+
+/**
+ * How a change to an answer held in several fields (`oneAnswer`) stands against the row as saved:
+ * the saved fields, whether they already say what the change does, and whether they say neither
+ * that nor what it replaced. Null when the change leaves the answer alone.
+ */
+function answerOnMerge(spec: EditKindSpec, row: SavedRow, edit: QueuedEdit) {
+  const { oneAnswer } = spec;
+  if (!oneAnswer?.fields.some((field) => field in edit.body)) {
+    return null;
+  }
+  // A change kept by an older app may hold only some of the fields; the row's are all compared.
+  const held = oneAnswer.fields.filter((field) => field in edit.body || field in row.fields);
+  const saved: EditFields = Object.fromEntries(
+    held.map((field) => [field, row.fields[field] ?? null]),
+  );
+  const says = oneAnswer.of(saved);
+  const isMine = says === oneAnswer.of(edit.body);
+  return { saved, isMine, clashes: !isMine && says !== oneAnswer.of(edit.base ?? {}) };
 }
 
 /** A group's fields, or null when the value is not a group. */
@@ -1267,8 +1292,15 @@ export function createOutbox(deps: {
     const theirs: Record<string, FieldValue> = {};
     let allMine = true;
     const spec = deps.kinds[edit.kind];
+    const answer = answerOnMerge(spec, row, edit);
+    if (answer && !answer.isMine) {
+      allMine = false;
+    }
+    if (answer?.clashes) {
+      Object.assign(theirs, answer.saved);
+    }
     for (const [field, mine] of Object.entries(edit.body)) {
-      if (spec.unread?.(field) === true) {
+      if (spec.unread?.(field) === true || (answer && field in answer.saved)) {
         continue;
       }
       const saved = row.fields[field];
@@ -1296,6 +1328,9 @@ export function createOutbox(deps: {
           if (field in edit.body && !sameValue(row.fields[field], edit.body[field])) {
             theirs[field] = row.fields[field] ?? null;
           }
+        }
+        if (answer && !answer.isMine) {
+          Object.assign(theirs, answer.saved);
         }
       }
       await replace(edit.id, { ...edit, check: { reason: "clash", theirs, version } });

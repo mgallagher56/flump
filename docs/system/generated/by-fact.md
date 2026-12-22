@@ -9,7 +9,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | Value | Kind | Area | Verdict |
 | --- | --- | --- | --- |
 | [Salary (yearly pay before tax)](#salary) | fact | pay | Duplicated (two stores that can disagree) |
-| [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](#pay-frequency) | fact | pay | Holds |
+| [How often pay arrives (monthly, twice a month, every 4 weeks, every 2 weeks or weekly)](#pay-frequency) | fact | pay | Holds |
 | [Pay before tax typed as the amount for one pay day](#pay-day-amount) | fact | pay | Holds |
 | [Hourly pay (pay basis, hourly rate and usual hours a week)](#hourly-pay) | fact | pay | Holds |
 | [Hours log for hourly pay (weeks or months of hours worked)](#hours-log) | fact | pay | Holds |
@@ -186,7 +186,7 @@ Read by:
 - Mobile app Mortgage estimates: `apps/mobile/src/features/mortgage/useMortgageEstimatesData.ts`
 - Mobile app Onboarding: `apps/mobile/src/data/onboarding.ts` (resuming an unfinished setup)
 
-### How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)
+### How often pay arrives (monthly, twice a month, every 4 weeks, every 2 weeks or weekly)
 
 <a id="pay-frequency"></a>
 

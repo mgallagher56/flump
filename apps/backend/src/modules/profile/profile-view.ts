@@ -8,7 +8,11 @@ import {
   QUICK_ACTION_MAX,
 } from "@flump/api-contract";
 import type { UpdateChecklistRequest, UpdateProfileRequest } from "@flump/api-contract";
-import { MAX_CHILD_BENEFIT_CHILDREN, payFrequencyOrMonthly } from "@flump/finance-engine";
+import {
+  apiPayFrequency,
+  MAX_CHILD_BENEFIT_CHILDREN,
+  payFrequencyOrMonthly,
+} from "@flump/finance-engine";
 import { BadRequestException } from "@nestjs/common";
 import { STUDENT_LOAN_PLANS, UserProfile } from "../../entities/user-profile.entity";
 import type { StudentLoanPlan } from "../../entities/user-profile.entity";
@@ -245,7 +249,7 @@ export function formatProfileRow(profile: UserProfile) {
       profile.annualSalary !== null && profile.annualSalary !== undefined
         ? Number(profile.annualSalary)
         : null,
-    payFrequency: payFrequencyOrMonthly(profile.payFrequency),
+    ...apiPayFrequency(payFrequencyOrMonthly(profile.payFrequency)),
     payBasis: profile.payBasis === "hourly" ? ("hourly" as const) : ("salary" as const),
     hourlyRate:
       profile.hourlyRate !== null && profile.hourlyRate !== undefined

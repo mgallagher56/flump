@@ -164,6 +164,7 @@ describe("profile_finance outside the UK", () => {
       { payDayAmount: 500 },
       { usualHoursAWeek: 30 },
       { payFrequency: "weekly" as const },
+      { paidTwiceAMonth: true },
       { pensionPercent: 5 },
       { pensionEmployerPercent: 3 },
       { isSalarySacrifice: true },
@@ -326,6 +327,79 @@ describe("profile_finance pay typed per pay day", () => {
       payDayAmount: 520,
       monthlyTakeHome: 2700,
     });
+  });
+});
+
+describe("profile_finance pay twice a month", () => {
+  it("is read from the one column it is stored in", async () => {
+    let selected: FindOneOptions<UserProfile>["select"] = {};
+    const reader: EntityManager = Object.assign(Object.create(null), {
+      getRepository: () => ({
+        findOne: async (options: FindOneOptions<UserProfile>) => {
+          selected = options.select;
+          return { payFrequency: "twice-monthly", updatedAt: new Date("2026-12-22T09:00:00Z") };
+        },
+      }),
+    });
+    const loaded = await profileFinanceHandler.loadForStage(reader, "user-1", "user-1");
+    expect(selected).toMatchObject({ payFrequency: true });
+    expect(selected).not.toHaveProperty("paidTwiceAMonth");
+    expect(loaded?.prior).toMatchObject({ payFrequency: "monthly", paidTwiceAMonth: true });
+  });
+
+  const weekly = {
+    ...prior,
+    payFrequency: "weekly",
+    paidTwiceAMonth: false,
+    payDayAmount: 520,
+    annualSalary: 27_040,
+  };
+  const twice = {
+    ...prior,
+    payFrequency: "monthly",
+    paidTwiceAMonth: true,
+    payDayAmount: 1000,
+    annualSalary: 24_000,
+  };
+
+  it("refuses it with a frequency that is not by the month, on the answer", async () => {
+    expect(await edit({ payFrequency: "weekly", paidTwiceAMonth: true })).toEqual({
+      field: "paidTwiceAMonth",
+    });
+    expect(await edit({ payFrequency: "monthly", paidTwiceAMonth: true })).toBeNull();
+  });
+
+  it("counts an amount over 24 pay days", async () => {
+    // £1,200 x 24 = £28,800.
+    expect(await edit({ payDayAmount: 1200, annualSalary: 28_800 }, twice)).toBeNull();
+    expect(await edit({ payDayAmount: 1200, annualSalary: 14_400 }, twice)).toEqual({
+      field: "annualSalary",
+    });
+  });
+
+  it("shows both halves of the change, and the amount it clears", () => {
+    const view = profileFinanceHandler.project(change({ paidTwiceAMonth: true }), weekly);
+    expect(view.fields).toEqual([
+      { name: "payFrequency", before: "weekly", after: "monthly", format: "text" },
+      expect.objectContaining({ name: "paidTwiceAMonth" }),
+      { name: "payDayAmount", before: 520, after: null, format: "money" },
+    ]);
+    const away = profileFinanceHandler.project(change({ payFrequency: "weekly" }), twice);
+    expect(away.fields.map((field) => field.name)).toEqual([
+      "payFrequency",
+      "paidTwiceAMonth",
+      "payDayAmount",
+    ]);
+  });
+
+  it("an undo puts both halves back", () => {
+    const applied = {
+      before: twice,
+      after: { ...twice, paidTwiceAMonth: false, payDayAmount: null },
+    };
+    expect(
+      profileFinanceHandler.editSnapshot(twice, { paidTwiceAMonth: false }, applied),
+    ).toMatchObject({ payFrequency: "monthly", paidTwiceAMonth: true, payDayAmount: 1000 });
   });
 });
 

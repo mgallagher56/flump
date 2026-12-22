@@ -19,6 +19,12 @@ describe("PayDayFigures", () => {
     expect(screen.getByText("Each pay day: about £1,538 take-home every 4 weeks.")).toBeDefined();
   });
 
+  it("twice a month: every month has 2 pay days, so no average note", () => {
+    render(<PayDayFigures figures={{ frequency: "twice-monthly", payDays: 24, takeHome: 921 }} />);
+    expect(screen.getByText("Each pay day: about £921 take-home twice a month.")).toBeDefined();
+    expect(screen.queryByText(PAY_DAY_AVERAGE_NOTE)).toBeNull();
+  });
+
   it("shows nothing for monthly pay", () => {
     const { container } = render(<PayDayFigures figures={null} />);
     expect(container.textContent).toBe("");

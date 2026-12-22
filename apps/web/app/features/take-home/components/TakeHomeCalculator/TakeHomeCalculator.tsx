@@ -15,7 +15,7 @@ import {
   selectPayChange,
   selectPayPage,
 } from "@flump/finance-engine";
-import { payFrequencyOrMonthly, selectPayDayFigures } from "@flump/finance-engine";
+import { payFrequencyFromApi, selectPayDayFigures } from "@flump/finance-engine";
 import {
   ButtonLink,
   DELTA_PANEL_COPY,
@@ -272,9 +272,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
   // 20 December 2026: the share not taken home, pay after pension, the estimate note and the
   // assumption lines left the details).
   const details = (
-    <PayDayFigures
-      figures={selectPayDayFigures(page.takeHome, payFrequencyOrMonthly(profile?.payFrequency))}
-    />
+    <PayDayFigures figures={selectPayDayFigures(page.takeHome, payFrequencyFromApi(profile))} />
   );
 
   return (

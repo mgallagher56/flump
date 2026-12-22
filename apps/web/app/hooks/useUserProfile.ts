@@ -41,6 +41,8 @@ export interface UserProfile {
   annualSalary?: number | null;
   /** How often pay arrives; an older backend sends none (monthly). */
   payFrequency?: PayFrequency;
+  /** Pay twice a month, with payFrequency "monthly"; an older backend sends none (false). */
+  paidTwiceAMonth?: boolean;
   /** "hourly": the server works annualSalary out from hourlyRate and usualHoursAWeek. */
   payBasis?: PayBasis;
   hourlyRate?: number | null;

@@ -5,6 +5,8 @@ import {
   profileFactsFromProfile,
   userProfileToSavedBaseline,
   workplacePensionFromProfile,
+  apiPayFrequency,
+  payFrequencyOrMonthly,
 } from "@flump/finance-engine";
 import type { NetWorthBasis, ProfileFacts, RawAccount } from "@flump/finance-engine";
 import { calculateInvoiceTotals } from "@flump/finance-engine/invoicing";
@@ -543,7 +545,7 @@ export class AgentDataService implements McpUserDataProvider {
             birthYear: profile.birthYear ?? null,
             employmentType: profile.employmentType ?? null,
             annualSalary: numberOrNull(profile.annualSalary),
-            payFrequency: profile.payFrequency ?? "monthly",
+            ...apiPayFrequency(payFrequencyOrMonthly(profile.payFrequency)),
             payBasis: profile.payBasis ?? "salary",
             hourlyRate: numberOrNull(profile.hourlyRate),
             usualHoursAWeek: numberOrNull(profile.usualHoursAWeek),

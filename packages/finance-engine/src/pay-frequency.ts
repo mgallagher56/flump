@@ -9,17 +9,49 @@ import { roundPence } from "./uk-tax-year.js";
  * budget and forecasts read; these turn other ways of being paid into that figure and back.
  */
 
-/** How often pay arrives. "four-weekly" is every 4 weeks (13 pay days a year), not monthly. */
-export const PAY_FREQUENCIES = ["monthly", "four-weekly", "fortnightly", "weekly"] as const;
+/**
+ * How often pay arrives. "four-weekly" is every 4 weeks (13 pay days a year), not monthly, and
+ * "twice-monthly" is 2 pay days in every month (24), not every 2 weeks (26).
+ */
+export const PAY_FREQUENCIES = [
+  "monthly",
+  "twice-monthly",
+  "four-weekly",
+  "fortnightly",
+  "weekly",
+] as const;
 export type PayFrequency = (typeof PAY_FREQUENCIES)[number];
+
+/**
+ * The frequencies the API's `payFrequency` may hold. An installed phone app refuses a profile with
+ * any other value, so pay twice a month goes as "monthly" with `paidTwiceAMonth` beside it: an app
+ * that does not know the second field shows the same yearly and monthly figures, which are right.
+ */
+export const API_PAY_FREQUENCIES = [
+  "monthly",
+  "four-weekly",
+  "fortnightly",
+  "weekly",
+] as const satisfies ReadonlyArray<PayFrequency>;
+export type ApiPayFrequency = (typeof API_PAY_FREQUENCIES)[number];
+
+/** How often pay arrives, as the API's two fields hold it. */
+export interface ApiPayFrequencyFields {
+  payFrequency: ApiPayFrequency;
+  paidTwiceAMonth: boolean;
+}
 
 /** A set salary, or an hourly rate times the hours worked. */
 export const PAY_BASES = ["salary", "hourly"] as const;
 export type PayBasis = (typeof PAY_BASES)[number];
 
-/** Pay days in a year for each frequency: 12 months, 13 four-week periods, 26 fortnights, 52 weeks. */
+/**
+ * Pay days in a year for each frequency: 12 months, 2 in each of 12 months, 13 four-week periods,
+ * 26 fortnights, 52 weeks.
+ */
 export const PAY_DAYS_A_YEAR: Readonly<Record<PayFrequency, number>> = {
   monthly: 12,
+  "twice-monthly": 24,
   "four-weekly": 13,
   fortnightly: 26,
   weekly: 52,
@@ -73,6 +105,21 @@ export function annualFromPayDay(amount: number, frequency: PayFrequency): numbe
 /** Whether a saved frequency is one Flump knows; anything else reads as monthly. */
 export function payFrequencyOrMonthly(value: unknown): PayFrequency {
   return PAY_FREQUENCIES.find((frequency) => frequency === value) ?? "monthly";
+}
+
+/** A frequency as the API's two fields (see API_PAY_FREQUENCIES). */
+export function apiPayFrequency(frequency: PayFrequency): ApiPayFrequencyFields {
+  return frequency === "twice-monthly"
+    ? { payFrequency: "monthly", paidTwiceAMonth: true }
+    : { payFrequency: frequency, paidTwiceAMonth: false };
+}
+
+/** The frequency the API's two fields hold; a profile with neither is monthly. */
+export function payFrequencyFromApi(
+  fields: { payFrequency?: unknown; paidTwiceAMonth?: unknown } | null | undefined,
+): PayFrequency {
+  const frequency = payFrequencyOrMonthly(fields?.payFrequency);
+  return frequency === "monthly" && fields?.paidTwiceAMonth === true ? "twice-monthly" : frequency;
 }
 
 /**
@@ -155,7 +202,7 @@ export function salaryFromHourlyAnswers(answers: {
 /** What one pay day brings, for someone not paid monthly. Whole pounds, as the monthly figures. */
 export interface PayDayFigures {
   frequency: Exclude<PayFrequency, "monthly">;
-  /** Pay days a year: 13, 26 or 52. */
+  /** Pay days a year: 13, 24, 26 or 52. */
   payDays: number;
   /** The estimated take-home pay on one pay day: the yearly take-home over the pay days. */
   takeHome: number;

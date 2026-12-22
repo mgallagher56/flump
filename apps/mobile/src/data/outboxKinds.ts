@@ -14,6 +14,7 @@ import {
   UpsertRetirementPlanRequest,
 } from "@flump/api-contract";
 import { calculateWorkLogAmount } from "@flump/finance-engine/invoicing";
+import { payFrequencyFromApi } from "@flump/finance-engine/pay";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { patchAccount } from "./accountWrites";
 import { AppBudgetEntryList, createBudgetEntry, updateBudgetEntry } from "./budget";
@@ -49,7 +50,7 @@ import type {
   Sent,
   WrittenValue,
 } from "./outbox";
-import { fetchProfile, patchProfile } from "./profile";
+import { fetchProfile, patchProfile, profileBody } from "./profile";
 import type { AppProfile } from "./profile";
 import { queryKeys } from "./queryKeys";
 import { AppRetirementPlan, fetchRetirementPlan, putRetirementPlan } from "./retirementPlan";
@@ -328,6 +329,7 @@ const PAY_FIELDS = [
   "usualHoursAWeek",
   "payDayAmount",
   "payFrequency",
+  "paidTwiceAMonth",
 ];
 
 /**
@@ -342,12 +344,19 @@ const profileUpdate: EditKindSpec = {
   // Sent without the salary the person chose to keep, the rest of a pay answer would work out
   // another over it.
   together: PAY_FIELDS,
+  oneAnswer: { fields: ["payFrequency", "paidTwiceAMonth"], of: payFrequencyFromApi },
   async send(api, edit): Promise<Sent> {
-    const saved = await patchProfile(api, UpdateProfileRequest.parse(edit.body), edit.version);
+    const body = profileBody(UpdateProfileRequest.parse(edit.body), edit.base);
+    const saved = await patchProfile(api, body, edit.version);
     return { id: null, version: versionOf(saved), land: profileLands(saved) };
   },
   show: (queryClient, edit, updatedAt) => profileWith(queryClient, edit.body, updatedAt),
-  hide: (queryClient, edit) => profileWith(queryClient, edit.base ?? {}),
+  hide(queryClient, edit) {
+    const base = edit.base ?? {};
+    // Null here is a profile read before Flump had the field, which the profile takes only as false.
+    const fields = base.paidTwiceAMonth === null ? { ...base, paidTwiceAMonth: false } : base;
+    profileWith(queryClient, fields);
+  },
   async current(api): Promise<SavedRow | null> {
     const profile = await fetchProfile(api);
     return profile

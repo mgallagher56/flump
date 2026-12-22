@@ -9,9 +9,13 @@ import {
 import type { ProfileFinanceField } from "@flump/api-contract";
 import {
   annualFromPayDay,
+  apiPayFrequency,
+  API_PAY_FREQUENCIES,
+  payFrequencyFromApi,
   payFrequencyOrMonthly,
   salaryFromHourlyAnswers,
 } from "@flump/finance-engine";
+import type { PayFrequency } from "@flump/finance-engine";
 import type { EntityManager, FindOptionsSelect } from "typeorm";
 import { z } from "zod";
 import type {
@@ -22,7 +26,13 @@ import type {
 } from "../../changes/change-handler";
 import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
-import { endsHourlyPay, payDayAmountAfter, updateProfileIn } from "./profile-writes";
+import {
+  endsHourlyPay,
+  payDayAmountAfter,
+  payFrequencyAfter,
+  twiceAMonthConflicts,
+  updateProfileIn,
+} from "./profile-writes";
 
 /**
  * The financial details on the user's profile (`PROFILE_FINANCE_FIELDS`): one profile per user,
@@ -45,6 +55,7 @@ const ProfileUndoSnapshot = UpdateProfileRequest.pick({
   employmentType: true,
   annualSalary: true,
   payFrequency: true,
+  paidTwiceAMonth: true,
   payBasis: true,
   hourlyRate: true,
   usualHoursAWeek: true,
@@ -99,13 +110,19 @@ const PAY_FIELDS = [
   "payDayAmount",
 ] as const;
 
+/** How often pay arrives is two fields of one answer, so an undo puts both back. */
+const FREQUENCY_FIELDS = [
+  "payFrequency",
+  "paidTwiceAMonth",
+] as const satisfies ReadonlyArray<ProfileFinanceField>;
+
 /**
  * The answers only the UK rules read. An AI is told none of them for a person outside the UK
  * (get_profile_and_plan), so an edit of one would write over a kept answer unseen.
  */
 const UK_FIELDS = [
   ...PAY_FIELDS,
-  "payFrequency",
+  ...FREQUENCY_FIELDS,
   "pensionPercent",
   "pensionEmployerPercent",
   "isSalarySacrifice",
@@ -120,10 +137,10 @@ const UK_FIELDS = [
  * salary clears the typed take-home) and the version.
  */
 const SELECT = Object.fromEntries(
-  [...PROFILE_FINANCE_FIELDS, "loggedHoursAWeek", "country", "id", "updatedAt"].map((key) => [
-    key,
-    true,
-  ]),
+  [...PROFILE_FINANCE_FIELDS, "loggedHoursAWeek", "country", "id", "updatedAt"].flatMap((key) =>
+    // Read from the pay_frequency column, not one of its own.
+    key === "paidTwiceAMonth" ? [] : [[key, true]],
+  ),
 ) as FindOptionsSelect<UserProfile>;
 
 const numberOrNull = (value: unknown): number | null =>
@@ -135,7 +152,7 @@ function toPrior(row: UserProfile): JsonObject {
     birthYear: row.birthYear ?? null,
     employmentType: row.employmentType ?? null,
     annualSalary: numberOrNull(row.annualSalary),
-    payFrequency: row.payFrequency ?? "monthly",
+    ...apiPayFrequency(payFrequencyOrMonthly(row.payFrequency)),
     payBasis: row.payBasis ?? "salary",
     hourlyRate: numberOrNull(row.hourlyRate),
     usualHoursAWeek: numberOrNull(row.usualHoursAWeek),
@@ -289,6 +306,8 @@ interface PayAfterEdit {
   workedOutSalary: number | null;
   /** The amount for one pay day the profile then holds. */
   payDayAmount: number | null;
+  /** How often pay then arrives. */
+  frequency: PayFrequency;
 }
 
 const numberValue = (value: JsonValue): number | null => (typeof value === "number" ? value : null);
@@ -296,6 +315,12 @@ const numberValue = (value: JsonValue): number | null => (typeof value === "numb
 /** A sent amount as the write reads it: undefined when the edit leaves the field out. */
 const sentNumber = (value: JsonValue | undefined): number | null | undefined =>
   value === undefined ? undefined : numberValue(value);
+
+/** The two frequency fields as an edit sends them, each undefined when it leaves it out. */
+const sentFrequency = (fields: Readonly<Partial<Record<ProfileFinanceField, JsonValue>>>) => ({
+  payFrequency: API_PAY_FREQUENCIES.find((known) => known === fields.payFrequency),
+  paidTwiceAMonth: typeof fields.paidTwiceAMonth === "boolean" ? fields.paidTwiceAMonth : undefined,
+});
 
 /**
  * How the profile write (`applyPayAnswers`) would set pay after this edit: the basis, and for
@@ -309,16 +334,16 @@ function payAfterEdit(
 ): PayAfterEdit {
   const saved = {
     payBasis: prior.payBasis === "hourly" ? ("hourly" as const) : ("salary" as const),
-    payFrequency: payFrequencyOrMonthly(prior.payFrequency),
+    payFrequency: payFrequencyFromApi(prior),
     annualSalary: numberValue(prior.annualSalary ?? null),
     payDayAmount: numberValue(prior.payDayAmount ?? null),
   };
   const sent = {
     annualSalary: sentNumber(fields.annualSalary),
     payDayAmount: sentNumber(fields.payDayAmount),
-    payFrequency:
-      fields.payFrequency === undefined ? undefined : payFrequencyOrMonthly(fields.payFrequency),
+    ...sentFrequency(fields),
   };
+  const frequency = payFrequencyAfter(saved.payFrequency, sent);
   const hourlyAfter =
     fields.payBasis === undefined
       ? saved.payBasis === "hourly" && !endsHourlyPay(saved, sent)
@@ -334,14 +359,14 @@ function payAfterEdit(
           loggedHoursAWeek: numberValue(prior.loggedHoursAWeek ?? null),
         })
       : typeof sent.payDayAmount === "number"
-        ? annualFromPayDay(sent.payDayAmount, sent.payFrequency ?? saved.payFrequency)
+        ? annualFromPayDay(sent.payDayAmount, frequency)
         : null;
-  return { basis, workedOutSalary, payDayAmount };
+  return { basis, workedOutSalary, payDayAmount, frequency };
 }
 
 /** An edit of any pay field; the frequency too, as it can clear an amount for one pay day. */
 const touchesPay = (fields: Readonly<Partial<Record<ProfileFinanceField, JsonValue>>>) =>
-  fields.payFrequency !== undefined || PAY_FIELDS.some((key) => fields[key] !== undefined);
+  [...FREQUENCY_FIELDS, ...PAY_FIELDS].some((key) => fields[key] !== undefined);
 
 /**
  * The profile write's pay rules, checked at staging so a bad edit is refused on its own field
@@ -356,6 +381,9 @@ function payRefusal(
 ): FieldsRefusal | null {
   if (!touchesPay(fields)) {
     return null;
+  }
+  if (twiceAMonthConflicts(sentFrequency(fields))) {
+    return { field: "paidTwiceAMonth" };
   }
   const { basis, workedOutSalary } = payAfterEdit(fields, prior);
   const salaryWrong =
@@ -376,8 +404,8 @@ function payRefusal(
 
 /**
  * The values the write changes besides those sent, for the review: the salary that hourly pay or a
- * pay day amount sets (and the typed take-home it clears), the basis a typed salary turns back, and
- * the pay day amount the write clears.
+ * pay day amount sets (and the typed take-home it clears), the basis a typed salary turns back, the
+ * pay day amount the write clears and the other half of how often pay arrives.
  */
 function payDerivedValues(
   fields: Readonly<Partial<Record<ProfileFinanceField, JsonValue>>>,
@@ -386,8 +414,15 @@ function payDerivedValues(
   if (!touchesPay(fields)) {
     return {};
   }
-  const { basis, workedOutSalary, payDayAmount } = payAfterEdit(fields, prior);
+  const { basis, workedOutSalary, payDayAmount, frequency } = payAfterEdit(fields, prior);
   const derived: Partial<Record<ProfileFinanceField, JsonValue>> = {};
+  const frequencyAfter = apiPayFrequency(frequency);
+  const frequencyBefore = apiPayFrequency(payFrequencyFromApi(prior));
+  for (const key of FREQUENCY_FIELDS) {
+    if (fields[key] === undefined && frequencyAfter[key] !== frequencyBefore[key]) {
+      derived[key] = frequencyAfter[key];
+    }
+  }
   if (fields.payBasis === undefined && basis !== (prior.payBasis ?? "salary")) {
     derived.payBasis = basis;
   }
@@ -492,6 +527,11 @@ export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
     const keys = new Set<ProfileFinanceField>(editedKeys(edited));
     for (const key of PROFILE_FINANCE_FIELDS) {
       if (after && !sameValue(before[key], after[key])) {
+        keys.add(key);
+      }
+    }
+    if (FREQUENCY_FIELDS.some((key) => keys.has(key))) {
+      for (const key of FREQUENCY_FIELDS.filter((field) => field in before)) {
         keys.add(key);
       }
     }

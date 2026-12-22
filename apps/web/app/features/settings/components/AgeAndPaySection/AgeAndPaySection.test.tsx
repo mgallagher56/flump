@@ -424,6 +424,43 @@ describe("<AgeAndPaySection /> pay frequency and hourly pay", () => {
     expect(screen.getByText(/£13,000 a year before tax, from 13 pay days\.$/)).toBeDefined();
   });
 
+  it("saves pay twice a month as monthly pay with its own answer, over 24 pay days", async () => {
+    const { onSave } = setup({ ...SAVED, payDayAmount: 1000, annualSalary: 12_000 });
+    fireEvent.change(screen.getByLabelText("How often you are paid"), {
+      target: { value: "twice-monthly" },
+    });
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith({
+        payBasis: "salary",
+        payFrequency: "monthly",
+        paidTwiceAMonth: true,
+        payDayAmount: 1000,
+      }),
+    );
+    expect(screen.getByLabelText<HTMLInputElement>("Pay each pay day, before tax").value).toBe(
+      "1,000",
+    );
+    // £1,000 x 24 = £24,000.
+    expect(screen.getByText(/£24,000 a year before tax, from 24 pay days\.$/)).toBeDefined();
+  });
+
+  it("shows saved pay twice a month, and says so when it ends", async () => {
+    const { onSave } = setup({ ...SAVED, payFrequency: "monthly", paidTwiceAMonth: true });
+    const often = screen.getByLabelText<HTMLSelectElement>("How often you are paid");
+    expect(often.value).toBe("twice-monthly");
+    // £52,000 / 24 = £2,166.67.
+    expect(screen.getByText("£2,167 twice a month before tax")).toBeDefined();
+    fireEvent.change(often, { target: { value: "weekly" } });
+    await waitFor(() =>
+      expect(onSave).toHaveBeenLastCalledWith({ payFrequency: "weekly", paidTwiceAMonth: false }),
+    );
+    // The change to weekly could yet fail, so monthly still says it is not twice a month.
+    fireEvent.change(often, { target: { value: "monthly" } });
+    await waitFor(() =>
+      expect(onSave).toHaveBeenLastCalledWith({ payFrequency: "monthly", paidTwiceAMonth: false }),
+    );
+  });
+
   it("two saves at once that both fail show and keep the saved amount", async () => {
     const { onSave } = setup({ ...SAVED, payFrequency: "weekly", payDayAmount: 1000 });
     const [first, second] = [Promise.withResolvers<void>(), Promise.withResolvers<void>()];

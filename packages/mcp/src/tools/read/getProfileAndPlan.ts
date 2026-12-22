@@ -1,5 +1,5 @@
 import { etagFor } from "@flump/api-contract";
-import { MCP_NOTICE, PAY_BASES, PAY_FREQUENCIES } from "@flump/finance-engine";
+import { MCP_NOTICE, PAY_BASES, API_PAY_FREQUENCIES } from "@flump/finance-engine";
 import { z } from "zod";
 import { dataSetOn, notSharedMissing } from "../../data-access.js";
 import { defineFlumpTool } from "../../define-tool.js";
@@ -24,7 +24,9 @@ const result = z.object({
       employmentType: z.enum(EMPLOYMENT_TYPES).nullable(),
       annualSalaryGbp: z.number().nullable(),
       /** How often pay arrives. */
-      payFrequency: z.enum(PAY_FREQUENCIES),
+      payFrequency: z.enum(API_PAY_FREQUENCIES),
+      /** Pay arrives twice a month, 24 pay days a year; payFrequency is then monthly. */
+      paidTwiceAMonth: z.boolean(),
       /**
        * hourly: the salary is worked out from the hourly rate and the hours (x 52 weeks): the
        * hours log average when there is one, otherwise the usual hours.
@@ -35,7 +37,7 @@ const result = z.object({
       loggedHoursAWeek: z.number().nullable(),
       /**
        * Pay for one pay day before tax, pension contributions and salary sacrifice are taken off,
-       * when the user typed it that way: the salary is this times the pay days a year (monthly 12, four-weekly 13, fortnightly 26, weekly 52).
+       * when the user typed it that way: the salary is this times the pay days a year (monthly 12, or 24 when paidTwiceAMonth, four-weekly 13, fortnightly 26, weekly 52).
        */
       payDayAmountGbp: z.number().nullable(),
       monthlyTakeHomeGbp: z.number().nullable(),
@@ -100,7 +102,8 @@ function profileOut(p: McpProfileDetails) {
     birthYear: p.birthYear,
     employmentType: oneOf(EMPLOYMENT_TYPES, p.employmentType),
     annualSalaryGbp: money(p.annualSalary),
-    payFrequency: oneOf(PAY_FREQUENCIES, p.payFrequency) ?? "monthly",
+    payFrequency: oneOf(API_PAY_FREQUENCIES, p.payFrequency) ?? "monthly",
+    paidTwiceAMonth: p.paidTwiceAMonth ?? false,
     payBasis: oneOf(PAY_BASES, p.payBasis) ?? "salary",
     hourlyRateGbp: money(p.hourlyRate),
     usualHoursAWeek: p.usualHoursAWeek,
@@ -139,6 +142,7 @@ function withoutUkAnswers(p: ReturnType<typeof profileOut>): ReturnType<typeof p
     ...p,
     annualSalaryGbp: null,
     payFrequency: "monthly",
+    paidTwiceAMonth: false,
     payBasis: "salary",
     hourlyRateGbp: null,
     usualHoursAWeek: null,

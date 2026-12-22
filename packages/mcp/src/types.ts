@@ -249,6 +249,8 @@ export interface McpProfileDetails {
   annualSalary: number | null;
   /** monthly, four-weekly, fortnightly or weekly. */
   payFrequency: string;
+  /** Pay arrives twice a month, 24 pay days a year (payFrequency is then monthly). */
+  paidTwiceAMonth?: boolean;
   /** salary, or hourly (the salary is then worked out from the rate and usual hours). */
   payBasis: string;
   hourlyRate: number | null;

@@ -12,10 +12,10 @@ import {
   MAX_HOURS_A_WEEK,
   MAX_PAY_DAY_AMOUNT,
   PAY_BASES,
-  PAY_FREQUENCIES,
+  API_PAY_FREQUENCIES,
   salaryFromHourlyAnswers,
 } from "@flump/finance-engine";
-import type { PayBasis } from "@flump/finance-engine";
+import type { PayBasis, PayFrequency } from "@flump/finance-engine";
 import { BadRequestException, ConflictException } from "@nestjs/common";
 import { IsNull } from "typeorm";
 import type { EntityManager } from "typeorm";
@@ -224,8 +224,12 @@ function applyPayAnswers(profile: UserProfile, body: UpdateProfileRequest): bool
     payDayAmount: profile.payDayAmount ?? null,
   };
   if (body.payFrequency !== undefined) {
-    profile.payFrequency = oneOfOrThrow(body.payFrequency, PAY_FREQUENCIES, "payFrequency");
+    oneOfOrThrow(body.payFrequency, API_PAY_FREQUENCIES, "payFrequency");
   }
+  if (twiceAMonthConflicts(body)) {
+    throw new BadRequestException('paidTwiceAMonth needs payFrequency "monthly"');
+  }
+  profile.payFrequency = payFrequencyAfter(before.payFrequency, body);
   if (body.hourlyRate !== undefined) {
     const rate = moneyOrNull(body.hourlyRate, "hourlyRate");
     if (rate !== null && rate > MAX_HOURLY_RATE) {
@@ -274,7 +278,36 @@ function applyPayAnswers(profile: UserProfile, body: UpdateProfileRequest): bool
 }
 
 /** The pay answers a write sends, as the profile form or a change set has them. */
-type SentPay = Pick<UpdateProfileRequest, "annualSalary" | "payFrequency" | "payDayAmount">;
+type SentPay = Pick<
+  UpdateProfileRequest,
+  "annualSalary" | "payFrequency" | "paidTwiceAMonth" | "payDayAmount"
+>;
+
+/** Pay twice a month sent with a frequency that is not by the month. */
+export const twiceAMonthConflicts = (sent: SentPay): boolean =>
+  sent.paidTwiceAMonth === true &&
+  sent.payFrequency !== undefined &&
+  sent.payFrequency !== "monthly";
+
+/**
+ * How often pay arrives after a write, from the API's two fields. "monthly" alone does not end pay
+ * twice a month: an older app is shown "monthly" for it and sends that back. With an amount for one
+ * pay day it does, since that app counted the amount over 12 pay days.
+ */
+export function payFrequencyAfter(saved: PayFrequency, sent: SentPay): PayFrequency {
+  if (sent.paidTwiceAMonth === true) {
+    return "twice-monthly";
+  }
+  const twiceBefore = saved === "twice-monthly";
+  if (sent.payFrequency === undefined) {
+    return twiceBefore && sent.paidTwiceAMonth === false ? "monthly" : saved;
+  }
+  const olderAppsCopy =
+    sent.payFrequency === "monthly" &&
+    sent.paidTwiceAMonth === undefined &&
+    (sent.payDayAmount ?? null) === null;
+  return twiceBefore && olderAppsCopy ? saved : sent.payFrequency;
+}
 
 /**
  * Whether an edit that names no pay basis turns hourly pay back into a salary: it types an amount
@@ -299,7 +332,7 @@ export function endsHourlyPay(
  * the amount, and the yearly salary it shows must not move.
  */
 export function payDayAmountAfter(
-  saved: { payFrequency: string; annualSalary: number | null; payDayAmount: number | null },
+  saved: { payFrequency: PayFrequency; annualSalary: number | null; payDayAmount: number | null },
   sent: SentPay,
   basisAfter: PayBasis,
 ): number | null {
@@ -309,8 +342,7 @@ export function payDayAmountAfter(
   if (sent.payDayAmount !== undefined) {
     return sent.payDayAmount;
   }
-  const frequencyMoves =
-    sent.payFrequency !== undefined && sent.payFrequency !== saved.payFrequency;
+  const frequencyMoves = payFrequencyAfter(saved.payFrequency, sent) !== saved.payFrequency;
   const salaryMoves =
     sent.annualSalary !== undefined && (sent.annualSalary ?? null) !== saved.annualSalary;
   return frequencyMoves || salaryMoves ? null : saved.payDayAmount;

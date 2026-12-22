@@ -1029,7 +1029,7 @@ facts:
     findings: [BU-1, DB-5]
 
   - id: pay-frequency
-    name: How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)
+    name: How often pay arrives (monthly, twice a month, every 4 weeks, every 2 weeks or weekly)
     area: pay
     source_of_truth:
       { ref: user_profiles.pay_frequency, path: apps/backend/src/entities/user-profile.entity.ts }

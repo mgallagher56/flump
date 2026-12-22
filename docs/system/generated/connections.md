@@ -60,7 +60,7 @@ flowchart LR
   f_salary -.-> s_mobile_budget
   f_salary -.-> s_mobile_mortgage_estimates
   f_salary -.-> s_mobile_onboarding
-  f_pay_frequency(["How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)"])
+  f_pay_frequency(["How often pay arrives (monthly, twice a month, every 4 weeks, every 2 weeks or weekly)"])
   s_mobile_pay --> f_pay_frequency
   s_profile --> f_pay_frequency
   s_mcp_write --> f_pay_frequency

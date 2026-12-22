@@ -49,7 +49,7 @@ describe("PayDetailsForm", () => {
     // £32,000 / 52 = £615.38, shown in whole pounds as £615.
     expect(screen.getByText("£615 a week before tax")).toBeOnTheScreen();
     await user().press(screen.getByRole("button", { name: "Save details" }));
-    expect(onSave).toHaveBeenCalledWith({ payFrequency: "weekly" });
+    expect(onSave).toHaveBeenCalledWith({ payFrequency: "weekly", paidTwiceAMonth: false });
   });
 
   it("sends hourly pay as the basis, rate and hours together, with the salary they set", async () => {
@@ -135,6 +135,7 @@ describe("PayDetailsForm", () => {
     expect(onSave).toHaveBeenCalledWith({
       payBasis: "salary",
       payFrequency: "fortnightly",
+      paidTwiceAMonth: false,
       payDayAmount: 1100,
       // £1,100 x 26 = £28,600.
       annualSalary: 28_600,
@@ -156,9 +157,38 @@ describe("PayDetailsForm", () => {
     expect(onSave).toHaveBeenCalledWith({
       payBasis: "salary",
       payFrequency: "four-weekly",
+      paidTwiceAMonth: false,
       payDayAmount: 520,
       annualSalary: 6760,
     });
+  });
+
+  it("sends pay twice a month as monthly pay with its own answer, over 24 pay days", async () => {
+    const onSave = jest.fn();
+    await draw({ ...payDetailsFormStates.perPayDay, onSave });
+    await user().press(screen.getByRole("radio", { name: /^Twice a month/ }));
+    await user().press(screen.getByRole("button", { name: "Save details" }));
+    expect(onSave).toHaveBeenCalledWith({
+      payBasis: "salary",
+      payFrequency: "monthly",
+      paidTwiceAMonth: true,
+      payDayAmount: 520,
+      // £520 x 24 = £12,480.
+      annualSalary: 12_480,
+    });
+  });
+
+  it("says pay twice a month has ended when it goes back to monthly", async () => {
+    const onSave = jest.fn();
+    const { initial } = payDetailsFormStates.saved;
+    await draw({
+      ...payDetailsFormStates.saved,
+      initial: { ...initial, payFrequency: "twice-monthly" },
+      onSave,
+    });
+    await user().press(screen.getByRole("radio", { name: /^Every month/ }));
+    await user().press(screen.getByRole("button", { name: "Save details" }));
+    expect(onSave).toHaveBeenCalledWith({ payFrequency: "monthly", paidTwiceAMonth: false });
   });
 
   it("goes back to a yearly salary from an amount per pay day, clearing the amount", async () => {

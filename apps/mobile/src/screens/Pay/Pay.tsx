@@ -6,8 +6,8 @@ import {
   PAY,
   PAY_DETAILS,
   PAY_PART_LABELS,
-  PAY_DAY_AVERAGE_NOTE,
   payDayLine,
+  payDayNote,
   sharePercent,
   STRIP,
   taxEstimateNote,
@@ -22,7 +22,7 @@ import {
   childBenefitStartingIncome,
   DEFAULT_PAY_CHANGE,
   payChangeMin,
-  payFrequencyOrMonthly,
+  payFrequencyFromApi,
   savedChildBenefitChildren,
   selectPayChange,
   selectPayDayFigures,
@@ -247,7 +247,7 @@ function detailsFrom(facts: PayProfile): PayDetailsValues {
   return {
     annualSalary: facts.annualSalary ?? null,
     monthlyTakeHome: facts.monthlyTakeHome ?? null,
-    payFrequency: payFrequencyOrMonthly(facts.payFrequency),
+    payFrequency: payFrequencyFromApi(facts),
     payBasis: facts.payBasis === "hourly" ? "hourly" : "salary",
     hourlyRate: facts.hourlyRate ?? null,
     usualHoursAWeek: facts.usualHoursAWeek ?? null,
@@ -486,7 +486,7 @@ function Ready({
     body = (
       <WorkedOut
         page={page}
-        payDay={selectPayDayFigures(page.takeHome, payFrequencyOrMonthly(facts.payFrequency))}
+        payDay={selectPayDayFigures(page.takeHome, payFrequencyFromApi(facts))}
         state={state}
         taxYear={rates.ratesYear}
         onOpenPayCalculator={onOpenPayCalculator}
@@ -657,9 +657,11 @@ function WorkedOut({
             <Text textStyle="body.md" tabular testID="pay-day-figures">
               {payDayLine(payDay)}
             </Text>
-            <Text textStyle="body.sm" color="secondary" testID="pay-day-note">
-              {PAY_DAY_AVERAGE_NOTE}
-            </Text>
+            {payDayNote(payDay) ? (
+              <Text textStyle="body.sm" color="secondary" testID="pay-day-note">
+                {payDayNote(payDay)}
+              </Text>
+            ) : null}
           </>
         ) : null}
         <DataList

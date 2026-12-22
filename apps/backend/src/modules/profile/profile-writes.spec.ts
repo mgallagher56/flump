@@ -19,6 +19,10 @@ const profileWith = (fields: Partial<UserProfile>): UserProfile =>
 const weekly = () =>
   profileWith({ payFrequency: "weekly", payDayAmount: 520, annualSalary: 27_040 });
 
+/** Paid £1,000 twice a month, typed as the amount per pay day: £1,000 x 24 = £24,000. */
+const twice = () =>
+  profileWith({ payFrequency: "twice-monthly", payDayAmount: 1000, annualSalary: 24_000 });
+
 describe("applyProfileUpdate: how the person is paid", () => {
   it("saves the pay frequency and leaves the salary as it is", () => {
     const profile = profileWith({});
@@ -203,6 +207,74 @@ describe("applyProfileUpdate: how the person is paid", () => {
       expect(profile.payDayAmount).toBeNull();
       // £12.50 x 30 x 52 = £19,500.
       expect(profile.annualSalary).toBe(19_500);
+    });
+  });
+
+  describe("pay twice a month", () => {
+    it("is saved from monthly with paidTwiceAMonth, or paidTwiceAMonth alone", () => {
+      const profile = profileWith({});
+      applyProfileUpdate(profile, {
+        payFrequency: "monthly",
+        paidTwiceAMonth: true,
+        payDayAmount: 1100,
+      });
+      expect(profile.payFrequency).toBe("twice-monthly");
+      // £1,100 x 24 = £26,400.
+      expect(profile.annualSalary).toBe(26_400);
+      const alone = profileWith({ payFrequency: "weekly" });
+      applyProfileUpdate(alone, { paidTwiceAMonth: true });
+      expect(alone.payFrequency).toBe("twice-monthly");
+      expect(alone.annualSalary).toBe(30_000);
+    });
+
+    it("stays when an older app sends back the monthly it was shown", () => {
+      const profile = twice();
+      applyProfileUpdate(profile, { payFrequency: "monthly", annualSalary: 24_000 });
+      expect(profile).toMatchObject({
+        payFrequency: "twice-monthly",
+        payDayAmount: 1000,
+        annualSalary: 24_000,
+      });
+    });
+
+    it("ends when an app that does not know it sends an amount for a monthly pay day", () => {
+      const profile = twice();
+      applyProfileUpdate(profile, { payFrequency: "monthly", payDayAmount: 2500 });
+      // £2,500 x 12 = £30,000, the figure that app showed.
+      expect(profile).toMatchObject({ payFrequency: "monthly", annualSalary: 30_000 });
+    });
+
+    it("counts a new amount sent alone over 24 pay days", () => {
+      const profile = twice();
+      applyProfileUpdate(profile, { payDayAmount: 1200 });
+      // £1,200 x 24 = £28,800.
+      expect(profile).toMatchObject({ payFrequency: "twice-monthly", annualSalary: 28_800 });
+    });
+
+    it.each([
+      ["paidTwiceAMonth false", { paidTwiceAMonth: false }, "monthly"],
+      ["monthly named as such", { payFrequency: "monthly", paidTwiceAMonth: false }, "monthly"],
+      ["another frequency", { payFrequency: "weekly" }, "weekly"],
+    ] as const)("ends with %s, clearing the amount and keeping the salary", (_, body, after) => {
+      const profile = twice();
+      applyProfileUpdate(profile, body);
+      expect(profile).toMatchObject({
+        payFrequency: after,
+        payDayAmount: null,
+        annualSalary: 24_000,
+      });
+    });
+
+    it("paidTwiceAMonth false changes nothing for someone paid another way", () => {
+      const profile = weekly();
+      applyProfileUpdate(profile, { paidTwiceAMonth: false });
+      expect(profile).toMatchObject({ payFrequency: "weekly", payDayAmount: 520 });
+    });
+
+    it("is refused with a frequency that is not by the month", () => {
+      expect(() =>
+        applyProfileUpdate(profileWith({}), { payFrequency: "weekly", paidTwiceAMonth: true }),
+      ).toThrow(BadRequestException);
     });
   });
 

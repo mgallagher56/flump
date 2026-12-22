@@ -1,4 +1,5 @@
 import { FREQUENCY_OPTIONS as BUDGET_FREQUENCY_OPTIONS, categoryLabel } from "@flump/copy/budget";
+import { PAY_FREQUENCY_OPTIONS } from "@flump/copy/pay";
 /**
  * The Imports screens' words (E12 Imports PR 2b), restated from web's `importCopy.ts` so the phone
  * and the website say the same. Web's `importCopyParity.test.ts` runs both sides over the same
@@ -314,6 +315,7 @@ const FIELD_LABEL = new Map([
   ["employmentType", "Employment type"],
   ["annualSalary", "Yearly salary before tax"],
   ["payFrequency", "How often you are paid"],
+  ["paidTwiceAMonth", "Paid twice a month"],
   ["payBasis", "Your pay is set by"],
   ["usualHoursAWeek", "Usual hours a week"],
   ["payDayAmount", "Pay each pay day, before tax"],
@@ -387,12 +389,6 @@ const HOUSING_STATUS_OPTIONS = [
   { value: "mortgage", label: "Paying a mortgage" },
   { value: "own_outright", label: "Own with no mortgage" },
   { value: "living_with_family", label: "Living with family or friends" },
-] as const;
-const PAY_FREQUENCY_OPTIONS = [
-  { value: "monthly", label: "Every month" },
-  { value: "four-weekly", label: "Every 4 weeks" },
-  { value: "fortnightly", label: "Every 2 weeks" },
-  { value: "weekly", label: "Every week" },
 ] as const;
 const PAY_BASIS_ITEMS = [
   { value: "salary", label: "Yearly salary" },

@@ -59,6 +59,7 @@ export const profileFixture = {
   // Sent by every backend since pay frequency and hourly pay (the contract fills them in from an
   // older one), so a parsed profile always has them.
   payFrequency: "monthly",
+  paidTwiceAMonth: false,
   payBasis: "salary",
   hourlyRate: null,
   usualHoursAWeek: null,

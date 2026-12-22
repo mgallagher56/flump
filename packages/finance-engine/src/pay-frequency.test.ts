@@ -3,6 +3,8 @@ import {
   amountPerPayDay,
   annualFromPayDay,
   annualPayFromHourlyRate,
+  apiPayFrequency,
+  API_PAY_FREQUENCIES,
   averageLoggedHoursAWeek,
   daysInPeriod,
   formatHoursStretch,
@@ -11,6 +13,8 @@ import {
   latestWeekStart,
   stretchHasEnded,
   PAY_DAYS_A_YEAR,
+  PAY_FREQUENCIES,
+  payFrequencyFromApi,
   payFrequencyOrMonthly,
   salaryFromHourlyAnswers,
   selectPayDayFigures,
@@ -18,9 +22,10 @@ import {
 import { figureKnown, figureUnknown } from "./picture/figure.js";
 
 describe("PAY_DAYS_A_YEAR", () => {
-  it("counts 12 months, 13 four-week periods, 26 fortnights and 52 weeks", () => {
+  it("counts 12 months, 2 in each month, 13 four-week periods, 26 fortnights and 52 weeks", () => {
     expect(PAY_DAYS_A_YEAR).toEqual({
       monthly: 12,
+      "twice-monthly": 24,
       "four-weekly": 13,
       fortnightly: 26,
       weekly: 52,
@@ -60,6 +65,8 @@ describe("amountPerPayDay", () => {
     expect(amountPerPayDay(26_000, "fortnightly")).toBe(1000);
     // £26,000 / 52 = £500.
     expect(amountPerPayDay(26_000, "weekly")).toBe(500);
+    // £26,000 / 24 = £1,083.333, to the penny £1,083.33.
+    expect(amountPerPayDay(26_000, "twice-monthly")).toBe(1083.33);
   });
 
   it("gives 0 for an unreadable year", () => {
@@ -77,6 +84,8 @@ describe("annualFromPayDay", () => {
     expect(annualFromPayDay(1900, "four-weekly")).toBe(24_700);
     // £2,000 a month x 12 = £24,000.
     expect(annualFromPayDay(2000, "monthly")).toBe(24_000);
+    // £1,000 twice a month x 24 = £24,000, the same as £2,000 a month.
+    expect(annualFromPayDay(1000, "twice-monthly")).toBe(24_000);
   });
 
   it("gives 0 for an unreadable amount", () => {
@@ -90,6 +99,31 @@ describe("payFrequencyOrMonthly", () => {
     expect(payFrequencyOrMonthly("four-weekly")).toBe("four-weekly");
     expect(payFrequencyOrMonthly("daily")).toBe("monthly");
     expect(payFrequencyOrMonthly(null)).toBe("monthly");
+  });
+});
+
+describe("a frequency as the API's two fields", () => {
+  it("sends pay twice a month as monthly with paidTwiceAMonth, and the rest as they are", () => {
+    expect(apiPayFrequency("twice-monthly")).toEqual({
+      payFrequency: "monthly",
+      paidTwiceAMonth: true,
+    });
+    expect(apiPayFrequency("monthly")).toEqual({ payFrequency: "monthly", paidTwiceAMonth: false });
+    expect(apiPayFrequency("weekly")).toEqual({ payFrequency: "weekly", paidTwiceAMonth: false });
+  });
+
+  it("reads each frequency back, and only a value the API knows is ever sent", () => {
+    for (const frequency of PAY_FREQUENCIES) {
+      expect(payFrequencyFromApi(apiPayFrequency(frequency))).toBe(frequency);
+      expect(API_PAY_FREQUENCIES).toContain(apiPayFrequency(frequency).payFrequency);
+    }
+  });
+
+  it("reads a profile without the second field, or with none, as before", () => {
+    expect(payFrequencyFromApi({ payFrequency: "monthly" })).toBe("monthly");
+    expect(payFrequencyFromApi({ payFrequency: "fortnightly" })).toBe("fortnightly");
+    expect(payFrequencyFromApi({ payFrequency: "weekly", paidTwiceAMonth: true })).toBe("weekly");
+    expect(payFrequencyFromApi(null)).toBe("monthly");
   });
 });
 
@@ -150,6 +184,12 @@ describe("selectPayDayFigures", () => {
     expect(selectPayDayFigures(takeHomeOf(22_100), "fortnightly")?.takeHome).toBe(850);
     // £20,000 / 13 = £1,538.46, shown as £1,538.
     expect(selectPayDayFigures(takeHomeOf(20_000), "four-weekly")?.takeHome).toBe(1538);
+    // £22,100 / 24 = £920.83, shown as £921.
+    expect(selectPayDayFigures(takeHomeOf(22_100), "twice-monthly")).toEqual({
+      frequency: "twice-monthly",
+      payDays: 24,
+      takeHome: 921,
+    });
     // £24,000 / 52 = £461.54, shown as £462.
     expect(selectPayDayFigures(takeHomeOf(24_000), "weekly")?.takeHome).toBe(462);
   });

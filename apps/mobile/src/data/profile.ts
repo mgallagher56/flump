@@ -19,7 +19,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef } from "react";
 import { useApi } from "./ApiProvider";
 import { cannotReach, fieldValues, PROFILE_ROW, valuesReplaced } from "./outbox";
-import type { Outbox } from "./outbox";
+import type { EditFields, Outbox } from "./outbox";
 import { useOutboxContext } from "./OutboxProvider";
 import { queryKeys } from "./queryKeys";
 import { writeAnswer } from "./writeAnswer";
@@ -297,6 +297,29 @@ export function useUserEmail({ enabled = true }: { enabled?: boolean } = {}) {
 }
 
 /**
+ * A change as Flump is sent it. How often pay arrives is two fields, kept and compared together, so
+ * pay twice a month saved elsewhere is seen; "not twice a month" is left out where it was not twice
+ * a month before, since it says nothing new and an older backend knows no such field. A frequency
+ * kept by an older app without the second field says so over twice a month, which Flump would
+ * otherwise keep.
+ */
+export function profileBody(
+  body: ProfileUpdate,
+  replaced: EditFields | null | undefined,
+): ProfileUpdate {
+  if (replaced?.paidTwiceAMonth === true) {
+    return body.payFrequency !== undefined && body.paidTwiceAMonth === undefined
+      ? { ...body, paidTwiceAMonth: false }
+      : body;
+  }
+  if (body.paidTwiceAMonth !== false) {
+    return body;
+  }
+  const { paidTwiceAMonth: _said, ...rest } = body;
+  return rest;
+}
+
+/**
  * How a save ended: saved (Flump has it, and the answer is in the query), kept (kept on the phone
  * and shown, to send when Flump answers: offline, or Flump could not be reached), conflict (changed
  * somewhere else: nothing saved, the profile read again) or failed (nothing changed).
@@ -352,7 +375,11 @@ export function useSaveProfile(): SaveProfile {
           return result;
         }
         try {
-          const saved = await patchProfile(api, update, current?.updatedAt);
+          const saved = await patchProfile(
+            api,
+            profileBody(update, fieldValues(current)),
+            current?.updatedAt,
+          );
           // Fields an older backend leaves out of its answer keep what was read.
           await writeAnswer<AppProfile | null>(queryClient, key, (previous) => ({
             ...(previous ?? {}),
