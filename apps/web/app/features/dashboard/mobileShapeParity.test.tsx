@@ -15,8 +15,32 @@ import { HISTORY_HREF } from "~/features/accounts/components/AccountsGroupList/A
  */
 const MOBILE_SRC = new URL("../../../../mobile/src/", import.meta.url);
 
-const load = async <T,>(path: string) =>
-  (await import(/* @vite-ignore */ fileURLToPath(new URL(path, MOBILE_SRC)))) as T;
+interface MobileShapes {
+  DIRECTION_SHAPES: Record<string, ReadonlyArray<string>>;
+}
+interface MobileShell {
+  NET_WORTH_HISTORY_WEB_ROUTE: string;
+}
+interface MobileNavItems {
+  findMorePage: (page: string) => { webRoute: string } | undefined;
+}
+
+const pathTo = (path: string) => fileURLToPath(new URL(path, MOBILE_SRC));
+
+const loadShapes = async () => {
+  const loaded: MobileShapes = await import(
+    /* @vite-ignore */ pathTo("navigation/directionShapes.ts")
+  );
+  return loaded;
+};
+const loadShell = async () => {
+  const loaded: MobileShell = await import(/* @vite-ignore */ pathTo("navigation/shell.ts"));
+  return loaded;
+};
+const loadNavItems = async () => {
+  const loaded: MobileNavItems = await import(/* @vite-ignore */ pathTo("navigation/navItems.ts"));
+  return loaded;
+};
 
 describe("the phone's shapes and routes are web's", () => {
   it.each([
@@ -26,9 +50,7 @@ describe("the phone's shapes and routes are web's", () => {
   ] as const)(
     "the change arrow %s draws lucide's shape, as web's HeroFigure",
     async (name, icon) => {
-      const { DIRECTION_SHAPES } = await load<{
-        DIRECTION_SHAPES: Record<string, ReadonlyArray<string>>;
-      }>("navigation/directionShapes.ts");
+      const { DIRECTION_SHAPES } = await loadShapes();
       const inner = renderToStaticMarkup(createElement(icon))
         .replace(/^<svg[^>]*>/, "")
         .replace(/<\/svg>$/, "");
@@ -38,7 +60,7 @@ describe("the phone's shapes and routes are web's", () => {
   );
 
   it("the history route is web's", async () => {
-    const shell = await load<{ NET_WORTH_HISTORY_WEB_ROUTE: string }>("navigation/shell.ts");
+    const shell = await loadShell();
     expect(shell.NET_WORTH_HISTORY_WEB_ROUTE).toBe(HISTORY_HREF);
   });
 
@@ -48,9 +70,7 @@ describe("the phone's shapes and routes are web's", () => {
     ["Loan", "debt"],
     ["Student Loan", "debt"],
   ])("the owner page for %s is web's route", async (type, key) => {
-    const { findMorePage } = await load<{
-      findMorePage: (page: string) => { webRoute: string } | undefined;
-    }>("navigation/navItems.ts");
+    const { findMorePage } = await loadNavItems();
     expect(mobileOwnerPageFor(type)).not.toBeNull();
     expect(findMorePage(key)?.webRoute).toBe(ownerPageFor(type)?.to);
   });
