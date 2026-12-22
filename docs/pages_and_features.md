@@ -666,6 +666,8 @@ Screen: `Budget`.
 Web's Budget page: left over each month with safe to spend, money in, going out (spending only) and saved each month (only with savings rows), where the money goes, breathing room with the essential switches, the what-if zone (nothing saved or sent) and the debt help line.
 **Edit budget** adds, changes and deletes the person's own sole, unlinked entries; the setup wizard starts a first budget.
 Both hold **Costs for children** (`ChildCosts`), as on web.
+**Entries with dates** (22 December 2026): as on web, an entry can have a first month, a last month and new amounts from later months, set in its form while the `budgetDates` rollout area is on.
+The page lists what changes next, the entries coming up and those that have ended (`DatedBudgetLines`), and moves on to a new month while the app stays open.
 
 #### Income: `/pay`
 
