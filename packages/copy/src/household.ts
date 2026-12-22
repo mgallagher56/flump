@@ -126,7 +126,7 @@ export const HOUSEHOLD_SHARING = {
   hint: `${SHARE_HINT} Figures only, never the details you entered. You can stop sharing at any time.`,
   /** Phone. */
   failed: "We could not change this. Nothing has changed. Try again.",
-  /** Phone. The save got no reply, and the saved choice could not be read either. */
+  /** Phone. The save got no clear answer, so it may or may not have landed. */
   unconfirmed: "We could not check whether this changed. Try again.",
 } as const;
 

@@ -166,9 +166,9 @@ describe("useHouseholdChildBenefit (E34 C6)", () => {
     expect(api.calls.map((c) => c.path)).not.toContain(CHARGE);
   });
 
-  it("a failed save keeps the saved choice and says it failed", async () => {
+  it("a refused save keeps the saved choice and says it failed", async () => {
     const { result, asked, change } = await childBenefit(false, {
-      [`POST ${SHARING}`]: () => fail("unavailable", 503),
+      [`POST ${SHARING}`]: () => fail("client", 400),
     });
     await change(true);
     await waitFor(() => expect(result.current.sharing?.failed).toBe("failed"));
@@ -192,6 +192,29 @@ describe("useHouseholdChildBenefit (E34 C6)", () => {
     await change(true);
     await waitFor(() => expect(result.current.higherIncome).toBe("other"));
     expect(result.current.sharing).toMatchObject({ shares: true, failed: null });
+  });
+
+  it.each([
+    ["a time-out", undefined],
+    ["an outage", 503],
+  ])("%s that may still land never says nothing has changed", async (_name, status) => {
+    let shares = false;
+    const { result, change, queryClient } = await childBenefit(false, {
+      "GET /household": () => ({
+        household: { ...member, sharesIncomeComparison: shares },
+        invitation: null,
+      }),
+      [`POST ${SHARING}`]: () => fail("unavailable", status),
+    });
+    await change(true);
+    await waitFor(() => expect(result.current.sharing?.failed).toBe("unconfirmed"));
+    expect(result.current.sharing?.shares).toBe(false);
+
+    // It lands late: the next read shows it, and the message goes with it.
+    shares = true;
+    await act(async () => queryClient.invalidateQueries({ queryKey: queryKeys.household() }));
+    await waitFor(() => expect(result.current.sharing?.shares).toBe(true));
+    expect(result.current.sharing?.failed).toBeNull();
   });
 
   it("a failed save whose choice cannot be read again is unconfirmed, not unchanged", async () => {

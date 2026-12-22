@@ -1732,6 +1732,29 @@ describe("Retirement for two: the Me / Household switch (E34 C7)", () => {
     expect(calls(api, "GET", "/household/retirement")).toHaveLength(2);
   });
 
+  it("a share whose reply is lost, though it landed, shows as shared with no error", async () => {
+    const h = ownerRetirementHousehold();
+    let shared = false;
+    const api = fakeApi(
+      planRoutes(h, {
+        "GET /household": () => membership(shared),
+        "GET /household/retirement": () =>
+          shared ? { ...bothSharing, members: [bothSharing.members[0]] } : { members: [] },
+        "POST /household/retirement-sharing": () => {
+          shared = true;
+          return fail("unavailable");
+        },
+      }),
+    );
+    await retirement(api);
+    await showHousehold();
+    await fireEvent.press(shareToggle());
+    await settle();
+    expect(await screen.findByTestId("retirement-household-member-you")).toBeOnTheScreen();
+    expect(shareToggle().props.accessibilityState.checked).toBe(true);
+    expect(screen.queryByTestId("retirement-household-share-error")).toBeNull();
+  });
+
   it("saves and clears the household target, says so, and reads the view again", async () => {
     const h = ownerRetirementHousehold();
     let target: number | null = 40_000;

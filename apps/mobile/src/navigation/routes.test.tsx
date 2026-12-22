@@ -895,6 +895,20 @@ describe("the signed-in routes", () => {
       expect(screen.queryByRole("switch", { name })).toBeNull();
     });
 
+    it("the switch is not offered while the country cannot be read", async () => {
+      const { api } = await openApp(PAY_RISE_URL, undefined, undefined, undefined, {
+        ...householdRoutes,
+        "GET /user-profile": () => fail("unavailable", 503),
+        "GET /household": () => ({
+          ...MEMBER,
+          household: { ...MEMBER.household, sharesIncomeComparison: false },
+        }),
+      });
+      await waitFor(() => expect(householdReads(api)).toEqual(["/household"]));
+      await includeChildBenefit();
+      expect(screen.queryByTestId("income-comparison-sharing")).toBeNull();
+    });
+
     it("outside the UK the switch is not offered, but someone already sharing can stop", async () => {
       let shares = true;
       const abroad = household();
