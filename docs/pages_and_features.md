@@ -116,6 +116,7 @@ A `StartHere` strip links four goals to their lines.
 Component: `AreaPage` (`accounts`). Status: Usable.
 
 Explains listing accounts, the monthly check-in, net worth history, joint account shares, choosing what counts towards net worth, and changes by account.
+A slider in the What you see set piece changes the example home estimate and the net worth with it.
 Includes an interactive `DashboardPreview` sample (renter and homeowner switch; its first card is the rent or the mortgage).
 
 #### `/features/budget`
@@ -123,6 +124,7 @@ Includes an interactive `DashboardPreview` sample (renter and homeowner switch; 
 Component: `AreaPage` (`budget`). Status: Usable.
 
 Explains income, regular spending (rent and mortgage counted the same way), left over or short each month, breathing room, essential and flexible spending, an illustration of income stopping, and housing cost links.
+A slider in the What you see set piece changes the example groceries, and the bar, what is left over and breathing room with it.
 Includes an interactive `BreathingRoomPreview` sample (no household switch): its "Estimate a change" heading is smaller than the frame's "Breathing room" title, and its two sliders, "Essential spending" and "Emergency savings", sit side by side where there is room and one above the other on a phone.
 
 #### `/features/pay`
@@ -140,7 +142,7 @@ Includes `TryItSection` with the embedded `PayRiseTeaser`, which shows what you 
 Component: `AreaPage` (`savings-and-pension`). Status: Usable.
 
 Explains savings accounts (AER and growth estimates), pension pots and salary sacrifice, ISA allowance used, a deposit timeline, investment returns, and the **Retirement plan** section with the fixed `MoneyHelperGuidance` line.
-Its What you see set piece shows the savings line, the pension pot with what is paid in each month, and an estimate of the pot in an example 30 years (middle growth, today's money).
+Its What you see set piece shows the savings line, the pension pot with what is paid in each month, and an estimate of the pot in an example 30 years (middle growth, today's money), with a slider for the years.
 Includes an interactive `SavingsPensionPreview` sample (no household switch), which shows the pension paid in each month in total first, then the employee and employer split, with the basis of the estimate in an info tip.
 
 #### `/features/debt-and-borrowing`
@@ -148,6 +150,7 @@ Includes an interactive `SavingsPensionPreview` sample (no household switch), wh
 Component: `AreaPage` (`debt-and-borrowing`). Status: Usable.
 
 Explains cards, loans, and overdrafts, 0% deal end dates, highest rate first (avalanche) and smallest balance first (snowball), mortgage repayment schedules and overpayments, the payment when a fixed rate ends, overpay or save, and LTV milestones.
+A slider in the What you see set piece sets an extra payment a month, drawn as a second, dashed line.
 Carries the fixed `DebtHelpLink`, the `DebtBorrowingPreview` sample, and `TryItSection`, where one toggle (the one `Tabs` component) shows one short-form calculator at a time, nothing saved: `DebtSnowballCalculator` first (four example debts, one bullet per way), then `MortgageVsIsaCalculator` as "Stocks and Shares ISA or overpay mortgage" ("Extra money a month" above "Mortgage details" and "ISA details" groups, no drawer).
 
 #### `/features/ai-connection`
@@ -177,7 +180,7 @@ States six facts true today (you type your own figures and Flump does not curren
 
 Component: `MobileAppPage`. Status: Usable.
 
-The mobile app, coming soon to Android and iOS (owner, 9 Dec 2026): `HeroBand` with `StoreBadges` (the official App Store and Google Play badges as pictures, not links, "Coming soon to both stores" (the stores' trademark credit is in every page's footer, owner, 20 Dec 2026), and "Join the waitlist" to the web app's `/login`, which has the waitlist); "What the app does", six facts true today beside the app's Home screen, captured on a Pixel 8 with example figures, in a drawn Android phone (`AppPhone`, `PhoneFrame`); "Until the app is out", saying the website works in a phone's browser.
+The mobile app, coming soon to Android and iOS (owner, 9 Dec 2026): `HeroBand` with `StoreBadges` (the official App Store and Google Play badges as pictures, not links, "Coming soon to both stores" (the stores' trademark credit is in every page's footer, owner, 20 Dec 2026), and "Join the waitlist" to the web app's `/login`, which has the waitlist); "What the app does", six facts true today beside the app's Home, Budget and check-in screens, captured on a Pixel 8 with example figures, in a drawn Android phone that goes through them once, with a choice of screen and a pause button (`AppPhoneTour`, `PhoneFrame`); "Until the app is out", saying the website works in a phone's browser.
 The header's Features menu and the footer's Product column link it.
 
 #### `/contact`

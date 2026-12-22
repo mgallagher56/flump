@@ -267,6 +267,24 @@ export const factNote = css({
   fontVariantNumeric: "tabular-nums",
 });
 
+/** A chart line's mark beside the fact it is about. */
+export const lineKey = css({
+  display: "inline-block",
+  width: "20px",
+  height: "4px",
+  marginInlineEnd: "1.5",
+  verticalAlign: "middle",
+  stroke: "chart.series4",
+  strokeWidth: "3",
+  strokeLinecap: "round",
+});
+
+/** The slider that changes one of the set piece's example figures. */
+export const tryFigure = css({ paddingTop: "3" });
+
+/** Under the accounts tiles, which are not in one panel: a panel of its own, over the bubbles. */
+export const tryPanel = css({ marginTop: "4" });
+
 /* ----- The picture: the Home page's three figures ----- */
 
 export const dash = css({

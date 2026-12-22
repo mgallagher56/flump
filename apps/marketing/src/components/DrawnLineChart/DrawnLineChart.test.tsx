@@ -32,6 +32,21 @@ const chartOf = () => {
   return htmlElement(container.querySelector("[data-drawn-chart]"));
 };
 
+describe("a second line to compare", () => {
+  it("is drawn on the chart's own scale, inside the part that draws itself", () => {
+    const { container } = render(<DrawnLineChart {...PROPS} compare={[0, 100, 100]} />);
+    const line = container.querySelector("[data-chart-compare]");
+    // 100 is the top of the scale: across the 600 wide plot, up at the middle and then level.
+    expect(line?.getAttribute("d")).toBe(plotPath([0, 100, 100], 100, 0));
+    expect(line?.getAttribute("d")).not.toBe(plotPath([0, 50, 100], 100, 0));
+    expect(line?.closest("[clip-path]")).not.toBeNull();
+  });
+
+  it("is not there unless asked for", () => {
+    expect(chartOf().querySelector("[data-chart-compare]")).toBeNull();
+  });
+});
+
 describe("chart geometry", () => {
   it("places values from the top of the plot", () => {
     expect(shareFromTop(100, 100)).toBe(0);

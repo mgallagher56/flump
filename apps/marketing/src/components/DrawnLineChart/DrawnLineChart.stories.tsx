@@ -56,3 +56,14 @@ export const Dark: Story = {
   parameters: { backgrounds: { default: "dark" } },
   play: assertChart,
 };
+
+/** A second line to set the chart against, dashed and without a readout of its own. */
+export const Compared: Story = {
+  args: {
+    compare: [15_100, 15_300, 15_800, 16_200, 16_900, 17_300, 17_100, 17_600, 18_000],
+  },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector("[data-chart-compare]")).toBeVisible();
+    await expect(canvasElement.querySelectorAll("[data-readout-text]")).toHaveLength(1);
+  },
+};

@@ -67,6 +67,14 @@ export const line = css({
   strokeLinecap: "round",
 });
 
+export const compare = css({
+  fill: "none",
+  stroke: "var(--tone)",
+  strokeWidth: "2",
+  strokeDasharray: "6 6",
+  strokeLinejoin: "round",
+});
+
 export const marker = css({
   fill: "surface.card",
   stroke: "var(--tone)",

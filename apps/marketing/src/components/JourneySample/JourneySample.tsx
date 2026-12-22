@@ -4,15 +4,17 @@ import {
   ExampleTag,
   InfoTip,
   LEFT_OVER_DESCRIPTION,
+  LiveRegion,
   ProjectionNotice,
   SegmentedControl,
+  SliderField,
   VisuallyHidden,
 } from "@repo/ui";
-import { useState } from "react";
-import type { FC, PointerEvent } from "react";
+import { Fragment, useMemo, useState } from "react";
+import type { ComponentProps, FC, PointerEvent } from "react";
 import { AccountTiles } from "../AccountTiles/AccountTiles";
 import { CountUpFigure } from "../CountUpFigure/CountUpFigure";
-import { formatGbpPence } from "../CountUpFigure/figureFormats";
+import { formatGbpHundreds, formatGbpPence, formatMonths } from "../CountUpFigure/figureFormats";
 import { pct, readoutWidth } from "../DrawnLineChart/chartGeometry";
 import { DrawnLineChart } from "../DrawnLineChart/DrawnLineChart";
 import type { DrawnLineChartProps } from "../DrawnLineChart/DrawnLineChart";
@@ -33,8 +35,12 @@ import {
   SAMPLE_SAVINGS,
   SAMPLE_SELF_EMPLOYED,
   SAMPLE_SELF_EMPLOYED_WITH_SALARY,
+  TRY_EXTRA,
+  TRY_GROCERIES,
+  TRY_HOME_ESTIMATE,
+  TRY_YEARS,
 } from "./journeySamples";
-import type { ChartPoint } from "./journeySamples";
+import type { ChartPoint, SampleFigures } from "./journeySamples";
 
 /*
  * The journey's samples, one per stop, each a different way of showing the sample household's
@@ -51,6 +57,43 @@ interface SampleProps {
   setPiece?: boolean;
 }
 
+interface Tried {
+  start: number;
+  figures: (value: number) => SampleFigures;
+}
+
+/**
+ * One example figure of the set piece the visitor can change, with the household worked out again
+ * by the engine. A moment never writes over the new figures: `drawn` keys the parts that answer, so
+ * the first change draws them afresh and leaves one already playing behind, and the sample then
+ * gives up its `data-sample` name, so none can start on it later.
+ */
+function useTriedFigure({ start, figures }: Tried) {
+  const [value, setValue] = useState<number | null>(null);
+  const answered = useMemo(() => (value === null ? null : figures(value)), [value, figures]);
+  return {
+    figures: answered,
+    drawn: value === null ? "sample" : "tried",
+    slider: { value: value ?? start, onChange: setValue },
+  };
+}
+
+interface TryFigureProps extends ComponentProps<typeof SliderField> {
+  /** What the sample shows at the visitor's figure, or null before they have moved the slider. */
+  answer: string | null;
+}
+
+/**
+ * The slider under an area page's set piece. The home journey's samples have none. Its answer is
+ * spoken in one sentence once the slider settles, so a drag does not read out every step.
+ */
+const TryFigure: FC<TryFigureProps> = ({ answer, ...slider }) => (
+  <div className={s.tryFigure} data-try-figure="">
+    <SliderField {...slider} />
+    <LiveRegion announceInitial message={answer ?? ""} visuallyHidden />
+  </div>
+);
+
 /** One part of the budget bar: an outgoing, or what is left over. */
 interface BudgetPart {
   id: string;
@@ -62,21 +105,20 @@ interface BudgetPart {
 
 const LEFT_OVER_ID = "left-over";
 
-/** What is left over, as the bar's last part (none when nothing is left). */
-const LEFT_OVER: BudgetPart | null =
-  SAMPLE_BUDGET.leftOver > 0
-    ? {
-        id: LEFT_OVER_ID,
-        label: "Left over",
-        amount: SAMPLE_BUDGET.leftOver,
-        start: SAMPLE_BUDGET.leftOverStart,
-        share: Math.max(0, 1 - SAMPLE_BUDGET.leftOverStart),
-      }
-    : null;
-
-const BUDGET_PARTS: ReadonlyArray<BudgetPart> = [
-  ...SAMPLE_BUDGET.segments,
-  ...(LEFT_OVER ? [LEFT_OVER] : []),
+/** The bar's parts in order: the outgoings, then what is left over (none when nothing is left). */
+const budgetParts = (budget: SampleFigures["budget"]): ReadonlyArray<BudgetPart> => [
+  ...budget.segments,
+  ...(budget.leftOver > 0
+    ? [
+        {
+          id: LEFT_OVER_ID,
+          label: "Left over",
+          amount: budget.leftOver,
+          start: budget.leftOverStart,
+          share: Math.max(0, 1 - budget.leftOverStart),
+        },
+      ]
+    : []),
 ];
 
 /** A part's readout, for example "Groceries, £400". */
@@ -129,9 +171,15 @@ const BudgetReadout: FC<{ part: BudgetPart }> = ({ part }) => {
  * the left-over figure below are the text alternative: the bar, its readout and the left-over
  * legend row are hidden from assistive technology.
  */
-const BudgetSample: FC<SampleProps> = () => {
+const BudgetSample: FC<SampleProps> = ({ setPiece = false }) => {
+  const tried = useTriedFigure(TRY_GROCERIES);
+  const budget = tried.figures?.budget ?? SAMPLE_BUDGET;
+  const { monthsOfCover } = tried.figures?.home ?? SAMPLE_HOME;
+  const leftOverLabel = budget.leftOver < 0 ? "Short each month" : "Left over each month";
+  const parts = budgetParts(budget);
+  const leftOver = parts.find((part) => part.id === LEFT_OVER_ID);
   const [active, setActive] = useState<string | null>(null);
-  const activePart = BUDGET_PARTS.find((part) => part.id === active);
+  const activePart = parts.find((part) => part.id === active);
   const dim = (id: string) => active !== null && active !== id;
   /** Pointer handlers: a mouse lights on entering and clears on leaving; a touch lights on tap. */
   const point = (id: string) => ({
@@ -143,106 +191,124 @@ const BudgetSample: FC<SampleProps> = () => {
     },
   });
   return (
-    <div className={`${s.panel} ${s.budget}`} data-sample="budget">
-      <p className={s.budgetIn}>
-        <span className={s.tagged}>
-          Comes in each month <ExampleTag variant="paper" />
-        </span>
-        <strong>{formatGbp(SAMPLE_BUDGET.comesIn)}</strong>
-      </p>
-      <div className={s.barWrap}>
-        <svg
-          aria-hidden="true"
-          className={s.bar}
-          focusable="false"
-          onPointerLeave={(event) => {
-            if (event.pointerType === "mouse") {
-              setActive(null);
-            }
-          }}
-          preserveAspectRatio="none"
-          viewBox="0 0 100 12"
-        >
-          {SAMPLE_BUDGET.segments.map((seg) => (
-            <rect
-              className={`${s.tone} ${s.barSegment}`}
-              data-active={active === seg.id ? "" : undefined}
-              data-dim={dim(seg.id) ? "" : undefined}
-              data-tone={seg.category}
-              data-bar-segment=""
-              height="12"
-              key={seg.id}
-              onPointerEnter={() => setActive(seg.id)}
-              width={Math.max(0, seg.share * 100 - 0.3)}
-              x={seg.start * 100}
-              y="0"
-            />
-          ))}
-          <rect
-            className={s.barLeftOver}
-            data-active={active === LEFT_OVER_ID ? "" : undefined}
-            data-dim={dim(LEFT_OVER_ID) ? "" : undefined}
-            data-bar-left=""
-            height="9"
-            onPointerEnter={LEFT_OVER ? () => setActive(LEFT_OVER_ID) : undefined}
-            rx="1.6"
-            vectorEffect="non-scaling-stroke"
-            width={Math.max(0, 100 - SAMPLE_BUDGET.leftOverStart * 100 - 2.2)}
-            x={SAMPLE_BUDGET.leftOverStart * 100 + 0.9}
-            y="1.5"
-          />
-        </svg>
-        {activePart && <BudgetReadout part={activePart} />}
-      </div>
-      <div className={s.rows}>
-        <ol aria-label="Example outgoings" className={s.rowList}>
-          {SAMPLE_BUDGET.segments.map((seg) => (
-            <li
-              className={s.row}
-              data-active={active === seg.id ? "" : undefined}
-              data-budget-row=""
-              key={seg.id}
-              {...point(seg.id)}
-            >
-              <span
-                aria-hidden="true"
-                className={`${s.tone} ${s.swatch}`}
-                data-tone={seg.category}
-              />
-              <span>{seg.label}</span>
-              <span>{formatGbp(seg.amount)}</span>
-            </li>
-          ))}
-        </ol>
-        {LEFT_OVER && (
-          // The dashed box's key, for sighted readers: the figure below says it once for everyone.
-          <div
-            aria-hidden="true"
-            className={s.row}
-            data-active={active === LEFT_OVER_ID ? "" : undefined}
-            data-budget-left-row=""
-            {...point(LEFT_OVER_ID)}
-          >
-            <span className={s.swatch} data-tone="leftOver" />
-            <span>{LEFT_OVER.label}</span>
-            <span>{formatGbp(LEFT_OVER.amount)}</span>
-          </div>
-        )}
-      </div>
-      <div className={s.foot}>
-        <p className={s.stat} data-budget-stat="">
-          <span>Left over each month</span>
-          <strong>{formatGbp(SAMPLE_BUDGET.leftOver)}</strong>
+    <div className={`${s.panel} ${s.budget}`} data-sample={tried.figures ? undefined : "budget"}>
+      <Fragment key={tried.drawn}>
+        <p className={s.budgetIn}>
+          <span className={s.tagged}>
+            Comes in each month <ExampleTag variant="paper" />
+          </span>
+          <strong>{formatGbp(budget.comesIn)}</strong>
         </p>
-        {SAMPLE_HOME.monthsOfCover !== null && (
+        <div className={s.barWrap}>
+          <svg
+            aria-hidden="true"
+            className={s.bar}
+            focusable="false"
+            onPointerLeave={(event) => {
+              if (event.pointerType === "mouse") {
+                setActive(null);
+              }
+            }}
+            preserveAspectRatio="none"
+            viewBox="0 0 100 12"
+          >
+            {budget.segments.map((seg) => (
+              <rect
+                className={`${s.tone} ${s.barSegment}`}
+                data-active={active === seg.id ? "" : undefined}
+                data-dim={dim(seg.id) ? "" : undefined}
+                data-tone={seg.category}
+                data-bar-segment=""
+                height="12"
+                key={seg.id}
+                onPointerEnter={() => setActive(seg.id)}
+                width={Math.max(0, seg.share * 100 - 0.3)}
+                x={seg.start * 100}
+                y="0"
+              />
+            ))}
+            <rect
+              className={s.barLeftOver}
+              data-active={active === LEFT_OVER_ID ? "" : undefined}
+              data-dim={dim(LEFT_OVER_ID) ? "" : undefined}
+              data-bar-left=""
+              height="9"
+              onPointerEnter={leftOver ? () => setActive(LEFT_OVER_ID) : undefined}
+              rx="1.6"
+              vectorEffect="non-scaling-stroke"
+              width={Math.max(0, 100 - budget.leftOverStart * 100 - 2.2)}
+              x={budget.leftOverStart * 100 + 0.9}
+              y="1.5"
+            />
+          </svg>
+          {activePart && <BudgetReadout part={activePart} />}
+        </div>
+        <div className={s.rows}>
+          <ol aria-label="Example outgoings" className={s.rowList}>
+            {budget.segments.map((seg) => (
+              <li
+                className={s.row}
+                data-active={active === seg.id ? "" : undefined}
+                data-budget-row=""
+                key={seg.id}
+                {...point(seg.id)}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`${s.tone} ${s.swatch}`}
+                  data-tone={seg.category}
+                />
+                <span>{seg.label}</span>
+                <span>{formatGbp(seg.amount)}</span>
+              </li>
+            ))}
+          </ol>
+          {leftOver && (
+            // The dashed box's key, for sighted readers: the figure below says it once for everyone.
+            <div
+              aria-hidden="true"
+              className={s.row}
+              data-active={active === LEFT_OVER_ID ? "" : undefined}
+              data-budget-left-row=""
+              {...point(LEFT_OVER_ID)}
+            >
+              <span className={s.swatch} data-tone="leftOver" />
+              <span>{leftOver.label}</span>
+              <span>{formatGbp(leftOver.amount)}</span>
+            </div>
+          )}
+        </div>
+        <div className={s.foot}>
           <p className={s.stat} data-budget-stat="">
-            <span>Breathing room</span>
-            <strong>
-              <CountUpFigure format="months" value={SAMPLE_HOME.monthsOfCover} />
-            </strong>
+            <span>{leftOverLabel}</span>
+            <strong>{formatGbp(Math.abs(budget.leftOver))}</strong>
           </p>
-        )}
-      </div>
+          {monthsOfCover !== null && (
+            <p className={s.stat} data-budget-stat="">
+              <span>Breathing room</span>
+              <strong>
+                <CountUpFigure format="months" value={monthsOfCover} />
+              </strong>
+            </p>
+          )}
+        </div>
+      </Fragment>
+      {setPiece && (
+        <TryFigure
+          answer={
+            tried.figures &&
+            `${leftOverLabel} ${formatGbp(Math.abs(budget.leftOver))}.${
+              monthsOfCover === null ? "" : ` Breathing room ${formatMonths(monthsOfCover)}.`
+            }`
+          }
+          format="currency"
+          label="Groceries each month"
+          max={700}
+          min={0}
+          step={10}
+          {...tried.slider}
+        />
+      )}
     </div>
   );
 };
@@ -265,71 +331,86 @@ const SAVINGS_CHART: Omit<DrawnLineChartProps, "id"> = {
   tone: "sky",
 };
 
-const SavingsSample: FC<SampleProps> = ({ setPiece = false }) => (
-  <figure className={`${s.panel} ${s.graph}`} data-sample="savings">
-    <figcaption className={s.graphHead}>
-      <span className={`${s.graphTitle} ${s.tagged}`}>
-        Cash savings, past year <ExampleTag variant="paper" />
-      </span>
-      <span className={s.graphFigure({ setPiece })}>
-        <CountUpFigure
-          data-testid="journey-figure-savings"
-          format="gbp"
-          from={savingsValues[0]}
-          value={SAMPLE_SAVINGS.end}
-        />
-      </span>
-    </figcaption>
-    <DrawnLineChart id="savings" {...SAVINGS_CHART} size={setPiece ? "setPiece" : "journey"} />
-    <p className={s.graphNote}>
-      Each month adds {formatGbp(SAMPLE_SAVINGS.saving)} of saving and a little interest. In August{" "}
-      {formatGbp(SAMPLE_SAVINGS.withdrawal)} was taken out.
-    </p>
-    {/*
-     * As the Savings and retirement page's set piece: the pension and a retirement estimate in
-     * brief beside the savings (owner feedback, 20 Dec 2026). The home journey keeps its chart.
-     */}
-    {setPiece && (
-      <dl className={s.graphFacts} data-testid="journey-pension-facts">
-        <div data-graph-fact="">
-          <dt>Pension pot</dt>
-          <dd>
-            {formatGbp(SAMPLE_PENSION.pot)}
-            {SAMPLE_PENSION.monthly !== null && (
-              <span className={s.factNote}>
-                {formatGbp(SAMPLE_PENSION.monthly)} a month paid in
-              </span>
-            )}
-          </dd>
-        </div>
-        {SAMPLE_PENSION.estimate !== null && (
+const SavingsSample: FC<SampleProps> = ({ setPiece = false }) => {
+  const tried = useTriedFigure(TRY_YEARS);
+  const pension = tried.figures?.pension ?? SAMPLE_PENSION;
+  return (
+    <figure className={`${s.panel} ${s.graph}`} data-sample={tried.figures ? undefined : "savings"}>
+      <figcaption className={s.graphHead}>
+        <span className={`${s.graphTitle} ${s.tagged}`}>
+          Cash savings, past year <ExampleTag variant="paper" />
+        </span>
+        <span className={s.graphFigure({ setPiece })}>
+          <CountUpFigure
+            data-testid="journey-figure-savings"
+            format="gbp"
+            from={savingsValues[0]}
+            value={SAMPLE_SAVINGS.end}
+          />
+        </span>
+      </figcaption>
+      <DrawnLineChart id="savings" {...SAVINGS_CHART} size={setPiece ? "setPiece" : "journey"} />
+      <p className={s.graphNote}>
+        Each month adds {formatGbp(SAMPLE_SAVINGS.saving)} of saving and a little interest. In
+        August {formatGbp(SAMPLE_SAVINGS.withdrawal)} was taken out.
+      </p>
+      {/*
+       * As the Savings and retirement page's set piece: the pension and a retirement estimate in
+       * brief beside the savings (owner feedback, 20 Dec 2026). The home journey keeps its chart.
+       */}
+      {setPiece && (
+        <dl className={s.graphFacts} data-testid="journey-pension-facts">
           <div data-graph-fact="">
-            <dt>Estimated pot in {SAMPLE_PENSION.years} years</dt>
+            <dt>Pension pot</dt>
             <dd>
-              {formatGbp(SAMPLE_PENSION.estimate)}
-              <span className={s.factNote}>
-                In today&apos;s money. Assumes {SAMPLE_PENSION.growthPercent}% growth and{" "}
-                {SAMPLE_PENSION.inflationPercent}% inflation a year.
-              </span>
+              {formatGbp(pension.pot)}
+              {pension.monthly !== null && (
+                <span className={s.factNote}>{formatGbp(pension.monthly)} a month paid in</span>
+              )}
             </dd>
           </div>
-        )}
-      </dl>
-    )}
-    {/*
-     * The estimate of the pot is a projection, so the page's one notice sits at the foot of the
-     * region that shows it (advice-boundary policy R6): the short line, the rest one tap away.
-     */}
-    {setPiece && SAMPLE_PENSION.estimate !== null && <ProjectionNotice />}
-    <VisuallyHidden as="div">
-      <ol aria-label="Example monthly balances">
-        {SAMPLE_SAVINGS.points.map((p) => (
-          <li key={p.label}>{p.label}</li>
-        ))}
-      </ol>
-    </VisuallyHidden>
-  </figure>
-);
+          {pension.estimate !== null && (
+            <div data-graph-fact="">
+              <dt>Estimated pot in {pension.years} years</dt>
+              <dd>
+                {formatGbp(pension.estimate)}
+                <span className={s.factNote}>
+                  In today&apos;s money. Assumes {pension.growthPercent}% growth and{" "}
+                  {pension.inflationPercent}% inflation a year.
+                </span>
+              </dd>
+            </div>
+          )}
+        </dl>
+      )}
+      {setPiece && pension.estimate !== null && (
+        <TryFigure
+          answer={
+            tried.figures &&
+            `Estimated pot in ${pension.years} years ${formatGbp(pension.estimate)}.`
+          }
+          label="Years ahead"
+          max={40}
+          min={5}
+          step={1}
+          {...tried.slider}
+        />
+      )}
+      {/*
+       * The estimate of the pot is a projection, so the page's one notice sits at the foot of the
+       * region that shows it (advice-boundary policy R6): the short line, the rest one tap away.
+       */}
+      {setPiece && pension.estimate !== null && <ProjectionNotice />}
+      <VisuallyHidden as="div">
+        <ol aria-label="Example monthly balances">
+          {SAMPLE_SAVINGS.points.map((p) => (
+            <li key={p.label}>{p.label}</li>
+          ))}
+        </ol>
+      </VisuallyHidden>
+    </figure>
+  );
+};
 
 /** Each new year's first point, under the debt chart. */
 const yearTicks = (points: ReadonlyArray<ChartPoint>) =>
@@ -346,38 +427,72 @@ const DEBT_CHART: Omit<DrawnLineChartProps, "id"> = {
   tone: "violet",
 };
 
-const DebtSample: FC<SampleProps> = ({ setPiece = false }) => (
-  <figure className={`${s.panel} ${s.graph}`} data-sample="debt">
-    <figcaption className={s.graphHead}>
-      <span className={`${s.graphTitle} ${s.tagged}`}>
-        Card and loan, {formatGbp(SAMPLE_DEBT.monthly)} a month <ExampleTag variant="paper" />
-      </span>
-      <span className={s.graphFigure({ setPiece })}>
-        <CountUpFigure data-testid="journey-figure-debt" format="gbp" value={SAMPLE_DEBT.start} />
-      </span>
-    </figcaption>
-    <DrawnLineChart id="debt" {...DEBT_CHART} size={setPiece ? "setPiece" : "journey"} />
-    <dl className={s.graphFacts}>
-      <div data-graph-fact="">
-        <dt>Estimated paid off</dt>
-        <dd>{SAMPLE_DEBT.endLabel}</dd>
-      </div>
-      <div data-graph-fact="">
-        <dt>Estimated with {formatGbp(SAMPLE_DEBT.extra.monthly)} a month more</dt>
-        <dd>
-          {SAMPLE_DEBT.extra.endLabel}
-          <span className={s.factNote}>
-            {formatGbp(SAMPLE_DEBT.extra.interestLess)} less interest
-          </span>
-        </dd>
-      </div>
-    </dl>
-    <VisuallyHidden>
-      The balance falls from {formatGbp(SAMPLE_DEBT.start)} in {SAMPLE_DEBT.startLabel} to nothing
-      in {SAMPLE_DEBT.endLabel}.
-    </VisuallyHidden>
-  </figure>
+/** Which line of the debt chart a fact is about: the plan's, or the dashed one with the extra. */
+const LineKey: FC<{ dashed?: boolean }> = ({ dashed = false }) => (
+  <svg aria-hidden="true" className={s.lineKey} focusable="false" viewBox="0 0 20 4">
+    <line strokeDasharray={dashed ? "4 4" : undefined} x1="2" x2="18" y1="2" y2="2" />
+  </svg>
 );
+
+const DebtSample: FC<SampleProps> = ({ setPiece = false }) => {
+  const tried = useTriedFigure(TRY_EXTRA);
+  const { extra } = tried.figures?.debt ?? SAMPLE_DEBT;
+  return (
+    <figure className={`${s.panel} ${s.graph}`} data-sample={tried.figures ? undefined : "debt"}>
+      <figcaption className={s.graphHead}>
+        <span className={`${s.graphTitle} ${s.tagged}`}>
+          Card and loan, {formatGbp(SAMPLE_DEBT.monthly)} a month <ExampleTag variant="paper" />
+        </span>
+        <span className={s.graphFigure({ setPiece })}>
+          <CountUpFigure data-testid="journey-figure-debt" format="gbp" value={SAMPLE_DEBT.start} />
+        </span>
+      </figcaption>
+      <DrawnLineChart
+        id="debt"
+        {...DEBT_CHART}
+        compare={setPiece ? extra.values : undefined}
+        size={setPiece ? "setPiece" : "journey"}
+      />
+      <dl className={s.graphFacts} key={tried.drawn}>
+        <div data-graph-fact="">
+          <dt>
+            {setPiece && <LineKey />}
+            Estimated paid off
+          </dt>
+          <dd>{SAMPLE_DEBT.endLabel}</dd>
+        </div>
+        <div data-graph-fact="">
+          <dt>
+            {setPiece && <LineKey dashed />}
+            Estimated with {formatGbp(extra.monthly)} a month more
+          </dt>
+          <dd>
+            {extra.endLabel}
+            <span className={s.factNote}>{formatGbp(extra.interestLess)} less interest</span>
+          </dd>
+        </div>
+      </dl>
+      {setPiece && (
+        <TryFigure
+          answer={
+            tried.figures &&
+            `Estimated paid off ${extra.endLabel}, ${formatGbp(extra.interestLess)} less interest.`
+          }
+          format="currency"
+          label="Extra a month"
+          max={300}
+          min={0}
+          step={10}
+          {...tried.slider}
+        />
+      )}
+      <VisuallyHidden>
+        The balance falls from {formatGbp(SAMPLE_DEBT.start)} in {SAMPLE_DEBT.startLabel} to nothing
+        in {SAMPLE_DEBT.endLabel}.
+      </VisuallyHidden>
+    </figure>
+  );
+};
 
 /** A tile's label, with an info tip beside it when the label needs one. */
 const TileLabel: FC<{ label: string; explain?: string }> = ({ label, explain }) => (
@@ -442,11 +557,33 @@ const PictureSample: FC = () => (
   </figure>
 );
 
-const AccountsSample: FC = () => (
-  <div data-sample="accounts">
-    <AccountTiles netWorth={SAMPLE_HOME.netWorth} tiles={SAMPLE_ACCOUNT_CARDS} />
-  </div>
-);
+const AccountsSample: FC<SampleProps> = ({ setPiece = false }) => {
+  const tried = useTriedFigure(TRY_HOME_ESTIMATE);
+  const { netWorth } = tried.figures?.home ?? SAMPLE_HOME;
+  return (
+    <div data-sample={tried.figures ? undefined : "accounts"}>
+      <div key={tried.drawn}>
+        <AccountTiles
+          netWorth={netWorth}
+          tiles={tried.figures?.accountCards ?? SAMPLE_ACCOUNT_CARDS}
+        />
+      </div>
+      {setPiece && (
+        <div className={`${s.panel} ${s.tryPanel}`}>
+          <TryFigure
+            answer={tried.figures && `Net worth ${formatGbpHundreds(netWorth)}.`}
+            format="currency"
+            label="Home (your estimate)"
+            max={400_000}
+            min={150_000}
+            step={5000}
+            {...tried.slider}
+          />
+        </div>
+      )}
+    </div>
+  );
+};
 
 const PayslipSample: FC<SampleProps> = ({ setPiece = false }) => (
   <Payslip
