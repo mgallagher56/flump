@@ -10,8 +10,8 @@ import {
 import { checkAgainst } from "./validate.js";
 
 describe("route manifest", () => {
-  it("has 172 routes (64 before the 16 invoicing (restore to draft added 17 Dec 2026), 5 account-goal routes (3 until several goals per account on 10 Dec 2026), the terms status route, 15 household routes (8 until per-item sharing and the household view, 10 until retirement for two, both on 20 Dec 2026, 13 until the Child Benefit charge for two on 21 Dec 2026), the session sign-out, the profile email route, the export summary, the 2 home pair routes, the workspace read and the receipt upload (11 Dec 2026), the 4 feedback routes, the rollout flags read (12 Dec 2026), the public flags list and the 4 rollout admin routes (16 Dec 2026), the 4 Flump Plus billing routes, the admin manual Plus switch and its read (17 Dec 2026), the 3 hours log routes (18 Dec 2026) and the 3 AI question routes (19 Dec 2026), the RevenueCat webhook, the legal change email route and the 3 check-in reminder routes and the 2 AI data access routes, the 2 AI connection routes and the 3 OAuth discovery routes (20 Dec 2026), the AI connection approve and update routes and the 4 work timer routes (21 Dec 2026), the 15 Split costs routes, the 5 business routes, the exchange rates route and the 3 receipt reading routes (22 Dec 2026); the 2 wellbeing-question routes were removed on 28 Nov 2026) with unique ids and unique method+path pairs", () => {
-    expect(allRoutes).toHaveLength(172);
+  it("has 177 routes (64 before the 16 invoicing (restore to draft added 17 Dec 2026), 5 account-goal routes (3 until several goals per account on 10 Dec 2026), the terms status route, 15 household routes (8 until per-item sharing and the household view, 10 until retirement for two, both on 20 Dec 2026, 13 until the Child Benefit charge for two on 21 Dec 2026), the session sign-out, the profile email route, the export summary, the 2 home pair routes, the workspace read and the receipt upload (11 Dec 2026), the 4 feedback routes, the rollout flags read (12 Dec 2026), the public flags list and the 4 rollout admin routes (16 Dec 2026), the 4 Flump Plus billing routes, the admin manual Plus switch and its read (17 Dec 2026), the 3 hours log routes (18 Dec 2026) and the 3 AI question routes (19 Dec 2026), the RevenueCat webhook, the legal change email route and the 3 check-in reminder routes and the 2 AI data access routes, the 2 AI connection routes and the 3 OAuth discovery routes (20 Dec 2026), the AI connection approve and update routes and the 4 work timer routes (21 Dec 2026), the 15 Split costs routes, the 5 business routes, the exchange rates route and the 3 receipt reading routes and the 5 news email routes (22 Dec 2026); the 2 wellbeing-question routes were removed on 28 Nov 2026) with unique ids and unique method+path pairs", () => {
+    expect(allRoutes).toHaveLength(177);
     expect(new Set(allRoutes.map((r) => r.id)).size).toBe(allRoutes.length);
     expect(new Set(allRoutes.map((r) => `${r.method} ${r.path}`)).size).toBe(allRoutes.length);
   });
@@ -49,6 +49,7 @@ describe("route manifest", () => {
     expect(raw.map((r) => r.id).sort()).toEqual([
       "billing.revenueCatWebhook",
       "billing.stripeWebhook",
+      "newsEmails.resendWebhook",
       "receiptReading.read",
       "tax.uploadReceipt",
     ]);
@@ -79,13 +80,15 @@ describe("route manifest", () => {
     }
   });
 
-  it("a 204 route has no response schema, and the only POST 204s are the session sign-out and the reminder unsubscribe", () => {
+  it("a 204 route has no response schema, and the only POST 204s are the session sign-out, the reminder unsubscribe and the website's news form", () => {
     const noContent = allRoutes.filter((r) => successStatusOf(r) === 204);
     for (const route of noContent) {
       expect(route.response, route.id).toBeUndefined();
     }
     expect(noContent.filter((r) => r.method === "POST").map((r) => r.id)).toEqual([
       "checkInReminders.unsubscribe",
+      "newsEmails.requestFromSite",
+      "newsEmails.confirm",
       "session.signOut",
     ]);
   });

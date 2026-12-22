@@ -41,6 +41,7 @@ import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { LegalNotice } from "../../entities/legal-notice.entity";
 import { McpOAuthConnection } from "../../entities/mcp-oauth-connection.entity";
 import { McpToken } from "../../entities/mcp-token.entity";
+import { NewsSubscription } from "../../entities/news-subscription.entity";
 import { PayHoursEntry } from "../../entities/pay-hours-entry.entity";
 import { ReceiptRead } from "../../entities/receipt-read.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
@@ -442,6 +443,16 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
         month: "2026-12",
         outcome: "sent",
         sentAt: new Date(),
+      }),
+    );
+    await m.save(
+      m.create(NewsSubscription, {
+        userId,
+        contactId: `contact-${userId}`,
+        subscribed: true,
+        consentedAt: new Date("2026-12-22T10:00:00Z"),
+        consentVersion: "news-emails-1",
+        source: "sign_up",
       }),
     );
     // Invite-only beta: the link they used (the admin's row) and their member row.
@@ -1331,6 +1342,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
         t.key === "retirementPlan" ||
         t.key === "billingCustomer" ||
         t.key === "checkInReminderConsent" ||
+        t.key === "newsEmails" ||
         t.key === "aiDataAccess"
       ) {
         continue;
@@ -1359,6 +1371,17 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     });
     expect(Object.keys(doc.checkInReminderConsent ?? {})).not.toContain("unsubscribeToken");
     expect(text).not.toContain(`tok-${USER_A}`);
+    // The news consent without Resend's id for the person.
+    expect(doc.newsEmails).toEqual({
+      subscribed: true,
+      consentedAt: "2026-12-22T10:00:00.000Z",
+      consentVersion: "news-emails-1",
+      source: "sign_up",
+      unsubscribedAt: null,
+      unsubscribeSource: null,
+      updatedAt: expect.any(String),
+    });
+    expect(text).not.toContain(`contact-${USER_A}`);
     expect(doc.checkInReminderSends).toMatchObject([{ month: "2026-12", outcome: "sent" }]);
     expect(doc.accounts[0]).toMatchObject({ name: "A saver", balance: 1234.5 });
     expect(doc.snapshotCheckins).toEqual([{ month: "2026-11", completedAt: null }]);
@@ -1670,6 +1693,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       // Nor are reminder consents and sends: a reset neither changes consent nor re-sends a month.
       check_in_reminder_consents: 1,
       check_in_reminder_sends: 1,
+      // Nor is a consent to news emails: a reset neither joins nor leaves the list.
+      news_subscriptions: 1,
       transactions: 0,
       user_profiles: 1,
       work_log_entries: 0,

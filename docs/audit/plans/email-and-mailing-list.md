@@ -36,17 +36,17 @@ One rollout area, `mailingList`, off. While it is off there is no form, box or S
 - **In Settings**, web and phone: a switch, off until turned on.
 - **On the site:** a page at `/updates` with one email field. It is a plain HTML form that posts to the web app, so it adds no script to the site. The person then gets one email with a confirm link. They join only by pressing the button on the page it opens, so nobody can sign up someone else. Until then Flump keeps a keyed one-way code of the address for a day, to send one confirm email a day, and Resend has its own record of that email.
 
-**What is kept.** One row per member: the wording version agreed to, when, where (`sign_up`, `settings`, `site`), when and how they left, and Resend's contact id. No email address is stored in Flump's database: the address goes to Resend, which holds the list. Account holders' addresses are read from WorkOS at the time. A website sign-up's row also holds a keyed one-way code of its address. When a person opens Settings, changes the choice or deletes their account, the same code is made from their verified sign-in address, and a row that matches becomes theirs. No address of a person without an account goes to WorkOS.
+**What is kept.** One row per member: the wording version agreed to, when, where (`sign_up`, `settings`, `site`), when and how they left, and Resend's contact id. No email address is stored in Flump's database: the address goes to Resend, which holds the list. Account holders' addresses are read from WorkOS at the time. A website sign-up's row also holds a keyed one-way code of its address. When a person opens Settings, changes the choice or deletes their account, and before their address goes to Resend, the same code is made from their verified sign-in address, and a row that matches becomes theirs. The later of the two choices stands, so a stop on the website sign-up is never undone by the account. An account can join only with a verified address. No address of a person without an account goes to WorkOS.
 
-**Leaving.** The link in every email, the mail app's own unsubscribe button, or the Settings switch. All take effect at once and need no sign-in. Resend reports an unsubscribe by webhook (`contact.updated`), and a daily check catches any report that was lost, so the Settings switch shows the same answer. Resend's "unsubscribed" always wins. A person who left is never added again except by their own new choice.
+**Leaving.** The link in every email, the mail app's own unsubscribe button, or the Settings switch. All take effect at once and need no sign-in. Resend reports an unsubscribe by webhook (`contact.updated`), and a check every six hours catches any report that was lost, so the Settings switch shows the same answer. Resend's "unsubscribed" always wins. A person who left is never added again except by their own new choice.
 
 **After leaving**, the row and the Resend contact stay for 12 months so the person is not emailed again, then the retention job removes both. An account holder's row stays until the account is deleted.
 
-**Deleting an account** deletes the row and the Resend contact, through a retry queue like `revenuecat_customer_deletions`.
+**Deleting an account** deletes the row and the Resend contact, through a retry queue like `revenuecat_customer_deletions`. If Resend's answer to a join is lost and the account is deleted before the next try, minutes later, Flump does not know the contact: the regular check reports it in the logs, and the owner removes it (`docs/runbooks/email.md`, section 5).
 
 **Sending.** The owner writes and sends each email as a Resend Broadcast from the news frame. Flump sends none by itself.
 
-**Abuse of the site form.** Limits per internet address, one confirm email per address a day, and a daily ceiling below Resend's free 100 emails a day, so the form cannot use up the allowance legal notices need. The page answers the same words whether or not the address is already on the list.
+**Abuse of the site form.** Limits per internet address (5 an hour, 10 a day), one confirm email per address a day, and a daily ceiling below Resend's free 100 emails a day, so the form cannot use up the allowance legal notices need. The page answers the same words whether or not the address is already on the list.
 
 **Cost.** None at first: Resend's free plan holds 1,000 marketing contacts. Above that it is 40 US dollars a month for 5,000 (Resend's pricing page, read 22 December 2026). Nothing upgrades by itself.
 
@@ -66,10 +66,10 @@ The wording, the privacy text, the confirm email and the welcome email were appr
 
 - The box reverses round 6 of `docs/legal/legal-pages-review.md` ("no marketing consent" on the terms page), so round 25 there records it. The box sits above the agreement line, and is never ticked for the person, even after an error.
 - Open and click tracking stay off, on the Resend domain and on each Broadcast.
-- The confirm link is signed, works once and lasts 7 days.
+- The confirm link is signed, works once and lasts 7 days. After any later choice by the person it changes nothing. The exception is a link used again within 7 days when Flump no longer has a record that names the address: after the account was deleted, or when an account holder has left and Resend has lost the contact. It takes the person's own press of the button.
 - Leaving the news list never changes check-in reminders, or the other way round.
 - The owner is told at 800 contacts. An offer states its full price and term.
-- A changed sign-in address, and whether WorkOS checks addresses at sign-up, are settled in PR 2.
+- A changed sign-in address is followed at the next check, and the old one is deleted at Resend. Only an address WorkOS reports as verified is matched to a website sign-up.
 - `data-map.md` and `app-store-privacy-labels.md` change with the build.
 
 ## 5. Privacy notice

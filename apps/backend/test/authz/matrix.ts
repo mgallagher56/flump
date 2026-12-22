@@ -32,12 +32,13 @@ export type MatrixRow =
         | "receipt-reading"
         | "exchange-rates"
         | "split-costs"
-        | "business";
+        | "business"
+        | "news-emails";
     }
   | {
       status: "public";
       reason: string;
-      spec?: "mcp" | "billing" | "check-in-reminders" | "mcp-connections";
+      spec?: "mcp" | "billing" | "check-in-reminders" | "mcp-connections" | "news-emails";
     };
 
 const finance = { status: "covered", spec: "finance" } as const;
@@ -65,6 +66,7 @@ const receiptReading = { status: "covered", spec: "receipt-reading" } as const;
 const ask = { status: "covered", spec: "ask" } as const;
 const checkInReminders = { status: "covered", spec: "check-in-reminders" } as const;
 const exchangeRates = { status: "covered", spec: "exchange-rates" } as const;
+const newsEmails = { status: "covered", spec: "news-emails" } as const;
 const splitCosts = { status: "covered", spec: "split-costs" } as const;
 const business = { status: "covered", spec: "business" } as const;
 const mcpTransport = {
@@ -240,6 +242,26 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
       "the reminder email's unsubscribe link: the token is the only credential and can only turn reminders off; always 204 (E30 PR3)",
     spec: "check-in-reminders",
   },
+  // News and offers by email: the caller's own choice only.
+  "GET /news-emails": newsEmails,
+  "PUT /news-emails": newsEmails,
+  "POST /news-emails/site-requests": {
+    status: "public",
+    reason:
+      "the website's news form: strictly limited, stores nothing about the address and answers the same words whether or not it is on the list",
+    spec: "news-emails",
+  },
+  "POST /news-emails/confirm": {
+    status: "public",
+    reason:
+      "the confirm email's link: the sealed token is the only credential and can only add its own address, once",
+    spec: "news-emails",
+  },
+  "POST /webhooks/resend": {
+    status: "public",
+    reason: "Resend webhook authenticated via its HMAC signature over the raw body",
+    spec: "news-emails",
+  },
   "GET /features": features,
   // The owner's rollout page: admin only (BetaAdminGuard), the 404 of an unknown route otherwise.
   "GET /features/admin": features,
@@ -337,5 +359,8 @@ export const UNGUARDED_ALLOWLIST: ReadonlyArray<string> = [
   "GET /features/public",
   "POST /webhooks/stripe",
   "POST /webhooks/revenuecat",
+  "POST /webhooks/resend",
+  "POST /news-emails/site-requests",
+  "POST /news-emails/confirm",
   "POST /check-in-reminders/unsubscribe",
 ];

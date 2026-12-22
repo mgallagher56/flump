@@ -139,6 +139,7 @@ export const EXPORT_SECTION_KIND: Record<AccountExportKey, "data" | "bookkeeping
   legalNotices: "bookkeeping",
   checkInReminderConsent: "bookkeeping",
   checkInReminderSends: "bookkeeping",
+  newsEmails: "bookkeeping",
   aiDataAccess: "bookkeeping",
   mcpOAuthConnections: "data",
 };

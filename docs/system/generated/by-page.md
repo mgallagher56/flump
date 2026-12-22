@@ -825,12 +825,14 @@ What each page, tool and service writes, reads and shows.
   - [Flump Plus entitlement grants](by-fact.md#plus-entitlement)
   - [Legal change emails sent](by-fact.md#legal-notice-sent)
   - [Check-in reminder email consent](by-fact.md#check-in-reminder-consent)
+  - [News and offers by email consent](by-fact.md#news-email-consent)
   - [Check-in reminder emails sent](by-fact.md#check-in-reminder-sent)
 - Reads:
   - [Running work timer (one per person; start time, task, client, rate and the entry it adds to)](by-fact.md#work-timer)
   - [Phone bottom bar middle tabs](by-fact.md#phone-tabs)
   - [Phone quick actions](by-fact.md#quick-actions)
   - [Check-in reminder email consent](by-fact.md#check-in-reminder-consent)
+  - [News and offers by email consent](by-fact.md#news-email-consent)
 - Shows figures:
   - [Net worth today](by-fact.md#net-worth)
   - [Left over each month and budget totals](by-fact.md#left-over)
@@ -1183,4 +1185,5 @@ W = writes, R = reads. Facts down, pages and tools across.
 | Flump Plus entitlement grants |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | Legal change emails sent |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | Check-in reminder email consent |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| News and offers by email consent |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | Check-in reminder emails sent |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |

@@ -87,6 +87,8 @@ function fakeDataSource() {
       cb({ getRepository: repoFor, query: managerQuery }),
     ),
     getRepository: repoFor,
+    // No website sign-up to news emails waits for an account.
+    query: vi.fn(async () => []),
   };
   return {
     ds,

@@ -177,6 +177,7 @@ describe("the export's ask sections", () => {
             "retirementPlan",
             "billingCustomer",
             "checkInReminderConsent",
+            "newsEmails",
             "aiDataAccess",
           ].includes(k)
             ? null

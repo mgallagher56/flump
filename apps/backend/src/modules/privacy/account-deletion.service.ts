@@ -19,6 +19,7 @@ import { ReceiptCleanup } from "../../receipts/receipt-cleanup";
 import { BANK_CONSENT_REVOKER } from "../banking/bank-consent-revoker";
 import type { BankConsentRevoker } from "../banking/bank-consent-revoker";
 import { leaveHousehold } from "./household-leave";
+import { forgetNewsSignUp } from "./news-sign-up-leave";
 import { forgetSplitCosts } from "./split-costs-leave";
 import {
   resolveTombstoneKey,
@@ -282,7 +283,7 @@ export class AccountDeletionService {
 
     // (b2) Sweep again now the tombstone is committed. Signed-in requests and /mcp cannot write
     // after (b) (UserDataWriteFence: they wait for the lock, then see the tombstone). A write that
-    // takes no fence (none today; a future job) could commit while (b) ran: this second pass (also
+    // takes no fence (a background job) could commit while (b) ran: this second pass (also
     // run on every retry) removes it. One that commits after this pass is not caught.
     const stragglers = await this.dataSource.transaction(async (manager) => ({
       removed: await this.sweep(manager, userId),
@@ -327,8 +328,10 @@ export class AccountDeletionService {
     }
 
     // (c) The WorkOS login. A failure leaves the tombstone pending; the same request retried later
-    // finishes the job, so this answers 200 identity_pending rather than an error.
+    // finishes the job, so this answers 200 identity_pending rather than an error. A website sign-up
+    // to news emails goes first: it can only be found by the address the login holds.
     try {
+      await forgetNewsSignUp(this.dataSource, this.identity, userId);
       await this.identity.deleteUser(userId);
     } catch (error) {
       this.logger.warn(`account_deleted identity removal pending: ${safeErrorSummary(error)}`);

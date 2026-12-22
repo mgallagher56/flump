@@ -43,6 +43,9 @@ export const ERROR_CODES = [
   "receipt_reading_consent_required",
   "reminders_unavailable",
   "consent_outdated",
+  "news_unavailable",
+  "email_unverified",
+  "link_invalid",
   "ai_data_access_required",
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

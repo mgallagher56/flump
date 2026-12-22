@@ -1,6 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { WorkOS } from "@workos-inc/node";
+import type { User } from "@workos-inc/node";
 import { safeErrorSummary } from "../common/log-safe";
 
 /**
@@ -16,6 +17,11 @@ export interface UserIdentityAdapter {
    * other failure.
    */
   getUserContact(userId: string): Promise<UserContact | null>;
+  /**
+   * The address this user signs in with, only if they have verified it: an unverified one may
+   * belong to someone else. Null as for getUserEmail; throws when the provider cannot answer.
+   */
+  getVerifiedEmail(userId: string): Promise<string | null>;
   sendPasswordReset(email: string): Promise<void>;
   /**
    * Permanently deletes the login (BE-04). Resolves when the user is gone, including when the
@@ -94,30 +100,28 @@ export class WorkOSIdentityAdapter implements UserIdentityAdapter {
   }
 
   async getUserEmail(userId: string): Promise<string | null> {
-    if (!this.client) {
-      return null;
-    }
-    try {
-      const user = await this.client.userManagement.getUser(userId);
-      return user?.email ?? null;
-    } catch (error: unknown) {
-      if (isIdentityNotFound(error)) {
-        return null;
-      }
-      throw error;
-    }
+    return (await this.readUser(userId))?.email ?? null;
   }
 
   async getUserContact(userId: string): Promise<UserContact | null> {
+    const user = await this.readUser(userId);
+    return user?.email
+      ? { email: user.email, name: joinName(user.firstName, user.lastName) }
+      : null;
+  }
+
+  async getVerifiedEmail(userId: string): Promise<string | null> {
+    const user = await this.readUser(userId);
+    return user?.emailVerified ? user.email : null;
+  }
+
+  /** The WorkOS user, or null without a client or when WorkOS does not know the id. */
+  private async readUser(userId: string): Promise<User | null> {
     if (!this.client) {
       return null;
     }
     try {
-      const user = await this.client.userManagement.getUser(userId);
-      if (!user?.email) {
-        return null;
-      }
-      return { email: user.email, name: joinName(user.firstName, user.lastName) };
+      return await this.client.userManagement.getUser(userId);
     } catch (error: unknown) {
       if (isIdentityNotFound(error)) {
         return null;
@@ -180,6 +184,8 @@ export class WorkOSIdentityAdapter implements UserIdentityAdapter {
 export class InMemoryIdentityAdapter implements UserIdentityAdapter {
   public updatedNames: Array<{ userId: string; firstName?: string; lastName?: string }> = [];
   public emails = new Map<string, string>();
+  /** Users whose address is not verified. */
+  public unverified = new Set<string>();
   public resetEmails: Array<string> = [];
   public deletedUsers: Array<string> = [];
   /** Set to make the next deleteUser calls fail (simulates a WorkOS outage). */
@@ -202,6 +208,10 @@ export class InMemoryIdentityAdapter implements UserIdentityAdapter {
   async getUserContact(userId: string): Promise<UserContact | null> {
     const email = this.emails.get(userId);
     return email ? { email, name: this.names.get(userId) ?? null } : null;
+  }
+
+  async getVerifiedEmail(userId: string): Promise<string | null> {
+    return this.unverified.has(userId) ? null : this.getUserEmail(userId);
   }
 
   async sendPasswordReset(email: string): Promise<void> {

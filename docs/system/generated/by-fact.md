@@ -78,6 +78,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Flump Plus entitlement grants](#plus-entitlement) | fact | preferences | Holds |
 | [Legal change emails sent](#legal-notice-sent) | fact | preferences | Holds |
 | [Check-in reminder email consent](#check-in-reminder-consent) | fact | preferences | Holds |
+| [News and offers by email consent](#news-email-consent) | fact | preferences | Holds |
 | [Check-in reminder emails sent](#check-in-reminder-sent) | fact | preferences | Holds |
 | [Net worth today](#net-worth) | figure | accounts | Holds |
 | [Net worth over time](#net-worth-over-time) | figure | accounts | Holds |
@@ -2345,6 +2346,28 @@ Read by:
 - Settings: `apps/web/app/features/settings/components/CheckInReminderSetting` (GET /v1/check-in-reminders: the switch, shown only while the server can send)
 - Mobile app Settings (Profile): `apps/mobile/src/components/CheckInEmailReminder/CheckInEmailReminder.tsx`
 - Settings: `apps/backend/src/modules/check-in-reminders/check-in-reminder.scheduler.ts` (the in-process scheduler emails only people opted in)
+
+### News and offers by email consent
+
+<a id="news-email-consent"></a>
+
+- Id: `news-email-consent` (stored fact)
+- Verdict: Holds. Findings: none. Links: none.
+- Source of truth: `news_subscriptions (user_id, contact_id, address_code, subscribed, consented_at, consent_version, source, unsubscribed_at, unsubscribe_source)` in `apps/backend/src/entities/news-subscription.entity.ts`
+- Note: Added 22 Dec 2026, behind the mailingList rollout key (off). The address is held only at Resend. Deleted with the account (a trigger queues the contact at Resend in resend_contact_deletions), kept on a financial reset, in the export as newsEmails.
+
+Other stores:
+
+- none
+
+Entered or changed by:
+
+- Settings: `apps/backend/src/modules/news-emails/news-emails.service.ts` (PUT /v1/news-emails, for Settings and sign-up (screens in a later PR). POST /v1/news-emails/confirm (public, the website form's confirm link) adds a row with no user id and a keyed one-way code of the address, which moves to the account that signs in with it.)
+- Settings: `apps/backend/src/modules/news-emails/resend-webhook.service.ts` (POST /v1/webhooks/resend: an unsubscribe at Resend turns it off with source resend; it never turns it on)
+
+Read by:
+
+- Settings: `apps/backend/src/modules/news-emails/news-emails.sync.ts` (tells Resend's list about each change, and compares the two every six hours)
 
 ### Check-in reminder emails sent
 

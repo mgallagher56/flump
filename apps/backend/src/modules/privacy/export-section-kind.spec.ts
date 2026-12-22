@@ -29,6 +29,7 @@ describe("EXPORT_SECTION_KIND", () => {
       "entitlementGrants",
       "idempotencyKeys",
       "legalNotices",
+      "newsEmails",
       "receiptReads",
       "termsAcceptances",
     ]);

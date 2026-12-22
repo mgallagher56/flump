@@ -65,6 +65,7 @@ describe("authz route coverage", () => {
   it("allows @PublicWebhook only on the listed webhook routes, each with a reason", () => {
     const webhooks = routes.filter((r) => r.publicWebhook !== null);
     expect(webhooks.map((r) => r.key).sort()).toEqual([
+      "POST /webhooks/resend",
       "POST /webhooks/revenuecat",
       "POST /webhooks/stripe",
     ]);

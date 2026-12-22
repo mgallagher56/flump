@@ -34,9 +34,13 @@ const DEV_FALLBACK_ROOT = "flump-dev-only-keyed-reference-root-not-secret";
 
 export const RATE_LIMIT_BUCKET_LABEL = "flump:rate-limit-bucket:v1";
 export const LOG_REF_LABEL = "flump:log-user-ref:v1";
+const NEWS_CONFIRM_LABEL = "flump:news-confirm-link:v1";
+const NEWS_ADDRESS_LABEL = "flump:news-address:v1";
 
 /** 128 bits of the HMAC, hex: the stored bucket key. */
 const BUCKET_HEX_CHARS = 32;
+/** The whole 256 bits: a wrong match would show one person another's choice. */
+const NEWS_ADDRESS_HEX_CHARS = 64;
 /** 64 bits, hex: enough to correlate log lines for one user, short enough to read. */
 const LOG_REF_HEX_CHARS = 16;
 
@@ -115,4 +119,22 @@ export function rateLimitStorageKey(logicalKey: string, env: Env = process.env):
 /** A short keyed reference to a user id for log lines: never log the WorkOS id itself. */
 export function logUserRef(userId: string, env: Env = process.env): string {
   return keyedRef(LOG_REF_LABEL, userId, LOG_REF_HEX_CHARS, env);
+}
+
+/**
+ * The 256-bit AES key that seals the address inside a mailing list confirm link. Derived like the
+ * references above, so it shares nothing with them. With no root configured in a deployed
+ * environment the links stop working at the next restart, which fails safe: nobody is added.
+ */
+export function newsConfirmKey(env: Env = process.env): Buffer {
+  return derivedKey(NEWS_CONFIRM_LABEL, env);
+}
+
+/**
+ * The one-way code kept with a website sign-up to the mailing list in place of its address, so the
+ * same person's account can find it later. Case and outer spaces do not change it. A new root
+ * secret makes old codes match nothing: those people can still leave by the link in every email.
+ */
+export function newsAddressCode(email: string, env: Env = process.env): string {
+  return keyedRef(NEWS_ADDRESS_LABEL, email.trim().toLowerCase(), NEWS_ADDRESS_HEX_CHARS, env);
 }

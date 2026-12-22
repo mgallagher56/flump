@@ -31,6 +31,7 @@ import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { LegalNotice } from "../../entities/legal-notice.entity";
 import { McpOAuthConnection } from "../../entities/mcp-oauth-connection.entity";
 import { McpToken } from "../../entities/mcp-token.entity";
+import { NewsSubscription } from "../../entities/news-subscription.entity";
 import { PayHoursEntry } from "../../entities/pay-hours-entry.entity";
 import { ReceiptRead } from "../../entities/receipt-read.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
@@ -1203,6 +1204,56 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
     },
   }),
   table({
+    entity: NewsSubscription,
+    key: "newsEmails",
+    // A trigger on this table queues the contact at Resend for deletion with the row.
+    deleteOnErasure: true,
+    export: {
+      shape: "object",
+      columns: [
+        "subscribed",
+        "consentedAt",
+        "consentVersion",
+        "source",
+        "unsubscribedAt",
+        "unsubscribeSource",
+        "updatedAt",
+      ],
+      excluded: {
+        userId: USER_ID_IN_ENVELOPE,
+        id: "an internal row id that means nothing outside the database",
+        contactId: "Resend's id for the person's place on the list; it says nothing about them",
+        addressCode: "always empty here: only a website sign-up with no account has one",
+        syncDueAt: "bookkeeping: when Resend is next told of a change",
+      },
+      orderBy: ["updatedAt"],
+      batchSize: 1,
+    },
+    reset: {
+      kind: "keep",
+      reason:
+        "a consent to news emails is not financial data; a reset must not put anyone on or off the list",
+    },
+    valueMap: {
+      facts: {
+        subscribed: "news-email-consent",
+        consentedAt: "news-email-consent",
+        consentVersion: "news-email-consent",
+        source: "news-email-consent",
+        unsubscribedAt: "news-email-consent",
+        unsubscribeSource: "news-email-consent",
+      },
+      notFacts: {
+        id: "an internal row id",
+        userId: OWNER,
+        contactId: "Resend's id for the same person, so that a change reaches the right contact",
+        addressCode: "a one-way code of the address, only while no account holds the row",
+        syncDueAt: "bookkeeping: when Resend is next told of a change",
+        updatedAt: "bookkeeping: when the row last changed",
+      },
+    },
+  }),
+  table({
     entity: McpToken,
     key: "mcpTokens",
     deleteOnErasure: true,
@@ -1895,6 +1946,8 @@ export const NON_USER_ENTITIES: Readonly<Record<string, string>> = {
     "the queue of Stripe customers to cancel and delete after account erasure: a Stripe customer id and retry schedule, no user id",
   RevenueCatCustomerDeletion:
     "the queue of RevenueCat customers to delete after account erasure: RevenueCat knows them by the Flump user id, so it holds that id and a retry schedule, only until RevenueCat says the customer is gone; written by the erasure itself, so never there for a live account and not exported",
+  ResendContactDeletion:
+    "the queue of contacts to delete from the news list at Resend: a Resend contact id and retry schedule, no user id and no address",
 };
 
 /**
