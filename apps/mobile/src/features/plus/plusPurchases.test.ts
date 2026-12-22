@@ -184,6 +184,38 @@ describe("createPlusPurchases", () => {
     ).resolves.toEqual({ kind: "failed" });
   });
 
+  it("starts the SDK to forget an id saved in an earlier run only when the account is erased", async () => {
+    const sdk = fakeSdk();
+    const plus = createPlusPurchases({ sdk, os: "ios", source: keys });
+    await plus.logOut();
+    expect(sdk.configure).not.toHaveBeenCalled();
+    await plus.logOut({ erased: true });
+    expect(sdk.configure).toHaveBeenCalledTimes(1);
+    expect(sdk.logOut).toHaveBeenCalledTimes(1);
+
+    const noKey = fakeSdk();
+    await createPlusPurchases({ sdk: noKey, os: "ios", source: {} }).logOut({ erased: true });
+    expect(noKey.logOut).not.toHaveBeenCalled();
+  });
+
+  it("undoes a logIn that finishes after the person signed out", async () => {
+    const settle: Array<(value: object) => void> = [];
+    const sdk = fakeSdk({
+      logIn: () =>
+        new Promise<object>((resolve) => {
+          settle.push(resolve);
+        }),
+    });
+    const plus = createPlusPurchases({ sdk, os: "ios", source: keys });
+    const pending = plus.logIn("user_1");
+    await plus.logOut();
+    expect(sdk.logOut).not.toHaveBeenCalled();
+    settle[0]?.({});
+    await pending;
+    expect(sdk.logOut).toHaveBeenCalledTimes(1);
+    expect(plus.currentUserId()).toBeNull();
+  });
+
   it("logs out only after a logIn, and swallows RevenueCat's anonymous logOut refusal", async () => {
     const sdk = fakeSdk({
       logOut: jest.fn(async () => {

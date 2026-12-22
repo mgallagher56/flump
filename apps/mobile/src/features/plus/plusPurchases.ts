@@ -85,7 +85,11 @@ export interface PlusPurchases<Pkg = PurchasesPackage> {
   /** The Flump user RevenueCat knows this phone as, or null. */
   currentUserId(): string | null;
   logIn(flumpUserId: string): Promise<void>;
-  logOut(): Promise<void>;
+  /**
+   * Makes RevenueCat forget the signed-in user. `erased`: the account is gone, so also forget an id
+   * the SDK saved in an earlier run of the app, which would otherwise make the deleted customer again.
+   */
+  logOut(options?: { erased?: boolean }): Promise<void>;
   /** The current offering's packages, or null when unavailable. */
   getPackages(): Promise<ReadonlyArray<Pkg> | null>;
   purchase(pkg: Pkg): Promise<PurchaseOutcome>;
@@ -116,6 +120,14 @@ export function createPlusPurchases<Pkg>(deps: {
     return true;
   };
 
+  const sdkLogOut = async (): Promise<void> => {
+    try {
+      await deps.sdk.logOut();
+    } catch {
+      // Already anonymous: RevenueCat refuses logOut then, and there is nothing to undo.
+    }
+  };
+
   const logIn = async (flumpUserId: string): Promise<void> => {
     if (!configure()) {
       return;
@@ -127,6 +139,9 @@ export function createPlusPurchases<Pkg>(deps: {
     await deps.sdk.logIn(flumpUserId);
     if (wantedUserId === flumpUserId) {
       userId = flumpUserId;
+    } else if (wantedUserId === null) {
+      // Signed out while this was in flight: that logOut had nothing to undo yet.
+      await sdkLogOut();
     }
   };
 
@@ -154,17 +169,15 @@ export function createPlusPurchases<Pkg>(deps: {
     isAvailable: () => apiKey !== null,
     currentUserId: () => userId,
     logIn,
-    async logOut() {
+    async logOut({ erased = false } = {}) {
       wantedUserId = null;
-      if (!configured || userId === null) {
+      // An ordinary signed-out launch never starts the SDK; an erased account is worth starting it.
+      const forgetSaved = erased && configure();
+      if (!forgetSaved && userId === null) {
         return;
       }
       userId = null;
-      try {
-        await deps.sdk.logOut();
-      } catch {
-        // Already anonymous: RevenueCat refuses logOut then, and there is nothing to undo.
-      }
+      await sdkLogOut();
     },
     async getPackages() {
       if (!configure()) {
