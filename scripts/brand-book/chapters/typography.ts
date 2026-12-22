@@ -161,7 +161,7 @@ export function renderTypographyChapter(tokens: BrandTokens): string {
           <article class="specimen-sheet">
             <span class="chapter-kicker">Display and headings</span>
             <div class="specimen-glyph" style="font-family:var(--font-heading)">Plus Jakarta Sans</div>
-            <p class="prose" style="font-family:var(--font-heading);font-size:1.25rem;line-height:1.45;word-spacing:0.06em">
+            <p class="prose" style="font-family:var(--font-heading);font-size:1.25rem;line-height:1.45;word-spacing:${authored.webTextStyles.display.value.wordSpacing}">
               ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz<br>0123456789 £ % . ,
             </p>
             <p class="swatch-note">

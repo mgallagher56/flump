@@ -95,6 +95,14 @@ try {
         await page.evaluate(() => document.fonts.ready);
         // Let the entrances and the opening scene settle; the book shows each page at rest.
         await page.waitForTimeout(3500);
+        if (!shot.signedIn) {
+          // Marketing cards under the first screen's edge appear on the first scroll, once. Without
+          // it the phone captures show a heading over an empty panel.
+          await page.evaluate(() => window.scrollTo({ top: 400, behavior: "instant" }));
+          await page.waitForTimeout(1500);
+          await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+          await page.waitForTimeout(1500);
+        }
         await page.screenshot({ path: join(OUT, file), type: "jpeg", quality: 82 });
         console.log(`ok   ${file}`);
         await context.close();

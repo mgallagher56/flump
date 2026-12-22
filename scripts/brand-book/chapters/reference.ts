@@ -481,19 +481,23 @@ export function renderReferenceAppendix(tokens: BrandTokens): string {
     ["radii.none", `${native.radii.none}px`, "Square edges"],
     ["radii.xs", `${native.radii.xs}px`, "Tags inside dense tables"],
     ["radii.sm", `${native.radii.sm}px`, "Small controls (4px compact)"],
-    [
-      "radii.control",
-      `${native.radii.control}px`,
-      "Buttons, inputs and slider readouts (6px compact)",
-    ],
+    ["radii.control", `${native.radii.control}px`, "Inputs and slider readouts (6px compact)"],
     ["radii.lg", `${native.radii.lg}px`, "Selected tab thumb and icon tiles (8px compact)"],
-    ["radii.card", `${native.radii.card}px`, "Cards, KPI cards, tables and drawers (8px compact)"],
+    [
+      "radii.card",
+      `${native.radii.card}px`,
+      "Buttons, tables, drawers and marketing cards (8px compact)",
+    ],
     [
       "radii.tray",
       `${native.radii.tray}px`,
       "Dialogs, sheets, trays and headline block (12px compact)",
     ],
-    ["radii.panel", `${native.radii.panel}px`, "Marketing fact, depth and AI cards (10px compact)"],
+    [
+      "radii.panel",
+      `${native.radii.panel}px`,
+      "App cards and KPI cards, marketing fact, depth and AI cards (10px compact)",
+    ],
     [
       "radii.showcase",
       `${native.radii.showcase}px`,
