@@ -1,3 +1,4 @@
+import { companyLine } from "@flump/business-details";
 import { describe, expect, it } from "vite-plus/test";
 import { checkInReminderEmail, longMonth, unsubscribeUrl } from "./check-in-reminder-email";
 
@@ -19,7 +20,7 @@ describe("checkInReminderEmail", () => {
         "Your monthly check-in is ready. When you have a few minutes, open Flump to update your balances for December 2026.",
         "Open your check-in: https://app.example.invalid/app/accounts/history?checkIn=1",
         `You get this email because you turned on check-in reminders. Stop these emails:\nhttps://app.example.invalid/email/unsubscribe?token=${token}\nYou can also turn them off in Settings.`,
-        "--\n© 2026 Flump Finance Ltd. Company number 00000000. Registered office address to be confirmed.\n",
+        "--\n© 2026 Flump Tech Ltd. Registered in England and Wales, company number 17648881. Registered office: 124 City Road, London, EC1V 2NX.\n",
       ].join("\n\n"),
     );
     expect(email.html).toContain(
@@ -45,8 +46,11 @@ describe("checkInReminderEmail", () => {
 
   it("carries no figures and no judging words", () => {
     const { text } = checkInReminderEmail(input);
-    // Links aside, the only digits are the year (body and footer) and the company number.
-    const words = text.replaceAll(/https?:\/\/\S+/g, "").replaceAll(/2026|00000000/g, "");
+    // Links aside, the only digits are the year in the body and those in the footer's company line.
+    const words = text
+      .replaceAll(/https?:\/\/\S+/g, "")
+      .replace(companyLine(2026), "")
+      .replaceAll("2026", "");
     expect(words).not.toMatch(/\d|£/);
     expect(text.toLowerCase()).not.toMatch(/overdue|behind|streak|missed|!/);
   });

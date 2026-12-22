@@ -7,7 +7,9 @@ import type { BusinessDetails } from "../packages/business-details/src/index";
 import {
   businessDetailPatterns,
   isLaunchGuardActive,
+  launchFailures,
   placeholderConfigFields,
+  placeholderPatterns,
   scanDirectories,
   scanText,
 } from "./lib/launch-placeholders";
@@ -95,25 +97,18 @@ describe("CLI", () => {
     expect(run([dir]).code).toBe(0);
     expect(run([join(root, "nope")]).code).toBe(0);
   });
-  test("flag on: a clean build still fails while business details are placeholders", () => {
-    const dir = dirWith("clean", { "a.js": "nothing here" });
+  test("flag on: a clean build passes, now every business detail is real", () => {
+    const dir = dirWith("clean", { "a.js": `© 2026 ${BUSINESS_DETAILS.legalName.value}` });
     const r = run([dir], { FLUMP_LAUNCH: "true" });
-    expect(r.code).toBe(1);
-    expect(r.out).toContain("business detail(s) are still placeholders");
-    expect(r.out).not.toContain("hit(s) in the build output");
+    expect(r.code).toBe(0);
+    expect(r.out).toContain("clean");
   });
   test("ALLOW_INDEXING=true alone activates the guard and fails on placeholders", () => {
-    const dir = dirWith("indexing", { "a.js": "nothing here" });
+    const dir = dirWith("indexing", { "a.js": "PLACEHOLDER" });
     const r = run([dir], { ALLOW_INDEXING: "true" });
     expect(r.code).toBe(1);
-    expect(r.out).toContain("legalName");
+    expect(r.out).toContain("[PLACEHOLDER]");
     expect(run([dir], { ALLOW_INDEXING: "1" }).code).toBe(0);
-  });
-  test("a build that contains a placeholder business detail fails with its hit", () => {
-    const dir = dirWith("leak", { "a.js": `© 2026 ${BUSINESS_DETAILS.legalName.value}` });
-    const r = run([dir], { ALLOW_INDEXING: "true" });
-    expect(r.code).toBe(1);
-    expect(r.out).toContain("business detail: legalName");
   });
   test("flag on: hits exit 1 and list file and pattern", () => {
     const dir = dirWith("dirty", { "a.js": "price £X" });
@@ -148,27 +143,55 @@ const realDetails = (): BusinessDetails => {
   return clone;
 };
 
+/** The details as they stood before the company was registered. */
+const standInCompany = (): BusinessDetails => ({
+  ...realDetails(),
+  legalName: { value: "Stand-in Company Ltd", isPlaceholder: true },
+  companyNumber: { value: "00000000", isPlaceholder: true },
+  registeredOffice: { value: "Registered office address to be confirmed", isPlaceholder: true },
+});
+
 describe("business details guard", () => {
   test("reports every placeholder field and none once all are real", () => {
-    expect(placeholderConfigFields().map((f) => f.key)).toEqual(
-      expect.arrayContaining(["legalName", "companyNumber", "registeredOffice"]),
-    );
-    // The Flump Plus prices are real (owner, 11 December 2026); a stand-in price is still caught.
-    expect(placeholderConfigFields().map((f) => f.key)).not.toContain("price");
+    expect(placeholderConfigFields(standInCompany()).map((f) => f.key)).toEqual([
+      "legalName",
+      "companyNumber",
+      "registeredOffice",
+    ]);
+    // Every detail is real today (company registered 22 December 2026).
+    expect(placeholderConfigFields()).toEqual([]);
+    // A stand-in price is still caught.
     const standInPrice = realDetails();
     standInPrice.price.isPlaceholder = true;
     expect(placeholderConfigFields(standInPrice).map((f) => f.key)).toEqual(["price"]);
     expect(placeholderConfigFields(realDetails())).toEqual([]);
   });
   test("scans distinctive placeholder text, not the bare company number", () => {
-    const ids = businessDetailPatterns().map((p) => p.id);
-    expect(ids).toContain("business detail: registeredOffice");
-    expect(ids).not.toContain("business detail: companyNumber");
+    const patterns = businessDetailPatterns(standInCompany());
+    expect(patterns.map((p) => p.id)).toEqual([
+      "business detail: legalName",
+      "business detail: registeredOffice",
+    ]);
+    expect(patterns[0]?.regex.test("© 2026 Stand-in Company Ltd")).toBe(true);
     // Bare price figures ("£4.99") are not distinctive either: the config check covers a stand-in price.
     const standInPrice = realDetails();
     standInPrice.price.isPlaceholder = true;
     expect(businessDetailPatterns(standInPrice)).toEqual([]);
     expect(businessDetailPatterns(realDetails())).toEqual([]);
+  });
+  test("a stand-in detail blocks the launch by the config alone, and by its text in the build", () => {
+    const unset = placeholderConfigFields(standInCompany());
+    expect(launchFailures([], unset).join("\n")).toContain(
+      "3 business detail(s) are still placeholders: legalName, companyNumber, registeredOffice.",
+    );
+    const hits = scanText(
+      "a.js",
+      "© 2026 Stand-in Company Ltd",
+      [],
+      placeholderPatterns(standInCompany()),
+    );
+    expect(launchFailures(hits, []).join("\n")).toContain("[business detail: legalName]");
+    expect(launchFailures([], [])).toEqual([]);
   });
   test("a launch environment is ALLOW_INDEXING or FLUMP_LAUNCH exactly true", () => {
     expect(isLaunchGuardActive({ ALLOW_INDEXING: "true" })).toBe(true);

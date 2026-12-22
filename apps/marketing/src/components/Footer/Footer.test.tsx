@@ -137,7 +137,7 @@ describe("Footer", () => {
     ]);
   });
 
-  it("shows placeholder business details as quiet text, with no warning colour or outline", () => {
+  it("shows the business details as quiet text, with no warning colour or outline", () => {
     const { container } = renderFooter();
     expect(container.innerHTML).not.toMatch(/status-warning|status-danger|dashed/);
   });
@@ -152,9 +152,10 @@ describe("Footer", () => {
   it("shows the company line and support email from the business details config", () => {
     const text = renderFooter().container.textContent ?? "";
     expect(text).toContain(BUSINESS_DETAILS.legalName.value);
-    expect(text).toContain(`Company number ${BUSINESS_DETAILS.companyNumber.value}`);
+    expect(text).toContain(
+      `Registered in England and Wales, company number ${BUSINESS_DETAILS.companyNumber.value}`,
+    );
     expect(text).toContain(BUSINESS_DETAILS.registeredOffice.value);
-    expect(text).not.toMatch(/Registered in England/i);
     const mail = screen.getByRole("link", { name: BUSINESS_DETAILS.supportEmail.value });
     expect(mail.getAttribute("href")).toBe(`mailto:${BUSINESS_DETAILS.supportEmail.value}`);
   });

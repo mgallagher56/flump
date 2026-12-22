@@ -86,7 +86,7 @@ describe("AppFooter", () => {
 
   it("names the company with the year only", () => {
     expect(appFooterLine(2026)).toMatch(/^© 2026 \S/);
-    expect(appFooterLine(2026)).not.toContain("Company number");
+    expect(appFooterLine(2026)).not.toContain("company number");
   });
 
   it("uses SiteFooter without inline style attributes", () => {

@@ -40,14 +40,14 @@ export interface BusinessDetails {
 }
 
 /**
- * Tidy stand-ins that read naturally but cannot be mistaken for a real registration: an all-zero
- * company number, and RFC 2606 `.invalid` mailboxes that can never resolve.
+ * Real details (company registered 22 December 2026). A future stand-in must read naturally but
+ * never pass for a real one: an all-zero company number, or an RFC 2606 `.invalid` mailbox.
  */
 export const BUSINESS_DETAILS: BusinessDetails = {
-  legalName: { value: "Flump Finance Ltd", isPlaceholder: true },
+  legalName: { value: "Flump Tech Ltd", isPlaceholder: false },
   tradingName: { value: "Flump", isPlaceholder: false },
-  companyNumber: { value: "00000000", isPlaceholder: true },
-  registeredOffice: { value: "Registered office address to be confirmed", isPlaceholder: true },
+  companyNumber: { value: "17648881", isPlaceholder: false },
+  registeredOffice: { value: "124 City Road, London, EC1V 2NX", isPlaceholder: false },
   supportEmail: { value: "support@flump.io", isPlaceholder: false },
   securityContact: { value: "security@flump.io", isPlaceholder: false },
   price: {
@@ -396,13 +396,17 @@ export function formatPrice(amount: number): string {
   }).format(amount);
 }
 
-/** One line for footers: "(c) 2026 Flump Finance Ltd. Company number 00000000. Registered office ...". */
+/**
+ * One line for footers and emails: the registered name, the part of the UK the company is
+ * registered in, its number and its registered office. A company must show all four on its website
+ * and business emails (Company, LLP and Business (Names and Trading Disclosures) Regulations 2015).
+ */
 export function companyLine(year: number, details: BusinessDetails = BUSINESS_DETAILS): string {
-  return `© ${year} ${details.legalName.value}. Company number ${details.companyNumber.value}. ${details.registeredOffice.value}.`;
+  return `© ${year} ${details.legalName.value}. Registered in England and Wales, company number ${details.companyNumber.value}. Registered office: ${details.registeredOffice.value}.`;
 }
 
 /**
- * The short form for a one-line footer: "© 2026 Flump Ltd". The full `companyLine` (number and
+ * The short form for a one-line footer: "© 2026 Flump Tech Ltd". The full `companyLine` (number and
  * registered office) stays on the marketing and signed-out footers.
  */
 export function shortCompanyLine(

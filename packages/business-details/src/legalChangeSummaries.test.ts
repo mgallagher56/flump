@@ -18,13 +18,13 @@ describe("legalChangeSummary", () => {
       "Adds the number of children you get Child Benefit for, which you can choose to save. We never ask for names or ages.",
     );
     expect(legalChangeSummary("privacy", "0.12")).toBe(
-      "Our phone app gives RevenueCat your account reference only when you choose to see the plans or restore purchases, no longer when you open Security in Settings. This replaces version 0.11's line about prices. No longer mentions a lifetime plan, because Flump Plus is now monthly or annual only.",
+      "Names the company that runs Flump, Flump Tech Ltd, and its address. Our phone app gives RevenueCat your account reference only when you choose to see the plans or restore purchases, no longer when you open Security in Settings. This replaces version 0.11's line about prices. No longer mentions a lifetime plan, because Flump Plus is now monthly or annual only.",
     );
     expect(legalChangeSummary("privacy", "0.11")).toBe(
       "Adds counting visits to our website, the Flump app and our phone app with our own tool, which sets no cookie and keeps no internet address, and how to turn it off. Says our phone app gives RevenueCat your account reference when it asks for the prices of Flump Plus to show you. Says we ask RevenueCat to delete its record when you delete your account.",
     );
     expect(legalChangeSummary("terms", "0.5")).toBe(
-      "Removes the lifetime option from Flump Plus, which is now monthly or annual only.",
+      "Names the company that runs Flump, Flump Tech Ltd, and its address. Removes the lifetime option from Flump Plus, which is now monthly or annual only.",
     );
     expect(legalChangeSummary("privacy", "0.10")).toBe(
       "Adds AI answers, what we send Anthropic to write them, and how long we keep answers and the log of AI questions. Adds Anthropic. Corrects where our servers and database are: the EU (the Netherlands), not the United States.",

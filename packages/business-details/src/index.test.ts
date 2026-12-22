@@ -29,13 +29,20 @@ const realDetails = (): BusinessDetails => {
   return clone;
 };
 
+/** The details with a stand-in legal name, as before the company was registered. */
+const standInDetails = (): BusinessDetails => ({
+  ...realDetails(),
+  legalName: { value: "Stand-in Company Ltd", isPlaceholder: true },
+});
+
 describe("BUSINESS_DETAILS", () => {
-  it("holds the agreed placeholder values", () => {
-    expect(BUSINESS_DETAILS.legalName.value).toBe("Flump Finance Ltd");
-    expect(BUSINESS_DETAILS.companyNumber.value).toBe("00000000");
-    expect(BUSINESS_DETAILS.registeredOffice.value).toBe(
-      "Registered office address to be confirmed",
-    );
+  it("holds the registered company's details (owner, 22 December 2026)", () => {
+    expect(BUSINESS_DETAILS.legalName).toEqual({ value: "Flump Tech Ltd", isPlaceholder: false });
+    expect(BUSINESS_DETAILS.companyNumber).toEqual({ value: "17648881", isPlaceholder: false });
+    expect(BUSINESS_DETAILS.registeredOffice).toEqual({
+      value: "124 City Road, London, EC1V 2NX",
+      isPlaceholder: false,
+    });
     expect(BUSINESS_DETAILS.price).toEqual({
       value: { monthly: 4.99, annual: 44.99 },
       isPlaceholder: false,
@@ -86,18 +93,19 @@ describe("formatPrice and companyLine", () => {
   });
   it("builds the footer line", () => {
     expect(companyLine(2026)).toBe(
-      "© 2026 Flump Finance Ltd. Company number 00000000. Registered office address to be confirmed.",
+      "© 2026 Flump Tech Ltd. Registered in England and Wales, company number 17648881. Registered office: 124 City Road, London, EC1V 2NX.",
     );
   });
 });
 
 describe("placeholderFields", () => {
   it("lists every placeholder with the strings that would leak into a build", () => {
-    const keys = placeholderFields().map((f) => f.key);
-    expect(keys).toContain("legalName");
-    // The Flump Plus prices are real (owner, 11 December 2026).
-    expect(keys).not.toContain("price");
-    expect(keys).not.toContain("tradingName");
+    expect(placeholderFields(standInDetails())).toEqual([
+      { key: "legalName", strings: ["Stand-in Company Ltd"] },
+    ]);
+  });
+  it("lists none of today's details: every one is real", () => {
+    expect(placeholderFields()).toEqual([]);
   });
   it("reports a stand-in price as its figures", () => {
     const details = realDetails();
@@ -124,8 +132,12 @@ describe("launch guard", () => {
     expect(isPublicLaunch({})).toBe(false);
   });
   it("fails a launch while placeholders remain", () => {
-    expect(() => assertLaunchReady({ ALLOW_INDEXING: "true" })).toThrow(/legalName/);
-    expect(() => assertLaunchReady({ FLUMP_LAUNCH: "true" })).toThrow(/Launch blocked/);
+    expect(() => assertLaunchReady({ ALLOW_INDEXING: "true" }, standInDetails())).toThrow(
+      /legalName/,
+    );
+    expect(() => assertLaunchReady({ FLUMP_LAUNCH: "true" }, standInDetails())).toThrow(
+      /Launch blocked/,
+    );
   });
   it("allows non-launch environments", () => {
     expect(() => assertLaunchReady({})).not.toThrow();
@@ -139,7 +151,7 @@ describe("shortCompanyLine", () => {
   it("is the copyright year and the legal name only", () => {
     // "© " + 2026 + " " + the legal name, nothing else.
     expect(shortCompanyLine(2026)).toBe(`© 2026 ${BUSINESS_DETAILS.legalName.value}`);
-    expect(shortCompanyLine(2026)).not.toContain("Company number");
+    expect(shortCompanyLine(2026)).not.toContain("company number");
   });
 });
 

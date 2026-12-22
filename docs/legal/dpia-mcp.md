@@ -278,10 +278,10 @@ If residual risk remains high after mitigation, the ICO prior-consultation route
 
 ### Sign-off
 
-| Role                            | Name | Decision                              | Date | Notes |
-| ------------------------------- | ---- | ------------------------------------- | ---- | ----- |
-| Owner (controller, sole trader) |      | Accept / Accept with changes / Reject |      |       |
-| Solicitor (E29b review)         |      |                                       |      |       |
+| Role                                   | Name | Decision                              | Date | Notes |
+| -------------------------------------- | ---- | ------------------------------------- | ---- | ----- |
+| Owner, for Flump Tech Ltd (controller) |      | Accept / Accept with changes / Reject |      |       |
+| Solicitor (E29b review)                |      |                                       |      |       |
 
 Sign-off here records the owner's acceptance of the residual risk for a friends-only beta. It is not a legal opinion and does not replace solicitor review.
 
@@ -445,7 +445,7 @@ The write path is built and reachable for allowlisted users, today the owner onl
 
 ### 11.9 Sign-off for the addendum
 
-| Role                            | Name | Decision                              | Date | Notes |
-| ------------------------------- | ---- | ------------------------------------- | ---- | ----- |
-| Owner (controller, sole trader) |      | Accept / Accept with changes / Reject |      |       |
-| Solicitor (E29b review)         |      |                                       |      |       |
+| Role                                   | Name | Decision                              | Date | Notes |
+| -------------------------------------- | ---- | ------------------------------------- | ---- | ----- |
+| Owner, for Flump Tech Ltd (controller) |      | Accept / Accept with changes / Reject |      |       |
+| Solicitor (E29b review)                |      |                                       |      |       |

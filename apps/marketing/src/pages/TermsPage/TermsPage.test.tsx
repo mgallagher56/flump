@@ -115,7 +115,7 @@ describe("TermsPage", () => {
     const changes = screen.getByRole("region", { name: "Changes to these terms" });
     const [latest, newest, previous] = within(changes).getAllByRole("listitem").slice(-5);
     expect(latest?.textContent).toBe(
-      "Version 0.5, 22 December 2026, applying from 12 January 2027: removes the lifetime option from Flump Plus, which is now monthly or annual only.",
+      "Version 0.5, 22 December 2026, applying from 12 January 2027: names the company that runs Flump, Flump Tech Ltd, and its address. Removes the lifetime option from Flump Plus, which is now monthly or annual only.",
     );
     expect(newest?.textContent).toBe(
       "Version 0.4, 21 December 2026, applying from 5 January 2027: adds AI answers, which are general ideas and not advice, and how many questions each plan includes.",

@@ -52,7 +52,7 @@ export const CompactLight: Story = {
   args: {
     variant: "compact",
     logo: <a href="#home">Home</a>,
-    bottom: "© 2026 Flump Finance Ltd",
+    bottom: "© 2026 Flump Tech Ltd",
     bottomFrom: "lg",
     links: [
       { key: "settings", label: "Settings", href: "#settings" },

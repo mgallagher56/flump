@@ -58,10 +58,14 @@ export function placeholderConfigFields(
 /** The guard is active for a public launch (ALLOW_INDEXING or FLUMP_LAUNCH exactly "true"). */
 export const isLaunchGuardActive = isPublicLaunch;
 
-const PLACEHOLDER_PATTERNS: Array<PlaceholderPattern> = [
-  ...BASE_PATTERNS,
-  ...businessDetailPatterns(),
-];
+/** Every pattern a launch build is scanned for: the fixed ones, and any stand-in business detail. */
+export function placeholderPatterns(
+  details: BusinessDetails = BUSINESS_DETAILS,
+): Array<PlaceholderPattern> {
+  return [...BASE_PATTERNS, ...businessDetailPatterns(details)];
+}
+
+const PLACEHOLDER_PATTERNS = placeholderPatterns();
 
 export interface AllowEntry {
   /** Matched against the scanned file path. */
@@ -96,9 +100,10 @@ export function scanText(
   file: string,
   text: string,
   allow: Array<AllowEntry> = ALLOW_LIST,
+  patterns: Array<PlaceholderPattern> = PLACEHOLDER_PATTERNS,
 ): Array<PlaceholderHit> {
   const hits: Array<PlaceholderHit> = [];
-  for (const { id, regex } of PLACEHOLDER_PATTERNS) {
+  for (const { id, regex } of patterns) {
     // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- build script over repo files; constant pattern, linear
     if (allow.some((a) => a.pattern === id && a.file.test(file))) {
       continue;
@@ -157,4 +162,28 @@ export function scanDirectories(
     }
   }
   return hits;
+}
+
+/** What the guard prints when it blocks a launch. Empty means the launch may go ahead. */
+export function launchFailures(
+  hits: Array<PlaceholderHit>,
+  unset: Array<PlaceholderField>,
+): Array<string> {
+  const lines: Array<string> = [];
+  if (hits.length > 0) {
+    lines.push(
+      `Launch placeholder guard FAILED: ${hits.length} hit(s) in the build output.`,
+      ...hits.map((h) => `  ${h.file}:${h.line} [${h.pattern}] ...${h.excerpt}...`),
+    );
+  }
+  if (unset.length > 0) {
+    lines.push(
+      `Launch placeholder guard FAILED: ${unset.length} business detail(s) are still placeholders: ${unset
+        .map((f) => f.key)
+        .join(
+          ", ",
+        )}. Edit packages/business-details/src/index.ts (docs/runbooks/business-details.md).`,
+    );
+  }
+  return lines;
 }

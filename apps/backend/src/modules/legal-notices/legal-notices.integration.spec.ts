@@ -145,7 +145,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
       document: "terms",
       version: "0.5",
       effectiveFrom: "2027-01-12",
-      summary: "Removes the lifetime option from Flump Plus, which is now monthly or annual only.",
+      summary:
+        "Names the company that runs Flump, Flump Tech Ltd, and its address. Removes the lifetime option from Flump Plus, which is now monthly or annual only.",
       mailConfigured: true,
       dryRun: true,
       // A and B (once each); C already agreed to 0.5.
@@ -160,7 +161,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
       version: "0.13",
       // 0.10 to 0.13 all apply from 5 January 2027, so the email says all four changes.
       summary: expect.stringMatching(
-        /^Adds AI answers, .* Adds counting visits to our website, .* Our phone app gives RevenueCat your account reference only when you choose .* Adds the number of children you get Child Benefit for, which you can choose to save\. We never ask for names or ages\.$/,
+        /^Adds AI answers, .* Adds counting visits to our website, .* Names the company that runs Flump, Flump Tech Ltd, and its address\. Our phone app gives RevenueCat your account reference only when you choose .* Adds the number of children you get Child Benefit for, which you can choose to save\. We never ask for names or ages\.$/,
       ),
       pending: 2,
     });

@@ -21,7 +21,7 @@ describe("legalNoticeEmail", () => {
         "Read the new terms of use: https://flump.io/terms",
         "If you do not agree to the new terms, you can delete your account before then. Go to Settings, then Data: https://app.flump.io/app/settings?tab=data",
         "Questions? Email us at support@flump.io.",
-        "--\n© 2026 Flump Finance Ltd. Company number 00000000. Registered office address to be confirmed.\n",
+        "--\n© 2026 Flump Tech Ltd. Registered in England and Wales, company number 17648881. Registered office: 124 City Road, London, EC1V 2NX.\n",
       ].join("\n\n"),
     );
     expect(email.html).toContain('<a href="https://flump.io/terms">Read the new terms of use</a>');
@@ -40,7 +40,7 @@ describe("legalNoticeEmail", () => {
     const onTheDay = legalNoticeEmail("terms", terms, new Date("2027-01-03T00:30:00Z"));
     expect(onTheDay.text).toContain("Version 0.3 has applied since 3 January 2027.");
     expect(onTheDay.text).toContain("you can delete your account at any time.");
-    expect(onTheDay.text).toContain("© 2027 Flump Finance Ltd.");
+    expect(onTheDay.text).toContain("© 2027 Flump Tech Ltd.");
   });
 
   it("writes the privacy notice with its own subject, name and link", () => {
