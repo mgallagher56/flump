@@ -345,6 +345,17 @@ const LeaveResult: FC<{
         note={plan ? leaveTotals(plan) : undefined}
         row={first && second ? [first, second] : first}
       />
+      {/* Always beside the figures (advice policy v1.3), so above the months, never behind them. */}
+      <p className={plannerNote()}>{PARENTAL_LEAVE.qualify}</p>
+      <a
+        className={plannerLink()}
+        href={UK_LEAVE_TYPES[choices.type].eligibility}
+        rel="noopener noreferrer"
+        target="_blank"
+      >
+        {leaveGuideLabel(choices.type)}
+        <VisuallyHidden> (opens in a new tab)</VisuallyHidden>
+      </a>
       {plan ? (
         <>
           {plan.notes.map((note) => (
@@ -370,16 +381,6 @@ const LeaveResult: FC<{
           </div>
         </>
       ) : null}
-      <p className={plannerNote()}>{PARENTAL_LEAVE.qualify}</p>
-      <a
-        className={plannerLink()}
-        href={UK_LEAVE_TYPES[choices.type].eligibility}
-        rel="noopener noreferrer"
-        target="_blank"
-      >
-        {leaveGuideLabel(choices.type)}
-        <VisuallyHidden> (opens in a new tab)</VisuallyHidden>
-      </a>
       {goalsOpen ? (
         <Link className={plannerLink()} to="/app/savings">
           {PARENTAL_LEAVE.goals}

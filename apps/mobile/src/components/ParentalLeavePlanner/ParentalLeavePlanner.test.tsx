@@ -159,6 +159,18 @@ describe("ParentalLeavePlanner", () => {
     ).toBeOnTheScreen();
   });
 
+  it("says beside the headline, above the months, that Flump does not check who qualifies", async () => {
+    await open(parentalLeavePlannerStates.employed);
+    const drawn = JSON.stringify(screen.toJSON());
+    const at = [
+      "Less than usual during leave",
+      "Flump does not check whether you qualify.",
+      "Month by month",
+    ].map((words) => drawn.indexOf(words));
+    expect(at).not.toContain(-1);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+  });
+
   it("opens Savings for a goal, only while goals are open to the person", async () => {
     const onOpenSavings = jest.fn();
     await open({ ...parentalLeavePlannerStates.employed, onOpenSavings });
