@@ -1,3 +1,4 @@
+import { recordCount, SOURCES } from "@flump/copy/selfAssessment";
 import { selfAssessmentSourceSummary } from "@flump/finance-engine";
 import type { TaxRecord, TaxSource } from "@flump/finance-engine";
 import type { IconComponent } from "@flump/icons/web";
@@ -19,8 +20,6 @@ import {
   rowLink,
   total,
 } from "./TaxIncomeSectionCard.styles";
-
-const countFormat = new Intl.NumberFormat("en-GB");
 
 export interface TaxIncomeSectionCardProps {
   source: TaxSource;
@@ -71,9 +70,7 @@ export const TaxIncomeSectionCard: FC<TaxIncomeSectionCardProps> = ({
           <IconTile domain="tax" icon={icon} />
           <span className={details()}>
             <span className={name()}>{title}</span>
-            <span className={meta()}>
-              {countFormat.format(count)} {count === 1 ? "record" : "records"}
-            </span>
+            <span className={meta()}>{recordCount(count)}</span>
           </span>
         </span>
         {showTotal ? (
@@ -81,7 +78,7 @@ export const TaxIncomeSectionCard: FC<TaxIncomeSectionCardProps> = ({
             <span className={amount()}>
               <Money fractionDigits={0} size="sm" value={net} />
             </span>
-            <span className={amountCaption()}>a year, after expenses</span>
+            <span className={amountCaption()}>{SOURCES.amountCaption}</span>
           </span>
         ) : null}
         <span className={chevron()}>

@@ -1,3 +1,4 @@
+import { RECEIPT } from "@flump/copy/selfAssessment";
 /**
  * The real pickers and image shrinking behind a tax record's receipt (`receiptFiles.ts`):
  * expo-image-picker (camera and photo library), expo-document-picker (the phone's files),
@@ -9,7 +10,6 @@
  */
 import { getInfoAsync } from "expo-file-system/legacy";
 import type * as ImagePicker from "expo-image-picker";
-import { RECEIPT } from "../copy/selfAssessment";
 import type { ApiClient } from "./apiClient";
 import { documentPicker, imageManipulator, imagePicker } from "./deviceFiles";
 import type { ExportFiles, ShareSheet } from "./exportData";

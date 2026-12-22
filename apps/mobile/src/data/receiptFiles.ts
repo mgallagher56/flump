@@ -3,7 +3,7 @@
  * (`apps/web/app/containers/tax/receipt-file.ts`) does in the browser. The rules are the
  * contract's (`RECEIPT_MIME_TYPES`, `RECEIPT_MAX_*`, `RECEIPT_JPEG_QUALITIES`, `receiptShrunkSize`,
  * `receiptJpegName`), so both apps refuse and shrink the same files; the words are web's
- * (`RECEIPT` in `copy/selfAssessment.ts`, pinned by web's parity test).
+ * (`RECEIPT` in `@flump/copy/selfAssessment`).
  *
  * A PDF goes as it is, within `RECEIPT_MAX_PDF_BYTES`. An image is always drawn again as a JPEG,
  * the right way up, its long edge at most 2,000 px: that keeps it under `RECEIPT_MAX_IMAGE_BYTES`
@@ -22,8 +22,8 @@ import {
   receiptShrunkSize,
 } from "@flump/api-contract";
 import type { ReceiptMimeType } from "@flump/api-contract";
+import { RECEIPT } from "@flump/copy/selfAssessment";
 import type { Session } from "../auth/session";
-import { RECEIPT } from "../copy/selfAssessment";
 import type { ApiClient } from "./apiClient";
 import { RECEIPT_FOLDER } from "./exportData";
 import type { ExportFiles, ShareSheet } from "./exportData";

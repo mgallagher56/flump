@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { PLAN, PLAN_ACTION, planStatusLine, storePriceLine } from "./plan.js";
+import { PLAN, PLAN_ACTION, planStatusLine, receiptPlusNote, storePriceLine } from "./plan.js";
 
 describe("plan words", () => {
   it("names the section and the plans", () => {
@@ -58,6 +58,14 @@ describe("plan words", () => {
     );
     expect(planStatusLine({ plus: true, until: spring, source: "play" })).toBe(
       "Until 1 April 2027",
+    );
+  });
+});
+
+describe("receiptPlusNote", () => {
+  it("says how many receipts were attached", () => {
+    expect(receiptPlusNote(5)).toBe(
+      "We saved the record without the receipt. You have attached 5 receipts this tax year, the most on Flump. Flump Plus has no limit.",
     );
   });
 });

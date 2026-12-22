@@ -1,6 +1,6 @@
+import { RECEIPT, receiptTitle } from "@flump/copy/selfAssessment";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Image, View } from "react-native";
-import { RECEIPT, receiptTitle } from "../../copy/selfAssessment";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { InlineAlert } from "../InlineAlert/InlineAlert";

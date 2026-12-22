@@ -1,4 +1,5 @@
 import type { BillingPlan } from "@flump/api-contract";
+import { receiptPlusNote } from "@flump/copy/plan";
 import { FREE_INVOICES_PER_MONTH, FREE_RECEIPTS_PER_TAX_YEAR } from "./plusPlans";
 
 /**
@@ -27,7 +28,7 @@ export const PLUS_PROMPT_MESSAGE: Readonly<Record<PlusPromptKind, string>> = {
   bankSync: "Connecting a bank is part of Flump Plus.",
   connectAi: "Connecting an AI assistant is part of Flump Plus.",
   invoices: `You have issued ${FREE_INVOICES_PER_MONTH} invoices this month, the most on Flump. Flump Plus has no limit.`,
-  receipts: `We saved the record without the receipt. You have attached ${FREE_RECEIPTS_PER_TAX_YEAR} receipts this tax year, the most on Flump. Flump Plus has no limit.`,
+  receipts: receiptPlusNote(FREE_RECEIPTS_PER_TAX_YEAR),
 };
 
 /** The link every prompt carries to the Plus page. */

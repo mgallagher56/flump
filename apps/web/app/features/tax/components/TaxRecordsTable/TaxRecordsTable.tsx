@@ -1,3 +1,12 @@
+import {
+  noRecordsFor,
+  PER,
+  RECEIPT,
+  RECORD_FORM,
+  RECORD_TYPE,
+  RECORDS,
+  UNTIL,
+} from "@flump/copy/selfAssessment";
 import { getCategoriesForSource, isRecordActiveInTaxYear } from "@flump/finance-engine";
 import type { TaxRecord, TaxSource } from "@flump/finance-engine";
 import { HandCoins, MoreHorizontal, Receipt } from "@flump/icons/web";
@@ -72,13 +81,6 @@ const isRowClick = (e: MouseEvent<HTMLTableRowElement>) => {
   }
   // Selecting text in a cell is not a click on the row.
   return !window.getSelection()?.toString();
-};
-
-/** How often an amount is paid, after the amount: "£1,500 a month". A one-off has none. */
-const PER: Record<TaxRecord["frequency"], string> = {
-  "one-off": "",
-  monthly: "a month",
-  annual: "a year",
 };
 
 export interface TaxRecordsTableProps {
@@ -169,11 +171,11 @@ export const TaxRecordsTable: FC<TaxRecordsTableProps> = ({
     return (
       <EmptyState
         headingLevel="h3"
-        title={`No records for ${taxYear}`}
-        description="Add income or an expense and it will appear here."
+        title={noRecordsFor(taxYear)}
+        description={RECORDS.emptyDescription}
         action={
           <Button type="button" onClick={onAdd}>
-            Add record
+            {RECORD_FORM.add}
           </Button>
         }
       />
@@ -260,7 +262,7 @@ export const TaxRecordsTable: FC<TaxRecordsTableProps> = ({
                   ? [
                       {
                         id: `receipt-${record.id}`,
-                        label: "View receipt",
+                        label: RECEIPT.view,
                         onSelect: () => onViewReceipt(record),
                       },
                     ]
@@ -301,12 +303,12 @@ export const TaxRecordsTable: FC<TaxRecordsTableProps> = ({
                         </button>
                         <span className={secondaryLine()}>
                           <VisuallyHidden>
-                            {record.type === "income" ? "Income: " : "Expense: "}
+                            {`${record.type === "income" ? RECORD_TYPE.income : RECORD_TYPE.expense}: `}
                           </VisuallyHidden>
                           {categoryName(record.category, record.source)}
                           {record.endDate ? (
                             <>
-                              , until{" "}
+                              {UNTIL}
                               <span className={dateFigures()}>{shortDate(record.endDate)}</span>
                             </>
                           ) : null}

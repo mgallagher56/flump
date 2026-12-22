@@ -7,17 +7,17 @@ import {
   receiptJpegName,
   receiptShrunkSize,
 } from "@flump/api-contract";
+import { RECEIPT } from "@flump/copy/selfAssessment";
 
 /** Limits the file picker to the receipt types the API accepts. */
 export const RECEIPT_ACCEPT = RECEIPT_MIME_TYPES.join(",");
 
-export const RECEIPT_HINT = "An image, or a PDF up to 4 MB. We make images smaller before saving.";
-export const RECEIPT_TYPE_ERROR = "Use a PNG, JPEG, WebP or PDF file.";
-export const RECEIPT_NAME_ERROR = "Use a file with a name of 255 characters or fewer.";
-export const RECEIPT_PDF_SIZE_ERROR = "This PDF is larger than 4 MB. Use a smaller file.";
-export const RECEIPT_IMAGE_READ_ERROR = "We could not open this image. Try another file.";
-export const RECEIPT_IMAGE_SIZE_ERROR =
-  "We could not make this image small enough. Try another file.";
+export const RECEIPT_HINT = RECEIPT.hint;
+export const RECEIPT_TYPE_ERROR = RECEIPT.typeError;
+export const RECEIPT_NAME_ERROR = RECEIPT.nameError;
+export const RECEIPT_PDF_SIZE_ERROR = RECEIPT.pdfSizeError;
+export const RECEIPT_IMAGE_READ_ERROR = RECEIPT.imageReadError;
+export const RECEIPT_IMAGE_SIZE_ERROR = RECEIPT.imageSizeError;
 
 /** An opened image, the right way up (its orientation tag applied). */
 export interface OpenedReceiptImage {

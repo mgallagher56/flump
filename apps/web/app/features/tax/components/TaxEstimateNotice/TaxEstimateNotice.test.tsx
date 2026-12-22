@@ -1,3 +1,5 @@
+import { carriedForwardLine, HERO, noticeLead } from "@flump/copy/selfAssessment";
+import { DELTA_PANEL_COPY, section24CarriedForward } from "@repo/ui";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vite-plus/test";
@@ -52,5 +54,13 @@ describe("TaxEstimateNotice", () => {
     expect(screen.getByTestId("rental-share-notice").textContent).toBe(
       "Your rental properties have different shares. Link each rental record to its property so the right share is used.",
     );
+  });
+});
+
+describe("the phone's copies of @repo/ui words", () => {
+  it("match the words web shows", () => {
+    expect(HERO.estimateLabel).toBe(DELTA_PANEL_COPY.unverifiedBadge);
+    expect(noticeLead(false, null)).toBe(DELTA_PANEL_COPY.unverifiedBanner);
+    expect(carriedForwardLine(1570)).toBe(section24CarriedForward("£1,570"));
   });
 });

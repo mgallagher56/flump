@@ -1527,7 +1527,6 @@
     "apps/web/app/features/snapshot/snapshotModel.test.ts": 1,
     "apps/web/app/features/snapshot/useCheckIn.test.ts": 1,
     "apps/web/app/features/take-home/components/TakeHomeCalculator/TakeHomeCalculator.test.tsx": 2,
-    "apps/web/app/features/tax/tax-labels.ts": 1,
     "apps/web/app/hooks/usePrefersReducedMotion.test.ts": 3,
     "apps/web/app/hooks/useScenarioState.ts": 2,
     "apps/web/app/hooks/useScrollRestoreAfterGrowth.test.tsx": 2,
