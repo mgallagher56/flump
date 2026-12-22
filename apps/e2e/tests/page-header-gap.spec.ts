@@ -64,3 +64,35 @@ for (const width of [1280, 390]) {
     }
   });
 }
+
+/** Pages with a button under the introduction: the one thing that makes a header taller. */
+const WITH_ACTIONS = new Set(["/app/mortgage"]);
+
+/**
+ * From md every page's title starts at one height and the card under the header at another, however
+ * many lines the description takes (owner, 22 Dec 2026), so moving between pages moves neither.
+ */
+test.describe("one height for titles and headline cards", () => {
+  test.use({ storageState: AUTH_STATE, viewport: { width: 1280, height: 900 } });
+
+  test("the title and the header's end are where they are on Accounts", async ({ page }) => {
+    const place = async (path: string) => {
+      await page.goto(path);
+      await waitForHydration(page);
+      const title = page.locator("main header h1").first();
+      await expect(title).toBeVisible();
+      return await title.evaluate((h1) => ({
+        title: Math.round(h1.getBoundingClientRect().top),
+        end: Math.round(h1.closest("header")?.getBoundingClientRect().bottom ?? Number.NaN),
+      }));
+    };
+    const accounts = await place("/app/accounts");
+    for (const path of PAGES) {
+      const { title, end } = await place(path);
+      expect(title, `${path} title`).toBe(accounts.title);
+      if (!WITH_ACTIONS.has(path)) {
+        expect(end, `${path} header's end`).toBe(accounts.end);
+      }
+    }
+  });
+});

@@ -709,17 +709,15 @@ const BudgetContainer: FC = () => {
       <PageHeader
         titleAside={<PageHelp page="budget" />}
         actions={
-          <>
-            {view === "editing" ? (
-              <Button
-                data-testid="finish-editing-btn"
-                id="finish-editing-btn"
-                onClick={() => setView("budget")}
-              >
-                {EDITOR.finish}
-              </Button>
-            ) : null}
-          </>
+          view === "editing" ? (
+            <Button
+              data-testid="finish-editing-btn"
+              id="finish-editing-btn"
+              onClick={() => setView("budget")}
+            >
+              {EDITOR.finish}
+            </Button>
+          ) : null
         }
         pageActions={addCommonItemsAction}
         // The page icon, empty or filled in; the empty state has none, so one is in view.
