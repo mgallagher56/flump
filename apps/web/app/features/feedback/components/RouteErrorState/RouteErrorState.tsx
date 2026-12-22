@@ -1,7 +1,8 @@
-import { Button, Card, DocumentIllustration, OrbImage } from "@repo/ui";
+import { Button, Card, OrbImage } from "@repo/ui";
+import type { DocumentIllustration } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
-import { useEffect, useRef } from "react";
-import type { FC } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
+import type { ComponentProps, FC } from "react";
 import { APP_VERSION, feedbackMailto } from "~/utils/support";
 import type { BackendErrorKind } from "../../../../services/backend-error";
 import {
@@ -14,6 +15,23 @@ import {
   errorStateReport,
   errorStateStatus,
 } from "./RouteErrorState.styles";
+
+/**
+ * The card's picture, loaded only when an error shows. The state is in every route's first-load
+ * script through the root's boundary, and the drawings are the heaviest thing in it. The server
+ * still draws the picture in the first HTML. It is decoration, so where its file cannot be fetched
+ * (the connection may be the error being shown) its space stays empty and the words carry on.
+ */
+const ErrorPicture = lazy(
+  async (): Promise<{ default: FC<ComponentProps<typeof DocumentIllustration>> }> => {
+    try {
+      const picture = await import("@repo/ui/primitives/DocumentIllustration/DocumentIllustration");
+      return { default: picture.DocumentIllustration };
+    } catch {
+      return { default: () => null };
+    }
+  },
+);
 
 export interface RouteErrorStateProps {
   kind: BackendErrorKind | "unknown";
@@ -152,7 +170,9 @@ export const RouteErrorState: FC<RouteErrorStateProps> = ({
     >
       <OrbImage className={errorStateOrb()} emphasis="still" tone="sky" />
       <div className={errorStateIllustration()}>
-        <DocumentIllustration scene="not-found-app" size="sm" />
+        <Suspense fallback={null}>
+          <ErrorPicture scene="not-found-app" size="sm" />
+        </Suspense>
       </div>
       <Heading ref={headingRef} className={errorStateHeading()} tabIndex={-1}>
         {copy.heading}

@@ -37,7 +37,13 @@ export const errorStateHeading = cva({
 });
 
 export const errorStateIllustration = cva({
-  base: { display: "flex", justifyContent: "flex-start", width: "100%" },
+  base: {
+    display: "flex",
+    justifyContent: "flex-start",
+    width: "100%",
+    // The picture's own height (280 wide on a 300 by 214 grid), kept while it loads.
+    minHeight: "calc(280px * 214 / 300)",
+  },
 });
 
 export const errorStateStatus = cva({
