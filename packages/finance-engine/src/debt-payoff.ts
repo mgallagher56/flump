@@ -1,7 +1,7 @@
 import { currencySymbol } from "@flump/format";
 import { formatWorkingPounds } from "./figure-working.js";
 import type { FigureWorking, FigureWorkingPart } from "./figure-working.js";
-import { STUDENT_LOAN_WRITE_OFF_YEARS } from "./tax-rules.js";
+import { STUDENT_LOAN_WRITE_OFF_YEARS, studentLoanInterestPercent } from "./tax-rules.js";
 import type {
   AvalancheVsSnowballComparison,
   CarFinanceBalloonResult,
@@ -844,13 +844,14 @@ export function evaluateUkStudentLoan(
   };
   const monthlyRepayment = roundPence(annualRepayment / 12);
 
-  const interestAccumulation = currentBalance * 0.065;
+  // What these repayments clear in the plan's full term, at today's interest and the same pay: the
+  // value today of that many equal yearly payments. A bigger balance is written off first.
+  const interestPercent = studentLoanInterestPercent(key, annualSalary);
+  const interest = interestPercent / 100;
+  const clearedInTerm = (annualRepayment * (1 - (1 + interest) ** -cfg.writeOffYears)) / interest;
   // Nothing left to repay is not "written off first".
   const nothingOwed = currentBalance <= 0;
-  const willLikelyRepayBeforeWriteOff =
-    nothingOwed ||
-    (annualRepayment > interestAccumulation * 1.5 &&
-      currentBalance < annualRepayment * (cfg.writeOffYears / 2));
+  const willLikelyRepayBeforeWriteOff = nothingOwed || currentBalance <= clearedInTerm;
 
   // The rules' one fact (Plan 5 before 2026/27): nothing is collected this year, so the line says
   // that rather than an estimate built on a threshold nobody paid against.
@@ -870,6 +871,7 @@ export function evaluateUkStudentLoan(
     monthlyRepayment,
     threshold: cfg.threshold,
     rate: cfg.rate * 100,
+    interestPercent: Math.round(interestPercent * 10) / 10,
     writeOffYears: cfg.writeOffYears,
     willLikelyRepayBeforeWriteOff,
     projectedOutcome: willLikelyRepayBeforeWriteOff

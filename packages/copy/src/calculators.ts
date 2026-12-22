@@ -248,8 +248,6 @@ export const STUDENT_LOAN = {
     "Estimate: repayments at this salary do not pay off the balance, so the rest is written off then.",
   reasonNothingOwed: "There is no balance left to repay.",
   explainerTitle: "How this is worked out",
-  explainer:
-    "This is a rough check, not a year-by-year projection. It assumes interest of 6.5% a year and that your salary stays the same.",
 } as const;
 
 /** The same as `STUDENT_LOAN_COPY.plans`, in web's order. */
@@ -266,6 +264,9 @@ export const studentLoanWrittenOff = (years: number) => `Written off after ${yea
 /** "Repayments on this plan are 9% of pay above £29,385 a year." */
 export const studentLoanRate = (ratePercent: number, threshold: number) =>
   `Repayments on this plan are ${new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 }).format(ratePercent)}% of pay above ${money(threshold)} a year.`;
+/** What the outcome assumes. The dates are `STUDENT_LOAN_INTEREST`'s in the engine. */
+export const studentLoanAssumptions = (interestPercent: number, writeOffYears: number) =>
+  `This estimate assumes your salary stays the same, interest stays at ${interestPercent}% a year (the rate set for 1 September 2026 to 31 August 2027) and the loan has its full ${writeOffYears} years left.`;
 /** The same as `studentLoanAnnouncement`. */
 export const studentLoanAnnouncement = (monthly: number, annual: number) =>
   `Illustration: estimated repayment ${money(monthly)} a month, ${money(annual)} a year`;

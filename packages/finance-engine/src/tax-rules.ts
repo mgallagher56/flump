@@ -571,6 +571,39 @@ export const STUDENT_LOAN_WRITE_OFF_YEARS = {
   postgrad: 30,
 } as const satisfies Record<keyof UKStudentLoanYear["plans"], number>;
 
+/**
+ * Student loan interest, percent a year, by plan. Set each September for the academic year, so kept
+ * apart from the tax-year tables. An estimate over the life of a loan holds today's rate and says
+ * so. TODO 1 September 2027: replace every figure and both dates, here and in the words
+ * (`studentLoanAssumptions` in @flump/copy), from the August 2027 announcement.
+ * Plan 2 rises with pay in a straight line from RPI to RPI plus 3 points, then stops at the cap,
+ * which the regulations set for this one year.
+ * Sources, read 22 December 2026:
+ * https://www.gov.uk/repaying-your-student-loan/what-you-pay
+ * https://www.gov.uk/guidance/how-interest-is-calculated-plan-2 (at 40,000: 5.46%)
+ * https://www.gov.uk/government/news/student-loans-interest-rates-and-repayment-threshold-announcement--7
+ * https://www.legislation.gov.uk/uksi/2026/743 (the 6% cap)
+ */
+export const STUDENT_LOAN_INTEREST = {
+  validFrom: "2026-09-01",
+  validTo: "2027-08-31",
+  percent: { plan1: 4.1, plan4: 4.1, plan5: 4.1, postgrad: 6 },
+  plan2: { base: 4.1, rise: 3, cap: 6, lowerIncome: 29_385, upperIncome: 52_885 },
+} as const;
+
+/** This year's interest on a plan, percent a year, at this salary. */
+export function studentLoanInterestPercent(
+  plan: keyof UKStudentLoanYear["plans"],
+  annualSalary: number,
+): number {
+  if (plan !== "plan2") {
+    return STUDENT_LOAN_INTEREST.percent[plan];
+  }
+  const { base, rise, cap, lowerIncome, upperIncome } = STUDENT_LOAN_INTEREST.plan2;
+  const share = (annualSalary - lowerIncome) / (upperIncome - lowerIncome);
+  return Math.min(cap, base + rise * Math.min(1, Math.max(0, share)));
+}
+
 export const UK_STUDENT_LOANS: Record<string, UKStudentLoanYear> = {
   // 2020/21 to 2022/23 added in E4 T2. Source for each year: the "Student loan and
   // postgraduate loan recovery" table on

@@ -71,6 +71,8 @@ export type StudentLoanToolState =
       threshold: number;
       /** The plan's repayment rate, rounded to a whole percentage for the working line. */
       ratePercent: number;
+      /** The yearly interest the outcome assumes, to one decimal place. */
+      interestPercent: number;
     };
 
 export interface StudentLoanTool {
@@ -106,6 +108,7 @@ export function studentLoanTool(input: StudentLoanToolInput): StudentLoanTool {
       annualRepayment: evaluation.annualRepayment,
       threshold: evaluation.threshold,
       ratePercent: Math.round(evaluation.rate),
+      interestPercent: evaluation.interestPercent,
     },
   };
 }
@@ -355,6 +358,11 @@ const TAX_OVER_PAY_NOTICE =
 const resolveTaxTrapYear = (year: string | undefined, fallback: UkTaxYear): UkTaxYear =>
   year && isSupportedUkTaxYear(year) ? year : fallback;
 
+/**
+ * TODO 6 April 2029: salary sacrifice above £2,000 a year then pays National Insurance
+ * (`ni.salarySacrificePensionCap2029`). This tool does not apply that limit, so add it before the
+ * 2029/30 rates go in; its test fails when they do.
+ */
 export function taxTrapTool(input: TaxTrapToolInput): TaxTrapTool {
   const context = getUkTaxYearContext(input.now);
   const year = resolveTaxTrapYear(input.taxYear, context.ratesYear);

@@ -16,6 +16,7 @@ import {
   taxTrapHeadline,
   taxTrapTool,
 } from "./calculator-tools-tax.js";
+import { SUPPORTED_UK_TAX_YEARS } from "./types.js";
 
 const TODAY = new Date("2026-12-04T12:00:00Z");
 const AFTER_LATEST = new Date("2028-06-01T12:00:00Z");
@@ -47,8 +48,8 @@ describe("studentLoanTool", () => {
 
   it("works out the example as written off", () => {
     // Plan 2, 2026/27: 9% above £29,385. (38,000 - 29,385) x 0.09 = £775.35 a year, 775.35 / 12
-    // = £64.61 a month. A year's interest on £45,000 at 6.5% is £2,925; 775.35 is not more than
-    // 1.5 x 2,925, so the balance is written off after Plan 2's 30 years.
+    // = £64.61 a month. Interest 4.1 + 3 x 8,615 / 23,500 = 5.2%: £2,340 a year on £45,000, more
+    // than is repaid, so the balance is written off after Plan 2's 30 years.
     expect(
       studentLoanTool({ plan: "plan2", salary: 38_000, balance: 45_000, taxYear: "2026/27" }),
     ).toEqual({
@@ -61,13 +62,14 @@ describe("studentLoanTool", () => {
         annualRepayment: 775.35,
         threshold: 29_385,
         ratePercent: 9,
+        interestPercent: 5.2,
       },
     });
   });
 
   it("says repaid when repayments clear the balance first", () => {
-    // (90,000 - 29,385) x 0.09 = £5,455.35 a year (£454.61 a month). That is more than 1.5 x
-    // 6.5% of 8,000 (£780), and 8,000 is less than 15 years of repayments: repaid.
+    // (90,000 - 29,385) x 0.09 = £5,455.35 a year (£454.61 a month). At 6%, £8,000
+    // gains £480 in a year, so the second year of repayments clears it: repaid.
     const tool = studentLoanTool({
       plan: "plan2",
       salary: 90_000,
@@ -323,6 +325,13 @@ describe("taxTrapTool: figures", () => {
     expect(
       taxTrapTool({ ...TAX_TRAP_EXAMPLE, region: "SCOTLAND", taxYear: "2026/27" }).refusal,
     ).toBeNull();
+  });
+});
+
+describe("taxTrapTool and the April 2029 limit on salary sacrifice", () => {
+  it("must apply the limit before 2029/30 rates go in", () => {
+    // Fails when 2029/30 is added: do the TODO above taxTrapTool first, then remove this test.
+    expect(SUPPORTED_UK_TAX_YEARS).not.toContain("2029/30");
   });
 });
 

@@ -198,7 +198,7 @@ describe("the mobile Calculators say what web's tools say", () => {
   it("student loan: every word, the plans, the written off line, the rate line and the announcement", async () => {
     const m = await load();
     expectSubset(m.STUDENT_LOAN, STUDENT_LOAN_COPY);
-    expect(Object.keys(m.STUDENT_LOAN)).toHaveLength(13);
+    expect(Object.keys(m.STUDENT_LOAN)).toHaveLength(12);
     expect(m.STUDENT_LOAN_PLANS).toEqual(STUDENT_LOAN_COPY.plans);
     expect(m.studentLoanWrittenOff(30)).toBe(STUDENT_LOAN_COPY.outcomeWrittenOff(30));
     expect(m.studentLoanRate(9, 29_385)).toBe(STUDENT_LOAN_COPY.explainerRate("9", "£29,385"));

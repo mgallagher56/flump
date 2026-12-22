@@ -107,6 +107,11 @@ describe("UkDebtInstrumentsCard", () => {
     fireEvent.mouseDown(screen.getByRole("tab", { name: /Student loan outlook/ }), { button: 0 });
     const p = panel(/Student loan outlook/);
     fireEvent.change(p.getByLabelText("Student loan plan"), { target: { value: "plan1" } });
+    expect(
+      p.getByText(
+        /^This estimate assumes your salary stays the same, interest stays at 4\.1% a year .* its full 25 years left\.$/,
+      ),
+    ).toBeDefined();
     fireEvent.change(p.getByLabelText("Yearly salary before tax"), {
       target: { value: "120000" },
     });

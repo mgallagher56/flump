@@ -1,3 +1,4 @@
+import { studentLoanAssumptions } from "@flump/copy/calculators";
 import {
   ASSUMED_PROMO_REVERT_APR_PCT,
   calculateCarFinanceBalloon,
@@ -422,6 +423,11 @@ export const UkDebtInstrumentsCard: FC<UkDebtInstrumentsCardProps> = ({ classNam
                 value={`${formatCurrency(studentResult.monthlyRepayment)} a month (${formatCurrency(studentResult.annualRepayment)} a year)`}
               />
             </dl>
+            {studentResult.noRepaymentDue ? null : (
+              <p className={footnote}>
+                {studentLoanAssumptions(studentResult.interestPercent, studentResult.writeOffYears)}
+              </p>
+            )}
           </>
         )}
       </div>
