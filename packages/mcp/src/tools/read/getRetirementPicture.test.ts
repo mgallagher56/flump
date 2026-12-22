@@ -105,6 +105,7 @@ describe("get_retirement_picture: the saved plan", () => {
       "growthRates",
       "incomeTax",
       "untaxedWithdrawals",
+      "pensionAccessAge",
     ]);
     const tax = e.assumptions.find((a) => a.field === "incomeTax");
     expect(tax?.source).toBe("default");
@@ -117,6 +118,32 @@ describe("get_retirement_picture: the saved plan", () => {
     expect(e.result.notes).toHaveLength(2);
     expect(e.result.notes[0]).toBe(MCP_NOTICE);
     expect(e.result.notes[1]).toMatch(/today's prices/);
+  });
+
+  it("holds pension money back until the minimum age and says so", async () => {
+    // Age 40 this year, so 57 long after April 2028. Retiring at 50 with a pension and nothing else.
+    const young = { ...saver, birthYear: birthYear + 20 };
+    const plan = { ...saver.retirementPlan, retirementAge: 50, planToAge: 90 };
+    const e = await picture({ ...young, retirementPlan: plan });
+    expect(e.result.pensionAccessAge).toBe(57);
+    expect(e.result.estimatedYearlyIncomeAfterTaxGbp?.middle).toBe(0);
+    expect(e.result.incomeFromPensionAccessAgeAfterTaxGbp?.middle).toBeGreaterThan(0);
+    // The target is £20,000 a year, so the difference is that income less 20,000.
+    expect(e.result.differenceFromPensionAccessAgeAfterTaxGbp?.middle).toBeCloseTo(
+      (e.result.incomeFromPensionAccessAgeAfterTaxGbp?.middle ?? 0) - 20_000,
+      2,
+    );
+    const reason = e.assumptions.find((a) => a.field === "pensionAccessAge")?.reason;
+    expect(reason).toContain("holds no pension money until age 57");
+
+    const ended = await picture({
+      ...young,
+      retirementPlan: { ...plan, planToAge: 56 },
+    });
+    expect(ended.result.incomeFromPensionAccessAgeAfterTaxGbp).toBeNull();
+    expect(ended.assumptions.find((a) => a.field === "pensionAccessAge")?.reason).toContain(
+      "ends before age 57, so it includes no pension income",
+    );
   });
 
   it("uses the current age, and says so, when the saved retirement age has passed", async () => {

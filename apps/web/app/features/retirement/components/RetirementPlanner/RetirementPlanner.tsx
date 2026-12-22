@@ -415,6 +415,12 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
               explain={hero.explain}
             />
 
+            {page.pensionAccessLine && (
+              <p className={mutedNote()} id="retirement-pension-access">
+                {page.pensionAccessLine}
+              </p>
+            )}
+
             {page.refusalLine && (
               <p className={mutedNote()} id="retirement-tax-refusal">
                 {page.refusalLine}
@@ -781,7 +787,11 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                       figure={view.resultFigure}
                       emptyPrompt={ZONE.resultEmpty}
                       note={view.note}
-                      row={view.row}
+                      row={
+                        view.pensionRow && view.row
+                          ? [view.pensionRow, view.row]
+                          : (view.pensionRow ?? view.row)
+                      }
                     />
 
                     {/* Drawn from three years to retirement: fewer points make no useful chart. */}
@@ -812,6 +822,11 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                           <p className={mutedNote()}>{drawer.growthBandLine}</p>
                           <p className={mutedNote()}>{ASSUMPTIONS.contributionBasis}</p>
                           {drawer.incomeTaxNotes.map((line) => (
+                            <p key={line} className={mutedNote()}>
+                              {line}
+                            </p>
+                          ))}
+                          {drawer.pensionAccessNotes.map((line) => (
                             <p key={line} className={mutedNote()}>
                               {line}
                             </p>

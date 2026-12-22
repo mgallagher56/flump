@@ -542,6 +542,11 @@ function Ready({
         status={notSent}
         testID="retirement-hero"
       />
+      {page.pensionAccessLine ? (
+        <Text color="secondary" tabular testID="retirement-pension-access">
+          {page.pensionAccessLine}
+        </Text>
+      ) : null}
       {page.refusalLine ? (
         <Text color="secondary" tabular testID="retirement-refusal">
           {page.refusalLine}

@@ -15,6 +15,8 @@ const member = (overrides: Partial<HouseholdRetirementMember>): HouseholdRetirem
   planToAge: 95,
   yearlyIncomeAfterTaxGbp: { lower: 18_000, middle: 22_500.5, higher: 27_000.25 },
   yearlyIncomeFromStatePensionAgeAfterTaxGbp: null,
+  pensionStartAge: null,
+  yearlyIncomeFromPensionAccessAgeAfterTaxGbp: null,
   statePensionAge: null,
   statePensionYearlyGbp: null,
   ...overrides,
@@ -341,6 +343,8 @@ describe("householdRetirementMemberFromPlan (E34 C6)", () => {
       currentAge: 46,
       retirementAge: 62,
       planToAge: 90,
+      pensionStartAge: null,
+      yearlyIncomeFromPensionAccessAgeAfterTaxGbp: null,
       yearlyIncomeAfterTaxGbp: { lower: 0, middle: 0, higher: 0 },
       yearlyIncomeFromStatePensionAgeAfterTaxGbp: {
         lower: 11_973,
@@ -393,6 +397,8 @@ describe("householdRetirementMemberFromPlan (E34 C6)", () => {
     }
     expect(householdRetirementMemberFromPlan("you", plan)).toMatchObject({
       addedBy: "you",
+      pensionStartAge: null,
+      yearlyIncomeFromPensionAccessAgeAfterTaxGbp: null,
       statePensionAge: null,
       statePensionYearlyGbp: null,
       yearlyIncomeFromStatePensionAgeAfterTaxGbp: null,

@@ -5,6 +5,7 @@ title: Your retirement
 auth: required
 purpose: |-
   See an estimate of yearly retirement income from saved pots and State Pension, test what-if changes with a pot chart and a year-by-year schedule, read UK rules on unused pension allowance (and pensions for the self-employed), and save retirement plan details, which sit above the what-if.
+  Pension money is counted from the usual minimum pension age; when retirement starts earlier, the page says so and gives both figures.
   The household view leaves out a member outside the UK.
 route_file: apps/web/app/routes/app.retirement.tsx
 

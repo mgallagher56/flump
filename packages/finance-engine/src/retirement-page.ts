@@ -53,6 +53,7 @@ import type {
   RetirementPlanResult,
 } from "./retirement.js";
 import { formatEstimate, roundEstimate } from "./round-estimate.js";
+import { pensionAccessChangeNote, UK_PENSION_ACCESS_RULES } from "./uk-pension-access.js";
 import { arePensionInheritanceRulesInForce } from "./uk-pension-death-rules.js";
 import type {
   UkPensionInheritanceRules,
@@ -299,6 +300,73 @@ export const retirementHeadlineIncome = (
 ): RetirementGrowthBand<number> =>
   plan.estimatedYearlyIncomeAfterTaxGbp ?? plan.estimatedYearlyIncomeGbp;
 
+/** The income once pensions join: after income tax, or before tax when it is refused, or null. */
+const incomeWithPensions = (plan: RetirementPlanResult): RetirementGrowthBand<number> | null =>
+  plan.estimatedYearlyIncomeFromPensionAccessAgeAfterTaxGbp ??
+  plan.estimatedYearlyIncomeFromPensionAccessAgeGbp;
+
+/** True when the plan counts pension money that joins after the retirement age. */
+const pensionsJoinLater = (plan: RetirementPlanResult): boolean =>
+  plan.pensionAccess.startsLater && plan.projectedPotByGroupGbp.pensions.higher > 0;
+
+/** The same, for a plan that lasts until they join. */
+const pensionsJoinInsidePlan = (plan: RetirementPlanResult): boolean =>
+  pensionsJoinLater(plan) && plan.pensionAccess.insidePlan;
+
+/**
+ * When pension money is counted from, for a plan that starts before it can usually be taken, or
+ * null when there is no such gap. The same words whatever the figures are (R1).
+ */
+function pensionAccessSentence(plan: RetirementPlanResult): string | null {
+  if (!pensionsJoinLater(plan)) {
+    return null;
+  }
+  const age = plan.pensionAccess.startAge;
+  return plan.pensionAccess.insidePlan
+    ? `Pensions are counted from age ${age}, the usual minimum age for taking them. Before then, this estimate counts your other savings and investments only.`
+    : `This plan ends before age ${age}, the usual minimum age for taking a pension, so it includes no pension income.`;
+}
+
+/** The sentence above with the estimate from that age, for the line under the hero. */
+function pensionAccessLine(
+  plan: RetirementPlanResult,
+  formatPounds: PoundsFormatter,
+): string | null {
+  const sentence = pensionAccessSentence(plan);
+  const income = incomeWithPensions(plan);
+  return sentence === null || income === null
+    ? sentence
+    : `${sentence} Estimate from age ${plan.pensionAccess.startAge}: ${formatEstimate(income.middle, formatPounds)} a year.`;
+}
+
+/**
+ * The minimum pension age lines under the assumptions: the rule and the age used, then, for the
+ * birth years around the change, what a whole-year estimate cannot show.
+ */
+export function pensionAccessNotes(
+  minimumAge: number,
+  birthYear: number | null | undefined,
+): Array<string> {
+  const { ageBefore, ageFrom, risesOn } = UK_PENSION_ACCESS_RULES;
+  const rises = formatRuleDate(risesOn);
+  const lines = [
+    `The usual minimum age for taking a personal or workplace pension is ${ageBefore}, rising to ${ageFrom} on ${rises}. This estimate uses ${minimumAge}, from your birth year, and assumes nothing is paid into pensions after you retire.`,
+    "Some people can take theirs earlier. Examples are a protected pension age, ill health, and some police, fire and armed forces schemes.",
+  ];
+  const note = typeof birthYear === "number" ? pensionAccessChangeNote(birthYear) : null;
+  if (note === "gapBefore57") {
+    lines.push(
+      `If you are ${ageFrom - 1} on ${rises}, the rules may stop you taking a pension until your ${ageFrom}th birthday. This estimate does not show that gap.`,
+    );
+  }
+  if (note === "windowAt55") {
+    lines.push(
+      `You may be able to take a pension between your ${ageBefore}th birthday and the change on ${rises}. This estimate leaves that out.`,
+    );
+  }
+  return lines;
+}
+
 // ---------------------------------------------------------------------------------------------
 // The saved figures: header line, hero, refusal, strip, counted line, accounts, budget lines
 
@@ -416,6 +484,8 @@ export interface RetirementPage {
   /** "Estimates in today's prices, after income tax." (or "before tax."). */
   subtitle: string;
   hero: RetirementHero;
+  /** When pensions join, if after the retirement age, and the estimate from then; else null. */
+  pensionAccessLine: string | null;
   /** The refusal notice and the before-tax line, or null when income tax is worked out. */
   refusalLine: string | null;
   strip: RetirementStrip | null;
@@ -461,7 +531,9 @@ const stripCards = (
       ),
       subtext: bySource
         ? `A year from age ${bySource.age} after income tax, ${middle}`
-        : `A year before tax, ${middle}`,
+        : pensionsJoinInsidePlan(plan)
+          ? `A year from age ${plan.pensionAccess.startAge} before tax, ${middle}`
+          : `A year before tax, ${middle}`,
     },
     {
       key: "isa-savings",
@@ -503,7 +575,7 @@ const heroOf = (saved: RetirementComputed, formatPounds: PoundsFormatter): Retir
         ? `Estimated yearly income before tax from age ${plan.retirementAge}`
         : `Estimated yearly income from age ${plan.retirementAge}`
       : "Estimated yearly income in retirement",
-    value: plan ? formatEstimate(retirementHeadlineIncome(plan).middle, formatPounds) : null,
+    value: plan ? formatEstimateOrNil(retirementHeadlineIncome(plan).middle, formatPounds) : null,
     subline:
       target !== null
         ? `Your target: ${retirementWholePounds(target)} a year.`
@@ -555,6 +627,7 @@ export function selectRetirementPage({
       ? "Estimates in today's prices, before tax."
       : "Estimates in today's prices, after income tax.",
     hero: heroOf(saved, formatPounds),
+    pensionAccessLine: plan ? pensionAccessLine(plan, formatPounds) : null,
     refusalLine: refusal ? `${refusal.notice} ${BEFORE_TAX_LINE}` : null,
     strip: plan ? stripCards(plan, caseLabels, formatPounds) : null,
     countedLine: latestCounted
@@ -637,6 +710,8 @@ export interface RetirementDrawer {
   /** "Growth band: ..." (ends "after income tax." or "before tax."). */
   growthBandLine: string;
   incomeTaxNotes: Array<string>;
+  /** The usual minimum age for taking a pension, and the age this estimate uses. */
+  pensionAccessNotes: Array<string>;
   statePensionLine: string;
   /** The workplace pension sentence, with the National Insurance one when it applies. */
   workplaceLine: string | null;
@@ -683,6 +758,8 @@ export interface RetirementScenario {
   /** The result's note: the target, tax, lump sum, change and allowance sentences in order. */
   note: string;
   row: RetirementScenarioRow | undefined;
+  /** The income once pensions join, when that is after the retirement age. */
+  pensionRow: RetirementScenarioRow | undefined;
   /** The chart is drawn from three years to retirement: fewer points make no useful chart. */
   showChart: boolean;
   drawer: RetirementDrawer | null;
@@ -721,7 +798,11 @@ export function workplaceNote(workplace: WorkplacePensionInput): string {
  * year, the region (saved or assumed, the same line for everyone without one), how tax-free cash
  * is taken, and what is not taxed. The same words whichever method gives more (R1).
  */
-export function incomeTaxNotes(tax: RetirementPlanResult["tax"]): Array<string> {
+export function incomeTaxNotes(
+  tax: RetirementPlanResult["tax"],
+  /** The age the tax-free lump sum is taken when that is after the retirement age, or "never". */
+  laterLumpSumAge: number | "never" | null = null,
+): Array<string> {
   if (tax.refusal) {
     return [`${tax.refusal.notice} ${BEFORE_TAX_LINE}`, UNTAXED_LINE];
   }
@@ -734,11 +815,12 @@ export function incomeTaxNotes(tax: RetirementPlanResult["tax"]): Array<string> 
   const allowance = retirementWholePounds(tax.lumpSumAllowanceGbp);
   const method =
     tax.withdrawalMethod === "lumpSum"
-      ? `This illustration takes a tax-free lump sum at retirement: 25% of your pensions, up to the lump sum allowance of ${allowance}. The rest is taken evenly and taxed.`
+      ? `This illustration takes a tax-free lump sum at ${laterLumpSumAge === null ? "retirement" : `age ${laterLumpSumAge}`}: 25% of your pensions, up to the lump sum allowance of ${allowance}. The rest is taken evenly and taxed.`
       : `25% of each pension withdrawal is tax-free until the lump sum allowance of ${allowance} is reached. The rest is taxed.`;
   return [
     `Income tax on pension withdrawals and the State Pension uses the ${taxYearInSentence(tax.taxYear)} tax year's allowances and bands for every year, in today's prices. ${region}`,
-    method,
+    // A plan that ends before pensions join takes no lump sum, so nothing is said about one.
+    ...(tax.withdrawalMethod === "lumpSum" && laterLumpSumAge === "never" ? [] : [method]),
     UNTAXED_LINE,
   ];
 }
@@ -748,6 +830,7 @@ const drawerOf = (
   page: RetirementPage,
   workplace: WorkplacePensionInput | null,
   growthCase: RetirementGrowthCase,
+  birthYear: number | null | undefined,
   formatPounds: PoundsFormatter,
 ): RetirementDrawer => {
   const { growthRates, inflationRate } = page;
@@ -756,7 +839,15 @@ const drawerOf = (
   const sp = plan.statePension;
   return {
     growthBandLine: `Growth band: ${retirementRatePercent(growthRates.lower)}, ${retirementRatePercent(growthRates.middle)} and ${retirementRatePercent(growthRates.higher)} a year before inflation, with ${retirementRatePercent(inflationRate)} inflation. These are a reference for three cases, not a prediction. Figures are in today's prices, ${plan.tax.refusal ? "before tax" : "after income tax"}.`,
-    incomeTaxNotes: incomeTaxNotes(plan.tax),
+    incomeTaxNotes: incomeTaxNotes(
+      plan.tax,
+      pensionsJoinLater(plan)
+        ? plan.pensionAccess.insidePlan
+          ? plan.pensionAccess.startAge
+          : "never"
+        : null,
+    ),
+    pensionAccessNotes: pensionAccessNotes(plan.pensionAccess.minimumAge, birthYear),
     statePensionLine: sp
       ? `State Pension: ${retirementWholePounds(sp.annualAmountGbp)} a year from age ${sp.statePensionAge}, at ${sp.taxYear} rates.`
       : "State Pension is not included yet. Add your State Pension age and a forecast or qualifying years to include it.",
@@ -768,13 +859,14 @@ const drawerOf = (
         ? "Add your rates on the Pension page"
         : "Change them on the Pension page"
       : null,
-    caseIncomeHeading: plan.tax.refusal ? "Yearly income before tax" : "Yearly income after tax",
+    // With a gap before pensions join, the heading says which year the income is for.
+    caseIncomeHeading: `${plan.tax.refusal ? "Yearly income before tax" : "Yearly income after tax"}${pensionsJoinLater(plan) ? ` from age ${plan.retirementAge}` : ""}`,
     caseRows: RETIREMENT_GROWTH_CASES.map((c) => ({
       growthCase: c,
       label: page.caseLabels[c],
       incomeGbp: headline[c],
       potGbp: plan.projectedPotAtRetirementGbp[c],
-      income: formatEstimate(headline[c], formatPounds),
+      income: formatEstimateOrNil(headline[c], formatPounds),
       pot: formatEstimate(plan.projectedPotAtRetirementGbp[c], formatPounds),
     })),
     taxed,
@@ -791,9 +883,9 @@ const drawerOf = (
         afterTaxGbp: afterTax,
         housingGbp: r.housingCostYearlyGbp,
         afterHousingGbp: afterHousing,
-        beforeTax: formatEstimate(r.grossYearlyIncome[growthCase], formatPounds),
+        beforeTax: formatEstimateOrNil(r.grossYearlyIncome[growthCase], formatPounds),
         tax: formatEstimateOrNil(tax, formatPounds),
-        afterTax: formatEstimate(afterTax, formatPounds),
+        afterTax: formatEstimateOrNil(afterTax, formatPounds),
         housing: formatEstimateOrNil(r.housingCostYearlyGbp, formatPounds),
         afterHousing: formatEstimate(afterHousing, formatPounds),
       };
@@ -825,6 +917,20 @@ const noteOf = (
       ? income - retirementHeadlineIncome(savedResult)[growthCase]
       : null;
   const change = rawChange !== null && Math.round(rawChange) !== 0 ? rawChange : null;
+  // With a gap before pensions join, extra pension money changes only the income from that age.
+  const joins = result !== null && pensionsJoinInsidePlan(result);
+  const startAge = result?.pensionAccess.startAge ?? null;
+  const withPensions = joins ? incomeWithPensions(result) : null;
+  const savedWithPensions =
+    savedResult?.pensionAccess.startAge === startAge ? incomeWithPensions(savedResult) : null;
+  const rawLaterChange =
+    isModified && withPensions && savedWithPensions
+      ? withPensions[growthCase] - savedWithPensions[growthCase]
+      : 0;
+  const laterChange = Math.round(rawLaterChange) !== 0 ? rawLaterChange : null;
+  const laterTax = joins
+    ? (result.yearlySchedule.find((r) => r.age === startAge)?.incomeTaxYearly?.[growthCase] ?? null)
+    : null;
   const annualAllowance = getUkTaxYearRules(
     resolveUkTaxYear(undefined, now),
   ).pensionAnnualAllowance;
@@ -835,17 +941,42 @@ const noteOf = (
       ? `Your target: ${retirementWholePounds(result.targetYearlyIncome)} a year. Difference: ${formatEstimate(difference, formatPounds)} a year.`
       : "Add your own yearly target in your plan details to compare.",
   ];
-  if (tax !== null) {
-    parts.push(` Estimated income tax: ${formatEstimateOrNil(tax, formatPounds)} a year.`);
+  const accessSentence = result ? pensionAccessSentence(result) : null;
+  const laterDifference =
+    (taxed
+      ? result?.differenceFromPensionAccessAgeYearlyAfterTax
+      : result?.differenceFromPensionAccessAgeYearly
+    )?.[growthCase] ?? null;
+  if (result && accessSentence !== null) {
+    if (laterDifference !== null) {
+      parts.push(
+        ` Difference from age ${result.pensionAccess.startAge}: ${formatEstimate(laterDifference, formatPounds)} a year.`,
+      );
+    }
+    // The row above the note holds the figure from that age, so the note only says why.
+    parts.push(joins ? ` Pensions are counted from age ${startAge}.` : ` ${accessSentence}`);
   }
-  if (lumpSum !== null && result !== null) {
+  if (tax !== null && result !== null) {
+    const firstTax = `${formatEstimateOrNil(tax, formatPounds)} a year`;
     parts.push(
-      ` Tax-free lump sum at age ${result.retirementAge}: ${formatEstimateOrNil(lumpSum, formatPounds)}.`,
+      laterTax === null
+        ? ` Estimated income tax: ${firstTax}.`
+        : ` Estimated income tax: ${firstTax} at age ${result.retirementAge} and ${formatEstimateOrNil(laterTax, formatPounds)} a year at age ${startAge}.`,
+    );
+  }
+  if (lumpSum !== null && result !== null && (joins || !pensionsJoinLater(result))) {
+    parts.push(
+      ` Tax-free lump sum at age ${joins ? startAge : result.retirementAge}: ${formatEstimateOrNil(lumpSum, formatPounds)}.`,
     );
   }
   if (change !== null) {
     parts.push(
       ` Change from your saved plan: ${formatSignedEstimate(change, formatPounds)} a year.`,
+    );
+  }
+  if (laterChange !== null) {
+    parts.push(
+      ` Change from your saved plan from age ${startAge}: ${formatSignedEstimate(laterChange, formatPounds)} a year.`,
     );
   }
   if (aboveAllowance) {
@@ -895,6 +1026,7 @@ export function selectRetirementScenario({
       ? result.estimatedYearlyIncomeFromStatePensionAgeAfterTaxGbp
       : result.estimatedYearlyIncomeFromStatePensionAgeGbp
     : null;
+  const withPensions = result && pensionsJoinLater(result) ? incomeWithPensions(result) : null;
   const spaForRow = result?.statePension?.statePensionAge ?? null;
   const { savedRetirementAge, savedPlanToAge } = page;
 
@@ -939,7 +1071,7 @@ export function selectRetirementScenario({
       : undefined,
     qualifyingEarningsTip: `Counts only pay between ${retirementWholePounds(UK_QUALIFYING_EARNINGS_LOWER)} and ${retirementWholePounds(UK_QUALIFYING_EARNINGS_UPPER)} a year.`,
     resultLabel: `Estimated yearly income from age ${result?.retirementAge ?? retirementAge}`,
-    resultFigure: income === null ? undefined : formatEstimate(income, formatPounds),
+    resultFigure: income === null ? undefined : formatEstimateOrNil(income, formatPounds),
     note: noteOf(result, page, values, isModified, now, formatPounds),
     row:
       fromSpa && spaForRow !== null
@@ -948,8 +1080,17 @@ export function selectRetirementScenario({
             value: `${formatEstimate(fromSpa[values.growthCase], formatPounds)} a year`,
           }
         : undefined,
+    pensionRow:
+      result && withPensions
+        ? {
+            label: `From age ${result.pensionAccess.startAge}, with pensions`,
+            value: `${formatEstimate(withPensions[values.growthCase], formatPounds)} a year`,
+          }
+        : undefined,
     showChart: result !== null && result.accumulation.length >= 3,
-    drawer: result ? drawerOf(result, page, workplace, values.growthCase, formatPounds) : null,
+    drawer: result
+      ? drawerOf(result, page, workplace, values.growthCase, planArgs.birthYear, formatPounds)
+      : null,
   };
 }
 

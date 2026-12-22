@@ -356,7 +356,10 @@ const type = (name: string, value: string) =>
 
 const statusOf = () => screen.queryAllByRole("status").map((s) => s.textContent ?? "");
 
-/** Compares with web's output as captured before the move (`EXPECTED`, at the end of the file). */
+/**
+ * Compares with web's output as captured before the move (`EXPECTED`, at the end of the file). The
+ * minimum pension age lines were added on 22 December 2026; no captured figure changed.
+ */
 const pin = (key: keyof typeof EXPECTED, actual: unknown) => {
   expect(actual).toEqual(EXPECTED[key]);
 };
@@ -391,7 +394,7 @@ describe("the Retirement plan page as web shows it before the engine move", () =
     );
     lines.contribution = outcomeLines();
     fireEvent.click(screen.getByRole("radio", { name: /Higher case/ }));
-    fireEvent.click(screen.getByRole("radio", { name: "Lump sum at retirement" }));
+    fireEvent.click(screen.getByRole("radio", { name: "One lump sum" }));
     lines.caseAndLumpSum = outcomeLines();
     // 40% and 3% of the whole £160,000 is more than the £60,000 annual allowance.
     fireEvent.click(
@@ -428,7 +431,7 @@ describe("the Retirement plan page as web shows it before the engine move", () =
     });
     fireEvent.change(screen.getByLabelText("Your contribution"), { target: { value: "4.5" } });
     lines.halfPercent = outcomeLines();
-    fireEvent.click(screen.getByRole("radio", { name: "Lump sum at retirement" }));
+    fireEvent.click(screen.getByRole("radio", { name: "One lump sum" }));
     lines.lumpSum = outcomeLines();
     pin("pensionOnly.whatIf", lines);
   });
@@ -603,7 +606,7 @@ const EXPECTED = {
     "RADIO Higher case (7%) false",
     "LEGEND Tax-free cash",
     "RADIO 25% of each withdrawal true",
-    "RADIO Lump sum at retirement false",
+    "RADIO One lump sum false",
     "P Estimated yearly income from age 62",
     "SPAN ~£24,800",
     "P Your target: £6,338 a year. Difference: ~£18,500 a year. Estimated income tax: ~£1,020 a year.",
@@ -644,6 +647,8 @@ const EXPECTED = {
     "P Income tax on pension withdrawals and the State Pension uses the 2026 to 2027 tax year's allowances and bands for every year, in today's prices. England, Wales and Northern Ireland bands are used, from your saved tax region.",
     "P 25% of each pension withdrawal is tax-free until the lump sum allowance of £268,275 is reached. The rest is taxed.",
     "P Withdrawals from ISAs, general investment accounts and cash savings are not taxed here. Capital gains tax, dividend tax and tax on savings interest are not included.",
+    "P The usual minimum age for taking a personal or workplace pension is 55, rising to 57 on 6 April 2028. This estimate uses 57, from your birth year, and assumes nothing is paid into pensions after you retire.",
+    "P Some people can take theirs earlier. Examples are a protected pension age, ill health, and some police, fire and armed forces schemes.",
     "P State Pension: £10,755 a year from age 68, at 2026/27 rates.",
     "P Workplace pension: 5% from you and 3% from your employer, of your saved salary of £160,000, from your pension details. Through salary sacrifice, your employer also adds the National Insurance it saves. Change them on the Pension page",
     "A Change them on the Pension page",
@@ -801,7 +806,7 @@ const EXPECTED = {
     "RADIO Higher case (6%) false",
     "LEGEND Tax-free cash",
     "RADIO 25% of each withdrawal true",
-    "RADIO Lump sum at retirement false",
+    "RADIO One lump sum false",
     "P Estimated yearly income from age 66",
     "SPAN ~£21,700",
     "P Your target: £24,000 a year. Difference: −~£2,310 a year.",
@@ -833,6 +838,9 @@ const EXPECTED = {
     "P Monthly pension contributions are counted as the full amount going into the pension, including tax relief the provider adds.",
     "P Scottish Income Tax rates for 2027/28 are not published yet, so there is no estimate for this year. The figures here are before income tax.",
     "P Withdrawals from ISAs, general investment accounts and cash savings are not taxed here. Capital gains tax, dividend tax and tax on savings interest are not included.",
+    "P The usual minimum age for taking a personal or workplace pension is 55, rising to 57 on 6 April 2028. This estimate uses 57, from your birth year, and assumes nothing is paid into pensions after you retire.",
+    "P Some people can take theirs earlier. Examples are a protected pension age, ill health, and some police, fire and armed forces schemes.",
+    "P You may be able to take a pension between your 55th birthday and the change on 6 April 2028. This estimate leaves that out.",
     "P State Pension: £11,500 a year from age 67, at 2026/27 rates.",
     "ROW Case | Yearly income before tax | Pots at retirement",
     "ROW Lower case (2%) | ~£13,200 | ~£250,000",
@@ -990,7 +998,7 @@ const EXPECTED = {
     "RADIO Higher case (2%) false",
     "LEGEND Tax-free cash",
     "RADIO 25% of each withdrawal true",
-    "RADIO Lump sum at retirement false",
+    "RADIO One lump sum false",
     "P Estimated yearly income from age 60",
     "SPAN ~£19,500",
     "P Your target: £20,000 a year. Difference: −~£486 a year. Estimated income tax: ~£486 a year.",
@@ -1002,6 +1010,8 @@ const EXPECTED = {
     "P Income tax on pension withdrawals and the State Pension uses the 2026 to 2027 tax year's allowances and bands for every year, in today's prices. No tax region is saved, so England, Wales and Northern Ireland bands are used.",
     "P 25% of each pension withdrawal is tax-free until the lump sum allowance of £268,275 is reached. The rest is taxed.",
     "P Withdrawals from ISAs, general investment accounts and cash savings are not taxed here. Capital gains tax, dividend tax and tax on savings interest are not included.",
+    "P The usual minimum age for taking a personal or workplace pension is 55, rising to 57 on 6 April 2028. This estimate uses 55, from your birth year, and assumes nothing is paid into pensions after you retire.",
+    "P Some people can take theirs earlier. Examples are a protected pension age, ill health, and some police, fire and armed forces schemes.",
     "P State Pension is not included yet. Add your State Pension age and a forecast or qualifying years to include it.",
     "P Workplace pension: your employer's contribution is not set, so it is not included. 4% from you, of your saved salary of £30,000, is included. Add your rates on the Pension page",
     "A Add your rates on the Pension page",
@@ -1147,7 +1157,7 @@ const EXPECTED = {
     "RADIO Higher case (7%) false",
     "LEGEND Tax-free cash",
     "RADIO 25% of each withdrawal true",
-    "RADIO Lump sum at retirement false",
+    "RADIO One lump sum false",
     "P Estimated yearly income from age 65",
     "SPAN ~£953",
     "P Add your own yearly target in your plan details to compare. Estimated income tax: £0 a year.",
@@ -1198,6 +1208,8 @@ const EXPECTED = {
     "P Income tax on pension withdrawals and the State Pension uses the 2026 to 2027 tax year's allowances and bands for every year, in today's prices. No tax region is saved, so England, Wales and Northern Ireland bands are used.",
     "P 25% of each pension withdrawal is tax-free until the lump sum allowance of £268,275 is reached. The rest is taxed.",
     "P Withdrawals from ISAs, general investment accounts and cash savings are not taxed here. Capital gains tax, dividend tax and tax on savings interest are not included.",
+    "P The usual minimum age for taking a personal or workplace pension is 55, rising to 57 on 6 April 2028. This estimate uses 57, from your birth year, and assumes nothing is paid into pensions after you retire.",
+    "P Some people can take theirs earlier. Examples are a protected pension age, ill health, and some police, fire and armed forces schemes.",
     "P State Pension: £10,755 a year from age 68, at 2026/27 rates.",
     "P Workplace pension: your salary is not set, so your contributions are not included. Add your salary on the Pension page",
     "A Add your salary on the Pension page",
@@ -1623,6 +1635,8 @@ const EXPECTED = {
       "P Income tax on pension withdrawals and the State Pension uses the 2026 to 2027 tax year's allowances and bands for every year, in today's prices. England, Wales and Northern Ireland bands are used, from your saved tax region.",
       "P 25% of each pension withdrawal is tax-free until the lump sum allowance of £268,275 is reached. The rest is taxed.",
       "P Withdrawals from ISAs, general investment accounts and cash savings are not taxed here. Capital gains tax, dividend tax and tax on savings interest are not included.",
+      "P The usual minimum age for taking a personal or workplace pension is 55, rising to 57 on 6 April 2028. This estimate uses 57, from your birth year, and assumes nothing is paid into pensions after you retire.",
+      "P Some people can take theirs earlier. Examples are a protected pension age, ill health, and some police, fire and armed forces schemes.",
       "P State Pension: £10,755 a year from age 68, at 2026/27 rates.",
       "P Workplace pension: 5% from you and 3% from your employer, of your saved salary of £160,000, from your pension details. Through salary sacrifice, your employer also adds the National Insurance it saves. Change them on the Pension page",
       "A Change them on the Pension page",
@@ -1678,6 +1692,8 @@ const EXPECTED = {
       "P Income tax on pension withdrawals and the State Pension uses the 2026 to 2027 tax year's allowances and bands for every year, in today's prices. England, Wales and Northern Ireland bands are used, from your saved tax region.",
       "P 25% of each pension withdrawal is tax-free until the lump sum allowance of £268,275 is reached. The rest is taxed.",
       "P Withdrawals from ISAs, general investment accounts and cash savings are not taxed here. Capital gains tax, dividend tax and tax on savings interest are not included.",
+      "P The usual minimum age for taking a personal or workplace pension is 55, rising to 57 on 6 April 2028. This estimate uses 57, from your birth year, and assumes nothing is paid into pensions after you retire.",
+      "P Some people can take theirs earlier. Examples are a protected pension age, ill health, and some police, fire and armed forces schemes.",
       "P State Pension: £10,755 a year from age 68, at 2026/27 rates.",
       "P Workplace pension: 5% from you and 3% from your employer, of your saved salary of £160,000, from your pension details. Through salary sacrifice, your employer also adds the National Insurance it saves. Change them on the Pension page",
       "A Change them on the Pension page",
@@ -1733,6 +1749,8 @@ const EXPECTED = {
       "P Income tax on pension withdrawals and the State Pension uses the 2026 to 2027 tax year's allowances and bands for every year, in today's prices. England, Wales and Northern Ireland bands are used, from your saved tax region.",
       "P This illustration takes a tax-free lump sum at retirement: 25% of your pensions, up to the lump sum allowance of £268,275. The rest is taken evenly and taxed.",
       "P Withdrawals from ISAs, general investment accounts and cash savings are not taxed here. Capital gains tax, dividend tax and tax on savings interest are not included.",
+      "P The usual minimum age for taking a personal or workplace pension is 55, rising to 57 on 6 April 2028. This estimate uses 57, from your birth year, and assumes nothing is paid into pensions after you retire.",
+      "P Some people can take theirs earlier. Examples are a protected pension age, ill health, and some police, fire and armed forces schemes.",
       "P State Pension: £10,755 a year from age 68, at 2026/27 rates.",
       "P Workplace pension: 5% from you and 3% from your employer, of your saved salary of £160,000, from your pension details. Through salary sacrifice, your employer also adds the National Insurance it saves. Change them on the Pension page",
       "A Change them on the Pension page",
@@ -1788,6 +1806,8 @@ const EXPECTED = {
       "P Income tax on pension withdrawals and the State Pension uses the 2026 to 2027 tax year's allowances and bands for every year, in today's prices. England, Wales and Northern Ireland bands are used, from your saved tax region.",
       "P This illustration takes a tax-free lump sum at retirement: 25% of your pensions, up to the lump sum allowance of £268,275. The rest is taken evenly and taxed.",
       "P Withdrawals from ISAs, general investment accounts and cash savings are not taxed here. Capital gains tax, dividend tax and tax on savings interest are not included.",
+      "P The usual minimum age for taking a personal or workplace pension is 55, rising to 57 on 6 April 2028. This estimate uses 57, from your birth year, and assumes nothing is paid into pensions after you retire.",
+      "P Some people can take theirs earlier. Examples are a protected pension age, ill health, and some police, fire and armed forces schemes.",
       "P State Pension: £10,755 a year from age 68, at 2026/27 rates.",
       "P Workplace pension: 5% from you and 3% from your employer, of your saved salary of £160,000, from your pension details. Through salary sacrifice, your employer also adds the National Insurance it saves. Change them on the Pension page",
       "A Change them on the Pension page",
@@ -1832,6 +1852,9 @@ const EXPECTED = {
       "P Monthly pension contributions are counted as the full amount going into the pension, including tax relief the provider adds.",
       "P Scottish Income Tax rates for 2027/28 are not published yet, so there is no estimate for this year. The figures here are before income tax.",
       "P Withdrawals from ISAs, general investment accounts and cash savings are not taxed here. Capital gains tax, dividend tax and tax on savings interest are not included.",
+      "P The usual minimum age for taking a personal or workplace pension is 55, rising to 57 on 6 April 2028. This estimate uses 57, from your birth year, and assumes nothing is paid into pensions after you retire.",
+      "P Some people can take theirs earlier. Examples are a protected pension age, ill health, and some police, fire and armed forces schemes.",
+      "P You may be able to take a pension between your 55th birthday and the change on 6 April 2028. This estimate leaves that out.",
       "P State Pension: £11,500 a year from age 67, at 2026/27 rates.",
       "ROW Case | Yearly income before tax | Pots at retirement",
       "ROW Lower case (2%) | ~£15,600 | ~£296,000",
@@ -1909,6 +1932,8 @@ const EXPECTED = {
       "P Income tax on pension withdrawals and the State Pension uses the 2026 to 2027 tax year's allowances and bands for every year, in today's prices. No tax region is saved, so England, Wales and Northern Ireland bands are used.",
       "P 25% of each pension withdrawal is tax-free until the lump sum allowance of £268,275 is reached. The rest is taxed.",
       "P Withdrawals from ISAs, general investment accounts and cash savings are not taxed here. Capital gains tax, dividend tax and tax on savings interest are not included.",
+      "P The usual minimum age for taking a personal or workplace pension is 55, rising to 57 on 6 April 2028. This estimate uses 57, from your birth year, and assumes nothing is paid into pensions after you retire.",
+      "P Some people can take theirs earlier. Examples are a protected pension age, ill health, and some police, fire and armed forces schemes.",
       "P State Pension: £10,755 a year from age 68, at 2026/27 rates.",
       "P Workplace pension: your salary is not set, so your contributions are not included. Add your salary on the Pension page",
       "A Add your salary on the Pension page",
@@ -1962,6 +1987,8 @@ const EXPECTED = {
       "P Income tax on pension withdrawals and the State Pension uses the 2026 to 2027 tax year's allowances and bands for every year, in today's prices. No tax region is saved, so England, Wales and Northern Ireland bands are used.",
       "P 25% of each pension withdrawal is tax-free until the lump sum allowance of £268,275 is reached. The rest is taxed.",
       "P Withdrawals from ISAs, general investment accounts and cash savings are not taxed here. Capital gains tax, dividend tax and tax on savings interest are not included.",
+      "P The usual minimum age for taking a personal or workplace pension is 55, rising to 57 on 6 April 2028. This estimate uses 55, from your birth year, and assumes nothing is paid into pensions after you retire.",
+      "P Some people can take theirs earlier. Examples are a protected pension age, ill health, and some police, fire and armed forces schemes.",
       "P State Pension is not included yet. Add your State Pension age and a forecast or qualifying years to include it.",
       "P Workplace pension: your employer's contribution is not set, so it is not included. 4% from you, of your saved salary of £30,000, is included. Add your rates on the Pension page",
       "A Add your rates on the Pension page",
@@ -2004,6 +2031,8 @@ const EXPECTED = {
       "P Income tax on pension withdrawals and the State Pension uses the 2026 to 2027 tax year's allowances and bands for every year, in today's prices. No tax region is saved, so England, Wales and Northern Ireland bands are used.",
       "P 25% of each pension withdrawal is tax-free until the lump sum allowance of £268,275 is reached. The rest is taxed.",
       "P Withdrawals from ISAs, general investment accounts and cash savings are not taxed here. Capital gains tax, dividend tax and tax on savings interest are not included.",
+      "P The usual minimum age for taking a personal or workplace pension is 55, rising to 57 on 6 April 2028. This estimate uses 55, from your birth year, and assumes nothing is paid into pensions after you retire.",
+      "P Some people can take theirs earlier. Examples are a protected pension age, ill health, and some police, fire and armed forces schemes.",
       "P State Pension is not included yet. Add your State Pension age and a forecast or qualifying years to include it.",
       "P Workplace pension: your employer's contribution is not set, so it is not included. 4% from you, of your saved salary of £30,000, is included. Add your rates on the Pension page",
       "A Add your rates on the Pension page",
@@ -2045,6 +2074,8 @@ const EXPECTED = {
       "P Income tax on pension withdrawals and the State Pension uses the 2026 to 2027 tax year's allowances and bands for every year, in today's prices. No tax region is saved, so England, Wales and Northern Ireland bands are used.",
       "P This illustration takes a tax-free lump sum at retirement: 25% of your pensions, up to the lump sum allowance of £268,275. The rest is taken evenly and taxed.",
       "P Withdrawals from ISAs, general investment accounts and cash savings are not taxed here. Capital gains tax, dividend tax and tax on savings interest are not included.",
+      "P The usual minimum age for taking a personal or workplace pension is 55, rising to 57 on 6 April 2028. This estimate uses 55, from your birth year, and assumes nothing is paid into pensions after you retire.",
+      "P Some people can take theirs earlier. Examples are a protected pension age, ill health, and some police, fire and armed forces schemes.",
       "P State Pension is not included yet. Add your State Pension age and a forecast or qualifying years to include it.",
       "P Workplace pension: your employer's contribution is not set, so it is not included. 4% from you, of your saved salary of £30,000, is included. Add your rates on the Pension page",
       "A Add your rates on the Pension page",

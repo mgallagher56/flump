@@ -272,6 +272,7 @@ function Outcome({
   const hasError = Object.values(errors).some(Boolean);
   // No figure for figures out of bounds: web's empty prompt in the result's place on a wide page.
   const figure = hasError ? undefined : scenario.resultFigure;
+  const rows = [scenario.pensionRow, scenario.row].filter((row) => row !== undefined);
   return (
     <View style={styles.base} testID={`${testID}-results`}>
       {hasError && !wide ? null : (
@@ -281,7 +282,7 @@ function Outcome({
             scenario.resultLabel,
             figure ?? ZONE.resultEmpty,
             figure ? scenario.note : null,
-            figure && scenario.row ? `${scenario.row.label}, ${scenario.row.value}` : null,
+            ...(figure ? rows.map((row) => `${row.label}, ${row.value}`) : []),
           ]
             .filter(Boolean)
             .join(", ")}
@@ -299,16 +300,20 @@ function Outcome({
               <Text textStyle="body.sm" color="secondary" tabular testID={`${testID}-note`}>
                 {scenario.note}
               </Text>
-              {scenario.row ? (
-                <View style={styles.row} testID={`${testID}-row`}>
+              {rows.map((row) => (
+                <View
+                  key={row.label}
+                  style={styles.row}
+                  testID={row === scenario.row ? `${testID}-row` : `${testID}-pension-row`}
+                >
                   <Text textStyle="body.sm" style={styles.fill}>
-                    {scenario.row.label}
+                    {row.label}
                   </Text>
                   <Text textStyle="body.sm" tabular>
-                    {scenario.row.value}
+                    {row.value}
                   </Text>
                 </View>
-              ) : null}
+              ))}
             </>
           ) : (
             <Text color="secondary" testID={`${testID}-empty`}>
@@ -344,13 +349,16 @@ function Outcome({
           testID={`${testID}-assumptions`}
         >
           <View style={styles.section}>
-            {[drawer.growthBandLine, ASSUMPTIONS.contributionBasis, ...drawer.incomeTaxNotes].map(
-              (line) => (
-                <Text key={line} textStyle="body.sm" color="secondary" tabular>
-                  {line}
-                </Text>
-              ),
-            )}
+            {[
+              drawer.growthBandLine,
+              ASSUMPTIONS.contributionBasis,
+              ...drawer.incomeTaxNotes,
+              ...drawer.pensionAccessNotes,
+            ].map((line) => (
+              <Text key={line} textStyle="body.sm" color="secondary" tabular>
+                {line}
+              </Text>
+            ))}
             <Text textStyle="body.sm" color="secondary" tabular>
               {drawer.statePensionLine}
             </Text>

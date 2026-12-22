@@ -116,7 +116,7 @@ describe("RetirementWhatIf", () => {
     const user = userEvent.setup();
     await user.press(screen.getByRole("radio", { name: "Higher case (6%)" }));
     expect(onChange).toHaveBeenCalledWith("growthCase", "higher");
-    await user.press(screen.getByRole("radio", { name: "Lump sum at retirement" }));
+    await user.press(screen.getByRole("radio", { name: "One lump sum" }));
     expect(onChange).toHaveBeenCalledWith("withdrawalMethod", "lumpSum");
     expect(screen.getByRole("radio", { name: "25% of each withdrawal" })).toBeChecked();
   });
@@ -130,6 +130,20 @@ describe("RetirementWhatIf", () => {
     expect(scenario.row?.label).toBe("From State Pension age (67)");
     expect(screen.getByTestId(`${ID}-row`)).toHaveTextContent(
       `${scenario.row?.label}${scenario.row?.value}`,
+    );
+  });
+
+  it("retiring before the minimum pension age: the pension row first, read out with the result", async () => {
+    const props = retirementWhatIfStates.beforePensionAge;
+    await draw(props);
+    const { pensionRow, row } = props.scenario;
+    expect(pensionRow?.label).toBe("From age 57, with pensions");
+    expect(screen.getByTestId(`${ID}-pension-row`)).toHaveTextContent(
+      `${pensionRow?.label}${pensionRow?.value}`,
+    );
+    const read: unknown = screen.getByTestId(`${ID}-result`).props.accessibilityLabel;
+    expect(read).toContain(
+      `${pensionRow?.label}, ${pensionRow?.value}, ${row?.label}, ${row?.value}`,
     );
   });
 

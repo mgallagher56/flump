@@ -39,6 +39,8 @@ export const retirementWhatIfStates = {
   saved: state(),
   /** Retiring at 60, a lump sum at retirement, the lower case. */
   changed: state({ retirementAge: 60, withdrawalMethod: "lumpSum", growthCase: "lower" }),
+  /** Retiring at 50, before pensions can usually be taken: a second row from age 57. */
+  beforePensionAge: state({ retirementAge: 50 }),
   /** No saved salary: extra pounds a month in place of the percentage. */
   noSalary: state({}, { hasWorkplace: false }),
   /** A typed age out of bounds: its line, and no figure. */

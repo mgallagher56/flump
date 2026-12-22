@@ -30,6 +30,7 @@ import type {
   RetirementTargetInput,
 } from "./retirement.js";
 import type { UkTaxRegion } from "./types.js";
+import { pensionAccessAgeForBirthYear } from "./uk-pension-access.js";
 import { getUkMonth } from "./uk-tax-year-calendar.js";
 import { resolveUkTaxYear } from "./uk-tax-year.js";
 import type { WorkplacePensionInput } from "./workplace-pension.js";
@@ -443,7 +444,12 @@ export function buildRetirementPlanInput(
   if (savedPlanToAge === null) {
     missing.push("planToAge");
   }
-  if (currentAge === null || savedRetirementAge === null || savedPlanToAge === null) {
+  if (
+    birthYear === null ||
+    currentAge === null ||
+    savedRetirementAge === null ||
+    savedPlanToAge === null
+  ) {
     return { ok: false, missing, accounts, countableAccounts: countable, currentAge };
   }
 
@@ -499,6 +505,7 @@ export function buildRetirementPlanInput(
     currentAge,
     retirementAge,
     planToAge,
+    pensionAccessAge: pensionAccessAgeForBirthYear(birthYear),
     accounts,
     additionalMonthlyPensionContributionGbp: overrides.additionalMonthlyPensionContributionGbp,
     workplacePension: args.workplacePension

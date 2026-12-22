@@ -215,6 +215,9 @@ export function HouseholdRetirement({
           <Text textStyle="body.sm" color="secondary" testID={`${testID}-per-person-note`}>
             {HOUSEHOLD_RETIREMENT.perPersonTaxNote}
           </Text>
+          <Text textStyle="body.sm" color="secondary" testID={`${testID}-pension-access-note`}>
+            {HOUSEHOLD_RETIREMENT.pensionAccessNote}
+          </Text>
         </View>
       )}
 

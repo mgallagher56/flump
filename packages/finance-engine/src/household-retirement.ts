@@ -11,7 +11,8 @@ import { roundPence } from "./uk-tax-year.js";
  * - Different retirement times: the combined figure starts only once both members have retired,
  *   at the later of the two, and says so (`fromLaterRetirement`). Each member's figure is the one
  *   in force then: their income from State Pension age once their State Pension has started by
- *   that point, else their first year of retirement. Pots are drawn evenly in real terms, so a
+ *   that point, else their income once their pensions have joined, else their first year of
+ *   retirement. Pots are drawn evenly in real terms, so a
  *   member's income is the same in every year of the same phase.
  * - No combined figure when a member's income tax could not be worked out (a before-tax figure
  *   cannot be added to an after-tax one), or when a member's plan has ended by the time the other
@@ -31,6 +32,12 @@ export interface HouseholdRetirementMember {
   yearlyIncomeAfterTaxGbp: RetirementGrowthBand<number> | null;
   /** Income from State Pension age, after income tax; null when left out or tax is refused. */
   yearlyIncomeFromStatePensionAgeAfterTaxGbp: RetirementGrowthBand<number> | null;
+  /**
+   * The age the member's pensions join, when that is after they retire, and their income after
+   * income tax from then; both null when pensions count from the start or never join the plan.
+   */
+  pensionStartAge: number | null;
+  yearlyIncomeFromPensionAccessAgeAfterTaxGbp: RetirementGrowthBand<number> | null;
   /** The member's State Pension age, or null when the State Pension is left out. */
   statePensionAge: number | null;
   /** The member's own State Pension a year, before tax, in today's prices; null when left out. */
@@ -116,6 +123,12 @@ export function householdRetirementMemberFromPlan(
     yearlyIncomeAfterTaxGbp: plan.estimatedYearlyIncomeAfterTaxGbp,
     yearlyIncomeFromStatePensionAgeAfterTaxGbp:
       plan.estimatedYearlyIncomeFromStatePensionAgeAfterTaxGbp,
+    pensionStartAge:
+      plan.estimatedYearlyIncomeFromPensionAccessAgeGbp === null
+        ? null
+        : plan.pensionAccess.startAge,
+    yearlyIncomeFromPensionAccessAgeAfterTaxGbp:
+      plan.estimatedYearlyIncomeFromPensionAccessAgeAfterTaxGbp,
     statePensionAge: plan.statePension?.statePensionAge ?? null,
     statePensionYearlyGbp: plan.statePension ? plan.statePension.annualAmountGbp : null,
   };
@@ -139,6 +152,19 @@ function incomeAt(member: HouseholdRetirementMember, age: number): IncomeInForce
   }
   const statePensionAge = member.statePensionAge;
   const statePensionStarted = statePensionAge !== null && age >= statePensionAge;
+  // Pensions join after the member retires, and nothing has started since: that year's income.
+  if (
+    member.pensionStartAge !== null &&
+    age >= member.pensionStartAge &&
+    member.yearlyIncomeFromPensionAccessAgeAfterTaxGbp !== null &&
+    !(statePensionStarted && statePensionAge > member.pensionStartAge)
+  ) {
+    return {
+      income: member.yearlyIncomeFromPensionAccessAgeAfterTaxGbp,
+      incomeUnavailable: null,
+      includesStatePension: statePensionStarted,
+    };
+  }
   if (statePensionStarted && member.yearlyIncomeFromStatePensionAgeAfterTaxGbp !== null) {
     return {
       income: member.yearlyIncomeFromStatePensionAgeAfterTaxGbp,

@@ -43,6 +43,7 @@ export {
   parseRetirementAmount,
   parseRetirementRate,
   parseRetirementWhole,
+  pensionAccessNotes,
   PLAN_TO_AGE_LABEL,
   RETIREMENT_EXTRA_MONTHLY_MAX,
   RETIREMENT_GROWTH_CASES,
