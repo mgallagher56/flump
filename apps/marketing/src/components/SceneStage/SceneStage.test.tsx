@@ -104,6 +104,7 @@ describe("SceneStage", () => {
     "low-memory",
     "few-cores",
     "no-webgl",
+    "software-webgl",
     "slow-frames",
   ])(
     "shows the still and never starts the scene when the policy says still (%s)",

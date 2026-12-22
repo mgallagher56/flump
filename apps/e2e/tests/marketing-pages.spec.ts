@@ -1,6 +1,7 @@
 import { expect, test as base } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
 import { MARKETING_URL } from "../support/env";
+import { sayGraphicsChip, sceneSettled } from "../support/graphicsChip";
 import { holdIdle, motionRangeEntered, releaseIdle } from "../support/idleHold";
 import { axeViolations, scrollToFoot, untilStill } from "../support/marketingMotion";
 import { WEBGL_PROJECT, WEBGL_TAG } from "../support/webglLane";
@@ -11,7 +12,8 @@ import { WEBGL_PROJECT, WEBGL_TAG } from "../support/webglLane";
  * software: a live scene froze its page for seconds and kept the runner's CPU busy until the power
  * policy gave up on it, so the test beside it was starved (10 Dec 2026, MK14 below timed out after
  * 29.5 s of slow steps). Tagged: the tests where a scene runs, and every test that checks three.js
- * does not load, which only means something when the browser has WebGL.
+ * does not load, which only means something when the browser has WebGL. The project's pages say they
+ * have a graphics chip, or the power policy would keep every scene still (support/graphicsChip.ts).
  */
 const test = base.extend<object, object>({
   launchOptions: [
@@ -21,6 +23,20 @@ const test = base.extend<object, object>({
           ? launchOptions
           : { ...launchOptions, args: [...(launchOptions.args ?? []), "--disable-3d-apis"] },
       );
+    },
+    { scope: "worker" },
+  ],
+  browser: [
+    async ({ browser }, use, workerInfo) => {
+      if (workerInfo.project.name === WEBGL_PROJECT) {
+        const open = browser.newContext.bind(browser);
+        browser.newContext = async (options) => {
+          const context = await open(options);
+          await sayGraphicsChip(context);
+          return context;
+        };
+      }
+      await use(browser);
     },
     { scope: "worker" },
   ],
@@ -432,6 +448,8 @@ for (const row of PAGES) {
           });
           const reduce = page.getByRole("banner").getByRole("button", { name: "Reduce motion" });
           await expect(reduce).toHaveAttribute("aria-pressed", "false");
+          // The scene has started, so the press below has a scene to stop.
+          await sceneSettled(page, "hero-stage");
           for (let i = 0; i < 30; i++) {
             await page.keyboard.press("Tab");
             if (await reduce.evaluate((el) => el === document.activeElement)) {
@@ -555,6 +573,9 @@ for (const row of PAGES) {
           });
           await scrollToFoot(page);
           await page.waitForLoadState("networkidle");
+          if (row.scene === "live") {
+            await sceneSettled(page, "hero-stage");
+          }
           expect(problems).toEqual([]);
           await page.context().close();
         },
@@ -653,6 +674,7 @@ test.describe(
       await page.reload();
       expect(await atBody()).toBeNull();
       await expect(reduce).toHaveAttribute("aria-pressed", "false");
+      await sceneSettled(page, "hero-stage");
       await context.close();
     });
 

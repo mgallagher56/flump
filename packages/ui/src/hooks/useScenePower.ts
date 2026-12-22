@@ -16,6 +16,8 @@ export type StillReason =
   | "low-memory"
   | "few-cores"
   | "no-webgl"
+  /** The browser draws WebGL on the processor, with no graphics chip. */
+  | "software-webgl"
   | "slow-frames";
 
 /** Under 4 GB of memory, under 4 cores or under 28 frames a second gives the still (MK11). */
@@ -32,6 +34,8 @@ export interface ScenePowerInputs {
   /** `navigator.hardwareConcurrency`; unknown counts as enough. */
   readonly cores?: number;
   readonly webgl: boolean;
+  /** WebGL is drawn on the processor (`readWebgl`); unknown counts as not. */
+  readonly softwareWebgl?: boolean;
   /** The frame rate the scene measured, or undefined before it has measured. */
   readonly fps?: number;
 }
@@ -59,6 +63,11 @@ export function decideScenePower(inputs: ScenePowerInputs): SceneDecision {
   if (!inputs.webgl) {
     return still("no-webgl");
   }
+  // Never near 28 fps, and only starting the scene keeps the whole browser waiting for seconds, the
+  // next page too, so it is not left to the frame rate check.
+  if (inputs.softwareWebgl === true) {
+    return still("software-webgl");
+  }
   if (inputs.fps !== undefined && inputs.fps < MIN_FPS) {
     return still("slow-frames");
   }
@@ -83,21 +92,42 @@ export function readDeviceHints(
   };
 }
 
-/** True when a canvas gives a WebGL 2 or WebGL context. The probe's context is released at once. */
-export function hasWebgl(doc: Pick<Document, "createElement"> | undefined): boolean {
+/**
+ * The names of the renderers that draw on the processor: Chrome's SwiftShader, Mesa's llvmpipe and
+ * softpipe, Windows' Microsoft Basic Render Driver and Apple's Software Renderer.
+ * (`failIfMajorPerformanceCaveat` cannot tell: Chrome grants a SwiftShader context with it.)
+ */
+const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|basic render|software/i;
+
+/** The renderer's name, for this check only: never kept or sent. Empty when the browser hides it. */
+function rendererName(gl: WebGLRenderingContext | WebGL2RenderingContext): string {
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  const name: unknown = gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+  return typeof name === "string" ? name : "";
+}
+
+/**
+ * Whether a canvas gives a WebGL 2 or WebGL context, and whether it is drawn on the processor. The
+ * probe's context is released at once.
+ */
+export function readWebgl(
+  doc: Pick<Document, "createElement"> | undefined,
+): Required<Pick<ScenePowerInputs, "webgl" | "softwareWebgl">> {
+  const none = { webgl: false, softwareWebgl: false };
   if (!doc) {
-    return false;
+    return none;
   }
   try {
     const canvas = doc.createElement("canvas");
     const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
     if (!gl) {
-      return false;
+      return none;
     }
+    const softwareWebgl = SOFTWARE_RENDERER.test(rendererName(gl));
     gl.getExtension("WEBGL_lose_context")?.loseContext();
-    return true;
+    return { webgl: true, softwareWebgl };
   } catch {
-    return false;
+    return none;
   }
 }
 
@@ -226,7 +256,7 @@ export function useScenePower(): ScenePower {
   useEffect(() => {
     setDevice({
       ...readDeviceHints(typeof navigator === "undefined" ? undefined : navigator),
-      webgl: hasWebgl(typeof document === "undefined" ? undefined : document),
+      ...readWebgl(typeof document === "undefined" ? undefined : document),
     });
   }, []);
 

@@ -5,8 +5,8 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   createFrameRateCheck,
   decideScenePower,
-  hasWebgl,
   readDeviceHints,
+  readWebgl,
   useScenePower,
 } from "./useScenePower";
 import type { ScenePowerInputs } from "./useScenePower";
@@ -70,6 +70,14 @@ describe("decideScenePower", () => {
     expect(decideScenePower({ ...capable, webgl: false }).reason).toBe("no-webgl");
   });
 
+  it("is still where WebGL is drawn on the processor, and live when that is unknown", () => {
+    expect(decideScenePower({ ...capable, softwareWebgl: true })).toEqual({
+      mode: "still",
+      reason: "software-webgl",
+    });
+    expect(decideScenePower({ ...capable, softwareWebgl: undefined }).mode).toBe("live");
+  });
+
   it("is still under 28 fps, live at exactly 28, and live before measuring", () => {
     expect(decideScenePower({ ...capable, fps: 27.9 }).reason).toBe("slow-frames");
     expect(decideScenePower({ ...capable, fps: 28 }).mode).toBe("live");
@@ -93,7 +101,19 @@ const canvas = (context: object | null) => ({
 const doc = (context: object | null) =>
   ({ createElement: () => canvas(context) }) as unknown as Document;
 
-describe("readDeviceHints and hasWebgl", () => {
+/** A context whose renderer is `name`; `masked` is all the browser says without the debug extension. */
+const namedContext = (name: string | null, masked = "WebKit WebGL", onRelease = () => {}) => ({
+  RENDERER: 1,
+  getExtension: (extension: string) =>
+    extension === "WEBGL_lose_context"
+      ? { loseContext: onRelease }
+      : name === null
+        ? null
+        : { UNMASKED_RENDERER_WEBGL: 2 },
+  getParameter: (parameter: number) => (parameter === 2 ? name : masked),
+});
+
+describe("readDeviceHints and readWebgl", () => {
   it("reads the navigator's hints and leaves missing ones unknown", () => {
     expect(
       readDeviceHints({ deviceMemory: 2, hardwareConcurrency: 6, connection: { saveData: true } }),
@@ -108,17 +128,44 @@ describe("readDeviceHints and hasWebgl", () => {
 
   it("finds WebGL from a canvas, releases the probe, and is false without one or on a throw", () => {
     let released = 0;
-    const gl = { getExtension: () => ({ loseContext: () => released++ }) };
-    expect(hasWebgl(doc(gl))).toBe(true);
+    const gl = namedContext("Apple GPU", undefined, () => released++);
+    expect(readWebgl(doc(gl))).toEqual({ webgl: true, softwareWebgl: false });
     expect(released).toBe(1);
-    expect(hasWebgl(doc(null))).toBe(false);
+    const none = { webgl: false, softwareWebgl: false };
+    expect(readWebgl(doc(null))).toEqual(none);
     const throwing = {
       createElement: () => {
         throw new Error("blocked");
       },
     } as unknown as Document;
-    expect(hasWebgl(throwing)).toBe(false);
-    expect(hasWebgl(undefined)).toBe(false);
+    expect(readWebgl(throwing)).toEqual(none);
+    expect(readWebgl(undefined)).toEqual(none);
+  });
+
+  it.each([
+    [
+      "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    ],
+    ["llvmpipe (LLVM 19.1.1, 256 bits)"],
+    ["ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11)"],
+    ["Apple Software Renderer"],
+  ])("knows %s draws on the processor", (name) => {
+    expect(readWebgl(doc(namedContext(name))).softwareWebgl).toBe(true);
+    // A browser without the debug extension may say it in the plain name.
+    expect(readWebgl(doc(namedContext(null, name))).softwareWebgl).toBe(true);
+  });
+
+  it.each([
+    ["ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)"],
+    ["ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)"],
+    ["Adreno (TM) 730"],
+    ["Mali-G78"],
+  ])("leaves %s to the frame rate check", (name) => {
+    expect(readWebgl(doc(namedContext(name)))).toEqual({ webgl: true, softwareWebgl: false });
+  });
+
+  it("counts a browser that hides the name as having a graphics chip", () => {
+    expect(readWebgl(doc(namedContext(null))).softwareWebgl).toBe(false);
   });
 });
 
@@ -245,7 +292,7 @@ describe("useScenePower", () => {
     const original = document.createElement.bind(document);
     document.createElement = ((tag: string) =>
       tag === "canvas"
-        ? { getContext: () => ({ getExtension: () => null }) }
+        ? { getContext: () => namedContext(null) }
         : original(tag)) as typeof document.createElement;
     try {
       const { result } = renderHook(() => useScenePower());
