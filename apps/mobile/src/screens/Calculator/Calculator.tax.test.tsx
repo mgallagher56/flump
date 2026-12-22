@@ -1,13 +1,21 @@
+import { TAX_TRAP_MORE } from "@flump/copy/calculators";
+import {
+  STUDENT_LOAN_PAYMENT_LINES,
+  STUDENT_LOAN_PENSION,
+  STUDENT_LOAN_PENSION_LINES,
+} from "@flump/copy/studentLoanPension";
 import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo, Linking } from "react-native";
 import { SETTLE_MS } from "../../components/ToolOutcome/ToolOutcome";
+import { findTool, TOOL_ITEMS } from "../../navigation/toolItems";
 import type { ToolSlug } from "../../navigation/toolItems";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Calculator } from "./Calculator";
 
 /**
- * The three tax tools (E12 S14 PR C): student loan, Section 24 and income above £100,000. The
+ * The tax tools (E12 S14 PR C): student loan, Section 24, income above £100,000, and student loan
+ * or pension (closed to people until its switch opens, so shown here by its slug). The
  * clock is web's characterisation run's (2026/27, confirmed rates); `LATER` is a day in 2027/28,
  * whose rates are provisional and which has no Plan 1 threshold and no Scottish rates yet.
  */
@@ -17,7 +25,8 @@ const LATER = new Date("2027-06-01T12:00:00Z");
 const STUDENT_LOAN = "uk-student-loan-overpay-or-invest-calculator";
 const SECTION24 = "section-24-landlord-tax-calculator";
 const TAX_TRAP = "uk-100k-tax-trap-calculator";
-const TAX_TOOLS: ReadonlyArray<ToolSlug> = [STUDENT_LOAN, SECTION24, TAX_TRAP];
+const LOAN_OR_PENSION = "student-loan-or-pension-calculator";
+const TAX_TOOLS: ReadonlyArray<ToolSlug> = [STUDENT_LOAN, SECTION24, TAX_TRAP, LOAN_OR_PENSION];
 
 const UNVERIFIED =
   "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them.";
@@ -60,6 +69,10 @@ const notice = () => screen.getByTestId("projection-notice");
 /** One line of the tax trap's before and after list. */
 const row = (id: string) => screen.getByTestId(`tax-trap-facts-row-${id}`);
 
+/** One line of a side of the student loan or pension tool. */
+const side = (id: "loan" | "pension", rowId: string) =>
+  screen.getByTestId(`loan-pension-${id}-row-${rowId}`);
+
 /** The rendered tree as text, with the theme object (which refers back to itself) cut. */
 function treeText(): string {
   const seen = new WeakSet<object>();
@@ -87,6 +100,105 @@ describe("Calculator: the tax tools", () => {
   afterEach(() => {
     jest.useRealTimers();
     jest.restoreAllMocks();
+  });
+
+  describe("student loan or pension", () => {
+    it("is in no list and has no page while its switch is off", () => {
+      expect(TOOL_ITEMS.map((tool) => tool.slug)).not.toContain(LOAN_OR_PENSION);
+      expect(findTool(LOAN_OR_PENSION)).toBeUndefined();
+    });
+
+    it("the worked example, both sides in the same rows", async () => {
+      await show(LOAN_OR_PENSION);
+      expect(figure("headline")).toHaveTextContent("£1,200");
+      // 1,200 / (1 - 0.20 - 0.08 - 0.09) = 1,904.76. Repaid: 8,615 x 9% = 775.35, or 603.92.
+      expect(side("loan", "extraToLoan")).toHaveTextContent("Extra paid to the loan£1,200");
+      expect(side("loan", "repaidFromPay")).toHaveTextContent("Loan repaid from pay£775");
+      expect(side("loan", "intoPension")).toHaveTextContent("Paid into a pension£0");
+      expect(side("loan", "loanLeft")).toHaveTextContent(/£43,025$/);
+      expect(side("pension", "extraToLoan")).toHaveTextContent("Extra paid to the loan£0");
+      expect(side("pension", "repaidFromPay")).toHaveTextContent("Loan repaid from pay£604");
+      expect(side("pension", "intoPension")).toHaveTextContent("Paid into a pension£1,905");
+      expect(side("pension", "loanLeft")).toHaveTextContent(/£44,396$/);
+      for (const line of [...STUDENT_LOAN_PAYMENT_LINES, ...STUDENT_LOAN_PENSION_LINES]) {
+        expect(screen.getByText(line)).toBeOnTheScreen();
+      }
+    });
+
+    it("adds the postgraduate loan, and hides that switch when it is the plan", async () => {
+      await show(LOAN_OR_PENSION);
+      await fireEvent(screen.getByTestId("loan-pension-postgrad"), "valueChange", true);
+      // 17,000 x 6% = 1,020; 1,200 / 0.57 = 2,105.26, so 893.68.
+      expect(side("loan", "postgradRepaidFromPay")).toHaveTextContent(/£1,020$/);
+      expect(side("pension", "postgradRepaidFromPay")).toHaveTextContent(/£894$/);
+      await choose("loan-pension-plan", "postgrad");
+      expect(screen.queryByTestId("loan-pension-postgrad")).toBeNull();
+    });
+
+    it("one line, and no figure or notice, when nothing is owed", async () => {
+      await show(LOAN_OR_PENSION);
+      await retype("tool-inputs-balance", "0");
+      expect(screen.getByTestId("calculator-refusal")).toHaveTextContent(
+        STUDENT_LOAN_PENSION.nothingOwed,
+      );
+      expect(screen.queryByTestId("loan-pension-loan")).toBeNull();
+      expect(screen.queryByTestId("projection-notice")).toBeNull();
+    });
+
+    it.each(["salary", "balance", "monthly"])("asks for a cleared %s, never £0", async (key) => {
+      await show(LOAN_OR_PENSION);
+      await retype(`tool-inputs-${key}`, "");
+      expect(screen.getByTestId("calculator-refusal")).toHaveTextContent(
+        STUDENT_LOAN_PENSION.needsFigures,
+      );
+      expect(screen.queryByTestId("loan-pension-loan")).toBeNull();
+    });
+  });
+
+  describe("income above £100,000: benefits and Gift Aid", () => {
+    it("counts both, and shows where adjusted net income is £100,000", async () => {
+      await show(TAX_TRAP);
+      await open("tax-trap-more");
+      await retype("tool-inputs-taxableBenefits", "5000");
+      await retype("tool-inputs-giftAid", "800");
+      await open("tax-trap-details");
+      // 115,000 + 5,000 - 800 x 1.25 = 119,000; less 10,000 = 109,000.
+      expect(row("share")).toHaveTextContent(/8\.7%/);
+      expect(screen.getByText("Adjusted net income")).toBeOnTheScreen();
+      expect(screen.getByText("£119,000")).toBeOnTheScreen();
+      // 19,000 / 115,000 = 16.52%, rounded up; take-home 71,657.40 - 64,437.40 = 7,220.
+      expect(screen.getByTestId("tax-trap-reach-row-contribution")).toHaveTextContent(/£19,000$/);
+      expect(screen.getByTestId("tax-trap-reach-row-share")).toHaveTextContent(/16\.6%$/);
+      expect(screen.getByTestId("tax-trap-reach-row-takeHome")).toHaveTextContent(/£7,220$/);
+      expect(screen.getByText(TAX_TRAP_MORE.benefitsWorking)).toBeOnTheScreen();
+    });
+
+    it("one line in place of the list at or below £100,000", async () => {
+      await show(TAX_TRAP);
+      await retype("tool-inputs-grossIncome", "90000");
+      await open("tax-trap-details");
+      expect(screen.getByTestId("tax-trap-reach")).toHaveTextContent(
+        "With no pension contribution, adjusted net income is an estimated £90,000. That is not above £100,000.",
+      );
+    });
+
+    it("one line, read out, and no figure when the tax is more than the pay left", async () => {
+      const announce = jest
+        .spyOn(AccessibilityInfo, "announceForAccessibility")
+        .mockImplementation(() => {});
+      announce.mockClear();
+      await show(TAX_TRAP);
+      await open("tax-trap-more");
+      await retype("tool-inputs-taxableBenefits", "30000");
+      await retype("tool-inputs-grossIncome", "10000");
+      const line =
+        "With these benefits, Income Tax and National Insurance come to more than the pay left after the contribution, so there is no estimate.";
+      expect(screen.getByTestId("calculator-refusal")).toHaveTextContent(line);
+      expect(screen.queryByTestId("tool-outcome")).toBeNull();
+      expect(screen.queryByTestId("projection-notice")).toBeNull();
+      await act(async () => jest.advanceTimersByTime(SETTLE_MS));
+      expect(announce).toHaveBeenLastCalledWith(line);
+    });
   });
 
   describe("UK student loan", () => {

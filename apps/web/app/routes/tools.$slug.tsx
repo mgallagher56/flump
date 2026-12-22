@@ -8,6 +8,7 @@ import {
   OverdraftCostCalculator,
   Section24Calculator,
   StudentLoanCalculator,
+  StudentLoanPensionCalculator,
   TaxTrapCalculator,
   ZeroPercentCliffCalculator,
 } from "@repo/ui/calculators";
@@ -65,6 +66,7 @@ const TOOL_COMPONENTS: Record<ToolSlug, ComponentType<ToolCalculatorProps>> = {
   "child-benefit-calculator": ChildBenefitCalculator,
   "mortgage-overpayment-vs-isa-calculator": MortgageVsIsaCalculator,
   "uk-student-loan-overpay-or-invest-calculator": StudentLoanCalculator,
+  "student-loan-or-pension-calculator": StudentLoanPensionCalculator,
   "uk-pay-rise-take-home-calculator": MarginalRateExplorerStandalone,
   "section-24-landlord-tax-calculator": Section24Calculator,
   "uk-100k-tax-trap-calculator": TaxTrapCalculator,

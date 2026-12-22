@@ -65,6 +65,18 @@
       "import": "./dist/debt.js",
       "default": "./src/debt.ts"
     },
+    "./studentLoanPension": {
+      "types": "./dist/studentLoanPension.d.ts",
+      "bun": "./src/studentLoanPension.ts",
+      "import": "./dist/studentLoanPension.js",
+      "default": "./src/studentLoanPension.ts"
+    },
+    "./pensionAccess": {
+      "types": "./dist/pensionAccess.d.ts",
+      "bun": "./src/pensionAccess.ts",
+      "import": "./dist/pensionAccess.js",
+      "default": "./src/pensionAccess.ts"
+    },
     "./pension": {
       "types": "./dist/pension.d.ts",
       "bun": "./src/pension.ts",

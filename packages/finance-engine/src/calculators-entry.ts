@@ -71,6 +71,15 @@ export {
   childBenefitTool,
 } from "./calculator-tools-child-benefit.js";
 export {
+  STUDENT_LOAN_PENSION_EXAMPLE,
+  STUDENT_LOAN_PENSION_LIMITS,
+  type StudentLoanPensionInput,
+  type StudentLoanPensionSide,
+  type StudentLoanPensionState,
+  type StudentLoanPensionTool,
+  studentLoanPensionTool,
+} from "./calculator-tools-student-loan-pension.js";
+export {
   CHILDCARE_NATIONS,
   type ChildcareNation,
   type ChildcareSupportRules,
@@ -97,6 +106,7 @@ export {
   TAX_TRAP_NEXT_POUNDS,
   type TaxTrapCard,
   type TaxTrapHeadline,
+  type TaxTrapReach,
   type TaxTrapTool,
   type TaxTrapToolInput,
   type ToolRatesBanner,

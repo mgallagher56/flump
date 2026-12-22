@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { describe, expect, it } from "vite-plus/test";
+import { STUDENT_LOAN_PENSION_SWITCH } from "@flump/copy/studentLoanPension";
+import { describe, expect, it, vi } from "vite-plus/test";
 import {
   getToolEntry,
   isCanonicalToolSlug,
@@ -64,5 +65,36 @@ describe("tool catalogue", () => {
     expect(resolveToolSlug(undefined)).toBeUndefined();
     expect(isKnownToolSlug("not-a-tool")).toBe(false);
     expect(isKnownToolSlug("overdraft-interest-calculator")).toBe(true);
+  });
+});
+
+describe("the student loan or pension calculator, closed until its switch opens", () => {
+  const CLOSED = "student-loan-or-pension-calculator";
+
+  it("is in no list and its address is not known", () => {
+    expect(STUDENT_LOAN_PENSION_SWITCH.open).toBe(false);
+    expect(TOOL_SLUGS).not.toContain(CLOSED);
+    expect(TOOL_CATALOGUE.map((entry) => entry.slug)).not.toContain(CLOSED);
+    expect(resolveToolSlug(CLOSED)).toBeUndefined();
+    expect(isKnownToolSlug(CLOSED)).toBe(false);
+  });
+
+  it("is listed after the student loan calculator once open", async () => {
+    vi.resetModules();
+    vi.doMock("@flump/copy/studentLoanPension", async (original) => ({
+      ...(await original<object>()),
+      STUDENT_LOAN_PENSION_SWITCH: { open: true },
+    }));
+    try {
+      const open = await import("./toolCatalog");
+      expect(open.TOOL_SLUGS.indexOf(CLOSED)).toBe(
+        open.TOOL_SLUGS.indexOf("uk-student-loan-overpay-or-invest-calculator") + 1,
+      );
+      expect(open.resolveToolSlug(CLOSED)).toBe(CLOSED);
+      expect(open.TOOL_SLUGS.at(-1)).toBe("uk-100k-tax-trap-calculator");
+    } finally {
+      vi.doUnmock("@flump/copy/studentLoanPension");
+      vi.resetModules();
+    }
   });
 });

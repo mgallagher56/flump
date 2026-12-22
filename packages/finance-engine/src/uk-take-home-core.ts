@@ -95,6 +95,13 @@ export interface UkIncomeScenario {
    * repayment here.
    */
   otherIncome?: number;
+  /**
+   * Taxable benefits from the employer, such as a company car or medical cover (the taxable value,
+   * pounds a year). Taxed with the pay and counted in adjusted net income. Not cash, so never part
+   * of take-home pay, and no employee National Insurance (Class 1A is the employer's) or student
+   * loan repayment is worked out on it.
+   */
+  taxableBenefits?: number;
   pension?: UkPensionInput;
   studentLoans?: ReadonlyArray<UkStudentLoanPlanKey>;
   /** Opt-in. Omitted means no Child Benefit is claimed. */
@@ -144,7 +151,10 @@ export interface UkTakeHomeCoreBreakdown {
   grossPay: number;
   /** Other income taxed with the pay (0 when none was given). */
   otherIncome: number;
-  /** Income before the personal allowance: pay and other income, less a sacrifice or net-pay pension. */
+  /**
+   * Income before the personal allowance: pay, other income and taxable benefits, less a sacrifice
+   * or net-pay pension.
+   */
   incomeBeforeAllowance: number;
   /** Which National Insurance class `nationalInsurance` is. */
   niClass: "class1" | "class4";
@@ -352,6 +362,7 @@ export function computeUkTakeHomeCore(
   const bonus = nonNeg(s.bonus);
   const grossPay = salary + bonus;
   const otherIncome = nonNeg(s.otherIncome);
+  const taxableBenefits = nonNeg(s.taxableBenefits);
   const selfEmployed = s.selfEmployed === true;
 
   // Salary sacrifice needs an employer, so a self-employed contribution is never treated as one
@@ -401,7 +412,10 @@ export function computeUkTakeHomeCore(
   const giftAidGross = nonNeg(s.giftAidNet) * rules.giftAidGrossUp;
 
   const employmentIncome = grossPay - sacrifice;
-  const incomeBeforeAllowance = Math.max(0, employmentIncome + otherIncome - netPay);
+  const incomeBeforeAllowance = Math.max(
+    0,
+    employmentIncome + otherIncome + taxableBenefits - netPay,
+  );
   const adjustedNetIncome = Math.max(0, incomeBeforeAllowance - rasGross - giftAidGross);
   const personalAllowance = calculatePersonalAllowanceForYear(adjustedNetIncome, rules);
   const taxableIncome = Math.max(0, incomeBeforeAllowance - personalAllowance);
@@ -521,8 +535,8 @@ interface SalarySacrificeCapExtraNi {
 }
 
 /**
- * Extra NI the announced April 2029 cap would add for a salary sacrifice (E25-T7). An illustration at
- * the given year's rates: never applied unless asked for, and always labelled as not yet law.
+ * Extra NI the April 2029 cap would add for a salary sacrifice (E25-T7). An illustration at
+ * the given year's rates: never applied unless asked for, and always labelled as waiting for its regulations.
  */
 export function salarySacrificeCapExtraNi(
   salary: number,

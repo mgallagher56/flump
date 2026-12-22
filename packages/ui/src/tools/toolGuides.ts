@@ -3,6 +3,7 @@
  * (E16 PR 11, D11). Pure data with no React. Copy follows `docs/copy/COPY-AUDIT.md` (PR 11):
  * each section describes what the calculator does, with no figures it cannot source.
  */
+import { PENSION_ACCESS_LINES } from "@flump/copy/pensionAccess";
 import type { ToolSlug } from "./toolCatalog";
 
 export interface ToolGuideSection {
@@ -200,6 +201,33 @@ export const TOOL_GUIDES: Readonly<Record<ToolSlug, ToolGuideContent>> = {
       {
         q: "When is a student loan repaid before write-off?",
         a: "When the repayments made before the write-off date add up to the balance plus the interest charged over that time. The calculator gives a simplified estimate for the figures you enter.",
+      },
+    ],
+  },
+  "student-loan-or-pension-calculator": {
+    guideSections: [
+      {
+        heading: "What the two columns show",
+        body: [
+          "Both columns lower take-home pay by the same amount over one tax year. In one, the money is an extra payment to the student loan. In the other, it is a pension contribution by salary sacrifice.",
+          "Salary sacrifice lowers the pay that Income Tax, National Insurance and student loan repayments are worked out on. The amount paid into the pension is therefore different from the drop in take-home pay.",
+        ],
+      },
+      {
+        heading: "What one year leaves out",
+        body: [
+          "The calculator covers one year, so it does not estimate later pay, loan interest, pension growth or charges. It does not say how much is repaid before a loan is written off.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: "Can an extra student loan payment be refunded?",
+        a: "No. The Student Loans Company does not refund extra payments. Repayments taken from pay carry on as before until the loan is cleared or written off.",
+      },
+      {
+        q: "When can money in a pension be taken?",
+        a: PENSION_ACCESS_LINES.slice(0, 2).join(" "),
       },
     ],
   },

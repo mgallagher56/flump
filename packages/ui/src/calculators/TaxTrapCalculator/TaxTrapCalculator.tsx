@@ -1,3 +1,11 @@
+import {
+  TAX_TRAP_MORE,
+  taxTrapAnnualAllowance,
+  taxTrapGiftAidWorking,
+  taxTrapReachNotAbove,
+  taxTrapReachOverLimit,
+  taxTrapReachTitle,
+} from "@flump/copy/calculators";
 import { persistOnboardingSeed } from "@flump/finance-engine";
 import type { UkTaxRegion } from "@flump/finance-engine";
 import {
@@ -9,7 +17,7 @@ import {
 } from "@flump/finance-engine/calculators";
 import { ArrowRight } from "lucide-react";
 import type { FC } from "react";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { ProjectionNotice } from "../../patterns/ProjectionNotice/ProjectionNotice";
 import { SimulatorSplitLayout } from "../../patterns/SimulatorSplitLayout/SimulatorSplitLayout";
 import {
@@ -22,6 +30,7 @@ import type { AssumptionCode } from "../../patterns/TakeHomeDeltaPanel/copy";
 import { TaxRatesStatusBanner } from "../../patterns/TaxRatesStatusBanner/TaxRatesStatusBanner";
 import { Button } from "../../primitives/Button/Button";
 import { CollapsibleDrawer } from "../../primitives/CollapsibleDrawer/CollapsibleDrawer";
+import { DataList } from "../../primitives/DataList/DataList";
 import { FormField } from "../../primitives/FormField/FormField";
 import { Icon } from "../../primitives/Icon/Icon";
 import { KpiCard } from "../../primitives/KpiCard/KpiCard";
@@ -70,6 +79,8 @@ export interface TaxTrapCalculatorProps {
   initialGrossIncome?: number;
   initialContribution?: number;
   initialRegion?: TaxTrapRegion;
+  initialTaxableBenefits?: number;
+  initialGiftAid?: number;
   /** Inside a tool page that already shows the title and description: hide this calculator's own title and intro. */
   embedded?: boolean;
   /**
@@ -106,28 +117,35 @@ export const TaxTrapCalculator: FC<TaxTrapCalculatorProps> = ({
   initialGrossIncome = TAX_TRAP_EXAMPLE.grossIncome,
   initialContribution = TAX_TRAP_EXAMPLE.contribution,
   initialRegion = TAX_TRAP_EXAMPLE.region,
+  initialTaxableBenefits = 0,
+  initialGiftAid = 0,
   embedded = false,
   now,
 }) => {
+  const reachId = useId();
   const SectionHeading = embedded ? "h2" : "h3";
   // Held at 0 so a negative entry never reaches the engine.
   const [grossIncome, setGrossIncome] = useState(floorAtZero(initialGrossIncome));
   const [contribution, setContribution] = useState(floorAtZero(initialContribution));
   const [region, setRegion] = useState<TaxTrapRegion>(initialRegion);
+  const [taxableBenefits, setTaxableBenefits] = useState(floorAtZero(initialTaxableBenefits));
+  const [giftAid, setGiftAid] = useState(floorAtZero(initialGiftAid));
 
   const nowTime = now?.getTime();
-  // Refused, never carried forward: Scotland in a year with no Scottish rates has no estimate;
-  // the refusal line shows in place of the figures.
+  // The refusal line shows in place of the figures: Scotland in a year with no Scottish rates
+  // (never carried forward), or more tax than the pay left to take it from.
   const tool = useMemo(
     () =>
       taxTrapTool({
         grossIncome,
         contribution,
         region,
+        taxableBenefits,
+        giftAid,
         taxYear,
         now: nowTime === undefined ? undefined : new Date(nowTime),
       }),
-    [grossIncome, contribution, region, taxYear, nowTime],
+    [grossIncome, contribution, region, taxableBenefits, giftAid, taxYear, nowTime],
   );
   const { year, refusal, change, nextBefore, nextAfter, maxContribution, sacrifice } = tool;
   const { before, after } = change;
@@ -196,6 +214,26 @@ export const TaxTrapCalculator: FC<TaxTrapCalculatorProps> = ({
           />
         )}
       </FormField>
+      <CollapsibleDrawer title={TAX_TRAP_MORE.drawer} variant="quiet">
+        <div className={taxTrapControls()}>
+          <SliderField
+            format="currency"
+            helperText={TAX_TRAP_MORE.taxableBenefitsHelp}
+            label={TAX_TRAP_MORE.taxableBenefits}
+            {...TAX_TRAP_LIMITS.taxableBenefits}
+            value={taxableBenefits}
+            onChange={(v) => setTaxableBenefits(floorAtZero(v))}
+          />
+          <SliderField
+            format="currency"
+            helperText={TAX_TRAP_MORE.giftAidHelp}
+            label={TAX_TRAP_MORE.giftAid}
+            {...TAX_TRAP_LIMITS.giftAid}
+            value={giftAid}
+            onChange={(v) => setGiftAid(floorAtZero(v))}
+          />
+        </div>
+      </CollapsibleDrawer>
     </div>
   );
 
@@ -220,7 +258,49 @@ export const TaxTrapCalculator: FC<TaxTrapCalculatorProps> = ({
       before: pct(nextBefore.effectiveMarginalRatePct),
       after: pct(nextAfter.effectiveMarginalRatePct),
     },
+    {
+      label: TAX_TRAP_MORE.factShare,
+      before: pct(0),
+      after: pct(tool.contributionSharePercent),
+    },
   ];
+
+  const { reach } = tool;
+  const reachBlock =
+    reach.kind === "estimate" ? (
+      <div className={taxTrapNote()}>
+        <SectionHeading className={taxTrapSectionTitle()} id={reachId}>
+          {taxTrapReachTitle(tool.taperStart)}
+        </SectionHeading>
+        <DataList
+          items={[
+            {
+              id: "contribution",
+              label: TAX_TRAP_MORE.reachContribution,
+              valueDisplay: money(reach.contribution),
+            },
+            {
+              id: "share",
+              label: TAX_TRAP_MORE.reachShare,
+              valueDisplay: pct(reach.sharePercent),
+            },
+            {
+              id: "takeHome",
+              label: TAX_TRAP_MORE.reachTakeHome,
+              valueDisplay: money(reach.takeHomeReduction),
+            },
+          ]}
+          labelledBy={reachId}
+        />
+        <p>{taxTrapAnnualAllowance(tool.pensionAnnualAllowance)}</p>
+      </div>
+    ) : (
+      <p className={taxTrapNote()} data-testid="tax-trap-reach" id="tax-trap-reach">
+        {reach.kind === "notAbove"
+          ? taxTrapReachNotAbove(reach.adjustedNetIncome, tool.taperStart)
+          : taxTrapReachOverLimit(reach.maxContribution, tool.taperStart)}
+      </p>
+    );
 
   const content = (
     <div className={taxTrapContent()}>
@@ -306,6 +386,8 @@ export const TaxTrapCalculator: FC<TaxTrapCalculatorProps> = ({
             </TBody>
           </Table>
 
+          {reachBlock}
+
           <p className={taxTrapNote()} data-testid="tax-trap-taper-note">
             {taperNote(threshold)} {taperRange(threshold, money(tool.taperEnd))}
           </p>
@@ -337,6 +419,10 @@ export const TaxTrapCalculator: FC<TaxTrapCalculatorProps> = ({
                     {a.unverified ? ` ${DELTA_PANEL_COPY.notConfirmed}` : ""}
                   </li>
                 ))}
+                {tool.inputs.taxableBenefits > 0 ? <li>{TAX_TRAP_MORE.benefitsWorking}</li> : null}
+                {tool.inputs.giftAid > 0 ? (
+                  <li>{taxTrapGiftAidWorking(tool.giftAidGrossUp)}</li>
+                ) : null}
               </ul>
             </div>
           ) : null}
@@ -346,7 +432,6 @@ export const TaxTrapCalculator: FC<TaxTrapCalculatorProps> = ({
       {/* The one notice. For an unverified estimate it leads with the full sentence (P4.3), so
           no separate badge repeats it. */}
       <ProjectionNotice lead={tool.unverified ? DELTA_PANEL_COPY.unverifiedBanner : undefined} />
-      <LiveRegion debounceMs={1000} message={announcement} visuallyHidden />
     </div>
   );
 
@@ -383,6 +468,8 @@ export const TaxTrapCalculator: FC<TaxTrapCalculatorProps> = ({
         controls={controls}
         controlsLabel={TAX_TRAP_COPY.controlsLabel}
       />
+      {/* Outside both branches, so a refusal that replaces the figures is read out too. */}
+      <LiveRegion debounceMs={1000} message={refusal?.notice ?? announcement} visuallyHidden />
     </div>
   );
 };

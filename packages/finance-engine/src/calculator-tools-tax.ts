@@ -193,6 +193,8 @@ export const TAX_TRAP_LIMITS = {
   grossIncome: { min: 0, max: 200_000, step: 500 },
   /** The ceiling of the input. Below it, the contribution is also held at the pay. */
   contribution: { min: 0, max: 60_000, step: 500 },
+  taxableBenefits: { min: 0, max: 30_000, step: 100 },
+  giftAid: { min: 0, max: 20_000, step: 50 },
 } as const satisfies Record<string, ToolLimit>;
 
 export const TAX_TRAP_EXAMPLE = {
@@ -215,6 +217,10 @@ export interface TaxTrapToolInput {
   grossIncome: number | null;
   contribution: number | null;
   region: UkTaxRegion;
+  /** The taxable value of benefits from work, pounds a year. None when left out. */
+  taxableBenefits?: number | null;
+  /** Gift Aid donations as paid, pounds a year. None when left out. */
+  giftAid?: number | null;
   /** The tax year whose rates apply; an unknown or missing year uses today's rates year. */
   taxYear?: string;
   /** The date today's tax year is worked out from. */
@@ -229,12 +235,39 @@ export interface ToolRatesBanner {
   calendarYear: string;
 }
 
+/**
+ * The contribution that brings adjusted net income to the taper start. Its share of pay is never
+ * given without what it takes off take-home pay (compared with no contribution at all).
+ */
+export type TaxTrapReach =
+  | { kind: "notAbove"; adjustedNetIncome: number }
+  /** It would take more than the contribution input holds, or more than the pay. */
+  | { kind: "overLimit"; maxContribution: number }
+  | {
+      kind: "estimate";
+      /** Rounded up to a whole pound, so it never falls short. */
+      contribution: number;
+      /** The same as a share of pay before tax, rounded up to one decimal place. */
+      sharePercent: number;
+      /** Worked out on `contribution`, not on the rounded share. */
+      takeHomeReduction: number;
+    };
+
 export interface TaxTrapTool {
   year: UkTaxYear;
   banner: ToolRatesBanner;
-  /** Scotland in a year with no Scottish rates: no estimate, the refusal's line instead. */
-  refusal: UkRefusal | null;
-  inputs: { grossIncome: number; contribution: number; region: UkTaxRegion };
+  /**
+   * No estimate, one line instead: Scotland in a year with no Scottish rates, or tax on the
+   * benefits that is more than the pay left to take it from.
+   */
+  refusal: Pick<UkRefusal, "notice"> | null;
+  inputs: {
+    grossIncome: number;
+    contribution: number;
+    region: UkTaxRegion;
+    taxableBenefits: number;
+    giftAid: number;
+  };
   maxContribution: number;
   /** The contribution worked out: what was typed, held at `maxContribution`. */
   sacrifice: number;
@@ -249,6 +282,13 @@ export interface TaxTrapTool {
   /** Income Tax plus NI: a reduction label at 50p or more down; the amount is its size. */
   taxAndNi: TaxTrapCard;
   hasContribution: boolean;
+  /** The contribution as a share of pay before tax, to one decimal place. */
+  contributionSharePercent: number;
+  reach: TaxTrapReach;
+  /** What £1 of Gift Aid takes off adjusted net income (1.25 at a 20% basic rate). */
+  giftAidGrossUp: number;
+  /** The year's standard annual allowance for pension contributions. */
+  pensionAnnualAllowance: number;
   /** The Personal Allowance taper start and end, from the year's rules. */
   taperStart: number;
   taperEnd: number;
@@ -287,6 +327,31 @@ export function taxTrapHeadline(
   };
 }
 
+function taxTrapReach(
+  scenario: UkIncomeScenario,
+  adjustedNetIncome: number,
+  taperStart: number,
+  maxContribution: number,
+): TaxTrapReach {
+  if (adjustedNetIncome <= taperStart) {
+    return { kind: "notAbove", adjustedNetIncome };
+  }
+  const contribution = Math.ceil(adjustedNetIncome - taperStart);
+  if (contribution > maxContribution) {
+    return { kind: "overLimit", maxContribution };
+  }
+  return {
+    kind: "estimate",
+    contribution,
+    // Whole tenths of a percent, from whole pounds times 1,000, so no float remainder rounds up.
+    sharePercent: Math.ceil((contribution * 1000) / scenario.salary) / 10,
+    takeHomeReduction: -whatIfSacrificeChange(scenario, contribution).deltaTakeHome,
+  };
+}
+
+const TAX_OVER_PAY_NOTICE =
+  "With these benefits, Income Tax and National Insurance come to more than the pay left after the contribution, so there is no estimate.";
+
 const resolveTaxTrapYear = (year: string | undefined, fallback: UkTaxYear): UkTaxYear =>
   year && isSupportedUkTaxYear(year) ? year : fallback;
 
@@ -302,18 +367,29 @@ export function taxTrapTool(input: TaxTrapToolInput): TaxTrapTool {
   const contribution = floorAtZero(input.contribution);
   const maxContribution = taxTrapContributionMax(grossIncome);
   const sacrifice = Math.min(contribution, maxContribution);
+  const taxableBenefits = floorAtZero(input.taxableBenefits ?? 0);
+  const giftAid = floorAtZero(input.giftAid ?? 0);
 
-  const chosen: UkIncomeScenario = { taxYear: year, region: input.region, salary: grossIncome };
+  const chosen: UkIncomeScenario = {
+    taxYear: year,
+    region: input.region,
+    salary: grossIncome,
+    taxableBenefits,
+    giftAidNet: giftAid,
+  };
   const checked = scenarioWithPublishedRates(chosen);
-  const refusal = checked.status === "refused" ? checked.refusal : null;
+  const noRates = checked.status === "refused" ? checked.refusal : null;
   // With a refusal the figures are worked on the other UK bands; none of them is shown.
-  const scenario: UkIncomeScenario = refusal ? { ...chosen, region: "ENGLAND_NI_WALES" } : chosen;
+  const scenario: UkIncomeScenario = noRates ? { ...chosen, region: "ENGLAND_NI_WALES" } : chosen;
   const change = whatIfSacrificeChange(scenario, sacrifice);
   const nextBefore = whatIfGrossChange(scenario, TAX_TRAP_NEXT_POUNDS);
   const nextAfter = whatIfGrossChange(
     { ...scenario, pension: { method: "salary-sacrifice", amount: sacrifice } },
     TAX_TRAP_NEXT_POUNDS,
   );
+
+  const taxOverPay = Math.min(change.before.takeHome, change.after.takeHome) < 0;
+  const refusal = noRates ?? (taxOverPay ? { notice: TAX_OVER_PAY_NOTICE } : null);
 
   const headline = taxTrapHeadline(
     sacrifice,
@@ -329,7 +405,7 @@ export function taxTrapTool(input: TaxTrapToolInput): TaxTrapTool {
       calendarYear: kind === "provisional" ? year : context.calendarYear,
     },
     refusal,
-    inputs: { grossIncome, contribution, region: input.region },
+    inputs: { grossIncome, contribution, region: input.region, taxableBenefits, giftAid },
     maxContribution,
     sacrifice,
     change,
@@ -338,6 +414,16 @@ export function taxTrapTool(input: TaxTrapToolInput): TaxTrapTool {
     takeHome: headline.takeHome,
     taxAndNi: headline.taxAndNi,
     hasContribution: sacrifice > 0,
+    contributionSharePercent:
+      grossIncome > 0 ? Math.round((sacrifice * 1000) / grossIncome) / 10 : 0,
+    reach: taxTrapReach(
+      scenario,
+      change.before.adjustedNetIncome,
+      rules.ewni.personalAllowanceTaperStart,
+      maxContribution,
+    ),
+    giftAidGrossUp: rules.giftAidGrossUp,
+    pensionAnnualAllowance: rules.pensionAnnualAllowance,
     taperStart: rules.ewni.personalAllowanceTaperStart,
     taperEnd: rules.taperEnd,
     childcareOver: change.after.adjustedNetIncome > TAX_TRAP_CHILDCARE_LIMIT,

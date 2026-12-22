@@ -329,6 +329,43 @@ export const TAX_TRAP = {
   assumptionsHeading: "How this is worked out",
 } as const;
 
+/**
+ * Taxable benefits, Gift Aid and the contribution that brings adjusted net income to the taper
+ * start (22 December 2026). Web and the phone both read these; web's own `copy.ts` holds the rest.
+ * The share of pay always sits with the drop in take-home pay (advice policy R1), and nothing says
+ * what to do with either.
+ */
+export const TAX_TRAP_MORE = {
+  drawer: "Benefits and Gift Aid",
+  taxableBenefits: "Taxable benefits from work a year",
+  taxableBenefitsHelp:
+    "Such as a company car or medical cover. The taxable value is on a P11D, or on your payslip if the benefit is taxed through payroll.",
+  giftAid: "Gift Aid donations a year",
+  giftAidHelp: "The amount you paid.",
+  factShare: "Contribution as a share of pay",
+  reachContribution: "Pension contribution a year",
+  reachShare: "The same, as a share of pay before tax, rounded up",
+  reachTakeHome: "Reduction in take-home pay, compared with no contribution",
+  benefitsWorking:
+    "Taxable benefits are taxed with your pay and count towards adjusted net income. They are not cash, so take-home pay leaves them out. No National Insurance is worked out on them, though a few benefits do carry it.",
+} as const;
+
+/** The table's name, and its heading on the phone. `taperStart` is the engine's. */
+export const taxTrapReachTitle = (taperStart: number) =>
+  `Where adjusted net income is ${money(taperStart)}`;
+/** In place of the table: adjusted net income is at or below the line with no contribution. */
+export const taxTrapReachNotAbove = (ani: number, taperStart: number) =>
+  `With no pension contribution, adjusted net income is an estimated ${money(ani)}. That is not above ${money(taperStart)}.`;
+/** In place of the table: the contribution would be over what the calculator or the pay holds. */
+export const taxTrapReachOverLimit = (max: number, taperStart: number) =>
+  `A contribution of ${money(max)}, the most this calculator takes at this pay, leaves adjusted net income over ${money(taperStart)}.`;
+export const taxTrapAnnualAllowance = (allowance: number) =>
+  `The standard annual allowance for pension contributions is ${money(allowance)}. Employer contributions count towards it.`;
+export const taxTrapGiftAidWorking = (grossUp: number) => {
+  const each = formatCurrency(grossUp, undefined, { fractionDigits: 2 });
+  return `Each ${money(1)} you give with Gift Aid takes ${each} off adjusted net income. It also raises the income at which higher rates of tax start by ${each}. The donation itself is not taken off take-home pay. Gift Aid covers donations up to four times the tax you pay in the year.`;
+};
+
 /** The same as `TAX_TRAP_COPY.regionOptions`. */
 export const TAX_TRAP_REGIONS = {
   ENGLAND_NI_WALES: "England, Wales or N. Ireland",
