@@ -8,6 +8,7 @@ import { callResult } from "../../testing/call-result.js";
 import { connectTestClient } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
 import { getBudgetSummaryResult } from "./getBudgetSummary.js";
+import { getDebtOverviewResult } from "./getDebtOverview.js";
 import { getFinancialSnapshotResult } from "./getFinancialSnapshot.js";
 import { getRetirementPictureResult } from "./getRetirementPicture.js";
 import { listAccountsResult } from "./listAccounts.js";
@@ -442,5 +443,145 @@ describe("get_retirement_picture leaves out housing and a budget target whose se
     };
     // Food 300 + gym 40 = 340 x 12 = 4,080, plus the rent 10,932 = 15,012.
     expect((await picture(without("debt"), data)).result.targetYearlyIncomeGbp).toBe(15_012);
+  });
+});
+
+describe("balances stay behind the accounts (owner, 22 Dec 2026)", () => {
+  // The card's payment is saved; the loan's is estimated from its balance: 2.5% of 3,480 is 87.
+  const DEBTS: BuildContextPackInput = {
+    ...emptyUser,
+    accounts: [
+      {
+        id: "card",
+        name: "Card",
+        type: "Credit Card",
+        balance: -1234,
+        monthlyContribution: 77,
+        interestRate: 19.9,
+      },
+      { id: "loan", name: "Loan", type: "Loan", balance: -3480, interestRate: 7.5 },
+      { id: "cur", name: "Current", type: "Current", balance: -456 },
+      { id: "home", name: "Mortgage", type: "Mortgage", balance: -90_123 },
+      { id: "sl", name: "Student", type: "Student Loan", balance: -20_321 },
+    ],
+  };
+  const debts = (dataSets: ReadonlyArray<AiDataSet>, data = DEBTS) =>
+    call(getDebtOverviewResult, dataSets, "get_debt_overview", {}, data);
+
+  it("get_debt_overview gives every figure while the accounts are shared", async () => {
+    const { result } = await debts(["debt", "accounts"]);
+    expect(result.debts.map((d) => [d.balanceGbp, d.minimumPaymentGbp])).toEqual([
+      [1234, 77],
+      [3480, 87],
+    ]);
+    expect(result).toMatchObject({
+      // 1,234 + 3,480 + the 456 overdraft.
+      totalConsumerDebtGbp: 5170,
+      overdrawnGbp: 456,
+      mortgageGbp: 90_123,
+      studentLoanGbp: 20_321,
+    });
+    expect(result.weightedAprPct).not.toBeNull();
+    expect(result.debtFreeDateOnMinimums).not.toBeNull();
+  });
+
+  it("get_debt_overview keeps rates and saved payments, and nothing worked out from a balance", async () => {
+    const e = await debts(without("accounts"));
+    expect(e.result.debts.map((d) => [d.aprPct, d.minimumPaymentGbp, d.balanceGbp])).toEqual([
+      [19.9, 77, null],
+      [7.5, null, null],
+    ]);
+    expect(e.result).toMatchObject({
+      totalConsumerDebtGbp: null,
+      overdrawnGbp: null,
+      totalMinimumPaymentsGbp: null,
+      debtFreeDateOnMinimums: null,
+      weightedAprPct: null,
+      mortgageGbp: null,
+      studentLoanGbp: null,
+    });
+    expect(e.missing?.[0]?.why).toContain("Accounts and net worth");
+    expect(JSON.stringify(e)).not.toMatch(/1234|3480|5170|\b456\b|90123|20321|\b87\b/);
+  });
+
+  it("get_debt_overview keeps the total of minimum payments when all of them are saved", async () => {
+    const saved = { ...DEBTS, accounts: (DEBTS.accounts ?? []).filter((a) => a.id !== "loan") };
+    expect((await debts(without("accounts"), saved)).result.totalMinimumPaymentsGbp).toBe(77);
+  });
+
+  it("get_debt_overview keeps only the id of a paid-off-by month", async () => {
+    const h = await connectTestClient(
+      {
+        ...DEBTS,
+        savingsGoals: [
+          {
+            id: "g1",
+            accountId: "card",
+            targetAmount: null,
+            targetDate: "2030-06-01",
+            label: null,
+            updatedAt: "2026-12-01T00:00:00.000Z",
+          },
+        ],
+      },
+      { dataAccess: { dataSets: without("accounts"), showPersonalDetails: true } },
+    );
+    try {
+      const e = await callResult(getDebtOverviewResult, h, "get_debt_overview", {});
+      expect(e.result.payoffGoals).toHaveLength(1);
+      expect(e.result.payoffGoals[0]).toMatchObject({
+        id: expect.stringMatching(/^goal_/),
+        targetMonth: null,
+        status: null,
+        monthlyNeededGbp: null,
+        lines: [],
+      });
+      expect(JSON.stringify(e)).not.toContain("2030");
+    } finally {
+      await h.close();
+    }
+  });
+
+  it("get_retirement_picture leaves out the pot, its history and every estimate from it", async () => {
+    const data: BuildContextPackInput = {
+      ...LINKED,
+      ...PLAN_ONLY,
+      retirementPlan: {
+        ...PLAN_ONLY.retirementPlan,
+        target: { kind: "typed", yearlyAmount: 20_000 },
+        statePensionAge: 67,
+        statePensionAnnualForecastGbp: 11_000,
+      },
+      accountDetails: [{ accountId: "isa", month: 11, year: 2026, value: 4321 }],
+    };
+    const picture = (dataSets: ReadonlyArray<AiDataSet>) =>
+      call(getRetirementPictureResult, dataSets, "get_retirement_picture", {}, data);
+    const on = (await picture(AI_DATA_SETS)).result;
+    expect(on.currentCountedPotGbp).toBeGreaterThan(0);
+    expect(on.monthlySeries.length).toBeGreaterThan(0);
+    expect(on.projectedPotAtRetirementGbp).not.toBeNull();
+
+    const e = await picture(without("accounts"));
+    // Only the plan's own choices, the State Pension and the rent from the profile are left.
+    const { assumptions: _a, notes: _n, ...figures } = e.result;
+    const shown = Object.entries(figures).flatMap(([key, value]) => (value === null ? [] : [key]));
+    expect(new Set(shown)).toEqual(
+      new Set([
+        "currentAge",
+        "retirementAge",
+        "planToAge",
+        "monthlySeries",
+        "targetYearlyIncomeGbp",
+        "statePensionIncluded",
+        "statePensionAnnualGbp",
+        "statePensionAge",
+        "housingKind",
+        "housingAverageAnnualGbp",
+      ]),
+    );
+    expect(e.result.monthlySeries).toEqual([]);
+    expect(e.missing).toContainEqual(
+      notSharedMissing("accounts", "currentCountedPotGbp,monthlySeries,estimatedYearlyIncomeGbp"),
+    );
   });
 });

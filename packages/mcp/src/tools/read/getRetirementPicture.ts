@@ -42,7 +42,8 @@ const retirementFiguresSchema = {
   currentAge: z.number().nullable(),
   retirementAge: z.number().nullable(),
   planToAge: z.number().nullable(),
-  currentCountedPotGbp: z.number(),
+  /** Null, with every estimate built on it, while the user has not shared their accounts. */
+  currentCountedPotGbp: z.number().nullable(),
   /** Estimated yearly income before tax from the retirement age (the first year of retirement). */
   estimatedYearlyIncomeGbp: bandSchema.nullable(),
   /** The same first year after income tax: the headline figure the web page shows. */
@@ -143,6 +144,9 @@ const band = (b: RetirementGrowthBand<number> | null) =>
     ? null
     : { lower: round2(b.lower), middle: round2(b.middle), higher: round2(b.higher) };
 
+/** What goes with the pots while the accounts are not shared, as missing[] names it. */
+const POT_FIELDS = ["currentCountedPotGbp", "monthlySeries", "estimatedYearlyIncomeGbp"];
+
 /** Runs the saved plan through the shared engine builder, so the figures match the web page. */
 export async function runRetirementPlan(
   ctx: Parameters<typeof loadReadModel>[0],
@@ -220,12 +224,14 @@ export async function runRetirementPlan(
             : []),
         ]
       : [];
+  const potsShared = dataSetOn(ctx, "accounts");
   const isOff = (set: AiDataSet) => !dataSetOn(ctx, set);
   const housingHidden = housingSets.some(isOff);
   const targetHidden = targetSets.some(isOff);
   const notShared: Array<Missing> = [];
   for (const set of AI_DATA_SETS.filter(isOff)) {
     const fields = [
+      ...(set === "accounts" ? POT_FIELDS : []),
       ...(housingSets.includes(set) ? ["housingKind", "housingAverageAnnualGbp"] : []),
       ...(targetSets.includes(set) ? ["targetYearlyIncomeGbp"] : []),
     ];
@@ -234,9 +240,12 @@ export async function runRetirementPlan(
     }
   }
   const target = targetHidden ? null : (plan?.targetYearlyIncome ?? null);
+  // The pots are account balances ("Accounts and net worth"), so every estimate that draws on
+  // them goes while that set is off. The ages, target and State Pension are the plan's own.
+  const potBand = (b: RetirementGrowthBand<number> | null) => (potsShared ? band(b) : null);
   // The differences are income less the target, so they go with it.
   const targetBand = (b: RetirementGrowthBand<number> | null | undefined) =>
-    targetHidden ? null : band(b ?? null);
+    targetHidden ? null : potBand(b ?? null);
   if (plan?.targetYearlyIncome === null && !targetHidden) {
     missing.push(ASK.targetYearlyGbp);
   }
@@ -291,22 +300,24 @@ export async function runRetirementPlan(
     currentAge: built.currentAge,
     retirementAge: plan?.retirementAge ?? null,
     planToAge: plan?.planToAge ?? null,
-    currentCountedPotGbp,
-    estimatedYearlyIncomeGbp: band(plan?.estimatedYearlyIncomeGbp ?? null),
-    incomeBeforeStatePensionAgeGbp: band(
+    currentCountedPotGbp: potsShared ? currentCountedPotGbp : null,
+    estimatedYearlyIncomeGbp: potBand(plan?.estimatedYearlyIncomeGbp ?? null),
+    incomeBeforeStatePensionAgeGbp: potBand(
       plan?.estimatedYearlyIncomeBeforeStatePensionAgeGbp ?? null,
     ),
-    incomeFromStatePensionAgeGbp: band(plan?.estimatedYearlyIncomeFromStatePensionAgeGbp ?? null),
-    estimatedYearlyIncomeAfterTaxGbp: band(plan?.estimatedYearlyIncomeAfterTaxGbp ?? null),
-    estimatedIncomeTaxYearlyGbp: band(plan?.estimatedIncomeTaxYearlyGbp ?? null),
-    incomeBeforeStatePensionAgeAfterTaxGbp: band(
+    incomeFromStatePensionAgeGbp: potBand(
+      plan?.estimatedYearlyIncomeFromStatePensionAgeGbp ?? null,
+    ),
+    estimatedYearlyIncomeAfterTaxGbp: potBand(plan?.estimatedYearlyIncomeAfterTaxGbp ?? null),
+    estimatedIncomeTaxYearlyGbp: potBand(plan?.estimatedIncomeTaxYearlyGbp ?? null),
+    incomeBeforeStatePensionAgeAfterTaxGbp: potBand(
       plan?.estimatedYearlyIncomeBeforeStatePensionAgeAfterTaxGbp ?? null,
     ),
-    incomeFromStatePensionAgeAfterTaxGbp: band(
+    incomeFromStatePensionAgeAfterTaxGbp: potBand(
       plan?.estimatedYearlyIncomeFromStatePensionAgeAfterTaxGbp ?? null,
     ),
-    taxFreeLumpSumGbp: band(plan?.tax.taxFreeLumpSumGbp ?? null),
-    projectedPotAtRetirementGbp: band(plan?.projectedPotAtRetirementGbp ?? null),
+    taxFreeLumpSumGbp: potBand(plan?.tax.taxFreeLumpSumGbp ?? null),
+    projectedPotAtRetirementGbp: potBand(plan?.projectedPotAtRetirementGbp ?? null),
     targetYearlyIncomeGbp: target === null ? null : round2(target),
     differenceYearlyGbp: targetBand(plan?.differenceYearly),
     differenceBeforeStatePensionAgeGbp: targetBand(plan?.differenceBeforeStatePensionAgeYearly),
@@ -356,7 +367,7 @@ export const getRetirementPicture = defineFlumpTool({
   name: "get_retirement_picture",
   title: "Retirement plan estimate",
   description:
-    "Reads the user's saved retirement plan and estimates yearly retirement income in today's prices, before and after income tax, from counted accounts, saved housing details and the State Pension details the user gave, beside the user's own target. Returns income from the retirement age and, separately, from State Pension age. Never proposes a target or fills in an age: while the birth year, retirement age or plan-to age is missing, figures are null and missing lists what to ask. Includes the monthly counted-pots history.",
+    "Reads the user's saved retirement plan and estimates yearly retirement income in today's prices, before and after income tax, from counted accounts, saved housing details and the State Pension details the user gave, beside the user's own target. Returns income from the retirement age and, separately, from State Pension age. Never proposes a target or fills in an age: while the birth year, retirement age or plan-to age is missing, figures are null and missing lists what to ask. Includes the monthly counted-pots history. While the user has not shared Accounts and net worth, the pots, their history and every income estimate are left out.",
   input: {},
   result,
   maxTokens: 2000,
@@ -364,15 +375,16 @@ export const getRetirementPicture = defineFlumpTool({
     const run = await runRetirementPlan(ctx);
 
     const snapshotRows = toSnapshotRows(run.m.raw.accountDetails ?? []);
-    const monthlySeries = selectRetirementCountedSeries(run.counted, snapshotRows)
-      .slice(-12)
-      .map((pt) => ({
-        month: pt.month,
-        totalCountedGbp: round2(pt.totalCountedGbp),
-        hasCarriedForward: pt.hasCarriedForward,
-        changeFromPreviousGbp:
-          pt.changeFromPreviousGbp === null ? null : round2(pt.changeFromPreviousGbp),
-      }));
+    const series = dataSetOn(ctx, "accounts")
+      ? selectRetirementCountedSeries(run.counted, snapshotRows)
+      : [];
+    const monthlySeries = series.slice(-12).map((pt) => ({
+      month: pt.month,
+      totalCountedGbp: round2(pt.totalCountedGbp),
+      hasCarriedForward: pt.hasCarriedForward,
+      changeFromPreviousGbp:
+        pt.changeFromPreviousGbp === null ? null : round2(pt.changeFromPreviousGbp),
+    }));
 
     return {
       result: {

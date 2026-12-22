@@ -46,7 +46,7 @@ describe("<AiDataAccessCard />", () => {
     expect(screen.getByText("Debt details")).toBeDefined();
     expect(
       screen.getByText(
-        "Interest rates, minimum payments and when debts could be paid off. Balances are part of Accounts and net worth.",
+        "Interest rates and minimum payments. Balances and payoff dates also need Accounts and net worth.",
       ),
     ).toBeDefined();
     expect(detailsSwitch().checked).toBe(false);

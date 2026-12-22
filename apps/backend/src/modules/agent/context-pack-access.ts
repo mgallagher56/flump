@@ -168,6 +168,52 @@ function withoutBorrowingCost(
   };
 }
 
+/** What a debt keeps without its balance: which it is, its rate and any promotional deal. */
+const DEBT_FIELDS_WITHOUT_BALANCE: ReadonlySet<string> = new Set([
+  "id",
+  "name",
+  "debtType",
+  "type",
+  "apr",
+  "interestRateApr",
+  "aprKnown",
+  "promoAprExpiryDate",
+  "promotionalExpiryMonths",
+  "revertApr",
+  "minimumPaymentEstimated",
+]);
+/** The saved payment stays too; an estimated one is worked out from the balance. */
+const DEBT_MINIMUM_FIELDS: ReadonlySet<string> = new Set(["minimumPayment", "minimumPaymentGbp"]);
+
+/**
+ * The debts without their balances ("Accounts and net worth") or anything worked out from one: the
+ * totals, payoff dates, interest, estimated minimum payments and the payment a 0% deal needs. A
+ * debt field in neither list above is dropped (fail closed).
+ */
+function withoutDebtBalances(
+  debt: AiContextPackDto["debtSummary"],
+): AiContextPackDto["debtSummary"] {
+  return {
+    ...debt,
+    consumerDebts: debt.consumerDebts.map((item) =>
+      Object.fromEntries(
+        Object.entries(item).filter(
+          ([key]) =>
+            DEBT_FIELDS_WITHOUT_BALANCE.has(key) ||
+            (DEBT_MINIMUM_FIELDS.has(key) && item.minimumPaymentEstimated === false),
+        ),
+      ),
+    ),
+    totalStartingDebtGbp: 0,
+    monthlyMinimumsGbp: debt.monthlyMinimumsEstimated ? null : debt.monthlyMinimumsGbp,
+    debtFreeDate: null,
+    debtFreeDateUnknownReason: null,
+    totalInterestGbp: null,
+    avalancheVsSnowballComparison: null,
+    promoCliffAlerts: [],
+  };
+}
+
 /** A redacted pack, and the budget figures the Markdown must call "Not shared". */
 export interface RedactedContextPack {
   pack: AiContextPackDto;
@@ -183,6 +229,7 @@ export interface RedactedContextPack {
  * - the salary, and everything worked out from it (take-home pay in the budget, safe to spend,
  *   the salary tax, the student loan estimate and the Self Assessment estimate), goes unless
  *   "profile" is on, as the MCP tools null them;
+ * - a debt's balance, and what is worked out from it, goes with "accounts" (owner, 22 Dec 2026);
  * - what borrowing costs, on the accounts list too, goes with "debt";
  * - a budget line linked to a figure from another set goes with that set (`redactBudget`).
  *   `housing` says where the housing line's figure was read.
@@ -260,6 +307,9 @@ export function redactContextPack(
       avalancheVsSnowballComparison: null,
       promoCliffAlerts: [],
     };
+  }
+  if (on("debt") && !on("accounts")) {
+    out.debtSummary = withoutDebtBalances(out.debtSummary);
   }
   // The student loan estimate reads the salary (profile), the plan (profile) and the balance
   // (accounts), and is shown with the debts.

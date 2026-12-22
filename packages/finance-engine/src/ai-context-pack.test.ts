@@ -148,8 +148,11 @@ describe("FlumpAiContextPack Builder & Markdown Formatter", () => {
     expect(md).not.toContain("**Net worth:**");
     expect(md).not.toContain("**Breathing room:**");
     expect(md).not.toContain("ISA allowance used");
-    // The debts section is shared, so it reads exactly as in the full pack.
-    expect(debtsSection(md)).toBe(debtsSection(full));
+    // The debts section is shared, but its balances are the accounts' (owner, 22 Dec 2026).
+    expect(debtsSection(md)).toContain("- **Debt balance:** Not shared");
+    // With the accounts shared it reads exactly as in the full pack.
+    const withAccounts = formatAiContextPackMarkdown(pack, { leaveOut: ["budget", "isa"] });
+    expect(debtsSection(withAccounts)).toBe(debtsSection(full));
     expect(formatAiContextPackMarkdown(pack, { leaveOut: [] })).toBe(full);
   });
 

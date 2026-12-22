@@ -2564,7 +2564,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "openWorldHint": false,
       "readOnlyHint": true,
     },
-    "description": "The user's debts: each consumer debt with balance, APR and minimum payment, plus totals for overdrafts, mortgage and student loans, and the month the debts clear on minimum payments alone (debtFreeDateOnMinimums, the date the Debt page shows; null when an APR is not recorded). payoffGoals lists each paid-off-by month the user has set on a card, loan or mortgage, with the monthly payment it takes as the account page states it; stage_changes (kind debt_payoff_goal) proposes setting, changing or removing one. An unrecorded APR is reported as null with aprStatus unknown and a question in missing[]; it is never guessed. Minimum payments that are not recorded are estimated and flagged. No payoff schedules.",
+    "description": "The user's debts: each consumer debt with balance, APR and minimum payment, plus totals for overdrafts, mortgage and student loans, and the month the debts clear on minimum payments alone (debtFreeDateOnMinimums, the date the Debt page shows; null when an APR is not recorded). payoffGoals lists each paid-off-by month the user has set on a card, loan or mortgage, with the monthly payment it takes as the account page states it; stage_changes (kind debt_payoff_goal) proposes setting, changing or removing one. An unrecorded APR is reported as null with aprStatus unknown and a question in missing[]; it is never guessed. Minimum payments that are not recorded are estimated and flagged. No payoff schedules. While the user has not shared Accounts and net worth, balances, totals, payoff dates and anything worked out from a balance are null.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -2698,7 +2698,10 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                     "type": "string",
                   },
                   "balanceGbp": {
-                    "type": "number",
+                    "type": [
+                      "number",
+                      "null",
+                    ],
                   },
                   "id": {
                     "type": "string",
@@ -2707,7 +2710,10 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                     "type": "string",
                   },
                   "minimumPaymentGbp": {
-                    "type": "number",
+                    "type": [
+                      "number",
+                      "null",
+                    ],
                   },
                   "minimumPaymentStatus": {
                     "enum": [
@@ -2735,7 +2741,10 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
               "type": "array",
             },
             "mortgageGbp": {
-              "type": "number",
+              "type": [
+                "number",
+                "null",
+              ],
             },
             "notes": {
               "items": {
@@ -2744,7 +2753,10 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
               "type": "array",
             },
             "overdrawnGbp": {
-              "type": "number",
+              "type": [
+                "number",
+                "null",
+              ],
             },
             "payoffGoals": {
               "items": {
@@ -2793,18 +2805,28 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                     ],
                   },
                   "status": {
-                    "enum": [
-                      "plan",
-                      "paid-off",
-                      "no-date",
-                      "date-passed",
-                      "too-far",
-                      "no-apr",
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "plan",
+                          "paid-off",
+                          "no-date",
+                          "date-passed",
+                          "too-far",
+                          "no-apr",
+                        ],
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
                     ],
-                    "type": "string",
                   },
                   "targetMonth": {
-                    "type": "string",
+                    "type": [
+                      "string",
+                      "null",
+                    ],
                   },
                   "version": {
                     "type": "string",
@@ -2828,13 +2850,22 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
               "type": "array",
             },
             "studentLoanGbp": {
-              "type": "number",
+              "type": [
+                "number",
+                "null",
+              ],
             },
             "totalConsumerDebtGbp": {
-              "type": "number",
+              "type": [
+                "number",
+                "null",
+              ],
             },
             "totalMinimumPaymentsGbp": {
-              "type": "number",
+              "type": [
+                "number",
+                "null",
+              ],
             },
             "weightedAprPct": {
               "type": [
@@ -4254,7 +4285,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "openWorldHint": false,
       "readOnlyHint": true,
     },
-    "description": "Reads the user's saved retirement plan and estimates yearly retirement income in today's prices, before and after income tax, from counted accounts, saved housing details and the State Pension details the user gave, beside the user's own target. Returns income from the retirement age and, separately, from State Pension age. Never proposes a target or fills in an age: while the birth year, retirement age or plan-to age is missing, figures are null and missing lists what to ask. Includes the monthly counted-pots history.",
+    "description": "Reads the user's saved retirement plan and estimates yearly retirement income in today's prices, before and after income tax, from counted accounts, saved housing details and the State Pension details the user gave, beside the user's own target. Returns income from the retirement age and, separately, from State Pension age. Never proposes a target or fills in an age: while the birth year, retirement age or plan-to age is missing, figures are null and missing lists what to ask. Includes the monthly counted-pots history. While the user has not shared Accounts and net worth, the pots, their history and every income estimate are left out.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -4426,7 +4457,10 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
               ],
             },
             "currentCountedPotGbp": {
-              "type": "number",
+              "type": [
+                "number",
+                "null",
+              ],
             },
             "differenceBeforeStatePensionAgeAfterTaxGbp": {
               "anyOf": [

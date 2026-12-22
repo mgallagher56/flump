@@ -10,6 +10,7 @@ import {
 } from "@flump/finance-engine";
 import { moneyFormat } from "@flump/format";
 import { z } from "zod";
+import { dataSetOn, notSharedMissing } from "../../data-access.js";
 import { defineFlumpTool } from "../../define-tool.js";
 import { shortId, shortIdKey } from "../../short-ids.js";
 import { ASK_NO_ACCOUNTS, capMissing, loadReadModel, round2 } from "./common.js";
@@ -21,25 +22,27 @@ const result = z.object({
       id: z.string(),
       label: z.string(),
       type: z.string(),
-      balanceGbp: z.number(),
+      /** Null while the user has not shared their accounts, as is every figure built on it. */
+      balanceGbp: z.number().nullable(),
       aprPct: z.number().nullable(),
       aprStatus: z.enum(["known", "unknown"]),
-      minimumPaymentGbp: z.number(),
+      /** Null for an estimated minimum while balances are not shared: it is worked out from one. */
+      minimumPaymentGbp: z.number().nullable(),
       minimumPaymentStatus: z.enum(["stored", "estimated"]),
     }),
   ),
-  totalConsumerDebtGbp: z.number(),
-  overdrawnGbp: z.number(),
-  totalMinimumPaymentsGbp: z.number(),
+  totalConsumerDebtGbp: z.number().nullable(),
+  overdrawnGbp: z.number().nullable(),
+  totalMinimumPaymentsGbp: z.number().nullable(),
   /**
    * Month and year the consumer debts clear on minimum payments alone (no extra), as the Debt
    * page and the Dashboard show it. Null when there is no consumer debt, when any APR is not
-   * recorded, or when the minimums never clear the debt.
+   * recorded, when the minimums never clear the debt, or while balances are not shared.
    */
   debtFreeDateOnMinimums: z.string().nullable(),
   weightedAprPct: z.number().nullable(),
-  mortgageGbp: z.number(),
-  studentLoanGbp: z.number(),
+  mortgageGbp: z.number().nullable(),
+  studentLoanGbp: z.number().nullable(),
   /**
    * Each paid-off-by month the user has set on a credit card, loan or mortgage (one per debt),
    * with what it takes as the account page says it. Changed through stage_changes, kind
@@ -53,12 +56,14 @@ const result = z.object({
       /** The debt's short id (acc_...), as debts[].id and list_accounts give it. */
       accountId: z.string(),
       /** The month to have it paid off by, YYYY-MM. */
-      targetMonth: z.string(),
+      targetMonth: z.string().nullable(),
       /**
        * plan: worked out; paid-off: nothing is owed; date-passed: the month has passed; too-far:
        * more than 50 years ahead; no-apr: no interest rate saved, so not worked out.
        */
-      status: z.enum(["plan", "paid-off", "no-date", "date-passed", "too-far", "no-apr"]),
+      status: z
+        .enum(["plan", "paid-off", "no-date", "date-passed", "too-far", "no-apr"])
+        .nullable(),
       /** The monthly payment that clears the whole balance by then, rounded up to the pound. */
       monthlyNeededGbp: z.number().nullable(),
       /** Payments left up to and including the month. */
@@ -81,11 +86,23 @@ const pounds = (value: number) => moneyFormat(0).format(value);
 const monthOf = (m: { year: number; month: number }) =>
   `${m.year}-${String(m.month).padStart(2, "0")}`;
 
+/** The figures that go while the user has not shared their accounts, as missing[] names them. */
+const BALANCE_FIELDS = [
+  "debts.balanceGbp",
+  "totalConsumerDebtGbp",
+  "overdrawnGbp",
+  "debtFreeDateOnMinimums",
+  "weightedAprPct",
+  "mortgageGbp",
+  "studentLoanGbp",
+  "payoffGoals",
+];
+
 export const getDebtOverview = defineFlumpTool({
   name: "get_debt_overview",
   title: "Debt overview",
   description:
-    "The user's debts: each consumer debt with balance, APR and minimum payment, plus totals for overdrafts, mortgage and student loans, and the month the debts clear on minimum payments alone (debtFreeDateOnMinimums, the date the Debt page shows; null when an APR is not recorded). payoffGoals lists each paid-off-by month the user has set on a card, loan or mortgage, with the monthly payment it takes as the account page states it; stage_changes (kind debt_payoff_goal) proposes setting, changing or removing one. An unrecorded APR is reported as null with aprStatus unknown and a question in missing[]; it is never guessed. Minimum payments that are not recorded are estimated and flagged. No payoff schedules.",
+    "The user's debts: each consumer debt with balance, APR and minimum payment, plus totals for overdrafts, mortgage and student loans, and the month the debts clear on minimum payments alone (debtFreeDateOnMinimums, the date the Debt page shows; null when an APR is not recorded). payoffGoals lists each paid-off-by month the user has set on a card, loan or mortgage, with the monthly payment it takes as the account page states it; stage_changes (kind debt_payoff_goal) proposes setting, changing or removing one. An unrecorded APR is reported as null with aprStatus unknown and a question in missing[]; it is never guessed. Minimum payments that are not recorded are estimated and flagged. No payoff schedules. While the user has not shared Accounts and net worth, balances, totals, payoff dates and anything worked out from a balance are null.",
   input: {},
   result,
   maxTokens: 1500,
@@ -94,6 +111,9 @@ export const getDebtOverview = defineFlumpTool({
       loadReadModel(ctx),
       ctx.dataProvider.getSavingsGoals(ctx.token.userId),
     ]);
+    // Balances are "Accounts and net worth". While that set is off, every figure worked out from
+    // one goes with it; rates and saved minimum payments stay.
+    const balancesShared = dataSetOn(ctx, "accounts");
     const items = m.snapshot.toDebtItems();
     const byId = new Map(m.accounts.map((a) => [a.id, a]));
     const aprMissing: Array<Missing> = [];
@@ -125,6 +145,9 @@ export const getDebtOverview = defineFlumpTool({
     });
 
     const missing: Array<Missing> = [
+      ...(!balancesShared && m.accounts.length > 0
+        ? [notSharedMissing("accounts", BALANCE_FIELDS.join(","))]
+        : []),
       ...(m.accounts.length === 0 ? [ASK_NO_ACCOUNTS] : []),
       ...capMissing(aprMissing, {
         field: "debts.aprPct",
@@ -153,7 +176,7 @@ export const getDebtOverview = defineFlumpTool({
             `Some minimum payments are estimates: the greater of ${pounds(25)} or 2.5% of the balance.`,
           ]
         : []),
-      ...(summary?.debtFreeDate === null
+      ...(balancesShared && summary?.debtFreeDate === null
         ? [
             "debtFreeDateOnMinimums is null because an APR is not recorded or the minimum payments do not clear the debt.",
           ]
@@ -199,6 +222,42 @@ export const getDebtOverview = defineFlumpTool({
       ];
     });
 
+    if (!balancesShared) {
+      return {
+        result: {
+          debts: debts.map((d) => ({
+            ...d,
+            balanceGbp: null,
+            minimumPaymentGbp: d.minimumPaymentStatus === "estimated" ? null : d.minimumPaymentGbp,
+          })),
+          totalConsumerDebtGbp: null,
+          overdrawnGbp: null,
+          totalMinimumPaymentsGbp: hasEstimated ? null : m.picture.debt.monthlyMinimums,
+          debtFreeDateOnMinimums: null,
+          weightedAprPct: null,
+          mortgageGbp: null,
+          studentLoanGbp: null,
+          // The ids stay, so the user can still ask for a goal to be changed or removed.
+          payoffGoals: payoffGoals.map(({ id, version, accountId }) => ({
+            id,
+            version,
+            accountId,
+            targetMonth: null,
+            status: null,
+            monthlyNeededGbp: null,
+            months: null,
+            interestGbp: null,
+            extraNeededGbp: null,
+            savedPaymentClearsBy: null,
+            lines: [],
+          })),
+          notes,
+        },
+        provenance: { debts: "account_balances", payoffGoals: "account_goals" },
+        missing,
+        notice: MCP_NOTICE,
+      };
+    }
     return {
       result: {
         debts,
