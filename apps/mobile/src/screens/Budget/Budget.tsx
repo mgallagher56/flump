@@ -1,6 +1,7 @@
 import {
   BREATHING_ROOM,
   BUDGET,
+  budgetDatesText,
   CATEGORIES,
   deleteMessage,
   deleteTitle,
@@ -18,14 +19,17 @@ import {
   safeToSpendLine,
 } from "@flump/copy/budget";
 import {
+  budgetAmountInMonth,
   breathingRoomPhrase,
   clampRunwayCut,
   clampRunwayLump,
   describeBreathingRoom,
   isFigureKnown,
+  listedEntryDates,
   runwayIllustration,
+  sortedAmountChanges,
 } from "@flump/finance-engine/budget";
-import type { RunwayScenarioInputs } from "@flump/finance-engine/budget";
+import type { BudgetDatesValues, RunwayScenarioInputs } from "@flump/finance-engine/budget";
 import { missingWizardCommonItems } from "@flump/finance-engine/budget";
 import * as Crypto from "expo-crypto";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -48,6 +52,7 @@ import { Button } from "../../components/Button/Button";
 import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/CollapsibleDrawer";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
 import { CurrencyInput } from "../../components/CurrencyInput/CurrencyInput";
+import { DatedBudgetLines } from "../../components/DatedBudgetLines/DatedBudgetLines";
 import { DebtHelpLink } from "../../components/DebtHelpLink/DebtHelpLink";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
@@ -71,6 +76,7 @@ import { useUkRules } from "../../country/ukRules";
 import { useBudgetEntriesQuery, useBudgetWrites } from "../../data/budget";
 import type { AppBudgetEntry, BudgetWriteResult } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
+import { useFeatures } from "../../data/features";
 import { isLocalRow } from "../../data/outbox";
 import { useOutboxContext, useWaitingRows } from "../../data/OutboxProvider";
 import { useChecklistMutations } from "../../data/profile";
@@ -82,9 +88,13 @@ import {
   editableRow,
   editorSections,
 } from "../../features/budget/budgetModel";
+import { useAddOwnEntry } from "../../features/budget/useAddOwnEntry";
 import { useBudgetData } from "../../features/budget/useBudgetData";
-import type { BudgetDataState, BudgetPageState } from "../../features/budget/useBudgetData";
-import { wizardHousingPayment } from "../../features/budget/wizardHousing";
+import type {
+  BudgetDataState,
+  BudgetPageRow,
+  BudgetPageState,
+} from "../../features/budget/useBudgetData";
 import { usePageActions } from "../../navigation/pageActions";
 import { ShellContext } from "../../navigation/shell";
 import type { WebLink } from "../../navigation/shell";
@@ -330,7 +340,7 @@ function Ready({
   onAddHandled?: () => void;
 }) {
   const { page, saved, housingStatus, customCategories } = data;
-  const writes = useBudgetWrites();
+  const addOwnEntry = useAddOwnEntry(page);
   // Saved figures shown offline (E12 S7): no Edit budget, no editor and no Breathing room
   // switches, since each writes; the notice above already says changes need a connection. Read
   // softly: tests render no shell. The what-if zone stays, as it sends nothing. A sheet already
@@ -342,6 +352,9 @@ function Ready({
   const savesLater = shellOffline && keepsEdits;
   const offline = shellOffline && !keepsEdits;
   const waiting = useWaitingRows();
+  // Setting dates is behind its own area; dates already saved count and show whether it is on.
+  // Never read (null) is off here: the server refuses new dates while the area is closed.
+  const canSetDates = useFeatures({ enabled: !shellOffline })?.includes("budgetDates") === true;
   const [chosenView, setView] = useState<PageView>("budget");
   const view =
     offline || (shellOffline && (chosenView === "wizardSetup" || chosenView === "wizardAdd"))
@@ -365,7 +378,7 @@ function Ready({
   const addSuggested: BudgetSetupWizardProps["onAddEntry"] = (
     { category, name, amount, frequency, isIncome, isEssential, linkKind },
     key,
-  ) => writes.add({ category, name, amount, frequency, isIncome, isEssential, linkKind }, key);
+  ) => addOwnEntry({ category, name, amount, frequency, isIncome, isEssential, linkKind }, key);
   const missingCommon = missingWizardCommonItems(savedRows, ukRules).length > 0;
   // Web's header button "Add common budget items" (only while some common item is missing, never
   // offline) is the page's own action in the quick actions plus menu ("On this page").
@@ -442,7 +455,7 @@ function Ready({
           mode={view === "wizardSetup" ? "setup" : "add"}
           ukRules={ukRules}
           entries={savedRows}
-          housingPayment={wizardHousingPayment(page.rows)}
+          housingPayment={page.housingPayment}
           onAddEntry={addSuggested}
           onComplete={() => {
             // As web's: the checklist step is marked, and a failed mark changes nothing here.
@@ -499,7 +512,11 @@ function Ready({
                 id: entry.id,
                 name: entry.name,
                 figure,
-                source: withNotSent(linkedSourceText(source), waiting.has(entry.id)),
+                source: rowNote(
+                  linkedSourceText(source),
+                  datesNote(entry, saved, page),
+                  waiting.has(entry.id),
+                ),
               })),
             }))}
             metaFor={(c) => (c === "housing" ? housingTenureLabel(housingStatus) : undefined)}
@@ -507,6 +524,12 @@ function Ready({
               c === "housing" && housingStatus === "mortgage" ? onOpenMortgage : undefined
             }
             onEditBudget={offline ? undefined : () => setView("editing")}
+          />
+          <DatedBudgetLines
+            changes={page.changesAhead}
+            upcoming={page.upcoming}
+            ended={page.ended}
+            month={page.month}
           />
           <BreathingRoom
             figure={isFigureKnown(page.monthsOfCover) ? page.monthsOfCover.value : null}
@@ -536,10 +559,12 @@ function Ready({
       {ukRules ? <DebtHelpLink /> : null}
       {/* Kept open when the connection drops, so what was typed is not lost; Save waits for it. */}
       <EntrySheet
+        page={page}
+        canSetDates={canSetDates}
         sheet={sheet}
         offline={offline}
         savesLater={savesLater}
-        categories={categoryChoices(page.rows, customCategories)}
+        categories={categoryChoices(page.rowsEveryMonth, customCategories)}
         onClose={() => setSheet(null)}
         onDone={(message) => {
           setSheet(null);
@@ -692,31 +717,35 @@ function Editor({
   const { page, saved, customCategories } = data;
   // Taken once on opening, so a section never jumps while it is being filled in (web's rule).
   const [order] = useState(() =>
-    editorSections(page.rows, customCategories).map((s) => s.category),
+    editorSections(page.rowsEveryMonth, customCategories).map((s) => s.category),
   );
   const sections = useMemo((): Array<EditorSectionView> => {
-    const now = editorSections(page.rows, customCategories);
+    const now = editorSections(page.rowsEveryMonth, customCategories);
     const byCategory = new Map(now.map((s) => [s.category, s]));
     const categories = Array.from(new Set([...order, ...now.map((s) => s.category)]));
     return categories.map((category) => ({
       category,
       rows: (byCategory.get(category)?.rows ?? []).map((row) => {
         const own = editableRow(row, saved);
+        const linked = "linked" in row && row.linked ? row.linked : null;
         const notSet = "notSet" in row && row.notSet === true;
+        const typed = linked ? null : saved.get(row.id);
         return {
           id: row.id,
           name: row.name,
-          // A saved row shows its amount as typed; a linked line its monthly figure, or Not set.
-          amount: notSet ? null : own ? own.amount : row.amount,
+          // A saved row shows the amount in force as typed; a linked line its monthly figure, or
+          // Not set.
+          amount: notSet ? null : typed ? budgetAmountInMonth(typed, page.month) : row.amount,
           frequency: own ? own.frequency : row.frequency,
           editable: own !== null,
-          note: withNotSent(
-            "linked" in row && row.linked
+          note: rowNote(
+            linked
               ? linkedSourceText(
                   page.categories.flatMap((c) => c.entries).find((e) => e.entry.id === row.id)
                     ?.source ?? null,
                 )
-              : undefined,
+              : null,
+            datesNote(row, saved, page),
             waiting.has(row.id),
           ),
         };
@@ -763,6 +792,8 @@ function useReduceMotion(): boolean {
 
 /** The add and edit form in a native sheet, with the delete confirmation. */
 function EntrySheet({
+  page,
+  canSetDates,
   sheet,
   offline,
   savesLater,
@@ -770,6 +801,9 @@ function EntrySheet({
   onClose,
   onDone,
 }: {
+  page: BudgetPageState;
+  /** The dates area is open to this person. */
+  canSetDates: boolean;
   sheet: Sheet;
   /** The connection dropped: the form stays with what was typed, and nothing is sent. */
   offline: boolean;
@@ -780,6 +814,7 @@ function EntrySheet({
   onDone: (message: string) => void;
 }) {
   const writes = useBudgetWrites();
+  const addOwnEntry = useAddOwnEntry(page);
   const reduceMotion = useReduceMotion();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -821,6 +856,7 @@ function EntrySheet({
         isIncome,
         isEssential: isIncome ? true : values.isEssential,
         ownership: "sole" as const,
+        ...addedDates(values.dates),
       };
       // The same entry tried again keeps its key, so an add that landed but timed out is not made
       // twice; a changed entry is a new add with a new key (the backend refuses a key reused for a
@@ -834,7 +870,7 @@ function EntrySheet({
             ? last.key
             : Crypto.randomUUID();
       lastAdd.current = { sheet: sheetKey, body, key };
-      const result = await writes.add(entry, key);
+      const result = await addOwnEntry(entry, key);
       finish(result, EDITOR.addFailed, EDITOR.saved);
       return;
     }
@@ -850,6 +886,7 @@ function EntrySheet({
       category: values.category,
       isEssential: stillIncome ? true : values.isEssential,
       ...(stillIncome !== wasIncome && { isIncome: stillIncome }),
+      ...(JSON.stringify(values.dates) !== JSON.stringify(savedDates(sheet.row)) && values.dates),
     });
     finish(result, EDITOR.saveFailed, EDITOR.saved);
   };
@@ -881,6 +918,7 @@ function EntrySheet({
           frequency: sheet.row.frequency,
           category: sheet.row.category,
           isEssential: sheet.row.isEssential === true,
+          dates: savedDates(sheet.row),
         };
 
   return (
@@ -896,6 +934,8 @@ function EntrySheet({
             key={sheetKey}
             mode={sheet.mode}
             initial={initial}
+            month={page.month}
+            canSetDates={canSetDates}
             categories={categories}
             saving={saving}
             error={error}
@@ -905,6 +945,7 @@ function EntrySheet({
             onTry={() => setError(null)}
             checkAmount={budgetAmountProblem}
             onInvalid={() => sheetScroll.current?.scrollToTop()}
+            onStep={() => sheetScroll.current?.scrollToTop()}
             onCancel={onClose}
             // Offline a delete still needs a connection, except of a row added offline and not
             // sent yet, which is then simply not sent.
@@ -919,7 +960,11 @@ function EntrySheet({
               // Confirmed after the connection drops, it closes and sends nothing.
               visible={confirming}
               title={deleteTitle(sheet.row.name ?? "")}
-              message={deleteMessage(sheet.row.name ?? "", sheet.row.amount, sheet.row.frequency)}
+              message={deleteMessage(
+                sheet.row.name ?? "",
+                budgetAmountInMonth(sheet.row, page.month),
+                sheet.row.frequency,
+              )}
               confirmLabel={EDITOR.deleteEntry}
               onConfirm={() => void remove()}
               onCancel={() => setConfirming(false)}
@@ -1080,7 +1125,39 @@ function Runway({ page }: { page: BudgetPageState }) {
   );
 }
 
-/** A row's note with "Not sent yet" after it while a change to it is kept on this phone. */
-function withNotSent(note: string | undefined | null, waiting: boolean): string | undefined {
+/** Under an entry's name: where a linked figure comes from, its dates, and "Not sent yet". */
+function rowNote(
+  source: string | null | undefined,
+  dates: string | undefined,
+  waiting: boolean,
+): string | undefined {
+  const note = source && dates ? `${source}. ${dates}` : source || dates;
   return rowNotes([note, waiting ? OFFLINE_EDITS.notSent : null]) ?? undefined;
+}
+
+/** A listed entry's dates in words, read from its saved row, which holds the later amounts. */
+function datesNote(
+  row: BudgetPageRow,
+  saved: ReadonlyMap<string, AppBudgetEntry>,
+  page: BudgetPageState,
+): string | undefined {
+  return budgetDatesText(listedEntryDates(row, saved.get(row.id)), page.month);
+}
+
+/** A saved row's dates, every part said. */
+function savedDates(row: AppBudgetEntry): BudgetDatesValues {
+  return {
+    startMonth: row.startMonth ?? null,
+    endMonth: row.endMonth ?? null,
+    amountChanges: sortedAmountChanges(row.amountChanges ?? []),
+  };
+}
+
+/** The dates of a new entry: only the ones it has, so an entry with none sends none. */
+function addedDates({ startMonth, endMonth, amountChanges }: BudgetDatesValues) {
+  return {
+    ...(startMonth ? { startMonth } : null),
+    ...(endMonth ? { endMonth } : null),
+    ...(amountChanges.length > 0 ? { amountChanges } : null),
+  };
 }

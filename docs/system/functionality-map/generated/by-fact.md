@@ -391,6 +391,7 @@
 | `budget-entries` | `mobile.mobile-budget.breathing-room` | mobile/mobile-budget | `/budget` |
 | `budget-entries` | `mobile.mobile-budget.category-list` | mobile/mobile-budget | `/budget` |
 | `budget-entries` | `mobile.mobile-budget.child-costs` | mobile/mobile-budget | `/budget` |
+| `budget-entries` | `mobile.mobile-budget.dated-lines` | mobile/mobile-budget | `/budget` |
 | `budget-entries` | `mobile.mobile-budget.editor` | mobile/mobile-budget | `/budget` |
 | `budget-entries` | `mobile.mobile-budget.entry-form` | mobile/mobile-budget | `/budget` |
 | `budget-entries` | `mobile.mobile-budget.overview` | mobile/mobile-budget | `/budget` |
@@ -424,6 +425,8 @@
 | `budget-entries` | `web.retirement.hero` | web/retirement | `/app/retirement` |
 | `budget-entries` | `web.retirement.plan-details` | web/retirement | `/app/retirement` |
 | `budget-entries` | `web.savings.breathing-room-line` | web/savings | `/app/savings` |
+| `budget-entry-dates` | `mobile.mobile-budget.dated-lines` | mobile/mobile-budget | `/budget` |
+| `budget-entry-dates` | `mobile.mobile-budget.entry-dates` | mobile/mobile-budget | `/budget` |
 | `budget-entry-dates` | `web.budget.dated-lines` | web/budget | `/app/budget` |
 | `budget-entry-dates` | `web.budget.entry-dates` | web/budget | `/app/budget` |
 | `budget-entry-link-account` | `mobile.mobile-budget.category-list` | mobile/mobile-budget | `/budget` |
@@ -1052,6 +1055,7 @@
 | `isa-allowance-used` | `mobile.mobile-more-page.savings-hero-and-kpis` | mobile/mobile-more-page | `/page/:key` |
 | `isa-allowance-used` | `mobile.mobile-savings.hero-and-kpis` | mobile/mobile-savings | `/savings` |
 | `isa-allowance-used` | `web.savings.hero-and-kpis` | web/savings | `/app/savings` |
+| `left-over` | `mobile.mobile-budget.dated-lines` | mobile/mobile-budget | `/budget` |
 | `left-over` | `mobile.mobile-budget.overview` | mobile/mobile-budget | `/budget` |
 | `left-over` | `mobile.mobile-debt.scenario-zone` | mobile/mobile-debt | `/debt` |
 | `left-over` | `mobile.mobile-more-page.debt-scenario-zone` | mobile/mobile-more-page | `/page/:key` |

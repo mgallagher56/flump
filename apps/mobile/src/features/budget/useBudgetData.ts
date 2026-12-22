@@ -19,7 +19,7 @@ import { useCheckInData } from "../check-in/useCheckInData";
 /** The page the engine builds from the rows, as `selectBudgetPageFromRows` returns it. */
 export type BudgetPageState = ReturnType<typeof selectBudgetPageFromRows>;
 /** One entry the page lists: a saved row, or a linked line the engine made. */
-export type BudgetPageRow = BudgetPageState["rows"][number];
+export type BudgetPageRow = BudgetPageState["rowsEveryMonth"][number];
 
 export type BudgetDataState =
   | { status: "loading" }

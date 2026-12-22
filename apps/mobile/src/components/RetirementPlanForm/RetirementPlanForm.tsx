@@ -272,19 +272,25 @@ export function RetirementPlanForm({
                         {amountText}
                       </Text>
                     </View>
-                    <OptionList
-                      variant="segmented"
-                      label={line.name}
-                      labelHidden
-                      options={lineOptions}
-                      value={choice}
-                      onChange={(next) => {
-                        if (next === "continues" || next === "stops") {
-                          toggleLineStatus(line.id, next);
-                        }
-                      }}
-                      testID={`${testID}-budget-line-status-${line.id}`}
-                    />
+                    {line.endsByRetirement ? (
+                      <Text textStyle="body.sm" color="secondary">
+                        {PLAN_DETAILS.endsByRetirement}
+                      </Text>
+                    ) : (
+                      <OptionList
+                        variant="segmented"
+                        label={line.name}
+                        labelHidden
+                        options={lineOptions}
+                        value={choice}
+                        onChange={(next) => {
+                          if (next === "continues" || next === "stops") {
+                            toggleLineStatus(line.id, next);
+                          }
+                        }}
+                        testID={`${testID}-budget-line-status-${line.id}`}
+                      />
+                    )}
                   </View>
                 );
               })

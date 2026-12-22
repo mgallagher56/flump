@@ -33,6 +33,7 @@ export {
   type BudgetMonth,
   isBudgetMonth,
   MAX_BUDGET_AMOUNT_CHANGES,
+  sortedAmountChanges,
 } from "./budget-dates.js";
 export {
   type BudgetChangeDraft,

@@ -3,7 +3,7 @@ app: mobile
 route: /budget
 title: Your budget
 auth: required
-purpose: The Budget tab (E12 S10, S15), as web's Budget page for the same rows. The line under the title, the rates banner, what is left over each month with safe to spend, money in, going out (spending only) and saved each month when the budget has savings (each with its working), where the money goes, Breathing room with the switches that set which entries are essential, the what-if zone (nothing in it is saved or sent) and the debt help line. Edit budget opens the editor in place, where the person's own sole, unlinked entries are added, changed and deleted in a sheet; a mortgage holder's housing row opens the app's Mortgage page; Add common budget items (and ?setup=common from setup's Finish) opens the setup wizard, which adds the common entries the budget lacks with empty amounts and then opens the editor. The wizard and the editor's foot both hold Costs for children, a closed group that adds childcare, uniform and the like one at a time under Children. Linked and joint entries, categories and housing, and Add your salary, still open the website. Restored offline it shows the saved figures with their age; the editor still adds and changes the person's own entries, kept sealed on the phone, marked "Not sent yet" and sent in order once Flump answers (11 December 2026); an entry added offline can be deleted, other deletes and the wizard need a connection. A change also made on another device is merged field by field, and only the same field changed both ways shows in "Changes to check" above the page, online too, with both values. Signed in, its page help sheet ends with "Ask about this page" (web's two preset AI ideas questions about the budget's own figures, the consent step, the answer with its fixed footer, the limit and the offline line) only while the ask rollout flag, Off by default, and the budget area are on. A question is answered only while every data set its figures come from is on in "What AI can use" (the budget, and the pay, housing, accounts or debts its linked lines read); the server checks before every AI call and before an answer is shown.
+purpose: The Budget tab (E12 S10, S15), as web's Budget page for the same rows. The line under the title, the rates banner, what is left over each month with safe to spend, money in, going out (spending only) and saved each month when the budget has savings (each with its working), where the money goes, Breathing room with the switches that set which entries are essential, the what-if zone (nothing in it is saved or sent) and the debt help line. Edit budget opens the editor in place, where the person's own sole, unlinked entries are added, changed and deleted in a sheet; an entry can be given a first month, a last month and later amounts in its sheet (setting new dates only while the budgetDates rollout flag, Off by default, is on; saved dates always count, show and can be removed), so the page counts this month's entries at this month's amounts and lists what changes over the next 12 months, the entries yet to start and those that have ended; adding income or housing keeps the line read from a saved figure beside it; a mortgage holder's housing row opens the app's Mortgage page; Add common budget items (and ?setup=common from setup's Finish) opens the setup wizard, which adds the common entries the budget lacks with empty amounts and then opens the editor. The wizard and the editor's foot both hold Costs for children, a closed group that adds childcare, uniform and the like one at a time under Children. Linked and joint entries, categories and housing, and Add your salary, still open the website. Restored offline it shows the saved figures with their age; the editor still adds and changes the person's own entries, kept sealed on the phone, marked "Not sent yet" and sent in order once Flump answers (11 December 2026); an entry added offline can be deleted, other deletes and the wizard need a connection. A change also made on another device is merged field by field, and only the same field changed both ways shows in "Changes to check" above the page, online too, with both values. Signed in, its page help sheet ends with "Ask about this page" (web's two preset AI ideas questions about the budget's own figures, the consent step, the answer with its fixed footer, the limit and the offline line) only while the ask rollout flag, Off by default, and the budget area are on. A question is answered only while every data set its figures come from is on in "What AI can use" (the budget, and the pay, housing, accounts or debts its linked lines read); the server checks before every AI call and before an answer is shown.
 route_file: apps/mobile/app/(app)/(tabs)/budget.tsx
 
 sections:
@@ -38,6 +38,14 @@ sections:
       - budget-entry-link-kind
       - budget-entry-link-account
 
+  - id: dated-lines
+    component: apps/mobile/src/components/DatedBudgetLines/DatedBudgetLines.tsx
+    facts_read:
+      - budget-entries
+      - budget-entry-dates
+    figures_shown:
+      - left-over
+
   - id: setup-wizard
     component: apps/mobile/src/components/BudgetSetupWizard/BudgetSetupWizard.tsx
     facts_read:
@@ -60,6 +68,11 @@ sections:
     facts_read:
       - budget-entries
       - custom-budget-categories
+
+  - id: entry-dates
+    component: apps/mobile/src/components/BudgetDatesForm/BudgetDatesForm.tsx
+    facts_read:
+      - budget-entry-dates
 
   - id: breathing-room
     component: apps/mobile/src/components/BreathingRoom/BreathingRoom.tsx

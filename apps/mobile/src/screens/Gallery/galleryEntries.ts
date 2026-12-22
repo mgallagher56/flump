@@ -25,10 +25,14 @@ import { BtlOverview } from "../../components/BtlOverview/BtlOverview";
 import { btlOverviewStates } from "../../components/BtlOverview/BtlOverview.states";
 import { BudgetCategoryList } from "../../components/BudgetCategoryList/BudgetCategoryList";
 import { budgetCategoryListStates } from "../../components/BudgetCategoryList/BudgetCategoryList.states";
+import { BudgetDatesForm } from "../../components/BudgetDatesForm/BudgetDatesForm";
+import { budgetDatesFormStates } from "../../components/BudgetDatesForm/BudgetDatesForm.states";
 import { BudgetEditor } from "../../components/BudgetEditor/BudgetEditor";
 import { budgetEditorStates } from "../../components/BudgetEditor/BudgetEditor.states";
 import { BudgetEntryForm } from "../../components/BudgetEntryForm/BudgetEntryForm";
 import { budgetEntryFormStates } from "../../components/BudgetEntryForm/BudgetEntryForm.states";
+import { BudgetMonthField } from "../../components/BudgetMonthField/BudgetMonthField";
+import { budgetMonthFieldStates } from "../../components/BudgetMonthField/BudgetMonthField.states";
 import { BudgetSetupWizard } from "../../components/BudgetSetupWizard/BudgetSetupWizard";
 import { budgetSetupWizardStates } from "../../components/BudgetSetupWizard/BudgetSetupWizard.states";
 import { BusinessDetailsSheet } from "../../components/BusinessDetailsSheet/BusinessDetailsSheet";
@@ -65,6 +69,8 @@ import { CurrencyInput } from "../../components/CurrencyInput/CurrencyInput";
 import { currencyInputStates } from "../../components/CurrencyInput/CurrencyInput.states";
 import { DataList } from "../../components/DataList/DataList";
 import { dataListStates } from "../../components/DataList/DataList.states";
+import { DatedBudgetLines } from "../../components/DatedBudgetLines/DatedBudgetLines";
+import { datedBudgetLinesStates } from "../../components/DatedBudgetLines/DatedBudgetLines.states";
 import { DateField } from "../../components/DateField/DateField";
 import { dateFieldStates } from "../../components/DateField/DateField.states";
 import { DebtHelpLink } from "../../components/DebtHelpLink/DebtHelpLink";
@@ -771,6 +777,9 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("BudgetEntryForm", BudgetEntryForm, budgetEntryFormStates),
   entry("BudgetEditor", BudgetEditor, budgetEditorStates),
   entry("ChildCosts", ChildCosts, childCostsStates),
+  entry("BudgetMonthField", BudgetMonthField, budgetMonthFieldStates),
+  entry("BudgetDatesForm", BudgetDatesForm, budgetDatesFormStates),
+  entry("DatedBudgetLines", DatedBudgetLines, datedBudgetLinesStates),
   entry("DebtList", DebtList, debtListStates),
   entry("PayExtraTool", PayExtraTool, payExtraToolStates),
   entry("MortgageDetails", MortgageDetails, mortgageDetailsStates),

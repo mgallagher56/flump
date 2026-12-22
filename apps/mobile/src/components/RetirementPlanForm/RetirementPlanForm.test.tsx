@@ -204,6 +204,23 @@ describe("RetirementPlanForm", () => {
     );
   });
 
+  it("a line that ends by the year they retire says it stops, with nothing to choose", async () => {
+    const state = retirementPlanFormStates.budgetTarget;
+    const { ui } = renderForm({
+      ...state,
+      budgetLines: state.budgetLines.map((row, index) =>
+        index === 0 ? { ...row, line: { ...row.line, endsByRetirement: true } } : row,
+      ),
+    });
+    await render(ui());
+    expect(screen.getByText(PLAN_DETAILS.endsByRetirement)).toBeOnTheScreen();
+    expect(
+      screen.queryByTestId(
+        "retirement-plan-form-budget-line-status-11111111-1111-4111-8111-111111111111",
+      ),
+    ).toBeNull();
+  });
+
   it("opens the accounts drawer and toggles counted accounts into excludedAccountIds", async () => {
     const { onSave, ui } = renderForm();
     await render(ui());

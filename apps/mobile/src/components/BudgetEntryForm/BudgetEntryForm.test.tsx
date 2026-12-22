@@ -1,3 +1,4 @@
+import { NO_BUDGET_DATES } from "@flump/finance-engine/budget";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
@@ -13,6 +14,8 @@ const draw = (props: BudgetEntryFormProps) =>
       <BudgetEntryForm {...props} />
     </ThemeProvider>,
   );
+
+const amountBox = () => screen.getByLabelText(/^Amount/);
 
 /** The account forms' check, as the Budget screen gives it. */
 const accountsCheck = (value: number | null, text: string) => {
@@ -70,6 +73,7 @@ describe("BudgetEntryForm", () => {
       frequency: "annual",
       category: "bills",
       isEssential: true,
+      dates: NO_BUDGET_DATES,
     });
   });
 
@@ -161,6 +165,7 @@ describe("BudgetEntryForm", () => {
       frequency: "monthly",
       category: "expenses",
       isEssential: false,
+      dates: NO_BUDGET_DATES,
     });
     await user.press(screen.getByRole("button", { name: "Delete entry" }));
     expect(onDelete).toHaveBeenCalledTimes(1);
@@ -199,6 +204,49 @@ describe("BudgetEntryForm", () => {
     await user.press(screen.getByRole("radio", { name: /Expenses/ }));
     expect(essential).toBeChecked();
     expect(screen.getByRole("radio", { name: /Bills/ })).toBeChecked();
+  });
+
+  it("an amount typed before the dates are changed is the one in force, and both are saved", async () => {
+    const onSave = jest.fn();
+    const onStep = jest.fn();
+    await draw({ ...budgetEntryFormStates.dated, onSave, onStep });
+    const user = userEvent.setup();
+    // £650 is the entry's own; £700 has counted since September.
+    expect(amountBox().props.value).toBe("700");
+    await user.clear(amountBox());
+    await user.type(amountBox(), "705");
+    await user.press(screen.getByRole("button", { name: "Change dates" }));
+    expect(screen.getByRole("header", { name: "Dates for Nursery" })).toBeOnTheScreen();
+    expect(screen.getByTestId("budget-entry-form-dates-form-change-0-amount").props.value).toBe(
+      "705",
+    );
+    await user.press(screen.getByTestId("budget-entry-form-dates-form-change-1-remove"));
+    await user.press(screen.getByRole("button", { name: "Use these dates" }));
+    expect(onStep).toHaveBeenCalledTimes(2);
+    expect(amountBox().props.value).toBe("705");
+    await user.press(screen.getByRole("button", { name: "Save" }));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        amount: 650,
+        dates: {
+          startMonth: null,
+          endMonth: "2028-08",
+          amountChanges: [{ month: "2026-09", amount: 705 }],
+        },
+      }),
+    );
+  });
+
+  it("Cancel in the dates leaves the entry as it was", async () => {
+    await draw(budgetEntryFormStates.dated);
+    const user = userEvent.setup();
+    await user.press(screen.getByRole("button", { name: "Change dates" }));
+    await user.press(screen.getByTestId("budget-entry-form-dates-form-change-0-remove"));
+    await user.press(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByLabelText(/^Amount/).props.value).toBe("700");
+    expect(
+      screen.getByText(/^Ends August 2028\. £700 a month from September 2026\./),
+    ).toBeOnTheScreen();
   });
 
   it("shows what went wrong with the last save", async () => {
