@@ -122,6 +122,12 @@ import {
   CreatePayHoursRequest,
   UpdateProfileRequest,
 } from "./domains/profile.js";
+import {
+  ReadReceiptQuery,
+  ReadReceiptResponse,
+  ReceiptReadingConsentRequest,
+  ReceiptReadingStatusResponse,
+} from "./domains/receipt-reading.js";
 import { UpsertRetirementPlanRequest } from "./domains/retirement.js";
 import { SnapshotMonthParams, UpsertSnapshotRequest } from "./domains/snapshots.js";
 import {
@@ -329,6 +335,7 @@ export const isIdempotentRoute = (route: RouteDefinition): boolean =>
  * other update route is `etag: "conditional"`. Shrink-only.
  * - `profile.updateChecklist`: sets one named checklist step to done or not done. The client sends
  *   no figure it read earlier, so there is nothing to overwrite.
+ * - `ask.setConsent`, `receiptReading.setConsent`: turn an AI feature on or off, for the reason below.
  * - `checkInReminders.update`: turns reminder emails on or off, a consent the person gives or
  *   withdraws as it stands now; the client sends no figure it read earlier, and a withdrawal must
  *   never be refused as out of date.
@@ -336,6 +343,7 @@ export const isIdempotentRoute = (route: RouteDefinition): boolean =>
 export const UNCONDITIONAL_UPDATE_ROUTES = [
   "profile.updateChecklist",
   "ask.setConsent",
+  "receiptReading.setConsent",
   "checkInReminders.update",
 ] as const;
 
@@ -2088,6 +2096,45 @@ export const routes = {
       group: "ask",
       body: AskConsentRequest,
       response: AskStatusResponse,
+    }),
+  },
+  /**
+   * Reading a receipt into an expense draft with AI (22 Dec 2026). Signed-in sessions only, as for
+   * `ask`. Reading is behind the `receiptReading` flag; the status read and turning it off carry no
+   * flag, so the way out stays open while the area is off.
+   */
+  receiptReading: {
+    read: defineRoute({
+      id: "receiptReading.read",
+      method: "POST",
+      path: "tax-records/read-receipt",
+      auth: "user",
+      ownership: "user",
+      status: 200,
+      query: ReadReceiptQuery,
+      rawBody: { contentTypes: RECEIPT_MIME_TYPES, maxBytes: RECEIPT_MAX_PDF_BYTES },
+      feature: "receiptReading",
+      group: "tax",
+      response: ReadReceiptResponse,
+    }),
+    status: defineRoute({
+      id: "receiptReading.status",
+      method: "GET",
+      path: "receipt-reading/status",
+      auth: "user",
+      ownership: "user",
+      group: "tax",
+      response: ReceiptReadingStatusResponse,
+    }),
+    setConsent: defineRoute({
+      id: "receiptReading.setConsent",
+      method: "PUT",
+      path: "me/receipt-reading-consent",
+      auth: "user",
+      ownership: "user",
+      group: "tax",
+      body: ReceiptReadingConsentRequest,
+      response: ReceiptReadingStatusResponse,
     }),
   },
   app: {

@@ -127,6 +127,14 @@ const errorResponsesFor = (route: RouteDefinition) => {
       "`unsupported_media_type`: the Content-Type is not one this route takes, or the bytes are not that type.",
     );
   }
+  if (route.id === "receiptReading.read") {
+    out["413"] = errorResponse(
+      "`receipt_too_large` or `payload_too_large`: the file is over the size limit for its type.",
+    );
+    out["415"] = errorResponse(
+      "`unsupported_media_type`: the Content-Type is not one this route takes, or the bytes are not that type.",
+    );
+  }
   if (route.id === "billing.stripeWebhook") {
     out["413"] = errorResponse("`payload_too_large`: the webhook payload is over the size limit.");
     out["503"] = errorResponse("`billing_unavailable`: Stripe billing is not configured.");

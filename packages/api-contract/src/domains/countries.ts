@@ -21,7 +21,8 @@ export type CountryCode = z.infer<typeof CountryCode>;
 /**
  * The areas closed to anyone whose country does not use UK rules, whatever their rollout state.
  * - Built on UK rules for good: selfAssessment, pension, retirement, mortgageEstimates,
- *   calculators, parentalLeave (UK statutory pay), and bankSync (its providers are UK ones).
+ *   calculators, parentalLeave (UK statutory pay), bankSync (its providers are UK ones), and
+ *   receiptReading (it fills in Self Assessment expenses).
  * - Closed until someone decides to open it: ask. Its prompts and word list fit every country, but
  *   three things must be done first: the paid `eval:ask` re-run on them, a solicitor view that
  *   covers the country, and a DPIA that does (docs/legal/dpia-ask.md rests on UK GDPR).
@@ -39,6 +40,7 @@ export const UK_ONLY_FEATURES: ReadonlyArray<FeatureKey> = [
   "bankSync",
   "ask",
   "parentalLeave",
+  "receiptReading",
 ];
 
 /** Whether an area can be on for a person in `country` (an unknown country counts as the UK). */

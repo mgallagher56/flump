@@ -30,6 +30,7 @@ import { LegalNotice } from "../../entities/legal-notice.entity";
 import { McpOAuthConnection } from "../../entities/mcp-oauth-connection.entity";
 import { McpToken } from "../../entities/mcp-token.entity";
 import { PayHoursEntry } from "../../entities/pay-hours-entry.entity";
+import { ReceiptRead } from "../../entities/receipt-read.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
 import { SnapshotCheckin } from "../../entities/snapshot-checkin.entity";
 import { SplitPerson } from "../../entities/split-person.entity";
@@ -930,6 +931,28 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "reason",
         "createdAt",
       ],
+    },
+  }),
+  table({
+    entity: ReceiptRead,
+    key: "receiptReads",
+    deleteOnErasure: true,
+    export: {
+      shape: "rows",
+      columns: ["id", "outcome", "costMicroUsd", "createdAt"],
+      excluded: { userId: USER_ID_IN_ENVELOPE },
+      orderBy: ["id"],
+      batchSize: 500,
+    },
+    reset: {
+      kind: "keep",
+      reason:
+        "a log of receipts read with AI (cost and outcome; never the file or what it says) that counts the daily limit; kept 13 months",
+    },
+    valueMap: {
+      noUserFacts:
+        "a log of receipts read with AI: cost and outcome, never the file or what it says",
+      columns: ["id", "userId", "outcome", "costMicroUsd", "createdAt"],
     },
   }),
   table({

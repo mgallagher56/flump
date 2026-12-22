@@ -211,6 +211,10 @@ const backendEnvSchema = z.looseObject({
   ANTHROPIC_API_KEY: text(),
   /** Whole dollars a day across everyone before questions answer busy (default 5). */
   ASK_DAILY_SPEND_CAP_USD: int(0, 10_000),
+  // Reading receipts with AI (config/receipt-reading.config.ts): the same key, its own switch.
+  RECEIPT_READING_ENABLED: bool(),
+  /** Whole dollars a day across everyone before receipts answer busy (default 1). */
+  RECEIPT_READING_DAILY_SPEND_CAP_USD: int(0, 10_000),
 
   // API contract
   CONTRACT_MODE: lowerEnum(["enforce", "shadow", "off"]),

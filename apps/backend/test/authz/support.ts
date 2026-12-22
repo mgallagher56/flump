@@ -90,13 +90,14 @@ export interface AuthzHarness {
    */
   tokenFor(userId: string): Promise<string>;
   call(method: HttpMethod, path: string, token?: string, body?: object): request.Test;
-  /** PUTs raw bytes (a receipt upload) with their type and, when given, a file name. */
+  /** Sends raw bytes (a receipt; PUT unless told) with their type and, when given, a file name. */
   upload(
     path: string,
     token: string | undefined,
     bytes: Buffer,
     contentType: string,
     filename?: string,
+    method?: "put" | "post",
   ): request.Test;
   /**
    * A fresh signed token for any user id (a third person, say), signed in now. `extraClaims` adds
@@ -253,8 +254,8 @@ export async function bootAuthzHarness(options: HarnessOptions = {}): Promise<Au
       }
       return body ? req.send(body) : req;
     },
-    upload(path, token, bytes, contentType, filename) {
-      let req = agent().put(path).set("Content-Type", contentType);
+    upload(path, token, bytes, contentType, filename, method = "put") {
+      let req = agent()[method](path).set("Content-Type", contentType);
       if (token) {
         req = req.set("Authorization", `Bearer ${token}`);
       }

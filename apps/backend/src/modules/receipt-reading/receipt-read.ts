@@ -1,4 +1,5 @@
 import { TAX_RECORD_CATEGORIES } from "@flump/api-contract";
+import type { ReceiptReading, ReceiptReadingSource } from "@flump/api-contract";
 import { getCategoriesForSource } from "@flump/finance-engine";
 import { currencySymbol, DEFAULT_CURRENCY } from "@flump/format";
 import { z } from "zod";
@@ -12,9 +13,6 @@ import { z } from "zod";
 /** Bump on any change to the prompt or schema, so a trial's report names what it measured. */
 export const RECEIPT_PROMPT_VERSION = "2026-12-22.1";
 
-/** The income sources whose expenses have receipts. The person's page gives it, never the model. */
-export type ReceiptSource = "self-employed" | "rental";
-
 /**
  * Expense categories a receipt is never read into: both are yearly finance figures taken from
  * a lender's statement or an earlier tax return.
@@ -25,7 +23,9 @@ const NOT_FROM_RECEIPTS: ReadonlySet<string> = new Set([
 ]);
 
 /** The categories a receipt may be filed under for a source, with the names the forms show. */
-export const receiptCategories = (source: ReceiptSource): Array<{ id: string; name: string }> =>
+export const receiptCategories = (
+  source: ReceiptReadingSource,
+): Array<{ id: string; name: string }> =>
   getCategoriesForSource(source, "expense").filter(
     ({ id }) =>
       !NOT_FROM_RECEIPTS.has(id) &&
@@ -33,7 +33,7 @@ export const receiptCategories = (source: ReceiptSource): Array<{ id: string; na
   );
 
 /** The system prompt for one source. Fixed per source. */
-export const receiptPrompt = (source: ReceiptSource): string =>
+export const receiptPrompt = (source: ReceiptReadingSource): string =>
   [
     "You read one receipt or invoice for a person in the UK who keeps their own expense records. Copy what is printed. A person checks every field before it is saved, so a blank field is much better than a wrong one: use null for anything you cannot read clearly or that is not there. Never work out, estimate or guess a value.",
     "",
@@ -54,7 +54,7 @@ export const receiptPrompt = (source: ReceiptSource): string =>
 const nullable = <T extends object>(schema: T) => ({ anyOf: [schema, { type: "null" }] });
 
 /** The JSON schema of the model's answer, for structured output. */
-export const receiptSchema = (source: ReceiptSource) => ({
+export const receiptSchema = (source: ReceiptReadingSource) => ({
   type: "object",
   properties: {
     is_receipt: { type: "boolean" },
@@ -76,16 +76,6 @@ const ModelReceipt = z.strictObject({
   currency: z.string().nullable(),
   category: z.string().nullable(),
 });
-
-/** What the expense form is filled in with. Null is a field left blank for the person. */
-export interface ReceiptReading {
-  merchant: string | null;
-  date: string | null;
-  /** Pounds. Blank for another currency: the person enters what they paid in pounds. */
-  amount: number | null;
-  currency: string | null;
-  category: string | null;
-}
 
 const MERCHANT_MAX = 120;
 /** How far back a receipt's date is believed. Older is more likely a misread year. */
@@ -113,17 +103,20 @@ const amountOf = (raw: string | null): number | null => {
 };
 
 /**
- * The model's answer as a reading, or null when it is not the agreed shape or not a receipt. Each
- * field that fails its check is left blank on its own. `today` is the London date (YYYY-MM-DD).
+ * The model's answer as a reading, `not_receipt` when the file is something else, or null when it is
+ * not the agreed shape. Each field that fails its check is left blank on its own. `today` is the London date (YYYY-MM-DD).
  */
 export const receiptReadingOf = (
   answer: unknown,
-  source: ReceiptSource,
+  source: ReceiptReadingSource,
   today: string,
-): ReceiptReading | null => {
+): ReceiptReading | "not_receipt" | null => {
   const parsed = ModelReceipt.safeParse(answer);
-  if (!parsed.success || !parsed.data.is_receipt) {
+  if (!parsed.success) {
     return null;
+  }
+  if (!parsed.data.is_receipt) {
+    return "not_receipt";
   }
   const { data } = parsed;
   const currency = /^[A-Z]{3}$/.test(data.currency ?? "") ? data.currency : null;

@@ -122,7 +122,7 @@ describe.skipIf(dbMode === "skip")("authz: rollout flags (real Postgres)", () =>
 
   it("GET /features: with nothing set every area is on for everyone, up to its older switch", async () => {
     // HOUSEHOLD_ENABLED is unset here, so household stays off under its ceiling (env-ceilings.ts);
-    // plus, ask, budgetDates, driveReceipts, parentalLeave and splitCosts ship dark (default "off") until
+    // plus, ask, budgetDates, driveReceipts, receiptReading, parentalLeave and splitCosts ship dark (default "off") until
     // enabled by the owner, and ASK_ENABLED is unset.
     const open = FEATURE_KEYS.filter(
       (key) =>
@@ -132,6 +132,7 @@ describe.skipIf(dbMode === "skip")("authz: rollout flags (real Postgres)", () =>
           "ask",
           "budgetDates",
           "driveReceipts",
+          "receiptReading",
           "parentalLeave",
           "splitCosts",
         ].includes(key),
@@ -498,7 +499,7 @@ describe.skipIf(dbMode === "skip")("authz: rollout flags (real Postgres)", () =>
     // Tests run outside production, so the bank and MCP switches are open to all; HOUSEHOLD_ENABLED
     // is unset, so household stays out. Plus has no row and starts off (FEATURE_DEFAULTS), so it
     // stays out too, and so do ask (default "off", ASK_ENABLED unset), budgetDates,
-    // driveReceipts and parentalLeave (default "off").
+    // driveReceipts, receiptReading and parentalLeave (default "off").
     expect(features).toEqual(
       FEATURE_KEYS.filter(
         (key) =>
@@ -510,6 +511,7 @@ describe.skipIf(dbMode === "skip")("authz: rollout flags (real Postgres)", () =>
             "ask",
             "budgetDates",
             "driveReceipts",
+            "receiptReading",
             "parentalLeave",
             "splitCosts",
           ].includes(key),
