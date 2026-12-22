@@ -106,6 +106,21 @@ export class UserProfile {
   })
   loggedHoursAWeek: number | null;
 
+  /**
+   * Pay before tax for one pay day, when the person typed it that way; null for a yearly salary or
+   * hourly pay. While set, `annualSalary` is this times the pay days a year for `payFrequency`
+   * (finance-engine `annualFromPayDay`), worked out on every write that sends it.
+   */
+  @Column({
+    name: "pay_day_amount",
+    type: "decimal",
+    precision: 12,
+    scale: 2,
+    nullable: true,
+    transformer: numericTransformer,
+  })
+  payDayAmount: number | null;
+
   @Column({
     name: "monthly_take_home",
     type: "decimal",

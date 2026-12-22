@@ -55,7 +55,7 @@ describe("PayDetailsForm", () => {
   it("sends hourly pay as the basis, rate and hours together, with the salary they set", async () => {
     const onSave = jest.fn();
     await draw({ ...payDetailsFormStates.saved, onSave });
-    await user().press(screen.getByRole("radio", { name: /^Hourly rate/ }));
+    await user().press(screen.getByRole("radio", { name: /^Hour/ }));
     expect(screen.queryByLabelText(SALARY)).toBeNull();
     await user().type(screen.getByLabelText("Hourly rate before tax"), "12.50");
     await user().press(screen.getByRole("button", { name: "Save details" }));
@@ -86,7 +86,7 @@ describe("PayDetailsForm", () => {
       initial: { ...payDetailsFormStates.saved.initial, loggedHoursAWeek: 25 },
       onSave,
     });
-    await user().press(screen.getByRole("radio", { name: /^Hourly rate/ }));
+    await user().press(screen.getByRole("radio", { name: /^Hour/ }));
     await user().type(screen.getByLabelText("Hourly rate before tax"), "12.50");
     await user().type(screen.getByLabelText("Usual hours a week"), "30");
     // £12.50 x 25 logged hours x 52 = £16,250 (the usual 30 hours would be £19,500).
@@ -120,10 +120,69 @@ describe("PayDetailsForm", () => {
     expect(screen.getByText("Enter usual hours a week between 0 and 168.")).toBeOnTheScreen();
   });
 
+  it("sends an amount per pay day with its frequency and the salary they give", async () => {
+    const onSave = jest.fn();
+    await draw({ ...payDetailsFormStates.saved, onSave });
+    await user().press(screen.getByRole("radio", { name: /^Every 2 weeks/ }));
+    await user().press(screen.getByRole("radio", { name: /^Pay day/ }));
+    expect(screen.queryByLabelText(SALARY)).toBeNull();
+    await user().press(screen.getByRole("button", { name: "Save details" }));
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByText("Enter your pay before tax for one pay day.")).toBeOnTheScreen();
+    // The field names its error too while it shows.
+    await user().type(screen.getByLabelText(/^Pay every 2 weeks, before tax/), "1100");
+    await user().press(screen.getByRole("button", { name: "Save details" }));
+    expect(onSave).toHaveBeenCalledWith({
+      payBasis: "salary",
+      payFrequency: "fortnightly",
+      payDayAmount: 1100,
+      // £1,100 x 26 = £28,600.
+      annualSalary: 28_600,
+    });
+  });
+
+  it("a saved amount moves its yearly pay with the frequency", async () => {
+    const onSave = jest.fn();
+    await draw({ ...payDetailsFormStates.perPayDay, onSave });
+    expect(screen.getByLabelText("Pay each week, before tax")).toHaveDisplayValue("520");
+    await user().press(screen.getByRole("radio", { name: /^Every 4 weeks/ }));
+    // £520 x 13 = £6,760.
+    expect(
+      screen.getByText(
+        "Your pay before tax, pension and salary sacrifice are taken off, not what reaches your bank account. £6,760 a year before tax, from 13 pay days.",
+      ),
+    ).toBeOnTheScreen();
+    await user().press(screen.getByRole("button", { name: "Save details" }));
+    expect(onSave).toHaveBeenCalledWith({
+      payBasis: "salary",
+      payFrequency: "four-weekly",
+      payDayAmount: 520,
+      annualSalary: 6760,
+    });
+  });
+
+  it("goes back to a yearly salary from an amount per pay day, clearing the amount", async () => {
+    const onSave = jest.fn();
+    await draw({ ...payDetailsFormStates.perPayDay, onSave });
+    await user().press(screen.getByRole("radio", { name: /^Year/ }));
+    expect(screen.getByLabelText(SALARY)).toHaveDisplayValue("27,040");
+    await user().press(screen.getByRole("button", { name: "Save details" }));
+    expect(onSave).toHaveBeenCalledWith({ payBasis: "salary", payDayAmount: null });
+  });
+
+  it("an amount below zero sends nothing", async () => {
+    const onSave = jest.fn();
+    await draw({ ...payDetailsFormStates.perPayDay, onSave });
+    await user().clear(screen.getByLabelText("Pay each week, before tax"));
+    await user().type(screen.getByLabelText("Pay each week, before tax"), "-5");
+    await user().press(screen.getByRole("button", { name: "Save details" }));
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
   it("goes back to a yearly salary, sending the basis and keeping the saved salary", async () => {
     const onSave = jest.fn();
     await draw({ ...payDetailsFormStates.hourlyWeekly, onSave });
-    await user().press(screen.getByRole("radio", { name: /^Yearly salary/ }));
+    await user().press(screen.getByRole("radio", { name: /^Year/ }));
     expect(screen.getByLabelText(SALARY)).toHaveDisplayValue("19,500");
     await user().press(screen.getByRole("button", { name: "Save details" }));
     expect(onSave).toHaveBeenCalledWith({ payBasis: "salary" });

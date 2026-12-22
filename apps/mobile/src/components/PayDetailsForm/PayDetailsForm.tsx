@@ -3,19 +3,25 @@ import {
   EMPLOYMENT_TYPE_OPTIONS,
   formatPlans,
   hourlyPayHint,
-  PAY_BASIS_OPTIONS,
+  payDayAmountHint,
+  payDayAmountLabel,
   PAY_DETAILS,
+  PAY_ENTRY_OPTIONS,
   PAY_FREQUENCY_OPTIONS,
   salaryPerPayDay,
   STUDENT_LOAN_NOT_SET,
   STUDENT_LOAN_OPTIONS,
   TAX_REGION_OPTIONS,
 } from "@flump/copy/pay";
+import type { PayEntry } from "@flump/copy/pay";
 import {
   amountPerPayDay,
+  annualFromPayDay,
   annualPayFromHourlyRate,
   MAX_HOURLY_RATE,
   MAX_HOURS_A_WEEK,
+  MAX_PAY_DAY_AMOUNT,
+  PAY_DAYS_A_YEAR,
   salaryFromHourlyAnswers,
 } from "@flump/finance-engine/pay";
 import type { PayBasis, PayFrequency } from "@flump/finance-engine/pay";
@@ -49,6 +55,8 @@ export interface PayDetailsValues {
   usualHoursAWeek: number | null;
   /** The hours log average (Pay page); hourly pay uses it over the usual hours. */
   loggedHoursAWeek?: number | null;
+  /** Pay before tax for one pay day, when pay was typed that way; it sets the salary. */
+  payDayAmount?: number | null;
   employmentType: EmploymentType;
   taxRegion: TaxRegion;
   /** Null is not answered ("no loan assumed"); empty is "None". */
@@ -66,6 +74,7 @@ export type PayDetailsUpdate = Pick<
   | "payBasis"
   | "hourlyRate"
   | "usualHoursAWeek"
+  | "payDayAmount"
   | "employmentType"
   | "taxRegion"
   | "studentLoanPlans"
@@ -162,7 +171,14 @@ export function PayDetailsForm({
     initial.monthlyTakeHome == null ? "" : String(initial.monthlyTakeHome),
   );
   const [frequency, setFrequency] = useState<PayFrequency>(initial.payFrequency);
-  const [basis, setBasis] = useState<PayBasis>(initial.payBasis);
+  const savedAmount = initial.payDayAmount ?? null;
+  const [entry, setEntry] = useState<PayEntry>(
+    initial.payBasis === "hourly" ? "hourly" : savedAmount !== null ? "pay-day" : "salary",
+  );
+  const [amount, setAmount] = useState(savedAmount);
+  const [amountText, setAmountText] = useState(() =>
+    savedAmount === null ? "" : String(savedAmount),
+  );
   const [rate, setRate] = useState(initial.hourlyRate);
   const [rateText, setRateText] = useState(() =>
     initial.hourlyRate === null ? "" : String(initial.hourlyRate),
@@ -184,13 +200,23 @@ export function PayDetailsForm({
   const [tried, setTried] = useState(false);
   const touch = (key: keyof PayDetailsUpdate) => setChanged((was) => new Set(was).add(key));
 
-  const hourly = ukRules && basis === "hourly";
-  // With hourly pay the salary is worked out from the rate and hours, so it is not checked.
-  const salaryProblem = hourly || !ukRules ? null : amountProblem(salary, salaryText);
+  const hourly = ukRules && entry === "hourly";
+  const byPayDay = ukRules && entry === "pay-day";
+  // With hourly pay or an amount per pay day the salary is worked out, so it is not checked.
+  const salaryProblem = hourly || byPayDay || !ukRules ? null : amountProblem(salary, salaryText);
   const takeHomeProblem = ukRules ? null : amountProblem(takeHome, takeHomeText);
   const takeHomeError =
     tried && takeHomeProblem ? amountProblemMessage(takeHomeProblem, false) : null;
   const salaryError = tried && salaryProblem ? amountProblemMessage(salaryProblem, false) : null;
+  const amountIssue = byPayDay ? amountProblem(amount, amountText) : null;
+  const amountBad = byPayDay && (amount === null || amount > MAX_PAY_DAY_AMOUNT);
+  const amountError =
+    tried && (amountIssue !== null || amountBad)
+      ? amountIssue
+        ? amountProblemMessage(amountIssue, false)
+        : PAY_DETAILS.payDayProblem
+      : null;
+  const amountYear = amount === null ? null : annualFromPayDay(amount, frequency);
   const rateProblem = hourly ? amountProblem(rate, rateText) : null;
   const rateBad = rateProblem !== null || (hourly && rate !== null && rate > MAX_HOURLY_RATE);
   const hoursBad =
@@ -253,7 +279,14 @@ export function PayDetailsForm({
       return;
     }
     setTried(true);
-    if (takeHomeProblem || salaryProblem || pensionBad || rateBad || hoursBad || hourlyMissing) {
+    const payBad =
+      salaryProblem !== null ||
+      amountIssue !== null ||
+      amountBad ||
+      rateBad ||
+      hoursBad ||
+      hourlyMissing;
+    if (takeHomeProblem || payBad || pensionBad) {
       return;
     }
     const update: PayDetailsUpdate = {};
@@ -276,10 +309,27 @@ export function PayDetailsForm({
         // again from the hours log as it stands when the save lands, so a figure gone stale since
         // (hours logged on another device) is replaced, not refused.
         update.annualSalary = yearFor(rate, hours);
+        if (savedAmount !== null) {
+          update.payDayAmount = null;
+        }
+      }
+    } else if (byPayDay) {
+      // The amount goes with the frequency it is for, and the salary they give goes with them, as
+      // for hourly pay: a save kept on the phone shows it at once, and the server works it out again.
+      const payDayChanged =
+        changed.has("payBasis") || changed.has("payDayAmount") || changed.has("payFrequency");
+      if (payDayChanged && amount !== null) {
+        update.payBasis = "salary";
+        update.payFrequency = frequency;
+        update.payDayAmount = amount;
+        update.annualSalary = annualFromPayDay(amount, frequency);
       }
     } else {
       if (changed.has("payBasis")) {
         update.payBasis = "salary";
+        if (savedAmount !== null) {
+          update.payDayAmount = null;
+        }
       }
       if (changed.has("annualSalary")) {
         update.annualSalary = salary;
@@ -338,11 +388,11 @@ export function PayDetailsForm({
             testID={`${testID}-frequency`}
           />
           <OptionList
-            label={PAY_DETAILS.payBasis}
-            options={PAY_BASIS_OPTIONS}
-            value={basis}
+            label={PAY_DETAILS.payEntry}
+            options={PAY_ENTRY_OPTIONS}
+            value={entry}
             onChange={(value) => {
-              setBasis(value);
+              setEntry(value);
               touch("payBasis");
             }}
             testID={`${testID}-basis`}
@@ -375,6 +425,23 @@ export function PayDetailsForm({
                 />
               </FormField>
             </>
+          ) : byPayDay ? (
+            <FormField
+              label={payDayAmountLabel(frequency)}
+              hint={payDayAmountHint(amountYear, PAY_DAYS_A_YEAR[frequency])}
+              error={amountError}
+            >
+              <CurrencyInput
+                value={amount}
+                onValueChange={(value, text) => {
+                  setAmount(value);
+                  setAmountText(text);
+                  touch("payDayAmount");
+                }}
+                accessibilityLabel={payDayAmountLabel(frequency)}
+                testID={`${testID}-pay-day-amount`}
+              />
+            </FormField>
           ) : (
             <FormField label={PAY_DETAILS.salary} hint={salaryHint} error={salaryError}>
               <CurrencyInput

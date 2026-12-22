@@ -255,6 +255,8 @@ export interface McpProfileDetails {
   usualHoursAWeek: number | null;
   /** The average hours a week from the hours log; hourly pay uses it over the usual hours. */
   loggedHoursAWeek?: number | null;
+  /** Pay before tax and pension for one pay day, when typed that way; the salary is then worked out from it. */
+  payDayAmount?: number | null;
   monthlyTakeHome: number | null;
   secondIncomeMonthly: number | null;
   hasRentalIncome: boolean;

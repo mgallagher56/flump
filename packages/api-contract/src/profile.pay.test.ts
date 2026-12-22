@@ -48,6 +48,23 @@ describe("hourly rate limit", () => {
   });
 });
 
+/** Whether the form's schema, then the agent's, take an amount per pay day. */
+const accepts = (payDayAmount: number | null) =>
+  [UpdateProfileRequest, AgentUpdateProfileFinanceRequest].map(
+    (schema) => schema.safeParse({ payDayAmount }).success,
+  );
+
+describe("pay typed per pay day", () => {
+  it("matches the engine's limit, and takes null to go back to a yearly salary", async () => {
+    const { MAX_PAY_DAY_AMOUNT } = await import("@flump/finance-engine");
+    expect(MAX_PAY_DAY_AMOUNT).toBe(100_000_000);
+    expect(accepts(100_000_000)).toEqual([true, true]);
+    expect(accepts(null)).toEqual([true, true]);
+    expect(accepts(100_000_000.01)).toEqual([false, false]);
+    expect(accepts(-0.01)).toEqual([false, false]);
+  });
+});
+
 describe("CreatePayHoursRequest", () => {
   const week = { periodStart: "2026-12-07", periodEnd: "2026-12-13", hours: 37.5 };
 

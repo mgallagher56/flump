@@ -375,6 +375,7 @@ What each page, tool and service writes, reads and shows.
 - Writes:
   - [Salary (yearly pay before tax)](by-fact.md#salary)
   - [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency)
+  - [Pay before tax typed as the amount for one pay day](by-fact.md#pay-day-amount)
   - [Hourly pay (pay basis, hourly rate and usual hours a week)](by-fact.md#hourly-pay)
   - [Hours log for hourly pay (weeks or months of hours worked)](by-fact.md#hours-log)
   - [Employment type](by-fact.md#employment-type)
@@ -385,6 +386,7 @@ What each page, tool and service writes, reads and shows.
 - Reads:
   - [Salary (yearly pay before tax)](by-fact.md#salary)
   - [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency)
+  - [Pay before tax typed as the amount for one pay day](by-fact.md#pay-day-amount)
   - [Hourly pay (pay basis, hourly rate and usual hours a week)](by-fact.md#hourly-pay)
   - [Hours log for hourly pay (weeks or months of hours worked)](by-fact.md#hours-log)
   - [Monthly take-home pay as typed in onboarding](by-fact.md#typed-take-home)
@@ -782,6 +784,7 @@ What each page, tool and service writes, reads and shows.
 - Writes:
   - [Salary (yearly pay before tax)](by-fact.md#salary)
   - [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency)
+  - [Pay before tax typed as the amount for one pay day](by-fact.md#pay-day-amount)
   - [Hourly pay (pay basis, hourly rate and usual hours a week)](by-fact.md#hourly-pay)
   - [Employment type](by-fact.md#employment-type)
   - [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates)
@@ -792,6 +795,7 @@ What each page, tool and service writes, reads and shows.
   - [Partner mode toggle](by-fact.md#partner-mode)
 - Reads:
   - [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency)
+  - [Pay before tax typed as the amount for one pay day](by-fact.md#pay-day-amount)
   - [Hourly pay (pay basis, hourly rate and usual hours a week)](by-fact.md#hourly-pay)
   - [Name and profile picture](by-fact.md#name-and-avatar)
 - Shows figures: none
@@ -915,6 +919,7 @@ What each page, tool and service writes, reads and shows.
 - Writes: none
 - Reads:
   - [Salary (yearly pay before tax)](by-fact.md#salary)
+  - [Pay before tax typed as the amount for one pay day](by-fact.md#pay-day-amount)
   - [Hours log for hourly pay (weeks or months of hours worked)](by-fact.md#hours-log)
   - [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates)
   - [Year of birth](by-fact.md#birth-year)
@@ -956,6 +961,7 @@ What each page, tool and service writes, reads and shows.
 - Code: `packages/mcp/src/tools/write/index.ts`
 - Writes:
   - [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency)
+  - [Pay before tax typed as the amount for one pay day](by-fact.md#pay-day-amount)
   - [Hourly pay (pay basis, hourly rate and usual hours a week)](by-fact.md#hourly-pay)
   - [Account balance today](by-fact.md#account-balance)
   - [Balance for each past month](by-fact.md#balance-history)
@@ -1079,6 +1085,7 @@ W = writes, R = reads. Facts down, pages and tools across.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Salary (yearly pay before tax) | W |  | R | R | WR |  |  |  |  |  | R |  |  |  | R |  | WR | R | WR | R |  |  |  |  |  |  |  |  |  |  | WR | R | R | WR |  |  | W |  |  | R |  |  |  | R |  | R |  |  |  |  |  |  |
 | How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  | WR |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |
+| Pay before tax typed as the amount for one pay day |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  | R | W |  |  |  |  |  |  |  |
 | Hourly pay (pay basis, hourly rate and usual hours a week) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  | R |  |  |  |  | W |  |  |  |  |  |  |  |
 | Hours log for hourly pay (weeks or months of hours worked) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  | R |  |  |  | R |  |  |  | R |  |  |  |  |
 | Monthly take-home pay as typed in onboarding | W |  |  | R | W |  |  |  |  |  | R |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  | R |  |  |  |  |  |  |

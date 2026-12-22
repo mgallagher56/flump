@@ -544,7 +544,7 @@ Linked from Settings, Security ("Manage rollout").
 
 Component: `app.profile.tsx` (`ProfilePage`). Status: Usable.
 
-Profile page ("Profile"), facts about you that the figures use, each saving as it changes: **Your details** (name and avatar upload), **Your age and pay** (`AgeAndPaySection`, anchor `#settings-age-and-pay`, which salary links and the mobile app open; how often you are paid, and a yearly salary or an hourly rate with usual hours a week, from which the server works out the yearly salary), **How we work out your tax** (tax region and student loan plans) and **Partner mode** (`partnerMode`, gating sole/joint ownership and share controls across accounts, debts, savings, and budget while keeping already-joint items visible).
+Profile page ("Profile"), facts about you that the figures use, each saving as it changes: **Your details** (name and avatar upload), **Your age and pay** (`AgeAndPaySection`, anchor `#settings-age-and-pay`, which salary links and the mobile app open; how often you are paid, and pay typed as a yearly salary, an amount before tax per pay day (`payDayAmount`) or an hourly rate with usual hours a week; from the last two the server works out the yearly salary), **How we work out your tax** (tax region and student loan plans) and **Partner mode** (`partnerMode`, gating sole/joint ownership and share controls across accounts, debts, savings, and budget while keeping already-joint items visible).
 A link beside the heading opens Settings.
 Old settings links (`?tab=security`, `data`, `household`, `ai_connections`, `profile_security`) answer 301 to `/app/settings` with the tab's new name, keeping other query parameters; no tab, `?tab=profile` or an unknown tab shows Profile.
 
@@ -674,7 +674,7 @@ The page lists what changes next, the entries coming up and those that have ende
 
 Screen: `Pay`.
 
-Web's Income page (Pay until 20 December 2026): the estimated monthly take-home pay with its working, the strip of three, **Show details**, the "Change your pay" what-if, and **Edit pay details**, a sheet that saves the facts the estimate needs.
+Web's Income page (Pay until 20 December 2026): the estimated monthly take-home pay with its working, the strip of three, **Show details**, the "Change your pay" what-if, and **Edit pay details**, a sheet that saves the facts the estimate needs (pay as a yearly salary, an amount before tax per pay day or an hourly rate, as web).
 For hourly pay, web's hours log (`HoursLog`, online only), which says "Hours logged." or "Hours removed." once a save or remove goes through.
 In the UK, web's closed **Child Benefit** section (`ChildBenefit`).
 The what-if's link opens the pay rise calculator with the saved pay.

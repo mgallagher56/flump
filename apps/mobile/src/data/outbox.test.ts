@@ -1203,6 +1203,95 @@ describe("pay and profile details (owner, 11 December 2026)", () => {
     });
   });
 
+  it.each([
+    [
+      "an amount per pay day",
+      { payBasis: "salary", payFrequency: "weekly", payDayAmount: 520, annualSalary: 27_040 },
+      { annualSalary: 45_000, payFrequency: "monthly", payDayAmount: null },
+    ],
+    [
+      "hourly pay",
+      {
+        payFrequency: "weekly",
+        payBasis: "hourly",
+        hourlyRate: 12.5,
+        usualHoursAWeek: 30,
+        annualSalary: 19_500,
+      },
+      {
+        annualSalary: 45_000,
+        payFrequency: "monthly",
+        payBasis: "salary",
+        hourlyRate: null,
+        usualHoursAWeek: null,
+      },
+    ],
+  ])(
+    "keeping a salary saved elsewhere drops all of %s, and sends the rest",
+    async (_, pay, shown) => {
+      let sends = 0;
+      const saved = { ...PROFILE, annualSalary: 45_000, updatedAt: V2 };
+      const { outbox, api } = setup({
+        "PATCH /user-profile": (body: unknown) => {
+          sends += 1;
+          if (sends === 1) {
+            fail("client", 412, "precondition_failed");
+          }
+          return { ...saved, ...fieldValues(body), updatedAt: V3 };
+        },
+        "GET /user-profile": () => ({ ...saved, payBasis: "salary", payFrequency: "monthly" }),
+      });
+      await outbox.update({
+        kind: "profile.update",
+        target: "profile",
+        body: { ...pay, taxRegion: "SCOTLAND" },
+        base: { annualSalary: 42_000, payBasis: "salary", payFrequency: "monthly" },
+        version: V1,
+      });
+      await outbox.flush();
+      const [edit] = outbox.getState().edits;
+      // Only the salary clashes, yet every pay answer that would go with it is shown.
+      expect(edit?.check?.reason === "clash" && edit.check.theirs).toEqual(shown);
+      await outbox.resolve(edit?.id ?? "", "theirs");
+      await outbox.flush();
+      // Any of the pay answers alone would have Flump work out a salary over the 45,000 kept.
+      expect(api.calls.filter((call) => call.method === "PATCH").at(-1)?.body).toEqual({
+        taxRegion: "SCOTLAND",
+      });
+    },
+  );
+
+  it("a clash on something else shows only that, and keeps the pay changes", async () => {
+    let sends = 0;
+    const saved = { ...PROFILE, taxRegion: "WALES", updatedAt: V2 };
+    const { outbox, api } = setup({
+      "PATCH /user-profile": (body: unknown) => {
+        sends += 1;
+        if (sends === 1) {
+          fail("client", 412, "precondition_failed");
+        }
+        return { ...saved, ...fieldValues(body), updatedAt: V3 };
+      },
+      "GET /user-profile": () => saved,
+    });
+    await outbox.update({
+      kind: "profile.update",
+      target: "profile",
+      body: { annualSalary: 45_000, taxRegion: "SCOTLAND" },
+      base: { annualSalary: 42_000, taxRegion: "ENGLAND" },
+      version: V1,
+    });
+    await outbox.flush();
+    const [edit] = outbox.getState().edits;
+    expect(edit?.check).toMatchObject({ reason: "clash" });
+    expect(edit?.check?.reason === "clash" && edit.check.theirs).toEqual({ taxRegion: "WALES" });
+    await outbox.resolve(edit?.id ?? "", "theirs");
+    await outbox.flush();
+    expect(api.calls.filter((call) => call.method === "PATCH").at(-1)?.body).toEqual({
+      annualSalary: 45_000,
+    });
+  });
+
   it("a change kept with no version is read against the saved profile first, then goes with its If-Match", async () => {
     const { outbox, api } = setup({
       "GET /user-profile": () => ({ ...PROFILE, annualSalary: 45_000, updatedAt: V2 }),

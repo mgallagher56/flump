@@ -115,6 +115,9 @@ describe("pay, profile, retirement plan and work log fields (11 December 2026)",
     expect(shownValue("excludedAccountIds", ["a"])).toBe("1 account");
     expect(shownValue("somethingNew", { a: 1 })).toBe(OFFLINE_EDITS.otherValue);
     expect(shownValue("hourlyRate", 80)).toBe("£80.00");
+    expect(shownValue("payDayAmount", 520)).toBe("£520.00");
+    expect(shownValue("payFrequency", "fortnightly")).toBe("Every 2 weeks");
+    expect(shownValue("payBasis", "hourly")).toBe("Hourly rate");
     expect(shownValue("date", "2026-12-11")).toBe("11 Dec 2026");
   });
 

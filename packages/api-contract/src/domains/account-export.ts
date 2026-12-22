@@ -47,6 +47,7 @@ export const AccountExportProfile = z.strictObject({
   hourlyRate: NullableNumber.default(null),
   usualHoursAWeek: NullableNumber.default(null),
   loggedHoursAWeek: NullableNumber.default(null),
+  payDayAmount: NullableNumber.default(null),
   monthlyTakeHome: NullableNumber,
   hasSecondIncome: z.boolean(),
   secondIncomeMonthly: NullableNumber,

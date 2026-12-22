@@ -47,6 +47,8 @@ export interface UserProfile {
   usualHoursAWeek?: number | null;
   /** The hours log average (worked out by the server); hourly pay uses it over usual hours. */
   loggedHoursAWeek?: number | null;
+  /** Pay before tax for one pay day, when typed that way: the server works annualSalary out. */
+  payDayAmount?: number | null;
   monthlyTakeHome?: number | null;
   studentLoanPlan?: string | null;
   secondIncomeMonthly?: number | null;

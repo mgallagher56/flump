@@ -1064,6 +1064,48 @@ facts:
     verdict: holds
     findings: []
 
+  - id: pay-day-amount
+    name: Pay before tax typed as the amount for one pay day
+    area: pay
+    source_of_truth:
+      { ref: user_profiles.pay_day_amount, path: apps/backend/src/entities/user-profile.entity.ts }
+    other_stores:
+      - {
+          ref: user_profiles.annual_salary,
+          status: derived,
+          path: apps/backend/src/modules/profile/profile-writes.ts,
+          note: "a write that sends the amount saves annualFromPayDay (amount x pay days a year) as the salary, so every salary reader stays one; a different salary, a different frequency or hourly pay clears the amount",
+        }
+    writers:
+      - {
+          surface: mobile-pay,
+          path: apps/mobile/src/components/PayDetailsForm/PayDetailsForm.tsx,
+          note: "sends the amount and how often pay arrives together",
+        }
+      - {
+          surface: profile,
+          path: apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx,
+        }
+      - {
+          surface: mcp-write,
+          path: apps/backend/src/modules/profile/profile-finance-change.handler.ts,
+          note: "an agent's change set (profile_finance); undo puts the amount and the salary back together",
+        }
+    readers:
+      - { surface: mobile-pay, path: apps/mobile/src/screens/Pay/Pay.tsx }
+      - {
+          surface: profile,
+          path: apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx,
+        }
+      - {
+          surface: mcp-read,
+          path: packages/mcp/src/tools/read/getProfileAndPlan.ts,
+          note: "payDayAmountGbp",
+        }
+    links: []
+    verdict: holds
+    findings: []
+
   - id: hourly-pay
     name: Hourly pay (pay basis, hourly rate and usual hours a week)
     area: pay

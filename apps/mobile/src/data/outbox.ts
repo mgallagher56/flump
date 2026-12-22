@@ -325,6 +325,11 @@ export interface EditKindSpec {
    */
   unread?(field: string): boolean;
   /**
+   * The body's fields that make one answer, which Flump works out together: when one of them
+   * clashes and the person keeps what is saved, none of them is sent.
+   */
+  together?: ReadonlyArray<string>;
+  /**
    * A change to several rows, one of which Flump answered was gone (404): the change without the
    * rows gone, to send again, or null when nothing of it is left. Rejects as `current` does.
    */
@@ -397,7 +402,8 @@ export interface Outbox {
   discard(id: string): Promise<boolean>;
   /**
    * The person's answer to a clash: "mine" sends the phone's values over what is saved now;
-   * "theirs" keeps what is saved for the clashing fields and sends the rest, if any. To a lost add:
+   * "theirs" keeps what is saved for the clashing fields, and those that go `together` with them,
+   * and sends the rest, if any. To a lost add:
    * "mine" sends it again with a new key (it was not saved), "theirs" drops it (it was), and any
    * later change to its row is kept to check (`unmatched`), since Flump's id for it is not known.
    */
@@ -1000,7 +1006,11 @@ export function createOutbox(deps: {
           check: undefined,
         };
       } else {
-        const clashing = Object.keys(check.theirs);
+        const clashed = Object.keys(check.theirs);
+        const together = deps.kinds[edit.kind].together ?? [];
+        const clashing = together.some((field) => clashed.includes(field))
+          ? [...clashed, ...together]
+          : clashed;
         const body = without(edit.body, clashing);
         const base = without(edit.base, clashing);
         next =
@@ -1279,6 +1289,15 @@ export function createOutbox(deps: {
     }
     const { version } = row;
     if (Object.keys(theirs).length > 0) {
+      // Fields that go together are kept or dropped together, so the person is shown each one.
+      const together = spec.together ?? [];
+      if (together.some((field) => field in theirs)) {
+        for (const field of together) {
+          if (field in edit.body && !sameValue(row.fields[field], edit.body[field])) {
+            theirs[field] = row.fields[field] ?? null;
+          }
+        }
+      }
       await replace(edit.id, { ...edit, check: { reason: "clash", theirs, version } });
       return "asked";
     }

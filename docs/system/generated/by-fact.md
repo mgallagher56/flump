@@ -10,6 +10,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | --- | --- | --- | --- |
 | [Salary (yearly pay before tax)](#salary) | fact | pay | Duplicated (two stores that can disagree) |
 | [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](#pay-frequency) | fact | pay | Holds |
+| [Pay before tax typed as the amount for one pay day](#pay-day-amount) | fact | pay | Holds |
 | [Hourly pay (pay basis, hourly rate and usual hours a week)](#hourly-pay) | fact | pay | Holds |
 | [Hours log for hourly pay (weeks or months of hours worked)](#hours-log) | fact | pay | Holds |
 | [Monthly take-home pay as typed in onboarding](#typed-take-home) | fact | pay | Holds |
@@ -208,6 +209,30 @@ Read by:
 - Mobile app Pay: `apps/mobile/src/screens/Pay/Pay.tsx`
 - Take-home: `apps/web/app/features/take-home/components/TakeHomeCalculator/TakeHomeCalculator.tsx` (selectPayDayFigures: take-home and pay before tax on one pay day)
 - Profile: `apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx` (the salary and hourly pay per pay day hints)
+
+### Pay before tax typed as the amount for one pay day
+
+<a id="pay-day-amount"></a>
+
+- Id: `pay-day-amount` (stored fact)
+- Verdict: Holds. Findings: none. Links: none.
+- Source of truth: `user_profiles.pay_day_amount` in `apps/backend/src/entities/user-profile.entity.ts`
+
+Other stores:
+
+- `user_profiles.annual_salary` [derived] in `apps/backend/src/modules/profile/profile-writes.ts` (a write that sends the amount saves annualFromPayDay (amount x pay days a year) as the salary, so every salary reader stays one; a different salary, a different frequency or hourly pay clears the amount)
+
+Entered or changed by:
+
+- Mobile app Pay: `apps/mobile/src/components/PayDetailsForm/PayDetailsForm.tsx` (sends the amount and how often pay arrives together)
+- Profile: `apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx`
+- AI write tools (stage an import): `apps/backend/src/modules/profile/profile-finance-change.handler.ts` (an agent's change set (profile_finance); undo puts the amount and the salary back together)
+
+Read by:
+
+- Mobile app Pay: `apps/mobile/src/screens/Pay/Pay.tsx`
+- Profile: `apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx`
+- AI read tools: `packages/mcp/src/tools/read/getProfileAndPlan.ts` (payDayAmountGbp)
 
 ### Hourly pay (pay basis, hourly rate and usual hours a week)
 

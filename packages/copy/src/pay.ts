@@ -170,13 +170,16 @@ export const PAY_DETAILS = {
   title: "Pay details",
   salary: DETAILS_FORM.salary,
   payFrequency: "How often you are paid",
-  payBasis: "Your pay is set by",
+  /** The choice of a year, a pay day or an hour (`PAY_ENTRY_OPTIONS`). */
+  payEntry: "Enter your pay by",
   hourlyRate: "Hourly rate before tax",
   usualHours: "Usual hours a week",
   hourlyPrompt: "Enter your rate and usual hours to work out your pay.",
   /** Phone: Save with hourly pay half filled in. */
   hourlyProblem: "Enter your hourly rate and your usual hours a week.",
   hoursProblem: "Enter usual hours a week between 0 and 168.",
+  /** Phone: Save with pay by the pay day chosen and no usable amount. */
+  payDayProblem: "Enter your pay before tax for one pay day.",
   employmentType: "Employment type",
   taxRegion: "Where do you pay tax?",
   studentLoan: "Student loan plan",
@@ -219,6 +222,36 @@ export const PAY_BASIS_OPTIONS = [
   { value: "salary", label: "Yearly salary" },
   { value: "hourly", label: "Hourly rate" },
 ] as const;
+
+/**
+ * How a person types their pay. The first and last are the saved pay basis; the middle one is a
+ * salary too, typed as the amount for one pay day (`payDayAmount`). Short words, so the three fit
+ * one line of most phones.
+ */
+export const PAY_ENTRY_OPTIONS = [
+  { value: "salary", label: "Year" },
+  { value: "pay-day", label: "Pay day" },
+  { value: "hourly", label: "Hour" },
+] as const;
+export type PayEntry = (typeof PAY_ENTRY_OPTIONS)[number]["value"];
+
+/** The amount's label by how often pay arrives, so it says the period and that it is before tax. */
+const PAY_DAY_AMOUNT_LABELS: Record<PayFrequency, string> = {
+  monthly: "Pay each month, before tax",
+  "four-weekly": "Pay every 4 weeks, before tax",
+  fortnightly: "Pay every 2 weeks, before tax",
+  weekly: "Pay each week, before tax",
+};
+export const payDayAmountLabel = (frequency: PayFrequency) => PAY_DAY_AMOUNT_LABELS[frequency];
+
+/**
+ * Under the amount: which figure it is and, once typed, the yearly pay it gives. The engine takes
+ * pension and salary sacrifice off the salary itself, so the amount is the one before both.
+ */
+export const payDayAmountHint = (year: number | null, payDays: number) =>
+  `Your pay before tax, pension and salary sacrifice are taken off, not what reaches your bank account.${
+    year === null ? "" : ` ${pounds(year)} a year before tax, from ${payDays} pay days.`
+  }`;
 
 /** One pay day's figure, after the amount: "£520 a week". */
 export const PER_PAY_DAY: Record<PayFrequency, string> = {

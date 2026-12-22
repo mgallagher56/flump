@@ -29065,6 +29065,18 @@
                       "enum": ["salary", "hourly"],
                       "type": "string"
                     },
+                    "payDayAmount": {
+                      "anyOf": [
+                        {
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "payFrequency": {
                       "default": "monthly",
                       "enum": ["monthly", "four-weekly", "fortnightly", "weekly"],
@@ -29191,6 +29203,7 @@
                     "hourlyRate",
                     "usualHoursAWeek",
                     "loggedHoursAWeek",
+                    "payDayAmount",
                     "monthlyTakeHome",
                     "secondIncomeMonthly",
                     "hasRentalIncome",
@@ -29588,6 +29601,17 @@
                     "enum": ["salary", "hourly"],
                     "type": "string"
                   },
+                  "payDayAmount": {
+                    "anyOf": [
+                      {
+                        "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "payFrequency": {
                     "enum": ["monthly", "four-weekly", "fortnightly", "weekly"],
                     "type": "string"
@@ -29976,6 +30000,18 @@
                       "enum": ["salary", "hourly"],
                       "type": "string"
                     },
+                    "payDayAmount": {
+                      "anyOf": [
+                        {
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "payFrequency": {
                       "default": "monthly",
                       "enum": ["monthly", "four-weekly", "fortnightly", "weekly"],
@@ -30102,6 +30138,7 @@
                     "hourlyRate",
                     "usualHoursAWeek",
                     "loggedHoursAWeek",
+                    "payDayAmount",
                     "monthlyTakeHome",
                     "secondIncomeMonthly",
                     "hasRentalIncome",
@@ -30519,6 +30556,18 @@
                       "enum": ["salary", "hourly"],
                       "type": "string"
                     },
+                    "payDayAmount": {
+                      "anyOf": [
+                        {
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "payFrequency": {
                       "default": "monthly",
                       "enum": ["monthly", "four-weekly", "fortnightly", "weekly"],
@@ -30645,6 +30694,7 @@
                     "hourlyRate",
                     "usualHoursAWeek",
                     "loggedHoursAWeek",
+                    "payDayAmount",
                     "monthlyTakeHome",
                     "secondIncomeMonthly",
                     "hasRentalIncome",
@@ -31805,6 +31855,18 @@
                           "enum": ["salary", "hourly"],
                           "type": "string"
                         },
+                        "payDayAmount": {
+                          "anyOf": [
+                            {
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
                         "payFrequency": {
                           "default": "monthly",
                           "enum": ["monthly", "four-weekly", "fortnightly", "weekly"],
@@ -31931,6 +31993,7 @@
                         "hourlyRate",
                         "usualHoursAWeek",
                         "loggedHoursAWeek",
+                        "payDayAmount",
                         "monthlyTakeHome",
                         "secondIncomeMonthly",
                         "hasRentalIncome",
@@ -34960,6 +35023,18 @@
                           "enum": ["salary", "hourly"],
                           "type": "string"
                         },
+                        "payDayAmount": {
+                          "anyOf": [
+                            {
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
                         "payFrequency": {
                           "default": "monthly",
                           "enum": ["monthly", "four-weekly", "fortnightly", "weekly"],
@@ -35086,6 +35161,7 @@
                         "hourlyRate",
                         "usualHoursAWeek",
                         "loggedHoursAWeek",
+                        "payDayAmount",
                         "monthlyTakeHome",
                         "secondIncomeMonthly",
                         "hasRentalIncome",

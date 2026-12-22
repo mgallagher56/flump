@@ -7,7 +7,11 @@ import {
   usesUkRules,
 } from "@flump/api-contract";
 import type { ProfileFinanceField } from "@flump/api-contract";
-import { salaryFromHourlyAnswers } from "@flump/finance-engine";
+import {
+  annualFromPayDay,
+  payFrequencyOrMonthly,
+  salaryFromHourlyAnswers,
+} from "@flump/finance-engine";
 import type { EntityManager, FindOptionsSelect } from "typeorm";
 import { z } from "zod";
 import type {
@@ -18,7 +22,7 @@ import type {
 } from "../../changes/change-handler";
 import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
-import { updateProfileIn } from "./profile-writes";
+import { endsHourlyPay, payDayAmountAfter, updateProfileIn } from "./profile-writes";
 
 /**
  * The financial details on the user's profile (`PROFILE_FINANCE_FIELDS`): one profile per user,
@@ -44,6 +48,7 @@ const ProfileUndoSnapshot = UpdateProfileRequest.pick({
   payBasis: true,
   hourlyRate: true,
   usualHoursAWeek: true,
+  payDayAmount: true,
   monthlyTakeHome: true,
   secondIncomeMonthly: true,
   hasRentalIncome: true,
@@ -67,6 +72,7 @@ const NoSnapshot = z.never();
 const MONEY_FIELDS: ReadonlySet<string> = new Set([
   "annualSalary",
   "hourlyRate",
+  "payDayAmount",
   "monthlyTakeHome",
   "secondIncomeMonthly",
   "rentalIncomeMonthly",
@@ -81,11 +87,17 @@ const NUMBER_FIELDS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * The fields that together set the salary. An undo that puts back any of them puts back all four,
- * so the restored salary always matches the restored basis, rate and hours (a lone salary would
- * otherwise turn hourly pay back into a typed salary).
+ * The fields that together set the salary. An undo that puts back any of them puts back all of
+ * them, so the restored salary always matches the restored basis, rate, hours and pay day amount (a
+ * lone salary would otherwise turn hourly pay back into a typed salary).
  */
-const PAY_FIELDS = ["annualSalary", "payBasis", "hourlyRate", "usualHoursAWeek"] as const;
+const PAY_FIELDS = [
+  "annualSalary",
+  "payBasis",
+  "hourlyRate",
+  "usualHoursAWeek",
+  "payDayAmount",
+] as const;
 
 /**
  * The answers only the UK rules read. An AI is told none of them for a person outside the UK
@@ -127,6 +139,7 @@ function toPrior(row: UserProfile): JsonObject {
     payBasis: row.payBasis ?? "salary",
     hourlyRate: numberOrNull(row.hourlyRate),
     usualHoursAWeek: numberOrNull(row.usualHoursAWeek),
+    payDayAmount: numberOrNull(row.payDayAmount),
     // Derived from the hours log, never edited here; read so hourly pay works out the same salary.
     loggedHoursAWeek: numberOrNull(row.loggedHoursAWeek),
     monthlyTakeHome: numberOrNull(row.monthlyTakeHome),
@@ -269,32 +282,50 @@ function crossFieldRefusal(
 /** Pay as the profile write would leave it after an edit. */
 interface PayAfterEdit {
   basis: "salary" | "hourly";
-  /** For hourly pay, the salary the rate and hours set; null when one is missing. */
-  hourlySalary: number | null;
+  /**
+   * The salary the write works out: from the rate and hours for hourly pay (null when one is
+   * missing), or from an amount for one pay day the edit sends. Null when the salary is typed.
+   */
+  workedOutSalary: number | null;
+  /** The amount for one pay day the profile then holds. */
+  payDayAmount: number | null;
 }
 
 const numberValue = (value: JsonValue): number | null => (typeof value === "number" ? value : null);
 
+/** A sent amount as the write reads it: undefined when the edit leaves the field out. */
+const sentNumber = (value: JsonValue | undefined): number | null | undefined =>
+  value === undefined ? undefined : numberValue(value);
+
 /**
  * How the profile write (`applyPayAnswers`) would set pay after this edit: the basis, and for
  * hourly pay the salary the rate and hours set (null when one of them is missing). A different
- * salary sent without a basis to someone on hourly pay turns them back to a salary.
+ * salary, or a pay day amount, sent without a basis to someone on hourly pay turns them back to a
+ * salary.
  */
 function payAfterEdit(
   fields: Readonly<Partial<Record<ProfileFinanceField, JsonValue>>>,
   prior: JsonObject,
 ): PayAfterEdit {
-  const typedSalaryEndsHourly =
-    fields.payBasis === undefined &&
-    prior.payBasis === "hourly" &&
-    fields.annualSalary !== undefined &&
-    !sameValue(fields.annualSalary, prior.annualSalary);
+  const saved = {
+    payBasis: prior.payBasis === "hourly" ? ("hourly" as const) : ("salary" as const),
+    payFrequency: payFrequencyOrMonthly(prior.payFrequency),
+    annualSalary: numberValue(prior.annualSalary ?? null),
+    payDayAmount: numberValue(prior.payDayAmount ?? null),
+  };
+  const sent = {
+    annualSalary: sentNumber(fields.annualSalary),
+    payDayAmount: sentNumber(fields.payDayAmount),
+    payFrequency:
+      fields.payFrequency === undefined ? undefined : payFrequencyOrMonthly(fields.payFrequency),
+  };
   const hourlyAfter =
     fields.payBasis === undefined
-      ? prior.payBasis === "hourly" && !typedSalaryEndsHourly
+      ? saved.payBasis === "hourly" && !endsHourlyPay(saved, sent)
       : fields.payBasis === "hourly";
   const basis = hourlyAfter ? "hourly" : "salary";
-  const hourlySalary =
+  const payDayAmount = payDayAmountAfter(saved, sent, basis);
+  const workedOutSalary =
     basis === "hourly"
       ? salaryFromHourlyAnswers({
           payBasis: "hourly",
@@ -302,18 +333,22 @@ function payAfterEdit(
           usualHoursAWeek: numberValue(merged(fields, prior, "usualHoursAWeek")),
           loggedHoursAWeek: numberValue(prior.loggedHoursAWeek ?? null),
         })
-      : null;
-  return { basis, hourlySalary };
+      : typeof sent.payDayAmount === "number"
+        ? annualFromPayDay(sent.payDayAmount, sent.payFrequency ?? saved.payFrequency)
+        : null;
+  return { basis, workedOutSalary, payDayAmount };
 }
 
+/** An edit of any pay field; the frequency too, as it can clear an amount for one pay day. */
 const touchesPay = (fields: Readonly<Partial<Record<ProfileFinanceField, JsonValue>>>) =>
-  PAY_FIELDS.some((key) => fields[key] !== undefined);
+  fields.payFrequency !== undefined || PAY_FIELDS.some((key) => fields[key] !== undefined);
 
 /**
  * The profile write's pay rules, checked at staging so a bad edit is refused on its own field
- * rather than failing at commit: hourly pay needs a rate and usual hours. A salary an agent sends
- * with an explicit hourly basis must be the one they set (the write would replace any other), so
- * the agent hears its figure was wrong instead of seeing a different one saved.
+ * rather than failing at commit: hourly pay needs a rate and usual hours, and takes no amount for a
+ * pay day. A salary an agent sends with an explicit hourly basis, or with an amount for a pay day,
+ * must be the one they set (the write would replace any other), so the agent hears its figure was
+ * wrong instead of seeing a different one saved.
  */
 function payRefusal(
   fields: Readonly<Partial<Record<ProfileFinanceField, JsonValue>>>,
@@ -322,24 +357,27 @@ function payRefusal(
   if (!touchesPay(fields)) {
     return null;
   }
-  const { basis, hourlySalary } = payAfterEdit(fields, prior);
+  const { basis, workedOutSalary } = payAfterEdit(fields, prior);
+  const salaryWrong =
+    fields.annualSalary !== undefined && !sameValue(fields.annualSalary, workedOutSalary);
   if (basis !== "hourly") {
-    return null;
+    return workedOutSalary !== null && salaryWrong ? { field: "annualSalary" } : null;
   }
-  if (hourlySalary === null) {
+  if ((fields.payDayAmount ?? null) !== null) {
+    return { field: "payDayAmount" };
+  }
+  if (workedOutSalary === null) {
     return {
       field: merged(fields, prior, "hourlyRate") === null ? "hourlyRate" : "usualHoursAWeek",
     };
   }
-  if (fields.payBasis === "hourly" && fields.annualSalary !== undefined) {
-    return sameValue(fields.annualSalary, hourlySalary) ? null : { field: "annualSalary" };
-  }
-  return null;
+  return fields.payBasis === "hourly" && salaryWrong ? { field: "annualSalary" } : null;
 }
 
 /**
- * The values the write changes besides those sent, for the review: for hourly pay the salary the
- * rate and hours set (and the typed take-home it clears), and the basis a typed salary turns back.
+ * The values the write changes besides those sent, for the review: the salary that hourly pay or a
+ * pay day amount sets (and the typed take-home it clears), the basis a typed salary turns back, and
+ * the pay day amount the write clears.
  */
 function payDerivedValues(
   fields: Readonly<Partial<Record<ProfileFinanceField, JsonValue>>>,
@@ -348,17 +386,20 @@ function payDerivedValues(
   if (!touchesPay(fields)) {
     return {};
   }
-  const { basis, hourlySalary } = payAfterEdit(fields, prior);
+  const { basis, workedOutSalary, payDayAmount } = payAfterEdit(fields, prior);
   const derived: Partial<Record<ProfileFinanceField, JsonValue>> = {};
   if (fields.payBasis === undefined && basis !== (prior.payBasis ?? "salary")) {
     derived.payBasis = basis;
   }
+  if (fields.payDayAmount === undefined && !sameValue(payDayAmount, prior.payDayAmount)) {
+    derived.payDayAmount = payDayAmount;
+  }
   if (
-    hourlySalary !== null &&
+    workedOutSalary !== null &&
     fields.annualSalary === undefined &&
-    !sameValue(hourlySalary, prior.annualSalary)
+    !sameValue(workedOutSalary, prior.annualSalary)
   ) {
-    derived.annualSalary = hourlySalary;
+    derived.annualSalary = workedOutSalary;
     if (prior.keepsTakeHome !== true && fields.monthlyTakeHome === undefined) {
       derived.monthlyTakeHome = null;
     }

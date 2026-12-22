@@ -55,6 +55,7 @@ export {
 } from "./uk-tax-year-calendar.js";
 export {
   amountPerPayDay,
+  annualFromPayDay,
   annualPayFromHourlyRate,
   averageLoggedHoursAWeek,
   daysInPeriod,
@@ -67,6 +68,8 @@ export {
   type LoggedHours,
   MAX_HOURLY_RATE,
   MAX_HOURS_A_WEEK,
+  MAX_PAY_DAY_AMOUNT,
+  PAY_DAYS_A_YEAR,
   PAY_FREQUENCIES,
   type PayBasis,
   type PayDayFigures,

@@ -259,6 +259,10 @@ export function formatProfileRow(profile: UserProfile) {
       profile.loggedHoursAWeek !== null && profile.loggedHoursAWeek !== undefined
         ? Number(profile.loggedHoursAWeek)
         : null,
+    payDayAmount:
+      profile.payDayAmount !== null && profile.payDayAmount !== undefined
+        ? Number(profile.payDayAmount)
+        : null,
     monthlyTakeHome:
       profile.monthlyTakeHome !== null && profile.monthlyTakeHome !== undefined
         ? Number(profile.monthlyTakeHome)
@@ -356,6 +360,7 @@ export function clearFinancialProfileFields(profile: UserProfile): void {
   profile.payBasis = "salary";
   profile.hourlyRate = null;
   profile.usualHoursAWeek = null;
+  profile.payDayAmount = null;
   // The reset deletes every pay_hours row (USER_DATA_REGISTRY), so the average goes with them.
   profile.loggedHoursAWeek = null;
   profile.monthlyTakeHome = null;

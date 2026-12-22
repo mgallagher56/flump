@@ -190,6 +190,9 @@ export type PayHoursListResponse = z.infer<typeof PayHoursListResponse>;
 export const PayHoursChangeResponse = PayHoursListResponse;
 export type PayHoursChangeResponse = PayHoursListResponse;
 
+/** Pay before tax on one pay day (finance-engine MAX_PAY_DAY_AMOUNT). */
+export const PayDayAmount = MoneyNonNegative.refine((v) => v <= 100_000_000, "at most 100,000,000");
+
 /** Where the person lives. Null (not answered) is never read as renting. */
 export const HousingStatus = z.enum(["renting", "mortgage", "own_outright", "living_with_family"]);
 
@@ -219,6 +222,13 @@ export const UpdateProfileRequest = z.strictObject({
   payBasis: PayBasis.optional(),
   hourlyRate: HourlyRate.nullish(),
   usualHoursAWeek: HoursAWeek.nullish(),
+  /**
+   * Pay before tax typed as the amount for one pay day: the server works the salary out from it and
+   * payFrequency, whatever salary is sent. null goes back to a typed yearly salary. Not sent, a
+   * different salary, a different payFrequency or hourly pay clears it (an older app knows no such
+   * amount, and the salary it shows must stay).
+   */
+  payDayAmount: PayDayAmount.nullish(),
   monthlyTakeHome: Money.nullish(),
   secondIncomeMonthly: Money.nullish(),
   hasRentalIncome: z.boolean().optional(),
@@ -288,8 +298,8 @@ export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequest>;
  * - birthYear: the current age the pension, retirement and State Pension figures start from.
  * - employmentType: whether pay is taxed through PAYE or Self Assessment, and the pension pages.
  * - annualSalary: take-home pay, Income Tax, National Insurance and workplace pension figures.
- * - payFrequency, payBasis, hourlyRate, usualHoursAWeek: how the person is paid, which sets the
- *   salary for hourly pay and the pay day figures.
+ * - payFrequency, payBasis, hourlyRate, usualHoursAWeek, payDayAmount: how the person is paid,
+ *   which sets the salary for hourly pay and pay typed per pay day, and the pay day figures.
  * - monthlyTakeHome: the take-home pay the budget uses when no salary is saved.
  * - secondIncomeMonthly: other income each month, counted in the financial picture.
  * - hasRentalIncome, rentalIncomeMonthly: rental income each month, counted the same way.
@@ -317,6 +327,7 @@ export const PROFILE_FINANCE_FIELDS = [
   "payBasis",
   "hourlyRate",
   "usualHoursAWeek",
+  "payDayAmount",
   "monthlyTakeHome",
   "secondIncomeMonthly",
   "hasRentalIncome",
@@ -387,6 +398,7 @@ export const AgentUpdateProfileFinanceRequest = UpdateProfileRequest.pick({
   payBasis: true,
   hourlyRate: true,
   usualHoursAWeek: true,
+  payDayAmount: true,
   monthlyTakeHome: true,
   secondIncomeMonthly: true,
   hasRentalIncome: true,
@@ -473,6 +485,12 @@ export const UserProfileDto = z.strictObject({
    * removed); hourly pay uses it over usualHoursAWeek. An older backend has no log: null.
    */
   loggedHoursAWeek: z.number().finite().nullable().default(null),
+  /**
+   * Pay before tax for one pay day, when pay was typed that way: annualSalary is worked out from it.
+   * null for a typed yearly salary or hourly pay. An older backend sends none: null, as every salary
+   * was typed as a yearly figure then. Not a third payBasis, which an installed app would refuse.
+   */
+  payDayAmount: NullableAmount.default(null),
   monthlyTakeHome: NullableAmount,
   secondIncomeMonthly: NullableAmount,
   hasRentalIncome: z.boolean(),
