@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import * as words from "./calculators.js";
 import { CALCULATORS, PAY_RISE_FROM_PAY } from "./calculators.js";
 
 describe("Calculators words only the phone shows", () => {
@@ -10,5 +11,9 @@ describe("Calculators words only the phone shows", () => {
     expect(PAY_RISE_FROM_PAY).toBe(
       "This starts from your saved pay details. Nothing you change here is saved.",
     );
+  });
+
+  it("has no line sending people to the website for a pay rise chart: neither app has one", () => {
+    expect(words).not.toHaveProperty("PAY_RISE_CHART_ON_WEBSITE");
   });
 });
