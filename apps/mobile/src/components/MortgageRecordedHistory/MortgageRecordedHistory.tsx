@@ -1,9 +1,3 @@
-import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine/accounts";
-import type { MortgageHistory, MortgageHistorySource } from "@flump/finance-engine/mortgage";
-import { useMemo } from "react";
-import type { ReactNode } from "react";
-import { View } from "react-native";
-import { formatMonth, pounds } from "../../copy/accounts";
 import {
   crossoverSentence,
   differenceLabel,
@@ -16,7 +10,13 @@ import {
   scheduleSentence,
   signedText,
   SOURCE_WORDS,
-} from "../../copy/mortgageHistory";
+} from "@flump/copy/mortgageHistory";
+import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine/accounts";
+import type { MortgageHistory, MortgageHistorySource } from "@flump/finance-engine/mortgage";
+import { useMemo } from "react";
+import type { ReactNode } from "react";
+import { View } from "react-native";
+import { formatMonth, pounds } from "../../copy/accounts";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
 import { CollapsibleSection } from "../CollapsibleSection/CollapsibleSection";

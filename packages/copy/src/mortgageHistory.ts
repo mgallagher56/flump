@@ -1,8 +1,9 @@
 /**
- * Mortgage's "Your recorded balances" (E30 v2 V3 on the phone), copied from web's
- * `MortgageRecordedHistory` so both apps say the same. Web's `mortgageHistoryCopyParity.test.tsx`
- * pins each one to web's own. Facts, never a suggestion either way (advice policy R1); every figure
- * comes from the engine's `selectMortgageHistory`, and these functions only word it.
+ * The Mortgage page's "Your recorded balances" words (E30 v2 V3), read by web's
+ * `MortgageRecordedHistory` and the phone's component of the same name, so one edit here changes
+ * both. Words only one app shows say "Web." or "Phone." on their line. Facts, never a suggestion
+ * either way (advice policy R1); every figure comes from the engine's `selectMortgageHistory`, and
+ * these functions only word it.
  */
 import { mortgageHistoryMonthName } from "@flump/finance-engine/mortgage";
 import type {
@@ -33,7 +34,7 @@ export const MORTGAGE_HISTORY_COPY = {
   legend:
     "Carried means no balance was recorded that month, so the last one recorded is used. Saved means this month's saved balance, not yet recorded.",
   notAllRecorded: "Not all recorded",
-  /** Web's table captions and column names. */
+  /** The table captions and column names. */
   scheduleCaption: "Recorded balance and schedule by month",
   equityCaption: "Property value, mortgage balance and equity by month",
   savingsCaption: "Savings and mortgage balance by month",
@@ -44,12 +45,12 @@ export const MORTGAGE_HISTORY_COPY = {
   savings: "Savings",
 } as const;
 
-/** The drawers' closing words, Show turned to Hide (the app's drawer pattern). */
+/** Phone. The drawers' closing words, Show turned to Hide. */
 export const hideLabel = (show: string): string => show.replace(/^Show/, "Hide");
 
 type Format = (value: number) => string;
 
-/** Web's `historySince`: "Recorded each month since January 2026." */
+/** "Recorded each month since January 2026." */
 export const historySince = (firstMonth: string): string =>
   `Recorded each month since ${mortgageHistoryMonthName(firstMonth)}.`;
 
@@ -58,13 +59,15 @@ const MISSING_WORDS: Record<MortgageScheduleMissing, string> = {
   payment: "monthly payment",
 };
 
-/** Web's `missingScheduleSentence`. */
-const missingScheduleSentence = (missing: ReadonlyArray<MortgageScheduleMissing>): string => {
+/** "There is no schedule to compare with, as your interest rate is not saved." */
+export const missingScheduleSentence = (
+  missing: ReadonlyArray<MortgageScheduleMissing>,
+): string => {
   const words = missing.map((m) => MISSING_WORDS[m]).join(" and ");
   return `There is no schedule to compare with, as your ${words} ${missing.length > 1 ? "are" : "is"} not saved.`;
 };
 
-/** Web's `scheduleSentence`: what the schedule is, or what it is missing. Never a guess. */
+/** What the schedule is, or what it is missing. Never a guess. */
 export const scheduleSentence = (history: MortgageHistory): string => {
   const { schedule, missing } = history.reconciliation;
   if (!schedule) {
@@ -76,7 +79,7 @@ export const scheduleSentence = (history: MortgageHistory): string => {
     : `The schedule starts from your balance recorded in ${from} and uses today's saved interest rate and monthly payment for every month.`;
 };
 
-/** Web's `differenceText`: "£108 above the schedule", worded the same either way. */
+/** "£108 above the schedule", worded the same either way. */
 export const differenceText = (difference: number, format: Format): string => {
   if (difference === 0) {
     return "The same as the schedule";
@@ -84,7 +87,7 @@ export const differenceText = (difference: number, format: Format): string => {
   return `${format(Math.abs(difference))} ${difference > 0 ? "above" : "below"} the schedule`;
 };
 
-/** Web's `crossoverSentence`: when savings first reached the balance, as a fact. */
+/** When savings first reached the balance, as a fact. */
 export const crossoverSentence = (history: MortgageHistory): string | null => {
   const savings = history.savings;
   if (!savings) {
@@ -104,20 +107,20 @@ export const crossoverSentence = (history: MortgageHistory): string | null => {
     : notAll;
 };
 
-/** Web's source words beside a figure: nothing for recorded, "Carried" or "Saved". */
+/** The source words beside a figure: nothing for recorded, "Carried" or "Saved". */
 export const SOURCE_WORDS: Record<MortgageHistorySource, string | undefined> = {
   recorded: undefined,
   carried: "Carried",
   saved: "Saved",
 };
 
-/** Web's `signedText`: a real minus sign below zero and, when `plus`, a plus sign above it. */
+/** A real minus sign below zero and, when `plus`, a plus sign above it. */
 export const signedText = (value: number, format: Format, plus = false): string => {
   const sign = value < 0 ? "\u2212" : value > 0 && plus ? "+" : "";
   return `${sign}${format(Math.abs(value))}`;
 };
 
-/** Web's figure labels: "Difference in November 2026". */
+/** The figure labels: "Difference in November 2026". */
 export const differenceLabel = (month: string): string =>
   `Difference in ${mortgageHistoryMonthName(month)}`;
 export const equityLabel = (month: string): string =>

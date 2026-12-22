@@ -1,9 +1,16 @@
-import { mortgageHistoryMonthName } from "@flump/finance-engine";
-import type {
-  MortgageHistory,
-  MortgageHistorySource,
-  MortgageScheduleMissing,
-} from "@flump/finance-engine";
+import {
+  crossoverSentence,
+  differenceLabel,
+  differenceText,
+  equityLabel,
+  historySince,
+  MORTGAGE_HISTORY_COPY,
+  savingsLabel,
+  scheduleSentence,
+  signedText,
+  SOURCE_WORDS,
+} from "@flump/copy/mortgageHistory";
+import type { MortgageHistory } from "@flump/finance-engine";
 import { ChartLine } from "@flump/icons/web";
 import {
   CollapsibleDrawer,
@@ -38,105 +45,7 @@ export interface MortgageRecordedHistoryProps {
 
 type Format = (value: number) => string;
 
-/** The section's fixed words, also pinned by the mobile app's copy parity test. */
-export const MORTGAGE_HISTORY_COPY = {
-  title: "Your recorded balances",
-  description:
-    "Your mortgage balance as recorded each month, beside the schedule, your equity and your savings.",
-  scheduleTitle: "Against the repayment schedule",
-  interestOnlyScheduleTitle: "Against the interest-only schedule",
-  jointSchedule:
-    "These are the whole loan, held jointly. Equity and savings below use your share of it, as net worth does.",
-  equityTitle: "Equity over time",
-  equityText: "Your property value less your mortgage balance.",
-  jointEquityText: "Your share of the property value less your share of the mortgage balance.",
-  balanceColumn: "Balance",
-  wholeLoanColumn: "Whole loan",
-  mortgageColumn: "Mortgage",
-  shareColumn: "Your share of the mortgage",
-  savingsTitle: "Savings and your mortgage balance",
-  showSchedule: "Show balances by month",
-  showEquity: "Show equity by month",
-  showSavings: "Show savings by month",
-  legend:
-    "Carried means no balance was recorded that month, so the last one recorded is used. Saved means this month's saved balance, not yet recorded.",
-  notAllRecorded: "Not all recorded",
-} as const;
-
-/** "Recorded each month since January 2026." Inside the drawer, so the date is no closed figure. */
-export const historySince = (firstMonth: string): string =>
-  `Recorded each month since ${mortgageHistoryMonthName(firstMonth)}.`;
-
-/** What the schedule is, said plainly, or what it is missing. Never a guess. */
-export const scheduleSentence = (history: MortgageHistory): string => {
-  const { schedule, missing } = history.reconciliation;
-  if (!schedule) {
-    return missingScheduleSentence(missing);
-  }
-  const from = mortgageHistoryMonthName(schedule.baseMonth);
-  return schedule.kind === "interest-only"
-    ? `Your mortgage is interest-only, so the schedule stays at the balance recorded in ${from}.`
-    : `The schedule starts from your balance recorded in ${from} and uses today's saved interest rate and monthly payment for every month.`;
-};
-
-const MISSING_WORDS: Record<MortgageScheduleMissing, string> = {
-  rate: "interest rate",
-  payment: "monthly payment",
-};
-
-/** "There is no schedule to compare with, as your interest rate is not saved." */
-export const missingScheduleSentence = (
-  missing: ReadonlyArray<MortgageScheduleMissing>,
-): string => {
-  const words = missing.map((m) => MISSING_WORDS[m]).join(" and ");
-  return `There is no schedule to compare with, as your ${words} ${missing.length > 1 ? "are" : "is"} not saved.`;
-};
-
-/** "£108 above the schedule", worded the same either way (advice policy R1). */
-export const differenceText = (difference: number, format: Format): string => {
-  if (difference === 0) {
-    return "The same as the schedule";
-  }
-  return `${format(Math.abs(difference))} ${difference > 0 ? "above" : "below"} the schedule`;
-};
-
-/**
- * When savings first reached the balance, as a fact (never a suggestion either way). The month
- * counts only when every balance in it was recorded; a month reached on carried, saved or missing
- * balances is named as such, never as the plain first month.
- */
-export const crossoverSentence = (history: MortgageHistory): string | null => {
-  const savings = history.savings;
-  if (!savings) {
-    return null;
-  }
-  const { crossover, firstReached } = savings;
-  if (!firstReached) {
-    return "Your savings were below your mortgage balance in every month shown.";
-  }
-  const reached = mortgageHistoryMonthName(firstReached.month);
-  if (crossover && crossover.month === firstReached.month) {
-    return `Your savings first reached your mortgage balance in ${reached}.`;
-  }
-  const notAll = `Your savings first reached your mortgage balance in ${reached}, a month where not every balance was recorded.`;
-  return crossover
-    ? `${notAll} With every balance recorded, they first reached it in ${mortgageHistoryMonthName(crossover.month)}.`
-    : notAll;
-};
-
-const SOURCE_WORDS: Record<MortgageHistorySource, string | undefined> = {
-  recorded: undefined,
-  carried: "Carried",
-  saved: "Saved",
-};
-
 const shortMonth = (month: string): string => formatMonthTick(month);
-
-/** A figure with a real minus sign below zero and, when `plus`, a plus sign above it. */
-export const signedText = (value: number, format: Format, plus = false): string => {
-  const sign = value < 0 ? "\u2212" : value > 0 && plus ? "+" : "";
-  return `${sign}${format(Math.abs(value))}`;
-};
 
 const HistoryBlock: FC<{
   id: string;
@@ -221,7 +130,7 @@ export const MortgageRecordedHistory: FC<MortgageRecordedHistoryProps> = ({ hist
           {latest && latest.difference !== null && reconciliation.working ? (
             <FigureLine
               id="mortgage-history-schedule-difference"
-              label={`Difference in ${mortgageHistoryMonthName(latest.month)}`}
+              label={differenceLabel(latest.month)}
               value={differenceText(latest.difference, format)}
             >
               <FigureWorking
@@ -231,7 +140,7 @@ export const MortgageRecordedHistory: FC<MortgageRecordedHistoryProps> = ({ hist
             </FigureLine>
           ) : null}
           <CollapsibleDrawer title={MORTGAGE_HISTORY_COPY.showSchedule} variant="quiet">
-            <Table className={monthTable()} caption="Recorded balance and schedule by month">
+            <Table className={monthTable()} caption={MORTGAGE_HISTORY_COPY.scheduleCaption}>
               <THead>
                 <Tr>
                   <Th>Month</Th>
@@ -242,8 +151,8 @@ export const MortgageRecordedHistory: FC<MortgageRecordedHistoryProps> = ({ hist
                   </Th>
                   {reconciliation.schedule ? (
                     <>
-                      <Th numeric>Schedule</Th>
-                      <Th numeric>Difference</Th>
+                      <Th numeric>{MORTGAGE_HISTORY_COPY.schedule}</Th>
+                      <Th numeric>{MORTGAGE_HISTORY_COPY.difference}</Th>
                     </>
                   ) : null}
                 </Tr>
@@ -282,22 +191,19 @@ export const MortgageRecordedHistory: FC<MortgageRecordedHistoryProps> = ({ hist
           >
             <FigureLine
               id="mortgage-history-equity-latest"
-              label={`Equity in ${mortgageHistoryMonthName(equity.latest.month)}`}
+              label={equityLabel(equity.latest.month)}
               value={signedText(equity.latest.equity, format)}
             >
               <FigureWorking id="mortgage-history-equity-latest-working" working={equity.working} />
             </FigureLine>
             <CollapsibleDrawer title={MORTGAGE_HISTORY_COPY.showEquity} variant="quiet">
-              <Table
-                className={monthTable()}
-                caption="Property value, mortgage balance and equity by month"
-              >
+              <Table className={monthTable()} caption={MORTGAGE_HISTORY_COPY.equityCaption}>
                 <THead>
                   <Tr>
                     <Th>Month</Th>
-                    <Th numeric>Property</Th>
+                    <Th numeric>{MORTGAGE_HISTORY_COPY.property}</Th>
                     <Th numeric>{mortgageColumn}</Th>
-                    <Th numeric>Equity</Th>
+                    <Th numeric>{MORTGAGE_HISTORY_COPY.equity}</Th>
                   </Tr>
                 </THead>
                 <TBody>
@@ -327,7 +233,7 @@ export const MortgageRecordedHistory: FC<MortgageRecordedHistoryProps> = ({ hist
           >
             <FigureLine
               id="mortgage-history-savings-latest"
-              label={`Savings in ${mortgageHistoryMonthName(savings.latest.month)}`}
+              label={savingsLabel(savings.latest.month)}
               value={format(savings.latest.savings)}
             >
               <FigureWorking
@@ -336,11 +242,11 @@ export const MortgageRecordedHistory: FC<MortgageRecordedHistoryProps> = ({ hist
               />
             </FigureLine>
             <CollapsibleDrawer title={MORTGAGE_HISTORY_COPY.showSavings} variant="quiet">
-              <Table className={monthTable()} caption="Savings and mortgage balance by month">
+              <Table className={monthTable()} caption={MORTGAGE_HISTORY_COPY.savingsCaption}>
                 <THead>
                   <Tr>
                     <Th>Month</Th>
-                    <Th numeric>Savings</Th>
+                    <Th numeric>{MORTGAGE_HISTORY_COPY.savings}</Th>
                     <Th numeric>{mortgageColumn}</Th>
                   </Tr>
                 </THead>

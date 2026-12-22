@@ -52,6 +52,12 @@
       "bun": "./src/mortgageEstimates.ts",
       "import": "./dist/mortgageEstimates.js",
       "default": "./src/mortgageEstimates.ts"
+    },
+    "./mortgageHistory": {
+      "types": "./dist/mortgageHistory.d.ts",
+      "bun": "./src/mortgageHistory.ts",
+      "import": "./dist/mortgageHistory.js",
+      "default": "./src/mortgageHistory.ts"
     }
   },
   "scripts": {

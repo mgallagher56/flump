@@ -1,3 +1,10 @@
+import {
+  crossoverSentence,
+  differenceText,
+  missingScheduleSentence,
+  scheduleSentence,
+  signedText,
+} from "@flump/copy/mortgageHistory";
 import { SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
@@ -9,15 +16,7 @@ import {
   EXAMPLE_SAVER as SAVER,
   exampleMortgageHistory,
 } from "../../mortgageHistoryFixtures";
-import {
-  crossoverSentence,
-  differenceText,
-  missingScheduleSentence,
-  MortgageRecordedHistory,
-  scheduleSentence,
-  signedText,
-} from "./MortgageRecordedHistory";
-
+import { MortgageRecordedHistory } from "./MortgageRecordedHistory";
 // Each test starts from the sections' defaults, not one an earlier test opened.
 beforeEach(() => localStorage.removeItem(SECTION_OPEN_STORAGE_KEY));
 
