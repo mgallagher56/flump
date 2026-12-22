@@ -11,6 +11,18 @@
       "import": "./dist/brand.js",
       "default": "./src/brand.ts"
     },
+    "./conflict": {
+      "types": "./dist/conflict.d.ts",
+      "bun": "./src/conflict.ts",
+      "import": "./dist/conflict.js",
+      "default": "./src/conflict.ts"
+    },
+    "./invoicing": {
+      "types": "./dist/invoicing.d.ts",
+      "bun": "./src/invoicing.ts",
+      "import": "./dist/invoicing.js",
+      "default": "./src/invoicing.ts"
+    },
     "./debt": {
       "types": "./dist/debt.d.ts",
       "bun": "./src/debt.ts",

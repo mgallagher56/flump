@@ -11,6 +11,47 @@ import type {
   WorkLogEntryDto,
 } from "@flump/api-contract";
 import {
+  createDraftInvoiceTitle,
+  defaultRateHint,
+  deleteEntryLabel,
+  deleteWorkLogTitle,
+  DRAFT_INVOICE_FORM,
+  dueOn,
+  editEntryLabel,
+  hoursText,
+  INVOICE_ACTIONS,
+  INVOICE_CARD,
+  INVOICE_EDIT_FORM,
+  INVOICE_STATUS_LABELS,
+  invoiceHoursLabel,
+  invoiceNotesText,
+  invoiceTitle,
+  invoiceVatLabel,
+  INVOICING_EXPORT,
+  INVOICING_PAGE,
+  INVOICING_SECTIONS,
+  INVOICING_SETTINGS_FORM,
+  INVOICING_STRIP,
+  issuedCountCaption,
+  issuedOn,
+  lineAmountLabel,
+  META_SEPARATOR,
+  nextInvoiceFormatLine,
+  paidInTaxYearCaption,
+  paidInTaxYearLabel,
+  paidOn,
+  paymentTermsLabel,
+  restoreToDraftLabel,
+  selectedEntriesLabel,
+  selectionFullLine,
+  showAllWorkLogEntries,
+  taxYearOf,
+  unbilledEntriesCaption,
+  WORK_LOG_FILTER_OPTIONS,
+  WORK_LOG_FORM,
+  WORK_LOG_LIST,
+} from "@flump/copy/invoicing";
+import {
   buildCreateInvoiceRequest,
   buildCreateWorkLogRequest,
   buildInvoicesCsvExport,
@@ -53,7 +94,6 @@ import type {
   WorkLogClientChoices,
   WorkLogFieldErrors,
 } from "@flump/finance-engine/invoicing";
-import { currencySymbol } from "@flump/format";
 import { Pencil, Plus, RotateCcw, Trash2 } from "@flump/icons/web";
 import {
   Button,
@@ -184,18 +224,7 @@ export interface InvoicingWorkspaceProps {
   workTimer?: Pick<WorkTimerCardProps, "timer" | "savedLine" | "onStart" | "onStop" | "onDiscard">;
 }
 
-const STATUS_LABELS: Record<InvoiceDto["status"], string> = {
-  draft: "Draft",
-  issued: "Issued",
-  paid: "Paid",
-  void: "Void",
-};
-
-const countFormat = new Intl.NumberFormat("en-GB");
-
-/** The selection stopped at the contract's limit (the number comes from the engine). */
-const selectionFullLine = (max: number) =>
-  `A draft invoice takes up to ${countFormat.format(max)} entries. Clear one to select another.`;
+const STATUS_LABELS: Record<InvoiceDto["status"], string> = INVOICE_STATUS_LABELS;
 
 function formatDisplayDate(iso: string): string {
   return formatDate(iso, { placeholder: iso });
@@ -204,13 +233,13 @@ function formatDisplayDate(iso: string): string {
 function formatMetaPart(part: InvoiceMetaPart): string {
   switch (part.kind) {
     case "issued":
-      return `Issued ${formatDisplayDate(part.date)}`;
+      return issuedOn(formatDisplayDate(part.date));
     case "due":
-      return `Due ${formatDisplayDate(part.date)}`;
+      return dueOn(formatDisplayDate(part.date));
     case "tax-year":
-      return `Tax year ${part.taxYear}`;
+      return taxYearOf(part.taxYear);
     case "paid":
-      return `Paid ${formatDisplayDate(part.date)}`;
+      return paidOn(formatDisplayDate(part.date));
   }
 }
 
@@ -238,7 +267,7 @@ const ClientFilterField: FC<{
   choices: WorkLogClientChoices;
   onChange: (next: string) => void;
 }> = ({ id, value, choices, onChange }) => (
-  <FormField id={id} label="Client">
+  <FormField id={id} label={WORK_LOG_LIST.clientHeading}>
     {(field) => (
       <Select
         id={field.id}
@@ -744,22 +773,22 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
         <thead>
           <tr>
             <th className={tableHeaderCell()} scope="col">
-              Date
+              {WORK_LOG_LIST.dateHeading}
             </th>
             <th className={tableHeaderCell()} scope="col">
               Description
             </th>
             <th className={tableHeaderCell()} scope="col">
-              Client
+              {WORK_LOG_LIST.clientHeading}
             </th>
             <th className={tableHeaderCell()} scope="col">
-              Hours
+              {WORK_LOG_LIST.hoursHeading}
             </th>
             <th className={tableHeaderCell()} scope="col">
-              Hourly rate
+              {WORK_LOG_LIST.rateHeading}
             </th>
             <th className={tableHeaderCell()} scope="col">
-              Amount
+              {WORK_LOG_LIST.amountHeading}
             </th>
             <th className={tableHeaderCell()} scope="col">
               Status
@@ -814,7 +843,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                         </span>
                       ) : null}
                       <label className={fieldLabel()} htmlFor={`edit-work-log-notes-${entry.id}`}>
-                        Extra detail (optional)
+                        {WORK_LOG_FORM.notesLabel}
                       </label>
                       <textarea
                         id={`edit-work-log-notes-${entry.id}`}
@@ -861,7 +890,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                     </>
                   )}
                 </td>
-                <td className={tableCell()}>{entry.clientName ?? "Not set"}</td>
+                <td className={tableCell()}>{entry.clientName ?? WORK_LOG_LIST.notSet}</td>
                 <td className={tableCell()}>
                   {isEditing ? (
                     <div className={fieldGroup()}>
@@ -898,7 +927,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                       ) : null}
                     </div>
                   ) : (
-                    `${formatWorkLogHours(entry.hoursWorked)} hrs`
+                    hoursText(formatWorkLogHours(entry.hoursWorked))
                   )}
                 </td>
                 <td className={tableCell()}>
@@ -949,12 +978,12 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                       tone: isBilled ? "issued" : "draft",
                     })}
                   >
-                    {isBilled ? "Billed" : "Unbilled"}
+                    {isBilled ? WORK_LOG_LIST.billed : WORK_LOG_LIST.unbilled}
                   </span>
                 </td>
                 <td className={tableCell()}>
                   {isBilled ? (
-                    <span className={fieldHelper()}>Locked on invoice</span>
+                    <span className={fieldHelper()}>{WORK_LOG_LIST.lockedOnInvoice}</span>
                   ) : isEditing ? (
                     <div className={buttonGroup()}>
                       <button
@@ -962,7 +991,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                         className={primaryButton()}
                         onClick={() => handleSaveEditWorkLog(entry)}
                       >
-                        Save entry
+                        {WORK_LOG_FORM.saveEdit}
                       </button>
                       <button
                         type="button"
@@ -972,7 +1001,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                           setEditWorkLogErrors({});
                         }}
                       >
-                        Cancel
+                        {WORK_LOG_FORM.cancel}
                       </button>
                     </div>
                   ) : (
@@ -980,7 +1009,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                       <IconButton
                         id={`edit-work-log-${entry.id}`}
                         data-testid={`edit-work-log-${entry.id}`}
-                        label={`Edit ${entry.description}`}
+                        label={editEntryLabel(entry.description)}
                         size="sm"
                         onClick={() => handleStartEditWorkLog(entry)}
                       >
@@ -989,7 +1018,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                       <IconButton
                         id={`delete-work-log-${entry.id}`}
                         data-testid={`delete-work-log-${entry.id}`}
-                        label={`Delete ${entry.description}`}
+                        label={deleteEntryLabel(entry.description)}
                         size="sm"
                         variant="dangerSubtle"
                         disabled={isSubmitting}
@@ -1013,7 +1042,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
       id="create-invoice-dialog"
       open={createInvoiceOpen}
       onOpenChange={(next) => (next ? setCreateInvoiceOpen(true) : handleCloseCreateInvoice())}
-      title={`Create invoice ${nextInvoiceNumberPreview}`}
+      title={createDraftInvoiceTitle(nextInvoiceNumberPreview)}
       description="Choose the unbilled work to bill, then enter the client details. It is saved as a draft you can still change."
       size="lg"
     >
@@ -1060,8 +1089,10 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                 id="invoice-pick-count"
                 data-testid="invoice-pick-count"
               >
-                {selectedUnbilledEntries.length} selected (
-                {formatWorkLogHours(draftPreviewTotals.totalHours)} hrs)
+                {selectedEntriesLabel(
+                  selectedUnbilledEntries.length,
+                  formatWorkLogHours(draftPreviewTotals.totalHours),
+                )}
               </p>
             </div>
             {pickerEntries.length === 0 ? (
@@ -1084,8 +1115,8 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                               {[
                                 formatDisplayDate(entry.date),
                                 entry.clientName?.trim() || "No client set",
-                                `${formatWorkLogHours(entry.hoursWorked)} hrs`,
-                              ].join(" · ")}
+                                hoursText(formatWorkLogHours(entry.hoursWorked)),
+                              ].join(META_SEPARATOR)}
                               <VisuallyHidden> · </VisuallyHidden>
                             </span>
                             <span className={pickerAmount()}>{money(entry.amount)}</span>
@@ -1113,7 +1144,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
         <div className={formGrid()}>
           <FormField
             id="invoice-client-name"
-            label="Client name"
+            label={DRAFT_INVOICE_FORM.clientNameLabel}
             error={createInvoiceErrors.clientName}
             required
           >
@@ -1124,7 +1155,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                 type="text"
                 invalid={field.invalid}
                 aria-describedby={field.describedBy}
-                placeholder="Client company name"
+                placeholder={DRAFT_INVOICE_FORM.clientNameHint}
                 value={newClientName}
                 onChange={(e) => {
                   setNewClientName(e.target.value);
@@ -1143,7 +1174,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
           <FormField
             id="invoice-client-email"
-            label="Client email (optional)"
+            label={DRAFT_INVOICE_FORM.clientEmailLabel}
             error={createInvoiceErrors.clientEmail}
           >
             {(field) => (
@@ -1153,7 +1184,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                 type="email"
                 invalid={field.invalid}
                 aria-describedby={field.describedBy}
-                placeholder="accounts@client.example"
+                placeholder={DRAFT_INVOICE_FORM.clientEmailHint}
                 value={newClientEmail}
                 onChange={(e) => {
                   setNewClientEmail(e.target.value);
@@ -1168,7 +1199,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             )}
           </FormField>
 
-          <FormField id="invoice-issue-date" label="Issue date" required>
+          <FormField id="invoice-issue-date" label={DRAFT_INVOICE_FORM.issueDateLabel} required>
             {(field) => (
               <TextInput
                 id={field.id}
@@ -1184,7 +1215,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
           <FormField
             id="invoice-client-address"
-            label="Client address (optional)"
+            label={DRAFT_INVOICE_FORM.clientAddressLabel}
             error={createInvoiceErrors.clientAddress}
           >
             {(field) => (
@@ -1194,7 +1225,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                 type="text"
                 invalid={field.invalid}
                 aria-describedby={field.describedBy}
-                placeholder="Client's full address"
+                placeholder={DRAFT_INVOICE_FORM.clientAddressHint}
                 value={newClientAddress}
                 onChange={(e) => {
                   setNewClientAddress(e.target.value);
@@ -1211,8 +1242,8 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
           <FormField
             id="invoice-vat-rate"
-            label="VAT rate (%)"
-            hint="Leave empty for no VAT."
+            label={DRAFT_INVOICE_FORM.vatRateLabel}
+            hint={DRAFT_INVOICE_FORM.vatRateHint}
             error={createInvoiceErrors.vatRate}
           >
             {(field) => (
@@ -1239,7 +1270,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
           <FormField
             id="invoice-notes"
-            label="Payment notes (optional)"
+            label={DRAFT_INVOICE_FORM.notesLabel}
             error={createInvoiceErrors.notes}
           >
             {(field) => (
@@ -1249,7 +1280,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                 type="text"
                 invalid={field.invalid}
                 aria-describedby={field.describedBy}
-                placeholder="Payment terms and bank reference"
+                placeholder={DRAFT_INVOICE_FORM.notesHint}
                 value={newNotes}
                 onChange={(e) => {
                   setNewNotes(e.target.value);
@@ -1267,14 +1298,14 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
         <div className={totalsPanel()} id="draft-invoice-totals" data-testid="draft-invoice-totals">
           <div className={totalsRow()}>
-            <span>Subtotal</span>
+            <span>{DRAFT_INVOICE_FORM.subtotal}</span>
             <span>{money(draftPreviewTotals.subtotal)}</span>
           </div>
           {shouldShowDraftVatRow(draftPreviewTotals) ? (
             <>
               <div className={totalsRow()}>
-                <span>VAT number</span>
-                <span>{settings.vatNumber ?? "Not set"}</span>
+                <span>{DRAFT_INVOICE_FORM.vatNumber}</span>
+                <span>{settings.vatNumber ?? DRAFT_INVOICE_FORM.notSet}</span>
               </div>
               <div className={totalsRow()}>
                 <span>{invoiceVatRateLabel(draftPreviewTotals.vatRatePct)}</span>
@@ -1283,16 +1314,16 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             </>
           ) : null}
           <div className={totalsRow({ total: true })}>
-            <span>Total</span>
+            <span>{DRAFT_INVOICE_FORM.total}</span>
             <span>{money(draftPreviewTotals.total)}</span>
           </div>
         </div>
 
-        <p className={fieldHelper()}>Payment terms: {settings.defaultPaymentTermsDays} days</p>
+        <p className={fieldHelper()}>{paymentTermsLabel(settings.defaultPaymentTermsDays)}</p>
 
         <FormActions>
           <Button type="button" variant="secondary" onClick={handleCloseCreateInvoice}>
-            Cancel
+            {DRAFT_INVOICE_FORM.cancel}
           </Button>
           <Button
             type="submit"
@@ -1300,7 +1331,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             data-testid="create-draft-invoice-btn"
             disabled={selectedUnbilledEntries.length === 0 || isSubmitting}
           >
-            Create draft invoice
+            {DRAFT_INVOICE_FORM.submit}
           </Button>
         </FormActions>
       </form>
@@ -1313,8 +1344,8 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
       open={logWorkOpen}
       onOpenChange={handleLogWorkOpenChange}
       initialFocus={() => workDescriptionRef.current}
-      title="Log billable work"
-      description="Record self-employed hours and calculate the line amount at your hourly rate."
+      title={WORK_LOG_FORM.title}
+      description={WORK_LOG_FORM.subtitle}
       size="lg"
     >
       <form
@@ -1330,7 +1361,12 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           </InlineAlert>
         ) : null}
         <div className={formGrid()}>
-          <FormField id="work-log-date" label="Date worked" error={addWorkLogErrors.date} required>
+          <FormField
+            id="work-log-date"
+            label={WORK_LOG_FORM.dateLabel}
+            error={addWorkLogErrors.date}
+            required
+          >
             {(field) => (
               <TextInput
                 id={field.id}
@@ -1355,7 +1391,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
           <FormField
             id="work-log-description"
-            label="Work description"
+            label={WORK_LOG_FORM.descriptionLabel}
             error={addWorkLogErrors.description}
             required
             className={wideField()}
@@ -1368,7 +1404,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                 type="text"
                 invalid={field.invalid}
                 aria-describedby={field.describedBy}
-                placeholder="Design review or development sprint"
+                placeholder={WORK_LOG_FORM.descriptionHint}
                 value={entryDescription}
                 onChange={(e) => {
                   setEntryDescription(e.target.value);
@@ -1386,7 +1422,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
           <FormField
             id="work-log-client"
-            label="Client name (optional)"
+            label={WORK_LOG_FORM.clientLabel}
             error={addWorkLogErrors.clientName}
           >
             {(field) => (
@@ -1396,7 +1432,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                 type="text"
                 invalid={field.invalid}
                 aria-describedby={field.describedBy}
-                placeholder="Client company name"
+                placeholder={WORK_LOG_FORM.clientHint}
                 value={entryClientName}
                 onChange={(e) => {
                   setEntryClientName(e.target.value);
@@ -1413,7 +1449,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
           <FormField
             id="work-log-hours"
-            label="Hours worked"
+            label={WORK_LOG_FORM.hoursLabel}
             error={addWorkLogErrors.hours}
             required
           >
@@ -1442,12 +1478,10 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
           <FormField
             id="work-log-rate"
-            label={`Hourly rate (${currencySymbol()})`}
-            hint={
-              settings.defaultHourlyRate !== null
-                ? `Default rate: ${money(settings.defaultHourlyRate)} per hour.`
-                : "Default rate: Not set."
-            }
+            label={WORK_LOG_FORM.rateLabel}
+            hint={defaultRateHint(
+              settings.defaultHourlyRate !== null ? money(settings.defaultHourlyRate) : null,
+            )}
             error={addWorkLogErrors.rate}
             required
           >
@@ -1476,8 +1510,8 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
           <FormField
             id="work-log-notes"
-            label="Extra detail (optional)"
-            hint="For your own records. It only shows on an invoice if you choose Show extra detail."
+            label={WORK_LOG_FORM.notesLabel}
+            hint={WORK_LOG_FORM.notesHint}
             error={addWorkLogErrors.notes}
             className={fullRowField()}
           >
@@ -1506,14 +1540,14 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
         <div className={footerNote()}>
           <span className={footerFigure()} id="live-entry-amount" data-testid="live-entry-amount">
-            Line amount: {liveEntryAmount !== null ? money(liveEntryAmount) : "Not set"}
+            {lineAmountLabel(liveEntryAmount !== null ? money(liveEntryAmount) : null)}
           </span>
-          <span>Income source: Self-employed</span>
+          <span>{WORK_LOG_FORM.incomeSource}</span>
         </div>
 
         <FormActions>
           <Button type="button" variant="secondary" onClick={() => handleLogWorkOpenChange(false)}>
-            Cancel
+            {WORK_LOG_FORM.cancel}
           </Button>
           <Button
             type="submit"
@@ -1521,7 +1555,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             data-testid="submit-work-log-btn"
             disabled={isSubmitting}
           >
-            Add work entry
+            {WORK_LOG_FORM.addSubmit}
           </Button>
         </FormActions>
       </form>
@@ -1541,9 +1575,9 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           now={now}
         />
       ) : null}
-      <section className={sectionCard()} aria-label="Recorded work log entries">
+      <section className={sectionCard()} aria-label={WORK_LOG_LIST.title}>
         <div className={sectionHeaderRow()}>
-          <h2 className={sectionTitle()}>Recorded work log entries</h2>
+          <h2 className={sectionTitle()}>{WORK_LOG_LIST.title}</h2>
           <div className={sectionActions()}>
             <button
               type="button"
@@ -1574,12 +1608,12 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
               disabled={filteredWorkLogs.length === 0}
               onClick={handleExportWorkLogsCsv}
             >
-              Export work log CSV
+              {INVOICING_EXPORT.workLogCsv}
             </button>
           </div>
         </div>
         <div className={filterBar()}>
-          <FormField id="work-log-filter-status" label="Filter entries">
+          <FormField id="work-log-filter-status" label={WORK_LOG_LIST.filterLabel}>
             {(field) => (
               <Select
                 id={field.id}
@@ -1592,20 +1626,22 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                   }
                 }}
               >
-                <option value="all">All entries</option>
-                <option value="unbilled">Unbilled entries</option>
-                <option value="billed">Billed entries</option>
+                {WORK_LOG_FILTER_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
               </Select>
             )}
           </FormField>
 
-          <FormField id="work-log-search" label="Search description or client">
+          <FormField id="work-log-search" label={WORK_LOG_LIST.searchLabel}>
             {(field) => (
               <TextInput
                 id={field.id}
                 data-testid="work-log-search"
                 type="text"
-                placeholder="Filter by keyword"
+                placeholder={WORK_LOG_LIST.searchHint}
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
               />
@@ -1631,13 +1667,13 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           <div className={emptyBox()}>
             {workLogs.length === 0
               ? "No work logged yet. Add your first billable entry with Log work."
-              : "No work log entries match these filters."}
+              : WORK_LOG_LIST.empty}
           </div>
         ) : workLogSplit.hasOverflow ? (
           <>
             {renderWorkLogRows(workLogSplit.visible)}
             <CollapsibleDrawer
-              title={`Show all ${workLogSplit.totalCount} work log entries`}
+              title={showAllWorkLogEntries(workLogSplit.totalCount)}
               defaultOpen={false}
             >
               {renderWorkLogRows(workLogSplit.overflow)}
@@ -1654,10 +1690,8 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     <div className={sectionCard()}>
       <div className={sectionHeaderRow()}>
         <div>
-          <h2 className={sectionTitle()}>Invoices</h2>
-          <p className={sectionSubtitle()}>
-            Manage draft invoices, issue finalised bills, and record client payments.
-          </p>
+          <h2 className={sectionTitle()}>{INVOICING_SECTIONS.invoicesTitle}</h2>
+          <p className={sectionSubtitle()}>{INVOICING_SECTIONS.invoicesSubtitle}</p>
         </div>
         <button
           type="button"
@@ -1667,15 +1701,12 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           disabled={invoices.length === 0}
           onClick={handleExportInvoicesCsv}
         >
-          Export invoices CSV
+          {INVOICING_EXPORT.invoicesCsv}
         </button>
       </div>
 
       {savedPage.invoiceCount === 0 ? (
-        <div className={emptyBox()}>
-          No invoices created yet. Use Create invoice in the Work log tab to bill your unbilled
-          work.
-        </div>
+        <div className={emptyBox()}>{INVOICE_ACTIONS.emptyOnWeb}</div>
       ) : (
         <div className={invoiceCardList()}>
           {savedPage.invoices.map(({ invoice, metaParts, notes, actions, showVat }) => {
@@ -1691,13 +1722,13 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                 <div className={sectionHeaderRow()}>
                   <div>
                     <div className={sectionTitle()}>
-                      {invoice.invoiceNumber}: {invoice.clientName}
+                      {invoiceTitle(invoice.invoiceNumber, invoice.clientName)}
                     </div>
                     <div className={fieldHelper()}>
                       {metaParts
                         .filter((part) => ukRules || part.kind !== "tax-year")
                         .map(formatMetaPart)
-                        .join(" · ")}
+                        .join(META_SEPARATOR)}
                     </div>
                   </div>
                   <div className={statusGroup()}>
@@ -1708,7 +1739,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                       <IconButton
                         id={`restore-invoice-${invoice.id}`}
                         data-testid={`restore-invoice-${invoice.id}`}
-                        label={`Restore ${invoice.invoiceNumber} to draft`}
+                        label={restoreToDraftLabel(invoice.invoiceNumber)}
                         size="sm"
                         disabled={isSubmitting}
                         onClick={() => onRestoreInvoice?.(invoice.id, invoiceIfMatch)}
@@ -1721,34 +1752,31 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
                 <div className={totalsGrid()}>
                   <div>
-                    <div className={fieldHelper()}>
-                      Hours ({invoice.lineCount} {invoice.lineCount === 1 ? "item" : "items"})
-                    </div>
+                    <div className={fieldHelper()}>{invoiceHoursLabel(invoice.lineCount)}</div>
                     <div className={numericValue()}>
-                      {formatWorkLogHours(invoice.totalHours)} hrs
+                      {hoursText(formatWorkLogHours(invoice.totalHours))}
                     </div>
                   </div>
                   <div>
-                    <div className={fieldHelper()}>Subtotal</div>
+                    <div className={fieldHelper()}>{INVOICE_CARD.subtotal}</div>
                     <div className={numericValue()}>{money(invoice.subtotal)}</div>
                   </div>
                   {showVat ? (
                     <>
                       <div>
                         <div className={fieldHelper()}>
-                          {invoiceVatRateLabel(invoice.vatRatePct)}
-                          {settings.vatNumber ? ` · ${settings.vatNumber}` : ""}
+                          {invoiceVatLabel(invoice.vatRatePct, settings.vatNumber)}
                         </div>
                         <div className={numericValue()}>{money(invoice.vatAmount)}</div>
                       </div>
                       <div>
-                        <div className={fieldHelper()}>Total with VAT</div>
+                        <div className={fieldHelper()}>{INVOICE_CARD.totalWithVat}</div>
                         <div className={numericValue()}>{money(invoice.total)}</div>
                       </div>
                     </>
                   ) : (
                     <div>
-                      <div className={fieldHelper()}>Total</div>
+                      <div className={fieldHelper()}>{INVOICE_CARD.total}</div>
                       <div className={numericValue()}>{money(invoice.total)}</div>
                     </div>
                   )}
@@ -1758,7 +1786,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                   <div className={formGrid()}>
                     <FormField
                       id={`edit-invoice-client-${invoice.id}`}
-                      label="Client name"
+                      label={INVOICE_EDIT_FORM.clientNameLabel}
                       error={editInvoiceErrors.clientName}
                     >
                       {(field) => (
@@ -1784,8 +1812,8 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                     </FormField>
                     <FormField
                       id={`edit-invoice-vat-${invoice.id}`}
-                      label="VAT rate (%)"
-                      hint="Leave empty for no VAT."
+                      label={INVOICE_EDIT_FORM.vatRateLabel}
+                      hint={INVOICE_EDIT_FORM.vatRateHint}
                       error={editInvoiceErrors.vatRate}
                     >
                       {(field) => (
@@ -1812,7 +1840,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                     </FormField>
                     <FormField
                       id={`edit-invoice-notes-${invoice.id}`}
-                      label="Notes"
+                      label={INVOICE_EDIT_FORM.notesLabel}
                       error={editInvoiceErrors.notes}
                     >
                       {(field) => (
@@ -1841,7 +1869,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
                 <div className={actionRow()}>
                   <span className={fieldHelper()}>
-                    {notes.hasNotes ? `Notes: ${notes.text}` : "No payment notes added."}
+                    {notes.hasNotes ? invoiceNotesText(notes.text) : INVOICE_CARD.noNotes}
                   </span>
                   <div className={buttonGroup()}>
                     {actions.canEditDraft ? (
@@ -1852,7 +1880,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                             className={primaryButton()}
                             onClick={() => handleSaveEditInvoice(invoice)}
                           >
-                            Save draft changes
+                            {INVOICE_EDIT_FORM.save}
                           </button>
                           <button
                             type="button"
@@ -1862,7 +1890,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                               setEditInvoiceErrors({});
                             }}
                           >
-                            Cancel
+                            {INVOICE_EDIT_FORM.cancel}
                           </button>
                         </>
                       ) : (
@@ -1871,7 +1899,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                           className={secondaryButton()}
                           onClick={() => handleStartEditInvoice(invoice)}
                         >
-                          Edit draft
+                          {INVOICE_CARD.editDraft}
                         </button>
                       )
                     ) : null}
@@ -1883,7 +1911,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                         className={primaryButton()}
                         onClick={() => onIssueInvoice?.(invoice.id, invoiceIfMatch)}
                       >
-                        Issue invoice
+                        {INVOICE_CARD.issue}
                       </button>
                     ) : null}
                     {actions.canMarkPaid ? (
@@ -1899,7 +1927,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                           setMarkPaidOpen(true);
                         }}
                       >
-                        Mark as paid
+                        {INVOICE_CARD.markPaid}
                       </button>
                     ) : null}
                     {actions.canVoid ? (
@@ -1910,7 +1938,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                         className={secondaryButton()}
                         onClick={() => onVoidInvoice?.(invoice.id, invoiceIfMatch)}
                       >
-                        Void invoice
+                        {INVOICE_CARD.void}
                       </button>
                     ) : null}
                     {actions.canDeleteDraft ? (
@@ -1919,7 +1947,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                         className={secondaryButton()}
                         onClick={() => onDeleteInvoice?.(invoice.id)}
                       >
-                        Delete draft
+                        {INVOICE_CARD.deleteDraft}
                       </button>
                     ) : null}
 
@@ -1931,7 +1959,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                             data-testid={`synced-badge-${invoice.id}`}
                             className={statusPill({ tone: "paid" })}
                           >
-                            Added to Self Assessment
+                            {INVOICE_CARD.synced}
                           </span>
                           <a
                             id={`view-self-assessment-${invoice.id}`}
@@ -1939,7 +1967,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                             href="/app/self-assessment"
                             className={secondaryButton()}
                           >
-                            View in Self Assessment
+                            {INVOICE_CARD.viewSelfAssessment}
                           </a>
                         </>
                       ) : (
@@ -1952,12 +1980,9 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                             disabled={isSubmitting}
                             onClick={() => onSyncInvoiceToTax?.(invoice.id, invoiceIfMatch)}
                           >
-                            Add to Self Assessment
+                            {INVOICE_CARD.syncToTax}
                           </button>
-                          <span className={fieldHelper()}>
-                            Adds the subtotal before VAT to Self Assessment as one-off self-employed
-                            income.
-                          </span>
+                          <span className={fieldHelper()}>{INVOICE_CARD.syncHelper}</span>
                         </>
                       )
                     ) : null}
@@ -1993,17 +2018,15 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     >
       <div className={sectionHeaderRow()}>
         <div>
-          <h2 className={sectionTitle()}>Invoicing settings</h2>
-          <p className={sectionSubtitle()}>
-            Set your default hourly rate, business details, VAT number, and invoice numbering.
-          </p>
+          <h2 className={sectionTitle()}>{INVOICING_SECTIONS.settings}</h2>
+          <p className={sectionSubtitle()}>{INVOICING_SECTIONS.settingsSubtitle}</p>
         </div>
       </div>
 
       <div className={formGrid()}>
         <FormField
           id="settings-default-rate"
-          label={`Default hourly rate (${currencySymbol()})`}
+          label={INVOICING_SETTINGS_FORM.defaultHourlyRateLabel}
           error={settingsErrors.defaultHourlyRate}
         >
           {(field) => (
@@ -2026,7 +2049,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
         <FormField
           id="settings-business-name"
-          label="Business name"
+          label={INVOICING_SETTINGS_FORM.businessNameLabel}
           error={settingsErrors.businessName}
         >
           {(field) => (
@@ -2048,7 +2071,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
         <FormField
           id="settings-business-email"
-          label="Business email"
+          label={INVOICING_SETTINGS_FORM.businessEmailLabel}
           error={settingsErrors.businessEmail}
         >
           {(field) => (
@@ -2070,7 +2093,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
         <FormField
           id="settings-business-address"
-          label="Business address"
+          label={INVOICING_SETTINGS_FORM.businessAddressLabel}
           error={settingsErrors.businessAddress}
         >
           {(field) => (
@@ -2092,7 +2115,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
         <FormField
           id="settings-vat-number"
-          label="VAT number (optional)"
+          label={INVOICING_SETTINGS_FORM.vatNumberLabel}
           error={settingsErrors.vatNumber}
         >
           {(field) => (
@@ -2114,7 +2137,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
         <FormField
           id="settings-invoice-prefix"
-          label="Invoice prefix"
+          label={INVOICING_SETTINGS_FORM.invoicePrefixLabel}
           error={settingsErrors.invoicePrefix}
         >
           {(field) => (
@@ -2136,7 +2159,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
         <FormField
           id="settings-next-sequence"
-          label="Next invoice number"
+          label={INVOICING_SETTINGS_FORM.nextInvoiceSequenceLabel}
           error={settingsErrors.nextInvoiceSequence}
         >
           {(field) => (
@@ -2159,7 +2182,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
         <FormField
           id="settings-payment-terms"
-          label="Default payment terms (days)"
+          label={INVOICING_SETTINGS_FORM.defaultPaymentTermsDaysLabel}
           error={settingsErrors.defaultPaymentTermsDays}
         >
           {(field) => (
@@ -2182,9 +2205,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
       </div>
 
       <div className={actionRow()}>
-        <span className={fieldHelper()}>
-          Next invoice will be formatted as {nextInvoiceNumberPreview}.
-        </span>
+        <span className={fieldHelper()}>{nextInvoiceFormatLine(nextInvoiceNumberPreview)}</span>
         <button
           type="submit"
           id="save-invoicing-settings-btn"
@@ -2192,7 +2213,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           className={primaryButton()}
           disabled={isSubmitting}
         >
-          Save invoicing settings
+          {INVOICING_SETTINGS_FORM.save}
         </button>
       </div>
     </form>
@@ -2209,8 +2230,8 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
       <div className={workspaceStack()} id="invoicing-workspace" data-testid="invoicing-workspace">
         <PageHeader
           titleAside={<PageHelp page="invoicing" />}
-          title="Work log and invoicing"
-          subtitle="Log self-employed hours, build numbered invoices, and track payments."
+          title={INVOICING_PAGE.title}
+          subtitle={INVOICING_PAGE.description}
         />
 
         <KpiStrip columns={ukRules ? 4 : 3}>
@@ -2222,36 +2243,36 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                   return (
                     <KpiCard
                       key={item.key}
-                      label="Unbilled hours"
-                      value={`${item.hoursFormatted} hrs`}
-                      subtext={`${item.entryCount} unbilled entries`}
+                      label={INVOICING_STRIP.unbilledHours}
+                      value={hoursText(item.hoursFormatted)}
+                      subtext={unbilledEntriesCaption(item.entryCount)}
                     />
                   );
                 case "unbilled-amount":
                   return (
                     <KpiCard
                       key={item.key}
-                      label="Unbilled amount"
+                      label={INVOICING_STRIP.unbilledAmount}
                       value={money(item.amount)}
-                      subtext="Ready to add to a draft invoice"
+                      subtext={INVOICING_STRIP.unbilledAmountCaption}
                     />
                   );
                 case "outstanding-invoices":
                   return (
                     <KpiCard
                       key={item.key}
-                      label="Outstanding invoices"
+                      label={INVOICING_STRIP.outstandingInvoices}
                       value={money(item.amount)}
-                      subtext={`${item.issuedCount} issued`}
+                      subtext={issuedCountCaption(item.issuedCount)}
                     />
                   );
                 case "paid-in-tax-year":
                   return (
                     <KpiCard
                       key={item.key}
-                      label={`Paid in ${item.taxYear}`}
+                      label={paidInTaxYearLabel(item.taxYear)}
                       value={money(item.amount)}
-                      subtext={`${money(item.subtotal)} before VAT across ${item.paidCount} paid`}
+                      subtext={paidInTaxYearCaption(money(item.subtotal), item.paidCount)}
                     />
                   );
                 default: {
@@ -2280,9 +2301,9 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           tone="danger"
           open={deleteEntryTarget !== null}
           pending={isSubmitting}
-          title={`Delete ${deleteEntryTarget?.description.trim() || "this work entry"}?`}
-          description="It will be removed from your work log. This cannot be undone."
-          confirmLabel="Delete work entry"
+          title={deleteWorkLogTitle(deleteEntryTarget?.description ?? "")}
+          description={WORK_LOG_FORM.deleteConfirmMessage}
+          confirmLabel={WORK_LOG_FORM.deleteConfirmLabel}
           onOpenChange={(next) => {
             if (!next) {
               setDeleteEntryTarget(null);
@@ -2317,14 +2338,14 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
         />
 
         <Tabs
-          aria-label="Invoicing sections"
+          aria-label={INVOICING_PAGE.sectionsLabel}
           items={[
-            { value: "work-log", label: "Work log" },
+            { value: "work-log", label: INVOICING_SECTIONS.workLog },
             {
               value: "invoices",
-              label: `Invoices (${savedPage.invoiceCount})`,
+              label: `${INVOICING_SECTIONS.invoicesTitle} (${savedPage.invoiceCount})`,
             },
-            { value: "settings", label: "Invoicing settings" },
+            { value: "settings", label: INVOICING_SECTIONS.settings },
           ]}
           value={activeTab}
           onValueChange={setActiveTab}

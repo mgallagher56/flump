@@ -1,3 +1,9 @@
+import {
+  INVOICE_PDF,
+  INVOICE_STATUS_LABELS,
+  ratePerHour,
+  subtotalWithHours,
+} from "@flump/copy/invoicing";
 import type { InvoicePrintModel, InvoiceStatus } from "@flump/finance-engine/invoicing";
 import { formatDate } from "@repo/ui";
 import type { FC } from "react";
@@ -33,22 +39,19 @@ export interface InvoicePrintSheetProps {
   model: InvoicePrintModel;
 }
 
-const STATUS_LABELS: Record<InvoiceStatus, string> = {
-  draft: "Draft",
-  issued: "Issued",
-  paid: "Paid",
-  void: "Void",
-};
+const STATUS_LABELS: Record<InvoiceStatus, string> = INVOICE_STATUS_LABELS;
 
 const displayDate = (iso: string) => formatDate(iso, { placeholder: iso });
 
 /** "Amount paid" once paid; otherwise what the client owes. */
-const amountLabel = (status: InvoiceStatus) => (status === "paid" ? "Amount paid" : "Amount due");
+const amountLabel = (status: InvoiceStatus) =>
+  status === "paid" ? INVOICE_PDF.amountPaid : INVOICE_PDF.amountDue;
 
-const totalLabel = (status: InvoiceStatus) => (status === "paid" ? "Total paid" : "Total due");
+const totalLabel = (status: InvoiceStatus) =>
+  status === "paid" ? INVOICE_PDF.totalPaid : INVOICE_PDF.totalDue;
 
 const subtotalLabel = (totalHoursFormatted: string | null) =>
-  totalHoursFormatted === null ? "Subtotal" : `Subtotal (${totalHoursFormatted} hours)`;
+  totalHoursFormatted === null ? INVOICE_PDF.subtotal : subtotalWithHours(totalHoursFormatted);
 
 interface FactProps {
   term: string;
@@ -90,30 +93,38 @@ export const InvoicePrintSheet: FC<InvoicePrintSheetProps> = ({ model }) => {
           <p className={businessName()}>{model.businessName}</p>
           {model.businessAddress ? <span className={muted()}>{model.businessAddress}</span> : null}
           {model.businessEmail ? <span className={muted()}>{model.businessEmail}</span> : null}
-          {model.vatNumber ? <span className={muted()}>VAT number {model.vatNumber}</span> : null}
+          {model.vatNumber ? (
+            <span className={muted()}>
+              {INVOICE_PDF.vatNumber} {model.vatNumber}
+            </span>
+          ) : null}
         </div>
         <div className={titleBlock()}>
-          <h2 className={invoiceHeading()}>Invoice</h2>
+          <h2 className={invoiceHeading()}>{INVOICE_PDF.invoice}</h2>
           <span className={invoiceNumber()}>{model.invoiceNumber}</span>
         </div>
       </header>
 
       <div className={details()}>
         <div className={stack()}>
-          <span className={label()}>Bill to</span>
+          <span className={label()}>{INVOICE_PDF.billTo}</span>
           <span className={clientName()}>{model.clientName}</span>
           {model.clientEmail ? <span className={muted()}>{model.clientEmail}</span> : null}
           {model.clientAddress ? <span className={muted()}>{model.clientAddress}</span> : null}
         </div>
         <dl className={facts()}>
-          <Fact term="Issue date" value={displayDate(model.issueDate)} />
-          <Fact term="Due date" value={displayDate(model.dueDate)} />
-          {model.paidDate ? <Fact term="Paid date" value={displayDate(model.paidDate)} /> : null}
-          {showStatus ? <Fact term="Status" value={STATUS_LABELS[model.status]} /> : null}
+          <Fact term={INVOICE_PDF.issueDate} value={displayDate(model.issueDate)} />
+          <Fact term={INVOICE_PDF.dueDate} value={displayDate(model.dueDate)} />
+          {model.paidDate ? (
+            <Fact term={INVOICE_PDF.paidDate} value={displayDate(model.paidDate)} />
+          ) : null}
+          {showStatus ? (
+            <Fact term={INVOICE_PDF.status} value={STATUS_LABELS[model.status]} />
+          ) : null}
           {model.rate.kind === "single" ? (
             <Fact
-              term="Rate"
-              value={`${model.rate.hourlyRateFormatted} per hour`}
+              term={INVOICE_PDF.rate}
+              value={ratePerHour(model.rate.hourlyRateFormatted)}
               id="invoice-print-rate"
             />
           ) : null}
@@ -125,21 +136,21 @@ export const InvoicePrintSheet: FC<InvoicePrintSheetProps> = ({ model }) => {
         <thead>
           <tr>
             <th scope="col" className={headCell()}>
-              Date
+              {INVOICE_PDF.date}
             </th>
             <th scope="col" className={headCell()}>
-              Description
+              {INVOICE_PDF.description}
             </th>
             <th scope="col" className={headCell({ numeric: true })}>
-              Hours
+              {INVOICE_PDF.hours}
             </th>
             {rateColumn ? (
               <th scope="col" className={headCell({ numeric: true })}>
-                Rate
+                {INVOICE_PDF.rate}
               </th>
             ) : null}
             <th scope="col" className={headCell({ numeric: true })}>
-              Amount
+              {INVOICE_PDF.amount}
             </th>
           </tr>
         </thead>
@@ -188,7 +199,7 @@ export const InvoicePrintSheet: FC<InvoicePrintSheetProps> = ({ model }) => {
 
       {model.notes ? (
         <div className={payment()}>
-          <span className={label()}>Payment details</span>
+          <span className={label()}>{INVOICE_PDF.paymentDetails}</span>
           <span className={muted()}>{model.notes}</span>
         </div>
       ) : null}

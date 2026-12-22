@@ -1,3 +1,4 @@
+import { defaultRateHint, lineAmountLabel, WORK_LOG_FORM } from "@flump/copy/invoicing";
 import {
   buildCreateWorkLogRequest,
   buildUpdateWorkLogRequest,
@@ -15,7 +16,6 @@ import type {
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { FIX_FIELDS } from "../../copy/accountForms";
-import { defaultRateHint, lineAmountLabel, WORK_LOG_FORM } from "../../copy/invoicing";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";

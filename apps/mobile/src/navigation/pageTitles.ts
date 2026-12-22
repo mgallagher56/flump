@@ -1,3 +1,4 @@
+import { INVOICING_PAGE } from "@flump/copy/invoicing";
 import { PAY } from "@flump/copy/pay";
 import { PENSION } from "@flump/copy/pension";
 import { RETIREMENT_PAGE } from "@flump/copy/retirement";
@@ -5,7 +6,6 @@ import { SAVINGS } from "@flump/copy/savings";
 import { ACCOUNTS } from "../copy/accounts";
 import { BUDGET } from "../copy/budget";
 import { CALCULATORS } from "../copy/calculators";
-import { INVOICING_PAGE } from "../copy/invoicing";
 import { MORTGAGE } from "../copy/mortgage";
 import { findMorePage } from "./navItems";
 

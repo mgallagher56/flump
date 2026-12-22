@@ -1,3 +1,4 @@
+import { WORK_LOG_ROW } from "@flump/copy/invoicing";
 import type { ChecklistStepKey } from "@flump/finance-engine/onboarding";
 import { useContext, useMemo } from "react";
 import { useWindowDimensions } from "react-native";
@@ -22,7 +23,6 @@ import { Toast } from "../../components/Toast/Toast";
 import { ACCOUNTS } from "../../copy/accounts";
 import { CHECK_IN } from "../../copy/checkIn";
 import { changeLine, HOME, STRIP } from "../../copy/home";
-import { WORK_LOG_ROW } from "../../copy/invoicing";
 import { useUkRules } from "../../country/ukRules";
 import { useBudgetEntriesQuery } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
