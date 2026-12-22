@@ -40,6 +40,14 @@ export const FEATURE_KEYS = [
   "receiptReading",
   "parentalLeave",
   "splitCosts",
+  "dateReminders",
+  "helpSignposts",
+  "breathingRoomTarget",
+  "taxPot",
+  "yourYear",
+  "homeWidget",
+  "mailingList",
+  "overpayBesidePension",
 ] as const;
 
 export const FeatureKey = z.enum(FEATURE_KEYS);
@@ -76,6 +84,14 @@ export const FEATURE_NAME: Readonly<Record<FeatureKey, string>> = {
   receiptReading: "Fill in from a receipt",
   parentalLeave: "Parental leave pay",
   splitCosts: "Split costs",
+  dateReminders: "Date reminders",
+  helpSignposts: "Help with living costs",
+  breathingRoomTarget: "Breathing room target",
+  taxPot: "Tax pot",
+  yourYear: "Your year",
+  homeWidget: "Home screen widget",
+  mailingList: "News by email",
+  overpayBesidePension: "Overpay beside a pension",
 };
 
 /**
