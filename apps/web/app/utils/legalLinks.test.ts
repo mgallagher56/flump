@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const root = vi.hoisted(() => ({ data: undefined as unknown }));
-vi.mock("react-router", () => ({ useRouteLoaderData: () => root.data }));
+vi.mock("~/hooks/useRootData", () => ({ useRootData: () => root.data }));
 
 import {
   FALLBACK_MARKETING_ORIGIN,

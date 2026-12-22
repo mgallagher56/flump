@@ -3,6 +3,8 @@ import type { FeatureKey } from "@flump/api-contract";
 import type { MiddlewareFunction } from "react-router";
 import { data } from "react-router";
 import { getAuthSession } from "~/utils/auth.server";
+import { isMobileRequest } from "~/utils/isMobileRequest";
+import { getMarketingUrl } from "~/utils/marketingUrl";
 import { isFeatureOn } from "~/utils/rollout";
 import type { RouteErrorPayload } from "./backend-error";
 import { loadRootFeatures } from "./root-features.server";
@@ -47,8 +49,9 @@ export function areaOfPath(pathname: string): FeatureKey | undefined {
  * coming soon (status 404, the area named for the "Coming soon" page), before any loader runs, as
  * the backend answers its routes. Signed out, or with the flags unknown, the
  * page goes ahead: the backend still refuses an area that is off, so this is never the only lock.
- * The refusal says itself when the area is closed for good by the person's country: no loader has
- * run, so the error page has no saved profile to work that out from.
+ * No loader has run, so the refusal carries what the error page would read from the root loader:
+ * whether the area is closed for good by the person's country, and the chrome's data (the user,
+ * profile and flags), without which the header reads as signed out.
  */
 export const areaGateMiddleware: MiddlewareFunction<Response> = async (args, next) => {
   const { request, url } = args;
@@ -75,6 +78,14 @@ export const areaGateMiddleware: MiddlewareFunction<Response> = async (args, nex
       kind: "not-found",
       comingSoon: area,
       ...(ukOnly && { ukOnly }),
+      rootData: {
+        user: session.user,
+        userProfile: profile,
+        // As the root loader: with no profile the flags are not used either.
+        features: profile === null ? null : features,
+        isMobileClient: isMobileRequest(request),
+        marketingUrl: getMarketingUrl(request.url),
+      },
     };
     throw data(payload, { status: 404 });
   }

@@ -115,6 +115,11 @@ test("moving to Ireland closes the UK-only pages, which say they are only for th
         page.getByRole("heading", { level: 1, name: "This page is only for the UK" }),
       ).toBeVisible();
       await expect(page.getByRole("main")).not.toContainText(/£|€|coming soon/i);
+      // Still signed in: the header keeps the person's own menu (the page was refused before any
+      // loader ran).
+      const header = page.getByRole("banner");
+      await expect(header.getByRole("button", { name: "Account menu" })).toBeVisible();
+      await expect(header.getByRole("link", { name: "Sign in" })).toHaveCount(0);
     });
   }
 });

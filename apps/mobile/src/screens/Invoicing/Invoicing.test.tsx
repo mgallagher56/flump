@@ -9,6 +9,7 @@ import {
 import type { InvoiceDto, InvoicingSettingsDto, WorkLogEntryDto } from "@flump/api-contract";
 import { SECTION_INTRO_COPY } from "@flump/copy/intro";
 import {
+  INVOICE_CARD,
   DRAFT_INVOICE_FORM,
   INVOICE_ACTIONS,
   INVOICING_SETTINGS_FORM,
@@ -2544,5 +2545,28 @@ describe("Invoicing outside the UK", () => {
     await openInvoices();
     expect(screen.getByTestId(card(PAID))).toBeOnTheScreen();
     expect(treeText()).not.toMatch(/2026\/27|Self Assessment|HMRC|GOV\.UK|Making Tax Digital/);
+  });
+});
+
+describe("Invoicing while Self Assessment is closed", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("offers nothing that adds an invoice to it or opens it", async () => {
+    await renderInvoicing(
+      fakeApi(
+        routesFor({ overrides: { "GET /features": () => ({ features: ["workLog", "pay"] }) } }),
+      ),
+    );
+    await openInvoices();
+    expect(screen.getByTestId(card(PAID))).toBeOnTheScreen();
+    expect(screen.queryByText(INVOICE_CARD.syncToTax)).toBeNull();
+    expect(screen.queryByText(INVOICE_CARD.viewSelfAssessment)).toBeNull();
+    await fireEvent.press(within(screen.getByTestId(card(ISSUED))).getByText("Mark as paid"));
+    expect(await screen.findByTestId("mark-paid-form")).toBeOnTheScreen();
+    expect(screen.queryByTestId("mark-paid-form-add-to-tax")).toBeNull();
   });
 });

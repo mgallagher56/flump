@@ -2,6 +2,7 @@ import { PRIVATE_DATA_COLLECTION, scrubBreadcrumb } from "@flump/observability";
 import { setFigureWorkingHiddenReporter } from "@repo/ui";
 import type { FigureWorkingHiddenReport } from "@repo/ui";
 import * as Sentry from "@sentry/react";
+import { isRouteErrorResponse } from "react-router";
 import { beforeSend } from "./withhold";
 
 /**
@@ -73,9 +74,24 @@ export function init(env: ClientSentryEnv | undefined): boolean {
   return true;
 }
 
-/** Reports a route or render error caught by React Router's `onError`. */
+/**
+ * Reports a route or render error caught by React Router's `onError`. A route error response below
+ * 500 is control flow (a refused or missing page) and is ignored, unless React Router made it
+ * itself for a fault in the app, such as a post to a route with no action. Of the rest only the
+ * status is sent, as a tag because messages are withheld, and never the payload, which can hold the
+ * person's own details.
+ */
 export function captureClientError(error: unknown): void {
-  Sentry.captureException(error);
+  if (!isRouteErrorResponse(error)) {
+    Sentry.captureException(error);
+    return;
+  }
+  const appFault = "internal" in error && error.internal === true && error.status !== 404;
+  if (error.status >= 500 || appFault) {
+    Sentry.captureException(new Error("Thrown Response"), {
+      tags: { response_status: String(error.status) },
+    });
+  }
 }
 
 /**

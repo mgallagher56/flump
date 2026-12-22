@@ -7,11 +7,12 @@ import {
 import type { PayBasis, PayFrequency } from "@flump/api-contract";
 import { useOptionalToast } from "@repo/ui";
 import { useCallback, useMemo, useRef } from "react";
-import { useRevalidator, useRouteLoaderData } from "react-router";
+import { useRevalidator } from "react-router";
 import { apiFetch } from "~/services/api-client";
 import { BackendError } from "~/services/backend-error";
 import { CONFLICT_TOAST, isConflict, reloadAfterConflict, versionEtag } from "~/services/conflict";
 import { stripRetiredKeys } from "~/utils/pageConfig";
+import { useRootData } from "./useRootData";
 
 /** E23 D06: the four UK nations as stored on the profile; null means not set. */
 export type TaxRegion = "ENGLAND" | "WALES" | "SCOTLAND" | "NORTHERN_IRELAND";
@@ -334,10 +335,7 @@ export function forgetWrittenProfileVersion(): void {
 export function useSavedProfile(): UserProfile {
   // Needs a data router: tests and stories render inside one (createMemoryRouter / the
   // Storybook router decorator) with a "root" route that carries the profile.
-  const rootData = useRouteLoaderData("root") as
-    | { userProfile?: Partial<UserProfile> | null }
-    | undefined;
-  const loaded = rootData?.userProfile;
+  const loaded = useRootData()?.userProfile;
   return useMemo(() => (loaded ? normalizeProfile(loaded) : DEFAULT_PROFILE), [loaded]);
 }
 

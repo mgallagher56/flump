@@ -48,12 +48,14 @@ import { londonDate } from "~/features/snapshot/snapshotModel";
 import { MtdNotice } from "~/features/tax/components/MtdNotice/MtdNotice";
 import { mtdNoticeCopy } from "~/features/tax/mtdNotice";
 import { loadMtdNoticePosition } from "~/features/tax/mtdNotice.server";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import { backendFetch, backendFetchAll } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { ifMatchFromForm, revalidateOnConflict } from "~/services/conflict";
 import { actionErrorResponse, throwRouteError } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
+import { isFeatureOn } from "~/utils/rollout";
 
 export const meta: MetaFunction = () => [{ title: "Work log and invoicing | Flump" }];
 
@@ -399,6 +401,7 @@ export default function InvoicingRoute(): ReactElement {
   const startLogging = location.hash === "#log-work";
   const { profile, updateProfile } = useUserProfile();
   const ukRules = usesUkRules(profile.country);
+  const selfAssessmentOn = isFeatureOn(useRolloutFeatures(), "selfAssessment") && ukRules;
   useEffect(() => {
     if (startLogging) {
       void navigate(
@@ -460,6 +463,7 @@ export default function InvoicingRoute(): ReactElement {
         plusPrompt={plusPrompt}
         notice={ukRules ? <MtdNotice copy={mtdNoticeCopy(loaderData.mtdPosition)} /> : null}
         ukRules={ukRules}
+        selfAssessmentOn={selfAssessmentOn}
         workTimer={{
           timer: loaderData.timer,
           savedLine: timerSavedFromFetcher(fetcher.state, fetcher.data),

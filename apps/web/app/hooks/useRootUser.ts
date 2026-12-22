@@ -1,4 +1,5 @@
-import { isRouteErrorResponse, useRouteLoaderData } from "react-router";
+import { isRouteErrorResponse } from "react-router";
+import { useRootData } from "./useRootData";
 
 /**
  * Browser only: the user the root loader last gave. Never set on the server, where module state
@@ -17,7 +18,7 @@ let lastBrowserUser: unknown = null;
  * reloads the root data with no user, which replaces the remembered one.
  */
 export function useRootUser(): unknown {
-  const rootData = useRouteLoaderData("root") as { user?: unknown } | undefined;
+  const rootData = useRootData();
   if (typeof document === "undefined") {
     return rootData?.user ?? null;
   }

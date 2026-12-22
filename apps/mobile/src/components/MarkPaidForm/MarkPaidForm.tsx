@@ -17,8 +17,10 @@ export interface MarkPaidFormProps {
   issueDate: string;
   /** Today in Europe/London, "YYYY-MM-DD", read as the sheet opened: the default and latest date. */
   todayIso: string;
-  /** False outside the UK: no tax year line, and nothing is added to Self Assessment. */
+  /** False outside the UK: no tax year line. */
   ukRules?: boolean;
+  /** False while Self Assessment is closed to the person: nothing is added to it. */
+  selfAssessmentOn?: boolean;
   /** The paid date, and whether to add it to Self Assessment in the same save (on by default). */
   onConfirm: (paidDate: string, addToSelfAssessment: boolean) => void;
   onCancel: () => void;
@@ -40,6 +42,7 @@ export function MarkPaidForm({
   issueDate,
   todayIso,
   ukRules = true,
+  selfAssessmentOn = true,
   onConfirm,
   onCancel,
   testID = "mark-paid-form",
@@ -59,7 +62,7 @@ export function MarkPaidForm({
       setShownLine(fieldLine);
       return;
     }
-    onConfirm(paidDate, ukRules && addToSelfAssessment);
+    onConfirm(paidDate, selfAssessmentOn && addToSelfAssessment);
   };
 
   return (
@@ -94,7 +97,7 @@ export function MarkPaidForm({
           {taxYear}
         </Text>
       ) : null}
-      {ukRules ? (
+      {selfAssessmentOn ? (
         <Switch
           label={MARK_PAID_FORM.addToSelfAssessmentLabel}
           hint={MARK_PAID_FORM.addToSelfAssessmentHint}

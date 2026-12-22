@@ -12,11 +12,13 @@ vi.mock("./services/beta-mode.server", () => ({ isInviteOnly: vi.fn() }));
 import { jsonResponse, profileFixture } from "~/test/fixtures/contractResponses";
 import { RouteErrorBoundary } from "./features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";
 import { resetRememberedRootUser, useRootUser } from "./hooks/useRootUser";
+import { DEFAULT_PROFILE } from "./hooks/useUserProfile";
 import App, { ErrorBoundary, loader } from "./root";
 import * as splatRoute from "./routes/$";
 import { isInviteOnly } from "./services/beta-mode.server";
 import { forgetRootFeatures } from "./services/root-features.server";
 import { getAuthSession } from "./utils/auth.server";
+import { RUNWAY_STORAGE_KEY } from "./utils/runwayStorage";
 
 const ENV = { SENTRY_DSN: "", SENTRY_ENVIRONMENT: "", SENTRY_RELEASE: "" };
 const rootData = (user: unknown) => () => ({ locale: "en", user, userProfile: null, ENV });
@@ -153,6 +155,43 @@ describe("root ErrorBoundary", () => {
     expect(screen.getByRole("link", { name: "logIn" }).getAttribute("href")).toBe("/login");
     expect(document.documentElement.getAttribute("lang")).toBe("en-GB");
     expect(document.title).toBe("This page did not load | Flump");
+  });
+
+  it("keeps the signed-in header when the area gate refused the page before the root loader ran", async () => {
+    renderRootBoundary(
+      data(
+        {
+          kind: "not-found",
+          comingSoon: "pension",
+          rootData: {
+            user: mockUser,
+            userProfile: { ...DEFAULT_PROFILE, enabledPages: ["budget"] },
+            features: ["pay", "budget"],
+            isMobileClient: false,
+            marketingUrl: "https://flump.test",
+          },
+        },
+        { status: 404 },
+      ),
+    );
+    await screen.findByRole("heading", { name: "Pension is coming soon" });
+    expect(screen.getByRole("button", { name: "accountMenu" })).toBeDefined();
+    expect(screen.queryByRole("link", { name: "logIn" })).toBeNull();
+    // The person's own menu, not the default one.
+    expect(primaryNavHrefs()).toContain("/app/budget");
+    expect(primaryNavHrefs()).not.toContain("/app/debt");
+    expect(
+      within(screen.getByRole("main")).getByRole("link", { name: "Back to home" }),
+    ).toBeDefined();
+
+    // Signing out from here clears what the browser keeps about the person, as from any page.
+    localStorage.setItem(RUNWAY_STORAGE_KEY, "{}");
+    const signOut = document.createElement("form");
+    signOut.setAttribute("action", "/logout");
+    document.body.append(signOut);
+    fireEvent.submit(signOut);
+    expect(localStorage.getItem(RUNWAY_STORAGE_KEY)).toBeNull();
+    signOut.remove();
   });
 
   it("keeps the signed-in header when a page fails below the root loader", async () => {
