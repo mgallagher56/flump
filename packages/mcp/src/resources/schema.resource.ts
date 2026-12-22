@@ -103,12 +103,14 @@ export const SCHEMA_DOCUMENT = {
 } as const;
 
 /**
- * The meanings that differ outside the UK: no ISAs. Student loans stay, as one saved before a move
- * is still counted.
+ * The meanings that differ outside the UK: no ISAs. Student loans stay, not called UK ones, as one
+ * saved before a move is still counted.
  */
 const CATEGORY_MEANING_OUTSIDE_UK: Partial<Record<(typeof ACCOUNT_CATEGORIES)[number], string>> = {
   savings: "Savings accounts.",
   investments: "Investment accounts.",
+  studentLoans:
+    "Student loans. Never in debt totals. In net worth and monthly history only when the user's choices count them.",
 };
 
 /** The dictionary without what belongs to UK rules: tax records, the hours log and ISAs. */
