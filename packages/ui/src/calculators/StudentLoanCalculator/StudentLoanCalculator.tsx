@@ -1,3 +1,4 @@
+import { studentLoanAssumptions } from "@flump/copy/calculators";
 import { persistOnboardingSeed } from "@flump/finance-engine";
 import type { OnboardingSeedPayload } from "@flump/finance-engine";
 import {
@@ -70,8 +71,6 @@ export const STUDENT_LOAN_COPY = {
   /** "Repayments on this plan are 9% of pay above £29,385 a year." */
   explainerRate: (rate: string, threshold: string) =>
     `Repayments on this plan are ${rate}% of pay above ${threshold} a year.`,
-  explainer:
-    "This is a rough check, not a year-by-year projection. It assumes interest of 6.5% a year and that your salary stays the same.",
   controlsLabel: "Student loan details",
   contentLabel: "Estimated student loan repayments",
 } as const;
@@ -253,7 +252,7 @@ export const StudentLoanCalculator: FC<StudentLoanCalculatorProps> = ({
               whole.format(evaluation.ratePercent),
               money(evaluation.threshold),
             )}{" "}
-            {STUDENT_LOAN_COPY.explainer}
+            {studentLoanAssumptions(evaluation.interestPercent, evaluation.writeOffYears)}
           </p>
         </div>
       </CollapsibleDrawer>

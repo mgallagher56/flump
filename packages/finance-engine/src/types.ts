@@ -244,6 +244,8 @@ export interface StudentLoanEvaluationResult {
   monthlyRepayment: number;
   threshold: number;
   rate: number;
+  /** The yearly interest the outcome assumes, percent, to one decimal place. */
+  interestPercent: number;
   writeOffYears: number;
   willLikelyRepayBeforeWriteOff: boolean;
   projectedOutcome: "repaid_before_write_off" | "written_off_first";

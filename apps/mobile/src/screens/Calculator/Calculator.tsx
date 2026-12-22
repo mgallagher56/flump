@@ -26,6 +26,7 @@ import {
   STUDENT_LOAN,
   STUDENT_LOAN_PLANS,
   studentLoanAnnouncement,
+  studentLoanAssumptions,
   studentLoanRate,
   studentLoanWrittenOff,
   TAX_ASSUMPTIONS,
@@ -1390,7 +1391,7 @@ function StudentLoan({ page }: { page: Page }) {
         <Explainer
           title={STUDENT_LOAN.explainerTitle}
           paragraphs={[
-            `${studentLoanRate(state.ratePercent, state.threshold)} ${STUDENT_LOAN.explainer}`,
+            `${studentLoanRate(state.ratePercent, state.threshold)} ${studentLoanAssumptions(state.interestPercent, state.writeOffYears)}`,
           ]}
           testID="student-loan-explainer"
         />

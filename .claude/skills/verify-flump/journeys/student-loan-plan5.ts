@@ -13,8 +13,8 @@
  * Hand working, Plan 5 in 2026/27: 9% of pay above £25,000 a year, written off after 40 years.
  *   £40,000: (40,000 - 25,000) x 9% = 1,350 a year; / 12 = 112.50 a month, shown in whole
  *   pounds as £113.
- *   With a £45,000 balance, a year's interest at 6.5% is 2,925; 1,350 is under 1.5 x 2,925, so
- *   the estimate is "Written off after 40 years".
+ *   At 4.1% interest, 40 years of 1,350 clear 1,350 x (1 - 1.041^-40) / 0.041 = about £26,300,
+ *   less than a £45,000 balance, so the estimate is "Written off after 40 years".
  *   £24,000: under the threshold, so 0 a month.
  */
 import type { Locator } from "@playwright/test";

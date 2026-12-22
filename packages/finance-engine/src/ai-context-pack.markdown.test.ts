@@ -274,6 +274,7 @@ describe("context pack Markdown: debts", () => {
       monthlyRepayment: 0,
       threshold: 0,
       rate: 0,
+      interestPercent: 0,
       writeOffYears: 0,
       willLikelyRepayBeforeWriteOff: false,
       projectedOutcome: "written_off_first",

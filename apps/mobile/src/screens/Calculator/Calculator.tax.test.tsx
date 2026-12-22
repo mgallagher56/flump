@@ -205,7 +205,7 @@ describe("Calculator: the tax tools", () => {
     it("web's example: Plan 2, £38,000 salary, £45,000 owed", async () => {
       await show(STUDENT_LOAN);
       // By hand (2026/27 Plan 2: 9% above £29,385): 38,000 - 29,385 = 8,615; x 9% = £775.35 a
-      // year; / 12 = £64.61, shown £65. Interest at 6.5% on 45,000 is £2,925 a year, more than is
+      // year; / 12 = £64.61, shown £65. Interest at 5.2% on 45,000 is £2,340 a year, more than is
       // repaid, so the balance is not paid off and is written off after Plan 2's 30 years.
       expect(words("headline")).toHaveTextContent("Written off after 30 years");
       expect(
@@ -216,7 +216,9 @@ describe("Calculator: the tax tools", () => {
       expect(figure("supporting-0")).toHaveTextContent("£65");
       await open("student-loan-explainer");
       expect(
-        screen.getByText(/^Repayments on this plan are 9% of pay above £29,385 a year\. This is/),
+        screen.getByText(
+          "Repayments on this plan are 9% of pay above £29,385 a year. This estimate assumes your salary stays the same, interest stays at 5.2% a year (the rate set for 1 September 2026 to 31 August 2027) and the loan has its full 30 years left.",
+        ),
       ).toBeOnTheScreen();
       expect(notice()).toHaveTextContent(/^Guidance, not advice\./);
     });
