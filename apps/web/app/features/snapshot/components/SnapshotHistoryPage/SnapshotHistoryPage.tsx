@@ -1,3 +1,4 @@
+import { FORECAST_COPY } from "@flump/copy/historyForecast";
 import {
   formatSnapshotHistoryCsv,
   resolveNetWorthScope,
@@ -135,7 +136,7 @@ export const HISTORY_COPY = {
   addEarlierMonths: "Add earlier months",
   showChanges: "Show changes by account",
   showOverTime: "Show what you own and owe over time",
-  showForecast: "Show recorded against estimate",
+  showForecast: FORECAST_COPY.show,
   startCheckIn: "Start monthly check-in",
   seeCheckIn: "See this month's check-in",
   downloadSpreadsheet: "Download spreadsheet",

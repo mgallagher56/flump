@@ -58,6 +58,12 @@
       "bun": "./src/mortgageHistory.ts",
       "import": "./dist/mortgageHistory.js",
       "default": "./src/mortgageHistory.ts"
+    },
+    "./historyForecast": {
+      "types": "./dist/historyForecast.d.ts",
+      "bun": "./src/historyForecast.ts",
+      "import": "./dist/historyForecast.js",
+      "default": "./src/historyForecast.ts"
     }
   },
   "scripts": {

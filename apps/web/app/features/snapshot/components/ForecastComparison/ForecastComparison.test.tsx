@@ -1,13 +1,9 @@
+import { differenceSentence, FORECAST_COPY, forecastSummary } from "@flump/copy/historyForecast";
 import { DEFAULT_NET_WORTH_BASIS } from "@flump/finance-engine";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
-import {
-  differenceSentence,
-  FORECAST_COPY,
-  ForecastComparison,
-  forecastSummary,
-} from "./ForecastComparison";
+import { ForecastComparison } from "./ForecastComparison";
 import type { ForecastComparisonProps } from "./ForecastComparison";
 
 const SAV = "a0000000-0000-4000-8000-0000000000aa";

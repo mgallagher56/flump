@@ -1,3 +1,4 @@
+import { FORECAST_COPY } from "@flump/copy/historyForecast";
 import { useContext, useMemo, useState } from "react";
 import { Linking } from "react-native";
 import { Button } from "../../components/Button/Button";
@@ -33,7 +34,6 @@ import {
   spokenChange,
 } from "../../copy/accounts";
 import { CHECK_IN } from "../../copy/checkIn";
-import { FORECAST_COPY } from "../../copy/historyForecast";
 import { OVER_TIME } from "../../copy/historyOverTime";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { useCsvShare } from "../../data/invoicingExport";
