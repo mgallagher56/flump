@@ -40,6 +40,7 @@ describe("areaOfPath", () => {
     "/app/budgeting",
     "/app/plusses",
     // Routes with a loader and no page: a refusal here would reach the browser as raw JSON.
+    "/app/forecast",
     "/app/tax",
     "/app/tax/receipts/abc",
   ])("%s belongs to no area", (path) => {

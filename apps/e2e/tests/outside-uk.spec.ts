@@ -55,7 +55,7 @@ const OPEN_PAGES: ReadonlyArray<{ path: string; shows: ReadonlyArray<string> }> 
   { path: "/app/mortgage", shows: ["€1,240", "€240,000", "€120,000"] },
   { path: "/app/invoicing", shows: ["€0"] },
   { path: "/app/imports", shows: ["No imports yet"] },
-  { path: "/app/settings?tab=profile", shows: ["Your profile"] },
+  { path: "/app/profile", shows: ["Your budget uses your take-home pay."] },
   { path: "/app/settings?tab=general", shows: ["Property and mortgage"] },
   { path: "/app/settings?tab=connect-ai", shows: ["What AI can use"] },
 ];
@@ -70,6 +70,25 @@ async function open(page: Page, path: string) {
 /** Only what a person can read counts (`useInnerText`), not the page's data or folded text. */
 async function expectNoUkWords(part: Locator, where: string): Promise<void> {
   await expect(part, `UK words on ${where}`).not.toContainText(UK_WORDS, { useInnerText: true });
+}
+
+/**
+ * Opens each folded part of the page in turn (estimates, details, longer lists) and reads the page
+ * with it open. A part is opened once, also when opening another closes it again.
+ */
+async function expectNoUkWordsFoldedAway(page: Page, where: string): Promise<void> {
+  const main = page.getByRole("main");
+  const folded = main.locator(
+    'button[aria-expanded="false"]:not([aria-haspopup]):not([data-e2e-opened]):visible',
+  );
+  while ((await folded.count()) > 0) {
+    const button = await folded.first().elementHandle();
+    const name = await button?.innerText();
+    await button?.evaluate((element) => element.setAttribute("data-e2e-opened", ""));
+    await button?.click();
+    await settle(page);
+    await expectNoUkWords(main, `${where}, with "${name}" open`);
+  }
 }
 
 test("moving to Ireland closes the UK-only pages, which say they are only for the UK", async ({
@@ -100,9 +119,12 @@ test("moving to Ireland closes the UK-only pages, which say they are only for th
   }
 });
 
-test("every open page shows euros and nothing from UK rules", async ({ page }) => {
-  test.setTimeout(90_000);
-  for (const { path, shows } of OPEN_PAGES) {
+test("the open pages show euros and nothing from UK rules", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.goto("/app");
+  const home = (await listAccounts(page)).find(({ balance }) => Math.abs(balance) === 360_000);
+  const pages = [...OPEN_PAGES, { path: `/app/accounts/${home?.id}`, shows: ["€360,000"] }];
+  for (const { path, shows } of pages) {
     await test.step(path, async () => {
       const response = await open(page, path);
       expect(response?.status()).toBe(200);
@@ -110,13 +132,8 @@ test("every open page shows euros and nothing from UK rules", async ({ page }) =
       for (const text of shows) {
         await expect(main).toContainText(text);
       }
-      // The parts folded away too: estimates, details and the longer lists.
-      const folded = main.getByRole("button", { name: /^Show /, expanded: false });
-      for (let left = await folded.count(); left > 0; left--) {
-        await folded.first().click();
-      }
-      await settle(page);
       await expectNoUkWords(page.locator("body"), path);
+      await expectNoUkWordsFoldedAway(page, path);
       // No way in to a closed page is offered, in the menus or on the page.
       for (const closed of UK_ONLY_PAGES) {
         await expect(page.locator(`a[href^="${closed}"]`), `links to ${closed}`).toHaveCount(0);

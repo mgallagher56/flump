@@ -14,8 +14,9 @@ import { loadRootProfile } from "./root-profile.server";
  * that is off, and the accounts list's action saves the account forms of every area.
  *
  * Only paths that draw a page belong here: a refusal is drawn by the page's error boundary, and a
- * route with a loader and no page would send the raw payload instead. So `/app/tax` (a redirect to
- * Self Assessment, which is listed) and its receipt files (refused by the backend's own gate) are not.
+ * route with a loader and no page would send the raw payload instead. So `/app/tax` and
+ * `/app/forecast` (redirects to listed pages) and the receipt files under `/app/tax` (refused by the
+ * backend's own gate) are not.
  */
 const AREA_PAGES: ReadonlyArray<readonly [RegExp, FeatureKey]> = [
   [/^\/app\/accounts\/history(\/|$)/, "netWorthHistory"],
@@ -23,7 +24,6 @@ const AREA_PAGES: ReadonlyArray<readonly [RegExp, FeatureKey]> = [
   [/^\/app\/budget(\/|$)/, "budget"],
   [/^\/app\/take-home(\/|$)/, "pay"],
   [/^\/app\/savings(\/|$)/, "savings"],
-  [/^\/app\/forecast(\/|$)/, "savings"],
   [/^\/app\/pension(\/|$)/, "pension"],
   [/^\/app\/retirement(\/|$)/, "retirement"],
   [/^\/app\/debt(\/|$)/, "debt"],
