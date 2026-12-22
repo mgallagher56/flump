@@ -411,6 +411,7 @@ Component: `TakeHomeContainer`. Status: Usable.
 Always-on page under **Income** (`AUTH_NAV_ROUTES`), headed Income (owner, 20 December 2026; it was Take-home pay).
 Shows UK take-home pay from the saved salary and profile (`TakeHomeCalculator`, `salaryProfileFirst`) with its breakdown (for pay every week, 2 weeks or 4 weeks, the details also give one pay day's take-home and say the monthly figures are for an average month: `PayDayFigures`); for hourly pay, an hours log (`HoursLog`, `/v1/user-profile/pay-hours`) where weeks or months of hours are logged and removed (each saying "Hours logged." or "Hours removed." once it goes through), and the salary uses their 13-week average over the usual hours; and estimates an increase or decrease in pay (`PayChangeTool`) with the changes in each part.
 The hero is tagged "Estimated"; "Show details" holds the monthly table (and the pay day line for pay that is not monthly).
+In the UK a closed **Child Benefit** section (`ChildBenefit`, 22 December 2026) estimates what Child Benefit pays a year for a number of children and the High Income Child Benefit Charge on the higher income of the household, starting from saved pay; only the number of children is saved, on Save.
 
 #### `/app/self-assessment`
 
@@ -673,7 +674,8 @@ Screen: `Pay`.
 
 Web's Income page (Pay until 20 December 2026): the estimated monthly take-home pay with its working, the strip of three, **Show details**, the "Change your pay" what-if, and **Edit pay details**, a sheet that saves the facts the estimate needs.
 For hourly pay, web's hours log (`HoursLog`, online only), which says "Hours logged." or "Hours removed." once a save or remove goes through.
-Its link opens the pay rise calculator with the saved pay.
+In the UK, web's closed **Child Benefit** section (`ChildBenefit`).
+The what-if's link opens the pay rise calculator with the saved pay.
 
 #### More: `/more`
 

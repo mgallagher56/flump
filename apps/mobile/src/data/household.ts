@@ -82,6 +82,8 @@ export function useHouseholdMembership({
     enabled: on,
   });
   return {
+    /** Asked, and no answer yet. */
+    waiting: on && query.isPending,
     /** The membership while the probe may be shown; null when not asked, not in one, or failed. */
     membership: on ? (query.data ?? null) : null,
     refetch: () => (on ? query.refetch().then(() => undefined) : Promise.resolve()),
@@ -189,10 +191,12 @@ function useSharingChoice({
   return { change: mutation.mutate, pending: mutation.isPending, failure };
 }
 
-/** What the pay rise calculator shows of the household (E34 C6). */
+/** What the pay rise calculator and Income show of the household (E34 C6). */
 export interface HouseholdChildBenefit {
   /** Whose saved income is higher, or null with no answer. */
   higherIncome: HouseholdChildBenefitChargeResponse["higherIncome"];
+  /** The answer is still on its way. */
+  waiting: boolean;
   /** The person's own comparison switch, or null when it is not theirs to set here. */
   sharing: {
     shares: boolean;
@@ -203,7 +207,7 @@ export interface HouseholdChildBenefit {
 }
 
 /**
- * The pay rise calculator's household answer and the person's own comparison switch. It asks as
+ * The household answer for the pay rise calculator and Income, and the person's own comparison switch. It asks as
  * Retirement does: online only, once the rollout flags' first read is in. The switch is there for a
  * household member, and the charge is asked only while their own switch is on (off, the answer is
  * always null). `enabled: false` (another calculator, or offline) sends nothing and gives neither,
@@ -212,7 +216,7 @@ export interface HouseholdChildBenefit {
 export function useHouseholdChildBenefit({ enabled }: { enabled: boolean }): HouseholdChildBenefit {
   const api = useApi();
   const flags = useFeaturesRead({ enabled });
-  const { membership } = useHouseholdMembership({
+  const { membership, waiting } = useHouseholdMembership({
     enabled: enabled && !flags.waiting,
     features: flags.features,
   });
@@ -227,6 +231,7 @@ export function useHouseholdChildBenefit({ enabled }: { enabled: boolean }): Hou
   const sharing = useHouseholdIncomeComparisonSharing(shares);
   return {
     higherIncome: shares ? (query.data ?? null) : null,
+    waiting: flags.waiting || waiting || (shares && query.isPending),
     sharing: member
       ? {
           shares,

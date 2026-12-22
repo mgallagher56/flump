@@ -2958,6 +2958,26 @@ facts:
     links: [L53]
     verdict: holds
 
+  - id: child-benefit-children
+    name: Number of children Child Benefit is paid for
+    area: pay
+    source_of_truth:
+      {
+        ref: user_profiles.child_benefit_children,
+        path: apps/backend/src/entities/user-profile.entity.ts,
+      }
+    writers:
+      - {
+          surface: take-home,
+          path: apps/web/app/features/take-home/components/ChildBenefit/ChildBenefit.tsx,
+        }
+      - { surface: mobile-pay, path: apps/mobile/src/components/ChildBenefit/ChildBenefit.tsx }
+    readers:
+      - { surface: take-home, path: apps/web/app/containers/takeHome/TakeHomeContainer.tsx }
+      - { surface: mobile-pay, path: apps/mobile/src/screens/Pay/Pay.tsx }
+    verdict: holds
+    note: "Owner, 22 December 2026: a number only (1 to 12, null for none), no names or ages, saved only on Save. UK only. Never read by the household, the AI tools or in-app AI questions."
+
   - id: phone-tabs
     name: Phone bottom bar middle tabs
     area: preferences
@@ -4726,6 +4746,22 @@ figures:
     verdict: not-checked
     note: "E34 C6: each sharing member's own estimate is retirement-income worked out on their own saved rows (computeRetirementPlan, apps/backend/src/modules/household/household-retirement-rows.ts); the household figure adds their after-tax incomes per case, keeps State Pension per person, starts at the later retirement, and is compared with the household target. Whose estimate may be read is decided by householdRetirementSources (apps/backend/src/modules/household/household-visibility.ts); the sharing choice holds no fact about the person's money (user-data-registry.ts, noUserFacts). Not shown to AI connections."
 
+  - id: child-benefit
+    name: Child Benefit a year, and the High Income Child Benefit Charge
+    area: pay
+    computed_by:
+      { function: selectChildBenefit, path: packages/finance-engine/src/child-benefit.ts }
+    other_paths: []
+    inputs: [child-benefit-children, salary, employment-type, pension-rates, tax-region]
+    shown_on:
+      - {
+          surface: take-home,
+          path: apps/web/app/features/take-home/components/ChildBenefit/ChildBenefit.tsx,
+        }
+      - { surface: mobile-pay, path: apps/mobile/src/components/ChildBenefit/ChildBenefit.tsx }
+    verdict: holds
+    note: "The sums are calculateChildBenefitAnnual and calculateHicbc (uk-hicbc.ts), the ones the pay rise calculator and the household rule use; child-benefit.test.ts holds the three equal. The income starts from savedAdjustedNetIncome and can be typed over, never saved. The charge is not in take-home pay or the Self Assessment estimate."
+
   - id: household-income-comparison
     name: Whose saved income is higher in a household, for the Child Benefit charge
     area: pay
@@ -4753,12 +4789,22 @@ figures:
           note: "The phone's pay rise calculator, signed in and online only (useHouseholdChildBenefit); never kept offline",
         }
       - {
+          surface: take-home,
+          path: apps/web/app/routes/app.take-home.tsx,
+          note: "The Child Benefit section, once a number of children is saved",
+        }
+      - {
+          surface: mobile-pay,
+          path: apps/mobile/src/screens/Pay/Pay.tsx,
+          note: "The Child Benefit section, once a number of children is saved, online only",
+        }
+      - {
           surface: export,
           path: apps/backend/src/modules/privacy/account-export.service.ts,
           note: "the household's last answer, from the person's own side and with its date, a note in each member's own export",
         }
     verdict: not-checked
-    note: "E34 C6: each member's adjusted net income from their own saved profile only (incomeScenarioFromFacts, then the take-home core), never Budget; only you, other or equal is sent, never an amount. The last answer is kept on the household row (households.income_comparison_higher_slot, the higher member's slot or null for equal, and income_comparison_worked_out_at) and worked out again at most once every 30 days (owner, 21 December 2026; DPIA 12B); switching off and on keeps it, and it goes with the household on leaving or erasure. Read only when both members switched it on (householdIncomeComparisonSources, apps/backend/src/modules/household/household-visibility.ts); the switch holds no fact about the person's money (user-data-registry.ts, noUserFacts). coupleHicbcLiableIsViewer (uk-hicbc.ts) turns it and the session-only claimant into whether the charge is the viewer's. Not shown to AI connections."
+    note: "E34 C6: each member's adjusted net income from their own saved profile only (savedAdjustedNetIncome), never Budget; only you, other or equal is sent, never an amount. The last answer is kept on the household row (households.income_comparison_higher_slot, the higher member's slot or null for equal, and income_comparison_worked_out_at) and worked out again at most once every 30 days (owner, 21 December 2026; DPIA 12B); switching off and on keeps it, and it goes with the household on leaving or erasure. Read only when both members switched it on (householdIncomeComparisonSources, apps/backend/src/modules/household/household-visibility.ts); the switch holds no fact about the person's money (user-data-registry.ts, noUserFacts). coupleHicbcLiableIsViewer (uk-hicbc.ts) turns it and the session-only claimant into whether the charge is the viewer's. Not shown to AI connections."
 
   - id: net-worth-trend
     name: Net worth trend bars (recent months)

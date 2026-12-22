@@ -139,6 +139,7 @@ describe("agent change set schemas (retirement_plan, profile_finance)", () => {
       ["customBudgetCategories", ["Pets"]],
       ["onboardingCompleted", true],
       ["checkInDay", 5],
+      ["childBenefitChildren", 2],
       ["partnerMode", true],
       ["netWorthCountsProperty", false],
       ["netWorthCountsStudentLoan", false],

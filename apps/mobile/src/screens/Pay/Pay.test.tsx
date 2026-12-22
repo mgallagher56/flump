@@ -931,6 +931,8 @@ describe("Pay's 'Not sent yet' follows only the pay fields (device re-check, 16 
     // Read by Retirement and Settings, never by Pay.
     ["the year of birth", { birthYear: 1980 }, false],
     ["the first name", { firstName: "Ann" }, false],
+    // Marks the Child Benefit section, below.
+    ["the children for Child Benefit", { childBenefitChildren: 2 }, false],
   ])("a change kept to %s %j (marked: %s)", async (_name, body, marked) => {
     const h = payHousehold();
     const phone = memoryOutboxDevice([keptProfileEdit(body)]);
@@ -942,6 +944,100 @@ describe("Pay's 'Not sent yet' follows only the pay fields (device re-check, 16 
     } else {
       expect(screen.queryByTestId("pay-hero-status")).toBeNull();
     }
+  });
+});
+
+const openSection = () => user().press(screen.getByRole("button", { name: "Child Benefit" }));
+/** The answer to whose income is higher, for a member of a household. */
+const inHousehold = (higherIncome: "you" | "other") => ({
+  "GET /household": () => ({
+    household: {
+      sharesJointSummary: false,
+      withName: "Sam",
+      sharesRetirementEstimate: false,
+      sharesIncomeComparison: true,
+      currenciesDiffer: false,
+    },
+    invitation: null,
+  }),
+  "GET /household/child-benefit-charge": () => ({ higherIncome, taxYear: "2026/27" }),
+});
+
+const householdCalls = (api: Api) => api.calls.filter((call) => call.path.startsWith("/household"));
+
+describe("Child Benefit on the Pay tab", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  // £70,000 less a 5% net pay pension, £3,500, is £66,500 of adjusted net income.
+  const PARENT: Facts = { ...EMPLOYEE, annualSalary: 70_000, childBenefitChildren: 2 };
+
+  it("starts the charge from the saved pay after pension contributions", async () => {
+    await pay(fakeApi(routes(payHousehold(PARENT))));
+    await screen.findByTestId("pay-hero");
+    await openSection();
+    await settle();
+    expect(screen.getByTestId("child-benefit-income")).toHaveDisplayValue("66,500");
+    // £6,500 over is 32 full steps of £200: 32% of £2,382 is £762.24, down to £762.
+    expect(screen.getByTestId("child-benefit-rows-row-charge")).toHaveAccessibleName(
+      "Child Benefit charge a year, £762, 32% of Child Benefit, about £64 a month",
+    );
+  });
+
+  it("saves the number of children and nothing else", async () => {
+    const { patch, api } = saving(payHousehold());
+    await pay(api);
+    await screen.findByTestId("pay-hero");
+    await openSection();
+    await user().press(screen.getByTestId("child-benefit-children"));
+    await user().press(screen.getByTestId("child-benefit-children-option-3"));
+    await user().press(screen.getByRole("button", { name: "Save number" }));
+    await settle();
+    expect(patch.mock.calls.map(([body]) => body)).toEqual([{ childBenefitChildren: 3 }]);
+    expect(screen.getByTestId("child-benefit-toast")).toHaveTextContent("Number saved");
+    expect(screen.queryByTestId("child-benefit-save")).toBeNull();
+  });
+
+  it("marks a number kept on this phone as not sent yet", async () => {
+    const phone = memoryOutboxDevice([keptProfileEdit({ childBenefitChildren: 2 })]);
+    await pay(fakeApi(routes(payHousehold())), { offline: true, phone });
+    await screen.findByTestId("pay-hero");
+    await settle();
+    await openSection();
+    expect(screen.getByTestId("child-benefit-not-sent")).toHaveTextContent(OFFLINE_EDITS.notSent);
+  });
+
+  it("asks whose income is higher once the section is opened, saved number or not", async () => {
+    const api = fakeApi(routes(payHousehold(), inHousehold("other")));
+    await pay(api);
+    await screen.findByTestId("pay-hero");
+    await settle();
+    expect(householdCalls(api)).toEqual([]);
+    await openSection();
+    await settle();
+    // The same answer before and after Save: the person's own pay is never used for it.
+    await user().press(screen.getByTestId("child-benefit-children"));
+    await user().press(screen.getByTestId("child-benefit-children-option-2"));
+    expect(screen.getByTestId("child-benefit-income")).toHaveDisplayValue("");
+    expect(screen.getByTestId("child-benefit-income-note")).toHaveTextContent(
+      /If they are your partner, any charge falls on them/,
+    );
+  });
+
+  it("asks the household nothing offline, and works from the saved pay", async () => {
+    const api = fakeApi(routes(payHousehold(PARENT), inHousehold("other")));
+    await pay(api, { offline: true });
+    await screen.findByTestId("pay-hero");
+    await openSection();
+    await settle();
+    expect(householdCalls(api)).toEqual([]);
+    expect(screen.getByTestId("child-benefit-income")).toHaveDisplayValue("66,500");
+  });
+
+  it("is left out outside the UK", async () => {
+    await pay(fakeApi(routes(payHousehold({ ...PARENT, country: "IE", monthlyTakeHome: 2700 }))));
+    await screen.findByText("£2,700");
+    expect(screen.queryByRole("button", { name: "Child Benefit" })).toBeNull();
   });
 });
 

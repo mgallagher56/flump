@@ -60,6 +60,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Net worth choices (count the home, count the student loan, count pensions)](#net-worth-choices) | fact | preferences | Holds |
 | [Breathing room choices (accounts left out, income kept)](#breathing-room-choices) | fact | preferences | Holds |
 | [Check-in day of the month](#check-in-day) | fact | preferences | Holds |
+| [Number of children Child Benefit is paid for](#child-benefit-children) | fact | pay | Holds |
 | [Phone bottom bar middle tabs](#phone-tabs) | fact | preferences | Holds |
 | [Phone quick actions](#quick-actions) | fact | preferences | Holds |
 | [Enabled pages and dashboard widgets](#enabled-pages-and-widgets) | fact | preferences | Holds |
@@ -126,6 +127,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Household net worth over shared accounts](#household-net-worth) | figure | accounts | Not checked |
 | [Household net worth over time over shared accounts](#household-net-worth-over-time) | figure | accounts | Not checked |
 | [Household retirement income over shared estimates](#household-retirement-income) | figure | retirement | Not checked |
+| [Child Benefit a year, and the High Income Child Benefit Charge](#child-benefit) | figure | pay | Holds |
 | [Whose saved income is higher in a household, for the Child Benefit charge](#household-income-comparison) | figure | pay | Not checked |
 | [Net worth trend bars (recent months)](#net-worth-trend) | figure | accounts | Not checked |
 | [Pay page (take-home breakdown and pay rise what-if)](#pay-page) | figure | pay | Not checked |
@@ -453,6 +455,29 @@ Read by:
 - Engine picture (headline figures): `packages/finance-engine/src/picture/selectors/psa-band.ts` (selector with no caller)
 - AI context pack: `packages/finance-engine/src/profile.ts`
 
+### Number of children Child Benefit is paid for
+
+<a id="child-benefit-children"></a>
+
+- Id: `child-benefit-children` (stored fact)
+- Verdict: Holds. Findings: none. Links: none.
+- Source of truth: `user_profiles.child_benefit_children` in `apps/backend/src/entities/user-profile.entity.ts`
+- Note: Owner, 22 December 2026: a number only (1 to 12, null for none), no names or ages, saved only on Save. UK only. Never read by the household, the AI tools or in-app AI questions.
+
+Other stores:
+
+- none
+
+Entered or changed by:
+
+- Take-home: `apps/web/app/features/take-home/components/ChildBenefit/ChildBenefit.tsx`
+- Mobile app Pay: `apps/mobile/src/components/ChildBenefit/ChildBenefit.tsx`
+
+Read by:
+
+- Take-home: `apps/web/app/containers/takeHome/TakeHomeContainer.tsx`
+- Mobile app Pay: `apps/mobile/src/screens/Pay/Pay.tsx`
+
 ### Take-home and pay before tax on one pay day (pay every week, 2 weeks or 4 weeks)
 
 <a id="pay-day-figures"></a>
@@ -521,6 +546,25 @@ Shown on:
 - Retirement plan: `packages/finance-engine/src/retirement.ts`
 - Mobile app Pension: `apps/mobile/src/features/pension/usePensionData.ts` (selectPensionMonthlyGoingIn through the pension page)
 
+### Child Benefit a year, and the High Income Child Benefit Charge
+
+<a id="child-benefit"></a>
+
+- Id: `child-benefit` (derived figure)
+- Verdict: Holds. Findings: none. Links: none.
+- Computed by: `selectChildBenefit` in `packages/finance-engine/src/child-benefit.ts`
+- Built from: `child-benefit-children`, `salary`, `employment-type`, `pension-rates`, `tax-region`
+- Note: The sums are calculateChildBenefitAnnual and calculateHicbc (uk-hicbc.ts), the ones the pay rise calculator and the household rule use; child-benefit.test.ts holds the three equal. The income starts from savedAdjustedNetIncome and can be typed over, never saved. The charge is not in take-home pay or the Self Assessment estimate.
+
+Other code paths that compute it:
+
+- none
+
+Shown on:
+
+- Take-home: `apps/web/app/features/take-home/components/ChildBenefit/ChildBenefit.tsx`
+- Mobile app Pay: `apps/mobile/src/components/ChildBenefit/ChildBenefit.tsx`
+
 ### Whose saved income is higher in a household, for the Child Benefit charge
 
 <a id="household-income-comparison"></a>
@@ -529,7 +573,7 @@ Shown on:
 - Verdict: Not checked. Findings: none. Links: none.
 - Computed by: `compareHouseholdAdjustedNetIncome` in `packages/finance-engine/src/household-income-comparison.ts`
 - Built from: `salary`, `employment-type`, `pension-rates`, `tax-region`, `student-loan-plan`
-- Note: E34 C6: each member's adjusted net income from their own saved profile only (incomeScenarioFromFacts, then the take-home core), never Budget; only you, other or equal is sent, never an amount. The last answer is kept on the household row (households.income_comparison_higher_slot, the higher member's slot or null for equal, and income_comparison_worked_out_at) and worked out again at most once every 30 days (owner, 21 December 2026; DPIA 12B); switching off and on keeps it, and it goes with the household on leaving or erasure. Read only when both members switched it on (householdIncomeComparisonSources, apps/backend/src/modules/household/household-visibility.ts); the switch holds no fact about the person's money (user-data-registry.ts, noUserFacts). coupleHicbcLiableIsViewer (uk-hicbc.ts) turns it and the session-only claimant into whether the charge is the viewer's. Not shown to AI connections.
+- Note: E34 C6: each member's adjusted net income from their own saved profile only (savedAdjustedNetIncome), never Budget; only you, other or equal is sent, never an amount. The last answer is kept on the household row (households.income_comparison_higher_slot, the higher member's slot or null for equal, and income_comparison_worked_out_at) and worked out again at most once every 30 days (owner, 21 December 2026; DPIA 12B); switching off and on keeps it, and it goes with the household on leaving or erasure. Read only when both members switched it on (householdIncomeComparisonSources, apps/backend/src/modules/household/household-visibility.ts); the switch holds no fact about the person's money (user-data-registry.ts, noUserFacts). coupleHicbcLiableIsViewer (uk-hicbc.ts) turns it and the session-only claimant into whether the charge is the viewer's. Not shown to AI connections.
 
 Other code paths that compute it:
 
@@ -540,6 +584,8 @@ Shown on:
 - Backend household Child Benefit income comparison (GET /household/child-benefit-charge): `apps/backend/src/modules/household/household.service.ts` (GET /household/child-benefit-charge, one of three words or null (E34 C6, behind the household switch))
 - Public calculators: `apps/web/app/routes/tools.$slug.tsx` (The pay rise calculator, signed in only (loadHouseholdHigherIncome); never read signed out)
 - Mobile calculators: `apps/mobile/app/(app)/calculators/[slug].tsx` (The phone's pay rise calculator, signed in and online only (useHouseholdChildBenefit); never kept offline)
+- Take-home: `apps/web/app/routes/app.take-home.tsx` (The Child Benefit section, once a number of children is saved)
+- Mobile app Pay: `apps/mobile/src/screens/Pay/Pay.tsx` (The Child Benefit section, once a number of children is saved, online only)
 - Data export and erasure: `apps/backend/src/modules/privacy/account-export.service.ts` (the household's last answer, from the person's own side and with its date, a note in each member's own export)
 
 ### Pay page (take-home breakdown and pay rise what-if)

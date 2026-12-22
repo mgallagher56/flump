@@ -152,6 +152,11 @@ flowchart LR
   f_second_and_rental_income(["Second income and rental income on the profile"])
   f_second_and_rental_income -.-> s_picture
   f_second_and_rental_income -.-> s_context_pack
+  f_child_benefit_children(["Number of children Child Benefit is paid for"])
+  s_take_home --> f_child_benefit_children
+  s_mobile_pay --> f_child_benefit_children
+  f_child_benefit_children -.-> s_take_home
+  f_child_benefit_children -.-> s_mobile_pay
   g_pay_day_figures{{"Take-home and pay before tax on one pay day (pay every week, 2 weeks or 4 weeks)"}}
   f_salary ==> g_pay_day_figures
   f_typed_take_home ==> g_pay_day_figures
@@ -186,6 +191,14 @@ flowchart LR
   g_pension_going_in -.-> s_pension
   g_pension_going_in -.-> s_retirement
   g_pension_going_in -.-> s_mobile_pension
+  g_child_benefit{{"Child Benefit a year, and the High Income Child Benefit Charge"}}
+  f_child_benefit_children ==> g_child_benefit
+  f_salary ==> g_child_benefit
+  f_employment_type ==> g_child_benefit
+  f_pension_rates ==> g_child_benefit
+  f_tax_region ==> g_child_benefit
+  g_child_benefit -.-> s_take_home
+  g_child_benefit -.-> s_mobile_pay
   g_household_income_comparison{{"Whose saved income is higher in a household, for the Child Benefit charge"}}
   f_salary ==> g_household_income_comparison
   f_employment_type ==> g_household_income_comparison
@@ -195,6 +208,8 @@ flowchart LR
   g_household_income_comparison -.-> s_household_child_benefit
   g_household_income_comparison -.-> s_public_tools
   g_household_income_comparison -.-> s_mobile_calculator
+  g_household_income_comparison -.-> s_take_home
+  g_household_income_comparison -.-> s_mobile_pay
   g_household_income_comparison -.-> s_export
   g_pay_page{{"Pay page (take-home breakdown and pay rise what-if)"}}
   f_salary ==> g_pay_page

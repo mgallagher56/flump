@@ -1,3 +1,4 @@
+import { MAX_CHILD_BENEFIT_CHILDREN } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
 import {
   ACCOUNT_EXPORT_SCHEMA_VERSION,
@@ -148,6 +149,27 @@ describe("UpdateProfileRequest", () => {
     expect(parse({ pensionEmployerPercent: 100.0001 })).toBe(false);
     // Other percentages keep the two-place rule.
     expect(parse({ propertyOwnershipShare: 33.3333 })).toBe(false);
+  });
+
+  it("accepts 1 to 12 children for Child Benefit or null, and rejects 0, 13, fractions and text", () => {
+    const accepted = [
+      1,
+      MAX_CHILD_BENEFIT_CHILDREN,
+      null,
+      0,
+      MAX_CHILD_BENEFIT_CHILDREN + 1,
+      1.5,
+      "2",
+    ].filter(
+      (childBenefitChildren) => UpdateProfileRequest.safeParse({ childBenefitChildren }).success,
+    );
+    expect(accepted).toEqual([1, MAX_CHILD_BENEFIT_CHILDREN, null]);
+  });
+
+  it("reads a profile from an older server, which sends no number of children, as none saved", () => {
+    const field = UserProfileResponse.pick({ childBenefitChildren: true });
+    expect(field.parse({}).childBenefitChildren).toBeNull();
+    expect(field.parse({ childBenefitChildren: 3 }).childBenefitChildren).toBe(3);
   });
 
   it("accepts a check-in day from 1 to 31 or null, and rejects 0, 32 and fractions", () => {

@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import {
+  childBenefitRules,
+  childBenefitStartingIncome,
   DEFAULT_PAY_CHANGE,
   formatFigureWorking,
   getUkTaxYearContext,
@@ -12,6 +14,8 @@ import {
   PAY_CHANGE_MAX,
   PAY_CHANGE_STEP,
   payChangeMin,
+  savedChildBenefitChildren,
+  selectChildBenefit,
   selectPayPage,
   selectPayChange,
 } from "./pay-entry.js";
@@ -51,6 +55,10 @@ describe("the pay entry", () => {
       isFigureKnown,
       formatFigureWorking,
       getUkTaxYearContext,
+      childBenefitRules,
+      childBenefitStartingIncome,
+      savedChildBenefitChildren,
+      selectChildBenefit,
     ]) {
       expect(typeof fn).toBe("function");
     }

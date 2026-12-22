@@ -469,6 +469,8 @@
 | `check-in-reminder-consent` | `mobile.mobile-settings-preferences.check-in-email-reminder` | mobile/mobile-settings-preferences | `/settings/preferences` |
 | `check-in-reminder-consent` | `web.email-unsubscribe.unsubscribe-notice` | web/email-unsubscribe | `/email/unsubscribe` |
 | `check-in-reminder-consent` | `web.settings.check-in-reminder` | web/settings | `/app/settings` |
+| `child-benefit-children` | `mobile.mobile-pay.child-benefit` | mobile/mobile-pay | `/pay` |
+| `child-benefit-children` | `web.take-home.child-benefit` | web/take-home | `/app/take-home` |
 | `custom-budget-categories` | `mobile.mobile-budget.category-list` | mobile/mobile-budget | `/budget` |
 | `custom-budget-categories` | `mobile.mobile-budget.editor` | mobile/mobile-budget | `/budget` |
 | `custom-budget-categories` | `mobile.mobile-budget.entry-form` | mobile/mobile-budget | `/budget` |
@@ -481,6 +483,7 @@
 | `employment-type` | `mobile.mobile-more.list` | mobile/mobile-more | `/more` |
 | `employment-type` | `mobile.mobile-onboarding.step-income` | mobile/mobile-onboarding | `/onboarding` |
 | `employment-type` | `mobile.mobile-onboarding.step-review` | mobile/mobile-onboarding | `/onboarding` |
+| `employment-type` | `mobile.mobile-pay.child-benefit` | mobile/mobile-pay | `/pay` |
 | `employment-type` | `mobile.mobile-pay.hero-and-kpis` | mobile/mobile-pay | `/pay` |
 | `employment-type` | `mobile.mobile-pay.pay-details-sheet` | mobile/mobile-pay | `/pay` |
 | `employment-type` | `mobile.mobile-retirement.rules` | mobile/mobile-retirement | `/retirement` |
@@ -497,6 +500,7 @@
 | `employment-type` | `web.self-assessment.mtd-notice` | web/self-assessment | `/app/self-assessment` |
 | `employment-type` | `web.settings.phone-tabs` | web/settings | `/app/settings` |
 | `employment-type` | `web.settings.quick-actions` | web/settings | `/app/settings` |
+| `employment-type` | `web.take-home.child-benefit` | web/take-home | `/app/take-home` |
 | `employment-type` | `web.take-home.hero-and-kpis` | web/take-home | `/app/take-home` |
 | `enabled-pages-and-widgets` | `mobile.mobile-invoicing.section-intro` | mobile/mobile-invoicing | `/invoicing` |
 | `enabled-pages-and-widgets` | `mobile.mobile-more-page.self-assessment-opt-in-gate` | mobile/mobile-more-page | `/page/:key` |
@@ -724,6 +728,7 @@
 | `pension-rates` | `mobile.mobile-onboarding.step-review` | mobile/mobile-onboarding | `/onboarding` |
 | `pension-rates` | `mobile.mobile-onboarding.step-savings-debt` | mobile/mobile-onboarding | `/onboarding` |
 | `pension-rates` | `mobile.mobile-pay.breakdown` | mobile/mobile-pay | `/pay` |
+| `pension-rates` | `mobile.mobile-pay.child-benefit` | mobile/mobile-pay | `/pay` |
 | `pension-rates` | `mobile.mobile-pay.hero-and-kpis` | mobile/mobile-pay | `/pay` |
 | `pension-rates` | `mobile.mobile-pay.pay-details-sheet` | mobile/mobile-pay | `/pay` |
 | `pension-rates` | `mobile.mobile-pay.scenario-zone` | mobile/mobile-pay | `/pay` |
@@ -752,6 +757,7 @@
 | `pension-rates` | `web.self-assessment.calculation-dialog` | web/self-assessment | `/app/self-assessment` |
 | `pension-rates` | `web.self-assessment.headline-or-empty` | web/self-assessment | `/app/self-assessment` |
 | `pension-rates` | `web.take-home.breakdown` | web/take-home | `/app/take-home` |
+| `pension-rates` | `web.take-home.child-benefit` | web/take-home | `/app/take-home` |
 | `pension-rates` | `web.take-home.hero-and-kpis` | web/take-home | `/app/take-home` |
 | `pension-rates` | `web.take-home.scenario-zone` | web/take-home | `/app/take-home` |
 | `phone-tabs` | `mobile.mobile-more.list` | mobile/mobile-more | `/more` |
@@ -823,6 +829,7 @@
 | `salary` | `mobile.mobile-onboarding.step-income` | mobile/mobile-onboarding | `/onboarding` |
 | `salary` | `mobile.mobile-onboarding.step-review` | mobile/mobile-onboarding | `/onboarding` |
 | `salary` | `mobile.mobile-pay.breakdown` | mobile/mobile-pay | `/pay` |
+| `salary` | `mobile.mobile-pay.child-benefit` | mobile/mobile-pay | `/pay` |
 | `salary` | `mobile.mobile-pay.hero-and-kpis` | mobile/mobile-pay | `/pay` |
 | `salary` | `mobile.mobile-pay.pay-details-sheet` | mobile/mobile-pay | `/pay` |
 | `salary` | `mobile.mobile-pay.scenario-zone` | mobile/mobile-pay | `/pay` |
@@ -857,6 +864,7 @@
 | `salary` | `web.self-assessment.headline-or-empty` | web/self-assessment | `/app/self-assessment` |
 | `salary` | `web.self-assessment.year-by-year-drawer` | web/self-assessment | `/app/self-assessment` |
 | `salary` | `web.take-home.breakdown` | web/take-home | `/app/take-home` |
+| `salary` | `web.take-home.child-benefit` | web/take-home | `/app/take-home` |
 | `salary` | `web.take-home.hero-and-kpis` | web/take-home | `/app/take-home` |
 | `salary` | `web.take-home.scenario-zone` | web/take-home | `/app/take-home` |
 | `setup-checklist` | `mobile.sign-in.setup-checklist` | mobile/sign-in | `/` |
@@ -868,6 +876,7 @@
 | `student-loan-plan` | `mobile.mobile-onboarding.step-income` | mobile/mobile-onboarding | `/onboarding` |
 | `student-loan-plan` | `mobile.mobile-onboarding.step-review` | mobile/mobile-onboarding | `/onboarding` |
 | `student-loan-plan` | `mobile.mobile-pay.breakdown` | mobile/mobile-pay | `/pay` |
+| `student-loan-plan` | `mobile.mobile-pay.child-benefit` | mobile/mobile-pay | `/pay` |
 | `student-loan-plan` | `mobile.mobile-pay.hero-and-kpis` | mobile/mobile-pay | `/pay` |
 | `student-loan-plan` | `mobile.mobile-pay.pay-details-sheet` | mobile/mobile-pay | `/pay` |
 | `student-loan-plan` | `mobile.mobile-pay.scenario-zone` | mobile/mobile-pay | `/pay` |
@@ -878,6 +887,7 @@
 | `student-loan-plan` | `web.profile.tax-basis` | web/profile | `/app/profile` |
 | `student-loan-plan` | `web.self-assessment.headline-or-empty` | web/self-assessment | `/app/self-assessment` |
 | `student-loan-plan` | `web.take-home.breakdown` | web/take-home | `/app/take-home` |
+| `student-loan-plan` | `web.take-home.child-benefit` | web/take-home | `/app/take-home` |
 | `student-loan-plan` | `web.take-home.hero-and-kpis` | web/take-home | `/app/take-home` |
 | `student-loan-plan` | `web.take-home.scenario-zone` | web/take-home | `/app/take-home` |
 | `tax-records` | `mobile.mobile-more-page.mortgage-btl-overview` | mobile/mobile-more-page | `/page/:key` |
@@ -931,6 +941,7 @@
 | `tax-region` | `mobile.mobile-onboarding.step-income` | mobile/mobile-onboarding | `/onboarding` |
 | `tax-region` | `mobile.mobile-onboarding.step-review` | mobile/mobile-onboarding | `/onboarding` |
 | `tax-region` | `mobile.mobile-pay.breakdown` | mobile/mobile-pay | `/pay` |
+| `tax-region` | `mobile.mobile-pay.child-benefit` | mobile/mobile-pay | `/pay` |
 | `tax-region` | `mobile.mobile-pay.hero-and-kpis` | mobile/mobile-pay | `/pay` |
 | `tax-region` | `mobile.mobile-pay.pay-details-sheet` | mobile/mobile-pay | `/pay` |
 | `tax-region` | `mobile.mobile-pay.scenario-zone` | mobile/mobile-pay | `/pay` |
@@ -952,6 +963,7 @@
 | `tax-region` | `web.self-assessment.estimate-notice` | web/self-assessment | `/app/self-assessment` |
 | `tax-region` | `web.self-assessment.headline-or-empty` | web/self-assessment | `/app/self-assessment` |
 | `tax-region` | `web.take-home.breakdown` | web/take-home | `/app/take-home` |
+| `tax-region` | `web.take-home.child-benefit` | web/take-home | `/app/take-home` |
 | `tax-region` | `web.take-home.hero-and-kpis` | web/take-home | `/app/take-home` |
 | `tax-region` | `web.take-home.scenario-zone` | web/take-home | `/app/take-home` |
 | `typed-take-home` | `mobile.mobile-budget.overview` | mobile/mobile-budget | `/budget` |
@@ -992,6 +1004,8 @@
 | `check-in-calculated-balance` | `mobile.check-in.cards` | mobile/check-in | `/check-in` |
 | `check-in-calculated-balance` | `web.accounts.check-in-sheet` | web/accounts | `/app/accounts` |
 | `check-in-calculated-balance` | `web.history.check-in-sheet` | web/history | `/app/accounts/history` |
+| `child-benefit` | `mobile.mobile-pay.child-benefit` | mobile/mobile-pay | `/pay` |
+| `child-benefit` | `web.take-home.child-benefit` | web/take-home | `/app/take-home` |
 | `debt-free-date` | `mobile.mobile-debt.hero-and-kpis` | mobile/mobile-debt | `/debt` |
 | `debt-free-date` | `mobile.mobile-debt.scenario-zone` | mobile/mobile-debt | `/debt` |
 | `debt-free-date` | `mobile.mobile-more-page.debt-hero-and-kpis` | mobile/mobile-more-page | `/page/:key` |
@@ -1031,6 +1045,8 @@
 | `home-equity` | `web.onboarding.step-housing` | web/onboarding | `/app/onboarding` |
 | `home-strip` | `mobile.sign-in.kpis` | mobile/sign-in | `/` |
 | `household-income-comparison` | `mobile.mobile-calculator.inputs` | mobile/mobile-calculator | `/calculators/:slug` |
+| `household-income-comparison` | `mobile.mobile-pay.child-benefit` | mobile/mobile-pay | `/pay` |
+| `household-income-comparison` | `web.take-home.child-benefit` | web/take-home | `/app/take-home` |
 | `household-income-comparison` | `web.tool-detail.calculator` | web/tool-detail | `/tools/:slug` |
 | `household-joint-summary` | `web.settings.household-joint-summary` | web/settings | `/app/settings` |
 | `household-net-worth` | `web.accounts.household-view` | web/accounts | `/app/accounts` |

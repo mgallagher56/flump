@@ -133,7 +133,7 @@ export class LegalNoticesService {
   async run(body: unknown): Promise<SendLegalNoticesResponse> {
     const request = parseRequest(body);
     const version = newestVersion(request.document);
-    const summary = this.summaryOf(request.document, version.version);
+    const summary = this.changeSummary(request.document, version);
     const base = {
       document: request.document,
       version: version.version,
@@ -208,6 +208,32 @@ export class LegalNoticesService {
         [document, version, after, LEGAL_NOTICE_LIMITS.pageSize],
       ),
     ).map((row) => row.user_id);
+  }
+
+  /**
+   * What changes on the day the newest version applies: its own summary, after those of the earlier
+   * versions that apply the same day. None of those is ever in force on its own, so its change would
+   * otherwise reach nobody. Undefined when the newest version has no summary.
+   */
+  private changeSummary(
+    document: LegalNoticeDocument,
+    newest: LegalPageVersion,
+  ): string | undefined {
+    const own = this.summaryOf(document, newest.version);
+    if (own === undefined) {
+      return undefined;
+    }
+    // The history is newest first; the email reads oldest first.
+    const summaries = [own];
+    for (const entry of legalPage(document).history) {
+      if (entry.version !== newest.version && entry.effectiveFrom === newest.effectiveFrom) {
+        const summary = this.summaryOf(document, entry.version);
+        if (summary !== undefined) {
+          summaries.unshift(summary);
+        }
+      }
+    }
+    return summaries.join(" ");
   }
 
   private async sendBatch(

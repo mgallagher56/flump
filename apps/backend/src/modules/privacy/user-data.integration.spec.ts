@@ -486,6 +486,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
         loggedHoursAWeek: 30,
         taxRegion: "SCOTLAND",
         birthYear: 1990,
+        childBenefitChildren: 2,
         monthlyHousingCost: 900,
       }),
     );
@@ -1627,6 +1628,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       loggedHoursAWeek: null,
       taxRegion: null,
       birthYear: null,
+      childBenefitChildren: null,
       monthlyHousingCost: null,
       hasResetFinancialData: true,
     });

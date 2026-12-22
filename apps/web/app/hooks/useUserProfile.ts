@@ -32,6 +32,8 @@ export interface UserProfile {
   birthYear?: number | null;
   /** Day of the month (1 to 31) the monthly check-in falls on; null = the 1st. */
   checkInDay?: number | null;
+  /** How many children the person gets Child Benefit for (UK); null = not saved. */
+  childBenefitChildren?: number | null;
   taxRegion?: TaxRegion | null;
   /** [] means "no student loan"; null means not answered. */
   studentLoanPlans?: Array<string> | null;
@@ -165,6 +167,7 @@ export const normalizeProfile = (p: Partial<UserProfile>): UserProfile => ({
   studentLoanPlan: p.studentLoanPlan !== undefined ? p.studentLoanPlan : null,
   birthYear: p.birthYear !== undefined && p.birthYear !== null ? Number(p.birthYear) : null,
   checkInDay: p.checkInDay !== undefined && p.checkInDay !== null ? Number(p.checkInDay) : null,
+  childBenefitChildren: p.childBenefitChildren ?? null,
   taxRegion: p.taxRegion ?? null,
   studentLoanPlans: Array.isArray(p.studentLoanPlans) ? p.studentLoanPlans : null,
   housingStatus: p.housingStatus !== undefined ? p.housingStatus : null,

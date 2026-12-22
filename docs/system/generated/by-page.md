@@ -381,6 +381,7 @@ What each page, tool and service writes, reads and shows.
   - [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates)
   - [Tax region](by-fact.md#tax-region)
   - [Student loan plan](by-fact.md#student-loan-plan)
+  - [Number of children Child Benefit is paid for](by-fact.md#child-benefit-children)
 - Reads:
   - [Salary (yearly pay before tax)](by-fact.md#salary)
   - [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency)
@@ -391,9 +392,12 @@ What each page, tool and service writes, reads and shows.
   - [Workplace pension rates and how the pension is paid](by-fact.md#pension-rates)
   - [Tax region](by-fact.md#tax-region)
   - [Student loan plan](by-fact.md#student-loan-plan)
+  - [Number of children Child Benefit is paid for](by-fact.md#child-benefit-children)
 - Shows figures:
   - [Take-home and pay before tax on one pay day (pay every week, 2 weeks or 4 weeks)](by-fact.md#pay-day-figures)
   - [Take-home pay](by-fact.md#take-home)
+  - [Child Benefit a year, and the High Income Child Benefit Charge](by-fact.md#child-benefit)
+  - [Whose saved income is higher in a household, for the Child Benefit charge](by-fact.md#household-income-comparison)
   - [Pay page (take-home breakdown and pay rise what-if)](by-fact.md#pay-page)
 
 ## Mobile app Self Assessment
@@ -703,13 +707,17 @@ What each page, tool and service writes, reads and shows.
 - Code: `apps/web/app/routes/app.take-home.tsx`
 - Writes:
   - [Hours log for hourly pay (weeks or months of hours worked)](by-fact.md#hours-log)
+  - [Number of children Child Benefit is paid for](by-fact.md#child-benefit-children)
 - Reads:
   - [Salary (yearly pay before tax)](by-fact.md#salary)
   - [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency)
   - [Hours log for hourly pay (weeks or months of hours worked)](by-fact.md#hours-log)
+  - [Number of children Child Benefit is paid for](by-fact.md#child-benefit-children)
 - Shows figures:
   - [Take-home and pay before tax on one pay day (pay every week, 2 weeks or 4 weeks)](by-fact.md#pay-day-figures)
   - [Take-home pay](by-fact.md#take-home)
+  - [Child Benefit a year, and the High Income Child Benefit Charge](by-fact.md#child-benefit)
+  - [Whose saved income is higher in a household, for the Child Benefit charge](by-fact.md#household-income-comparison)
   - [Pay page (take-home breakdown and pay rise what-if)](by-fact.md#pay-page)
 
 ## Self Assessment
@@ -1121,6 +1129,7 @@ W = writes, R = reads. Facts down, pages and tools across.
 | Net worth choices (count the home, count the student loan, count pensions) |  |  |  | R |  | R |  |  | R |  |  |  |  |  |  |  |  |  |  |  | W |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  | R | R |  |  | R |  |  |  |  |  |  |  |  |
 | Breathing room choices (accounts left out, income kept) |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  | R |  |  |  |  |  |  |  |  |
 | Check-in day of the month |  |  | R | R |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Number of children Child Benefit is paid for |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | Phone bottom bar middle tabs |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR | R |  |  |  |  |  |  |  |  | R |  |  |  |  |
 | Phone quick actions |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR | R |  |  |  |  |  |  |  |  | R |  |  |  |  |
 | Enabled pages and dashboard widgets | W | W | WR | R | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W | W |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |

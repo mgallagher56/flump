@@ -49,6 +49,7 @@ const profile = {
   taxRegion: "SCOTLAND",
   birthYear: 1990,
   checkInDay: null,
+  childBenefitChildren: null,
   studentLoanPlans: [],
   housingStatus: "mortgage",
   monthlyHousingCost: 812.5,

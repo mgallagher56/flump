@@ -8,7 +8,7 @@ import {
   QUICK_ACTION_MAX,
 } from "@flump/api-contract";
 import type { UpdateChecklistRequest, UpdateProfileRequest } from "@flump/api-contract";
-import { payFrequencyOrMonthly } from "@flump/finance-engine";
+import { MAX_CHILD_BENEFIT_CHILDREN, payFrequencyOrMonthly } from "@flump/finance-engine";
 import { BadRequestException } from "@nestjs/common";
 import { STUDENT_LOAN_PLANS, UserProfile } from "../../entities/user-profile.entity";
 import type { StudentLoanPlan } from "../../entities/user-profile.entity";
@@ -70,6 +70,24 @@ export function birthYearOrNull(value: unknown): number | null {
     return value;
   }
   throw new BadRequestException(`birthYear must be a whole year from 1900 to ${thisYear} or null`);
+}
+
+/** Null clears it: the person has no number saved. "None" is null too, never 0. */
+export function childBenefitChildrenOrNull(value: unknown): number | null {
+  if (value === null) {
+    return null;
+  }
+  if (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 1 &&
+    value <= MAX_CHILD_BENEFIT_CHILDREN
+  ) {
+    return value;
+  }
+  throw new BadRequestException(
+    `childBenefitChildren must be a whole number from 1 to ${MAX_CHILD_BENEFIT_CHILDREN} or null`,
+  );
 }
 
 export function checkInDayOrNull(value: unknown): number | null {
@@ -203,6 +221,7 @@ export function formatProfileRow(profile: UserProfile) {
     taxRegion: profile.taxRegion ?? null,
     birthYear: profile.birthYear ?? null,
     checkInDay: profile.checkInDay ?? null,
+    childBenefitChildren: profile.childBenefitChildren ?? null,
     phoneTabs: Array.isArray(profile.phoneTabs) ? profile.phoneTabs : null,
     quickActions: Array.isArray(profile.quickActions) ? profile.quickActions : null,
     introsSeen: Array.isArray(profile.introsSeen) ? profile.introsSeen : [],
@@ -358,6 +377,7 @@ export function clearFinancialProfileFields(profile: UserProfile): void {
   profile.breathingRoomKeptIncomeIds = null;
   profile.taxRegion = null;
   profile.birthYear = null;
+  profile.childBenefitChildren = null;
   profile.studentLoanPlans = null;
   profile.housingStatus = null;
   profile.monthlyHousingCost = null;

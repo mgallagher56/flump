@@ -80,6 +80,7 @@ export function cannedProfile(
     taxRegion: null,
     birthYear: null,
     checkInDay: null,
+    childBenefitChildren: null,
     studentLoanPlans: null,
     housingStatus: null,
     monthlyHousingCost: null,

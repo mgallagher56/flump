@@ -15,14 +15,25 @@ const SAVED_PROFILE = {
   studentLoanPlans: ["PLAN_2"],
 };
 
+const household: { higherIncome: string | null } = { higherIncome: null };
+const askedHousehold = vi.fn();
+const updateProfile = vi.fn(async (_updates: object) => undefined);
+
 vi.mock("react-router", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react-router")>()),
   useLoaderData: () => ({ userProfile: profileState.profile }),
+}));
+vi.mock("~/features/take-home/useHouseholdHigherIncome", () => ({
+  useHouseholdHigherIncome: (ask: boolean) => {
+    askedHousehold(ask);
+    return ask ? household.higherIncome : "checking";
+  },
 }));
 vi.mock("~/hooks/useUserProfile", async (importOriginal) => ({
   ...(await importOriginal<typeof import("~/hooks/useUserProfile")>()),
   useUserProfile: () => ({
     profile: storeState.profile ?? profileState.profile,
+    updateProfile,
   }),
 }));
 
@@ -210,5 +221,79 @@ describe("<TakeHomeContainer /> without a saved salary", () => {
     expect(screen.getByText(/Add your salary before tax/)).toBeDefined();
     expect(container.textContent).not.toContain("£2,500");
     expect(container.textContent).not.toContain("£0");
+  });
+});
+
+const openChildBenefit = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Child Benefit" }));
+
+describe("<TakeHomeContainer /> and Child Benefit", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    household.higherIncome = null;
+    updateProfile.mockClear();
+    storeState.profile = null;
+    // £70,000 less a 5% net pay pension, £3,500, is £66,500 of adjusted net income.
+    profileState.profile = { ...SAVED_PROFILE, annualSalary: 70_000, childBenefitChildren: 2 };
+  });
+
+  it("starts the charge from the saved pay after pension contributions, within the page rules", () => {
+    const { container } = render(<TakeHomeContainer />);
+    // Closed, the section adds no figure to the page.
+    expectPageRules(container, { maxFigures: 9, maxNotSet: 0, projectionNotices: 1 });
+    openChildBenefit();
+    expect(screen.getByLabelText<HTMLInputElement>("Higher income a year, before tax").value).toBe(
+      "66,500",
+    );
+    // £6,500 over is 32 full steps of £200: 32% of £2,382 is £762.24, down to £762.
+    expect(screen.getByText("32% of Child Benefit, about £64 a month")).toBeDefined();
+    expect(screen.getByText("£762")).toBeDefined();
+    // The pay figures' notice is the page's one notice.
+    expect(screen.getAllByRole("note")).toHaveLength(1);
+  });
+
+  it("never lets the charge change take-home pay", () => {
+    const { container, unmount } = render(<TakeHomeContainer />);
+    const withChildren = container.querySelector('[data-tone="hero"]')?.textContent;
+    unmount();
+    profileState.profile = { ...profileState.profile, childBenefitChildren: null };
+    const without = render(<TakeHomeContainer />).container;
+    expect(without.querySelector('[data-tone="hero"]')?.textContent).toBe(withChildren);
+  });
+
+  it("saves the number of children and nothing else", () => {
+    render(<TakeHomeContainer />);
+    openChildBenefit();
+    fireEvent.change(screen.getByLabelText("Children you get Child Benefit for"), {
+      target: { value: "3" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save number" }));
+    expect(updateProfile.mock.calls).toEqual([[{ childBenefitChildren: 3 }]]);
+  });
+
+  it("asks the household only once the section is opened, and passes on its answer", () => {
+    household.higherIncome = "other";
+    askedHousehold.mockClear();
+    render(<TakeHomeContainer />);
+    expect(askedHousehold.mock.calls.flat()).not.toContain(true);
+    openChildBenefit();
+    expect(askedHousehold).toHaveBeenLastCalledWith(true);
+    expect(screen.getByText(/If they are your partner, any charge falls on them/)).toBeDefined();
+  });
+
+  it("works without a saved salary, with its own notice", () => {
+    profileState.profile = { ...profileState.profile, annualSalary: null };
+    render(<TakeHomeContainer />);
+    openChildBenefit();
+    expect(
+      screen.getByText("Add the higher income to see whether there is a charge."),
+    ).toBeDefined();
+    expect(screen.getAllByRole("note")).toHaveLength(1);
+  });
+
+  it("is left out outside the UK", () => {
+    profileState.profile = { ...profileState.profile, country: "IE" };
+    render(<TakeHomeContainer />);
+    expect(screen.queryByRole("button", { name: "Child Benefit" })).toBeNull();
   });
 });

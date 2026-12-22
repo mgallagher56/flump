@@ -386,6 +386,13 @@ describe("toMcpInputWire: joint shares and the saved retirement plan", () => {
     expect(toMcpInputWire(raw, false)).not.toHaveProperty("workplacePension");
   });
 
+  it("never sends the saved number of children, even when it rides along on the row", () => {
+    for (const anonymise of [true, false]) {
+      const row = { ...saved, childBenefitChildren: 7, profile: { childBenefitChildren: 7 } };
+      expect(JSON.stringify(toMcpInputWire(row, anonymise))).not.toMatch(/childBenefit/i);
+    }
+  });
+
   it("leaves them out, or sends a null plan, when nothing is saved", () => {
     const wire = toMcpInputWire({ ...raw, retirementPlan: null, birthYear: null }, false);
     expect(wire.accounts[0]).not.toHaveProperty("ownership");

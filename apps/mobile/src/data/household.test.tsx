@@ -116,7 +116,7 @@ describe("useHouseholdChildBenefit (E34 C6)", () => {
     const { result, rerender } = await childBenefit(true);
     await waitFor(() => expect(result.current.higherIncome).toBe("other"));
     await rerender({ enabled: false });
-    expect(result.current).toEqual({ higherIncome: null, sharing: null });
+    expect(result.current).toEqual({ higherIncome: null, waiting: false, sharing: null });
   });
 
   it("switched off: the charge is not asked; switching on saves the choice, then asks", async () => {
@@ -162,7 +162,7 @@ describe("useHouseholdChildBenefit (E34 C6)", () => {
         currenciesDiffer: true,
       }),
     );
-    expect(result.current).toEqual({ higherIncome: null, sharing: null });
+    expect(result.current).toEqual({ higherIncome: null, waiting: false, sharing: null });
     expect(api.calls.map((c) => c.path)).not.toContain(CHARGE);
   });
 

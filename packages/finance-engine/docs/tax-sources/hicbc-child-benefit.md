@@ -33,6 +33,21 @@ The regulations call the two rates "enhanced rate" and "other cases". Reading th
 
 Annual Child Benefit is the weekly rate x the Mondays in the tax year, 52 or 53 (ITEPA 2003 s.681H(3), https://www.legislation.gov.uk/ukpga/2003/1/section/681H: a week counts in the tax year in which its Monday falls; decider ruling adopted 20 November 2026). The count is worked from the calendar by `childBenefitWeeksInTaxYear`: 2020/21 and 2026/27 have 53, 2021/22 to 2025/26 and 2027/28 have 52. The engine holds one weekly rate per tax year; Child Benefit is uprated from the first Monday on or after 6 April, so every week that counts in a year is paid at that year's rate. Weekly rates for 2020/21 to 2024/25 are cited from archived copies of the GOV.UK rates table (captured 31 May 2022 and 7 June 2024) and, from 2022/23, the uprating SIs.
 
+## Where it is shown
+
+The pay rise calculator, the household comparison and the Income page's Child Benefit section (`src/child-benefit.ts`, `selectChildBenefit`) all use `uk-hicbc.ts`. `src/child-benefit.test.ts` holds the three to the same charge.
+
+## Read again on 22 December 2026
+
+Read on GOV.UK by the session that built the Income section, before release (copies kept by the fetch tool, dated 1 to 21 December, the threshold paper 15 November). All agree with the figures here:
+
+- Rates and allowances: £27.05 and £17.90 a week for 2026 to 2027, £26.05 and £17.25 for 2025 to 2026.
+- The threshold paper: 1% for every £200 over £60,000, all of it above £80,000, from 2024 to 2025.
+- "Pay the tax charge": through PAYE or Self Assessment; the partner with the higher income pays.
+- "Opt out of Child Benefit payments": no payment and no tax charge, and National Insurance credits still count.
+
+GOV.UK does not say who pays when both incomes are equal: that rests on the statute.
+
 ## Not sourced here
 
 - Relief-at-source band extension: the GOV.UK pension tax relief page does not state it. Vectors cite ITA 2007 s.414 and are UNVERIFIED.

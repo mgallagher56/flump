@@ -267,7 +267,7 @@ export const getTaxYearPosition = defineFlumpTool({
     }
     missing.push({
       field: "childBenefit",
-      why: "Flump does not store whether anyone in the household receives Child Benefit, so only the charge thresholds and percentage are shown.",
+      why: "Child Benefit details are not shared with AI connections, so only the charge thresholds and percentage are shown.",
       askUser: "Does anyone in your household receive Child Benefit, and for how many children?",
     });
 

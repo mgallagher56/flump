@@ -244,6 +244,11 @@ export const UpdateProfileRequest = z.strictObject({
   birthYear: z.number().int().min(1900).max(2100).nullish(),
   /** UX Batch E: day of the month the check-in falls on (null = the 1st). */
   checkInDay: z.number().int().min(1).max(31).nullish(),
+  /**
+   * How many children Child Benefit is paid for (UK), up to finance-engine
+   * MAX_CHILD_BENEFIT_CHILDREN. Null clears it; there is no 0.
+   */
+  childBenefitChildren: z.number().int().min(1).max(12).nullish(),
   studentLoanPlans: z
     .array(z.enum(["PLAN_1", "PLAN_2", "PLAN_4", "PLAN_5", "POSTGRAD"]))
     .max(5)
@@ -351,6 +356,7 @@ const REFUSED_PROFILE_FIELDS = {
   customBudgetCategories: refused,
   onboardingCompleted: refused,
   checkInDay: refused,
+  childBenefitChildren: refused,
   netWorthCountsProperty: refused,
   netWorthCountsStudentLoan: refused,
   netWorthCountsPension: refused,
@@ -491,6 +497,7 @@ export const UserProfileDto = z.strictObject({
   taxRegion: z.enum(["ENGLAND", "WALES", "SCOTLAND", "NORTHERN_IRELAND"]).nullable(),
   birthYear: z.number().int().nullable(),
   checkInDay: z.number().int().nullable(),
+  childBenefitChildren: z.number().int().nullable().default(null),
   studentLoanPlans: z
     .array(z.enum(["PLAN_1", "PLAN_2", "PLAN_4", "PLAN_5", "POSTGRAD"]))
     .nullable(),

@@ -47,6 +47,7 @@ import {
   AddBudgetEntryLinkKind1795440000000,
   LINK_KIND_DOWN_REFUSAL,
 } from "./AddBudgetEntryLinkKind1795440000000";
+import { AddChildBenefitChildren1798400000000 } from "./AddChildBenefitChildren1798400000000";
 import { AddHouseholdIncomeComparison1797990000000 } from "./AddHouseholdIncomeComparison1797990000000";
 import { AddLandlordAndInvoicingSwitches1797500100000 } from "./AddLandlordAndInvoicingSwitches1797500100000";
 import { AddLivingWithFamilyHousingStatus1794700000000 } from "./AddLivingWithFamilyHousingStatus1794700000000";
@@ -1958,6 +1959,59 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     );
     return Number(at(rows, 0)?.n);
   };
+
+  const saveChildren = async (userId: string, children: number | null): Promise<void> => {
+    await ds.query("INSERT INTO user_profiles (user_id, child_benefit_children) VALUES ($1, $2)", [
+      userId,
+      children,
+    ]);
+  };
+
+  const hasChildrenColumn = async (): Promise<number> => {
+    const rows: Array<{ n: string }> = await ds.query(
+      `SELECT count(*) AS n FROM information_schema.columns
+          WHERE table_name = 'user_profiles' AND column_name = 'child_benefit_children'`,
+    );
+    return Number(at(rows, 0)?.n);
+  };
+
+  describe("AddChildBenefitChildren1798400000000 (Child Benefit on Income)", () => {
+    it("leaves every existing profile with none saved, and takes 1 to 12 or null only", async () => {
+      await ds.runMigrations();
+      await runMigrationDown(new AddChildBenefitChildren1798400000000());
+      await ds.query("INSERT INTO user_profiles (user_id) VALUES ('existing')");
+      await runUpInTransaction(new AddChildBenefitChildren1798400000000());
+      await saveChildren("one", 1);
+      await saveChildren("twelve", 12);
+      await saveChildren("none", null);
+      expect(
+        await ds.query(
+          "SELECT user_id, child_benefit_children AS children FROM user_profiles ORDER BY user_id",
+        ),
+      ).toEqual([
+        { user_id: "existing", children: null },
+        { user_id: "none", children: null },
+        { user_id: "one", children: 1 },
+        { user_id: "twelve", children: 12 },
+      ]);
+      await expect(saveChildren("zero", 0)).rejects.toThrow(
+        /CHK_user_profiles_child_benefit_children/,
+      );
+      await expect(saveChildren("many", 13)).rejects.toThrow(
+        /CHK_user_profiles_child_benefit_children/,
+      );
+    });
+
+    it("down drops the column, and up is idempotent before and after", async () => {
+      await ds.runMigrations();
+      await runUpInTransaction(new AddChildBenefitChildren1798400000000());
+      expect(await hasChildrenColumn()).toBe(1);
+      await runMigrationDown(new AddChildBenefitChildren1798400000000());
+      expect(await hasChildrenColumn()).toBe(0);
+      await runUpInTransaction(new AddChildBenefitChildren1798400000000());
+      expect(await hasChildrenColumn()).toBe(1);
+    });
+  });
 
   describe("AddNetWorthCountsPension1797700100000 (the pension choice)", () => {
     it("leaves pensions out for existing and new profiles, and refuses null", async () => {

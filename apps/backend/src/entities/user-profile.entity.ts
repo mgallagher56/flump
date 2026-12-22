@@ -316,6 +316,14 @@ export class UserProfile {
   checkInDay: number | null;
 
   /**
+   * How many children the person gets Child Benefit for (UK), 1 to MAX_CHILD_BENEFIT_CHILDREN, for
+   * the Income page's Child Benefit section. Null = not saved. A number only: no names, no ages
+   * (owner, 22 Dec 2026). Never read by the AI tools, the household or its other member.
+   */
+  @Column({ name: "child_benefit_children", type: "smallint", nullable: true })
+  childBenefitChildren: number | null;
+
+  /**
    * Phone bottom bar (owner, 9 Dec 2026): the three middle tabs the person picked, as page keys
    * from PHONE_TAB_KEYS (@flump/api-contract). Null = not chosen, which shows DEFAULT_PHONE_TABS.
    * A preference, shared by the web phone bar and the mobile app.

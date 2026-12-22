@@ -277,14 +277,18 @@ describe("PrivacyPage", () => {
     ).toBe("https://ico.org.uk/make-a-complaint/");
   });
 
-  it("lists version 0.12 (22 December 2026), 0.11 and 0.10 (21 December 2026, all from 5 January 2027) above 0.9 (20 December 2026)", () => {
+  it("lists version 0.13 and 0.12 (22 December 2026), 0.11 and 0.10 (21 December 2026, all from 5 January 2027) above 0.9 (20 December 2026)", () => {
     renderPage();
     const changes = screen.getByRole("region", {
       name: "Changes to this notice",
     });
-    const [newest12, newest11, newest, previous, older] = within(changes).getAllByRole("listitem");
+    const [newest13, newest12, newest11, newest, previous, older] =
+      within(changes).getAllByRole("listitem");
+    expect(newest13?.textContent).toBe(
+      "Version 0.13, 22 December 2026: adds the number of children you get Child Benefit for, which you can choose to save. We never ask for names or ages.",
+    );
     expect(newest12?.textContent).toBe(
-      "Version 0.12, 22 December 2026: our phone app gives RevenueCat your account reference only when you choose to see the plans or restore purchases, no longer when you open Security in Settings. No longer mentions a lifetime plan, because Flump Plus is now monthly or annual only. Also carries version 0.11's changes: counting visits, which you can turn off, and asking RevenueCat to delete its record when you delete your account.",
+      "Version 0.12, 22 December 2026: our phone app gives RevenueCat your account reference only when you choose to see the plans or restore purchases, no longer when you open Security in Settings. This replaces version 0.11's line about prices. No longer mentions a lifetime plan, because Flump Plus is now monthly or annual only.",
     );
     expect(newest11?.textContent).toBe(
       "Version 0.11, 21 December 2026: adds counting visits to our website, the Flump app and our phone app with our own tool, which sets no cookie and keeps no internet address, and how to turn it off. Says our phone app gives RevenueCat your account reference when it asks for the prices of Flump Plus to show you. Says we ask RevenueCat to delete its record when you delete your account.",
@@ -299,13 +303,24 @@ describe("PrivacyPage", () => {
     );
     expect(previous?.textContent).not.toContain("applying from");
     expect(older?.textContent).toMatch(/^Version 0\.8, 11 December 2026: adds the notes you send/);
-    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 4)).toEqual([
+    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 5)).toEqual([
+      { version: "0.13", updated: "22 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.12", updated: "22 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.11", updated: "21 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.10", updated: "21 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.9", updated: "20 December 2026", effectiveFrom: "2026-12-20" },
     ]);
-    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.12, 22 December 2026");
+    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.13, 22 December 2026");
+  });
+
+  it("says the number of children is a choice, with no names or ages, and is not a child's data", () => {
+    renderPage();
+    expect(sectionText("What we hold and why")).toContain(
+      "the number of children you get Child Benefit for, if you choose to save it. We never ask for their names or ages",
+    );
+    expect(sectionText("Other things to know")).toContain(
+      "We do not knowingly hold a child's personal data. The number of children you get Child Benefit for, if you save it, does not name or describe any child.",
+    );
   });
 
   it("says what AI answers send Anthropic, what Flump keeps and how to turn them off", () => {

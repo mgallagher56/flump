@@ -19,9 +19,11 @@ import {
 } from "@flump/copy/pay";
 import { SAVE } from "@flump/copy/settings";
 import {
+  childBenefitStartingIncome,
   DEFAULT_PAY_CHANGE,
   payChangeMin,
   payFrequencyOrMonthly,
+  savedChildBenefitChildren,
   selectPayChange,
   selectPayDayFigures,
 } from "@flump/finance-engine/pay";
@@ -31,6 +33,7 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "r
 import type { ReactNode } from "react";
 import { AccessibilityInfo, Linking } from "react-native";
 import { Button } from "../../components/Button/Button";
+import { ChildBenefit } from "../../components/ChildBenefit/ChildBenefit";
 import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/CollapsibleDrawer";
 import { DataList } from "../../components/DataList/DataList";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
@@ -56,9 +59,10 @@ import { CHECK_IN } from "../../copy/checkIn";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import { useUkRules } from "../../country/ukRules";
+import { useHouseholdChildBenefit } from "../../data/household";
 import { PROFILE_ROW } from "../../data/outbox";
 import { useNotSentNote, useOutboxContext } from "../../data/OutboxProvider";
-import { PAY_PROFILE_FIELDS } from "../../data/pay";
+import { CHILD_BENEFIT_FIELDS, PAY_PROFILE_FIELDS } from "../../data/pay";
 import type { PayProfile } from "../../data/pay";
 import { isHoursOverlap, usePayHoursChanges, usePayHoursList } from "../../data/payHours";
 import { useProfile, useSaveProfile } from "../../data/profile";
@@ -76,6 +80,7 @@ import { createStyles } from "./Pay.styles";
 const TAB_EDGES = ["right", "left"] as const;
 /** What the page is worked out from that a change waiting on this phone can be to: its pay fields. */
 const PAY_ROWS = [{ row: PROFILE_ROW, fields: PAY_PROFILE_FIELDS }];
+const CHILD_BENEFIT_ROWS = [{ row: PROFILE_ROW, fields: CHILD_BENEFIT_FIELDS }];
 
 /** The website pages the Pay tab links to: what the app does not have. */
 export interface PayWebLinks {
@@ -288,6 +293,47 @@ function HoursLogSection({
   );
 }
 
+/**
+ * Child Benefit and its charge (UK), from the saved number of children and the saved pay. Whose
+ * income is higher in the household is asked only once the section is opened, and only online, as web.
+ */
+function ChildBenefitSection({
+  page,
+  savedChildren,
+  shellOffline,
+  offline,
+}: {
+  page: PayPage;
+  savedChildren: number;
+  /** No connection: the household is not asked. */
+  shellOffline: boolean;
+  /** No connection and nothing kept to send later: Save waits. */
+  offline: boolean;
+}) {
+  const save = useSaveProfile();
+  const [opened, setOpened] = useState(false);
+  const onOpened = useCallback(() => setOpened(true), []);
+  const household = useHouseholdChildBenefit({ enabled: opened && !shellOffline });
+  const checking = !shellOffline && (!opened || household.waiting);
+  const notSent = useNotSentNote(CHILD_BENEFIT_ROWS);
+  const startingIncome = useMemo(
+    () => childBenefitStartingIncome(page.facts, page.taxYear),
+    [page],
+  );
+  return (
+    <ChildBenefit
+      savedChildren={savedChildren}
+      startingIncome={startingIncome}
+      householdHigherIncome={checking ? "checking" : household.higherIncome}
+      onOpened={onOpened}
+      taxYear={page.taxYear}
+      notSent={notSent}
+      offline={offline}
+      onSave={(childBenefitChildren) => save({ childBenefitChildren })}
+    />
+  );
+}
+
 function Ready({
   data,
   links,
@@ -465,6 +511,14 @@ function Ready({
       {body}
       {page.worksOutPay && facts.payBasis === "hourly" ? (
         <HoursLogSection offline={shellOffline} usualHoursAWeek={facts.usualHoursAWeek ?? null} />
+      ) : null}
+      {page.worksOutPay ? (
+        <ChildBenefitSection
+          page={page}
+          savedChildren={savedChildBenefitChildren(facts.childBenefitChildren)}
+          shellOffline={shellOffline}
+          offline={offline}
+        />
       ) : null}
       <DetailsSheet
         visible={sheetOpen}
