@@ -1,3 +1,5 @@
+import { budgetDatesProblem, MAX_BUDGET_AMOUNT_CHANGES } from "@flump/finance-engine/budget-dates";
+import type { BudgetLineDates } from "@flump/finance-engine/budget-dates";
 import { z } from "zod";
 import { IsoDateTime, Money, Notes, ResponseMoney, Uuid } from "../primitives.js";
 import { AccountOwnership, SharePercent } from "./accounts.js";
@@ -42,7 +44,49 @@ const BudgetSharePercentRequest = SharePercent.meta({
   description: `${BUDGET_SHARE_DESCRIPTION} The server refuses 100 on a joint line: mark the line sole instead.`,
 });
 
-export const CreateBudgetEntryRequest = z.strictObject({
+/** A calendar month, "YYYY-MM". */
+export const BudgetMonth = z
+  .string()
+  .regex(/^[12]\d{3}-(?:0[1-9]|1[0-2])$/)
+  .meta({ description: 'A calendar month, "YYYY-MM"' });
+
+const START_MONTH = "The first month the line counts, in full. Null: it has always been there.";
+const END_MONTH = "The last month the line counts, in full. Null: no end.";
+const AMOUNT_CHANGES =
+  "New amounts from later months on, in the line's own frequency. `amount` counts until the first of them. None on a linked line, which reads its amount from the saved fact.";
+
+/** Why a line's dates were refused, as the 400 says it. */
+export const BUDGET_DATES_PROBLEM = {
+  month: "Each date must be a month and a year",
+  order: "The last month must be the first month or later",
+  changeOutside:
+    "A change of amount must be after the first month and no later than the last month",
+  changeTwice: "Two changes of amount may not be in the same month",
+} as const;
+
+/** The dates a request sends, checked on their own; the server checks them with the saved line's. */
+function refineBudgetDates(dates: BudgetLineDates, ctx: z.RefinementCtx): void {
+  const problem = budgetDatesProblem(dates);
+  if (problem !== null) {
+    ctx.addIssue({ code: "custom", message: BUDGET_DATES_PROBLEM[problem] });
+  }
+}
+
+/**
+ * Budget lines with dates (owner, 22 Dec 2026). Setting one needs the `budgetDates` area; dates
+ * already saved count whether or not it is on.
+ */
+const BudgetDatesRequest = {
+  startMonth: BudgetMonth.nullable().optional().meta({ description: START_MONTH }),
+  endMonth: BudgetMonth.nullable().optional().meta({ description: END_MONTH }),
+  amountChanges: z
+    .array(z.strictObject({ month: BudgetMonth, amount: Money }))
+    .max(MAX_BUDGET_AMOUNT_CHANGES)
+    .optional()
+    .meta({ description: AMOUNT_CHANGES }),
+};
+
+const CreateBudgetEntryFields = z.strictObject({
   category: BudgetCategory,
   name: z.string().trim().min(1).max(120).optional(),
   /** Deprecated alias for `name`, accepted for older clients. */
@@ -69,9 +113,11 @@ export const CreateBudgetEntryRequest = z.strictObject({
    */
   linkAccountId: Uuid.nullable().optional(),
 });
+export const CreateBudgetEntryRequest =
+  CreateBudgetEntryFields.extend(BudgetDatesRequest).superRefine(refineBudgetDates);
 export type CreateBudgetEntryRequest = z.infer<typeof CreateBudgetEntryRequest>;
 
-export const UpdateBudgetEntryRequest = z.strictObject({
+const UpdateBudgetEntryFields = z.strictObject({
   category: BudgetCategory.optional(),
   name: z.string().trim().min(1).max(120).optional(),
   title: z.string().trim().min(1).max(120).optional(),
@@ -94,6 +140,12 @@ export const UpdateBudgetEntryRequest = z.strictObject({
    */
   linkAccountId: Uuid.nullable().optional(),
 });
+/**
+ * `amount` is the line's own amount, the one that counts before any of its `amountChanges`. Omitted
+ * dates stay as saved; an empty list of changes clears them.
+ */
+export const UpdateBudgetEntryRequest =
+  UpdateBudgetEntryFields.extend(BudgetDatesRequest).superRefine(refineBudgetDates);
 export type UpdateBudgetEntryRequest = z.infer<typeof UpdateBudgetEntryRequest>;
 
 /**
@@ -105,9 +157,9 @@ const BudgetEntryChangeLinkKind = z.enum(["take_home", "housing"]);
 
 /**
  * `stage_changes` add of a `budget_entry`: CreateBudgetEntryRequest with `name` required, without
- * the deprecated `title` alias and without an account link.
+ * the deprecated `title` alias, without an account link and without dates (a person sets those).
  */
-export const CreateBudgetEntryChangeRequest = CreateBudgetEntryRequest.omit({
+export const CreateBudgetEntryChangeRequest = CreateBudgetEntryFields.omit({
   title: true,
   linkAccountId: true,
 }).extend({
@@ -118,9 +170,9 @@ export type CreateBudgetEntryChangeRequest = z.infer<typeof CreateBudgetEntryCha
 
 /**
  * `stage_changes` edit of a `budget_entry`: UpdateBudgetEntryRequest without `title` and without
- * an account link. Unlinking (`linkKind: null`) is the app's own rule: the line drops its account.
+ * an account link or dates. Unlinking (`linkKind: null`) is the app's own rule: the line drops its account.
  */
-export const UpdateBudgetEntryChangeRequest = UpdateBudgetEntryRequest.omit({
+export const UpdateBudgetEntryChangeRequest = UpdateBudgetEntryFields.omit({
   title: true,
   linkAccountId: true,
 }).extend({
@@ -171,6 +223,13 @@ export const BudgetEntryDto = z.strictObject({
    * the line reads "Not set"). Rows from before the column read null.
    */
   linkAccountId: Uuid.nullable().default(null),
+  startMonth: BudgetMonth.nullable().default(null).meta({ description: START_MONTH }),
+  endMonth: BudgetMonth.nullable().default(null).meta({ description: END_MONTH }),
+  /** Earliest first. */
+  amountChanges: z
+    .array(z.strictObject({ month: BudgetMonth, amount: ResponseMoney }))
+    .default([])
+    .meta({ description: AMOUNT_CHANGES }),
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
 });

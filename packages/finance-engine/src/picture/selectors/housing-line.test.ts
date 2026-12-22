@@ -12,6 +12,9 @@ import { selectHousingCost, selectHousingPayment } from "./housing-cost.js";
 import { withLinkedBudgetRows } from "./linked-budget-rows.js";
 import type { TakeHome } from "./take-home.js";
 
+/** No line here has dates, so the month changes nothing. */
+const MONTH = "2026-12";
+
 // Audit slice 5, the housing line: one housing figure for the budget's linked line, commitments
 // and Retirement (links L13, L14, L57; findings HM-1, HM-2, BU-4, BU-5, JO-8).
 
@@ -186,6 +189,7 @@ describe("a shared rent counts at its share (L57, JO-8)", () => {
     const snapshot = new PortfolioSnapshot([]);
     const housing = selectHousingPayment(renter, snapshot, [], budget);
     const { rows } = withLinkedBudgetRows(budget, {
+      month: MONTH,
       takeHome: takeHome(2500),
       housing,
       accounts: snapshot,

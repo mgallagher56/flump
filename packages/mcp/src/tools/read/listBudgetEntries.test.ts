@@ -29,6 +29,9 @@ const ENTRIES: Array<BudgetEntryItem & { updatedAt?: string }> = [
     amount: 640,
     ownership: "joint",
     sharePercent: 40,
+    startMonth: "2027-01",
+    endMonth: "2028-08",
+    amountChanges: [{ month: "2027-09", amount: 500 }],
   }),
   entry({
     id: "b-pay",
@@ -74,9 +77,18 @@ describe("list_budget_entries", () => {
       ownership: "sole",
       sharePercent: null,
       linkKind: null,
+      startMonth: null,
+      endMonth: null,
+      amountChanges: [],
     });
     expect(out.result.rows[0]?.id).toMatch(/^bud_[0-9a-f]{12}$/);
-    expect(out.result.rows[1]).toMatchObject({ ownership: "joint", sharePercent: 40 });
+    expect(out.result.rows[1]).toMatchObject({
+      ownership: "joint",
+      sharePercent: 40,
+      startMonth: "2027-01",
+      endMonth: "2028-08",
+      amountChanges: [{ month: "2027-09", amountGbp: 500 }],
+    });
     // A linked line stores 0 and names what it reads from, never the account's id.
     expect(out.result.rows[2]).toMatchObject({ amountGbp: 0, linkKind: "take_home" });
     expect(out.result).toMatchObject({ rowCount: 3, rowsTruncated: false });

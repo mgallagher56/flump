@@ -17,6 +17,12 @@
       "import": "./dist/accounts-entry.js",
       "default": "./src/accounts-entry.ts"
     },
+    "./budget-dates": {
+      "types": "./dist/budget-dates.d.ts",
+      "bun": "./src/budget-dates.ts",
+      "import": "./dist/budget-dates.js",
+      "default": "./src/budget-dates.ts"
+    },
     "./rate-periods": {
       "types": "./dist/mortgage-rate-periods.d.ts",
       "bun": "./src/mortgage-rate-periods.ts",

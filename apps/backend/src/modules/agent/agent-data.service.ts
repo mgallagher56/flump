@@ -298,6 +298,9 @@ const BUDGET_ENTRY_COLUMNS = {
   ownership: true,
   sharePercent: true,
   linkKind: true,
+  startMonth: true,
+  endMonth: true,
+  amountChanges: true,
   updatedAt: true,
 } as const satisfies FindOptionsSelect<BudgetEntry>;
 
@@ -777,6 +780,9 @@ export class AgentDataService implements McpUserDataProvider {
       ownership: b.ownership,
       sharePercent: b.sharePercent,
       linkKind: b.linkKind,
+      startMonth: b.startMonth,
+      endMonth: b.endMonth,
+      amountChanges: b.amountChanges.map(({ month, amount }) => ({ month, amount })),
       updatedAt: b.updatedAt.toISOString(),
     }));
     return { entries, total };

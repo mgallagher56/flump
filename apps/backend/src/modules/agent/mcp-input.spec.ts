@@ -281,6 +281,35 @@ const parse = (input: unknown) =>
     input: JSON.parse(JSON.stringify(input)),
   });
 
+describe("toMcpInputWire: budget lines with dates", () => {
+  it("sends a line's months and later amounts, and no key for a line with none", () => {
+    const dated = {
+      id: "b2",
+      category: "bills",
+      name: "Nursery",
+      amount: 600,
+      frequency: "monthly",
+      isIncome: false,
+      isEssential: true,
+      startMonth: "2027-01",
+      endMonth: "2028-08",
+      amountChanges: [{ month: "2027-09", amount: 500 }],
+    };
+    const wire = toMcpInputWire(
+      { ...raw, budgetEntries: [...(raw.budgetEntries ?? []), dated] },
+      true,
+    );
+    expect(wire.budgetEntries[0]).not.toHaveProperty("startMonth");
+    expect(wire.budgetEntries[0]).not.toHaveProperty("amountChanges");
+    expect(wire.budgetEntries[1]).toMatchObject({
+      startMonth: "2027-01",
+      endMonth: "2028-08",
+      amountChanges: [{ month: "2027-09", amount: 500 }],
+    });
+    expect(parse(wire).success).toBe(true);
+  });
+});
+
 describe("toMcpInputWire: joint shares and the saved retirement plan", () => {
   const ENTRY_ID = "6f1c6a4e-5b0e-4a63-9d0a-3f2f2a9d1c12";
   const JOINT_ID = "6f1c6a4e-5b0e-4a63-9d0a-3f2f2a9d1c13";

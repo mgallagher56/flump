@@ -1,5 +1,6 @@
 import type { BudgetEntryItem } from "../ai-context-pack.js";
 import { breathingRoomChoicesFromProfile } from "../breathing-room-choices.js";
+import { budgetLinesInMonth } from "../budget-dates.js";
 import type { FigureWorking } from "../figure-working.js";
 import { FIGURE_WORKINGS_BUILT } from "../figure-workings-switch.js";
 import { buildMortgageBalanceWorking } from "../mortgage.js";
@@ -9,6 +10,7 @@ import type { RawAccount, RawAccountDetail } from "../portfolio.js";
 import type { UserProfileData } from "../profile.js";
 import type { TaxRecord } from "../tax-calculator.js";
 import type { UkTaxYear } from "../types.js";
+import { getUkMonth } from "../uk-tax-year-calendar.js";
 import { selectPensionPotsTotal, selectPensionRateShare } from "../workplace-pension.js";
 import type { PensionRateShare } from "../workplace-pension.js";
 import { selectBudgetFigures } from "./budget-figures.js";
@@ -68,6 +70,12 @@ export interface FinancialPicture {
    * housing rows in place (owner items 7 and 33b). Pages list these, so a row and its figures agree.
    */
   budgetRows: Array<BudgetEntryItem>;
+  /**
+   * The same rows before the month is applied: lines yet to start and lines that have ended are in,
+   * each with its dates. For the pages that list them and for the months ahead; never for a figure
+   * of this month.
+   */
+  budgetRowsEveryMonth: Array<BudgetEntryItem>;
   /** Saved rows a linked row stands in for: kept in storage, counted nowhere. */
   shadowedBudgetRowIds: Array<string>;
   /**
@@ -138,11 +146,12 @@ export function buildFinancialPicture(
   opts: BuildFinancialPictureOptions = {},
 ): FinancialPicture {
   const snapshot = opts.snapshot ?? new PortfolioSnapshot(input.accounts, input.details);
-  const figures = selectBudgetFigures(input, snapshot, { taxYear: opts.taxYear });
+  const asOf = opts.asOf ?? new Date();
+  const month = getUkMonth(asOf);
+  const figures = selectBudgetFigures(input, snapshot, { month, taxYear: opts.taxYear });
   const { takeHome, housingPayment, linked } = figures;
   const budget = linked.rows;
   const safeToSpend = selectSafeToSpend(takeHome, budget, snapshot);
-  const asOf = opts.asOf ?? new Date();
   const debt = selectDebtTotals(snapshot);
   const isa = selectIsaAllowanceDetails(input.accounts, asOf);
   // Outside the UK no figure is worked out from UK rules, whatever was saved while in the UK.
@@ -151,9 +160,14 @@ export function buildFinancialPicture(
   return {
     takeHome,
     budgetRows: budget,
+    budgetRowsEveryMonth: linked.everyMonth,
     shadowedBudgetRowIds: linked.shadowedRowIds,
     budgetLinkOffers: linked.offers,
-    budgetAccountLinkOffers: findBudgetAccountLinkOffers(input.budget, snapshot),
+    budgetAccountLinkOffers: findBudgetAccountLinkOffers(
+      budgetLinesInMonth(input.budget, month),
+      snapshot,
+      input.budget,
+    ),
     housingPayment,
     budget: figures.budget,
     safeToSpend,
@@ -195,7 +209,7 @@ export function buildFinancialPicture(
  */
 export function linkedBudgetRowsFor(
   input: Pick<FinancialPictureInput, "profile" | "accounts" | "details" | "budget">,
-  opts: Pick<BuildFinancialPictureOptions, "taxYear" | "snapshot"> & {
+  opts: Pick<BuildFinancialPictureOptions, "taxYear" | "snapshot" | "asOf"> & {
     takeHome?: Figure<TakeHome>;
   } = {},
 ): LinkedBudgetRows {
@@ -204,6 +218,7 @@ export function linkedBudgetRowsFor(
     takeHome: opts.takeHome ?? selectTakeHome(input.profile, { taxYear: opts.taxYear }),
     housing: selectHousingPayment(input.profile, snapshot, input.accounts, input.budget),
     accounts: snapshot,
+    month: getUkMonth(opts.asOf ?? new Date()),
   });
 }
 

@@ -1340,6 +1340,9 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
         sharePercent: body.ownership === "joint" ? (body.sharePercent ?? 50) : null,
         linkKind: body.linkKind ?? null,
         linkAccountId: body.linkAccountId ?? null,
+        startMonth: body.startMonth ?? null,
+        endMonth: body.endMonth ?? null,
+        amountChanges: body.linkKind ? [] : (body.amountChanges ?? []),
         createdAt: iso(),
         updatedAt: iso(),
       };
@@ -1360,6 +1363,8 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       ...current,
       ...Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined)),
       ...(title && !fields.name && { name: title }),
+      // Linking clears a line's changes of amount, as the backend.
+      ...(fields.linkKind && { amountChanges: [] }),
       // A new version, always later than the last, as the backend's updatedAt.
       updatedAt: new Date(Math.max(now(), Date.parse(current.updatedAt) + 1)).toISOString(),
     };

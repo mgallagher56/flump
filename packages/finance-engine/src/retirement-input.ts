@@ -1,5 +1,7 @@
 import { categorizeAccountType } from "./account-category.js";
 import type { BudgetEntryItem, BuildContextPackInput } from "./ai-context-pack.js";
+import { budgetLineAt, budgetLineTiming } from "./budget-dates.js";
+import type { BudgetMonth } from "./budget-dates.js";
 import { applyAccountShare } from "./joint-share.js";
 import { figureUnknown } from "./picture/figure.js";
 import { SAVINGS_CATEGORY } from "./picture/selectors/budget-totals.js";
@@ -27,6 +29,7 @@ import type {
   RetirementTargetInput,
 } from "./retirement.js";
 import type { UkTaxRegion } from "./types.js";
+import { getUkMonth } from "./uk-tax-year-calendar.js";
 import { resolveUkTaxYear } from "./uk-tax-year.js";
 import type { WorkplacePensionInput } from "./workplace-pension.js";
 
@@ -279,6 +282,29 @@ export interface RetirementBudgetLine {
    */
   ownership: BudgetEntryItem["ownership"];
   sharePercent: BudgetEntryItem["sharePercent"];
+  /**
+   * True when the line's last month is in the year retirement starts or earlier: it has finished by
+   * then, so it stops whatever its continues/stops setting says.
+   */
+  endsByRetirement: boolean;
+}
+
+/** When a retirement target is worked out: this month, and the year retirement starts (or null). */
+export interface RetirementLineTiming {
+  month: BudgetMonth;
+  retirementYear: number | null;
+}
+
+/** The timing for a retirement age, counting years as the plan does (from the current age). */
+export function retirementLineTiming(
+  now: Date,
+  currentAge: number,
+  retirementAge: number,
+): RetirementLineTiming {
+  return {
+    month: getUkMonth(now),
+    retirementYear: now.getUTCFullYear() + Math.max(0, retirementAge - currentAge),
+  };
 }
 
 /**
@@ -289,16 +315,24 @@ export interface RetirementBudgetLine {
  * line is left out with income and housing; a linked line that is Not set (no saved payment, the
  * account gone) has no figure, so it is left out. The Retirement page lists exactly these, so the
  * line on screen and the figure the plan counts are one value.
+ *
+ * A line that has ended is left out. One yet to start is in, at its first amount; one running is at
+ * this month's amount.
  */
 export function retirementBudgetLines(
   entries: ReadonlyArray<BudgetEntryItem>,
   accounts: ReadonlyArray<RawAccount>,
+  timing: RetirementLineTiming,
 ): Array<RetirementBudgetLine> {
+  const { month, retirementYear } = timing;
   const resolved = withLinkedBudgetRows(entries, {
+    month,
     takeHome: figureUnknown(["annualSalary"], "not-set"),
     housing: null,
     accounts: new PortfolioSnapshot([...accounts]),
-  }).rows;
+  })
+    .everyMonth.filter((row) => budgetLineTiming(row, month) !== "ended")
+    .map((row) => budgetLineAt(row, month));
   const lines: Array<RetirementBudgetLine> = [];
   for (const row of resolved) {
     if (row.isIncome || isHousingBudgetLine({ category: row.category })) {
@@ -307,6 +341,10 @@ export function retirementBudgetLines(
     if (row.category.trim().toLowerCase() === SAVINGS_CATEGORY) {
       continue;
     }
+    const endsByRetirement =
+      retirementYear !== null && row.endMonth
+        ? Number(row.endMonth.slice(0, 4)) <= retirementYear
+        : false;
     if (row.linked) {
       if (row.linked !== "debt" || row.notSet || !row.linkedRowId) {
         continue;
@@ -321,6 +359,7 @@ export function retirementBudgetLines(
         isIncome: false,
         ownership: "sole",
         sharePercent: null,
+        endsByRetirement,
       });
       continue;
     }
@@ -333,6 +372,7 @@ export function retirementBudgetLines(
       isIncome: row.isIncome,
       ownership: row.ownership,
       sharePercent: row.sharePercent,
+      endsByRetirement,
     });
   }
   return lines;
@@ -356,11 +396,17 @@ function budgetTarget(
   lineSettings: ReadonlyArray<{ budgetEntryId: string; status?: BudgetLineRetirementStatus }>,
   entries: ReadonlyArray<BudgetEntryItem>,
   accounts: ReadonlyArray<RawAccount>,
+  timing: RetirementLineTiming,
 ): RetirementTargetInput | null {
   const statuses = new Map(lineSettings.map((s) => [s.budgetEntryId, s.status]));
-  const lines: Array<RetirementBudgetTargetLine> = retirementBudgetLines(entries, accounts).map(
-    (line) => ({ ...line, status: statuses.get(line.id) ?? "continues" }),
-  );
+  const lines: Array<RetirementBudgetTargetLine> = retirementBudgetLines(
+    entries,
+    accounts,
+    timing,
+  ).map(({ endsByRetirement, ...line }) => ({
+    ...line,
+    status: endsByRetirement ? "stops" : (statuses.get(line.id) ?? "continues"),
+  }));
   return lines.length === 0 ? null : { kind: "budget", lines };
 }
 
@@ -408,7 +454,12 @@ export function buildRetirementPlanInput(
   } else if (plan?.target?.kind === "typed") {
     target = { kind: "typed", yearlyAmount: plan.target.yearlyAmount };
   } else if (plan?.target?.kind === "budget") {
-    target = budgetTarget(plan.target.lineSettings, args.budgetEntries ?? [], args.accounts);
+    target = budgetTarget(
+      plan.target.lineSettings,
+      args.budgetEntries ?? [],
+      args.accounts,
+      retirementLineTiming(args.now, currentAge, retirementAge),
+    );
   }
 
   const statePensionAge = wholeAge(overrides.statePensionAge ?? plan?.statePensionAge ?? null);

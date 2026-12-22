@@ -6,6 +6,8 @@ export * from "./ai-context-pack.js";
 export * from "./anonymise.js";
 export * from "./breathing-room-choices.js";
 export * from "./breathing-room-wording.js";
+export * from "./budget-changes.js";
+export * from "./budget-dates.js";
 export * from "./budget-entry-names.js";
 export * from "./budget-entry-share.js";
 export * from "./budget-page.js";

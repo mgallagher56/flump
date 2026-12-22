@@ -2,6 +2,7 @@
  * Shared BudgetSetupWizard helpers (E12 S15): common budget items, synonym deduplication,
  * linked housing item creation, wizard summary totals, and linkable account choices.
  */
+import type { BudgetMonth } from "./budget-dates.js";
 import {
   BUDGET_CHILDREN_CATEGORY,
   BUDGET_HOUSING_CATEGORY,
@@ -217,6 +218,8 @@ export function selectBudgetWizardTotals(
     monthlyTakeHome: number | null;
     housingPayment: HousingPayment | null;
     accounts: Pick<PortfolioSnapshot, "getResolvedAccounts"> | null;
+    /** The month the totals are for (`getUkMonth`), as on the page. */
+    month: BudgetMonth;
   },
 ): WizardTotals {
   // The totals count what the page counts: the entries as they stand, resolved by the engine's
@@ -231,6 +234,7 @@ export function selectBudgetWizardTotals(
         : figureUnknown(["annualSalary"], "not-set"),
       housing: opts.housingPayment,
       accounts: opts.accounts,
+      month: opts.month,
     },
   ).rows;
   const linkNotSet = resolvedRows.some((r) => r.notSet);

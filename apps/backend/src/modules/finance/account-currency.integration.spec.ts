@@ -236,6 +236,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         ds.getRepository(BudgetEntry),
         ds.getRepository(UserProfile),
         ds.getRepository(Account),
+        { isEnabled: async () => true },
       );
       const added = await movedAfterReading(UserProfile, () =>
         budget.addCustomCategory(UK, { category: "Holidays" }),

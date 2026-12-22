@@ -18,6 +18,17 @@ describe("budget entry change schemas (the app's own request schemas, without ac
     },
   );
 
+  it.each([
+    ["startMonth", "2027-01"],
+    ["endMonth", "2027-01"],
+    ["amountChanges", []],
+  ])("refuses %s on an add and an edit: the person sets a line's dates", (key, value) => {
+    const add = budgetEntryHandler.addSchema?.safeParse({ ...validAdd, [key]: value });
+    const edit = budgetEntryHandler.editSchema?.safeParse({ amount: 1, [key]: value });
+    expect(add?.error?.issues[0]?.code).toBe("unrecognized_keys");
+    expect(edit?.error?.issues[0]?.code).toBe("unrecognized_keys");
+  });
+
   it("needs a name on an add", () => {
     const parsed = budgetEntryHandler.addSchema?.safeParse({ category: "bills", amount: 1 });
     expect(parsed?.error?.issues[0]?.path).toEqual(["name"]);
@@ -59,6 +70,23 @@ describe("budgetEntryHandler.editSnapshot", () => {
       linkAccountId: uuid(5),
       ownership: "sole",
       sharePercent: null,
+    });
+  });
+});
+
+describe("budgetEntryHandler.editSnapshot of changes of amount", () => {
+  const amountChanges = [{ month: "2027-04", amount: 990 }];
+  const prior = { name: "Rent", amount: 900, linkKind: null, amountChanges };
+
+  it("keeps them with a link change, which clears them, and only then", () => {
+    expect(budgetEntryHandler.editSnapshot(prior, { linkKind: "housing" })).toMatchObject({
+      linkKind: null,
+      amount: 900,
+      amountChanges,
+    });
+    expect(budgetEntryHandler.editSnapshot(prior, { name: "Flat" })).toEqual({
+      name: "Rent",
+      amount: 900,
     });
   });
 });
@@ -107,6 +135,13 @@ describe("budgetEntryHandler.checkFields in memory", () => {
     expect(await checkEdit({ amount: 2100 }, takeHome)).toEqual({ field: "amount" });
     expect(await checkEdit({ amount: 2100 }, unlinked)).toBeNull();
     expect(await checkEdit({ amount: 2100, linkKind: null }, takeHome)).toBeNull();
+  });
+
+  it("refuses an amount on a line whose amount changes in later months", async () => {
+    const changing = { ...unlinked, amountChanges: [{ month: "2027-04", amount: 990 }] };
+    expect(await checkEdit({ amount: 2100 }, changing)).toEqual({ field: "amount" });
+    expect(await checkEdit({ name: "Flat" }, changing)).toBeNull();
+    expect(await checkEdit({ amount: 2100 }, { ...unlinked, amountChanges: [] })).toBeNull();
   });
 
   it("refuses a share on a line that takes its share from its link", async () => {

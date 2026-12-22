@@ -719,3 +719,14 @@ The owner accepted the recommendation to block households whose two people use d
 
 - **Decision.** Joining is refused when the two profiles' currencies differ (409 `household_currencies_differ`, the link not used up). A change of country that would leave the person's household in two currencies is refused (409 `household_currency_fixed`): they leave first. Moving to the other person's currency is allowed.
 - **Safeguard.** A household that is mixed all the same gets no figures: `GET /household` says `currenciesDiffer`, every household figure answers 409, and web and phone show the reason and how to leave.
+
+## Budget lines with dates (22 December 2026)
+
+The owner said "start" to dated budget lines on 22 December 2026, the first piece of the financial planning work. The choices below are the session's design, shared with him that day.
+
+- **Decision.** A budget line can start, end and change its amount in a month the person picks (`budget_entries.start_month`, `end_month`, `amount_changes`). Both months count in full, by the London calendar. A line with no dates counts every month at its one amount, exactly as before.
+- **One filter.** `withLinkedBudgetRows` settles links over every line, then cuts the budget to the month. No selector filters by month itself. A linked line that has ended still holds its fact, so the engine does not add take-home pay or rent back.
+- **Linked lines.** Take-home, housing, savings and debt lines can start and end, but never hold an amount change: their amount lives with the saved fact.
+- **Retirement.** A line that has ended is left out of the plan. One that ends by the year of retirement always stops, whatever was saved for it.
+- **AI tools.** They read the dates. A change set cannot set them, nor the amount of a line whose amount changes later.
+- **Rollout.** The `budgetDates` area, off by default, gates setting a date only. Saved dates always count and can always be cleared, so switching the area off never moves a figure.

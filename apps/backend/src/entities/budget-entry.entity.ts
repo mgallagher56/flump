@@ -35,6 +35,19 @@ import {
   "CHK_budget_entries_link_account",
   `"link_account_id" IS NULL OR ("link_kind" IS NOT NULL AND "link_kind" IN ('savings', 'debt'))`,
 )
+// Budget lines with dates (migration AddBudgetEntryDates1798100000000): real months in order, and a
+// list of changes that a linked line (its amount lives with the fact) never holds.
+@Check(
+  "CHK_budget_entries_months",
+  `("start_month" IS NULL OR "start_month" ~ '^[12][0-9]{3}-(0[1-9]|1[0-2])$')
+   AND ("end_month" IS NULL OR "end_month" ~ '^[12][0-9]{3}-(0[1-9]|1[0-2])$')
+   AND ("start_month" IS NULL OR "end_month" IS NULL OR "start_month" <= "end_month")`,
+)
+@Check("CHK_budget_entries_amount_changes_array", `jsonb_typeof("amount_changes") = 'array'`)
+@Check(
+  "CHK_budget_entries_linked_no_amount_changes",
+  `"link_kind" IS NULL OR "amount_changes" = '[]'::jsonb`,
+)
 // One line per user per profile fact, partial over those two kinds only.
 @Index("UQ_budget_entries_user_link_kind", ["userId", "linkKind"], {
   unique: true,
@@ -113,6 +126,20 @@ export class BudgetEntry {
    */
   @Column({ name: "link_account_id", type: "uuid", nullable: true })
   linkAccountId: string | null;
+
+  /** The first and last calendar month the line counts, "YYYY-MM", both in full; null for no limit. */
+  @Column({ name: "start_month", type: "varchar", length: 7, nullable: true })
+  startMonth: string | null;
+
+  @Column({ name: "end_month", type: "varchar", length: 7, nullable: true })
+  endMonth: string | null;
+
+  /**
+   * New amounts from later months on, earliest first, in the line's own frequency. `amount` counts
+   * until the first of them. Always empty on a linked line.
+   */
+  @Column({ name: "amount_changes", type: "jsonb", default: () => "'[]'" })
+  amountChanges: Array<{ month: string; amount: number }>;
 
   @Column({ name: "is_default", default: false })
   isDefault: boolean;

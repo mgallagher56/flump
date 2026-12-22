@@ -23,7 +23,11 @@ import { contributionSliderHelper, MAX_CONTRIBUTION_PERCENT } from "./contributi
 import { budgetEntryFromRow } from "./picture/budget-rows.js";
 import type { BudgetRowLike } from "./picture/budget-rows.js";
 import type { RawAccount } from "./portfolio.js";
-import { buildRetirementPlanInput, retirementBudgetLines } from "./retirement-input.js";
+import {
+  buildRetirementPlanInput,
+  retirementBudgetLines,
+  retirementLineTiming,
+} from "./retirement-input.js";
 import type {
   BuildRetirementPlanInputArgs,
   RetirementBudgetLine,
@@ -578,12 +582,14 @@ export function selectRetirementPage({
     })),
     // The same lines the plan counts (`retirementBudgetLines`): a debt line linked to a loan shows
     // the loan's payment, never its stored £0, and a linked line that is Not set is not listed.
-    budgetLines: retirementBudgetLines(planArgs.budgetEntries ?? [], planArgs.accounts).map(
-      (line) => ({
-        line,
-        amountText: `${retirementWholePounds(applyBudgetEntryShare(line.amount, line))} / ${line.frequency}${line.ownership === "joint" ? `, your ${resolveBudgetEntrySharePercent(line)}% share` : ""}`,
-      }),
-    ),
+    budgetLines: retirementBudgetLines(
+      planArgs.budgetEntries ?? [],
+      planArgs.accounts,
+      retirementLineTiming(planArgs.now, currentAge, savedRetirementAge),
+    ).map((line) => ({
+      line,
+      amountText: `${retirementWholePounds(applyBudgetEntryShare(line.amount, line))} / ${line.frequency}${line.ownership === "joint" ? `, your ${resolveBudgetEntrySharePercent(line)}% share` : ""}`,
+    })),
   };
 }
 

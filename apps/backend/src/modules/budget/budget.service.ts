@@ -4,7 +4,7 @@ import type {
   CreateBudgetEntryRequest,
   UpdateBudgetEntryRequest,
 } from "@flump/api-contract";
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import type { EntityManager } from "typeorm";
@@ -14,7 +14,9 @@ import type { KeysetOrder, Page, PageRequest } from "../../contract/pagination";
 import { Account } from "../../entities/account.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
-import { createBudgetEntryWith, writeBudgetEntryUpdate } from "./budget-writes";
+import { featureDisabledException } from "../../features/feature-gate.interceptor";
+import { FeatureStatesService } from "../../features/feature-states.service";
+import { createBudgetEntryWith, setsBudgetDates, writeBudgetEntryUpdate } from "./budget-writes";
 import type { BudgetWriteRepos } from "./budget-writes";
 
 export { FULL_SHARE_MESSAGE, LINKED_LINE_SHARE_MESSAGE, ZERO_SHARE_MESSAGE } from "./budget-writes";
@@ -41,6 +43,8 @@ export class BudgetService {
     private readonly userProfileRepository: BudgetProfileRepo,
     @InjectRepository(Account)
     private readonly accountRepository: Repository<Account>,
+    @Inject(FeatureStatesService)
+    private readonly features: Pick<FeatureStatesService, "isEnabled">,
   ) {}
 
   /** One keyset page of the user's entries; the entity's numeric transformer returns `amount` as a number. */
@@ -98,6 +102,7 @@ export class BudgetService {
   }
 
   async createEntry(userId: string, body: CreateBudgetEntryRequest): Promise<BudgetEntry> {
+    await this.assertMaySetDates(userId, body);
     return createBudgetEntryWith(this.repos(this.budgetEntryRepository), userId, body);
   }
 
@@ -108,6 +113,7 @@ export class BudgetService {
     body: UpdateBudgetEntryRequest,
     expected: Date | undefined,
   ): Promise<BudgetEntry> {
+    await this.assertMaySetDates(userId, body);
     return withVersionClaim(
       this.budgetEntryRepository,
       { id, user_id: userId },
@@ -115,6 +121,16 @@ export class BudgetService {
       () => new NotFoundException("Budget entry not found"),
       (repository) => writeBudgetEntryUpdate(this.repos(repository), userId, id, body),
     );
+  }
+
+  /**
+   * Setting a line's dates needs the `budgetDates` area. Only the setting is gated: saved dates
+   * always count, and clearing them always works, so closing the area never changes a figure.
+   */
+  private async assertMaySetDates(userId: string, body: UpdateBudgetEntryRequest): Promise<void> {
+    if (setsBudgetDates(body) && !(await this.features.isEnabled("budgetDates", userId))) {
+      throw featureDisabledException();
+    }
   }
 
   /** The repositories a write uses: `entries` is the route's own, or its transaction's. */

@@ -72,6 +72,9 @@ const result = z.object({
          * when the housing payment adds mortgages held at different shares.
          */
         sharePercent: z.number().nullable(),
+        /** The first and last month the entry counts, YYYY-MM; null for no limit. */
+        startMonth: z.string().nullable(),
+        endMonth: z.string().nullable(),
       }),
     )
     .optional(),
@@ -119,7 +122,7 @@ export const getBudgetSummary = defineFlumpTool({
   name: "get_budget_summary",
   title: "Budget summary",
   description:
-    "Monthly budget totals from the user's budget entries: income, essential and flexible spending, savings, the amount left over each month (the figure the Budget page shows), and spending by category. Weekly and annual entries are converted to monthly, and an entry marked joint counts at the user's share. With no income entry, income is the take-home pay worked out from the saved salary, as in the Flump budget; a saved take-home pay or housing payment that the budget does not include is listed in savedFiguresNotInBudget and not counted. Income and the left-over amount are null (with a question in missing[]) when neither exists. An entry linked to a saved figure from a set the user has not shared is left out, and the totals and categories that count it are null or left out, as missing[] says. Detailed format lists each entry.",
+    "Monthly budget totals from the user's budget entries: income, essential and flexible spending, savings, the amount left over each month (the figure the Budget page shows), and spending by category. Weekly and annual entries are converted to monthly, and an entry marked joint counts at the user's share. The totals are for the current calendar month: an entry with a start or end month counts only between them. With no income entry, income is the take-home pay worked out from the saved salary, as in the Flump budget; a saved take-home pay or housing payment that the budget does not include is listed in savedFiguresNotInBudget and not counted. Income and the left-over amount are null (with a question in missing[]) when neither exists. An entry linked to a saved figure from a set the user has not shared is left out, and the totals and categories that count it are null or left out, as missing[] says. Detailed format lists each entry.",
   input: {},
   result,
   maxTokens: 1500,
@@ -195,6 +198,8 @@ export const getBudgetSummary = defineFlumpTool({
             sharePercent: e.linked
               ? (e.sourceSharePercent ?? null)
               : resolveBudgetEntrySharePercent(e),
+            startMonth: e.startMonth ?? null,
+            endMonth: e.endMonth ?? null,
           }))
         : undefined;
 
@@ -209,6 +214,15 @@ export const getBudgetSummary = defineFlumpTool({
         `The user's saved ${NOT_IN_BUDGET_NAME[f.figure]} of ${f.estimated ? "about " : ""}${currencySymbol()}${f.monthlyGbp.toLocaleString("en-GB", { maximumFractionDigits: 0 })} a month is not in this budget and is not counted in these totals. The budget has its own entries of that kind; the user can add the saved figure or choose an entry for it to replace on the budget page.`,
     );
 
+    // Budget lines with dates: only the lines running this month are counted or listed.
+    const otherMonths = m.picture.budgetRowsEveryMonth.length - m.picture.budgetRows.length;
+    const otherMonthsNotes =
+      otherMonths > 0
+        ? [
+            `${otherMonths} budget ${otherMonths === 1 ? "entry is" : "entries are"} not counted in these totals: ${otherMonths === 1 ? "it has" : "they have"} not started yet or ${otherMonths === 1 ? "has" : "have"} ended. list_budget_entries gives the months.`,
+          ]
+        : [];
+
     return {
       result: {
         monthlyIncomeGbp: income,
@@ -222,6 +236,7 @@ export const getBudgetSummary = defineFlumpTool({
         notes: [
           `Left over is income minus essential, flexible and savings entries, as on the Budget page. ${hiddenGroups.size > 0 ? "A total or category that counts a figure not shared is left out" : "Categories add up to those three totals"}; savings entries are listed as not essential.`,
           ...notInBudgetNotes,
+          ...otherMonthsNotes,
         ],
         savedFiguresNotInBudget: notInBudget,
         categories: mergeCategories(

@@ -44,6 +44,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Budget categories the user added](#custom-budget-categories)                                                                            | fact   | budget      | Not checked                               |
 | [Budget lines](#budget-entries)                                                                                                          | fact   | budget      | Broken                                    |
 | [Which saved fact a budget line is linked to](#budget-entry-link-kind)                                                                   | fact   | budget      | Holds                                     |
+| [The months a budget line counts, and its later amounts](#budget-entry-dates)                                                            | fact   | budget      | Holds                                     |
 | [Which account a savings or debt budget line reads](#budget-entry-link-account)                                                          | fact   | budget      | Holds                                     |
 | [Other monthly outgoings as typed in onboarding](#other-outgoings)                                                                       | fact   | budget      | Duplicated (two stores that can disagree) |
 | [Self Assessment income and expense records](#tax-records)                                                                               | fact   | tax         | Holds                                     |
@@ -2286,6 +2287,30 @@ Read by:
 - Data export and erasure: `apps/backend/src/modules/privacy/account-export.service.ts` (a linked line exports with amount null and its link kind)
 - Mobile app Budget: `apps/mobile/src/features/budget/useBudgetData.ts`
 
+### The months a budget line counts, and its later amounts
+
+<a id="budget-entry-dates"></a>
+
+- Id: `budget-entry-dates` (stored fact)
+- Verdict: Holds. Findings: none. Links: none.
+- Source of truth: `budget_entries.start_month` in `apps/backend/src/entities/budget-entry.entity.ts` (with end_month and amount_changes; both months count in full, and a linked line never holds changes of amount)
+- Note: Budget lines with dates (owner, 22 Dec 2026). Saved dates always count; the budgetDates area gates only setting them.
+
+Other stores:
+
+- none
+
+Entered or changed by:
+
+- Budget: `apps/backend/src/modules/budget/budget-writes.ts` (checked with the saved line by the engine's one rule (budgetDatesProblem); setting one needs the budgetDates area)
+
+Read by:
+
+- Engine picture (headline figures): `packages/finance-engine/src/picture/selectors/linked-budget-rows.ts` (the one place a budget is cut down to the lines of a month, at that month's amounts)
+- Retirement plan: `packages/finance-engine/src/retirement-input.ts` (a line that has ended is left out, and one ending by the retirement year stops)
+- AI read tools: `packages/mcp/src/tools/read/listBudgetEntries.ts` (the months and later amounts as stored)
+- Data export and erasure: `apps/backend/src/modules/privacy/account-export.service.ts`
+
 ### Which account a savings or debt budget line reads
 
 <a id="budget-entry-link-account"></a>
@@ -2360,7 +2385,7 @@ Shown on:
 - Id: `budget-page` (derived figure)
 - Verdict: Holds. Findings: none. Links: none.
 - Computed by: `selectBudgetPage` in `packages/finance-engine/src/budget-page.ts`
-- Built from: `budget-entries`, `budget-entry-link-kind`, `budget-entry-link-account`, `custom-budget-categories`, `salary`, `typed-take-home`, `tax-region`, `student-loan-plan`, `housing-cost`, `account-balance`, `account-monthly-amount`, `ownership-share`
+- Built from: `budget-entries`, `budget-entry-link-kind`, `budget-entry-link-account`, `budget-entry-dates`, `custom-budget-categories`, `salary`, `typed-take-home`, `tax-region`, `student-loan-plan`, `housing-cost`, `account-balance`, `account-monthly-amount`, `ownership-share`
 - Note: The sums and rules web's Budget page held outside the engine (going out each month, which prompt stands in for a figure, the ranked category totals, the page's rows with linked lines in place, the breathing room basis count and the what-if illustration) moved into the engine in E12 S10 with no figure change.
 
 Other code paths that compute it:

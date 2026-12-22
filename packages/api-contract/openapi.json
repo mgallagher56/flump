@@ -9874,11 +9874,46 @@
                         "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                         "type": "number"
                       },
+                      "amountChanges": {
+                        "default": [],
+                        "description": "New amounts from later months on, in the line's own frequency. `amount` counts until the first of them. None on a linked line, which reads its amount from the saved fact.",
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "amount": {
+                              "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "type": "number"
+                            },
+                            "month": {
+                              "description": "A calendar month, \"YYYY-MM\"",
+                              "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                              "type": "string"
+                            }
+                          },
+                          "required": ["month", "amount"],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
                       "category": {
                         "type": "string"
                       },
                       "createdAt": {
                         "type": "string"
+                      },
+                      "endMonth": {
+                        "anyOf": [
+                          {
+                            "description": "A calendar month, \"YYYY-MM\"",
+                            "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null,
+                        "description": "The last month the line counts, in full. Null: no end."
                       },
                       "frequency": {
                         "enum": ["monthly", "annual", "weekly"],
@@ -9951,6 +9986,20 @@
                         ],
                         "default": null
                       },
+                      "startMonth": {
+                        "anyOf": [
+                          {
+                            "description": "A calendar month, \"YYYY-MM\"",
+                            "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null,
+                        "description": "The first month the line counts, in full. Null: it has always been there."
+                      },
                       "updatedAt": {
                         "type": "string"
                       },
@@ -9974,6 +10023,9 @@
                       "sharePercent",
                       "linkKind",
                       "linkAccountId",
+                      "startMonth",
+                      "endMonth",
+                      "amountChanges",
                       "createdAt",
                       "updatedAt"
                     ],
@@ -10087,10 +10139,44 @@
                     "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                     "type": "number"
                   },
+                  "amountChanges": {
+                    "description": "New amounts from later months on, in the line's own frequency. `amount` counts until the first of them. None on a linked line, which reads its amount from the saved fact.",
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "amount": {
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "type": "number"
+                        },
+                        "month": {
+                          "description": "A calendar month, \"YYYY-MM\"",
+                          "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                          "type": "string"
+                        }
+                      },
+                      "required": ["month", "amount"],
+                      "type": "object"
+                    },
+                    "maxItems": 24,
+                    "type": "array"
+                  },
                   "category": {
                     "maxLength": 64,
                     "minLength": 1,
                     "type": "string"
+                  },
+                  "endMonth": {
+                    "anyOf": [
+                      {
+                        "description": "A calendar month, \"YYYY-MM\"",
+                        "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The last month the line counts, in full. Null: no end."
                   },
                   "frequency": {
                     "enum": ["monthly", "annual", "weekly"],
@@ -10158,6 +10244,19 @@
                       }
                     ]
                   },
+                  "startMonth": {
+                    "anyOf": [
+                      {
+                        "description": "A calendar month, \"YYYY-MM\"",
+                        "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The first month the line counts, in full. Null: it has always been there."
+                  },
                   "title": {
                     "maxLength": 120,
                     "minLength": 1,
@@ -10182,11 +10281,46 @@
                       "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                       "type": "number"
                     },
+                    "amountChanges": {
+                      "default": [],
+                      "description": "New amounts from later months on, in the line's own frequency. `amount` counts until the first of them. None on a linked line, which reads its amount from the saved fact.",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amount": {
+                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                            "type": "number"
+                          },
+                          "month": {
+                            "description": "A calendar month, \"YYYY-MM\"",
+                            "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                            "type": "string"
+                          }
+                        },
+                        "required": ["month", "amount"],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "category": {
                       "type": "string"
                     },
                     "createdAt": {
                       "type": "string"
+                    },
+                    "endMonth": {
+                      "anyOf": [
+                        {
+                          "description": "A calendar month, \"YYYY-MM\"",
+                          "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "The last month the line counts, in full. Null: no end."
                     },
                     "frequency": {
                       "enum": ["monthly", "annual", "weekly"],
@@ -10259,6 +10393,20 @@
                       ],
                       "default": null
                     },
+                    "startMonth": {
+                      "anyOf": [
+                        {
+                          "description": "A calendar month, \"YYYY-MM\"",
+                          "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "The first month the line counts, in full. Null: it has always been there."
+                    },
                     "updatedAt": {
                       "type": "string"
                     },
@@ -10282,6 +10430,9 @@
                     "sharePercent",
                     "linkKind",
                     "linkAccountId",
+                    "startMonth",
+                    "endMonth",
+                    "amountChanges",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -10711,10 +10862,44 @@
                     "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                     "type": "number"
                   },
+                  "amountChanges": {
+                    "description": "New amounts from later months on, in the line's own frequency. `amount` counts until the first of them. None on a linked line, which reads its amount from the saved fact.",
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "amount": {
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "type": "number"
+                        },
+                        "month": {
+                          "description": "A calendar month, \"YYYY-MM\"",
+                          "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                          "type": "string"
+                        }
+                      },
+                      "required": ["month", "amount"],
+                      "type": "object"
+                    },
+                    "maxItems": 24,
+                    "type": "array"
+                  },
                   "category": {
                     "maxLength": 64,
                     "minLength": 1,
                     "type": "string"
+                  },
+                  "endMonth": {
+                    "anyOf": [
+                      {
+                        "description": "A calendar month, \"YYYY-MM\"",
+                        "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The last month the line counts, in full. Null: no end."
                   },
                   "frequency": {
                     "enum": ["monthly", "annual", "weekly"],
@@ -10782,6 +10967,19 @@
                       }
                     ]
                   },
+                  "startMonth": {
+                    "anyOf": [
+                      {
+                        "description": "A calendar month, \"YYYY-MM\"",
+                        "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The first month the line counts, in full. Null: it has always been there."
+                  },
                   "title": {
                     "maxLength": 120,
                     "minLength": 1,
@@ -10805,11 +11003,46 @@
                       "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                       "type": "number"
                     },
+                    "amountChanges": {
+                      "default": [],
+                      "description": "New amounts from later months on, in the line's own frequency. `amount` counts until the first of them. None on a linked line, which reads its amount from the saved fact.",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amount": {
+                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                            "type": "number"
+                          },
+                          "month": {
+                            "description": "A calendar month, \"YYYY-MM\"",
+                            "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                            "type": "string"
+                          }
+                        },
+                        "required": ["month", "amount"],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "category": {
                       "type": "string"
                     },
                     "createdAt": {
                       "type": "string"
+                    },
+                    "endMonth": {
+                      "anyOf": [
+                        {
+                          "description": "A calendar month, \"YYYY-MM\"",
+                          "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "The last month the line counts, in full. Null: no end."
                     },
                     "frequency": {
                       "enum": ["monthly", "annual", "weekly"],
@@ -10882,6 +11115,20 @@
                       ],
                       "default": null
                     },
+                    "startMonth": {
+                      "anyOf": [
+                        {
+                          "description": "A calendar month, \"YYYY-MM\"",
+                          "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "The first month the line counts, in full. Null: it has always been there."
+                    },
                     "updatedAt": {
                       "type": "string"
                     },
@@ -10905,6 +11152,9 @@
                     "sharePercent",
                     "linkKind",
                     "linkAccountId",
+                    "startMonth",
+                    "endMonth",
+                    "amountChanges",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -11343,6 +11593,7 @@
                         "enum": [
                           "pay",
                           "budget",
+                          "budgetDates",
                           "checkIn",
                           "calculators",
                           "savings",
@@ -11457,6 +11708,7 @@
                             "enum": [
                               "pay",
                               "budget",
+                              "budgetDates",
                               "checkIn",
                               "calculators",
                               "savings",
@@ -12048,6 +12300,7 @@
                       "enum": [
                         "pay",
                         "budget",
+                        "budgetDates",
                         "checkIn",
                         "calculators",
                         "savings",
@@ -12271,6 +12524,7 @@
                         "enum": [
                           "pay",
                           "budget",
+                          "budgetDates",
                           "checkIn",
                           "calculators",
                           "savings",
@@ -22455,7 +22709,31 @@
                                     "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                     "type": "number"
                                   },
+                                  "amountChanges": {
+                                    "items": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "amount": {
+                                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                          "type": "number"
+                                        },
+                                        "month": {
+                                          "description": "A calendar month, \"YYYY-MM\"",
+                                          "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["month", "amount"],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
                                   "category": {
+                                    "type": "string"
+                                  },
+                                  "endMonth": {
+                                    "description": "A calendar month, \"YYYY-MM\"",
+                                    "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
                                     "type": "string"
                                   },
                                   "frequency": {
@@ -22509,6 +22787,11 @@
                                         "type": "null"
                                       }
                                     ]
+                                  },
+                                  "startMonth": {
+                                    "description": "A calendar month, \"YYYY-MM\"",
+                                    "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                    "type": "string"
                                   }
                                 },
                                 "required": [
@@ -22528,7 +22811,31 @@
                               "items": {
                                 "additionalProperties": false,
                                 "properties": {
+                                  "amountChanges": {
+                                    "items": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "amount": {
+                                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                          "type": "number"
+                                        },
+                                        "month": {
+                                          "description": "A calendar month, \"YYYY-MM\"",
+                                          "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["month", "amount"],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
                                   "category": {
+                                    "type": "string"
+                                  },
+                                  "endMonth": {
+                                    "description": "A calendar month, \"YYYY-MM\"",
+                                    "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
                                     "type": "string"
                                   },
                                   "frequency": {
@@ -22586,6 +22893,11 @@
                                         "type": "null"
                                       }
                                     ]
+                                  },
+                                  "startMonth": {
+                                    "description": "A calendar month, \"YYYY-MM\"",
+                                    "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                    "type": "string"
                                   }
                                 },
                                 "required": [
@@ -23767,7 +24079,31 @@
                                 "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
+                              "amountChanges": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "amount": {
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "type": "number"
+                                    },
+                                    "month": {
+                                      "description": "A calendar month, \"YYYY-MM\"",
+                                      "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["month", "amount"],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
                               "category": {
+                                "type": "string"
+                              },
+                              "endMonth": {
+                                "description": "A calendar month, \"YYYY-MM\"",
+                                "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
                                 "type": "string"
                               },
                               "frequency": {
@@ -23821,6 +24157,11 @@
                                     "type": "null"
                                   }
                                 ]
+                              },
+                              "startMonth": {
+                                "description": "A calendar month, \"YYYY-MM\"",
+                                "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                "type": "string"
                               }
                             },
                             "required": [
@@ -34049,11 +34390,46 @@
                                 "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
+                              "amountChanges": {
+                                "default": [],
+                                "description": "New amounts from later months on, in the line's own frequency. `amount` counts until the first of them. None on a linked line, which reads its amount from the saved fact.",
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "amount": {
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "type": "number"
+                                    },
+                                    "month": {
+                                      "description": "A calendar month, \"YYYY-MM\"",
+                                      "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["month", "amount"],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
                               "category": {
                                 "type": "string"
                               },
                               "createdAt": {
                                 "type": "string"
+                              },
+                              "endMonth": {
+                                "anyOf": [
+                                  {
+                                    "description": "A calendar month, \"YYYY-MM\"",
+                                    "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "default": null,
+                                "description": "The last month the line counts, in full. Null: no end."
                               },
                               "frequency": {
                                 "enum": ["monthly", "annual", "weekly"],
@@ -34126,6 +34502,20 @@
                                 ],
                                 "default": null
                               },
+                              "startMonth": {
+                                "anyOf": [
+                                  {
+                                    "description": "A calendar month, \"YYYY-MM\"",
+                                    "pattern": "^[12]\\d{3}-(?:0[1-9]|1[0-2])$",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "default": null,
+                                "description": "The first month the line counts, in full. Null: it has always been there."
+                              },
                               "updatedAt": {
                                 "type": "string"
                               },
@@ -34149,6 +34539,9 @@
                               "sharePercent",
                               "linkKind",
                               "linkAccountId",
+                              "startMonth",
+                              "endMonth",
+                              "amountChanges",
                               "createdAt",
                               "updatedAt"
                             ],

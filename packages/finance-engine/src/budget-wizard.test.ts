@@ -103,6 +103,7 @@ describe("budget-wizard helpers", () => {
         monthlyTakeHome: 2600,
         housingPayment: { kind: "rent", monthly: 950, paymentEstimated: false },
         accounts: null,
+        month: "2026-12",
       },
     );
     expect(totals.totalIncome).toBe(2600);

@@ -77,6 +77,7 @@ describe("budget wizard characterisation (before engine extraction)", () => {
         takeHome: figureKnown({ monthly: 2400 }),
         housing: { kind: "rent", monthly: 950, paymentEstimated: false },
         accounts: null,
+        month: "2026-12",
       },
     ).rows;
     const linkNotSet = resolved.some((r) => r.notSet);
@@ -108,6 +109,7 @@ describe("budget wizard characterisation (before engine extraction)", () => {
         takeHome: figureUnknown(["annualSalary"], "not-set"),
         housing: null,
         accounts: null,
+        month: "2026-12",
       },
     ).rows;
     expect(notSetResolved.some((r) => r.notSet)).toBe(true);

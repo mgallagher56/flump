@@ -10,6 +10,7 @@ import type { BudgetAccountLink, HousingPayment, PortfolioSnapshot } from "@flum
 import {
   buildWizardCommonEntryPayload,
   missingWizardCommonItems,
+  getUkMonth,
   selectBudgetWizardTotals,
   selectWizardAccountChoices,
   wizardCommonItems,
@@ -229,6 +230,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
   const [currentStep, setCurrentStep] = useState<WizardStep>(steps[0] ?? "welcome");
   const [localUpdates, setLocalUpdates] = useState<Record<string, Partial<BudgetEntry>>>({});
   const [saving, setSaving] = useState(false);
+  const [month] = useState(() => getUkMonth(new Date()));
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
@@ -517,6 +519,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
       monthlyTakeHome,
       housingPayment,
       accounts,
+      month,
     });
 
   const stepLabel = STEP_LABELS[currentStep];

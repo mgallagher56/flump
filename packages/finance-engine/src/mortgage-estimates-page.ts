@@ -47,6 +47,7 @@ import type {
   PropertyTransactionTaxResult,
   UkPropertyTaxJurisdiction,
 } from "./uk-property-transaction-tax.js";
+import { getUkMonth } from "./uk-tax-year-calendar.js";
 
 /*
  * The Mortgage estimates page (`/app/mortgage-estimates`, E39 sections 4 to 6 and 10a) as rules:
@@ -229,7 +230,7 @@ export function selectMortgageEstimatesFromRows(
   const { takeHome, housingPayment, linked } = selectBudgetFigures(
     { profile: profileFactsFromProfile(rows.profile), accounts, budget },
     snapshot,
-    { taxYear },
+    { month: getUkMonth(rows.today), taxYear },
   );
   const budgetRows = linked.rows;
   const safeToSpend = selectSafeToSpend(takeHome, budgetRows, snapshot);

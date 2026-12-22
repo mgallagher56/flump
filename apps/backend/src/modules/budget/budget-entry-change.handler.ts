@@ -1,12 +1,12 @@
 import {
   BUDGET_ENTRY_LINK_KINDS,
   BUDGET_FREQUENCIES,
+  BudgetMonth,
   BudgetSharePercent,
   CreateBudgetEntryChangeRequest,
   etagFor,
   IsoDateTime,
   UpdateBudgetEntryChangeRequest,
-  UpdateBudgetEntryRequest,
   Uuid,
 } from "@flump/api-contract";
 import { accountFitsBudgetLink, isBudgetAccountLink } from "@flump/finance-engine";
@@ -29,6 +29,8 @@ import {
   updateBudgetEntryIn,
 } from "./budget-writes";
 
+const AmountChanges = z.array(z.strictObject({ month: BudgetMonth, amount: z.number().finite() }));
+
 /** A deleted budget entry, re-parsed before it is put back. */
 export const BudgetEntrySnapshot = z.strictObject({
   id: Uuid,
@@ -44,6 +46,10 @@ export const BudgetEntrySnapshot = z.strictObject({
   sharePercent: BudgetSharePercent.nullable(),
   linkKind: z.enum(BUDGET_ENTRY_LINK_KINDS).nullable(),
   linkAccountId: Uuid.nullable(),
+  // Defaulted for a snapshot taken before budget lines had dates (22 Dec 2026).
+  startMonth: BudgetMonth.nullable().default(null),
+  endMonth: BudgetMonth.nullable().default(null),
+  amountChanges: AmountChanges.default([]),
   isDefault: z.boolean(),
   createdAt: IsoDateTime,
 });
@@ -55,13 +61,18 @@ export type BudgetEntrySnapshot = z.infer<typeof BudgetEntrySnapshot>;
  * user's, still fits and is not read by another line; otherwise the line keeps its kind with no
  * account and reads "Not set", as a restored delete does.
  */
-const BudgetEntryEditSnapshot = UpdateBudgetEntryRequest.omit({ title: true });
+const BudgetEntryEditSnapshot = UpdateBudgetEntryChangeRequest.extend({
+  linkKind: z.enum(BUDGET_ENTRY_LINK_KINDS).nullable().optional(),
+  linkAccountId: Uuid.nullable().optional(),
+  amountChanges: AmountChanges.optional(),
+});
 
 /** The saved link and share an edit's staging check merges the fields over (toPrior wrote them). */
 const PriorShare = z.object({
   linkKind: z.enum(BUDGET_ENTRY_LINK_KINDS).nullable(),
   ownership: z.enum(["sole", "joint"]),
   sharePercent: z.number().nullable(),
+  amountChanges: AmountChanges.default([]),
 });
 
 /** Fields whose change makes the write check a linked line's link against other rows. */
@@ -85,8 +96,8 @@ const FIELD_FORMATS: ReadonlyArray<[string, ReviewField["format"]]> = [
 ];
 
 /**
- * The entry's reviewable fields, plus its account link: never shown, kept so an edit that changes
- * the link can put it back on undo.
+ * The entry's reviewable fields, plus its account link and changes of amount: never shown, kept so
+ * an edit that changes the link (linking clears the changes) can put them back on undo.
  */
 const toPrior = (row: BudgetEntry): JsonObject => ({
   category: row.category,
@@ -100,6 +111,7 @@ const toPrior = (row: BudgetEntry): JsonObject => ({
   sharePercent: row.sharePercent,
   linkKind: row.linkKind,
   linkAccountId: row.linkAccountId,
+  amountChanges: row.amountChanges.map(({ month, amount }) => ({ month, amount })),
 });
 
 const reviewValue = (value: JsonValue | undefined): ReviewValue =>
@@ -206,6 +218,11 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
     // A linked line stores no amount of its own (the write keeps 0), so an amount sent for it
     // would be dropped without a word: refused instead. Unlinking sends the amount with the null.
     if (change.fields.amount !== undefined && linkKind !== null) {
+      return { field: "amount" };
+    }
+    // Where later months have amounts of their own, `amount` is only the one before the first of
+    // them, so setting it would not do what an assistant means: the person edits it in Flump.
+    if (change.fields.amount !== undefined && prior.data.amountChanges.length > 0) {
       return { field: "amount" };
     }
     if (linkKind !== null && LINK_RULE_FIELDS.some((key) => change.fields[key] !== undefined)) {
@@ -324,6 +341,10 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
     // the link), so the undo puts all three back together.
     if ("linkKind" in edited) {
       snapshot.linkAccountId = prior.linkAccountId ?? null;
+      // Linking clears the line's changes of amount. Left out where there were none.
+      if (Array.isArray(prior.amountChanges) && prior.amountChanges.length > 0) {
+        snapshot.amountChanges = prior.amountChanges;
+      }
       snapshot.ownership = prior.ownership ?? "sole";
       snapshot.sharePercent = prior.sharePercent ?? null;
     }
@@ -376,6 +397,9 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
         sharePercent: row.sharePercent,
         linkKind: row.linkKind,
         linkAccountId: row.linkAccountId,
+        startMonth: row.startMonth,
+        endMonth: row.endMonth,
+        amountChanges: row.amountChanges.map(({ month, amount }) => ({ month, amount })),
         isDefault: row.isDefault,
         createdAt: row.createdAt.toISOString(),
       },
@@ -406,6 +430,9 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
       sharePercent: snapshot.sharePercent,
       linkKind: snapshot.linkKind,
       linkAccountId: await restorableAccount(em, userId, snapshot),
+      startMonth: snapshot.startMonth,
+      endMonth: snapshot.endMonth,
+      amountChanges: snapshot.amountChanges,
       isDefault: snapshot.isDefault,
       createdAt: new Date(snapshot.createdAt),
     });
