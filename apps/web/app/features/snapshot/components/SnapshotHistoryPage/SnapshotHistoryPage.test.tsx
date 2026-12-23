@@ -30,19 +30,20 @@ const row = (accountId: string, year: number, month: number, value: number) => (
   value,
 });
 
-const renderPage = (props: Partial<SnapshotHistoryPageProps> = {}) =>
-  render(
-    <MemoryRouter>
-      <SnapshotHistoryPage
-        accountDetails={[]}
-        accounts={accounts}
-        basis={DEFAULT_NET_WORTH_BASIS}
-        currentMonth="2026-11"
-        onSave={vi.fn(async () => true)}
-        {...props}
-      />
-    </MemoryRouter>,
-  );
+const page = (props: Partial<SnapshotHistoryPageProps> = {}) => (
+  <MemoryRouter>
+    <SnapshotHistoryPage
+      accountDetails={[]}
+      accounts={accounts}
+      basis={DEFAULT_NET_WORTH_BASIS}
+      currentMonth="2026-11"
+      onSave={vi.fn(async () => true)}
+      {...props}
+    />
+  </MemoryRouter>
+);
+
+const renderPage = (props: Partial<SnapshotHistoryPageProps> = {}) => render(page(props));
 
 /** The first view (P13): the header, the hero and the chart figure, in page order. */
 const firstView = (): HTMLElement => {
@@ -606,6 +607,16 @@ describe("SnapshotHistoryPage", () => {
       renderPage({ householdView: null });
       expect(screen.queryByRole("tablist", { name: "Whose figures to show" })).toBeNull();
       expect(screen.queryByRole("tab", { name: "Household" })).toBeNull();
+    });
+
+    it("goes back to Me, check-in button included, when a reload has no household", async () => {
+      const props = { accountDetails: TREND };
+      const { rerender } = renderPage({ ...props, householdView: { withName: "Sam", view: null } });
+      await userEvent.click(screen.getByRole("tab", { name: "Household" }));
+      expect(screen.queryByRole("button", { name: "Start monthly check-in" })).toBeNull();
+      rerender(page({ ...props, householdView: null }));
+      expect(screen.queryByRole("tab", { name: "Household" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Start monthly check-in" })).toBeDefined();
     });
 
     it("shows the Me / Household switch when householdView is given", () => {
