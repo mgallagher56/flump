@@ -6,6 +6,7 @@ import {
   installUmamiBeforeSend,
   isVisitCountingOff,
   parseUmamiConfig,
+  referrerOrigin,
   setVisitCountingOff,
   subscribeVisitCounting,
   trackUmamiEvent,
@@ -38,6 +39,9 @@ describe("parseUmamiConfig", () => {
     ["unset id", "https://stats.flump.io", undefined],
     ["id not a UUID", "https://stats.flump.io", "site-1"],
     ["id with extra text", "https://stats.flump.io", `${ID}x`],
+    ["id with text before it", "https://stats.flump.io", `x${ID}`],
+    ["a URL written without its slashes", "https:stats.flump.io", ID],
+    ["the default port spelled out", "https://stats.flump.io:443", ID],
     ["http", "http://stats.flump.io", ID],
     ["a path", "https://stats.flump.io/umami", ID],
     ["a query", "https://stats.flump.io/?a=1", ID],
@@ -212,5 +216,147 @@ describe("trackUmamiPageView", () => {
     });
     trackUmamiPageView("/", undefined, { umami: { track } });
     expect(track).toHaveBeenCalledTimes(1);
+  });
+});
+
+/**
+ * A stand-in window whose storage throws, as in a browser that blocks it. A getter that throws on
+ * the real one reads as undefined in the test VM.
+ */
+const blockStorage = () => {
+  const blocked = Object.defineProperty(new EventTarget(), "localStorage", {
+    get: () => {
+      throw new DOMException("The operation is insecure.", "SecurityError");
+    },
+  });
+  vi.stubGlobal("window", blocked);
+};
+
+/** A window that can fire `load`, with the given document. */
+const loadingWindow = (more: object) => Object.assign(new EventTarget(), more);
+
+const firstHook = () => null;
+
+const secondHook = () => null;
+
+describe("umami edges", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    window.localStorage.clear();
+    Reflect.deleteProperty(window, "umami");
+  });
+
+  it("drops a host name with a stray character at its start", () => {
+    const config = { origin: "https://stats.flump.io", websiteId: ID };
+    const attributes = new Map(umamiScriptAttributes(config, ["<flump.io", "app.flump.io"]));
+    expect(attributes.get("data-domains")).toBe("app.flump.io");
+  });
+
+  it("reads no signal when there is no navigator", () => {
+    expect(browserAsksNotToTrack(undefined)).toBe(false);
+  });
+
+  it("counts visits as not refused when storage is blocked, and still tells subscribers", () => {
+    blockStorage();
+    const listener = vi.fn();
+    const stop = subscribeVisitCounting(listener);
+    expect(isVisitCountingOff()).toBe(false);
+    setVisitCountingOff(true);
+    expect(listener).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  it("tells subscribers when another tab clears all storage, and nobody after unsubscribe", () => {
+    const listener = vi.fn();
+    const stop = subscribeVisitCounting(listener);
+    // A null key is what the browser sends for `localStorage.clear()`.
+    window.dispatchEvent(new StorageEvent("storage", { key: null }));
+    expect(listener).toHaveBeenCalledTimes(1);
+    stop();
+    window.dispatchEvent(new StorageEvent("storage", { key: null }));
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends an event and a view through this window's tracker when no window is given", () => {
+    const { sent } = fakeUmamiTracker(window, { website: ID });
+    trackUmamiEvent("waitlist");
+    trackUmamiPageView("https://flump.io/pricing");
+    expect(sent).toEqual([
+      { website: ID, name: "waitlist" },
+      { website: ID, url: "https://flump.io/pricing" },
+    ]);
+  });
+
+  it("does nothing when the tracker's global is null", () => {
+    expect(() => trackUmamiEvent("waitlist", undefined, { umami: null })).not.toThrow();
+  });
+
+  it("handles a send that fails later, so it never becomes an unhandled error", () => {
+    const failed = Promise.reject(new Error("offline"));
+    const handled = vi.spyOn(failed, "catch");
+    trackUmamiEvent("waitlist", undefined, { umami: { track: () => failed } });
+    expect(handled).toHaveBeenCalledTimes(1);
+    // Keeps the run itself quiet if the line above ever fails.
+    failed.then(undefined, () => undefined);
+  });
+
+  it.each([
+    ["https://search.example/results?q=flump#top", "https://search.example/"],
+    ["http://old.example:8080/page", "http://old.example:8080/"],
+    [undefined, ""],
+    ["/start", ""],
+    // An Android app's referrer: not a web address, even with one inside it.
+    ["android-app://com.example/https://search.example/", ""],
+    // The right start, but no host to read.
+    ["https://", ""],
+  ])("cuts the referrer %s to %j", (raw, expected) => {
+    expect(referrerOrigin(raw)).toBe(expected);
+  });
+
+  it("lets a later install replace the hook, but not another script", () => {
+    const win: { [UMAMI_BEFORE_SEND]?: unknown } = {};
+    installUmamiBeforeSend(firstHook, win);
+    installUmamiBeforeSend(secondHook, win);
+    expect(win[UMAMI_BEFORE_SEND]).toBe(secondHook);
+    expect(Reflect.set(win, UMAMI_BEFORE_SEND, firstHook)).toBe(false);
+    expect(win[UMAMI_BEFORE_SEND]).toBe(secondHook);
+  });
+
+  it("clears the tracker's referrer when an empty one is given", () => {
+    const win = {};
+    const { sent } = fakeUmamiTracker(win, { referrer: "https://search.example/" });
+    trackUmamiPageView("https://flump.io/", "", win);
+    expect(sent).toEqual([{ url: "https://flump.io/", referrer: "" }]);
+  });
+
+  it.each([
+    ["the page is loading", { document: { readyState: "loading" } }],
+    ["there is no document yet", {}],
+    ["the document is null", { document: null }],
+    ["only half of the tracker is there", { umami: { track: "not ready" } }],
+  ])("sends the view once, on the first load event, when %s", (_name, more) => {
+    const win = loadingWindow(more);
+    trackUmamiPageView("https://flump.io/", undefined, win);
+    const { sent } = fakeUmamiTracker(win, {});
+    expect(sent).toEqual([]);
+    win.dispatchEvent(new Event("load"));
+    win.dispatchEvent(new Event("load"));
+    expect(sent).toEqual([{ url: "https://flump.io/" }]);
+  });
+
+  it("does not wait for a load event that has already been", () => {
+    const win = loadingWindow({ document: { readyState: "complete" } });
+    trackUmamiPageView("https://flump.io/", undefined, win);
+    const { sent } = fakeUmamiTracker(win, {});
+    win.dispatchEvent(new Event("load"));
+    expect(sent).toEqual([]);
+  });
+
+  it.each([
+    [{ document: { readyState: "loading" } }],
+    [{ document: { readyState: "loading" }, addEventListener: "no" }],
+  ])("does not throw when the window cannot be listened to: %j", (win) => {
+    expect(() => trackUmamiPageView("/", undefined, win)).not.toThrow();
   });
 });

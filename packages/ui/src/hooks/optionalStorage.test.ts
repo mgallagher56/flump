@@ -93,3 +93,86 @@ describe("optionalStorage", () => {
     expect(isSceneSettled("optional-storage-test-scene")).toBe(true);
   });
 });
+
+const fromAnotherTab = (key: string | null, newValue: string | null) =>
+  window.dispatchEvent(new StorageEvent("storage", { key, newValue }));
+
+describe("optionalStorage edges", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+  });
+
+  it("has no optional localStorage, and no objection to read, when storage is blocked", () => {
+    // A stand-in window: a getter that throws on the real one reads as undefined in the test VM.
+    const blocked = vi.fn((): Storage => {
+      throw new DOMException("The operation is insecure.", "SecurityError");
+    });
+    vi.stubGlobal("window", {
+      get localStorage() {
+        return blocked();
+      },
+    });
+    expect(isOptionalStorageOff()).toBe(false);
+    expect(optionalLocalStorage()).toBeNull();
+    expect(blocked).toHaveBeenCalled();
+  });
+
+  it("has no optional sessionStorage in a browser without one", () => {
+    vi.spyOn(window, "sessionStorage", "get").mockReturnValue(
+      // @ts-expect-error -- an embedded browser can leave it undefined, which the type rules out.
+      undefined,
+    );
+    expect(optionalSessionStorage()).toBeNull();
+  });
+
+  it("keeps what is stored when the person allows optional storage again", () => {
+    window.sessionStorage.setItem("flump.setup-step-count", "2");
+    window.localStorage.setItem("flump.section-open", "{}");
+    setOptionalStorageOff(false);
+    expect(window.sessionStorage.getItem("flump.setup-step-count")).toBe("2");
+    expect(window.localStorage.getItem("flump.section-open")).toBe("{}");
+  });
+
+  it("tells subscribers about another tab's choice or cleared storage, and nothing else", () => {
+    const listener = vi.fn();
+    const stop = subscribeOptionalStorage(listener);
+    fromAnotherTab("flump-theme", "off");
+    expect(listener).not.toHaveBeenCalled();
+    fromAnotherTab(OPTIONAL_STORAGE_KEY, "off");
+    expect(listener).toHaveBeenCalledTimes(1);
+    fromAnotherTab(null, null);
+    expect(listener).toHaveBeenCalledTimes(2);
+    stop();
+    fromAnotherTab(OPTIONAL_STORAGE_KEY, "off");
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps this tab's optional keys when another tab turns off something else", () => {
+    storeStepCount(2);
+    fromAnotherTab("flump-theme", "off");
+    expect(window.sessionStorage.getItem("flump.setup-step-count")).toBe("2");
+  });
+
+  it("clears this tab's keys for a page that only subscribes", async () => {
+    vi.resetModules();
+    const fresh = await import("./optionalStorage");
+    const stop = fresh.subscribeOptionalStorage(vi.fn());
+    window.sessionStorage.setItem("flump.setup-step-count", "2");
+    fromAnotherTab(OPTIONAL_STORAGE_KEY, "off");
+    expect(window.sessionStorage.getItem("flump.setup-step-count")).toBeNull();
+    stop();
+  });
+
+  it("watches other tabs with one listener, however often storage is used", async () => {
+    vi.resetModules();
+    const fresh = await import("./optionalStorage");
+    const add = vi.spyOn(window, "addEventListener");
+    fresh.optionalSessionStorage();
+    fresh.optionalSessionStorage();
+    fresh.optionalSessionStorage();
+    expect(add.mock.calls.filter(([type]) => type === "storage")).toHaveLength(1);
+  });
+});

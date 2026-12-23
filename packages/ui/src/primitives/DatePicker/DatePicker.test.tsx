@@ -665,3 +665,71 @@ describe("DatePicker focus and year page after keyboard moves", () => {
     expect(heading()).toBe("2028 to 2039");
   });
 });
+
+const look = (name: string) => screen.getByRole("button", { name }).className;
+
+const fields = (id: string) => (
+  <>
+    <label htmlFor="start">Start</label>
+    <label htmlFor="end">End</label>
+    <DatePicker id={id} value="2026-11-16" />
+  </>
+);
+
+describe("DatePicker labels, limits and marks", () => {
+  it("names the trigger by every label, giving each one without an id its own", () => {
+    render(
+      <>
+        <label htmlFor="start">Start</label>
+        <label htmlFor="start">of the deal</label>
+        <DatePicker id="start" value="2026-11-16" />
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "Start of the deal 16 Nov 2026" })).toBeTruthy();
+  });
+
+  it("follows its id to another label", () => {
+    const { rerender } = render(fields("start"));
+    expect(screen.getByRole("button", { name: "Start 16 Nov 2026" })).toBeTruthy();
+    rerender(fields("end"));
+    expect(screen.getByRole("button", { name: "End 16 Nov 2026" })).toBeTruthy();
+  });
+
+  it("opens with no day to pick or focus when min is after max", () => {
+    // 1 to 10 Nov are before min; 20 to 30 Nov are after max; 11 to 19 Nov are both.
+    openPicker({ value: "", min: "2026-11-20", max: "2026-11-10" });
+    expect(headingText()).toBe("November 2026");
+    expect(tabStops()).toHaveLength(0);
+    const days = Array.from(
+      screen.getByRole("table").querySelectorAll<HTMLButtonElement>("tbody button"),
+    );
+    expect(days.every((day) => day.disabled)).toBe(true);
+  });
+
+  it("draws the chosen day, today and days of other months each in their own way", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 18));
+    try {
+      openPicker();
+      const plain = look("10 Nov 2026");
+      expect(look("11 Nov 2026")).toBe(plain);
+      const looks = [plain, look("16 Nov 2026, selected"), look("18 Nov 2026"), look("1 Dec 2026")];
+      expect(new Set(looks).size).toBe(4);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("draws only the shown month and the shown year as chosen", () => {
+    openPicker();
+    fireEvent.click(screen.getByRole("button", { name: /^Choose month/ }));
+    expect(look("Oct")).toBe(look("Jan"));
+    expect(look("Nov")).not.toBe(look("Jan"));
+    // The chosen cell is the filled one.
+    expect(look("Nov")).toContain("bg-c_primary.subtle");
+    fireEvent.click(screen.getByRole("button", { name: /^Choose year/ }));
+    expect(look("2025")).toBe(look("2016"));
+    expect(look("2026")).toContain("bg-c_primary.subtle");
+    expect(look("2025")).not.toContain("bg-c_primary.subtle");
+  });
+});

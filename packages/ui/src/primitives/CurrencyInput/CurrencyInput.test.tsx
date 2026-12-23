@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { useState } from "react";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { CurrencyInput } from "./CurrencyInput";
 import {
@@ -8,6 +9,7 @@ import {
   roundToDecimals,
   roundToPennies,
 } from "./parseCurrency";
+import { useNumericText } from "./useNumericText";
 
 describe("parseCurrencyInput", () => {
   it.each([
@@ -530,5 +532,65 @@ describe("CurrencyInput inset (app redesign 2.8)", () => {
     const input = screen.getByRole("textbox", { name: "Balance" });
     expect(input.hasAttribute("data-text-frame")).toBe(false);
     expect(input.parentElement?.hasAttribute("data-text-frame")).toBe(true);
+  });
+});
+
+// A format that would show whatever it is given, so an empty field proves it was not asked.
+const show = (initial: number | null | undefined) =>
+  renderHook(
+    ({ value }: { value: number | null | undefined }) =>
+      useNumericText({
+        value,
+        format: (v) => `figure ${v}`,
+        round: (v) => v,
+        allowed: /./,
+        symbol: "£",
+      }),
+    { initialProps: { value: initial } },
+  );
+
+describe("useNumericText: when there is no number to format", () => {
+  it.each([[null], [undefined]])("starts empty for %s", (value) => {
+    expect(show(value).result.current.text).toBe("");
+  });
+
+  it.each([[null], [Number.NaN], [Number.POSITIVE_INFINITY]])(
+    "empties a field that showed a number when the value becomes %s",
+    (value) => {
+      const initialProps: { v: number | null } = { v: 12 };
+      const { result, rerender } = renderHook(
+        ({ v }: { v: number | null }) =>
+          useNumericText({
+            value: v,
+            format: String,
+            round: (n) => n,
+            allowed: /./,
+            symbol: "£",
+          }),
+        { initialProps },
+      );
+      expect(result.current.text).toBe("12");
+      rerender({ v: value });
+      expect(result.current.text).toBe("");
+    },
+  );
+
+  it("has its figure in the server's page, before any script runs", () => {
+    expect(renderToString(<CurrencyInput aria-label="Amount" value={1234} />)).toContain(
+      'value="1,234"',
+    );
+  });
+
+  it("leaves the caret alone in a field that is not being typed in", () => {
+    render(<CurrencyInput aria-label="Amount" />);
+    const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Amount" });
+    const moved = vi.spyOn(input, "setSelectionRange");
+    // Autofill changes the text without focusing the field, and moving the caret would focus it.
+    fireEvent.change(input, { target: { value: "1234" } });
+    expect(input.value).toBe("1,234");
+    expect(moved).not.toHaveBeenCalled();
+    input.focus();
+    fireEvent.change(input, { target: { value: "12345" } });
+    expect(moved).toHaveBeenCalled();
   });
 });

@@ -239,3 +239,129 @@ describe("useGlide", () => {
     expect(result.current).toMatchObject({ display: 20, moving: false });
   });
 });
+
+describe("figureAt at its ends", () => {
+  it("is already at the end of a move that takes no time", () => {
+    expect(figureAt(100, 2500, 0, 0)).toBe(2500);
+    expect(figureAt(100, 2500, -5, 0)).toBe(2500);
+  });
+
+  it("lands on the exact figure, not one a rounding error away", () => {
+    // 0.7 + (0.1 - 0.7) is 0.09999999999999998 in floating point.
+    expect(figureAt(0.7, 0.1, 1000, 1000)).toBe(0.1);
+    expect(figureAt(0.7, 0.1, 5000, 1000)).toBe(0.1);
+  });
+});
+
+// 160 ms is ten frames of 16 ms, and the first frame starts the clock, so frame 11 is the end.
+const glide = (first: number, durationMs = 160) => {
+  const setReduced = mockReducedMotion(false);
+  const view = renderHook(({ v, ms }) => useGlide(v, { durationMs: ms }), {
+    initialProps: { v: first, ms: durationMs },
+  });
+  return { ...view, setReduced };
+};
+
+const count = (initialProps: { v: number; inView: boolean; from?: number }) => {
+  const setReduced = mockReducedMotion(false);
+  const view = renderHook(
+    ({ v, inView, from }) => useCountUp(v, { inView, from, durationMs: 160 }),
+    { initialProps },
+  );
+  return { ...view, setReduced };
+};
+
+describe("moving figures: when they start, stop and stay put", () => {
+  it("times a glide from its first frame, however long the page has been open", () => {
+    const { result, rerender } = glide(0);
+    playFor(4000);
+    rerender({ v: 1000, ms: 160 });
+    playFor(96);
+    expect(result.current.moving).toBe(true);
+    expect(result.current.display).toBeGreaterThan(0);
+    expect(result.current.display).toBeLessThan(1000);
+  });
+
+  it("stops on the frame that reaches the duration", () => {
+    const { result, rerender } = glide(0);
+    rerender({ v: 1000, ms: 160 });
+    playFor(160);
+    expect(result.current.moving).toBe(true);
+    playFor(16);
+    expect(result.current).toMatchObject({ display: 1000, moving: false });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("changes at once when the glide takes no time", () => {
+    const { result, rerender } = glide(10, 0);
+    rerender({ v: 20, ms: 0 });
+    expect(result.current).toMatchObject({ display: 20, moving: false });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("does not move when the value goes back to the figure still shown", () => {
+    const { result, rerender } = glide(10);
+    rerender({ v: 20, ms: 160 });
+    rerender({ v: 10, ms: 160 });
+    expect(result.current).toMatchObject({ display: 10, moving: false });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("replaces the move in flight rather than running two", () => {
+    const { rerender } = glide(0);
+    rerender({ v: 1000, ms: 160 });
+    playFor(48);
+    rerender({ v: 2000, ms: 160 });
+    expect(vi.getTimerCount()).toBe(1);
+  });
+
+  it("does not start again when only the duration changes", () => {
+    const { result, rerender } = glide(0);
+    rerender({ v: 1000, ms: 160 });
+    playFor(96);
+    rerender({ v: 1000, ms: 5000 });
+    playFor(80);
+    expect(result.current).toMatchObject({ display: 1000, moving: false });
+  });
+
+  it("stays landed when reduced motion turns on mid-glide", () => {
+    const { result, rerender, setReduced } = glide(10);
+    rerender({ v: 20, ms: 160 });
+    playFor(48);
+    act(() => setReduced(true));
+    expect(vi.getTimerCount()).toBe(0);
+    playFor(16);
+    expect(result.current).toMatchObject({ display: 20, moving: false });
+  });
+
+  it("waits at its start for as long as it is out of view, even when the value changes", () => {
+    const { result, rerender } = count({ v: 500, inView: false });
+    playFor(400);
+    expect(result.current).toMatchObject({ display: 0, moving: false });
+    rerender({ v: 700, inView: false });
+    playFor(400);
+    expect(result.current).toMatchObject({ display: 0, text: "700", moving: false });
+    rerender({ v: 700, inView: true });
+    playFor(176);
+    expect(result.current).toMatchObject({ display: 700, moving: false });
+  });
+
+  it("does not count again when the start value changes after it has counted", () => {
+    const { result, rerender } = count({ v: 500, inView: true });
+    playFor(176);
+    rerender({ v: 500, inView: true, from: 100 });
+    expect(result.current).toMatchObject({ display: 500, moving: false });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("shows the value for good once reduced motion turns on while it waits", () => {
+    const { result, rerender, setReduced } = count({ v: 500, inView: false });
+    expect(result.current.display).toBe(0);
+    act(() => setReduced(true));
+    expect(result.current).toMatchObject({ display: 500, moving: false });
+    act(() => setReduced(false));
+    rerender({ v: 500, inView: true });
+    expect(result.current).toMatchObject({ display: 500, moving: false });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
