@@ -355,6 +355,15 @@ export const MORE_APP_ONLY_FOOTER = [
  */
 export const MORTGAGE_ESTIMATES_KEY = "mortgage-estimates";
 
+/** The same page in its area's row of pages (`areaPagesFor`), where web lists it after Mortgage. */
+export const MORTGAGE_ESTIMATES_PAGE: MorePage = {
+  key: MORTGAGE_ESTIMATES_KEY,
+  label: "Mortgage estimates",
+  icon: "hand-coins",
+  webRoute: "/app/mortgage-estimates",
+  alwaysOn: true,
+};
+
 /** Every page the More list opens, in its order. */
 const MORE_PAGES: ReadonlyArray<MorePage> = [
   ...MORE_GROUPS.flatMap((group): ReadonlyArray<MorePage> => group.pages),

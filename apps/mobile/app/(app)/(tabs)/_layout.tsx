@@ -3,10 +3,11 @@ import { useState } from "react";
 import { View } from "react-native";
 import { AppHeader } from "../../../src/components/AppHeader/AppHeader";
 import { TabBar } from "../../../src/components/TabBar/TabBar";
+import { areaPagesRowFor } from "../../../src/navigation/areaPages";
 import { orbAreaFor } from "../../../src/navigation/orbArea";
 import { pageHelpFor } from "../../../src/navigation/pageHelp";
 import { pageTitleFor } from "../../../src/navigation/pageTitles";
-import { ALL_TAB_ROUTES, usePhoneTabs } from "../../../src/navigation/phoneTabs";
+import { ALL_TAB_ROUTES, barPlaceFor, usePhoneTabs } from "../../../src/navigation/phoneTabs";
 import { QuickActionsHost } from "../../../src/navigation/quickActionsHost";
 import { useSidebarNav } from "../../../src/navigation/sidebarMode";
 import { useTheme } from "../../../src/theme/ThemeProvider/ThemeProvider";
@@ -20,7 +21,8 @@ const MORE_ROUTE = "more";
  * declared without `href: null` (Expo Router 58 redirects focused `href: null` routes to `index`);
  * our custom `TabBar` draws only the five active tabs while unpicked tab routes (`/accounts`,
  * `/budget?setup=common`, `/pay?edit=1`) remain reachable with `activeKey === ""`. The other seven
- * send a page off the bar to `/page/<key>` (`useOnBarTab`). Until the profile says which tabs are
+ * send a page off the bar to `/page/<key>` (`useOnBarTab`), unless the bar has the tab of their
+ * area's first page, which is then marked for them (`barPlaceFor`). Until the profile says which tabs are
  * on the bar (`usePhoneTabs().waiting`) no bar is drawn, so the defaults never flash; a profile
  * that cannot be read draws the defaults. The quick actions plus (`QuickActionsHost`) floats above
  * the bar on every tab, at the bar's measured height. With the tablet sidebar (`useSidebarNav`, see
@@ -46,6 +48,7 @@ export default function TabsLayout() {
               title={options.title ?? ""}
               orbArea={orbAreaFor(route.name)}
               help={pageHelpFor(route.name)}
+              areaPages={areaPagesRowFor(route.name)}
               routeKey={route.key}
               onOpenMenu={
                 sidebar || route.name === MORE_ROUTE
@@ -55,8 +58,12 @@ export default function TabsLayout() {
             />
           ),
         })}
-        tabBar={({ state, navigateToTab }) =>
-          waiting || sidebar ? null : (
+        tabBar={({ state, navigateToTab }) => {
+          if (waiting || sidebar) {
+            return null;
+          }
+          const place = barPlaceFor(state.routes[state.index]?.name, items);
+          return (
             <View
               onLayout={(event) => {
                 const next = event.nativeEvent.layout.height;
@@ -65,9 +72,8 @@ export default function TabsLayout() {
             >
               <TabBar
                 items={items}
-                activeKey={
-                  items.find((tab) => tab.routeName === state.routes[state.index]?.name)?.key ?? ""
-                }
+                activeKey={place.key}
+                activeAtRoot={place.atRoot}
                 onSelect={(key) => {
                   const name = items.find((t) => t.key === key)?.routeName;
                   const route = state.routes.find((r) => r.name === name);
@@ -77,8 +83,8 @@ export default function TabsLayout() {
                 }}
               />
             </View>
-          )
-        }
+          );
+        }}
       >
         {ALL_TAB_ROUTES.map((tab) => (
           <Tabs.Screen

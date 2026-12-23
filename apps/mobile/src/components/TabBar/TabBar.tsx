@@ -30,6 +30,11 @@ export interface TabBarProps {
   items: ReadonlyArray<TabBarItem>;
   /** The current tab's key. */
   activeKey: string;
+  /**
+   * Whether the page shown is the current tab's own, not another page of its area (Self Assessment
+   * under Income). Only there does a tap on the current tab do nothing.
+   */
+  activeAtRoot?: boolean;
   onSelect: (key: string) => void;
 }
 
@@ -46,7 +51,7 @@ const HOLD_MS = 500;
  * tab shows its icon and label at the full size over the page: lifting the finger opens the tab,
  * sliding off it does not, as the phone's own tab bars do.
  */
-export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
+export function TabBar({ items, activeKey, activeAtRoot = true, onSelect }: TabBarProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const window = useWindowDimensions();
@@ -159,7 +164,7 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
           onPressIn={previews ? () => startHold(item.key) : undefined}
           onPressOut={previews ? endHold : undefined}
           onPress={() => {
-            if (!selected) {
+            if (!selected || !activeAtRoot) {
               onSelect(item.key);
             }
           }}

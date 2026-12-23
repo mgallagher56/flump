@@ -14,7 +14,13 @@ import {
   usesUkRules,
 } from "@flump/api-contract";
 import type { EnabledKey, FeatureKey } from "@flump/api-contract";
-import { MORE_APP_ONLY_FOOTER, MORE_FOOTER, MORE_GROUPS } from "./navItems";
+import {
+  MORE_APP_ONLY_FOOTER,
+  MORE_FOOTER,
+  MORE_GROUPS,
+  MORTGAGE_ESTIMATES_PAGE,
+  PHONE_TAB_ITEMS,
+} from "./navItems";
 import type { MorePage } from "./navItems";
 
 /** One entry of More above its footer: a group with its heading, or a group left with one page. */
@@ -132,9 +138,10 @@ export function isMoreRowListed(
   enabledPages: ReadonlyArray<string> | null | undefined,
   facts: MoreNavFacts,
 ): boolean {
-  const page = MORE_GROUPS.flatMap((group): ReadonlyArray<MorePage> => group.pages).find(
-    (item) => item.key === key,
-  );
+  const page = [
+    ...MORE_GROUPS.flatMap((group): ReadonlyArray<MorePage> => group.pages),
+    MORTGAGE_ESTIMATES_PAGE,
+  ].find((item) => item.key === key);
   if (page === undefined) {
     return isFooterPageListed(key, facts);
   }
@@ -208,6 +215,52 @@ export function moreEntries(
   }
   return entries;
 }
+
+/** The pages of one area, for the row above the page's title (web's `areaTabsFor`). */
+export interface AreaPages {
+  /** The area's name. */
+  readonly label: string;
+  /** Its pages, in the menus' order. `shortLabel` is for a name too long for the row. */
+  readonly pages: ReadonlyArray<MorePage & { readonly shortLabel?: string }>;
+}
+
+/** Whether an area holds a page: one More lists there, or Mortgage estimates, which it does not. */
+const areaHolds = (group: (typeof MORE_GROUPS)[number], key: string): boolean =>
+  group.pages.some((page) => page.key === key) ||
+  (group.key === "borrowing" && key === MORTGAGE_ESTIMATES_PAGE.key);
+
+/**
+ * The pages to choose between beside `key`: those of its area the person has on, one not open yet
+ * marked. Undefined outside the areas, on a page that is switched off, and with one page left.
+ */
+export function areaPagesFor(
+  key: string,
+  enabledPages: ReadonlyArray<string> | null | undefined,
+  facts: MoreNavFacts = {},
+): AreaPages | undefined {
+  const group = MORE_GROUPS.find((candidate) => areaHolds(candidate, key));
+  if (!group) {
+    return undefined;
+  }
+  const listed: ReadonlyArray<MorePage> =
+    group.key === "borrowing" && featureAllowedInCountry("mortgageEstimates", facts.country)
+      ? [...group.pages, MORTGAGE_ESTIMATES_PAGE]
+      : group.pages;
+  const pages = chosenMorePages(listed, enabledPages, facts);
+  if (pages.length < 2 || !pages.some((page) => page.key === key)) {
+    return undefined;
+  }
+  return {
+    label: group.label,
+    pages: pages.map((page) =>
+      page.key === "invoicing" ? { ...page, shortLabel: PHONE_TAB_ITEMS.invoicing.label } : page,
+    ),
+  };
+}
+
+/** The first page of the area holding `key`: the one whose tab on the bar stands for the area. */
+export const areaHomeKey = (key: string): string | undefined =>
+  MORE_GROUPS.find((group) => areaHolds(group, key))?.pages[0].key;
 
 /** The group holding a page, by the group's key: in the tablet sidebar, the one that starts open. */
 export function groupHolding(

@@ -62,6 +62,7 @@ import {
 } from "../../theme/pageColumn";
 import type { PageColumn } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { AreaTabsSideContext } from "../AreaTabs/AreaTabs";
 import { PageTitle } from "../PageTitle/PageTitle";
 import { InSheetContext } from "../SheetModal/inSheet";
 import { isSheetUp } from "../SheetModal/openSheets";
@@ -276,23 +277,40 @@ const FOLD_EARLY = 8;
 /** The page's title and orbs, first in its content (`setScrollingTitle`); the orbs rest once it is under the bar. */
 function TitleInPage({
   routeKey,
-  title: { title, orbArea, underButtons },
+  title: { title, orbArea, underButtons, areaPages },
+  side,
   style,
+  areaPagesStyle,
   onLayout,
 }: {
   routeKey: string | undefined;
   title: ScrollingTitle;
+  /** The room either side of the page's column, which the row of pages runs across. */
+  side: number;
   style: ViewStyle;
+  areaPagesStyle: ViewStyle;
   onLayout: (event: LayoutChangeEvent) => void;
 }) {
+  const outOfSight = useTitleFolded(routeKey);
+  const place = underButtons ? style : null;
+  if (!areaPages) {
+    return (
+      <PageTitle
+        title={title}
+        orbArea={orbArea}
+        outOfSight={outOfSight}
+        style={place}
+        onLayout={onLayout}
+      />
+    );
+  }
   return (
-    <PageTitle
-      title={title}
-      orbArea={orbArea}
-      outOfSight={useTitleFolded(routeKey)}
-      style={underButtons ? style : null}
-      onLayout={onLayout}
-    />
+    <View style={place} onLayout={onLayout}>
+      <View style={areaPagesStyle}>
+        <AreaTabsSideContext.Provider value={side}>{areaPages}</AreaTabsSideContext.Provider>
+      </View>
+      <PageTitle title={title} orbArea={orbArea} outOfSight={outOfSight} />
+    </View>
   );
 }
 
@@ -447,7 +465,9 @@ export function Screen({
     <TitleInPage
       routeKey={routeKey}
       title={scrollingTitle}
+      side={side}
       style={styles.titleUnderButtons}
+      areaPagesStyle={styles.areaPages}
       onLayout={({ nativeEvent: { layout: box } }) => {
         titleEnd.current = box.y + box.height;
         reportFold();

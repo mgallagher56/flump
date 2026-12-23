@@ -124,7 +124,8 @@ describe("<Header />", () => {
   });
 
   test("signed-in header shows Work log and invoicing only with the invoicing switch on", () => {
-    // Switch off: Pay has one page left, so it is a direct link with no menu to open.
+    // Switch off: Pay has one page left, so there is no row of pages under the bar.
+    mocks.pathname = "/app/take-home";
     mocks.mockUseLoaderData.mockReturnValue({
       user: mockUser,
       userProfile: { employmentType: "self-employed" },
@@ -135,10 +136,10 @@ describe("<Header />", () => {
     expect(within(nav).getByRole("link", { name: "taxAndPay" }).getAttribute("href")).toBe(
       "/app/take-home",
     );
-    expect(within(nav).queryByRole("button", { name: "taxAndPay" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "taxAndPay pages" })).toBeNull();
     unmount();
 
-    // Switch on: Pay becomes a group whose menu holds Work log and invoicing.
+    // Switch on: the row of Pay's pages holds Work log and invoicing.
     resetRememberedRootUser();
     mocks.mockUseLoaderData.mockReturnValue({
       user: mockUser,
@@ -148,8 +149,7 @@ describe("<Header />", () => {
       },
     });
     const selfEmployed = customRender(<Header />);
-    nav = screen.getByRole("navigation", { name: "Primary" });
-    fireEvent.click(within(nav).getByRole("button", { name: "taxAndPay" }));
+    nav = screen.getByRole("navigation", { name: "taxAndPay pages" });
     let hrefs = Array.from(nav.querySelectorAll("a")).map((a) => a.getAttribute("href"));
     expect(hrefs).toContain("/app/take-home");
     expect(hrefs).toContain("/app/invoicing");
@@ -162,11 +162,31 @@ describe("<Header />", () => {
       userProfile: { employmentType: "self-employed", enabledPages: ["accounts", "budget", "tax"] },
     });
     customRender(<Header />);
-    nav = screen.getByRole("navigation", { name: "Primary" });
-    fireEvent.click(within(nav).getByRole("button", { name: "taxAndPay" }));
+    nav = screen.getByRole("navigation", { name: "taxAndPay pages" });
     hrefs = Array.from(nav.querySelectorAll("a")).map((a) => a.getAttribute("href"));
     expect(hrefs).toContain("/app/self-assessment");
     expect(hrefs).not.toContain("/app/invoicing");
+  });
+
+  test("the top bar links each area and opens no menu; the area's row marks the page in view", () => {
+    mocks.pathname = "/app/pension";
+    mocks.mockUseLoaderData.mockReturnValue({
+      user: mockUser,
+      userProfile: { enabledPages: ["budget", "savings", "pension"] },
+    });
+    customRender(<Header />);
+    const bar = screen.getByRole("navigation", { name: "Primary" });
+    expect(within(bar).queryAllByRole("button")).toEqual([]);
+    expect(within(bar).getByRole("link", { name: "savingsAndPension" }).getAttribute("href")).toBe(
+      "/app/savings",
+    );
+    const row = screen.getByRole("navigation", { name: "savingsAndPension pages" });
+    expect(Array.from(row.querySelectorAll("a")).map((a) => a.getAttribute("href"))).toEqual([
+      "/app/savings",
+      "/app/pension",
+      // Retirement shows whenever Pension does: they share a switch.
+      "/app/retirement",
+    ]);
   });
 
   test("signed in on Home, the logo link carries no current-page mark (P46)", () => {

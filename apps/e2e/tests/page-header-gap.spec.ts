@@ -71,6 +71,8 @@ const WITH_ACTIONS = new Set(["/app/mortgage"]);
 /**
  * From md every page's title starts at one height and the card under the header at another, however
  * many lines the description takes (owner, 22 Dec 2026), so moving between pages moves neither.
+ * Measured from the top of `main`: in an area with more than one page the row of its pages sits
+ * above it (owner, 23 Dec 2026), and is there on every page of that area.
  */
 test.describe("one height for titles and headline cards", () => {
   test.use({ storageState: AUTH_STATE, viewport: { width: 1280, height: 900 } });
@@ -81,10 +83,15 @@ test.describe("one height for titles and headline cards", () => {
       await waitForHydration(page);
       const title = page.locator("main header h1").first();
       await expect(title).toBeVisible();
-      return await title.evaluate((h1) => ({
-        title: Math.round(h1.getBoundingClientRect().top),
-        end: Math.round(h1.closest("header")?.getBoundingClientRect().bottom ?? Number.NaN),
-      }));
+      return await title.evaluate((h1) => {
+        const top = h1.closest("main")?.getBoundingClientRect().top ?? Number.NaN;
+        return {
+          title: Math.round(h1.getBoundingClientRect().top - top),
+          end: Math.round(
+            (h1.closest("header")?.getBoundingClientRect().bottom ?? Number.NaN) - top,
+          ),
+        };
+      });
     };
     const accounts = await place("/app/accounts");
     for (const path of PAGES) {

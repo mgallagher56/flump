@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useWindowDimensions } from "react-native";
 import { AppHeader } from "../components/AppHeader/AppHeader";
 import type { RolloutFeatures } from "../data/features";
+import { areaPagesRowFor } from "./areaPages";
 import { orbAreaFor } from "./orbArea";
 import { pageHelpFor } from "./pageHelp";
 import { isMoreRowListed } from "./pageSwitches";
@@ -89,6 +90,7 @@ export function useSignedInStackOptions(
             onBack={back && !isSidebarPlace ? () => navigation.goBack() : undefined}
             orbArea={orbAreaFor(route.name, pageKey(route.params))}
             help={pageHelpFor(route.name, pageKey(route.params))}
+            areaPages={areaPagesRowFor(route.name, pageKey(route.params))}
             routeKey={route.key}
             titleAlwaysScrolls={
               TITLE_ALWAYS_SCROLLS.has(path) || (landscape && TITLE_SCROLLS_IN_LANDSCAPE.has(path))

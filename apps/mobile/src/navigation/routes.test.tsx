@@ -242,6 +242,8 @@ async function includeChildBenefit() {
   await u.press(screen.getByTestId("pay-rise-child-benefit"));
 }
 
+const areaLink = (key: string) => screen.findByTestId(`area-tab-${key}`);
+
 const tab = (name: string) => screen.getByRole("tab", { name });
 
 /** A `flump://` link pressed with the app open and no sheet up, as Expo Router's listener opens it. */
@@ -1591,6 +1593,86 @@ describe("the signed-in routes", () => {
       expect(screen.queryByRole("tab")).toBeNull();
     });
 
+    describe("the row of an area's pages", () => {
+      it("moves between Savings, Pension and Retirement in the tabs, Savings marked throughout", async () => {
+        const { router } = await openApp("/savings");
+        const user = userEvent.setup();
+        expect(await areaLink("savings")).toBeSelected();
+        await user.press(await areaLink("pension"));
+        expect(router.getPathname()).toBe("/pension");
+        expect(appStack(router)).toEqual(["(tabs)"]);
+        expect(await areaLink("pension")).toBeSelected();
+        expect(tab("Savings").props.accessibilityState).toMatchObject({ selected: true });
+        await user.press(await areaLink("retirement"));
+        expect(router.getPathname()).toBe("/retirement");
+        // The marked tab stands for the area, so from another of its pages it goes to its own.
+        await user.press(tab("Savings"));
+        expect(router.getPathname()).toBe("/savings");
+      });
+
+      it("with no tab for the area, one page takes the other's place, so Back leaves the area", async () => {
+        const { router } = await openApp("/page/debt");
+        await userEvent.setup().press(await areaLink("mortgage"));
+        expect(router.getPathname()).toBe("/page/mortgage");
+        expect(appStack(router)).toEqual(["(tabs)", "page/[key]"]);
+        expect(await areaLink("mortgage-estimates")).toBeOnTheScreen();
+      });
+
+      it("Mortgage estimates opened from Mortgage, then Mortgage in the row: Back leaves the area", async () => {
+        const { router } = await openApp("/page/mortgage");
+        await areaLink("mortgage");
+        await act(async () => appRouter.push("/page/mortgage-estimates"));
+        expect(appStack(router)).toEqual(["(tabs)", "page/[key]", "page/[key]"]);
+        // The page beneath keeps its own row, hidden from a screen reader and from this query.
+        await userEvent.setup().press(await areaLink("mortgage"));
+        expect(router.getPathname()).toBe("/page/mortgage");
+        expect(appStack(router)).toEqual(["(tabs)", "page/[key]"]);
+      });
+
+      it("a page with no tab of its own is stacked on the tab, so Back returns to it", async () => {
+        const h = household();
+        h.profile.enabledPages = ["budget", "business"];
+        const { router } = await openApp("/pay", { status: "signedIn" }, h, undefined, {
+          "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+          "GET /business": () => ({ business: null, costs: [], payments: [] }),
+        });
+        await userEvent.setup().press(await areaLink("business"));
+        await waitFor(() => expect(router.getPathname()).toBe("/business"));
+        expect(appStack(router)).toEqual(["(tabs)", "business"]);
+        await act(async () => appRouter.back());
+        expect(router.getPathname()).toBe("/pay");
+      });
+
+      it("leaves out a page not open yet", async () => {
+        const h = household();
+        h.profile.enabledPages = ["budget", "tax", "invoicing"];
+        await openApp("/pay", { status: "signedIn" }, h, undefined, {
+          "GET /features": () => ({ features: ["pay", "budget", "workLog"] }),
+        });
+        await areaLink("invoicing");
+        expect(screen.getAllByTestId(/^area-tab-/).map((t) => stringProp(t, "testID"))).toEqual([
+          "area-tab-takeHome",
+          "area-tab-invoicing",
+        ]);
+      });
+
+      it("a link from another page still stacks Pension, whose row goes back to the Savings tab", async () => {
+        const { router } = await openApp("/page/pension");
+        expect(router.getPathname()).toBe("/page/pension");
+        await userEvent.setup().press(await areaLink("savings"));
+        expect(router.getPathname()).toBe("/savings");
+        expect(appStack(router)).toEqual(["(tabs)"]);
+      });
+
+      it("shows none on Home, nor in an area with one page on", async () => {
+        const h = household();
+        h.profile.enabledPages = ["budget"];
+        await openApp("/pay", { status: "signedIn" }, h);
+        await screen.findByTestId("tab-bar");
+        expect(screen.queryByTestId("area-tabs")).toBeNull();
+      });
+    });
+
     it("flump://page/debt with Debt on the bar goes to the one set of tabs, not a second copy", async () => {
       const custom = household();
       custom.profile.phoneTabs = ["debt", "pension", "mortgage"];
@@ -2232,26 +2314,34 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     expect(screen.getByTestId("sidebar-row-pension")).toBeSelected();
   });
 
+  it("shows no row of an area's pages, as the sidebar lists them", async () => {
+    await openApp("/savings");
+    await screen.findByTestId("savings");
+    expect(screen.queryByTestId("area-tabs")).toBeNull();
+    await act(async () => windowOf(599, 820));
+    expect(await screen.findByTestId("area-tabs")).toBeOnTheScreen();
+  });
+
   it("once narrowed, arriving fresh at a page off the phone's bar still opens it stacked", async () => {
     const { router } = await openApp("/");
     await screen.findByTestId("home");
     await act(async () => windowOf(599, 820));
     await waitFor(() => expect(screen.getByTestId("tab-bar")).toBeOnTheScreen());
-    // Pension, as Savings is a default tab now (12 Dec 2026).
-    await act(async () => appRouter.navigate("/pension"));
-    await waitFor(() => expect(router.getPathname()).toBe("/page/pension"));
+    // Debt: no page of its area is a default tab. Pension opens in the tabs, under Savings.
+    await act(async () => appRouter.navigate("/debt"));
+    await waitFor(() => expect(router.getPathname()).toBe("/page/debt"));
     expect(appStack(router)).toEqual(["(tabs)", "page/[key]"]);
   });
 
   it("a page kept on narrowing is let go once left: arriving there again opens it stacked", async () => {
-    const { router } = await openApp("/pension");
-    await screen.findByTestId("pension");
+    const { router } = await openApp("/debt");
+    await screen.findByTestId("debt");
     await act(async () => windowOf(599, 820));
     await waitFor(() => expect(screen.getByTestId("tab-bar")).toBeOnTheScreen());
     await userEvent.setup().press(tab("Home"));
     expect(router.getPathname()).toBe("/");
-    await act(async () => appRouter.navigate("/pension"));
-    await waitFor(() => expect(router.getPathname()).toBe("/page/pension"));
+    await act(async () => appRouter.navigate("/debt"));
+    await waitFor(() => expect(router.getPathname()).toBe("/page/debt"));
     expect(appStack(router)).toEqual(["(tabs)", "page/[key]"]);
   });
 

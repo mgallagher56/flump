@@ -1,7 +1,7 @@
 import type { PhoneTabKey } from "@flump/api-contract";
 import { Ellipsis } from "@flump/icons/web";
 import { Icon } from "@repo/ui";
-import type { AppNavChild, AppNavItem } from "@repo/ui";
+import type { AppNavChild, AppNavItem, AreaTab } from "@repo/ui";
 import type { TFunction } from "i18next";
 import type { RolloutFeatures } from "~/utils/rollout";
 import enCommon from "../../../public/locales/en/common.json";
@@ -94,6 +94,61 @@ export function buildNavManifest({
 const matches = (pathname: string, href: string): boolean =>
   href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
+/** The page an area's name opens: its first one, passing over any not open to the person yet. */
+const areaHref = (item: AppNavItem): string =>
+  (item.children?.find((child) => child.badge === undefined) ?? item).href;
+
+/**
+ * The top bar's links: one for each area, opening its first page. The area's other pages are in the
+ * row under the bar (`areaTabsFor`), so no menu opens from here (owner, 23 December 2026).
+ */
+export const topBarItems = (items: Array<AppNavItem>): Array<AppNavItem> =>
+  items.map((item) => ({ ...item, href: areaHref(item), children: undefined }));
+
+/** Key of the top bar link to mark at `pathname`: the area that holds the page, or the page's own. */
+export const findActiveAreaKey = (
+  items: Array<AppNavItem>,
+  pathname: string,
+): string | undefined => {
+  const active = findActiveNavKey(items, pathname);
+  return items.find(
+    (item) => item.key === active || item.children?.some((child) => child.key === active),
+  )?.key;
+};
+
+/** Names too long for a phone's row of tabs, by page key: the locale key of the short one. */
+const SHORT_TAB_LABELS: Readonly<Record<string, string>> = {
+  invoicing: PHONE_TABS.invoicing.labelKey,
+};
+
+export interface AreaTabsContent {
+  /** The area's name. */
+  label: string;
+  items: Array<AreaTab>;
+}
+
+/**
+ * The pages to show in the row under the top bar at `pathname`: those of the area the page is in.
+ * Undefined outside the areas (Home, Accounts, Settings) and in an area with one page left.
+ */
+export function areaTabsFor(
+  t: Translate,
+  items: Array<AppNavItem>,
+  pathname: string,
+): AreaTabsContent | undefined {
+  const area = items.find((item) => item.children?.some((child) => matches(pathname, child.href)));
+  if (!area?.children || area.children.length < 2) {
+    return undefined;
+  }
+  return {
+    label: area.label,
+    items: area.children.map((child) => {
+      const short = SHORT_TAB_LABELS[child.key];
+      return short === undefined ? child : { ...child, shortLabel: label(t, short) };
+    }),
+  };
+}
+
 /** Key of the manifest entry (child first, then top level) that owns `pathname`. */
 export function findActiveNavKey(items: Array<AppNavItem>, pathname: string): string | undefined {
   for (const item of items) {
@@ -127,10 +182,18 @@ export function buildBottomBarItems(
   ];
 }
 
+/** The first page of the area that holds `pathname`: the one that stands for the area. */
+const areaHomeRoute = (pathname: string): string | undefined =>
+  AUTH_NAV_ROUTES.find((area) =>
+    area.children?.some((page) => page.route !== undefined && matches(pathname, page.route)),
+  )?.children?.[0]?.route;
+
 /**
- * Active bottom bar tab for `pathname`, among `tabs`. Pay also owns Work log and invoicing, and
- * Self Assessment unless Self Assessment ("Tax") is a tab of its own. A page with no tab marks
- * nothing (it lives under More).
+ * Active bottom bar tab for `pathname`, among `tabs`. A page with a tab of its own marks that tab.
+ * Any other page in an area marks the tab of the area's first page, which stands for the area:
+ * Self Assessment and Work log mark Income, Pension marks Savings. A tab for a later page speaks
+ * only for itself, so Income does not mark "Tax". A page with neither marks nothing (it lives
+ * under More).
  */
 export function findActiveBottomBarKey(
   pathname: string,
@@ -143,8 +206,6 @@ export function findActiveBottomBarKey(
   if (own) {
     return own.key;
   }
-  if (matches(pathname, "/app/self-assessment") || matches(pathname, "/app/invoicing")) {
-    return tabs.find((tab) => tab.to === "/app/take-home")?.key;
-  }
-  return undefined;
+  const home = areaHomeRoute(pathname);
+  return tabs.find((tab) => tab.to === home)?.key;
 }

@@ -1,6 +1,8 @@
 import { DEFAULT_PHONE_TABS } from "@flump/api-contract";
 import { TABS } from "./navItems";
 import {
+  areaTabPathFor,
+  barPlaceFor,
   enabledPhoneTabKeys,
   isAlwaysTabRoute,
   isPhoneTabEnabled,
@@ -142,6 +144,30 @@ describe("phoneTabs", () => {
     expect(isAlwaysTabRoute("budget")).toBe(true);
     expect(isAlwaysTabRoute("debt")).toBe(false);
     expect(isAlwaysTabRoute("settings")).toBe(false);
+  });
+});
+
+describe("an area with its first page on the bar", () => {
+  it("areaTabPathFor: its other pages open in the tabs; an area with only a later page there does not", () => {
+    const bar = new Set(["budget", "takeHome", "savings"] as const);
+    expect(areaTabPathFor("tax", bar)).toBe("/tax");
+    expect(areaTabPathFor("pension", bar)).toBe("/pension");
+    expect(areaTabPathFor("debt", bar)).toBeUndefined();
+    // No tab route of their own.
+    expect(areaTabPathFor("business", bar)).toBeUndefined();
+    expect(areaTabPathFor("mortgage-estimates", new Set(["debt"] as const))).toBeUndefined();
+    expect(areaTabPathFor("retirement", new Set(["pension"] as const))).toBeUndefined();
+  });
+
+  it("barPlaceFor: a page marks its own tab, else its area's first page's, else none", () => {
+    expect(barPlaceFor("savings", TABS)).toEqual({ key: "savings", atRoot: true });
+    expect(barPlaceFor("pension", TABS)).toEqual({ key: "savings", atRoot: false });
+    expect(barPlaceFor("tax", TABS)).toEqual({ key: "taxAndPay", atRoot: false });
+    expect(barPlaceFor("debt", TABS)).toEqual({ key: "", atRoot: false });
+    expect(barPlaceFor("accounts", TABS)).toEqual({ key: "", atRoot: false });
+    const picked = tabItemsFor(["pension", "mortgage", "takeHome"]);
+    expect(barPlaceFor("pension", picked)).toEqual({ key: "pension", atRoot: true });
+    expect(barPlaceFor("retirement", picked).key).toBe("");
   });
 });
 

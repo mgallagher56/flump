@@ -2,17 +2,13 @@ import { materialGradients } from "@flump/tokens";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { scrollItemIntoView, updateOverflowCue } from "../../hooks/scrollStrip";
 import { domAs } from "../../testing";
 import { fakeAnimations } from "../../testing/fakeAnimations";
-import {
-  hasFocusableContent,
-  SegmentedTabs,
-  scrollSelectedTabIntoView,
-  Tabs,
-  updateOverflowCue,
-} from "./Tabs";
+import { hasFocusableContent, SegmentedTabs, Tabs } from "./Tabs";
 import { tabsList, tabTrigger } from "./Tabs.styles";
 
+const SELECTED = '[role="tab"][data-state="active"]';
 const rect = (left: number, right: number) => new DOMRect(left, 0, right - left, 0);
 
 /** What each tab's aria-controls says, in order. */
@@ -79,17 +75,17 @@ describe("Tabs Primitive", () => {
     const active = domAs(scroller.lastElementChild, HTMLElement);
     scroller.getBoundingClientRect = () => rect(0, 300);
     active.getBoundingClientRect = () => rect(280, 400);
-    scrollSelectedTabIntoView(scroller);
+    scrollItemIntoView(scroller, SELECTED);
     expect(scroller.scrollLeft).toBe(100);
     scroller.scrollLeft = 200;
     active.getBoundingClientRect = () => rect(-50, 70);
-    scrollSelectedTabIntoView(scroller);
+    scrollItemIntoView(scroller, SELECTED);
     expect(scroller.scrollLeft).toBe(150);
     // Already visible: no change.
     active.getBoundingClientRect = () => rect(10, 120);
-    scrollSelectedTabIntoView(scroller);
+    scrollItemIntoView(scroller, SELECTED);
     expect(scroller.scrollLeft).toBe(150);
-    expect(() => scrollSelectedTabIntoView(null)).not.toThrow();
+    expect(() => scrollItemIntoView(null, SELECTED)).not.toThrow();
   });
 
   it("marks the edges that hide tabs, and neither when the list fits", () => {
@@ -361,7 +357,7 @@ describe("Tabs edges and panels", () => {
   it("does nothing for a list with no selected tab", () => {
     const scroller = document.createElement("div");
     scroller.innerHTML = '<button role="tab" data-state="inactive"></button>';
-    expect(() => scrollSelectedTabIntoView(scroller)).not.toThrow();
+    expect(() => scrollItemIntoView(scroller, SELECTED)).not.toThrow();
   });
 
   it("points aria-controls at the panel when the panel changes its value or has its own id", () => {
