@@ -8,8 +8,27 @@
     "check-types": {
       "dependsOn": ["$TURBO_EXTENDS$", "typegen"]
     },
+    // The tests read these parts of the web components, which this app may not depend on
+    // (illustration-data.laws.test.ts in packages/ui), and three repo files. Without them a change
+    // there replays a cached pass. The Mobile checks job in ci-pipeline.yml must run for the same
+    // files; scripts/test-inputs.test.ts checks both lists.
     "test": {
-      "dependsOn": ["$TURBO_EXTENDS$", "typegen"]
+      "dependsOn": ["$TURBO_EXTENDS$", "typegen"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/ui/src/analytics/**",
+        "$TURBO_ROOT$/packages/ui/src/assets/orbs/**",
+        "$TURBO_ROOT$/packages/ui/src/learn/**",
+        "$TURBO_ROOT$/packages/ui/src/primitives/Button/**",
+        "$TURBO_ROOT$/packages/ui/src/primitives/DatePicker/**",
+        "$TURBO_ROOT$/packages/ui/src/primitives/FlumpLogo/**",
+        "$TURBO_ROOT$/packages/ui/src/primitives/Illustration/**",
+        "$TURBO_ROOT$/packages/ui/src/primitives/Select/**",
+        "$TURBO_ROOT$/packages/ui/src/primitives/TextInput/**",
+        "$TURBO_ROOT$/apps/e2e/scripts/generate-app-icons.ts",
+        "$TURBO_ROOT$/apps/e2e/support/personas.ts",
+        "$TURBO_ROOT$/scripts/lib/fake-bin.ts"
+      ]
     }
   }
 }

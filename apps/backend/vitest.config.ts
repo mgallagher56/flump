@@ -43,6 +43,13 @@ function findDbSpecs(): Array<string> {
 
 const DB_SPECS = findDbSpecs();
 
+/**
+ * The one spec that reads the web app's source: every call the web makes must match a route here.
+ * It is a project, and a Turbo task, of its own (`test:web-calls`, turbo.json), so a change to the
+ * web app re-runs it alone and not the whole suite. The other tasks name `unit` and `db`.
+ */
+const WEB_CALLS_SPEC = "test/contract/route-inventory.spec.ts";
+
 export default defineConfig({
   test: {
     globals: true,
@@ -61,12 +68,21 @@ export default defineConfig({
         test: {
           name: "unit",
           include: INCLUDE,
-          exclude: DB_SPECS,
+          exclude: [...DB_SPECS, WEB_CALLS_SPEC],
           // No database for the parallel project: see findDbSpecs.
           env: { TZ: "UTC", TEST_DATABASE_URL: "" },
           // Loading modules was 80% of this project's time: a VM context per file keeps the files
           // apart as a process per file does, but reuses the worker (E41, 23 December 2026).
           pool: "vmForks",
+          setupFiles: ["./test/support/restore-env.setup.mts"],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "web-calls",
+          include: [WEB_CALLS_SPEC],
+          env: { TZ: "UTC", TEST_DATABASE_URL: "" },
           setupFiles: ["./test/support/restore-env.setup.mts"],
         },
       },

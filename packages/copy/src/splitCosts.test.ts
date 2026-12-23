@@ -1,6 +1,9 @@
 import { EXCHANGE_RATE_CURRENCIES } from "@flump/api-contract";
 import { describe, expect, it } from "vite-plus/test";
+import * as words from "./splitCosts.js";
 import {
+  readPrice,
+  SPLIT_COST_FORM,
   splitRefusedLine,
   splitPersonName,
   SPLIT_REFUSED,
@@ -155,5 +158,106 @@ describe("the lines worked out from a figure or an answer", () => {
     expect(splitRefusedLine("add-payment", 400)).toBe(SPLIT_REFUSED);
     expect(splitRefusedLine("add-cost", 409)).toBe(SPLIT_REFUSED);
     expect(splitRefusedLine(undefined, 400)).toBe(SPLIT_REFUSED);
+  });
+});
+
+describe("the name on each control and question", () => {
+  it.each([
+    ["personFieldLabel", words.personFieldLabel(2), "Name of person 2"],
+    ["removePersonLabel", words.removePersonLabel(2), "Remove person 2"],
+    ["sharesLabel", words.sharesLabel("Priya"), "Shares for Priya"],
+    ["partLabel", words.partLabel("Priya"), "Amount for Priya"],
+    ["editPersonLabel", words.editPersonLabel("Priya"), "Edit Priya"],
+    ["editCostLabel", words.editCostLabel("Dinner"), "Edit Dinner"],
+    ["markPaidLabel", words.markPaidLabel("Tom pays Priya"), "Mark as paid: Tom pays Priya"],
+    ["putBackLabel", words.putBackLabel("Dinner"), "Put it back: Dinner"],
+    ["endAccessLabel", words.endAccessLabel("Priya"), "End access: Priya"],
+    [
+      "deletePaymentLabel",
+      words.deletePaymentLabel("Tom paid you"),
+      "Delete payment: Tom paid you",
+    ],
+    ["rateLabel", words.rateLabel("EUR", "GBP"), "EUR for 1 GBP"],
+    ["endAccessTitle", words.endAccessTitle("Priya"), "End Priya's access?"],
+    ["joinGroupTitle", words.joinGroupTitle("Lisbon", "Priya"), "Join Lisbon as Priya?"],
+    ["leaveGroupTitle", words.leaveGroupTitle("Lisbon"), "Leave Lisbon?"],
+    ["deleteTitle", words.deleteTitle("Dinner"), "Delete Dinner?"],
+    ["deletePaymentTitle", words.deletePaymentTitle("£5.00"), "Delete this payment of £5.00?"],
+    ["removePersonTitle", words.removePersonTitle("Priya"), "Remove Priya?"],
+  ])("%s says which one it is", (_name, said, expected) => {
+    expect(said).toBe(expected);
+  });
+
+  it("writes each money line with the amount it is given", () => {
+    expect(words.yourCostLine("£152.73")).toBe("Your cost is £152.73.");
+    expect(words.groupTotalLine("£600.00")).toBe("£600.00 in all");
+    expect(words.yourPartLine("£20.00")).toBe("Your part £20.00");
+    expect(words.originalLine("€58.00")).toBe("paid as €58.00");
+    expect(words.paymentRecordedLine("£5.00")).toBe("Payment of £5.00 recorded");
+  });
+
+  it("speaks to someone who opened the link", () => {
+    expect(words.lookingAsLine("Priya")).toBe("You are looking at this as Priya.");
+    expect(words.guestJoinLine("Priya")).toBe(
+      "Join as Priya with a free Flump account, and add or change costs yourself.",
+    );
+    expect(words.splitShareText("Lisbon")).toBe("Our shared costs for Lisbon");
+  });
+});
+
+describe("reading a typed price", () => {
+  const typed = {
+    ownCurrency: "GBP",
+    currency: "GBP",
+    asked: 58,
+    byRate: true,
+    rate: null,
+    charged: null,
+  };
+
+  it("takes an amount in your own currency as it is", () => {
+    expect(readPrice(typed)).toMatchObject({
+      abroad: false,
+      amount: 58,
+      original: null,
+      ready: true,
+    });
+  });
+
+  it("asks for a rate once there is an amount to convert, and not while it looks one up", () => {
+    const abroad = { ...typed, currency: "EUR" };
+    expect(readPrice(abroad)).toMatchObject({
+      ready: false,
+      lines: { rate: SPLIT_COST_FORM.rateMissing },
+    });
+    expect(readPrice({ ...abroad, isLooking: true })).toMatchObject({
+      ready: false,
+      isLooking: true,
+      lines: { rate: undefined },
+    });
+    expect(readPrice({ ...abroad, asked: null }).lines).toEqual({
+      asked: SPLIT_COST_FORM.amountMissing,
+      rate: undefined,
+      charged: undefined,
+    });
+  });
+
+  it("keeps what was paid beside what the bank took", () => {
+    const charged = { ...typed, currency: "EUR", byRate: false, charged: 50.25 };
+    expect(readPrice(charged)).toMatchObject({
+      amount: 50.25,
+      original: { amount: 58, currency: "EUR", rate: null },
+      ready: true,
+    });
+    expect(readPrice({ ...charged, charged: null }).lines.charged).toBe(
+      SPLIT_COST_FORM.amountMissing,
+    );
+  });
+
+  it("lets an amount that can be left out be empty", () => {
+    expect(readPrice({ ...typed, asked: null, optional: true })).toMatchObject({
+      amount: null,
+      ready: true,
+    });
   });
 });

@@ -255,7 +255,7 @@ jobs:
       # Under the job's limit, so a hung run is stopped while the runner can still finish the job.
       - name: ⚡ Run vitest with coverage floors
         timeout-minutes: 20
-        run: bunx turbo run test:coverage --concurrency=2 ${{ matrix.filter }}
+        run: bunx turbo run test:coverage test:web-calls --concurrency=2 ${{ matrix.filter }}
 
       - name: "Report Coverage"
         if: always() && matrix.name == 'web'
@@ -713,9 +713,9 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          changed=$(git diff --name-only "origin/$BASE_REF...HEAD")
+          changed=$(git diff --name-only --no-renames "origin/$BASE_REF...HEAD")
           if printf '%s\n' "$changed" \
-            | grep -E '^apps/mobile/|^packages/(finance-engine|format|tokens|api-contract|api-client|business-details|copy|typescript-config)/|^scripts/(check-mobile-bundle|run-expo-doctor)\.ts$|^package\.json$|^vite\.config\.ts$|^\.oxlintrc\.json$|^scripts/oxlint-plugin/|^bun\.lock$|^bunfig\.toml$|^turbo\.json$|^\.node-version$|^\.github/(workflows/ci-pipeline\.yml|actions/)'; then
+            | grep -E '^apps/mobile/|^packages/(finance-engine|format|tokens|icons|api-contract|api-client|business-details|copy|typescript-config)/|^packages/ui/src/(analytics|assets/orbs|learn|primitives/(Button|DatePicker|FlumpLogo|Illustration|Select|TextInput))/|^apps/e2e/(scripts/generate-app-icons|support/personas)\.ts$|^scripts/(check-mobile-bundle|run-expo-doctor|lib/fake-bin)\.ts$|^package\.json$|^vite\.config\.ts$|^\.oxlintrc\.json$|^scripts/oxlint-plugin/|^bun\.lock$|^bunfig\.toml$|^turbo\.json$|^\.node-version$|^\.github/(workflows/ci-pipeline\.yml|actions/)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"

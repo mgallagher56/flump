@@ -14,14 +14,36 @@
     // The only `test` task that writes a file: vite.config.mts sets `outputFile` for the Sonar
     // reporter. The other packages' `test` writes nothing (coverage is `test:coverage`), so the
     // root declares no outputs and Turbo has nothing to warn about there.
+    // The font, copy and a11y waiver guards read the marketing site's source, the parity tests read
+    // the phone app's menus and words, and vite.config.mts loads two repo scripts. None is a
+    // dependency of this app, so they are inputs here: without them a change there replays a cached
+    // pass. scripts/test-inputs.test.ts checks the list.
     "test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/marketing/src/**",
+        "$TURBO_ROOT$/apps/marketing/index.html",
+        "$TURBO_ROOT$/apps/mobile/src/navigation/**",
+        "$TURBO_ROOT$/apps/mobile/src/copy/**",
+        "$TURBO_ROOT$/scripts/lib/app-version.ts",
+        "$TURBO_ROOT$/scripts/lib/one-styled-system.ts"
+      ],
       "outputs": ["sonar-report.xml"]
     },
     // The web contract suite (app/contract) boots apps/backend/src/main.ts, which imports the
     // built workspace packages the backend depends on. Declare that so the web shard builds them
     // (backend#build builds those dependencies first) without the backend's own tests.
     "test:coverage": {
-      "dependsOn": ["$TURBO_EXTENDS$", "backend#build"]
+      "dependsOn": ["$TURBO_EXTENDS$", "backend#build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/marketing/src/**",
+        "$TURBO_ROOT$/apps/marketing/index.html",
+        "$TURBO_ROOT$/apps/mobile/src/navigation/**",
+        "$TURBO_ROOT$/apps/mobile/src/copy/**",
+        "$TURBO_ROOT$/scripts/lib/app-version.ts",
+        "$TURBO_ROOT$/scripts/lib/one-styled-system.ts"
+      ]
     },
     // .storybook/main.ts also runs the stories in apps/marketing/src, and marketing is not a
     // dependency of this app, so its files were in no hash: a new marketing story reached main
