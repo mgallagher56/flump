@@ -881,7 +881,7 @@ describe("Switch", () => {
         <Switch label="Group expenses" value={false} onValueChange={jest.fn()} />
       </ThemeProvider>,
     );
-    // body.md 16, down to the 14 point body.sm at the same scale: 0.875.
-    await expectWholeWords(() => screen.getByText("Group expenses"), 0.875);
+    // body.md 16 at 300%, down to its size at 200% and no further: 2 / 3.
+    await expectWholeWords(() => screen.getByText("Group expenses"), 2 / 3);
   });
 });

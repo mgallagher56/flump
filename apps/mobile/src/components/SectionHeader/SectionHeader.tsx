@@ -3,6 +3,7 @@ import type { Ref } from "react";
 import { View } from "react-native";
 import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useLargeText } from "../../theme/useTextScale";
 import { IconTile } from "../IconTile/IconTile";
 import type { IconTileTone } from "../IconTile/IconTile.styles";
 import { Text } from "../Text/Text";
@@ -51,9 +52,18 @@ export function SectionHeader({
 }: SectionHeaderProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  // At large text the stamp keeps its size, so the words have the width (as `ListRow`).
+  const largeText = useLargeText();
   return (
     <View style={styles.base} testID={testID}>
-      {tile ? <IconTile name={tile.name} tone={tile.tone} testID={`${testID}-tile`} /> : null}
+      {tile ? (
+        <IconTile
+          name={tile.name}
+          tone={tile.tone}
+          growWithText={!largeText}
+          testID={`${testID}-tile`}
+        />
+      ) : null}
       <View style={[styles.text, description ? null : styles.textAlone]}>
         <Text ref={headingRef} accessibilityRole="header" textStyle="heading.md">
           {title}

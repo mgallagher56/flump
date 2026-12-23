@@ -1,5 +1,6 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { AtPageWidth, styleOf } from "../../testing/pageLayout";
+import { expectStampLeavesRoom } from "../../testing/stampAtLargeText";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { MortgageDetails } from "./MortgageDetails";
@@ -21,6 +22,13 @@ const at = (width: number | null) => (
 );
 
 describe("MortgageDetails", () => {
+  it("its stamp stops growing at large text, so the heading has the room", async () => {
+    await expectStampLeavesRoom(
+      <MortgageDetails {...mortgageDetailsStates.owner} />,
+      "mortgage-details-tile",
+    );
+  });
+
   it("web's heading, the Saved line and each fact read as one item", async () => {
     await draw(mortgageDetailsStates.owner);
     expect(screen.getByRole("header", { name: "Your details" })).toBeOnTheScreen();

@@ -265,7 +265,7 @@ function Side({ side, testID }: { side: BesidePensionSide; testID: string }) {
   const styles = useMemo(() => createStyles(theme), [theme]);
   return (
     <View style={styles.side} testID={testID}>
-      <Text accessibilityRole="header" textStyle="heading.sm" wholeWords>
+      <Text accessibilityRole="header" textStyle="heading.sm">
         {side.title}
       </Text>
       <View

@@ -230,7 +230,8 @@ describe("ListRow", () => {
             screen.getByTestId(`more-row-${id}-tile`, { includeHiddenElements: true }).props.style,
           ),
         ).toMatchObject({ width: 24, height: 24 });
-        await expectWholeWords(() => screen.getByText(label), 0.875);
+        // body.md 16 to 14, and past 200% text down to its size at 200%.
+        await expectWholeWords(() => screen.getByText(label), Math.min(0.875, 2 / fontScale));
         await screen.unmount();
       }
     },

@@ -73,14 +73,33 @@ export function inputTextStyle(theme: Theme): TextStyle {
 }
 
 /**
+ * The styles that name a page or a section. Their words are few and large, so they are the first to
+ * run out of room at large text: `Text` keeps them whole unless told not to.
+ */
+export function namesSomething(key: TextStyleKey): boolean {
+  return key === "pageTitle" || key.startsWith("heading.");
+}
+
+/** WCAG 1.4.4's mark: words resized to 200% are as large as it asks, so past it they have room to give. */
+const RESIZED_SCALE = 2;
+
+/**
  * `wholeWords`: the least the text may shrink, as a share of the size it is drawn at. The floor is
  * `fontSizes.sm` at the person's text size, as a share of `drawnSize` where a style overrides the
- * token's size (a KPI figure in words at 24, not `numeric.kpi`'s 32), else the token's, and never
- * under SHRINK_FLOOR (at 200% text never smaller than at the default size). 1: never shrinks.
+ * token's size (a KPI figure in words at 24, not `numeric.kpi`'s 32), else the token's. Past 200%
+ * (iPhone goes to 312%) every style may also step down as far as its own size at 200%, or a 14 point
+ * label could not step at all. Never under SHRINK_FLOOR (at 200% text never smaller than at the
+ * default size). 1: never shrinks.
  */
-export function wholeWordsFloor(key: TextStyleKey, theme: Theme, drawnSize?: number): number {
+export function wholeWordsFloor(
+  key: TextStyleKey,
+  theme: Theme,
+  textScale: number,
+  drawnSize?: number,
+): number {
   const size = drawnSize ?? textStyle(key).fontSize;
-  return Math.max(SHRINK_FLOOR, Math.min(1, theme.fontSizes.sm / size));
+  const share = Math.min(1, theme.fontSizes.sm / size, RESIZED_SCALE / textScale);
+  return Math.max(SHRINK_FLOOR, share);
 }
 
 /** How much smaller each step makes a `wholeWords` text that broke inside a word. */

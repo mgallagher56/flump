@@ -42,7 +42,6 @@ export function PageTitle({
       <Text
         accessibilityRole="header"
         textStyle="pageTitle"
-        wholeWords
         style={orbArea ? styles.besideOrbs : null}
         testID="page-title"
       >

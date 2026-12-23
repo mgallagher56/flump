@@ -8,6 +8,7 @@ import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import {
   breaksInsideWord,
   createStyles,
+  namesSomething,
   scaledTextStyle,
   WHOLE_WORDS_STEP,
   wholeWordsFloor,
@@ -32,7 +33,8 @@ export interface TextProps extends Omit<
    * Never breaks inside a word (a title, a name, a button's words): it wraps between words, and
    * when a laid-out line breaks inside a word ("Persona / l current account" at the largest text
    * size) the text steps smaller until it does not, never below `wholeWordsFloor`. No line limit,
-   * so nothing is cut off. The person's text size still applies.
+   * so nothing is cut off. The person's text size still applies. On by default for a heading or the
+   * page title (`namesSomething`), off for everything else.
    */
   wholeWords?: boolean;
   /**
@@ -59,7 +61,7 @@ export function Text({
   tabular,
   truncate,
   lineClamp,
-  wholeWords,
+  wholeWords = namesSomething(textStyle),
   maxTextScale,
   style,
   ...props
@@ -83,8 +85,9 @@ export function Text({
   // A style's own size (KpiStrip's words at 24) sets the floor's share, before the preview scale.
   const ownSize = (StyleSheet.flatten(style) as TextStyle | undefined)?.fontSize;
   const drawnSize = typeof ownSize === "number" ? ownSize / theme.textScale : undefined;
-  const fits = wholeWords === true && !lines;
-  const floor = fits ? wholeWordsFloor(textStyle, theme, drawnSize) : 1;
+  const fits = wholeWords && !lines;
+  const textScale = preview ? theme.textScale : fontScale;
+  const floor = fits ? wholeWordsFloor(textStyle, theme, textScale, drawnSize) : 1;
   const { children, onTextLayout } = props;
   // The step reached for these words at this size: new words or a new text size start at full size.
   const key = `${String(children)}@${String(base.fontSize)}@${String(fontScale)}`;

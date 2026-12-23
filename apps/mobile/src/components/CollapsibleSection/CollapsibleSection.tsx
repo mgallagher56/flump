@@ -4,6 +4,7 @@ import { View } from "react-native";
 import type { IconName } from "../../navigation/navItems";
 import { useRememberedOpen } from "../../theme/SectionOpenProvider/SectionOpenProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useLargeText } from "../../theme/useTextScale";
 import { Icon } from "../Icon/Icon";
 import { IconTile } from "../IconTile/IconTile";
 import type { IconTileTone } from "../IconTile/IconTile.styles";
@@ -84,6 +85,8 @@ export function CollapsibleSection({
 }: CollapsibleSectionProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  // At large text the stamp keeps its size, so the words have the width (as `ListRow`).
+  const largeText = useLargeText();
   const [remembered, setRemembered] = useRememberedOpen(persistKey, defaultOpen);
   const isOpen = openProp ?? remembered;
   const closedSummary = isOpen ? undefined : summary;
@@ -97,7 +100,14 @@ export function CollapsibleSection({
   return (
     <View style={styles.base} testID={testID}>
       <View style={styles.header} testID={`${testID}-header`}>
-        {tile ? <IconTile name={tile.name} tone={tile.tone} testID={`${testID}-tile`} /> : null}
+        {tile ? (
+          <IconTile
+            name={tile.name}
+            tone={tile.tone}
+            growWithText={!largeText}
+            testID={`${testID}-tile`}
+          />
+        ) : null}
         <View style={styles.text}>
           <View style={styles.titleRow}>
             <Pressable

@@ -1,6 +1,7 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { expectWholeWords } from "../../testing/wholeWords";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { CollapsibleDrawer } from "./CollapsibleDrawer";
 import { collapsibleDrawerStates } from "./CollapsibleDrawer.states";
@@ -24,6 +25,16 @@ describe("CollapsibleDrawer", () => {
     expect(screen.getByText(/Each account's change/)).toBeOnTheScreen();
     await user.press(open);
     expect(screen.queryByText(/Each account's change/)).toBeNull();
+  });
+
+  it("keeps the words of its toggle whole at the iPhone's largest text", async () => {
+    // Device check (23 Dec 2026): "Assumption / s, pots and year by year".
+    await render(
+      <ThemeProvider scheme="light" textScale={3.12}>
+        <CollapsibleDrawer {...collapsibleDrawerStates.closed} />
+      </ThemeProvider>,
+    );
+    await expectWholeWords(() => screen.getByText("Show changes by account"), 2 / 3.12);
   });
 
   it("follows a caller that holds its state, and asks it to change", async () => {

@@ -771,7 +771,7 @@ function GroupPage({
       ref={pageScroll}
       onRefresh={offline ? undefined : onReadAgain}
     >
-      <Text accessibilityRole="header" textStyle="heading.lg" wholeWords>
+      <Text accessibilityRole="header" textStyle="heading.lg">
         {group.name}
       </Text>
       {sheet ? null : toastLine}

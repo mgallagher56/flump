@@ -450,7 +450,7 @@ export function Business({ offline, onRetry, onSignOut, now = () => new Date() }
     }
     return (
       <>
-        <Text accessibilityRole="header" textStyle="heading.lg" wholeWords>
+        <Text accessibilityRole="header" textStyle="heading.lg">
           {business.name}
         </Text>
         <Text color="secondary">{COPY.description}</Text>

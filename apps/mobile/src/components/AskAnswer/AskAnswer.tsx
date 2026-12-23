@@ -90,8 +90,9 @@ function figureSlots(blocks: ReadonlyArray<AskShownBlock>): Array<SlotPiece> {
 }
 
 /**
- * One run of words and slots as one `Text`, the slots nested with tabular numerals. Its spoken
- * name joins the words with each slot as heard, so a hidden amount is "Hidden", not the mask.
+ * One run of words and slots as one tabular `Text`: one string, so where a heading steps smaller to
+ * keep a word whole its figures step with it. Its spoken name joins the words with each slot as
+ * heard, so a hidden amount is "Hidden", not the mask.
  */
 function Pieces({
   pieces,
@@ -113,18 +114,11 @@ function Pieces({
     <Text
       ref={focusRef}
       textStyle={textStyle}
+      tabular
       accessibilityRole={header ? "header" : undefined}
       accessibilityLabel={shown.map((s) => s.spoken).join("")}
     >
-      {pieces.map((piece, i) =>
-        "slot" in piece ? (
-          <Text key={i} textStyle={textStyle} tabular>
-            {shown[i]?.text}
-          </Text>
-        ) : (
-          piece.text
-        ),
-      )}
+      {shown.map((s) => s.text).join("")}
     </Text>
   );
 }

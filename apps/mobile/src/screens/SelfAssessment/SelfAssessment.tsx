@@ -382,6 +382,7 @@ function Ready({
 }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const largeText = useLargeText();
   const { page, records, accounts, facts, rates, scottish, mtdPosition } = data;
   const { taxYear, headline, result } = page;
   const taxPot = useTaxPot(data, offline);
@@ -581,7 +582,13 @@ function Ready({
               <View key={source} style={styles.group} testID={`self-assessment-records-${source}`}>
                 {/* Web's group heading: the source's seal, its name and what it holds. */}
                 <View style={styles.groupHeader}>
-                  <IconTile name={SOURCE_TILE[source]} size={32} tone="violet" />
+                  <IconTile
+                    name={SOURCE_TILE[source]}
+                    size={32}
+                    tone="violet"
+                    growWithText={!largeText}
+                    testID={`self-assessment-records-${source}-tile`}
+                  />
                   <View style={styles.groupTitles}>
                     <Text accessibilityRole="header" textStyle="heading.sm">
                       {SOURCE_LABEL[source]}

@@ -2,11 +2,12 @@ import { ASK_COPY } from "@flump/api-contract";
 import { HIDE_AMOUNTS } from "@flump/copy/settings";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { expectWholeWords } from "../../testing/wholeWords";
 import { HideAmountsContext } from "../../theme/hideAmounts";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { AskAnswer } from "./AskAnswer";
 import type { AskAnswerProps } from "./AskAnswer";
-import { askAnswerStates } from "./AskAnswer.states";
+import { ASK_ANSWER_BLOCKS, askAnswerStates } from "./AskAnswer.states";
 
 async function show(props: AskAnswerProps, hidden = false) {
   await render(
@@ -19,6 +20,9 @@ async function show(props: AskAnswerProps, hidden = false) {
   return userEvent.setup();
 }
 
+const heading = () =>
+  screen.getByRole("header", { name: "You have £412.37 left over each month." });
+
 describe("AskAnswer", () => {
   it("fills Flump's figures into the words, en-GB and to the penny only where there are pence", async () => {
     await show(askAnswerStates.answer);
@@ -30,6 +34,15 @@ describe("AskAnswer", () => {
       screen.getByLabelText("It may be worth looking at the 22.5% not marked Essential."),
     ).toBeOnTheScreen();
     expect(screen.getByText(ASK_COPY.answerFooter)).toBeOnTheScreen();
+  });
+
+  it("its heading steps smaller as one, its figure with its words, where a word would break", async () => {
+    const [first] = ASK_ANSWER_BLOCKS;
+    const pieces = first?.kind === "paragraph" ? first.pieces : [];
+    await show({ ...askAnswerStates.answer, blocks: [{ kind: "heading", pieces }] });
+    // One text, so no figure is left at the full size beside smaller words.
+    expect(heading().props.children).toBe("You have £412.37 left over each month.");
+    await expectWholeWords(heading, 0.875);
   });
 
   it("what was sent lists the rounded figures, once each, never the labels, when opened", async () => {
@@ -54,12 +67,12 @@ describe("AskAnswer", () => {
 
   it("with amounts hidden, every amount is the mask, in the answer and in what was sent", async () => {
     const user = await show(askAnswerStates.answer, true);
-    expect(screen.queryByText("£412.37")).toBeNull();
+    expect(screen.queryByText(/£412\.37/)).toBeNull();
     await user.press(screen.getByRole("button", { name: ASK_COPY.sentHeading }));
     expect(screen.queryByText("£410")).toBeNull();
     // Two amounts in the answer, two in what was sent; the percent is not an amount.
-    expect(screen.getAllByText(HIDE_AMOUNTS.mask)).toHaveLength(4);
-    expect(screen.getByText("22.5%")).toBeOnTheScreen();
+    expect(screen.getAllByText(HIDE_AMOUNTS.mask, { exact: false })).toHaveLength(4);
+    expect(screen.getByText(/22\.5%/)).toBeOnTheScreen();
   });
 
   it("Ask another goes back to the questions", async () => {

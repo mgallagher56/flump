@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { AtPageWidth, styleOf } from "../../testing/pageLayout";
+import { expectStampLeavesRoom } from "../../testing/stampAtLargeText";
 import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -28,6 +29,13 @@ const formAt = (width: number | null) => (
 );
 
 describe("PensionDetails", () => {
+  it("its stamp stops growing at large text, so the heading has the room", async () => {
+    await expectStampLeavesRoom(
+      <PensionDetails {...pensionDetailsStates.owner} />,
+      "pension-details-tile",
+    );
+  });
+
   it("web's heading and sentence with the sky tile, the facts behind a closed drawer", async () => {
     await draw(pensionDetailsStates.owner);
     expect(screen.getByRole("header", { name: "Your pots" })).toBeOnTheScreen();

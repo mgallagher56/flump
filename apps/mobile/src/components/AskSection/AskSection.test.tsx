@@ -155,9 +155,9 @@ describe("AskSection", () => {
     expect(screen.getByTestId("ask-answer")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: IMPROVE })).toBeNull();
     // 412.37 has pence, so to the penny; 180 is whole pounds; 22.5 keeps its one place.
-    expect(screen.getByText("£412.37")).toBeOnTheScreen();
-    expect(screen.getByText("£180")).toBeOnTheScreen();
-    expect(screen.getByText("22.5%")).toBeOnTheScreen();
+    expect(screen.getByText(/£412\.37/)).toBeOnTheScreen();
+    expect(screen.getByText(/£180/)).toBeOnTheScreen();
+    expect(screen.getByText(/22\.5%/)).toBeOnTheScreen();
     expect(screen.getByTestId("ask-answer-footer")).toHaveTextContent(FOOTER);
     await user.press(screen.getByRole("button", { name: ASK_COPY.askAnother }));
     // The answer used one: 3 allowed, 2 used, 1 left.
@@ -169,9 +169,9 @@ describe("AskSection", () => {
   it("with Hide amounts on, an answer's amounts are the mask, heard as Hidden", async () => {
     await show(mockClient(), { hidden: true });
     await userEvent.setup().press(question(IMPROVE));
-    expect(screen.queryByText("£412.37")).toBeNull();
-    expect(screen.queryByText("£180")).toBeNull();
-    expect(screen.getAllByText(HIDE_AMOUNTS.mask)).toHaveLength(2);
+    expect(screen.queryByText(/£412\.37/)).toBeNull();
+    expect(screen.queryByText(/£180/)).toBeNull();
+    expect(screen.getAllByText(HIDE_AMOUNTS.mask, { exact: false })).toHaveLength(2);
     expect(
       screen.getByLabelText(`You have ${HIDE_AMOUNTS.spoken} left over each month.`),
     ).toBeOnTheScreen();

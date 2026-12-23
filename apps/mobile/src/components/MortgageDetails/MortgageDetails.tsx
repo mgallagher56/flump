@@ -6,6 +6,7 @@ import type { StyleProp, ViewStyle } from "react-native";
 import { factGridStyles } from "../../theme/factGrid";
 import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useLargeText } from "../../theme/useTextScale";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
 import { IconTile } from "../IconTile/IconTile";
@@ -86,6 +87,8 @@ export function MortgageDetails({
 }: MortgageDetailsProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  // At large text the stamp keeps its size, so the words have the width (as `ListRow`).
+  const largeText = useLargeText();
   const { wide } = usePageLayout();
   const grid = useMemo(() => factGridStyles(theme, 2, "4", "6"), [theme]);
   const cell = wide ? grid.cell : undefined;
@@ -100,7 +103,12 @@ export function MortgageDetails({
   return (
     <View style={styles.base} testID={testID}>
       <View style={styles.header}>
-        <IconTile name="clipboard-list" tone="teal" testID={`${testID}-tile`} />
+        <IconTile
+          name="clipboard-list"
+          tone="teal"
+          growWithText={!largeText}
+          testID={`${testID}-tile`}
+        />
         <View style={styles.headerText}>
           <Text accessibilityRole="header" textStyle="heading.sm">
             {DETAILS.title}
