@@ -18,7 +18,7 @@ appId: app.flump.mobile
 - assertVisible:
     id: "sidebar-row-home"
 - assertNotVisible:
-    id: "tab-scroll"
+    id: "tab-bar"
 - takeScreenshot: tablet-sidebar-home-${THEME}
 # Accounts from the sidebar: upright the groups stack, one under the next.
 - tapOn:

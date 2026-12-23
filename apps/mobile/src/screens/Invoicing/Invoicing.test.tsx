@@ -512,7 +512,10 @@ describe("Invoicing screen (S23 PR B2)", () => {
     ).toBeOnTheScreen();
     expect(screen.queryByTestId("invoicing-invoices-website")).toBeNull();
 
-    await user().press(screen.getByRole("radio", { name: "Invoicing settings" }));
+    // Three names share one row: the last is drawn short and read out in full.
+    const settings = screen.getByRole("radio", { name: "Invoicing settings" });
+    expect(within(settings).getByText("Settings")).toBeOnTheScreen();
+    await user().press(settings);
     expect(
       screen.getByText(
         "Set your default hourly rate, business details, VAT number, and invoice numbering.",
@@ -2390,13 +2393,13 @@ describe("Invoicing screen on a tablet (tablet plan, piece 3)", () => {
     expect(pageContentSide()).toBe(88);
   });
 
-  it("the four figures sit in one row from 840, as web's strip of four, one under another below", async () => {
+  it("the four figures sit in one row from 840, as web's strip of four, two by two below", async () => {
     await renderInvoicing(fakeApi(routesFor()));
     await screen.findByTestId("invoicing-strip");
     const hours = screen.getByTestId("invoicing-strip-unbilled-hours");
     for (const width of [839, 840, 839]) {
       await layOutScreen("invoicing", width);
-      expect(styleOf("invoicing-strip").flexDirection).toBe(width < 840 ? "column" : "row");
+      expect(styleOf("invoicing-strip").flexWrap).toBe(width < 840 ? "wrap" : undefined);
       expect(screen.getByTestId("invoicing-strip-unbilled-hours")).toBe(hours);
     }
   });

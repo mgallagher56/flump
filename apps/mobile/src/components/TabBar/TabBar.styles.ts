@@ -1,3 +1,4 @@
+import { zIndex } from "@flump/tokens/native";
 import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
@@ -8,94 +9,78 @@ export const SEAL_SIZE = 32 as const;
 export const LABEL_STYLE = "label.sm" as const;
 
 /**
- * From this text scale the icons go and only the label names the tab, as web's bar at large text
- * (phone audit P19), so the bar does not take a quarter of the screen.
+ * The most a tab's label grows with the phone's text size. Past it, or once one row is full, the
+ * label stops and holding the tab shows it at the person's own size (the preview in TabBar.tsx), as the phone's
+ * own tab bars do, so the bar keeps one row with its icons (P3, 22 December 2026).
  */
-const LABEL_ONLY_FROM = 1.5;
+const MAX_LABEL_SCALE = 1.5;
+/** The least a label is drawn at, where a very narrow window cannot hold five at the design size. */
+export const MIN_LABEL_SCALE = 0.8;
+/** How much smaller the labels step when one wraps on the device. */
+export const LABEL_SHRINK_STEP = 0.95;
 
 /**
  * Average width of a label character as a share of the font size at the selected semibold weight
  * (`fontWeight: "600"`), so every tab is estimated as if selected (any tab can be selected).
  */
 const CHARACTER_WIDTH = 0.58;
-/** The pill's padding on each side of a label beside its stamp (`spacing["1"]`); cells have 0 horizontal padding. */
-const LABEL_PADDING = 4;
-/**
- * The pill's padding on each side of a label alone, from 150% text (`spacing["2"]`): with no stamp
- * to widen it, the current tab's pill would otherwise touch its label (device check, 4 December 2026).
- */
-const LABEL_ONLY_PADDING = 8;
-/** Minimum tab target width (`sizes["control.lg"]`). */
-const MIN_TAB_WIDTH = 48;
 /** Safety margin (10%) on estimated widths until onLayout measurements arrive. */
 const SAFETY_MARGIN = 1.1;
-/** Extra pre-measurement headroom so an unmeasured bar near the proportional limit chooses scroll. */
-const PRE_MEASURE_SCROLL_HEADROOM = 1.1;
+/** The pill's padding on each side of a label (`spacing["1"]`). */
+const LABEL_PADDING = 4;
+/** Above 100% text (`spacing["2"]`): a larger label needs more to clear the pill's round ends. */
+const LARGE_LABEL_PADDING = 8;
+/** Minimum tab target width (`sizes["control.lg"]`). */
+const MIN_TAB_WIDTH = 48;
 /**
  * Per-label Android rounding and font-hinting margin (4 pt): covers Yoga's pixel snapping on
  * horizontal padding (10.5 px per side at 420 dpi) and cell edges, rounded-down onLayout widths,
  * and Android TextLayoutManager's floor(width) line-fit check.
  */
-export const LABEL_FIT_EPSILON = 4;
+const LABEL_FIT_EPSILON = 4;
 /** Unconstrained width for the hidden measuring row so labels never wrap against tablist width. */
 const MEASURE_CANVAS_WIDTH = 10_000;
+
+const FLOAT_EPSILON = 1e-6;
 
 export interface TabLayoutInput {
   readonly labels: ReadonlyArray<string>;
   /** The bar's width in points. */
   readonly width: number;
-  /** The label's font size at the current text scale. */
+  /** The label's font size at 100% text. */
   readonly fontSize: number;
+  /** The text size in force. */
   readonly textScale: number;
-  /** Measured single-line label widths from the hidden measuring row, if all labels have reported. */
+  /** Single-line label widths at 100% text from the hidden measuring row, once all have reported. */
   readonly measuredLabelWidths?: ReadonlyArray<number>;
-  /** Skip the one-row layouts: a label wrapped in one row on the device (the backstop). */
-  readonly skipOneRow?: boolean;
-}
-
-const FLOAT_EPSILON = 1e-6;
-
-/** How a row's cells share its width: equal cells, or cells in proportion to their labels. */
-export type RowCells = "equal" | "proportional";
-
-interface TabRow {
-  /** The items in this row, as indices into `labels`, in order. */
-  readonly indices: ReadonlyArray<number>;
-  readonly cells: RowCells;
 }
 
 export interface TabLayout {
-  /**
-   * `equal` and `proportional`: one row. `rows`: two rows (every tab still on screen). `scroll`:
-   * one sideways-scrolling row, only when even two rows cannot hold the labels.
-   */
-  readonly mode: "equal" | "proportional" | "rows" | "scroll";
-  readonly showIcons: boolean;
-  /** Each tab's label width plus its pill padding (at least the 48 point target). */
-  readonly labelWidths: ReadonlyArray<number>;
-  /** The fixed rows to draw (empty when scrolling). */
-  readonly rows: ReadonlyArray<TabRow>;
-  /** The pill's padding on each side of its label. */
-  readonly labelPadding: number;
+  /** Equal cells while the longest label fits one, else cells in proportion to their labels. */
+  readonly cells: "equal" | "proportional";
+  /** The multiple of the design size every label is drawn at. */
+  readonly labelScale: number;
+  /** The width each tab needs: its label, padding and rounding margin, or the 48 point target. */
+  readonly cellWidths: ReadonlyArray<number>;
 }
 
-/** Splits `count` tabs into two rows, the longer row first, then the other way round. */
-function twoRowSplits(count: number): ReadonlyArray<ReadonlyArray<ReadonlyArray<number>>> {
-  const indices = Array.from({ length: count }, (_, i) => i);
-  const firstLengths = [...new Set([Math.ceil(count / 2), Math.floor(count / 2)])].filter(
-    (n) => n > 0 && n < count,
-  );
-  return firstLengths.map((n) => [indices.slice(0, n), indices.slice(n)]);
+/** The largest scale at which these labels, each with `extra` beside it, share `width`. */
+function largestScale(labelWidths: ReadonlyArray<number>, extra: number, width: number): number {
+  const share = (growing: ReadonlyArray<number>): number => {
+    const kept = labelWidths.length - growing.length;
+    const free = width - kept * MIN_TAB_WIDTH - growing.length * extra;
+    const scale = free / growing.reduce((sum, label) => sum + label, 0);
+    // A tab whose label is short keeps the 48 point target, which leaves the others less to share.
+    const still = growing.filter((label) => label * scale + extra >= MIN_TAB_WIDTH);
+    return still.length === growing.length || still.length === 0 ? scale : share(still);
+  };
+  return share(labelWidths);
 }
 
 /**
- * Picks the bar's layout. One row while it holds every label: equal cells when the longest label
- * fits every cell, proportional cells when the summed label widths fit. Otherwise two fixed rows
- * (three over two, else two over three), each row equal or proportional by the same rule, so every
- * tab stays on screen with no hidden tab to swipe to (device check, 4 December 2026). Only when
- * a row of two still cannot hold its labels does the bar scroll sideways. Uses measured
- * single-line widths once available; before measurement, adds headroom so a bar near a limit
- * takes the safer layout.
+ * One row at every text size. The labels follow the text size up to `MAX_LABEL_SCALE` or to where
+ * the row is full, whichever is first, all at the same size. Uses measured single-line widths once
+ * available; before that, estimates with a margin.
  */
 export function tabLayout({
   labels,
@@ -103,130 +88,27 @@ export function tabLayout({
   fontSize,
   textScale,
   measuredLabelWidths,
-  skipOneRow = false,
 }: TabLayoutInput): TabLayout {
-  const showIcons = textScale < LABEL_ONLY_FROM;
-  const labelPadding = showIcons ? LABEL_PADDING : LABEL_ONLY_PADDING;
-  const hasMeasurements =
-    measuredLabelWidths !== undefined &&
-    measuredLabelWidths.length === labels.length &&
-    measuredLabelWidths.every((w) => Number.isFinite(w) && w > 0);
-  const labelWidths = hasMeasurements
-    ? measuredLabelWidths.map((w) => Math.max(MIN_TAB_WIDTH, w + labelPadding * 2))
-    : labels.map((label) =>
-        Math.max(
-          MIN_TAB_WIDTH,
-          (label.length * fontSize * CHARACTER_WIDTH + labelPadding * 2) * SAFETY_MARGIN,
-        ),
-      );
-  const fitEpsilon = hasMeasurements ? LABEL_FIT_EPSILON : 0;
-
-  /** How a row of these tabs fits the bar, or `null` when it does not. */
-  const fitRow = (indices: ReadonlyArray<number>): RowCells | null => {
-    const widths = indices.map((i) => labelWidths[i] ?? 0);
-    const longest = widths.reduce((max, w) => Math.max(max, w), 0);
-    const total = widths.reduce((sum, w) => sum + w, 0);
-    const threshold = hasMeasurements
-      ? total + indices.length * fitEpsilon
-      : Math.max(total * PRE_MEASURE_SCROLL_HEADROOM, total + indices.length * LABEL_FIT_EPSILON);
-    if (threshold - width > FLOAT_EPSILON) {
-      return null;
-    }
-    return (longest + fitEpsilon) * indices.length - width <= FLOAT_EPSILON
-      ? "equal"
-      : "proportional";
-  };
-
-  const all = labels.map((_, i) => i);
-  const single = skipOneRow ? null : fitRow(all);
-  if (single !== null) {
-    return {
-      mode: single,
-      showIcons,
-      labelWidths,
-      rows: [{ indices: all, cells: single }],
-      labelPadding,
-    };
-  }
-  for (const split of twoRowSplits(labels.length)) {
-    const rows: Array<TabRow> = [];
-    for (const indices of split) {
-      const cells = fitRow(indices);
-      if (cells === null) {
-        break;
-      }
-      rows.push({ indices, cells });
-    }
-    if (rows.length === split.length) {
-      return { mode: "rows", showIcons, labelWidths, rows, labelPadding };
-    }
-  }
-  return { mode: "scroll", showIcons, labelWidths, rows: [], labelPadding };
-}
-
-export interface OverflowCueInput {
-  readonly scroll: boolean;
-  readonly scrollX: number;
-  readonly viewportWidth: number;
-  readonly contentWidth: number;
-}
-
-/** Which edges of a scrolling tab row have hidden tabs past them. */
-interface OverflowCues {
-  readonly left: boolean;
-  readonly right: boolean;
-}
-
-export function overflowCues({
-  scroll,
-  scrollX,
-  viewportWidth,
-  contentWidth,
-}: OverflowCueInput): OverflowCues {
-  if (!scroll) {
-    return { left: false, right: false };
-  }
+  const labelWidths =
+    measuredLabelWidths ??
+    labels.map((label) => label.length * fontSize * CHARACTER_WIDTH * SAFETY_MARGIN);
+  const wanted = Math.min(textScale, MAX_LABEL_SCALE);
+  const extraFor = (padding: number) => padding * 2 + LABEL_FIT_EPSILON;
+  const roomy = largestScale(labelWidths, extraFor(LARGE_LABEL_PADDING), width);
+  const large = textScale > 1 && roomy >= 1;
+  const extra = extraFor(large ? LARGE_LABEL_PADDING : LABEL_PADDING);
+  const labelScale = large
+    ? Math.min(wanted, roomy)
+    : Math.min(wanted, 1, Math.max(MIN_LABEL_SCALE, largestScale(labelWidths, extra, width)));
+  const cellWidths = labelWidths.map((label) =>
+    Math.max(MIN_TAB_WIDTH, label * labelScale + extra),
+  );
+  const longest = Math.max(...cellWidths);
   return {
-    left: scrollX > 1,
-    right: contentWidth > 0 ? scrollX + viewportWidth < contentWidth - 1 : true,
+    cells: longest * labels.length - width <= FLOAT_EPSILON ? "equal" : "proportional",
+    labelScale,
+    cellWidths,
   };
-}
-
-export interface ScrollTargetInput {
-  readonly cellX: number;
-  readonly cellWidth: number;
-  readonly scrollX: number;
-  readonly viewportWidth: number;
-  readonly contentWidth: number;
-  readonly edgePadding: number;
-}
-
-/**
- * Scroll offset that brings the active tab clear of the bar's edges and edge fades, or `null`
- * when it is already fully visible.
- */
-export function scrollTargetForTab({
-  cellX,
-  cellWidth,
-  scrollX,
-  viewportWidth,
-  contentWidth,
-  edgePadding,
-}: ScrollTargetInput): number | null {
-  if (viewportWidth <= 0) {
-    return null;
-  }
-  const leftInset = scrollX > 1 ? edgePadding : 0;
-  const hasRightOverflow = contentWidth > 0 ? scrollX + viewportWidth < contentWidth - 1 : true;
-  const rightInset = hasRightOverflow ? edgePadding : 0;
-  const cellEnd = cellX + cellWidth;
-  if (cellX >= scrollX + leftInset && cellEnd <= scrollX + viewportWidth - rightInset) {
-    return null;
-  }
-  const effectiveContent = contentWidth > 0 ? contentWidth : cellEnd;
-  const maxScroll = Math.max(0, effectiveContent - viewportWidth);
-  const centred = cellX + cellWidth / 2 - viewportWidth / 2;
-  return Math.max(0, Math.min(centred, maxScroll));
 }
 
 export const createStyles = (theme: Theme) =>
@@ -245,30 +127,40 @@ export const createStyles = (theme: Theme) =>
     // rounds each 20% cell to whole pixels, and five rounded up overran the bar and pushed the fifth
     // tab onto a second row at the normal size (device check, 26 November 2026).
     row: { flexDirection: "row" },
-    // Two fixed rows at large text, stacked with a small gap so the pills never touch.
-    rows: { gap: theme.spacing["1"] },
-    scrollRow: { flexDirection: "row" },
     cell: { flex: 1, flexBasis: 0, alignItems: "stretch" },
-    proportionalCell: { flexGrow: 1, flexShrink: 0, alignItems: "stretch" },
-    scrollCell: { flexShrink: 0, alignItems: "stretch" },
-    fade: { position: "absolute", top: 0, bottom: 0, width: theme.spacing["6"] },
-    fadeLeft: { left: 0 },
-    fadeRight: { right: 0 },
+    proportionalCell: { flexGrow: 1, flexShrink: 1, alignItems: "stretch" },
     tab: {
       alignItems: "center",
       justifyContent: "center",
       gap: theme.spacing["1"],
       paddingHorizontal: theme.spacing["1"],
-      borderRadius: theme.radii.full,
     },
-    // A label alone (from 150% text): more room either side, so the current pill clears its label.
-    tabLabelOnly: { paddingHorizontal: theme.spacing["2"] },
     // The current tab: web's `primary.subtle` pill with `primary` text, a shape as well as a colour,
     // raised with the nav pill's lit rim, primary edge and drop (spec 2.11, shared with the top bar),
     // and lit from the top by `gradients.tabCurrent` (TokenGradient, in TabBar.tsx).
     selected: { backgroundColor: theme.colors["primary.subtle"], boxShadow: theme.shadows.navPill },
     label: { color: theme.colors["text.secondary"], fontWeight: "600", textAlign: "center" },
     labelSelected: { color: theme.colors.primary },
+    // The held tab's label at the person's own text size, centred over the bar and the page.
+    previewArea: {
+      position: "absolute",
+      bottom: "100%",
+      left: theme.spacing["4"],
+      right: theme.spacing["4"],
+      alignItems: "center",
+      paddingBottom: theme.spacing["4"],
+      zIndex: zIndex.overlay,
+    },
+    preview: {
+      alignItems: "center",
+      gap: theme.spacing["2"],
+      paddingVertical: theme.spacing["4"],
+      paddingHorizontal: theme.spacing["6"],
+      borderRadius: theme.radii.lg,
+      backgroundColor: theme.colors["surface.card"],
+      boxShadow: theme.shadows.depth,
+    },
+    previewLabel: { textAlign: "center" },
     // Hidden measuring column: absolutely placed with an unconstrained width so each label
     // reports its natural single-line width via onLayout and onTextLayout without wrapping.
     measureRow: {

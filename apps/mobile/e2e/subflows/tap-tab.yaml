@@ -1,19 +1,6 @@
-# Taps the tab whose test id is in TAB (for example tab-more). At large text the tab bar stacks its
-# labels in two fixed rows, so every tab shows at once; only at the two largest iOS accessibility
-# sizes (or smaller on the narrowest phones) is it a sideways-scrolling row of labels (phone audit
-# P19), where a tab can sit past the bar's edge: then the bar is swiped left, at most four times,
-# until the tab shows. Otherwise nothing is swiped. Maestro's own scrollUntilVisible swipes the page, not the bar.
+# Taps the tab whose test id is in TAB (for example tab-more). The bar is one row at every text size,
+# so every tab shows at once.
 appId: app.flump.mobile
 ---
-- repeat:
-    while:
-      notVisible:
-        id: ${TAB}
-    times: 4
-    commands:
-      - swipe:
-          from:
-            id: "tab-scroll"
-          direction: LEFT
 - tapOn:
     id: ${TAB}

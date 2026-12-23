@@ -325,6 +325,8 @@ A domain's icon sits on an `IconTile`, drawn as a stamp: a round paper seal, a p
 
 **The phone bottom bar.** Each item's icon is a plain 22px glyph in the item's text colour, with no stamp, ring or shadow (owner answer 4B, 21 Dec 2026). The current page's icon and label are `primary`, and a flat `primary.subtle` pill (56 by 30px, fully rounded) sits behind the icon only, never behind the label. Items are at least 56px tall with 4px between icon and label; the bar has 8px above the items and 10px below.
 
+The phone app's bar stays one row with its icons at every text size. Its labels grow to 150%, or to where the row is full, all at one size; past that, holding a tab shows its icon and label at the person's own size on a card above the bar, until they let go (owner, 23 Dec 2026). No other text in the app has a limit.
+
 ### 7.2 The small stamp (inline icons)
 
 `Icon` with `stamp="small"`: a paper disc with no ring round an inline glyph. The disc is 3px wider than the glyph on each side (a 16px glyph in a 22px disc), in `material.stamp.paper` lit by `material.stamp.highlight`, with the `edge` rim and a faint `shade`; the glyph keeps its colour (`currentColor`) at stroke 2.2.

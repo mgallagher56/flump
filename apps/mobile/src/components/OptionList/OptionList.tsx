@@ -12,6 +12,8 @@ import { createStyles } from "./OptionList.styles";
 interface Option<T extends string> {
   readonly value: T;
   readonly label: string;
+  /** Drawn in place of `label` where the options share a row; `label` is still what is read out. */
+  readonly shortLabel?: string;
 }
 
 export interface OptionListProps<T extends string> {
@@ -104,6 +106,7 @@ export function OptionList<T extends string>({
               android_ripple={{ color: theme.colors["surface.subtle"] }}
               style={({ pressed }) => [
                 segmented ? styles.segment : styles.option,
+                segmented && options.length > 2 ? styles.segmentOfMany : null,
                 segmented && chosen ? styles.segmentChosen : null,
                 pressedStyle(pressed, Platform.OS),
               ]}
@@ -131,7 +134,7 @@ export function OptionList<T extends string>({
                 style={segmented ? styles.segmentLabel : styles.label}
                 color={disabled ? "muted" : segmented && !chosen ? "muted" : "primary"}
               >
-                {option.label}
+                {option.shortLabel ?? option.label}
               </Text>
             </Pressable>
           );

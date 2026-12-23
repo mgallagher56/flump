@@ -1,11 +1,9 @@
-import { dark, light } from "@flump/tokens/native";
-import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import { dark, light, radii } from "@flump/tokens/native";
+import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { BottomTabBarHeightCallbackContext } from "expo-router/build/react-navigation/bottom-tabs/utils/BottomTabBarHeightCallbackContext";
-import { Profiler } from "react";
-import { Dimensions, ScrollView, StyleSheet } from "react-native";
+import { Dimensions, StyleSheet } from "react-native";
 import type { TextStyle, ViewStyle } from "react-native";
 import { stringProp } from "../../testing/hostTree";
-import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { TabBar } from "./TabBar";
 import { ACCOUNTS_BAR, tabBarStates } from "./TabBar.states";
@@ -13,12 +11,10 @@ import { ACCOUNTS_BAR, tabBarStates } from "./TabBar.states";
 /**
  * The bar these layout tests measure: Home, Accounts, Budget, Income, More, with Accounts picked (the
  * app's default bar is Home, Budget, Income, Savings, More since 12 Dec 2026). The layout depends
- * only on the labels. Pay became Income on 20 Dec 2026 (owner): where a test stands for a real
- * device, Income is measured at about Budget's width (the same six letters); tests of the layout
- * rules alone keep their earlier measured widths.
+ * only on the labels.
  */
 const TABS = ACCOUNTS_BAR;
-import { LABEL_FIT_EPSILON, overflowCues, scrollTargetForTab, tabLayout } from "./TabBar.styles";
+import { tabLayout } from "./TabBar.styles";
 
 const flat = <T,>(style: unknown) => (StyleSheet.flatten(style as ViewStyle) ?? {}) as T;
 
@@ -32,8 +28,19 @@ async function renderBar(activeKey = "home", scheme: "light" | "dark" = "light",
   return onSelect;
 }
 
-/** The largest iOS text size (accessibility extra extra extra large): even two rows cannot hold it at 320 points. */
+/** The largest iOS text size (accessibility extra extra extra large). */
 const LARGEST = 3.571;
+
+/** Each label's width at 100% text on a device (semibold, 12 points). */
+const AT_100 = { home: 31.73, accounts: 49.5, budget: 37.2, taxAndPay: 39.8, more: 27.2 };
+
+function Bar({ textScale = 1 }: { textScale?: number }) {
+  return (
+    <ThemeProvider scheme="light" textScale={textScale}>
+      <TabBar items={TABS} activeKey="home" onSelect={() => {}} />
+    </ThemeProvider>
+  );
+}
 
 /** React Native's Jest window is 750 wide at a font scale of 2; a 320 point phone at 100% here. */
 const phone = (fontScale = 1, width = 320) =>
@@ -95,14 +102,11 @@ const brush = (hex: string) => ({
   payload: (0xff_00_00_00 | Number.parseInt(hex.slice(1), 16)) >>> 0,
 });
 
-// The first render of both icon and scroll variants loads React Native's Svg and ScrollView
-// modules, which on a cold Jest cache took several seconds inside the test body. Warming both
-// once here keeps every test under its 5 s budget.
+// The first render loads React Native's Svg modules, which on a cold Jest cache took several
+// seconds inside the test body. Warming them once here keeps every test under its 5 s budget.
 beforeAll(async () => {
   phone(1, 320);
   await renderBar("home", "light", 1);
-  await renderBar("home", "light", 2);
-  await renderBar("home", "light", LARGEST);
   screen.unmount();
   jest.restoreAllMocks();
 }, 30_000);
@@ -267,573 +271,179 @@ describe("TabBar", () => {
     expect(screen.queryAllByTestId(/^tab-.+-icon$/)).toHaveLength(0);
   });
 
-  it("shows an icon on every tab at the normal size, and none at 200% text", async () => {
-    await renderBar("home", "light", 1);
-    expect(svgs()).toHaveLength(5);
+  it("keeps every icon, at its own size, at 200% text (the gallery's preview or the phone's)", async () => {
     await renderBar("home", "light", 2);
-    expect(svgs()).toHaveLength(0);
-    expect(screen.getAllByRole("tab").map((tab) => stringProp(tab, "testID"))).toHaveLength(5);
-  });
-
-  it("follows the phone's own text size: at 200% the icons go", async () => {
+    expect(svgs()).toHaveLength(5);
     phone(2);
     await renderBar("home", "light", 1);
-    expect(screen.queryAllByTestId(/^tab-.+-icon$/, { includeHiddenElements: true })).toHaveLength(
-      0,
-    );
+    expect(svgs()).toHaveLength(5);
+    for (const icon of svgs()) {
+      expect(flat<ViewStyle>(icon.props.style)).toMatchObject({ width: 32, height: 32 });
+    }
   });
 
-  it.each([360, 393, 412])(
-    "at %i points and the normal size, the five tabs share one row that cannot wrap",
-    async (width) => {
-      phone(1, width);
+  it.each([
+    [320, 1],
+    [390, 1],
+    [320, 2],
+    [390, 2],
+    [320, LARGEST],
+    [430, LARGEST],
+  ])(
+    "at %i points and %f text the five tabs share one row that cannot wrap",
+    async (width, scale) => {
+      phone(scale, width);
       await renderBar();
       const [only, ...more] = rows();
       expect(more).toEqual([]);
       expect(only?.tabs).toHaveLength(5);
-      // Equal flex cells in a row that does not wrap: no percentage width for Android to round up.
       expect(only?.style.flexWrap).toBeUndefined();
       for (const cellView of screen.getAllByTestId(/^tab-cell-/)) {
-        const cell = flat<ViewStyle>(cellView.props.style);
-        expect(cell).toMatchObject({ flex: 1, flexBasis: 0 });
-        expect(cell.width).toBeUndefined();
+        // No percentage width for Android to round up onto a second row.
+        expect(flat<ViewStyle>(cellView.props.style).width).toBeUndefined();
       }
     },
   );
 
-  it("at 200% text on a narrow phone (320 points), stacks the tabs in two fixed rows so every tab stays on screen", async () => {
-    // Before measurement (P = 8 label-only padding): [78.848, 140.096, 109.472, 109.472, 78.848].
-    // One row: 516.736 * 1.1 > 312. Three over two: 328.416 * 1.1 > 312. Two over three: Budget,
-    // Income and More need 297.792 * 1.1 > 312, so the safe estimate scrolls until the labels are
-    // measured.
+  it("draws the labels as large as the row holds: past the phone's setting they are limited, not cut off", async () => {
+    phone(2, 390);
+    await renderBar();
+    await measureLabels(AT_100);
+    // 382 less five tabs' 20 points of padding and margin, over the labels' 185.4 points.
+    const scale = (382 - 100) / 185.4;
+    expect(scale).toBeGreaterThan(1.5);
+    for (const { label } of TABS) {
+      const text = screen.getByText(label);
+      expect(text.props.maxFontSizeMultiplier).toBe(1.5);
+      expect(text.props.numberOfLines).toBeUndefined();
+    }
+    phone(2, 320);
+    await renderBar("budget");
+    await measureLabels(AT_100);
+    const limit: unknown = screen.getByText("Budget").props.maxFontSizeMultiplier;
+    expect(limit).toBeGreaterThan(1);
+    expect(limit).toBeLessThan(1.5);
+  });
+
+  it("the pill's ends are fully round until a label nearly fills it", async () => {
+    const radius = () =>
+      flat<ViewStyle>(screen.getByRole("tab", { name: "Home" }).props.style).borderRadius;
+    phone(1, 390);
+    await renderBar();
+    await measureLabels(AT_100);
+    expect(radius()).toBe(radii.full);
+    phone(2, 390);
+    await renderBar();
+    await measureLabels(AT_100);
+    expect(radius()).toBe(radii.xl);
+  });
+
+  it("limits the gallery's preview the same way, on the size it draws itself", async () => {
+    phone(1, 390);
+    await renderBar("home", "light", 2);
+    await measureLabels(AT_100);
+    const home = screen.getByText("Home");
+    expect(home.props.allowFontScaling).toBe(false);
+    expect(flat<TextStyle>(home.props.style).fontSize).toBe(18);
+  });
+
+  it("a label that wraps on the device steps every label smaller, and a new text size starts again", async () => {
+    phone(2, 390);
+    const view = await render(<Bar />);
+    await measureLabels(AT_100);
+    const limit = (): unknown => screen.getByText("More").props.maxFontSizeMultiplier;
+    expect(limit()).toBe(1.5);
+    await wrapHome(24);
+    expect(limit()).toBeCloseTo(1.425);
+    await view.rerender(<Bar textScale={1.4} />);
+    await measureLabels(AT_100);
+    expect(flat<TextStyle>(screen.getByText("More").props.style).fontSize).toBeCloseTo(12 * 1.4);
+  });
+
+  it("measures the labels at 100% text, unconstrained, taking the wider of the two reports", async () => {
     phone(2, 320);
     await renderBar();
-    expect(rows().map((row) => row.tabs)).toEqual([
-      ["tab-home", "tab-accounts", "tab-budget", "tab-taxAndPay", "tab-more"],
-    ]);
-    expect(screen.getByTestId("tab-scroll").props.horizontal).toBe(true);
-    // Device widths at 2x (Pixel, 320 dp; Income estimated at about Budget's) + 16 padding:
-    // [79.5, 115, 90.4, 88, 70.4]. Three over two
-    // fits (284.9 + 3 * 4 = 296.9 <= 312): the first row by label width, the second equal.
-    await measureLabels({ home: 63.5, accounts: 99, budget: 74.4, taxAndPay: 72, more: 54.4 });
-    expect(rows().map((row) => row.tabs)).toEqual([
-      ["tab-home", "tab-accounts", "tab-budget"],
-      ["tab-taxAndPay", "tab-more"],
-    ]);
-    expect(screen.queryByTestId("tab-scroll")).toBeNull();
-    expect(screen.queryAllByTestId(/^tab-.+-icon$/, { includeHiddenElements: true })).toHaveLength(
-      0,
-    );
-    for (const tab of screen.getAllByRole("tab")) {
-      // A label alone gets 8 points either side, so the current pill clears it.
-      expect(flat<ViewStyle>(tab.props.style)).toMatchObject({
-        minHeight: 48,
-        minWidth: 48,
-        paddingHorizontal: 8,
-      });
-    }
-    for (const item of TABS) {
-      expect(screen.getByText(item.label).props.allowFontScaling).not.toBe(false);
-      expect(screen.getByText(item.label).props.numberOfLines).toBeUndefined();
-    }
-    // No edge fades: nothing is past an edge.
-    await fireEvent(screen.getByTestId("tab-bar"), "layout", {
-      nativeEvent: { layout: { width: 312, height: 104 } },
-    });
-    expect(screen.queryByTestId("tab-fade-right", { includeHiddenElements: true })).toBeNull();
-    expect(screen.queryByTestId("tab-fade-left", { includeHiddenElements: true })).toBeNull();
-
-    expect(cellStyleOf("accounts")).toMatchObject({
-      flexBasis: 99 + 16 + 4,
-      flexGrow: 1,
-      flexShrink: 0,
-    });
-    expect(cellStyleOf("more")).toMatchObject({ flex: 1, flexBasis: 0 });
-  });
-
-  it("at the largest iOS text size on a small phone (320 points), scrolls horizontally with content-sized cells, an overflow cue and 48 point targets", async () => {
-    // At 3.571x a row of two (Home 126.958 + Accounts 236.317) is already wider than 312: scroll.
-    phone(LARGEST, 320);
-    await renderBar();
-    expect(rows().map((row) => row.tabs)).toEqual([
-      ["tab-home", "tab-accounts", "tab-budget", "tab-taxAndPay", "tab-more"],
-    ]);
-    expect(screen.queryAllByTestId(/^tab-.+-icon$/, { includeHiddenElements: true })).toHaveLength(
-      0,
-    );
-    const scroller = screen.getByTestId("tab-scroll");
-    expect(scroller.props.horizontal).toBe(true);
-    for (const cellView of screen.getAllByTestId(/^tab-cell-/)) {
-      const cell = flat<ViewStyle>(cellView.props.style);
-      expect(cell.flex).toBeUndefined();
-      expect(cell.flexGrow).toBeUndefined();
-      expect(cell.flexShrink).toBe(0);
-    }
-    for (const tab of screen.getAllByRole("tab")) {
-      expect(flat<ViewStyle>(tab.props.style)).toMatchObject({ minHeight: 48, minWidth: 48 });
-    }
-    for (const item of TABS) {
-      expect(screen.getByText(item.label).props.allowFontScaling).not.toBe(false);
-    }
-    // Right overflow fade shown once tab-bar has a measured height; no left fade at scroll x = 0.
-    await fireEvent(screen.getByTestId("tab-bar"), "layout", {
-      nativeEvent: { layout: { width: 312, height: 48 } },
-    });
-    const rightFade = screen.getByTestId("tab-fade-right", { includeHiddenElements: true });
-    expect(rightFade.props.pointerEvents).toBe("none");
-    expect(screen.queryByTestId("tab-fade-left", { includeHiddenElements: true })).toBeNull();
-    await fireEvent(scroller, "contentSizeChange", 370, 48);
-    await fireEvent(scroller, "scroll", { nativeEvent: { contentOffset: { x: 20 } } });
     expect(
-      screen.getByTestId("tab-fade-left", { includeHiddenElements: true }).props.pointerEvents,
-    ).toBe("none");
-    expect(
-      screen.getByTestId("tab-fade-right", { includeHiddenElements: true }).props.pointerEvents,
-    ).toBe("none");
-
-    await fireEvent(scroller, "scroll", { nativeEvent: { contentOffset: { x: 58 } } });
-    expect(screen.getByTestId("tab-fade-left", { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.queryByTestId("tab-fade-right", { includeHiddenElements: true })).toBeNull();
-  });
-
-  it("at 200% text on a wider phone (480 points), keeps two rows until measured, then one row with proportional cells", async () => {
-    // Before measurement: one row needs 470.8 * 1.1 = 517.88 > 472, so two rows (three over two).
-    phone(2, 480);
-    await renderBar();
-    expect(rows().map((row) => row.tabs)).toEqual([
-      ["tab-home", "tab-accounts", "tab-budget"],
-      ["tab-taxAndPay", "tab-more"],
-    ]);
-    // Measured + 16: [79.5, 115, 90.4, 55.2, 70.4], sum 410.5 + 5 * 4 = 430.5 <= 472, and
-    // (115 + 4) * 5 = 595 > 472, so one row with cells by label width.
-    const measured = [63.5, 99, 74.4, 39.2, 54.4] as const;
-    await measureLabels({ home: 63.5, accounts: 99, budget: 74.4, taxAndPay: 39.2, more: 54.4 });
-    const [only, ...more] = rows();
-    expect(more).toEqual([]);
-    expect(only?.tabs).toHaveLength(5);
-    expect(screen.queryByTestId("tab-scroll")).toBeNull();
-    const cells = screen.getAllByTestId(/^tab-cell-/);
-    const totalBasis = cells.reduce(
-      (sum, cellView) => sum + ((flat<ViewStyle>(cellView.props.style).flexBasis as number) ?? 0),
-      0,
-    );
-    const slackPerCell = (472 - totalBasis) / cells.length;
-    cells.forEach((cellView, index) => {
-      const cell = flat<ViewStyle>(cellView.props.style);
-      const label = measured[index] ?? 0;
-      expect(cell.flex).toBeUndefined();
-      expect(cell.width).toBeUndefined();
-      expect(cell.flexBasis).toBeCloseTo(Math.max(48, label + 16) + 4, 5);
-      expect(cell.flexGrow).toBe(1);
-      expect(cell.flexShrink).toBe(0);
-      expect((cell.flexBasis as number) + slackPerCell).toBeGreaterThanOrEqual(label + 16 + 4);
+      flat<ViewStyle>(
+        screen.getByTestId("tab-measure-row", { includeHiddenElements: true }).props.style,
+      ),
+    ).toMatchObject({ position: "absolute", width: 10_000, opacity: 0 });
+    const home = screen.getByTestId("tab-measure-home", { includeHiddenElements: true });
+    expect(home.props.maxFontSizeMultiplier).toBe(1);
+    await measureLabels(AT_100);
+    const before = cellStyleOf("home").flexBasis as number;
+    await fireEvent(home, "textLayout", {
+      nativeEvent: { lines: [{ text: "Home", width: 60, height: 17 }] },
     });
+    expect(cellStyleOf("home").flexBasis as number).toBeGreaterThan(before);
   });
 
-  it("switches from one row to two rows when measured widths push the sum over the bar width", async () => {
-    // At 2x on a 590pt phone (tablist 582pt): estimate 568.41 <= 582, one proportional row;
-    // measured + 16 = [132, 140, 108, 108, 80] sum 568 + 20 = 588 > 582 -> two rows.
-    phone(2, 590);
-    await renderBar("home", "light", 2);
-    expect(rows()).toHaveLength(1);
+  describe("holding a tab", () => {
+    const preview = () => screen.queryByTestId("tab-preview", { includeHiddenElements: true });
+    const press = async (name: string, event: "pressIn" | "pressOut") => {
+      await fireEvent(screen.getByRole("tab", { name }), event);
+    };
 
-    await measureLabels({ home: 116, accounts: 124, budget: 92, taxAndPay: 92, more: 64 });
-    expect(rows().map((row) => row.tabs)).toEqual([
-      ["tab-home", "tab-accounts", "tab-budget"],
-      ["tab-taxAndPay", "tab-more"],
-    ]);
-    expect(screen.queryByTestId("tab-scroll")).toBeNull();
-  });
-
-  it("starts in two rows near the one-row limit before measurement, then one proportional row when measured widths fit", async () => {
-    // At 2x on a 500pt phone (tablist 492pt): estimate 517.88 > 492 -> two rows first.
-    phone(2, 500);
-    await renderBar("home", "light", 2);
-    expect(rows()).toHaveLength(2);
-
-    // Measured + 16 = [78, 130, 100, 58, 78], sum 444 + 20 = 464 <= 492 -> one proportional row.
-    await measureLabels({ home: 62, accounts: 114, budget: 84, taxAndPay: 42, more: 62 });
-    expect(rows()).toHaveLength(1);
-    const expectedBasis = [82, 134, 104, 62, 82] as const;
-    screen.getAllByTestId(/^tab-cell-/).forEach((cellView, index) => {
-      const cell = flat<ViewStyle>(cellView.props.style);
-      expect(cell.flexBasis).toBe(expectedBasis[index]);
-      expect(cell.flexGrow).toBe(1);
-      expect(cell.flexShrink).toBe(0);
-    });
-  });
-
-  it("discards stale measurements and re-measures when font scale changes", async () => {
-    phone(1, 440);
-    const view = await render(
-      <ThemeProvider scheme="light" textScale={1}>
-        <TabBar items={TABS} activeKey="home" onSelect={jest.fn()} />
-      </ThemeProvider>,
-    );
-    const measureRow = screen.getByTestId("tab-measure-row", { includeHiddenElements: true });
-    expect(measureRow.props.pointerEvents).toBe("none");
-    expect(measureRow.props.accessibilityElementsHidden).toBe(true);
-    expect(measureRow.props.importantForAccessibility).toBe("no-hide-descendants");
-    expect(flat<ViewStyle>(measureRow.props.style)).toMatchObject({
-      position: "absolute",
-      opacity: 0,
+    beforeEach(() => {
+      jest.useFakeTimers();
     });
 
-    // At 1x: cells [48, 70, 54, 48, 48], 70 * 5 = 350 <= 432 -> equal.
-    await measureLabels({ home: 36, accounts: 62, budget: 46, taxAndPay: 26, more: 36 });
-    for (const cellView of screen.getAllByTestId(/^tab-cell-/)) {
-      expect(flat<ViewStyle>(cellView.props.style)).toMatchObject({ flex: 1, flexBasis: 0 });
-    }
-
-    // Switching to 2x discards 1x widths, so before measurement the bar takes two rows (517.88 > 432).
-    phone(2, 440);
-    await view.rerender(
-      <ThemeProvider scheme="light" textScale={2}>
-        <TabBar items={TABS} activeKey="home" onSelect={jest.fn()} />
-      </ThemeProvider>,
-    );
-    expect(rows()).toHaveLength(2);
-
-    // New 2x measurements + 16 = [72, 116, 92, 52, 68], sum 400 + 20 = 420 <= 432 -> one row.
-    await measureLabels({ home: 56, accounts: 100, budget: 76, taxAndPay: 36, more: 52 });
-    expect(rows()).toHaveLength(1);
-    const expectedBasis = [76, 120, 96, 56, 72] as const;
-    screen.getAllByTestId(/^tab-cell-/).forEach((cellView, index) => {
-      const cell = flat<ViewStyle>(cellView.props.style);
-      expect(cell.flexBasis).toBe(expectedBasis[index]);
-      expect(cell.flexGrow).toBe(1);
-      expect(cell.flexShrink).toBe(0);
-    });
-  });
-
-  it("at the one-row boundary width, gives each proportional cell flexBasis = label width + padding + 4 and flexGrow 1", async () => {
-    // Measured [66, 126, 94, 48, 66] + 16 = [82, 142, 110, 64, 82], sum 480; boundary 480 + 5 * 4 =
-    // 500 (phone width 508 minus 8pt bar padding).
-    phone(2, 508);
-    await renderBar("home", "light", 2);
-    await measureLabels({ home: 66, accounts: 126, budget: 94, taxAndPay: 48, more: 66 });
-    expect(rows()).toHaveLength(1);
-    expect(screen.queryByTestId("tab-scroll")).toBeNull();
-
-    const expectedFlexBasis = [86, 146, 114, 68, 86] as const;
-    screen.getAllByTestId(/^tab-cell-/).forEach((cellView, index) => {
-      const cell = flat<ViewStyle>(cellView.props.style);
-      expect(cell.flex).toBeUndefined();
-      expect(cell.width).toBeUndefined();
-      expect(cell.flexBasis).toBe(expectedFlexBasis[index]);
-      expect(cell.flexGrow).toBe(1);
-      expect(cell.flexShrink).toBe(0);
-    });
-  });
-
-  // iOS accessibility text sizes (React Native's iOS multipliers for the five accessibility
-  // categories) and Android's largest font scale. Where two rows hold the labels every tab stays on
-  // screen (device check, 4 December 2026); beyond that the scrolling row of P19 engages. Either
-  // way every tab stays in the tablist in web's order with its 48 point target and no label is
-  // clipped (coordinator, 2 December 2026).
-  // Device label widths at 2x (Pixel), scaled with the text for the other sizes. The two narrowest
-  // cases scroll on the safe estimate until the labels are measured (Income, 20 Dec 2026).
-  const PIXEL_2X = { home: 63.5, accounts: 99, budget: 74.4, taxAndPay: 72, more: 54.4 };
-  const measuredAt = (scale: number) =>
-    Object.fromEntries(Object.entries(PIXEL_2X).map(([key, w]) => [key, (w * scale) / 2]));
-  describe.each([
-    ["iOS accessibility medium", 1.786, 402, false],
-    ["iOS accessibility large", 2.143, 402, false],
-    ["iOS accessibility extra large", 2.643, 402, true],
-    ["Android font scale 2.0", 2, 411, false],
-    ["Android font scale 2.0, small phone", 2, 320, true],
-  ])("at %s (%sx, %i points)", (_name, scale, width, scrollsUntilMeasured) => {
-    it("shows all five labelled tabs in two fixed rows, each with its 48 point target", async () => {
-      phone(scale, width);
-      await renderBar("home", "light", scale);
-      expect(screen.queryByTestId("tab-scroll") !== null).toBe(scrollsUntilMeasured);
-      if (!scrollsUntilMeasured) {
-        // Two rows from the first frame, on the safe estimate alone.
-        expect(rows()).toHaveLength(2);
+    it("at 200% text shows its icon and label at the full size after half a second, until let go", async () => {
+      phone(2, 390);
+      await renderBar();
+      await press("Budget", "pressIn");
+      await act(() => jest.advanceTimersByTime(499));
+      expect(preview()).toBeNull();
+      await act(() => jest.advanceTimersByTime(1));
+      const panel = preview();
+      if (!panel) {
+        throw new Error("expected the preview");
       }
-      await measureLabels(measuredAt(scale));
-      expect(screen.queryByTestId("tab-scroll")).toBeNull();
-      const shown = rows();
-      expect(shown).toHaveLength(2);
-      expect(shown.flatMap((row) => row.tabs)).toEqual([
-        "tab-home",
-        "tab-accounts",
-        "tab-budget",
-        "tab-taxAndPay",
-        "tab-more",
-      ]);
-      for (const tab of screen.getAllByRole("tab")) {
-        expect(flat<ViewStyle>(tab.props.style)).toMatchObject({ minHeight: 48, minWidth: 48 });
-      }
-      for (const item of TABS) {
-        expect(screen.getByRole("tab", { name: item.label })).toBeOnTheScreen();
-        expect(screen.getByText(item.label).props.numberOfLines).toBeUndefined();
-      }
-      // P19: from 150% text the label alone names the tab.
-      expect(
-        screen.queryAllByTestId(/^tab-.+-icon$/, { includeHiddenElements: true }),
-      ).toHaveLength(0);
+      expect(panel.props.pointerEvents).toBe("none");
+      // The tab already has its name for a screen reader.
+      expect(panel.props.accessibilityElementsHidden).toBe(true);
+      const label = within(panel).getByText("Budget", { includeHiddenElements: true });
+      expect(label.props.maxFontSizeMultiplier).toBeUndefined();
+      await press("Budget", "pressOut");
+      expect(preview()).toBeNull();
+    });
+
+    it("a tap shows no preview, and a hold let go on the tab still opens it", async () => {
+      phone(2, 390);
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      const onSelect = await renderBar();
+      await user.press(screen.getByRole("tab", { name: "Budget" }));
+      await act(() => jest.advanceTimersByTime(1000));
+      expect(preview()).toBeNull();
+      await user.longPress(screen.getByRole("tab", { name: "Income" }), { duration: 800 });
+      expect(preview()).toBeNull();
+      expect(onSelect.mock.calls).toEqual([["budget"], ["taxAndPay"]]);
+    });
+
+    it("shows none where the labels already follow the text size", async () => {
+      phone(1.3, 430);
+      await renderBar();
+      await measureLabels(AT_100);
+      await press("Budget", "pressIn");
+      await act(() => jest.advanceTimersByTime(1000));
+      expect(preview()).toBeNull();
     });
   });
 
-  describe.each([
-    ["iOS accessibility extra extra large", 3.143, 402],
-    ["iOS accessibility extra extra extra large", LARGEST, 402],
-    ["iOS accessibility extra extra extra large, small phone", LARGEST, 320],
-  ])("at %s (%sx, %i points)", (_name, scale, width) => {
-    it("scrolls one row of all five labelled tabs, each with its 48 point target", async () => {
-      phone(scale, width);
-      await renderBar("home", "light", scale);
-      expect(screen.getByTestId("tab-scroll").props.horizontal).toBe(true);
-      expect(rows().map((row) => row.tabs)).toEqual([
-        ["tab-home", "tab-accounts", "tab-budget", "tab-taxAndPay", "tab-more"],
-      ]);
-      for (const tab of screen.getAllByRole("tab")) {
-        expect(flat<ViewStyle>(tab.props.style)).toMatchObject({ minHeight: 48, minWidth: 48 });
-      }
-      for (const item of TABS) {
-        expect(screen.getByRole("tab", { name: item.label })).toBeOnTheScreen();
-        expect(screen.getByText(item.label).props.numberOfLines).toBeUndefined();
-      }
-      expect(
-        screen.queryAllByTestId(/^tab-.+-icon$/, { includeHiddenElements: true }),
-      ).toHaveLength(0);
-    });
-
-    it("brings More into view when it is the current tab", async () => {
-      phone(scale, width);
-      const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
+  it.each(Object.entries(tabBarStates))(
+    "%s keeps its labelled tabs at 200%% text",
+    async (_name, props) => {
+      phone(2, 320);
       await render(
-        <ThemeProvider scheme="light" textScale={scale}>
-          <TabBar items={TABS} activeKey="more" onSelect={jest.fn()} />
+        <ThemeProvider scheme="light">
+          <TabBar {...props} />
         </ThemeProvider>,
       );
-      const viewport = width - 8;
-      await fireEvent(screen.getByTestId("tab-bar"), "layout", {
-        nativeEvent: { layout: { width: viewport } },
-      });
-      // A row about twice the viewport, More as its last cell.
-      const content = viewport * 2;
-      await fireEvent(screen.getByTestId("tab-scroll"), "contentSizeChange", content, 48);
-      await fireEvent(screen.getByTestId("tab-cell-more"), "layout", {
-        nativeEvent: { layout: { x: content - 90, width: 90 } },
-      });
-      // More's cell ends at the row's end, so the bar scrolls to its furthest: content - viewport.
-      expect(scrollTo).toHaveBeenCalledWith({ x: content - viewport, animated: false });
-    });
-  });
-  it("when scrolling, scrolls the active tab into view on mount and when activeKey changes", async () => {
-    phone(LARGEST, 320);
-    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
-    scrollTo.mockClear();
-    const onSelect = jest.fn();
-    const view = await render(
-      <ThemeProvider scheme="light" textScale={LARGEST}>
-        <TabBar items={TABS} activeKey="more" onSelect={onSelect} />
-      </ThemeProvider>,
-    );
-    await fireEvent(screen.getByTestId("tab-bar"), "layout", {
-      nativeEvent: { layout: { width: 312 } },
-    });
-    await fireEvent(screen.getByTestId("tab-scroll"), "contentSizeChange", 370, 48);
-    await fireEvent(screen.getByTestId("tab-cell-more"), "layout", {
-      nativeEvent: { layout: { x: 310, width: 60 } },
-    });
-    // maxScroll = 370 - 312 = 58; "more" is past the right edge so it scrolls to 58.
-    expect(scrollTo).toHaveBeenCalledWith({ x: 58, animated: false });
-
-    scrollTo.mockClear();
-    await fireEvent(screen.getByTestId("tab-scroll"), "scroll", {
-      nativeEvent: { contentOffset: { x: 58 } },
-    });
-    await fireEvent(screen.getByTestId("tab-cell-home"), "layout", {
-      nativeEvent: { layout: { x: 0, width: 60 } },
-    });
-    await view.rerender(
-      <ThemeProvider scheme="light" textScale={LARGEST}>
-        <TabBar items={TABS} activeKey="home" onSelect={onSelect} />
-      </ThemeProvider>,
-    );
-    // "home" at x = 0 is off the left edge while scrolled to 58; switching to it scrolls back to 0.
-    expect(scrollTo).toHaveBeenCalledWith({ x: 0, animated: false });
-  });
-
-  it("does not re-render on scroll frames while overflow cues stay unchanged", async () => {
-    phone(LARGEST, 320);
-    const onRender = jest.fn();
-    await render(
-      <ThemeProvider scheme="light" textScale={LARGEST}>
-        <Profiler id="tab-bar" onRender={onRender}>
-          <TabBar items={TABS} activeKey="home" onSelect={jest.fn()} />
-        </Profiler>
-      </ThemeProvider>,
-    );
-    const scroller = screen.getByTestId("tab-scroll");
-    await fireEvent(screen.getByTestId("tab-bar"), "layout", {
-      nativeEvent: { layout: { width: 312, height: 48 } },
-    });
-    await fireEvent(scroller, "contentSizeChange", 370, 48);
-    await fireEvent(scroller, "scroll", { nativeEvent: { contentOffset: { x: 20 } } });
-    expect(screen.getByTestId("tab-fade-left", { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.getByTestId("tab-fade-right", { includeHiddenElements: true })).toBeTruthy();
-
-    onRender.mockClear();
-    await fireEvent(scroller, "scroll", { nativeEvent: { contentOffset: { x: 25 } } });
-    await fireEvent(scroller, "scroll", { nativeEvent: { contentOffset: { x: 30 } } });
-    await fireEvent(scroller, "scroll", { nativeEvent: { contentOffset: { x: 35 } } });
-    expect(onRender).not.toHaveBeenCalled();
-
-    await fireEvent(scroller, "scroll", { nativeEvent: { contentOffset: { x: 58 } } });
-    expect(onRender).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId("tab-fade-left", { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.queryByTestId("tab-fade-right", { includeHiddenElements: true })).toBeNull();
-
-    onRender.mockClear();
-    await fireEvent(scroller, "scroll", { nativeEvent: { contentOffset: { x: 59 } } });
-    expect(onRender).not.toHaveBeenCalled();
-  });
-
-  it("gives each edge fade a safe SVG gradient id matching its url(#...) fill", async () => {
-    interface JsonNode {
-      type: string;
-      props: Record<string, unknown>;
-      children: Array<JsonNode | string> | null;
-    }
-    const findNodes = (root: unknown, predicate: (node: JsonNode) => boolean): Array<JsonNode> => {
-      const found: Array<JsonNode> = [];
-      const walk = (node: unknown) => {
-        if (!node || typeof node !== "object") {
-          return;
-        }
-        if (Array.isArray(node)) {
-          for (const item of node) {
-            walk(item);
-          }
-          return;
-        }
-        const candidate = node as JsonNode;
-        if (predicate(candidate)) {
-          found.push(candidate);
-        }
-        for (const child of candidate.children ?? []) {
-          walk(child);
-        }
-      };
-      walk(root);
-      return found;
-    };
-    const fadeNodes = (testID: string) => {
-      const [fade] = findNodes(screen.toJSON(), (n) => n.props.testID === testID);
-      const [gradient] = findNodes(fade, (n) => n.type === "RNSVGLinearGradient");
-      const [rect] = findNodes(fade, (n) => n.type === "RNSVGRect");
-      return {
-        gradientId: gradient?.props.name as string,
-        brushRef: (rect?.props.fill as { type: number; brushRef: string } | undefined)?.brushRef,
-      };
-    };
-
-    const SAFE_ID = /^[A-Za-z0-9_-]+$/;
-    const useIdSpy = jest
-      .spyOn(require("react") as typeof import("react"), "useId")
-      .mockReturnValue(":r0:");
-    phone(LARGEST, 320);
-    await renderBar();
-    await fireEvent(screen.getByTestId("tab-bar"), "layout", {
-      nativeEvent: { layout: { width: 312, height: 48 } },
-    });
-    const mocked = fadeNodes("tab-fade-right");
-    expect(mocked.gradientId).toMatch(SAFE_ID);
-    expect(mocked.gradientId).not.toContain(":");
-    expect(mocked.brushRef).toBe(mocked.gradientId);
-
-    useIdSpy.mockRestore();
-    await renderBar();
-    await fireEvent(screen.getByTestId("tab-bar"), "layout", {
-      nativeEvent: { layout: { width: 312, height: 48 } },
-    });
-    await fireEvent(screen.getByTestId("tab-scroll"), "contentSizeChange", 370, 48);
-    await fireEvent(screen.getByTestId("tab-scroll"), "scroll", {
-      nativeEvent: { contentOffset: { x: 20 } },
-    });
-    const left = fadeNodes("tab-fade-left");
-    const right = fadeNodes("tab-fade-right");
-    expect(left.gradientId).toMatch(SAFE_ID);
-    expect(right.gradientId).toMatch(SAFE_ID);
-    expect(left.brushRef).toBe(left.gradientId);
-    expect(right.brushRef).toBe(right.gradientId);
-    expect(left.gradientId).not.toBe(right.gradientId);
-  });
-
-  it("sizes EdgeFade numerically from tablist height, renders nothing at height 0, and stretches the bar", async () => {
-    interface JsonNode {
-      type: string;
-      props: Record<string, unknown>;
-      children: Array<JsonNode | string> | null;
-    }
-    const findNodes = (root: unknown, predicate: (node: JsonNode) => boolean): Array<JsonNode> => {
-      const found: Array<JsonNode> = [];
-      const walk = (node: unknown) => {
-        if (!node || typeof node !== "object") {
-          return;
-        }
-        if (Array.isArray(node)) {
-          for (const item of node) {
-            walk(item);
-          }
-          return;
-        }
-        const candidate = node as JsonNode;
-        if (predicate(candidate)) {
-          found.push(candidate);
-        }
-        for (const child of candidate.children ?? []) {
-          walk(child);
-        }
-      };
-      walk(root);
-      return found;
-    };
-
-    phone(2, 320);
-    await renderBar("home", "light", 2);
-    const root = screen.toJSON() as JsonNode;
-    expect(flat<ViewStyle>(root.props.style).alignSelf).toBe("stretch");
-    expect(flat<ViewStyle>(screen.getByTestId("tab-bar").props.style).alignSelf).toBe("stretch");
-
-    // Before layout reports a non-zero height, EdgeFade renders nothing.
-    expect(screen.queryByTestId("tab-fade-right", { includeHiddenElements: true })).toBeNull();
-
-    await fireEvent(screen.getByTestId("tab-bar"), "layout", {
-      nativeEvent: { layout: { width: 200, height: 56 } },
-    });
-
-    const [fade] = findNodes(screen.toJSON(), (n) => n.props.testID === "tab-fade-right");
-    const [svg] = findNodes(fade, (n) => n.type === "RNSVGSvgView");
-    const [rect] = findNodes(fade, (n) => n.type === "RNSVGRect");
-    expect(svg?.props.bbWidth).toBe(24);
-    expect(svg?.props.bbHeight).toBe(56);
-    expect(flat<ViewStyle>(svg?.props.style)).toMatchObject({ width: 24, height: 56 });
-    expect(rect?.props.width).toBe(24);
-    expect(rect?.props.height).toBe(56);
-  });
-
-  it("a picked bar (custom) keeps all five labelled tabs at 200% text, its pick current", async () => {
-    phone(2, 320);
-    await render(
-      <ThemeProvider scheme="light" textScale={2}>
-        <TabBar {...tabBarStates.custom} />
-      </ThemeProvider>,
-    );
-    expect(screen.getAllByRole("tab").map((tab) => stringProp(tab, "testID"))).toEqual([
-      "tab-home",
-      "tab-retirement",
-      "tab-mortgage",
-      "tab-savings",
-      "tab-more",
-    ]);
-    expect(screen.getByRole("tab", { name: "Retirement", selected: true })).toBeOnTheScreen();
-    await expectHoldsAtDoubleText(<TabBar {...tabBarStates.custom} />);
-  });
+      expect(screen.getAllByRole("tab").map((tab) => stringProp(tab, "testID"))).toEqual(
+        props.items.map((item) => `tab-${item.key}`),
+      );
+    },
+  );
 
   it("noneSelected announces no tab as selected", async () => {
     await render(
@@ -847,456 +457,48 @@ describe("TabBar", () => {
       expect(tab.props.accessibilityState).toMatchObject({ selected: false });
     }
   });
-
-  it.each(Object.entries(tabBarStates))("%s holds at 200%% text", async (_name, props) => {
-    await expectHoldsAtDoubleText(<TabBar {...props} />);
-  });
-
-  it("at 411 points, 1.5x text and bar width 403 dp, uses proportional cells with label width + 16 dp padding + 4 dp margin", async () => {
-    // Device numbers at 1.5x (420 dpi = 2.625 px/dp): Home measured 47.6 dp (125 px).
-    // Measured + 16 dp label-only pill padding (clamped to 48 dp min): [63.6, 90.25, 71.8, 48, 56.8].
-    // Sum = 330.45; one-row limit = 330.45 + 5 * 4 = 350.45; equal limit = (90.25 + 4) * 5 = 471.25.
-    // 403 lies in [350.45, 471.25), so one proportional row.
-    const barWidth = 403;
-    const orderedMeasured = [47.6, 74.25, 55.8, 29.4, 40.8] as const;
-    phone(1.5, 411);
-    await renderBar("home", "light", 1.5);
-    await fireEvent(screen.getByTestId("tab-bar"), "layout", {
-      nativeEvent: { layout: { width: barWidth, height: 48 } },
-    });
-    await measureLabels({ home: 47.6, accounts: 74.25, budget: 55.8, taxAndPay: 29.4, more: 40.8 });
-
-    expect(screen.queryByTestId("tab-scroll")).toBeNull();
-    expect(rows()).toHaveLength(1);
-    const cells = screen.getAllByTestId(/^tab-cell-/);
-    const bases = cells.map(
-      (cellView) => flat<ViewStyle>(cellView.props.style).flexBasis as number,
-    );
-    const totalBasis = bases.reduce((sum, b) => sum + b, 0);
-    const slackPerCell = Math.max(0, (barWidth - totalBasis) / cells.length);
-    orderedMeasured.forEach((labelWidth, index) => {
-      const cellStyle = flat<ViewStyle>(cells[index]?.props.style);
-      expect(cellStyle.flexGrow).toBe(1);
-      expect(cellStyle.flexShrink).toBe(0);
-      const cellWidth = (bases[index] as number) + slackPerCell;
-      // 16 dp horizontal pill padding + 4 dp Android rounding/hinting margin.
-      expect(cellWidth + 1e-6).toBeGreaterThanOrEqual(labelWidth + 16 + 4);
-    });
-  });
-
-  it("at 1.5x text and bar width 337 dp, the same labels take two rows of equal cells", async () => {
-    // One row needs 350.45 > 337; three over two: 63.6 + 90.25 + 71.8 + 3 * 4 = 237.65 <= 337 and
-    // (90.25 + 4) * 3 = 282.75 <= 337, so equal cells; Income and More are equal below.
-    phone(1.5, 411);
-    await renderBar("home", "light", 1.5);
-    await fireEvent(screen.getByTestId("tab-bar"), "layout", {
-      nativeEvent: { layout: { width: 337, height: 48 } },
-    });
-    await measureLabels({ home: 47.6, accounts: 74.25, budget: 55.8, taxAndPay: 29.4, more: 40.8 });
-    expect(rows().map((row) => row.tabs)).toEqual([
-      ["tab-home", "tab-accounts", "tab-budget"],
-      ["tab-taxAndPay", "tab-more"],
-    ]);
-    for (const cellView of screen.getAllByTestId(/^tab-cell-/)) {
-      expect(flat<ViewStyle>(cellView.props.style)).toMatchObject({ flex: 1, flexBasis: 0 });
-    }
-  });
-
-  it("backstop: a label that wraps steps the bar down one layout (one row to two rows to scroll) and latches for the same key", async () => {
-    phone(1.5, 411);
-    await renderBar("home", "light", 1.5);
-    await fireEvent(screen.getByTestId("tab-bar"), "layout", {
-      nativeEvent: { layout: { width: 403, height: 48 } },
-    });
-    await measureLabels({ home: 47.6, accounts: 74.25, budget: 55.8, taxAndPay: 29.4, more: 40.8 });
-    expect(rows()).toHaveLength(1);
-
-    // Single-line textLayout keeps the fixed row.
-    await fireEvent(screen.getByText("Home"), "textLayout", {
-      nativeEvent: { lines: [{ text: "Home", width: 47.6, height: 23.6 }] },
-    });
-    expect(rows()).toHaveLength(1);
-
-    // A wrap in one row takes two rows, not the scrolling row.
-    await wrapHome(23.6);
-    expect(screen.queryByTestId("tab-scroll")).toBeNull();
-    expect(rows().map((row) => row.tabs)).toEqual([
-      ["tab-home", "tab-accounts", "tab-budget"],
-      ["tab-taxAndPay", "tab-more"],
-    ]);
-
-    // Repeated layout events for the same (width, textScale, labels) key stay in two rows.
-    await fireEvent(screen.getByTestId("tab-bar"), "layout", {
-      nativeEvent: { layout: { width: 403, height: 104 } },
-    });
-    await fireEvent(
-      screen.getByTestId("tab-measure-home", { includeHiddenElements: true }),
-      "layout",
-      { nativeEvent: { layout: { width: 47.6, height: 24 } } },
-    );
-    expect(rows()).toHaveLength(2);
-
-    // A wrap in two rows takes the scrolling row.
-    await wrapHome(23.6);
-    expect(screen.getByTestId("tab-scroll").props.horizontal).toBe(true);
-
-    // Changing the bar width changes the key and allows one fixed row again.
-    await fireEvent(screen.getByTestId("tab-bar"), "layout", {
-      nativeEvent: { layout: { width: 600, height: 48 } },
-    });
-    expect(screen.queryByTestId("tab-scroll")).toBeNull();
-    expect(rows()).toHaveLength(1);
-
-    // Equal mode at the normal size steps down to two rows (still with icons) and latches.
-    phone(1, 411);
-    await renderBar("home", "light", 1);
-    await fireEvent(screen.getByTestId("tab-bar"), "layout", {
-      nativeEvent: { layout: { width: 403, height: 48 } },
-    });
-    expect(rows()).toHaveLength(1);
-    await wrapHome(16.8);
-    expect(rows()).toHaveLength(2);
-    expect(svgs()).toHaveLength(5);
-    await fireEvent(screen.getByTestId("tab-bar"), "layout", {
-      nativeEvent: { layout: { width: 403, height: 48 } },
-    });
-    expect(rows()).toHaveLength(2);
-  });
-
-  it("in two rows, a tab on the second row is selectable and the current one wears the pill", async () => {
-    jest.useFakeTimers();
-    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-    phone(2, 320);
-    const onSelect = await renderBar("more");
-    await measureLabels({ home: 63.5, accounts: 99, budget: 74.4, taxAndPay: 72, more: 54.4 });
-    expect(rows()).toHaveLength(2);
-    expect(screen.getByRole("tab", { name: "More", selected: true })).toBeOnTheScreen();
-    expect(screen.getByTestId("tab-more-face", { includeHiddenElements: true })).toBeTruthy();
-    expect(flat<ViewStyle>(screen.getByRole("tab", { name: "More" }).props.style)).toMatchObject({
-      backgroundColor: light.colors["primary.subtle"],
-    });
-    await user.press(screen.getByRole("tab", { name: "Income" }));
-    await user.press(screen.getByRole("tab", { name: "More" }));
-    expect(onSelect.mock.calls).toEqual([["taxAndPay"]]);
-  });
-
-  it("keeps the measuring row unconstrained, uses the wider of onLayout and onTextLayout, and ignores stale-key callbacks", async () => {
-    phone(1, 411);
-    const view = await render(
-      <ThemeProvider scheme="light" textScale={1}>
-        <TabBar items={TABS} activeKey="home" onSelect={jest.fn()} />
-      </ThemeProvider>,
-    );
-    const measureRow = screen.getByTestId("tab-measure-row", { includeHiddenElements: true });
-    const measureStyle = flat<ViewStyle>(measureRow.props.style);
-    expect(measureStyle.alignItems).toBe("flex-start");
-    expect(typeof measureStyle.width).toBe("number");
-    expect(measureStyle.width as number).toBeGreaterThanOrEqual(4000);
-
-    const staleHomeOnLayout = screen.getByTestId("tab-measure-home", {
-      includeHiddenElements: true,
-    }).props.onLayout as (event: {
-      nativeEvent: { layout: { width: number; height: number } };
-    }) => void;
-
-    // Rerender at 1.5x and fire the stale 1x callback; it must be ignored.
-    phone(1.5, 411);
-    await view.rerender(
-      <ThemeProvider scheme="light" textScale={1.5}>
-        <TabBar items={TABS} activeKey="home" onSelect={jest.fn()} />
-      </ThemeProvider>,
-    );
-    await fireEvent(screen.getByTestId("tab-bar"), "layout", {
-      nativeEvent: { layout: { width: 403, height: 48 } },
-    });
-    staleHomeOnLayout({ nativeEvent: { layout: { width: 999, height: 24 } } });
-    await measureLabels({ home: 47, accounts: 74.25, budget: 55.8, taxAndPay: 29.4, more: 40.8 });
-    expect(screen.queryByTestId("tab-scroll")).toBeNull();
-
-    // When onTextLayout reports a wider line (48.5) than rounded-down onLayout (47), flexBasis uses 48.5.
-    await fireEvent(
-      screen.getByTestId("tab-measure-home", { includeHiddenElements: true }),
-      "textLayout",
-      { nativeEvent: { lines: [{ text: "Home", width: 48.5, height: 24 }] } },
-    );
-    const homeCell = flat<ViewStyle>(screen.getByTestId("tab-cell-home").props.style);
-    expect(homeCell.flexBasis).toBe(48.5 + 16 + 4);
-  });
 });
 
-/** A layout's rows as [indices, cells] pairs, for example ["012", "equal"]. */
-const rowsOf = (res: ReturnType<typeof tabLayout>) =>
-  res.rows.map((row) => [row.indices.join(""), row.cells]);
-
 describe("tabLayout", () => {
-  // label.sm is 12 points; the five labels are Home (4), Accounts (8), Budget (6), Income (6), More (4).
   const labels = TABS.map((item) => item.label);
-  const at = (width: number, textScale: number) =>
-    tabLayout({ labels, width, fontSize: 12 * textScale, textScale });
-  const atMeasured = (
-    width: number,
-    textScale: number,
-    measuredLabelWidths: ReadonlyArray<number>,
-  ) => tabLayout({ labels, width, fontSize: 12 * textScale, textScale, measuredLabelWidths });
+  const measured = TABS.map((item) => AT_100[item.key as keyof typeof AT_100]);
+  const at = (width: number, textScale: number, widths: ReadonlyArray<number> = measured) =>
+    tabLayout({ labels, width, fontSize: 12, textScale, measuredLabelWidths: widths });
 
-  it("before measurement at the normal size, uses equal when longest fits, then proportional, then two rows", () => {
-    // 1x (fontSize 12, 4pt padding beside the stamp): max(48, (len * 12 * 0.58 + 8) * 1.1)
-    // -> [48, 70.048, 54.736, 54.736, 48]. Longest * 5 = 350.24, sum = 275.52, one-row limit =
-    // 303.072.
-    const res = at(351, 1);
-    expect(res).toMatchObject({ mode: "equal", showIcons: true, labelPadding: 4 });
-    expect(rowsOf(res)).toEqual([["01234", "equal"]]);
-    for (const [i, w] of [48, 70.048, 54.736, 54.736, 48].entries()) {
-      expect(res.labelWidths[i]).toBeCloseTo(w, 5);
-    }
-    expect(at(360, 1)).toMatchObject({ mode: "equal", showIcons: true });
-    expect(at(350, 1)).toMatchObject({ mode: "proportional", showIcons: true });
-    expect(at(312, 1)).toMatchObject({ mode: "proportional", showIcons: true });
-    expect(at(304, 1)).toMatchObject({ mode: "proportional", showIcons: true });
-    const two = at(303, 1);
-    expect(two).toMatchObject({ mode: "rows", showIcons: true });
-    expect(rowsOf(two)).toEqual([
-      ["012", "equal"],
-      ["34", "equal"],
-    ]);
+  it("normal text: equal cells while the longest label fits one, then cells by label width", () => {
+    // Accounts needs 49.5 + 8 + 4 = 61.5 points.
+    expect(at(307.5, 1)).toMatchObject({ cells: "equal", labelScale: 1 });
+    expect(at(307, 1)).toMatchObject({ cells: "proportional", labelScale: 1 });
   });
 
-  it("before measurement at 200% text, picks one row, three over two, two over three, then scroll", () => {
-    // 2x (fontSize 24, 8pt label-only padding): [78.848, 140.096, 109.472, 109.472, 78.848].
-    // Longest * 5 = 700.48; sum = 516.736; one-row limit = 568.4096.
-    const res = at(701, 2);
-    expect(res).toMatchObject({ mode: "equal", showIcons: false, labelPadding: 8 });
-    for (const [i, w] of [78.848, 140.096, 109.472, 109.472, 78.848].entries()) {
-      expect(res.labelWidths[i]).toBeCloseTo(w, 5);
-    }
-    expect(at(700, 2).mode).toBe("proportional");
-    expect(at(569, 2).mode).toBe("proportional");
-    // Three over two: (78.848 + 140.096 + 109.472) * 1.1 = 361.2576.
-    expect(rowsOf(at(568, 2))).toEqual([
-      ["012", "equal"],
-      ["34", "equal"],
-    ]);
-    expect(rowsOf(at(403, 2))).toEqual([
-      ["012", "proportional"],
-      ["34", "equal"],
-    ]);
-    expect(rowsOf(at(362, 2))).toEqual([
-      ["012", "proportional"],
-      ["34", "equal"],
-    ]);
-    // Below 361.2576, two over three: (78.848 + 140.096) * 1.1 = 240.84 and
-    // (109.472 + 109.472 + 78.848) * 1.1 = 327.5712.
-    expect(at(361, 2).mode).toBe("rows");
-    expect(rowsOf(at(328, 2))).toEqual([
-      ["01", "equal"],
-      ["234", "proportional"],
-    ]);
-    expect(at(327, 2)).toMatchObject({ mode: "scroll", rows: [] });
+  it("follows the text size to 150% where the row has room, and no further", () => {
+    expect(at(422, 1.3).labelScale).toBe(1.3);
+    expect(at(422, 1.5).labelScale).toBe(1.5);
+    expect(at(422, 2).labelScale).toBe(1.5);
+    expect(at(422, 0.82).labelScale).toBe(0.82);
   });
 
-  it("hides icons from 1.5x and widens the label's padding", () => {
-    expect(at(504, 1.5)).toMatchObject({ showIcons: false, labelPadding: 8 });
-    expect(at(504, 1.49)).toMatchObject({ showIcons: true, labelPadding: 4 });
-  });
-
-  it("at the largest iOS size, scrolls even at 394 points; at 2.643x two over three fits from 415", () => {
-    expect(at(394, 3.571).mode).toBe("scroll");
-    expect(at(394, 3.143).mode).toBe("scroll");
-    // 2.643x: Budget, Income and More need (139.004 * 2 + 98.537) * 1.1 = 414.2 before measurement.
-    expect(at(394, 2.643).mode).toBe("scroll");
-    expect(rowsOf(at(415, 2.643))).toEqual([
-      ["01", "equal"],
-      ["234", "proportional"],
-    ]);
-  });
-
-  it("from measured label widths, uses exact boundaries with a 4pt per-label margin, and keeps every share >= its cell", () => {
-    // Measured [66, 126, 94, 48, 66] + 16 = [82, 142, 110, 64, 82].
-    // One row: sum 480 + 5 * 4 = 500. Equal: (142 + 4) * 5 = 730.
-    const measured = [66, 126, 94, 48, 66] as const;
-    const eq = atMeasured(730, 2, measured);
-    expect(eq.mode).toBe("equal");
-    expect(eq.labelWidths).toEqual([82, 142, 110, 64, 82]);
-    expect(atMeasured(729, 2, measured).mode).toBe("proportional");
-    expect(atMeasured(500, 2, measured).mode).toBe("proportional");
-    // Three over two: 82 + 142 + 110 + 3 * 4 = 346; equal at (142 + 4) * 3 = 438.
-    expect(rowsOf(atMeasured(499, 2, measured))).toEqual([
-      ["012", "equal"],
-      ["34", "equal"],
-    ]);
-    expect(rowsOf(atMeasured(437, 2, measured))).toEqual([
-      ["012", "proportional"],
-      ["34", "equal"],
-    ]);
-    expect(atMeasured(346, 2, measured).mode).toBe("rows");
-    // Below 346, two over three: 82 + 142 + 8 = 232 and 110 + 64 + 82 + 12 = 268; the second row
-    // is equal while (110 + 4) * 3 = 342 fits.
-    expect(rowsOf(atMeasured(345, 2, measured))).toEqual([
-      ["01", "equal"],
-      ["234", "equal"],
-    ]);
-    expect(rowsOf(atMeasured(341, 2, measured))).toEqual([
-      ["01", "equal"],
-      ["234", "proportional"],
-    ]);
-    expect(atMeasured(268, 2, measured).mode).toBe("rows");
-    expect(atMeasured(267, 2, measured).mode).toBe("scroll");
-
-    // Short measured labels still clamp to the 48pt minimum tab width.
-    expect(atMeasured(400, 1, [36, 62, 46, 26, 36]).labelWidths).toEqual([48, 70, 54, 48, 48]);
-
-    // In every fixed row, each equal or proportional share is at least its measured cell.
-    for (const width of [268, 300, 346, 437, 499, 500, 600, 729, 730]) {
-      const res = atMeasured(width, 2, measured);
-      expect(res.mode).not.toBe("scroll");
-      for (const row of res.rows) {
-        const cells = row.indices.map((i) => res.labelWidths[i] ?? 0);
-        const total = cells.reduce((sum, w) => sum + w, 0);
-        for (const cellWidth of cells) {
-          const share = row.cells === "equal" ? width / cells.length : (width * cellWidth) / total;
-          expect(share + 1e-6).toBeGreaterThanOrEqual(cellWidth);
+  it.each([272, 312, 352, 382, 403, 422])(
+    "at %i points the tabs never need more than the bar, at any text size",
+    (width) => {
+      // The longest bar a person can pick: Retirement, Mortgage and Accounts.
+      const longest = [31.73, 62.5, 55.2, 49.5, 27.2];
+      for (const widths of [measured, longest]) {
+        for (const textScale of [0.82, 1, 1.15, 1.3, 1.5, 2, LARGEST]) {
+          const res = at(width, textScale, widths);
+          const total = res.cellWidths.reduce((sum, cell) => sum + cell, 0);
+          expect(total).toBeLessThanOrEqual(width + 1e-6);
+          expect(res.labelScale).toBeLessThanOrEqual(textScale);
+          expect(Math.min(...res.cellWidths)).toBeGreaterThanOrEqual(48);
+          expect(res.labelScale).toBeGreaterThanOrEqual(Math.min(textScale, 0.8));
         }
-      }
-    }
-  });
-
-  // Hand-worked 1.0x base label widths derived from device numbers:
-  // Home measured 47.6 dp (125 px at 420 dpi) at 1.5x -> 47.6 / 1.5 = 31.73 dp at 1.0x.
-  // Scaled proportionally for the five labels: [31.73, 49.5, 37.2, 19.6, 27.2].
-  // labelWidths = max(48, measured + 2 * padding), padding 4 below 1.5x and 8 from it; a row fits
-  // when sum + 4 per label <= width, and is equal when (longest + 4) * count <= width:
-  // - 1.0x:  [48, 57.5, 48, 48, 48]            -> one row <= 269.5, equal >= 307.5
-  // - 1.3x:  [49.25, 72.35, 56.36, 48, 48]     -> one row <= 293.96, equal >= 381.75
-  // - 1.5x:  [63.6, 90.25, 71.8, 48, 56.8]     -> one row <= 350.45 (312 takes two rows)
-  // - 1.8x:  [73.11, 105.1, 82.96, 51.28, 64.96] -> one row <= 397.41
-  // - 2.0x:  [79.46, 115, 90.4, 55.2, 70.4]    -> one row <= 430.46; three over two <= 296.86
-  it.each([
-    { barWidth: 312, scale: 1.0, expected: [["01234", "equal"]] },
-    { barWidth: 360, scale: 1.0, expected: [["01234", "equal"]] },
-    { barWidth: 411, scale: 1.0, expected: [["01234", "equal"]] },
-    { barWidth: 360, scale: 1.15, expected: [["01234", "equal"]] },
-    { barWidth: 411, scale: 1.15, expected: [["01234", "equal"]] },
-    { barWidth: 360, scale: 1.3, expected: [["01234", "proportional"]] },
-    { barWidth: 312, scale: 1.3, expected: [["01234", "proportional"]] },
-    { barWidth: 411, scale: 1.3, expected: [["01234", "equal"]] },
-    {
-      barWidth: 312,
-      scale: 1.5,
-      expected: [
-        ["012", "equal"],
-        ["34", "equal"],
-      ],
-    },
-    { barWidth: 360, scale: 1.5, expected: [["01234", "proportional"]] },
-    {
-      barWidth: 312,
-      scale: 1.8,
-      expected: [
-        ["012", "proportional"],
-        ["34", "equal"],
-      ],
-    },
-    { barWidth: 411, scale: 1.8, expected: [["01234", "proportional"]] },
-    {
-      barWidth: 312,
-      scale: 2.0,
-      expected: [
-        ["012", "proportional"],
-        ["34", "equal"],
-      ],
-    },
-    {
-      barWidth: 411,
-      scale: 2.0,
-      expected: [
-        ["012", "equal"],
-        ["34", "equal"],
-      ],
-    },
-  ] as const)(
-    "at bar width $barWidth dp and $scale x scale, every cell fits label + padding + 4 dp margin",
-    ({ barWidth, scale, expected }) => {
-      const baseWidths = [31.73, 49.5, 37.2, 19.6, 27.2] as const;
-      const measured = baseWidths.map((w) => Number((w * scale).toFixed(2)));
-      const res = atMeasured(barWidth, scale, measured);
-      expect(rowsOf(res)).toEqual(expected);
-      const padding = scale >= 1.5 ? 8 : 4;
-      for (const row of res.rows) {
-        const bases = row.indices.map((i) => (res.labelWidths[i] ?? 0) + LABEL_FIT_EPSILON);
-        const totalBasis = bases.reduce((sum, b) => sum + b, 0);
-        const slackPerCell = Math.max(0, (barWidth - totalBasis) / bases.length);
-        row.indices.forEach((labelIndex, i) => {
-          const cellWidth =
-            row.cells === "equal" ? barWidth / bases.length : (bases[i] ?? 0) + slackPerCell;
-          const label = measured[labelIndex] ?? 0;
-          expect(cellWidth + 1e-6).toBeGreaterThanOrEqual(label + padding * 2 + 4);
-        });
       }
     },
   );
-});
 
-describe("overflowCues and scrollTargetForTab", () => {
-  it("reports edge fades only when the row scrolls and content extends past that edge", () => {
-    expect(
-      overflowCues({ scroll: false, scrollX: 20, viewportWidth: 312, contentWidth: 370 }),
-    ).toEqual({
-      left: false,
-      right: false,
-    });
-    expect(
-      overflowCues({ scroll: true, scrollX: 0, viewportWidth: 312, contentWidth: 370 }),
-    ).toEqual({
-      left: false,
-      right: true,
-    });
-    expect(
-      overflowCues({ scroll: true, scrollX: 20, viewportWidth: 312, contentWidth: 370 }),
-    ).toEqual({
-      left: true,
-      right: true,
-    });
-    expect(
-      overflowCues({ scroll: true, scrollX: 58, viewportWidth: 312, contentWidth: 370 }),
-    ).toEqual({
-      left: true,
-      right: false,
-    });
-  });
-
-  it("returns null when the active tab is clear of edge fades, and centres clamped otherwise", () => {
-    // Viewport 312, content 370, scrollX 0: leftInset 0, rightInset 24 -> visible [0, 288].
-    expect(
-      scrollTargetForTab({
-        cellX: 61,
-        cellWidth: 114,
-        scrollX: 0,
-        viewportWidth: 312,
-        contentWidth: 370,
-        edgePadding: 24,
-      }),
-    ).toBeNull();
-    // Cell under the right fade [270, 330] -> centres at 270 + 30 - 156 = 144, clamped to 58.
-    expect(
-      scrollTargetForTab({
-        cellX: 270,
-        cellWidth: 60,
-        scrollX: 0,
-        viewportWidth: 312,
-        contentWidth: 370,
-        edgePadding: 24,
-      }),
-    ).toBe(58);
-    // Scrolled to 58 (leftInset 24, rightInset 0 -> visible [82, 370]); cell [60, 120] is under left fade.
-    expect(
-      scrollTargetForTab({
-        cellX: 60,
-        cellWidth: 60,
-        scrollX: 58,
-        viewportWidth: 312,
-        contentWidth: 370,
-        edgePadding: 24,
-      }),
-    ).toBe(0);
+  it("before the labels are measured, estimates them wider than they are", () => {
+    const estimated = tabLayout({ labels, width: 382, fontSize: 12, textScale: 2 });
+    expect(estimated.labelScale).toBeLessThan(at(382, 2).labelScale);
+    expect(estimated.labelScale).toBeGreaterThanOrEqual(1);
   });
 });
