@@ -38,7 +38,8 @@ export interface SectionHeaderProps {
 /**
  * Opens a section on a screen, as web's `SectionHeader` (E17 5A, W1 2.14): the stamp tile, then the
  * title over one line of description, on a 2 point rule in `border.section`, so each section reads
- * as its own block. The tile sits at the top, so a description that wraps does not centre it.
+ * as its own block. The tile sits at the top, so a description that wraps does not centre it; a title
+ * alone sits level with the tile.
  */
 export function SectionHeader({
   title,
@@ -53,7 +54,7 @@ export function SectionHeader({
   return (
     <View style={styles.base} testID={testID}>
       {tile ? <IconTile name={tile.name} tone={tile.tone} testID={`${testID}-tile`} /> : null}
-      <View style={styles.text}>
+      <View style={[styles.text, description ? null : styles.textAlone]}>
         <Text ref={headingRef} accessibilityRole="header" textStyle="heading.md">
           {title}
         </Text>

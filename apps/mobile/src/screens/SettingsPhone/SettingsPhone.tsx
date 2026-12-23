@@ -41,7 +41,7 @@ export function SettingsPhone() {
           <HideAmountsSetting value={hideAmounts.on} onChange={hideAmounts.setOn} />
         </Card>
       ) : null}
-      <Card padding="sm" style={styles.motion} testID="settings-motion">
+      <Card style={styles.motion} testID="settings-motion">
         <Text accessibilityRole="header" textStyle="label.md">
           {MOTION.title}
         </Text>

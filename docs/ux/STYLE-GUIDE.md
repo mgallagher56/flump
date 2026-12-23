@@ -327,6 +327,8 @@ A domain's icon sits on an `IconTile`, drawn as a stamp: a round paper seal, a p
 
 The phone app's bar stays one row with its icons at every text size. Its labels grow to 150%, or to where the row is full, all at one size; past that, holding a tab shows its icon and label at the person's own size on a card above the bar, until they let go (owner, 23 Dec 2026). No other text in the app has a limit.
 
+The phone app's round add button goes while a page shows a step by step task of its own, such as the budget setup, so it never sits over Next (23 Dec 2026).
+
 ### 7.2 The small stamp (inline icons)
 
 `Icon` with `stamp="small"`: a paper disc with no ring round an inline glyph. The disc is 3px wider than the glyph on each side (a 16px glyph in a 22px disc), in `material.stamp.paper` lit by `material.stamp.highlight`, with the `edge` rim and a faint `shade`; the glyph keeps its colour (`currentColor`) at stroke 2.2.

@@ -1495,12 +1495,18 @@ describe("Budget setup wizard (S15)", () => {
   it("a first budget: the common items with no amounts, then the editor", async () => {
     const h = renterHousehold([]);
     const api = fakeApi(wizardRoutes(h));
-    await budget(api);
+    const { probe } = await budget(api);
     const u = user();
-    await u.press(await screen.findByRole("button", { name: "Add common budget items" }));
+    const start = await screen.findByRole("button", { name: "Add common budget items" });
+    expect(probe.plusHeld()).toBe(false);
+    await u.press(start);
+    // The steps have their own Next, which the plus sat over.
+    expect(probe.plusHeld()).toBe(true);
     await u.press(screen.getByRole("button", { name: "Next" }));
+    expect(probe.plusHeld()).toBe(true);
     await u.press(screen.getByRole("button", { name: "Add common entries" }));
     await settle();
+    expect(probe.plusHeld()).toBe(false);
     const posts = api.calls.filter((c) => c.method === "POST");
     // The saved rent is known, so the housing item reads it, as web's.
     expect(posts.map((c) => bodyField(c.body, "name"))).toEqual([

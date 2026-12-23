@@ -103,7 +103,7 @@ import type {
   BudgetPageState,
 } from "../../features/budget/useBudgetData";
 import { clearChildcareHandOver, peekChildcareHandOver } from "../../navigation/childcareHandOver";
-import { usePageActions } from "../../navigation/pageActions";
+import { usePageActions, usePlusHeld } from "../../navigation/pageActions";
 import { CHILDCARE_REQUEST_PREFIX } from "../../navigation/quickActions";
 import { ShellContext } from "../../navigation/shell";
 import type { WebLink } from "../../navigation/shell";
@@ -418,6 +418,7 @@ function Ready({
         ]
       : [],
   );
+  usePlusHeld(view === "wizardSetup" || view === "wizardAdd");
   const [chosenSheet, setSheet] = useState<Sheet | ChildcareRequest>(null);
   // Read from the rows as they are now, so an amount saved elsewhere is seen and never replaced.
   const sheet =

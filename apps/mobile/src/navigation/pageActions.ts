@@ -23,6 +23,8 @@ export interface PageActionsRegistry {
   set(owner: PageActionsOwner, actions: ReadonlyArray<PageAction>): void;
   /** Clears them, only if `owner` set the ones held now. */
   clear(owner: PageActionsOwner): void;
+  /** Takes the plus away until the function given back is called. */
+  hold(owner: PageActionsOwner): () => void;
 }
 
 /** What a page tells about its focus: a navigator screen's `navigation` gives this. */
@@ -36,6 +38,8 @@ export interface PageActionsHost {
   /** The focused page's actions. */
   readonly actions: ReadonlyArray<PageAction>;
   readonly registry: PageActionsRegistry;
+  /** The focused page is a step by step task, so no plus is drawn over it (`usePlusHeld`). */
+  readonly held: boolean;
 }
 
 /** Provided by the plus's host (the tabs layout, a stacked page); null outside one (tests). */
@@ -61,14 +65,19 @@ export function usePageActionsRegistry(): PageActionsHost {
     owner: PageActionsOwner;
     actions: ReadonlyArray<PageAction>;
   } | null>(null);
+  const [holders, setHolders] = useState<ReadonlyArray<PageActionsOwner>>([]);
   const registry = useMemo<PageActionsRegistry>(
     () => ({
       set: (owner, actions) => setHeld({ owner, actions }),
       clear: (owner) => setHeld((now) => (now?.owner === owner ? null : now)),
+      hold: (owner) => {
+        setHolders((now) => [...now, owner]);
+        return () => setHolders((now) => now.filter((holder) => holder !== owner));
+      },
     }),
     [],
   );
-  return { actions: held?.actions ?? NONE, registry };
+  return { actions: held?.actions ?? NONE, registry, held: holders.length > 0 };
 }
 
 /**
@@ -115,4 +124,42 @@ export function usePageActionsWithFocus(
     };
     // `shape` stands for `actions`: their handlers are read through `latest`.
   }, [registry, navigation, shape]);
+}
+
+/**
+ * Takes the plus (and the tablet sidebar's Add) away while `held` and the page is focused. For a page showing a step by step task
+ * in place (the budget setup): its own Next and Back sit where the task ends, which can be right
+ * under the plus with nothing scrolled, and a quick action would leave the task half done.
+ */
+export function usePlusHeld(held: boolean): void {
+  usePlusHeldWithFocus(held, useContext(NavigationContext));
+}
+
+/** `usePlusHeld` with the page's focus given: undefined counts as focused (no navigator). */
+export function usePlusHeldWithFocus(held: boolean, navigation: PageFocus | undefined): void {
+  const registry = useContext(PageActionsContext);
+  useEffect(() => {
+    if (!registry || !held) {
+      return;
+    }
+    const owner = Symbol("page");
+    let release: (() => void) | null = null;
+    const hold = () => {
+      release ??= registry.hold(owner);
+    };
+    const letGo = () => {
+      release?.();
+      release = null;
+    };
+    if (!navigation || navigation.isFocused()) {
+      hold();
+    }
+    const offFocus = navigation?.addListener("focus", hold);
+    const offBlur = navigation?.addListener("blur", letGo);
+    return () => {
+      offFocus?.();
+      offBlur?.();
+      letGo();
+    };
+  }, [registry, navigation, held]);
 }

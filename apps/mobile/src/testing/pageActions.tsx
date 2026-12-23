@@ -9,6 +9,7 @@ import type { PageAction, PageActionsOwner, PageActionsRegistry } from "../navig
  */
 export function pageActionsProbe() {
   let held: { owner: PageActionsOwner; actions: ReadonlyArray<PageAction> } | null = null;
+  const holders = new Set<PageActionsOwner>();
   const registry: PageActionsRegistry = {
     set: (owner, actions) => {
       held = { owner, actions };
@@ -17,6 +18,10 @@ export function pageActionsProbe() {
       if (held?.owner === owner) {
         held = null;
       }
+    },
+    hold: (owner) => {
+      holders.add(owner);
+      return () => holders.delete(owner);
     },
   };
   const actions = (): ReadonlyArray<PageAction> => held?.actions ?? [];
@@ -27,6 +32,8 @@ export function pageActionsProbe() {
     /** The labels "On this page" would show, in order. */
     labels: () => actions().map((action) => action.label),
     actions,
+    /** Whether the page takes the plus away (`usePlusHeld`). */
+    plusHeld: () => holders.size > 0,
     /** Presses the page action with this label, as the menu item would. */
     press: async (label: string) => {
       const action = actions().find((a) => a.label === label);
