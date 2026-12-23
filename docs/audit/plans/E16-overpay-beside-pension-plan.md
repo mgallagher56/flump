@@ -8,7 +8,7 @@ Decisions: open (the solicitor's answer decides whether it is switched on; every
 
 A fourth tool in the Mortgage page's "Estimate a change" zone, on web and phone: "Overpay beside a pension" ("or" would frame a choice). The same amount leaves take-home pay each month in both columns. Residential mortgages only (a buy to let's interest changes the owner's tax, which this does not work out), UK only, behind the rollout area `overpayBesidePension` (default off; unknown flags count as off). Nothing typed is saved or sent. A phone that is offline shows the areas it last saw, so someone who had the area on keeps the tool until the next read after it is switched off; it can never appear for someone who never had it.
 
-Two exceptions to the UX guidelines, on purpose: a fourth tool in the zone (S6 asks for three), and two cards with headings inside it, because the two sides must look equal (R1). The tax rate and the years wait behind a quiet drawer, so three inputs are in view; the results name both.
+Two exceptions to the UX guidelines, on purpose: a fourth tool in the zone (S6 asks for three), and two cards with headings inside it, because the two sides must look equal (R1). The tax rate and the years wait behind a quiet drawer, so three inputs are in view; the results name both. On the phone each side is a heading above its one card of rows, both sides alike, because a card round that card left too little room for the words at the largest text size.
 
 ## What it never does (advice policy R1 to R8)
 

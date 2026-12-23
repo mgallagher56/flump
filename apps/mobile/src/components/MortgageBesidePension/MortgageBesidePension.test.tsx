@@ -1,6 +1,8 @@
 import { act, render, screen, userEvent, within } from "@testing-library/react-native";
 import { useState } from "react";
 import { AccessibilityInfo } from "react-native";
+import { callProp } from "../../testing/hostTree";
+import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { MortgageBesidePension } from "./MortgageBesidePension";
@@ -163,6 +165,23 @@ describe("MortgageBesidePension", () => {
       announce.mockRestore();
       jest.useRealTimers();
     }
+  });
+
+  it("keeps each side's title in whole words and its total on one line at large text", async () => {
+    await render(ui(mortgageBesidePensionStates.ownPension));
+    const title = screen.getByRole("header", { name: "Overpaying the mortgage" });
+    const size = () => textStyle(title.props.style).fontSize ?? 0;
+    const full = size();
+    await act(() => {
+      callProp(title, "onTextLayout", {
+        nativeEvent: { lines: [{ text: "Overpayi" }, { text: "ng the " }, { text: "mortgage" }] },
+      });
+    });
+    expect(size()).toBeLessThan(full);
+    expect(screen.getByText("£30,240").props).toMatchObject({
+      numberOfLines: 1,
+      adjustsFontSizeToFit: true,
+    });
   });
 
   it("says when the overpaid mortgage ends the comparison", async () => {
