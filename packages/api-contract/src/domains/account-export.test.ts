@@ -84,6 +84,10 @@ const ROWS = {
     cashSavingsNominalRate: null,
     realRentGrowthRate: 0.01,
     excludedAccountIds: [id(3)],
+    spendingSteps: [
+      { fromAge: 75, yearlyAmount: 24_000 },
+      { fromAge: 85, yearlyAmount: 18_000 },
+    ],
     ...stamps,
   },
   accounts: {
@@ -759,6 +763,14 @@ describe("an export written by an older backend", () => {
       partnerMode: false,
       breathingRoomTargetMonths: null,
       taxPotAccountId: null,
+    });
+  });
+
+  it("reads a retirement plan from before spending could change with age as having no changes", () => {
+    const { spendingSteps: _spendingSteps, ...older } = ROWS.retirementPlan;
+    expect(ACCOUNT_EXPORT_SECTIONS.retirementPlan.parse(older)).toEqual({
+      ...older,
+      spendingSteps: [],
     });
   });
 
