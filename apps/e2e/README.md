@@ -362,9 +362,12 @@ not what the spec intended. Per flow and run:
 - clicks or taps; picking an option in a native select is counted as one click without being sent
   (Playwright sets it, the browser draws the list) and shown as "select picks";
 - keystrokes, every character typed included;
-- Tab hops (Tab presses; backward with Shift held, one extra keystroke, when the control is above the focus);
+- Tab hops (Tab presses; backward with Shift held, one extra keystroke, when the control is above the focus). At the
+  start of a page with the main navigation, for a control in its content, the run uses the page's
+  own Skip to content link (one Tab and Enter, both counted); `tests/header-tab-stops.spec.ts` holds
+  what the header itself costs;
 - transitions: path changes plus opens of anything with `role="dialog"` or `"alertdialog"`
-  (dialogs, sheets, the phone's More pages drawer, and popovers built on them). Query or hash
+  (dialogs, sheets, the phone's More pages drawer, the All features grid, and popovers built on them). Query or hash
   changes, menus (`role="menu"`) and scrolling are not counted.
 
 The touch run replaces a field's text with Ctrl/Cmd+A like the mouse run; a person on a phone
@@ -385,10 +388,10 @@ errors: recreate the database or wait.
 **Baseline.** `docs/audit/interaction-cost/baseline.json` holds the counts per flow and run, and
 `baseline.md` beside it the same as a table. A run compares itself with the baseline and writes
 `test-results-interaction-cost/summary.md` (and the GitHub job summary): any flow whose clicks,
-keystrokes, Tab hops or transitions rise is listed, and each one is printed as a warning.
+keystrokes, Tab hops, route changes or transitions rise is listed, and each one is printed as a warning.
 **A rise above its budget fails the run** (ED1 option (b), coordinator sign-off for the owner on
 20 November 2026, PR 841). The budget is `costLimit` in `interaction/report.ts`: one click more
-than the baseline, no extra transition, and keystrokes or Tab hops up to 10% more, rounded up.
+than the baseline, no extra route change or transition (each on its own), and keystrokes or Tab hops up to 10% more, rounded up.
 A smaller rise is a warning only. The job itself is still `continue-on-error` and not a required
 check (a repository setting, not changed here), so a failing run shows red without blocking a
 merge until that setting changes. A run that finds lower costs lists them as improvements. A flow that fails

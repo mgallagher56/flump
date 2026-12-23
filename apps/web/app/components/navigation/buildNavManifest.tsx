@@ -32,7 +32,7 @@ const label = (t: Translate, key: string, fallback?: string): string =>
 /** A phone tab's short English label, as the bar shows it ("Income", "Tax", "Debt"). */
 export const phoneTabLabel = (key: PhoneTabKey): string => EN_LABELS[PHONE_TABS[key].labelKey];
 
-/** A nav label or description key, translated, with the English locale string as the fallback. */
+/** A nav label key, translated, with the English locale string as the fallback. */
 export const navLabel = (t: Translate, key: string): string => label(t, key);
 
 const toIcon = (route: NavRouteItem) =>
@@ -46,7 +46,6 @@ const toChild = (t: Translate, route: NavRouteItem): AppNavChild => ({
   key: route.key,
   label: label(t, route.label ?? route.key),
   href: route.route ?? "/",
-  description: route.description ? label(t, route.description) : undefined,
   icon: toIcon(route),
   badge: comingSoonBadge(t, route),
 });
@@ -91,7 +90,8 @@ export function buildNavManifest({
   return [HOME_NAV_ROUTE, ...routes].map((route) => toItem(t, route));
 }
 
-const matches = (pathname: string, href: string): boolean =>
+/** Whether `pathname` is the page at `href` or one under it. */
+export const isUnder = (pathname: string, href: string): boolean =>
   href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
 /** The page an area's name opens: its first one, passing over any not open to the person yet. */
@@ -136,7 +136,7 @@ export function areaTabsFor(
   items: Array<AppNavItem>,
   pathname: string,
 ): AreaTabsContent | undefined {
-  const area = items.find((item) => item.children?.some((child) => matches(pathname, child.href)));
+  const area = items.find((item) => item.children?.some((child) => isUnder(pathname, child.href)));
   if (!area?.children || area.children.length < 2) {
     return undefined;
   }
@@ -152,12 +152,12 @@ export function areaTabsFor(
 /** Key of the manifest entry (child first, then top level) that owns `pathname`. */
 export function findActiveNavKey(items: Array<AppNavItem>, pathname: string): string | undefined {
   for (const item of items) {
-    const child = item.children?.find((c) => matches(pathname, c.href));
+    const child = item.children?.find((c) => isUnder(pathname, c.href));
     if (child) {
       return child.key;
     }
   }
-  return items.find((item) => !item.children && matches(pathname, item.href))?.key;
+  return items.find((item) => !item.children && isUnder(pathname, item.href))?.key;
 }
 
 /** Bottom bar tabs (Home and the three phone tabs) plus the More button that opens the drawer. */
@@ -185,7 +185,7 @@ export function buildBottomBarItems(
 /** The first page of the area that holds `pathname`: the one that stands for the area. */
 const areaHomeRoute = (pathname: string): string | undefined =>
   AUTH_NAV_ROUTES.find((area) =>
-    area.children?.some((page) => page.route !== undefined && matches(pathname, page.route)),
+    area.children?.some((page) => page.route !== undefined && isUnder(pathname, page.route)),
   )?.children?.[0]?.route;
 
 /**
@@ -202,7 +202,7 @@ export function findActiveBottomBarKey(
   if (pathname === "/") {
     return "home";
   }
-  const own = tabs.find((tab) => tab.to !== "/" && matches(pathname, tab.to));
+  const own = tabs.find((tab) => tab.to !== "/" && isUnder(pathname, tab.to));
   if (own) {
     return own.key;
   }

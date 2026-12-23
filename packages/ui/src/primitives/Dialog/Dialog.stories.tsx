@@ -265,3 +265,49 @@ const cornersPlay =
 export const CornersLight: Story = { ...Default, play: cornersPlay(Default) };
 export const CornersDark: Story = { ...Dark, play: cornersPlay(Dark) };
 export const CornersPhone: Story = { ...Phone, play: cornersPlay(Phone) };
+
+const screenArgs = { size: "screen", title: "All features", description: undefined } as const;
+
+/** The panel's box once it has stopped moving, beside the window's. */
+const settledPanel = async (canvasElement: HTMLElement) => {
+  const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog");
+  await waitFor(() => expect(dialog.getAnimations()).toHaveLength(0), { timeout: 3000 });
+  const { width, height } = dialog.getBoundingClientRect();
+  const view = canvasElement.ownerDocument.documentElement;
+  return { dialog, width, height, view: { width: view.clientWidth, height: view.clientHeight } };
+};
+
+/** The one size that covers the page: a choice from everything there is, with square corners. */
+export const FullScreen: Story = {
+  args: screenArgs,
+  play: async ({ canvasElement }) => {
+    const { dialog, width, height, view } = await settledPanel(canvasElement);
+    await expect(Math.round(width)).toBe(view.width);
+    await expect(Math.round(height)).toBe(view.height);
+    await expect(getComputedStyle(dialog).borderRadius).toBe("0px");
+  },
+};
+export const FullScreenDark: Story = {
+  ...FullScreen,
+  render: Dark.render,
+};
+
+/** Wider than a laptop, the same dialog is a window of its own. */
+export const FullScreenVeryLarge: Story = {
+  args: screenArgs,
+  globals: { viewport: { value: "veryLarge" } },
+  parameters: {
+    viewport: {
+      options: {
+        veryLarge: { name: "Very large", styles: { width: "1920px", height: "1080px" } },
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const { dialog, width, height, view } = await settledPanel(canvasElement);
+    await expect(view.width).toBe(1920);
+    await expect(Math.round(width)).toBe(1120);
+    await expect(height).toBeLessThan(view.height * 0.86);
+    await expect(getComputedStyle(dialog).borderRadius).toBe("24px");
+  },
+};

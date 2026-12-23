@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 import AccountsLink from "~/components/navigation/AccountsLink/AccountsLink";
 import { AddButton } from "~/components/navigation/AddButton/AddButton";
+import { AllFeaturesButton } from "~/components/navigation/AllFeaturesButton/AllFeaturesButton";
 import AvatarMenu from "~/components/navigation/AvatarMenu/AvatarMenu";
 import {
   areaTabsFor,
@@ -100,6 +101,7 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
         actions={
           <>
             {showPause && <PauseMotionButton />}
+            {!!user && <AllFeaturesButton />}
             {!!user && <AddButton />}
             {/* One 44px button up to navRoomy; from there the three-way switch shows. */}
             <ThemeToggle

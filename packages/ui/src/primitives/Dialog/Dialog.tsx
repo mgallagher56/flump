@@ -13,7 +13,7 @@ import {
   dialogOverlayRecipe,
   dialogTitleRecipe,
 } from "./Dialog.styles";
-import { useDialogFocusReturn } from "./useDialogFocusReturn";
+import { focusWithoutJump, useDialogFocusReturn } from "./useDialogFocusReturn";
 import { useVisualViewportInset } from "./useVisualViewportInset";
 
 export interface DialogProps {
@@ -43,7 +43,11 @@ export interface DialogProps {
    * from `sm`, at the foot of the stack on a phone. Shown only with a `footer`.
    */
   footerLeading?: ReactNode;
-  size?: "sm" | "md" | "lg";
+  /**
+   * `screen` fills the window, and is a large centred window on a very large screen. Its title row
+   * keeps to 1056px and centred; give the children the same width.
+   */
+  size?: "sm" | "md" | "lg" | "screen";
   /** Accessible name for the close button. */
   closeLabel?: string;
   /**
@@ -85,12 +89,13 @@ export const Dialog: FC<DialogProps> = ({
 }) => {
   // Controlled dialogs have no Radix Trigger, so remember what had focus and restore it on close.
   const focusReturn = useDialogFocusReturn(returnFocusTo);
+  const screen = size === "screen" ? size : undefined;
   // Sit on top of the on-screen keyboard instead of under it (see the hook).
   useVisualViewportInset(open);
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
-        <RadixDialog.Overlay className={dialogOverlayRecipe()}>
+        <RadixDialog.Overlay className={dialogOverlayRecipe({ size: screen })}>
           <RadixDialog.Content
             id={id}
             data-testid={id}
@@ -103,13 +108,13 @@ export const Dialog: FC<DialogProps> = ({
               const target = initialFocus?.();
               if (target) {
                 event.preventDefault();
-                target.focus({ preventScroll: true });
+                focusWithoutJump(target);
               }
             }}
             {...(description ? {} : { "aria-describedby": undefined })}
             className={cx(dialogContentRecipe({ size }), className)}
           >
-            <div className={dialogHeaderRecipe()}>
+            <div className={dialogHeaderRecipe({ size: screen })}>
               <div>
                 <RadixDialog.Title
                   className={hideTitle ? visuallyHiddenRecipe() : dialogTitleRecipe()}

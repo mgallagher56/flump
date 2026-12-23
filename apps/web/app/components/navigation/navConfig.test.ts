@@ -147,7 +147,6 @@ describe("navConfig", () => {
     );
     expect(estimates).toMatchObject({
       route: "/app/mortgage-estimates",
-      description: "navMortgageEstimatesDesc",
       alwaysOn: true,
     });
     // Debt only: the group keeps Cards and loans and Mortgage estimates, under its own label.

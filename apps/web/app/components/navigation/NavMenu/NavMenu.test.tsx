@@ -1,5 +1,5 @@
 import { PiggyBank } from "@flump/icons/web";
-import { fireEvent, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
 import { AUTH_NAV_ROUTES, filterNavRoutes } from "../navConfig";
@@ -68,12 +68,10 @@ describe("<NavMenu />", () => {
         {
           key: "savings",
           route: "/app/savings",
-          description: "High-yield accounts",
         },
         {
           key: "pension",
           route: "/app/pension",
-          description: "Workplace pots",
         },
       ],
     },
@@ -83,54 +81,23 @@ describe("<NavMenu />", () => {
         {
           key: "forecast",
           route: "/app/forecast",
-          description: "Multi-year cashflow",
         },
       ],
     },
   ];
 
-  it("renders direct links and grouped dropdown triggers on desktop", () => {
-    customRender(<NavMenu routes={groupedRoutes} />);
-
-    expect(screen.getByText("budget")).toBeDefined();
-    const wealthTrigger = screen.getByTestId("nav-dropdown-trigger-wealth");
-    const planningTrigger = screen.getByTestId("nav-dropdown-trigger-planning");
-    expect(wealthTrigger).toBeDefined();
-    expect(planningTrigger).toBeDefined();
-    expect(wealthTrigger.getAttribute("aria-expanded")).toBe("false");
-  });
-
-  it("opens grouped flyout on click, displays child descriptions, and closes on Escape", () => {
-    customRender(<NavMenu routes={groupedRoutes} />);
-
-    const wealthTrigger = screen.getByTestId("nav-dropdown-trigger-wealth");
-    fireEvent.click(wealthTrigger);
-
-    expect(wealthTrigger.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByTestId("nav-dropdown-panel-wealth")).toBeDefined();
-    expect(screen.getByText("savings")).toBeDefined();
-    expect(screen.getByText("High-yield accounts")).toBeDefined();
-    expect(screen.getByText("pension")).toBeDefined();
-    expect(screen.getByText("Workplace pots")).toBeDefined();
-
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByTestId("nav-dropdown-panel-wealth")).toBeNull();
-  });
-
   it("keeps Debt and borrowing a group with Mortgage estimates while the Mortgage page is off", () => {
     customRender(<NavMenu routes={filterNavRoutes(AUTH_NAV_ROUTES, ["debt"])} />);
-    fireEvent.click(screen.getByTestId("nav-dropdown-trigger-borrowing"));
-    const panel = screen.getByTestId("nav-dropdown-panel-borrowing");
+    const panel = screen.getByRole("group", { name: "borrowing" });
     expect(
       within(panel)
         .getAllByRole("link")
         .map((l) => l.getAttribute("href")),
     ).toEqual(["/app/debt", "/app/mortgage-estimates"]);
-    expect(within(panel).getByText("navMortgageEstimatesDesc")).toBeDefined();
   });
 
-  it("renders grouped section headings in mobile variant", () => {
-    customRender(<NavMenu isMobile routes={groupedRoutes} variant="mobile" />);
+  it("renders grouped section headings over their links", () => {
+    customRender(<NavMenu routes={groupedRoutes} />);
 
     expect(screen.getByTestId("nav-menu-mobile")).toBeDefined();
     expect(screen.getByText("wealth")).toBeDefined();
@@ -138,13 +105,11 @@ describe("<NavMenu />", () => {
     expect(screen.getByText("pension")).toBeDefined();
   });
 
-  it("mobile variant: hides a group from navInline when hideAt says so", () => {
+  it("hides a group from navInline when hideAt says so", () => {
     customRender(
       <NavMenu
         hideAt={(item) => (item.key === "wealth" ? "navInline" : undefined)}
-        isMobile
         routes={groupedRoutes}
-        variant="mobile"
       />,
     );
     const section = (name: string) => screen.getByText(name).parentElement?.className ?? "";
@@ -152,13 +117,11 @@ describe("<NavMenu />", () => {
     expect(section("planning")).not.toContain("navInline:d_none");
   });
 
-  it("mobile variant: hides a row below the nav breakpoint when the phone bar shows it", () => {
+  it("hides a row below the nav breakpoint when the phone bar shows it", () => {
     customRender(
       <NavMenu
         hideAt={(item) => (item.key === "pension" ? "navCollapsed" : undefined)}
-        isMobile
         routes={groupedRoutes}
-        variant="mobile"
       />,
     );
     const pension = screen.getByRole("link", { name: "pension" }).className;
@@ -169,31 +132,14 @@ describe("<NavMenu />", () => {
     );
   });
 
-  it("desktop: a page that is not current takes a lighter pill on hover, on a hover device only", () => {
-    customRender(<NavMenu routes={groupedRoutes} />);
-    const budget = screen.getByRole("link", { name: "budget" });
-    const trigger = screen.getByTestId("nav-dropdown-trigger-wealth");
-    for (const el of [budget, trigger]) {
-      const hover = el.className.split(" ").filter((c) => c.startsWith("[@media_(hover:_hover)]"));
-      // The fill, and the lit edge of the current pill at a lower strength.
-      expect(hover.some((c) => c.includes(":not([aria-current='page']):hover]:bg_"))).toBe(true);
-      expect(hover.some((c) => c.includes(":not([aria-current='page']):hover]:bx-sh_"))).toBe(true);
-      // The fill and ink are tokens whose pair is in the contrast matrix (primary on
-      // surface.subtle), never a hand mix.
-      expect(hover.some((c) => c.endsWith(":hover]:bg_surface.subtle"))).toBe(true);
-      expect(hover.some((c) => c.endsWith(":hover]:c_primary"))).toBe(true);
-      expect(el.className).not.toContain("color-mix");
-    }
-  });
-
-  it("mobile: each group is a labelled group, not a landmark, its rows' icons as small stamps", () => {
+  it("each group is a labelled group, not a landmark, its rows' icons as small stamps", () => {
     const withIcons: Array<NavRouteItem> = [
       {
         key: "wealth",
         children: [{ key: "savings", route: "/app/savings", icon: PiggyBank }],
       },
     ];
-    customRender(<NavMenu isMobile routes={withIcons} variant="mobile" />);
+    customRender(<NavMenu routes={withIcons} />);
     // A group, so the dialog does not fill up with one region landmark per group.
     expect(screen.queryAllByRole("region")).toHaveLength(0);
     const group = screen.getByRole("group", { name: "wealth" });
@@ -215,9 +161,9 @@ describe("<NavMenu />", () => {
     expect(row.className.split(" ")).toContain("fw_bold");
   });
 
-  it("mobile: the current page is the raised mint pill; other rows take a plain fill on hover", () => {
+  it("the current page is the raised mint pill; other rows take a plain fill on hover", () => {
     mocks.pathname = "/app/savings";
-    customRender(<NavMenu isMobile routes={groupedRoutes} variant="mobile" />);
+    customRender(<NavMenu routes={groupedRoutes} />);
     const current = screen.getByRole("link", { name: "savings" }).className;
     expect(current).toContain("bg_primary.subtle");
     expect(current).toContain("bg-i_token(gradients.navPill)");

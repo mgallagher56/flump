@@ -6,7 +6,6 @@ import type { PhoneBarProfile } from "~/components/navigation/navConfig";
 import customRender from "~/testUtils/customRender";
 import MobileNavDrawer, {
   barRoutesOf,
-  currentFooterRow,
   drawerFooterRows,
   drawerLayout,
   withoutBarPages,
@@ -301,28 +300,6 @@ describe("<MobileNavDrawer /> current page", () => {
   afterEach(() => {
     mockLocation.pathname = "/";
     mockLocation.search = "";
-  });
-
-  test.each([
-    ["/app/settings", "", "settings"],
-    ["/app/settings", "?tab=security", "settings"],
-    ["/app/settings", "?tab=what-you-use", "whatYouUse"],
-    ["/app/settings", "?tab=connect-ai", "connectAi"],
-    ["/app/settings", "?tab=ai_connections", "connectAi"],
-    ["/app/profile", "", "settings"],
-    ["/app/settingsx", "", undefined],
-    ["/tools", "", "tools"],
-    ["/tools/mortgage-overpayment-vs-isa-calculator", "", "tools"],
-    ["/learn", "", "learn"],
-    ["/learn/reading-your-payslip", "", "learn"],
-    ["/learn/help", "", "moneyHelp"],
-    ["/learn/help-with-living-costs", "", "learn"],
-    ["/learning", "", undefined],
-    ["/app/mortgage", "", undefined],
-    ["/app/budget", "", undefined],
-    ["/toolsmith", "", undefined],
-  ])("%s%s marks %s", (pathname, search, row) => {
-    expect(currentFooterRow(pathname, search)).toBe(row);
   });
 
   test("marks only the current footer row, so Settings and Connect AI never both show current", () => {

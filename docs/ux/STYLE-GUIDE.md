@@ -645,7 +645,7 @@ A row that opens something on a card (DataList `interactive`; on web every list 
 | `SectionBand` | Full-width band, optional h2 and one-line subtitle; or variant `app`, a plain section heading | Marketing tones `card` and `canvas` alternating, and no solid colour band (owner, 27 Nov 2026; section 2.4). The `hero`, `contrast` and `teal` tones remain in code until the rollout slices remove their last use; no new band uses them. Marketing's `MarketingSection` is this band **[R2-2]** |
 | `Table`, `DataList` | Header row, rows, optional total row | Figures right-aligned and tabular. More than 8 rows collapses |
 | `CollapsibleDrawer` | Trigger with chevron, content | The chevron rotates; the content is reachable by keyboard |
-| `Dialog`, `Sheet` | Title, body, actions | `surface.overlay`, 24px radius on all four corners, level 3, over `surface.scrim`, no grain on the panel. A dialog on desktop becomes a bottom sheet on a phone |
+| `Dialog`, `Sheet` | Title, body, actions | `surface.overlay`, 24px radius on all four corners, level 3, over `surface.scrim`, no grain on the panel. A dialog on desktop becomes a bottom sheet on a phone. `size="screen"` is the one exception, for a choice from everything there is (All features): it fills the screen with square corners, its title row no wider than 1056px and centred, its content given the same width, and from 1800px it is a window of its own, 1120px wide |
 | `ConfirmDialog` | Title naming the thing, consequence, cancel, destructive button | The destructive button is `danger` and says what it does |
 | `Toast` | Icon, message, optional action | Bottom of the screen above the bottom bar; level 3 |
 | `EmptyState` | One illustration, one sentence, one button | Replaces the page body below the header |

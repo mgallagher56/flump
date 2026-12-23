@@ -10,7 +10,9 @@ Every count is what the browser received while the harness did the task as a per
   click without being sent (the browser draws that list), shown as "select picks".
 - **Keystrokes**: key presses, one per key, so Ctrl+A is two and typing "400" is three.
 - **Tab hops**: Tab presses in the keyboard-only run, forward, or backward with Shift held when the control is above the focus.
-- **Transitions**: path changes plus dialog or sheet opens (an open and close cycle counts once).
+  At the start of a page with the main navigation it uses Skip to content (one Tab and Enter).
+- **Transitions**: path changes plus dialog or sheet opens (an open and close cycle counts once),
+  the phone's More drawer and the All features grid included.
 
 Scrolling is not counted, and neither are menus (such as Self Assessment's Add income).
 Self Assessment has no record filter yet, so flow 5 adds and edits records but does not filter.
@@ -19,22 +21,22 @@ Self Assessment has no record filter yet, so flow 5 adds and edits records but d
 | --- | --- | ---: | ---: | ---: | ---: |
 | 1. Create and edit a budget | 1280 mouse | 12 | 23 | 0 | 0 (0 + 0) |
 | 1. Create and edit a budget | 375 touch | 12 | 23 | 0 | 0 (0 + 0) |
-| 1. Create and edit a budget | 1280 keyboard | 0 | 164 | 133 | 0 (0 + 0) |
+| 1. Create and edit a budget | 1280 keyboard | 0 | 139 | 107 | 0 (0 + 0) |
 | 2. Complete a monthly check-in | 1280 mouse | 4 | 5 | 0 | 2 (1 + 1) |
 | 2. Complete a monthly check-in | 375 touch | 4 | 5 | 0 | 2 (1 + 1) |
-| 2. Complete a monthly check-in | 1280 keyboard | 0 | 30 | 21 | 2 (1 + 1) |
+| 2. Complete a monthly check-in | 1280 keyboard | 0 | 17 | 7 | 2 (1 + 1) |
 | 3. Add, edit, update the balance of and remove an account | 1280 mouse | 14 (1 select picks) | 36 | 0 | 5 (2 + 3) |
 | 3. Add, edit, update the balance of and remove an account | 375 touch | 14 (1 select picks) | 36 | 0 | 5 (2 + 3) |
-| 3. Add, edit, update the balance of and remove an account | 1280 keyboard | 0 | 100 | 54 | 5 (2 + 3) |
+| 3. Add, edit, update the balance of and remove an account | 1280 keyboard | 0 | 93 | 46 | 5 (2 + 3) |
 | 4. Add and edit a debt and model paying it off | 1280 mouse | 9 | 20 | 0 | 2 (0 + 2) |
 | 4. Add and edit a debt and model paying it off | 375 touch | 9 | 20 | 0 | 2 (0 + 2) |
-| 4. Add and edit a debt and model paying it off | 1280 keyboard | 0 | 71 | 48 | 2 (0 + 2) |
+| 4. Add and edit a debt and model paying it off | 1280 keyboard | 0 | 68 | 43 | 2 (0 + 2) |
 | 5. Add and edit Self Assessment income and cost records | 1280 mouse | 13 (1 select picks) | 29 | 0 | 2 (0 + 2) |
 | 5. Add and edit Self Assessment income and cost records | 375 touch | 13 (1 select picks) | 29 | 0 | 2 (0 + 2) |
-| 5. Add and edit Self Assessment income and cost records | 1280 keyboard | 0 | 99 | 64 | 2 (0 + 2) |
+| 5. Add and edit Self Assessment income and cost records | 1280 keyboard | 0 | 91 | 55 | 2 (0 + 2) |
 | 6. Update salary and pension, then model pension and mortgage changes | 1280 mouse | 12 | 21 | 0 | 2 (2 + 0) |
 | 6. Update salary and pension, then model pension and mortgage changes | 375 touch | 12 | 21 | 0 | 3 (2 + 1) |
-| 6. Update salary and pension, then model pension and mortgage changes | 1280 keyboard | 0 | 87 | 65 | 2 (2 + 0) |
+| 6. Update salary and pension, then model pension and mortgage changes | 1280 keyboard | 0 | 77 | 55 | 2 (2 + 0) |
 | 7. New-user setup to the first dashboard figure | 1280 mouse | 9 (1 select picks) | 7 | 0 | 1 (1 + 0) |
 | 7. New-user setup to the first dashboard figure | 375 touch | 9 (1 select picks) | 7 | 0 | 1 (1 + 0) |
 | 7. New-user setup to the first dashboard figure | 1280 keyboard | 0 | 46 | 34 | 1 (1 + 0) |
@@ -42,3 +44,5 @@ Self Assessment has no record filter yet, so flow 5 adds and edits records but d
 Raised by the coordinator on 4 Dec 2026 (app redesign W5, explained figures): flow 6, 1280 keyboard, tab hops 59 to 67 and keystrokes 81 to 89, as measured in CI on PR 1036. W5's working triggers on the pension and mortgage pages are focusable buttons by design, and keyboard access to every working is required. Set to the measured figures by hand, since the regenerating run needs the full stack; no other flow changed.
 
 Lowered on 4 Dec 2026: the pension summary's two working triggers are now one Tab stop (FigureWorkingGroup, a roving tabindex), so flow 6, 1280 keyboard, goes from tab hops 67 to 65 and keystrokes 89 to 87. Flow 6 passes the pair twice (forward to "Salary and contributions", back to the navigation), so each pass saves one hop; the mortgage page has no working. Measured locally on flow 6 alone, all three modes, with the main branch's figures (67 and 89) reproduced first; set by hand.
+
+Lowered on 23 December 2026 (measure change, keyboard run only): at the start of a page that has the primary navigation, with the target in the content, the keyboard run now uses the page's own Skip to content link (one Tab and Enter, both counted) instead of tabbing through the header. So that the change hides no slack, the keyboard baselines are set to what main (688eb6a) measures the same way, keystrokes/Tab hops: flow 1 164/133 to 139/107, flow 2 30/21 to 17/7, flow 3 100/54 to 93/46, flow 4 71/48 to 68/43, flow 5 99/64 to 91/55, flow 6 87/65 to 77/55. Flow 7 has no primary navigation and stays 46/34; main measures 47/35 there, so that warning was there before. Flow 6 on the area tabs branch measures 81/59: a warning within budget, the cost of the row of page tabs, not absorbed here. The header's own Tab stops are now held by `apps/e2e/tests/header-tab-stops.spec.ts`, at 17 on /app/debt (main: 13). No pointer or touch figure changed. Signed: fable-decider, 23 December 2026.
