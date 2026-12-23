@@ -582,6 +582,18 @@ describe("merge gate (BE-01)", () => {
       }
     }
     expect(named.has("apps/web/app")).toBe(true);
+    // Two reads name only the app's folder: each app's Panda config, and every source file of the
+    // phone app (illustration-data.laws.test.ts).
+    named.add("apps/web/panda.config.ts");
+    const phoneFiles = execFileSync("git", ["ls-files", "apps/mobile"], {
+      cwd: repoRoot,
+      encoding: "utf8",
+    });
+    for (const path of phoneFiles.split("\n")) {
+      if (/\.(ts|tsx|js|jsx|mjs|cjs|json)$/.test(path)) {
+        named.add(path);
+      }
+    }
     // A folder is covered when a file inside it is.
     const missing = [...named].filter(
       (path) => !globs.some((glob) => glob.match(path) || glob.match(`${path}/file.tsx`)),
