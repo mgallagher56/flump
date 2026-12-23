@@ -224,6 +224,7 @@ export function Retirement({
           data={data}
           skeleton={skeleton}
           offline={offline}
+          offersLowerPay={flags.features?.includes("retirementLowerPay") === true}
           links={links}
           onOpenPension={onOpenPension}
           onShowDetails={showDetails}
@@ -299,6 +300,8 @@ function HouseholdView({
 
 interface ReadyProps {
   offline: boolean;
+  /** The what-if's "Lower pay before retirement" (a dark area, so unknown flags count as off). */
+  offersLowerPay: boolean;
   links: RetirementWebLinks;
   onOpenPension: () => void;
   /** Scrolls to "Your plan details" ("Add your plan details", "Update your details"). */
@@ -352,6 +355,9 @@ interface ScenarioEdits {
   errors: Partial<Record<RetirementInputKey, string>>;
 }
 
+/** Words an optional input could not read are held as NaN: the input itself then holds null. */
+const shownFigure = (value: number | null) => (Number.isNaN(value) ? null : value);
+
 const NO_EDITS: ScenarioEdits = { values: {}, typed: {}, errors: {} };
 
 /** Within the engine's bounds, in its steps (ages whole, the percentage in halves). */
@@ -364,6 +370,7 @@ const fits = (value: number | null, bounds: RetirementInputBounds, halves = fals
 function Ready({
   data,
   offline,
+  offersLowerPay,
   links,
   onOpenPension,
   onShowDetails,
@@ -422,13 +429,19 @@ function Ready({
         values,
         isModified,
         contributionEdited,
+        offersLowerPay,
         now: today,
         formatPounds: retirementPounds,
       }),
-    [page, planArgs, values, isModified, contributionEdited, today],
+    [page, planArgs, values, isModified, contributionEdited, offersLowerPay, today],
   );
 
   const onType = (key: RetirementInputKey, value: number | null) => {
+    if (key === "lowerPayFromAge" || key === "lowerPayYearly") {
+      // Empty means not used, and the engine says what a figure must be.
+      setEdits((was) => ({ ...was, values: { ...was.values, [key]: value } }));
+      return;
+    }
     if (value === null) {
       setEdits((was) => ({
         ...was,
@@ -438,7 +451,7 @@ function Ready({
       return;
     }
     const { bounds } = scenario;
-    const range: Record<RetirementInputKey, RetirementInputBounds> = {
+    const range: Record<typeof key, RetirementInputBounds> = {
       retirementAge: bounds.retirementAge,
       planToAge: bounds.planToAge,
       employeePercent: bounds.contribution,
@@ -535,8 +548,10 @@ function Ready({
           : values.employeePercent,
       extraMonthly:
         "extraMonthly" in edits.typed ? (edits.typed.extraMonthly ?? null) : values.extraMonthly,
+      lowerPayFromAge: shownFigure(values.lowerPayFromAge),
+      lowerPayYearly: shownFigure(values.lowerPayYearly),
     },
-    errors: edits.errors,
+    errors: { ...edits.errors, ...scenario.lowerPay.errors },
     onType,
     onChange,
     countedLine: page.countedLine,
@@ -679,6 +694,8 @@ const SCENARIO_KEYS = [
   "useQualifyingEarnings",
   "growthCase",
   "withdrawalMethod",
+  "lowerPayFromAge",
+  "lowerPayYearly",
 ] as const satisfies ReadonlyArray<keyof RetirementScenarioValues>;
 
 /** A saved rate the form seed gives as text ("4"), shown with its sign. */

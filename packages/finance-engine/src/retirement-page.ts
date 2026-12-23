@@ -50,6 +50,7 @@ import type {
   RetirementGrowthBand,
   RetirementGrowthCase,
   RetirementHousingKind,
+  RetirementLowerPay,
   RetirementPlanResult,
 } from "./retirement.js";
 import { formatEstimate, roundEstimate } from "./round-estimate.js";
@@ -67,6 +68,7 @@ import {
   resolveUkTaxYear,
 } from "./uk-tax-year.js";
 import {
+  calculateWorkplacePensionContributions,
   contributionMonthlyFromPercent,
   UK_QUALIFYING_EARNINGS_LOWER,
   UK_QUALIFYING_EARNINGS_UPPER,
@@ -504,6 +506,9 @@ export type RetirementScenarioValues = {
   useQualifyingEarnings: boolean;
   growthCase: RetirementGrowthCase;
   withdrawalMethod: RetirementWithdrawalMethod;
+  /** Lower pay before retirement: empty until typed, and used only once both are. */
+  lowerPayFromAge: number | null;
+  lowerPayYearly: number | null;
 };
 
 export interface RetirementPageInput {
@@ -693,6 +698,8 @@ export function selectRetirementPage({
       growthCase: "middle",
       // The saved figures take 25% of each withdrawal tax-free; a lump sum is a what-if only.
       withdrawalMethod: "ufpls",
+      lowerPayFromAge: null,
+      lowerPayYearly: null,
     },
     accounts: saved.built.countableAccounts.map((account) => ({
       id: account.id,
@@ -779,9 +786,23 @@ export interface RetirementScenarioInput {
   isModified: boolean;
   /** True once the contribution input has been changed. */
   contributionEdited: boolean;
+  /** "Lower pay before retirement" (`retirementLowerPay`, a dark area): off when left out. */
+  offersLowerPay?: boolean;
   /** For the annual allowance's tax year. */
   now: Date;
   formatPounds: PoundsFormatter;
+}
+
+/** "Lower pay before retirement" in the what-if. */
+export interface RetirementLowerPayView {
+  /** False without workplace contributions to lower, or with no year left before retirement. */
+  offered: boolean;
+  /** True when no saved salary and rates give a workplace contribution to work from. */
+  needsWorkplace: boolean;
+  /** A typed figure the what-if cannot take. While one shows, no result does. */
+  errors: { lowerPayFromAge?: string; lowerPayYearly?: string };
+  /** What the lower pay changes and what it leaves alone; empty while it is not in use. */
+  notes: Array<string>;
 }
 
 export interface RetirementScenario {
@@ -811,6 +832,7 @@ export interface RetirementScenario {
   /** The chart is drawn from three years to retirement: fewer points make no useful chart. */
   showChart: boolean;
   drawer: RetirementDrawer | null;
+  lowerPay: RetirementLowerPayView;
 }
 
 /** The what-if's ceilings and steps (web's sliders). */
@@ -879,6 +901,7 @@ const drawerOf = (
   workplace: WorkplacePensionInput | null,
   growthCase: RetirementGrowthCase,
   birthYear: number | null | undefined,
+  lowerPay: RetirementLowerPay | null,
   formatPounds: PoundsFormatter,
 ): RetirementDrawer => {
   const { growthRates, inflationRate } = page;
@@ -900,7 +923,7 @@ const drawerOf = (
       ? `State Pension: ${retirementWholePounds(sp.annualAmountGbp)} a year from age ${sp.statePensionAge}, at ${sp.taxYear} rates.`
       : "State Pension is not included yet. Add your State Pension age and a forecast or qualifying years to include it.",
     workplaceLine: workplace
-      ? `${workplaceNote(workplace)}${workplace.isSalarySacrifice && workplace.passEmployerNi ? " Through salary sacrifice, your employer also adds the National Insurance it saves." : ""}`
+      ? `${workplaceNote(workplace)}${workplace.isSalarySacrifice && workplace.passEmployerNi ? " Through salary sacrifice, your employer also adds the National Insurance it saves." : ""}${lowerPay ? ` In this illustration, pay is ${retirementWholePounds(lowerPay.annualSalary)} a year from age ${lowerPay.fromAge}.` : ""}`
       : null,
     workplaceLinkLabel: workplace
       ? (workplace.notSet ?? []).length > 0
@@ -951,6 +974,7 @@ const noteOf = (
   values: RetirementScenarioValues,
   isModified: boolean,
   now: Date,
+  lowerPay: RetirementLowerPay | null,
   formatPounds: PoundsFormatter,
   per: PeriodFigures,
 ): string => {
@@ -1032,10 +1056,75 @@ const noteOf = (
   }
   if (aboveAllowance) {
     parts.push(
-      ` In this illustration ${formatPounds(paidInYearly)} a year is paid into pensions. The standard annual allowance is ${formatPounds(annualAllowance)}.`,
+      ` In this illustration ${formatPounds(paidInYearly)} a year is paid into pensions${lowerPay && lowerPay.fromAge > page.currentAge ? ` until age ${lowerPay.fromAge}` : ""}. The standard annual allowance is ${formatPounds(annualAllowance)}.`,
     );
   }
   return parts.join("");
+};
+
+/** The lower pay fields: whether they are offered, what is wrong in them, and what they change. */
+const lowerPayOf = (
+  page: RetirementPage,
+  values: RetirementScenarioValues,
+): RetirementLowerPayView & { applied: RetirementLowerPay | null } => {
+  const { workplace, currentAge } = page;
+  const { retirementAge, lowerPayFromAge: fromAge, lowerPayYearly: pay } = values;
+  // The saved rates count too, so the fields stay while the contribution is tried at 0%.
+  const hasRates =
+    workplace !== null &&
+    Math.max(workplace.employerPercent, page.savedEmployeePercent, values.employeePercent) > 0;
+  const view = {
+    offered: hasRates && retirementAge > currentAge,
+    needsWorkplace: !hasRates,
+    errors: {},
+    notes: [],
+    applied: null,
+  };
+  if (!view.offered || workplace === null || fromAge === null || pay === null) {
+    return view;
+  }
+  const errors: RetirementLowerPayView["errors"] = {};
+  const lastAge = retirementAge - 1;
+  if (!(Number.isInteger(fromAge) && fromAge >= currentAge && fromAge <= lastAge)) {
+    errors.lowerPayFromAge =
+      currentAge === lastAge
+        ? `Enter age ${currentAge}, the last year before retirement.`
+        : `Enter an age from ${currentAge} to ${lastAge}.`;
+  }
+  // The message shows whole pounds, so a salary with pence takes the pound it is shown as.
+  const salary = workplace.annualSalary;
+  if (!(pay >= 0 && pay <= Math.max(salary, Math.round(salary)))) {
+    errors.lowerPayYearly = `Enter an amount from ${rulePounds(0)} to your saved salary of ${retirementWholePounds(salary)}.`;
+  }
+  if (Object.keys(errors).length > 0) {
+    return { ...view, errors };
+  }
+  const { monthlyTotal } = calculateWorkplacePensionContributions({
+    ...workplace,
+    annualSalary: pay,
+    employeePercent: values.employeePercent,
+    useQualifyingEarnings: values.useQualifyingEarnings,
+  });
+  return {
+    ...view,
+    notes: [
+      monthlyTotal > 0
+        ? `Workplace pension contributions are worked out on the lower pay from age ${fromAge}, at the same rates. This assumes you stay in your workplace pension and your employer keeps paying in.`
+        : `No workplace pension contributions are counted from age ${fromAge}.`,
+      "Monthly amounts saved on your accounts stay as they are.",
+      "Your State Pension figure is not changed here. It depends on the National Insurance record you build up. You can check your forecast on GOV.UK.",
+    ],
+    applied: { fromAge, annualSalary: pay },
+  };
+};
+
+/** The view while the area is off: nothing offered, and nothing typed earlier counts. */
+const NO_LOWER_PAY: ReturnType<typeof lowerPayOf> = {
+  offered: false,
+  needsWorkplace: false,
+  errors: {},
+  notes: [],
+  applied: null,
 };
 
 /**
@@ -1049,6 +1138,7 @@ export function selectRetirementScenario({
   values,
   isModified,
   contributionEdited,
+  offersLowerPay = false,
   now,
   formatPounds,
 }: RetirementScenarioInput): RetirementScenario {
@@ -1056,8 +1146,11 @@ export function selectRetirementScenario({
   const workplace = page.workplace;
   const retirementAge = values.retirementAge;
   const planToAge = Math.max(retirementAge + 1, values.planToAge);
+  const { applied: lowerPay, ...lowerPayView } = offersLowerPay
+    ? lowerPayOf(page, values)
+    : NO_LOWER_PAY;
   let computed: RetirementComputed | null = null;
-  if (page.saved.plan) {
+  if (page.saved.plan && Object.keys(lowerPayView.errors).length === 0) {
     const overrides: RetirementInputOverrides = {
       retirementAge,
       planToAge,
@@ -1068,6 +1161,7 @@ export function selectRetirementScenario({
           }
         : { additionalMonthlyPensionContributionGbp: values.extraMonthly }),
       withdrawalMethod: values.withdrawalMethod,
+      lowerPay,
     };
     computed = computeRetirementPlan({ ...planArgs, overrides });
   }
@@ -1124,7 +1218,7 @@ export function selectRetirementScenario({
     qualifyingEarningsTip: `Counts only pay between ${retirementWholePounds(UK_QUALIFYING_EARNINGS_LOWER)} and ${retirementWholePounds(UK_QUALIFYING_EARNINGS_UPPER)} a year.`,
     resultLabel: `Estimated ${per.adjective} income from age ${result?.retirementAge ?? retirementAge}`,
     resultFigure: income === null ? undefined : per.estimateOrNil(income),
-    note: noteOf(result, page, values, isModified, now, formatPounds, per),
+    note: noteOf(result, page, values, isModified, now, lowerPay, formatPounds, per),
     row:
       fromSpa && spaForRow !== null
         ? {
@@ -1141,8 +1235,17 @@ export function selectRetirementScenario({
         : undefined,
     showChart: result !== null && result.accumulation.length >= 3,
     drawer: result
-      ? drawerOf(result, page, workplace, values.growthCase, planArgs.birthYear, formatPounds)
+      ? drawerOf(
+          result,
+          page,
+          workplace,
+          values.growthCase,
+          planArgs.birthYear,
+          lowerPay,
+          formatPounds,
+        )
       : null,
+    lowerPay: lowerPayView,
   };
 }
 

@@ -52,6 +52,11 @@ export const ZONE = {
   qualifyingEarningsTerm: "Pay that counts",
   extraMonthly: "Extra monthly contribution",
   extraMonthlyHelper: "The amount going into the pension each month, including any tax relief.",
+  lowerPay: "Lower pay before retirement",
+  lowerPayFromAge: "Lower pay from age",
+  lowerPayYearly: "Yearly pay before tax from then",
+  lowerPayNotOffered:
+    "This needs a workplace pension with a salary and contribution rates saved in your pension details.",
   growthCase: "Growth case",
   taxFreeCash: "Tax-free cash",
   ufpls: "25% of each withdrawal",

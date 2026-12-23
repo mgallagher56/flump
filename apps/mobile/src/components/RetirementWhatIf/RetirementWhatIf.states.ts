@@ -8,8 +8,9 @@ function state(
   values: Parameters<typeof sampleScenario>[0] = {},
   extra: Partial<RetirementWhatIfProps> = {},
   period: Parameters<typeof sampleScenario>[1] = "year",
+  offersLowerPay = false,
 ): RetirementWhatIfProps {
-  const { values: all, scenario } = sampleScenario(values, period);
+  const { values: all, scenario } = sampleScenario(values, period, offersLowerPay);
   return {
     scenario,
     values: all,
@@ -20,8 +21,10 @@ function state(
       planToAge: scenario.planToAge,
       employeePercent: all.employeePercent,
       extraMonthly: all.extraMonthly,
+      lowerPayFromAge: all.lowerPayFromAge,
+      lowerPayYearly: all.lowerPayYearly,
     },
-    errors: {},
+    errors: { ...scenario.lowerPay.errors },
     onType: noop,
     onChange: noop,
     countedLine: "October 2026: £106,000",
@@ -44,13 +47,22 @@ export const retirementWhatIfStates = {
   beforePensionAge: state({ retirementAge: 50 }),
   /** By the month (`retirementMonthly`): the result, its note and rows. */
   byMonth: state({}, {}, "month"),
+  /** Lower pay from 60 (`retirementLowerPay`): the two figures and what they change. */
+  lowerPay: state({ lowerPayFromAge: 60, lowerPayYearly: 30_000 }, {}, "year", true),
   /** No saved salary: extra pounds a month in place of the percentage. */
   noSalary: state({}, { hasWorkplace: false }),
   /** A typed age out of bounds: its line, and no figure. */
   outOfBounds: state(
     {},
     {
-      typed: { retirementAge: 12, planToAge: 90, employeePercent: 8, extraMonthly: 0 },
+      typed: {
+        retirementAge: 12,
+        planToAge: 90,
+        employeePercent: 8,
+        extraMonthly: 0,
+        lowerPayFromAge: null,
+        lowerPayYearly: null,
+      },
       errors: { retirementAge: "Enter an age from 44 to 80." },
     },
   ),

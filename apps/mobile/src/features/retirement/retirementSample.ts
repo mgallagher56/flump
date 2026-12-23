@@ -56,6 +56,7 @@ export const samplePage = selectRetirementPage({
 export function sampleScenario(
   values: Partial<RetirementScenarioValues> = {},
   period: RetirementPeriod = "year",
+  offersLowerPay = false,
 ) {
   const all = { ...samplePage.scenarioSeed, ...values };
   return {
@@ -66,6 +67,7 @@ export function sampleScenario(
       values: all,
       isModified: Object.keys(values).length > 0,
       contributionEdited: "employeePercent" in values,
+      offersLowerPay,
       now: SAMPLE_NOW,
       formatPounds: retirementPounds,
     }),

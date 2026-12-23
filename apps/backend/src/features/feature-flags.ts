@@ -44,6 +44,7 @@ export const FEATURE_DEFAULTS: Readonly<Record<FeatureKey, FeatureState>> = {
   business: "off",
   allowances: "off",
   retirementMonthly: "off",
+  retirementLowerPay: "off",
 };
 
 /** The state the owner set, else the default. */

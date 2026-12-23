@@ -40,7 +40,9 @@ import {
   Checkbox,
   CollapsibleDrawer,
   CollapsibleSection,
+  controlProps,
   CurrencyInput,
+  FormField,
   HeroFigure,
   InfoTip,
   KpiCard,
@@ -92,6 +94,9 @@ import {
   mutedNote,
   planDetailsSummaryText,
   heroGroup,
+  lowerPayFields,
+  lowerPayGroup,
+  lowerPayLegend,
   promptLink,
   resultsStack,
   scheduleCell,
@@ -256,6 +261,14 @@ function bindNumber(setText: (text: string) => void) {
   };
 }
 
+/** An optional figure as typed: null while the field is empty, NaN for text it cannot read. */
+const typedFigure = (id: string, value: number | null): number | null => {
+  const field = document.getElementById(id);
+  return value === null && field instanceof HTMLInputElement && field.value.trim() !== ""
+    ? Number.NaN
+    : value;
+};
+
 export const RetirementPlanner: FC<RetirementPlannerProps> = ({
   planArgs,
   accountDetails,
@@ -276,7 +289,9 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
   const savedPlan = planArgs.plan;
   // A view only: nothing saves it, and each visit starts with the yearly figures. A dark area, so
   // unknown flags count as off.
-  const offersMonths = useRolloutFeatures()?.includes("retirementMonthly") === true;
+  const features = useRolloutFeatures();
+  const offersMonths = features?.includes("retirementMonthly") === true;
+  const offersLowerPay = features?.includes("retirementLowerPay") === true;
   const [chosenPeriod, setChosenPeriod] = useState<RetirementPeriod>("year");
   const period = offersMonths ? chosenPeriod : "year";
 
@@ -301,10 +316,11 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
         values: scenario.values,
         isModified: scenario.isModified,
         contributionEdited,
+        offersLowerPay,
         now: planArgs.now,
         formatPounds: wholePoundsText,
       }),
-    [page, planArgs, scenario.values, scenario.isModified, contributionEdited],
+    [page, planArgs, scenario.values, scenario.isModified, contributionEdited, offersLowerPay],
   );
   const scenarioResult = view.result;
 
@@ -780,6 +796,50 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                         formatValue={(v) => retirementWholePounds(v)}
                         helperText={ZONE.extraMonthlyHelper}
                       />
+                    )}
+                    {(view.lowerPay.offered || view.lowerPay.needsWorkplace) && (
+                      <fieldset className={lowerPayGroup()}>
+                        <legend className={lowerPayLegend()}>{ZONE.lowerPay}</legend>
+                        {view.lowerPay.offered ? (
+                          <div className={lowerPayFields()}>
+                            <FormField
+                              label={ZONE.lowerPayFromAge}
+                              error={view.lowerPay.errors.lowerPayFromAge}
+                            >
+                              {(field) => (
+                                <WholeNumberInput
+                                  {...controlProps(field)}
+                                  value={scenario.values.lowerPayFromAge}
+                                  onValueChange={(v) =>
+                                    scenario.set("lowerPayFromAge", typedFigure(field.id, v))
+                                  }
+                                />
+                              )}
+                            </FormField>
+                            <FormField
+                              label={ZONE.lowerPayYearly}
+                              error={view.lowerPay.errors.lowerPayYearly}
+                            >
+                              {(field) => (
+                                <CurrencyInput
+                                  {...controlProps(field)}
+                                  value={scenario.values.lowerPayYearly}
+                                  onValueChange={(v) =>
+                                    scenario.set("lowerPayYearly", typedFigure(field.id, v))
+                                  }
+                                />
+                              )}
+                            </FormField>
+                          </div>
+                        ) : (
+                          <p className={mutedNote()}>{ZONE.lowerPayNotOffered}</p>
+                        )}
+                        {view.lowerPay.notes.map((note) => (
+                          <p key={note} className={mutedNote()}>
+                            {note}
+                          </p>
+                        ))}
+                      </fieldset>
                     )}
                     <SegmentedControl
                       legend={ZONE.growthCase}

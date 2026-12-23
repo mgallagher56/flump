@@ -5,7 +5,7 @@ import type { BuildRetirementPlanInputArgs, RetirementSavedPlanInput } from "@fl
 import { MAX_CONTRIBUTION_PERCENT } from "@flump/finance-engine";
 import { PLAN_TO_AGE_LABEL } from "@flump/finance-engine/retirement";
 import { MONEYHELPER_PENSIONS_URL, SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -97,15 +97,17 @@ const renderPlanner = (
 
 const hero = () => screen.getByTestId("hero-figure");
 
+const outcomeText = () => document.getElementById("retirement-scenario-outcome")?.textContent ?? "";
 const periodChoice = () => screen.queryByRole("group", { name: "Show figures" });
+const plannerWith = (features: Array<FeatureKey> | null, args = planArgs) => (
+  <MemoryRouter>
+    <RolloutFeaturesContext.Provider value={features}>
+      <RetirementPlanner planArgs={args} accountDetails={[]} />
+    </RolloutFeaturesContext.Provider>
+  </MemoryRouter>
+);
 const renderWith = (features: Array<FeatureKey> | null, args = planArgs) =>
-  render(
-    <MemoryRouter>
-      <RolloutFeaturesContext.Provider value={features}>
-        <RetirementPlanner planArgs={args} accountDetails={[]} />
-      </RolloutFeaturesContext.Provider>
-    </MemoryRouter>,
-  );
+  render(plannerWith(features, args));
 
 describe("RetirementPlanner", () => {
   beforeEach(() => {
@@ -264,6 +266,93 @@ describe("RetirementPlanner", () => {
       fireEvent.click(screen.getByRole("radio", { name: "A year" }));
       expect(within(hero()).getByText("~£5,000")).toBeTruthy();
       expect(screen.queryByText(/^A month here is one twelfth/)).toBeNull();
+    });
+  });
+
+  describe("lower pay before retirement", () => {
+    // Aged 55 to 65 with nothing saved: £320 a month on £48,000, £192 a month on £28,800.
+    const working: BuildRetirementPlanInputArgs = {
+      ...planArgs,
+      birthYear: 1971,
+      plan: { ...plan, retirementAge: 65, planToAge: 90 },
+      accounts: [],
+      workplacePension: { annualSalary: 48_000, employeePercent: 5, employerPercent: 3 },
+    };
+    const openWith = (features: Array<FeatureKey> | null, args = working) => {
+      renderWith(features, args);
+      fireEvent.click(screen.getByRole("button", { name: ZONE_SHOW }));
+    };
+    const ON: Array<FeatureKey> = ["retirement", "retirementLowerPay"];
+
+    it("is not there while the area is off or not known", () => {
+      for (const features of [["retirement"] satisfies Array<FeatureKey>, null]) {
+        openWith(features);
+        expect(screen.queryByText(ZONE.lowerPay)).toBeNull();
+        cleanup();
+      }
+    });
+
+    it("works the estimate out on both figures, and Reset clears them", async () => {
+      openWith(ON);
+      const user = userEvent.setup();
+      // 38,400 / 25 = 1,536.
+      expect(outcomeText()).toContain("~£1,540");
+      await user.type(screen.getByLabelText(ZONE.lowerPayFromAge), "60");
+      expect(outcomeText()).toContain("~£1,540");
+      await user.type(screen.getByLabelText(ZONE.lowerPayYearly), "28800");
+      // 30,720 / 25 = 1,228.80; the saved figure at the top does not move.
+      expect(outcomeText()).toContain("~£1,230");
+      expect(within(hero()).getByText("~£1,540")).toBeTruthy();
+      expect(screen.getByText(/^Your State Pension figure is not changed here\./)).toBeTruthy();
+      await user.click(screen.getByRole("button", { name: /reset/i }));
+      expect(outcomeText()).toContain("~£1,540");
+      expect(screen.getByLabelText<HTMLInputElement>(ZONE.lowerPayFromAge).value).toBe("");
+      expect(screen.queryByText(/^Your State Pension figure is not changed here\./)).toBeNull();
+    });
+
+    it("says what an age or pay must be, with no figure meanwhile", async () => {
+      openWith(ON);
+      const user = userEvent.setup();
+      const age = screen.getByLabelText(ZONE.lowerPayFromAge);
+      await user.type(age, "65");
+      // One figure alone is not used, so it takes nothing away.
+      expect(outcomeText()).toContain("~£1,540");
+      await user.type(screen.getByLabelText(ZONE.lowerPayYearly), "28800");
+      expect(screen.getByText("Enter an age from 55 to 64.")).toBeTruthy();
+      expect(age.getAttribute("aria-invalid")).toBe("true");
+      expect(outcomeText()).toContain(ZONE.resultEmpty);
+    });
+
+    it("says so when the pay cannot be read, and an empty field is not an error", async () => {
+      openWith(ON);
+      const user = userEvent.setup();
+      const pay = screen.getByLabelText<HTMLInputElement>(ZONE.lowerPayYearly);
+      await user.type(screen.getByLabelText(ZONE.lowerPayFromAge), "60");
+      await user.type(pay, "28800.5.5");
+      expect(pay.value).toContain(".5.5");
+      const error = "Enter an amount from £0 to your saved salary of £48,000.";
+      expect(screen.getByText(error)).toBeTruthy();
+      expect(outcomeText()).toContain(ZONE.resultEmpty);
+      await user.clear(pay);
+      expect(screen.queryByText(error)).toBeNull();
+      expect(outcomeText()).toContain("~£1,540");
+    });
+
+    it("stops counting when the area goes off", async () => {
+      const { rerender } = renderWith(ON, working);
+      fireEvent.click(screen.getByRole("button", { name: ZONE_SHOW }));
+      const user = userEvent.setup();
+      await user.type(screen.getByLabelText(ZONE.lowerPayFromAge), "60");
+      await user.type(screen.getByLabelText(ZONE.lowerPayYearly), "28800");
+      expect(outcomeText()).toContain("~£1,230");
+      rerender(plannerWith(["retirement"], working));
+      expect(outcomeText()).toContain("~£1,540");
+    });
+
+    it("without a saved salary, says what it needs in place of the fields", () => {
+      openWith(ON, { ...working, workplacePension: null });
+      expect(screen.getByText(ZONE.lowerPayNotOffered)).toBeTruthy();
+      expect(screen.queryByLabelText(ZONE.lowerPayFromAge)).toBeNull();
     });
   });
 

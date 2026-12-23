@@ -77,6 +77,23 @@ describe("RetirementWhatIf", () => {
     expect(onType).toHaveBeenLastCalledWith("employeePercent", 9.5);
   });
 
+  it("lower pay: not there while its area is off", async () => {
+    await draw(retirementWhatIfStates.saved);
+    expect(screen.queryByTestId(`${ID}-lower-pay`)).toBeNull();
+  });
+
+  it("lower pay: the two figures go to the caller, with what they change under them", async () => {
+    const { onType } = await draw(retirementWhatIfStates.lowerPay);
+    const pay = within(screen.getByTestId(`${ID}-lower-pay`));
+    expect(pay.getByText(ZONE.lowerPay)).toBeOnTheScreen();
+    expect(pay.getByText(/on the lower pay from age 60, at the same rates\./)).toBeOnTheScreen();
+    expect(pay.getByText(/^Your State Pension figure is not changed here\./)).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByTestId(`${ID}-lower-pay-age`), "61");
+    expect(onType).toHaveBeenLastCalledWith("lowerPayFromAge", 61);
+    await fireEvent.changeText(screen.getByTestId(`${ID}-lower-pay-yearly`), "25000");
+    expect(onType).toHaveBeenLastCalledWith("lowerPayYearly", 25_000);
+  });
+
   it("with a saved salary: the percentage and the pay that counts switch with its tip", async () => {
     const { onChange } = await draw(retirementWhatIfStates.saved);
     expect(screen.queryByTestId(`${ID}-extra-monthly`)).toBeNull();

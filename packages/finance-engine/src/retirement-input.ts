@@ -24,6 +24,7 @@ import type {
   RetirementGrowthBand,
   RetirementHousingInput,
   RetirementHousingOverride,
+  RetirementLowerPay,
   RetirementPlanInput,
   RetirementPotAccountInput,
   RetirementStatePensionInput,
@@ -78,6 +79,8 @@ export interface RetirementInputOverrides {
   employeePercent?: number;
   /** Count only pay inside the qualifying earnings band. Applies only when a salary is saved. */
   useQualifyingEarnings?: boolean;
+  /** Lower pay from an age before retirement. Applies only when a salary is saved. */
+  lowerPay?: RetirementLowerPay | null;
   /** How pension money is taken (E33 S6). The saved figures always use "ufpls". */
   withdrawalMethod?: RetirementWithdrawalMethod;
 }
@@ -519,6 +522,7 @@ export function buildRetirementPlanInput(
             : {}),
         }
       : null,
+    lowerPay: args.workplacePension ? (overrides.lowerPay ?? null) : null,
     target,
     housing: {
       housingStatus: normaliseHousingStatus(args.housingStatus),

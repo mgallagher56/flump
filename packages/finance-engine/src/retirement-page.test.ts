@@ -522,6 +522,8 @@ describe("the saved figures", () => {
       useQualifyingEarnings: true,
       growthCase: "middle",
       withdrawalMethod: "ufpls",
+      lowerPayFromAge: null,
+      lowerPayYearly: null,
     });
     expect(page.savedEmployeePercent).toBe(6);
     expect(pageOf().scenarioSeed.employeePercent).toBe(0);
