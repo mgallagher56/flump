@@ -1,5 +1,5 @@
 {
-  "apps/web": "1.74.0",
-  "apps/backend": "2.3.0",
-  "apps/marketing": "2.3.0"
+  "apps/web": "2.0.0",
+  "apps/backend": "3.0.0",
+  "apps/marketing": "3.0.0"
 }
