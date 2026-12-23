@@ -12,10 +12,12 @@ import { useReceiptReadingClient } from "../data/receiptReading";
 import { useVisitCountingState } from "../device/visitCounting";
 import { usePlusPurchase } from "../features/plus/usePlusPurchase";
 import { DataSettings } from "../screens/DataSettings/DataSettings";
+import { SettingsPhone } from "../screens/SettingsPhone/SettingsPhone";
 import { SettingsPreferences } from "../screens/SettingsPreferences/SettingsPreferences";
 import type { SettingsPreferencesProps } from "../screens/SettingsPreferences/SettingsPreferences";
 import { SettingsProfile } from "../screens/SettingsProfile/SettingsProfile";
 import { SettingsSecurity } from "../screens/SettingsSecurity/SettingsSecurity";
+import { useWidgetsAvailable } from "../widgets/useWidgetFiguresSync";
 import { useOpenTab } from "./openTab";
 import {
   PROFILE_SETTINGS_WEB_ROUTE,
@@ -86,6 +88,16 @@ export function SecuritySettingsPage() {
 function StorePlanAction({ entitlements }: { entitlements: EntitlementsResponse }) {
   const store = usePlusPurchase();
   return <PlanAction entitlements={entitlements} store={store} />;
+}
+
+/** This phone, with the way to the home screen widgets' page where there are widgets to set up. */
+export function PhoneSettingsPage() {
+  const hasWidgets = useWidgetsAvailable();
+  return (
+    <SettingsPhone
+      onOpenWidgets={hasWidgets ? () => router.push("/settings/widgets") : undefined}
+    />
+  );
 }
 
 /**

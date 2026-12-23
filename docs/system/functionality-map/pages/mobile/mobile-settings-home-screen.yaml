@@ -1,0 +1,26 @@
+id: mobile-settings-home-screen
+app: mobile
+route: /settings/widgets
+title: Home screen
+auth: required
+purpose: |-
+  What the home screen widgets may show (F4), kept on this phone and forgotten at sign-out.
+  One switch lets figures onto the home screen, off at first; while App lock or Hide amounts is on the widgets say Hidden.
+  Then each widget as it reads now with its choices: One figure (breathing room, net worth, balance each month or what you owe), Work timer (whether the client's name shows, off at first), Savings goal (which goal, and whether its name shows, off at first) and Overview (two figures and two buttons).
+  Opened from This phone, only in a build with widgets and while the homeWidget rollout flag is on; otherwise its link goes to This phone.
+route_file: apps/mobile/app/(app)/settings/widgets.tsx
+
+sections:
+  - id: figures-switch
+    component: apps/mobile/src/screens/SettingsWidgets/SettingsWidgets.tsx
+  - id: previews
+    component: apps/mobile/src/components/WidgetPreview/WidgetPreview.tsx
+    facts_read:
+      - work-timer
+      - check-in-day
+      - enabled-pages-and-widgets
+    figures_shown:
+      - months-of-cover
+      - net-worth
+      - left-over
+      - savings-goal-progress

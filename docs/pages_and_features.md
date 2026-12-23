@@ -71,7 +71,7 @@ Mobile app (apps/mobile, Expo Router; see section 4)
 ├── /accounts/:id, /accounts/:id/edit, /accounts/new, /accounts/history, /check-in
 ├── /page/:key                      # Pages under /page/:key: Self Assessment, Savings, Pension, Retirement, Cards and loans, Mortgage, Connect AI, Calculators from More; Mortgage estimates from Mortgage and Savings
 ├── /self-assessment/:source, /calculators/:slug, /onboarding
-└── /settings, /settings/profile, /settings/phone, /settings/security, /settings/data, /settings/reset-data, /settings/delete-account
+└── /settings, /settings/profile, /settings/phone, /settings/widgets, /settings/security, /settings/data, /settings/reset-data, /settings/delete-account
 ```
 
 ---
@@ -818,7 +818,7 @@ The childcare calculator's "Add to budget" opens Budget's add sheet filled in, t
 
 #### `/settings` and its pages
 
-Screen: `Settings`, `SettingsProfile`, `SettingsPhone`, `SettingsSecurity`, `DataSettings`, `ResetFinancialData`, `DeleteAccount`.
+Screen: `Settings`, `SettingsProfile`, `SettingsPhone`, `SettingsWidgets`, `SettingsSecurity`, `DataSettings`, `ResetFinancialData`, `DeleteAccount`.
 
 Profile (name, net worth switches, check-in day, the Self Assessment switch), This phone (theme, **Hide amounts**, **App lock**), Security (account email; Change password opens the website; **Your plan**, Flump or Flump Plus and the date it runs to, while the `plus` area is on), Data (download your data through the share sheet, delete your financial data with the phrase RESET, delete your account with the phrase DELETE, the AI answers switch while the `ask` flag is on, and the legal pages).
 
@@ -837,6 +837,15 @@ Sign-out, deleting the account and a financial data reset cancel them all.
   Each button opens that form in the app (`flump://quick/<key>`), after sign-in and App lock like any link.
   Signed out, or with no quick actions, it only opens Flump.
   Status: Closed twice over: the `homeWidget` rollout flag is off, and a build holds the widget only when made with `EXPO_PUBLIC_HOME_WIDGETS=on`, because a flag cannot hide it from the phone's own widget list.
+  Not yet tried on a phone or simulator.
+- **Figure widgets** (23 December 2026): four more home screen widgets, closed and built in as Quick add is.
+  One figure (breathing room, net worth, left over or short each month, or what you owe), Work timer (since when it has run), Savings goal (saved towards one goal) and Overview (two figures, the next check-in and two quick actions).
+  Figures are off until switched on in Settings, This phone, Home screen, which also holds each widget's choices and a preview.
+  While App lock or Hide amounts is on they say "Hidden", written the moment either goes on; Overview keeps its check-in date and buttons.
+  A goal's name and a client's name each have their own switch, off at first.
+  They show the pages' own figures with the day they were read ("Updated 22 Dec"), renewed whenever the signed-in app reads them; Start and Stop on the timer open the Work log.
+  Sign-out, session end and deletion put every widget back to "Off" and forget the choices.
+  On iPhone, what is the person's is covered while the phone is locked.
   Not yet tried on a phone or simulator.
 - **App lock**: locks the app with the phone's own unlock on a cold start and after 60 seconds away, and covers it in the app switcher.
   On iOS the switcher snapshot is always covered.

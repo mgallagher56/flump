@@ -4,13 +4,13 @@ import { useCallback } from "react";
 import { FocusedScreen } from "../../../src/navigation/screenFocus";
 import {
   DataSettingsPage,
+  PhoneSettingsPage,
   PreferencesSettingsPage,
   ProfileSettingsPage,
   SecuritySettingsPage,
 } from "../../../src/navigation/settingsPages";
 import { Settings } from "../../../src/screens/Settings/Settings";
 import type { SettingsPageKey, SettingsPaneKey } from "../../../src/screens/Settings/Settings";
-import { SettingsPhone } from "../../../src/screens/SettingsPhone/SettingsPhone";
 
 function openSettings(key: SettingsPageKey) {
   if (key === "profile") {
@@ -32,7 +32,7 @@ function settingsPane(key: SettingsPaneKey) {
     case "preferences":
       return <PreferencesSettingsPage />;
     case "phone":
-      return <SettingsPhone />;
+      return <PhoneSettingsPage />;
     case "security":
       return <SecuritySettingsPage />;
     case "data":

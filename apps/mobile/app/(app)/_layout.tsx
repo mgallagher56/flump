@@ -16,6 +16,7 @@ import { DisplayCurrencyProvider } from "../../src/screens/DisplayCurrencyProvid
 import { HideAmountsProvider } from "../../src/screens/HideAmountsProvider/HideAmountsProvider";
 import { SessionGate } from "../../src/screens/SessionGate/SessionGate";
 import { useHomeWidgetSync } from "../../src/widgets/useHomeWidgetSync";
+import { useWidgetFiguresOn, useWidgetFiguresSync } from "../../src/widgets/useWidgetFiguresSync";
 
 /**
  * The tabs sit under every page, so a page opened cold by a `flump://` link still has Back to them
@@ -32,6 +33,11 @@ function RemindersBridge() {
 
 function HomeWidgetBridge() {
   useHomeWidgetSync();
+  return useWidgetFiguresOn() ? <WidgetFiguresBridge /> : null;
+}
+
+function WidgetFiguresBridge() {
+  useWidgetFiguresSync();
   return null;
 }
 
@@ -73,8 +79,9 @@ export default function SignedInLayout() {
   return (
     <SessionGate>
       <RemindersBridge />
-      <HomeWidgetBridge />
       <DisplayCurrencyProvider>
+        {/* Inside the currency: the widgets' figures are worded in it. */}
+        <HomeWidgetBridge />
         <HideAmountsProvider>
           <CountryProvider>
             <PageHelpAskContext.Provider value={renderAppAskSection}>

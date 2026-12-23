@@ -1466,12 +1466,27 @@
 | --------- | --------------------------------------------------------- | ---------- | ------- |
 | `confirm` | `apps/mobile/src/screens/DeleteAccount/DeleteAccount.tsx` | -          | -       |
 
+### mobile-settings-home-screen: Home screen
+
+- Route: `/settings/widgets` (auth: `required`, file: `apps/mobile/app/(app)/settings/widgets.tsx`)
+- Purpose:
+  - What the home screen widgets may show (F4), kept on this phone and forgotten at sign-out.
+  - One switch lets figures onto the home screen, off at first; while App lock or Hide amounts is on the widgets say Hidden.
+  - Then each widget as it reads now with its choices: One figure (breathing room, net worth, balance each month or what you owe), Work timer (whether the client's name shows, off at first), Savings goal (which goal, and whether its name shows, off at first) and Overview (two figures and two buttons).
+  - Opened from This phone, only in a build with widgets and while the homeWidget rollout flag is on; otherwise its link goes to This phone.
+
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `figures-switch` | `apps/mobile/src/screens/SettingsWidgets/SettingsWidgets.tsx` | - | - |
+| `previews` | `apps/mobile/src/components/WidgetPreview/WidgetPreview.tsx` | `work-timer`, `check-in-day`, `enabled-pages-and-widgets` | `months-of-cover`, `net-worth`, `left-over`, `savings-goal-progress` |
+
 ### mobile-settings-phone: This phone
 
 - Route: `/settings/phone` (auth: `required`, file: `apps/mobile/app/(app)/settings/phone.tsx`)
 - Purpose:
   - Choices kept on this phone only (E12 S9, S18, CROSS-PLATFORM X9).
   - The colour theme as three radio rows, System, Light and Dark, writing the same stored choice as the colour theme switch in the menu (More on a phone, the sidebar on a tablet); Hide amounts, which masks every amount on Home and the Accounts list (on Android it also blocks screenshots and blanks the app switcher card); Motion with the lasting Reduce motion switch; then app lock, which asks the phone first and covers the app on a cold start, after 60 seconds away and in the app switcher.
+  - In a build with home screen widgets, while their rollout flag is on, a row opens Home screen (what those widgets show).
   - It works offline and reads nothing from Flump.
 
 | Section | Component | Facts read | Figures |
@@ -1480,6 +1495,7 @@
 | `hide-amounts` | `apps/mobile/src/components/HideAmountsSetting/HideAmountsSetting.tsx` | - | - |
 | `motion` | `apps/mobile/src/screens/SettingsPhone/SettingsPhone.tsx` | - | - |
 | `app-lock` | `apps/mobile/src/components/AppLockSetting/AppLockSetting.tsx` | - | - |
+| `home-screen-link` | `apps/mobile/src/screens/SettingsPhone/SettingsPhone.tsx` | - | - |
 
 ### mobile-settings-preferences: Preferences
 

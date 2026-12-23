@@ -1,4 +1,6 @@
 import type { QuickActionKey } from "@flump/api-contract";
+import { FIGURES_RESTING } from "./figureResting";
+import type { FigureView, FigureWidget, FigureWidgetProps } from "./figureResting";
 import { quickAddProps } from "./quickAddContent";
 import type { QuickAddProps } from "./quickAddResting";
 
@@ -44,3 +46,20 @@ export function createHomeWidgets(quickAdd: WidgetLike): HomeWidgets {
     },
   };
 }
+
+type FigureWidgetsLike = Readonly<
+  Record<FigureWidget, { updateSnapshot: (props: FigureWidgetProps) => void }>
+>;
+
+/** True for `figureWidgetsApple.tsx` and `figureWidgetsAndroid.tsx`, loaded as Quick add's are. */
+export function isFigureWidgetsModule(
+  value: unknown,
+): value is { figureWidgets: FigureWidgetsLike } {
+  return typeof value === "object" && value !== null && "figureWidgets" in value;
+}
+
+/** Hands one figure widget its words, in its own colours. */
+export const showFigureView =
+  (widgets: FigureWidgetsLike) =>
+  (widget: FigureWidget, view: FigureView): void =>
+    widgets[widget].updateSnapshot({ ...FIGURES_RESTING[widget], ...view });

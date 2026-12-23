@@ -464,6 +464,7 @@
 | `card-limit-and-zero-percent-end` | `web.debt.debt-dialog` | web/debt | `/app/debt` |
 | `card-limit-and-zero-percent-end` | `web.debt.debts-list` | web/debt | `/app/debt` |
 | `card-limit-and-zero-percent-end` | `web.debt.hero-and-kpis` | web/debt | `/app/debt` |
+| `check-in-day` | `mobile.mobile-settings-home-screen.previews` | mobile/mobile-settings-home-screen | `/settings/widgets` |
 | `check-in-day` | `mobile.mobile-settings-preferences.check-in-day` | mobile/mobile-settings-preferences | `/settings/preferences` |
 | `check-in-day` | `mobile.sign-in.check-in-row` | mobile/sign-in | `/` |
 | `check-in-day` | `web.dashboard.check-in-row` | web/dashboard | `/` |
@@ -521,6 +522,7 @@
 | `enabled-pages-and-widgets` | `mobile.mobile-onboarding.section-switches` | mobile/mobile-onboarding | `/onboarding` |
 | `enabled-pages-and-widgets` | `mobile.mobile-onboarding.step-review` | mobile/mobile-onboarding | `/onboarding` |
 | `enabled-pages-and-widgets` | `mobile.mobile-onboarding.tour` | mobile/mobile-onboarding | `/onboarding` |
+| `enabled-pages-and-widgets` | `mobile.mobile-settings-home-screen.previews` | mobile/mobile-settings-home-screen | `/settings/widgets` |
 | `enabled-pages-and-widgets` | `mobile.mobile-settings-preferences.date-reminders` | mobile/mobile-settings-preferences | `/settings/preferences` |
 | `enabled-pages-and-widgets` | `mobile.mobile-settings-preferences.phone-tabs` | mobile/mobile-settings-preferences | `/settings/preferences` |
 | `enabled-pages-and-widgets` | `mobile.mobile-settings-preferences.sections` | mobile/mobile-settings-preferences | `/settings/preferences` |
@@ -1006,6 +1008,7 @@
 | `work-log-entries` | `web.invoicing.kpi-strip` | web/invoicing | `/app/invoicing` |
 | `work-log-entries` | `web.invoicing.print-sheet` | web/invoicing | `/app/invoicing` |
 | `work-log-entries` | `web.invoicing.work-log-panel` | web/invoicing | `/app/invoicing` |
+| `work-timer` | `mobile.mobile-settings-home-screen.previews` | mobile/mobile-settings-home-screen | `/settings/widgets` |
 
 ## Figures
 
@@ -1094,6 +1097,7 @@
 | `left-over` | `mobile.mobile-budget.overview` | mobile/mobile-budget | `/budget` |
 | `left-over` | `mobile.mobile-debt.scenario-zone` | mobile/mobile-debt | `/debt` |
 | `left-over` | `mobile.mobile-more-page.debt-scenario-zone` | mobile/mobile-more-page | `/page/:key` |
+| `left-over` | `mobile.mobile-settings-home-screen.previews` | mobile/mobile-settings-home-screen | `/settings/widgets` |
 | `left-over` | `mobile.sign-in.kpis` | mobile/sign-in | `/` |
 | `left-over` | `web.budget.dated-lines` | web/budget | `/app/budget` |
 | `left-over` | `web.budget.overview` | web/budget | `/app/budget` |
@@ -1103,6 +1107,7 @@
 | `loan-to-value` | `web.mortgage.hero-and-kpis` | web/mortgage | `/app/mortgage` |
 | `months-of-cover` | `mobile.mobile-budget.breathing-room` | mobile/mobile-budget | `/budget` |
 | `months-of-cover` | `mobile.mobile-budget.runway-scenario` | mobile/mobile-budget | `/budget` |
+| `months-of-cover` | `mobile.mobile-settings-home-screen.previews` | mobile/mobile-settings-home-screen | `/settings/widgets` |
 | `months-of-cover` | `web.budget.breathing-room` | web/budget | `/app/budget` |
 | `months-of-cover` | `web.budget.runway-calculator` | web/budget | `/app/budget` |
 | `months-of-cover` | `web.dashboard.sections-grid` | web/dashboard | `/` |
@@ -1134,6 +1139,7 @@
 | `mtd-qualifying-income` | `web.self-assessment.mtd-notice` | web/self-assessment | `/app/self-assessment` |
 | `net-worth` | `mobile.check-in.summary` | mobile/check-in | `/check-in` |
 | `net-worth` | `mobile.mobile-accounts.net-worth-summary` | mobile/mobile-accounts | `/accounts` |
+| `net-worth` | `mobile.mobile-settings-home-screen.previews` | mobile/mobile-settings-home-screen | `/settings/widgets` |
 | `net-worth` | `mobile.sign-in.hero` | mobile/sign-in | `/` |
 | `net-worth` | `web.accounts.accounts-lists` | web/accounts | `/app/accounts` |
 | `net-worth` | `web.accounts.check-in-sheet` | web/accounts | `/app/accounts` |
@@ -1187,6 +1193,7 @@
 | `safe-to-spend` | `web.dashboard.sections-grid` | web/dashboard | `/` |
 | `savings-goal-progress` | `mobile.mobile-account-detail.savings-goals` | mobile/mobile-account-detail | `/accounts/:id` |
 | `savings-goal-progress` | `mobile.mobile-savings.savings-goals` | mobile/mobile-savings | `/savings` |
+| `savings-goal-progress` | `mobile.mobile-settings-home-screen.previews` | mobile/mobile-settings-home-screen | `/settings/widgets` |
 | `savings-goal-progress` | `web.account-detail.savings-goals` | web/account-detail | `/app/accounts/:account` |
 | `savings-goal-progress` | `web.savings.savings-goals` | web/savings | `/app/savings` |
 | `savings-interest` | `mobile.mobile-more-page.savings-hero-and-kpis` | mobile/mobile-more-page | `/page/:key` |

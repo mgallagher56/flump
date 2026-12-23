@@ -41,6 +41,7 @@ import SettingsPhoneRoute from "../../app/(app)/settings/phone";
 import SettingsPreferencesRoute from "../../app/(app)/settings/preferences";
 import SettingsProfileRoute from "../../app/(app)/settings/profile";
 import SettingsSecurityRoute from "../../app/(app)/settings/security";
+import SettingsWidgetsRoute from "../../app/(app)/settings/widgets";
 import SplitCostsRoute from "../../app/(app)/split-costs/index";
 import AuthCallback from "../../app/auth/callback";
 import type { Session } from "../auth/session";
@@ -59,6 +60,7 @@ import { household, routes } from "../features/check-in/checkInTestData";
 import { ownerHousehold } from "../features/mortgage/mortgageTestData";
 import { OWNER_PLAN, retirementPlanDto } from "../features/retirement/retirementTestData";
 import { fingerOn } from "../testing/drag";
+import { fakeWidgetFigures } from "../testing/fakeWidgetFigures";
 import { stringProp } from "../testing/hostTree";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
 import { clearPayRiseHandOver, openPayRiseFromPay } from "./payRiseHandOver";
@@ -197,6 +199,7 @@ async function openApp(
       "(app)/settings/preferences": SettingsPreferencesRoute,
       "(app)/settings/profile": SettingsProfileRoute,
       "(app)/settings/phone": SettingsPhoneRoute,
+      "(app)/settings/widgets": SettingsWidgetsRoute,
       "(app)/settings/security": SettingsSecurityRoute,
       "(app)/settings/delete-account": SettingsDeleteAccountRoute,
       "(app)/+not-found": NotFoundRoute,
@@ -417,6 +420,41 @@ describe("the signed-in routes", () => {
     await user.press(screen.getByRole("link", { name: "This phone" }));
     expect(router.getPathname()).toBe("/settings/phone");
     expect(screen.getByRole("radio", { name: "System" })).toBeOnTheScreen();
+  });
+
+  it("This phone opens Home screen, where turning figures on puts them on the home screen (F4)", async () => {
+    const { figures, shown, hideAmounts } = await fakeWidgetFigures();
+    const { router } = await openApp(
+      "/settings/phone",
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      {
+        widgetFigures: figures,
+      },
+    );
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole("link", { name: "Home screen" }));
+    expect(router.getPathname()).toBe("/settings/widgets");
+    expect(shown.get("oneFigure")?.value).toBe("Off");
+    expect(screen.queryByTestId("widget-oneFigure")).toBeNull();
+    await user.press(screen.getByTestId("widget-figures-switch"));
+    await user.press(await screen.findByTestId("widget-pick-oneFigure"));
+    await user.press(screen.getByTestId("widget-pick-oneFigure-option-netWorth"));
+    await waitFor(() => expect(shown.get("oneFigure")?.value).toMatch(/£/));
+    expect(
+      (await screen.findByTestId("widget-oneFigure-preview")).props.accessibilityLabel,
+    ).toEqual(expect.stringContaining(`${shown.get("oneFigure")?.value}`));
+    await act(async () => hideAmounts.set("on"));
+    expect(shown.get("oneFigure")?.value).toBe("Hidden");
+    expect(screen.getByTestId("widget-hidden-rule")).toHaveTextContent(/says Hidden/);
+  });
+
+  it("with no widgets in the build, This phone has no Home screen row and the link goes there", async () => {
+    const { router } = await openApp("/settings/widgets");
+    await waitFor(() => expect(router.getPathname()).toBe("/settings/phone"));
+    expect(screen.queryByRole("link", { name: "Home screen" })).toBeNull();
   });
 
   it("Settings' Connect AI row opens Connect AI", async () => {
