@@ -11,7 +11,7 @@ import { dirname, join, relative, resolve } from "node:path";
  * no task CI runs is never tested at all (packages/copy and packages/business-details, same day).
  *
  * This reads the paths written out in test files. It cannot see one built from a variable or a
- * template, nor one read by a config, a helper or the code under test: declare those by hand. A
+ * template, nor one read by a helper or the code under test: declare those by hand. A
  * folder counts as covered when an input is inside it, as a test may read only part of it.
  */
 const repoRoot = resolve(import.meta.dir, "..");
@@ -224,6 +224,33 @@ describe("CI runs every workspace's tests, and re-runs them when a file they rea
         hashed.has(workspaceOf(path)) || isCovered(path, globs)
           ? []
           : [`${file} reads ${path}: add it to ${task} in ${workspace}/turbo.json`],
+      );
+    });
+    expect(missing).toEqual([]);
+  });
+
+  test("every repo script a Vitest config loads is in its tasks' Turbo hash", () => {
+    const configs = tracked.filter((file) =>
+      /^(apps|packages)\/[^/]+\/(vite|vitest)\.config\.m?ts$/.test(file),
+    );
+    const loaded = configs.flatMap((file) =>
+      [...read(file).matchAll(/["']\.\.\/\.\.\/(scripts\/[^"']+)["']/g)].map(([, path = ""]) => ({
+        workspace: workspaceOf(file),
+        path: path.endsWith(".ts") ? path : `${path}.ts`,
+      })),
+    );
+    expect(loaded.length).toBeGreaterThan(3);
+    const own = Object.entries(OWN_TASK).map(([file, task]) => ({
+      workspace: workspaceOf(file),
+      task,
+    }));
+    const missing = loaded.flatMap(({ workspace, path }) => {
+      const tasks = [
+        ciTask(workspace),
+        ...own.flatMap((o) => (o.workspace === workspace ? [o.task] : [])),
+      ];
+      return tasks.flatMap((task) =>
+        isCovered(path, inputsOf(workspace, task)) ? [] : [`${workspace} ${task}: ${path}`],
       );
     });
     expect(missing).toEqual([]);
