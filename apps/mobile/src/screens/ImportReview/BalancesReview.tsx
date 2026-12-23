@@ -29,6 +29,7 @@ import { Text } from "../../components/Text/Text";
 import { TickBox } from "../../components/TickBox/TickBox";
 import {
   COMMIT_ERROR,
+  COMMIT_MORTGAGE_CLOSED,
   commitButtonLabel,
   DIFF,
   EXPIRED_BODY,
@@ -50,6 +51,7 @@ import {
   UNDO_CONFIRM,
   undoneSentence,
 } from "../../copy/imports";
+import { addsClosedMortgage } from "../../data/imports";
 import type { ImportActions } from "../../data/imports";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./ImportReview.styles";
@@ -176,8 +178,8 @@ export function BalancesReview({
     try {
       await actions.commit(map, overwriteKeys(preview.rows, ticked));
       setActed(true);
-    } catch {
-      setError(COMMIT_ERROR);
+    } catch (error_) {
+      setError(addsClosedMortgage(error_) ? COMMIT_MORTGAGE_CLOSED : COMMIT_ERROR);
     } finally {
       setCommitting(false);
     }

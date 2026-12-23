@@ -16,7 +16,7 @@
  * nothing and the screens show their Offline state. A read is loose at the top: unknown fields are
  * ignored (older and newer backends).
  */
-import { BackendError, MAX_PAGES } from "@flump/api-client";
+import { BackendError, isAreaClosed, MAX_PAGES } from "@flump/api-client";
 import type { ApiClient, ContractSchema } from "@flump/api-client";
 import {
   AccountWithDetailsDto,
@@ -343,6 +343,9 @@ export function useImportActions(batchId: string): ImportActions {
 /** A 409 `import_conflict`: a record changed since the page opened, nothing was written. */
 export const isImportConflict = (error: unknown) =>
   error instanceof BackendError && error.status === 409 && error.code === "import_conflict";
+
+/** The import adds a mortgage while the Mortgage area is off for the person: nothing was saved. */
+export const addsClosedMortgage = (error: unknown): boolean => isAreaClosed(error);
 
 /** The import is not there: a 404, or an id that is no import's (nothing was sent for it). */
 export const isImportNotFound = (error: unknown) =>

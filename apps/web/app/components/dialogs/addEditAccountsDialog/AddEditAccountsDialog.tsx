@@ -84,11 +84,13 @@ import { JointOwnershipFields } from "~/features/accounts/components/JointOwners
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { HomeEquityLine } from "~/features/mortgage/components/HomeEquityLine/HomeEquityLine";
 import { useFormCheck } from "~/hooks/useFormCheck";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUkRules } from "~/hooks/useUkRules";
 import type { loader } from "~/routes/app.accounts._index";
 import { CONFLICT_MESSAGE, versionField } from "~/services/conflict";
 import type { HomeNotSaved } from "~/services/home-pair.server";
 import { kindOptionsFor } from "~/utils/buyToLetOffers";
+import { isFeatureOn } from "~/utils/rollout";
 import {
   deleteConsequence,
   fieldPair,
@@ -310,6 +312,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
     useLoaderData<typeof loader>() ?? {};
   const fetcher = useFetcher();
   const ukRules = useUkRules();
+  const features = useRolloutFeatures();
   const [modalOpen, setModalOpen] = useState(defaultOpen);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [planError, setPlanError] = useState<string | null>(null);
@@ -738,6 +741,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
           // An edit also lists Mortgage, so another debt can still become one.
           options={accountFormTypeOptions(isEditAccount ? selectedAccount.type : null, {
             ukRules,
+            mortgageOpen: isFeatureOn(features, "mortgage"),
           }).map((type) => ({
             value: type,
             // The add form's one entry for a home, with or without its mortgage.

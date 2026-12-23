@@ -1128,6 +1128,20 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         ]);
       });
 
+      it("an agent cannot turn an account into a mortgage while that area is off", async () => {
+        const now = new Date();
+        const loan = await insertAccount(OWNER_ID, { type: "Loan", balance: -1000 });
+        const become = [edit("t", loan, { type: "Mortgage" })];
+        const staged = await stage("type-mortgage-on", become, now);
+        await ds.query(`INSERT INTO feature_states (key, state) VALUES ('mortgage', 'off')`);
+        expect((await stage("type-mortgage-off", become, now)).changeErrors).toEqual([
+          { ref: "t", code: "invalid_fields" },
+        ]);
+        // Staged before the area closed: still refused when it is saved.
+        await expect(svc.commit(OWNER_ID, staged.batchId, { rows: ["t"] }, now)).rejects.toThrow();
+        expect(must(await account(loan.id)).type).toBe("Loan");
+      });
+
       it("undoes Saving to Loan exactly, keeping a month changed since", async () => {
         const now = new Date();
         // A saver overdrawn by 50 in January (an asset may be), 700 in February and March.

@@ -3,6 +3,7 @@ import { DataSource } from "typeorm";
 import type { DataSourceOptions } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
+import { Account } from "../../entities/account.entity";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
@@ -134,6 +135,33 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const reverted = await svc.revert(OWNER_ID, staged.batchId);
       expect(reverted.revert).toEqual({ restored: 0, removed: 4, kept: 0 });
       expect(await ds.query(`SELECT id FROM accounts WHERE user_id = $1`, [OWNER_ID])).toEqual([]);
+    });
+
+    it("adds no mortgage while that area is off, but still updates a saved one", async () => {
+      await ds.query(`INSERT INTO feature_states (key, state) VALUES ('mortgage', 'off')`);
+      const saved = await insertAccount("Home loan", "Mortgage", -1000);
+      const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
+      const staged = await svc.stage(
+        OWNER_ID,
+        {
+          idempotencyKey: "mortgage-area-off",
+          accounts: [
+            { ref: "pot", name: "Rainy day", type: "Saving" },
+            { ref: "loan", name: "Loan on the flat", type: "Mortgage" },
+          ],
+          balances: [{ accountRef: "loan", month: "2026-10", value: 900 }],
+        },
+        NOW,
+      );
+      await expect(
+        svc.commit(OWNER_ID, staged.batchId, { accountMap: { pot: null, loan: null } }, NOW),
+      ).rejects.toMatchObject({ response: { code: "feature_disabled" } });
+      const count = async () => await ds.getRepository(Account).countBy({ userId: OWNER_ID });
+      expect(await count()).toBe(1);
+
+      await svc.commit(OWNER_ID, staged.batchId, { accountMap: { pot: null, loan: saved } }, NOW);
+      expect(await count()).toBe(2);
+      expect(await balanceOf(saved)).toBe(-900);
     });
 
     it("fills only the months before an account closed, and reverting leaves it closed at £0", async () => {

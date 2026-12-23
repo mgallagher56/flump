@@ -696,7 +696,9 @@ export class ImportsService {
         // share and currency defaults. Saved below in one insert, as before.
         let fields: Partial<Account>;
         try {
-          fields = newAccountFields(
+          fields = await newAccountFields(
+            m.getRepository(Account),
+            userId,
             {
               name: staged.name,
               type: staged.type,

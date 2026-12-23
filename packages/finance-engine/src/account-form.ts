@@ -76,16 +76,17 @@ export function accountKindOptions<T extends { readonly value: string }>(
 /**
  * The type select's options for a form: the add form's types. An edit (a saved type given) also
  * lists Mortgage before Loan, so another debt can still become one. Outside the UK the UK-only
- * types are left out, unless the account is already saved as one.
+ * types are left out, unless the account is already saved as one. So is Mortgage while that area
+ * is off for the person (`mortgageOpen`), as the backend refuses one.
  */
 export function accountFormTypeOptions(
   savedType?: string | null,
-  { ukRules = true }: UkRulesOption = {},
+  { ukRules = true, mortgageOpen = true }: UkRulesOption & { mortgageOpen?: boolean } = {},
 ): ReadonlyArray<string> {
   const types: Array<string> = ACCOUNT_FORM_TYPES.filter((type) =>
     offersType(type, ukRules, savedType),
   );
-  if (!savedType) {
+  if (!savedType || (!mortgageOpen && savedType !== "Mortgage")) {
     return types;
   }
   types.splice(types.indexOf("Loan"), 0, "Mortgage");

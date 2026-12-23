@@ -8,7 +8,6 @@ import type { BankConnection } from "../../entities/bank-connection.entity";
 import { createInMemoryRepository } from "../../testing/in-memory-repository";
 import { at } from "../../testing/must";
 import { AccountIntakeService } from "./account-intake.service";
-import { newAccountFields } from "./account-writes";
 import type { UpdateAccountDto } from "./account-writes";
 
 /** Builds the service over test doubles, which stand in for the TypeORM repositories. */
@@ -1841,9 +1840,12 @@ describe("account writes: bounds, links and conditional updates", () => {
     expect(saved.balance).toBe(9_999_999_999.99);
   });
 
-  it("leaves the balance out of a new account's fields when none is sent", () => {
-    const fields = newAccountFields({ name: "Saver", type: "Saving" } as never, "GBP");
-    expect(fields).not.toHaveProperty("balance");
+  it("leaves the balance out of a new account's fields when none is sent", async () => {
+    const { svc, accounts } = setup();
+    await svc.createAccount("userA", { name: "Saver", type: "Saving" } as never);
+    expect(accounts.create).toHaveBeenCalledWith(
+      expect.not.objectContaining({ balance: expect.anything() }),
+    );
   });
 
   it("accepts a date in year 1, the first year a real date can have", async () => {

@@ -217,6 +217,17 @@ describe("ImportReview, accounts and balances", () => {
     expect(screen.queryByTestId("import-list")).toBeNull();
   });
 
+  it("says why when the import adds a mortgage and that area is closed", async () => {
+    const user = userEvent.setup();
+    await openBalances({ commit: () => fail("not-found", 404, "feature_disabled") });
+    await user.press(screen.getByRole("button", { name: "Save 4 monthly balances" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("import-error")).toHaveTextContent(
+        /mortgages are not open to you in Flump yet/,
+      ),
+    );
+  });
+
   it("commits with no overwrite keys when nothing flagged is ticked", async () => {
     const user = userEvent.setup();
     const { api } = await openBalances({ commit: () => onTheWire(COMMITTED_BATCH) });

@@ -132,6 +132,7 @@ describe("constants and labels in importCopy.ts", () => {
     "MAPPING_HELP",
     "FLAGGED_HELP",
     "COMMIT_ERROR",
+    "COMMIT_MORTGAGE_CLOSED",
     "PREVIEW_ERROR",
     "REVERT_ERROR",
     "UNDO_CONFIRM",

@@ -419,7 +419,7 @@ const mortgageOff = () => {
     .spyOn(service, "saveHomePair")
     .mockResolvedValue({ property: accountRow("home", "Property"), mortgage: null });
   const off = new FakeFeatureStates(new Set(["mortgage"]));
-  return { save, service, controller: new FinanceController(service, off) };
+  return { save, controller: new FinanceController(service, off) };
 };
 
 describe("POST accounts/home-pair while the Mortgage area is off", () => {
@@ -449,34 +449,6 @@ describe("POST accounts/home-pair while the Mortgage area is off", () => {
       });
     }
     expect(save).not.toHaveBeenCalled();
-  });
-});
-
-describe("one account at a time while the Mortgage area is off", () => {
-  const req = { user: { id: "u1" } };
-
-  it("adds other accounts, and refuses a mortgage or an account turned into one", async () => {
-    const { controller, service } = mortgageOff();
-    const create = vi
-      .spyOn(service, "createAccount")
-      .mockResolvedValue(accountRow("home", "Property"));
-    const update = vi
-      .spyOn(service, "updateAccount")
-      .mockResolvedValue(accountRow("m1", "Mortgage"));
-    const closed = { response: { code: "feature_disabled" } };
-    await expect(
-      controller.createAccount(req, { name: "Loan", type: "Mortgage", balance: 1 }),
-    ).rejects.toMatchObject(closed);
-    await expect(controller.updateAccount(req, "a1", { type: "Mortgage" })).rejects.toMatchObject(
-      closed,
-    );
-    expect(create).not.toHaveBeenCalled();
-    expect(update).not.toHaveBeenCalled();
-    await controller.createAccount(req, { name: "Home", type: "Property", balance: 1 });
-    expect(create).toHaveBeenCalledTimes(1);
-    // A mortgage already saved can still be kept up to date.
-    await controller.updateAccount(req, "m1", { balance: 1 });
-    expect(update).toHaveBeenCalledTimes(1);
   });
 });
 
