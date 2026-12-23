@@ -26,10 +26,13 @@ const attr = (manifest: string, name: string): string | undefined => {
 /** The shared preferences no backup may carry (`BACKUP_EXCLUDED_PREFERENCES` in app.config.ts). */
 const EXCLUDED = ["SecureStore", "expo.modules.widgets"] as const;
 
-const excludes = (body: string, name: string): boolean =>
-  new RegExp(
-    `<exclude\\s+domain="sharedpref"\\s+path="${name.replaceAll(".", String.raw`\.`)}(?:\\.xml)?"\\s*/>`,
-  ).test(body);
+/** The shared preferences files a section leaves out, by name without Android's ".xml". */
+const excludedIn = (body: string): ReadonlySet<string> =>
+  new Set(
+    [...body.matchAll(/<exclude\s+domain="sharedpref"\s+path="([^"]*)"\s*\/>/g)].map(([, path]) =>
+      (path ?? "").replace(/\.xml$/, ""),
+    ),
+  );
 
 /** Each section that backs up shared preferences must exclude every one of `EXCLUDED`. */
 export function rulesExcludePrivatePreferences(
@@ -43,8 +46,9 @@ export function rulesExcludePrivatePreferences(
       problems.push(`<${section}> is missing, so its default backs up everything`);
       continue;
     }
+    const excluded = excludedIn(body);
     for (const name of EXCLUDED) {
-      if (!excludes(body, name)) {
+      if (!excluded.has(name)) {
         problems.push(`<${section}> does not exclude the ${name} shared preferences`);
       }
     }
