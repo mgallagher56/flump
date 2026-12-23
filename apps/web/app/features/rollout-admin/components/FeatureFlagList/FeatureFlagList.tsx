@@ -154,6 +154,9 @@ export const FeatureFlagList: FC<FeatureFlagListProps> = ({ features, today }) =
   // For a button that goes away when pressed: the focus moves to the areas, not to the page's top.
   const focusAreas = () => areasRef.current?.focus({ preventScroll: true });
 
+  const barShown = chosen.length > 0;
+  const footHolds = barShown && result ? "both" : barShown || result ? "one" : "none";
+
   const setStates = (changing: ReadonlyArray<AdminFeatureDto>, state: FeatureState) => {
     const changes: Array<StateChange> = changing.map((feature) => ({
       key: feature.key,
@@ -187,7 +190,7 @@ export const FeatureFlagList: FC<FeatureFlagListProps> = ({ features, today }) =
       <Card padding="md">
         <section
           aria-label="Areas and their states"
-          className={flagAreas({ clearOfFoot: chosen.length > 0 || result !== undefined })}
+          className={flagAreas({ foot: footHolds })}
           ref={areasRef}
           tabIndex={-1}
         >
@@ -260,7 +263,7 @@ export const FeatureFlagList: FC<FeatureFlagListProps> = ({ features, today }) =
             </InlineAlert>
           </div>
         ) : null}
-        {chosen.length > 0 ? (
+        {barShown ? (
           <BulkStateBar
             hiddenCount={chosen.length - shownChosen}
             pending={saving || rowSaving}
