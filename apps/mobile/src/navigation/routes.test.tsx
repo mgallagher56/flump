@@ -28,6 +28,7 @@ import * as signedInLayout from "../../app/(app)/_layout";
 import AccountDetailRoute from "../../app/(app)/accounts/[id]";
 import NetWorthHistoryRoute from "../../app/(app)/accounts/history";
 import YourYearRoute from "../../app/(app)/accounts/your-year";
+import BusinessRoute from "../../app/(app)/business";
 import CalculatorRoute from "../../app/(app)/calculators/[slug]";
 import ImportReviewRoute from "../../app/(app)/imports/[id]";
 import ImportsRoute from "../../app/(app)/imports/index";
@@ -194,6 +195,7 @@ async function openApp(
       "(app)/calculators/[slug]": CalculatorRoute,
       "(app)/imports/index": ImportsRoute,
       "(app)/split-costs/index": SplitCostsRoute,
+      "(app)/business": BusinessRoute,
       "(app)/imports/[id]": ImportReviewRoute,
       "(app)/learn/[slug]": LearnGuideRoute,
       "(app)/self-assessment/[source]": SelfAssessmentSourceRoute,
@@ -1118,6 +1120,19 @@ describe("the signed-in routes", () => {
     expect(appStack(router)).toEqual(["(tabs)", "split-costs/index"]);
   });
 
+  it("More lists Business once it is open and picked, and its row opens the company's page", async () => {
+    data.profile.enabledPages = ["budget", "business"];
+    const { router } = await openApp("/more", { status: "signedIn" }, data, undefined, {
+      "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+      "GET /business": () => ({ business: null, costs: [], payments: [] }),
+    });
+    await userEvent.setup().press(await screen.findByRole("link", { name: "Business" }));
+    expect(await screen.findByTestId("business")).toBeOnTheScreen();
+    expect(router.getPathname()).toBe("/business");
+    // Back goes to More: the redirect leaves no page of its own behind.
+    expect(appStack(router)).toEqual(["(tabs)", "business"]);
+  });
+
   it("restored offline, the imports list says so and reads nothing", async () => {
     const { api } = await openApp("/imports", { status: "restoredOffline" });
     expect(await screen.findByText("We could not reach Flump")).toBeOnTheScreen();
@@ -1982,6 +1997,22 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     });
     await screen.findByText(open ? "Start your first group" : /coming soon/i);
     expect(backButton() === null).toBe(open && enabledPages.includes("splitCosts"));
+  });
+
+  it.each([
+    ["a sidebar row of its own once it is open and picked: no Back", true, ["budget", "business"]],
+    ["no row until it is picked: Back stays", true, ["budget"]],
+    ["no row while it is not open yet: Back stays", false, ["budget", "business"]],
+  ])("Business has %s", async (_name, open, enabledPages) => {
+    data.profile.enabledPages = enabledPages;
+    await openApp("/business", { status: "signedIn" }, data, undefined, {
+      "GET /business": () => ({ business: null, costs: [], payments: [] }),
+      "GET /features": () => ({
+        features: FEATURE_KEYS.filter((key) => open || key !== "business"),
+      }),
+    });
+    await (open ? screen.findByTestId("business") : screen.findByText(/coming soon/i));
+    expect(backButton() === null).toBe(open && enabledPages.includes("business"));
   });
 
   it("from a page pushed over the tabs, Settings replaces it, with Back to the tabs", async () => {

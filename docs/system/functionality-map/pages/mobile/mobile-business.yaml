@@ -9,7 +9,7 @@ purpose: |-
   List each payment with its receipt, see what the company owes you for what you paid yourself, and mark it as paid back.
   None of it counts in your budget, net worth or Self Assessment, and it says nothing about what can be claimed.
   Needs a connection.
-  Closed until the business rollout flag is on.
+  Listed under Income in More once the business rollout flag is on and the person switches Business on in Settings; its link opens it either way.
 route_file: apps/mobile/app/(app)/business.tsx
 
 sections:

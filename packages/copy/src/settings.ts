@@ -75,6 +75,7 @@ export const SAVE = {
     landlord: "We could not change Landlord and buy to let. Nothing has changed. Try again.",
     invoicing: "We could not change Work log and invoicing. Nothing has changed. Try again.",
     splitCosts: "We could not change Group expenses. Nothing has changed. Try again.",
+    business: "We could not change Business. Nothing has changed. Try again.",
     partner: "We could not change Partner mode. Nothing has changed. Try again.",
   } satisfies Record<FeatureSwitchKey, string>,
   /** Refused with 412, the saved profile read again. */
@@ -125,6 +126,7 @@ export const WHAT_YOU_USE = {
     invoicing: "Now hidden. Your work log and invoices are kept.",
     landlord: "Now off. Any rental properties you have added are kept.",
     splitCosts: "Now hidden. Your groups are kept.",
+    business: "Now hidden. Your company's costs, payments and receipts are kept.",
     partner: "Now off. Anything marked as joint stays joint.",
   } satisfies Record<FeatureSwitchKey, string>,
   /**

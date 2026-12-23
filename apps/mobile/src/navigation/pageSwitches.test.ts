@@ -152,6 +152,20 @@ describe("Group expenses in More", () => {
   });
 });
 
+const incomePages = (pages: Array<string>, features: ReadonlyArray<FeatureKey> | null) =>
+  moreEntries(pages, new Set(), { features }).flatMap((e) =>
+    e.kind === "group" && e.key === "taxAndPay" ? e.pages.map((p) => p.key) : [],
+  );
+
+describe("Business in More", () => {
+  it("is in the Income group only once it is open and the person has picked it", () => {
+    expect(incomePages(["business"], FEATURE_KEYS)).toEqual(["takeHome", "business"]);
+    expect(incomePages(["budget"], FEATURE_KEYS)).toEqual([]);
+    expect(incomePages(["business"], ["pay"])).toEqual([]);
+    expect(incomePages(["business"], null)).toEqual([]);
+  });
+});
+
 describe("groupHolding", () => {
   // The default pages: Savings and retirement, and Debt and borrowing, are groups; Pay is one row.
   const entries = moreEntries(null, new Set());

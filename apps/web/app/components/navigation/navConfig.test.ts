@@ -29,6 +29,10 @@ const group = (key: string) =>
 const budgetWith = (features: ReadonlyArray<FeatureKey> | null, pages = ["budget", "splitCosts"]) =>
   filterNavRoutes(AUTH_NAV_ROUTES, pages, { features }).at(0);
 
+/** The Income entry: one link, or a group with the pages picked beside it. */
+const incomeWith = (features: ReadonlyArray<FeatureKey> | null, pages: Array<string>) =>
+  filterNavRoutes(AUTH_NAV_ROUTES, pages, { features }).find((r) => r.key === "taxAndPay");
+
 describe("navConfig", () => {
   it("never lists Forecast (it redirects to Savings)", () => {
     expect(keys(AUTH_NAV_ROUTES)).not.toContain("forecast");
@@ -73,6 +77,24 @@ describe("navConfig", () => {
       key: "splitCosts",
       route: "/app/split-costs",
     });
+  });
+
+  it("lists Business in the Income group only once it is open and picked, never as coming soon", () => {
+    const closed = FEATURE_KEYS.filter((key) => key !== "business");
+    for (const [features, pages] of [
+      [closed, ["business"]],
+      [null, ["business"]],
+      [FEATURE_KEYS, ["budget"]],
+    ] as const) {
+      expect(incomeWith(features, [...pages])).toMatchObject({ route: "/app/take-home" });
+      expect(incomeWith(features, [...pages])?.children).toBeUndefined();
+    }
+    expect(
+      incomeWith(FEATURE_KEYS, ["business"])?.children?.map((c) => [c.key, c.route, c.comingSoon]),
+    ).toEqual([
+      ["takeHome", "/app/take-home", undefined],
+      ["business", "/app/business", undefined],
+    ]);
   });
 
   it("has at most six top-level items", () => {

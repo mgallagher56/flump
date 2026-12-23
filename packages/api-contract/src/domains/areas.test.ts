@@ -67,7 +67,7 @@ describe("what is on", () => {
       "mortgage",
     ]);
     expect(isPageEnabled(stored, "budget")).toBe(true);
-    for (const key of ["tax", "landlord", "invoicing", "splitCosts"] as const) {
+    for (const key of ["tax", "landlord", "invoicing", "splitCosts", "business"] as const) {
       expect([key, isPageEnabled(stored, key)]).toEqual([key, false]);
     }
   });
@@ -88,7 +88,7 @@ describe("what is on", () => {
 });
 
 describe("which switches are offered", () => {
-  it("offers all but Group expenses while the areas are unknown", () => {
+  it("offers all but Group expenses and Business while the areas are unknown", () => {
     expect(openTourAreas(null)).toEqual(["pay", "budget", "debt", "savings", "accounts"]);
     expect(openSectionSwitches(null)).toEqual(["tax", "mortgage", "landlord", "invoicing"]);
     expect(openSettingsSwitches(null)).toEqual([
@@ -108,6 +108,7 @@ describe("which switches are offered", () => {
     expect(openSectionSwitches(noMortgage)).toEqual(["tax"]);
     expect(openSettingsSwitches(FEATURE_KEYS)).toEqual(SETTINGS_SWITCH_KEYS);
     expect(openSettingsSwitches(["splitCosts", "debt"])).toEqual(["debt", "splitCosts"]);
+    expect(openSettingsSwitches(["business"])).toEqual(["business"]);
     expect(openSettingsSwitches(["retirement"])).toEqual([]);
   });
 
@@ -117,6 +118,7 @@ describe("which switches are offered", () => {
       "mortgage",
       "invoicing",
       "splitCosts",
+      "business",
     ]);
     expect(openSectionSwitches(null, "IE")).toEqual(["mortgage", "invoicing"]);
   });

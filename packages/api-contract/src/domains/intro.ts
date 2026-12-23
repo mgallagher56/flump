@@ -19,14 +19,15 @@ export type SectionSwitchKey = (typeof SECTION_SWITCH_KEYS)[number];
 /**
  * The switches Settings' "What you use" shows: the tour's four, the two pages set-up can leave
  * off when a person skips its figures (Cards and loans, and Pension, which Retirement follows), and
- * Group expenses, off until picked (Marc, 22 Dec 2026). Those three are not on the tour and have no
- * first-visit intro, so they stay out of SECTION_SWITCH_KEYS. What each one shows is in `areas.ts`.
+ * Group expenses and Business, off until picked (Marc, 22 Dec 2026). Those four are not on the tour
+ * and have no first-visit intro, so they stay out of SECTION_SWITCH_KEYS. What each one shows is in `areas.ts`.
  */
 export const SETTINGS_SWITCH_KEYS = [
   "debt",
   "pension",
   ...SECTION_SWITCH_KEYS,
   "splitCosts",
+  "business",
 ] as const;
 export type SettingsSwitchKey = (typeof SETTINGS_SWITCH_KEYS)[number];
 

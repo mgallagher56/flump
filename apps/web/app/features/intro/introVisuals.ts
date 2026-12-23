@@ -13,6 +13,7 @@ import {
   House,
   KeyRound,
   Landmark,
+  Receipt,
   TrendingUp,
   UserPlus,
 } from "@flump/icons/web";
@@ -39,6 +40,7 @@ const TILES = {
   landlord: { icon: KeyRound, domain: "mortgage" },
   splitCosts: { icon: HandCoins, domain: "accounts" },
   partner: { icon: UserPlus, domain: "accounts" },
+  business: { icon: Receipt, domain: "pay" },
 } as const satisfies Record<string, IntroTile>;
 
 /** Each tour area's example picture and stamp. */
@@ -62,6 +64,7 @@ export const SECTION_SWITCH_TILE: Readonly<Record<FeatureSwitchKey, IntroTile>> 
   invoicing: TILES.takeHomePay,
   splitCosts: TILES.splitCosts,
   partner: TILES.partner,
+  business: TILES.business,
 };
 
 /**

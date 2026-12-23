@@ -8,7 +8,7 @@ purpose: |-
   Planned and ended costs are kept apart and left out of the totals.
   List each payment with its receipt, and see what the company owes you for what you paid yourself.
   None of it counts in your budget, net worth or Self Assessment, and it says nothing about what can be claimed.
-  Closed until the business rollout flag is on.
+  Closed until the business rollout flag is on, then listed in the Income menu once the person switches Business on in Settings.
 route_file: apps/web/app/routes/app.business.tsx
 
 sections:

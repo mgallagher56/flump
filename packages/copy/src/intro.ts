@@ -53,6 +53,10 @@ export const SECTION_SWITCH_COPY: Readonly<Record<FeatureSwitchKey, SectionSwitc
     label: "Partner mode",
     description: "Mark accounts, savings and debts as yours or joint.",
   },
+  business: {
+    label: "Business",
+    description: "What your company pays for and what it owes you, kept apart from your own money.",
+  },
 };
 
 /** One tour area screen: area name, the note on the example, the heading and two short points. */

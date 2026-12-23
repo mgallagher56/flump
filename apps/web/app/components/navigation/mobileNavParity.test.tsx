@@ -196,9 +196,9 @@ const drawerFor = (enabled: Array<string>, facts: NavRouteFacts = {}) =>
 describe("the mobile More list mirrors the phone drawer", () => {
   /**
    * Every subset of the pages and the switches that are not pages (landlord, invoicing, Group
-   * expenses), stored as web stores them: the following page (Retirement) is never switched on
-   * its own, so it is left out, as Profile and onboarding write the list. 2^10 lists, the empty one
-   * included.
+   * expenses, Business), stored as web stores them: the following page (Retirement) is never
+   * switched on its own, so it is left out, as Profile and onboarding write the list. 2^11 lists,
+   * the empty one included.
    */
   const SWITCHABLE: Array<string> = [
     ...new Set<string>([...OWN_PAGE_KEYS, ...SETTINGS_SWITCH_KEYS]),
@@ -218,8 +218,8 @@ describe("the mobile More list mirrors the phone drawer", () => {
         ["debt", "invoicing", "mortgage", "pension", "retirement", "tax"].sort(),
       );
     }
-    expect(SWITCHABLE.length).toBe(10);
-    expect(ALL_LISTS).toHaveLength(1024);
+    expect(SWITCHABLE.length).toBe(11);
+    expect(ALL_LISTS).toHaveLength(2048);
   });
 
   const EARLY_ACCESS: ReadonlyArray<FeatureKey> = ["pay", "budget", "calculators", "checkIn"];
@@ -227,7 +227,7 @@ describe("the mobile More list mirrors the phone drawer", () => {
     ["flags unknown", {}],
     // Early access (rollout plan stage 1): the other chosen pages are listed "Coming soon".
     ["early access", { features: EARLY_ACCESS }],
-    // With every flag known to be on, Group expenses is there too (it shows only once it is open).
+    // With every flag known to be on, Group expenses and Business are there too (they show only once open).
     ["every flag on", { features: FEATURE_KEYS }],
   ];
 

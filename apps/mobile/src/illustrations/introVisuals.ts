@@ -32,6 +32,7 @@ const TILES = {
   landlord: { name: "key-round", tone: "teal" },
   splitCosts: { name: "hand-coins", tone: "accent" },
   partner: { name: "user-plus", tone: "accent" },
+  business: { name: "receipt", tone: "rose" },
 } as const satisfies Record<string, IntroTile>;
 
 /** Each tour area's example picture and stamp. */
@@ -55,6 +56,7 @@ export const SECTION_SWITCH_TILE: Readonly<Record<FeatureSwitchKey, IntroTile>> 
   invoicing: TILES.takeHomePay,
   splitCosts: TILES.splitCosts,
   partner: TILES.partner,
+  business: TILES.business,
 };
 
 /**

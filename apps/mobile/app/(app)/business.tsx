@@ -7,7 +7,7 @@ import { Business } from "../../src/screens/Business/Business";
 
 /**
  * What the person's company pays for, also opened by `flump://business`, as web's `/app/business`.
- * No menu row opens it yet; in a closed area it says it is coming soon.
+ * More's "Business" opens it; in a closed area it says it is coming soon.
  */
 export default function BusinessRoute() {
   const shell = useShell();

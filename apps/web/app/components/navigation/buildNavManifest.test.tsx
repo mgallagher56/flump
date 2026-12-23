@@ -102,12 +102,12 @@ describe("buildNavManifest", () => {
   });
 });
 
-/** The marked key on a Group expenses group's page. */
-const keyWith = (features: ReadonlyArray<FeatureKey> | null, enabledPages: Array<string>) =>
-  findActiveNavKey(
-    buildNavManifest({ ...base, signedIn: true, enabledPages, features }),
-    "/app/split-costs/00000000-0000-4000-8000-000000000100",
-  );
+/** The marked key on a page, by default a Group expenses group's. */
+const keyWith = (
+  features: ReadonlyArray<FeatureKey> | null,
+  enabledPages: Array<string>,
+  path = "/app/split-costs/00000000-0000-4000-8000-000000000100",
+) => findActiveNavKey(buildNavManifest({ ...base, signedIn: true, enabledPages, features }), path);
 
 describe("active keys", () => {
   const items = buildNavManifest({
@@ -137,6 +137,11 @@ describe("active keys", () => {
     expect(keyWith(FEATURE_KEYS, ["budget"])).toBeUndefined();
     expect(keyWith(FEATURE_KEYS, ["savings", "splitCosts"])).toBe("splitCosts");
     expect(keyWith(null, ["budget", "splitCosts"])).toBeUndefined();
+  });
+  it("marks Business once it is open and picked, and nothing before", () => {
+    expect(keyWith(FEATURE_KEYS, ["budget", "business"], "/app/business")).toBe("business");
+    expect(keyWith(FEATURE_KEYS, ["budget"], "/app/business")).toBeUndefined();
+    expect(keyWith(null, ["business"], "/app/business")).toBeUndefined();
   });
   it("matches Home only on exactly /", () => {
     expect(findActiveNavKey(items, "/")).toBe("home");

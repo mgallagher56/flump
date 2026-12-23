@@ -89,6 +89,7 @@ describe("WhatYouUse", () => {
       "Self Assessment",
       "Work log and invoicing",
       "Landlord and buy to let",
+      "Business",
     ]);
     expect(labelsIn("people")).toEqual(["Group expenses", "Partner mode"]);
     expect(
