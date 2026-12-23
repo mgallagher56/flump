@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
-import { PLUS_FOR_TWO_KEY_TERMS, PLUS_KEY_TERMS, PLUS_MOVE_TO_TWO_KEY_TERMS } from "./plusCopy";
+import { PLUS_FOR_TWO_KEY_TERMS, PLUS_KEY_TERMS, PLUS_MOVE_TO_TWO_KEY_TERMS } from "./plusKeyTerms";
 import { formatPlusPrice, isBillingPlan, PLUS_PLAN_OPTIONS, plusPriceLine } from "./plusPlans";
 
 describe("Flump Plus prices", () => {

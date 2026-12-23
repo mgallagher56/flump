@@ -702,7 +702,7 @@ Component: `app.plus._index.tsx` (`PlusPage`). Status: Usable.
 Flump Plus page ("Flump Plus"), only while the `plus` rollout flag is on (the area gate answers "Coming soon" otherwise).
 Facts about what Plus adds (Connect AI; banks are left off until bank connection opens to buyers, owner 16 Dec 2026; no monthly invoice limit, no yearly receipt limit, left out outside the UK) and that everything else, export and deletion included, stays free.
 Two options (monthly £4.99, annual £44.99; no lifetime option, owner 22 Dec 2026; prices in `features/plus/plusPlans.ts`).
-"Continue to payment" always shows and stays off until an option is chosen and its required tick box is ticked; choosing one shows its signed key terms (`features/plus/plusCopy.ts`) above it (the tick clears when the option changes) and opens Stripe Checkout.
+"Continue to payment" always shows and stays off until an option is chosen and its required tick box is ticked; choosing one shows its signed key terms (`features/plus/plusKeyTerms.ts`) above it (the tick clears when the option changes) and opens Stripe Checkout.
 `already_plus` says so with a link to Settings; someone with Plus is told so instead.
 While `plusForTwo` is on, a first choice asks who it is for: "Just you" or "You and one other person" (£7.49 a month, £64.99 a year, with their own signed key terms).
 Someone who pays for one through Stripe gets "Add one other person", which opens Stripe's page to confirm the move (a yearly plan moves only to the yearly plan for two).

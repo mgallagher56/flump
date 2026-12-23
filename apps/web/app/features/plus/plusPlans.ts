@@ -6,7 +6,7 @@ import { PLAN_ACTION } from "@flump/copy/plan";
 /**
  * Flump Plus prices and the free plan's limits in the web app. The prices come from
  * `@flump/business-details`, their one home, which the marketing pricing page reads too; Stripe
- * charges the same figures. The signed key terms (plusCopy.ts) quote them, and a test holds the two
+ * charges the same figures. The signed key terms (plusKeyTerms.ts) quote them, and a test holds the two
  * together.
  */
 
