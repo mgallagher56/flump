@@ -78,6 +78,8 @@ const STORAGE_ROOTS = [
   "apps/mobile/src/device",
   // The offline cache's sealed store (E12 S7) writes its key from src/data.
   "apps/mobile/src/data",
+  // The home screen widgets' choices (F4) are saved from src/widgets.
+  "apps/mobile/src/widgets",
 ];
 /** Where a second formula would be: web pages, backend services and the AI tools. */
 const FORMULA_ROOTS = ["apps/web/app", "apps/backend/src", "packages/mcp/src", ...MOBILE_SCAN_DIRS];

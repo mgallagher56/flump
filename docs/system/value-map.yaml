@@ -2844,6 +2844,11 @@ facts:
         }
     readers:
       - {
+          surface: settings,
+          path: apps/mobile/src/widgets/useWidgetFiguresSync.ts,
+          note: "the home screen widgets and their settings page (homeWidget area, off; in no build yet): copied to the phone's own widget storage, unsealed, only once figures are switched on, and overwritten while App lock or Hide amounts is on; the start time, and the client's name only by its own switch",
+        }
+      - {
           surface: invoicing,
           path: apps/backend/src/modules/invoicing/work-timer.service.ts,
           note: "a stop turns the timer into work_log_entries hours (workTimerHours in packages/finance-engine/src/invoicing/index.ts) and deletes the row",
@@ -3444,6 +3449,11 @@ figures:
         }
     inputs: [account-balance, ownership-share, net-worth-choices, home-value]
     shown_on:
+      - {
+          surface: settings,
+          path: apps/mobile/src/widgets/useWidgetFiguresSync.ts,
+          note: "the home screen widgets and their settings page (homeWidget area, off; in no build yet): copied to the phone's own widget storage, unsealed, only once figures are switched on, and overwritten while App lock or Hide amounts is on",
+        }
       - { surface: dashboard, path: apps/web/app/routes/_index.tsx }
       - { surface: accounts, path: apps/web/app/containers/accounts/accountsContainer }
       - { surface: history, path: apps/web/app/features/snapshot/snapshotModel.ts }
@@ -4109,6 +4119,11 @@ figures:
         }
     inputs: [budget-entries]
     shown_on:
+      - {
+          surface: settings,
+          path: apps/mobile/src/widgets/useWidgetFiguresSync.ts,
+          note: "the home screen widgets and their settings page (homeWidget area, off; in no build yet): copied to the phone's own widget storage, unsealed, only once figures are switched on, and overwritten while App lock or Hide amounts is on",
+        }
       - { surface: dashboard, path: apps/web/app/routes/_index.tsx }
       - {
           surface: budget,
@@ -4175,6 +4190,11 @@ figures:
         breathing-room-choices,
       ]
     shown_on:
+      - {
+          surface: settings,
+          path: apps/mobile/src/widgets/useWidgetFiguresSync.ts,
+          note: "the home screen widgets and their settings page (homeWidget area, off; in no build yet): copied to the phone's own widget storage, unsealed, only once figures are switched on, and overwritten while App lock or Hide amounts is on",
+        }
       - { surface: dashboard, path: apps/web/app/routes/_index.tsx }
       - { surface: budget, path: apps/web/app/containers/budget/BudgetContainer.tsx }
       - {
@@ -4256,6 +4276,11 @@ figures:
       { function: selectSavingsGoals, path: packages/finance-engine/src/savings-goals.ts }
     inputs: [account-goal, account-balance, account-rate, account-monthly-amount, ownership-share]
     shown_on:
+      - {
+          surface: settings,
+          path: apps/mobile/src/widgets/useWidgetFiguresSync.ts,
+          note: "the home screen widgets and their settings page (homeWidget area, off; in no build yet): copied to the phone's own widget storage, unsealed, only once figures are switched on, and overwritten while App lock or Hide amounts is on",
+        }
       - { surface: savings, path: apps/web/app/containers/savings/SavingsContainer.tsx }
       - {
           surface: account-detail,
@@ -5350,6 +5375,14 @@ browser_storage:
       user_data: false,
       path: apps/mobile/src/device/storageKeys.ts,
       note: "mobile app: legacy scheduled notification identifier from an earlier build of the device check-in reminder; read once to cancel that reminder, then removed (the reminder now uses fixed identifiers); also cleared on sign-out, session end, account deletion, financial data reset and a reinstall",
+    }
+  - {
+      key: flump.widget-choices,
+      storage: secureStore,
+      user_data: true,
+      fact: account-goal,
+      path: apps/mobile/src/device/storageKeys.ts,
+      note: "mobile app (home screen widgets, behind the homeWidget area, off, and in no build yet): a JSON map of whether figures may show on the home screen and the picks for each widget, by fixed names, with at most one savings goal's id; absent while all are the defaults; never a name or an amount; cleared on sign-out, session end, account deletion, financial data reset and a reinstall",
     }
   - {
       key: flump.date-reminders,

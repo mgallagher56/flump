@@ -819,10 +819,15 @@ What each page, tool and service writes, reads and shows.
   - [Check-in reminder email consent](by-fact.md#check-in-reminder-consent)
   - [Check-in reminder emails sent](by-fact.md#check-in-reminder-sent)
 - Reads:
+  - [Running work timer (one per person; start time, task, client, rate and the entry it adds to)](by-fact.md#work-timer)
   - [Phone bottom bar middle tabs](by-fact.md#phone-tabs)
   - [Phone quick actions](by-fact.md#quick-actions)
   - [Check-in reminder email consent](by-fact.md#check-in-reminder-consent)
 - Shows figures:
+  - [Net worth today](by-fact.md#net-worth)
+  - [Left over each month and budget totals](by-fact.md#left-over)
+  - [Breathing room (months of cover)](by-fact.md#months-of-cover)
+  - [A savings goal's progress, estimated time to reach it and savings with it spent](by-fact.md#savings-goal-progress)
   - [Household joint summary](by-fact.md#household-joint-summary)
 
 ## App navigation (header
@@ -1147,7 +1152,7 @@ W = writes, R = reads. Facts down, pages and tools across.
 | Self-employed billable work log entries |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  | W |  |  |  |  |  | R |  |  |  |  |
 | The company a person keeps costs for (its name) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W | R |  |  |  |  |
 | What the company pays for (name, who it is paid to, amount, price in another currency, how often, status, due date, business share, notes) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR | R |  |  |  |  |
-| Running work timer (one per person; start time, task, client, rate and the entry it adds to) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |
+| Running work timer (one per person; start time, task, client, rate and the entry it adds to) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  | R |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |
 | Self-employed invoices (number, status, client details, dates, optional VAT rate and totals) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  | W | R |  |  |  |  | R |  |  |  |  |
 | Retirement plan (ages, target, State Pension inputs, growth cases, excluded accounts) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |
 | Household yearly retirement target |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  | WR |  |

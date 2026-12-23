@@ -41,7 +41,7 @@ const FigureAndroid = (props: FigureWidgetProps, environment: WidgetEnvironment)
         background(colours.card),
         cornerRadius(24),
         openURL(props.openUrl),
-        paddingAll(large ? 16 : 12),
+        paddingAll(12),
       ]}
     >
       <Column modifiers={[fillMaxWidth()]}>
@@ -53,18 +53,25 @@ const FigureAndroid = (props: FigureWidgetProps, environment: WidgetEnvironment)
           {props.title}
         </Text>
         <Spacer modifiers={[height(4)]} />
-        <Text
-          color={colours.figure}
-          maxLines={2}
-          style={{ typography: large ? "headlineLarge" : "titleLarge", fontWeight: "700" }}
-        >
-          {props.value}
-        </Text>
-        {props.target === "" ? null : (
-          <Text color={colours.muted} maxLines={1} style={{ typography: "bodyMedium" }}>
-            {props.target}
+        <Row verticalAlignment="bottom">
+          <Text
+            color={colours.figure}
+            maxLines={2}
+            style={{
+              typography:
+                props.button !== "" ? "titleMedium" : large ? "headlineLarge" : "titleLarge",
+              fontWeight: "700",
+            }}
+          >
+            {props.value}
           </Text>
-        )}
+          {props.target === "" ? null : <Spacer modifiers={[width(8)]} />}
+          {props.target === "" ? null : (
+            <Text color={colours.muted} maxLines={1} style={{ typography: "bodyMedium" }}>
+              {props.target}
+            </Text>
+          )}
+        </Row>
         {props.percent < 0 ? null : (
           <Column modifiers={[fillMaxWidth()]}>
             <Spacer modifiers={[height(8)]} />
@@ -105,7 +112,7 @@ const FigureAndroid = (props: FigureWidgetProps, environment: WidgetEnvironment)
                       background(colours.tile),
                       cornerRadius(14),
                       openURL(action.url),
-                      padding(12, 0, 12, 0),
+                      padding(6, 0, 6, 0),
                     ]}
                   >
                     <Image
@@ -114,7 +121,7 @@ const FigureAndroid = (props: FigureWidgetProps, environment: WidgetEnvironment)
                       contentDescription={null}
                       modifiers={[size(20, 20)]}
                     />
-                    <Spacer modifiers={[width(6)]} />
+                    <Spacer modifiers={[width(4)]} />
                     <Text
                       color={colours.ink}
                       maxLines={1}
@@ -131,7 +138,7 @@ const FigureAndroid = (props: FigureWidgetProps, environment: WidgetEnvironment)
           </Column>
         )}
         <Spacer modifiers={[height(4)]} />
-        <Text color={colours.muted} maxLines={1} style={{ typography: "bodySmall" }}>
+        <Text color={colours.muted} maxLines={2} style={{ typography: "bodySmall" }}>
           {props.foot}
         </Text>
         {props.button === "" ? null : (
@@ -141,7 +148,7 @@ const FigureAndroid = (props: FigureWidgetProps, environment: WidgetEnvironment)
               contentAlignment="center"
               modifiers={[
                 fillMaxWidth(),
-                height(36),
+                height(32),
                 background(colours.button),
                 cornerRadius(14),
                 openURL(props.openUrl),

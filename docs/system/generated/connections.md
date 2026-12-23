@@ -476,6 +476,7 @@ flowchart LR
   f_net_worth_choices ==> g_net_worth
   f_home_value(["Value of a property"])
   f_home_value ==> g_net_worth
+  g_net_worth -.-> s_settings
   g_net_worth -.-> s_dashboard
   g_net_worth -.-> s_accounts
   g_net_worth -.-> s_history
@@ -599,6 +600,7 @@ flowchart LR
   f_account_rate ==> g_savings_goal_progress
   f_account_monthly_amount ==> g_savings_goal_progress
   f_ownership_share ==> g_savings_goal_progress
+  g_savings_goal_progress -.-> s_settings
   g_savings_goal_progress -.-> s_savings
   g_savings_goal_progress -.-> s_account_detail
   g_debt_payoff_goal{{"The monthly payment that clears a card, loan or mortgage by its paid-off-by month, against the saved payment"}}
@@ -930,6 +932,7 @@ flowchart LR
   s_savings["Savings"]
   s_debt["Debt"]
   s_retirement["Retirement plan"]
+  s_settings["Settings"]
   s_picture["Engine picture (headline figures)"]
   s_imports["Staged import"]
   s_mcp_read["AI read tools"]
@@ -1018,6 +1021,7 @@ flowchart LR
   g_budget_page -.-> s_mobile_budget
   g_left_over{{"Left over each month and budget totals"}}
   f_budget_entries ==> g_left_over
+  g_left_over -.-> s_settings
   g_left_over -.-> s_dashboard
   g_left_over -.-> s_budget
   g_left_over -.-> s_debt
@@ -1043,6 +1047,7 @@ flowchart LR
   f_ownership_share ==> g_months_of_cover
   f_breathing_room_choices(["Breathing room choices (accounts left out, income kept)"])
   f_breathing_room_choices ==> g_months_of_cover
+  g_months_of_cover -.-> s_settings
   g_months_of_cover -.-> s_dashboard
   g_months_of_cover -.-> s_budget
   g_months_of_cover -.-> s_savings
@@ -1062,6 +1067,7 @@ flowchart LR
   s_self_assessment["Self Assessment"]
   s_self_assessment_source["Self Assessment source page"]
   s_invoicing["Invoicing and work log"]
+  s_settings["Settings"]
   s_picture["Engine picture (headline figures)"]
   s_imports["Staged import"]
   s_mcp_read["AI read tools"]
@@ -1101,6 +1107,7 @@ flowchart LR
   f_work_log_entries -.-> s_export
   f_work_timer(["Running work timer (one per person; start time, task, client, rate and the entry it adds to)"])
   s_invoicing --> f_work_timer
+  f_work_timer -.-> s_settings
   f_work_timer -.-> s_invoicing
   f_work_timer -.-> s_export
   f_invoices(["Self-employed invoices (number, status, client details, dates, optional VAT rate and totals)"])

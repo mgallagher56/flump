@@ -1,3 +1,4 @@
+import { getUkTaxYearContext } from "@flump/finance-engine/pay";
 import type { SavingsGoalView } from "@flump/finance-engine/savings";
 import type { BudgetDataState } from "../features/budget/useBudgetData";
 import type { HomeDataState } from "../features/home/useHomeData";
@@ -34,7 +35,7 @@ const home = (over: Partial<Strip>, hero: Ready["hero"] = HERO): HomeDataState =
 describe("the figures a widget says (F4)", () => {
   it("as Home says them: short as a positive figure under its own name", () => {
     expect(widgetFigureTexts(home({}), BUDGET, OPEN)).toEqual({
-      netWorth: { label: "Net worth", value: "-£1,200" },
+      netWorth: { label: "Net worth", value: "-£1,200", partial: false },
       leftOver: { label: "Short each month", value: "£307" },
       owed: { label: "What you owe", value: "£6,000" },
       breathingRoom: "none",
@@ -49,6 +50,17 @@ describe("the figures a widget says (F4)", () => {
     }
   });
 
+  it("a net worth that leaves something out says so; rates that need a notice go to the app", () => {
+    const partial = widgetFigureTexts(
+      home({}, { ...HERO, leftOut: ["studentLoan"] }),
+      BUDGET,
+      OPEN,
+    );
+    expect(partial?.netWorth).toMatchObject({ partial: true });
+    const ratesNotice = getUkTaxYearContext(new Date("2026-12-23T12:00:00Z"));
+    expect(widgetFigureTexts(home({ ratesNotice }), BUDGET, OPEN)?.leftOver).toBe("inApp");
+  });
+
   it("no accounts, no budget and no debts each say so", () => {
     const empty = { first: { kind: "unset" }, second: { kind: "none" } } as const;
     expect(widgetFigureTexts(home(empty, null), BUDGET, OPEN)).toEqual({
@@ -57,10 +69,8 @@ describe("the figures a widget says (F4)", () => {
       owed: "none",
       breathingRoom: "none",
     });
-    expect(widgetFigureTexts(home(empty), BUDGET, OPEN)?.owed).toEqual({
-      label: "What you owe",
-      value: "None added",
-    });
+    // A card at £0 and a mortgage alone read the same here, so the widget does not say "none".
+    expect(widgetFigureTexts(home(empty), BUDGET, OPEN)?.owed).toBe("inApp");
   });
 
   it("a closed area's figure is not shown", () => {
@@ -98,16 +108,5 @@ it.each([
   ["2026-12", "1 January"],
   ["2026-10", "Ready now"],
 ])("with %s recorded last, the next check-in is %s", (latestCompletedMonth, expected) => {
-  expect(
-    nextCheckInText({
-      month: "2026-12",
-      today: "2026-12-23",
-      accounts: [],
-      details: [],
-      basis: { countProperty: true, countStudentLoan: false, countPension: false },
-      checkInDay: 1,
-      latestCompletedMonth,
-      latestStartedMonth: null,
-    }),
-  ).toBe(expected);
+  expect(nextCheckInText({ checkInDay: 1, latestCompletedMonth }, "2026-12-23")).toBe(expected);
 });

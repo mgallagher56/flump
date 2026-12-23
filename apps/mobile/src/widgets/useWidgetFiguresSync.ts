@@ -2,17 +2,20 @@ import { QUICK_ACTION_KEYS } from "@flump/api-contract";
 import type { QuickActionKey } from "@flump/api-contract";
 import { STRIP } from "@flump/copy/home";
 import { breathingRoomValue, isFigureKnown } from "@flump/finance-engine/budget";
-import { isCheckInDue, nextCheckInDate } from "@flump/finance-engine/check-in";
+import { getUkCalendarDate, isCheckInDue, nextCheckInDate } from "@flump/finance-engine/check-in";
 import type { HomeStrip } from "@flump/finance-engine/home-strip";
 import { goalTitle } from "@flump/finance-engine/savings";
 import type { SavingsGoalView } from "@flump/finance-engine/savings";
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
+import { AppState } from "react-native";
 import { useSession, useWidgetFigures } from "../auth/SessionProvider";
 import { formatWholePounds } from "../components/Money/Money";
-import { NEXT_CHECK_IN_COPY, OWED_COPY } from "../copy/homeWidgets";
+import { NEXT_CHECK_IN_COPY } from "../copy/homeWidgets";
 import type { RolloutFeatures } from "../data/features";
 import { useFeatures } from "../data/features";
 import { profileEmploymentType, useProfile } from "../data/profile";
+import { queryKeys } from "../data/queryKeys";
 import { useWorkTimer } from "../data/workTimer";
 import { useToday } from "../device/useToday";
 import { useBudgetData } from "../features/budget/useBudgetData";
@@ -64,6 +67,13 @@ export function useWidgetFiguresOn(): boolean {
   const open = useFeatures({ enabled })?.includes("homeWidget");
   useEffect(() => {
     void figures?.start();
+    // Tries again after a store that could not be read (a locked iPhone); otherwise it does nothing.
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") {
+        void figures?.start();
+      }
+    });
+    return () => subscription.remove();
   }, [figures]);
   useEffect(() => {
     if (enabled && open !== undefined) {
@@ -81,9 +91,9 @@ export function useWidgetsAvailable(): boolean {
 }
 
 /** Home's first card as a widget says it: a figure that leaves something out is left to the app. */
-function leftOverText({ first }: HomeStrip): WidgetFigureText {
+function leftOverText({ first, ratesNotice }: HomeStrip): WidgetFigureText {
   if (first.kind === "leftOver" || first.kind === "short") {
-    return first.leavesOut === null
+    return first.leavesOut === null && ratesNotice === null
       ? {
           label: first.kind === "short" ? STRIP.short : STRIP.leftOver,
           value: formatWholePounds(first.figure),
@@ -124,10 +134,16 @@ export function widgetFigureTexts(
     }
     return strip.second.kind === "owed"
       ? named("owed", formatWholePounds(strip.second.figure))
-      : named("owed", OWED_COPY.none);
+      : "inApp";
   };
   return {
-    netWorth: home.hero ? named("netWorth", formatWholePounds(home.hero.netWorth)) : "none",
+    netWorth: home.hero
+      ? {
+          label: WIDGET_FIGURE_LABELS.netWorth,
+          value: formatWholePounds(home.hero.netWorth),
+          partial: home.hero.leftOut.length > 0,
+        }
+      : "none",
     leftOver: strip === null || !open.budget ? "inApp" : leftOverText(strip),
     owed: home.hero ? owed() : "none",
     breathingRoom: !open.budget
@@ -155,9 +171,12 @@ const shortDay = (date: Date) =>
   new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(date);
 
 /** The next check-in as Overview says it. */
-export function nextCheckInText(inputs: CheckInInputs): string {
+export function nextCheckInText(
+  inputs: Pick<CheckInInputs, "checkInDay" | "latestCompletedMonth">,
+  today: string,
+): string {
   const schedule = {
-    today: inputs.today,
+    today,
     checkInDay: inputs.checkInDay,
     lastRecordedMonth: inputs.latestCompletedMonth,
   };
@@ -197,6 +216,26 @@ function openTo(
   };
 }
 
+/** The reads the figures are worked out from; saved copies of them can be days old offline. */
+const FIGURE_READS = [
+  queryKeys.accounts(),
+  queryKeys.accountDetails(),
+  queryKeys.userProfile(),
+  queryKeys.budgetEntries(),
+];
+
+/** When the oldest of those reads was answered, so a widget never dates old figures as today's. */
+function useOldestRead(): number {
+  const queryClient = useQueryClient();
+  const subscribe = useCallback(
+    (listener: () => void) => queryClient.getQueryCache().subscribe(listener),
+    [queryClient],
+  );
+  return useSyncExternalStore(subscribe, () =>
+    Math.min(...FIGURE_READS.map((key) => queryClient.getQueryState(key)?.dataUpdatedAt ?? 0)),
+  );
+}
+
 const CLOSED: OpenAreas = { budget: false, debt: false, goals: false, timer: false };
 const systemNow = () => new Date();
 
@@ -206,13 +245,15 @@ const systemNow = () => new Date();
  */
 export function useWidgetFiguresSync(now: () => Date = systemNow): void {
   const figures = useWidgetFigures();
-  const { gate } = useWidgetFiguresState(figures);
+  const { gate, money } = useWidgetFiguresState(figures);
   const open = gate === "open";
   const profile = useProfile().data;
   const features = useFeatures();
   const { home, checkIn } = useHomeData(now);
   const budget = useBudgetData(now);
-  const updated = shortDay(useToday(now));
+  const london = getUkCalendarDate(useToday(now));
+  const readAt = useOldestRead();
+  const waiting = money === null;
   const access = useMemo(
     () => (profile && features ? openTo(profile, features) : null),
     [profile, features],
@@ -227,10 +268,10 @@ export function useWidgetFiguresSync(now: () => Date = systemNow): void {
       const usesCheckIns = access.actions.includes("checkIn");
       figures?.setDay({
         actions: access.actions,
-        nextCheckIn: usesCheckIns && inputs ? nextCheckInText(inputs) : null,
+        nextCheckIn: usesCheckIns && inputs ? nextCheckInText(inputs, london) : null,
       });
     }
-  }, [access, figures, inputs]);
+  }, [access, figures, inputs, london]);
 
   const texts = useMemo(() => widgetFigureTexts(home, budget, areas), [home, budget, areas]);
   const goalViews = goals.status === "ready" ? goals.figures.goals : null;
@@ -248,9 +289,9 @@ export function useWidgetFiguresSync(now: () => Date = systemNow): void {
       figures: texts,
       goals: areas.goals && goalViews ? goalViews.map(widgetGoal) : null,
       timer: areas.timer ? timerWords(running) : "unknown",
-      updated,
+      updated: shortDay(new Date(readAt)),
     });
-  }, [areas, figures, goalViews, open, running, settled, texts, updated]);
+  }, [areas, figures, goalViews, open, readAt, running, settled, texts, waiting]);
 }
 
 /** The running timer by this phone's own clock and way of writing a time. */

@@ -45,7 +45,10 @@ export interface WidgetFiguresState {
 export interface WidgetFigures {
   getState: () => WidgetFiguresState;
   subscribe: (listener: () => void) => () => void;
-  /** Reads the saved choices once. Tries again on the next call when the store cannot be read. */
+  /**
+   * Reads the saved choices once. When the store cannot be read the widgets say "Off", and the next
+   * call tries again.
+   */
   start(): Promise<void>;
   /** Changes some choices at once, then stores them. */
   choose(changes: Partial<WidgetChoices>): Promise<void>;
@@ -55,6 +58,8 @@ export interface WidgetFigures {
   setDay(day: WidgetDay): void;
   /** Whether the rollout flags have the widgets open. Closed shows "Off" and keeps the choices. */
   setOpen(open: boolean): void;
+  /** Drops the figures and blanks the widgets, keeping the choices: Flump holds no figures now. */
+  forget(): Promise<void>;
   clear(): Promise<void>;
 }
 
@@ -110,6 +115,10 @@ export function createWidgetFigures(deps: WidgetFiguresDeps): WidgetFigures {
   const options = { keychainAccessible: deps.accessible };
   const guards = [deps.hideAmounts, ...(deps.appLock ? [deps.appLock] : [])];
   let ready = false;
+  let unreadable = false;
+  /** What shows may hold what was just turned off: the next write does not wait for new figures. */
+  let overwrite = false;
+  let saving: Promise<unknown> = Promise.resolve();
   let choices = DEFAULT_WIDGET_CHOICES;
   let open = true;
   let day: WidgetDay | null = null;
@@ -161,8 +170,10 @@ export function createWidgetFigures(deps: WidgetFiguresDeps): WidgetFigures {
       }
     }
     // Open with no figures yet: they are on their way, and what shows was allowed when written.
-    if (ready && !(gate !== "off" && undecided()) && !(gate === "open" && money === null)) {
+    const waiting = gate === "open" && money === null && !overwrite;
+    if ((ready || unreadable) && !(gate !== "off" && undecided()) && !waiting) {
       write();
+      overwrite = false;
     }
   }
 
@@ -170,13 +181,52 @@ export function createWidgetFigures(deps: WidgetFiguresDeps): WidgetFigures {
     guard.subscribe(update);
   }
 
-  async function save() {
+  /**
+   * One at a time and in order, so a quick on and off ends off. A choice that cannot be stored must
+   * not leave an older one to turn figures back on, so what was there is removed or emptied.
+   */
+  function save(): Promise<void> {
+    const words = JSON.stringify(choices);
+    const isDefault = words === JSON.stringify(DEFAULT_WIDGET_CHOICES);
+    const { store } = deps;
+    const steps = [
+      ...(isDefault ? [] : [() => store.setItemAsync(WIDGET_CHOICES_KEY, words, options)]),
+      () => store.deleteItemAsync(WIDGET_CHOICES_KEY, options),
+      () => store.setItemAsync(WIDGET_CHOICES_KEY, "", options),
+    ];
+    const run = saving.then(async () => {
+      for (const step of steps) {
+        try {
+          await step();
+          return;
+        } catch {
+          // The next step, or in force until the app is next started.
+        }
+      }
+    });
+    saving = run;
+    return run;
+  }
+
+  async function start() {
+    if (ready) {
+      return;
+    }
+    let saved: string | null;
     try {
-      await (JSON.stringify(choices) === JSON.stringify(DEFAULT_WIDGET_CHOICES)
-        ? deps.store.deleteItemAsync(WIDGET_CHOICES_KEY, options)
-        : deps.store.setItemAsync(WIDGET_CHOICES_KEY, JSON.stringify(choices), options));
+      saved = await deps.store.getItemAsync(WIDGET_CHOICES_KEY, options);
     } catch {
-      // In force until the app is next started.
+      if (!ready) {
+        unreadable = true;
+        update();
+      }
+      return;
+    }
+    // Chosen or cleared while the store was read: that stands.
+    if (!ready) {
+      ready = true;
+      choices = parseWidgetChoices(saved);
+      update();
     }
   }
 
@@ -188,26 +238,11 @@ export function createWidgetFigures(deps: WidgetFiguresDeps): WidgetFigures {
         listeners.delete(listener);
       };
     },
-    async start() {
-      if (ready) {
-        return;
-      }
-      let saved: string | null;
-      try {
-        saved = await deps.store.getItemAsync(WIDGET_CHOICES_KEY, options);
-      } catch {
-        return;
-      }
-      // Chosen or cleared while the store was read: that stands.
-      if (!ready) {
-        ready = true;
-        choices = parseWidgetChoices(saved);
-        update();
-      }
-    },
+    start,
     async choose(changes) {
       ready = true;
       choices = { ...choices, ...changes };
+      overwrite = true;
       update();
       await save();
     },
@@ -221,6 +256,13 @@ export function createWidgetFigures(deps: WidgetFiguresDeps): WidgetFigures {
     },
     setOpen(next) {
       open = next;
+      update();
+    },
+    async forget() {
+      money = null;
+      overwrite = true;
+      // Before the choices are read it is not known whether figures show: read them first.
+      await start();
       update();
     },
     async clear() {

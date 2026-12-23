@@ -120,6 +120,9 @@ export function SettingsWidgets() {
           {gate === "hidden" ? C.hiddenNow : C.hiddenRule}
         </Text>
         <Text textStyle="body.sm" color="secondary">
+          {C.stays}
+        </Text>
+        <Text textStyle="body.sm" color="secondary">
           {C.add}
         </Text>
       </Card>
@@ -129,13 +132,18 @@ export function SettingsWidgets() {
           {section(
             "workTimer",
             views.workTimer,
-            <Switch
-              label={C.clientName}
-              hint={C.timerHint}
-              value={choices.clientName}
-              testID="widget-client-name"
-              onValueChange={(clientName) => choose({ clientName })}
-            />,
+            <>
+              <Text textStyle="body.sm" color="secondary">
+                {C.timerHint}
+              </Text>
+              <Switch
+                label={C.clientName}
+                hint={C.clientNameHint}
+                value={choices.clientName}
+                testID="widget-client-name"
+                onValueChange={(clientName) => choose({ clientName })}
+              />
+            </>,
           )}
           {section(
             "savingsGoal",
@@ -155,6 +163,7 @@ export function SettingsWidgets() {
               ) : null}
               <Switch
                 label={C.goalName}
+                hint={C.goalNameHint}
                 value={choices.goalName}
                 testID="widget-goal-name"
                 onValueChange={(goalName) => choose({ goalName })}

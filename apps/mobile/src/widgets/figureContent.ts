@@ -5,6 +5,7 @@ import {
   FIGURE_WIDGETS_COPY,
   goalTarget,
   NEXT_CHECK_IN_COPY,
+  partialLine,
   updatedLine,
   WIDGET_STATES_COPY,
   WORK_TIMER_WIDGET_COPY,
@@ -63,7 +64,12 @@ export const DEFAULT_WIDGET_CHOICES: WidgetChoices = {
  * figure cannot say it (its area is closed, or it leaves something out that a page explains).
  */
 export type WidgetFigureText =
-  | { readonly label: string; readonly value: string }
+  | {
+      readonly label: string;
+      readonly value: string;
+      /** It leaves out something of the person's, which its page names. */
+      readonly partial?: boolean;
+    }
   | "none"
   | "inApp";
 
@@ -156,7 +162,12 @@ function figureView(key: WidgetFigure, money: WidgetMoney): FigureView {
     return inAppView(WIDGET_FIGURE_LABELS[key], FIGURE_URL[key]);
   }
   return {
-    ...words(text.label, text.value, updatedLine(money.updated), FIGURE_URL[key]),
+    ...words(
+      text.label,
+      text.value,
+      text.partial ? partialLine(money.updated) : updatedLine(money.updated),
+      FIGURE_URL[key],
+    ),
     personal: true,
   };
 }
@@ -166,12 +177,15 @@ function goalView(choices: WidgetChoices, { goals, updated }: WidgetMoney): Figu
   if (goals === null) {
     return inAppView(title, GOALS_URL);
   }
-  const goal = goals.find(({ id }) => id === choices.goalId) ?? goals[0];
+  const picked = goals.find(({ id }) => id === choices.goalId);
+  const goal = picked ?? goals[0];
+  // The first goal stands in for a picked one since deleted, without the name nobody chose to show.
+  const named = choices.goalName && (picked !== undefined || choices.goalId === null);
   if (!goal) {
     return noneView(title, GOALS_URL);
   }
   return {
-    ...words(choices.goalName ? goal.name : title, goal.saved, updatedLine(updated), GOALS_URL),
+    ...words(named ? goal.name : title, goal.saved, updatedLine(updated), GOALS_URL),
     personal: true,
     target: goal.target === null ? "" : goalTarget(goal.target),
     percent: goal.percent ?? -1,
@@ -198,16 +212,21 @@ function timerView(choices: WidgetChoices, { timer, updated }: WidgetMoney): Fig
   };
 }
 
+const isPartial = ({ foot }: FigureView) => foot.startsWith(partialLine("").trimEnd());
+
 /** Overview around its main figure: the second figure, the next check-in and the buttons. */
 function overviewView(
   main: FigureView,
-  second: Pick<FigureView, "title" | "value">,
+  second: FigureView,
   choices: WidgetChoices,
   day: WidgetDay | null,
 ): FigureView {
   const nextCheckIn = day?.nextCheckIn ?? null;
   return {
     ...main,
+    foot: isPartial(second) ? second.foot : main.foot,
+    // The rows count too: a figure in either place is the person's.
+    personal: main.personal || second.personal,
     rows: [
       { label: second.title, value: second.value },
       ...(nextCheckIn === null ? [] : [{ label: NEXT_CHECK_IN_COPY.label, value: nextCheckIn }]),
@@ -216,12 +235,20 @@ function overviewView(
   };
 }
 
-/** What every figure widget is handed. Only an open gate with the money in hand shows a figure. */
+/** Open, with nothing read yet: every figure is left to the app. */
+const UNREAD: WidgetMoney = {
+  figures: { breathingRoom: "inApp", netWorth: "inApp", leftOver: "inApp", owed: "inApp" },
+  goals: null,
+  timer: "unknown",
+  updated: "",
+};
+
+/** What every figure widget is handed. Only an open gate shows a figure. */
 export function figureViews(
   gate: WidgetGate,
   choices: WidgetChoices,
   day: WidgetDay | null,
-  money: WidgetMoney | null,
+  read: WidgetMoney | null,
 ): FigureViews {
   const { oneFigure, overviewMain, overviewSecond } = choices;
   if (gate === "off") {
@@ -232,7 +259,7 @@ export function figureViews(
       overview: offView(FIGURE_WIDGETS_COPY.overview.title),
     };
   }
-  if (gate === "hidden" || money === null) {
+  if (gate === "hidden") {
     const hidden = (key: WidgetFigure) => hiddenView(WIDGET_FIGURE_LABELS[key], FIGURE_URL[key]);
     return {
       oneFigure: hidden(oneFigure),
@@ -244,6 +271,7 @@ export function figureViews(
       overview: overviewView(hidden(overviewMain), hidden(overviewSecond), choices, day),
     };
   }
+  const money = read ?? UNREAD;
   return {
     oneFigure: figureView(oneFigure, money),
     savingsGoal: goalView(choices, money),

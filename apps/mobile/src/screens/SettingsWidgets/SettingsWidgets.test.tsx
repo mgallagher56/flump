@@ -48,7 +48,11 @@ describe("SettingsWidgets (F4)", () => {
   it("off at first: one switch, saying who can read a widget, and no choices", async () => {
     await show({});
     expect(screen.getByRole("switch")).not.toBeChecked();
-    expect(screen.getByText(/by anyone who can see your phone/)).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        /outside Flump's encrypted storage, and they may be in your phone's backups/,
+      ),
+    ).toBeOnTheScreen();
     expect(screen.queryByTestId("widget-overview")).toBeNull();
   });
 

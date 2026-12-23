@@ -3,10 +3,11 @@ import { SessionProvider } from "../auth/SessionProvider";
 import { ApiProvider } from "../data/ApiProvider";
 import { fakeApi, testQueryClient } from "../data/fakeApi";
 import type { FakeRoute } from "../data/fakeApi";
+import { queryKeys } from "../data/queryKeys";
 import { household, NOW, routes } from "../features/check-in/checkInTestData";
 import { fakeApp } from "../testing/fakeAppSession";
 import { fakeWidgetFigures } from "../testing/fakeWidgetFigures";
-import type { WidgetChoices } from "./figureContent";
+import type { WidgetChoices, WidgetMoney } from "./figureContent";
 import { useWidgetFiguresOn, useWidgetFiguresSync } from "./useWidgetFiguresSync";
 
 function Reader() {
@@ -24,21 +25,54 @@ const BUDGET = [
 
 async function show(
   choices: Partial<WidgetChoices>,
-  { overrides = {}, hide = "off" }: { overrides?: Record<string, FakeRoute>; hide?: string } = {},
+  {
+    overrides = {},
+    hide = "off",
+    before,
+    readOn,
+  }: {
+    overrides?: Record<string, FakeRoute>;
+    hide?: string;
+    /** Figures already on the widgets. */
+    before?: WidgetMoney;
+    /** The accounts were read on this day, from the copy kept for reading offline. */
+    readOn?: string;
+  } = {},
 ) {
   const widgets = await fakeWidgetFigures(choices, hide);
+  if (before) {
+    widgets.figures.setMoney(before);
+    expect(widgets.shown.get("oneFigure")?.value).toBe("About 4.5 months");
+  }
   const h = household(undefined, undefined, [...BUDGET]);
+  const queryClient = testQueryClient();
+  if (readOn) {
+    queryClient.setQueryDefaults(queryKeys.accounts(), { staleTime: Number.POSITIVE_INFINITY });
+    queryClient.setQueryData(queryKeys.accounts(), h.accounts, { updatedAt: Date.parse(readOn) });
+  }
   const app = fakeApp({ status: "signedIn" }, { widgetFigures: widgets.figures });
   const api = fakeApi(routes(h, overrides));
   await render(
     <SessionProvider app={app.app}>
-      <ApiProvider client={api.client} queryClient={testQueryClient()}>
+      <ApiProvider client={api.client} queryClient={queryClient}>
         <Bridge />
       </ApiProvider>
     </SessionProvider>,
   );
   return { ...widgets, api };
 }
+
+const SHOWN: WidgetMoney = {
+  figures: {
+    breathingRoom: { label: "Breathing room", value: "About 4.5 months" },
+    netWorth: "none",
+    leftOver: "none",
+    owed: "none",
+  },
+  goals: [],
+  timer: "none",
+  updated: "19 Nov",
+};
 
 const TIMER = {
   id: "00000000-0000-4000-8000-000000000001",
@@ -64,7 +98,7 @@ describe("useWidgetFiguresSync (F4)", () => {
     await waitFor(() => expect(shown.get("oneFigure")?.value).toMatch(/£[\d,]+$/));
     expect(shown.get("oneFigure")).toMatchObject({
       title: "Net worth",
-      foot: expect.stringMatching(/^Updated \d+ \w+$/),
+      foot: expect.stringMatching(/^Not everything counted\. Updated \d+ \w+$/),
       personal: true,
     });
     expect(shown.get("overview")?.rows.map(({ label }) => label)).toEqual([
@@ -99,12 +133,18 @@ describe("useWidgetFiguresSync (F4)", () => {
     await waitFor(() => expect(t.shown.get("oneFigure")?.value).toMatch(/£/));
   });
 
-  it("the rollout flag closed blanks every widget and reads no figures", async () => {
+  it("the rollout flag closed blanks the widgets, and no figures are read", async () => {
     const t = await show(
       { figures: true },
-      { overrides: { "GET /features": () => ({ features: ["budget"] }) } },
+      { overrides: { "GET /features": () => ({ features: ["budget"] }) }, before: SHOWN },
     );
     await waitFor(() => expect(t.shown.get("oneFigure")?.value).toBe("Off"));
+    expect(t.figures.getState().choices.figures).toBe(true);
     expect(JSON.stringify(t.api.calls)).not.toContain("budget-entries");
+  });
+
+  it("figures are dated by the day they were read, not today", async () => {
+    const t = await show({ figures: true, oneFigure: "netWorth" }, { readOn: "2026-11-14T12:00Z" });
+    await waitFor(() => expect(t.shown.get("oneFigure")?.foot).toMatch(/Updated 14 Nov$/));
   });
 });

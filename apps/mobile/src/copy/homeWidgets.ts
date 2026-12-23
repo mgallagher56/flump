@@ -61,10 +61,9 @@ export const WORK_TIMER_WIDGET_COPY = {
 } as const;
 
 export const NEXT_CHECK_IN_COPY = { label: "Next check-in", due: "Ready now" } as const;
-/** "What you owe" with no debts saved. */
-export const OWED_COPY = { none: "None added" } as const;
-
 export const updatedLine = (day: string): string => `Updated ${day}`;
+/** A net worth that leaves something out, which Home names under the same figure. */
+export const partialLine = (day: string): string => `Not everything counted. ${updatedLine(day)}`;
 export const goalTarget = (amount: string): string => `of ${amount}`;
 
 /**
@@ -75,7 +74,9 @@ export const WIDGET_SETTINGS_COPY = {
   title: "Home screen",
   show: "Show figures on your home screen",
   showHint:
-    "Off until you turn it on. Your home screen can be read without opening Flump, by anyone who can see your phone.",
+    "Anyone who can see your phone's home screen can read these figures without opening Flump. Your phone keeps them outside Flump's encrypted storage, and they may be in your phone's backups.",
+  stays:
+    "These figures change only when you open Flump. To clear them, turn this off, sign out, or turn on App lock or Hide amounts.",
   hiddenNow: "App lock or Hide amounts is on, so your home screen says Hidden in place of figures.",
   hiddenRule:
     "Your home screen says Hidden in place of figures while App lock or Hide amounts is on.",
@@ -84,7 +85,11 @@ export const WIDGET_SETTINGS_COPY = {
   goal: "Goal",
   firstGoal: "Your first goal",
   goalName: "Show the goal's name",
+  goalNameHint:
+    "A goal's name can say what you are saving for. Anyone who sees your home screen can read it.",
   clientName: "Show the client's name",
+  clientNameHint:
+    "Shows the name of the client you are timing. Anyone who sees your home screen can read it, and your phone keeps it outside Flump's encrypted storage.",
   timerHint: "Start and Stop open Flump, which saves the time to your work log.",
   mainFigure: "Main figure",
   secondFigure: "Second figure",

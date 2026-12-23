@@ -30,6 +30,7 @@ Added 22 December 2026.
 3. **Countries outside the UK.** No country opens until it has an entry in the advice-boundary policy. For Ireland, the first: what does Irish law ask of a guidance service, of the privacy notice (including an EU representative under Article 27) and of prices and VAT?
 
 4. **Date reminders.** The phone app is being built to remind a person before a date they saved, such as a fixed mortgage rate ending or a tax payment date, with the same starting time, one month before, planned for every kind of reminder. Does a reminder raise any advice issue, and what liability arises if one is late or does not arrive?
+5. **Figures on the home screen (built, closed).** The phone app can show figures the person picks, and by a further switch a client's name, on the home screen. The phone keeps them outside Flump's encrypted storage and, on iPhone, in its backups. Is the switch's wording enough for an informed choice? Does showing a client's name there fit Flump's role as processor for client details and the terms' client details section? Are the two sentences planned for the security page and privacy notice enough?
 
 ## Before this goes to the solicitor
 
