@@ -301,37 +301,39 @@ describe("useHouseholdChildBenefit (E34 C6)", () => {
   });
 });
 
-describe("useLeaveHousehold (E34)", () => {
-  async function leaving(over: Parameters<typeof fakeApi>[0] = {}) {
-    let inOne = true;
-    const api = fakeApi({
-      "GET /household": () => ({ household: inOne ? member : null, invitation: null }),
-      "POST /household/leave": () => {
-        inOne = false;
-        return { success: true };
-      },
-      ...over,
-    });
-    const queryClient = testQueryClient();
-    const wrapper = ({ children }: { children: ReactNode }) => (
-      <ApiProvider client={api.client} queryClient={queryClient}>
-        {children}
-      </ApiProvider>
-    );
-    const { result } = await renderHook(
-      () => ({
-        probe: useHouseholdMembership({ enabled: true, features: null }),
-        leaving: useLeaveHousehold(),
-      }),
-      { wrapper },
-    );
-    await waitFor(() => expect(result.current.probe.membership).toEqual(member));
-    queryClient.setQueryData(queryKeys.householdRetirement(), { members: [] });
-    queryClient.setQueryData(queryKeys.householdHigherIncome(), "you");
-    await act(async () => result.current.leaving.leave());
-    return { result, queryClient };
-  }
+/** Someone in a household who has just left it. */
+async function leaving(over: Parameters<typeof fakeApi>[0] = {}) {
+  let inOne = true;
+  const api = fakeApi({
+    "GET /household": () => ({ household: inOne ? member : null, invitation: null }),
+    "POST /household/leave": () => {
+      inOne = false;
+      return { success: true };
+    },
+    ...over,
+  });
+  const queryClient = testQueryClient();
+  const { result } = await renderHook(
+    () => ({
+      probe: useHouseholdMembership({ enabled: true, features: null }),
+      leaving: useLeaveHousehold(),
+    }),
+    {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <ApiProvider client={api.client} queryClient={queryClient}>
+          {children}
+        </ApiProvider>
+      ),
+    },
+  );
+  await waitFor(() => expect(result.current.probe.membership).toEqual(member));
+  queryClient.setQueryData(queryKeys.householdRetirement(), { members: [] });
+  queryClient.setQueryData(queryKeys.householdHigherIncome(), "you");
+  await act(async () => result.current.leaving.leave());
+  return { result, queryClient };
+}
 
+describe("useLeaveHousehold (E34)", () => {
   it("leaves, and drops everything read about the household", async () => {
     const { result, queryClient } = await leaving();
     await waitFor(() => expect(result.current.leaving.left).toBe(true));

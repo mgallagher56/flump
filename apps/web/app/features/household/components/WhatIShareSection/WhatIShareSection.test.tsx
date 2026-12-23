@@ -2,12 +2,10 @@ import { HOUSEHOLD_INCOME_COMPARISON, HOUSEHOLD_SHARING } from "@flump/copy/hous
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { OutsideUk } from "~/testUtils/outsideUk";
-import { SHARE_SWITCH_LABEL, WhatIShareSection } from "./WhatIShareSection";
+import { WhatIShareSection } from "./WhatIShareSection";
 
 const renderSection = (
-  sharesJointSummary: boolean,
   extra: {
-    pending?: boolean;
     error?: string;
     sharesRetirementEstimate?: boolean;
     retirementPending?: boolean;
@@ -15,31 +13,25 @@ const renderSection = (
     incomeComparisonPending?: boolean;
   } = {},
 ) => {
-  const onChange = vi.fn();
   const onRetirementShareChange = vi.fn();
   const onIncomeComparisonChange = vi.fn();
   render(
     <WhatIShareSection
       error={extra.error ?? null}
       incomeComparisonPending={extra.incomeComparisonPending ?? false}
-      pending={extra.pending ?? false}
       retirementPending={extra.retirementPending ?? false}
-      sharesJointSummary={sharesJointSummary}
       sharesIncomeComparison={extra.sharesIncomeComparison}
       sharesRetirementEstimate={extra.sharesRetirementEstimate}
-      onChange={onChange}
       onIncomeComparisonChange={onIncomeComparisonChange}
       onRetirementShareChange={onRetirementShareChange}
     />,
   );
   return {
-    onChange,
     onRetirementShareChange,
     onIncomeComparisonChange,
     incomeToggle: screen.getByRole<HTMLInputElement>("switch", {
       name: HOUSEHOLD_INCOME_COMPARISON.label,
     }),
-    toggle: screen.getByRole<HTMLInputElement>("switch", { name: SHARE_SWITCH_LABEL }),
     retirementToggle: screen.getByRole<HTMLInputElement>("switch", {
       name: HOUSEHOLD_SHARING.label,
     }),
@@ -47,13 +39,10 @@ const renderSection = (
 };
 
 describe("<WhatIShareSection />", () => {
-  it("shows joint summary and retirement switches, both off by default, and toggling sends true", () => {
-    const { onChange, onRetirementShareChange, toggle, retirementToggle } = renderSection(false);
-    expect(screen.getAllByRole("switch")).toHaveLength(3);
-    expect(toggle.checked).toBe(false);
+  it("shows the retirement and income switches only, off by default, and toggling sends true", () => {
+    const { onRetirementShareChange, incomeToggle, retirementToggle } = renderSection();
+    expect(screen.getAllByRole("switch")).toEqual([retirementToggle, incomeToggle]);
     expect(retirementToggle.checked).toBe(false);
-    fireEvent.click(toggle);
-    expect(onChange).toHaveBeenCalledWith(true);
     fireEvent.click(retirementToggle);
     expect(onRetirementShareChange).toHaveBeenCalledWith(true);
   });
@@ -68,13 +57,11 @@ describe("<WhatIShareSection />", () => {
             type: "Current",
             ownership: "sole",
             balance: 10,
+            currency: "GBP",
             shared: false,
           },
         ]}
         error={null}
-        pending={false}
-        sharesJointSummary={false}
-        onChange={vi.fn()}
       />,
     );
     expect(
@@ -85,7 +72,7 @@ describe("<WhatIShareSection />", () => {
   });
 
   it("shows retirement estimate switch on when shared, and turning it off sends false", () => {
-    const { onRetirementShareChange, retirementToggle } = renderSection(false, {
+    const { onRetirementShareChange, retirementToggle } = renderSection({
       sharesRetirementEstimate: true,
     });
     expect(retirementToggle.checked).toBe(true);
@@ -94,7 +81,7 @@ describe("<WhatIShareSection />", () => {
   });
 
   it("says the retirement age is shared and may give away roughly how old the person is", () => {
-    renderSection(false);
+    renderSection();
     const hint = screen.getByText(/roughly how old you are/);
     expect(hint.textContent).toBe(
       "Shows your retirement age while it is ahead, your estimated yearly income after tax and your State Pension. The other person may be able to work out roughly how old you are from your retirement age. Never your accounts or budget.",
@@ -103,14 +90,14 @@ describe("<WhatIShareSection />", () => {
   });
 
   it("shows the income comparison switch off by default, and toggling sends true", () => {
-    const { onIncomeComparisonChange, incomeToggle } = renderSection(false);
+    const { onIncomeComparisonChange, incomeToggle } = renderSection();
     expect(incomeToggle.checked).toBe(false);
     fireEvent.click(incomeToggle);
     expect(onIncomeComparisonChange).toHaveBeenCalledWith(true);
   });
 
   it("shows the income comparison switch on when shared, and turning it off sends false", () => {
-    const { onIncomeComparisonChange, incomeToggle } = renderSection(false, {
+    const { onIncomeComparisonChange, incomeToggle } = renderSection({
       sharesIncomeComparison: true,
     });
     expect(incomeToggle.checked).toBe(true);
@@ -119,43 +106,31 @@ describe("<WhatIShareSection />", () => {
   });
 
   it("says the answer is checked at most once every 30 days, what the other member could still learn, and that no amounts show", () => {
-    renderSection(false);
+    renderSection();
     expect(screen.getByText(/narrow yours down/).textContent).toBe(
       "Flump tells each of you only who has the higher income, checked at most once every 30 days. The other member can tell whether your income is higher or lower than theirs. Over many months, they could narrow yours down by changing their own saved salary. No amounts are shown.",
     );
   });
 
   it("disables the income comparison switch while saving", () => {
-    const { incomeToggle } = renderSection(false, { incomeComparisonPending: true });
+    const { incomeToggle } = renderSection({ incomeComparisonPending: true });
     expect(incomeToggle.disabled).toBe(true);
   });
 
   it("disables the retirement estimate switch while saving", () => {
-    const { retirementToggle } = renderSection(false, { retirementPending: true });
+    const { retirementToggle } = renderSection({ retirementPending: true });
     expect(retirementToggle.disabled).toBe(true);
   });
 
-  it("shows it on when the person shares, and turning it off sends false", () => {
-    const { onChange, toggle } = renderSection(true);
-    expect(toggle.checked).toBe(true);
-    fireEvent.click(toggle);
-    expect(onChange).toHaveBeenCalledWith(false);
-  });
-
-  it("is disabled while saving", () => {
-    const { toggle } = renderSection(false, { pending: true });
-    expect(toggle.disabled).toBe(true);
-  });
-
   it("shows a save error as an alert, and none without one", () => {
-    renderSection(false, { error: "We could not save that. Check the details and try again." });
+    renderSection({ error: "We could not save that. Check the details and try again." });
     expect(screen.getByRole("alert").textContent).toContain(
       "We could not save that. Check the details and try again.",
     );
   });
 
   it("shows no alert without an error", () => {
-    renderSection(false);
+    renderSection();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -184,10 +159,7 @@ describe("<WhatIShareSection />", () => {
           },
         ]}
         error={null}
-        pending={false}
-        sharesJointSummary={false}
         onAccountShareChange={onAccountShareChange}
-        onChange={vi.fn()}
       />,
     );
     const currentToggle = screen.getByRole<HTMLInputElement>("switch", {
@@ -205,46 +177,20 @@ describe("<WhatIShareSection />", () => {
   });
 
   it("shows a neutral empty message when the person has no accounts", () => {
-    render(
-      <WhatIShareSection
-        accounts={[]}
-        error={null}
-        pending={false}
-        sharesJointSummary={false}
-        onAccountShareChange={vi.fn()}
-        onChange={vi.fn()}
-      />,
-    );
+    render(<WhatIShareSection accounts={[]} error={null} onAccountShareChange={vi.fn()} />);
     expect(screen.getByText("You have no accounts to share yet.")).toBeDefined();
   });
 
   it("shows a status message when accounts could not be loaded", () => {
-    render(
-      <WhatIShareSection
-        accounts={null}
-        error={null}
-        pending={false}
-        sharesJointSummary={false}
-        onAccountShareChange={vi.fn()}
-        onChange={vi.fn()}
-      />,
-    );
+    render(<WhatIShareSection accounts={null} error={null} onAccountShareChange={vi.fn()} />);
     expect(screen.getByRole("status").textContent).toContain("We could not load your accounts.");
   });
 });
 
 describe("<WhatIShareSection /> outside the UK", () => {
   it("does not offer the retirement or Child Benefit switch, which work from UK rules", () => {
-    render(
-      <WhatIShareSection
-        error={null}
-        pending={false}
-        sharesJointSummary={false}
-        onChange={vi.fn()}
-      />,
-      { wrapper: OutsideUk },
-    );
-    expect(screen.getByRole("switch", { name: SHARE_SWITCH_LABEL })).toBeDefined();
+    render(<WhatIShareSection error={null} sharesRetirementEstimate />, { wrapper: OutsideUk });
+    expect(screen.getByText("What I share")).toBeDefined();
     expect(screen.queryByRole("switch", { name: HOUSEHOLD_SHARING.label })).toBeNull();
     expect(screen.queryByText(/State Pension/)).toBeNull();
     expect(screen.queryByRole("switch", { name: HOUSEHOLD_INCOME_COMPARISON.label })).toBeNull();
@@ -257,11 +203,8 @@ describe("<WhatIShareSection /> outside the UK", () => {
     render(
       <WhatIShareSection
         error={null}
-        pending={false}
         sharesIncomeComparison
-        sharesJointSummary={false}
         sharesRetirementEstimate
-        onChange={vi.fn()}
         onIncomeComparisonChange={onIncomeComparisonChange}
         onRetirementShareChange={onRetirementShareChange}
       />,
@@ -278,11 +221,8 @@ const besideEuros = (shares: boolean) => (
   <WhatIShareSection
     currenciesDiffer
     error={null}
-    pending={false}
     sharesIncomeComparison={shares}
-    sharesJointSummary={false}
     sharesRetirementEstimate={shares}
-    onChange={vi.fn()}
   />
 );
 const ukSwitches = () =>
@@ -318,9 +258,6 @@ describe("<WhatIShareSection /> beside someone in another currency", () => {
           },
         ]}
         error={null}
-        pending={false}
-        sharesJointSummary={false}
-        onChange={vi.fn()}
       />,
     );
     expect(screen.getByText("€1,000.00")).toBeDefined();

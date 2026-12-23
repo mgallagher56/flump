@@ -77,7 +77,6 @@ import {
   HouseholdDoneResponse,
   HouseholdInvitationPreviewResponse,
   HouseholdInvitationTokenRequest,
-  HouseholdJointSummaryResponse,
   HouseholdResponse,
   HouseholdRetirementResponse,
   LeaveHouseholdRequest,
@@ -90,8 +89,6 @@ import {
   UpdateHouseholdRetirementTargetResponse,
   UpdateHouseholdSharedAccountRequest,
   UpdateHouseholdSharedAccountResponse,
-  UpdateHouseholdSharingRequest,
-  UpdateHouseholdSharingResponse,
 } from "./domains/household.js";
 import {
   CommitImportRequest,
@@ -1839,17 +1836,6 @@ export const routes = {
       group: "household",
       response: AcceptHouseholdInvitationResponse,
     }),
-    /** The caller's own sharing choice. A single switch, so no If-Match: POST, not PUT. */
-    updateSharing: defineRoute({
-      id: "household.updateSharing",
-      method: "POST",
-      path: "household/sharing",
-      auth: "user",
-      ownership: "user",
-      body: UpdateHouseholdSharingRequest,
-      group: "household",
-      response: UpdateHouseholdSharingResponse,
-    }),
     /** Leave at once, alone; Flump tells the other person nothing (CD6, G5). */
     leave: defineRoute({
       id: "household.leave",
@@ -1860,17 +1846,6 @@ export const routes = {
       body: LeaveHouseholdRequest,
       group: "household",
       response: HouseholdDoneResponse,
-    }),
-    /** The one shared screen: a read-only summary of shared joint accounts. */
-    jointSummary: defineRoute({
-      id: "household.jointSummary",
-      method: "GET",
-      path: "household/joint-summary",
-      auth: "user",
-      ownership: "user",
-      feature: "household",
-      group: "household",
-      response: HouseholdJointSummaryResponse,
     }),
     /**
      * Share one of the caller's own accounts with the household, or stop (E34 C4). Changing what
@@ -2142,7 +2117,7 @@ export const routes = {
     /**
      * Admin-only manual Flump Plus switch for the caller's own account (`BETA_ADMIN_USER_IDS`
      * only; 404 of an unknown route for everyone else). A single switch with no ETag, so POST
-     * returning 200 (as POST /household/sharing), never PUT without If-Match.
+     * returning 200 (as POST /household/shared-accounts), never PUT without If-Match.
      */
     setAdminPlus: defineRoute({
       id: "billing.setAdminPlus",

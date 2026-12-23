@@ -19,9 +19,9 @@ import { AccountOwnership, AccountSubtype, StoredAccountType } from "./accounts.
  *
  * Two equal people and no administrator (CD4, G6): there is no route to remove the other person,
  * change their settings or delete their data. Either person leaves at once, alone, and Flump tells
- * the other person nothing (CD6, G5). Nothing is shared until its owner shares it (CD1, G2): C3
- * shares joint accounts in a read-only summary, and C4 shares single accounts, one by one, into the
- * household view.
+ * the other person nothing (CD6, G5). Nothing is shared until its owner shares it (CD1, G2): single
+ * accounts, one by one, into the household view (C4). The first slice's switch that showed every
+ * joint account at once, and its summary, were removed before any household was on (owner, 22 December 2026).
  *
  * Invitations are Flump's own links (CD3, I2): the inviter passes the link on themselves and Flump
  * sends no email. Nothing about the invited person is stored before they accept, and nothing about
@@ -43,7 +43,10 @@ export const HouseholdInvitationToken = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
  * date: the screen does not need one (the person's own export says when they joined).
  */
 export const HouseholdMembershipDto = z.strictObject({
-  /** Whether the caller shows their joint accounts in the household summary. Off by default. */
+  /**
+   * Retired: always false. The joint summary it switched on is gone; the field stays because a phone
+   * app already installed refuses an answer without it.
+   */
   sharesJointSummary: z.boolean(),
   /**
    * Who the household is with, so the accepted state says it at once (coordinator, 25 November
@@ -130,17 +133,6 @@ export const AcceptHouseholdInvitationResponse = z.strictObject({
 });
 export type AcceptHouseholdInvitationResponse = z.infer<typeof AcceptHouseholdInvitationResponse>;
 
-/** PUT /household/sharing: the caller's own choice, never the other person's. */
-export const UpdateHouseholdSharingRequest = z.strictObject({
-  sharesJointSummary: z.boolean(),
-});
-export type UpdateHouseholdSharingRequest = z.infer<typeof UpdateHouseholdSharingRequest>;
-
-export const UpdateHouseholdSharingResponse = z.strictObject({
-  sharesJointSummary: z.boolean(),
-});
-export type UpdateHouseholdSharingResponse = z.infer<typeof UpdateHouseholdSharingResponse>;
-
 /** POST /household/leave takes nothing: leaving needs no reason, approval or notice (CD6). */
 export const LeaveHouseholdRequest = z.strictObject({});
 export type LeaveHouseholdRequest = z.infer<typeof LeaveHouseholdRequest>;
@@ -175,34 +167,6 @@ export const HouseholdConversion = z.strictObject({
   rates: z.array(z.strictObject({ currency: Currency, rate: z.number().finite().positive() })),
 });
 export type HouseholdConversion = z.infer<typeof HouseholdConversion>;
-
-/**
- * One joint account in the read-only household summary. The whole balance as its owner holds it;
- * no share and no percentage. `addedBy` says whose record it is, so an account both people added
- * is understood when it appears twice (pairing the two copies waits for slice C2).
- */
-export const HouseholdJointSummaryItem = z.strictObject({
-  name: z.string(),
-  type: StoredAccountType,
-  wholeBalance: ResponseMoney,
-  addedBy: z.enum(["you", "other"]),
-  /** What `wholeBalance` was converted from; null when it was not. */
-  original: HouseholdOriginalAmount.nullable().default(null),
-});
-export type HouseholdJointSummaryItem = z.infer<typeof HouseholdJointSummaryItem>;
-
-/**
- * GET /household/joint-summary: the joint accounts of each member who shares them, the caller
- * included. No total, count or placeholder for anything not shared (G3); 404 when the caller is in
- * no household. 503 `household_rates_unavailable` when an amount needs converting and there is no
- * recent rate for it.
- */
-export const HouseholdJointSummaryResponse = z.strictObject({
-  items: z.array(HouseholdJointSummaryItem),
-  /** Null when every amount was already in the caller's currency. */
-  conversion: HouseholdConversion.nullable().default(null),
-});
-export type HouseholdJointSummaryResponse = z.infer<typeof HouseholdJointSummaryResponse>;
 
 /**
  * POST /household/shared-accounts (E34 C4): the caller shares one of their own accounts with their

@@ -1804,16 +1804,13 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
     erasure: "delete-rows",
     export: {
       via: "the export's notes: that the person is in a household, since when, their own sharing choices, the household's retirement target and its last answer to whose income is higher",
-      columns: [
-        "joinedAt",
-        "sharesJointSummary",
-        "sharesRetirementEstimate",
-        "sharesIncomeComparison",
-      ],
+      columns: ["joinedAt", "sharesRetirementEstimate", "sharesIncomeComparison"],
       excluded: {
         householdId:
           "an internal id that would only link the person to the other member, never exported",
         userId: USER_ID_IN_ENVELOPE,
+        sharesJointSummary:
+          "retired with the joint summary (23 December 2026): always false, so it says nothing about the person",
         slot: "which of the two places the person holds, a database cap, not a fact about them; read only to give the household's income comparison answer from the person's side",
       },
     },
@@ -1823,7 +1820,7 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
     },
     valueMap: {
       noUserFacts:
-        "who is in which household and whether they share their joint accounts, their retirement estimate or an income comparison, not a fact about the person's money",
+        "who is in which household and whether they share their retirement estimate or an income comparison, not a fact about the person's money",
       columns: [
         "householdId",
         "userId",

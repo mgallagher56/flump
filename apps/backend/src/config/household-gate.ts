@@ -1,6 +1,6 @@
 /**
  * The household switch (E34 slice C3). Households, household invitations, "What I share" and the
- * shared joint summary are built, and stay switched off.
+ * household view are built, and stay switched off.
  *
  * The switch is `HOUSEHOLD_ENABLED`. Only the exact value `true` turns it on; unset, empty or any
  * other value is off, in every environment (production, Railway, local and tests). With it off,

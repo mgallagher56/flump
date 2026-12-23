@@ -1,19 +1,16 @@
 import { HOUSEHOLD_INCOME_COMPARISON, HOUSEHOLD_SHARING } from "@flump/copy/household";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
-import { SHARE_SWITCH_LABEL, WhatIShareSection } from "./WhatIShareSection";
+import { WhatIShareSection } from "./WhatIShareSection";
 
 const meta: Meta<typeof WhatIShareSection> = {
   title: "3. Patterns/Household/WhatIShareSection",
   component: WhatIShareSection,
   parameters: { layout: "padded" },
   args: {
-    sharesJointSummary: false,
     sharesRetirementEstimate: false,
     sharesIncomeComparison: false,
-    pending: false,
     error: null,
-    onChange: fn(),
     onRetirementShareChange: fn(),
     onIncomeComparisonChange: fn(),
   },
@@ -25,8 +22,6 @@ type Story = StoryObj<typeof WhatIShareSection>;
 export const Off: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("switch", { name: SHARE_SWITCH_LABEL }));
-    await expect(args.onChange).toHaveBeenCalledWith(true);
     await userEvent.click(canvas.getByRole("switch", { name: HOUSEHOLD_SHARING.label }));
     await expect(args.onRetirementShareChange).toHaveBeenCalledWith(true);
     await userEvent.click(canvas.getByRole("switch", { name: HOUSEHOLD_INCOME_COMPARISON.label }));
@@ -37,11 +32,11 @@ export const Off: Story = {
 export const OffDark: Story = { globals: { theme: "dark" } };
 
 export const On: Story = {
-  args: { sharesJointSummary: true, sharesRetirementEstimate: true, sharesIncomeComparison: true },
+  args: { sharesRetirementEstimate: true, sharesIncomeComparison: true },
 };
 
 export const OnDark: Story = {
-  args: { sharesJointSummary: true, sharesRetirementEstimate: true, sharesIncomeComparison: true },
+  args: { sharesRetirementEstimate: true, sharesIncomeComparison: true },
   globals: { theme: "dark" },
 };
 

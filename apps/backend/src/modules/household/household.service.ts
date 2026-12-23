@@ -16,8 +16,6 @@ import type {
   HouseholdChildBenefitChargeResponse,
   HouseholdDoneResponse,
   HouseholdInvitationPreviewResponse,
-  HouseholdJointSummaryItem,
-  HouseholdJointSummaryResponse,
   HouseholdResponse,
   HouseholdRetirementResponse,
   HouseholdViewAccount,
@@ -26,7 +24,6 @@ import type {
   UpdateHouseholdRetirementSharingResponse,
   UpdateHouseholdRetirementTargetResponse,
   UpdateHouseholdSharedAccountResponse,
-  UpdateHouseholdSharingResponse,
 } from "@flump/api-contract";
 import {
   applyAccountShare,
@@ -40,7 +37,6 @@ import {
   profileFactsFromProfile,
   resolveAccountOwnership,
   selectHouseholdNetWorthSeries,
-  selectJointSummaryItems,
 } from "@flump/finance-engine";
 import type { HouseholdRetirementMember, RawAccount } from "@flump/finance-engine";
 import { DEFAULT_CURRENCY } from "@flump/format";
@@ -75,7 +71,6 @@ import {
   householdIncomeComparisonSources,
   householdRetirementSources,
   householdVisibleAccounts,
-  jointSummarySourceUserIds,
 } from "./household-visibility";
 import type { HouseholdVisibleAccount } from "./household-visibility";
 
@@ -160,7 +155,6 @@ const iso = (value: Date): string => value.toISOString();
 const AnyRow = z.object({});
 const MemberRow = z.object({
   household_id: z.string(),
-  shares_joint_summary: z.boolean(),
   shares_retirement_estimate: z.boolean(),
   shares_income_comparison: z.boolean(),
 });
@@ -182,19 +176,7 @@ const ExpiresRow = z.object({ expires_at: z.date() });
 const NameRow = z.object({ name: z.string().nullable() });
 const InviterRow = z.object({ inviter_user_id: z.string() });
 const IdRow = z.object({ id: z.string() });
-const SharingRow = z.object({ shares_joint_summary: z.boolean() });
 const OwnedRow = z.object({ owned: z.boolean() });
-const JointAccountRow = z.object({
-  id: z.string(),
-  user_id: z.string(),
-  name: z.string(),
-  type: z.string(),
-  balance: z.string(),
-  ownership: z.string(),
-  account_subtype: z.string().nullable(),
-  currency: z.string(),
-  viewer_currency: z.string().nullable(),
-});
 
 const PG_UNIQUE_VIOLATION = "23505";
 const PG_FOREIGN_KEY_VIOLATION = "23503";
@@ -329,7 +311,7 @@ export class HouseholdService {
       "household.get.member",
       MemberRow,
       await this.dataSource.query(
-        `SELECT "household_id", "shares_joint_summary", "shares_retirement_estimate",
+        `SELECT "household_id", "shares_retirement_estimate",
                 "shares_income_comparison"
          FROM "household_members" WHERE "user_id" = $1`,
         [userId],
@@ -371,7 +353,7 @@ export class HouseholdService {
         ),
       );
       household = {
-        sharesJointSummary: member.shares_joint_summary === true,
+        sharesJointSummary: false,
         withName: names[0]?.name ?? null,
         sharesRetirementEstimate: member.shares_retirement_estimate === true,
         sharesIncomeComparison: member.shares_income_comparison === true,
@@ -565,8 +547,8 @@ export class HouseholdService {
           throw new Error("household insert returned no row");
         }
         await m.query(
-          `INSERT INTO "household_members" ("household_id", "user_id", "slot", "shares_joint_summary")
-           VALUES ($1, $2, 1, false), ($1, $3, 2, false)`,
+          `INSERT INTO "household_members" ("household_id", "user_id", "slot")
+           VALUES ($1, $2, 1), ($1, $3, 2)`,
           [householdId, inviter, userId],
         );
         await m.query(`DELETE FROM "household_invitations" WHERE "inviter_user_id" = $1`, [userId]);
@@ -592,31 +574,6 @@ export class HouseholdService {
     return { status: "joined" };
   }
 
-  /** The caller's own sharing choice; never the other person's. 404 when in no household. */
-  async updateSharing(
-    userId: string,
-    sharesJointSummary: boolean,
-  ): Promise<UpdateHouseholdSharingResponse> {
-    this.assertEnabled();
-    const rows = await this.dataSource.transaction(async (m) => {
-      await lockUserDataShared(m, userId);
-      return parseRows(
-        "household.update-sharing",
-        SharingRow,
-        await m.query(
-          `UPDATE "household_members" SET "shares_joint_summary" = $2
-           WHERE "user_id" = $1 RETURNING "shares_joint_summary"`,
-          [userId, sharesJointSummary === true],
-        ),
-      );
-    });
-    const row = rows[0];
-    if (!row) {
-      throw householdNotFound();
-    }
-    return { sharesJointSummary: row.shares_joint_summary === true };
-  }
-
   /**
    * Leave at once, alone: the household closes and the caller's open link goes. No approval, no
    * notice, no message (CD6, G5). The same answer whether or not there was anything to leave.
@@ -635,95 +592,6 @@ export class HouseholdService {
       }
     });
     return { success: true };
-  }
-
-  /**
-   * The read-only joint summary: the joint accounts of each member who shares them, the caller
-   * included, whole balances, no total (selectJointSummaryItems). Who may be read is decided by
-   * jointSummarySourceUserIds alone; the accounts query rechecks the membership and the sharing
-   * choice in the same statement, so someone who left a moment ago is not read. Balances kept in
-   * another currency are converted into the caller's (readWithHouseholdRates).
-   */
-  async jointSummary(
-    userId: string,
-    now: Date = new Date(),
-  ): Promise<HouseholdJointSummaryResponse> {
-    this.assertEnabled();
-    const { found, rates, conversion } = await readWithHouseholdRates(
-      this.exchangeRates,
-      () => this.readJointSummary(userId),
-      now,
-    );
-    const { members, listed } = found;
-    const items = selectJointSummaryItems(
-      members.map((member) => ({
-        addedBy: member.addedBy,
-        sharesJointSummary: true,
-        accounts: listed.flatMap((a) => {
-          if (a.user_id !== member.userId) {
-            return [];
-          }
-          const kept = { amount: Number(a.balance), currency: a.currency };
-          const balance = convertHouseholdAmount(kept, rates);
-          if (balance === null) {
-            throw new Error("household joint summary: a currency has no loaded rate");
-          }
-          return [
-            {
-              // E36 H4: raw SQL skips the entity subscriber, so decrypt here.
-              name: readName("accounts", "name", a.id, a.name) ?? "",
-              type: a.type,
-              balance,
-              ownership: a.ownership,
-              accountSubtype: a.account_subtype,
-              original: a.currency === rates.currency ? null : kept,
-            },
-          ];
-        }),
-      })),
-    );
-    return {
-      items: items.map((i) => ({ ...i, type: i.type as HouseholdJointSummaryItem["type"] })),
-      conversion,
-    };
-  }
-
-  /** Who shares joint accounts, the accounts listed, and the caller's currency as of that read. */
-  private async readJointSummary(userId: string) {
-    const visible = await jointSummarySourceUserIds(this.dataSource.manager, userId);
-    if (!visible) {
-      throw householdNotFound();
-    }
-    const ids = visible.members.map((m) => m.userId);
-    const accounts =
-      ids.length === 0
-        ? []
-        : parseRows(
-            "household.joint-summary.accounts",
-            JointAccountRow,
-            await this.dataSource.query(
-              `SELECT a."id", a."user_id", a."name", a."type", a."balance", a."ownership", a."account_subtype", a."currency",
-                      (SELECT NULLIF(p."currency", '') FROM "user_profiles" p WHERE p."user_id" = $3) AS "viewer_currency"
-               FROM "accounts" a
-               WHERE a."user_id" = ANY($1::varchar[]) AND a."ownership" = 'joint'
-                 AND EXISTS (
-                   SELECT 1 FROM "household_members" m
-                   WHERE m."user_id" = a."user_id" AND m."household_id" = $2
-                     AND m."shares_joint_summary" = true
-                 )`,
-              [ids, visible.householdId, userId],
-            ),
-          );
-    // An account that cannot be joint (an ISA, a pension) is never listed, so it needs no rate.
-    const listed = accounts.filter(
-      (a) => resolveAccountOwnership({ ...a, accountSubtype: a.account_subtype }) === "joint",
-    );
-    return {
-      members: visible.members,
-      listed,
-      kept: listed.map((a) => a.currency),
-      viewerCurrency: accounts[0]?.viewer_currency ?? DEFAULT_CURRENCY,
-    };
   }
 
   /**

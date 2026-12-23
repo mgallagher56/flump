@@ -859,7 +859,6 @@ What each page, tool and service writes, reads and shows.
   - [Left over each month and budget totals](by-fact.md#left-over)
   - [Breathing room (months of cover)](by-fact.md#months-of-cover)
   - [A savings goal's progress, estimated time to reach it and savings with it spent](by-fact.md#savings-goal-progress)
-  - [Household joint summary](by-fact.md#household-joint-summary)
 
 ## App navigation (header
 

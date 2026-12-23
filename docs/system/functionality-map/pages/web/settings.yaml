@@ -106,13 +106,5 @@ sections:
       - account-balance
       - ownership-share
 
-  - id: household-joint-summary
-    component: apps/web/app/features/household/components/JointSummaryList/JointSummaryList.tsx
-    figures_shown:
-      - household-joint-summary
-
-  - id: household-conversion-note
-    component: apps/web/app/features/household/components/HouseholdConversionNote/HouseholdConversionNote.tsx
-
   - id: household-leave
     component: apps/web/app/features/household/components/LeaveHouseholdSection/LeaveHouseholdSection.tsx

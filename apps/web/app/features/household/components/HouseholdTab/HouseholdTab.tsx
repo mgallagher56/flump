@@ -6,7 +6,6 @@ import { useFetcher } from "react-router";
 import { HOUSEHOLD_INTENT } from "../../household";
 import type { HouseholdActionData, HouseholdSettingsData } from "../../household";
 import { InvitationLinkPanel } from "../InvitationLinkPanel/InvitationLinkPanel";
-import { JointSummaryList } from "../JointSummaryList/JointSummaryList";
 import { LeaveHouseholdSection } from "../LeaveHouseholdSection/LeaveHouseholdSection";
 import { WhatIShareSection } from "../WhatIShareSection/WhatIShareSection";
 import { householdCard, householdStatus, householdTabStack } from "./HouseholdTab.styles";
@@ -21,13 +20,12 @@ const errorOf = (result: HouseholdActionData | undefined, idle: boolean): string
 
 /**
  * Settings, Household tab (E34 C3). In a household it opens on who the household is with and how
- * to leave, then the person's one sharing switch and the read-only summary. Not in one, it offers
- * a link to pass on. With two currencies a notice says that shared
- * amounts are converted. Every action is the person's own; nothing here acts on the other person.
+ * to leave, then the person's own sharing switches. Not in one, it offers a link to pass on. With
+ * two currencies a notice says that shared amounts are converted. Every action is the person's own;
+ * nothing here acts on the other person.
  */
 export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
   const linkFetcher = useFetcher<HouseholdActionData>();
-  const shareFetcher = useFetcher<HouseholdActionData>();
   const accountShareFetcher = useFetcher<HouseholdActionData>();
   const retirementShareFetcher = useFetcher<HouseholdActionData>();
   const incomeComparisonFetcher = useFetcher<HouseholdActionData>();
@@ -39,9 +37,6 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
 
   if (household) {
     // Shows the choice being saved at once; the loader's value once it is saved.
-    const sharingPending = shareFetcher.formData?.get("sharesJointSummary");
-    const sharesJointSummary =
-      typeof sharingPending === "string" ? sharingPending === "true" : household.sharesJointSummary;
     const pendingAccountId = accountShareFetcher.formData?.get("accountId");
     const pendingAccountShared = accountShareFetcher.formData?.get("shared");
     const shareableAccounts = data.shareableAccounts
@@ -66,8 +61,7 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
     const shareError =
       errorOf(accountShareFetcher.data, accountShareFetcher.state === "idle") ??
       errorOf(retirementShareFetcher.data, retirementShareFetcher.state === "idle") ??
-      errorOf(incomeComparisonFetcher.data, incomeComparisonFetcher.state === "idle") ??
-      errorOf(shareFetcher.data, shareFetcher.state === "idle");
+      errorOf(incomeComparisonFetcher.data, incomeComparisonFetcher.state === "idle");
     return (
       <div
         className={householdTabStack()}
@@ -101,9 +95,7 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
           currenciesDiffer={household.currenciesDiffer}
           error={shareError}
           incomeComparisonPending={incomeComparisonFetcher.state !== "idle"}
-          pending={shareFetcher.state !== "idle"}
           retirementPending={retirementShareFetcher.state !== "idle"}
-          sharesJointSummary={sharesJointSummary}
           sharesIncomeComparison={sharesIncomeComparison}
           sharesRetirementEstimate={sharesRetirementEstimate}
           onAccountShareChange={(accountId, shared) =>
@@ -111,12 +103,6 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
               intent: HOUSEHOLD_INTENT.shareAccount,
               accountId,
               shared: String(shared),
-            })
-          }
-          onChange={(next) =>
-            void submit(shareFetcher, {
-              intent: HOUSEHOLD_INTENT.sharing,
-              sharesJointSummary: String(next),
             })
           }
           onIncomeComparisonChange={(shares) =>
@@ -131,12 +117,6 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
               shares: String(shares),
             })
           }
-        />
-        <JointSummaryList
-          conversion={data.jointSummaryConversion}
-          items={data.jointSummary}
-          otherName={household.withName}
-          ratesUnavailable={data.ratesUnavailable}
         />
       </div>
     );

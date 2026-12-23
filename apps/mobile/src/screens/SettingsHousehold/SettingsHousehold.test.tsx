@@ -29,13 +29,13 @@ const leaves = (api: ReturnType<typeof household>) =>
 
 /** Presses the platform alert's button of this name. */
 const answer = (name: string) =>
-  act(async () =>
+  act(async () => {
     jest
       .mocked(Alert.alert)
       .mock.calls.at(-1)?.[2]
       ?.find((button) => button.text === name)
-      ?.onPress?.(),
-  );
+      ?.onPress?.();
+  });
 
 describe("SettingsHousehold", () => {
   beforeEach(() => {

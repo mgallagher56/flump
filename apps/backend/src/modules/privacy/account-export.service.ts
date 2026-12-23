@@ -532,7 +532,6 @@ const BetaMemberRow = z.object({ added_at: z.date(), removed_at: z.date().nullab
 const BetaInviteUsedRow = z.object({ label: z.string().nullable(), redeemed_at: z.date() });
 const HouseholdMemberRow = z.object({
   joined_at: z.date(),
-  shares_joint_summary: z.boolean(),
   shares_retirement_estimate: z.boolean(),
   shares_income_comparison: z.boolean(),
   slot: z.number(),
@@ -640,7 +639,7 @@ function exportRow(table: UserDataTable, row: ExportRow): ExportRow {
 
 /**
  * The household tables (E34 C3, C4 and C6, USER_LINKED_TABLES) as notes: whether the person is in a
- * household, since when, their own sharing choices (the joint summary, their retirement estimate,
+ * household, since when, their own sharing choices (their retirement estimate,
  * the income comparison for the Child Benefit charge, and the ids of their own accounts they
  * share), the household's retirement target (the household's own figure, set by either member, with
  * no word of who set it), the household's last answer to whose income is higher, from the person's
@@ -656,7 +655,7 @@ async function householdNotes(manager: EntityManager, userId: string): Promise<A
     "export.household-members",
     HouseholdMemberRow,
     await manager.query(
-      `SELECT m."joined_at", m."shares_joint_summary", m."shares_retirement_estimate",
+      `SELECT m."joined_at", m."shares_retirement_estimate",
               m."shares_income_comparison", m."slot", h."retirement_target_yearly_gbp",
               h."income_comparison_higher_slot", h."income_comparison_worked_out_at"
        FROM "household_members" m
@@ -667,9 +666,7 @@ async function householdNotes(manager: EntityManager, userId: string): Promise<A
   );
   for (const m of members) {
     notes.push(
-      m.shares_joint_summary
-        ? `Household: you joined a household on ${day(m.joined_at)}. You show the accounts you marked joint in its summary.`
-        : `Household: you joined a household on ${day(m.joined_at)}. You do not show your accounts in its summary.`,
+      `Household: you joined a household on ${day(m.joined_at)}.`,
       m.shares_retirement_estimate
         ? "Household retirement: you share your retirement estimate with your household."
         : "Household retirement: you do not share your retirement estimate with your household.",

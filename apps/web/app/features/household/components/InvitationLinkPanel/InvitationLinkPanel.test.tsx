@@ -39,6 +39,12 @@ describe("<InvitationLinkPanel />", () => {
         "The other person will see your name. They see none of your figures until you choose what to share, and you see none of theirs until they do.",
       ),
     ).toBeDefined();
+    // The person inviting is told in advance too, as the person joining is.
+    expect(
+      screen.getByText(
+        "Either of you can stop sharing or leave at any time. Flump does not tell the other person.",
+      ),
+    ).toBeDefined();
     expect(screen.queryByRole("button", { name: "Cancel link" })).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Make a link" }));

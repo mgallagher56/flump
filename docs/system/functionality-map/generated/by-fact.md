@@ -1183,7 +1183,6 @@
 | `household-income-comparison` | `mobile.mobile-pay.child-benefit` | mobile/mobile-pay | `/pay` |
 | `household-income-comparison` | `web.take-home.child-benefit` | web/take-home | `/app/take-home` |
 | `household-income-comparison` | `web.tool-detail.calculator` | web/tool-detail | `/tools/:slug` |
-| `household-joint-summary` | `web.settings.household-joint-summary` | web/settings | `/app/settings` |
 | `household-net-worth` | `web.accounts.household-view` | web/accounts | `/app/accounts` |
 | `household-net-worth` | `web.dashboard.household-view` | web/dashboard | `/` |
 | `household-net-worth-over-time` | `web.history.household-view` | web/history | `/app/accounts/history` |

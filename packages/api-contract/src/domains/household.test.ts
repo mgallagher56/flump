@@ -7,7 +7,6 @@ import {
   HouseholdChildBenefitChargeResponse,
   HouseholdInvitationPreviewResponse,
   HouseholdInvitationToken,
-  HouseholdJointSummaryItem,
   HouseholdResponse,
   HouseholdRetirementMember,
   HouseholdRetirementResponse,
@@ -77,17 +76,6 @@ describe("household contract (E34 C3)", () => {
     ).toBe(false);
   });
 
-  it("a summary item carries no share or percentage", () => {
-    const item = {
-      name: "Joint current",
-      type: "Current",
-      wholeBalance: 1200,
-      addedBy: "you",
-    };
-    expect(HouseholdJointSummaryItem.safeParse(item).success).toBe(true);
-    expect(HouseholdJointSummaryItem.safeParse({ ...item, sharePct: 50 }).success).toBe(false);
-  });
-
   it("leaving takes no reason or approval", () => {
     expect(LeaveHouseholdRequest.safeParse({}).success).toBe(true);
     expect(LeaveHouseholdRequest.safeParse({ reason: "x" }).success).toBe(false);
@@ -109,9 +97,7 @@ describe("household contract (E34 C3)", () => {
         "DELETE household/invitations",
         "POST household/invitations/preview",
         "POST household/invitations/accept",
-        "POST household/sharing",
         "POST household/leave",
-        "GET household/joint-summary",
         "POST household/shared-accounts",
         "GET household/view",
         "POST household/retirement-sharing",
@@ -154,9 +140,8 @@ describe("household contract, per-item sharing and the view (E34 C4)", () => {
     ).toBe(true);
   });
 
-  it("the share route carries no flag, like the sharing switch; the view carries the household flag", () => {
+  it("the share route carries no flag; the view carries the household flag", () => {
     expect(flagOf(routes.household.updateSharedAccount)).toBeUndefined();
-    expect(flagOf(routes.household.updateSharing)).toBeUndefined();
     expect(routes.household.view.feature).toBe("household");
     expect(routes.household.view.response).toBe(HouseholdViewResponse);
   });

@@ -227,7 +227,7 @@ describe("loadHouseholdHigherIncome", () => {
 const OWN_ID = "11111111-1111-4111-8111-111111111111";
 const stateWith = (sharedAccountIds: Array<string> | null): HouseholdResponse => ({
   household: {
-    sharesJointSummary: true,
+    sharesJointSummary: false,
     withName: "Sam",
     sharesRetirementEstimate: true,
     sharesIncomeComparison: true,
@@ -284,17 +284,11 @@ describe("a household in two currencies", () => {
   });
 
   it("still shows what the person shares when there is no exchange rate, so they can stop", async () => {
-    answer(
-      ["/household", stateWith([OWN_ID])],
-      ["/household/joint-summary", noRates("/household/joint-summary")],
-      ["/household/view", noRates("/household/view")],
-    );
+    answer(["/household", stateWith([OWN_ID])], ["/household/view", noRates("/household/view")]);
     const settings = await loadHouseholdSettings("token", undefined, [
       { id: OWN_ID, name: "Mine", type: "Current", balance: 10 },
       { id: "other-one", name: "Not shared", type: "Current", balance: 20 },
     ]);
-    expect(settings?.ratesUnavailable).toBe(true);
-    expect(settings?.jointSummary).toBeNull();
     expect(settings?.shareableAccounts?.map((a) => [a.name, a.shared])).toEqual([
       ["Mine", true],
       ["Not shared", false],

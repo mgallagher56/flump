@@ -43,6 +43,12 @@ const paneShown = () =>
     .queryAllByTestId(/^settings-pane-/)
     .map((node) => stringProp(node, "testID")?.replace("settings-pane-", ""));
 
+const withHousehold = (household: boolean) => (
+  <ThemeProvider scheme="light">
+    <Settings onOpen={jest.fn()} pane={pane} household={household} />
+  </ThemeProvider>
+);
+
 describe("Settings", () => {
   beforeEach(() => jest.useRealTimers());
 
@@ -71,17 +77,12 @@ describe("Settings", () => {
     expect(screen.queryByTestId("settings-row-household")).toBeNull();
     await screen.unmount();
 
-    const settings = (household: boolean) => (
-      <ThemeProvider scheme="light">
-        <Settings onOpen={jest.fn()} pane={pane} household={household} />
-      </ThemeProvider>
-    );
-    await render(settings(true));
+    await render(withHousehold(true));
     await layOutScreen("settings", 1000);
     await userEvent.setup().press(row("Household"));
     expect(paneShown()).toEqual(["household"]);
     // Left from the pane: the page stays, so it can say that it is done.
-    await screen.rerender(settings(false));
+    await screen.rerender(withHousehold(false));
     expect(paneShown()).toEqual(["household"]);
     await userEvent.setup().press(row("Data"));
     expect(screen.queryByTestId("settings-row-household")).toBeNull();

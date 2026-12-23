@@ -1413,9 +1413,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(text).not.toContain("For B");
     // E34 C3: the household membership, the person's own sharing choice and their open link are
     // notes; never the partner's id or anything of theirs.
-    expect(doc.notes).toContain(
-      "Household: you joined a household on 2026-11-02. You show the accounts you marked joint in its summary.",
-    );
+    expect(doc.notes).toContain("Household: you joined a household on 2026-11-02.");
     expect(doc.notes).toContain(
       "Household invitation link: you have an open link that stops working on 2026-11-20.",
     );
@@ -1963,7 +1961,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
 
     it("an erasure of the joiner leaves the inviter's own data untouched", async () => {
       const m = ds.manager;
-      await m.save(
+      const account = await m.save(
         m.create(Account, {
           userId: inviter,
           name: "Shared bills",
@@ -1977,7 +1975,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       ]);
       const { token } = await households.createInvitation(inviter);
       await households.acceptInvitation(joiner, token);
-      await households.updateSharing(inviter, true);
+      await households.updateSharedAccount(inviter, account.id, true);
       await expect(deletion.deleteAccount(joiner)).resolves.toEqual({ status: "deleted" });
       expect(
         await ds.query(`SELECT * FROM accounts WHERE user_id = $1 ORDER BY id`, [inviter]),

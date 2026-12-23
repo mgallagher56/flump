@@ -7,23 +7,20 @@ import { describe, expect, it, vi } from "vite-plus/test";
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
 import type { HouseholdActionData, HouseholdSettingsData } from "../../household";
-import { SHARE_SWITCH_LABEL } from "../WhatIShareSection/WhatIShareSection";
 import { HouseholdTab } from "./HouseholdTab";
 
 const NOT_IN_ONE: HouseholdSettingsData = {
   state: { household: null, invitation: null },
-  jointSummary: null,
   shareableAccounts: null,
 };
 
 const inOne = (
   withName: string | null,
-  sharesJointSummary = false,
   shareableAccounts: HouseholdSettingsData["shareableAccounts"] = [],
 ): HouseholdSettingsData => ({
   state: {
     household: {
-      sharesJointSummary,
+      sharesJointSummary: false,
       withName,
       sharesRetirementEstimate: false,
       sharesIncomeComparison: false,
@@ -32,7 +29,6 @@ const inOne = (
     },
     invitation: null,
   },
-  jointSummary: [],
   shareableAccounts,
 });
 
@@ -65,7 +61,7 @@ describe("<HouseholdTab />", () => {
     const tab = screen.getByTestId("settings-household-tab");
     const leave = within(tab).getByTestId("household-leave");
     // Who and how to leave come before the sharing switches in reading order.
-    const share = within(tab).getByRole("switch", { name: SHARE_SWITCH_LABEL });
+    const share = within(tab).getByRole("switch", { name: HOUSEHOLD_SHARING.label });
     expect(status.compareDocumentPosition(share) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
@@ -82,18 +78,13 @@ describe("<HouseholdTab />", () => {
     );
   });
 
-  it("turning sharing on sends the person's own choice", async () => {
-    const { submitted } = renderTab(inOne("Sam"), () => ({
-      intent: "household-sharing",
-      sharesJointSummary: true,
-    }));
-    const toggle = (await screen.findByRole("switch", {
-      name: SHARE_SWITCH_LABEL,
-    })) as HTMLInputElement;
-    expect(toggle.checked).toBe(false);
-    await act(async () => fireEvent.click(toggle));
-    await waitFor(() => expect(submitted).toHaveLength(1));
-    expect(submitted[0]).toEqual({ intent: "household-sharing", sharesJointSummary: "true" });
+  it("has no switch that shares several accounts at once", async () => {
+    renderTab(inOne("Sam"), () => ({ success: false, error: "unused" }));
+    await screen.findByTestId("household-with");
+    expect(screen.getAllByRole("switch").map((s) => s.getAttribute("id"))).toEqual([
+      "household-share-retirement-estimate",
+      "household-share-income-comparison",
+    ]);
   });
 
   it("toggling the retirement estimate switch submits household-retirement-sharing", async () => {
@@ -132,7 +123,7 @@ describe("<HouseholdTab />", () => {
 
   it("toggling an account share switch submits household-share-account", async () => {
     const { submitted } = renderTab(
-      inOne("Sam", false, [
+      inOne("Sam", [
         {
           id: "11111111-1111-4111-8111-111111111111",
           name: "Workplace pension",
@@ -228,7 +219,7 @@ describe("<HouseholdTab />", () => {
     expect(submitted[1]).toEqual({ intent: "household-cancel-link" });
   });
 
-  it("with two currencies, says amounts are converted, and keeps leaving, sharing and the summary", async () => {
+  it("with two currencies, says amounts are converted, and keeps leaving and sharing", async () => {
     const data = inOne("Sam");
     if (!data.state.household) {
       throw new Error("expected a household");
@@ -239,8 +230,7 @@ describe("<HouseholdTab />", () => {
       "You and Sam each see shared accounts in your own currency. Converted amounts are approximate.",
     );
     expect(screen.getAllByRole("button", { name: "Leave household" })).toHaveLength(1);
-    expect(screen.getAllByRole("switch", { name: SHARE_SWITCH_LABEL })).toHaveLength(1);
-    expect(screen.getAllByText("Household summary")).toHaveLength(1);
+    expect(screen.getAllByRole("switch").length).toBeGreaterThan(0);
   });
 
   it("with one currency, shows no currency notice", async () => {

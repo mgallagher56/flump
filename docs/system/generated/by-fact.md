@@ -131,7 +131,6 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Default mortgage rate band by LTV](#mortgage-ltv-rate-band) | figure | mortgage | Holds |
 | [Property price after stamp duty and other buying costs](#property-price-after-buying-costs) | figure | mortgage | Holds |
 | [Estimated stamp duty (SDLT, LBTT, LTT)](#property-transaction-tax) | figure | mortgage | Holds |
-| [Household joint summary](#household-joint-summary) | figure | accounts | Holds |
 | [Household net worth over shared accounts](#household-net-worth) | figure | accounts | Not checked |
 | [Household net worth over time over shared accounts](#household-net-worth-over-time) | figure | accounts | Not checked |
 | [Household retirement income over shared estimates](#household-retirement-income) | figure | retirement | Not checked |
@@ -1508,24 +1507,6 @@ Shown on:
 
 - Monthly check-in: `packages/finance-engine/src/check-in.ts`
 - Mobile app Monthly check-in: `apps/mobile/src/features/check-in/checkInFlow.ts`
-
-### Household joint summary
-
-<a id="household-joint-summary"></a>
-
-- Id: `household-joint-summary` (derived figure)
-- Verdict: Holds. Findings: none. Links: none.
-- Computed by: `selectJointSummaryItems` in `packages/finance-engine/src/household-joint-summary.ts`
-- Built from: `account-balance`, `ownership-share`
-- Note: E34 C3: the joint accounts of each household member who chose to share them, the viewer included; the whole stored balance with no share applied; no total until slice C2 pairs two people's copies of one account. When the two people use different currencies, each account is first converted to the viewer's currency at today's rate (convertHouseholdAccounts, packages/finance-engine/src/household-currency.ts), and with no recent rate there is no figure. Who may be read is decided by jointSummarySourceUserIds (apps/backend/src/modules/household/household-visibility.ts). Household membership, the sharing choice and open invitation links are tables with no fact about the person's money (user-data-registry.ts, noUserFacts). Not shown to AI connections.
-
-Other code paths that compute it:
-
-- none
-
-Shown on:
-
-- Settings: `apps/backend/src/modules/household/household.service.ts` (GET /household/joint-summary, read by the Household tab in Settings (E34 C3, behind the household switch))
 
 ### Household net worth over shared accounts
 

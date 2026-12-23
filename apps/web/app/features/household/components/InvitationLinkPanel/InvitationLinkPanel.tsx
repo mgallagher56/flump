@@ -1,3 +1,4 @@
+import { HOUSEHOLD_JOIN } from "@flump/copy/household";
 import { Link2 } from "@flump/icons/web";
 import {
   Button,
@@ -134,6 +135,7 @@ export const InvitationLinkPanel: FC<InvitationLinkPanelProps> = ({
               The other person will see your name. They see none of your figures until you choose
               what to share, and you see none of theirs until they do.
             </p>
+            <p className={linkNote()}>{HOUSEHOLD_JOIN.leaveAnyTime}</p>
             <div className={linkActions()}>{makeButton("Make a link")}</div>
           </>
         )}
