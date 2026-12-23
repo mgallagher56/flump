@@ -2,7 +2,6 @@ import {
   BREATHING_ROOM_TARGET,
   targetLines,
   targetProgress,
-  targetSummary,
 } from "@flump/copy/breathingRoomTarget";
 import {
   breathingRoomTargetLabel,
@@ -38,10 +37,6 @@ export interface BreathingRoomTargetProps {
   /** Saves the target, or null to remove it. Rejects when the save fails. */
   onSave: (months: number | null) => Promise<void>;
 }
-
-/** The target in the closed section's summary, after what it already says. */
-export const BreathingRoomTargetSummary: FC<{ months: number }> = ({ months }) =>
-  ` ${targetSummary(months)}`;
 
 /** Where focus goes once what was pressed has gone from the page. */
 type FocusOn = "field" | "opener" | "status";

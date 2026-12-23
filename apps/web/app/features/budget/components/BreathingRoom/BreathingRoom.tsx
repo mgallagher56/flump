@@ -3,7 +3,6 @@ import { isFigureKnown } from "@flump/finance-engine";
 import type { Figure, MonthsOfCover } from "@flump/finance-engine";
 import { LifeBuoy } from "@flump/icons/web";
 import { CollapsibleSection, FigureWorking, InfoTip, ResultBlock } from "@repo/ui";
-import { Suspense } from "react";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
 import {
@@ -13,7 +12,6 @@ import {
   breathingRoomPhrase,
   describeBreathingRoom,
 } from "~/utils/breathingRoom";
-import { LazyBreathingRoomTargetSummary } from "../BreathingRoomTarget/lazyBreathingRoomTarget";
 import {
   breathingRoomFigure,
   breathingRoomResult,
@@ -29,8 +27,8 @@ export interface BreathingRoomProps {
    * and its what-if are one section (collapsible sections spec, choice C).
    */
   whatIf?: ReactNode;
-  /** The person's own target in months, said in the closed summary; null or absent for none. */
-  targetMonths?: number | null;
+  /** What the closed summary adds about the person's own target. */
+  targetSummary?: ReactNode;
   /** Between the figure and the what-if: the person's own target (`BreathingRoomTarget`). */
   target?: ReactNode;
   /** The section's corner: the edit button that opens what the figure counts (B14). */
@@ -62,7 +60,7 @@ const SAVINGS_LINK = (
  */
 export const BreathingRoom: FC<BreathingRoomProps> = ({
   figure,
-  targetMonths = null,
+  targetSummary,
   target,
   whatIf,
   action,
@@ -85,11 +83,7 @@ export const BreathingRoom: FC<BreathingRoomProps> = ({
           {saved
             ? moneyLastsSummary(breathingRoomPhrase(saved.months))
             : MONEY_LASTS.summaryUnsaved}
-          {targetMonths === null ? null : (
-            <Suspense fallback={null}>
-              <LazyBreathingRoomTargetSummary months={targetMonths} />
-            </Suspense>
-          )}
+          {targetSummary}
         </span>
       }
       // The budget tile: the figure is about the budget, and the accent stays off money figures (C8).
