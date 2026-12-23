@@ -1,5 +1,80 @@
 # Changelog
 
+## [2.2.0](https://github.com/mgallagher56/flump/compare/flump/backend-v2.1.0...flump/backend-v2.2.0) (2026-12-23)
+
+
+### Features ✨
+
+* a shorter work log and clearer imports ([cd68b09](https://github.com/mgallagher56/flump/commit/cd68b0978b69b4332b1d360d4ad03048f809f0e0))
+* **accounts:** a child's savings can be marked, and stay out of your own totals ([c569255](https://github.com/mgallagher56/flump/commit/c569255957ea52d339ec75899028e4b82e9001a8))
+* **accounts:** add Your year, recorded balances one calendar year at a time ([1adfeed](https://github.com/mgallagher56/flump/commit/1adfeedf7c0631bdd01726ad1c94d35c59f3d5a3))
+* **backend:** read a receipt into an expense draft, behind an off switch ([7935c4f](https://github.com/mgallagher56/flump/commit/7935c4fbfcad3adbc66b29c55b3500d6fbedf532))
+* **backend:** the news and offers mailing list, behind an off switch ([a126b14](https://github.com/mgallagher56/flump/commit/a126b149a0d8a5e05906b807022556f3f3cda69a))
+* **billing:** Flump Plus for two, behind a switch that is off ([040fddc](https://github.com/mgallagher56/flump/commit/040fddc8dc87d32b7a15cccd596fbd1c3f0e4d76))
+* **billing:** remove the lifetime Flump Plus option ([935ceac](https://github.com/mgallagher56/flump/commit/935ceacf28c21fe123abcde7f4f81666e8fef6a5))
+* **budget:** a person's own Breathing room target, behind an area that is off ([386e6a3](https://github.com/mgallagher56/flump/commit/386e6a3693269535e30be9a56a06aed3e8d82b43))
+* **budget:** budget lines that start, end or change in a set month ([d0235f6](https://github.com/mgallagher56/flump/commit/d0235f64b0b54f9ac476fb8a475389ebfe26e981))
+* **business:** keep a company's costs apart from your own money ([c580f9d](https://github.com/mgallagher56/flump/commit/c580f9dc0c31172f58af303f2d5370b65f425c30))
+* Child Benefit calculator and charge on the Income page ([6fa9c7f](https://github.com/mgallagher56/flump/commit/6fa9c7fb48b4970668fcc3044c3ac8a6ad8c2dbf))
+* clearer guides, set-up, profile, settings, Flump Plus and owner pages ([7afd3ff](https://github.com/mgallagher56/flump/commit/7afd3ff00a437b0a62339db2420432e84678c3be))
+* **email:** one branded layout for every email, with a welcome template ([9c893b6](https://github.com/mgallagher56/flump/commit/9c893b641f84d2f264fd1facfacb106163336f50))
+* **exchange-rates:** a day's exchange rates from Frankfurter, kept by the server ([f681977](https://github.com/mgallagher56/flump/commit/f681977a44fc8f9accdd0c04703de0a90fcf2e97))
+* **features:** add the driveReceipts rollout flag, off by default ([532e7f9](https://github.com/mgallagher56/flump/commit/532e7f9bd1dc3ef3e7b5094eea1bfb7b8f3fb596))
+* **features:** add the switches of eight new areas, all off ([6e5c87b](https://github.com/mgallagher56/flump/commit/6e5c87b9d2e5432f3965311b04e2a793516794e9))
+* **household:** each person sees shared money in their own currency ([345c20e](https://github.com/mgallagher56/flump/commit/345c20e7c708056ad52dc57a34b7e5fec9047873))
+* **household:** remove the switch that shared every joint account at once ([708fe3e](https://github.com/mgallagher56/flump/commit/708fe3ec01302c38e7cbe8a15058f59db095372d))
+* leave a household from the phone, and record joining and leaving ([e75897f](https://github.com/mgallagher56/flump/commit/e75897f479a6a414b8be74adffc6c0a8b9f87c97))
+* **legal:** show Flump Tech Ltd's real company details ([f472f77](https://github.com/mgallagher56/flump/commit/f472f77e79da00d59c9973c40abd7128ef2f7a70))
+* **marketing:** the privacy notice covers news and offers by email ([3aa6241](https://github.com/mgallagher56/flump/commit/3aa6241f80cfbafe3e06608c5c2d77b695bb4435))
+* **marketing:** the privacy notice covers receipt reading ([7967824](https://github.com/mgallagher56/flump/commit/79678243aa31a025b492cc36f0cd19c3b1e1ece2))
+* **mobile:** show Flump Plus prices only after See plans is pressed ([44d1adf](https://github.com/mgallagher56/flump/commit/44d1adf00e042f7cc60946604837a56c88b0e15e))
+* **pay:** pay twice a month ([356ab73](https://github.com/mgallagher56/flump/commit/356ab73fd72b6c2f860109e2904fba1d5980b5f1))
+* **pay:** type pay as an amount per pay day ([11109c1](https://github.com/mgallagher56/flump/commit/11109c17fca5c302018ac6c41da8d3a0f6ae80c7))
+* **receipts:** add an accuracy trial for reading receipts with AI ([997ab77](https://github.com/mgallagher56/flump/commit/997ab771dc7356b006881a9d6bb72d2b7d14cb65))
+* **retirement:** show the estimate by the month, behind an off switch ([1047bdb](https://github.com/mgallagher56/flump/commit/1047bdb6c6cf8804ae88753f05f9c2dcbceaf7e5))
+* **retirement:** try lower pay before retirement, behind an off switch ([e69a172](https://github.com/mgallagher56/flump/commit/e69a172733191f14fd5a10428a4c7a8c885c92e1))
+* **savings:** tax allowances panel, behind a switch that is off ([1f7760b](https://github.com/mgallagher56/flump/commit/1f7760b29f1e9d5a8203b352e33fa64fbde6d1ea))
+* **settings:** download all your data as a spreadsheet on web and phone ([02a6dc3](https://github.com/mgallagher56/flump/commit/02a6dc3ef2be32423cb2aa9e3300124aa5fecf52))
+* **split-costs:** share a group by a link, to look at with no account or join ([d59c592](https://github.com/mgallagher56/flump/commit/d59c592041f3aa448eebb90d41e6bbee15bf8463))
+* **split-costs:** store groups, people, costs and payments, behind an off switch ([20b0160](https://github.com/mgallagher56/flump/commit/20b0160d02d14c6406222168c967f3717cddd7a9))
+* **split-costs:** switch Group expenses on for whoever joins by a link ([380ad6a](https://github.com/mgallagher56/flump/commit/380ad6a0a05b6eca9a91004636748560793c7795))
+* **split-costs:** the web pages for groups, costs and settling up ([3f1fc9a](https://github.com/mgallagher56/flump/commit/3f1fc9aa5f6f751f7164406131dbd7a0fc5cd15e))
+* **take-home:** plan income month by month during parental leave ([cdb30c5](https://github.com/mgallagher56/flump/commit/cdb30c5419e748c74025749cc1735ae9575cd75b))
+
+
+### Bug Fixes 🪲
+
+* **backend:** limit how many bad request bodies one person can send ([efae990](https://github.com/mgallagher56/flump/commit/efae99007de597f2c8e62448e781845b141c593e))
+* **backend:** read a receipt file only on the routes that take one ([9aa8a45](https://github.com/mgallagher56/flump/commit/9aa8a450dbc99260c56c68ac385a3de59408a91f))
+* **budget:** an income or rent that starts later takes over from the saved one ([9ed318e](https://github.com/mgallagher56/flump/commit/9ed318e973825d16e81ec66f4171bf72fc3aee6b))
+* **budget:** saved figures count until a dated line of the person's own starts ([a80c4dd](https://github.com/mgallagher56/flump/commit/a80c4ddcd41ce5844ddbd1a36a9f18438b83e832))
+* **household:** close the household before the sweep when an account is erased ([1afb521](https://github.com/mgallagher56/flump/commit/1afb52121a81a63352379a6f7cee7a0582745945))
+* leave out the last UK rules and words outside the UK ([7801f3b](https://github.com/mgallagher56/flump/commit/7801f3b0942827cea682d11e88ace3a5d2cce7db))
+* **receipts:** check for a missing key without comparing it ([5674b6c](https://github.com/mgallagher56/flump/commit/5674b6c35723e37241034ff22028d26384fda250))
+* **split-costs:** a lost answer never costs a payment or somebody's change ([3e6a120](https://github.com/mgallagher56/flump/commit/3e6a1201700a7e1fa4371f3b1867a85719f81431))
+* **web,api:** keep the header signed in on closed pages, and closed Self Assessment shut ([321472d](https://github.com/mgallagher56/flump/commit/321472dff0410570c5c8f3a3f5cb7a0ddacf6957))
+
+
+### Documentation 📙
+
+* **legal:** privacy notice 0.12 for the See plans change ([922c8c0](https://github.com/mgallagher56/flump/commit/922c8c0accec9277d06a3a5478fcc1a9a2eed57e))
+* **legal:** say when Anthropic can keep AI data for longer than 30 days ([aa2831c](https://github.com/mgallagher56/flump/commit/aa2831c22525e46eac77a77ed1048793fc3b7f0f))
+
+
+### Performance ⚡️
+
+* **budget:** load the Add category form on first press, and the target's reading with the target ([fd2f649](https://github.com/mgallagher56/flump/commit/fd2f649d9edddedefdd45e02faf7861e9261c63a))
+
+
+### Tests 🧪
+
+* **backend:** expect budget dates to start switched off ([95266fc](https://github.com/mgallagher56/flump/commit/95266fcb1a0b22b2c562ca1d99052bfe0576995b))
+* **features:** the leave plan's switch starts off in the database checks too ([dfe431a](https://github.com/mgallagher56/flump/commit/dfe431a5682aad3f4de6e4e4c7678436291a77ab))
+* **split-costs:** list the dark areas once in the flag rules ([b2a4f0d](https://github.com/mgallagher56/flump/commit/b2a4f0da7f77e71a86eca64e87fb3d7bb293e0f1))
+* **split-costs:** number the migration after main's newest ([70bdb61](https://github.com/mgallagher56/flump/commit/70bdb61356a91c02b6d2ebf5b6234ffc69428038))
+* story pages use their second connection when the first drops ([7443d6e](https://github.com/mgallagher56/flump/commit/7443d6e1bf5f84bd11d79c82996785f6d8b0789d))
+* **visual:** pictures for the receipt reading notice and the Connect AI line ([e8f733a](https://github.com/mgallagher56/flump/commit/e8f733a74ceae6a5611a872da9d6048487602bda))
+
 ## [2.1.0](https://github.com/mgallagher56/flump/compare/flump/backend-v2.0.0...flump/backend-v2.1.0) (2026-12-22)
 
 
