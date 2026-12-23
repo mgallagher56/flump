@@ -1,0 +1,16 @@
+id: email-news
+app: web
+route: /email/news
+title: News by email
+auth: public
+purpose: |-
+  The form behind the "News by email" link in the marketing site's footer, for someone who wants news and offers by email and may have no account.
+  Signed out, no account data and no figures, noindex. The ordinary 404 while the mailingList rollout area is not on for everyone.
+  One email field; its button posts to the public POST /v1/news-emails/site-requests, which emails a confirm link and adds nobody. The page then says to check the email, in the same words whatever the address.
+route_file: apps/web/app/routes/email.news.tsx
+
+sections:
+  - id: news-sign-up
+    component: apps/web/app/features/email/components/NewsSignUpForm/NewsSignUpForm.tsx
+    facts_read:
+      - news-email-consent

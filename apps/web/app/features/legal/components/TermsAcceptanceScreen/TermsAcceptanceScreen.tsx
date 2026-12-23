@@ -153,8 +153,8 @@ export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
             <input type="hidden" name="next" value={next} />
             {offerNews && status.firstTime ? (
               <fieldset className={newsGroup()} data-testid="terms-news" id="terms-news">
-                <input name="newsConsentVersion" type="hidden" value={NEWS_EMAIL_CONSENT.version} />
                 <legend className={newsLegend()}>Optional</legend>
+                <input name="newsConsentVersion" type="hidden" value={NEWS_EMAIL_CONSENT.version} />
                 <Checkbox
                   hint={NEWS_EMAIL_CONSENT.hint}
                   id="terms-news-box"

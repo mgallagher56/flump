@@ -422,6 +422,10 @@ export function contractBody(method: string, path: string) {
   if (p === "/split-links/open") {
     return SHARED_LISBON;
   }
+  // Open, so the public pages behind it reach their success path.
+  if (p === "/features/public") {
+    return { features: ["mailingList"] };
+  }
   if (p === "/me/entitlements") {
     return { plus: false, until: null, source: null, shared: false };
   }

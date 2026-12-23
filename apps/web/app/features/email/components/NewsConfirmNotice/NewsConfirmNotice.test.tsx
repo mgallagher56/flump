@@ -42,6 +42,7 @@ describe("<NewsConfirmNotice />", () => {
   test("done: says so, with no button", async () => {
     expect(await show({ token: TOKEN, outcome: "done" })).toBeNull();
     expect(screen.getByRole("status").textContent).toBe(NEWS_CONFIRM_DONE);
+    expect(document.activeElement).toBe(screen.getByRole("status"));
   });
 
   test.each([
@@ -58,6 +59,7 @@ describe("<NewsConfirmNotice />", () => {
   });
 
   test("the button waits while the POST is on its way", async () => {
-    expect((await show({ token: TOKEN, outcome: null, submitting: true }))?.disabled).toBe(true);
+    const button = await show({ token: TOKEN, outcome: null, submitting: true });
+    expect(button?.getAttribute("aria-disabled")).toBe("true");
   });
 });

@@ -61,6 +61,7 @@ Web application (apps/web)
 ├── /app/plus, /app/plus/return     # Flump Plus: what it adds, the two ways to pay and Checkout; the page Stripe returns to (plus rollout flag)
 ├── /terms-acceptance               # Agree to the terms of use before using the app, and again when they change
 ├── /split, /split/:token, /split/join  # A Split costs group by its share link: look with no account, or join it
+├── /email/news                     # Ask for news and offers by email, no account needed (404 while the mailingList rollout area is off)
 ├── /email/confirm, /email/unsubscribe  # Public pages the news confirm email and the check-in reminder email link to
 ├── /household/join, /household/join/:token  # Accept a household invitation (404 while the household switch is off)
 ├── /tools, /tools/:slug            # Calculators: public signed-out calculators with guides and FAQs
@@ -286,6 +287,13 @@ Signed-in gate (`terms-gate.server.ts`): asks the person to agree to the terms o
 When only the privacy notice changed, the person reads it and selects Continue under the terms already agreed (nothing new is agreed); a terms change not yet in force shows its date and can be agreed early.
 While the `mailingList` rollout area is on for everyone, a new person also sees an unticked, optional box for news and offers by email, apart from the agreement; it is saved only once the agreement is.
 Someone who does not agree can download their data (when there is something to export), delete their account or sign out.
+
+#### `/email/news`
+
+Component: `email.news.tsx` (`NewsSignUpForm`). Status: Behind a switch.
+
+Signed-out page (`noindex`) with one email field, linked as "News by email" in the marketing site's footer. It adds nobody: it asks the backend to email a confirm link, and answers the same words whatever the address.
+The ordinary 404, and no footer link, while the `mailingList` rollout area is not on for everyone.
 
 #### `/email/confirm`
 

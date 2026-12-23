@@ -237,6 +237,7 @@ describe("inviteGateMiddleware", () => {
     "/SignUp",
     "/account-deleted",
     "/email/confirm",
+    "/email/news",
     "/account/export",
     "/api",
     "/healthz",

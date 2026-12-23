@@ -328,7 +328,13 @@
     "routes/email.confirm": {
       "baseline": {
         "firstLoadJsGzip": 265713,
-        "cssGzip": 44410
+        "cssGzip": 41406
+      }
+    },
+    "routes/email.news": {
+      "baseline": {
+        "firstLoadJsGzip": 269024,
+        "cssGzip": 41406
       }
     }
   }
