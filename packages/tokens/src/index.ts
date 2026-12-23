@@ -465,10 +465,10 @@ export const semanticTokens = {
     },
 
     // 7b. The logo, "K2" (owner, 27 Nov 2026): three glass bubbles in violet, sky and teal,
-    // each one colour throughout (owner, 23 Dec 2026), over one floor shadow. The logo only (STYLE-GUIDE 2.7 MC1: an orb-like
-    // element; scripts/check-orb-colours.ts). The three tones are the chart series values (teal
-    // series1, sky series6, violet series4) held as the logo's own, like orb.*, so a
-    // chart change cannot move the logo. glint is the off-white sheen and glint in both themes;
+    // each one colour throughout (owner, 23 Dec 2026), over one floor shadow. The logo only
+    // (STYLE-GUIDE 2.7 MC1: an orb-like element; scripts/check-orb-colours.ts). The three tones
+    // are the chart series values (teal series1, sky series6, violet series4) held as the
+    // logo's own, like orb.*, so a chart change cannot move the logo. glint is the off-white sheen and glint in both themes;
     // backing is the pale or dark glass behind each bubble's tint; shadow is the floor shadow
     // (deep ink in light, a near-black contact shadow in dark, with a faint teal pool over it).
     logo: {

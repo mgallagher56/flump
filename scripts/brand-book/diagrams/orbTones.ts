@@ -121,7 +121,7 @@ export function renderOrbTonesDiagram(_tokens: BrandTokens): string {
       ${narrowOrbs}
     </svg>
     <figcaption class="diagram-caption">
-      The four orb tones used on the marketing site and the three-bubble mark. Violet and rose stay strictly on orb-like elements, small area markers and the logo.
+      The four orb tones used on the marketing site. Violet and rose stay strictly on orb-like elements and small area markers.
     </figcaption>
   </figure>`;
 }

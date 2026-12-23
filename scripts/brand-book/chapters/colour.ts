@@ -163,7 +163,7 @@ export function renderColourChapter(tokens: BrandTokens): string {
         <div class="editorial-copy">
           <h3 class="sub-title">The four orb tones</h3>
           <p class="prose">
-            Sky, deep teal, violet and rose give the marketing site and the three-bubble logo depth while staying off page bands and card backgrounds. Three more, sage for savings, apricot for debt and petrol for accounts, appear only where an orb stands for that area.
+            Sky, deep teal, violet and rose give the marketing site depth while staying off page bands and card backgrounds. The three-bubble logo uses its own sky, teal and violet, one to a bubble. Three more, sage for savings, apricot for debt and petrol for accounts, appear only where an orb stands for that area.
           </p>
         </div>
         <div class="orb-field-grid">
