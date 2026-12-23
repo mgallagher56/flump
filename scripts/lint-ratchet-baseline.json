@@ -681,7 +681,6 @@
     "apps/mobile/src/screens/Budget/Budget.test.tsx": 1,
     "apps/mobile/src/screens/CheckIn/CheckIn.test.tsx": 1,
     "apps/mobile/src/screens/Debt/Debt.test.tsx": 1,
-    "apps/mobile/src/screens/Gallery/Gallery.test.tsx": 1,
     "apps/mobile/src/screens/Home/Home.test.tsx": 1,
     "apps/mobile/src/screens/Mortgage/Mortgage.test.tsx": 1,
     "apps/mobile/src/screens/NetWorthHistory/NetWorthHistory.test.tsx": 2,

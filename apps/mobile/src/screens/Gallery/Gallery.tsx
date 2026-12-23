@@ -1,5 +1,6 @@
-import { useMemo } from "react";
-import { View } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { BackHandler, View } from "react-native";
+import { Button } from "../../components/Button/Button";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
 import { ThemeProvider, useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -48,28 +49,65 @@ function PanelBody({ entry, title }: { entry: GalleryEntry; title: string }) {
   );
 }
 
-/**
- * Dev only (left out of production builds). Every component in every named state, in light, in
- * dark and at 200% text, in place of Storybook for the app.
- */
-export function Gallery() {
+/** One component in every named state, in each panel. */
+export function GalleryComponent({ entry }: { entry: GalleryEntry }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   return (
-    <Screen edges={["right", "bottom", "left"]}>
+    <View style={styles.section}>
       <Text accessibilityRole="header" textStyle="heading.md">
-        Component gallery
+        {entry.component}
       </Text>
-      {GALLERY.map((entry) => (
-        <View key={entry.component} style={styles.section}>
-          <Text accessibilityRole="header" textStyle="heading.sm">
-            {entry.component}
-          </Text>
-          {PANELS.map((panel) => (
-            <Panel key={panel.title} entry={entry} panel={panel} />
-          ))}
-        </View>
+      {PANELS.map((panel) => (
+        <Panel key={panel.title} entry={entry} panel={panel} />
       ))}
+    </View>
+  );
+}
+
+const BY_NAME = [...GALLERY].sort((a, b) => a.component.localeCompare(b.component));
+
+/**
+ * Dev only (left out of production builds). Every component in every named state, in light, in
+ * dark and at 200% text, in place of Storybook for the app. A list of the components, then one at a
+ * time: all of them at once is about 89,000 views, which ran the phone out of memory (23 Dec 2026).
+ */
+export function Gallery() {
+  const [open, setOpen] = useState<GalleryEntry | null>(null);
+  // Android's back goes to the list first.
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      setOpen(null);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [open]);
+  return (
+    // A new page each way, so a component opens at its top however far down the list it was.
+    <Screen key={open?.component ?? "list"} edges={["right", "bottom", "left"]}>
+      {open ? (
+        <>
+          <Button label="All components" variant="link" onPress={() => setOpen(null)} />
+          <GalleryComponent entry={open} />
+        </>
+      ) : (
+        <>
+          <Text accessibilityRole="header" textStyle="heading.md">
+            Component gallery
+          </Text>
+          {BY_NAME.map((entry) => (
+            <Button
+              key={entry.component}
+              label={entry.component}
+              variant="link"
+              onPress={() => setOpen(entry)}
+            />
+          ))}
+        </>
+      )}
     </Screen>
   );
 }
