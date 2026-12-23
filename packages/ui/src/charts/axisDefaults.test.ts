@@ -155,6 +155,13 @@ describe("formatMonthTick input checks", () => {
     expect(formatMonthTick("x2026-09")).toBe("");
     expect(formatMonthTick("2026-09x")).toBe("");
   });
+
+  it("draws nothing for a month or day that does not exist, rather than the next one", () => {
+    for (const key of ["2026-13", "2026-00", "2026-13-01", "2026-02-30", "2026-11-00"]) {
+      expect(formatMonthTick(key)).toBe("");
+    }
+    expect(formatMonthTick("2028-02-29")).toBe("Feb 2028");
+  });
 });
 
 describe("niceYDomain worked examples", () => {

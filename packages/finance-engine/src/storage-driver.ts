@@ -60,11 +60,12 @@ export class InMemoryStorageDriver implements SeedStorageDriver {
 }
 
 /**
- * Browser storage driver accessing localStorage and document.cookie safely.
+ * Browser storage driver accessing localStorage and document.cookie safely. Where the browser
+ * blocks storage, reading `window.localStorage` itself throws, so it is only read inside a try.
  */
 export class BrowserStorageDriver implements SeedStorageDriver {
   getItem(key: string): string | null {
-    if (typeof window === "undefined" || !window.localStorage) {
+    if (typeof window === "undefined") {
       return null;
     }
     try {
@@ -75,7 +76,7 @@ export class BrowserStorageDriver implements SeedStorageDriver {
   }
 
   setItem(key: string, value: string): void {
-    if (typeof window === "undefined" || !window.localStorage) {
+    if (typeof window === "undefined") {
       return;
     }
     try {
@@ -86,7 +87,7 @@ export class BrowserStorageDriver implements SeedStorageDriver {
   }
 
   removeItem(key: string): void {
-    if (typeof window === "undefined" || !window.localStorage) {
+    if (typeof window === "undefined") {
       return;
     }
     try {

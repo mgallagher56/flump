@@ -45,12 +45,17 @@ const NOT_SET = "Not set";
  * debt calculator says it).
  */
 export const debtFreeDateText = (
-  summary: { debtFreeDate: string | null; debts: ReadonlyArray<{ apr?: number | null }> } | null,
+  summary: {
+    debtFreeDate: string | null;
+    debts: ReadonlyArray<{ apr?: number | null; aprKnown?: boolean }>;
+  } | null,
 ): string => {
   if (summary?.debtFreeDate) {
     return summary.debtFreeDate;
   }
-  const rateMissing = !summary || summary.debts.some((debt) => debt.apr == null);
+  // The engine marks a rate that is not saved with `aprKnown: false`, and its `apr` then reads 0.
+  const rateMissing =
+    !summary || summary.debts.some((debt) => debt.aprKnown === false || debt.apr == null);
   return rateMissing ? NOT_SET : "Not paid off at minimum payments";
 };
 

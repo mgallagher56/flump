@@ -136,7 +136,7 @@ export function subscribeOptionalStorage(listener: () => void): () => void {
  * Callers already cope with null (server rendering and private modes).
  */
 export function optionalSessionStorage(): Storage | null {
-  if (typeof window === "undefined" || window.sessionStorage === undefined) {
+  if (typeof window === "undefined") {
     return null;
   }
   watchOtherTabs();
@@ -144,7 +144,8 @@ export function optionalSessionStorage(): Storage | null {
     return null;
   }
   try {
-    return window.sessionStorage;
+    // Reading the property itself throws where the browser blocks storage.
+    return window.sessionStorage ?? null;
   } catch {
     return null;
   }

@@ -7,8 +7,13 @@ import {
   setOptionalStorageOff,
   subscribeOptionalStorage,
 } from "./optionalStorage";
-import { isSceneSettled, markSceneSettled } from "./useSceneSettle";
-import { getStoredStepCount, storeStepCount } from "./useSetupProgressOnce";
+import { clearSceneSettled, isSceneSettled, markSceneSettled } from "./useSceneSettle";
+import { clearStoredStepCount, getStoredStepCount, storeStepCount } from "./useSetupProgressOnce";
+
+/** What a browser that blocks storage does when the page reads it. */
+const blocked = (): never => {
+  throw new DOMException("The operation is insecure.", "SecurityError");
+};
 
 describe("optionalStorage", () => {
   beforeEach(() => {
@@ -53,6 +58,21 @@ describe("optionalStorage", () => {
     unsubscribe();
     setOptionalStorageOff(true);
     expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it("gives null, and never throws, where the browser blocks storage", () => {
+    const session = vi.spyOn(window, "sessionStorage", "get").mockImplementation(blocked);
+    const local = vi.spyOn(window, "localStorage", "get").mockImplementation(blocked);
+    try {
+      expect(optionalSessionStorage()).toBeNull();
+      expect(optionalLocalStorage()).toBeNull();
+      expect(getStoredStepCount()).toBeNull();
+      expect(clearStoredStepCount).not.toThrow();
+      expect(clearSceneSettled).not.toThrow();
+    } finally {
+      session.mockRestore();
+      local.mockRestore();
+    }
   });
 
   it("clears this tab's optional keys when another tab switches optional storage off", () => {

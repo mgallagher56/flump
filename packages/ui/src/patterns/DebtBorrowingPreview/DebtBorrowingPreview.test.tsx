@@ -109,6 +109,10 @@ describe("DebtBorrowingPreview", () => {
     expect(debtFreeDateText({ debtFreeDate: null, debts: [{ apr: 20 }, { apr: undefined }] })).toBe(
       "Not set",
     );
+    // As the engine gives a debt with no saved rate: 0, marked not known.
+    expect(debtFreeDateText({ debtFreeDate: null, debts: [{ apr: 0, aprKnown: false }] })).toBe(
+      "Not set",
+    );
     expect(debtFreeDateText({ debtFreeDate: null, debts: [{ apr: 20 }] })).toBe(
       "Not paid off at minimum payments",
     );

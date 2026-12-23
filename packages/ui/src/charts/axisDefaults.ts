@@ -66,7 +66,9 @@ const toDate = (value: Date | string | number): Date | null => {
     const key = MONTH_KEY.exec(value);
     if (key) {
       const [, y, m, d] = key;
-      return new Date(Date.UTC(Number(y), Number(m) - 1, d ? Number(d) : 1));
+      const date = new Date(Date.UTC(Number(y), Number(m) - 1, d ? Number(d) : 1));
+      // Date.UTC rolls month 13 or 31 February on to the next month: no such date, so no label.
+      return date.toISOString().startsWith(value) ? date : null;
     }
   }
   const date = new Date(value);

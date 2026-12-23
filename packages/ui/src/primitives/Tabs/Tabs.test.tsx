@@ -15,6 +15,9 @@ import { tabsList, tabTrigger } from "./Tabs.styles";
 
 const rect = (left: number, right: number) => new DOMRect(left, 0, right - left, 0);
 
+/** What each tab's aria-controls says, in order. */
+const controls = () => screen.getAllByRole("tab").map((tab) => tab.getAttribute("aria-controls"));
+
 describe("Tabs Primitive", () => {
   const items = [
     { value: "avalanche", label: "Avalanche" },
@@ -359,6 +362,23 @@ describe("Tabs edges and panels", () => {
     const scroller = document.createElement("div");
     scroller.innerHTML = '<button role="tab" data-state="inactive"></button>';
     expect(() => scrollSelectedTabIntoView(scroller)).not.toThrow();
+  });
+
+  it("points aria-controls at the panel when the panel changes its value or has its own id", () => {
+    const tabs = (value: string, id?: string) => (
+      <Tabs items={two} value={value} onValueChange={vi.fn()}>
+        <Tabs.Panel id={id} value={value}>
+          Panel
+        </Tabs.Panel>
+      </Tabs>
+    );
+    const [first, second] = two.map((item) => item.value);
+    const { rerender } = render(tabs(first ?? ""));
+    expect(controls()).toEqual([screen.getByRole("tabpanel").id, null]);
+    rerender(tabs(second ?? ""));
+    expect(controls()).toEqual([null, screen.getByRole("tabpanel").id]);
+    rerender(tabs(second ?? "", "own-panel"));
+    expect(controls()).toEqual([null, "own-panel"]);
   });
 
   it("drops aria-controls when a tab's panel is removed", () => {
