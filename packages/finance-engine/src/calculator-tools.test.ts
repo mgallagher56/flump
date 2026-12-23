@@ -29,6 +29,7 @@ import {
   zeroPercentMonths,
   zeroPercentTool,
 } from "./calculator-tools.js";
+import type { DebtMethodsRow } from "./calculator-tools.js";
 import type { PayoffResult } from "./types.js";
 
 /** A payoff result with only the fields the tool reads. */
@@ -420,6 +421,17 @@ describe("debtMethodsTool", () => {
       showDetails: true,
       announcement: "both",
     });
+  });
+
+  it("a debt row with nothing filled in changes nothing", () => {
+    // £2,400 at 0% with a £100 minimum is 24 months. An empty row adds no payment: £5 more a month
+    // would make it 23.
+    const debts: Array<DebtMethodsRow> = [
+      { id: "a", type: "loan", balance: 2400, apr: 0, minimum: 100 },
+    ];
+    const withEmpty = debtMethodsTool({ debts: [...debts, newDebtRow("b")], extraPayment: 0 });
+    expect(withEmpty.comparison.avalanche.months).toBe(24);
+    expect(withEmpty.date).toEqual(debtMethodsTool({ debts, extraPayment: 0 }).date);
   });
 
   it("says not paid off when interest outruns the payments", () => {
