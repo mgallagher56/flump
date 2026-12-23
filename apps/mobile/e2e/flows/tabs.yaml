@@ -73,18 +73,20 @@ appId: app.flump.mobile
 - assertVisible:
     id: "pay-hero-action"
 - takeScreenshot: tab-pay-${THEME}
-# The header's menu button opens More, as web's phone top bar.
+# The header's menu button opens More, as web's phone top bar. More's tab being the current one says
+# it is open: More keeps its place, so any of its rows may be scrolled out of sight.
 - tapOn:
     id: "header-menu"
 - extendedWaitUntil:
     visible:
-      id: "more-row-pension"
+      id: "tab-more"
+      selected: true
     timeout: 10000
 - takeScreenshot: tab-more-${THEME}
 # Pension is the app's own since S12, and no More page is still "coming soon" for long (Connect AI
 # is being built), so the More page opened is Pension's own screen. More keeps its place from the
 # Accounts step above, scrolled down past Pension's row, which iOS still counts as on screen under
-# the header: scrolled back to it, centred, so the tap reaches the row (16 December 2026).
+# the header and Android does not: scrolled back to it, centred, so the tap reaches the row (16 December 2026).
 - scrollUntilVisible:
     element:
       id: "more-row-pension"
