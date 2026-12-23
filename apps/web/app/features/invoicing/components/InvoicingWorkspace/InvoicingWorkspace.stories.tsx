@@ -150,6 +150,42 @@ export const Light: Story = {
   },
 };
 
+/** The table keeps each date, hours figure and amount on one line and a row's buttons side by side. */
+export const WorkLogTable: Story = {
+  args: baseArgs,
+  globals: { theme: "light" },
+  play: async ({ canvasElement }) => {
+    const row = within(canvasElement).getByTestId(
+      "work-log-row-22222222-2222-4222-8222-222222222201",
+    );
+    const cells = within(row);
+    for (const words of ["18 Nov 2026", "6.50 hrs", "£75 per hour", "£487.50"]) {
+      const range = document.createRange();
+      range.selectNodeContents(cells.getByText(words));
+      const lines = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
+      await expect(lines.size).toBe(1);
+    }
+    const edit = cells.getByRole("button", { name: /^Edit/ }).getBoundingClientRect();
+    const remove = cells.getByRole("button", { name: /^Delete/ }).getBoundingClientRect();
+    await expect(remove.top).toBe(edit.top);
+    await expect(remove.left).toBeGreaterThanOrEqual(edit.right);
+  },
+};
+
+/** Editing an entry turns its row into one form, with a line under a field that needs fixing. */
+export const EditWorkEntry: Story = {
+  args: baseArgs,
+  globals: { theme: "light" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Edit Design system token audit" }));
+    const hours = canvas.getByLabelText("Edit hours worked");
+    await userEvent.clear(hours);
+    await userEvent.click(canvas.getByRole("button", { name: "Save entry" }));
+    await expect(hours).toHaveAttribute("aria-invalid", "true");
+  },
+};
+
 /** Log work opens a dialog with the add form (Home's Log work opens it straight away). */
 export const LogWorkDialog: Story = {
   args: { ...baseArgs, startLogging: true },

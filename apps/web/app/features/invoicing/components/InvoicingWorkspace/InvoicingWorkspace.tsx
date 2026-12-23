@@ -43,6 +43,7 @@ import {
   paidOn,
   paymentTermsLabel,
   restoreToDraftLabel,
+  ratePerHour,
   selectedEntriesLabel,
   selectionFullLine,
   showAllWorkLogEntries,
@@ -116,10 +117,17 @@ import {
   PageBody,
   PageHeader,
   Select,
+  Table,
   Tabs,
+  TBody,
+  Td,
   TextInput,
+  Th,
+  THead,
+  Tr,
   VisuallyHidden,
 } from "@repo/ui";
+import { cx } from "@repo/ui/styled-system/css";
 import { useMemo, useRef, useState } from "react";
 import type { FC, FormEvent, ReactNode } from "react";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
@@ -135,13 +143,15 @@ import type { WorkTimerCardProps } from "../WorkTimerCard/WorkTimerCard";
 import {
   actionRow,
   buttonGroup,
-  dataTable,
-  dataTableWrapper,
   dateRangeFieldset,
   emptyBox,
+  entryClientText,
+  entryEditField,
+  entryEditForm,
   entryNotesText,
+  entryRateText,
+  entryText,
   fieldError,
-  fieldGroup,
   fieldHelper,
   fieldLabel,
   filterBar,
@@ -158,25 +168,26 @@ import {
   pickerMeta,
   pickerPanel,
   pickerSection,
+  lockedNote,
   numericValue,
   primaryButton,
   secondaryButton,
   sectionCard,
   sectionHeaderRow,
+  rowButtons,
   sectionActions,
   sectionSubtitle,
   sectionTitle,
   statusGroup,
   statusPill,
   dialogForm,
-  tableCell,
-  tableHeaderCell,
   textAreaStyle,
   textInputStyle,
   totalsGrid,
   totalsPanel,
   totalsRow,
   wideField,
+  workLogTable,
   workspaceStack,
 } from "./InvoicingWorkspace.styles";
 
@@ -757,223 +768,180 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   };
 
   const renderWorkLogRows = (entries: ReadonlyArray<WorkLogEntryDto>) => (
-    <div className={dataTableWrapper()}>
-      <table className={dataTable()}>
-        <thead>
-          <tr>
-            <th className={tableHeaderCell()} scope="col">
-              {WORK_LOG_LIST.dateHeading}
-            </th>
-            <th className={tableHeaderCell()} scope="col">
-              Description
-            </th>
-            <th className={tableHeaderCell()} scope="col">
-              {WORK_LOG_LIST.clientHeading}
-            </th>
-            <th className={tableHeaderCell()} scope="col">
-              {WORK_LOG_LIST.hoursHeading}
-            </th>
-            <th className={tableHeaderCell()} scope="col">
-              {WORK_LOG_LIST.rateHeading}
-            </th>
-            <th className={tableHeaderCell()} scope="col">
-              {WORK_LOG_LIST.amountHeading}
-            </th>
-            <th className={tableHeaderCell()} scope="col">
-              Status
-            </th>
-            <th className={tableHeaderCell()} scope="col">
-              Actions
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {entries.map((entry) => {
-            const isBilled = isWorkLogEntryLocked(entry);
-            const isEditing = editingEntryId === entry.id;
+    <Table appearance="soft" caption={WORK_LOG_LIST.title} className={workLogTable()} stacked>
+      <THead>
+        <Tr>
+          <Th text>{WORK_LOG_LIST.descriptionHeading}</Th>
+          <Th>{WORK_LOG_LIST.dateHeading}</Th>
+          <Th numeric>{WORK_LOG_LIST.hoursHeading}</Th>
+          <Th numeric>{WORK_LOG_LIST.amountHeading}</Th>
+          <Th>{WORK_LOG_LIST.statusHeading}</Th>
+          <Th align="end">
+            <VisuallyHidden>{WORK_LOG_LIST.actionsHeading}</VisuallyHidden>
+          </Th>
+        </Tr>
+      </THead>
+      <TBody>
+        {entries.map((entry) => {
+          const isBilled = isWorkLogEntryLocked(entry);
+          if (editingEntryId === entry.id && !isBilled) {
             return (
-              <tr
+              <Tr
                 key={entry.id}
                 id={`work-log-row-${entry.id}`}
                 data-testid={`work-log-row-${entry.id}`}
               >
-                <td className={tableCell()}>{formatDisplayDate(entry.date)}</td>
-                <td className={tableCell()}>
-                  {isEditing ? (
-                    <div className={fieldGroup()}>
-                      <input
-                        type="text"
-                        aria-label="Edit work description"
-                        aria-invalid={editWorkLogErrors.description ? true : undefined}
-                        aria-describedby={
-                          editWorkLogErrors.description
-                            ? `edit-work-log-description-error-${entry.id}`
-                            : undefined
-                        }
-                        className={textInputStyle()}
-                        value={editDescription}
-                        onChange={(e) => {
-                          setEditDescription(e.target.value);
-                          if (editWorkLogErrors.description) {
-                            setEditWorkLogErrors((prev) => ({
-                              ...prev,
-                              description: undefined,
-                            }));
-                          }
-                        }}
-                      />
-                      {editWorkLogErrors.description ? (
-                        <span
-                          id={`edit-work-log-description-error-${entry.id}`}
-                          role="alert"
-                          className={fieldError()}
-                        >
-                          {editWorkLogErrors.description}
+                <Td colSpan={6} text>
+                  <div className={entryEditForm()}>
+                    <p className={fieldHelper()}>
+                      {[formatDisplayDate(entry.date), entry.clientName]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                    <div className={formGrid()}>
+                      <div className={cx(entryEditField(), fullRowField())}>
+                        <span aria-hidden="true" className={fieldLabel()}>
+                          {WORK_LOG_LIST.descriptionHeading}
                         </span>
-                      ) : null}
-                      <label className={fieldLabel()} htmlFor={`edit-work-log-notes-${entry.id}`}>
-                        {WORK_LOG_FORM.notesLabel}
-                      </label>
-                      <textarea
-                        id={`edit-work-log-notes-${entry.id}`}
-                        aria-invalid={editWorkLogErrors.notes ? true : undefined}
-                        aria-describedby={
-                          editWorkLogErrors.notes
-                            ? `edit-work-log-notes-error-${entry.id}`
-                            : undefined
-                        }
-                        className={textAreaStyle()}
-                        rows={3}
-                        value={editNotes}
-                        onChange={(e) => {
-                          setEditNotes(e.target.value);
-                          if (editWorkLogErrors.notes) {
-                            setEditWorkLogErrors((prev) => ({
-                              ...prev,
-                              notes: undefined,
-                            }));
+                        <input
+                          type="text"
+                          aria-label="Edit work description"
+                          aria-invalid={editWorkLogErrors.description ? true : undefined}
+                          aria-describedby={
+                            editWorkLogErrors.description
+                              ? `edit-work-log-description-error-${entry.id}`
+                              : undefined
                           }
-                        }}
-                      />
-                      {editWorkLogErrors.notes ? (
-                        <span
-                          id={`edit-work-log-notes-error-${entry.id}`}
-                          role="alert"
-                          className={fieldError()}
-                        >
-                          {editWorkLogErrors.notes}
+                          className={textInputStyle()}
+                          value={editDescription}
+                          onChange={(e) => {
+                            setEditDescription(e.target.value);
+                            if (editWorkLogErrors.description) {
+                              setEditWorkLogErrors((prev) => ({
+                                ...prev,
+                                description: undefined,
+                              }));
+                            }
+                          }}
+                        />
+                        {editWorkLogErrors.description ? (
+                          <span
+                            id={`edit-work-log-description-error-${entry.id}`}
+                            role="alert"
+                            className={fieldError()}
+                          >
+                            {editWorkLogErrors.description}
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className={entryEditField()}>
+                        <span aria-hidden="true" className={fieldLabel()}>
+                          {WORK_LOG_LIST.hoursHeading}
                         </span>
-                      ) : null}
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          aria-label="Edit hours worked"
+                          aria-invalid={editWorkLogErrors.hours ? true : undefined}
+                          aria-describedby={
+                            editWorkLogErrors.hours
+                              ? `edit-work-log-hours-error-${entry.id}`
+                              : undefined
+                          }
+                          className={textInputStyle()}
+                          value={editHours}
+                          onChange={(e) => {
+                            setEditHours(e.target.value);
+                            if (editWorkLogErrors.hours) {
+                              setEditWorkLogErrors((prev) => ({
+                                ...prev,
+                                hours: undefined,
+                              }));
+                            }
+                          }}
+                        />
+                        {editWorkLogErrors.hours ? (
+                          <span
+                            id={`edit-work-log-hours-error-${entry.id}`}
+                            role="alert"
+                            className={fieldError()}
+                          >
+                            {editWorkLogErrors.hours}
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className={entryEditField()}>
+                        <span aria-hidden="true" className={fieldLabel()}>
+                          {WORK_LOG_LIST.rateHeading}
+                        </span>
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          aria-label="Edit hourly rate"
+                          aria-invalid={editWorkLogErrors.rate ? true : undefined}
+                          aria-describedby={
+                            editWorkLogErrors.rate
+                              ? `edit-work-log-rate-error-${entry.id}`
+                              : undefined
+                          }
+                          className={textInputStyle()}
+                          value={editRate}
+                          onChange={(e) => {
+                            setEditRate(e.target.value);
+                            if (editWorkLogErrors.rate) {
+                              setEditWorkLogErrors((prev) => ({
+                                ...prev,
+                                rate: undefined,
+                              }));
+                            }
+                          }}
+                        />
+                        {editWorkLogErrors.rate ? (
+                          <span
+                            id={`edit-work-log-rate-error-${entry.id}`}
+                            role="alert"
+                            className={fieldError()}
+                          >
+                            {editWorkLogErrors.rate}
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className={cx(entryEditField(), fullRowField())}>
+                        <label className={fieldLabel()} htmlFor={`edit-work-log-notes-${entry.id}`}>
+                          {WORK_LOG_FORM.notesLabel}
+                        </label>
+                        <textarea
+                          id={`edit-work-log-notes-${entry.id}`}
+                          aria-invalid={editWorkLogErrors.notes ? true : undefined}
+                          aria-describedby={
+                            editWorkLogErrors.notes
+                              ? `edit-work-log-notes-error-${entry.id}`
+                              : undefined
+                          }
+                          className={textAreaStyle()}
+                          rows={3}
+                          value={editNotes}
+                          onChange={(e) => {
+                            setEditNotes(e.target.value);
+                            if (editWorkLogErrors.notes) {
+                              setEditWorkLogErrors((prev) => ({
+                                ...prev,
+                                notes: undefined,
+                              }));
+                            }
+                          }}
+                        />
+                        {editWorkLogErrors.notes ? (
+                          <span
+                            id={`edit-work-log-notes-error-${entry.id}`}
+                            role="alert"
+                            className={fieldError()}
+                          >
+                            {editWorkLogErrors.notes}
+                          </span>
+                        ) : null}
+                      </div>
                     </div>
-                  ) : (
-                    <>
-                      {entry.description}
-                      {entry.notes ? (
-                        <span
-                          className={entryNotesText()}
-                          data-testid={`work-log-notes-${entry.id}`}
-                        >
-                          {entry.notes}
-                        </span>
-                      ) : null}
-                    </>
-                  )}
-                </td>
-                <td className={tableCell()}>{entry.clientName ?? WORK_LOG_LIST.notSet}</td>
-                <td className={tableCell()}>
-                  {isEditing ? (
-                    <div className={fieldGroup()}>
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        aria-label="Edit hours worked"
-                        aria-invalid={editWorkLogErrors.hours ? true : undefined}
-                        aria-describedby={
-                          editWorkLogErrors.hours
-                            ? `edit-work-log-hours-error-${entry.id}`
-                            : undefined
-                        }
-                        className={textInputStyle()}
-                        value={editHours}
-                        onChange={(e) => {
-                          setEditHours(e.target.value);
-                          if (editWorkLogErrors.hours) {
-                            setEditWorkLogErrors((prev) => ({
-                              ...prev,
-                              hours: undefined,
-                            }));
-                          }
-                        }}
-                      />
-                      {editWorkLogErrors.hours ? (
-                        <span
-                          id={`edit-work-log-hours-error-${entry.id}`}
-                          role="alert"
-                          className={fieldError()}
-                        >
-                          {editWorkLogErrors.hours}
-                        </span>
-                      ) : null}
-                    </div>
-                  ) : (
-                    hoursText(formatWorkLogHours(entry.hoursWorked))
-                  )}
-                </td>
-                <td className={tableCell()}>
-                  {isEditing ? (
-                    <div className={fieldGroup()}>
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        aria-label="Edit hourly rate"
-                        aria-invalid={editWorkLogErrors.rate ? true : undefined}
-                        aria-describedby={
-                          editWorkLogErrors.rate
-                            ? `edit-work-log-rate-error-${entry.id}`
-                            : undefined
-                        }
-                        className={textInputStyle()}
-                        value={editRate}
-                        onChange={(e) => {
-                          setEditRate(e.target.value);
-                          if (editWorkLogErrors.rate) {
-                            setEditWorkLogErrors((prev) => ({
-                              ...prev,
-                              rate: undefined,
-                            }));
-                          }
-                        }}
-                      />
-                      {editWorkLogErrors.rate ? (
-                        <span
-                          id={`edit-work-log-rate-error-${entry.id}`}
-                          role="alert"
-                          className={fieldError()}
-                        >
-                          {editWorkLogErrors.rate}
-                        </span>
-                      ) : null}
-                    </div>
-                  ) : (
-                    money(entry.hourlyRate)
-                  )}
-                </td>
-                <td className={tableCell()}>
-                  <span className={numericValue()}>{money(entry.amount)}</span>
-                </td>
-                <td className={tableCell()}>
-                  <span
-                    className={statusPill({
-                      tone: isBilled ? "issued" : "draft",
-                    })}
-                  >
-                    {isBilled ? WORK_LOG_LIST.billed : WORK_LOG_LIST.unbilled}
-                  </span>
-                </td>
-                <td className={tableCell()}>
-                  {isBilled ? (
-                    <span className={fieldHelper()}>{WORK_LOG_LIST.lockedOnInvoice}</span>
-                  ) : isEditing ? (
                     <div className={buttonGroup()}>
                       <button
                         type="button"
@@ -993,37 +961,86 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                         {WORK_LOG_FORM.cancel}
                       </button>
                     </div>
-                  ) : (
-                    <div className={buttonGroup()}>
-                      <IconButton
-                        id={`edit-work-log-${entry.id}`}
-                        data-testid={`edit-work-log-${entry.id}`}
-                        label={editEntryLabel(entry.description)}
-                        size="sm"
-                        onClick={() => handleStartEditWorkLog(entry)}
-                      >
-                        <Icon icon={Pencil} size="sm" />
-                      </IconButton>
-                      <IconButton
-                        id={`delete-work-log-${entry.id}`}
-                        data-testid={`delete-work-log-${entry.id}`}
-                        label={deleteEntryLabel(entry.description)}
-                        size="sm"
-                        variant="dangerSubtle"
-                        disabled={isSubmitting}
-                        onClick={() => setDeleteEntryTarget(entry)}
-                      >
-                        <Icon icon={Trash2} size="sm" />
-                      </IconButton>
-                    </div>
-                  )}
-                </td>
-              </tr>
+                  </div>
+                </Td>
+              </Tr>
             );
-          })}
-        </tbody>
-      </table>
-    </div>
+          }
+          return (
+            <Tr
+              key={entry.id}
+              id={`work-log-row-${entry.id}`}
+              data-testid={`work-log-row-${entry.id}`}
+            >
+              <Td text>
+                <div className={entryText()}>
+                  {entry.description}
+                  {entry.clientName ? (
+                    <span className={entryClientText()} data-testid={`work-log-client-${entry.id}`}>
+                      <VisuallyHidden>{`${WORK_LOG_LIST.clientHeading}: `}</VisuallyHidden>
+                      {entry.clientName}
+                    </span>
+                  ) : null}
+                  {entry.notes ? (
+                    <span className={entryNotesText()} data-testid={`work-log-notes-${entry.id}`}>
+                      {entry.notes}
+                    </span>
+                  ) : null}
+                </div>
+              </Td>
+              <Td align="start" label={WORK_LOG_LIST.dateHeading} numeric>
+                {formatDisplayDate(entry.date)}
+              </Td>
+              <Td label={WORK_LOG_LIST.hoursHeading} numeric>
+                <div>
+                  <span>{hoursText(formatWorkLogHours(entry.hoursWorked))}</span>
+                  <span className={entryRateText()}>{ratePerHour(money(entry.hourlyRate))}</span>
+                </div>
+              </Td>
+              <Td label={WORK_LOG_LIST.amountHeading} numeric>
+                <span className={numericValue()}>{money(entry.amount)}</span>
+              </Td>
+              <Td label={WORK_LOG_LIST.statusHeading}>
+                <span
+                  className={statusPill({
+                    tone: isBilled ? "issued" : "draft",
+                  })}
+                >
+                  {isBilled ? WORK_LOG_LIST.billed : WORK_LOG_LIST.unbilled}
+                </span>
+              </Td>
+              <Td align="end" label={WORK_LOG_LIST.actionsHeading}>
+                {isBilled ? (
+                  <span className={lockedNote()}>{WORK_LOG_LIST.lockedOnInvoice}</span>
+                ) : (
+                  <div className={rowButtons()}>
+                    <IconButton
+                      id={`edit-work-log-${entry.id}`}
+                      data-testid={`edit-work-log-${entry.id}`}
+                      label={editEntryLabel(entry.description)}
+                      size="sm"
+                      onClick={() => handleStartEditWorkLog(entry)}
+                    >
+                      <Icon icon={Pencil} size="sm" />
+                    </IconButton>
+                    <IconButton
+                      id={`delete-work-log-${entry.id}`}
+                      data-testid={`delete-work-log-${entry.id}`}
+                      label={deleteEntryLabel(entry.description)}
+                      size="sm"
+                      disabled={isSubmitting}
+                      onClick={() => setDeleteEntryTarget(entry)}
+                    >
+                      <Icon icon={Trash2} size="sm" />
+                    </IconButton>
+                  </div>
+                )}
+              </Td>
+            </Tr>
+          );
+        })}
+      </TBody>
+    </Table>
   );
 
   const createInvoiceDialog = (
