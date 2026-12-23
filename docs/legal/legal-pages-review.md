@@ -244,7 +244,7 @@ If a person turns it on and asks, Flump sends a receipt to Anthropic to fill in 
 
 Changed: a new part, "Receipt reading (preview)", under "What we hold and why"; Anthropic's entry; where data is kept; "How long we keep it"; the download, permission and objection lines under "Your rights"; the version line; `legalChangeSummaries.ts`. Both AI features now give Anthropic's longer keeping times in the same words: up to 2 years for a request its safety checks flag, or longer if the law requires.
 
-Conditions before the key opens: items 2, 4 and 5 of the DPIA addendum are closed, and 0.13 is in force. When Anthropic says where it counts a PDF's length, the sentence "We have not yet confirmed" changes with it.
+Conditions before the key opens: items 4 and 5 of the DPIA addendum are closed, and 0.13 is in force. The owner signed off item 2 for now on 23 December 2026; the solicitor reviews it. When Anthropic says where it counts a PDF's length, the sentence "We have not yet confirmed" changes with it.
 
 Fable decider sign-off: `fable-decider`, 22 December 2026, approved with changes (applied verbatim). Not legal advice; Fable is not a solicitor.
 
