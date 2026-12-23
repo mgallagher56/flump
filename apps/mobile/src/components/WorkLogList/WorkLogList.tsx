@@ -263,6 +263,7 @@ export function WorkLogList<T extends InvoicingPageWorkLogEntry = InvoicingPageW
           {renderRows(split.visible, 0)}
           {split.hasOverflow ? (
             <CollapsibleDrawer
+              inset
               label={showAllWorkLogEntries(split.totalCount)}
               openLabel={showAllWorkLogEntries(split.totalCount)}
               testID={`${testID}-more`}

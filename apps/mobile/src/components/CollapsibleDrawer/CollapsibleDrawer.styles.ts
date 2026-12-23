@@ -8,6 +8,7 @@ export const createStyles = (theme: Theme) =>
     base: { alignSelf: "stretch", gap: theme.spacing["4"] },
     body: { alignSelf: "stretch", gap: theme.spacing["2"] },
     toggle: { flexDirection: "row", alignItems: "center", gap: theme.spacing["2"] },
+    inset: { paddingHorizontal: theme.spacing["4"] },
     label: { flexShrink: 1 },
     down: { transform: [{ rotate: "90deg" }] },
     up: { transform: [{ rotate: "-90deg" }] },

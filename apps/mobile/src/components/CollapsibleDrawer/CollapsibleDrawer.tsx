@@ -19,6 +19,8 @@ export interface CollapsibleDrawerProps {
   open?: boolean;
   /** Called with the new state when the control is pressed. */
   onOpenChange?: (open: boolean) => void;
+  /** In a card with no padding: the control lines up with the rows, which bring their own inset. */
+  inset?: boolean;
   testID?: string;
 }
 
@@ -33,6 +35,7 @@ export function CollapsibleDrawer({
   initiallyOpen = false,
   open: openProp,
   onOpenChange,
+  inset = false,
   testID,
 }: CollapsibleDrawerProps) {
   const theme = useTheme();
@@ -44,7 +47,7 @@ export function CollapsibleDrawer({
       <Pressable
         accessibilityState={{ expanded: open }}
         testID={testID ? `${testID}-toggle` : undefined}
-        style={styles.toggle}
+        style={[styles.toggle, inset ? styles.inset : null]}
         onPress={() => {
           setOwnOpen(!open);
           onOpenChange?.(!open);

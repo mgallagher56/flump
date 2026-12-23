@@ -126,6 +126,22 @@ describe("Card", () => {
     expect(screen.getByText("Row")).toBeTruthy();
   });
 
+  it("its rows take only their own height, unless a stretched card asks them to fill it", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <Card testID="c" padding="none">
+          <Text>Row</Text>
+        </Card>
+        <Card testID="tile" padding="none" fillRows>
+          <Text>Tile</Text>
+        </Card>
+      </ThemeProvider>,
+    );
+    // Growing in a parent that does not stretch it made a card as tall as the page (23 December 2026).
+    expect(boxOf("c-rows-clip").flexGrow).toBeUndefined();
+    expect(boxOf("tile-rows-clip").flexGrow).toBe(1);
+  });
+
   it("a padded card does not wrap its children", async () => {
     await render(
       <ThemeProvider scheme="light">

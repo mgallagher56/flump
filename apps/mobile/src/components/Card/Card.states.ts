@@ -26,4 +26,6 @@ export const cardStates = {
     ),
     padding: "none",
   },
+  /** A grid's card, whose one row fills it however tall the grid makes it. */
+  filled: { children: body("One row, the height of its card."), padding: "none", fillRows: true },
 } satisfies Record<string, CardProps>;

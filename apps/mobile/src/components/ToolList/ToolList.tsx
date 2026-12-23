@@ -81,7 +81,7 @@ export function ToolList({ tools, onOpen, testID = "tool-list" }: ToolListProps)
     return (
       <PageGrid maxColumns={TOOL_GRID_COLUMNS} testID={testID}>
         {tools.map((tool) => (
-          <Card key={tool.slug} padding="none" style={styles.tileCard}>
+          <Card key={tool.slug} padding="none" fillRows style={styles.tileCard}>
             {row(tool, false, true)}
           </Card>
         ))}

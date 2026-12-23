@@ -63,6 +63,7 @@ export function SavingsList({ accounts, onEdit, testID = "savings-list" }: Savin
         {visible.map(row)}
         {rest.length > 0 ? (
           <CollapsibleDrawer
+            inset
             label={LIST.showAll}
             openLabel={LIST.showFewer}
             testID={`${testID}-more`}
