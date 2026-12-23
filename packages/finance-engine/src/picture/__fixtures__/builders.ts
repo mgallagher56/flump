@@ -26,8 +26,8 @@ export function taxRecord(seed: TaxRecordSeed): TaxRecord {
     receiptFilename: null,
     receiptMimeType: null,
     receiptData: null,
-    createdAt: seed.date,
-    updatedAt: seed.date,
+    createdAt: `${seed.date}T00:00:00.000Z`,
+    updatedAt: `${seed.date}T00:00:00.000Z`,
   };
 }
 
