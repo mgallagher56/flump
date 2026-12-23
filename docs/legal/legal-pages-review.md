@@ -288,6 +288,10 @@ Conditions before the key opens to anyone, testers included: all three versions 
 
 Fable decider sign-off: `fable-decider`, 23 December 2026, signed with changes to this record only (applied verbatim): page wording matches the approved draft, and the dates are signed on the condition above. Not legal advice; Fable is not a solicitor.
 
+### Round 31: the privacy assessments in plain words
+
+The owner asked on 23 December 2026 for the assessments (`dpia-*.md`) not to quote laws. The lawful basis stays, in plain words, and the exact references move to "The law behind the privacy assessments" in [`solicitor-questions.md`](./solicitor-questions.md). No risk rating, decision or sign-off changed. Signed by an independent Fable decider on 23 December 2026 with eight changes, all applied. It judged the law from its own knowledge and did not read the legislation again.
+
 ## Judgement calls the reviewer made
 
 - **Controller and processor for client details:** the user as controller and Flump as processor is the right split.
