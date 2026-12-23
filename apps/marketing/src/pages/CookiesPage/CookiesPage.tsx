@@ -46,6 +46,14 @@ export const NEEDED_ITEMS: Array<StoredItem> = [
     lifetime: "1 hour, or until the invite is used.",
   },
   {
+    name: "flump_split_link",
+    kind: "Cookie, set by the Flump app",
+    purpose:
+      "Holds the code from the last expense group link you opened, so you can look at the group again. Set only when you open one. Scripts on the page cannot read it.",
+    lifetime:
+      "7 days, or until you join the group, sign out or the link stops working, if that is sooner.",
+  },
+  {
     name: THEME_STORAGE_KEY,
     kind: "Local storage, on this site and in the Flump app",
     purpose: "Remembers that you chose the light or the dark theme. Set only when you choose one.",
@@ -165,9 +173,9 @@ export const CookiesPage: FC = () => (
 
     <LegalSection id="needed" title="Items Flump needs">
       <p>
-        These are needed to do what you asked for: sign in, use an invite, or keep a choice you
-        made. They cannot be switched off here. You can clear them in your browser, which signs you
-        out.
+        These are needed to do what you asked for: sign in, use an invite, look at an expense group
+        someone shared with you, or keep a choice you made. They cannot be switched off here. You
+        can clear them in your browser, which signs you out.
       </p>
       <Items items={NEEDED_ITEMS} label="Items Flump needs" />
       <p>
@@ -261,6 +269,10 @@ export const CookiesPage: FC = () => (
     <LegalSection id="changes" title="Changes to this page">
       <p>When Flump starts or stops using an item, this page and its version change with it.</p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.6, 23 December 2026: adds the item that remembers the last expense group link
+          you opened.
+        </li>
         <li>
           Version 0.5, 21 December 2026: adds counting visits to this site, the Flump app and our
           phone app with Flump&apos;s own tool, without cookies, and the item that remembers if you

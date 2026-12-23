@@ -30,8 +30,6 @@ const NOT_LISTED: Record<string, string> = {
   flump_runway_calculator_settings: "no longer written, only removed",
   flump_household_invite:
     "set only when households are switched on (E34 C3, off until the owner turns them on); listed here then",
-  flump_split_link:
-    "set only by opening a Group expenses share link (off until the owner opens the area); listed here then",
 };
 
 /** The browser storage kinds the cookies page covers: the two websites write only these. */
@@ -225,6 +223,11 @@ describe("CookiesPage", () => {
     const stored = NEEDED_ITEMS.find((i) => i.name === "umami.disabled");
     expect(stored?.purpose).toContain('"Don\'t count my visits"');
     expect(stored?.purpose).toContain('"Count my visits" in the Flump app');
+    expect(
+      screen.getByText(
+        "Version 0.6, 23 December 2026: adds the item that remembers the last expense group link you opened.",
+      ).tagName,
+    ).toBe("LI");
     expect(
       screen.getByText(
         "Version 0.5, 21 December 2026: adds counting visits to this site, the Flump app and our phone app with Flump's own tool, without cookies, and the item that remembers if you turned it off.",

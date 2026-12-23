@@ -14,7 +14,7 @@ import { StillHeroOrbs } from "../../components/StillHeroOrbs/StillHeroOrbs";
 import type { HeroOrbTones } from "../../components/StillHeroOrbs/StillHeroOrbs";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { useGsapMoment } from "../../motion/useGsapMoment";
-import { isComingSoon, isPlusOpen } from "../../utils/openAreas";
+import { isComingSoon, isGroupExpensesOpen, isPlusOpen } from "../../utils/openAreas";
 import {
   FREE_PLAN_LIMITS_PHRASE,
   PLUS_PRICE_OPTIONS,
@@ -54,6 +54,10 @@ export const BETA_FEATURES = [
   "All five areas of the Flump app: accounts, budget, income, savings and retirement, and debt and borrowing",
   "Your own figures, typed in. No bank login is needed",
 ] as const;
+
+/** Free on every plan, for good (owner, 22 December 2026). Named only once everyone can use it. */
+const GROUP_EXPENSES_FEATURE =
+  "Group expenses: keep track of what a group spends and who owes what. Always free to use";
 
 /** The hero's orbs, biggest first (the approved pricing prototype). */
 const PRICING_HERO_TONES: HeroOrbTones = ["sky", "violet", "teal", "rose"];
@@ -121,6 +125,11 @@ export const PricingPage: FC<PricingPageProps> = ({ plusOpen = isPlusOpen() }) =
   const ref = useRef<HTMLDivElement>(null);
   useGsapMoment(ref, planMoment);
   const connectAiOpen = !isComingSoon("ai-connection");
+  const freeFeatures = [
+    ...BETA_FEATURES,
+    ...(isGroupExpensesOpen() ? [GROUP_EXPENSES_FEATURE] : []),
+    ...(plusOpen ? [`Up to ${FREE_PLAN_LIMITS_PHRASE}`] : []),
+  ];
 
   return (
     <MarketingPageShell>
@@ -165,9 +174,7 @@ export const PricingPage: FC<PricingPageProps> = ({ plusOpen = isPlusOpen() }) =
                 </h2>
                 {plusOpen && <p className={planPrice}>Free</p>}
               </div>
-              {renderFeatures(
-                plusOpen ? [...BETA_FEATURES, `Up to ${FREE_PLAN_LIMITS_PHRASE}`] : BETA_FEATURES,
-              )}
+              {renderFeatures(freeFeatures)}
               <div className={planActions}>
                 <Button asChild size="lg" variant="primary">
                   <a href={waitlistHref()}>{WAITLIST_LABEL}</a>

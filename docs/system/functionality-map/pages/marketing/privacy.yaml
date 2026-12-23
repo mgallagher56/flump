@@ -22,6 +22,9 @@ sections:
   - id: clients
     component: apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx
 
+  - id: expense-groups
+    component: apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx
+
   - id: sharing
     component: apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx
 

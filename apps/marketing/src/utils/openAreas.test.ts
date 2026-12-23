@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { isComingSoon, isMailingListOpen, isPlusOpen } from "./openAreas";
+import { isComingSoon, isGroupExpensesOpen, isMailingListOpen, isPlusOpen } from "./openAreas";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -60,5 +60,16 @@ describe("isPlusOpen", () => {
     expect(isPlusOpen()).toBe(false);
     vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay", "plus"]);
     expect(isPlusOpen()).toBe(true);
+  });
+});
+
+describe("isGroupExpensesOpen", () => {
+  it("is open only when the list was read and its area is on for everyone", () => {
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", null);
+    expect(isGroupExpensesOpen()).toBe(false);
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay", "plus"]);
+    expect(isGroupExpensesOpen()).toBe(false);
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay", "splitCosts"]);
+    expect(isGroupExpensesOpen()).toBe(true);
   });
 });

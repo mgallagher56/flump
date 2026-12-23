@@ -34,6 +34,15 @@ sections:
   - id: ai
     component: apps/marketing/src/pages/TermsPage/TermsPage.tsx
 
+  - id: ai-answers
+    component: apps/marketing/src/pages/TermsPage/TermsPage.tsx
+
+  - id: group-expenses
+    component: apps/marketing/src/pages/TermsPage/TermsPage.tsx
+
+  - id: plus
+    component: apps/marketing/src/pages/TermsPage/TermsPage.tsx
+
   - id: client-details
     component: apps/marketing/src/pages/TermsPage/TermsPage.tsx
 

@@ -46,6 +46,12 @@ const NUMBER_OF_CHILDREN_VERSIONS = new Map([["privacy", "0.13"]]);
 /** Added on 22 December 2026 without the lifetime option: terms 0.5. */
 const NO_LIFETIME_VERSIONS = new Map([["terms", "0.5"]]);
 
+/** Added on 23 December 2026 with Group expenses: terms 0.6 and privacy notice 0.14. */
+const GROUP_EXPENSES_VERSIONS = new Map([
+  ["terms", "0.6"],
+  ["privacy", "0.14"],
+]);
+
 /** Versions added with Flump Plus on 20 December 2026: terms 0.3 and privacy notice 0.9. */
 const PLUS_VERSIONS = new Map([
   ["terms", "0.3"],
@@ -63,11 +69,12 @@ const pagesWithout = (...left: Array<Map<string, string>>) =>
     }),
   );
 
-/** LEGAL_PAGES without the lifetime removal: newest terms 0.4 and privacy notice 0.13. */
-const PAGES_WITH_AI_ANSWERS = pagesWithout(NO_LIFETIME_VERSIONS);
+/** LEGAL_PAGES before the lifetime removal and Group expenses: newest terms 0.4 and privacy notice 0.13. */
+const PAGES_WITH_AI_ANSWERS = pagesWithout(GROUP_EXPENSES_VERSIONS, NO_LIFETIME_VERSIONS);
 
 /** LEGAL_PAGES as they stood on 20 December 2026: newest terms 0.3 and privacy notice 0.9. */
 const PAGES_BEFORE_AI_ANSWERS = pagesWithout(
+  GROUP_EXPENSES_VERSIONS,
   NUMBER_OF_CHILDREN_VERSIONS,
   SEE_PLANS_VERSIONS,
   NO_LIFETIME_VERSIONS,
@@ -77,6 +84,7 @@ const PAGES_BEFORE_AI_ANSWERS = pagesWithout(
 
 /** LEGAL_PAGES without the Flump Plus or later versions: the pages as on 11 December 2026. */
 const PAGES_BEFORE_PLUS = pagesWithout(
+  GROUP_EXPENSES_VERSIONS,
   NUMBER_OF_CHILDREN_VERSIONS,
   SEE_PLANS_VERSIONS,
   NO_LIFETIME_VERSIONS,
@@ -912,31 +920,40 @@ describe("TermsAcceptanceService with AI answers: terms 0.4 and privacy 0.13", (
   });
 });
 
-describe("TermsAcceptanceService with LEGAL_PAGES: no lifetime option, terms 0.5", () => {
-  // Terms 0.5 applies from 12 January 2027, a week after privacy 0.13 (Fable decider, 22 December
-  // 2026): the terms promise 14 days' notice.
+describe("TermsAcceptanceService with LEGAL_PAGES: Group expenses, terms 0.6 and privacy 0.14", () => {
+  // Terms 0.6 apply with 0.5 from 12 January 2027, a week after privacy 0.14 applies with 0.13: the
+  // terms promise 14 days' notice. So 0.5 and 0.13 never apply on their own.
   const on5Jan = new Date("2027-01-05T12:00:00Z");
   const on11JanLate = new Date("2027-01-11T23:59:50Z");
   const on12Jan = new Date("2027-01-12T00:00:05Z");
 
-  it("has the newest pair 0.5 and 0.13, terms 0.5 from 12 January", () => {
-    expect(newestPair()).toEqual({ termsVersion: "0.5", privacyNoticeVersion: "0.13" });
-    expect(inForcePair(on11JanLate)).toEqual({ termsVersion: "0.4", privacyNoticeVersion: "0.13" });
-    expect(inForcePair(on12Jan)).toEqual({ termsVersion: "0.5", privacyNoticeVersion: "0.13" });
+  it("has the newest pair 0.6 and 0.14, terms 0.6 from 12 January", () => {
+    expect(newestPair()).toEqual({ termsVersion: "0.6", privacyNoticeVersion: "0.14" });
+    expect(inForcePair(on11JanLate)).toEqual({ termsVersion: "0.4", privacyNoticeVersion: "0.14" });
+    expect(inForcePair(on12Jan)).toEqual({ termsVersion: "0.6", privacyNoticeVersion: "0.14" });
   });
 
-  it("asks someone on 0.4 and 0.13 again from 12 January, not before", async () => {
-    const rows = [row("u1", "0.4", "0.13", "2027-01-05T09:00:00Z")];
+  it("asks someone on 0.4 and 0.14 again from 12 January, not before", async () => {
+    const rows = [row("u1", "0.4", "0.14", "2027-01-05T09:00:00Z")];
     const { service } = onLegalPages(rows, [...LEGAL_PAGES]);
     expect(await service.hasAgreedToTermsInForce("u1", on11JanLate)).toBe(true);
     expect(await service.hasAgreedToTermsInForce("u1", on12Jan)).toBe(false);
   });
 
   it("asks nothing more, on 5 or 12 January, of someone who agreed to the new pair early", async () => {
-    const rows = [row("u1", "0.5", "0.13", "2026-12-23T09:00:00Z")];
+    const rows = [row("u1", "0.6", "0.14", "2026-12-23T09:00:00Z")];
     const { service } = onLegalPages(rows, [...LEGAL_PAGES]);
     for (const now of [on5Jan, on12Jan]) {
       expect(await service.hasAgreedToTermsInForce("u1", now)).toBe(true);
     }
+  });
+
+  it("asks someone who agreed to 0.5 and 0.13 early for the new notice from 5 January", async () => {
+    const rows = [row("u1", "0.5", "0.13", "2026-12-23T09:00:00Z")];
+    const { service } = onLegalPages(rows, [...LEGAL_PAGES]);
+    expect(await service.hasAgreedToTermsInForce("u1", new Date("2027-01-04T23:59:50Z"))).toBe(
+      true,
+    );
+    expect(await service.hasAgreedToTermsInForce("u1", on5Jan)).toBe(false);
   });
 });

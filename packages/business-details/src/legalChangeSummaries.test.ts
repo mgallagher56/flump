@@ -14,6 +14,12 @@ describe("legalChangeSummary", () => {
     expect(legalChangeSummary("terms", "0.4")).toBe(
       "Adds AI answers, which are general ideas and not advice, and how many questions each plan includes.",
     );
+    expect(legalChangeSummary("privacy", "0.14")).toBe(
+      "Adds Group expenses: what we hold about a group, who can see it, how long we keep it, and what someone can do if they were added to a group.",
+    );
+    expect(legalChangeSummary("terms", "0.6")).toBe(
+      "Adds Group expenses, a record of what a group spends, which is free to use on every plan. Flump never holds or moves the money.",
+    );
     expect(legalChangeSummary("privacy", "0.13")).toBe(
       "Adds the number of children you get Child Benefit for, which you can choose to save. We never ask for names or ages. Adds news and offers by email, which we send only if you ask. Adds receipt reading, which sends a receipt to Anthropic only if you turn it on and ask. Adds that you can also download your data as a spreadsheet.",
     );
@@ -46,9 +52,11 @@ describe("legalChangeSummary", () => {
     for (const page of ["terms", "privacy"] as const) {
       const versions = legalPage(page).history.map((v) => v.version);
       const summarised = versions.filter((v) => legalChangeSummary(page, v) !== undefined);
-      // terms 0.2 to 0.5; privacy 0.9 to 0.13 (counted by hand from the table).
+      // terms 0.2 to 0.6; privacy 0.9 to 0.14 (counted by hand from the table).
       expect(summarised).toEqual(
-        page === "terms" ? ["0.5", "0.4", "0.3", "0.2"] : ["0.13", "0.12", "0.11", "0.10", "0.9"],
+        page === "terms"
+          ? ["0.6", "0.5", "0.4", "0.3", "0.2"]
+          : ["0.14", "0.13", "0.12", "0.11", "0.10", "0.9"],
       );
     }
   });

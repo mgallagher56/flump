@@ -36,6 +36,7 @@ import {
 import { useEffect, useRef } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
+import { legalHref } from "~/utils/legalLinks";
 import { SPLIT_JOIN_ROUTE, SPLIT_LINK_ROUTE } from "../../splitCosts";
 import { figure, joinOffer, joinOfferText, madeWith, nameList } from "./SharedGroupView.styles";
 
@@ -264,6 +265,13 @@ export const SharedGroupView: FC<SharedGroupViewProps> = ({
       <p className={madeWith()}>
         <ButtonLink href={marketingUrl} size="sm" variant="ghost">
           {COPY.madeWith}
+        </ButtonLink>
+        <ButtonLink
+          href={`${legalHref("privacy", marketingUrl)}#expense-groups`}
+          size="sm"
+          variant="ghost"
+        >
+          {COPY.privacy}
         </ButtonLink>
       </p>
     </PageBody>

@@ -92,6 +92,45 @@ export const PrivacyPage: FC = () => (
         basis: our contract with you.
       </p>
 
+      <h3>Group expenses (preview)</h3>
+      <p>
+        You can keep a list of what a group of people spends, such as on a trip. For each group we
+        hold:
+      </p>
+      <ul>
+        <li>its name and currency</li>
+        <li>
+          a name for each person in it. A first name or nickname is enough. We never ask for their
+          email address, phone number or bank details
+        </li>
+        <li>which of those people have a Flump account, and when each joined</li>
+        <li>
+          each cost: what it was for, the amount, the date, who paid and each person&apos;s part. If
+          it was in another currency, also the amount in that currency and the rate used
+        </li>
+        <li>the payments people say they have made to each other</li>
+        <li>a list of who added, changed or deleted what, and what it was before</li>
+      </ul>
+      <p>
+        Everyone in the group who has a Flump account can see all of this, and can add, change and
+        delete its costs and payments. They never see your other figures or your email address.
+      </p>
+      <p>
+        Anyone in the group with an account can turn on a link to it. While the link is on, anyone
+        who has it can see the names, costs and payments without an account. Without an account they
+        cannot change anything, and they do not see the list of who changed what. If they sign in to
+        a Flump account, they can join the group under a name that has no account yet. They are then
+        in the group like everyone else. Anyone in the group with an account can turn the link off.
+        Someone who joined before them can also end their access.
+      </p>
+      <p>
+        Lawful basis: our contract with you. For the people in a group who have no Flump account,
+        our legitimate interest, and that of the people who use Flump, in keeping track of what a
+        group has spent. The section{" "}
+        <LegalLink to="/privacy#expense-groups">If someone added you to an expense group</LegalLink>{" "}
+        is for them.
+      </p>
+
       <h3>The AI connection (preview)</h3>
       <p>
         If you create an AI connection, we hold its name, what it is allowed to read and whether it
@@ -389,8 +428,54 @@ export const PrivacyPage: FC = () => (
       </p>
     </LegalSection>
 
+    <LegalSection id="expense-groups" title="If someone added you to an expense group">
+      <p>
+        Someone who uses Flump can add you to an expense group by name, even if you do not use Flump
+        yourself. This section is for you.
+      </p>
+      <ul>
+        <li>
+          <strong>What we hold:</strong> the name they gave you, the costs you paid or have a part
+          in, and the payments they say you made or got. It came from the people in the group. We do
+          not have your email address or phone number, so we cannot tell you ourselves.
+        </li>
+        <li>
+          <strong>Why:</strong> so that the group can see who owes what. We use it for nothing else.
+          Lawful basis: our legitimate interest, and that of the group, in keeping track of what the
+          group has spent.
+        </li>
+        <li>
+          <strong>Who can see it:</strong> the people in the group who have a Flump account, and
+          anyone who has the group&apos;s link while it is on. Someone with the link and a Flump
+          account can join the group under a name that has no account yet, and yours may be one.
+          Flump&apos;s servers are run by Railway, as set out below.
+        </li>
+        <li>
+          <strong>How long we keep it:</strong> for as long as the group is kept. &quot;How long we
+          keep it&quot; below says when a group is deleted.
+        </li>
+        <li>
+          <strong>To change it:</strong> ask someone in the group who has a Flump account. They can
+          change your name, correct a cost or turn the link off. If the wrong person has joined
+          under your name, someone who was in the group before them can end their access.
+        </li>
+        <li>
+          <strong>Your rights:</strong> you have the rights listed under{" "}
+          <LegalLink to="/privacy#rights">Your rights</LegalLink>, including the right to object.
+          Email <ContactEmail subject={SUBJECT} /> and tell us the group&apos;s name and yours, or
+          send us its link, so that we can find it. You can also{" "}
+          <LegalLink to="/privacy#complaints">complain</LegalLink>.
+        </li>
+      </ul>
+    </LegalSection>
+
     <LegalSection id="sharing" title="Who we share data with">
       <p>We do not sell personal data, and we do not share it for advertising.</p>
+      <p>
+        <strong>People in your expense groups.</strong> If you use Group expenses, the other people
+        in a group see what is in it, as set out above. So does anyone who has its link while the
+        link is on.
+      </p>
       <p>These companies process data for us, under a contract with each:</p>
       <ul>
         <li>
@@ -437,6 +522,10 @@ export const PrivacyPage: FC = () => (
         terms and privacy notice, and is a controller in its own right for them.
       </p>
       <p>
+        <strong>Exchange rates.</strong> We get the day&apos;s exchange rates from Frankfurter, a
+        public service. We send it a date and a list of currencies, and nothing about you.
+      </p>
+      <p>
         <strong>Your AI app.</strong> If you set up an AI connection, Flump sends answers built from
         your saved figures to the AI app you connected. It does so each time that app asks. You
         choose what the connection can read, and names and labels are left out unless you choose to
@@ -474,6 +563,17 @@ export const PrivacyPage: FC = () => (
         <li>
           <strong>Your account and figures:</strong> until you delete them. You can delete single
           items, all your financial data, or your whole account.
+        </li>
+        <li>
+          <strong>Expense groups:</strong> until the last person in the group who has a Flump
+          account leaves it or deletes their account. Then the whole group is deleted. Until then, a
+          cost that someone deletes is kept and marked as deleted, so that it can be put back. A
+          deleted payment goes, and the list of who changed what notes it. If you leave a group,
+          your name and your costs stay in it for the others. If you delete your account, your name
+          is removed from the group, which shows &quot;Former member&quot; in its place, and the
+          costs stay. Deleting your financial data does not delete your groups. In our phone app, a
+          copy of your groups is kept on the phone for up to 7 days, or until you sign out if that
+          is sooner, so that you can add a cost with no signal.
         </li>
         <li>
           <strong>When you delete your account:</strong> your data is removed from our database
@@ -605,7 +705,9 @@ export const PrivacyPage: FC = () => (
           Google and are not in the file. The file includes your saved AI answers, the log of AI
           questions and the log of receipts read. You can also choose &quot;Download
           spreadsheet&quot;. It has the same data, apart from your receipt files and any entry too
-          long for one cell. It says where each one was left out.
+          long for one cell. It says where each one was left out. For an expense group, both have
+          your own name, the costs you paid or have a part in and your payments, and no one
+          else&apos;s name. The list of who changed what is not in it. Ask us.
         </li>
         <li>
           <strong>Correct it.</strong> Change any figure or detail in Flump, or ask us.
@@ -634,9 +736,9 @@ export const PrivacyPage: FC = () => (
         <strong>
           You can object to any use that rests on our legitimate interest. That covers security
           records, logs, error reports, invite records, notes you send from the app, counting
-          visits, the cost part of the log of AI questions, the log of receipts read, emails about
-          this notice, the record of news emails you have stopped and the one-way code for a website
-          sign-up.
+          visits, the details of people without an account in an expense group, the cost part of the
+          log of AI questions, the log of receipts read, emails about this notice, the record of
+          news emails you have stopped and the one-way code for a website sign-up.
         </strong>{" "}
         Tell us why it affects you. We will stop unless we have a strong reason to carry on, such as
         keeping other people&apos;s accounts secure.
@@ -670,9 +772,11 @@ export const PrivacyPage: FC = () => (
           you enter.
         </li>
         <li>
-          <strong>Age.</strong> Flump is for people aged 18 or over. We do not knowingly hold a
-          child&apos;s personal data. The number of children you get Child Benefit for, if you save
-          it, does not name or describe any child.
+          <strong>Age.</strong> Flump is for people aged 18 or over. We do not knowingly let a child
+          have an account. The number of children you get Child Benefit for, if you save it, does
+          not name or describe any child. An expense group can name a child, such as on a family
+          trip. We hold only the name you type and their costs, so a first name or nickname is
+          enough.
         </li>
         <li>
           <strong>Security.</strong> See <LegalLink to="/security">Security and privacy</LegalLink>{" "}
@@ -693,6 +797,10 @@ export const PrivacyPage: FC = () => (
         effect.
       </p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.14, 23 December 2026: adds Group expenses: what we hold about a group, who can
+          see it, how long we keep it, and what someone can do if they were added to a group.
+        </li>
         <li>
           Version 0.13, 22 December 2026: adds the number of children you get Child Benefit for,
           which you can choose to save. We never ask for names or ages. Adds news and offers by
