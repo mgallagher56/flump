@@ -24,6 +24,8 @@
         "$TURBO_ROOT$/apps/mobile/scripts/**",
         "$TURBO_ROOT$/apps/mobile/*.{ts,tsx,js,json}",
         "!$TURBO_ROOT$/apps/mobile/expo-env.d.ts",
+        "$TURBO_ROOT$/scripts/vitest/rememberPrototypes.ts",
+        "$TURBO_ROOT$/scripts/vitest/restore-dom.setup.ts",
         "$TURBO_ROOT$/scripts/vitest/stuckFileReporter.ts"
       ]
     },
@@ -44,6 +46,8 @@
         "$TURBO_ROOT$/apps/mobile/scripts/**",
         "$TURBO_ROOT$/apps/mobile/*.{ts,tsx,js,json}",
         "!$TURBO_ROOT$/apps/mobile/expo-env.d.ts",
+        "$TURBO_ROOT$/scripts/vitest/rememberPrototypes.ts",
+        "$TURBO_ROOT$/scripts/vitest/restore-dom.setup.ts",
         "$TURBO_ROOT$/scripts/vitest/stuckFileReporter.ts"
       ]
     }

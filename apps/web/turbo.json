@@ -15,7 +15,7 @@
     // reporter. The other packages' `test` writes nothing (coverage is `test:coverage`), so the
     // root declares no outputs and Turbo has nothing to warn about there.
     // The font, copy and a11y waiver guards read the marketing site's source, the parity tests read
-    // the phone app's menus and words, and vite.config.mts loads three repo scripts. None is a
+    // the phone app's menus and words, and vite.config.mts loads these repo scripts. None is a
     // dependency of this app, so they are inputs here: without them a change there replays a cached
     // pass. scripts/test-inputs.test.ts checks the list.
     "test": {
@@ -27,6 +27,8 @@
         "$TURBO_ROOT$/apps/mobile/src/copy/**",
         "$TURBO_ROOT$/scripts/lib/app-version.ts",
         "$TURBO_ROOT$/scripts/lib/one-styled-system.ts",
+        "$TURBO_ROOT$/scripts/vitest/rememberPrototypes.ts",
+        "$TURBO_ROOT$/scripts/vitest/restore-dom.setup.ts",
         "$TURBO_ROOT$/scripts/vitest/stuckFileReporter.ts"
       ],
       "outputs": ["sonar-report.xml"]
@@ -44,6 +46,8 @@
         "$TURBO_ROOT$/apps/mobile/src/copy/**",
         "$TURBO_ROOT$/scripts/lib/app-version.ts",
         "$TURBO_ROOT$/scripts/lib/one-styled-system.ts",
+        "$TURBO_ROOT$/scripts/vitest/rememberPrototypes.ts",
+        "$TURBO_ROOT$/scripts/vitest/restore-dom.setup.ts",
         "$TURBO_ROOT$/scripts/vitest/stuckFileReporter.ts"
       ]
     },
@@ -60,6 +64,8 @@
         "$TURBO_ROOT$/apps/marketing/package.json",
         "$TURBO_ROOT$/scripts/lib/app-version.ts",
         "$TURBO_ROOT$/scripts/lib/one-styled-system.ts",
+        "$TURBO_ROOT$/scripts/vitest/rememberPrototypes.ts",
+        "$TURBO_ROOT$/scripts/vitest/restore-dom.setup.ts",
         "$TURBO_ROOT$/scripts/vitest/stuckFileReporter.ts"
       ]
     },
@@ -70,6 +76,8 @@
         "$TURBO_ROOT$/apps/marketing/package.json",
         "$TURBO_ROOT$/scripts/lib/app-version.ts",
         "$TURBO_ROOT$/scripts/lib/one-styled-system.ts",
+        "$TURBO_ROOT$/scripts/vitest/rememberPrototypes.ts",
+        "$TURBO_ROOT$/scripts/vitest/restore-dom.setup.ts",
         "$TURBO_ROOT$/scripts/vitest/stuckFileReporter.ts"
       ]
     },
@@ -80,6 +88,8 @@
         "$TURBO_ROOT$/apps/marketing/package.json",
         "$TURBO_ROOT$/scripts/lib/app-version.ts",
         "$TURBO_ROOT$/scripts/lib/one-styled-system.ts",
+        "$TURBO_ROOT$/scripts/vitest/rememberPrototypes.ts",
+        "$TURBO_ROOT$/scripts/vitest/restore-dom.setup.ts",
         "$TURBO_ROOT$/scripts/vitest/stuckFileReporter.ts"
       ]
     }
