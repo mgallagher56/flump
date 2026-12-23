@@ -231,11 +231,11 @@ describe("createFrameRateCheck", () => {
     page.hidden = true;
     check.reset();
     page.hidden = false;
-    // Back from the background: 10 fps for 950 ms, then 60 fps. Counted, the first window would be
-    // (9 + 63) frames over 2 s, 36 fps, a downgrade; settled out, it is 60 fps.
+    // Back from the background: 10 fps for 950 ms, then 45 fps. Counted, the first window would be
+    // (9 + 47) frames over 2 s, 28 fps, a downgrade; settled out, it is 45 fps.
     const slow = run(check, 10, 950, 5000);
     expect(slow.verdicts).toEqual([]);
-    const rest = run(check, 60, 2500, slow.end);
+    const rest = run(check, 45, 2500, slow.end);
     expect(rest.verdicts).toEqual(["settled"]);
   });
 
@@ -378,10 +378,10 @@ describe("createFrameRateCheck at the edges", () => {
     page.hidden = true;
     check.tick(0);
     page.hidden = false;
-    // As above: 10 fps for 950 ms would make the first window 36 fps, a downgrade.
+    // As above: 10 fps for 950 ms would make the first window 28 fps, a downgrade.
     const slow = run(check, 10, 950, 5000);
     expect(slow.verdicts).toEqual([]);
-    expect(run(check, 60, 2500, slow.end).verdicts).toEqual(["settled"]);
+    expect(run(check, 45, 2500, slow.end).verdicts).toEqual(["settled"]);
   });
 
   it("settles at exactly 40 fps, and at exactly 28 after a downgrade", () => {

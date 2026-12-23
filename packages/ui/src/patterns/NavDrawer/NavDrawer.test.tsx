@@ -328,12 +328,8 @@ const emptyDrawer = (isOpen: boolean) => (
 );
 
 describe("NavDrawer, before and after the browser", () => {
-  it("is in the server's HTML in its own place, where there is no page to move it to", () => {
-    const html = renderToString(
-      <NavDrawer isOpen={false} onClose={vi.fn()}>
-        <span />
-      </NavDrawer>,
-    );
+  it("renders on the server without a portal, and draws nothing while closed", () => {
+    const html = renderToString(emptyDrawer(false));
     expect(html).not.toContain("dialog");
   });
 

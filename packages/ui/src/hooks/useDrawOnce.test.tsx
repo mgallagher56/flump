@@ -130,7 +130,7 @@ describe("useDrawOnce, when it is seen", () => {
     expect(stage()).toBe("waiting");
   });
 
-  it("draws when the latest of several reports has it on screen", () => {
+  it("draws when any of several reports has it on screen", () => {
     render(<Chart />);
     act(() => report?.(false, true));
     expect(stage()).toBe("drawing");
