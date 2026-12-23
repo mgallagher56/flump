@@ -15,10 +15,6 @@ export const sectionHeader = sva({
       gap: "3",
       minWidth: "0",
       color: "text.primary",
-      pb: "3",
-      borderBottomWidth: "2px",
-      borderBottomStyle: "solid",
-      borderBottomColor: "border.section",
     },
     // The text, then the actions: beside it when both fit, under it otherwise (320px, 200% text).
     body: {
@@ -75,11 +71,23 @@ export const sectionHeader = sva({
     },
   },
   variants: {
+    /** The 2px rule under the header. Off where the heading sits beside its content. */
+    ruled: {
+      true: {
+        root: {
+          pb: "3",
+          borderBottomWidth: "2px",
+          borderBottomStyle: "solid",
+          borderBottomColor: "border.section",
+        },
+      },
+      false: {},
+    },
     /** Holds only the page's main action, which is drawn from md: no empty slot on a phone. */
     wideOnly: {
       true: { action: { display: { base: "none", md: "flex" } } },
       false: {},
     },
   },
-  defaultVariants: { wideOnly: false },
+  defaultVariants: { ruled: true, wideOnly: false },
 });

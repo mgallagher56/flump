@@ -3,12 +3,13 @@ import { Users } from "@flump/icons/web";
 import { Card, InlineAlert, PageSection } from "@repo/ui";
 import type { FC } from "react";
 import { useFetcher } from "react-router";
+import { tabStack } from "~/features/settings/settings.styles";
 import { HOUSEHOLD_INTENT } from "../../household";
 import type { HouseholdActionData, HouseholdSettingsData } from "../../household";
 import { InvitationLinkPanel } from "../InvitationLinkPanel/InvitationLinkPanel";
 import { LeaveHouseholdSection } from "../LeaveHouseholdSection/LeaveHouseholdSection";
 import { WhatIShareSection } from "../WhatIShareSection/WhatIShareSection";
-import { householdCard, householdStatus, householdTabStack } from "./HouseholdTab.styles";
+import { householdCard, householdStatus } from "./HouseholdTab.styles";
 
 export interface HouseholdTabProps {
   /** From the settings loader; the tab exists only when the backend answered GET /household. */
@@ -71,11 +72,7 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
       errorOf(retirementShareFetcher.data, retirementShareFetcher.state === "idle") ??
       errorOf(incomeComparisonFetcher.data, incomeComparisonFetcher.state === "idle");
     return (
-      <div
-        className={householdTabStack()}
-        id="settings-household-tab"
-        data-testid="settings-household-tab"
-      >
+      <div className={tabStack()} id="settings-household-tab" data-testid="settings-household-tab">
         <PageSection icon={Users} id="household-membership" title="Your household" tone="neutral">
           <Card grain="standard" className={householdCard()}>
             <p className={householdStatus()} id="household-with" data-testid="household-with">
@@ -149,11 +146,7 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
       : null;
   const linkIntent = linkFetcher.formData?.get("intent");
   return (
-    <div
-      className={householdTabStack()}
-      id="settings-household-tab"
-      data-testid="settings-household-tab"
-    >
+    <div className={tabStack()} id="settings-household-tab" data-testid="settings-household-tab">
       <InvitationLinkPanel
         error={errorOf(linkFetcher.data, linkFetcher.state === "idle")}
         expiresAt={created ? created.expiresAt : (invitation?.expiresAt ?? null)}

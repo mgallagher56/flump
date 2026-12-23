@@ -33,6 +33,8 @@ export interface SectionHeaderProps {
    * md, before `action`; below md the page header or the quick actions button has it.
    */
   pageActions?: ReadonlyArray<PageAction>;
+  /** False drops the rule under the header. Default true. */
+  ruled?: boolean;
   /** Id for the root element (also data-testid). */
   id?: string;
   className?: string;
@@ -54,12 +56,13 @@ export const SectionHeader: FC<SectionHeaderProps> = ({
   titleAddon,
   action,
   pageActions,
+  ruled = true,
   id = "section-header",
   className,
 }) => {
   const hasPageActions = pageActions !== undefined && pageActions.length > 0;
   // With only page actions (drawn from md), the slot is not drawn below md either.
-  const slots = sectionHeader({ wideOnly: hasPageActions && !action });
+  const slots = sectionHeader({ ruled, wideOnly: hasPageActions && !action });
   return (
     <div className={cx(slots.root, className)} data-testid={id} id={id}>
       <IconTile domain={domain} icon={icon} tone={tone} />

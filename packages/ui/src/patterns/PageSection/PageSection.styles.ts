@@ -20,4 +20,19 @@ export const pageSection = sva({
       minWidth: "0",
     },
   },
+  variants: {
+    /** Settings (owner, 23 Dec 2026): the header in a column beside its content from lg. */
+    beside: {
+      true: {
+        root: {
+          display: { base: "flex", lg: "grid" },
+          gridTemplateColumns: { lg: "minmax(0, 1fr) minmax(0, 2fr)" },
+          alignItems: { lg: "start" },
+          gap: { base: "4", lg: "8" },
+        },
+      },
+      false: {},
+    },
+  },
+  defaultVariants: { beside: false },
 });

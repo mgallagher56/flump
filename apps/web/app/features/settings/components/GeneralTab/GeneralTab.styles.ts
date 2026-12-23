@@ -1,6 +1,6 @@
 import { cva } from "@repo/ui/styled-system/css";
 
-/** The two phone sections, then the grid of the rest, 24px apart (prototype r4 rhythm). */
+/** The tab's sections, 48px apart, as `tabStack` sets the other Settings tabs. */
 export const generalStack = cva({
-  base: { display: "flex", flexDirection: "column", gap: "6", minWidth: 0 },
+  base: { display: "flex", flexDirection: "column", gap: "12", minWidth: 0 },
 });

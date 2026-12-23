@@ -2,7 +2,6 @@ import { NEWS_EMAIL_CONSENT } from "@flump/api-contract";
 import type { CheckInRemindersResponse, NewsEmailsResponse } from "@flump/api-contract";
 import { netWorthBasisFromProfile } from "@flump/finance-engine";
 import type { NetWorthChoicesAvailable } from "@flump/finance-engine";
-import { cx } from "@repo/ui/styled-system/css";
 import type { FC } from "react";
 import { useFetcher } from "react-router";
 import { CHECK_IN_REMINDERS_INTENT } from "~/features/settings/checkInReminders";
@@ -16,7 +15,6 @@ import { PhoneTabsSetting } from "~/features/settings/components/PhoneTabsSettin
 import { QuickActionsSetting } from "~/features/settings/components/QuickActionsSetting/QuickActionsSetting";
 import { NEWS_EMAILS_INTENT } from "~/features/settings/newsEmails";
 import type { NewsEmailsActionData } from "~/features/settings/newsEmails";
-import { sharedHeadingRows, tabGrid } from "~/features/settings/settings.styles";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
@@ -60,33 +58,31 @@ export const GeneralTab: FC<GeneralTabProps> = ({
 
   return (
     <div className={generalStack()} id="settings-general-tab" data-testid="settings-general-tab">
-      <div className={cx(sharedHeadingRows(), tabGrid())}>
-        <NetWorthChoices
-          countProperty={basis.countProperty}
-          countStudentLoan={basis.countStudentLoan}
-          countPension={basis.countPension}
-          showProperty={netWorthChoices?.property ?? true}
-          showStudentLoan={netWorthChoices?.studentLoan ?? true}
-          showPension={netWorthChoices?.pension ?? true}
-          onSave={(update) => updateProfile(update)}
-        />
+      <NetWorthChoices
+        countProperty={basis.countProperty}
+        countStudentLoan={basis.countStudentLoan}
+        countPension={basis.countPension}
+        showProperty={netWorthChoices?.property ?? true}
+        showStudentLoan={netWorthChoices?.studentLoan ?? true}
+        showPension={netWorthChoices?.pension ?? true}
+        onSave={(update) => updateProfile(update)}
+      />
 
-        {isFeatureOn(features, "checkIn") && (
-          <CheckInDaySetting
-            checkInDay={profile.checkInDay ?? null}
-            onSave={(update) => updateProfile(update)}
-            reminder={
-              checkInReminders?.available ? (
-                <CheckInReminderControl optedIn={checkInReminders.optedIn} />
-              ) : null
-            }
-          />
-        )}
-        {newsEmails && (newsEmails.available || newsEmails.subscribed) ? (
-          <NewsEmailControl subscribed={newsEmails.subscribed} />
-        ) : null}
-        <MotionSetting />
-      </div>
+      {isFeatureOn(features, "checkIn") && (
+        <CheckInDaySetting
+          checkInDay={profile.checkInDay ?? null}
+          onSave={(update) => updateProfile(update)}
+          reminder={
+            checkInReminders?.available ? (
+              <CheckInReminderControl optedIn={checkInReminders.optedIn} />
+            ) : null
+          }
+        />
+      )}
+      {newsEmails && (newsEmails.available || newsEmails.subscribed) ? (
+        <NewsEmailControl subscribed={newsEmails.subscribed} />
+      ) : null}
+      <MotionSetting />
       {/* PHONE TABS: which pages the phone bar shows between Home and More, last: they matter only on a phone. */}
       <PhoneTabsSetting
         enabledPages={profile.enabledPages || []}

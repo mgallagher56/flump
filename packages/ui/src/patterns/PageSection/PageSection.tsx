@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { createContext, useContext, useId } from "react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { SectionHeader } from "../SectionHeader/SectionHeader";
@@ -29,6 +29,17 @@ export interface PageSectionProps extends Pick<
   className?: string;
 }
 
+const BesideContext = createContext(false);
+
+/**
+ * Every `PageSection` inside sits with its header beside its content from lg, with no rule under
+ * the header (Settings; owner, 23 Dec 2026). The parent spaces the sections `page.section` or more
+ * apart.
+ */
+export const PageSectionsBeside: FC<{ children: ReactNode }> = ({ children }) => (
+  <BesideContext value>{children}</BesideContext>
+);
+
 /**
  * One saved section of a page (E17 5A, STYLE-GUIDE 12.5): a `<section>` named by its
  * `SectionHeader`, holding the section's content. Use it for every block under the hero and the
@@ -44,7 +55,8 @@ export const PageSection: FC<PageSectionProps> = ({
 }) => {
   const generatedId = useId();
   const headingId = headingIdProp ?? generatedId;
-  const slots = pageSection();
+  const beside = useContext(BesideContext);
+  const slots = pageSection({ beside });
   return (
     <section
       aria-labelledby={headingId}
@@ -52,7 +64,7 @@ export const PageSection: FC<PageSectionProps> = ({
       data-testid={id}
       id={id}
     >
-      <SectionHeader {...header} headingId={headingId} id={`${id}-header`} />
+      <SectionHeader {...header} headingId={headingId} id={`${id}-header`} ruled={!beside} />
       <div className={slots.content}>{children}</div>
     </section>
   );

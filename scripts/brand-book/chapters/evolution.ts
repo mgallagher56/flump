@@ -362,6 +362,17 @@ export function renderEvolutionChapter(tokens: BrandTokens): string {
             </p>
             ${renderProvenanceComment("docs/audit/plans/decisions/2026-12-23-plain-marketing-sections.md; StepRail, StampList, AreaPills")}
           </article>
+
+          <article class="timeline-entry">
+            <div class="timeline-head">
+              <span class="pill num">23 December 2026</span>
+              <h3 class="card-title">Settings headings move beside their cards</h3>
+            </div>
+            <p class="prose">
+              On the web Settings tabs one section ran into the next. Each heading now sits in a column to the left of its card on a wide screen, the rule under it is gone, and the sections sit further apart. On a narrow screen the heading stays above its card.
+            </p>
+            ${renderProvenanceComment("STYLE-GUIDE 12.5; decisions/2026-12-23-settings-section-headings.md")}
+          </article>
         </div>
       </div>
     </div>
