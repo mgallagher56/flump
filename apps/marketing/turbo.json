@@ -4,6 +4,7 @@
   // new MCP tool would leave a cached, stale pass for the drift test. featureIndex.test.ts reads the
   // web pages of the functionality map and docs/pages_and_features.md the same way: without them a
   // new app page (the Plus pages) left a cached pass on main and failed the next PR to run it.
+  // CookiesPage.test.tsx reads docs/system/value-map.yaml and featureAreas.test.ts the web app's words.
   "$schema": "https://turborepo.com/schema.json",
   "extends": ["//"],
   "tasks": {
@@ -37,7 +38,10 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/packages/mcp/src/tools/**",
         "$TURBO_ROOT$/docs/system/functionality-map/pages/web/**",
-        "$TURBO_ROOT$/docs/pages_and_features.md"
+        "$TURBO_ROOT$/docs/pages_and_features.md",
+        "$TURBO_ROOT$/docs/system/value-map.yaml",
+        "$TURBO_ROOT$/apps/web/public/locales/**",
+        "$TURBO_ROOT$/scripts/lib/one-styled-system.ts"
       ]
     },
     "test:coverage": {
@@ -45,7 +49,10 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/packages/mcp/src/tools/**",
         "$TURBO_ROOT$/docs/system/functionality-map/pages/web/**",
-        "$TURBO_ROOT$/docs/pages_and_features.md"
+        "$TURBO_ROOT$/docs/pages_and_features.md",
+        "$TURBO_ROOT$/docs/system/value-map.yaml",
+        "$TURBO_ROOT$/apps/web/public/locales/**",
+        "$TURBO_ROOT$/scripts/lib/one-styled-system.ts"
       ]
     }
   }

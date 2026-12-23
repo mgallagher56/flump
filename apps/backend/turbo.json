@@ -1,0 +1,22 @@
+{
+  // Tests that read another app's files. No app is a dependency of this one, so each file is
+  // declared here: without that, a change to it replays a cached pass.
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    // email-layout.spec.ts reads the logo that emails link to from the marketing site.
+    "test": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/marketing/public/email/**"]
+    },
+    "test:coverage": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/marketing/public/email/**"]
+    },
+    // route-inventory.spec.ts reads every call the web app makes. On its own it takes seconds, so
+    // a web change re-runs this and not the whole backend suite (vitest.config.ts).
+    "test:web-calls": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/web/app/**"],
+      "outputs": []
+    }
+  }
+}
