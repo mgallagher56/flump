@@ -22,7 +22,7 @@ export const SignedOutPage: FC<SignedOutPageProps> = ({
 }) => {
   const signedIn = Boolean(useRootUser());
   return (
-    <div className={pageRoot({ signedIn })}>
+    <div className={pageRoot({ signedIn })} data-own-footer={signedIn ? undefined : ""}>
       <div className={pageContent({ width })}>{children}</div>
       {signedIn ? null : (
         <SignedOutFooter className={pageFooter({ width })} storeBadges={storeBadges} />
