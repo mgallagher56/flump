@@ -43,12 +43,19 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+/**
+ * Opens or closes the keyboard and waits until the dialog is where it belongs. Reduced motion gives
+ * every element a 0.01ms transition (`index.css`), so the dialog's new `bottom` lands one to three
+ * frames after it is set.
+ */
 const setKeyboard = (page: Page, px: number) =>
-  page.evaluate((value) => {
+  page.evaluate(async (value) => {
     (window as unknown as { setKeyboard: (px: number) => void }).setKeyboard(value);
-    return new Promise((resolve) => {
+    await new Promise((resolve) => {
       requestAnimationFrame(() => requestAnimationFrame(resolve));
     });
+    const transitions = document.getAnimations().filter((a) => a instanceof CSSTransition);
+    await Promise.allSettled(transitions.map((transition) => transition.finished));
   }, px);
 
 async function openAddAccount(page: Page) {
