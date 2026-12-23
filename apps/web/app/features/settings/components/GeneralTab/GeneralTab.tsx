@@ -2,6 +2,7 @@ import { NEWS_EMAIL_CONSENT } from "@flump/api-contract";
 import type { CheckInRemindersResponse, NewsEmailsResponse } from "@flump/api-contract";
 import { netWorthBasisFromProfile } from "@flump/finance-engine";
 import type { NetWorthChoicesAvailable } from "@flump/finance-engine";
+import { cx } from "@repo/ui/styled-system/css";
 import type { FC } from "react";
 import { useFetcher } from "react-router";
 import { CHECK_IN_REMINDERS_INTENT } from "~/features/settings/checkInReminders";
@@ -15,7 +16,7 @@ import { PhoneTabsSetting } from "~/features/settings/components/PhoneTabsSettin
 import { QuickActionsSetting } from "~/features/settings/components/QuickActionsSetting/QuickActionsSetting";
 import { NEWS_EMAILS_INTENT } from "~/features/settings/newsEmails";
 import type { NewsEmailsActionData } from "~/features/settings/newsEmails";
-import { tabGrid } from "~/features/settings/settings.styles";
+import { sharedHeadingRows, tabGrid } from "~/features/settings/settings.styles";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
@@ -59,7 +60,7 @@ export const GeneralTab: FC<GeneralTabProps> = ({
 
   return (
     <div className={generalStack()} id="settings-general-tab" data-testid="settings-general-tab">
-      <div className={tabGrid()}>
+      <div className={cx(sharedHeadingRows(), tabGrid())}>
         <NetWorthChoices
           countProperty={basis.countProperty}
           countStudentLoan={basis.countStudentLoan}

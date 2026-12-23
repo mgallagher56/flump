@@ -2,18 +2,19 @@ import { cva } from "@repo/ui/styled-system/css";
 
 /**
  * One column, or two from lg: Your age and pay is as tall as the other cards together, so it takes
- * the second column and they stack beside it with no hole (fix 13.4). The last row takes what is
- * left, so the cards keep their own heights.
+ * the second column and they stack beside it with no hole (fix 13.4). The rows are the heading and
+ * card of each section on the left (`sharedHeadingRows`); the last takes what is left, so the
+ * cards keep their own heights.
  */
 export const profileGrid = cva({
   base: {
     display: "grid",
     gridTemplateColumns: { base: "minmax(0, 1fr)", lg: "repeat(2, minmax(0, 1fr))" },
-    gridTemplateRows: { lg: "auto auto 1fr" },
+    gridTemplateRows: { lg: "repeat(4, auto) 1fr" },
     alignItems: "start",
     gap: "page.section",
     minWidth: 0,
-    "& > #settings-age-and-pay": { gridColumn: { lg: "2" }, gridRow: { lg: "1 / span 3" } },
+    "& > #settings-age-and-pay": { gridColumn: { lg: "2" }, gridRow: { lg: "1 / span 5" } },
   },
 });
 

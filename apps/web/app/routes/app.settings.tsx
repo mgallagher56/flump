@@ -1,7 +1,6 @@
 import {
   AccountListResponse,
   BetaAdminStatusResponse,
-  UserEmailResponse,
   UserProfileResponse,
 } from "@flump/api-contract";
 import { netWorthChoicesAvailable, splitClosedAccounts } from "@flump/finance-engine";
@@ -36,6 +35,7 @@ import { NEWS_EMAILS_INTENT } from "~/features/settings/newsEmails";
 import { newsEmailsAction, readNewsEmails } from "~/features/settings/newsEmails.server";
 import { parseSettingsTab } from "~/features/settings/settings-tabs";
 import type { UserProfile } from "~/hooks/useUserProfile";
+import { readAccountEmail } from "~/services/account-email.server";
 import { backendFetch, backendFetchAll } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { loadRootFeatures } from "~/services/root-features.server";
@@ -97,14 +97,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
       // Any failure (including 404 from an older backend) gives null so Settings still renders.
       hasSessionEmail
         ? Promise.resolve<string | null>(null)
-        : backendFetch("/user-profile/email", {
-            accessToken,
-            signal: args.request.signal,
-            schema: UserEmailResponse,
-          }).then(
-            (res): string | null => res.email ?? null,
-            (): null => null,
-          ),
+        : readAccountEmail(accessToken, args.request.signal),
       ownAccountsRead.then((accounts): NetWorthChoicesAvailable | null =>
         accounts ? netWorthChoicesAvailable(accounts) : null,
       ),

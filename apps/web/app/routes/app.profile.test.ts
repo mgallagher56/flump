@@ -77,4 +77,41 @@ describe("profile loader", () => {
     const result = await loader(argsFor("https://app.example/app/profile"));
     expect(result.data.user).toEqual({ firstName: "Jo", lastName: "Bloggs" });
   });
+
+  const sessionEmail = ["session", "example.com"].join("@");
+  const providerEmail = ["person", "example.com"].join("@");
+
+  it("shows the session's own email without asking the backend for it", async () => {
+    getAuthSession.mockResolvedValueOnce({
+      user: { id: "u1", email: ` ${sessionEmail} ` },
+      accessToken: "token",
+    });
+    const result = await loader(argsFor("https://app.example/app/profile"));
+    expect(result.data.email).toBe(sessionEmail);
+    expect(backendFetch.mock.calls).toEqual([["/user-profile"]]);
+  });
+
+  it.each([undefined, "", "   ", 7])(
+    "asks the backend for the email when the session's is %j",
+    async (email) => {
+      getAuthSession.mockResolvedValueOnce({ user: { id: "u1", email }, accessToken: "token" });
+      backendFetch.mockImplementation(async (endpoint) =>
+        endpoint === "/user-profile/email" ? { email: providerEmail } : { id: "u1" },
+      );
+      const result = await loader(argsFor("https://app.example/app/profile"));
+      expect(result.data.email).toBe(providerEmail);
+    },
+  );
+
+  it("still renders the profile, with no email, when the email cannot be read", async () => {
+    backendFetch.mockImplementation(async (endpoint) => {
+      if (endpoint === "/user-profile/email") {
+        throw new Error("unavailable");
+      }
+      return { id: "u1", firstName: "Jane" };
+    });
+    const result = await loader(argsFor("https://app.example/app/profile"));
+    expect(result.data.email).toBeNull();
+    expect(result.data.userProfile).toEqual({ id: "u1", firstName: "Jane" });
+  });
 });

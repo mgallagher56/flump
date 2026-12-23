@@ -4,7 +4,7 @@ route: /app/profile
 title: Profile
 auth: required
 purpose: |-
-  Facts about you that the figures use, saved as they change (your name and picture, your age and pay, and how we work out your tax), with a link to Settings.
+  Facts about you that the figures use, saved as they change (your name, picture and sign-in email, read only, your age and pay, and how we work out your tax), with a link to Settings.
   Old settings links (/app/profile?tab=security, data, household, ai_connections, profile_security) answer 301 to the matching Settings tab.
 route_file: apps/web/app/routes/app.profile.tsx
 
@@ -16,6 +16,7 @@ sections:
     component: apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx
     facts_read:
       - name-and-avatar
+      - sign-in-email
 
   - id: age-and-pay
     component: apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx

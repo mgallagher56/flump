@@ -11,6 +11,8 @@ import { profilePageRoot } from "./ProfilePage.styles";
 export interface ProfilePageProps {
   /** The profile from the route loader. */
   initialProfile: UserProfile;
+  /** The email the person signs in with; null when it could not be read. */
+  email?: string | null;
   /** The signed-in auth user, used for name and avatar fallbacks. */
   user?: { firstName?: string; lastName?: string; user_metadata?: Record<string, string> } | null;
 }
@@ -20,7 +22,7 @@ export interface ProfilePageProps {
  * pay, how we work out your tax, in the standard page width with no hero. How
  * the app behaves is in Settings, linked beside the heading. Every change saves straight away.
  */
-export const ProfilePage: FC<ProfilePageProps> = ({ initialProfile, user }) => {
+export const ProfilePage: FC<ProfilePageProps> = ({ initialProfile, email, user }) => {
   const { profile } = useUserProfile();
   const effectiveProfile = profile.id ? profile : initialProfile;
 
@@ -51,7 +53,12 @@ export const ProfilePage: FC<ProfilePageProps> = ({ initialProfile, user }) => {
         }
       />
       {/* Keyed on the profile id, so the form seeds again once the saved profile arrives. */}
-      <ProfileSections key={effectiveProfile.id} profile={effectiveProfile} user={user} />
+      <ProfileSections
+        email={email}
+        key={effectiveProfile.id}
+        profile={effectiveProfile}
+        user={user}
+      />
     </PageBody>
   );
 };

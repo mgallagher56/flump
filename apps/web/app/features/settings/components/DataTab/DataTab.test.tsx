@@ -14,38 +14,37 @@ const isStyleTree = (value: unknown): value is StyleTree =>
   typeof value === "object" && value !== null;
 const subtree = (value: unknown): StyleTree | undefined => (isStyleTree(value) ? value : undefined);
 
-/** The grid's media query, read from the recipe so the test follows the styles. */
-const DESKTOP_QUERY = "@media (min-width: 62rem)";
-const REM = 16;
+/** The `lg` breakpoint, where the tab goes to two columns. */
+const LG_WIDTH = 1024;
 
 /**
  * Where each section lands on screen at a viewport width, read from `dataGrid`'s own config:
- * below the desktop query the grid is one column of auto-placed sections (DOM order); from it,
- * each section takes its named area and the areas read row by row, left to right.
+ * below `lg` the grid is one column of auto-placed sections (DOM order); from it, the long section
+ * has a place of its own and the rest stack beside it, read row by row, left to right.
  */
 function visualOrder(width: number, domOrder: Array<string>): Array<string> {
-  const base = subtree(dataGrid.config.base) ?? {};
-  const desktop = subtree(base[DESKTOP_QUERY]);
-  const minWidth = Number(/min-width: ([\d.]+)rem/.exec(DESKTOP_QUERY)?.[1]) * REM;
-  if (width < minWidth || desktop === undefined) {
+  if (width < LG_WIDTH) {
     return domOrder;
   }
-  const areas = String(desktop.gridTemplateAreas)
-    .match(/"[^"]+"/g)
-    ?.flatMap((row) => row.replaceAll('"', "").trim().split(/\s+/));
-  const areaOf = (id: string): string => {
+  const base = subtree(dataGrid.config.base) ?? {};
+  let nextRow = 1;
+  const slots = domOrder.map((id) => {
     const rule = subtree(base[`& > #${id}`]);
-    const area = subtree(rule?.[DESKTOP_QUERY])?.gridArea;
-    return String(area);
-  };
-  const slot = (id: string): number => {
-    const index = areas?.indexOf(areaOf(id)) ?? -1;
-    if (index < 0) {
-      throw new Error(`${id} has no grid area at ${width}px`);
+    const column = Number(
+      subtree(rule?.gridColumn)?.lg ?? subtree(subtree(base["& > section"])?.gridColumn)?.lg,
+    );
+    const placedRow = subtree(rule?.gridRow)?.lg;
+    const row = placedRow === undefined ? nextRow : Number.parseInt(String(placedRow), 10);
+    if (placedRow === undefined) {
+      // A heading row and a content row each (sharedHeadingRows).
+      nextRow += 2;
     }
-    return index;
-  };
-  return [...domOrder].sort((a, b) => slot(a) - slot(b));
+    return { id, row, column };
+  });
+  if (slots.some(({ row, column }) => !Number.isInteger(row) || !Number.isInteger(column))) {
+    throw new Error(`a section has no place at ${width}px`);
+  }
+  return slots.sort((a, b) => a.row - b.row || a.column - b.column).map(({ id }) => id);
 }
 
 const mockResetFinancialData = vi.fn().mockResolvedValue(undefined);
@@ -276,14 +275,11 @@ describe("<DataTab />", () => {
       expect(section.className.split(" ").some((c) => c.startsWith("ord_"))).toBe(false);
     }
     expect(visualOrder(390, domOrder)).toEqual(domOrder);
-    expect(visualOrder(1000, domOrder)).toEqual(domOrder);
-    expect(tab.className).toContain("grid-tc_repeat(2,_minmax(0,_1fr))");
-    expect(tab.className).toContain(
-      'grid-template-areas_"export_privacy"_"reset_privacy"_"delete_privacy"',
-    );
-    // Neither delete action sits beside the download button: they follow it in their own cards.
+    expect(visualOrder(1100, domOrder)).toEqual(domOrder);
+    expect(tab.className).toContain("lg:grid-tc_repeat(2,_minmax(0,_1fr))");
+    // The headings side by side share a row, so their rules and cards start level.
+    expect(tab.className).toContain("[&_>_section]:lg:grid-tr_subgrid");
     const classes = tab.className.split(" ");
-    expect(classes.some((c) => c.endsWith("ai_start"))).toBe(true);
     // The tab places its own sections only: it no longer reaches into their tiles or cards.
     expect(classes.some((c) => c.includes("[data-card]") || c.includes("[data-tile-tone]"))).toBe(
       false,

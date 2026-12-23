@@ -30,6 +30,27 @@ describe("<ProfileSections />", () => {
     expect(screen.queryByTestId("remove-picture-button")).toBeNull();
   });
 
+  it("shows the email the person signs in with, as text and not a field", () => {
+    const email = ["jane", "example.com"].join("@");
+    render(<ProfileSections email={email} profile={DEFAULT_PROFILE} />);
+    expect(screen.getByText("Account email").nextElementSibling?.textContent).toBe(email);
+    expect(screen.queryByRole("textbox", { name: /email/i })).toBeNull();
+  });
+
+  it("puts the headings side by side on shared rows, so their rules and cards start level", () => {
+    render(<ProfileSections profile={DEFAULT_PROFILE} />);
+    expect(screen.getByTestId("profile-sections").className).toContain(
+      "[&_>_section]:lg:grid-tr_subgrid",
+    );
+  });
+
+  it("says so when the email could not be read", () => {
+    render(<ProfileSections email={null} profile={DEFAULT_PROFILE} />);
+    expect(screen.getByTestId("profile-email").textContent).toBe(
+      "Your email cannot be shown here right now.",
+    );
+  });
+
   it("shows the picture and a remove button when avatarUrl is set", () => {
     render(
       <ProfileSections profile={{ ...DEFAULT_PROFILE, avatarUrl: "https://example.com/p.jpg" }} />,

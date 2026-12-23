@@ -9,20 +9,15 @@ import { LegalNoticeSection } from "~/features/settings/components/LegalNoticeSe
 import { LEGAL_NOTICES_INTENT } from "~/features/settings/legalNotices";
 import type { LegalNoticesActionData } from "~/features/settings/legalNotices";
 import {
+  accountEmail,
+  accountLabel,
   sectionCard,
   sectionLead,
   statusText,
   tabStack,
 } from "~/features/settings/settings.styles";
 import { useUserProfile } from "~/hooks/useUserProfile";
-import {
-  accountEmail,
-  accountIcon,
-  accountIdentity,
-  accountLabel,
-  accountRow,
-  buttonRow,
-} from "./SecurityTab.styles";
+import { accountIcon, accountIdentity, accountRow, buttonRow } from "./SecurityTab.styles";
 
 export interface SecurityTabProps {
   /** The sign-in email shown to the person. */
