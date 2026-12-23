@@ -1,5 +1,5 @@
 import { isPageEnabled } from "@flump/api-contract";
-import { HomeLogo, ThemeToggle, TopBar, useSlidingMarker } from "@repo/ui";
+import { HomeLogo, ThemeToggle, TopBar, topBarOptionalAction, useSlidingMarker } from "@repo/ui";
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { FC, ReactElement } from "react";
 import { useTranslation } from "react-i18next";
@@ -101,7 +101,12 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
             {/* Accounts is the data every area reads, not a menu area (owner, 12 Dec 2026). */}
             {!!user && <AccountsLink comingSoon={!isFeatureOn(features, "accountsList")} />}
             {!!user && <AvatarMenu user={user} />}
-            {!user && <UserLogin signUp="fromSm" />}
+            {!user && (
+              // On a small phone at large text the bar has no room for it; the menu offers it too.
+              <div className={topBarOptionalAction()}>
+                <UserLogin signUp="fromSm" />
+              </div>
+            )}
           </>
         }
         activeKey={activeKey}

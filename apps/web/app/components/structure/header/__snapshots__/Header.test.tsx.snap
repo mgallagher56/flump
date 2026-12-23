@@ -595,8 +595,12 @@ exports[`<Header /> > renders as expected by default 1`] = `
               </button>
             </fieldset>
           </div>
-          <div>
-            UserLogin
+          <div
+            class="[@container_top-bar_(max-width:_17rem)]:d_none"
+          >
+            <div>
+              UserLogin
+            </div>
           </div>
           <button
             aria-expanded="false"
@@ -2625,8 +2629,12 @@ exports[`<Header /> > renders without ColorModeSwitch 1`] = `
               </button>
             </fieldset>
           </div>
-          <div>
-            UserLogin
+          <div
+            class="[@container_top-bar_(max-width:_17rem)]:d_none"
+          >
+            <div>
+              UserLogin
+            </div>
           </div>
           <button
             aria-expanded="false"

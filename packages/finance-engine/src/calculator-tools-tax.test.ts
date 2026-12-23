@@ -518,4 +518,17 @@ describe("taxTrapTool when tax on benefits is more than the pay", () => {
     expect(tool.change.after.takeHome).toBe(0);
     expect(tool.refusal).toBeNull();
   });
+
+  it("marks the estimate when only one side rests on an unsigned rule", () => {
+    // 2021/22's allowance taper is not signed off. 110,000 uses it; 90,000 does not.
+    const tool = taxTrapTool({
+      ...TAX_TRAP_EXAMPLE,
+      grossIncome: 110_000,
+      contribution: 20_000,
+      taxYear: "2021/22",
+    });
+    expect(tool.change.before.isUnverifiedEstimate).toBe(true);
+    expect(tool.change.after.isUnverifiedEstimate).toBe(false);
+    expect(tool.unverified).toBe(true);
+  });
 });

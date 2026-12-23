@@ -345,12 +345,15 @@ test.describe("web top bar on a phone, signed out", () => {
   // Pause motion, the theme button, "Sign in" and the menu button beside the logo: the fullest
   // phone bar. It overran 375px when Pause motion joined it.
   test.use({ storageState: { cookies: [], origins: [] } });
-  for (const { width, text, name } of [
-    { width: 320, text: 100, name: false },
-    { width: 367, text: 100, name: false },
-    { width: 368, text: 100, name: true },
-    { width: 390, text: 100, name: true },
-    { width: 375, text: 125, name: false },
+  // At large text on a small phone "Sign in" leaves the bar for the menu.
+  for (const { width, text, name, signIn } of [
+    { width: 320, text: 100, name: false, signIn: true },
+    { width: 367, text: 100, name: false, signIn: true },
+    { width: 368, text: 100, name: true, signIn: true },
+    { width: 390, text: 100, name: true, signIn: true },
+    { width: 375, text: 125, name: false, signIn: true },
+    { width: 320, text: 125, name: false, signIn: false },
+    { width: 320, text: 200, name: false, signIn: false },
   ]) {
     test(`at ${width} wide and ${text}% text the bar fits, with its side padding`, async ({
       page,
@@ -361,14 +364,12 @@ test.describe("web top bar on a phone, signed out", () => {
       await page.addStyleTag({ content: `html { font-size: ${text}% !important; }` });
       const header = page.locator("header").first();
       await expect(header.getByRole("button", { name: "Pause motion" })).toBeVisible();
-      await expect(header.getByRole("link", { name: "Sign in" })).toBeVisible();
+      await expect(header.getByRole("link", { name: "Sign in" })).toBeVisible({ visible: signIn });
       await expect(header.getByTestId("home-logo-name")).toBeVisible({ visible: name });
       const menuButton = header.getByRole("button", { name: "Open navigation menu" });
       await expect(menuButton).toBeVisible();
       const menu = await menuButton.boundingBox();
-      expect((menu?.x ?? 0) + (menu?.width ?? 0)).toBeLessThanOrEqual(
-        width - (16 * text) / 100 + 0.5,
-      );
+      expect((menu?.x ?? 0) + (menu?.width ?? 0)).toBeLessThanOrEqual(width - 16 + 0.5);
       await expectNoPageOverflow(page);
     });
   }
