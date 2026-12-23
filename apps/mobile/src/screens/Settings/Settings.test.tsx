@@ -93,7 +93,7 @@ describe("Settings", () => {
     expect(screen.queryByTestId("settings-row-household")).toBeNull();
   });
 
-  it("lists Profile, Preferences, This phone, Connect AI, Security and Data, in order, each opening its page", async () => {
+  it("lists Profile, Preferences, What you use, This phone, Connect AI, Security and Data, in order, each opening its page", async () => {
     const onOpen = jest.fn();
     await render(
       <ThemeProvider scheme="light">
@@ -104,6 +104,7 @@ describe("Settings", () => {
     expect(rows.map((r) => stringProp(r, "testID"))).toEqual([
       "settings-row-profile",
       "settings-row-preferences",
+      "settings-row-what-you-use",
       "settings-row-phone",
       "settings-row-connect-ai",
       "settings-row-security",
@@ -120,6 +121,7 @@ describe("Settings", () => {
     expect(onOpen.mock.calls).toEqual([
       ["profile"],
       ["preferences"],
+      ["whatYouUse"],
       ["phone"],
       ["connectAi"],
       ["security"],
@@ -131,7 +133,7 @@ describe("Settings", () => {
     it("at 839 the phone's list opens each page; at 840 the list sits beside Profile, selected", async () => {
       const onOpen = await drawAt(839);
       expect(screen.queryByTestId("settings-list-detail")).toBeNull();
-      expect(screen.getAllByRole("link")).toHaveLength(6);
+      expect(screen.getAllByRole("link")).toHaveLength(7);
       expect(screen.queryAllByRole("button")).toHaveLength(0);
       await userEvent.setup().press(screen.getByRole("link", { name: "Data" }));
       expect(onOpen.mock.calls).toEqual([["data"]]);
@@ -143,7 +145,7 @@ describe("Settings", () => {
       expect(detail.getByRole("header", { name: "Profile" })).toBeOnTheScreen();
       expect(detail.getByText("The profile page")).toBeOnTheScreen();
       expect(row("Profile")).toBeSelected();
-      for (const name of ["Preferences", "This phone", "Security", "Data"]) {
+      for (const name of ["Preferences", "What you use", "This phone", "Security", "Data"]) {
         expect(row(name)).not.toBeSelected();
       }
       // Connect AI opens on its own page there too: a link, never selected.
@@ -212,7 +214,7 @@ describe("Settings", () => {
       await layOutScreen("settings", 839);
       expect(onOpen.mock.calls).toEqual([["security"]]);
       expect(screen.queryByTestId("settings-list-detail")).toBeNull();
-      expect(screen.getAllByRole("link")).toHaveLength(6);
+      expect(screen.getAllByRole("link")).toHaveLength(7);
       // The last page picked shows by default when the page is wide again.
       await layOutScreen("settings", 840);
       expect(paneShown()).toEqual(["security"]);
@@ -224,7 +226,7 @@ describe("Settings", () => {
       const onOpen = await drawAt(1024);
       await layOutScreen("settings", 839);
       expect(onOpen).not.toHaveBeenCalled();
-      expect(screen.getAllByRole("link")).toHaveLength(6);
+      expect(screen.getAllByRole("link")).toHaveLength(7);
     });
 
     it("known: a value typed in a pane and not saved is not carried to the page opened on narrowing", async () => {
@@ -242,7 +244,7 @@ describe("Settings", () => {
     it("with no pages to show beside it, the list at 840 is the phone's list", async () => {
       const onOpen = await drawAt(1024, { pane: undefined });
       expect(screen.queryByTestId("settings-list-detail")).toBeNull();
-      expect(screen.getAllByRole("link")).toHaveLength(6);
+      expect(screen.getAllByRole("link")).toHaveLength(7);
       await userEvent.setup().press(screen.getByRole("link", { name: "Security" }));
       expect(onOpen.mock.calls).toEqual([["security"]]);
     });
@@ -293,7 +295,7 @@ describe("Settings turned while a page opened from a pane covers it (device pass
     await view.rerender(settings(onOpen));
     await layOutScreen("settings", 768);
     expect(onOpen).not.toHaveBeenCalled();
-    expect(screen.getAllByRole("link")).toHaveLength(6);
+    expect(screen.getAllByRole("link")).toHaveLength(7);
   });
 
   it("still opens the picked page when the window narrows with Settings in front", async () => {

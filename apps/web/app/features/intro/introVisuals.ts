@@ -1,7 +1,7 @@
 import type {
   PageHelpKey,
   SectionSwitchKey,
-  SettingsSwitchKey,
+  FeatureSwitchKey,
   TourAreaKey,
 } from "@flump/api-contract";
 import { SECTION_SWITCH_COPY, tourAreaCopy } from "@flump/copy/intro";
@@ -14,6 +14,7 @@ import {
   KeyRound,
   Landmark,
   TrendingUp,
+  UserPlus,
 } from "@flump/icons/web";
 import type { IconComponent } from "@flump/icons/web";
 import type { DocumentScene, IconTileDomain } from "@repo/ui";
@@ -37,6 +38,7 @@ const TILES = {
   mortgage: { icon: House, domain: "mortgage" },
   landlord: { icon: KeyRound, domain: "mortgage" },
   splitCosts: { icon: HandCoins, domain: "accounts" },
+  partner: { icon: UserPlus, domain: "accounts" },
 } as const satisfies Record<string, IntroTile>;
 
 /** Each tour area's example picture and stamp. */
@@ -51,7 +53,7 @@ export const TOUR_AREA_VISUAL: Readonly<
 };
 
 /** Each section switch's stamp, on the switches and on its first-visit intro where it has one. */
-export const SECTION_SWITCH_TILE: Readonly<Record<SettingsSwitchKey, IntroTile>> = {
+export const SECTION_SWITCH_TILE: Readonly<Record<FeatureSwitchKey, IntroTile>> = {
   debt: TILES.debts,
   pension: TILES.pension,
   tax: TILES.tax,
@@ -59,6 +61,7 @@ export const SECTION_SWITCH_TILE: Readonly<Record<SettingsSwitchKey, IntroTile>>
   landlord: TILES.landlord,
   invoicing: TILES.takeHomePay,
   splitCosts: TILES.splitCosts,
+  partner: TILES.partner,
 };
 
 /**

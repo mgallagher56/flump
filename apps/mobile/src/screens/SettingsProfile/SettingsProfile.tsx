@@ -44,7 +44,7 @@ export interface SettingsProfileProps {
   onSignOut: () => void;
   /** The website, for the terms screen. */
   marketingOrigin: string;
-  /** Web's settings, where the rest of the profile (picture, birth year, partner mode) is changed. */
+  /** Web's settings, where the rest of the profile (picture, birth year) is changed. */
   website: WebLink;
   /** Opens Pay's Edit pay details sheet for salary and tax region. */
   onEditPayDetails: () => void;

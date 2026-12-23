@@ -62,7 +62,7 @@ describe("tourProfileUpdate", () => {
   it("Skip saves the tour as seen with every switch off, defaults written out first", () => {
     expect(tourProfileUpdate({ introsSeen: [], enabledPages: [] }, null)).toEqual({
       introsSeen: ["tour"],
-      // The default set less Property and mortgage, which the tour starts off.
+      // The default set less Home and mortgage, which the tour starts off.
       enabledPages: ["accounts", "budget", "debt", "savings", "pension"],
     });
   });

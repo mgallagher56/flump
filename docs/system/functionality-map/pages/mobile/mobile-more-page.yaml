@@ -15,6 +15,7 @@ purpose: |-
   Mortgage estimates (mortgage-estimates, S22) has no More row and opens from Mortgage and Savings.
   Self Assessment (tax, S13) shows web's page for the same records, off until switched on, with the estimated bill, its workings and payment dates (in a sheet), the income sources, the Making Tax Digital notice and the records, added, edited and deleted in a sheet; offline it shows Offline.
   Connect AI (connectAi, S16) lists, creates (with the same off-by-default choice to let the connection propose changes for review) and revokes AI connection tokens, shows the setup steps, a Review imports button that opens the app's own Imports list (/imports) and copies a summary for any AI assistant; it is never kept offline. flump://page/imports (the Imports row in More, in Connect AI's rollout area) opens that list.
+  What you use (whatYouUse, the "Add or remove features" row and a Settings row) holds web's switches in web's three groups, each saved at once; one just switched off says what is kept.
   Calculators (tools, S14) lists web's ten calculators, each opening in the app, and reads nothing.
   Money guides (learn) lists web's twelve money guides as equal rows, each opening in the app at /learn/:slug; public reading with no rollout flag, and it reads nothing. flump://page/settings opens the Settings list (S9).
   Where to get help with money (moneyHelp, web's /learn/help) lists UK public bodies and charities by topic, each opening in the browser; the same for every reader, and it reads nothing.
@@ -434,3 +435,9 @@ sections:
 
   - id: not-found
     component: apps/mobile/src/screens/PageNotFound/PageNotFound.tsx
+
+  - id: what-you-use
+    component: apps/mobile/src/screens/WhatYouUse/WhatYouUse.tsx
+    facts_read:
+      - enabled-pages-and-widgets
+      - partner-mode

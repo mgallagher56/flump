@@ -18,9 +18,7 @@ describe("<SectionSwitchList />", () => {
     expect(switches.map((s) => s.checked)).toEqual([false, true]);
     expect(screen.getByRole("switch", { name: "Self Assessment" })).toBeDefined();
     expect(
-      screen.getByText(
-        "Records by tax year and an estimate of your bill, to fill in your return with HMRC yourself.",
-      ),
+      screen.getByText("Records by tax year, receipts and an estimate of your bill."),
     ).toBeDefined();
   });
 

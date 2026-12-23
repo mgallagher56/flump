@@ -146,7 +146,7 @@ describe("<SettingsPage />", () => {
 
   it("renders no bare native <select>: every select is the @repo/ui Select", async () => {
     const { container } = render(<SettingsPage initialProfile={profile} />);
-    for (const tab of ["General", "Security", "Connect AI", "Data"]) {
+    for (const tab of ["General", "What you use", "Security", "Connect AI", "Data"]) {
       await pressTab(tab);
       for (const select of Array.from(container.querySelectorAll("select"))) {
         // The @repo/ui Select wraps its control with a chevron icon; a bare <select> has none.
@@ -156,12 +156,12 @@ describe("<SettingsPage />", () => {
     }
   });
 
-  it("offers General, Security, Connect AI and Data tabs, starting on General", () => {
+  it("offers General, What you use, Security, Connect AI and Data tabs, starting on General", () => {
     render(<SettingsPage initialProfile={profile} />);
     const names = within(screen.getByRole("tablist", { name: "Settings sections" }))
       .getAllByRole("tab")
       .map((t) => t.textContent);
-    expect(names).toEqual(["General", "Security", "Connect AI", "Data"]);
+    expect(names).toEqual(["General", "What you use", "Security", "Connect AI", "Data"]);
     expect(screen.getByRole("tab", { name: "General" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByTestId("settings-general-tab")).toBeDefined();
     // Facts about you are on the Profile page, not here.
@@ -233,7 +233,14 @@ describe("<SettingsPage />", () => {
     const names = within(screen.getByRole("tablist", { name: "Settings sections" }))
       .getAllByRole("tab")
       .map((t) => t.textContent);
-    expect(names).toEqual(["General", "Security", "Connect AI", "Data", "Household"]);
+    expect(names).toEqual([
+      "General",
+      "What you use",
+      "Security",
+      "Connect AI",
+      "Data",
+      "Household",
+    ]);
     await waitFor(() =>
       expect(screen.getByRole("tab", { name: "Household" }).getAttribute("aria-selected")).toBe(
         "true",
@@ -298,6 +305,7 @@ describe("<SettingsPage />", () => {
     render(<RouterProvider router={router} />);
     expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
       "General",
+      "What you use",
       "Security",
       "Plan",
       "Connect AI",

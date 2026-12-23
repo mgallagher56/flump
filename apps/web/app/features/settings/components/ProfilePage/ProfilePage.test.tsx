@@ -34,13 +34,12 @@ describe("<ProfilePage />", () => {
     expectPageRules(container);
   });
 
-  it("holds your details, age and pay (at the anchor the phone app links to), tax and Partner mode", () => {
+  it("holds your details, age and pay (at the anchor the phone app links to) and tax", () => {
     render(<ProfilePage initialProfile={profile} />);
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
       "Your details",
       "Your age and pay",
       "How we work out your tax",
-      "Partner mode",
     ]);
     expect(document.getElementById("settings-age-and-pay")).not.toBeNull();
     expect(screen.getByTestId<HTMLInputElement>("first-name-input").value).toBe("Jane");
@@ -60,15 +59,5 @@ describe("<ProfilePage />", () => {
     fireEvent.click(link);
     await waitFor(() => expect(router.state.location.pathname).toBe("/app/settings"));
     expect(screen.getByText("Settings page")).toBeDefined();
-  });
-
-  it("saves Partner mode from the page", async () => {
-    render(<ProfilePage initialProfile={profile} />);
-    fireEvent.click(screen.getByRole("switch", { name: "Show joint ownership and your share" }));
-    await waitFor(() =>
-      expect(mockUpdateProfile).toHaveBeenCalledWith(
-        expect.objectContaining({ partnerMode: true }),
-      ),
-    );
   });
 });

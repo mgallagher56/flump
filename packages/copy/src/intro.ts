@@ -1,7 +1,7 @@
 import type {
   PageHelpKey,
   SectionSwitchKey,
-  SettingsSwitchKey,
+  FeatureSwitchKey,
   TourAreaKey,
 } from "@flump/api-contract";
 import { APP_NAME, TAGLINE } from "./brand.js";
@@ -20,11 +20,10 @@ export interface SectionSwitchCopy {
   readonly description: string;
 }
 
-export const SECTION_SWITCH_COPY: Readonly<Record<SettingsSwitchKey, SectionSwitchCopy>> = {
+export const SECTION_SWITCH_COPY: Readonly<Record<FeatureSwitchKey, SectionSwitchCopy>> = {
   debt: {
     label: "Cards and loans",
-    description:
-      "Your credit cards, loans and overdrafts, and when the cards and loans could be paid off.",
+    description: "What you owe, payoff dates and when 0% offers end.",
   },
   pension: {
     label: "Pension and retirement",
@@ -32,11 +31,10 @@ export const SECTION_SWITCH_COPY: Readonly<Record<SettingsSwitchKey, SectionSwit
   },
   tax: {
     label: "Self Assessment",
-    description:
-      "Records by tax year and an estimate of your bill, to fill in your return with HMRC yourself.",
+    description: "Records by tax year, receipts and an estimate of your bill.",
   },
   mortgage: {
-    label: "Property and mortgage",
+    label: "Home and mortgage",
     description: "Your home's value, your mortgage and the equity between them.",
   },
   landlord: {
@@ -44,12 +42,16 @@ export const SECTION_SWITCH_COPY: Readonly<Record<SettingsSwitchKey, SectionSwit
     description: "Your rental properties and the gross yield of each.",
   },
   invoicing: {
-    label: "Self-employed and business invoicing",
-    description: "Create invoices for clients and log the work you do.",
+    label: "Work log and invoicing",
+    description: "Log your hours and create invoices for clients.",
   },
   splitCosts: {
     label: "Group expenses",
     description: "Shared costs and who owes what.",
+  },
+  partner: {
+    label: "Partner mode",
+    description: "Mark accounts, savings and debts as yours or joint.",
   },
 };
 
@@ -172,7 +174,7 @@ export const SECTION_INTRO_COPY: Readonly<Record<SectionSwitchKey, SectionIntroC
     action: "Add a record",
   },
   mortgage: {
-    title: "New to you: Property and mortgage",
+    title: "New to you: Home and mortgage",
     heading: "Your home and mortgage in one place",
     points: ["See your equity month by month", "See what an overpayment would change"],
     action: "Add a mortgage",

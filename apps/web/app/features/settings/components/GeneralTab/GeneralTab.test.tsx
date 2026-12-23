@@ -30,10 +30,9 @@ describe("<GeneralTab />", () => {
     mockUpdateProfile.mockResolvedValue(undefined);
   });
 
-  it("holds Sections you use, the net worth choices, the check-in day and Motion, then the two for phones, in that order", () => {
+  it("holds the net worth choices, the check-in day and Motion, then the two for phones, in that order", () => {
     render(<GeneralTab profile={DEFAULT_PROFILE} />);
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
-      "Sections you use",
       "What counts in your net worth",
       "Monthly check-in",
       "Motion",
@@ -43,19 +42,6 @@ describe("<GeneralTab />", () => {
     // The anchors other pages link to stay as they were.
     expect(document.getElementById("net-worth")).not.toBeNull();
     expect(document.getElementById("settings-check-in")).not.toBeNull();
-  });
-
-  it("saves Self Assessment through the profile", async () => {
-    render(<GeneralTab profile={{ ...DEFAULT_PROFILE, enabledPages: [], dashboardWidgets: [] }} />);
-    fireEvent.click(screen.getByRole("switch", { name: "Self Assessment" }));
-    await waitFor(() =>
-      expect(mockUpdateProfile).toHaveBeenCalledWith({
-        // Nothing stored stands for the default pages, so switching Self Assessment on keeps
-        // them on (it used to save ["tax"] alone, which turned every default page off).
-        enabledPages: ["accounts", "budget", "debt", "savings", "pension", "mortgage", "tax"],
-        dashboardWidgets: ["tax"],
-      }),
-    );
   });
 
   it("offers only the net worth choices that apply to the accounts, and all when unknown", () => {
@@ -137,15 +123,5 @@ describe("<GeneralTab />", () => {
     expect(submitted).toEqual([{ intent: "check-in-reminders", optedIn: "true" }]);
     // Not saved: the switch shows the saved state again.
     expect(isChecked()).toBe(false);
-  });
-});
-
-describe("<GeneralTab /> outside the UK", () => {
-  it("offers no Self Assessment or landlord switch, and keeps the others", () => {
-    render(<GeneralTab profile={{ ...DEFAULT_PROFILE, country: "IE" }} />);
-    expect(screen.queryByRole("switch", { name: "Self Assessment" })).toBeNull();
-    expect(screen.queryByRole("switch", { name: /landlord|buy to let/i })).toBeNull();
-    expect(screen.getByRole("switch", { name: "Property and mortgage" })).toBeDefined();
-    expect(screen.getByRole("switch", { name: /invoicing/i })).toBeDefined();
   });
 });

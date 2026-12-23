@@ -16,7 +16,8 @@ type Story = StoryObj<typeof GeneralTab>;
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("switch", { name: "Self Assessment" })).toBeInTheDocument();
+    // The area switches have their own page, What you use.
+    await expect(canvas.queryByRole("switch", { name: "Self Assessment" })).toBeNull();
     await expect(canvas.getByRole("switch", { name: "Reduce motion" })).toBeInTheDocument();
   },
 };

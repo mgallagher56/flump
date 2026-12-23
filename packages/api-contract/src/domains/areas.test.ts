@@ -5,9 +5,11 @@ import {
   chosenSwitches,
   DEFAULT_ENABLED_PAGES,
   explicitEnabledPages,
+  FEATURE_SWITCH_GROUPS,
   isPageEnabled,
   openSectionSwitches,
   openSettingsSwitches,
+  openSwitchGroups,
   openTourAreas,
   OWN_PAGE_KEYS,
   PAGE_AREA,
@@ -169,5 +171,21 @@ describe("chosenSwitches", () => {
   it("leaves out a default the person was never asked about until set-up is finished", () => {
     expect(chosenSwitches({ enabledPages })).toEqual(["mortgage", "splitCosts"]);
     expect(chosenSwitches({})).toEqual([]);
+  });
+});
+
+describe("the What you use groups", () => {
+  it("hold every switch once", () => {
+    const keys = FEATURE_SWITCH_GROUPS.flatMap(({ switches }) => [...switches]);
+    expect([...keys].sort()).toEqual([...SETTINGS_SWITCH_KEYS, "partner"].sort());
+  });
+
+  it("leave out what is not open to the person, and a group left with none", () => {
+    expect(openSwitchGroups(["debt"], "GB")).toEqual([
+      { key: "money", switches: ["debt"] },
+      { key: "people", switches: ["partner"] },
+    ]);
+    // Unknown flags: every switch but the one offered only once its area is known to be open.
+    expect(openSwitchGroups(null, "GB").at(-1)).toEqual({ key: "people", switches: ["partner"] });
   });
 });

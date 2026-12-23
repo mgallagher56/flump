@@ -8,7 +8,7 @@
  * Copy guide rules: plain en-GB, sentence case, no exclamation marks. The net worth choices state
  * what each one does and never suggest which is better (advice policy R1).
  */
-import type { SettingsSwitchKey } from "@flump/api-contract";
+import type { FeatureSwitchGroupKey, FeatureSwitchKey } from "@flump/api-contract";
 import { ordinalDay } from "@flump/format";
 import { CONFLICT_MESSAGE, SAVE_FAILED, SAVED } from "./conflict.js";
 import { amountMask, deviceNoun, thisDevice, thisDeviceStart, yourDevices } from "./device.js";
@@ -28,6 +28,7 @@ export const SETTINGS = {
   get phone() {
     return thisDeviceStart();
   },
+  whatYouUse: "What you use",
   connectAi: "Connect AI",
   security: "Security",
   /** Phone. Listed only for someone in a household; web has a Household tab. */
@@ -56,20 +57,17 @@ export const SAVE = {
   saved: SAVED,
   /** Also the net worth and check-in day errors. */
   failed: SAVE_FAILED,
-  /** The Sections you use errors, one per switch, each naming the switch. */
+  /** The What you use errors, one per switch, each naming the switch. */
   sectionFailed: {
-    debt: "We could not change the Cards and loans section. Nothing has changed. Try again.",
-    pension:
-      "We could not change the Pension and retirement section. Nothing has changed. Try again.",
-    tax: "We could not change the Self Assessment section. Nothing has changed. Try again.",
-    mortgage:
-      "We could not change the Property and mortgage section. Nothing has changed. Try again.",
-    landlord:
-      "We could not change the Landlord and buy to let section. Nothing has changed. Try again.",
-    invoicing:
-      "We could not change the Self-employed and business invoicing section. Nothing has changed. Try again.",
-    splitCosts: "We could not change the Group expenses section. Nothing has changed. Try again.",
-  } satisfies Record<SettingsSwitchKey, string>,
+    debt: "We could not change Cards and loans. Nothing has changed. Try again.",
+    pension: "We could not change Pension and retirement. Nothing has changed. Try again.",
+    tax: "We could not change Self Assessment. Nothing has changed. Try again.",
+    mortgage: "We could not change Home and mortgage. Nothing has changed. Try again.",
+    landlord: "We could not change Landlord and buy to let. Nothing has changed. Try again.",
+    invoicing: "We could not change Work log and invoicing. Nothing has changed. Try again.",
+    splitCosts: "We could not change Group expenses. Nothing has changed. Try again.",
+    partner: "We could not change Partner mode. Nothing has changed. Try again.",
+  } satisfies Record<FeatureSwitchKey, string>,
   /** Refused with 412, the saved profile read again. */
   conflict: CONFLICT_MESSAGE,
 } as const;
@@ -88,22 +86,56 @@ export const PROFILE = {
   checkInDay: "Check-in day",
   checkInDayHint: "In months with fewer days, the check-in falls on the last day of the month.",
   /**
-   * Web's "Sections you use" section. Its switches show the shared switch copy
-   * (SECTION_SWITCH_COPY) through `SectionSwitchList`, as web's do.
-   */
-  sectionsTitle: "Sections you use",
-  sectionsDescription:
-    "Choose which sections show in your menu and dashboard. Turning one off hides it and deletes nothing.",
-  /**
    * The rest of web's Profile tab that the app does not edit yet. Shown whatever the build's
    * configuration, so the page says it even when the link can only say "Open the Flump website".
    */
-  moreOnWebsite:
-    "You can change your picture, year of birth and partner mode on the Flump website for now.",
+  moreOnWebsite: "You can change your picture and year of birth on the Flump website for now.",
   /** Phone. The website link's words: it opens web's Profile page. */
   openOnWebsite: "Open Profile on the website",
   loading: "Loading your profile",
 } as const;
+
+/** What you use: web's Settings tab and the phone's Settings page. */
+export const WHAT_YOU_USE = {
+  title: SETTINGS.whatYouUse,
+  lead: "Choose what shows in your menu and on Home. Switching something off hides it and deletes nothing.",
+  groups: {
+    money: "Your money",
+    work: "Work and property",
+    people: "With other people",
+  } satisfies Record<FeatureSwitchGroupKey, string>,
+  new: "New",
+  always: "You always have the Income, Budget, Savings and Accounts pages too.",
+  /** Under a switch just turned off: what happens to what the person has added. */
+  nowOff: {
+    debt: "Now hidden. Your cards and loans stay in Accounts. Your net worth does not change.",
+    mortgage:
+      "Now hidden. Your home and mortgage stay in Accounts. Your net worth does not change.",
+    pension: "Now hidden. Your pensions stay in Accounts. Your net worth does not change.",
+    tax: "Now hidden. Your records and receipts are kept.",
+    invoicing: "Now hidden. Your work log and invoices are kept.",
+    landlord: "Now off. Any rental properties you have added are kept.",
+    splitCosts: "Now hidden. Your groups are kept.",
+    partner: "Now off. Anything marked as joint stays joint.",
+  } satisfies Record<FeatureSwitchKey, string>,
+  /**
+   * Added while date reminders are open to the person, for the switches whose dates they cover. The
+   * phone holds the reminders, so a change made on the web reaches them when the app next opens.
+   */
+  remindersStop: {
+    phone: "Its date reminders stop too.",
+    web: "Its date reminders stop once you next open Flump on your phone.",
+  },
+} as const;
+
+/** The switches whose dates Flump can remind a person of (`DATE_REMINDER_KINDS`). */
+const REMINDED: ReadonlySet<FeatureSwitchKey> = new Set(["debt", "mortgage", "tax"]);
+
+/** What a switch just turned off says. `remindersOn`: where, if date reminders are open to the person. */
+export const nowOffNote = (key: FeatureSwitchKey, remindersOn: "web" | "phone" | null): string =>
+  remindersOn !== null && REMINDED.has(key)
+    ? `${WHAT_YOU_USE.nowOff[key]} ${WHAT_YOU_USE.remindersStop[remindersOn]}`
+    : WHAT_YOU_USE.nowOff[key];
 
 /** Phone. Profile's money basics card: what the person has saved for pay, tax region, birth year and partner mode. */
 export const PROFILE_BASICS = {

@@ -102,6 +102,7 @@ describe("rollout flags in the phone's navigation", () => {
     expect(tiles).toEqual([
       "accounts:soon",
       "settings:open",
+      "whatYouUse:open",
       "connectAi:soon",
       "tools:soon",
       "learn:open",

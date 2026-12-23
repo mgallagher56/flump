@@ -7,6 +7,7 @@ import {
   LogOut,
   MessageSquare,
   Settings,
+  SlidersHorizontal,
   UserRound,
 } from "@flump/icons/web";
 import { FloatingPanel, focusWithoutJump, Icon } from "@repo/ui";
@@ -21,7 +22,7 @@ import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUkRules } from "~/hooks/useUkRules";
 import { isFeatureOn } from "~/utils/rollout";
 import ComingSoonTag from "../ComingSoonTag/ComingSoonTag";
-import { CONNECT_AI_ROUTE, PROFILE_ROUTE, SETTINGS_ROUTE } from "../navConfig";
+import { CONNECT_AI_ROUTE, PROFILE_ROUTE, SETTINGS_ROUTE, WHAT_YOU_USE_ROUTE } from "../navConfig";
 import UserAvatar from "../UserAvatar";
 import { container, divider, item, panel, srOnly, trigger } from "./AvatarMenu.styles";
 
@@ -30,7 +31,7 @@ interface AvatarMenuProps {
 }
 
 /**
- * Account menu (IA review T-IA-6): Profile, Settings, Connect AI, Calculators, Money guides,
+ * Account menu (IA review T-IA-6): Profile, Settings, Add or remove features, Connect AI, Calculators, Money guides,
  * Where to get help with money, Send feedback and Sign out.
  * It replaces the bare avatar link so these destinations share one home, and it is where help and
  * contact live in the app (UX-GUIDELINES N8), since the app footer is a single line.
@@ -139,6 +140,15 @@ const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
         <Link className={item()} role="menuitem" to={SETTINGS_ROUTE} onClick={() => close(false)}>
           <Icon icon={Settings} size="sm" />
           {t("settings", "Settings")}
+        </Link>
+        <Link
+          className={item()}
+          role="menuitem"
+          to={WHAT_YOU_USE_ROUTE}
+          onClick={() => close(false)}
+        >
+          <Icon icon={SlidersHorizontal} size="sm" />
+          {t("whatYouUse", "Add or remove features")}
         </Link>
         {/* An area not open yet (rollout flags) is listed marked "Coming soon", as in the drawer. */}
         <Link className={item()} role="menuitem" to={CONNECT_AI_ROUTE} onClick={() => close(false)}>

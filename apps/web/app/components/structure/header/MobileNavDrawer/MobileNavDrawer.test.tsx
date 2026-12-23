@@ -1,4 +1,4 @@
-import { FEATURE_KEYS, isPageEnabled } from "@flump/api-contract";
+import { FEATURE_KEYS } from "@flump/api-contract";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { vi } from "vite-plus/test";
 import { AUTH_NAV_ROUTES, bottomBarTabs, filterNavRoutes } from "~/components/navigation/navConfig";
@@ -108,7 +108,7 @@ describe("<MobileNavDrawer /> keyboard", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  test("links Accounts, Settings, Connect AI, Calculators, Money guides and the help page for signed-in users", () => {
+  test("links Accounts, Settings, Add or remove features, Connect AI, Calculators, Money guides and the help page for signed-in users", () => {
     customRender(<MobileNavDrawer isOpen={true} user={{ id: "1" }} onClose={vi.fn()} />);
     const grid = screen.getByTestId("mobile-drawer-footer-grid");
     const rows = within(grid)
@@ -117,6 +117,7 @@ describe("<MobileNavDrawer /> keyboard", () => {
     expect(rows).toEqual([
       ["accounts", "/app/accounts"],
       ["settings", "/app/settings"],
+      ["whatYouUse", "/app/settings?tab=what-you-use"],
       ["connectAi", "/app/settings?tab=connect-ai"],
       ["calculators", "/tools"],
       ["moneyGuides", "/learn"],
@@ -303,6 +304,7 @@ describe("<MobileNavDrawer /> current page", () => {
   test.each([
     ["/app/settings", "", "settings"],
     ["/app/settings", "?tab=security", "settings"],
+    ["/app/settings", "?tab=what-you-use", "whatYouUse"],
     ["/app/settings", "?tab=connect-ai", "connectAi"],
     ["/app/settings", "?tab=ai_connections", "connectAi"],
     ["/app/profile", "", "settings"],
@@ -429,6 +431,7 @@ describe("drawerFooterRows: what the header and the phone bar already show leave
     expect(footerRowsFor(null)).toEqual([
       "accounts:navInline",
       "settings:shown",
+      "whatYouUse:shown",
       "connectAi:shown",
       "tools:shown",
       "learn:shown",
@@ -444,6 +447,7 @@ describe("drawerFooterRows: what the header and the phone bar already show leave
     expect(rows).toEqual([
       "accounts:navInline:soon",
       "settings:shown:open",
+      "whatYouUse:shown:open",
       "connectAi:shown:soon",
       "tools:shown:open",
       // Public reading, open to everyone: no rollout flag, never coming soon.
@@ -455,6 +459,7 @@ describe("drawerFooterRows: what the header and the phone bar already show leave
   it("leaves Accounts out when it is a picked tab, so it never shows twice", () => {
     expect(footerRowsFor(["accounts", "budget", "takeHome"])).toEqual([
       "settings:shown",
+      "whatYouUse:shown",
       "connectAi:shown",
       "tools:shown",
       "learn:shown",

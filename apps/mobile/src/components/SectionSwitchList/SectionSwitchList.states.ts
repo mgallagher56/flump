@@ -7,7 +7,7 @@ const noop = () => {};
 export const sectionSwitchListStates = {
   /** The tour's starting place: all four, all off. */
   allOff: { switches: SECTION_SWITCH_KEYS, isOn: () => false, onChange: noop, testID: "switches" },
-  /** Settings with Property and mortgage on (a default) and a save on its way for invoicing. */
+  /** Settings with Home and mortgage on (a default) and a save on its way for invoicing. */
   saving: {
     switches: SECTION_SWITCH_KEYS,
     isOn: (key) => key === "mortgage",

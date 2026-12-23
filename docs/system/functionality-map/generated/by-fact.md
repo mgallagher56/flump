@@ -577,6 +577,7 @@
 | `employment-type` | `web.take-home.parental-leave` | web/take-home | `/app/take-home` |
 | `enabled-pages-and-widgets` | `mobile.mobile-invoicing.section-intro` | mobile/mobile-invoicing | `/invoicing` |
 | `enabled-pages-and-widgets` | `mobile.mobile-more-page.self-assessment-opt-in-gate` | mobile/mobile-more-page | `/page/:key` |
+| `enabled-pages-and-widgets` | `mobile.mobile-more-page.what-you-use` | mobile/mobile-more-page | `/page/:key` |
 | `enabled-pages-and-widgets` | `mobile.mobile-more.list` | mobile/mobile-more | `/more` |
 | `enabled-pages-and-widgets` | `mobile.mobile-mortgage.section-intro` | mobile/mobile-mortgage | `/mortgage` |
 | `enabled-pages-and-widgets` | `mobile.mobile-onboarding.section-switches` | mobile/mobile-onboarding | `/onboarding` |
@@ -585,7 +586,6 @@
 | `enabled-pages-and-widgets` | `mobile.mobile-settings-home-screen.previews` | mobile/mobile-settings-home-screen | `/settings/widgets` |
 | `enabled-pages-and-widgets` | `mobile.mobile-settings-preferences.date-reminders` | mobile/mobile-settings-preferences | `/settings/preferences` |
 | `enabled-pages-and-widgets` | `mobile.mobile-settings-preferences.phone-tabs` | mobile/mobile-settings-preferences | `/settings/preferences` |
-| `enabled-pages-and-widgets` | `mobile.mobile-settings-preferences.sections` | mobile/mobile-settings-preferences | `/settings/preferences` |
 | `enabled-pages-and-widgets` | `mobile.mobile-tax.opt-in-gate` | mobile/mobile-tax | `/tax` |
 | `enabled-pages-and-widgets` | `mobile.mobile-tax.section-intro` | mobile/mobile-tax | `/tax` |
 | `enabled-pages-and-widgets` | `mobile.sign-in.setup-checklist` | mobile/sign-in | `/` |
@@ -596,7 +596,7 @@
 | `enabled-pages-and-widgets` | `web.self-assessment.opt-in-gate` | web/self-assessment | `/app/self-assessment` |
 | `enabled-pages-and-widgets` | `web.settings.phone-tabs` | web/settings | `/app/settings` |
 | `enabled-pages-and-widgets` | `web.settings.quick-actions` | web/settings | `/app/settings` |
-| `enabled-pages-and-widgets` | `web.settings.sections-you-use` | web/settings | `/app/settings` |
+| `enabled-pages-and-widgets` | `web.settings.what-you-use` | web/settings | `/app/settings` |
 | `enabled-pages-and-widgets` | `web.welcome.section-switches` | web/welcome | `/app/welcome` |
 | `enabled-pages-and-widgets` | `web.welcome.tour` | web/welcome | `/app/welcome` |
 | `home-value` | `mobile.mobile-account-add.add-account-form` | mobile/mobile-account-add | `/accounts/new` |
@@ -808,8 +808,9 @@
 | `ownership-share` | `web.your-year.holdings-by-month` | web/your-year | `/app/accounts/your-year` |
 | `partner-mode` | `mobile.mobile-account-add.add-account-form` | mobile/mobile-account-add | `/accounts/new` |
 | `partner-mode` | `mobile.mobile-account-edit.edit-account-form` | mobile/mobile-account-edit | `/accounts/:id/edit` |
+| `partner-mode` | `mobile.mobile-more-page.what-you-use` | mobile/mobile-more-page | `/page/:key` |
 | `partner-mode` | `mobile.mobile-profile.money-basics` | mobile/mobile-profile | `/profile` |
-| `partner-mode` | `web.profile.partner-mode` | web/profile | `/app/profile` |
+| `partner-mode` | `web.settings.what-you-use` | web/settings | `/app/settings` |
 | `pension-rates` | `mobile.mobile-calculator.inputs` | mobile/mobile-calculator | `/calculators/:slug` |
 | `pension-rates` | `mobile.mobile-more-page.mortgage-beside-pension` | mobile/mobile-more-page | `/page/:key` |
 | `pension-rates` | `mobile.mobile-more-page.pension-details` | mobile/mobile-more-page | `/page/:key` |

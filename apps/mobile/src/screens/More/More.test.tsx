@@ -74,6 +74,7 @@ describe("More", () => {
       // Accounts leads the footer: shared data, not a page group (owner, 12 Dec 2026).
       "more-row-accounts",
       "more-row-settings",
+      "more-row-whatYouUse",
       "more-row-connectAi",
       "more-row-tools",
       // Money guides: public reading, so no rollout flag (web's drawer row).
@@ -225,6 +226,7 @@ describe("More", () => {
       ).toEqual([
         "more-row-accounts",
         "more-row-settings",
+        "more-row-whatYouUse",
         "more-row-connectAi",
         "more-row-tools",
         "more-row-learn",

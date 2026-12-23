@@ -210,7 +210,7 @@ export function Mortgage({
       {/* The title is the header's page title. With no mortgage the empty state explains, as web's. */}
       {page && !page.noAccount ? <Text color="secondary">{MORTGAGE.description}</Text> : null}
       {kept ? <Toast key={kept.count} message={kept.message} testID="mortgage-kept" /> : null}
-      {/* The sections' first-visit intros (web's): Property and mortgage, then Landlord and buy to
+      {/* The sections' first-visit intros (web's): Home and mortgage, then Landlord and buy to
           let while that switch is on. The landlord one adds a buy to let mortgage, on the Buy to
           let tab when the page already holds one. */}
       {page && intro.ready ? (

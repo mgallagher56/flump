@@ -2974,9 +2974,10 @@ facts:
       { ref: user_profiles.partner_mode, path: apps/backend/src/entities/user-profile.entity.ts }
     writers:
       - {
-          surface: profile,
-          path: apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx,
+          surface: settings,
+          path: apps/web/app/features/settings/components/WhatYouUseTab/WhatYouUseTab.tsx,
         }
+      - { surface: mobile-settings, path: apps/mobile/src/screens/WhatYouUse/WhatYouUse.tsx }
     readers:
       - {
           surface: accounts,
@@ -3230,7 +3231,7 @@ facts:
     writers:
       - {
           surface: settings,
-          path: apps/web/app/features/settings/components/SectionsYouUse/SectionsYouUse.tsx,
+          path: apps/web/app/features/settings/components/WhatYouUseTab/WhatYouUseTab.tsx,
         }
       - { surface: onboarding, path: apps/web/app/routes/app.onboarding.tsx }
       - {
@@ -3255,8 +3256,8 @@ facts:
         }
       - {
           surface: mobile-settings,
-          path: apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx,
-          note: "the section switches under Sections you use",
+          path: apps/mobile/src/screens/WhatYouUse/WhatYouUse.tsx,
+          note: "the switches in What you use",
         }
       - {
           surface: mobile-self-assessment,

@@ -869,7 +869,8 @@ flowchart LR
   f_name_and_avatar -.-> s_profile
   f_name_and_avatar -.-> s_mobile_settings
   f_partner_mode(["Partner mode toggle"])
-  s_profile --> f_partner_mode
+  s_settings --> f_partner_mode
+  s_mobile_settings --> f_partner_mode
   f_partner_mode -.-> s_accounts
   f_partner_mode -.-> s_debt
   f_partner_mode -.-> s_savings

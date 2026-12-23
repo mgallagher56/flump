@@ -37,7 +37,7 @@ const signInNames = (user: unknown): ProfilePageProps["user"] => {
 };
 
 /**
- * The Profile page: facts about you (your details, age and pay, tax basis and Partner mode). The
+ * The Profile page: facts about you (your details, age and pay and tax basis). The
  * settings tabs this page used to hold moved to `/app/settings`, so an old link such as
  * `/app/profile?tab=security` (bookmarks, emails, the phone app) is sent there with the tab's new
  * name and its other query parameters. `/app/profile#settings-age-and-pay`, the salary links' and

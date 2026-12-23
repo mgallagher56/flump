@@ -21,7 +21,7 @@ const renderIntro = (props: Partial<Parameters<typeof SectionIntro>[0]> = {}) =>
 describe("<SectionIntro />", () => {
   it("shows the first section due, with its heading, points and buttons", () => {
     renderIntro();
-    const dialog = screen.getByRole("dialog", { name: "New to you: Property and mortgage" });
+    const dialog = screen.getByRole("dialog", { name: "New to you: Home and mortgage" });
     expect(dialog.textContent).toContain("Your home and mortgage in one place");
     expect(dialog.textContent).toContain("See your equity month by month");
     expect(screen.getByTestId("section-intro-action").textContent).toBe("Add a mortgage");
@@ -57,9 +57,9 @@ describe("<SectionIntro />", () => {
     ).toBeDefined();
   });
 
-  it("an empty list reads as the defaults: Property and mortgage is on", () => {
+  it("an empty list reads as the defaults: Home and mortgage is on", () => {
     renderIntro({ enabledPages: [], sections: ["mortgage"] });
-    expect(screen.getByRole("dialog", { name: "New to you: Property and mortgage" })).toBeDefined();
+    expect(screen.getByRole("dialog", { name: "New to you: Home and mortgage" })).toBeDefined();
   });
 
   it("a refused save leaves the intro closed and throws nothing", async () => {

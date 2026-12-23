@@ -27,6 +27,8 @@ export type StampIconName =
   | "trending-up"
   | "building-2"
   | "settings"
+  | "sliders-horizontal"
+  | "user-plus"
   | "bot"
   | "log-out"
   | "menu"
@@ -304,6 +306,12 @@ export const MORE_GROUPS = [
 export const MORE_FOOTER = [
   { key: "accounts", label: "Accounts", icon: "scale", webRoute: "/app/accounts" },
   { key: "settings", label: "Settings", icon: "settings", webRoute: "/app/profile" },
+  {
+    key: "whatYouUse",
+    label: "Add or remove features",
+    icon: "sliders-horizontal",
+    webRoute: "/app/settings?tab=what-you-use",
+  },
   {
     key: "connectAi",
     label: "Connect AI",

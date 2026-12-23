@@ -6,5 +6,10 @@ export const createStyles = (theme: Theme) =>
     list: { alignSelf: "stretch", gap: theme.spacing["3"] },
     // The stamp at the start, the switch with its words taking the rest of the row.
     row: { flexDirection: "row", alignItems: "center", gap: theme.spacing["3"] },
-    switch: { flex: 1 },
+    switch: { flex: 1, gap: theme.spacing["1"] },
+    note: {
+      padding: theme.spacing["3"],
+      borderRadius: theme.radii.lg,
+      backgroundColor: theme.colors["surface.subtle"],
+    },
   });

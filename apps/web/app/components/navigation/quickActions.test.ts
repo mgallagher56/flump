@@ -31,7 +31,7 @@ describe("QUICK_ACTION_ROUTES", () => {
 });
 
 describe("isQuickActionAvailable", () => {
-  it("follows each action's page switch in Sections you use", () => {
+  it("follows each action's page switch in What you use", () => {
     const on = ["accounts", "pension"];
     expect(isQuickActionAvailable(on, "addAccount")).toBe(true);
     expect(isQuickActionAvailable(on, "checkIn")).toBe(true);

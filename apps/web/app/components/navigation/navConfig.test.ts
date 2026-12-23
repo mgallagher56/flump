@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { FEATURE_KEYS, isPageEnabled } from "@flump/api-contract";
+import { FEATURE_KEYS } from "@flump/api-contract";
 import type { FeatureKey } from "@flump/api-contract";
 import { describe, expect, it } from "vite-plus/test";
 import {

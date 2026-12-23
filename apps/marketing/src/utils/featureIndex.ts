@@ -162,7 +162,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
         name: "Joint accounts",
         line: "Count only your share of a joint account",
         detail: [
-          "Switch on Partner mode on your Profile page, then mark an account as joint and enter your share.",
+          "Switch on Partner mode in Settings, under What you use, then mark an account as joint and enter your share.",
           "Your net worth then counts your share, and the account page shows the whole value too.",
         ],
         app: { page: "accounts", section: "add-account-dialog" },

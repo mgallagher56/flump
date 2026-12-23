@@ -8,6 +8,7 @@ import { PAY } from "@flump/copy/pay";
 import { PENSION } from "@flump/copy/pension";
 import { RETIREMENT_PAGE } from "@flump/copy/retirement";
 import { SAVINGS } from "@flump/copy/savings";
+import { WHAT_YOU_USE } from "@flump/copy/settings";
 import { SPLIT_COSTS_PAGE } from "@flump/copy/splitCosts";
 import { YOUR_YEAR } from "@flump/copy/yourYear";
 import { findMorePage } from "./navItems";
@@ -28,6 +29,7 @@ const OWN_TITLES = new Map<string, string>([
   ["mortgage", MORTGAGE.title],
   ["tools", CALCULATORS.title],
   ["invoicing", INVOICING_PAGE.title],
+  ["whatYouUse", WHAT_YOU_USE.title],
   ["splitCosts", SPLIT_COSTS_PAGE.title],
   ["business", BUSINESS_PAGE.title],
   ["yourYear", YOUR_YEAR.title],

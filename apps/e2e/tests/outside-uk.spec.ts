@@ -57,7 +57,7 @@ const OPEN_PAGES: ReadonlyArray<{ path: string; shows: ReadonlyArray<string> }> 
   { path: "/app/invoicing", shows: ["Default hourly rate (€)"] },
   { path: "/app/imports", shows: ["No imports yet"] },
   { path: "/app/profile", shows: ["Your budget uses your take-home pay."] },
-  { path: "/app/settings?tab=general", shows: ["Property and mortgage"] },
+  { path: "/app/settings?tab=what-you-use", shows: ["Home and mortgage"] },
   { path: "/app/settings?tab=connect-ai", shows: ["What AI can use"] },
   { path: "/app/settings?tab=data", shows: ["Delete your financial data"] },
 ];

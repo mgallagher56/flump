@@ -23,6 +23,7 @@ import {
   PiggyBank,
   Scale,
   Settings,
+  SlidersHorizontal,
   TrendingDown,
   Users,
   Wallet,
@@ -61,14 +62,17 @@ export interface NavRouteItem {
   children?: Array<NavRouteItem>;
 }
 
-/** The Profile page: your details, age and pay, tax basis and Partner mode. */
+/** The Profile page: your details, age and pay and tax basis. */
 export const PROFILE_ROUTE = "/app/profile";
 
-/** The Settings page: General, Security, Connect AI, Data and Household tabs. */
+/** The Settings page: General, What you use, Security, Connect AI, Data and Household tabs. */
 export const SETTINGS_ROUTE = "/app/settings";
 
 /** Where "Connect AI" lands: the Connect AI tab of the settings page. */
 export const CONNECT_AI_ROUTE = "/app/settings?tab=connect-ai";
+
+/** What you use, a tab of Settings: which features show in the menu and on Home. */
+export const WHAT_YOU_USE_ROUTE = "/app/settings?tab=what-you-use";
 
 /** Your accounts: the balances every area draws on, reached from Home, the header and the drawer. */
 export const ACCOUNTS_ROUTE = "/app/accounts";
@@ -77,7 +81,7 @@ export const ACCOUNTS_ACTION = `${ACCOUNTS_ROUTE}?index`;
 
 /**
  * The rows under the pages in the phone drawer, signed in: Your accounts (shared data, not an area,
- * owner decision 12 December 2026), Settings, Connect AI (the same icon as the account menu's, P68)
+ * owner decision 12 December 2026), Settings, What you use, Connect AI (the same icon as the account menu's, P68)
  * Calculators, Money guides and Where to get help with money (public reading, so no rollout flag;
  * the account menu's icons). The
  * key names the row for `currentFooterRow`; the label is the locale key. The mobile app's More list
@@ -86,6 +90,7 @@ export const ACCOUNTS_ACTION = `${ACCOUNTS_ROUTE}?index`;
 export const DRAWER_FOOTER_ROUTES = [
   { key: "accounts", route: ACCOUNTS_ROUTE, icon: Scale, feature: "accountsList" },
   { key: "settings", route: SETTINGS_ROUTE, icon: Settings },
+  { key: "whatYouUse", route: WHAT_YOU_USE_ROUTE, icon: SlidersHorizontal },
   { key: "connectAi", route: CONNECT_AI_ROUTE, icon: Bot, feature: "connectAi" },
   { key: "tools", label: "calculators", route: "/tools", icon: Calculator, feature: "calculators" },
   { key: "learn", label: "moneyGuides", route: "/learn", icon: Lightbulb },

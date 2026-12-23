@@ -83,6 +83,7 @@ describe("Sidebar", () => {
       // Accounts sits with Settings, not among the areas (owner, 12 Dec 2026).
       "sidebar-row-accounts",
       "sidebar-row-settings",
+      "sidebar-row-whatYouUse",
       "sidebar-row-connectAi",
       "sidebar-row-tools",
       "sidebar-row-learn",
@@ -397,6 +398,7 @@ describe("Sidebar", () => {
     for (const id of [
       "sidebar-row-accounts",
       "sidebar-row-settings",
+      "sidebar-row-whatYouUse",
       "sidebar-row-connectAi",
       "sidebar-row-tools",
       "sidebar-row-learn",

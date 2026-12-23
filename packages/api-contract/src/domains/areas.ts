@@ -82,6 +82,23 @@ const AREA_SWITCHES: Readonly<Record<SettingsSwitchKey, AreaSwitch>> = {
   splitCosts: { area: "splitCosts", onlyOnceOpen: true },
 };
 
+/** Every switch What you use shows: the areas, and Partner mode, which is a profile field. */
+export type FeatureSwitchKey = SettingsSwitchKey | "partner";
+
+/** The groups What you use lists its switches in, and their order (Marc, 22 Dec 2026, mock-ups). */
+export const FEATURE_SWITCH_GROUPS = [
+  { key: "money", switches: ["debt", "mortgage", "pension"] },
+  { key: "work", switches: ["tax", "invoicing", "landlord"] },
+  { key: "people", switches: ["splitCosts", "partner"] },
+] as const satisfies ReadonlyArray<{
+  readonly key: string;
+  readonly switches: ReadonlyArray<FeatureSwitchKey>;
+}>;
+export type FeatureSwitchGroupKey = (typeof FEATURE_SWITCH_GROUPS)[number]["key"];
+
+/** The switches marked "New" in What you use. Take a key out once it has been open a while. */
+export const NEW_SWITCH_KEYS: ReadonlySet<FeatureSwitchKey> = new Set(["splitCosts"]);
+
 /**
  * Where a rollout area belongs:
  * - `always`: there for everyone it is open to, with no switch.
@@ -215,6 +232,18 @@ export function openSettingsSwitches(
   country?: string | null,
 ): Array<SettingsSwitchKey> {
   return SETTINGS_SWITCH_KEYS.filter((key) => isSwitchOpen(key, features, country));
+}
+
+/** What you use's groups for a person, less the switches not open to them and any group left empty. */
+export function openSwitchGroups(
+  features: OpenAreas,
+  country?: string | null,
+): Array<{ key: FeatureSwitchGroupKey; switches: Array<FeatureSwitchKey> }> {
+  const open = new Set<FeatureSwitchKey>([...openSettingsSwitches(features, country), "partner"]);
+  return FEATURE_SWITCH_GROUPS.flatMap(({ key, switches }) => {
+    const offered = switches.filter((item: FeatureSwitchKey) => open.has(item));
+    return offered.length > 0 ? [{ key, switches: offered }] : [];
+  });
 }
 
 /** The switches the tour's last screen offers a person, in the switches' order. */
