@@ -883,3 +883,17 @@ The owner, on 22 December 2026: "the feature is purely a stats based thing to lo
 - **Kept apart.** Household view, AI connections, emails and analytics know nothing of it. AI connections cannot change the choice.
 - **Rollout.** The `yourYear` area, off by default.
 - **Changes:** the "no year in review" line in E35, set 2, now says what it rules out: a look back at what the person did or reached.
+
+## Household privacy assessment: six of its seven questions (22 December 2026)
+
+The owner answered these on two cards, from a page that set out each question in [`dpia-household.md`](../../legal/dpia-household.md) section 11 in plain words. On the first card the owner chose "Accept and build the fixes"; on the second, about waiting for the solicitor, "Open without waiting".
+
+- **H1.** Once two people can edit the same item, the other person keeps a copy when one deletes it. Nothing built needs this: each account has one owner and the other person can only look.
+- **H2.** Leaving deletes the household and membership rows. No record of a former member is kept.
+- **H3.** A joint item the other person entered never reaches my AI connection without their say. Nothing of a household does today.
+- **H4.** The household switch may be turned on before the solicitor has answered. The recommendation was to wait.
+- **H6.** Joining and leaving are written to the audit trail of the person who did it, naming nobody else. Sharing choices are not written.
+- **H7.** Joining shares nothing, accounts marked joint included. Each account is chosen one by one.
+- **Fixes, same card.** The switch that shared every account marked joint at once is removed, with the summary it fed. The join page says either person can stop sharing or leave at any time and Flump does not tell the other. The account switches say past monthly balances are shared. The phone can leave a household. Joining and leaving are recorded (H6).
+- **Still open for the owner.** H5 (the risks no control removes) and the signature, both after the charity's view, and what replaces the help line wording as a launch condition. `HOUSEHOLD_LAUNCH_CONDITIONS_MET` stays false.
+- **Supersedes:** in the E34 plan, edit rights for the other member on joint items, a copy of joint items for each person on leaving, and an AI token reading "joint items".

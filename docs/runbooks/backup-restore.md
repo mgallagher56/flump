@@ -161,9 +161,16 @@ Never restore over the live database. Restore next to it, prove it, then switch.
 2. Choose the source: PITR to just before the damage (best RPO) if PITR is on, else the newest `RESULT|PASS`-able backup from before the damage.
 3. Create a **new** Postgres service in the production environment. For PITR, restore into a new service from the dashboard. For a backup, set `RESTORE_DATABASE_URL` to the new service's tunnel URL (with `read -s`) and run `bun scripts/ops/backup-restore.ts --backup <name>` from your Mac, naming the backup explicitly (never `--latest` in a recovery: pick the newest backup from before the damage and check its timestamp). Also set `DATABASE_URL` to the damaged database's tunnel URL: the script refuses a target that names the same host, port and database, but two tunnels on different local ports never match, so this is a safety net, not proof. Check by eye that `RESTORE_DATABASE_URL` is the NEW service before you press Enter. The new database is empty, so `--replace` is never needed; the script only wipes a database whose comment you set to `flump-restore-target` yourself.
 4. Run the verification query set against the new service. All checks must pass.
-5. Point the backend's `DATABASE_URL` at the new service (`${{<new service>.DATABASE_URL}}`), redeploy, and wait for `/health/ready` 200.
-6. `bash scripts/ops/smoke.sh production`, sign in, check your own data.
-7. Keep the damaged service, stopped, for 7 days for investigation, then delete it. Record RPO (data lost, in minutes) and RTO in the incident log.
+5. Close every household in the new database, before anyone can sign in (household DPIA, section 5.6). The backup may hold a household that someone has since left, or an account they have since stopped sharing, and nothing in it can say so. Closing them shares nothing by mistake: no account, budget or history is deleted, and two people who still want a household make a new link. With `psql` on the new service:
+   ```sql
+   BEGIN;
+   DELETE FROM "household_invitations";
+   DELETE FROM "households"; -- memberships and sharing choices go with it (ON DELETE CASCADE)
+   COMMIT;
+   ```
+6. Point the backend's `DATABASE_URL` at the new service (`${{<new service>.DATABASE_URL}}`), redeploy, and wait for `/health/ready` 200.
+7. `bash scripts/ops/smoke.sh production`, sign in, check your own data.
+8. Keep the damaged service, stopped, for 7 days for investigation, then delete it. Record RPO (data lost, in minutes) and RTO in the incident log.
 
 ## 5. Restore-to-staging drill (manual dumps)
 
