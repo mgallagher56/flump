@@ -63,8 +63,8 @@ function resultLines(answer: BulkAnswer): Array<string> {
 export const FeatureFlagList: FC<FeatureFlagListProps> = ({ features, today }) => {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<StateFilter>("all");
-  // Rows changed by hand since the filter was chosen: they stay, so the next row does not jump up
-  // under the pointer.
+  // Rows changed by hand since the search or filter was: they stay, so the next row does not jump up
+  // under the pointer and a row tried again keeps the focus.
   const [kept, setKept] = useState<ReadonlySet<FeatureKey>>(new Set());
   // Rows whose last change was not saved: they stay in view, so the reason is never missed.
   const [failed, setFailed] = useState<ReadonlySet<FeatureKey>>(new Set());
@@ -106,7 +106,8 @@ export const FeatureFlagList: FC<FeatureFlagListProps> = ({ features, today }) =
   const shown = features.filter(
     ({ key, state }) =>
       failed.has(key) ||
-      (matchesSearch(key, search) && (filter === "all" || state === filter || kept.has(key))),
+      kept.has(key) ||
+      (matchesSearch(key, search) && (filter === "all" || state === filter)),
   );
   const shownKeys = new Set(shown.map(({ key }) => key));
   const chosen = features.filter(({ key }) => selected.has(key));
@@ -123,6 +124,11 @@ export const FeatureFlagList: FC<FeatureFlagListProps> = ({ features, today }) =
     }
     setSelected(next);
     setDismissed(answer);
+  };
+
+  const searchFor = (next: string) => {
+    setSearch(next);
+    setKept(new Set());
   };
 
   const showState = (next: StateFilter) => {
@@ -162,7 +168,7 @@ export const FeatureFlagList: FC<FeatureFlagListProps> = ({ features, today }) =
 
   return (
     <div className={flagList()}>
-      <TableToolbar searchLabel="Search areas" searchValue={search} onSearchChange={setSearch}>
+      <TableToolbar searchLabel="Search areas" searchValue={search} onSearchChange={searchFor}>
         <SegmentedControl<StateFilter>
           legend="Show"
           options={[
@@ -180,7 +186,7 @@ export const FeatureFlagList: FC<FeatureFlagListProps> = ({ features, today }) =
       <Card padding="md">
         <section
           aria-label="Areas and their states"
-          className={flagAreas({ clearOfFoot: chosen.length > 0 })}
+          className={flagAreas({ clearOfFoot: chosen.length > 0 || result !== undefined })}
           ref={areasRef}
           tabIndex={-1}
         >
