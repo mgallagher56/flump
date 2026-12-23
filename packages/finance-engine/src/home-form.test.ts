@@ -11,7 +11,7 @@ import {
   homePairChoices,
   homePairChoose,
   homePairFor,
-  homePairReloaded,
+  homePairToSave,
   isHomeFormAccountType,
   mortgageKindFor,
   newHomeForm,
@@ -539,7 +539,14 @@ const reloaded = (
   from: HomePair,
   accounts: Array<HomePairAccount>,
   typed: Partial<HomeFormState> = {},
-) => homePairReloaded(from, accounts, { ...homeFormFromPair(from), ...typed });
+) =>
+  homePairToSave({
+    pair: from,
+    accounts,
+    current: { ...homeFormFromPair(from), ...typed },
+    refused: true,
+    refusedBefore: false,
+  });
 const newer = {
   ...home,
   name: "Renamed",
@@ -547,12 +554,21 @@ const newer = {
   updatedAt: "2026-12-05T10:00:00.000Z",
 };
 
+/** The same, for a pair that can be saved again. */
+const savable = (...input: Parameters<typeof reloaded>): HomePair => {
+  const pair = reloaded(...input);
+  if (!pair) {
+    throw new Error("expected a pair that can be saved again");
+  }
+  return pair;
+};
+
 describe("a second save after a row changed somewhere else", () => {
   const pair = { property: home, mortgage };
   it("sends the versions read again, and only what was typed", () => {
     const opened = homeFormFromPair(pair);
     const current = { ...opened, value: "360000" };
-    const again = reloaded(pair, [newer, mortgage]);
+    const again = savable(pair, [newer, mortgage]);
     expect(homeFormRequest({ pair: again, opened, current })).toEqual({
       kind: "savePair",
       body: {
@@ -568,7 +584,7 @@ describe("a second save after a row changed somewhere else", () => {
   it("takes in a mortgage added to the home elsewhere, so a new kind reaches it too", () => {
     const second = { ...mortgage, id: "m2", name: "Second", updatedAt: "2026-12-06T10:00:00.000Z" };
     const opened = homeFormFromPair(pair);
-    const again = reloaded(pair, [newer, mortgage, second]);
+    const again = savable(pair, [newer, mortgage, second]);
     expect(
       homeFormRequest({ pair: again, opened, current: { ...opened, kind: "rental" } }),
     ).toMatchObject({
@@ -578,34 +594,54 @@ describe("a second save after a row changed somewhere else", () => {
     });
   });
 
-  it("never undoes a link moved or removed elsewhere: the rows stay as they were", () => {
+  it("cannot save over a link moved or removed elsewhere", () => {
     const at = "2026-12-05T10:00:00.000Z";
     const moved = { ...mortgage, linkedAccountId: "p2", updatedAt: at };
     const unlinked = { ...mortgage, linkedAccountId: null, updatedAt: at };
-    expect(reloaded(pair, [newer, moved])).toBe(pair);
-    expect(reloaded(pair, [newer, unlinked])).toBe(pair);
-    // Chosen in the form while linked to nothing, then linked to another home elsewhere.
-    const chosen = { property: home, mortgage: { ...mortgage, linkedAccountId: null } };
-    expect(reloaded(chosen, [home, moved])).toBe(chosen);
-    // Linked elsewhere to the home the form chose: the same end, so its version is taken.
-    const same = { ...mortgage, updatedAt: at };
-    expect(reloaded(chosen, [home, same])).toEqual({ property: home, mortgage: same });
+    expect(reloaded(pair, [newer, moved])).toBeNull();
+    expect(reloaded(pair, [newer, unlinked])).toBeNull();
   });
 
-  it("never adds a second mortgage when one is on the home by now", () => {
+  it("never adds a row again: what changed may be that row, saved by an earlier try", () => {
     const alone = { property: home, mortgage: null };
-    const saved = [newer, mortgage];
-    expect(reloaded(alone, saved, { hasMortgage: true, owed: "200000" })).toBe(alone);
-    // Any other change is safe, and takes the versions.
-    expect(reloaded(alone, saved)).toEqual({
+    const adding = { hasMortgage: true, owed: "200000" };
+    expect(reloaded(alone, [newer, mortgage], adding)).toBeNull();
+    // Even with no mortgage read: the accounts may not have been read again.
+    expect(reloaded(alone, [newer], adding)).toBeNull();
+    const loan = { ...mortgage, linkedAccountId: null };
+    expect(reloaded({ property: null, mortgage: loan }, [loan], { value: "300000" })).toBeNull();
+    // A change to the saved home alone is safe, and takes the versions.
+    expect(reloaded(alone, [newer, mortgage])).toEqual({
       property: newer,
       mortgage: null,
       otherMortgages: [mortgage],
     });
   });
 
-  it("keeps a row that is no longer there, and a form of one row", () => {
-    expect(reloaded(pair, [])).toEqual(pair);
+  it("keeps the rows after any other failure, but never adds one once a save was refused", () => {
+    const alone = { property: home, mortgage: null };
+    const next = (refusedBefore: boolean, typed: Partial<HomeFormState>) =>
+      homePairToSave({
+        pair: alone,
+        accounts: [newer, mortgage],
+        current: { ...homeFormFromPair(alone), ...typed },
+        refused: false,
+        refusedBefore,
+      });
+    expect(next(false, { hasMortgage: true })).toBe(alone);
+    expect(next(true, { name: "Cottage" })).toBe(alone);
+    expect(next(true, { hasMortgage: true })).toBeNull();
+  });
+
+  it("never links a chosen mortgage over a change it has not shown", () => {
+    const loan = { ...mortgage, linkedAccountId: null };
+    expect(reloaded({ property: home, mortgage: loan }, [newer, loan])).toBeNull();
+  });
+
+  it("cannot save a row that is no longer there, and reads a form of one row", () => {
+    expect(reloaded(pair, [])).toBeNull();
+    expect(reloaded(pair, [newer])).toBeNull();
+    expect(reloaded(pair, [mortgage])).toBeNull();
     const alone = { property: null, mortgage: { ...mortgage, linkedAccountId: null } };
     const later = { ...alone.mortgage, updatedAt: "2026-12-05T10:00:00.000Z" };
     expect(reloaded(alone, [later])).toEqual({ property: null, mortgage: later });

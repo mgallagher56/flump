@@ -1,3 +1,4 @@
+import { ACCOUNT_FORM } from "@flump/copy/accountForms";
 import { fireEvent, within } from "@testing-library/react";
 import mockUser from "__mocks__/user";
 import { vi } from "vite-plus/test";
@@ -430,21 +431,56 @@ const refusedThenSaved = async (error: string, reloaded: Array<unknown>) => {
   mocks.fetcher.data = { success: false, error };
   mocks.mockUseLoaderData.mockReturnValue({ user: mockUser, accounts: reloaded });
   utils.rerender(<AddEditAccountsDialogBtn accountId="p1" isEditAccount />);
-  expect(utils.getByRole("alert").textContent).toBe(error);
+  const said = utils.getByRole("alert").textContent;
   await utils.user.click(utils.getByRole("button", { name: "Save" }));
-  expect(mocks.mockFetcherSubmit).toHaveBeenCalledTimes(2);
+  return { said, sent: mocks.mockFetcherSubmit.mock.calls.length };
 };
 
 describe("saving again after a refused save", () => {
   const LATER = "2026-12-05T10:00:00.000Z";
   test("changed somewhere else: the next save sends the version read again, and what was typed", async () => {
-    await refusedThenSaved(CONFLICT_MESSAGE, [
+    const outcome = await refusedThenSaved(CONFLICT_MESSAGE, [
       { ...home, balance: 315_000, updatedAt: LATER },
       mortgage,
     ]);
+    expect(outcome).toEqual({ said: CONFLICT_MESSAGE, sent: 2 });
     expect(payload().body).toEqual({
       property: { accountId: "p1", expectedUpdatedAt: LATER, fields: { name: "Cottage" } },
     });
+  });
+
+  test("a link moved elsewhere: says to open the form again, and never saves over it", async () => {
+    const outcome = await refusedThenSaved(CONFLICT_MESSAGE, [
+      { ...home, updatedAt: LATER },
+      { ...mortgage, linkedAccountId: "p2", updatedAt: LATER },
+    ]);
+    expect(outcome).toEqual({ said: ACCOUNT_FORM.homeConflict, sent: 1 });
+  });
+
+  test("adding a mortgage: never sent again after a refusal, as an earlier try may have saved it", async () => {
+    const utils = await openEdit("p1", [home]);
+    await utils.user.click(utils.getByRole("switch", { name: "There is a mortgage on it" }));
+    await utils.user.click(utils.getByRole("button", { name: "Save" }));
+    mocks.fetcher.data = { success: false, error: CONFLICT_MESSAGE };
+    // The accounts could not be read again, so the mortgage is not seen.
+    mocks.mockUseLoaderData.mockReturnValue({ user: mockUser, accounts: [home] });
+    utils.rerender(<AddEditAccountsDialogBtn accountId="p1" isEditAccount />);
+    expect(utils.getByRole("alert").textContent).toBe(ACCOUNT_FORM.homeConflict);
+    await utils.user.click(utils.getByRole("button", { name: "Save" }));
+    expect(mocks.mockFetcherSubmit).toHaveBeenCalledTimes(1);
+
+    // Without the mortgage the home can be saved. If that fails some other way, the mortgage still
+    // cannot be added from here.
+    await utils.user.type(utils.getByLabelText("Name"), " 2");
+    await utils.user.click(utils.getByRole("switch", { name: "There is a mortgage on it" }));
+    await utils.user.click(utils.getByRole("button", { name: "Save" }));
+    expect(mocks.mockFetcherSubmit).toHaveBeenCalledTimes(2);
+    mocks.fetcher.data = { success: false, error: "Flump could not be reached." };
+    utils.rerender(<AddEditAccountsDialogBtn accountId="p1" isEditAccount />);
+    await utils.user.click(utils.getByRole("switch", { name: "There is a mortgage on it" }));
+    expect(utils.getByRole("alert").textContent).toBe(ACCOUNT_FORM.homeConflict);
+    await utils.user.click(utils.getByRole("button", { name: "Save" }));
+    expect(mocks.mockFetcherSubmit).toHaveBeenCalledTimes(2);
   });
 
   test("any other failure: the same request again, so one that did save is replayed", async () => {

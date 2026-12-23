@@ -20,14 +20,14 @@ import {
   homePairChoices,
   homePairChoose,
   homePairFor,
-  homePairReloaded,
+  homePairToSave,
   newHomeForm,
   otherMortgagesNote,
   propertyPrefillFor,
 } from "@flump/finance-engine/account-form";
 import type { HomeFormState, HomePair, HomePairAccount } from "@flump/finance-engine/account-form";
 import * as Crypto from "expo-crypto";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AccessibilityInfo } from "react-native";
 import { useUkRules } from "../../country/ukRules";
 import { useAccountWrites } from "../../data/accountWrites";
@@ -69,6 +69,8 @@ interface Start {
   pair: HomePair;
   state: HomeFormState;
   openedRow: HomePairAccount | null;
+  /** A save was refused as changed somewhere else since the form opened. */
+  refusedBefore?: boolean;
 }
 
 /** What an unreadable figure says, by field: read when shown, as the words name the currency. */
@@ -151,6 +153,25 @@ export function useHomeForm({ mode, accounts, partnerMode, onSaved, onDeleted }:
 
   const pair = start.pair;
   const rows = useMemo(() => asPairAccounts(accounts), [accounts]);
+  const refusedBefore = start.refusedBefore === true;
+  // Null when no save from this form can be right, and it says to open it again.
+  const pairToSave = useMemo(
+    () => homePairToSave({ pair, accounts: rows, current: form, refused, refusedBefore }),
+    [refused, refusedBefore, pair, rows, form],
+  );
+  const cannotSave = pairToSave === null;
+  // Which of the two refusals holds follows the form: switching a new mortgage off can save again.
+  const refusal = cannotSave ? ACCOUNT_FORM.homeConflict : ACCOUNT_FORM.conflict;
+  // Read out a moment later, once the accounts read again have reached the form, so only the
+  // refusal that holds is heard, and only while it is the message shown.
+  const showsRefusal = alert === ACCOUNT_FORM.conflict;
+  useEffect(() => {
+    if (!showsRefusal) {
+      return undefined;
+    }
+    const timer = setTimeout(() => AccessibilityInfo.announceForAccessibility(refusal), 100);
+    return () => clearTimeout(timer);
+  }, [showsRefusal, refusal, alertCount]);
   const choices = useMemo(
     () => (start.openedRow ? homePairChoices(start.openedRow, rows) : undefined),
     [start.openedRow, rows],
@@ -233,28 +254,39 @@ export function useHomeForm({ mode, accounts, partnerMode, onSaved, onDeleted }:
       }
       const nextPair = homePairChoose(opened, rows, id);
       const state = homeFormFromPair(nextPair);
-      setStart({ pair: nextPair, state, openedRow: opened });
+      setStart((prev) => ({ ...prev, pair: nextPair, state }));
       setForm(state);
     },
     [start.openedRow, rows],
   );
 
+  /** Read out by the effect above, which knows whether another save can work. */
+  const showRefusal = useCallback(() => {
+    setAlertState(ACCOUNT_FORM.conflict);
+    setAlertCount((n) => n + 1);
+  }, []);
+
   const fail = useCallback(
     (result: Exclude<AccountWriteResult, { status: "saved" }>) => {
       if (result.status === "conflict") {
         setRefused(true);
-        setAlert(ACCOUNT_FORM.conflict);
+        showRefusal();
       } else if (result.status === "failed") {
         setAlert(saveFailedMessage(result.kind));
       } else {
         setAlert(saveFailedMessage("client"));
       }
     },
-    [setAlert],
+    [setAlert, showRefusal],
   );
 
   const save = useCallback(async () => {
     if (busy) {
+      return;
+    }
+    if (!pairToSave) {
+      // Shown and read out again, so a press is never met with silence.
+      showRefusal();
       return;
     }
     const current = form;
@@ -264,14 +296,13 @@ export function useHomeForm({ mode, accounts, partnerMode, onSaved, onDeleted }:
       return;
     }
     setAlert(null);
-    // Refused as changed somewhere else: the accounts were read again, so this save sends their
-    // versions. Only then, so a retry after a timeout is the same request, and replays.
-    const sent = refused ? homePairReloaded(pair, rows, current) : pair;
-    if (refused) {
-      setRefused(false);
-      setStart((prev) => ({ ...prev, pair: sent }));
-    }
-    const request = homeFormRequest({ pair: sent, opened: start.state, current });
+    setRefused(false);
+    setStart((prev) => ({
+      ...prev,
+      pair: pairToSave,
+      refusedBefore: prev.refusedBefore || refused,
+    }));
+    const request = homeFormRequest({ pair: pairToSave, opened: start.state, current });
     if (request.kind === "none") {
       onSaved();
       return;
@@ -294,8 +325,9 @@ export function useHomeForm({ mode, accounts, partnerMode, onSaved, onDeleted }:
     busy,
     form,
     pair,
+    pairToSave,
     refused,
-    rows,
+    showRefusal,
     unread,
     start.state,
     requestKey,
@@ -356,7 +388,11 @@ export function useHomeForm({ mode, accounts, partnerMode, onSaved, onDeleted }:
     (form.splitOwnership && form.mortgageOwnership === "joint") ||
     pair.property?.ownership === "joint" ||
     pair.mortgage?.ownership === "joint";
-  const shownAlert = alert === FIX_FIELDS && Object.keys(errors).length === 0 ? null : alert;
+  const shownAlert = showsRefusal
+    ? refusal
+    : alert === FIX_FIELDS && Object.keys(errors).length === 0
+      ? null
+      : alert;
 
   return {
     editing,

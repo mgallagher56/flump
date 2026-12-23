@@ -27,7 +27,7 @@ import {
   homePairChoices,
   homePairChoose,
   homePairFor,
-  homePairReloaded,
+  homePairToSave,
   isHomeFormAccountType,
   MORTGAGE_REPAYMENT_OPTIONS,
   mortgageLinkChoices,
@@ -126,6 +126,8 @@ const NO_PAIR: HomePair = { property: null, mortgage: null };
 interface HomeStart {
   pair: HomePair;
   state: HomeFormState;
+  /** A save was refused as changed somewhere else since the form opened. */
+  refusedBefore?: boolean;
   /** The saved row the form opened on (an edit, or the mortgage "Add an estimate" adds to). */
   openedRow: HomePairAccount | null;
 }
@@ -475,6 +477,19 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
     : formInput.type === HOME_FORM_TYPE;
   const homePair = homeStartState.pair;
 
+  // Null when no save from this form can be right, and it says to open it again.
+  const homeRefused = saveOutcome.error === CONFLICT_MESSAGE;
+  const nextHomePair = homeMode
+    ? homePairToSave({
+        pair: homePair,
+        accounts: savedRows(selectedAccount, accounts),
+        current: home,
+        refused: homeRefused,
+        refusedBefore: homeStartState.refusedBefore === true,
+      })
+    : homePair;
+  const saveErrorText = nextHomePair ? saveOutcome.error : ACCOUNT_FORM.homeConflict;
+
   const onSaveHome = () => {
     const problems = homeFormProblems(homePair, home);
     setHomeErrors(problems);
@@ -482,17 +497,16 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
       check();
       return;
     }
-    // Refused as changed somewhere else: the page has read the rows again, so this save sends
-    // their versions. Only then, so a retry after a timeout is the same request, and replays.
-    const pair =
-      saveOutcome.error === CONFLICT_MESSAGE
-        ? homePairReloaded(homePair, savedRows(selectedAccount, accounts), home)
-        : homePair;
-    if (pair !== homePair) {
-      setHomeStartState((prev) => ({ ...prev, pair }));
+    if (!nextHomePair) {
+      return;
     }
+    setHomeStartState((prev) => ({
+      ...prev,
+      pair: nextHomePair,
+      refusedBefore: prev.refusedBefore || homeRefused,
+    }));
     const request = homeFormRequest({
-      pair,
+      pair: nextHomePair,
       opened: homeStartState.state,
       current: home,
     });
@@ -718,7 +732,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
       id,
     );
     const state = homeFormFromPair(pair);
-    setHomeStartState({ pair, state, openedRow: opened });
+    setHomeStartState((prev) => ({ ...prev, pair, state }));
     setHome(state);
   };
 
@@ -802,7 +816,12 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
               <Button type="button" variant="ghost" onClick={handleDismiss}>
                 {ACCOUNT_FORM.cancel}
               </Button>
-              <Button pending={isConfirmDisabled} type="button" onClick={onSave}>
+              <Button
+                disabled={!nextHomePair}
+                pending={isConfirmDisabled}
+                type="button"
+                onClick={onSave}
+              >
                 {isEditAccount ? ACCOUNT_FORM.save : ACCOUNT_FORM.addTitle}
               </Button>
             </>
@@ -1272,9 +1291,9 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                 ) : null}
               </>
             )}
-            {saveOutcome.error ? (
+            {saveErrorText ? (
               <p role="alert" className={saveError()}>
-                {saveOutcome.error}
+                {saveErrorText}
               </p>
             ) : null}
           </form>
