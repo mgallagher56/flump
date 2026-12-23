@@ -1,4 +1,5 @@
 import { SITE_TAGLINE } from "@flump/copy/brand";
+import { useRef } from "react";
 import type { FC } from "react";
 import { Footer } from "../../components/Footer/Footer";
 import { Header } from "../../components/Header/Header";
@@ -15,6 +16,7 @@ import { HomeStopControl } from "../../components/HomeStopControl/HomeStopContro
 import { MarketingPageShell } from "../../components/MarketingPageShell/MarketingPageShell";
 import { PageMeta } from "../../components/PageMeta/PageMeta";
 import { mainContent, pairBands } from "./HomePage.styles";
+import { useMeasuredBands } from "./useMeasuredBands";
 
 /**
  * Marketing home, the new design language (ROLLOUT-PLAN slice M1, from prototype 11): the
@@ -40,31 +42,35 @@ import { mainContent, pairBands } from "./HomePage.styles";
  * six stops, then each band below), and the section control at the bottom left steps through
  * them. The header's "Reduce motion" stops the ambient motion (MK14).
  */
-export const HomePage: FC = () => (
-  <MarketingPageShell>
-    <PageMeta
-      title={SITE_TAGLINE}
-      description={`${SITE_TAGLINE}. Accounts, budget, income, savings, pension and debts in one place, under UK rules, from figures you type in.`}
-    />
+export const HomePage: FC = () => {
+  const mainRef = useRef<HTMLElement>(null);
+  useMeasuredBands(mainRef);
+  return (
+    <MarketingPageShell>
+      <PageMeta
+        title={SITE_TAGLINE}
+        description={`${SITE_TAGLINE}. Accounts, budget, income, savings, pension and debts in one place, under UK rules, from figures you type in.`}
+      />
 
-    <Header />
+      <Header />
 
-    <main className={mainContent()} id="main" tabIndex={-1}>
-      <HomeHero />
-      <HomeFeatures />
-      <HomeJourney />
-      <HomeRoughFigures />
-      <HomeMobileApp />
-      <HomeSecurity />
-      {/* Side by side on wide screens: two short lists that deal in, in order. */}
-      <div className={pairBands()}>
-        <HomeMoreDetail />
-        <HomeFAQ />
-      </div>
-      <HomeClose />
-    </main>
+      <main className={mainContent()} id="main" ref={mainRef} tabIndex={-1}>
+        <HomeHero />
+        <HomeFeatures />
+        <HomeJourney />
+        <HomeRoughFigures />
+        <HomeMobileApp />
+        <HomeSecurity />
+        {/* Side by side on wide screens: two short lists that deal in, in order. */}
+        <div className={pairBands()}>
+          <HomeMoreDetail />
+          <HomeFAQ />
+        </div>
+        <HomeClose />
+      </main>
 
-    <HomeStopControl />
-    <Footer />
-  </MarketingPageShell>
-);
+      <HomeStopControl />
+      <Footer />
+    </MarketingPageShell>
+  );
+};
