@@ -386,22 +386,23 @@ describe("BudgetContainer", () => {
 
   describe("the Help with living costs note", () => {
     const TITLE = "Help with living costs";
-    it("is the same for a budget with money left, a short one and none, above the debt line", () => {
-      const notes = [budgetWithRent(1200), budgetWithRent(4900), []].map((budgetEntries) => {
+    it("is the same for a budget with money left, a short one and none, above the debt line", async () => {
+      const notes: Array<{ outerHTML: string; next?: string | null; surplus?: string | null }> = [];
+      for (const budgetEntries of [budgetWithRent(1200), budgetWithRent(4900), []]) {
         mockLoaderData = {
           ...baseLoaderData,
           userProfile: { ...baseLoaderData.userProfile, monthlyTakeHome: null },
           budgetEntries,
         };
         const { unmount } = showBudget(["budget", "helpSignposts"]);
-        const note = screen.getByRole("region", { name: TITLE });
+        const note = await screen.findByRole("region", { name: TITLE });
         const surplus = document.querySelector('[data-figure="budget.surplus"]')?.textContent;
         // The debt line is the very next thing on the page, and keeps its own words.
         const next = note.nextElementSibling?.textContent;
         const { outerHTML } = note;
         unmount();
-        return { outerHTML, next, surplus };
-      });
+        notes.push({ outerHTML, next, surplus });
+      }
       expect(notes[0]?.surplus).toBe("£2,500");
       expect(notes[1]?.surplus).toMatch(/1,200/);
       expect(notes[2]?.surplus).toBeUndefined();
@@ -413,15 +414,19 @@ describe("BudgetContainer", () => {
       }
     });
 
-    it("stays while the budget is edited", () => {
+    it("stays while the budget is edited", async () => {
       mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
       showBudget(["budget", "helpSignposts"]);
       fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
-      expect(screen.getByRole("region", { name: TITLE })).toBeDefined();
+      expect(await screen.findByRole("region", { name: TITLE })).toBeDefined();
     });
 
-    it("is hidden while its area is off or unknown, and outside the UK", () => {
+    it("is hidden while its area is off or unknown, and outside the UK", async () => {
       mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
+      // Shown once first, so its file has arrived and only the area or the country can hide it.
+      const shown = showBudget(["budget", "helpSignposts"]);
+      await screen.findByRole("region", { name: TITLE });
+      shown.unmount();
       for (const [features, outsideUk] of [
         [["budget"], false],
         [null, false],

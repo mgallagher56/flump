@@ -42,7 +42,7 @@ import {
   useOptionalToast,
 } from "@repo/ui";
 import type { PageAction } from "@repo/ui";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { FC } from "react";
 import { useLoaderData, useRevalidator, useSearchParams } from "react-router";
 import { clearChildcareHandOver, peekChildcareHandOver } from "~/features/budget/childcareHandOver";
@@ -60,7 +60,6 @@ import type { ChildcareEntryDialogComponent } from "~/features/budget/components
 import { DatedBudgetLines } from "~/features/budget/components/DatedBudgetLines/DatedBudgetLines";
 import { GoingOutShareLabel } from "~/features/budget/components/GoingOutShareLabel/GoingOutShareLabel";
 import { goingOutShareWithAmount } from "~/features/budget/components/GoingOutShareLabel/GoingOutShareLabel.styles";
-import { LivingCostsHelp } from "~/features/budget/components/LivingCostsHelp/LivingCostsHelp";
 import { RunwayCalculator } from "~/features/budget/components/RunwayCalculator/RunwayCalculator";
 import { linkedSourceText, pageBudgetEntries } from "~/features/budget/linkedEntries";
 import type { LinkableAccount } from "~/features/budget/linkedEntries";
@@ -112,6 +111,17 @@ function writableEntryFields<T extends Partial<BudgetEntry>>(entry: T) {
   } = entry;
   return fields;
 }
+
+/* The note sits at the foot of the page behind an area that is off by default, so the page's first
+   load carries none of it (W1 G11). If its file can't be fetched, the page goes without the note. */
+const LivingCostsHelp = lazy(async () => {
+  try {
+    const module = await import("~/features/budget/components/LivingCostsHelp/LivingCostsHelp");
+    return { default: module.LivingCostsHelp };
+  } catch {
+    return { default: () => null };
+  }
+});
 
 /** A stable empty list, so a missing loader value never reads as new rows on every render. */
 const NO_ENTRIES: Array<BudgetEntry> = [];
@@ -878,7 +888,11 @@ const BudgetContainer: FC = () => {
           )}
 
           {/* The same note for every UK user, never triggered by their figures (advice policy R3, R4). */}
-          {showLivingCostsHelp ? <LivingCostsHelp /> : null}
+          {showLivingCostsHelp ? (
+            <Suspense fallback={null}>
+              <LivingCostsHelp />
+            </Suspense>
+          ) : null}
 
           {/* The same line for every user, never triggered by their figures (ruling 1, R3, R4).
               MoneyHelper is the UK's service, so it is left out elsewhere. */}
