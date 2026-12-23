@@ -102,7 +102,7 @@ export const FEATURE_NAME: Readonly<Record<FeatureKey, string>> = {
   receiptReading: "Fill in from a receipt",
   retirementLowerPay: "Lower pay before retirement",
   retirementMonthly: "Retirement figures by month",
-  splitCosts: "Split costs",
+  splitCosts: "Group expenses",
   taxPot: "Tax pot",
   yourYear: "Your year",
 };

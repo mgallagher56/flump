@@ -8,7 +8,7 @@ import { SplitPayment } from "../../entities/split-payment.entity";
 import { SplitPerson } from "../../entities/split-person.entity";
 
 /**
- * The person's Split costs groups as export notes: each group they are in and their own name there,
+ * The person's expense groups as export notes: each group they are in and their own name there,
  * then every cost they paid or have a part in, and every payment they made or got. The amounts are
  * in the group's currency. Other people's names are never written: a payment is "to" or "from"
  * someone else in the group. Costs that were deleted are marked, because the group can put them
@@ -38,7 +38,7 @@ export async function splitCostsNotes(
       order: { paidOn: "ASC", createdAt: "ASC", id: "ASC" },
     });
     notes.push(
-      `Split costs: you are "${me.name ?? ""}" in the group "${group.name}", which you have been in since ${getUkCalendarDate(me.joinedAt ?? me.createdAt)}.`,
+      `Group expenses: you are "${me.name ?? ""}" in the group "${group.name}", which you have been in since ${getUkCalendarDate(me.joinedAt ?? me.createdAt)}.`,
       ...costs.flatMap((cost) => {
         const part = partOf.get(cost.id);
         if (cost.paidById !== me.id && part === undefined) {
@@ -48,12 +48,12 @@ export async function splitCostsNotes(
           cost.originalAmount === null
             ? ""
             : ` (${cost.originalAmount.toFixed(2)} ${cost.originalCurrency})`;
-        return `Split costs, "${group.name}", ${cost.spentOn}: "${cost.what}", ${money(cost.amount)}${original}, paid by ${cost.paidById === me.id ? "you" : "someone else"}. Your part was ${money(part ?? 0)}.${cost.deletedAt === null ? "" : " This cost was deleted."}`;
+        return `Group expenses, "${group.name}", ${cost.spentOn}: "${cost.what}", ${money(cost.amount)}${original}, paid by ${cost.paidById === me.id ? "you" : "someone else"}. Your part was ${money(part ?? 0)}.${cost.deletedAt === null ? "" : " This cost was deleted."}`;
       }),
       ...payments.map((p) =>
         p.fromId === me.id
-          ? `Split costs, "${group.name}", ${p.paidOn}: you paid ${money(p.amount)} to someone else in the group.`
-          : `Split costs, "${group.name}", ${p.paidOn}: someone else in the group paid you ${money(p.amount)}.`,
+          ? `Group expenses, "${group.name}", ${p.paidOn}: you paid ${money(p.amount)} to someone else in the group.`
+          : `Group expenses, "${group.name}", ${p.paidOn}: someone else in the group paid you ${money(p.amount)}.`,
       ),
     );
   }

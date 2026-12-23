@@ -526,7 +526,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
        VALUES ($1, $2, '2026-11-20T10:00:00Z')`,
       [userId, createHash("sha256").update(randomBytes(32)).digest("hex")],
     );
-    // Split costs: in a group with someone added by name, who paid for a dinner they shared.
+    // Group expenses: in a group with someone added by name, who paid for a dinner they shared.
     const [group] = await m.query(
       `INSERT INTO split_groups (id, name, currency)
        VALUES (gen_random_uuid(), $1, 'GBP') RETURNING id`,
@@ -732,7 +732,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(await ds.query(`SELECT payer_user_id FROM plus_invitations`)).toEqual([
       { payer_user_id: USER_B },
     ]);
-    // Split costs: nobody else in A's group has an account, so all of it went. B's is untouched.
+    // Group expenses: nobody else in A's group has an account, so all of it went. B's is untouched.
     expect(await ds.query(`SELECT name FROM split_groups`)).toEqual([{ name: "B trip" }]);
     expect(await ds.query(`SELECT what FROM split_costs`)).toEqual([{ what: "B dinner" }]);
   });
@@ -1557,12 +1557,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       "Flump Plus for two: your open link for a second person stops working on 2026-11-20.",
     );
     expect(JSON.stringify(doc)).not.toMatch(/payer_for_A|second_of_A/);
-    // Split costs: the person's own name, costs and part, and never the name of anyone else there.
+    // Group expenses: the person's own name, costs and part, and never the name of anyone else there.
     expect(doc.notes).toContain(
-      'Split costs: you are "ANick" in the group "A trip", which you have been in since 2026-11-04.',
+      'Group expenses: you are "ANick" in the group "A trip", which you have been in since 2026-11-04.',
     );
     expect(doc.notes).toContain(
-      'Split costs, "A trip", 2026-11-05: "A dinner", 30.00 GBP, paid by someone else. Your part was 15.00 GBP.',
+      'Group expenses, "A trip", 2026-11-05: "A dinner", 30.00 GBP, paid by someone else. Your part was 15.00 GBP.',
     );
     expect(text).not.toContain("AFriend");
     expect(text).not.toContain("B trip");

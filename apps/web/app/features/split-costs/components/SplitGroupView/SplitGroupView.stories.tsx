@@ -5,7 +5,7 @@ import { IDLE, LISBON, LISBON_ACTIVITY, TODAY } from "../../splitCosts.fixtures"
 import { SplitGroupView } from "./SplitGroupView";
 
 const meta: Meta<typeof SplitGroupView> = {
-  title: "3. Patterns/Split costs/SplitGroupView",
+  title: "3. Patterns/Group expenses/SplitGroupView",
   component: SplitGroupView,
   tags: ["visual"],
   args: {

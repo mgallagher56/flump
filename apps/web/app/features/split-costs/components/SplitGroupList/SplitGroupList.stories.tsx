@@ -14,7 +14,7 @@ const summary = {
 };
 
 const meta: Meta<typeof SplitGroupList> = {
-  title: "3. Patterns/Split costs/SplitGroupList",
+  title: "3. Patterns/Group expenses/SplitGroupList",
   component: SplitGroupList,
   tags: ["visual"],
   args: {

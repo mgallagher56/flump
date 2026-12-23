@@ -24,7 +24,7 @@ import { forgetSplitCosts } from "../privacy/split-costs-leave";
 import { splitCostsNotes } from "../privacy/split-costs-notes";
 import { SplitCostsService } from "./split-costs.service";
 
-// Split costs against real Postgres. Same throwaway-database rules as
+// Group expenses against real Postgres. Same throwaway-database rules as
 // migrations.integration.spec.ts (this suite DROPs the public schema):
 //   TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5432/flump_test \
 //     bunx vp test run src/modules/split-costs
@@ -111,7 +111,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("split costs (real Po
     const { link } = await service.turnOnLink(SAM, groupId);
     return must(link, "link").token;
   };
-  /** A guest looks at the group while Split costs is open to these people. */
+  /** A guest looks at the group while Group expenses is open to these people. */
   const look = (token: string, openTo = [SAM, PRIYA]) =>
     service.openLink(token, async (userId) => openTo.includes(userId));
   /** Open, once the database has been asked, as it is when the server has not looked lately. */
@@ -786,12 +786,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("split costs (real Po
     );
     const notes = await splitCostsNotes(ds.manager, SAM);
     expect(notes).toEqual([
-      `Split costs: you are "Sam" in the group "Lisbon", which you have been in since 2027-01-05.`,
-      `Split costs, "Lisbon", 2026-12-18: "Flat", 30.00 GBP, paid by you. Your part was 15.00 GBP.`,
-      `Split costs, "Lisbon", 2026-12-19: "Tapas", 50.00 GBP (58.00 EUR), paid by someone else. Your part was 25.00 GBP.`,
-      `Split costs, "Lisbon", 2026-12-20: "Mistake", 4.00 GBP, paid by you. Your part was 4.00 GBP. This cost was deleted.`,
-      `Split costs, "Lisbon", 2026-12-21: someone else in the group paid you 3.00 GBP.`,
-      `Split costs, "Lisbon", 2026-12-22: you paid 2.00 GBP to someone else in the group.`,
+      `Group expenses: you are "Sam" in the group "Lisbon", which you have been in since 2027-01-05.`,
+      `Group expenses, "Lisbon", 2026-12-18: "Flat", 30.00 GBP, paid by you. Your part was 15.00 GBP.`,
+      `Group expenses, "Lisbon", 2026-12-19: "Tapas", 50.00 GBP (58.00 EUR), paid by someone else. Your part was 25.00 GBP.`,
+      `Group expenses, "Lisbon", 2026-12-20: "Mistake", 4.00 GBP, paid by you. Your part was 4.00 GBP. This cost was deleted.`,
+      `Group expenses, "Lisbon", 2026-12-21: someone else in the group paid you 3.00 GBP.`,
+      `Group expenses, "Lisbon", 2026-12-22: you paid 2.00 GBP to someone else in the group.`,
     ]);
     expect(await splitCostsNotes(ds.manager, STRANGER)).toEqual([]);
   });

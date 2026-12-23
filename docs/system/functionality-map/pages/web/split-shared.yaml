@@ -1,14 +1,14 @@
 id: split-shared
 app: web
 route: /split
-title: Shared Split costs group
+title: Shared expense group
 auth: public
 purpose: |-
-  See a Split costs group from its share link, with or without an account.
+  See an expense group from its share link, with or without an account.
   The link's secret waits in a cookie, never in the address.
   Choosing a name shows where that person stands.
   Everything here is read only.
-  Joining as the chosen name is offered only when Split costs is open to the reader.
+  Joining as the chosen name is offered only when Group expenses is open to the reader.
   A link that was turned off is a 404 that says how to get a new one.
 route_file: apps/web/app/routes/split._index.tsx
 
