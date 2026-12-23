@@ -478,7 +478,7 @@ describe("McpService dev token wiring", () => {
       // by its error code only.
       const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
       try {
-        await expect(options.oauth?.verifyAccessToken("a.b.c")).rejects.toThrow(
+        await expect(options.oauth?.identifyAccessToken("a.b.c")).rejects.toThrow(
           "This sign-in has expired or is not valid. Connect again.",
         );
         expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([

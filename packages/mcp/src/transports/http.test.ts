@@ -8,6 +8,7 @@ import { McpRateLimiter } from "../auth/rate-limiter.js";
 import type { RateLimitResult } from "../auth/rate-limiter.js";
 import {
   AuthenticationError,
+  AuthorizationError,
   ConnectionNotApprovedError,
   hashPatToken,
   TokenVerifier,
@@ -182,9 +183,11 @@ describe("HttpMcpHandler hardening", () => {
 
   it("non-auth errors return a generic 400 with no err.message", async () => {
     const h = new HttpMcpHandler({ dataProvider: noDataProvider });
-    vi.spyOn(TokenVerifier.prototype, "verifyAuthorizationHeader").mockImplementation(async () => {
-      throw new Error("internal db password=hunter2");
-    });
+    vi.spyOn(TokenVerifier.prototype, "identifyAuthorizationHeader").mockImplementation(
+      async () => {
+        throw new Error("internal db password=hunter2");
+      },
+    );
     const res = await h.handleWebRequest(webReq(`Bearer ${PAT}`));
     expect(res.status).toBe(400);
     expect(await res.text()).not.toContain("hunter2");
@@ -219,10 +222,12 @@ describe("HttpMcpHandler hardening", () => {
     });
     // Every verification waits until the whole burst is in flight, the case a check-then-record
     // limiter got wrong.
-    vi.spyOn(TokenVerifier.prototype, "verifyAuthorizationHeader").mockImplementation(async () => {
-      await gate;
-      throw new AuthenticationError("bad token");
-    });
+    vi.spyOn(TokenVerifier.prototype, "identifyAuthorizationHeader").mockImplementation(
+      async () => {
+        await gate;
+        throw new AuthenticationError("bad token");
+      },
+    );
     const burst = Array.from({ length: 20 }, () =>
       h.handleWebRequest(webReq(`Bearer ${PAT}`, "8.8.8.8")),
     );
@@ -243,9 +248,11 @@ describe("HttpMcpHandler hardening", () => {
       failedAuthLimiter: limiter,
     });
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    vi.spyOn(TokenVerifier.prototype, "verifyAuthorizationHeader").mockImplementation(async () => {
-      throw new Error("db down");
-    });
+    vi.spyOn(TokenVerifier.prototype, "identifyAuthorizationHeader").mockImplementation(
+      async () => {
+        throw new Error("db down");
+      },
+    );
     for (let i = 0; i < 3; i++) {
       expect((await h.handleWebRequest(webReq(`Bearer ${PAT}`, "9.9.9.9"))).status).toBe(400);
     }
@@ -256,9 +263,11 @@ describe("HttpMcpHandler hardening", () => {
     const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const logger = { warn: vi.fn(), error: vi.fn() };
     const h = new HttpMcpHandler({ dataProvider: noDataProvider, logger });
-    vi.spyOn(TokenVerifier.prototype, "verifyAuthorizationHeader").mockImplementation(async () => {
-      throw new Error(`db down for ${PAT}`);
-    });
+    vi.spyOn(TokenVerifier.prototype, "identifyAuthorizationHeader").mockImplementation(
+      async () => {
+        throw new Error(`db down for ${PAT}`);
+      },
+    );
     expect((await h.handleWebRequest(webReq(`Bearer ${PAT}`))).status).toBe(400);
     expect(consoleSpy).not.toHaveBeenCalled();
     consoleSpy.mockRestore();
@@ -273,17 +282,11 @@ describe("HttpMcpHandler hardening", () => {
       dataProvider: noDataProvider,
       devToken: "dev-secret",
       failedAuthLimiter: limiter,
-      rateLimiter: stubRateLimiter(async () => ({
-        allowed: false,
-        limit: 60,
-        remaining: 0,
-        resetSeconds: 1,
-        message: "x",
-      })),
     });
     await limiter.attempt("7.7.7.7"); // a failed guess: counted, never given back
     const res = await handler.handleWebRequest(webReq("Bearer dev-secret", "7.7.7.7"));
-    expect(res.status).toBe(429);
+    // Accepted: what answers is the transport, about the missing Accept header.
+    expect(res.status).toBe(406);
     await limiter.attempt("7.7.7.7");
     expect((await limiter.attempt("7.7.7.7")).blocked).toBe(false);
   });
@@ -294,20 +297,12 @@ describe("HttpMcpHandler hardening", () => {
       dataProvider: noDataProvider,
       devToken: "dev-secret",
       failedAuthLimiter: limiter,
-      rateLimiter: stubRateLimiter(async () => ({
-        allowed: false,
-        limit: 60,
-        remaining: 0,
-        resetSeconds: 1,
-        message: "x",
-      })),
     });
     await limiter.attempt("7.7.7.8"); // a failed guess: counted, never given back
-    const res: any = { status: () => res, setHeader: () => res, json: () => res };
-    await handler.handleExpressRequest(
+    const outcome = await handler.authenticateExpress(
       nodeReq({ ip: "7.7.7.8", headers: { authorization: "Bearer dev-secret" } }),
-      res,
     );
+    expect(outcome.ok).toBe(true);
     await limiter.attempt("7.7.7.8");
     expect((await limiter.attempt("7.7.7.8")).blocked).toBe(false);
   });
@@ -1077,7 +1072,7 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
       oauth: {
         resource: "https://mcp.example.test/mcp",
         issuer: "https://auth.example.test",
-        verifyAccessToken: async () => {
+        identifyAccessToken: async () => {
           throw new Error("not called");
         },
       },
@@ -1148,7 +1143,6 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
       "payload_too_large",
     );
 
-    const { AuthorizationError } = await import("../auth/token-verifier.js");
     const plusLimiter = spyLimiter();
     const plusRes = await new HttpMcpHandler({
       dataProvider: dp,
@@ -1192,6 +1186,18 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
     }).handleWebRequest(post());
     expect(beforeVerify.forgive).toHaveBeenCalledTimes(1);
 
+    // The rate limiter fails before the caller is accepted: the attempt is given back once.
+    const atLimiter = spyLimiter();
+    await new HttpMcpHandler({
+      dataProvider: dp,
+      logger: quietLogger(),
+      failedAuthLimiter: atLimiter.limiter,
+      rateLimiter: throwingRateLimiter(),
+      tokenStore: { findTokenByHash: async () => tokenRecord() },
+    }).handleWebRequest(post());
+    expect(atLimiter.forgive).toHaveBeenCalledTimes(1);
+    expect(atLimiter.recordSuccess).not.toHaveBeenCalled();
+
     // Verified, then a later step fails: the attempt was already given back by recordSuccess,
     // so forgiving it again would erase one of the IP's real failures.
     const afterVerify = spyLimiter();
@@ -1199,7 +1205,9 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
       dataProvider: dp,
       logger: quietLogger(),
       failedAuthLimiter: afterVerify.limiter,
-      rateLimiter: throwingRateLimiter(),
+      dataAccessFor: async () => {
+        throw new Error("settings broke");
+      },
       tokenStore: { findTokenByHash: async () => tokenRecord() },
     }).handleWebRequest(post());
     expect(res.status).toBe(400);
@@ -1319,7 +1327,7 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
       });
     });
 
-    it("forgives the attempt when the verifier fails for another reason, but not after a verified token", async () => {
+    it("gives the attempt back exactly once when a check fails for another reason", async () => {
       const dp = noDataProvider;
       const beforeVerify = spyLimiter();
       const failed = await new HttpMcpHandler({
@@ -1339,16 +1347,17 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
       });
       expect(beforeVerify.forgive).toHaveBeenCalledTimes(1);
 
-      const afterVerify = spyLimiter();
+      const atLimiter = spyLimiter();
       const later = await new HttpMcpHandler({
         dataProvider: dp,
         logger: quietLogger(),
-        failedAuthLimiter: afterVerify.limiter,
+        failedAuthLimiter: atLimiter.limiter,
         rateLimiter: throwingRateLimiter(),
         tokenStore: { findTokenByHash: async () => tokenRecord() },
       }).authenticateExpress(req());
       expect(later).toMatchObject({ ok: false, status: 400 });
-      expect(afterVerify.forgive).not.toHaveBeenCalled();
+      expect(atLimiter.forgive).toHaveBeenCalledTimes(1);
+      expect(atLimiter.recordSuccess).not.toHaveBeenCalled();
     });
 
     it("answers a generic 400 when the request fails after authentication", async () => {
@@ -1454,6 +1463,25 @@ describe("express: the client name reaches the audit sink", () => {
 const oauthReq = (authorization?: string) =>
   nodeReq({ ip: "6.6.6.6", headers: authorization ? { authorization } : {} });
 
+/** One call with the given header on the web path: its status and Retry-After. */
+const callWeb = (handler: HttpMcpHandler, authorization: string) =>
+  handler
+    .handleWebRequest(
+      new Request("http://localhost/mcp", {
+        method: "POST",
+        headers: { authorization, "x-forwarded-for": "6.6.6.6" },
+        body: "{}",
+      }),
+    )
+    .then((res) => ({ status: res.status, retryAfter: res.headers.get("retry-after") }));
+/** The same on the Express path. */
+const callExpress = async (handler: HttpMcpHandler, authorization: string) => {
+  const outcome = await handler.authenticateExpress(oauthReq(authorization));
+  return outcome.ok
+    ? { status: 200, retryAfter: null }
+    : { status: outcome.status, retryAfter: outcome.headers?.["Retry-After"] ?? null };
+};
+
 describe("HttpMcpHandler with OAuth", () => {
   const METADATA = "https://mcp.example.test/.well-known/oauth-protected-resource/mcp";
   const goodJwt = ["h", "p", "s"].map((p) => Buffer.from(p).toString("base64url")).join(".");
@@ -1462,7 +1490,11 @@ describe("HttpMcpHandler with OAuth", () => {
   // verifier's job; Semgrep node_timing_attack reads any token comparison).
   const goodJwts = new Set([goodJwt]);
   const pendingJwts = new Set([pendingJwt]);
-  const oauthHandler = (overrides: Partial<HttpTransportOptions> = {}) => {
+  const oauthHandler = (
+    overrides: Partial<HttpTransportOptions> = {},
+    refusal: Error = new ConnectionNotApprovedError("Open Flump and approve this connection."),
+  ) => {
+    const resolved = vi.fn();
     const recordRequest = vi.fn().mockResolvedValue(undefined);
     const checkLimit = vi.fn(async () => ({
       allowed: true,
@@ -1481,20 +1513,26 @@ describe("HttpMcpHandler with OAuth", () => {
       oauth: {
         resource: "https://mcp.example.test/mcp",
         issuer: "https://auth.example.test",
-        verifyAccessToken: async (token: string) => {
-          if (pendingJwts.has(token)) {
-            throw new ConnectionNotApprovedError("Open Flump and approve this connection.");
-          }
-          if (!goodJwts.has(token)) {
+        identifyAccessToken: async (token: string) => {
+          if (!pendingJwts.has(token) && !goodJwts.has(token)) {
             throw new AuthenticationError("expired", { genuine: token.startsWith("aGV4") });
           }
-          return { userId: "user-o", connectionId: "conn-9", allowProposals: false };
+          return {
+            limitKey: "sign-in-9",
+            resolve: async () => {
+              resolved();
+              if (pendingJwts.has(token)) {
+                throw refusal;
+              }
+              return { userId: "user-o", connectionId: "conn-9", allowProposals: false };
+            },
+          };
         },
         recordRequest,
       },
       ...overrides,
     });
-    return { handler, recordRequest, checkLimit, forgive };
+    return { handler, recordRequest, checkLimit, forgive, resolved };
   };
   const req = oauthReq;
 
@@ -1522,7 +1560,7 @@ describe("HttpMcpHandler with OAuth", () => {
     expect(outcome).toMatchObject({ headers: { "WWW-Authenticate": 'Bearer realm="flump-mcp"' } });
   });
 
-  it("limits and counts an OAuth caller by its connection", async () => {
+  it("limits an OAuth caller by its sign-in and counts it by its connection", async () => {
     const { handler, recordRequest, checkLimit } = oauthHandler();
     const outcome = await handler.authenticateExpress(req(`Bearer ${goodJwt}`), {
       jsonrpc: "2.0",
@@ -1532,7 +1570,7 @@ describe("HttpMcpHandler with OAuth", () => {
       ok: true,
       token: { userId: "user-o", connectionId: "conn-9", type: "oauth" },
     });
-    expect(checkLimit).toHaveBeenCalledWith("conn:conn-9");
+    expect(checkLimit).toHaveBeenCalledWith("conn:sign-in-9");
     expect(recordRequest).toHaveBeenCalledWith("conn-9", 1);
   });
 
@@ -1588,6 +1626,28 @@ describe("HttpMcpHandler with OAuth", () => {
     });
   });
 
+  // The fault fixed on 23 Dec 2026: a caller refused after sign-in (waiting for approval,
+  // disconnected, too many connections, terms) was never counted, so it could call without limit.
+  it.each([
+    ["waiting for approval", new ConnectionNotApprovedError("Approve it."), 403],
+    ["over the connection cap", new AuthorizationError("too_many_connections", "Too many."), 403],
+    ["disconnected", new AuthenticationError("Disconnected.", { genuine: true }), 401],
+  ])("limits a connection that is %s before looking it up, on both paths", async (_, no, code) => {
+    for (const call of [callWeb, callExpress]) {
+      const rateLimiter = new McpRateLimiter(2, 100);
+      const { handler, recordRequest, forgive, resolved } = oauthHandler({ rateLimiter }, no);
+      expect((await call(handler, `Bearer ${pendingJwt}`)).status).toBe(code);
+      expect((await call(handler, `Bearer ${pendingJwt}`)).status).toBe(code);
+      const limited = await call(handler, `Bearer ${pendingJwt}`);
+      expect(limited.status).toBe(429);
+      expect(Number(limited.retryAfter)).toBeGreaterThan(0);
+      // The refused third call cost no lookup, and none of the three counts as a guess.
+      expect(resolved).toHaveBeenCalledTimes(2);
+      expect(forgive).toHaveBeenCalledTimes(3);
+      expect(recordRequest).not.toHaveBeenCalled();
+    }
+  });
+
   it("gives a null id when the body is a batch or unreadable", async () => {
     const { handler } = oauthHandler();
     const outcome = await handler.authenticateExpress(req(`Bearer ${pendingJwt}`), [
@@ -1597,19 +1657,19 @@ describe("HttpMcpHandler with OAuth", () => {
   });
 
   it("refuses an OAuth token for a PAT-only caller without asking the adapter", async () => {
-    const verifyAccessToken = vi.fn();
+    const identifyAccessToken = vi.fn();
     const { handler, recordRequest } = oauthHandler({
       oauth: {
         resource: "https://mcp.example.test/mcp",
         issuer: "https://auth.example.test",
-        verifyAccessToken,
+        identifyAccessToken,
       },
     });
     const outcome = await handler.authenticateExpress(req(`Bearer ${goodJwt}`), undefined, {
       patOnly: true,
     });
     expect(outcome).toMatchObject({ ok: false, status: 401 });
-    expect(verifyAccessToken).not.toHaveBeenCalled();
+    expect(identifyAccessToken).not.toHaveBeenCalled();
     expect(recordRequest).not.toHaveBeenCalled();
   });
 });

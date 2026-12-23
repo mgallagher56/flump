@@ -209,6 +209,27 @@ describe.skipIf(dbMode === "skip")("authz: mcp-connections and MCP OAuth (real P
     });
   });
 
+  it("limits a waiting connection's calls, and nobody else's", async () => {
+    const waiting = `Bearer ${await oauthToken(USER_A)}`;
+    const statuses: Array<number> = [];
+    for (let i = 0; i < 61; i++) {
+      statuses.push((await mcp(waiting)).status);
+    }
+    // 60 a minute, as for an approved connection; then the limit answers before any lookup.
+    expect(statuses.slice(0, 60).every((status) => status === 403)).toBe(true);
+    const limited = await mcp(waiting);
+    expect([statuses[60], limited.status]).toEqual([429, 429]);
+    expect(limited.body).toMatchObject({ error: "rate_limit_exceeded" });
+    expect(Number(limited.headers["retry-after"])).toBeGreaterThan(0);
+    // Another app of the same person, even under one sign-in id, has its own limit.
+    const otherApp = await oauthToken(USER_A, { client_id: "client_other_app" });
+    expect((await mcp(`Bearer ${otherApp}`)).body).toMatchObject({
+      error: { data: { code: "connection_not_approved" } },
+    });
+    // Same address, another person: their own limit, and no failed attempts held against them.
+    expect((await mcp(`Bearer ${await oauthToken(USER_B)}`)).status).toBe(403);
+  });
+
   it("refuses approval while the person shares nothing, leaving it waiting", async () => {
     const row = await connectA();
     await h.dataSource.getRepository(AiDataAccess).delete({ userId: USER_A });

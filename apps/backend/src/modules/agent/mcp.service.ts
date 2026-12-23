@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { AI_DATA_SETS } from "@flump/api-contract";
 import type { ContextPackResponse, McpInputResponse } from "@flump/api-contract";
 import { buildFlumpAiContextPack, formatAiContextPackMarkdown } from "@flump/finance-engine";
@@ -149,8 +150,15 @@ export class McpService {
       oauth: {
         resource: config.resource,
         issuer: config.issuer,
-        verifyAccessToken: async (token: string) =>
-          connections.resolve(await verifier.verify(token)),
+        // Limited per authorization (one sign-in from one app), which the signed token names, so
+        // the limit applies before the connection is looked up, made or refused.
+        identifyAccessToken: async (token: string) => {
+          const claims = await verifier.verify(token);
+          const limitKey = createHash("sha256")
+            .update(JSON.stringify([claims.userId, claims.clientId, claims.sessionKey]))
+            .digest("hex");
+          return { limitKey, resolve: () => connections.resolve(claims) };
+        },
         recordRequest: (connectionId: string, toolCalls: number) =>
           connections.recordRequest(connectionId, toolCalls),
       },
