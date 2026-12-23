@@ -305,6 +305,7 @@ function toWirePlan(plan: RetirementSavedPlanInput | null): WirePlan | null {
     realRentGrowthRate: plan.realRentGrowthRate ?? 0,
     excludedAccountIds: [...(plan.excludedAccountIds ?? [])],
     spendingSteps: [...(plan.spendingSteps ?? [])],
+    finalSalaryPensions: [...(plan.finalSalaryPensions ?? [])],
   };
 }
 

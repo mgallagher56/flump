@@ -147,6 +147,38 @@ describe("RetirementPlanForm", () => {
     ]);
   });
 
+  it("final salary pensions: hidden while off, then added, checked, removed and saved", async () => {
+    const off = renderForm();
+    const { unmount } = await render(off.ui());
+    expect(screen.queryByTestId("retirement-plan-form-final-salary")).toBeNull();
+    await unmount();
+
+    const { onSave, ui } = renderForm(retirementPlanFormStates.finalSalary);
+    await render(ui());
+    const user = userEvent.setup();
+    await user.press(formId("add-final-salary"));
+    expect(screen.queryByTestId("retirement-plan-form-add-final-salary")).toBeNull();
+    await fireEvent.changeText(formId("final-salary-3-amount"), "5000");
+    await fireEvent.changeText(formId("final-salary-3-age"), "65");
+    await user.press(formId("save"));
+    expect(formId("alert")).toHaveTextContent(
+      "Pension 3: choose whether it goes up with prices once it is paid.",
+    );
+    const third = within(formId("final-salary-3"));
+    expect(third.getByText("Pension 3")).toBeTruthy();
+    expect(third.getByText("Choose whether it goes up with prices once it is paid.")).toBeTruthy();
+    expect(onSave).not.toHaveBeenCalled();
+    await user.press(formId("final-salary-3-once-paid-level"));
+    // Salary pays into one pension, so this takes it off the first.
+    await user.press(formId("final-salary-3-from-pay"));
+    await user.press(screen.getByRole("button", { name: "Remove pension 2" }));
+    await user.press(formId("save"));
+    expect(onSave.mock.calls[0]?.[0].finalSalaryPensions).toEqual([
+      { fromAge: 67, yearlyAmount: 10_000, risesWithPrices: true, paidFromSalary: false },
+      { fromAge: 65, yearlyAmount: 5000, risesWithPrices: false, paidFromSalary: true },
+    ]);
+  });
+
   it("submits the engine body with rates divided by 100 and negative inflation allowed", async () => {
     const { onSave, ui } = renderForm();
     await render(ui());

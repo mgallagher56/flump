@@ -87,6 +87,17 @@ export const retirementPlanFormStates = {
       ],
     },
   }),
+  /** One pension salary pays into, and one that stays the same (`retirementFinalSalary`). */
+  finalSalary: state({
+    offersFinalSalary: true,
+    savedPlan: {
+      ...SAVED_PLAN,
+      finalSalaryPensions: [
+        { fromAge: 67, yearlyAmount: 10_000, risesWithPrices: true, paidFromSalary: true },
+        { fromAge: 60, yearlyAmount: 2400, risesWithPrices: false, paidFromSalary: false },
+      ],
+    },
+  }),
   emptyBudgetAndAccounts: state({
     savedPlan: { ...SAVED_PLAN, target: { kind: "budget", lineSettings: [] } },
     accounts: [],

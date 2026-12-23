@@ -84,8 +84,8 @@ function shownChange(value: FieldValue): string | null {
     : null;
 }
 
-/** One spending change of the retirement plan: "£20,000 from age 75"; null when it is not one. */
-function shownSpendingStep(value: FieldValue): string | null {
+/** A yearly amount of the retirement plan with its age: "£20,000 from age 75"; null when not one. */
+function shownAmountFromAge(value: FieldValue): string | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return null;
   }
@@ -95,6 +95,18 @@ function shownSpendingStep(value: FieldValue): string | null {
   return typeof age === "number" && typeof yearly === "number"
     ? `${formatCurrency(yearly, undefined, { fractionDigits: 0 })} ${PLAN_DETAILS.spendingFromAge.toLowerCase()} ${age}`
     : null;
+}
+
+/** A final salary pension with what sets it apart: "£10,000 from age 65 (goes up with prices)". */
+function shownFinalSalary(value: FieldValue): string | null {
+  const amount = shownAmountFromAge(value);
+  if (amount === null || typeof value !== "object" || value === null) {
+    return null;
+  }
+  const pension = new Map<string, FieldValue>(Object.entries(value));
+  const words = PLAN_DETAILS.finalSalaryShown;
+  const paidIn = pension.get("paidFromSalary") === true ? `, ${words.fromPay}` : "";
+  return `${amount} (${pension.get("risesWithPrices") === true ? words.rises : words.level}${paidIn})`;
 }
 
 /** `Array.isArray` reads a read-only list as one of anything; this keeps what it holds. */
@@ -119,7 +131,10 @@ function shownSet(field: string, value: FieldValue): string | null {
       return shownList(value, shownChange);
     }
     if (field === "spendingSteps") {
-      return shownList(value, shownSpendingStep);
+      return shownList(value, shownAmountFromAge);
+    }
+    if (field === "finalSalaryPensions") {
+      return shownList(value, shownFinalSalary);
     }
     return null;
   }

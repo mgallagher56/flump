@@ -34,6 +34,7 @@ const PLAN_FIELDS = [
   "realRentGrowthRate",
   "excludedAccountIds",
   "spendingSteps",
+  "finalSalaryPensions",
 ] as const satisfies ReadonlyArray<keyof UpsertRetirementPlanRequest & keyof RetirementPlan>;
 
 export type PlanFields = Pick<RetirementPlan, (typeof PLAN_FIELDS)[number]>;
@@ -53,6 +54,7 @@ export const defaultPlanFields = (): PlanFields => ({
   realRentGrowthRate: 0,
   excludedAccountIds: [],
   spendingSteps: [],
+  finalSalaryPensions: [],
 });
 
 /** True when the ages are in the order the form asks (the money lasts past retirement). */

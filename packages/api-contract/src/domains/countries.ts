@@ -24,8 +24,8 @@ export type CountryCode = z.infer<typeof CountryCode>;
  *   (it fills in Self Assessment expenses), taxPot (it rests on the Self Assessment bill),
  *   helpSignposts (GOV.UK links), overpayBesidePension (UK pension tax relief), allowances (UK tax
  *   allowances), and
- *   retirementMonthly, retirementLowerPay, retirementSpendingByAge and retirementLifetimeIsa
- *   (parts of retirement).
+ *   retirementMonthly, retirementLowerPay, retirementSpendingByAge, retirementLifetimeIsa and
+ *   retirementFinalSalary (parts of retirement).
  * - Closed until someone decides to open it: ask. Its prompts and word list fit every country, but
  *   three things must be done first: the paid `eval:ask` re-run on them, a solicitor view that
  *   covers the country, and a DPIA that does (docs/legal/dpia-ask.md rests on UK GDPR).
@@ -52,6 +52,7 @@ export const UK_ONLY_FEATURES: ReadonlyArray<FeatureKey> = [
   "retirementLowerPay",
   "retirementSpendingByAge",
   "retirementLifetimeIsa",
+  "retirementFinalSalary",
 ];
 
 /** Whether an area can be on for a person in `country` (an unknown country counts as the UK). */

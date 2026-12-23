@@ -243,6 +243,7 @@ export const retirementPlanFixture = {
   realRentGrowthRate: 0,
   excludedAccountIds: [],
   spendingSteps: [],
+  finalSalaryPensions: [],
   createdAt: "2026-11-16T10:00:00.000Z",
   updatedAt: "2026-11-16T10:00:00.000Z",
 };
@@ -267,6 +268,7 @@ export const retirementPlanUnsavedFixture = {
   realRentGrowthRate: 0,
   excludedAccountIds: [],
   spendingSteps: [],
+  finalSalaryPensions: [],
   createdAt: null,
   updatedAt: null,
 };

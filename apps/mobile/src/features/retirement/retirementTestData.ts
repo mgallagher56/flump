@@ -47,6 +47,7 @@ export function retirementPlanDto(
     realRentGrowthRate: 0,
     excludedAccountIds: [],
     spendingSteps: [],
+    finalSalaryPensions: [],
     createdAt: saved ? iso : null,
     updatedAt: saved ? iso : null,
     ...fields,

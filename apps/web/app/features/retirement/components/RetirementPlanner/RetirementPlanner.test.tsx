@@ -381,6 +381,89 @@ describe("RetirementPlanner", () => {
     });
   });
 
+  describe("final salary pensions", () => {
+    // Aged 60 and retired, no State Pension: £10,000 a year is under the personal allowance.
+    const args: BuildRetirementPlanInputArgs = {
+      ...planArgs,
+      plan: {
+        ...plan,
+        statePensionAge: null,
+        finalSalaryPensions: [
+          { fromAge: 60, yearlyAmount: 10_000, risesWithPrices: true, paidFromSalary: true },
+        ],
+      },
+      accounts: [{ id: "isa", name: "Stocks ISA", type: "ISA", balance: 0 }],
+    };
+    const ON: Array<FeatureKey> = ["retirement", "retirementFinalSalary"];
+    const renderForm = (features: Array<FeatureKey> | null, onSavePlan = vi.fn()) => {
+      render(
+        <MemoryRouter>
+          <RolloutFeaturesContext.Provider value={features}>
+            <RetirementPlanner planArgs={args} accountDetails={[]} onSavePlan={onSavePlan} />
+          </RolloutFeaturesContext.Provider>
+        </MemoryRouter>,
+      );
+      const toggle = screen.getByRole("button", { name: DETAILS });
+      if (toggle.getAttribute("aria-expanded") === "false") {
+        fireEvent.click(toggle);
+      }
+      return { onSavePlan, save: () => fireEvent.click(screen.getByText(PLAN_DETAILS.save)) };
+    };
+
+    it("counts nothing, shows nothing and saves nothing of them while the area is off", () => {
+      for (const features of [["retirement"] satisfies Array<FeatureKey>, null]) {
+        const { onSavePlan, save } = renderForm(features);
+        expect(within(hero()).queryByText("~£10,000")).toBeNull();
+        expect(screen.queryByText(PLAN_DETAILS.finalSalary)).toBeNull();
+        save();
+        expect(onSavePlan.mock.calls[0]?.[0].finalSalaryPensions).toBeUndefined();
+        cleanup();
+      }
+    });
+
+    it("counts one and says so, on the page and in the what-if", () => {
+      renderForm(ON);
+      const line = "A pension of £10,000 a year before tax is counted from age 60.";
+      expect(within(hero()).getByText("~£10,000")).toBeTruthy();
+      expect(screen.getByText(line)).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: ZONE_SHOW }));
+      expect(screen.getAllByText(line)).toHaveLength(2);
+    });
+
+    it("adds, checks, removes and saves them", async () => {
+      const { onSavePlan, save } = renderForm(ON);
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: PLAN_DETAILS.addFinalSalary }));
+      const second = within(screen.getByRole("group", { name: "Pension 2" }));
+      expect(document.activeElement).toBe(second.getByLabelText(PLAN_DETAILS.finalSalaryAmount));
+      await user.type(second.getByLabelText(PLAN_DETAILS.finalSalaryAmount), "2400");
+      await user.type(second.getByLabelText(PLAN_DETAILS.finalSalaryFromAge), "65");
+      save();
+      expect(
+        screen.getByText("Pension 2: choose whether it goes up with prices once it is paid."),
+      ).toBeTruthy();
+      expect(second.getByRole("alert").textContent).toBe(
+        "Choose whether it goes up with prices once it is paid.",
+      );
+      expect(document.activeElement).toBe(
+        second.getByRole("radio", { name: PLAN_DETAILS.finalSalaryRises }),
+      );
+      expect(onSavePlan).not.toHaveBeenCalled();
+      await user.click(second.getByRole("radio", { name: PLAN_DETAILS.finalSalaryLevel }));
+      await user.click(second.getByRole("checkbox", { name: PLAN_DETAILS.finalSalaryFromPay }));
+      const first = within(screen.getByRole("group", { name: "Pension 1" }));
+      expect(first.getByRole("checkbox")).toHaveProperty("checked", false);
+      await user.click(screen.getByRole("button", { name: "Remove pension 1" }));
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: PLAN_DETAILS.addFinalSalary }),
+      );
+      save();
+      expect(onSavePlan.mock.calls[0]?.[0].finalSalaryPensions).toEqual([
+        { fromAge: 65, yearlyAmount: 2400, risesWithPrices: false, paidFromSalary: true },
+      ]);
+    });
+  });
+
   describe("lower pay before retirement", () => {
     // Aged 55 to 65 with nothing saved: £320 a month on £48,000, £192 a month on £28,800.
     const working: BuildRetirementPlanInputArgs = {

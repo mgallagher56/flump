@@ -78,6 +78,7 @@ const CLOSED_HERE: ReadonlyArray<string> = [
   "plus",
   "plusForTwo",
   "receiptReading",
+  "retirementFinalSalary",
   "retirementLifetimeIsa",
   "retirementLowerPay",
   "retirementMonthly",

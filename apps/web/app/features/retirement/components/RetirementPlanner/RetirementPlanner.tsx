@@ -17,7 +17,9 @@ import {
   parseRetirementWhole,
   PLAN_TO_AGE_LABEL,
   RETIREMENT_GROWTH_CASES,
+  RETIREMENT_FINAL_SALARY_MAX,
   RETIREMENT_SPENDING_STEPS_MAX,
+  retirementFinalSalaryName,
   retirementFormMessage,
   retirementPlanFormSeed,
   retirementPlanSaveBody,
@@ -27,6 +29,8 @@ import {
   selectRetirementScenario,
   UNTIL_AGE_PREFIX,
   untilAgeText,
+  withFinalSalaryAdded,
+  withFinalSalaryChanged,
   withSpendingStepAdded,
 } from "@flump/finance-engine/retirement";
 import type {
@@ -35,6 +39,7 @@ import type {
   RetirementCaseRow,
   RetirementPeriod,
   RetirementFormRowError,
+  RetirementFinalSalaryForm,
   RetirementSpendingStepForm,
   RetirementStatePensionField,
   RetirementStripCard,
@@ -337,9 +342,48 @@ const typedFigure = (id: string, value: number | null): number | null => {
     : value;
 };
 
+const ROW_LIST_IDS = {
+  spendingSteps: "retirement-spending-step",
+  finalSalaryPensions: "retirement-final-salary",
+} as const;
+const ROW_FIELD_IDS = {
+  fromAge: "age",
+  yearlyAmount: "amount",
+  // The first of the two answers.
+  risesWithPrices: "once-paid-rises",
+} as const;
+const rowFieldId = (
+  list: RetirementFormRowError["list"],
+  key: number,
+  field: RetirementFormRowError["field"],
+) => `${ROW_LIST_IDS[list]}-${key}-${ROW_FIELD_IDS[field]}`;
+
+/** What is wrong with a field of one list, when the last save was refused for it. */
+const rowErrorOf =
+  (rowError: RetirementFormRowError | null, list: RetirementFormRowError["list"]) =>
+  (key: number, field: RetirementFormRowError["field"]) =>
+    rowError?.list === list && rowError.key === key && rowError.field === field
+      ? rowError.error
+      : undefined;
+
+/**
+ * Moves focus to a control once it is on the page: a new row's first field, or the add button after
+ * a row is taken out, so focus never falls to the page (as the Budget dates dialog does).
+ */
+const useFocusNext = (rows: ReadonlyArray<object>) => {
+  const next = useRef<string | null>(null);
+  useEffect(() => {
+    if (next.current) {
+      document.getElementById(next.current)?.focus();
+      next.current = null;
+    }
+  }, [rows]);
+  return (id: string) => {
+    next.current = id;
+  };
+};
+
 const ADD_SPENDING_STEP_ID = "retirement-add-spending-step";
-const spendingFieldId = (key: number, field: RetirementFormRowError["field"]) =>
-  `retirement-spending-step-${key}-${field === "fromAge" ? "age" : "amount"}`;
 
 /** "Spending that changes with age" in the plan details: up to three ages, each with an amount. */
 const SpendingSteps: FC<{
@@ -350,24 +394,15 @@ const SpendingSteps: FC<{
   rowError: RetirementFormRowError | null;
   onChange: (steps: Array<RetirementSpendingStepForm>) => void;
 }> = ({ steps, fromBudget, rowError, onChange }) => {
-  const errorOf = (key: number, field: RetirementFormRowError["field"]) =>
-    rowError?.key === key && rowError.field === field ? rowError.error : undefined;
-  // The control to focus once it is on the page: a new change's age, or "Add a change" after one is
-  // taken out, so focus never falls to the page (as the Budget dates dialog does).
-  const focusNext = useRef<string | null>(null);
-  useEffect(() => {
-    if (focusNext.current) {
-      document.getElementById(focusNext.current)?.focus();
-      focusNext.current = null;
-    }
-  }, [steps]);
+  const errorOf = rowErrorOf(rowError, "spendingSteps");
+  const focusNext = useFocusNext(steps);
   const add = () => {
     const next = withSpendingStepAdded(steps);
-    focusNext.current = spendingFieldId(next.at(-1)?.key ?? 0, "fromAge");
+    focusNext(rowFieldId("spendingSteps", next.at(-1)?.key ?? 0, "fromAge"));
     onChange(next);
   };
   const remove = (key: number) => {
-    focusNext.current = ADD_SPENDING_STEP_ID;
+    focusNext(ADD_SPENDING_STEP_ID);
     onChange(steps.filter((step) => step.key !== key));
   };
   const edit = (key: number, change: Partial<RetirementSpendingStepForm>) =>
@@ -383,7 +418,7 @@ const SpendingSteps: FC<{
         <fieldset key={step.key} className={spendingStep()}>
           <legend className={spendingStepName()}>{retirementSpendingStepName(index)}</legend>
           <FormField
-            id={spendingFieldId(step.key, "fromAge")}
+            id={rowFieldId("spendingSteps", step.key, "fromAge")}
             label={PLAN_DETAILS.spendingFromAge}
             error={errorOf(step.key, "fromAge")}
           >
@@ -396,7 +431,7 @@ const SpendingSteps: FC<{
             )}
           </FormField>
           <FormField
-            id={spendingFieldId(step.key, "yearlyAmount")}
+            id={rowFieldId("spendingSteps", step.key, "yearlyAmount")}
             label={PLAN_DETAILS.spendingYearly}
             error={errorOf(step.key, "yearlyAmount")}
           >
@@ -437,6 +472,127 @@ const SpendingSteps: FC<{
   );
 };
 
+const ADD_FINAL_SALARY_ID = "retirement-add-final-salary";
+
+/** "Final salary or career average pensions" in the plan details: up to three. */
+const FinalSalaryPensions: FC<{
+  pensions: ReadonlyArray<RetirementFinalSalaryForm>;
+  /** The pension the last save was refused for. */
+  rowError: RetirementFormRowError | null;
+  onChange: (pensions: Array<RetirementFinalSalaryForm>) => void;
+}> = ({ pensions, rowError, onChange }) => {
+  const errorOf = rowErrorOf(rowError, "finalSalaryPensions");
+  const focusNext = useFocusNext(pensions);
+  const add = () => {
+    const next = withFinalSalaryAdded(pensions);
+    focusNext(rowFieldId("finalSalaryPensions", next.at(-1)?.key ?? 0, "yearlyAmount"));
+    onChange(next);
+  };
+  const remove = (key: number) => {
+    focusNext(ADD_FINAL_SALARY_ID);
+    onChange(pensions.filter((pension) => pension.key !== key));
+  };
+  const edit = (key: number, change: Partial<RetirementFinalSalaryForm>) =>
+    onChange(withFinalSalaryChanged(pensions, key, change));
+  return (
+    <fieldset className={fieldsetGroup()}>
+      <legend className={fieldLabel()}>{PLAN_DETAILS.finalSalary}</legend>
+      <p className={mutedNote()}>{PLAN_DETAILS.finalSalaryHelper}</p>
+      {pensions.map((pension, index) => {
+        const name = retirementFinalSalaryName(index);
+        return (
+          <fieldset key={pension.key} className={spendingStep()}>
+            <legend className={spendingStepName()}>{name}</legend>
+            <FormField
+              id={rowFieldId("finalSalaryPensions", pension.key, "yearlyAmount")}
+              error={errorOf(pension.key, "yearlyAmount")}
+              label={PLAN_DETAILS.finalSalaryAmount}
+              hint={PLAN_DETAILS.finalSalaryAmountHelper}
+            >
+              {(field) => (
+                <CurrencyInput
+                  {...controlProps(field)}
+                  min={0}
+                  value={parseRetirementAmount(pension.yearlyAmount)}
+                  {...bindNumber((yearlyAmount) => edit(pension.key, { yearlyAmount }))}
+                />
+              )}
+            </FormField>
+            <FormField
+              id={rowFieldId("finalSalaryPensions", pension.key, "fromAge")}
+              label={PLAN_DETAILS.finalSalaryFromAge}
+              error={errorOf(pension.key, "fromAge")}
+              hint={PLAN_DETAILS.finalSalaryFromAgeHelper}
+            >
+              {(field) => (
+                <WholeNumberInput
+                  {...controlProps(field)}
+                  value={parseRetirementWhole(pension.fromAge)}
+                  {...bindNumber((fromAge) => edit(pension.key, { fromAge }))}
+                />
+              )}
+            </FormField>
+            <FormField
+              id={`${ROW_LIST_IDS.finalSalaryPensions}-${pension.key}-once-paid`}
+              label={PLAN_DETAILS.finalSalaryOncePaid}
+              hint={PLAN_DETAILS.finalSalaryOncePaidHelper}
+              error={errorOf(pension.key, "risesWithPrices")}
+            >
+              {(field) => (
+                <SegmentedControl
+                  id={field.id}
+                  hideLegend
+                  legend={PLAN_DETAILS.finalSalaryOncePaid}
+                  aria-describedby={field.describedBy}
+                  options={[
+                    { value: "rises", label: PLAN_DETAILS.finalSalaryRises },
+                    { value: "level", label: PLAN_DETAILS.finalSalaryLevel },
+                  ]}
+                  value={
+                    pension.risesWithPrices === null
+                      ? null
+                      : pension.risesWithPrices
+                        ? "rises"
+                        : "level"
+                  }
+                  onValueChange={(next) => edit(pension.key, { risesWithPrices: next === "rises" })}
+                />
+              )}
+            </FormField>
+            <Checkbox
+              label={PLAN_DETAILS.finalSalaryFromPay}
+              checked={pension.paidFromSalary}
+              onChange={(e) => edit(pension.key, { paidFromSalary: e.target.checked })}
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className={groupAction()}
+              aria-label={`${PLAN_DETAILS.removeSpendingStep} ${name.toLowerCase()}`}
+              onClick={() => remove(pension.key)}
+            >
+              {PLAN_DETAILS.removeSpendingStep}
+            </Button>
+          </fieldset>
+        );
+      })}
+      {pensions.length < RETIREMENT_FINAL_SALARY_MAX && (
+        <Button
+          id={ADD_FINAL_SALARY_ID}
+          type="button"
+          size="sm"
+          variant="secondary"
+          className={groupAction()}
+          onClick={add}
+        >
+          {PLAN_DETAILS.addFinalSalary}
+        </Button>
+      )}
+    </fieldset>
+  );
+};
+
 export const RetirementPlanner: FC<RetirementPlannerProps> = ({
   planArgs: savedArgs,
   accountDetails,
@@ -459,13 +615,15 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
   const features = useRolloutFeatures();
   const offersSpendingSteps = features?.includes("retirementSpendingByAge") === true;
   const countsLifetimeIsaBonus = features?.includes("retirementLifetimeIsa") === true;
+  const offersFinalSalary = features?.includes("retirementFinalSalary") === true;
   const planArgs = useMemo(
     () => ({
       ...savedArgs,
       countSpendingSteps: offersSpendingSteps,
       countLifetimeIsaBonus: countsLifetimeIsaBonus,
+      countFinalSalary: offersFinalSalary,
     }),
-    [savedArgs, offersSpendingSteps, countsLifetimeIsaBonus],
+    [savedArgs, offersSpendingSteps, countsLifetimeIsaBonus, offersFinalSalary],
   );
   // A view only: nothing saves it, and each visit starts with the yearly figures.
   const offersMonths = features?.includes("retirementMonthly") === true;
@@ -520,6 +678,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
   const [inflationInput, setInflationInput] = useState(seed.inflation);
   const [excluded, setExcluded] = useState<Set<string>>(() => new Set(seed.excludedAccountIds));
   const [spendingSteps, setSpendingSteps] = useState(seed.spendingSteps);
+  const [finalSalaryPensions, setFinalSalaryPensions] = useState(seed.finalSalaryPensions);
   const [formError, setFormError] = useState<string | null>(null);
   const [rowError, setRowError] = useState<RetirementFormRowError | null>(null);
   const [dirtyAfterSave, setDirtyAfterSave] = useState(false);
@@ -559,15 +718,18 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
         inflation: inflationInput,
         excludedAccountIds: [...excluded],
         spendingSteps,
+        finalSalaryPensions,
       },
       page.budgetLines.map(({ line }) => line),
       offersSpendingSteps,
+      offersFinalSalary,
     );
     setRowError("row" in result ? (result.row ?? null) : null);
     if ("error" in result) {
       if (result.row) {
         // Save is far below the change at fault, so the person is taken to it.
-        document.getElementById(spendingFieldId(result.row.key, result.row.field))?.focus();
+        const { list, key, field } = result.row;
+        document.getElementById(rowFieldId(list, key, field))?.focus();
       }
       return setFormError(result.error);
     }
@@ -659,6 +821,13 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                 {page.lifetimeIsaLine}
               </p>
             )}
+
+            {/* Two pensions alike give the same line twice, so its place is in the key. */}
+            {page.finalSalaryLines.map((line, index) => (
+              <p key={`${index}-${line}`} className={mutedNote()}>
+                {line}
+              </p>
+            ))}
 
             {page.spendingLines.map((line) => (
               <p key={line} className={mutedNote()}>
@@ -861,6 +1030,18 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                 </div>
               </div>
 
+              {offersFinalSalary && (
+                <FinalSalaryPensions
+                  pensions={finalSalaryPensions}
+                  rowError={rowError}
+                  onChange={(pensions) => {
+                    clearRowError();
+                    setFinalSalaryPensions(pensions);
+                    setDirtyAfterSave(true);
+                  }}
+                />
+              )}
+
               <div className={fieldGroup()}>
                 <span className={fieldLabel()}>{PLAN_DETAILS.growth}</span>
                 <div className={fieldGrid()}>
@@ -923,6 +1104,9 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                       />
                     ))}
                   </div>
+                )}
+                {page.finalSalaryAccountNote && (
+                  <p className={mutedNote()}>{page.finalSalaryAccountNote}</p>
                 )}
                 {page.lifetimeIsaAccountNote && (
                   <p className={mutedNote()}>{page.lifetimeIsaAccountNote}</p>
@@ -1111,8 +1295,13 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                       }
                     />
 
-                    {view.spendingLines.length > 0 && (
+                    {view.finalSalaryLines.length + view.spendingLines.length > 0 && (
                       <div className={fieldGroup()}>
+                        {view.finalSalaryLines.map((line, index) => (
+                          <p key={`${index}-${line}`} className={mutedNote()}>
+                            {line}
+                          </p>
+                        ))}
                         {view.spendingLines.map((line) => (
                           <p key={line} className={mutedNote()}>
                             {line}
@@ -1162,7 +1351,11 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                         {line}
                       </p>
                     ))}
-                    {[...drawer.pensionAccessNotes, ...drawer.lifetimeIsaNotes].map((line) => (
+                    {[
+                      ...drawer.pensionAccessNotes,
+                      ...drawer.finalSalaryNotes,
+                      ...drawer.lifetimeIsaNotes,
+                    ].map((line) => (
                       <p key={line} className={mutedNote()}>
                         {line}
                       </p>
@@ -1176,7 +1369,9 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                         </Link>
                       </p>
                     )}
-                    {!workplace && workplaceSalaryNotSet ? <WorkplaceSalaryNotSet /> : null}
+                    {!workplace && !page.salaryPaysFinalSalary && workplaceSalaryNotSet ? (
+                      <WorkplaceSalaryNotSet />
+                    ) : null}
                     {drawer.wholeYearNote && <p className={mutedNote()}>{drawer.wholeYearNote}</p>}
                     <CaseTable rows={drawer.caseRows} incomeHeading={drawer.caseIncomeHeading} />
                     <YearScheduleTable rows={drawer.yearRows} taxed={drawer.taxed} />

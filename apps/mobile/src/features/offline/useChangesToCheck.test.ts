@@ -154,6 +154,14 @@ describe("pay, profile, retirement plan and work log fields (11 December 2026)",
       "£20,000 from age 75",
     );
     expect(shownValue("spendingSteps", [])).toBe(OFFLINE_EDITS.none);
+    expect(
+      shownValue("finalSalaryPensions", [
+        { fromAge: 65, yearlyAmount: 10_000, risesWithPrices: true, paidFromSalary: true },
+        { fromAge: 66, yearlyAmount: 2000, risesWithPrices: false, paidFromSalary: false },
+      ]),
+    ).toBe(
+      "£10,000 from age 65 (goes up with prices, paid into from salary), £2,000 from age 66 (stays the same)",
+    );
     expect(shownValue("somethingNew", { a: 1 })).toBe(OFFLINE_EDITS.otherValue);
     expect(shownValue("hourlyRate", 80)).toBe("£80.00");
     expect(shownValue("payDayAmount", 520)).toBe("£520.00");

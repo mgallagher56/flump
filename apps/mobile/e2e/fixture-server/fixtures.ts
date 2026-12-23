@@ -1247,6 +1247,7 @@ export function cannedRetirementPlan(
       realRentGrowthRate: 0,
       excludedAccountIds: [],
       spendingSteps: [],
+      finalSalaryPensions: [],
       createdAt: saved ? at : null,
       updatedAt: saved ? at : null,
       ...fields,

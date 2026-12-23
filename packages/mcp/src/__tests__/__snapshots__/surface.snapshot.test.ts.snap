@@ -4802,6 +4802,41 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                 },
               ],
             },
+            "finalSalaryPensions": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "countedFromAge": {
+                    "type": "number",
+                  },
+                  "firstYearGbp": {
+                    "type": "number",
+                  },
+                  "fromAge": {
+                    "type": "number",
+                  },
+                  "insidePlan": {
+                    "type": "boolean",
+                  },
+                  "risesWithPrices": {
+                    "type": "boolean",
+                  },
+                  "yearlyAmountGbp": {
+                    "type": "number",
+                  },
+                },
+                "required": [
+                  "fromAge",
+                  "yearlyAmountGbp",
+                  "risesWithPrices",
+                  "insidePlan",
+                  "countedFromAge",
+                  "firstYearGbp",
+                ],
+                "type": "object",
+              },
+              "type": "array",
+            },
             "housingAverageAnnualGbp": {
               "type": [
                 "number",
@@ -5167,6 +5202,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
             "incomeFromPensionAccessAgeGbp",
             "incomeFromPensionAccessAgeAfterTaxGbp",
             "lifetimeIsa",
+            "finalSalaryPensions",
             "taxFreeLumpSumGbp",
             "projectedPotAtRetirementGbp",
             "targetYearlyIncomeGbp",

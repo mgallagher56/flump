@@ -121,6 +121,7 @@ const FORM: RetirementPlanForm = {
   inflation: "2.75",
   excludedAccountIds: ["isa"],
   spendingSteps: [],
+  finalSalaryPensions: [],
 };
 
 /** The first check a form fails, or null when it would save. */
@@ -1061,6 +1062,7 @@ describe("your plan details", () => {
       inflation: "2.5",
       excludedAccountIds: ["isa"],
       spendingSteps: [],
+      finalSalaryPensions: [],
     });
     expect(retirementPlanFormSeed(PLAN)).toMatchObject({
       targetMode: "typed",
@@ -1082,6 +1084,7 @@ describe("your plan details", () => {
       inflation: "2",
       excludedAccountIds: [],
       spendingSteps: [],
+      finalSalaryPensions: [],
     });
   });
 

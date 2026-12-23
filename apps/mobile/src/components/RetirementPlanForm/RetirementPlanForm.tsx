@@ -1,10 +1,14 @@
 import { PLAN_DETAILS } from "@flump/copy/retirement";
 import {
+  RETIREMENT_FINAL_SALARY_MAX,
   RETIREMENT_SPENDING_STEPS_MAX,
+  retirementFinalSalaryName,
   retirementFormMessage,
   retirementPlanFormSeed,
   retirementPlanSaveBody,
   retirementSpendingStepName,
+  withFinalSalaryAdded,
+  withFinalSalaryChanged,
   withSpendingStepAdded,
 } from "@flump/finance-engine/retirement";
 import type {
@@ -14,6 +18,7 @@ import type {
   RetirementPlanSaveBody,
   RetirementSavedPlanInput,
   RetirementFormRowError,
+  RetirementFinalSalaryForm,
   RetirementSpendingStepForm,
   RetirementStatePensionField,
   RetirementTargetMode,
@@ -46,7 +51,16 @@ const ROW_CHECK_FIELDS: ReadonlySet<keyof PlanFormValues> = new Set([
   "retirementAge",
   "planToAge",
   "spendingSteps",
+  "finalSalaryPensions",
 ]);
+
+const NO_NOTES: ReadonlyArray<string> = [];
+
+/** What a final salary pension does once it is paid: nothing is chosen for the person. */
+const ONCE_PAID_OPTIONS = [
+  { value: "rises", label: PLAN_DETAILS.finalSalaryRises },
+  { value: "level", label: PLAN_DETAILS.finalSalaryLevel },
+] as const;
 
 export interface RetirementPlanFormProps {
   /** The saved plan that seeds every field when the form mounts (or restarts after a 412). */
@@ -54,7 +68,7 @@ export interface RetirementPlanFormProps {
   /** Every pension, investment and savings account that can count towards retirement. */
   accounts: ReadonlyArray<RetirementAccountRow>;
   /** Said under the accounts, when one is a Lifetime ISA. */
-  accountsNote?: string | null;
+  accountsNotes?: ReadonlyArray<string>;
   /** Non-housing spending lines at the person's share, with their share text. */
   budgetLines: ReadonlyArray<RetirementBudgetLineRow>;
   /** A save is running: Save plan says "Saving..." and announces busy. */
@@ -70,6 +84,8 @@ export interface RetirementPlanFormProps {
   savesLater?: boolean;
   /** Offers "Spending that changes with age" (`retirementSpendingByAge`). Defaults to off. */
   offersSpendingSteps?: boolean;
+  /** Offers "Final salary or career average pensions" (`retirementFinalSalary`). Defaults to off. */
+  offersFinalSalary?: boolean;
   /** Called with the engine's validated save body when all four checks pass. */
   onSave: (body: RetirementPlanSaveBody) => void | Promise<void>;
   /**
@@ -92,13 +108,14 @@ export interface RetirementPlanFormProps {
 export function RetirementPlanForm({
   savedPlan,
   accounts,
-  accountsNote,
+  accountsNotes = NO_NOTES,
   budgetLines,
   saving = false,
   saveError = null,
   saveSuccess = null,
   savesLater = false,
   offersSpendingSteps = false,
+  offersFinalSalary = false,
   onSave,
   headed = true,
   focusField = null,
@@ -175,6 +192,7 @@ export function RetirementPlanForm({
       form,
       budgetLines.map(({ line }) => line),
       offersSpendingSteps,
+      offersFinalSalary,
     );
     if (!result.ok) {
       const row = result.row;
@@ -197,6 +215,10 @@ export function RetirementPlanForm({
     }
   };
 
+  const errorIn = (list: RetirementFormRowError["list"], key: number) => {
+    const wrong = rowError?.list === list && rowError.key === key ? rowError : null;
+    return (field: RetirementFormRowError["field"]) => (wrong?.field === field ? wrong : null);
+  };
   const setSteps = (steps: Array<RetirementSpendingStepForm>) =>
     updateField("spendingSteps", steps);
   const stepsTitle = useRef<TextRef>(null);
@@ -211,6 +233,20 @@ export function RetirementPlanForm({
   };
   const editStep = (key: number, change: Partial<RetirementSpendingStepForm>) =>
     setSteps(form.spendingSteps.map((step) => (step.key === key ? { ...step, ...change } : step)));
+
+  const setPensions = (pensions: Array<RetirementFinalSalaryForm>) =>
+    updateField("finalSalaryPensions", pensions);
+  const pensionsTitle = useRef<TextRef>(null);
+  const setPensionsFromGoneButton = (pensions: Array<RetirementFinalSalaryForm>) => {
+    setPensions(pensions);
+    focusScreenReader(pensionsTitle.current);
+  };
+  const addPension = () => {
+    const next = withFinalSalaryAdded(form.finalSalaryPensions);
+    (next.length < RETIREMENT_FINAL_SALARY_MAX ? setPensions : setPensionsFromGoneButton)(next);
+  };
+  const editPension = (key: number, change: Partial<RetirementFinalSalaryForm>) =>
+    setPensions(withFinalSalaryChanged(form.finalSalaryPensions, key, change));
 
   const excluded = new Set(form.excludedAccountIds);
   const message = retirementFormMessage({ formError, saveError, saveSuccess, dirtyAfterSave });
@@ -369,9 +405,9 @@ export function RetirementPlanForm({
           </Text>
           {form.spendingSteps.map((step, index) => {
             const name = retirementSpendingStepName(index);
-            const wrong = rowError?.key === step.key ? rowError : null;
-            const wrongAge = wrong?.field === "fromAge" ? wrong : null;
-            const wrongAmount = wrong?.field === "yearlyAmount" ? wrong : null;
+            const wrong = errorIn("spendingSteps", step.key);
+            const wrongAge = wrong("fromAge");
+            const wrongAmount = wrong("yearlyAmount");
             const id = `${testID}-spending-step-${index + 1}`;
             return (
               <View key={step.key} style={styles.spendingStep} testID={id}>
@@ -463,6 +499,112 @@ export function RetirementPlanForm({
         />
       </FormField>
 
+      {offersFinalSalary ? (
+        <View style={styles.group} testID={`${testID}-final-salary`}>
+          <Text ref={pensionsTitle} textStyle="label.md">
+            {PLAN_DETAILS.finalSalary}
+          </Text>
+          <Text textStyle="body.sm" color="secondary">
+            {PLAN_DETAILS.finalSalaryHelper}
+          </Text>
+          {form.finalSalaryPensions.map((pension, index) => {
+            const name = retirementFinalSalaryName(index);
+            const wrong = errorIn("finalSalaryPensions", pension.key);
+            const wrongAge = wrong("fromAge");
+            const wrongAmount = wrong("yearlyAmount");
+            const wrongChoice = wrong("risesWithPrices");
+            const id = `${testID}-final-salary-${index + 1}`;
+            return (
+              <View key={pension.key} style={styles.spendingStep} testID={id}>
+                <Text textStyle="label.md">{name}</Text>
+                <FormField
+                  label={PLAN_DETAILS.finalSalaryAmount}
+                  hint={PLAN_DETAILS.finalSalaryAmountHelper}
+                  error={wrongAmount?.error}
+                >
+                  <CurrencyInput
+                    value={parseMoneyInput(pension.yearlyAmount)}
+                    onValueChange={(value, text) =>
+                      editPension(pension.key, {
+                        yearlyAmount: value === null ? text : String(value),
+                      })
+                    }
+                    accessibilityLabel={`${name}, ${PLAN_DETAILS.finalSalaryAmount}`}
+                    focusRequest={wrongAmount?.attempt}
+                    testID={`${id}-amount`}
+                  />
+                </FormField>
+                <FormField
+                  label={PLAN_DETAILS.finalSalaryFromAge}
+                  hint={PLAN_DETAILS.finalSalaryFromAgeHelper}
+                  error={wrongAge?.error}
+                >
+                  <WholeNumberInput
+                    value={parseWholeNumberInput(pension.fromAge)}
+                    onValueChange={(value, text) =>
+                      editPension(pension.key, { fromAge: value === null ? text : String(value) })
+                    }
+                    accessibilityLabel={`${name}, ${PLAN_DETAILS.finalSalaryFromAge}`}
+                    focusRequest={wrongAge?.attempt}
+                    testID={`${id}-age`}
+                  />
+                </FormField>
+                <OptionList
+                  label={PLAN_DETAILS.finalSalaryOncePaid}
+                  hint={PLAN_DETAILS.finalSalaryOncePaidHelper}
+                  options={ONCE_PAID_OPTIONS}
+                  value={
+                    pension.risesWithPrices === null
+                      ? null
+                      : pension.risesWithPrices
+                        ? "rises"
+                        : "level"
+                  }
+                  onChange={(next) =>
+                    editPension(pension.key, { risesWithPrices: next === "rises" })
+                  }
+                  testID={`${id}-once-paid`}
+                />
+                {wrongChoice ? (
+                  <Text textStyle="body.sm" color="danger" accessibilityLiveRegion="polite">
+                    {wrongChoice.error}
+                  </Text>
+                ) : null}
+                <Switch
+                  label={PLAN_DETAILS.finalSalaryFromPay}
+                  value={pension.paidFromSalary}
+                  onValueChange={(paidFromSalary) => editPension(pension.key, { paidFromSalary })}
+                  testID={`${id}-from-pay`}
+                />
+                <Button
+                  label={PLAN_DETAILS.removeSpendingStep}
+                  accessibilityLabel={`${PLAN_DETAILS.removeSpendingStep} ${name.toLowerCase()}`}
+                  variant="ghost"
+                  size="sm"
+                  style={styles.link}
+                  testID={`${id}-remove`}
+                  onPress={() =>
+                    setPensionsFromGoneButton(
+                      form.finalSalaryPensions.filter((p) => p.key !== pension.key),
+                    )
+                  }
+                />
+              </View>
+            );
+          })}
+          {form.finalSalaryPensions.length < RETIREMENT_FINAL_SALARY_MAX ? (
+            <Button
+              label={PLAN_DETAILS.addFinalSalary}
+              variant="secondary"
+              size="sm"
+              style={styles.link}
+              testID={`${testID}-add-final-salary`}
+              onPress={addPension}
+            />
+          ) : null}
+        </View>
+      ) : null}
+
       <View style={styles.group}>
         <Text textStyle="label.md">{PLAN_DETAILS.growth}</Text>
         {rateFields.map(({ key, id, label, allowNegative }) => (
@@ -502,11 +644,11 @@ export function RetirementPlanForm({
             ))}
           </View>
         )}
-        {accountsNote ? (
-          <Text textStyle="body.sm" color="secondary" testID={`${testID}-accounts-note`}>
-            {accountsNote}
+        {accountsNotes.map((note) => (
+          <Text key={note} textStyle="body.sm" color="secondary" testID={`${testID}-accounts-note`}>
+            {note}
           </Text>
-        ) : null}
+        ))}
       </CollapsibleDrawer>
 
       {message.alert ? <InlineAlert message={message.alert} testID={`${testID}-alert`} /> : null}

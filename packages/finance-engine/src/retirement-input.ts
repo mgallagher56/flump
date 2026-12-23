@@ -24,6 +24,7 @@ import type {
   RetirementGrowthBand,
   RetirementHousingInput,
   RetirementHousingOverride,
+  RetirementFinalSalaryPension,
   RetirementLowerPay,
   RetirementPlanInput,
   RetirementPotAccountInput,
@@ -65,6 +66,8 @@ export interface RetirementSavedPlanInput {
   excludedAccountIds?: ReadonlyArray<string> | null;
   /** Spending that changes with age. Counted only where the caller asks (`countSpendingSteps`). */
   spendingSteps?: ReadonlyArray<RetirementSpendingStep> | null;
+  /** Pensions paying a set yearly amount. Counted only where asked (`countFinalSalary`). */
+  finalSalaryPensions?: ReadonlyArray<RetirementFinalSalaryPension> | null;
 }
 
 /** What-if values that sit on top of the saved plan. They are never saved. */
@@ -114,6 +117,8 @@ export interface BuildRetirementPlanInputArgs {
    * so a plan that holds some gives the figures it gave without them while the area is off.
    */
   countSpendingSteps?: boolean;
+  /** Count the saved final salary pensions (`retirementFinalSalary`, a dark area). As above. */
+  countFinalSalary?: boolean;
   /** Add the government bonus to Lifetime ISA payments (`retirementLifetimeIsa`, a dark area). */
   countLifetimeIsaBonus?: boolean;
   overrides?: RetirementInputOverrides;
@@ -442,6 +447,23 @@ function budgetTarget(
   return lines.length === 0 ? null : { kind: "budget", lines };
 }
 
+/** The saved final salary pensions the caller counts: none while their area is off. */
+export const countedFinalSalaryPensions = (
+  args: Pick<BuildRetirementPlanInputArgs, "plan" | "countFinalSalary">,
+): ReadonlyArray<RetirementFinalSalaryPension> =>
+  args.countFinalSalary === true ? (args.plan?.finalSalaryPensions ?? []) : [];
+
+/**
+ * The workplace pension that builds a pot, or null. Salary payments into a final salary pension
+ * build none: what it pays is set by the scheme's rules, so they are left out.
+ */
+export const workplacePensionForPots = (
+  args: Pick<BuildRetirementPlanInputArgs, "plan" | "countFinalSalary" | "workplacePension">,
+): WorkplacePensionInput | null =>
+  countedFinalSalaryPensions(args).some((pension) => pension.paidFromSalary)
+    ? null
+    : (args.workplacePension ?? null);
+
 /**
  * Builds the engine input from the saved plan and saved figures, with optional what-if overrides.
  * Returns the missing details instead when the birth year, retirement age or plan-to age is not
@@ -530,6 +552,7 @@ export function buildRetirementPlanInput(
   const cashRate = finiteOrNull(plan?.cashSavingsNominalRate ?? null);
   const realRentGrowthRate = finiteOrNull(plan?.realRentGrowthRate ?? null);
 
+  const workplacePension = workplacePensionForPots(args);
   const input: RetirementPlanInput = {
     currentAge,
     retirementAge,
@@ -538,9 +561,9 @@ export function buildRetirementPlanInput(
     accounts,
     countLifetimeIsaBonus: args.countLifetimeIsaBonus === true,
     additionalMonthlyPensionContributionGbp: overrides.additionalMonthlyPensionContributionGbp,
-    workplacePension: args.workplacePension
+    workplacePension: workplacePension
       ? {
-          ...args.workplacePension,
+          ...workplacePension,
           ...(overrides.employeePercent !== undefined
             ? { employeePercent: overrides.employeePercent }
             : {}),
@@ -549,13 +572,14 @@ export function buildRetirementPlanInput(
             : {}),
         }
       : null,
-    lowerPay: args.workplacePension ? (overrides.lowerPay ?? null) : null,
+    lowerPay: workplacePension ? (overrides.lowerPay ?? null) : null,
     target,
     // A tried target is one figure for every age, so the saved changes stay out of it.
     spendingSteps:
       args.countSpendingSteps === true && overrides.targetYearlyGbp === undefined
         ? (plan?.spendingSteps ?? null)
         : null,
+    finalSalaryPensions: countedFinalSalaryPensions(args),
     housing: {
       housingStatus: normaliseHousingStatus(args.housingStatus),
       monthlyHousingCostGbp: savedHousingAtShare(args),
@@ -607,8 +631,9 @@ export function retirementArgsFromContextInput(
     budgetEntries: data.budgetEntries ?? [],
     workplacePension: data.workplacePension ?? null,
     taxRegion: data.profileFacts?.taxRegion ?? null,
-    // The backend sends them only while the area is on for the person.
+    // The backend sends these only while their area is on for the person.
     countSpendingSteps: true,
+    countFinalSalary: true,
     countLifetimeIsaBonus: data.countLifetimeIsaBonus === true,
     overrides,
   };

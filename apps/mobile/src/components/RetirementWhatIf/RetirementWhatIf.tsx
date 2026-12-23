@@ -376,6 +376,15 @@ function Outcome({
           )}
         </View>
       )}
+      {!hasError && scenario.finalSalaryLines.length > 0 ? (
+        <View style={styles.result} testID={`${testID}-final-salary-lines`}>
+          {scenario.finalSalaryLines.map((line, index) => (
+            <Text key={`${index}-${line}`} textStyle="body.sm" color="secondary" tabular>
+              {line}
+            </Text>
+          ))}
+        </View>
+      ) : null}
       {!hasError && scenario.spendingLines.length > 0 ? (
         <View style={styles.result} testID={`${testID}-spending-lines`}>
           {scenario.spendingLines.map((line) => (
@@ -416,6 +425,7 @@ function Outcome({
               ASSUMPTIONS.contributionBasis,
               ...drawer.incomeTaxNotes,
               ...drawer.pensionAccessNotes,
+              ...drawer.finalSalaryNotes,
               ...drawer.lifetimeIsaNotes,
             ].map((line) => (
               <Text key={line} textStyle="body.sm" color="secondary" tabular>

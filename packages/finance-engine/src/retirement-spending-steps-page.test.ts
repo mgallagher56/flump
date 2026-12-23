@@ -260,6 +260,7 @@ describe("the form's spending changes", () => {
       ok: false,
       error: "Change 3: enter an age after your retirement age and before the age your plan ends.",
       row: {
+        list: "spendingSteps",
         key: 6,
         field: "fromAge",
         error: "Enter an age after your retirement age and before the age your plan ends.",

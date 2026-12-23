@@ -200,6 +200,7 @@ export const EDIT_FIELD_LABELS: ReadonlyMap<string, string> = new Map([
   ["inflationRate", "Inflation"],
   ["excludedAccountIds", "Accounts left out of the plan"],
   ["spendingSteps", "Spending that changes with age"],
+  ["finalSalaryPensions", "Final salary or career average pensions"],
   // A work log entry.
   ["date", "Date worked"],
   ["description", "Work description"],

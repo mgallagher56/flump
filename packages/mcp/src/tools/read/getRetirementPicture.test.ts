@@ -194,6 +194,44 @@ describe("get_retirement_picture: the saved plan", () => {
     expect((await picture(saver)).result.lifetimeIsa).toBeNull();
   });
 
+  it("counts final salary pensions, and leaves salary payments into one out of the pots", async () => {
+    // From the published rates: £10,000 at 65; with £12,000 State Pension at 67, 20% of £9,430 tax.
+    const base = {
+      ...saver,
+      birthYear: birthYear + 5,
+      accounts: [{ id: "cash", name: "Cash", type: "Saving", balance: 0 }],
+      workplacePension: { annualSalary: 48_000, employeePercent: 5, employerPercent: 3 },
+      retirementPlan: {
+        ...saver.retirementPlan,
+        retirementAge: 65,
+        planToAge: 85,
+        statePensionAge: 67,
+        statePensionAnnualForecastGbp: 12_000,
+        inflationRate: 0.02,
+        finalSalaryPensions: [
+          { fromAge: 65, yearlyAmount: 10_000, risesWithPrices: true, paidFromSalary: true },
+        ],
+      },
+    };
+    const e = await picture(base);
+    expect(e.result.estimatedYearlyIncomeGbp?.middle).toBe(10_000);
+    expect(e.result.incomeFromStatePensionAgeAfterTaxGbp?.middle).toBe(20_114);
+    expect(e.result.finalSalaryPensions).toEqual([
+      {
+        fromAge: 65,
+        yearlyAmountGbp: 10_000,
+        risesWithPrices: true,
+        insidePlan: true,
+        countedFromAge: 65,
+        firstYearGbp: 10_000,
+      },
+    ]);
+    const said = e.assumptions.find((a) => a.field === "finalSalaryPensions");
+    expect(said?.value).toBe("£10,000 a year from age 65");
+    expect(said?.reason).toContain("so they build no pot");
+    expect((await picture(saver)).result.finalSalaryPensions).toEqual([]);
+  });
+
   it("holds pension money back until the minimum age and says so", async () => {
     // Age 40 this year, so 57 long after April 2028. Retiring at 50 with a pension and nothing else.
     const young = { ...saver, birthYear: birthYear + 20 };
@@ -208,7 +246,7 @@ describe("get_retirement_picture: the saved plan", () => {
       2,
     );
     const reason = e.assumptions.find((a) => a.field === "pensionAccessAge")?.reason;
-    expect(reason).toContain("holds no pension money until age 57");
+    expect(reason).toContain("holds no money from pension accounts until age 57");
 
     const ended = await picture({
       ...young,
@@ -216,7 +254,7 @@ describe("get_retirement_picture: the saved plan", () => {
     });
     expect(ended.result.incomeFromPensionAccessAgeAfterTaxGbp).toBeNull();
     expect(ended.assumptions.find((a) => a.field === "pensionAccessAge")?.reason).toContain(
-      "ends before age 57, so it includes no pension income",
+      "ends before age 57, so it includes no income from pension accounts",
     );
   });
 

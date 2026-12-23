@@ -4,6 +4,7 @@ import { RatePeriod } from "./accounts.js";
 import { AskQuestionId, AskSavedAnswer } from "./ask.js";
 import { EntitlementPlan, EntitlementSource, EntitlementStatus, PlanPeople } from "./billing.js";
 import {
+  RetirementFinalSalaryPensionSchema,
   RetirementGrowthRatesSchema,
   RetirementHousingOverrideSchema,
   RetirementSpendingStepSchema,
@@ -449,6 +450,7 @@ export const AccountExportRetirementPlan = z.strictObject({
   realRentGrowthRate: z.number().finite(),
   excludedAccountIds: z.array(Uuid),
   spendingSteps: z.array(RetirementSpendingStepSchema).default([]),
+  finalSalaryPensions: z.array(RetirementFinalSalaryPensionSchema).default([]),
   createdAt: ExportTimestamp,
   updatedAt: ExportTimestamp,
 });

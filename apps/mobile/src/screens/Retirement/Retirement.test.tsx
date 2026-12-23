@@ -446,6 +446,30 @@ describe("Retirement", () => {
       ).toBeOnTheScreen();
     });
 
+    it.each([false, true])("final salary pensions, area on: %s", async (on) => {
+      const base = ownerRetirementHousehold();
+      const pension = {
+        fromAge: 75,
+        yearlyAmount: 10_000,
+        risesWithPrices: true,
+        paidFromSalary: false,
+      };
+      // Two alike: both lines show.
+      const h = { ...base, plan: { ...base.plan, finalSalaryPensions: [pension, pension] } };
+      const features = on ? ["retirement", "retirementFinalSalary"] : ["retirement"];
+      await retirement(fakeApi(planRoutes(h, { "GET /features": () => ({ features }) })));
+      if (!on) {
+        await screen.findByLabelText(heroName(webPage(h)));
+        await settle();
+        expect(screen.queryByTestId("retirement-final-salary-lines")).toBeNull();
+        return;
+      }
+      const lines = await screen.findByTestId("retirement-final-salary-lines");
+      expect(lines).toHaveTextContent(
+        /^(A pension of £10,000 a year before tax is counted from age 75\. ?){2}Whole estimate (from|at) age 75: ~£[\d,]+ a year after income tax\.$/,
+      );
+    });
+
     it("lower pay before retirement: changes the what-if only, refuses a late age, and resets", async () => {
       const h = ownerRetirementHousehold();
       await retirement(

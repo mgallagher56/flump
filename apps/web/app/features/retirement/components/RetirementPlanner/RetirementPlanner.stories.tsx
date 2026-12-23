@@ -246,6 +246,36 @@ export const LifetimeIsa: Story = {
   },
 };
 
+/** Final salary pensions (the `retirementFinalSalary` area, off for now). */
+export const FinalSalary: Story = {
+  args: {
+    ...baseArgs,
+    planArgs: {
+      ...planArgs,
+      plan: planArgs.plan && {
+        ...planArgs.plan,
+        finalSalaryPensions: [
+          { fromAge: 67, yearlyAmount: 10_000, risesWithPrices: true, paidFromSalary: true },
+          { fromAge: 70, yearlyAmount: 2400, risesWithPrices: false, paidFromSalary: false },
+        ],
+      },
+    },
+  },
+  decorators: [
+    (Story) => (
+      <RolloutFeaturesContext.Provider value={["retirement", "retirementFinalSalary"]}>
+        <Story />
+      </RolloutFeaturesContext.Provider>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Your plan details" }));
+    await expect(canvas.getByRole("group", { name: "Pension 2" })).toBeInTheDocument();
+    await expect(canvas.getByText(/is counted from age 70/)).toBeInTheDocument();
+  },
+};
+
 export const Dark: Story = {
   args: baseArgs,
   parameters: {

@@ -22,6 +22,7 @@ function makePlanRow(overrides: Partial<RetirementPlan> = {}): RetirementPlan {
     realRentGrowthRate: 0,
     excludedAccountIds: [],
     spendingSteps: [],
+    finalSalaryPensions: [],
     createdAt: now,
     updatedAt: now,
     ...overrides,
@@ -96,6 +97,7 @@ describe("RetirementService.getPlan", () => {
       realRentGrowthRate: 0,
       excludedAccountIds: [],
       spendingSteps: [],
+      finalSalaryPensions: [],
       createdAt: null,
       updatedAt: null,
     });

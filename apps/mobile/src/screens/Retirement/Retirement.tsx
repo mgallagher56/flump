@@ -21,6 +21,7 @@ import {
 } from "@flump/finance-engine/retirement";
 import type {
   RetirementInputBounds,
+  RetirementPage,
   RetirementPeriod,
   RetirementPlanSaveBody,
   RetirementScenarioValues,
@@ -136,11 +137,13 @@ export function Retirement({
   const [chosenPeriod, setChosenPeriod] = useState<RetirementPeriod>("year");
   const period = offersMonths ? chosenPeriod : "year";
   const offersSpendingSteps = flags.features?.includes("retirementSpendingByAge") === true;
+  const offersFinalSalary = flags.features?.includes("retirementFinalSalary") === true;
   const data = useRetirementData({
     offline,
     now,
     period,
     countSpendingSteps: offersSpendingSteps,
+    countFinalSalary: offersFinalSalary,
     countLifetimeIsaBonus: flags.features?.includes("retirementLifetimeIsa") === true,
   });
   const { refreshAll } = useCheckInQueries();
@@ -235,6 +238,7 @@ export function Retirement({
           skeleton={skeleton}
           offline={offline}
           offersSpendingSteps={offersSpendingSteps}
+          offersFinalSalary={offersFinalSalary}
           offersLowerPay={flags.features?.includes("retirementLowerPay") === true}
           links={links}
           onOpenPension={onOpenPension}
@@ -315,6 +319,8 @@ interface ReadyProps {
   offersLowerPay: boolean;
   /** "Spending that changes with age" in the plan details, and its lines (a dark area). */
   offersSpendingSteps: boolean;
+  /** "Final salary or career average pensions" in the plan details, and its lines (a dark area). */
+  offersFinalSalary: boolean;
   links: RetirementWebLinks;
   onOpenPension: () => void;
   /** Scrolls to "Your plan details" ("Add your plan details", "Update your details"). */
@@ -385,6 +391,7 @@ function Ready({
   offline,
   offersLowerPay,
   offersSpendingSteps,
+  offersFinalSalary,
   links,
   onOpenPension,
   onShowDetails,
@@ -585,7 +592,7 @@ function Ready({
     onType,
     onChange,
     countedLine: page.countedLine,
-    workplaceSalaryNotSet: data.workplaceSalaryNotSet,
+    workplaceSalaryNotSet: data.workplaceSalaryNotSet && !page.salaryPaysFinalSalary,
     onOpenPension,
     wide,
   });
@@ -613,6 +620,15 @@ function Ready({
         <Text color="secondary" tabular testID="retirement-lifetime-isa">
           {page.lifetimeIsaLine}
         </Text>
+      ) : null}
+      {page.finalSalaryLines.length > 0 ? (
+        <View style={styles.lines} testID="retirement-final-salary-lines">
+          {page.finalSalaryLines.map((line, index) => (
+            <Text key={`${index}-${line}`} color="secondary" tabular>
+              {line}
+            </Text>
+          ))}
+        </View>
       ) : null}
       {page.spendingLines.length > 0 ? (
         <View style={styles.lines} testID="retirement-spending-lines">
@@ -676,19 +692,24 @@ function Ready({
           testID="retirement-plan-details-section"
         >
           {offline && !savesLater ? (
-            <PlanDetails data={data} showSpendingSteps={offersSpendingSteps} />
+            <PlanDetails
+              data={data}
+              showSpendingSteps={offersSpendingSteps}
+              showFinalSalary={offersFinalSalary}
+            />
           ) : (
             <RetirementPlanForm
               key={`${data.savedPlan.updatedAt ?? "unsaved"}:${conflictCount}`}
               savedPlan={data.savedPlan}
               accounts={page.accounts}
-              accountsNote={page.lifetimeIsaAccountNote}
+              accountsNotes={accountsNotesOf(page)}
               budgetLines={page.budgetLines}
               saving={saving}
               saveError={saveError}
               saveSuccess={savedLine}
               savesLater={savesLater}
               offersSpendingSteps={offersSpendingSteps}
+              offersFinalSalary={offersFinalSalary}
               onSave={(body) => handleSavePlan(body, data.savedPlan.updatedAt)}
               headed={false}
               focusField={focusField}
@@ -760,6 +781,10 @@ const SCENARIO_KEYS = [
 /** A saved rate the form seed gives as text ("4"), shown with its sign. */
 const percent = (text: string) => `${text}%`;
 
+/** The notes under the accounts that count. */
+const accountsNotesOf = (page: RetirementPage): Array<string> =>
+  [page.finalSalaryAccountNote, page.lifetimeIsaAccountNote].filter((note) => note !== null);
+
 /**
  * "Your plan details", read only while offline: the saved values as a list, with no form and no
  * "Save plan" button.
@@ -767,9 +792,11 @@ const percent = (text: string) => `${text}%`;
 function PlanDetails({
   data,
   showSpendingSteps,
+  showFinalSalary,
 }: {
   data: RetirementReady;
   showSpendingSteps: boolean;
+  showFinalSalary: boolean;
 }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -847,6 +874,23 @@ function PlanDetails({
           testID="retirement-plan-details-spending"
         />
       ) : null}
+      {showFinalSalary && savedPlan.finalSalaryPensions?.length ? (
+        <DataList
+          caption={PLAN_DETAILS.finalSalary}
+          rows={savedPlan.finalSalaryPensions.map((pension, index) => ({
+            id: `final-salary-${index}`,
+            label: `${PLAN_DETAILS.finalSalaryFromAge} ${pension.fromAge}`,
+            figure: retirementWholePounds(pension.yearlyAmount),
+            note: [
+              pension.risesWithPrices
+                ? PLAN_DETAILS.finalSalaryRises
+                : PLAN_DETAILS.finalSalaryLevel,
+              ...(pension.paidFromSalary ? [PLAN_DETAILS.finalSalaryFromPay] : []),
+            ].join(". "),
+          }))}
+          testID="retirement-plan-details-final-salary"
+        />
+      ) : null}
       <DataList
         rows={[
           {
@@ -909,9 +953,11 @@ function PlanDetails({
           testID="retirement-plan-details-accounts"
         />
       )}
-      {page.lifetimeIsaAccountNote ? (
-        <Text color="secondary">{page.lifetimeIsaAccountNote}</Text>
-      ) : null}
+      {accountsNotesOf(page).map((note) => (
+        <Text key={note} color="secondary">
+          {note}
+        </Text>
+      ))}
     </>
   );
 }

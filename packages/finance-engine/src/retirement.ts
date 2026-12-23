@@ -902,6 +902,21 @@ export interface RetirementSpendingStep {
   yearlyAmount: number;
 }
 
+/**
+ * A final salary, career average or other defined benefit pension: a set amount a year under the
+ * scheme's rules, never a pot. Rules and sources: `docs/tax-sources/final-salary-pensions.md`.
+ */
+export interface RetirementFinalSalaryPension {
+  /** The age the scheme pays `yearlyAmount` from. */
+  fromAge: number;
+  /** Before tax, in today's money, as typed: no reduction, uplift or further build-up is added. */
+  yearlyAmount: number;
+  /** True: goes up with prices once paid. False: the same pounds each year, so worth less. */
+  risesWithPrices: boolean;
+  /** The saved salary percentages pay for this pension, so they build no pot. */
+  paidFromSalary: boolean;
+}
+
 /** Pay before tax from an age before retirement, in today's money. */
 export interface RetirementLowerPay {
   fromAge: number;
@@ -944,6 +959,8 @@ export interface RetirementPlanInput {
    * evenly. Used only with a target above 0; left out, nothing changes.
    */
   spendingSteps?: ReadonlyArray<RetirementSpendingStep> | null;
+  /** Pensions that pay a set amount a year. Those paid from `planToAge` or later are not counted. */
+  finalSalaryPensions?: ReadonlyArray<RetirementFinalSalaryPension> | null;
   housing?: Omit<
     RetirementHousingInput,
     "currentAge" | "retirementAge" | "planToAge" | "inflationRate"
@@ -997,8 +1014,10 @@ export interface RetirementYearProjectionPoint {
   yearOfRetirement: number;
   potDrawdownYearly: RetirementGrowthBand<number>;
   statePensionYearlyGbp: number;
+  /** Final salary pensions being paid that year, before tax, in today's money. */
+  finalSalaryYearlyGbp: number;
   housingCostYearlyGbp: number;
-  /** Before income tax: pots plus the State Pension. */
+  /** Before income tax: pots, final salary pensions and the State Pension. */
   grossYearlyIncome: RetirementGrowthBand<number>;
   /** Before income tax, less housing. */
   yearlyIncomeAfterHousing: RetirementGrowthBand<number>;
@@ -1009,7 +1028,7 @@ export interface RetirementYearProjectionPoint {
    * This and the four fields below are null when income tax is refused (`tax.refusal`).
    */
   taxFreePensionYearly: RetirementGrowthBand<number> | null;
-  /** Taxable income: the pension withdrawal less its tax-free part, plus the State Pension. */
+  /** The pension withdrawal less its tax-free part, plus final salary and State Pension. */
   taxableIncomeYearly: RetirementGrowthBand<number> | null;
   /** Estimated income tax on `taxableIncomeYearly`. */
   incomeTaxYearly: RetirementGrowthBand<number> | null;
@@ -1047,6 +1066,15 @@ export interface RetirementLifetimeIsaResult {
   bonusCounted: boolean;
 }
 
+export interface RetirementFinalSalaryResult extends RetirementFinalSalaryPension {
+  /** The later of `fromAge` and the retirement age: income while working is not in the plan. */
+  countedFromAge: number;
+  /** False when the plan ends by `fromAge`, so none of it is counted. */
+  insidePlan: boolean;
+  /** The amount at `countedFromAge`, before tax, in today's money. */
+  firstYearGbp: number;
+}
+
 export interface RetirementPlanResult {
   currentAge: number;
   retirementAge: number;
@@ -1080,6 +1108,8 @@ export interface RetirementPlanResult {
    * and 60; `insidePlan` is false when the plan ends first, so no income from them is in it.
    */
   lifetimeIsa: RetirementLifetimeIsaResult | null;
+  /** Each final salary pension given, by age, and how it is counted. Empty with none. */
+  finalSalaryPensions: Array<RetirementFinalSalaryResult>;
   /**
    * Annual income before tax from the pots once pensions have joined: savings and investments
    * drawn evenly in real terms from `retirementAge` to `planToAge`, pensions from
@@ -1144,8 +1174,8 @@ export interface RetirementPlanResult {
   estimatedIncomeTaxYearlyGbp: RetirementGrowthBand<number> | null;
   /**
    * Yearly income after income tax by source, in the first year every source has started: the
-   * latest of the retirement age, State Pension age and the age pensions join (when each is in the
-   * plan). The
+   * latest of the retirement age, State Pension age, the age pensions join and the age each final
+   * salary pension starts (when each is in the plan). `pensionsGbp` holds both kinds. The
    * State Pension carries the tax it would bear on its own; pensions carry the rest of the year's
    * tax; ISAs, investments and savings are untaxed. The three add up to that year's income after
    * tax.
@@ -1247,6 +1277,28 @@ export function calculateDrawdownPerPoundSpent(
     0,
   );
   return potGbp > 0 && discounted > 0 ? potGbp / discounted : 0;
+}
+
+/**
+ * What a final salary pension pays at `age`, before tax, in today's money: nothing before it
+ * starts. One that does not rise is worth less for each year it has been paid. The typed amount is
+ * today's, so one already being paid loses value from now, not from when it started.
+ */
+export function finalSalaryAtAge(
+  pension: Pick<RetirementFinalSalaryPension, "fromAge" | "yearlyAmount" | "risesWithPrices">,
+  age: number,
+  currentAge: number,
+  inflationRate: number,
+): number {
+  if (age < pension.fromAge) {
+    return 0;
+  }
+  const yearsPaid = Math.max(0, age - Math.max(pension.fromAge, currentAge));
+  return roundPence(
+    pension.risesWithPrices
+      ? pension.yearlyAmount
+      : pension.yearlyAmount / (1 + inflationRate) ** yearsPaid,
+  );
 }
 
 /**
@@ -1641,6 +1693,33 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
   /** Spending in year `i` of retirement; past the plan, the plan's last year. */
   const spendingInYear = (i: number) => spendingByYear[Math.min(i, yearsInRetirement - 1)] ?? 0;
 
+  const finalSalaryPensions = [...(input.finalSalaryPensions ?? [])]
+    .sort((a, b) => a.fromAge - b.fromAge)
+    .map((pension) => {
+      const countedFromAge = Math.max(pension.fromAge, retirementAge);
+      return {
+        ...pension,
+        countedFromAge,
+        insidePlan: pension.fromAge < planToAge,
+        firstYearGbp: finalSalaryAtAge(
+          pension,
+          countedFromAge,
+          currentAge,
+          assumptions.inflationRate,
+        ),
+      };
+    });
+  const paidInPlan = finalSalaryPensions.filter((pension) => pension.insidePlan);
+  /** What final salary pensions pay in year `i` of retirement: the same in every growth case. */
+  const finalSalaryInYear = (i: number) =>
+    roundPence(
+      paidInPlan.reduce(
+        (sum, pension) =>
+          sum + finalSalaryAtAge(pension, retirementAge + i, currentAge, assumptions.inflationRate),
+        0,
+      ),
+    );
+
   const noPension: RetirementGrowthBand<number> = { lower: 0, middle: 0, higher: 0 };
   /** The pension withdrawal in year `i` of retirement: none before the minimum age. */
   const pensionInYear = (i: number) => {
@@ -1711,6 +1790,7 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
     useAllowance: boolean,
   ): YearTax => {
     const spYearly = statePensionInYear(i);
+    const finalSalary = finalSalaryInYear(i);
     const pension = pensionInYear(i);
     const taxFree = mapBand((c) => {
       if (withdrawalMethod !== "ufpls") {
@@ -1724,10 +1804,10 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
     });
     return {
       taxFree,
-      taxable: mapBand((c) => roundPence(pension[c] - taxFree[c] + spYearly)),
+      taxable: mapBand((c) => roundPence(pension[c] - taxFree[c] + finalSalary + spYearly)),
       tax: mapBand((c) =>
         retirementYearIncomeTax({
-          taxablePensionGbp: pension[c] - taxFree[c],
+          taxablePensionGbp: pension[c] - taxFree[c] + finalSalary,
           statePensionGbp: spYearly,
           taxYear,
           region,
@@ -1760,11 +1840,14 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
   for (let i = 0; i < yearsInRetirement; i++) {
     const age = retirementAge + i;
     const spYearly = statePensionInYear(i);
+    const finalSalaryYearlyGbp = finalSalaryInYear(i);
     const housingYearly = housing.yearlySchedule[i]?.annualCostGbp ?? 0;
     const taxed = taxForYear(i);
 
     const potDrawdownYearly = potIncomeInYear(i);
-    const grossYearlyIncome = mapBand((c) => roundPence(potDrawdownYearly[c] + spYearly));
+    const grossYearlyIncome = mapBand((c) =>
+      roundPence(potDrawdownYearly[c] + finalSalaryYearlyGbp + spYearly),
+    );
     const yearlyIncomeAfterHousing = mapBand((c) =>
       roundPence(grossYearlyIncome[c] - housingYearly),
     );
@@ -1777,6 +1860,7 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
       yearOfRetirement: i + 1,
       potDrawdownYearly,
       statePensionYearlyGbp: spYearly,
+      finalSalaryYearlyGbp,
       housingCostYearlyGbp: housingYearly,
       grossYearlyIncome,
       yearlyIncomeAfterHousing,
@@ -1804,23 +1888,29 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
   };
 
   const estimatedYearlyIncomeFromStatePensionAgeGbp = statePension
-    ? addToBand(potIncomeInYear(statePensionYearIndex ?? 0), statePension.annualAmountGbp)
+    ? addToBand(
+        potIncomeInYear(statePensionYearIndex ?? 0),
+        finalSalaryInYear(statePensionYearIndex ?? 0) + statePension.annualAmountGbp,
+      )
     : null;
   const statePensionStartsLater =
     statePension !== null &&
     statePension.statePensionAge !== null &&
     retirementAge < statePension.statePensionAge;
   const estimatedYearlyIncomeBeforeStatePensionAgeGbp = statePensionStartsLater
-    ? addToBand(potIncomeInYear(0), 0)
+    ? addToBand(potIncomeInYear(0), finalSalaryInYear(0))
     : null;
   // The income in the first year of retirement, never an average across years.
   const estimatedYearlyIncomeGbp =
     estimatedYearlyIncomeBeforeStatePensionAgeGbp ??
     estimatedYearlyIncomeFromStatePensionAgeGbp ??
-    addToBand(potIncomeInYear(0), 0);
+    addToBand(potIncomeInYear(0), finalSalaryInYear(0));
   const pensionsJoinLater = pensionGapYears > 0 && pensionYears > 0;
   const estimatedYearlyIncomeFromPensionAccessAgeGbp = pensionsJoinLater
-    ? addToBand(annualPotIncomeGbp, statePensionInYear(pensionGapYears))
+    ? addToBand(
+        annualPotIncomeGbp,
+        finalSalaryInYear(pensionGapYears) + statePensionInYear(pensionGapYears),
+      )
     : null;
   const estimatedYearlyIncomeFromPensionAccessAgeAfterTaxGbp = lessTax(
     estimatedYearlyIncomeFromPensionAccessAgeGbp,
@@ -1836,25 +1926,33 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
     estimatedYearlyIncomeFromStatePensionAgeGbp,
     statePensionYearIndex ?? 0,
   );
-  const sourceYearIndex = Math.max(
+  const everySourceYearIndex = Math.max(
     statePensionYearIndex ?? 0,
     pensionsJoinLater ? pensionGapYears : 0,
+    ...paidInPlan.map((pension) => pension.countedFromAge - retirementAge),
   );
+  // A final salary pension is counted inside the plan only, so its year is no later than the last.
+  const sourceYearIndex =
+    paidInPlan.length > 0
+      ? Math.min(everySourceYearIndex, yearsInRetirement - 1)
+      : everySourceYearIndex;
   const sourceYearTax = taxForYear(sourceYearIndex);
   let incomeAfterTaxBySource: RetirementPlanResult["incomeAfterTaxBySource"] = null;
   if (sourceYearTax) {
-    const sourceYearStatePension = statePensionInYear(sourceYearIndex);
-    const statePensionOwnTax = retirementYearIncomeTax({
-      taxablePensionGbp: 0,
-      statePensionGbp: sourceYearStatePension,
-      taxYear,
-      region,
-    });
+    const ownTaxOn = (statePensionGbp: number) =>
+      retirementYearIncomeTax({ taxablePensionGbp: 0, statePensionGbp, taxYear, region });
+    const statePensionOwnTax = ownTaxOn(statePensionInYear(sourceYearIndex));
+    // The same every year once it is paid, so it is read in the year it starts.
+    const statePensionPaid = statePensionInYear(statePensionYearIndex ?? sourceYearIndex);
     incomeAfterTaxBySource = {
       age: retirementAge + sourceYearIndex,
-      statePensionGbp: roundPence(sourceYearStatePension - statePensionOwnTax),
+      statePensionGbp: roundPence(statePensionPaid - ownTaxOn(statePensionPaid)),
       pensionsGbp: mapBand((c) =>
-        roundPence(pensionInYear(sourceYearIndex)[c] - (sourceYearTax.tax[c] - statePensionOwnTax)),
+        roundPence(
+          pensionInYear(sourceYearIndex)[c] +
+            finalSalaryInYear(sourceYearIndex) -
+            (sourceYearTax.tax[c] - statePensionOwnTax),
+        ),
       ),
       otherPotsGbp: otherPotIncomeInYear(sourceYearIndex),
     };
@@ -1912,6 +2010,7 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
             paymentsEndAtAgeLimit: retirementAge > UK_LIFETIME_ISA_RULES.paymentsEndAge,
             bonusCounted: input.countLifetimeIsaBonus === true,
           },
+    finalSalaryPensions,
     annualPotIncomeGbp,
     annualPensionWithdrawalGbp,
     annualOtherPotIncomeGbp,

@@ -358,6 +358,7 @@ describe("AgentDataService.getUserFinancialData retirement plan and birth year (
       realRentGrowthRate: 0.01,
       excludedAccountIds: ["acc-2"],
       spendingSteps: [],
+      finalSalaryPensions: [],
     });
     // No row id, user id or timestamps go to the tools.
     expect(JSON.stringify(data.retirementPlan)).not.toContain("u1");
@@ -370,6 +371,20 @@ describe("AgentDataService.getUserFinancialData retirement plan and birth year (
         ?.spendingSteps;
     expect(await stepsWith(ALL_AREAS_ON)).toEqual(row.spendingSteps);
     expect(await stepsWith(new FakeFeatureStates(new Set(["retirementSpendingByAge"])))).toEqual(
+      [],
+    );
+  });
+
+  it("carries the final salary pensions only while their area is on", async () => {
+    const finalSalaryPensions = [
+      { fromAge: 65, yearlyAmount: 10_000, risesWithPrices: true, paidFromSalary: true },
+    ];
+    const row = { ...savedRow, finalSalaryPensions };
+    const pensionsWith = async (features: FeatureStatesService) =>
+      (await serviceWith({}, row, features).service.getUserFinancialData("u1")).retirementPlan
+        ?.finalSalaryPensions;
+    expect(await pensionsWith(ALL_AREAS_ON)).toEqual(finalSalaryPensions);
+    expect(await pensionsWith(new FakeFeatureStates(new Set(["retirementFinalSalary"])))).toEqual(
       [],
     );
   });
