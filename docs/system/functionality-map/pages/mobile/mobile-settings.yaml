@@ -5,9 +5,9 @@ title: Settings
 auth: required
 purpose: |-
   Settings on a phone (E12 S9), opened by More's Settings tile, Profile's Settings link and flump://page/settings.
-  Lists Preferences, This phone, Connect AI, Security and Data.
+  Lists Preferences, This phone, Connect AI, Security and Data, and Household before Data for someone in a household (GET /household, online only; any failed read leaves it out).
   Motion lives in This phone.
-  It reads nothing from Flump.
+  It reads nothing else from Flump.
 route_file: apps/mobile/app/(app)/settings/index.tsx
 
 sections:

@@ -55,6 +55,7 @@ import {
 import { DataSource } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
+import { recordAuditEvent } from "../../audit/audit-events";
 import { hashInviteToken, newInviteToken } from "../../beta/invite-token";
 import { parseRows } from "../../common/parse-rows";
 import { isHouseholdEnabled } from "../../config/household-gate";
@@ -569,6 +570,9 @@ export class HouseholdService {
           [householdId, inviter, userId],
         );
         await m.query(`DELETE FROM "household_invitations" WHERE "inviter_user_id" = $1`, [userId]);
+        // H6: the trail of the person who accepted only, naming neither the inviter nor the
+        // household. The inviter's trail holds their own actions, and this was not one.
+        await recordAuditEvent(m, { userId, action: "household.joined" });
       });
     } catch (error) {
       if (error instanceof AcceptRefused) {
@@ -616,13 +620,19 @@ export class HouseholdService {
   /**
    * Leave at once, alone: the household closes and the caller's open link goes. No approval, no
    * notice, no message (CD6, G5). The same answer whether or not there was anything to leave.
+   * Leaving a household goes on the leaver's own audit trail and nowhere else (H6): the other
+   * person's trail says nothing. Erasing an account calls `leaveHousehold` itself and records only
+   * `user.deleted`.
    */
   async leave(userId: string): Promise<HouseholdDoneResponse> {
     this.assertEnabled();
     await this.dataSource.transaction(async (m) => {
       await lockUserDataShared(m, userId);
       await this.lockHouseholdState(m, [userId]);
-      await leaveHousehold(m, userId);
+      const { households } = await leaveHousehold(m, userId);
+      if (households > 0) {
+        await recordAuditEvent(m, { userId, action: "household.left" });
+      }
     });
     return { success: true };
   }

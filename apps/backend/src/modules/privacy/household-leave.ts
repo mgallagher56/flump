@@ -13,7 +13,8 @@ const affectedOf = (result: unknown): number =>
  * The one leave function, used by POST /household/leave (HouseholdService.leave) and by account
  * erasure (AccountDeletionService, before its sweep). It lives in the privacy module so the erasure
  * can call it without the privacy module depending on the household module. Safe to repeat: with
- * nothing to leave it deletes nothing. It writes no audit event and sends nothing (CD6, G5).
+ * nothing to leave it deletes nothing. It writes no audit event (HouseholdService.leave
+ * records the leaver's own, H6) and sends nothing (CD6, G5).
  * Run it inside a transaction that holds the person's user-data lock (shared or exclusive).
  */
 export async function leaveHousehold(

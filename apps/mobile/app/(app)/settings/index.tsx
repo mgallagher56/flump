@@ -4,10 +4,12 @@ import { useCallback } from "react";
 import { FocusedScreen } from "../../../src/navigation/screenFocus";
 import {
   DataSettingsPage,
+  HouseholdSettingsPage,
   PhoneSettingsPage,
   PreferencesSettingsPage,
   ProfileSettingsPage,
   SecuritySettingsPage,
+  useHouseholdListed,
 } from "../../../src/navigation/settingsPages";
 import { Settings } from "../../../src/screens/Settings/Settings";
 import type { SettingsPageKey, SettingsPaneKey } from "../../../src/screens/Settings/Settings";
@@ -35,6 +37,8 @@ function settingsPane(key: SettingsPaneKey) {
       return <PhoneSettingsPage />;
     case "security":
       return <SecuritySettingsPage />;
+    case "household":
+      return <HouseholdSettingsPage />;
     case "data":
       return <DataSettingsPage />;
   }
@@ -46,6 +50,7 @@ function settingsPane(key: SettingsPaneKey) {
  */
 export default function SettingsRoute() {
   const navigation = useNavigation();
+  const household = useHouseholdListed();
   // A page opened while Settings is not in view (the window narrowing under a page pushed from a
   // pane) would land on top of the wrong page.
   const open = useCallback(
@@ -59,7 +64,7 @@ export default function SettingsRoute() {
   return (
     <FocusedScreen>
       <Stack.Screen options={{ title: SETTINGS.title }} />
-      <Settings onOpen={open} pane={settingsPane} />
+      <Settings onOpen={open} pane={settingsPane} household={household} />
     </FocusedScreen>
   );
 }

@@ -21,7 +21,7 @@ export interface IncomeComparisonSharingProps {
 /**
  * The person's own "Compare my income for the Child Benefit charge" (E34 C6), web's Settings switch
  * in web's words, with who and which income it is about, as nothing around it says so here. It sits
- * in the pay rise calculator, where its answer shows, as the phone has no Settings household tab.
+ * in the pay rise calculator, where its answer shows, as the phone's Settings, Household page has no sharing switches.
  * Off by default, and what the other member can learn is said before it is switched on. With no
  * answer it says nothing, as web: a line would point at the other member.
  */

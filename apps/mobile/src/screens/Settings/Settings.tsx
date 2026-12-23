@@ -30,6 +30,8 @@ const SETTINGS_PAGES = [
   },
   { key: "connectAi", label: SETTINGS.connectAi, testID: "settings-row-connect-ai" },
   { key: "security", label: SETTINGS.security, testID: "settings-row-security" },
+  // Only for someone in a household (`household`), as web's tab.
+  { key: "household", label: SETTINGS.household, testID: "settings-row-household" },
   { key: "data", label: SETTINGS.data, testID: "settings-row-data" },
 ] as const;
 
@@ -51,13 +53,15 @@ export interface SettingsProps {
    * its own page, as on a phone.
    */
   pane?: (key: SettingsPaneKey) => ReactNode;
+  /** Whether the person is in a household, so the list has its page. Defaults to false. */
+  household?: boolean;
 }
 
 /**
  * Settings (E12 S9, plan 9.10): Profile (who you are), how Flump behaves (Preferences), choices kept
  * on this phone (This phone), Connect AI, Security and Data. Motion lives in This phone.
  */
-export function Settings({ onOpen, pane }: SettingsProps) {
+export function Settings({ onOpen, pane, household = false }: SettingsProps) {
   // Held here, outside the page: crossing 840 draws the page's content afresh (it stops or starts
   // scrolling), and the page picked has to outlive that.
   const [picked, setPicked] = useState<SettingsPaneKey | null>(null);
@@ -98,6 +102,7 @@ export function Settings({ onOpen, pane }: SettingsProps) {
       <SettingsBody
         onOpen={onOpen}
         pane={pane}
+        household={household}
         picked={picked}
         onPick={setPicked}
         onSplit={onSplit}
@@ -124,12 +129,23 @@ interface SettingsBodyProps extends SettingsProps {
  * from a pane is on top leaves that page on top, and Back goes to the list (also when the page
  * only learns of the narrowing as Back brings it forward).
  */
-function SettingsBody({ onOpen, pane, picked, onPick, onSplit }: SettingsBodyProps) {
+function SettingsBody({
+  onOpen,
+  pane,
+  household = false,
+  picked,
+  onPick,
+  onSplit,
+}: SettingsBodyProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { wide } = usePageLayout();
   const split = wide && pane !== undefined;
   const shown: SettingsPaneKey = picked ?? "profile";
+  // Kept while it is the page picked, so leaving from the pane still shows that it is done.
+  const pages = SETTINGS_PAGES.filter(
+    (page) => page.key !== "household" || household || (split && shown === "household"),
+  );
   useEffect(() => onSplit(split), [split, onSplit]);
   // A picked row changes the page beside the list: move screen-reader focus to the new page's
   // heading so the change is announced. Not on first draw, and not when the page only widens.
@@ -141,7 +157,7 @@ function SettingsBody({ onOpen, pane, picked, onPick, onSplit }: SettingsBodyPro
   }, [picked]);
   const list = (
     <Card variant="glass" padding="sm" testID="settings-pages">
-      {SETTINGS_PAGES.map((page) => {
+      {pages.map((page) => {
         const inPane = split && isPaneKey(page.key);
         return (
           <ListRow

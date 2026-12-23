@@ -30,6 +30,8 @@ export const SETTINGS = {
   },
   connectAi: "Connect AI",
   security: "Security",
+  /** Phone. Listed only for someone in a household; web has a Household tab. */
+  household: "Household",
   data: "Data",
 } as const;
 

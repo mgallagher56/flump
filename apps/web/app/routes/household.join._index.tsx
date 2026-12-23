@@ -3,6 +3,7 @@ import {
   HouseholdInvitationPreviewResponse,
   HouseholdResponse,
 } from "@flump/api-contract";
+import { HOUSEHOLD_JOIN } from "@flump/copy/household";
 import { Button, Card, DocumentIllustration, EmptyState, Heading, PageBody } from "@repo/ui";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import {
@@ -203,11 +204,9 @@ export default function HouseholdJoinRoute() {
         <Heading as="h1" size="md">
           Join a household
         </Heading>
-        <p className={joinText()}>
-          You will see the name of the other person, and they will see yours. Joining shares none of
-          your figures: you choose what to share afterwards.
-        </p>
-        <p className={joinText()}>Only accept a link given to you directly.</p>
+        <p className={joinText()}>{HOUSEHOLD_JOIN.nothingShared}</p>
+        <p className={joinText()}>{HOUSEHOLD_JOIN.leaveAnyTime}</p>
+        <p className={joinText()}>{HOUSEHOLD_JOIN.directLink}</p>
         <Form className={joinActions()} method="post">
           <Button disabled={joining} type="submit" variant="primary">
             {joining ? "Joining…" : "Join household"}

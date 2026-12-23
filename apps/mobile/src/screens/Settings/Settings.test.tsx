@@ -66,6 +66,27 @@ describe("Settings", () => {
     }
   });
 
+  it("lists Household only for someone in one, and keeps it while its page is the one shown", async () => {
+    await drawAt(400);
+    expect(screen.queryByTestId("settings-row-household")).toBeNull();
+    await screen.unmount();
+
+    const settings = (household: boolean) => (
+      <ThemeProvider scheme="light">
+        <Settings onOpen={jest.fn()} pane={pane} household={household} />
+      </ThemeProvider>
+    );
+    await render(settings(true));
+    await layOutScreen("settings", 1000);
+    await userEvent.setup().press(row("Household"));
+    expect(paneShown()).toEqual(["household"]);
+    // Left from the pane: the page stays, so it can say that it is done.
+    await screen.rerender(settings(false));
+    expect(paneShown()).toEqual(["household"]);
+    await userEvent.setup().press(row("Data"));
+    expect(screen.queryByTestId("settings-row-household")).toBeNull();
+  });
+
   it("lists Profile, Preferences, This phone, Connect AI, Security and Data, in order, each opening its page", async () => {
     const onOpen = jest.fn();
     await render(

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { LEAVE_LINE, LeaveHouseholdSection } from "./LeaveHouseholdSection";
+import { LeaveHouseholdSection } from "./LeaveHouseholdSection";
 
 const renderSection = (extra: { pending?: boolean; error?: string | null } = {}) => {
   const onConfirm = vi.fn();
@@ -17,10 +17,11 @@ const renderSection = (extra: { pending?: boolean; error?: string | null } = {})
 describe("<LeaveHouseholdSection />", () => {
   it("says leaving deletes nothing and Flump tells the other person nothing", () => {
     renderSection();
-    expect(screen.getByText(LEAVE_LINE)).toBeDefined();
-    expect(LEAVE_LINE).toBe(
-      "Leave now. Nothing of yours is deleted. Flump does not tell the other person.",
-    );
+    expect(
+      screen.getByText(
+        "Leave now. Nothing of yours is deleted. Flump does not tell the other person.",
+      ),
+    ).toBeDefined();
   });
 
   it("asks once, then leaves on confirm with no typed word or anyone's approval", async () => {

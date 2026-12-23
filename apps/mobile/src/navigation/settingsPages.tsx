@@ -7,11 +7,13 @@ import { ReceiptReadingSetting } from "../components/ReceiptReadingSetting/Recei
 import { VisitCountSetting } from "../components/VisitCountSetting/VisitCountSetting";
 import { loadUmamiConfig } from "../config";
 import { useAskClient } from "../data/ask";
-import { useFeatures } from "../data/features";
+import { useFeatures, useFeaturesRead } from "../data/features";
+import { useHouseholdMembership } from "../data/household";
 import { useReceiptReadingClient } from "../data/receiptReading";
 import { useVisitCountingState } from "../device/visitCounting";
 import { usePlusPurchase } from "../features/plus/usePlusPurchase";
 import { DataSettings } from "../screens/DataSettings/DataSettings";
+import { SettingsHousehold } from "../screens/SettingsHousehold/SettingsHousehold";
 import { SettingsPhone } from "../screens/SettingsPhone/SettingsPhone";
 import { SettingsPreferences } from "../screens/SettingsPreferences/SettingsPreferences";
 import type { SettingsPreferencesProps } from "../screens/SettingsPreferences/SettingsPreferences";
@@ -78,6 +80,22 @@ export function SecuritySettingsPage() {
       planAction={(entitlements) => <StorePlanAction entitlements={entitlements} />}
     />
   );
+}
+
+/** Household: who it is with, and leaving it. */
+export function HouseholdSettingsPage() {
+  return <SettingsHousehold offline={useShell().offline} />;
+}
+
+/** Whether Settings lists Household: online, and in one. Any failed read leaves it out. */
+export function useHouseholdListed(): boolean {
+  const { offline } = useShell();
+  const flags = useFeaturesRead({ enabled: !offline });
+  const { membership } = useHouseholdMembership({
+    enabled: !offline && !flags.waiting,
+    features: flags.features,
+  });
+  return membership !== null;
 }
 
 /**

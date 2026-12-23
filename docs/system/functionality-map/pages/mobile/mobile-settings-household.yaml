@@ -1,0 +1,16 @@
+id: mobile-settings-household
+app: mobile
+route: /settings/household
+title: Household
+auth: required
+purpose: |-
+  The top of web's Settings Household tab on a phone (E34), listed in Settings only for someone in a household, so only while the backend's household switch is on.
+  Says who the household is with, and Leave household leaves at once and alone after one confirmation (POST /household/leave); the page then says the person has left, and what was read about the household is dropped from the phone.
+  It is there whatever the person's country or currency.
+  Choosing which accounts to share stays on the website, which the page says.
+  Offline it reads nothing and says it needs a connection; a household that cannot be read is never called none.
+route_file: apps/mobile/app/(app)/settings/household.tsx
+
+sections:
+  - id: leave
+    component: apps/mobile/src/screens/SettingsHousehold/SettingsHousehold.tsx

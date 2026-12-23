@@ -1,4 +1,8 @@
-import { HOUSEHOLD_INCOME_COMPARISON, HOUSEHOLD_SHARING } from "@flump/copy/household";
+import {
+  HOUSEHOLD_ACCOUNT_SHARING,
+  HOUSEHOLD_INCOME_COMPARISON,
+  HOUSEHOLD_SHARING,
+} from "@flump/copy/household";
 import { Eye } from "@flump/icons/web";
 import { Card, InlineAlert, Money, PageSection, Switch } from "@repo/ui";
 import { useState } from "react";
@@ -101,6 +105,7 @@ export const WhatIShareSection: FC<WhatIShareSectionProps> = ({
           ) : (
             <>
               <p className={shareHeading()}>Your accounts</p>
+              <p className={shareNote()}>{HOUSEHOLD_ACCOUNT_SHARING.pastBalances}</p>
               <ul aria-label="Accounts you can share" className={shareList()}>
                 {accounts.map((account) => {
                   const typeLabel = TYPE_LABEL[account.type] ?? account.type;
