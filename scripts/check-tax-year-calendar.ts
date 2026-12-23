@@ -1,6 +1,7 @@
 /**
  * Fails when the next UK tax year's rates are not in the engine in time (E22).
  * Exit: 0 ok, 1 fail, 3 warn. TAX_CALENDAR_NOW (ISO instant) overrides the clock for tests.
+ * Needs `packages/format` built (`bun run build` there on a fresh clone; CI's lint job does it).
  * See docs/runbooks/tax-year-update.md.
  */
 import {
