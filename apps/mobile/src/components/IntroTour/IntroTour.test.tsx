@@ -1,8 +1,10 @@
 import { SECTION_SWITCH_COPY, TOUR_AREA_COPY, TOUR_COPY, tourAreaCopy } from "@flump/copy/intro";
+import { radii } from "@flump/tokens/native";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { CountryContext } from "../../country/ukRules";
 import { stringProp } from "../../testing/hostTree";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { IntroTour, tourScreens } from "./IntroTour";
@@ -45,6 +47,20 @@ describe("IntroTour", () => {
     expect(screen.getByRole("button", { name: TOUR_COPY.skip })).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: TOUR_COPY.back })).toBeNull();
     expect(screen.getByRole("button", { name: TOUR_COPY.welcome.start })).toBeOnTheScreen();
+  });
+
+  it.each([
+    [1.4, radii.full],
+    [1.5, radii.xl],
+  ])("at %s times text the welcome's chips have corners of %s", async (scale, radius) => {
+    await render(
+      <ThemeProvider scheme="light" textScale={scale}>
+        <IntroTour {...introTourStates.welcome} />
+      </ThemeProvider>,
+    );
+    for (const chip of screen.getAllByTestId("intro-tour-chip")) {
+      expect(viewStyle(chip.props.style).borderRadius).toBe(radius);
+    }
   });
 
   it("walks each area with its picture and points, Back returning, and moves focus to each heading", async () => {

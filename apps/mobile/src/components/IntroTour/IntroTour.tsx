@@ -9,6 +9,7 @@ import { focusScreenReader } from "../../device/focusScreenReader";
 import type { SwitchChoices } from "../../features/intro/introProfile";
 import { SECTION_SWITCH_TILE, TOUR_AREA_VISUAL } from "../../illustrations/introVisuals";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useLargeText } from "../../theme/useTextScale";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
 import { FlumpLogo } from "../FlumpLogo/FlumpLogo";
@@ -79,6 +80,7 @@ export function IntroTour({
 }: IntroTourProps) {
   const ukRules = useUkRules();
   const theme = useTheme();
+  const largeText = useLargeText();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const screens = tourScreens(areas, switches);
   const total = screens.length;
@@ -192,7 +194,11 @@ export function IntroTour({
               <Text>{TOUR_COPY.welcome.line}</Text>
               <View style={styles.chips}>
                 {[TOUR_COPY.areaCount(areas.length), ...TOUR_COPY.welcome.chips].map((chip) => (
-                  <View key={chip} style={styles.chip}>
+                  <View
+                    key={chip}
+                    style={largeText ? [styles.chip, styles.chipLarge] : styles.chip}
+                    testID="intro-tour-chip"
+                  >
                     <Text textStyle="label.md">{chip}</Text>
                   </View>
                 ))}

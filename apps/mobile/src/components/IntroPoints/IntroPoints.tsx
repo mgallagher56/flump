@@ -3,6 +3,7 @@ import type { ReactNode, Ref } from "react";
 import { View } from "react-native";
 import type { IntroTile } from "../../illustrations/introVisuals";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useLargeText } from "../../theme/useTextScale";
 import { Icon } from "../Icon/Icon";
 import { IconTile } from "../IconTile/IconTile";
 import { Text } from "../Text/Text";
@@ -40,12 +41,16 @@ export function IntroPoints({
   testID,
 }: IntroPointsProps) {
   const theme = useTheme();
+  const largeText = useLargeText();
   const styles = useMemo(() => createStyles(theme), [theme]);
   return (
     <View style={styles.root} testID={testID}>
       {before}
       {chip ? (
-        <View style={styles.chip} testID={testID && `${testID}-chip`}>
+        <View
+          style={largeText ? [styles.chip, styles.chipLarge] : styles.chip}
+          testID={testID && `${testID}-chip`}
+        >
           <IconTile name={chip.tile.name} tone={chip.tile.tone} size={24} />
           <Text textStyle="label.md" style={styles.chipLabel}>
             {chip.label}

@@ -112,6 +112,9 @@ export const createStyles = (theme: Theme) =>
       borderRadius: theme.radii.full,
       borderColor: theme.colors["text.onHero"],
     },
+    // Large text: a full round grows with the words' lines until its ends cut across them, so the
+    // corners stop at a fixed size (as the tab bar's pill).
+    estimateLarge: { borderRadius: theme.radii.xl },
     change: { flexDirection: "row", alignItems: "center", gap: theme.spacing["1"] },
     // Wraps beside the arrow at 200% text instead of running off a 320 point screen.
     changeText: { flexShrink: 1 },

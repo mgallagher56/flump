@@ -44,6 +44,9 @@ export const createStyles = (theme: Theme) =>
       borderColor: theme.colors["border.subtle"],
       backgroundColor: theme.colors["surface.card"],
     },
+    // Large text: a full round grows with the words' lines until its ends cut across them, so the
+    // corners stop at a fixed size (as the tab bar's pill).
+    chipLarge: { borderRadius: theme.radii.xl },
     // Back at the start, the way on at the end; stacked when the words need the width.
     actions: {
       flexDirection: "row",

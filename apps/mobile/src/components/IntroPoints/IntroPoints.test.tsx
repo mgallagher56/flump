@@ -1,6 +1,8 @@
 import { SECTION_INTRO_COPY, TOUR_AREA_COPY } from "@flump/copy/intro";
+import { radii } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { Text } from "react-native";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { IntroPoints } from "./IntroPoints";
@@ -20,6 +22,19 @@ describe("IntroPoints", () => {
     for (const point of TOUR_AREA_COPY.budget.points) {
       expect(screen.getByText(point)).toBeOnTheScreen();
     }
+  });
+
+  it.each([
+    [1.4, radii.full],
+    [1.5, radii.xl],
+  ])("at %s times text the area chip's corners are %s", async (scale, radius) => {
+    await render(
+      <ThemeProvider scheme="light" textScale={scale}>
+        <IntroPoints {...introPointsStates.tourArea} />
+      </ThemeProvider>,
+    );
+    const chip = screen.getByTestId("intro-points-chip");
+    expect(viewStyle(chip.props.style).borderRadius).toBe(radius);
   });
 
   it("sizes each tick's box to its point's first drawn line", async () => {

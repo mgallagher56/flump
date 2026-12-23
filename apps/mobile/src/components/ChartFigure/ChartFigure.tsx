@@ -4,6 +4,7 @@ import { View } from "react-native";
 import type { LayoutChangeEvent } from "react-native";
 import Svg, { Circle, Line, Polyline } from "react-native-svg";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useLargeText } from "../../theme/useTextScale";
 import { DrawIn } from "../DrawIn/DrawIn";
 import { Text } from "../Text/Text";
 import {
@@ -203,6 +204,20 @@ export function ChartFigure({
   const onLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
   const height = chartHeight(width, grow);
   const endsLow = (points.at(-1)?.fraction ?? 0) < 0.5;
+  const largeText = useLargeText();
+  const figure =
+    endLabel && points.length > 1 ? (
+      <View
+        {...SAID_BY_CHART}
+        style={
+          largeText ? styles.endLabelBeside : endsLow ? styles.endLabelTop : styles.endLabelBottom
+        }
+      >
+        <Text textStyle="label.md" tabular testID={`${testID}-end-label`}>
+          {endLabel}
+        </Text>
+      </View>
+    ) : null;
   return (
     <View
       accessible
@@ -212,6 +227,7 @@ export function ChartFigure({
       style={styles.root}
       testID={testID}
     >
+      {largeText && !endsLow ? figure : null}
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
@@ -230,14 +246,9 @@ export function ChartFigure({
             />
           </DrawIn>
         ) : null}
-        {endLabel && points.length > 1 ? (
-          <View style={endsLow ? styles.endLabelTop : styles.endLabelBottom}>
-            <Text textStyle="label.md" tabular testID={`${testID}-end-label`}>
-              {endLabel}
-            </Text>
-          </View>
-        ) : null}
+        {largeText ? null : figure}
       </View>
+      {largeText && endsLow ? figure : null}
       {ends && points.length > 1 ? <MonthEnds ends={ends} /> : null}
     </View>
   );

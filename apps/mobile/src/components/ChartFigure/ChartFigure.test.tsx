@@ -1,15 +1,17 @@
 import { light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { processColor } from "react-native";
+import { stringProp } from "../../testing/hostTree";
 import { textStyle, viewStyle } from "../../testing/styles";
+import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { ChartFigure } from "./ChartFigure";
 import { chartFigureStates } from "./ChartFigure.states";
 
 /** Draws the chart 212 points wide: 200 of plot inside the 6 point inset on each side. */
-async function draw(props: Parameters<typeof ChartFigure>[0], width = 212) {
+async function draw(props: Parameters<typeof ChartFigure>[0], width = 212, textScale = 1.4) {
   await render(
-    <ThemeProvider scheme="light">
+    <ThemeProvider scheme="light" textScale={textScale}>
       <ChartFigure {...props} testID="c" />
     </ThemeProvider>,
   );
@@ -157,5 +159,33 @@ describe("ChartFigure", () => {
         6, 154, 634, 6,
       ]);
     });
+  });
+
+  it.each([
+    ["ends low", 1.4, 0, true, ["c-drawing", "c-end-label"]],
+    ["ends low", 1.5, 0, false, ["c-drawing", "c-end-label"]],
+    ["ends high", 1.4, 1, true, ["c-drawing", "c-end-label"]],
+    ["ends high", 1.5, 1, false, ["c-end-label", "c-drawing"]],
+  ] as const)(
+    "%s at %s times text: the end figure is over the plot, or on its own line by the end",
+    async (_end, scale, fraction, over, order) => {
+      const points = [
+        { fraction: 1 - fraction, carried: false },
+        { fraction, carried: false },
+      ];
+      await draw({ title: "t", summary: "s", endLabel: "~£429,000", points }, 212, scale);
+      const all = { includeHiddenElements: true };
+      const found = screen.getAllByTestId(/^c-(drawing|end-label)$/, all);
+      expect(found.map((node) => stringProp(node, "testID"))).toEqual(order);
+      const plot = within(screen.getByTestId("c-drawing", all));
+      expect(plot.queryByTestId("c-end-label", all) !== null).toBe(over);
+      // Never read on its own: the chart's name says it.
+      expect(screen.queryByTestId("c-end-label")).toBeNull();
+      expect(rootHeight()).toBe(120);
+    },
+  );
+
+  it.each(Object.entries(chartFigureStates))("%s holds at 200%% text", async (_name, props) => {
+    await expectHoldsAtDoubleText(<ChartFigure {...props} />);
   });
 });

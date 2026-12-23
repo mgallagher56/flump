@@ -35,8 +35,11 @@ export const createStyles = (theme: Theme) =>
     ends: { flexDirection: "row", justifyContent: "space-between" },
     /**
      * The end figure sits in the right-hand corner away from the end point (top when the line
-     * ends low, bottom when it ends high), so it never covers the line's end at any text size.
+     * ends low, bottom when it ends high), so it never covers the line's end.
      */
     endLabelTop: { position: "absolute", top: 0, right: CHART_INSET },
     endLabelBottom: { position: "absolute", bottom: 0, right: CHART_INSET },
+    // Large text: over the plot the figure is wide enough to meet the line, so it takes its own
+    // line instead, over a high end or under a low one.
+    endLabelBeside: { alignSelf: "flex-end" },
   });

@@ -278,6 +278,7 @@ Page order for every app page: `PageHeader`, `HeroFigure`, `KpiStrip`, "Your det
 
 - **R1.** A nested shape has a smaller radius than its container. **Review only**.
 - **R2.** No literal radius. **Enforced by** `scripts/check-style-literals.ts` where it covers radii; otherwise **Review only**.
+- **R3.** On the phone, a pill whose words can wrap (`StatusBadge`, the hero's estimate label, the tour's chips and area names) takes `radii.xl` from 150% text, where a full round would cut across a second line. **Enforced by** their component tests.
 
 ## 6. Elevation
 

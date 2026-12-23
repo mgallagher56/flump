@@ -10,20 +10,9 @@ import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { NARROW_PAGE_LAYOUT, pageLayoutFor, PageLayoutContext } from "../../theme/pageColumn";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
-import type { ChartFigureProps } from "../ChartFigure/ChartFigure";
 import { SavingsWhatIf } from "./SavingsWhatIf";
 import type { SavingsTool, SavingsWhatIfProps } from "./SavingsWhatIf";
 import { savingsWhatIfStates } from "./SavingsWhatIf.states";
-
-let mockChartHidden = false;
-jest.mock("../ChartFigure/ChartFigure", () => {
-  const actual = jest.requireActual<typeof import("../ChartFigure/ChartFigure")>(
-    "../ChartFigure/ChartFigure",
-  );
-  return {
-    ChartFigure: (props: ChartFigureProps) => (mockChartHidden ? null : actual.ChartFigure(props)),
-  };
-});
 
 const draw = (props: SavingsWhatIfProps) =>
   render(
@@ -257,15 +246,8 @@ describe("SavingsWhatIf", () => {
     expect(targetMonthly).toHaveDisplayValue("");
   });
 
-  // ChartFigure draws its end label inside its fixed-height plot by design (as on the account
-  // page), so these checks leave the chart out; everything else must hold.
   it.each(Object.entries(savingsWhatIfStates))("%s holds at 200%% text", async (_n, props) => {
-    mockChartHidden = true;
-    try {
-      await expectHoldsAtDoubleText(<SavingsWhatIf {...props} />);
-    } finally {
-      mockChartHidden = false;
-    }
+    await expectHoldsAtDoubleText(<SavingsWhatIf {...props} />);
   });
 
   describe("on a wide page (tablet plan, piece 3)", () => {
