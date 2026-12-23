@@ -1,3 +1,4 @@
+import { BESIDE_PENSION_START } from "../MortgageBesidePension/MortgageBesidePension";
 import type { MortgageWhatIfProps } from "./MortgageWhatIf";
 
 const noop = () => {};
@@ -33,6 +34,17 @@ export const mortgageWhatIfStates = {
     ...base,
     tool: "rate-change",
     fixEnd: { date: "2028-07-20", monthsRemaining: 20, ended: false },
+  },
+  /** With the pension comparison's area on: the third tool in the list, open. */
+  besidePension: {
+    ...base,
+    values: { ...SAVED, overpayment: 200 },
+    tool: "beside-pension",
+    besidePension: {
+      saved: { profile: null, accounts: [], details: [] },
+      inputs: BESIDE_PENSION_START,
+      onInputsChange: noop,
+    },
   },
   /** No rate saved: each tool says what to add. */
   missing: {

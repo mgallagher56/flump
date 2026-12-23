@@ -285,6 +285,7 @@ What each page, tool and service writes, reads and shows.
   - [How a mortgage is repaid](by-fact.md#repayment-type)
   - [Buy-to-let mortgage balance, rate and type](by-fact.md#buy-to-let-mortgage)
 - Shows figures:
+  - [Overpaying the mortgage beside paying into a pension (each side's total)](by-fact.md#mortgage-beside-pension)
   - [The Mortgage page's saved figures, hero, missing details and rate change](by-fact.md#mortgage-page)
   - [Home equity](by-fact.md#home-equity)
   - [Loan to value](by-fact.md#loan-to-value)
@@ -559,6 +560,7 @@ What each page, tool and service writes, reads and shows.
   - [Rent received on a rental property](by-fact.md#buy-to-let-rent)
   - [Housing status, has a mortgage, and mortgage type](by-fact.md#housing-status)
 - Shows figures:
+  - [Overpaying the mortgage beside paying into a pension (each side's total)](by-fact.md#mortgage-beside-pension)
   - [The Mortgage page's saved figures, hero, missing details and rate change](by-fact.md#mortgage-page)
   - [Home equity](by-fact.md#home-equity)
   - [Recorded mortgage balance against its repayment schedule, equity and savings over time](by-fact.md#mortgage-recorded-history)

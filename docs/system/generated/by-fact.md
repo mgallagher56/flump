@@ -87,6 +87,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Home's two-figure strip (left over each month, what you owe or pension pots)](#home-strip) | figure | budget | Holds |
 | [The Budget page's overview facts, ranked categories, breathing room basis and illustration](#budget-page) | figure | budget | Holds |
 | [The Debt page's saved figures, flags and pay-extra what-if](#debt-page) | figure | accounts | Holds |
+| [Overpaying the mortgage beside paying into a pension (each side's total)](#mortgage-beside-pension) | figure | home | Not checked |
 | [The Mortgage page's saved figures, hero, missing details and rate change](#mortgage-page) | figure | home | Holds |
 | [An account's balance as shown, and its change since last month](#account-shown-balance) | figure | accounts | Holds |
 | [An account's balance each month](#account-balance-series) | figure | accounts | Holds |
@@ -1827,6 +1828,25 @@ Read by:
 - Mobile app Retirement: `apps/mobile/src/features/retirement/useRetirementData.ts`
 - Mobile app Home: `apps/mobile/src/features/home/useHomeData.ts`
 - Mobile app Mortgage estimates: `apps/mobile/src/features/mortgage/useMortgageEstimatesData.ts`
+
+### Overpaying the mortgage beside paying into a pension (each side's total)
+
+<a id="mortgage-beside-pension"></a>
+
+- Id: `mortgage-beside-pension` (derived figure)
+- Verdict: Not checked. Findings: none. Links: none.
+- Computed by: `selectMortgageBesidePension` in `packages/finance-engine/src/mortgage-beside-pension.ts`
+- Built from: `account-balance`, `account-rate`, `account-monthly-amount`, `mortgage-term-and-fix-end`, `repayment-type`, `salary`, `employment-type`, `tax-region`, `student-loan-plan`, `pension-rates`
+- Note: Built on compareOverpaidMortgage (which Overpay or save uses too) and pensionForTakeHome (the extra contribution that costs a given amount of take-home pay). Never gives a difference or a winner, and is not in MCP or the AI context pack. Behind the overpayBesidePension switch. Added after the audit; not checked by it.
+
+Other code paths that compute it:
+
+- none
+
+Shown on:
+
+- Mortgage: `apps/web/app/features/mortgage/components/MortgageBesidePension/MortgageBesidePension.tsx`
+- Mobile app Mortgage: `apps/mobile/src/components/MortgageBesidePension/MortgageBesidePension.tsx`
 
 ### The Mortgage page's saved figures, hero, missing details and rate change
 

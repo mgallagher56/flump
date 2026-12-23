@@ -717,22 +717,24 @@ export interface OverpaySide {
   total: number;
 }
 
-interface OverpayMortgageComparison {
+export interface OverpayMortgageComparison {
   /** The months compared: those asked for, or fewer when the overpaid mortgage ends first. */
   months: number;
+  /** The last month the whole amount can still go to the mortgage. */
+  lastMonth: number;
   /** It stops short of the months asked for because the overpaid mortgage would end. */
   endsWithMortgage: boolean;
   overpay: OverpaySide;
 }
 
 /**
- * What overpaying is worth after `askedMonths`: the mortgage side of an "overpay beside
+ * What overpaying is worth after `askedMonths`: the mortgage side of every "overpay beside
  * something else" comparison. In the month the overpaid mortgage clears only part of the amount is
  * needed, and after it none is, so the last month both sides spend all of it is the one before.
  * Past that the gap between the two balances shrinks to nothing and would understate overpaying.
  * Null when the mortgage's details are not known; "cleared" when the first month clears it.
  */
-function compareOverpaidMortgage(
+export function compareOverpaidMortgage(
   input: MortgageOverpaymentScheduleInput & { askedMonths: number },
 ): OverpayMortgageComparison | "cleared" | null {
   const { overpayment, annualRatePct, mortgageType, askedMonths } = input;
@@ -758,6 +760,7 @@ function compareOverpaidMortgage(
   );
   return {
     months,
+    lastMonth,
     endsWithMortgage: months < askedMonths,
     overpay: { paidIn, interest: total - paidIn, total },
   };

@@ -20,10 +20,12 @@ import type {
   MortgageHistory,
   MortgagePageFromRows,
 } from "@flump/finance-engine/mortgage";
+import type { MortgageBesidePensionSaved } from "@flump/finance-engine/mortgage-beside-pension";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useCheckInQueries } from "../../data/checkIn";
 import type { ApiProblem } from "../../data/problems";
+import { parsePensionProfile } from "../../data/profile";
 import { queryKeys } from "../../data/queryKeys";
 import { londonToday, useCheckInData } from "../check-in/useCheckInData";
 
@@ -63,6 +65,11 @@ export type MortgageDataState =
        * web's; null below two recorded months or with no mortgage shown.
        */
       history: MortgageHistory | null;
+      /**
+       * What "Overpay beside a pension" reads. Its profile is null when the pay facts do not
+       * parse: the tool then offers a pension of the person's own, which needs none of them.
+       */
+      besidePension: MortgageBesidePensionSaved;
     };
 
 /**
@@ -149,6 +156,11 @@ export function useMortgageData(
     [page, a, d, today],
   );
 
+  const besidePension = useMemo(
+    () => (a && d ? { profile: parsePensionProfile(p), accounts: a, details: d } : null),
+    [a, d, p],
+  );
+
   if (checkIn.status === "notSetUp") {
     return checkIn;
   }
@@ -160,7 +172,7 @@ export function useMortgageData(
       void queryClient.invalidateQueries({ queryKey: queryKeys.userProfile() });
     return { status: "error", problem: "outOfStep", retry: retryProfile };
   }
-  if (!page || !a || !d) {
+  if (!page || !a || !d || !besidePension) {
     return { status: "loading" };
   }
   return {
@@ -179,5 +191,6 @@ export function useMortgageData(
     ),
     btlTerm: btlAccountTerm(a),
     history,
+    besidePension,
   };
 }

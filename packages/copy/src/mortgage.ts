@@ -259,6 +259,11 @@ export const ZONE = {
   rateChange: "Rate change",
   /** The third tool: the phone opens its "Mortgage overpayment or ISA" calculator. */
   overpayOrSave: "Overpay or save",
+  /**
+   * Behind the `overpayBesidePension` area. Its other words are in mortgageBesidePension.ts, which
+   * loads with the tool: the page's first load needs only this one.
+   */
+  besidePension: "Overpay beside a pension",
   startingFigures: "Starting figures",
 } as const;
 
@@ -340,11 +345,14 @@ export function overpayOutcome(
   return monthsSaved > 0 ? formatDuration(monthsSaved) : OVERPAY.samePayoff;
 }
 
-/** Web. In place of figures, where the first month's overpayment already clears the mortgage. */
+/** In place of figures, where the first month's overpayment already clears the mortgage. */
 export const OVERPAY_CLEARS =
   "This amount would pay off the mortgage within a month, so there is nothing to compare.";
 
-/** Web. Why a comparison stops short of the years asked for. */
+/** What always holds of money overpaid, said beside every comparison of it. */
+export const OVERPAID_MONEY = "Money overpaid on a mortgage usually cannot be taken back out.";
+
+/** Why a comparison stops short of the years asked for. */
 export const endsWithMortgageLine = (months: number) =>
   `Compared over ${formatDuration(months)}, up to when the overpaid mortgage would end.`;
 

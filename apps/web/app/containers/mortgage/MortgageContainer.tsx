@@ -41,6 +41,7 @@ import { selectBtlPropertyYields } from "@flump/finance-engine/self-assessment";
 import {
   Button,
   CollapsibleDrawer,
+  DELTA_PANEL_COPY,
   EmptyState,
   HeroFigure,
   KpiCard,
@@ -63,6 +64,8 @@ import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { SectionIntro } from "~/features/intro/components/SectionIntro/SectionIntro";
 import { BtlOverview } from "~/features/mortgage/components/BtlOverview/BtlOverview";
 import { MortgageAlerts } from "~/features/mortgage/components/MortgageAlerts/MortgageAlerts";
+import { LazyMortgageBesidePension } from "~/features/mortgage/components/MortgageBesidePension/lazyMortgageBesidePension";
+import type { BesidePensionInputs } from "~/features/mortgage/components/MortgageBesidePension/MortgageBesidePension";
 import {
   LazyMortgageEditDialog,
   preloadMortgageEditDialog,
@@ -76,6 +79,7 @@ import { OverpayVsSaveCompare } from "~/features/mortgage/components/OverpayVsSa
 import { RateChangeTool } from "~/features/mortgage/components/RateChangeTool/RateChangeTool";
 import { useAddParam } from "~/hooks/useAddParam";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useScenarioState } from "~/hooks/useScenarioState";
 import { useUkRules } from "~/hooks/useUkRules";
 import { normalizeProfile, useSavedProfile, useUserProfile } from "~/hooks/useUserProfile";
@@ -128,7 +132,7 @@ export const HOME_VALUE_NOT_SAVED =
 /** The account row fields this page reads and the saves write. */
 type PropertyRow = MortgagePageRow;
 
-type ScenarioTool = "overpayment" | "rate-change" | "overpay-vs-save";
+type ScenarioTool = "overpayment" | "rate-change" | "overpay-vs-save" | "beside-pension";
 type PropertyCategory = "residential" | "btl";
 
 const SCENARIO_TOOLS = [
@@ -137,13 +141,24 @@ const SCENARIO_TOOLS = [
   { value: "overpay-vs-save", label: ZONE.overpayOrSave },
 ] as const;
 
+/** Drawn only where the `overpayBesidePension` area is on, for a home's mortgage under UK rules. */
+const BESIDE_PENSION_TOOL = { value: "beside-pension", label: ZONE.besidePension } as const;
+
 const CATEGORY_TABS = [
   { value: "residential", label: MORTGAGE.residential },
   { value: "btl", label: MORTGAGE.btl },
 ] as const;
 
+/** Its own inputs, null where the tool starts. */
+const BESIDE_PENSION_INPUTS: BesidePensionInputs = {
+  payIn: null,
+  growthPct: null,
+  withdrawalTaxPct: null,
+  years: null,
+};
+
 const isScenarioTool = (value: string | null): value is ScenarioTool =>
-  SCENARIO_TOOLS.some((tool) => tool.value === value);
+  value === BESIDE_PENSION_TOOL.value || SCENARIO_TOOLS.some((tool) => tool.value === value);
 
 const isPropertyCategory = (value: string): value is PropertyCategory =>
   CATEGORY_TABS.some((tab) => tab.value === value);
@@ -169,6 +184,9 @@ const MortgageContainer: FC = () => {
   const [searchParams] = useSearchParams();
   const { profile, updateProfile } = useUserProfile();
   const ukRules = useUkRules();
+  // Off until a solicitor has read it, so flags not known count as off here, unlike an open area.
+  const besidePensionOpen = useRolloutFeatures()?.includes("overpayBesidePension") ?? false;
+  const [today] = useState(() => new Date());
   const revalidator = useRevalidator();
   const { formatCurrency } = useFormatCurrency();
 
@@ -180,6 +198,7 @@ const MortgageContainer: FC = () => {
 
   const [propertyCategory, setPropertyCategory] = useState<PropertyCategory>("residential");
   const isBtl = propertyCategory === "btl";
+  const offersBesidePension = besidePensionOpen && ukRules && !isBtl;
 
   // SAVED mortgage figures. Only the loader data and a successful save write these: the scenario
   // zone below has its own in-memory copy, so nothing a slider does can change what is shown here.
@@ -280,6 +299,12 @@ const MortgageContainer: FC = () => {
       ),
     [accounts, accountPatches],
   );
+  /** What "Overpay beside a pension" reads: the saved pay, pension contribution and pots. */
+  const besidePensionSaved = useMemo(
+    () => ({ profile: profileFacts, accounts: pictureAccounts, details: accountDetails }),
+    [profileFacts, pictureAccounts, accountDetails],
+  );
+
   const picture = useMemo(
     () =>
       buildWorkspacePicture({
@@ -368,6 +393,12 @@ const MortgageContainer: FC = () => {
     [loanAmount, interestRate, remainingTerm, propertyCategory, btlAccountTerm],
   );
   const scenario = useScenarioState(savedFigures);
+  const besidePension = useScenarioState(BESIDE_PENSION_INPUTS);
+  /** Every tool back to where it starts: on Reset, and when another mortgage is shown. */
+  const resetTools = () => {
+    scenario.reset();
+    besidePension.reset();
+  };
   const [scenarioTool, setScenarioTool] = useState<ScenarioTool>("overpayment");
   // The zone starts closed below the saved figures (UX S11); a "Model this" link opens it.
   const [scenarioOpen, setScenarioOpen] = useState(false);
@@ -654,7 +685,9 @@ const MortgageContainer: FC = () => {
 
   // ?tool= opens a what-if tool once the zone is on the page (it is hidden until the figures it
   // needs are saved).
-  const toolParam = searchParams.get("tool");
+  const askedTool = searchParams.get("tool");
+  const toolParam =
+    askedTool === BESIDE_PENSION_TOOL.value && !offersBesidePension ? null : askedTool;
   const handledToolParam = useRef<string | null>(null);
   useEffect(() => {
     if (!isComplete || !isScenarioTool(toolParam) || handledToolParam.current === toolParam) {
@@ -707,7 +740,7 @@ const MortgageContainer: FC = () => {
   const selectAccount = (id: string | null) => {
     setSelectedAccountId(id);
     setEditPropertyId("");
-    scenario.reset();
+    resetTools();
     const figures = id ? accountFigures(id) : { balance: 0, rate: 0, term: 0 };
     setLoanAmount(figures.balance);
     setInterestRate(figures.rate);
@@ -728,7 +761,7 @@ const MortgageContainer: FC = () => {
     setPropertyCategory(cat);
     setIsEditing(false);
     setSavedAt(null);
-    scenario.reset();
+    resetTools();
     // Each tab reads its own mortgage accounts: buy to let never reads the profile (HM-4).
     const first = (cat === "btl" ? btlMortgageAccounts : mortgageAccounts)[0]?.id ?? null;
     setSelectedAccountId(first);
@@ -1040,6 +1073,11 @@ const MortgageContainer: FC = () => {
   // hero is the saved monthly payment when there is one, else the saved balance. The strip below
   // keeps to three: the other of those two, the rate and loan to value.
   const { heroSubline, heroIsPayment } = page;
+  // The tab goes with its area and with the residential mortgages; the zone then falls back.
+  const shownTool =
+    scenarioTool === BESIDE_PENSION_TOOL.value && !offersBesidePension
+      ? "overpayment"
+      : scenarioTool;
 
   return (
     <PageBody className={pageRoot()}>
@@ -1184,8 +1222,17 @@ const MortgageContainer: FC = () => {
         announcement={scenarioAnnouncement}
         collapsible
         id={SCENARIO_ZONE_ID}
-        isModified={scenario.isModified}
-        notice={<ProjectionNotice />}
+        isModified={scenario.isModified || (offersBesidePension && besidePension.isModified)}
+        notice={
+          // The pension side works out tax, which the page's other tools do not.
+          <ProjectionNotice
+            lead={
+              shownTool === BESIDE_PENSION_TOOL.value
+                ? DELTA_PANEL_COPY.unverifiedBanner
+                : undefined
+            }
+          />
+        }
         open={scenarioOpen}
         intro={ZONE.intro}
         showLabel={ZONE.show}
@@ -1196,11 +1243,13 @@ const MortgageContainer: FC = () => {
         }
         title={ZONE.title}
         onOpenChange={setScenarioOpen}
-        onReset={scenario.reset}
+        onReset={resetTools}
       >
         <Tabs
           aria-label={ZONE.tools}
-          items={[...SCENARIO_TOOLS]}
+          items={
+            offersBesidePension ? [...SCENARIO_TOOLS, BESIDE_PENSION_TOOL] : [...SCENARIO_TOOLS]
+          }
           panelClassName={tabPanel()}
           panels={{
             overpayment: (
@@ -1235,9 +1284,25 @@ const MortgageContainer: FC = () => {
                 onOverpaymentChange={(value) => scenario.set("overpayment", value)}
               />
             ),
+            "beside-pension": offersBesidePension ? (
+              <Suspense fallback={null}>
+                <LazyMortgageBesidePension
+                  inputs={besidePension.values}
+                  interestRate={scenarioValues.interestRate}
+                  loanAmount={scenarioValues.loanAmount}
+                  mortgageType={mortgageType}
+                  overpayment={scenarioValues.overpayment}
+                  remainingTerm={scenarioValues.remainingTerm}
+                  saved={besidePensionSaved}
+                  today={today}
+                  onInputChange={besidePension.set}
+                  onOverpaymentChange={(value) => scenario.set("overpayment", value)}
+                />
+              </Suspense>
+            ) : null,
           }}
           size="sm"
-          value={scenarioTool}
+          value={shownTool}
           onValueChange={(value) => {
             if (isScenarioTool(value)) {
               setScenarioTool(value);
