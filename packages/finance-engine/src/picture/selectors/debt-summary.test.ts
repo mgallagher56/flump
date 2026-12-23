@@ -113,6 +113,32 @@ describe("selectDebtSummary: what the total leaves out", () => {
   });
 });
 
+describe("selectDebtSummary: the working says why there is no date", () => {
+  it.each([
+    // 5% of 100,000 is 416.67 in the first month, so 480 brings it down, but not to 0 in 30 years.
+    ["still coming down after 30 years", 100_000, 5, 480, "the total owed is coming down"],
+    // 30% of 10,000 is 250 a month against 100 paid.
+    ["growing", 10_000, 30, 100, "the interest added each month is at least as much"],
+    ["no APR saved", 10_000, undefined, 100, "at least one debt has no APR saved"],
+  ])("%s", (_name, owed, interestRate, monthlyContribution, words) => {
+    const s = selectDebtSummary(
+      snap([
+        {
+          id: "l",
+          name: "Loan",
+          type: "Loan",
+          balance: -owed,
+          interestRate,
+          monthlyContribution,
+        },
+      ]),
+      AS_OF,
+    );
+    expect(s?.debtFreeDate).toBeNull();
+    expect(s?.workings.debtFreeDate).toMatchObject({ sentence: expect.stringContaining(words) });
+  });
+});
+
 describe("selectDebtSummary: edges", () => {
   it("is null when the only debt account has a £0 balance", () => {
     expect(

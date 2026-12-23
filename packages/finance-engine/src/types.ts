@@ -192,12 +192,18 @@ export interface PayoffScheduleMonth {
   paymentsMade: Record<string, number>;
 }
 
+/**
+ * Why a payoff schedule has no debt-free date, read from its last month: the interest added is at
+ * least the payments, or the balance is coming down but some is still owed at the month cap.
+ */
+export type DebtUnachievableReason = "BALANCE_GROWING" | "MAX_MONTHS_REACHED";
+
 export interface PayoffResult {
   months: number;
   debtFreeDate: string;
   /** Added by C-13: false when the debts are never cleared within the simulation cap. */
   payoffAchievable?: boolean;
-  unachievableReason?: "BALANCE_GROWING" | "MAX_MONTHS_REACHED";
+  unachievableReason?: DebtUnachievableReason;
   totalInterest: number;
   totalPaid: number;
   quickWinDebtName?: string;
@@ -343,15 +349,11 @@ export interface CrossoverMonth {
   interestEarnedGbp: number;
 }
 
-export interface DebtPayoffResult {
+interface DebtPayoffFigures {
   strategy: DebtPayoffStrategy;
   totalStartingDebtGbp: number;
   totalInterestPaidGbp: number;
   monthsToPayoff: number;
-  /** 'Month YYYY'; null when payoffAchievable is false. */
-  debtFreeDate: string | null;
-  payoffAchievable: boolean;
-  unachievableReason?: "BALANCE_GROWING" | "MAX_MONTHS_REACHED";
   firstQuickWinDate?: string; // 'Month YYYY'
   firstQuickWinDebtName?: string;
   firstQuickWinMonth?: number;
@@ -366,6 +368,13 @@ export interface DebtPayoffResult {
   crossoverProjection: Array<CrossoverMonth>;
   fiveYearPostDebtWealthGbp: number;
 }
+
+/** A schedule ends either with a 'Month YYYY' date or with the reason there is none. */
+export type DebtPayoffOutcome =
+  | { payoffAchievable: true; debtFreeDate: string; unachievableReason?: undefined }
+  | { payoffAchievable: false; debtFreeDate: null; unachievableReason: DebtUnachievableReason };
+
+export type DebtPayoffResult = DebtPayoffFigures & DebtPayoffOutcome;
 
 // ---------------------------------------------------------------------------
 // UK Tax & Allowances Types

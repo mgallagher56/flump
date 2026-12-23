@@ -4,6 +4,7 @@ import {
   calculateDebtSchedule,
   normalizeDebtItem,
 } from "../../debt-payoff.js";
+import type { DebtFreeDateOutcome } from "../../debt-payoff.js";
 import type { FigureWorking } from "../../figure-working.js";
 import { FIGURE_WORKINGS_BUILT, OMITTED_FIGURE_WORKING } from "../../figure-workings-switch.js";
 import { isHighInterestDebt } from "../../health-score.js";
@@ -45,7 +46,7 @@ export interface DebtSummary {
  * Returns null when there is no consumer debt.
  *
  * No date (and no interest) when any APR is unknown, since an unset APR is modelled as 0% and
- * would give an optimistic date, or when minimum payments never clear the debt.
+ * would give an optimistic date, or when minimum payments do not pay it off within 30 years.
  */
 export function selectDebtSummary(
   snapshot: PortfolioSnapshot,
@@ -70,8 +71,12 @@ export function selectDebtSummary(
     "AVALANCHE",
     { referenceDate: asOf },
   );
-  const debtFreeDate =
-    !aprUnknown && minimumOnly.payoffAchievable ? minimumOnly.debtFreeDate : null;
+  const outcome: DebtFreeDateOutcome = aprUnknown
+    ? { noDateReason: "APR_UNKNOWN" }
+    : minimumOnly.payoffAchievable
+      ? { debtFreeDate: minimumOnly.debtFreeDate }
+      : { noDateReason: minimumOnly.unachievableReason };
+  const debtFreeDate = "debtFreeDate" in outcome ? outcome.debtFreeDate : null;
   const monthlyMinimumTotal = debts.reduce((sum, d) => sum + (d.minimumPayment ?? 0), 0);
   const monthlyMinimumEstimated = debts.some((d) => d.minimumPaymentEstimated === true);
 
@@ -89,7 +94,7 @@ export function selectDebtSummary(
       ? debtSummaryWorkings(snapshot, {
           debts,
           totalDebt,
-          debtFreeDate,
+          outcome,
           monthlyMinimumTotal,
           monthlyMinimumEstimated,
           promoRevertAssumed: minimumOnly.promoRevertAssumed,
@@ -113,20 +118,15 @@ function debtSummaryWorkings(
   {
     debts,
     totalDebt,
-    debtFreeDate,
+    outcome,
     monthlyMinimumTotal,
     monthlyMinimumEstimated,
     promoRevertAssumed,
     ukRules,
   }: Pick<
     DebtSummary,
-    | "debts"
-    | "totalDebt"
-    | "debtFreeDate"
-    | "monthlyMinimumTotal"
-    | "monthlyMinimumEstimated"
-    | "promoRevertAssumed"
-  > & { ukRules: boolean },
+    "debts" | "totalDebt" | "monthlyMinimumTotal" | "monthlyMinimumEstimated" | "promoRevertAssumed"
+  > & { outcome: DebtFreeDateOutcome; ukRules: boolean },
 ): DebtSummaryWorkings {
   return {
     totalDebt: buildConsumerDebtWorking(snapshot, { ukRules }) ?? {
@@ -143,8 +143,7 @@ function debtSummaryWorkings(
       notes: [consumerDebtLeavesOut(snapshot, ukRules)],
     },
     debtFreeDate: buildDebtFreeDateWorking({
-      payoffAchievable: debtFreeDate !== null,
-      debtFreeDate,
+      outcome,
       monthlyMinimumTotal,
       promoRevertAssumed: promoRevertAssumed.length > 0,
       minimumEstimated: monthlyMinimumEstimated,

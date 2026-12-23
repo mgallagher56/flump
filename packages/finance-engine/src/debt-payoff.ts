@@ -7,11 +7,13 @@ import type {
   CarFinanceBalloonResult,
   CrossoverMonth,
   DebtItem,
+  DebtPayoffOutcome,
   DebtPayoffResult,
   DebtPayoffStrategy,
   DebtScheduleMonth,
   DebtScheduleMonthPayment,
   DebtToWealthBridgePoint,
+  DebtUnachievableReason,
   NormalizedDebtItem,
   OverdraftCostResult,
   PayoffResult,
@@ -448,6 +450,9 @@ function simulateSchedule(
   };
 }
 
+/** How far a schedule runs before it stops with debt still owed. */
+const DEFAULT_MAX_MONTHS = 360;
+
 /** PayoffResult.debtFreeDate is a string; this label stands in when payoff is not achievable. */
 const NOT_ACHIEVABLE_LABEL = "Not paid off at these payments";
 
@@ -462,7 +467,7 @@ export function calculateDebtSchedule(
 ): DebtPayoffResult {
   const { consumerDebts } = filterConsumerDebts(debts);
   const referenceDate = options.referenceDate ?? new Date();
-  const maxMonths = options.maxMonths ?? 360;
+  const maxMonths = options.maxMonths ?? DEFAULT_MAX_MONTHS;
   const expectedReturn = options.expectedIsaAnnualReturnPct ?? 6.0;
 
   const totalStartingDebt = consumerDebts.reduce((sum, d) => sum + Math.max(0, d.balanceGbp), 0);
@@ -536,14 +541,17 @@ export function calculateDebtSchedule(
 
   // Achievability: the loop ends either cleared or capped at maxMonths. If capped, the
   // balance is growing when the final month did not reduce the total outstanding.
-  const payoffAchievable = main.remainingGbp <= 0.01;
-  let unachievableReason: DebtPayoffResult["unachievableReason"];
-  if (!payoffAchievable) {
+  let outcome: DebtPayoffOutcome = { payoffAchievable: true, debtFreeDate: debtFreeDateFormatted };
+  if (main.remainingGbp > 0.01) {
     const previousRemaining =
       schedule.length >= 2 ? (schedule.at(-2)?.remainingDebtGbp ?? 0) : totalStartingDebt;
     const lastRemaining = schedule.at(-1)?.remainingDebtGbp ?? main.remainingGbp;
-    unachievableReason =
-      lastRemaining >= previousRemaining ? "BALANCE_GROWING" : "MAX_MONTHS_REACHED";
+    outcome = {
+      payoffAchievable: false,
+      debtFreeDate: null,
+      unachievableReason:
+        lastRemaining >= previousRemaining ? "BALANCE_GROWING" : "MAX_MONTHS_REACHED",
+    };
   }
 
   // 5-Year Crossover projection starting at month M+1
@@ -559,9 +567,7 @@ export function calculateDebtSchedule(
     totalStartingDebtGbp: Math.round(totalStartingDebt * 100) / 100,
     totalInterestPaidGbp: Math.round(totalInterestPaid * 100) / 100,
     monthsToPayoff: month,
-    debtFreeDate: payoffAchievable ? debtFreeDateFormatted : null,
-    payoffAchievable,
-    unachievableReason,
+    ...outcome,
     firstQuickWinDate,
     firstQuickWinDebtName,
     firstQuickWinMonth,
@@ -950,16 +956,46 @@ export function bridgePayoffMonth(points: ReadonlyArray<DebtToWealthBridgePoint>
   return lastPaying.month;
 }
 
+/** The debt-free date, or why there is none. An unset APR is modelled as 0%, so it gives no date. */
+export type DebtFreeDateOutcome =
+  | { debtFreeDate: string }
+  | { noDateReason: DebtUnachievableReason | "APR_UNKNOWN" };
+
+const NO_DATE_AFTER = `${DEFAULT_MAX_MONTHS / 12} years`;
+
+/** Why there is no date: a full sentence, then the result and shorter note of the laid-out form. */
+const NO_DATE_WORDS = {
+  APR_UNKNOWN: {
+    sentence: () => "There is no estimated date, because at least one debt has no APR saved.",
+    result: "No estimate",
+    note: "At least one debt has no APR saved.",
+  },
+  BALANCE_GROWING: {
+    sentence: (minimums: string) =>
+      `At minimum payments of ${minimums} a month, the debt is not paid off within ${NO_DATE_AFTER}, which is as far as this estimate goes. By then, the interest added each month is at least as much as the payments.`,
+    result: `Not within ${NO_DATE_AFTER}`,
+    note: `After ${NO_DATE_AFTER}, the interest added each month is at least as much as these payments.`,
+  },
+  MAX_MONTHS_REACHED: {
+    sentence: (minimums: string) =>
+      `At minimum payments of ${minimums} a month, the debt is not paid off within ${NO_DATE_AFTER}, which is as far as this estimate goes. By then, the total owed is coming down, but it is not all paid off.`,
+    result: `Not within ${NO_DATE_AFTER}`,
+    note: `After ${NO_DATE_AFTER}, the total owed is coming down, but it is not all paid off. This estimate stops there.`,
+  },
+};
+
 /** Sentence working for the debt-free date estimate. */
 export function buildDebtFreeDateWorking(input: {
-  payoffAchievable: boolean;
-  debtFreeDate: string | null;
+  outcome: DebtFreeDateOutcome;
   monthlyMinimumTotal: number;
   promoRevertAssumed: boolean;
   minimumEstimated: boolean;
 }): FigureWorking {
   const notes: Array<string> = [];
-  if (input.promoRevertAssumed) {
+  // With an APR missing no schedule is shown, so its assumed rate is not said either.
+  const aprUnknown =
+    "noDateReason" in input.outcome && input.outcome.noDateReason === "APR_UNKNOWN";
+  if (input.promoRevertAssumed && !aprUnknown) {
     notes.push(
       `Assumes ${ASSUMED_PROMO_REVERT_APR_PCT}% APR once a 0% deal ends when no revert rate is saved.`,
     );
@@ -967,33 +1003,36 @@ export function buildDebtFreeDateWorking(input: {
   if (input.minimumEstimated) {
     notes.push("Where no minimum payment is saved, an estimate is used.");
   }
-  if (!input.payoffAchievable || !input.debtFreeDate) {
+  const minimums = formatWorkingPounds(input.monthlyMinimumTotal);
+  if ("noDateReason" in input.outcome) {
+    const words = NO_DATE_WORDS[input.outcome.noDateReason];
     return {
       kind: "formula",
       figureLabel: "debt-free date",
-      sentence: `At minimum payments of ${formatWorkingPounds(input.monthlyMinimumTotal)} a month, interest is not cleared fast enough to pay off the balance.`,
+      sentence: words.sentence(minimums),
       lines: [
         {
           label: "Minimum payments a month",
-          amount: formatWorkingPounds(input.monthlyMinimumTotal),
+          amount: minimums,
         },
       ],
-      result: { label: "Debt-free date", amount: "Not reached" },
-      layoutNotes: ["Interest builds faster than these payments clear it.", ...notes],
+      result: { label: "Debt-free date", amount: words.result },
+      layoutNotes: [words.note, ...notes],
       notes: notes.length > 0 ? notes : undefined,
     };
   }
+  const { debtFreeDate } = input.outcome;
   return {
     kind: "formula",
     figureLabel: "debt-free date",
-    sentence: `Estimated payoff in ${input.debtFreeDate} at minimum payments of ${formatWorkingPounds(input.monthlyMinimumTotal)} a month. It is worked out month by month from your saved balances, APRs and minimum payments. It assumes no new borrowing, and a cleared debt's payment moves to the next debt.`,
+    sentence: `Estimated payoff in ${debtFreeDate} at minimum payments of ${minimums} a month. It is worked out month by month from your saved balances, APRs and minimum payments. It assumes no new borrowing, and a cleared debt's payment moves to the next debt.`,
     lines: [
       {
         label: "Minimum payments a month",
-        amount: formatWorkingPounds(input.monthlyMinimumTotal),
+        amount: minimums,
       },
     ],
-    result: { label: "Estimated debt-free by", amount: input.debtFreeDate },
+    result: { label: "Estimated debt-free by", amount: debtFreeDate },
     layoutNotes: [
       "Worked out month by month from your balances and APRs, with no new borrowing. A cleared debt's payment moves to the next.",
       ...notes,
