@@ -72,7 +72,7 @@ import {
   useOptionalToast,
   WholeNumberInput,
 } from "@repo/ui";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import { useFetcher, useLoaderData } from "react-router";
 import { AccountTypeEnum, isLiabilityType } from "~/containers/accounts/utils";
@@ -331,10 +331,13 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
     setConfirmDeleteOpen(false);
   }, []);
 
-  const selectedAccount: AccountOption = useMemo(
-    () => account ?? accounts?.find((option) => option.id === accountId),
-    [account, accounts, accountId],
-  ) ?? { name: "", type: ACCOUNT_FORM_TYPES[0], balance: undefined, studentLoanPlan: null };
+  const selectedAccount: AccountOption = account ??
+    accounts?.find((option) => option.id === accountId) ?? {
+      name: "",
+      type: ACCOUNT_FORM_TYPES[0],
+      balance: undefined,
+      studentLoanPlan: null,
+    };
 
   const prefill: Prefill = {
     initialName,

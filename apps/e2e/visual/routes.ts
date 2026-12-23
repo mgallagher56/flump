@@ -93,8 +93,8 @@ export const SHOT_ROUTE_NAMES: ReadonlySet<string> = new Set([
 export const RENTER_TAG = /@renter/;
 
 /** Routes whose content depends on the household, shot again after the renter re-seed. */
-const RENTER_ROUTE_NAMES = ["dashboard", "budget"].map((name) => `web-${name}`);
+const RENTER_ROUTE_NAMES = new Set(["dashboard", "budget"].map((name) => `web-${name}`));
 
 export const RENTER_ROUTES: ReadonlyArray<VisualRoute> = VISUAL_ROUTES.filter((route) =>
-  RENTER_ROUTE_NAMES.includes(route.name),
+  RENTER_ROUTE_NAMES.has(route.name),
 );

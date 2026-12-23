@@ -54,7 +54,7 @@ const firstView = (): HTMLElement => {
     screen.getByTestId("hero-figure"),
     screen.getByRole("figure", { name: "Net worth over time" }),
   ]) {
-    root.appendChild(el.cloneNode(true));
+    root.append(el.cloneNode(true));
   }
   return root;
 };

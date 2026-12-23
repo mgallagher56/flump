@@ -161,7 +161,9 @@ describe("CheckInSummary", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     const { onDone } = setup();
     // Let any effect that would have loaded the questions run.
-    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
     expect(screen.queryByTestId("wellbeing-questions")).toBeNull();
     expect(screen.queryByRole("group")).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();

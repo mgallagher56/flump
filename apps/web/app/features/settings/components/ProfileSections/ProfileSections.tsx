@@ -163,10 +163,10 @@ export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, email, user
     try {
       // The file checks run in the browser, so their messages are ours, never a server's.
       dataUrl = await processImageFile(file);
-    } catch (err) {
+    } catch (error) {
       setError(
         "details",
-        err instanceof Error && err.message ? err.message : PROFILE_PICTURE.unreadable,
+        error instanceof Error && error.message ? error.message : PROFILE_PICTURE.unreadable,
       );
       setUploadingImage(false);
       if (fileInputRef.current) {

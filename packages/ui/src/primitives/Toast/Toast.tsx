@@ -236,7 +236,7 @@ const useAnnouncer = () => {
   const lastEmitted = useRef("");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  const drain = useCallback(() => {
+  const drain = useCallback(function drainNext() {
     const next = queue.current.shift();
     if (next === undefined) {
       busy.current = false;
@@ -250,7 +250,7 @@ const useAnnouncer = () => {
     lastRaw.current = next;
     lastEmitted.current = text;
     setMessage(text);
-    timer.current = setTimeout(drain, TOAST_ANNOUNCE_SLOT_MS);
+    timer.current = setTimeout(drainNext, TOAST_ANNOUNCE_SLOT_MS);
   }, []);
 
   const announce = useCallback(

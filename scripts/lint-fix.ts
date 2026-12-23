@@ -22,7 +22,7 @@ import { prebuildIfMissing } from "./lib/typed-packages";
 
 /**
  * Group A: rules whose fix is safe. catch-error-name and prefer-dom-node-append were in the group
- * but their fixes are not safe; they are ratcheted instead (scripts/lib/lint-ratchet.ts).
+ * but their fixes are not safe, so the lint reports them and a person fixes them.
  */
 export const SAFE_FIX_RULES = [
   "curly",

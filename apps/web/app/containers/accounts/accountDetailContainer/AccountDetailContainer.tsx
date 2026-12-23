@@ -207,14 +207,10 @@ const AccountDetailContainer: FC = () => {
   // The hero shows the saved balance, the same figure as the accounts list and net worth (D22).
   // After a future-dated import it shows the latest month up to now instead, so the figure and the
   // date line come from the same month (defect C(e)). The engine works both out (E12 S6).
-  const { hero } = useMemo(
-    // The loader returns this account's recorded months only.
-    () =>
-      selectAccountBalance(account ?? {}, (accountDetails ?? []) as Array<never>, currentMonth, {
-        detailsAreThisAccounts: true,
-      }),
-    [account, accountDetails, currentMonth],
-  );
+  // The loader returns this account's recorded months only.
+  const { hero } = selectAccountBalance(account ?? {}, accountDetails ?? [], currentMonth, {
+    detailsAreThisAccounts: true,
+  });
   const latest = hero.month;
   const earliestRecord = hero.earliest;
   const current = hero.balance;

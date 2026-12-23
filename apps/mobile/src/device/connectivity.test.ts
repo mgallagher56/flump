@@ -25,7 +25,7 @@ function fakeNetwork(first: { isConnected?: boolean; isInternetReachable?: boole
   const remove = jest.fn();
   return {
     remove,
-    push: (s: { isConnected?: boolean; isInternetReachable?: boolean }) => push(s),
+    report: (s: { isConnected?: boolean; isInternetReachable?: boolean }) => push(s),
     network: {
       getNetworkStateAsync: jest.fn(async () => first),
       addNetworkStateListener: jest.fn((listener: typeof push) => {
@@ -74,9 +74,9 @@ describe("createConnectivity", () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(listener.mock.calls).toEqual([[true]]);
-    fake.push({ isConnected: false });
-    fake.push({ isConnected: false, isInternetReachable: false });
-    fake.push({ isConnected: true });
+    fake.report({ isConnected: false });
+    fake.report({ isConnected: false, isInternetReachable: false });
+    fake.report({ isConnected: true });
     expect(listener.mock.calls).toEqual([[true], [false], [true]]);
   });
 
@@ -86,7 +86,7 @@ describe("createConnectivity", () => {
     createConnectivity(fake.network).subscribe(listener);
     await Promise.resolve();
     await Promise.resolve();
-    fake.push({});
+    fake.report({});
     expect(listener).not.toHaveBeenCalled();
   });
 
@@ -108,7 +108,7 @@ describe("createConnectivity", () => {
     createConnectivity(fake.network).subscribe(listener);
     await Promise.resolve();
     await Promise.resolve();
-    fake.push({ isConnected: false });
+    fake.report({ isConnected: false });
     expect(listener.mock.calls).toEqual([[false]]);
   });
 

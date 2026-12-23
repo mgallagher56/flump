@@ -113,9 +113,13 @@ export function Debt({
   const skeleton = useDelayedLoading(data.status === "loading");
   // An edit made from here and kept on this phone is said once back here.
   const kept = useKeptAccountNotice();
+  const listY = useRef<number | null>(null);
   const jump: DebtJump = {
     scroll: useRef<ScrollViewInstance>(null),
-    listY: useRef<number | null>(null),
+    listY,
+    noteListY: (y) => {
+      listY.current = y;
+    },
     heading: useRef<TextRef>(null),
   };
   if (data.status === "error" && data.problem === "termsNotAccepted") {
@@ -159,6 +163,7 @@ export function Debt({
  * here the same, through the screen's scroll view and the heading's node.
  */
 interface DebtJump {
+  noteListY: (y: number) => void;
   scroll: { current: ScrollViewInstance | null };
   listY: { current: number | null };
   heading: { current: TextRef | null };
@@ -346,7 +351,7 @@ function Ready({
       <View
         testID="debt-list-section"
         onLayout={(e) => {
-          jump.listY.current = e.nativeEvent.layout.y;
+          jump.noteListY(e.nativeEvent.layout.y);
         }}
       >
         <DebtList

@@ -81,10 +81,6 @@
     "packages/ui/src/tokens/chrome-parity.laws.test.ts": 1,
     "packages/ui/src/tokens/tokens.contract.test.ts": 1
   },
-  "no-promise-executor-return": {
-    "apps/web/app/features/settings/components/DataTab/DataTab.test.tsx": 1,
-    "apps/web/app/features/snapshot/components/CheckInSummary/CheckInSummary.test.tsx": 1
-  },
   "quality/no-array-filter-map": {
     "apps/backend/src/migrations/migrations.integration.spec.ts": 1,
     "apps/backend/src/testing/in-memory-repository.ts": 1,
@@ -594,16 +590,6 @@
     "apps/web/app/features/snapshot/components/CheckInList/CheckInList.tsx": 1,
     "apps/web/app/features/snapshot/useCheckIn.ts": 1,
     "packages/ui/src/primitives/CurrencyInput/useNumericText.ts": 1
-  },
-  "react/immutability": {
-    "apps/mobile/src/components/Screen/Screen.tsx": 2,
-    "apps/mobile/src/screens/Debt/Debt.tsx": 1,
-    "apps/web/app/features/ai-connections/useMcpTokens.ts": 1,
-    "packages/ui/src/primitives/Toast/Toast.tsx": 1
-  },
-  "react/preserve-manual-memoization": {
-    "apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx": 1,
-    "apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.tsx": 1
   },
   "react/purity": {
     "apps/marketing/src/components/Footer/Footer.tsx": 1,
@@ -1458,7 +1444,6 @@
     "apps/web/app/components/navigation/buildNavManifest.tsx": 1,
     "apps/web/app/components/navigation/mobileNavParity.test.tsx": 3,
     "apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.test.tsx": 5,
-    "apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.tsx": 1,
     "apps/web/app/containers/accounts/accountsContainer/AccountsContainer.test.tsx": 14,
     "apps/web/app/containers/accounts/accountsContainer/AccountsContainer.tsx": 4,
     "apps/web/app/containers/budget/BudgetContainer.test.tsx": 4,
@@ -1819,13 +1804,6 @@
     "apps/web/app/services/api-client.test.ts": 1,
     "apps/web/app/services/backend-fetch.server.test.ts": 3
   },
-  "unicorn/catch-error-name": {
-    "apps/web/app/features/settings/components/DataTab/DataTab.tsx": 1,
-    "apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx": 1,
-    "packages/finance-engine/src/uk-tax-year.calculators.test.ts": 1,
-    "packages/finance-engine/src/uk-tax-year.classify.test.ts": 1,
-    "packages/finance-engine/src/uk-tax-year.test.ts": 1
-  },
   "unicorn/consistent-function-scoping": {
     ".claude/skills/verify-flump/scripts/lib.ts": 1,
     "apps/backend/src/migrations/migrations.integration.spec.ts": 33,
@@ -2033,18 +2011,6 @@
     "packages/finance-engine/src/persistence.test.ts": 1,
     "packages/finance-engine/src/snapshots.test.ts": 4,
     "packages/ui/src/patterns/NavDrawer/NavDrawer.tsx": 1
-  },
-  "unicorn/prefer-dom-node-append": {
-    "apps/marketing/src/motion/useGsapMoment.test.tsx": 1,
-    "apps/web/app/components/structure/header/MobileNavDrawer/MobileNavDrawer.test.tsx": 1,
-    "apps/web/app/features/snapshot/components/SnapshotHistoryPage/SnapshotHistoryPage.test.tsx": 1
-  },
-  "unicorn/prefer-set-has": {
-    "apps/e2e/visual/routes.ts": 1
-  },
-  "unicorn/prefer-single-call": {
-    "apps/mobile/src/device/connectivity.test.ts": 2,
-    "packages/ui/src/primitives/Illustration/Illustration.documents.ts": 1
   },
   "unicorn/prefer-structured-clone": {
     "apps/backend/src/contract/contract-shadow.interceptor.ts": 1,

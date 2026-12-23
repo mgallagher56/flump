@@ -103,9 +103,9 @@ export const DataTab: FC<DataTabProps> = ({ viewAccess, signUpAdvert = null }) =
         setResetSuccess(false);
         navigate(setupStartRoute(features));
       }, SUCCESS_REDIRECT_MS);
-    } catch (err) {
+    } catch (error) {
       resetInFlight.current = false;
-      if (err instanceof RecentLoginRequiredError) {
+      if (error instanceof RecentLoginRequiredError) {
         setResetNeedsSignIn(true);
         setResetError(RECENT_LOGIN_MESSAGE);
         return;

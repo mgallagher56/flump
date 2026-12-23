@@ -108,9 +108,9 @@ describe("resolveUkTaxYear / UnsupportedUkTaxYearError", () => {
     expect(() => resolveUkTaxYear("2019/20")).toThrow(UnsupportedUkTaxYearError);
     try {
       resolveUkTaxYear("2028/29");
-    } catch (e) {
-      expect(e).toBeInstanceOf(Error);
-      expect((e as UnsupportedUkTaxYearError).year).toBe("2028/29");
+    } catch (error) {
+      expect(error).toBeInstanceOf(Error);
+      expect((error as UnsupportedUkTaxYearError).year).toBe("2028/29");
     }
   });
 

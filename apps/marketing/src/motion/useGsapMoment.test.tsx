@@ -125,7 +125,11 @@ afterEach(() => {
 const renderBand = (setup: Setup, label = "Band") =>
   render(<Band label={label} setup={setup} />, { container: main });
 
-const holder = (): HTMLElement => main.appendChild(document.createElement("div"));
+const holder = (): HTMLElement => {
+  const div = document.createElement("div");
+  main.append(div);
+  return div;
+};
 
 describe("useGsapMoment", () => {
   it("watches from further away when given a reach (the journey's three screens)", () => {

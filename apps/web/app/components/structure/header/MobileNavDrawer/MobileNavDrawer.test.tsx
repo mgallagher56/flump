@@ -107,7 +107,7 @@ describe("<MobileNavDrawer /> modal behaviour", () => {
 
   test("returns focus to the opener when closed", () => {
     const opener = document.createElement("button");
-    document.body.appendChild(opener);
+    document.body.append(opener);
     opener.focus();
     const { rerender } = customRender(<MobileNavDrawer isOpen={true} onClose={vi.fn()} />);
     expect(document.activeElement).not.toBe(opener);
