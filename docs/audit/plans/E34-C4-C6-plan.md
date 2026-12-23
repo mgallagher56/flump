@@ -1,6 +1,6 @@
 # E34 C4 and C6: per-item sharing, the Me / Household switch, and retirement for two
 
-Decisions: accepted on 2026-12-20. The owner chose "Build it behind household switch" (build C4 then C6, all behind `HOUSEHOLD_ENABLED`, off until the charity review (dropped by the owner, [23 December 2026](decisions/2026-12-23-household-launch-conditions.md)), the signed household DPIA and the approved help line wording; `HOUSEHOLD_LAUNCH_CONDITIONS_MET` stays false). This is also E33 S9's web half; the phone half (C7) waits for this.
+Decisions: accepted on 2026-12-20. The owner chose "Build it behind household switch" (build C4 then C6, all behind `HOUSEHOLD_ENABLED`, off until the charity review (dropped by the owner, [23 December 2026](decisions/2026-12-23-household-launch-conditions.md)), the signed household DPIA and the approved help line wording (dropped the same day); `HOUSEHOLD_LAUNCH_CONDITIONS_MET` stays false). This is also E33 S9's web half; the phone half (C7) waits for this.
 
 **Rules that bind every line below:** G1 to G10 in [E34-shared-finances-research.md](E34-shared-finances-research.md) section 3, and the DPIA's settled points in [dpia-household.md](../../legal/dpia-household.md): joining shares nothing, joint items included (H7); sharing is per item and only its owner can share it; the other member never learns that an unshared item exists (no counts, placeholders or totals that reveal it); no activity feed; leaving is at once, alone, with no message; members are equal. Pensions are never joint. Tax is worked out per person.
 
