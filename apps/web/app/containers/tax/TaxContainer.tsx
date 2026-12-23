@@ -40,7 +40,7 @@ import {
   PageHeader,
   TaxRatesStatusBanner,
 } from "@repo/ui";
-import { useCallback, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link, useFetcher, useLoaderData, useRevalidator, useSearchParams } from "react-router";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
@@ -49,11 +49,13 @@ import { SectionIntro } from "~/features/intro/components/SectionIntro/SectionIn
 import { PlusPrompt } from "~/features/plus/components/PlusPrompt/PlusPrompt";
 import { AddIncomeMenu } from "~/features/tax/components/AddIncomeMenu/AddIncomeMenu";
 import { CalculatedFigures } from "~/features/tax/components/CalculatedFigures/CalculatedFigures";
-import { CopyTaxYearModal } from "~/features/tax/components/CopyTaxYearModal/CopyTaxYearModal";
+import {
+  LazyCopyTaxYearModal,
+  preloadCopyTaxYearModal,
+} from "~/features/tax/components/CopyTaxYearModal/lazyCopyTaxYearModal";
 import { MtdNotice } from "~/features/tax/components/MtdNotice/MtdNotice";
 import { TaxEstimateNotice } from "~/features/tax/components/TaxEstimateNotice/TaxEstimateNotice";
 import { TaxHeadline, WORKINGS_TITLE } from "~/features/tax/components/TaxHeadline/TaxHeadline";
-import { TaxPotCard } from "~/features/tax/components/TaxPotCard/TaxPotCard";
 import { TaxRecordsTable } from "~/features/tax/components/TaxRecordsTable/TaxRecordsTable";
 import { TaxReservePanel } from "~/features/tax/components/TaxReservePanel/TaxReservePanel";
 import { TaxSourcesPanel } from "~/features/tax/components/TaxSourcesPanel/TaxSourcesPanel";
@@ -91,6 +93,17 @@ import {
   recordGroupMeta,
   recordGroupTitles,
 } from "./TaxContainer.styles";
+
+/* The tax pot is behind an area that is off by default, so the page's first load carries none of it
+   (W1 G11). If its file can't be fetched, the page goes without the card. */
+const TaxPotCard = lazy(async () => {
+  try {
+    const module = await import("~/features/tax/components/TaxPotCard/TaxPotCard");
+    return { default: module.TaxPotCard };
+  } catch {
+    return { default: () => null };
+  }
+});
 
 /**
  * Adds "tax" to a stored list exactly as the settings toggle does (WhatYouUseTab): the list is kept
@@ -275,6 +288,9 @@ const SelfAssessmentPage: FC<{
   const selectedTaxYear = page.taxYear;
 
   const [isCopyModalOpen, setIsCopyModalOpen] = useState<boolean>(false);
+  // The copy dialog is mounted on the first request and stays, so closing it runs as before.
+  const [copyRequested, setCopyRequested] = useState(false);
+  useEffect(preloadCopyTaxYearModal, []);
 
   const rateDates = useRatePeriodsEditor({ taxYear: selectedTaxYear });
   const editor = useTaxRecordEditor({
@@ -393,7 +409,10 @@ const SelfAssessmentPage: FC<{
   const addIncomeMenu = (size: "sm" | "md") => (
     <AddIncomeMenu
       onAdd={editor.openAdd}
-      onCopyFromLastYear={() => setIsCopyModalOpen(true)}
+      onCopyFromLastYear={() => {
+        setCopyRequested(true);
+        setIsCopyModalOpen(true);
+      }}
       size={size}
     />
   );
@@ -552,11 +571,13 @@ const SelfAssessmentPage: FC<{
       ) : null}
 
       {taxPot ? (
-        <TaxPotCard
-          currentTaxYear={currentTaxYear}
-          pot={taxPot}
-          onSave={(accountId) => updateProfile({ taxPotAccountId: accountId })}
-        />
+        <Suspense fallback={null}>
+          <TaxPotCard
+            currentTaxYear={currentTaxYear}
+            pot={taxPot}
+            onSave={(accountId) => updateProfile({ taxPotAccountId: accountId })}
+          />
+        </Suspense>
       ) : null}
 
       <TaxSourcesPanel
@@ -683,15 +704,19 @@ const SelfAssessmentPage: FC<{
       {editor.dialogs}
       {rateDates.dialog}
 
-      <CopyTaxYearModal
-        open={isCopyModalOpen}
-        onClose={() => setIsCopyModalOpen(false)}
-        records={initialRecords}
-        initialSourceSection="all"
-        initialSourceYear={previousTaxYear}
-        initialTargetYear={selectedTaxYear}
-        availableYears={availableYears}
-      />
+      {copyRequested ? (
+        <Suspense fallback={null}>
+          <LazyCopyTaxYearModal
+            open={isCopyModalOpen}
+            onClose={() => setIsCopyModalOpen(false)}
+            records={initialRecords}
+            initialSourceSection="all"
+            initialSourceYear={previousTaxYear}
+            initialTargetYear={selectedTaxYear}
+            availableYears={availableYears}
+          />
+        </Suspense>
+      ) : null}
 
       <ConfirmDialog
         scope="bulk"
