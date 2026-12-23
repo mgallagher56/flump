@@ -1,10 +1,10 @@
 import { DeleteHomePairResponse, SaveHomePairResponse } from "@flump/api-contract";
-import { ACCOUNT_FORM } from "@flump/copy/accountForms";
 import { isHomeFormState, isHomeFormTries, saveHomeForm } from "@flump/finance-engine";
-import type { HomePairAnswer } from "@flump/finance-engine";
+import type { HomePair, SaveAnswer } from "@flump/finance-engine";
 import { backendFetch } from "~/services/backend-client.server";
 import { saveRefusalOf } from "~/services/backend-error";
-import { actionErrorResponse } from "~/services/route-error.server";
+import { jsonOf, notSavedOf } from "~/services/settled-save.server";
+import type { SaveNotDone } from "~/services/settled-save.server";
 
 /** The combined home form's two intents (owner, 10 December 2026: "Two rows, one form"). */
 type HomeIntent = "saveHome" | "deleteHome";
@@ -15,19 +15,6 @@ export const isHomeIntent = (intent: unknown): intent is HomeIntent =>
 
 /** A posted request: nothing to do, or the body to send. */
 export type PostedHomeRequest = { kind: "none" } | { kind: "savePair"; body: object };
-
-/** A posted JSON object or list, or null when there is none or it does not read. */
-const jsonOf = (raw: FormDataEntryValue | null): object | null => {
-  if (typeof raw !== "string") {
-    return null;
-  }
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return typeof parsed === "object" ? parsed : null;
-  } catch {
-    return null;
-  }
-};
 
 /**
  * The posted request, as the engine built it (`homeFormRequest`), or null when it is not one.
@@ -53,16 +40,6 @@ export function parseHomeRequest(raw: FormDataEntryValue | null): PostedHomeRequ
 }
 
 /**
- * What the form is told when a save did not go through. `landed`: an earlier try had saved, so the
- * form carries on from those rows. `savedEarlier`: one had, and the form cannot carry on.
- */
-export interface HomeNotSaved {
-  success: false;
-  error: string;
-  savedEarlier?: true;
-}
-
-/**
  * Sends the combined home form's save or delete. Every save goes to `POST /accounts/home-pair`, so
  * a home and its mortgage are written together or not at all, each saved row at its version, and
  * one key covers whatever the form sends (`saveHomeForm`, which also settles an earlier try whose
@@ -74,7 +51,7 @@ export async function sendHomeIntent(input: {
   intent: string;
   formData: FormData;
   token: string;
-}): Promise<{ deleted: Array<string> } | { notSaved: HomeNotSaved; status: number } | null> {
+}): Promise<{ deleted: Array<string> } | SaveNotDone | null> {
   const { intent, formData, token } = input;
   if (intent === "deleteHome") {
     const propertyId = String(formData.get("propertyId") ?? "");
@@ -109,7 +86,7 @@ export async function sendHomeIntent(input: {
   const send = async (
     body: object,
     idempotencyKey: string | undefined,
-  ): Promise<HomePairAnswer> => {
+  ): Promise<SaveAnswer<HomePair>> => {
     let replayed = false;
     const saved = await backendFetch("/accounts/home-pair", {
       accessToken: token,
@@ -122,7 +99,7 @@ export async function sendHomeIntent(input: {
       },
     });
     const pair = { ...saved, property: saved.property ?? null, mortgage: saved.mortgage ?? null };
-    return { pair, replayed };
+    return { saved: pair, replayed };
   };
   if (!isHomeFormState(current)) {
     // No form to carry an earlier try on with: this request alone.
@@ -137,16 +114,5 @@ export async function sendHomeIntent(input: {
     send,
     refusalOf: saveRefusalOf,
   });
-  if (saved.status === "saved") {
-    return null;
-  }
-  if (saved.status === "savedEarlier") {
-    // Answered as a success is, so the page reads the accounts again and shows what was saved.
-    return {
-      notSaved: { success: false, error: ACCOUNT_FORM.homeSavedEarlier, savedEarlier: true },
-      status: 200,
-    };
-  }
-  const { data, init } = actionErrorResponse(saved.error);
-  return { notSaved: data, status: init?.status ?? 500 };
+  return notSavedOf(saved);
 }

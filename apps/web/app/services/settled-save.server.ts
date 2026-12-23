@@ -1,0 +1,45 @@
+import { ACCOUNT_FORM } from "@flump/copy/accountForms";
+import type { SettledSave } from "@flump/finance-engine";
+import { actionErrorResponse } from "~/services/route-error.server";
+
+/** A posted JSON object or list, or null when there is none or it does not read. */
+export const jsonOf = (raw: FormDataEntryValue | null): object | null => {
+  if (typeof raw !== "string") {
+    return null;
+  }
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
+/** What the form is told when a save did not go through. */
+export interface NotSaved {
+  success: false;
+  error: string;
+  /** An earlier try had landed, and the form cannot carry on from it. */
+  savedEarlier?: true;
+}
+
+export interface SaveNotDone {
+  notSaved: NotSaved;
+  status: number;
+}
+
+/** The action's answer for a save that did not go through, or null for one that did. */
+export function notSavedOf(saved: SettledSave): SaveNotDone | null {
+  if (saved.status === "saved") {
+    return null;
+  }
+  if (saved.status === "savedEarlier") {
+    // Answered as a success is, so the page reads the accounts again and shows what was saved.
+    return {
+      notSaved: { success: false, error: ACCOUNT_FORM.savedEarlier, savedEarlier: true },
+      status: 200,
+    };
+  }
+  const { data, init } = actionErrorResponse(saved.error);
+  return { notSaved: data, status: init?.status ?? 500 };
+}

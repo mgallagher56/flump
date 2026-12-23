@@ -73,6 +73,37 @@ beforeAll(async () => {
   screen.unmount();
 }, 30_000);
 
+/** The add route as the backend runs it, its first answer lost: one account a key. */
+const addsUnheard = () => {
+  const landed = new Map<string | undefined, string>();
+  let heard = false;
+  const api: ReturnType<typeof fakeApi> = fakeApi(
+    routes(household(), {
+      "POST /accounts": (body: unknown) => {
+        const key = api.calls.at(-1)?.idempotencyKey;
+        const sent = JSON.stringify(body);
+        if ((landed.get(key) ?? sent) !== sent) {
+          return fail("client", 422, "idempotency_key_reused");
+        }
+        landed.set(key, sent);
+        if (!heard) {
+          heard = true;
+          return fail("unavailable");
+        }
+        return created(body);
+      },
+      [`PATCH /accounts/${ID}`]: created,
+    }),
+  );
+  return api;
+};
+const addSaver = async (name: string) => {
+  await choose("account-form-type", "Saving");
+  await type("account-form-name", name);
+  await type("account-form-balance", "500");
+  await save();
+};
+
 /** The pair route as the backend runs it: one save a key, replayed for the same body only. */
 const landsUnheard = () => {
   const landed = new Map<string | undefined, string>();
@@ -111,6 +142,41 @@ describe("AccountForm: add", () => {
   afterEach(() => {
     jest.useRealTimers();
     jest.restoreAllMocks();
+  });
+
+  it("an add whose answer was lost, changed and saved again, changes the account it made", async () => {
+    const api = addsUnheard();
+    const { onSaved } = await form(api, { kind: "add" });
+    await addSaver("Pot");
+    expect(onSaved).not.toHaveBeenCalled();
+    await type("account-form-name", "Jar");
+    await save();
+    expect(posts(api).at(-1)).toMatchObject({
+      method: "PATCH",
+      path: `/accounts/${ID}`,
+      body: { name: "Jar" },
+    });
+    expect(onSaved).toHaveBeenCalledTimes(1);
+  });
+
+  it("closed after a lost answer and opened again: says it landed, and never adds it twice", async () => {
+    const api = addsUnheard();
+    await form(api, { kind: "add" });
+    await addSaver("Pot");
+    await screen.unmount();
+    const { onSaved } = await form(api, { kind: "add" });
+    await addSaver("Jar");
+    expect(screen.getByTestId("account-form-alert")).toHaveTextContent(ACCOUNT_FORM.savedEarlier);
+    const sent = posts(api);
+    expect(sent[1]?.idempotencyKey).toBe(sent[0]?.idempotencyKey);
+    // Nothing more goes from here, and the next opening's add is another account.
+    await save();
+    expect(posts(api)).toHaveLength(2);
+    expect(onSaved).not.toHaveBeenCalled();
+    await screen.unmount();
+    await form(api, { kind: "add" });
+    await addSaver("Jar");
+    expect(posts(api)[2]?.idempotencyKey).not.toBe(sent[0]?.idempotencyKey);
   });
 
   it("shows web's title and starts as a current account with web's fields", async () => {
@@ -492,9 +558,7 @@ describe("AccountForm: add", () => {
       const props = await addHome(api, "Cottage");
       const keys = () => posts(api).map((c) => c.idempotencyKey);
       expect(keys()).toEqual([keys()[0], keys()[0]]);
-      expect(screen.getByTestId("account-form-alert")).toHaveTextContent(
-        ACCOUNT_FORM.homeSavedEarlier,
-      );
+      expect(screen.getByTestId("account-form-alert")).toHaveTextContent(ACCOUNT_FORM.savedEarlier);
       await save();
       expect(keys()).toHaveLength(2);
       expect(props.onSaved).not.toHaveBeenCalled();

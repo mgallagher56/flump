@@ -54,9 +54,12 @@ const openEdit = async (accounts: Array<unknown>, accountId: string, partnerMode
   return utils;
 };
 
+/** Sent with every add, to settle an earlier one whose answer was lost: none on a first press. */
+const SETTLES = { current: expect.any(String), tries: "[]" };
+
 describe("an add sends the fields its type shows", () => {
   // Each type added with the name "X" and 500 typed in the balance (or amount owed) field.
-  // Always: intent, requestId, name, type, ownership "sole" (no Partner mode) and the balance.
+  // Always: intent, requestId, what the form holds and its earlier tries, name, type, ownership "sole" (no Partner mode) and the balance.
   // A debt (Mortgage, Loan, Credit Card, Student Loan) sends 500 owed as "-500".
   const cases: Array<[string, Record<string, string>]> = [
     ["Current", { balance: "500" }],
@@ -87,6 +90,7 @@ describe("an add sends the fields its type shows", () => {
     expect(submitted()).toEqual({
       intent: "create",
       requestId: expect.any(String),
+      ...SETTLES,
       name: "X",
       type,
       ownership: "sole",
@@ -108,6 +112,7 @@ describe("an add sends the fields its type shows", () => {
     expect(submitted()).toEqual({
       intent: "create",
       requestId: expect.any(String),
+      ...SETTLES,
       name: "Bank",
       type: "Current",
       ownership: "sole",
@@ -140,6 +145,7 @@ describe("an add sends the fields its type shows", () => {
     expect(submitted()).toEqual({
       intent: "create",
       requestId: expect.any(String),
+      ...SETTLES,
       name: "X",
       type: "Student Loan",
       ownership: "sole",
@@ -177,6 +183,7 @@ describe("an add sends the fields its type shows", () => {
     expect(submitted()).toEqual({
       intent: "create",
       requestId: expect.any(String),
+      ...SETTLES,
       name: "X",
       type: "Current",
       ownership: "joint",

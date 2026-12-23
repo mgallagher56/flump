@@ -9,6 +9,7 @@ import { ACCOUNT_FORM, FIX_FIELDS, saveFailedMessage } from "@flump/copy/account
 import {
   accountFieldSet,
   accountFormFromSaved,
+  accountAddKey,
   accountFormTypeOptions,
   ACCOUNT_FORM_TYPES,
   DEFAULT_JOINT_SHARE_PERCENT,
@@ -97,7 +98,7 @@ function startFor(mode: AccountFormMode, prefill: PropertyPrefill | null): Accou
 }
 
 export function useAccountForm({ mode, accounts, partnerMode, ...leave }: UseAccountFormInput) {
-  const { onSaved, onDeleted } = useLeaveWhileOpen(leave);
+  const { onSaved, onDeleted, isLatest } = useLeaveWhileOpen(leave);
   const writes = useAccountWrites();
   const editing = mode.kind === "edit";
   // Taken once, when the form opens, as web's dialog takes its props on opening.
@@ -108,6 +109,10 @@ export function useAccountForm({ mode, accounts, partnerMode, ...leave }: UseAcc
   const [form, setForm] = useState<AccountFormState>(opened);
   const balanceTextRef = useRef(opened.balance);
   const [requestKey] = useState(() => Crypto.randomUUID());
+  // What the form held at each add sent with this opening's key, none of them known to have landed.
+  const [tries, setTries] = useState<ReadonlyArray<AccountFormState>>([]);
+  // An earlier add had landed and cannot be carried on from: the form has to be opened again.
+  const [savedEarlier, setSavedEarlier] = useState(false);
   const [linkTouched, setLinkTouched] = useState(false);
   const [homeValue, setHomeValue] = useState<number | null>(null);
   const [unread, setUnread] = useState<ReadonlySet<AccountFormField>>(new Set());
@@ -334,6 +339,10 @@ export function useAccountForm({ mode, accounts, partnerMode, ...leave }: UseAcc
     if (busy) {
       return;
     }
+    if (savedEarlier) {
+      setAlert(ACCOUNT_FORM.savedEarlier);
+      return;
+    }
     const found = validateAccountForm({
       state: form,
       editing,
@@ -361,15 +370,29 @@ export function useAccountForm({ mode, accounts, partnerMode, ...leave }: UseAcc
       return;
     }
     setBusy("saving");
+    // An add keeps its key past this opening, until the person knows it landed.
+    const addKey = accountAddKey.current(() => Crypto.randomUUID());
+    const current = { ...form, linkedAccountId: links.linkedAccountId };
+    if (request.kind === "create") {
+      setTries([...tries, current]);
+    }
     const result =
       request.kind === "update" && saved
         ? await writes.update(saved.id, request.body, saved.updatedAt)
         : request.kind === "createWithProperty"
           ? await writes.createMortgageWithProperty(request.body, `${requestKey}:mortgage`)
-          : await writes.create(
-              request.body,
-              `${requestKey}:${form.type === "Mortgage" ? "mortgage" : "account"}`,
-            );
+          : await writes.saveNewAccount({ current, tries, key: `${addKey}:account` });
+    const told = result.status === "saved" || result.status === "savedEarlier";
+    // Told only to the form open now: one opened since keeps the key, and finds out by saving.
+    if (request.kind === "create" && told && isLatest()) {
+      accountAddKey.used(addKey);
+    }
+    if (result.status === "savedEarlier") {
+      setBusy(null);
+      setSavedEarlier(true);
+      setAlert(ACCOUNT_FORM.savedEarlier);
+      return;
+    }
     if (result.status === "kept") {
       // Kept on this phone to send later (offline, or Flump could not be reached, the network up
       // or not): the page the form goes back to says so (`useKeptAccountNotice`), never "sent".
@@ -411,6 +434,9 @@ export function useAccountForm({ mode, accounts, partnerMode, ...leave }: UseAcc
     saved,
     writes,
     requestKey,
+    tries,
+    savedEarlier,
+    isLatest,
     prefill,
     onSaved,
   ]);

@@ -151,7 +151,7 @@ describe("sendHomeIntent", () => {
     backendFetch.mockRejectedValueOnce(keyUsed());
     expect(await save([])).toEqual({
       status: 200,
-      notSaved: { success: false, error: ACCOUNT_FORM.homeSavedEarlier, savedEarlier: true },
+      notSaved: { success: false, error: ACCOUNT_FORM.savedEarlier, savedEarlier: true },
     });
     expect(backendFetch).toHaveBeenCalledTimes(1);
   });
