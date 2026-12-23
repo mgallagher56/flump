@@ -244,10 +244,10 @@ describe("household gate guard (E34 C3)", () => {
   it("names the conditions and the owner, with a stable error name", () => {
     const error = new HouseholdGateError();
     expect(error.name).toBe("HouseholdGateError");
-    // The owner dropped the charity review on 23 December 2026.
+    // The owner dropped the charity review and the help line wording on 23 December 2026.
     expect(error.message).not.toContain("CD7");
     expect(error.message).toContain("DPIA");
-    expect(error.message).toContain("CD10");
+    expect(error.message).not.toContain("CD10");
     expect(error.message).toContain("Only the owner");
   });
 });

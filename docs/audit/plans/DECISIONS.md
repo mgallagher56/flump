@@ -893,7 +893,7 @@ The owner, on 22 December 2026: "the feature is purely a stats based thing to lo
 
 ## Household privacy assessment: six of its seven questions (22 December 2026)
 
-Superseded in part by [the charity review is dropped](decisions/2026-12-23-household-charity-review.md): H5 and the signature no longer wait for it.
+Superseded in part by [two launch conditions are dropped](decisions/2026-12-23-household-launch-conditions.md): H5 and the signature no longer wait for a charity's view, and no help line is needed.
 
 The owner answered these on two cards, from a page that set out each question in [`dpia-household.md`](../../legal/dpia-household.md) section 11 in plain words. On the first card the owner chose "Accept and build the fixes"; on the second, about waiting for the solicitor, "Open without waiting".
 

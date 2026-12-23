@@ -7,12 +7,12 @@
  * every household route answers like a route that does not exist, the web shows no entry point, no
  * invitation can be created or accepted and AI connections see nothing new.
  *
- * Only the owner turns it on, and only once both of these exist (owner ruling, 25 November
+ * Only the owner turns it on, and only once this exists (owner ruling, 25 November
  * 2026, "Build it gated now"; plan docs/audit/plans/E34-shared-finances-research.md):
- * 1. The owner's signature on the household DPIA (docs/legal/dpia-household.md).
- * 2. The owner's approval of the help line wording on the sharing screen (decision CD10).
- * A specialist charity's review (CD7) was a third until the owner dropped it on 23 December 2026
- * (docs/audit/plans/decisions/2026-12-23-household-charity-review.md).
+ * - The owner's signature on the household DPIA (docs/legal/dpia-household.md).
+ * A specialist charity's review (CD7) and approved help line wording (CD10) were conditions too until
+ * the owner dropped both on 23 December 2026
+ * (docs/audit/plans/decisions/2026-12-23-household-launch-conditions.md).
  *
  * Before turning it on, the public cookies page and the privacy notice must list the household
  * invitation cookie `flump_household_invite` (and the notice the household itself), and the
@@ -28,10 +28,7 @@
 export const HOUSEHOLD_LAUNCH_CONDITIONS_MET = false;
 
 /** The conditions, for the boot guard's message and the check. */
-export const HOUSEHOLD_LAUNCH_CONDITIONS = [
-  "the owner's signature on the household DPIA",
-  "the owner's approval of the help line wording (CD10)",
-] as const;
+export const HOUSEHOLD_LAUNCH_CONDITIONS = ["the owner's signature on the household DPIA"] as const;
 
 /** True only for `HOUSEHOLD_ENABLED=true` (trimmed, any case). Everything else is off. */
 export function isHouseholdEnabled(env: Record<string, string | undefined>): boolean {

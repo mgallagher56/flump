@@ -1,6 +1,6 @@
 # E34 CD10: the help line on the sharing screen, wording for approval
 
-Decisions: open, and set aside. On 22 December 2026 the owner said "let's avoid writing anything about economic abuse for now", so the line was taken off the household screens and the policy is not amended. On 23 December 2026 the owner dropped the charity review this file refers to.
+Decisions: closed. On 23 December 2026 the owner decided that households may open without a help line ([decision](decisions/2026-12-23-household-launch-conditions.md)). On 22 December 2026 the owner said "let's avoid writing anything about economic abuse for now", so the line was taken off the household screens and the policy is not amended. On 23 December 2026 the owner dropped the charity review this file refers to.
 
 > **Status: proposal, 25 November 2026.** Written by Claude Fable (an AI model). Nothing here is shown in the product and the policy is not amended by this file. The owner accepted CD10 on 17 November 2026 ("amend the exception", wording to be approved). This is that wording, for approval.
 
