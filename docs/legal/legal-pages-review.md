@@ -10,12 +10,12 @@ Decisions: open. The owner steps and the solicitor list below are not answered h
 
 ## The pages
 
-| Page                        | Route            | Source                                                             | Verdict                                                                                                                                                                                          |
-| --------------------------- | ---------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Privacy notice              | `/privacy`       | `apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx`             | 0.6 approved in round 13; 0.7 and 0.8 await a decider (rounds 14, 16); 0.11 approved with changes (rounds 17, 18, 19); 0.12 approved with changes (rounds 21, 22); 0.13 approved (rounds 23, 25) |
-| Terms of use                | `/terms`         | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`                 | 0.1 approved on the second look; 0.2 awaits a decider (round 14); 0.5 approved with changes (round 22)                                                                                           |
-| Cookies and browser storage | `/cookies`       | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`             | Approved on the first look; 0.5 approved with changes (rounds 17, 18)                                                                                                                            |
-| Accessibility statement     | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | Approved on the second look                                                                                                                                                                      |
+| Page                        | Route            | Source                                                             | Verdict                                                                                                                                                                                              |
+| --------------------------- | ---------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Privacy notice              | `/privacy`       | `apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx`             | 0.6 approved in round 13; 0.7 and 0.8 await a decider (rounds 14, 16); 0.11 approved with changes (rounds 17, 18, 19); 0.12 approved with changes (rounds 21, 22); 0.13 approved (rounds 23, 25, 26) |
+| Terms of use                | `/terms`         | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`                 | 0.1 approved on the second look; 0.2 awaits a decider (round 14); 0.5 approved with changes (round 22)                                                                                               |
+| Cookies and browser storage | `/cookies`       | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`             | Approved on the first look; 0.5 approved with changes (rounds 17, 18)                                                                                                                                |
+| Accessibility statement     | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | Approved on the second look                                                                                                                                                                          |
 
 Names, paths and version lines live in `packages/business-details/src/index.ts` (`LEGAL_PAGES`). Change a page's wording and its version together, and add a row to "Review rounds".
 
@@ -237,6 +237,16 @@ Consent wording, one versioned object: "Email me about new features, releases an
 Conditions before the switch opens: 0.13 is in force; a website sign-up joins only after a confirm link, by a button on the page it opens; open and click tracking are off at Resend, for the domain and each send; a stop recorded at Resend always wins; leavers are removed after 12 months; the owner has checked that Resend's data agreement covers contact lists; each offer gives its full price and terms.
 
 Fable decider sign-off: `fable-decider`, 22 December 2026, wording supplied by the decider and applied verbatim. It signed this as 0.14; 0.13 was still unreleased, so the same words joined it. Later the same day it also signed the one-way code that links a website sign-up to an account, on these conditions: the match is only with a sign-in address WorkOS reports as verified, only when the person opens Settings, changes the choice or deletes the account; a match writes the user id to the record; the code has a key of its own; no address of a person without an account is sent to WorkOS. Not legal advice; Fable is not a solicitor.
+
+### Round 26: receipt reading (privacy notice 0.13, unreleased)
+
+If a person turns it on and asks, Flump sends a receipt to Anthropic to fill in an expense ([`dpia-receipts.md`](./dpia-receipts.md)). It is behind the `receiptReading` key, which is off. 0.13 is in no release, so it is edited in place and keeps its dates.
+
+Changed: a new part, "Receipt reading (preview)", under "What we hold and why"; Anthropic's entry; where data is kept; "How long we keep it"; the download, permission and objection lines under "Your rights"; the version line; `legalChangeSummaries.ts`. Both AI features now give Anthropic's longer keeping times in the same words: up to 2 years for a request its safety checks flag, or longer if the law requires.
+
+Conditions before the key opens: items 2, 4 and 5 of the DPIA addendum are closed, and 0.13 is in force. When Anthropic says where it counts a PDF's length, the sentence "We have not yet confirmed" changes with it.
+
+Fable decider sign-off: `fable-decider`, 22 December 2026, approved with changes (applied verbatim). Not legal advice; Fable is not a solicitor.
 
 ## Judgement calls the reviewer made
 

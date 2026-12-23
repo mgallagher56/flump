@@ -12,7 +12,7 @@ off by default.
 
 Updated 21 December 2026 by an agent, unreviewed: AI answers (`ask_answers`, `ask_usage`, the `ai_answers` consent kind) and the flow to Anthropic. Behind the `ask` rollout key, off by default. DPIA addendum [`dpia-ask.md`](./dpia-ask.md).
 
-Updated 22 December 2026 by an agent, unreviewed: receipt reading (`receipt_reads`, the `ai_receipts` consent kind) and the flow to Anthropic. Behind the `receiptReading` rollout key, off by default. Draft DPIA addendum [`dpia-receipts.md`](./dpia-receipts.md).
+Updated 22 December 2026 by an agent, unreviewed: receipt reading (`receipt_reads`, the `ai_receipts` consent kind) and the flow to Anthropic. Behind the `receiptReading` rollout key, off by default. DPIA addendum, approved 23 December 2026: [`dpia-receipts.md`](./dpia-receipts.md).
 
 Updated 11 December 2026 by an agent, unreviewed: `import_batches` also holds change sets an AI
 connection proposes, and MCP outputs now include balances, savings goals, the work log, invoices
