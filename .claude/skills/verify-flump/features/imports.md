@@ -18,16 +18,17 @@ An import holds monthly balances sent from elsewhere, such as an AI app. Nothing
 
 Preconditions:
 
-- `V up --persona everything`: it leaves two imports waiting. Shipped journey: `V drive imports <run-id>`.
+- `V up --persona everything`: it leaves at least one import waiting. Shipped journey: `V drive imports <run-id>`.
 
 - **List.** Open `/app/imports`. Each waiting import has a link whose name starts `Review import received`.
 - **Review.** Choose one. The h1 is `Review import`, `getByTestId("import-plan")` says how many balances are new, replaced and unchanged, and `getByTestId("import-commit")` reads `Save 1 monthly balance`.
 - **Save.** Choose that button. The h1 is `Import saved` and `#import-result` repeats the counts.
-- **List again.** On `/app/imports` the row holding `import-open-<id>` says `1 saved`, and there is one fewer to review. The chart on `/app/accounts/history` now says `since` the import's month, which is older than the persona's own.
-- **Undo.** Open the import, choose `getByTestId("import-undo")` and confirm `Undo import` in alertdialog `Undo this import?`. The h1 is `Import undone`, `#import-result` says what was restored and removed, the row on the list says `Undone`, and the chart on `/app/accounts/history` starts at its old month again.
+- **List again.** On `/app/imports` the row holding `import-open-<id>` says `1 saved`, and there is one fewer to review. On `/app/accounts/history`, `Show data: net worth by month` has the import's month as `Recorded`.
+- **Undo.** Open the import, choose `getByTestId("import-undo")` and confirm `Undo import` in alertdialog `Undo this import?`. The h1 is `Import undone`, `#import-result` says what was restored and removed, the row on the list says `Undone`, and the month is no longer `Recorded` in net worth history.
 
 ## Gotchas
 
-- The persona is meant to leave one import saved and one waiting, but leaves both waiting: `apps/e2e/support/personas.ts` looks for `id` in the reply, which is called `batchId`, so it never saves the first. Count them before and after rather than expecting a number.
+- Count the imports waiting before and after, rather than expecting a number: how many the persona leaves has changed before.
+- An undone month can still show as `Carried forward` from an earlier import. Look for `Recorded`.
 - Imports are not on the `/api` allow-list. Prove each state on the list page and in net worth history.
 - The page only reviews imports; it cannot make one. `V seed everything` starts again.

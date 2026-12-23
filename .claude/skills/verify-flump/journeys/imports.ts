@@ -17,12 +17,16 @@ await journey("imports", async ({ page, step, save }) => {
   const waiting = page.getByRole("link", { name: /^Review import received/ });
   let before = 0;
   let month = "";
-  /** The import's month is older than the persona's own, so once saved, history starts there. */
-  const startsHistory = async (yes: boolean) => {
+  /** Whether net worth history has a recorded balance for the import's month. The persona has none. */
+  const isRecorded = async (yes: boolean) => {
     await open(page, "/app/accounts/history");
-    const chart = page.getByRole("figure", { name: "Net worth over time" });
-    await expect(chart).toContainText(/ since [A-Z]/);
-    await expect(chart.getByText(`since ${month}`)).toHaveCount(yes ? 1 : 0);
+    const data = page.getByRole("button", { name: "Show data: net worth by month" });
+    await data.click();
+    const months = page.getByRole("row").filter({ hasText: /[A-Z][a-z]+ \d{4}/ });
+    await expect(months.first()).toBeVisible();
+    // Without a balance the month is absent, or carried forward from an earlier import.
+    const recorded = months.filter({ hasText: month }).filter({ hasText: "Recorded" });
+    await expect(recorded).toHaveCount(yes ? 1 : 0);
   };
 
   await step("the list shows imports to review", async () => {
@@ -33,7 +37,7 @@ await journey("imports", async ({ page, step, save }) => {
     const name = (await waiting.first().getAttribute("aria-label")) ?? "";
     month = /[A-Z][a-z]+ \d{4}$/.exec(name)?.[0] ?? "";
     expect(month).not.toBe("");
-    await startsHistory(false);
+    await isRecorded(false);
     await open(page, "/app/imports");
   });
 
@@ -61,8 +65,8 @@ await journey("imports", async ({ page, step, save }) => {
     await expect(waiting).toHaveCount(before - 1);
   });
 
-  await step("net worth history starts at the imported month", async () => {
-    await startsHistory(true);
+  await step("net worth history records the imported month", async () => {
+    await isRecorded(true);
   });
 
   await step("undo it", async () => {
@@ -76,6 +80,6 @@ await journey("imports", async ({ page, step, save }) => {
     await open(page, "/app/imports");
     await expect(row()).toContainText("Undone");
     await expect(row()).toContainText(balances(count));
-    await startsHistory(false);
+    await isRecorded(false);
   });
 });
