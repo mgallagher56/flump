@@ -12,6 +12,9 @@ import type { ChangeKind } from "./imports.js";
  * Not to be confused with Flump Plus entitlements (`docs/launch/entitlements-design.md`): a rollout
  * flag says whether an area is ready for this person yet and is deleted once the area is on for
  * everyone; an entitlement says whether the person has paid for it.
+ *
+ * After `household`, the areas are in alphabetical order, here and in every list of them: a new area
+ * goes in its own place, not at the end, so two branches that each add one do not clash.
  */
 export const FEATURE_KEYS = [
   "pay",
@@ -34,25 +37,25 @@ export const FEATURE_KEYS = [
   "bankSync",
   "connectAi",
   "household",
-  "plus",
-  "plusForTwo",
+  "allowances",
   "ask",
-  "driveReceipts",
-  "receiptReading",
-  "parentalLeave",
-  "splitCosts",
-  "dateReminders",
-  "helpSignposts",
   "breathingRoomTarget",
-  "taxPot",
-  "yourYear",
+  "business",
+  "dateReminders",
+  "driveReceipts",
+  "helpSignposts",
   "homeWidget",
   "mailingList",
   "overpayBesidePension",
-  "business",
-  "allowances",
-  "retirementMonthly",
+  "parentalLeave",
+  "plus",
+  "plusForTwo",
+  "receiptReading",
   "retirementLowerPay",
+  "retirementMonthly",
+  "splitCosts",
+  "taxPot",
+  "yourYear",
 ] as const;
 
 export const FeatureKey = z.enum(FEATURE_KEYS);
@@ -83,25 +86,25 @@ export const FEATURE_NAME: Readonly<Record<FeatureKey, string>> = {
   bankSync: "Connected banks",
   connectAi: "Connect AI",
   household: "Household",
-  plus: "Flump Plus",
-  plusForTwo: "Flump Plus for two",
+  allowances: "Tax allowances",
   ask: "AI questions",
-  driveReceipts: "Receipts from Google Drive",
-  receiptReading: "Fill in from a receipt",
-  parentalLeave: "Parental leave pay",
-  splitCosts: "Split costs",
-  dateReminders: "Date reminders",
-  helpSignposts: "Help with living costs",
   breathingRoomTarget: "Breathing room target",
-  taxPot: "Tax pot",
-  yourYear: "Your year",
+  business: "Business",
+  dateReminders: "Date reminders",
+  driveReceipts: "Receipts from Google Drive",
+  helpSignposts: "Help with living costs",
   homeWidget: "Home screen widget",
   mailingList: "News by email",
   overpayBesidePension: "Overpay beside a pension",
-  business: "Business",
-  allowances: "Tax allowances",
-  retirementMonthly: "Retirement figures by month",
+  parentalLeave: "Parental leave pay",
+  plus: "Flump Plus",
+  plusForTwo: "Flump Plus for two",
+  receiptReading: "Fill in from a receipt",
   retirementLowerPay: "Lower pay before retirement",
+  retirementMonthly: "Retirement figures by month",
+  splitCosts: "Split costs",
+  taxPot: "Tax pot",
+  yourYear: "Your year",
 };
 
 /**

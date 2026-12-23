@@ -8,13 +8,15 @@ The rule behind it is "one home per value": each fact has one source of truth, e
 
 ## Use it
 
-| Question                                     | Open                                                                       |
-| -------------------------------------------- | -------------------------------------------------------------------------- |
-| Where is my salary stored, entered and used? | [generated/by-fact.md](./generated/by-fact.md), then find the value        |
-| What does the Mortgage page read and write?  | [generated/by-page.md](./generated/by-page.md)                             |
-| How do the parts of one area connect?        | [generated/connections.md](./generated/connections.md)                     |
-| Which cross-page links hold today?           | [generated/links.md](./generated/links.md)                                 |
-| What does the browser keep?                  | [generated/by-fact.md](./generated/by-fact.md#browser-storage-and-cookies) |
+Run `bun run value-map` first: Git ignores the views in `generated/`, so a fresh checkout has none.
+
+| Question                                     | Open                                        |
+| -------------------------------------------- | ------------------------------------------- |
+| Where is my salary stored, entered and used? | `generated/by-fact.md`, then find the value |
+| What does the Mortgage page read and write?  | `generated/by-page.md`                      |
+| How do the parts of one area connect?        | `generated/connections.md`                  |
+| Which cross-page links hold today?           | `generated/links.md`                        |
+| What does the browser keep?                  | `generated/by-fact.md`                      |
 
 An agent starting a task reads the entry for each value the task touches. The entry gives the single source of truth, every other store and its status, every writer and every reader.
 
@@ -102,9 +104,8 @@ It cannot follow a key passed in as a parameter (`setItem(key, ...)`); the calle
 
 1. Edit [value-map.yaml](./value-map.yaml): add or change the fact, figure or browser key. Give a new entry a new id; never reuse an old one.
 2. For a new database column, add it to that table's `valueMap` in `user-data-registry.ts`, next to its export entry.
-3. Run `bun scripts/generate-value-map.ts` to rewrite the views in `generated/`. Never edit those files by hand.
-4. Run `bun scripts/check-value-map.ts`. It is also part of `bun run check:laws`.
-5. Commit the map, the views and the registry in the same pull request as the code change.
+3. Run `bun scripts/check-value-map.ts`. It is also part of `bun run check:laws`.
+4. Commit the map and the registry in the same pull request as the code change.
 
 ## What each failure means and how to fix it
 
@@ -121,7 +122,6 @@ Each message names the entry and says what to do. This table says the same at mo
 | `malformed`             | An unknown verdict or status, a duplicate id, a missing name, area, path or note, an unknown surface, link or input fact, a browser key that holds user data and names no fact, or a column in both `facts` and `notFacts`. | Do what the message says. Allowed values are listed in it.                                                                                                                 |
 | `no-source-of-truth`    | A fact names no source of truth, or says it is not stored.                                                                                                                                                                  | Store the fact in one column and name it under `source_of_truth`.                                                                                                          |
 | `figure-outside-engine` | A figure is computed outside `packages/finance-engine/src`, or described in words rather than named by one function.                                                                                                        | Move the arithmetic into an engine function (a picture selector) and name it under `computed_by`.                                                                          |
-| `stale-views`           | A file in `generated/` differs from a fresh render of the map.                                                                                                                                                              | Run `bun scripts/generate-value-map.ts` and commit the views.                                                                                                              |
 | `STALE` (baseline)      | A problem in the baseline is fixed.                                                                                                                                                                                         | Run `bun scripts/check-value-map.ts --write-baseline` and commit `scripts/value-map-baseline.json`.                                                                        |
 | `baseline:`             | A baseline entry names no finding, or a finding that is not a heading in the audit's FINDINGS.md.                                                                                                                           | Fix the finding id. Every entry must be traceable to the audit.                                                                                                            |
 

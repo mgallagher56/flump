@@ -2,7 +2,7 @@
 
 The register itself is data: [docs/system/value-map.yaml](../../system/value-map.yaml). It has one entry for every stored fact about a user, with every place the fact is stored, every screen or tool that writes it, every reader, and the store the code treats as the truth.
 
-Read it as a page here: [the view by fact](../../system/generated/by-fact.md). That view is generated, so it cannot drift from the data.
+Read it as a page here: [the view by fact](../../system/README.md#use-it). That view is generated, so it cannot drift from the data.
 
 This file is the audit's reading of the register on 19 November 2026: which facts are flagged, and why.
 

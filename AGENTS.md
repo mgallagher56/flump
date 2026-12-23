@@ -73,6 +73,7 @@ Every token an agent reads is paid for again on each later turn of that session,
 - **One task per working session.** When a session's or subagent's task is merged, it reports its follow-ups and stops. New work starts in a fresh session or subagent with a short brief, never in a long-running one. The thread that coordinates them (a coordinator session, or the main thread of an agent that hands tasks to subagents) may carry on from task to task; the rule is for the conversations that do the work (owner, 21 November 2026).
 - **Fewer, larger PRs.** Bundle related tickets into one PR and do not stack PRs on other open PRs.
 - **Lean subagent reports.** Ask subagents for conclusions with file paths and line numbers, with a word limit, not file dumps or full logs. The default limit is 150 words for an implementation report and 250 for a review; a report lists only what must be fixed, what was not verified and what is left. Do not read a subagent's transcript file.
+- **Shapes that merge.** A new owner decision is a new file in `docs/audit/plans/decisions/`, never a line in `DECISIONS.md`. Put a new row or list entry where it belongs, not at the end. Never write a running total into a test or a document: name the things instead. A generated file nobody ships is not committed.
 - **Short PR descriptions.** A PR description is at most 1000 characters (owner, 22 November 2026). Keep the headings the laws ask for ("Tests", "Guard changes", the reviewer line, review-only rules checked, tests skipped locally) at one or two lines each. Detail belongs in the code, the tests and the plan documents. The "PR description" workflow checks the cap, the Tests, Guard changes and Review lines and em dashes; run it before pushing with `gh pr view <n> --json title,body,author,headRefName | bun scripts/check-pr-body.ts -`.
 - **Do not wake a large agent for a small job.** A resumed subagent re-reads its whole conversation. Once its PR is open, the coordinating thread does the rebase, the push and the PR description edit itself, and sends a subagent back only for code changes. A rebase that needs a conflict resolved in code is a code change: it goes back for review.
 - **Read narrowly.** Read the part of a file you need (offset and limit), search before reading, and do not re-read a file you just edited.
@@ -89,7 +90,7 @@ A dependency declared in more than one workspace `package.json` uses the same ve
 
 ## 10. UX GUIDELINES AND STYLE GUIDE
 
-The documents in `docs/ux/` (UX-GUIDELINES, STYLE-GUIDE, CROSS-PLATFORM) are the standing rules for how Flump behaves and looks. A law or test outranks them, and owner decisions in `docs/audit/plans/DECISIONS.md` outrank all. A PR that changes a flow the mobile app shares either changes the phone too, or adds a file to `docs/audit/plans/mobile-parity/` saying what the phone still lacks. A PR that touches UI says which review-only rules it checked. Motion has two settings: the apps follow tiers A to C (UX-GUIDELINES 12.1: no count-up on real money, no three.js or GSAP outside `apps/marketing`), the marketing site follows 12.2. Full text: [`docs/agents/ui-laws.md`](./docs/agents/ui-laws.md).
+The documents in `docs/ux/` (UX-GUIDELINES, STYLE-GUIDE, CROSS-PLATFORM) are the standing rules for how Flump behaves and looks. A law or test outranks them, and owner decisions (`docs/audit/plans/decisions/`, and `DECISIONS.md` beside it for those before 23 December 2026) outrank all. A PR that changes a flow the mobile app shares either changes the phone too, or adds a file to `docs/audit/plans/mobile-parity/` saying what the phone still lacks. A PR that touches UI says which review-only rules it checked. Motion has two settings: the apps follow tiers A to C (UX-GUIDELINES 12.1: no count-up on real money, no three.js or GSAP outside `apps/marketing`), the marketing site follows 12.2. Full text: [`docs/agents/ui-laws.md`](./docs/agents/ui-laws.md).
 
 ## 11. COPY LAW
 
@@ -125,8 +126,9 @@ Changing an allow-list, a numeric limit in a test or law, a scanner suppression,
 Before adding, moving or removing a stored value, a browser storage or cookie key, a shared figure or a route, read [`docs/system/README.md`](./docs/system/README.md).
 
 - Every stored fact has one home and one entry in `docs/system/value-map.yaml`. A figure shown in more than one place is computed by one function in `packages/finance-engine/src`; pages, services and AI tools read it from there.
-- A PR that adds, moves or removes a column, profile field, storage or cookie key, or shared figure updates the map in the same PR (a new column also goes in its table's `valueMap` in `apps/backend/src/modules/privacy/user-data-registry.ts`), then runs `bun scripts/generate-value-map.ts`.
-- A PR that adds or removes a route, or changes which facts or figures a section reads, updates the functionality map (route and section level only) and runs `bun run functionality-map`.
+- A PR that adds, moves or removes a column, profile field, storage or cookie key, or shared figure updates the map in the same PR (a new column also goes in its table's `valueMap` in `apps/backend/src/modules/privacy/user-data-registry.ts`).
+- A PR that adds or removes a route, or changes which facts or figures a section reads, updates the functionality map (route and section level only).
+- The readable views of both maps are made on demand (`bun run value-map`, `bun run functionality-map`) and never committed.
 - `check:laws` checks both maps. Raising a baseline falls under section 15.
 
 Detail: [`docs/agents/laws-detail.md`](./docs/agents/laws-detail.md).

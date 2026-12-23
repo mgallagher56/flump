@@ -1,6 +1,7 @@
 /**
  * Builds the generated Markdown views of the user-POV functionality map from
- * docs/system/functionality-map/index.yaml and pages/{web|marketing}/*.yaml.
+ * docs/system/functionality-map/index.yaml and pages/{web|marketing}/*.yaml, for reading. Git ignores
+ * them, because a file that every branch regenerates makes every two branches clash.
  *
  * Usage: bun scripts/generate-functionality-map.ts          write the generated views
  *        bun scripts/generate-functionality-map.ts --check  run scripts/check-functionality-map.ts
@@ -52,14 +53,6 @@ for (const [name, text] of Object.entries(views)) {
   writeFileSync(join(outDir, name), text);
 }
 
-const format = spawnSync("bunx", ["vp", "fmt", outDir], { cwd: root });
-if (format.status !== 0) {
-  console.error(
-    `Functionality map: Oxfmt could not format the views.\n${format.stderr?.toString() ?? ""}`,
-  );
-  process.exit(1);
-}
-
 console.log(
-  `Functionality map: wrote ${Object.keys(views).length} views for ${pageModels.length} page(s).`,
+  `Functionality map: wrote ${Object.keys(views).length} views to ${FM_VIEWS_DIR} for ${pageModels.length} page(s).`,
 );

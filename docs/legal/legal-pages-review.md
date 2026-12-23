@@ -10,12 +10,12 @@ Decisions: open. The owner steps and the solicitor list below are not answered h
 
 ## The pages
 
-| Page                        | Route            | Source                                                             | Verdict                                                                                                                                                                                              |
-| --------------------------- | ---------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Privacy notice              | `/privacy`       | `apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx`             | 0.6 approved in round 13; 0.7 and 0.8 await a decider (rounds 14, 16); 0.11 approved with changes (rounds 17, 18, 19); 0.12 approved with changes (rounds 21, 22); 0.13 approved (rounds 23, 25, 26) |
-| Terms of use                | `/terms`         | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`                 | 0.1 approved on the second look; 0.2 awaits a decider (round 14); 0.5 approved with changes (round 22)                                                                                               |
-| Cookies and browser storage | `/cookies`       | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`             | Approved on the first look; 0.5 approved with changes (rounds 17, 18)                                                                                                                                |
-| Accessibility statement     | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | Approved on the second look                                                                                                                                                                          |
+| Page | Route | Source | Verdict |
+| --- | --- | --- | --- |
+| Privacy notice | `/privacy` | `apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx` | 0.6 approved in round 13; 0.7 and 0.8 await a decider (rounds 14, 16); 0.11 approved with changes (rounds 17, 18, 19); 0.12 approved with changes (rounds 21, 22); 0.13 approved (rounds 23, 25, 26) |
+| Terms of use | `/terms` | `apps/marketing/src/pages/TermsPage/TermsPage.tsx` | 0.1 approved on the second look; 0.2 awaits a decider (round 14); 0.5 approved with changes (round 22) |
+| Cookies and browser storage | `/cookies` | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx` | Approved on the first look; 0.5 approved with changes (rounds 17, 18) |
+| Accessibility statement | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | Approved on the second look |
 
 Names, paths and version lines live in `packages/business-details/src/index.ts` (`LEGAL_PAGES`). Change a page's wording and its version together, and add a row to "Review rounds".
 
@@ -289,13 +289,13 @@ Fable decider sign-off: `fable-decider`, 23 December 2026, signed with changes (
 
 All in `packages/business-details/src/index.ts`, and all real since the company was registered on 22 December 2026. Each page prints a notice while any of the first three is a placeholder, and the launch guard refuses a public launch while any remains.
 
-| Field              | Shown as                          | Used on                                                         |
-| ------------------ | --------------------------------- | --------------------------------------------------------------- |
-| `legalName`        | "Flump Tech Ltd"                  | Controller name in the privacy notice and the terms; footers    |
+| Field | Shown as | Used on |
+| --- | --- | --- |
+| `legalName` | "Flump Tech Ltd" | Controller name in the privacy notice and the terms; footers |
 | `registeredOffice` | "124 City Road, London, EC1V 2NX" | Controller address in the privacy notice and the terms; footers |
-| `supportEmail`     | `support@flump.io`                | Every contact, rights, complaint and accessibility link         |
-| `companyNumber`    | "17648881"                        | Footers only, not the legal pages                               |
-| `securityContact`  | `security@flump.io`               | The security page only                                          |
+| `supportEmail` | `support@flump.io` | Every contact, rights, complaint and accessibility link |
+| `companyNumber` | "17648881" | Footers only, not the legal pages |
+| `securityContact` | `security@flump.io` | The security page only |
 
 ## Steps only the owner can take
 

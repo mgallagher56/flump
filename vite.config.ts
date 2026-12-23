@@ -36,12 +36,18 @@ export default defineConfig({
       "**/*.toml",
       ".claude/settings.local.json",
     ],
-    // Generated tables that most feature PRs change. Lined-up columns re-pad every row when one cell
-    // grows, so two PRs on different rows clash. With "never", Oxfmt leaves a table that is wider
-    // than the line width unpadded, and a changed cell changes only its own row.
+    // Tables that many PRs add a row to. Lined-up columns re-pad every row when one cell grows, so
+    // two PRs on different rows clash. With "never", Oxfmt leaves a table that is wider than the
+    // line width unpadded, and a changed cell changes only its own row.
     overrides: [
       {
-        files: ["docs/system/**/generated/*.md"],
+        files: [
+          "docs/agents/rule-table.md",
+          "docs/legal/data-map.md",
+          "docs/legal/legal-pages-review.md",
+          "docs/legal/ropa.md",
+          "docs/ux/STYLE-GUIDE.md",
+        ],
         options: { proseWrap: "never" },
       },
     ],

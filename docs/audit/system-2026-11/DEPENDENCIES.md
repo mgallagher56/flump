@@ -4,10 +4,10 @@ Three things live here: the matrix of pages against facts, the list of figures s
 
 | View | What it answers |
 |---|---|
-| [By page and tool](../../system/generated/by-page.md) | What does the Mortgage page read and write? Includes the full matrix of facts against pages |
-| [By fact and figure](../../system/generated/by-fact.md) | Where is this value stored, entered and used? Which function computes this figure? |
-| [Connections](../../system/generated/connections.md) | One diagram per area |
-| [Expected links](../../system/generated/links.md) | The 73 testable statements with their verdicts |
+| [By page and tool](../../system/README.md#use-it) | What does the Mortgage page read and write? Includes the full matrix of facts against pages |
+| [By fact and figure](../../system/README.md#use-it) | Where is this value stored, entered and used? Which function computes this figure? |
+| [Connections](../../system/README.md#use-it) | One diagram per area |
+| [Expected links](../../system/README.md#use-it) | The 73 testable statements with their verdicts |
 
 ## Pages that write facts owned by another area
 
@@ -62,7 +62,7 @@ Nothing scans for sums over balances, share arithmetic or budget conversion outs
 
 ## Expected links
 
-The 73 statements, grouped by fact, with verdicts and finding ids, are in [the generated links view](../../system/generated/links.md). The counts on 19 November 2026:
+The 73 statements, grouped by fact, with verdicts and finding ids, are in [the generated links view](../../system/README.md#use-it). The counts on 19 November 2026:
 
 | Verdict | Links |
 |---|---|

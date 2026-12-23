@@ -78,7 +78,7 @@ Fifteen decisions are yours. They are numbered at the end of [PLAN.md](./PLAN.md
 
 ## The value map: where is this value used
 
-The audit leaves behind a map of every stored fact and every shared figure: [docs/system/value-map.yaml](../../system/value-map.yaml). To answer "where is my salary stored, entered and used", open [the view by fact](../../system/generated/by-fact.md) and find Salary. To see what one page reads and writes, open [the view by page](../../system/generated/by-page.md). Diagrams are in [the connections view](../../system/generated/connections.md).
+The audit leaves behind a map of every stored fact and every shared figure: [docs/system/value-map.yaml](../../system/value-map.yaml). To answer "where is my salary stored, entered and used", open [the view by fact](../../system/README.md#use-it) and find Salary. To see what one page reads and writes, open [the view by page](../../system/README.md#use-it). Diagrams are in [the connections view](../../system/README.md#use-it).
 
 The views are built from the one data file by a script, so nobody edits them by hand. Slice 1 adds a CI check. It fails when a stored value has no entry, or when an entry points at a missing file. A pull request that adds or moves a stored value updates the map in the same pull request.
 

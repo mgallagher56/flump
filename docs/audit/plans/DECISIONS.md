@@ -1,3 +1,5 @@
+> Closed on 23 December 2026. A new decision is a new file in [`decisions/`](./decisions/README.md). Correct an entry here in place.
+
 # Owner decisions for epics E2, E4, E5, E7, E8, E11
 
 Recorded 2026-11-11 from the owner's answers to the questions in SEQUENCE.md. Anything not listed below follows the recommendation in the epic's draft plan (`E<n>-plan-draft.md`) and SEQUENCE.md.
@@ -510,6 +512,8 @@ An agent in the Antigravity editor asked whether "one task per conversation" mea
 - **Architecture:** Sharded page YAML (`docs/system/functionality-map/pages/{web|marketing}/<page-id>.yaml`), with a one-way cross-reference from the Functionality Map to `docs/system/value-map.yaml`.
 
 > Superseded in part on 22 November 2026 (owner decision in chat): the map is cut to route level, because it is for AI agents only and hand-kept control labels go stale. Layer 3 and 4 entries (capabilities and actions) and `actions-index.md` are removed, so FM4 no longer applies and FM5 keeps only `overview.md` and `by-fact.md` fresh. The current format is in `docs/system/functionality-map/README.md`.
+>
+> FM5's check that the views are fresh: superseded by [Files that made open pull requests clash](./decisions/2026-12-23-files-that-clash.md) on 23 December 2026. The views are no longer committed.
 
 
 # Owner decision (2026-11-22): storing invoicing client details
@@ -897,3 +901,7 @@ The owner answered these on two cards, from a page that set out each question in
 - **Fixes, same card.** The switch that shared every account marked joint at once is removed, with the summary it fed. The join page says either person can stop sharing or leave at any time and Flump does not tell the other. The account switches say past monthly balances are shared. The phone can leave a household. Joining and leaving are recorded (H6).
 - **Still open for the owner.** H5 (the risks no control removes) and the signature, both after the charity's view, and what replaces the help line wording as a launch condition. `HOUSEHOLD_LAUNCH_CONDITIONS_MET` stays false.
 - **Supersedes:** in the E34 plan, edit rights for the other member on joint items, a copy of joint items for each person on leaving, and an AI token reading "joint items".
+
+## This file is closed
+
+Add nothing below this line. A new decision is a new file in [`decisions/`](./decisions/README.md).
