@@ -1,4 +1,4 @@
-import { WIZARD } from "@flump/copy/budget";
+import { EDITOR, WIZARD } from "@flump/copy/budget";
 import { SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
 import { countFigures, expectPageRules } from "@repo/ui/testing";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -490,26 +490,6 @@ describe("BudgetContainer", () => {
         expect(screen.getByRole("heading", { level: 1 })).toBeDefined();
         unmount();
       }
-    });
-  });
-
-  it("opens Add Category modal and allows adding a new category", async () => {
-    mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
-    render(<BudgetContainer />);
-    fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
-    fireEvent.click(screen.getByTestId("budget-editor-add-category-btn"));
-
-    expect(screen.getByText("Add budget category")).toBeDefined();
-
-    const input = screen.getByTestId("new-category-name-input");
-    fireEvent.change(input, { target: { value: "Holidays" } });
-
-    const saveBtn = screen.getByTestId("save-new-category-btn");
-    fireEvent.click(saveBtn);
-
-    // The new category gets its own section in the editor, ready for entries.
-    await waitFor(() => {
-      expect(screen.getByRole("heading", { level: 3, name: "Holidays" })).toBeDefined();
     });
   });
 
@@ -1774,6 +1754,13 @@ const toIncomeStep = async () => {
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Start blank" })));
 };
 
+const withSaved = (customBudgetCategories: Array<string>) => ({
+  accounts: [],
+  accountDetails: [],
+  budgetEntries: withBudget,
+  userProfile: { monthlyTakeHome: 3500, customBudgetCategories },
+});
+
 const pressAddCategory = () =>
   fireEvent.click(screen.getByTestId("budget-editor-add-category-btn"));
 
@@ -2453,51 +2440,101 @@ describe("BudgetContainer behaviour around saved data", () => {
     });
   });
 
-  describe("adding a category", () => {
-    afterEach(restoreApiFetch);
+  describe("adding and removing a category", () => {
+    afterEach(() => mockUpdateProfile.mockReset().mockResolvedValue({}));
 
-    it("saves the name trimmed and in lower case, and keeps the server's list on the profile", async () => {
-      vi.mocked(apiFetch).mockResolvedValueOnce({
-        categories: ["subscriptions", "holidays", "gifts"],
-      });
-      mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
+    it("saves the name trimmed and in lower case, once, and lists it from the reloaded profile", async () => {
+      mockLoaderData = withSaved(["subscriptions"]);
+      // The save resolves after the reload has brought the new list.
+      mockUpdateProfile
+        .mockClear()
+        .mockImplementation(async (update: { customBudgetCategories: Array<string> }) => {
+          mockLoaderData = withSaved(update.customBudgetCategories);
+        });
+      vi.mocked(apiFetch).mockClear();
       render(<BudgetContainer />);
       addCategory("  Holidays ");
-      await waitFor(() =>
-        expect(apiFetch).toHaveBeenCalledWith(
-          "/budget-entries/categories",
-          expect.objectContaining({ method: "POST", body: { category: "holidays" } }),
-        ),
+      await waitFor(() => expect(screen.queryByText("Add budget category")).toBeNull());
+      expect(mockUpdateProfile).toHaveBeenCalledExactlyOnceWith({
+        customBudgetCategories: ["subscriptions", "holidays"],
+      });
+      // No second save beside it: two moved the profile's version apart, and one was refused.
+      expect(apiFetch).not.toHaveBeenCalled();
+      expect(editorHeadings()).toContain("Holidays");
+    });
+
+    it("a failed save says so in the form, keeps the name and lists no category", async () => {
+      mockLoaderData = withSaved(["subscriptions"]);
+      mockUpdateProfile.mockRejectedValueOnce(new Error("Backend request failed"));
+      render(<BudgetContainer />);
+      addCategory("Holidays");
+      expect(await screen.findByText(EDITOR.addCategoryFailed)).toBeDefined();
+      expect(screen.getByTestId("new-category-name-input")).toHaveProperty("value", "Holidays");
+      fireEvent.click(screen.getByTestId("cancel-new-category-btn"));
+      await waitFor(() => expect(screen.queryByText("Add budget category")).toBeNull());
+      expect(editorHeadings()).toContain("Subscriptions");
+      expect(editorHeadings()).not.toContain("Holidays");
+    });
+
+    it("a failed removal keeps the category and says so; the next one removes it", async () => {
+      mockLoaderData = withSaved(["subscriptions", "holidays"]);
+      mockUpdateProfile.mockRejectedValueOnce(new Error("offline"));
+      const { rerender } = render(<BudgetContainer />);
+      fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+      fireEvent.click(screen.getByRole("button", { name: "Remove holidays" }));
+      expect((await screen.findByRole("alert")).textContent).toContain(EDITOR.removeCategoryFailed);
+      expect(editorHeadings()).toContain("Holidays");
+      fireEvent.click(screen.getByRole("button", { name: "Remove holidays" }));
+      await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+      expect(mockUpdateProfile).toHaveBeenLastCalledWith({
+        customBudgetCategories: ["subscriptions"],
+      });
+      mockLoaderData = withSaved(["subscriptions"]);
+      rerender(<BudgetContainer />);
+      expect(editorHeadings()).not.toContain("Holidays");
+    });
+
+    it("two quick removals each start from the list the one before left", async () => {
+      mockLoaderData = withSaved(["subscriptions", "holidays", "pets"]);
+      let finishFirst: (() => void) | undefined;
+      mockUpdateProfile.mockClear().mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            finishFirst = resolve;
+          }),
       );
+      render(<BudgetContainer />);
+      fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+      fireEvent.click(screen.getByRole("button", { name: "Remove holidays" }));
+      fireEvent.click(screen.getByRole("button", { name: "Remove pets" }));
+      await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledTimes(1));
+      await act(async () => finishFirst?.());
       await waitFor(() =>
-        expect(mockUpdateProfile).toHaveBeenCalledWith({
-          customBudgetCategories: ["subscriptions", "holidays", "gifts"],
+        expect(mockUpdateProfile).toHaveBeenLastCalledWith({
+          customBudgetCategories: ["subscriptions"],
         }),
       );
     });
 
-    it("says so when the profile cannot be saved, and a later save clears it", async () => {
-      vi.mocked(apiFetch).mockResolvedValue({ categories: null });
-      mockUpdateProfile.mockRejectedValueOnce(new Error("offline"));
-      mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
+    it("a removal refused because the profile changed elsewhere adds no second message", async () => {
+      mockLoaderData = withSaved(["subscriptions"]);
+      mockUpdateProfile.mockRejectedValueOnce(new BackendError("client", "/user-profile", 412));
       render(<BudgetContainer />);
-      addCategory("Holidays");
-      expect((await screen.findByRole("alert")).textContent).toMatch(
-        /could not save your new category/,
-      );
-      // The local list is kept when the server gives none back.
-      expect(mockUpdateProfile).toHaveBeenCalledWith({
-        customBudgetCategories: ["subscriptions", "holidays"],
-      });
-      fireEvent.click(screen.getByTestId("budget-editor-add-category-btn"));
-      fireEvent.change(screen.getByTestId("new-category-name-input"), {
-        target: { value: "Gifts" },
-      });
-      fireEvent.click(screen.getByTestId("save-new-category-btn"));
-      // By text: the page alert is hidden from the role query while the modal is open.
-      await waitFor(() =>
-        expect(screen.queryByText(/could not save your new category/)).toBeNull(),
-      );
+      fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+      fireEvent.click(screen.getByRole("button", { name: "Remove subscriptions" }));
+      await act(async () => {});
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(editorHeadings()).toContain("Subscriptions");
+    });
+
+    it("a category removed elsewhere goes when the profile reloads", () => {
+      mockLoaderData = withSaved(["subscriptions", "holidays"]);
+      const { rerender } = render(<BudgetContainer />);
+      fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+      expect(editorHeadings()).toContain("Holidays");
+      mockLoaderData = withSaved(["subscriptions"]);
+      rerender(<BudgetContainer />);
+      expect(editorHeadings()).not.toContain("Holidays");
     });
   });
 
@@ -2644,6 +2681,29 @@ describe("BudgetContainer behaviour around saved data", () => {
       expect(screen.getByLabelText("Amount for Groceries")).toHaveProperty("value", "300");
       expect(editorRow("n")).toContain(`Starts ${budgetMonthLabel(later(3))}.`);
       expect(editorRow("o")).toContain(`Ended ${budgetMonthLabel(later(-1))}.`);
+    });
+
+    it("an only entry at £0 now and £500 next month shows the budget and the change ahead", () => {
+      mockLoaderData = {
+        ...baseLoaderData,
+        accounts: [],
+        budgetEntries: [
+          row({
+            id: "n",
+            name: "Nursery",
+            category: "expenses",
+            amount: 0,
+            amountChanges: [{ month: later(1), amount: 500 }],
+          }),
+        ],
+        userProfile: { customBudgetCategories: [] },
+      };
+      render(<BudgetContainer />);
+      expect(screen.queryByText("No budget yet")).toBeNull();
+      expect(document.getElementById("budget-going-out")?.textContent).toContain("£0");
+      expect(screen.getByRole("list", { name: budgetMonthLabel(later(1)) }).textContent).toContain(
+        "Nursery£0 to £500 a month",
+      );
     });
 
     it("saves an entry's dates, and a new entry with the dates it was given", async () => {

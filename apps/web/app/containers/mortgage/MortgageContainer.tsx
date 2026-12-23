@@ -11,6 +11,7 @@ import {
   COST,
   emptyWords,
   FIGURES,
+  FORM_CLOSED,
   lastUpdatedWords,
   MORTGAGE,
   partialPrompt,
@@ -22,22 +23,21 @@ import {
 import {
   BUY_TO_LET_PROPERTY_LABEL,
   btlAccountTerm as btlAccountTermFrom,
-  firstResidentialFigures,
   formatYearsLeft,
   getCurrentUKTaxYear,
   HOME_ESTIMATE_LABEL,
   monthlyMortgagePayment,
   mortgageAccountFigures,
+  propertyForMortgage,
   pickHomeProperty,
   rateFractionDigits,
-  savedMortgageFigures,
   scenarioMonthlyPayment,
   selectMortgageHistory,
-  selectMortgagePage,
+  selectMortgagePageFromRows,
   storedMonthlyPayment,
   isClosedAccount,
 } from "@flump/finance-engine";
-import type { HomeProperty, MortgagePageRow } from "@flump/finance-engine";
+import type { HomeProperty, MortgageChoice, MortgagePageRow } from "@flump/finance-engine";
 import { selectBtlPropertyYields } from "@flump/finance-engine/self-assessment";
 import { Coins } from "@flump/icons/web";
 import {
@@ -57,8 +57,9 @@ import {
   ProjectionNotice,
   ScenarioZone,
   Tabs,
+  useOptionalToast,
 } from "@repo/ui";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { useLoaderData, useNavigate, useRevalidator, useSearchParams } from "react-router";
 import { LazyAddEditAccountsDialog } from "~/components/dialogs/lazyAddEditAccountsDialog";
@@ -172,6 +173,30 @@ const scrollToId = (id: string) => {
   document.getElementById(id)?.scrollIntoView?.({ behavior: "smooth", block: "start" });
 };
 
+/** True until the loaded row is the version a save on this page made, or a later one. */
+const isAhead = (patch: { updatedAt?: string }, row: { updatedAt?: unknown } | undefined) =>
+  !(Date.parse(String(row?.updatedAt)) >= Date.parse(String(patch.updatedAt)));
+
+type EditField = "balance" | "rate" | "term" | "payment" | "type" | "home";
+
+type AccountPatches = Record<string, UpdateAccountRequest & { updatedAt?: string }>;
+
+/** What this page saved on an account before, unless the row has moved on since. */
+const livePatch = (
+  patches: AccountPatches,
+  rows: ReadonlyArray<{ id?: string; updatedAt?: unknown }>,
+  id: string,
+) => {
+  const patch = patches[id];
+  return patch &&
+    isAhead(
+      patch,
+      rows.find((row) => row.id === id),
+    )
+    ? patch
+    : undefined;
+};
+
 const longDate = (iso: string): string =>
   new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
@@ -199,25 +224,14 @@ const MortgageContainer: FC = () => {
     [userProfile, profile],
   );
 
-  const [propertyCategory, setPropertyCategory] = useState<PropertyCategory>("residential");
-  const isBtl = propertyCategory === "btl";
-  const offersBesidePension = besidePensionOpen && ukRules && !isBtl;
-
-  // SAVED mortgage figures. Only the loader data and a successful save write these: the scenario
-  // zone below has its own in-memory copy, so nothing a slider does can change what is shown here.
-  // Unknown values start at 0 (empty): nothing is assumed, and the page prompts for them.
-  // The first residential mortgage account's saved figures are read in the first render, as the
-  // account effects below would read them a render later, so the hero, chart and scenario zone do
-  // not appear after the page has drawn (P61, layout shift). Read only.
-  const [initialFigures] = useState(() =>
-    firstResidentialFigures(accounts, accountDetails, userProfile?.mortgageBalance ?? 0),
-  );
-  const [loanAmount, setLoanAmount] = useState<number>(initialFigures.loanAmount);
-  const [interestRate, setInterestRate] = useState<number>(initialFigures.interestRate);
-  const [remainingTerm, setRemainingTerm] = useState<number>(initialFigures.remainingTerm);
-  const [savedAt, setSavedAt] = useState<string | null>(null);
+  // What the person picked on this page, and its last save. The mortgage shown and its figures are
+  // read from the saved rows below, never copied into state, so they follow every reload.
+  const [choice, setChoice] = useState<MortgageChoice | null>(null);
+  const [lastSave, setLastSave] = useState<{ accountId: string | null; at: string } | null>(null);
 
   const [isEditing, setIsEditing] = useState(false);
+  // The mortgage the edit form was filled in from.
+  const [editAccountId, setEditAccountId] = useState<string | null>(null);
   // The form is mounted on the first request and stays, so closing it runs as before.
   const [editRequested, setEditRequested] = useState(false);
   useEffect(preloadMortgageEditDialog, []);
@@ -277,29 +291,30 @@ const MortgageContainer: FC = () => {
   // The home value typed in the form; sent only when it differs from the stored one.
   const [editHomeValue, setEditHomeValue] = useState<number | null>(null);
   const [editPropertyId, setEditPropertyId] = useState("");
-  // Account fields saved on this page, laid over the loader rows until the next load, so the
-  // picture below reads what was just stored.
-  const [accountPatches, setAccountPatches] = useState<
-    Record<string, UpdateAccountRequest & { updatedAt?: string }>
-  >({});
+  // The fields the person changed in the open form. Only these are sent, so a figure changed or
+  // removed somewhere else while the form is open is never put back.
+  const editTouched = useRef(new Set<EditField>());
+  const touching =
+    <V,>(edited: EditField, set: (value: V) => void) =>
+    (value: V) => {
+      editTouched.current.add(edited);
+      set(value);
+    };
+  // Account fields saved on this page, laid over the loader rows until the reload brings that
+  // version or a later one, so the picture below reads what was just stored.
+  const [accountPatches, setAccountPatches] = useState<AccountPatches>({});
   // True while the edit dialog's save is being sent.
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
-
-  // Synced account state
-  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(
-    initialFigures.accountId,
-  );
 
   // The one financial picture (E23/E32): fix-end dates are read from it, never recomputed here.
   // Built from saved rows plus what this page has just saved.
   const pictureAccounts = useMemo(
     () =>
-      accounts.map((account: { id?: string }) =>
-        account.id && accountPatches[account.id]
-          ? { ...account, ...accountPatches[account.id] }
-          : account,
-      ),
+      accounts.map((account: { id?: string; updatedAt?: string }) => {
+        const patch = account.id ? accountPatches[account.id] : undefined;
+        return patch && isAhead(patch, account) ? { ...account, ...patch } : account;
+      }),
     [accounts, accountPatches],
   );
   /** What "Overpay beside a pension" reads: the saved pay, pension contribution and pots. */
@@ -317,42 +332,39 @@ const MortgageContainer: FC = () => {
       }),
     [userProfile, pictureAccounts, accountDetails],
   );
-  // The page's saved figures and rules, worked out once in the engine from the patched rows and
-  // the figures held above (E12 S11).
+  // The page's saved figures and rules, worked out once in the engine from the patched rows
+  // (E12 S11). Nothing a slider does below can change them.
   const page = useMemo(
     () =>
-      selectMortgagePage({
+      selectMortgagePageFromRows({
         accounts: pictureAccounts,
         details: accountDetails,
         profile: {
           hasMortgage: profileFacts.hasMortgage,
           housingStatus: profileFacts.housingStatus,
+          mortgageBalance: profileFacts.mortgageBalance,
           updatedAt: (userProfile as { updatedAt?: string } | undefined)?.updatedAt,
         },
-        category: propertyCategory,
-        selectedAccountId,
-        loanAmount,
-        interestRate,
-        remainingTerm,
-        fixedRateEnds: picture.fixedRateEnds,
-        savedAt,
+        today,
+        choice,
+        lastSave,
       }),
     [
       pictureAccounts,
       accountDetails,
       profileFacts.hasMortgage,
       profileFacts.housingStatus,
+      profileFacts.mortgageBalance,
       userProfile,
-      propertyCategory,
-      selectedAccountId,
-      loanAmount,
-      interestRate,
-      remainingTerm,
-      picture.fixedRateEnds,
-      savedAt,
+      today,
+      choice,
+      lastSave,
     ],
   );
-  const { selectedFixEnd, storedPayment, mortgageAccounts, btlMortgageAccounts } = page;
+  const { category: propertyCategory, isBtl, selectedAccountId } = page;
+  const { loanAmount, interestRate, remainingTerm } = page;
+  const offersBesidePension = besidePensionOpen && ukRules && !isBtl;
+  const { selectedFixEnd, storedPayment } = page;
   const { selectedMortgageRow, homeRow, homeAmbiguous, rentalProperties } = page;
   // The edit dialog takes the rows as the loader sent them.
   const categoryAccounts = page.categoryAccounts as Array<any>;
@@ -398,10 +410,13 @@ const MortgageContainer: FC = () => {
   const scenario = useScenarioState(savedFigures);
   const besidePension = useScenarioState(BESIDE_PENSION_INPUTS);
   /** Every tool back to where it starts: on Reset, and when another mortgage is shown. */
-  const resetTools = () => {
-    scenario.reset();
-    besidePension.reset();
-  };
+  const { reset: resetScenario } = scenario;
+  const { reset: resetBesidePension } = besidePension;
+  const resetTools = useCallback(() => {
+    resetScenario();
+    resetBesidePension();
+  }, [resetScenario, resetBesidePension]);
+  useEffect(resetTools, [resetTools, propertyCategory, selectedAccountId]);
   const [scenarioTool, setScenarioTool] = useState<ScenarioTool>("overpayment");
   // The zone starts closed below the saved figures (UX S11); a "Model this" link opens it.
   const [scenarioOpen, setScenarioOpen] = useState(false);
@@ -412,7 +427,21 @@ const MortgageContainer: FC = () => {
     scrollToId(SCENARIO_ZONE_ID);
   };
 
+  // The mortgage in the form was removed somewhere else: what was typed belongs to no saved
+  // mortgage, so the form closes and never saves it to the one now shown.
+  const editingRemoved = isEditing && editAccountId !== null && editAccountId !== selectedAccountId;
+  const toast = useOptionalToast()?.toast;
+  useEffect(() => {
+    if (editingRemoved) {
+      setIsEditing(false);
+      toast?.({ ...FORM_CLOSED, tone: "warning" });
+    }
+  }, [editingRemoved, toast]);
+
   const startEditing = () => {
+    // Held while the form is open, so a mortgage added elsewhere never takes its place.
+    setChoice({ category: propertyCategory, accountId: selectedAccountId });
+    setEditAccountId(selectedAccountId);
     setEditLoanAmount(loanAmount);
     setEditInterestRate(interestRate > 0 ? String(interestRate) : "");
     setEditTerm(remainingTerm);
@@ -423,6 +452,7 @@ const MortgageContainer: FC = () => {
     setEditMonthlyPayment(storedPayment > 0 ? storedPayment : null);
     setEditHomeValue(savedPropertyValue > 0 ? savedPropertyValue : null);
     setEditPropertyId("");
+    editTouched.current.clear();
     setEditRequested(true);
     setIsEditing(true);
   };
@@ -445,13 +475,10 @@ const MortgageContainer: FC = () => {
 
   const saveMortgageDetails = async () => {
     const rate = Math.max(0, Number(editInterestRate));
-    // Term is stored in whole months (1..600), so clamp once and show what is stored.
+    // Term is stored in whole months (1..600).
     const termMonths = typedTermMonths(editTermYears, editTermMonths);
-    const term = termMonths / 12;
     setSaveError(null);
     const saved: Array<string> = [];
-    // What this save stores, applied to the saved figures only once the request has succeeded.
-    const next = { loanAmount, interestRate, remainingTerm };
     // A typed property value above 0; an emptied field never clears or deletes a stored value.
     // Rounded to pence, as the API takes money to 2 decimal places.
     const typedHome =
@@ -474,7 +501,11 @@ const MortgageContainer: FC = () => {
       });
       setAccountPatches((prev) => ({
         ...prev,
-        [propertyId]: { ...prev[propertyId], balance, updatedAt: updated.updatedAt },
+        [propertyId]: {
+          ...livePatch(prev, accounts, propertyId),
+          balance,
+          updatedAt: updated.updatedAt,
+        },
       }));
     };
     try {
@@ -488,13 +519,19 @@ const MortgageContainer: FC = () => {
         const body: UpdateAccountRequest = {};
         const storedRate = Number(selectedMortgageRow?.interestRate) || 0;
         const storedTermMonths = Number(selectedMortgageRow?.termMonths) || 0;
-        if (editLoanAmount > 0 && editLoanAmount !== loanAmount) {
+        const touched = editTouched.current;
+        if (editLoanAmount > 0 && touched.has("balance") && editLoanAmount !== loanAmount) {
           body.balance = -editLoanAmount;
         }
-        if (rate > 0 && rate !== storedRate) {
+        if (rate > 0 && touched.has("rate") && rate !== storedRate) {
           body.interestRate = rate;
         }
-        if (canSaveTerm && termMonths > 0 && termMonths !== storedTermMonths) {
+        if (
+          canSaveTerm &&
+          termMonths > 0 &&
+          touched.has("term") &&
+          termMonths !== storedTermMonths
+        ) {
           body.termMonths = termMonths;
         }
         // An emptied date clears the stored one.
@@ -505,13 +542,17 @@ const MortgageContainer: FC = () => {
         // An emptied payment clears the stored one; an unchanged one is not sent.
         const payment =
           editMonthlyPayment !== null && editMonthlyPayment > 0 ? editMonthlyPayment : null;
-        if (canSaveTerm && payment !== (storedPayment > 0 ? storedPayment : null)) {
+        if (
+          canSaveTerm &&
+          touched.has("payment") &&
+          payment !== (storedPayment > 0 ? storedPayment : null)
+        ) {
           body.monthlyContribution = payment;
         }
         // The repayment type is stored on the account, and sent only when the user changed it:
         // the form opens on the saved type, or on a stand-in when none is saved, and a stand-in
         // the user did not touch is not an answer.
-        if (editMortgageType !== mortgageType) {
+        if (touched.has("type") && editMortgageType !== mortgageType) {
           body.repaymentType = editMortgageType;
         }
         // Which property the mortgage is on, asked only when more than one could be it. One link
@@ -528,24 +569,29 @@ const MortgageContainer: FC = () => {
             ifMatch: versionEtag(mortgageVersion),
           });
           mortgageVersion = updated.updatedAt;
+          // Stored now: a retry for the home value alone never sends these again.
+          for (const stored of ["balance", "rate", "term", "payment", "type"] as const) {
+            touched.delete(stored);
+          }
           setAccountPatches((prev) => ({
             ...prev,
-            [accountId]: { ...prev[accountId], ...body, updatedAt: updated.updatedAt },
+            [accountId]: {
+              ...livePatch(prev, accounts, accountId),
+              ...body,
+              updatedAt: updated.updatedAt,
+            },
           }));
         }
         if (body.repaymentType !== undefined) {
           saved.push("repayment type");
         }
         if (body.balance !== undefined) {
-          next.loanAmount = editLoanAmount;
           saved.push("balance");
         }
         if (body.interestRate !== undefined) {
-          next.interestRate = rate;
           saved.push("interest rate");
         }
         if (body.termMonths !== undefined) {
-          next.remainingTerm = term;
           saved.push("term");
         }
         if (body.fixedRateEndDate !== undefined) {
@@ -561,7 +607,12 @@ const MortgageContainer: FC = () => {
       mortgageStored = true;
       // The property value is stored on a Property account. With two or more candidates the form
       // does not offer it (no way to tell which to change).
-      if (!homeAmbiguous && typedHome !== null && typedHome !== savedPropertyValue) {
+      if (
+        !homeAmbiguous &&
+        typedHome !== null &&
+        editTouched.current.has("home") &&
+        typedHome !== savedPropertyValue
+      ) {
         if (homeRow?.id) {
           await patchProperty({ ...homeRow, id: homeRow.id }, typedHome);
           propertySaved = true;
@@ -610,7 +661,7 @@ const MortgageContainer: FC = () => {
               setAccountPatches((prev) => ({
                 ...prev,
                 [mortgageId]: {
-                  ...prev[mortgageId],
+                  ...livePatch(prev, accounts, mortgageId),
                   linkedAccountId: created.id,
                   updatedAt: linked.updatedAt,
                 },
@@ -632,10 +683,7 @@ const MortgageContainer: FC = () => {
       if (saved.length > 0) {
         void revalidator.revalidate();
       }
-      setLoanAmount(next.loanAmount);
-      setInterestRate(next.interestRate);
-      setRemainingTerm(next.remainingTerm);
-      setSavedAt(new Date().toISOString());
+      setLastSave({ accountId: selectedAccountId, at: new Date().toISOString() });
       setSaveMessage(saved.length > 0 ? `Saved ${formatList(saved)}` : "No changes to save");
       setIsEditing(false);
       if (saveMessageTimer.current !== null) {
@@ -656,10 +704,6 @@ const MortgageContainer: FC = () => {
           });
         }
         void revalidator.revalidate();
-        // What did save shows at once, so the figures never read as before the save.
-        setLoanAmount(next.loanAmount);
-        setInterestRate(next.interestRate);
-        setRemainingTerm(next.remainingTerm);
         setSaveError(HOME_VALUE_NOT_SAVED);
         return;
       }
@@ -705,49 +749,20 @@ const MortgageContainer: FC = () => {
   // Property value is only ever what the user entered; it is never derived from the loan. Loan
   // to value is the whole loan over the whole property value (E34), and the fix-end line shows
   // within six months of the end and once it has ended.
-  const { refinanceWarning, hasResidential, hasBtl, showCategoryTabs } = page;
+  const { refinanceWarning, hasBtl, showCategoryTabs } = page;
 
-  // Read the stored figures for one mortgage account. Unset values stay empty (0). The balance
-  // is the whole loan (E34), so the payment, the simulator and a save all work on what is owed.
-  // Read from the patched rows, so a figure saved on this page shows (CS-1).
-  const accountFigures = (id: string) =>
-    mortgageAccountFigures(pictureAccounts, accountDetails, id);
-
-  // Pre-populate with the first mortgage account of the shown kind.
-  useEffect(() => {
-    if (categoryAccounts.length > 0 && !selectedAccountId) {
-      setSelectedAccountId(categoryAccounts[0].id);
-    }
-  }, [categoryAccounts, selectedAccountId]);
-
-  // Handle account selection. Reads the patched rows, so a figure saved on this page is never
-  // replaced by the loader copy from before the save (CS-1).
-  useEffect(() => {
-    if (selectedAccountId) {
-      // A stored balance, rate or term is real data; an unset one leaves the figure as it is.
-      const saved = savedMortgageFigures(pictureAccounts, accountDetails, selectedAccountId);
-      if (saved.balance !== null) {
-        setLoanAmount(saved.balance);
-      }
-      if (saved.rate !== null) {
-        setInterestRate(saved.rate);
-      }
-      if (saved.termYears !== null) {
-        setRemainingTerm(saved.termYears);
-      }
-    }
-  }, [selectedAccountId, pictureAccounts, accountDetails]);
-
-  // Choosing the account in the edit dialog reads that account's stored figures into the page
-  // and the form. The choice itself is not stored.
+  // Choosing the account in the edit dialog shows it on the page and fills in the form from it. The choice itself is not stored.
   const selectAccount = (id: string | null) => {
-    setSelectedAccountId(id);
+    // The save being sent is for the mortgage in the form, which then closes.
+    if (savingRef.current) {
+      return;
+    }
+    setChoice({ category: propertyCategory, accountId: id });
+    setEditAccountId(id);
     setEditPropertyId("");
-    resetTools();
-    const figures = id ? accountFigures(id) : { balance: 0, rate: 0, term: 0 };
-    setLoanAmount(figures.balance);
-    setInterestRate(figures.rate);
-    setRemainingTerm(figures.term);
+    const figures = id
+      ? mortgageAccountFigures(pictureAccounts, accountDetails, id)
+      : { balance: 0, rate: 0, term: 0 };
     setEditLoanAmount(figures.balance);
     setEditInterestRate(figures.rate > 0 ? String(figures.rate) : "");
     setEditTerm(figures.term);
@@ -758,32 +773,26 @@ const MortgageContainer: FC = () => {
     setEditFixEndTouched(false);
     const payment = storedMonthlyPayment(pictureAccounts, id);
     setEditMonthlyPayment(payment > 0 ? payment : null);
+    const row = page.categoryAccounts.find((account) => account.id === id);
+    const type = row?.repaymentType ?? (isBtl ? "interest-only" : "repayment");
+    setEditMortgageType(type);
+    // The home this mortgage is on, never the one the form showed before.
+    const property = propertyForMortgage(
+      pictureAccounts as Array<PropertyRow>,
+      row ?? null,
+      propertyCategory,
+    );
+    const home = property.status === "one" ? Number(property.account.balance) : 0;
+    setEditHomeValue(home > 0 ? home : null);
+    editTouched.current.clear();
   };
 
-  const switchToCategory = (cat: PropertyCategory) => {
-    setPropertyCategory(cat);
+  // Each tab opens on its first mortgage: buy to let never reads the profile (HM-4).
+  const switchToCategory = (category: PropertyCategory) => {
+    setChoice({ category, accountId: null });
     setIsEditing(false);
-    setSavedAt(null);
-    resetTools();
-    // Each tab reads its own mortgage accounts: buy to let never reads the profile (HM-4).
-    const first = (cat === "btl" ? btlMortgageAccounts : mortgageAccounts)[0]?.id ?? null;
-    setSelectedAccountId(first);
-    const figures = first ? accountFigures(first) : { balance: 0, rate: 0, term: 0 };
-    setLoanAmount(figures.balance);
-    setInterestRate(figures.rate);
-    setRemainingTerm(figures.term);
+    setLastSave(null);
   };
-
-  // A user with only a buy to let mortgage lands on it, since no tabs are shown.
-  const openedBtl = useRef(false);
-  // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- checks after every render until the buy to let tab has opened once.
-  useEffect(() => {
-    if (openedBtl.current || hasResidential || !hasBtl) {
-      return;
-    }
-    openedBtl.current = true;
-    switchToCategory("btl");
-  });
 
   // Headline outcome only; empty (nothing announced) until balance, rate and term are all known.
   const mortgageHeadline =
@@ -874,7 +883,7 @@ const MortgageContainer: FC = () => {
             editTermMonths={editTermMonths}
             editTermYears={editTermYears}
             mortgageAccounts={categoryAccounts}
-            open={isEditing}
+            open={isEditing && !editingRemoved}
             propertyCategory={propertyCategory}
             saveError={saveError}
             selectedAccountId={selectedAccountId}
@@ -883,7 +892,7 @@ const MortgageContainer: FC = () => {
               setEditFixEndDate(value);
               setEditFixEndTouched(true);
             }}
-            onEditInterestRateChange={setEditInterestRate}
+            onEditInterestRateChange={touching("rate", setEditInterestRate)}
             editMonthlyPayment={editMonthlyPayment}
             editHomeValue={homeFromAccounts ? null : editHomeValue}
             homeSharePercent={homeSharePercent}
@@ -892,12 +901,12 @@ const MortgageContainer: FC = () => {
             editPropertyId={editPropertyId}
             propertyOptions={propertyOptions}
             onEditPropertyChange={selectedAccountId ? setEditPropertyId : undefined}
-            onEditHomeValueChange={setEditHomeValue}
-            onEditLoanAmountChange={setEditLoanAmount}
-            onEditMonthlyPaymentChange={setEditMonthlyPayment}
-            onEditMortgageTypeChange={setEditMortgageType}
-            onEditTermMonthsChange={setEditTermMonths}
-            onEditTermYearsChange={setEditTermYears}
+            onEditHomeValueChange={touching("home", setEditHomeValue)}
+            onEditLoanAmountChange={touching("balance", setEditLoanAmount)}
+            onEditMonthlyPaymentChange={touching("payment", setEditMonthlyPayment)}
+            onEditMortgageTypeChange={touching("type", setEditMortgageType)}
+            onEditTermMonthsChange={touching("term", setEditTermMonths)}
+            onEditTermYearsChange={touching("term", setEditTermYears)}
             onOpenChange={setIsEditing}
             onSave={() => void handleSaveMortgageDetails()}
             onSelectAccount={selectAccount}

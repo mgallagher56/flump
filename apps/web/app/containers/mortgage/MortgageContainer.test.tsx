@@ -1,7 +1,8 @@
 import type { FeatureKey } from "@flump/api-contract";
+import { FORM_CLOSED } from "@flump/copy/mortgage";
 import { firstResidentialFigures, getCurrentUKTaxYear } from "@flump/finance-engine";
 import type { RawAccount, RawAccountDetail, TaxRecord } from "@flump/finance-engine";
-import { SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
+import { SECTION_OPEN_STORAGE_KEY, ToastProvider } from "@repo/ui";
 import { countFigures, countNotSet, expectPageRules } from "@repo/ui/testing";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vite-plus/test";
@@ -2544,6 +2545,253 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       loaderData = { accounts: [], accountDetails: [], userProfile: { hasMortgage: true } };
       rerender(<MortgageContainer />);
       expect(screen.getByRole("heading", { name: "No mortgage account added" })).toBeDefined();
+    });
+
+    test("the shown mortgage deleted elsewhere gives way to the one that is left", () => {
+      loaderData = withSecond();
+      const { container, rerender } = customRender(<MortgageContainer />);
+      expect(container.querySelector("[data-tone='hero']")?.textContent).toContain("£135,400");
+      loaderData = {
+        ...withSecond(),
+        accounts: withSecond().accounts.filter((a) => a.id !== "m1"),
+      };
+      rerender(<MortgageContainer />);
+      expect(container.querySelector("[data-tone='hero']")?.textContent).toContain("£20,000");
+      expect(savedText(container)).toContain("Second charge");
+      expect(savedText(container)).not.toContain("135,400");
+    });
+
+    test("the only mortgage deleted elsewhere leaves the empty state", () => {
+      loaderData = loaded();
+      const { container, rerender } = customRender(<MortgageContainer />);
+      loaderData = { ...loaded(), accounts: [] };
+      rerender(<MortgageContainer />);
+      expect(container.querySelector("#mortgage-empty")).not.toBeNull();
+      expect(container.textContent).not.toContain("135,400");
+    });
+
+    test("the last buy-to-let mortgage deleted elsewhere returns to the home mortgage", () => {
+      loaderData = { ...loaded(), accounts: [...loaded().accounts, ...btlAccounts()] };
+      const { container, rerender } = customRender(<MortgageContainer />);
+      selectTab("Buy to let");
+      expect(container.querySelector("[data-tone='hero']")?.textContent).toContain("£150,000");
+      loaderData = loaded();
+      rerender(<MortgageContainer />);
+      expect(container.querySelector("[data-tone='hero']")?.textContent).toContain("£135,400");
+    });
+
+    test.each([
+      ["balance", { balance: 0 }],
+      ["interest rate", { interestRate: null }],
+      ["years left", { termMonths: null }],
+    ])("a %s removed elsewhere is asked for, never kept", (missing, removed) => {
+      loaderData = loaded();
+      const { rerender } = customRender(<MortgageContainer />);
+      loaderData = { ...loaded(removed), accountDetails: [] };
+      rerender(<MortgageContainer />);
+      expect(
+        screen.getByRole("heading", {
+          name: `Add your ${missing} to see when the term ends and what overpaying would change`,
+        }),
+      ).toBeDefined();
+    });
+
+    test("a rate saved here shows until the reload, then a later change made elsewhere does", async () => {
+      setApiEnv();
+      // The save answers with accountWithDetailsFixture's version.
+      const savedVersion = Date.parse(accountWithDetailsFixture.updatedAt);
+      const at = (ms: number) => new Date(savedVersion + ms).toISOString();
+      loaderData = loaded({ updatedAt: at(-1000) });
+      okFetch();
+      const { container, rerender, findByText } = customRender(<MortgageContainer />);
+      await openEdit();
+      fireEvent.change(field(/^Interest rate/), { target: { value: "4.6" } });
+      save();
+      await findByText("Saved interest rate");
+      expect(savedText(container)).toContain("4.6%");
+      loaderData = loaded({ updatedAt: at(1000), interestRate: 3.9 });
+      rerender(<MortgageContainer />);
+      expect(savedText(container)).toContain("3.9%");
+      expect(savedText(container)).not.toContain("4.6%");
+    });
+
+    test("a balance removed elsewhere while the form is open is not put back by the next save", async () => {
+      setApiEnv();
+      loaderData = loaded();
+      const fetchSpy = okFetch();
+      const { rerender, findByText } = customRender(<MortgageContainer />);
+      await openEdit();
+      fireEvent.change(field(/^Interest rate/), { target: { value: "4.6" } });
+      loaderData = { ...loaded({ balance: 0 }), accountDetails: [] };
+      rerender(<MortgageContainer />);
+      save();
+      await findByText("Saved interest rate");
+      const [[, init]] = accountPatches(fetchSpy, "m1");
+      expect(init?.body).toBe(JSON.stringify({ interestRate: 4.6 }));
+    });
+
+    test("a figure typed back after a part-failed save is sent", async () => {
+      setApiEnv();
+      loaderData = loaded();
+      const ok = contractFetch();
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(async (input, init) =>
+          String(input).endsWith("/accounts/home")
+            ? new Response(JSON.stringify({ message: "nope" }), { status: 500 })
+            : ok(input, init),
+        );
+      const { rerender, findByText } = customRender(<MortgageContainer />);
+      await openEdit();
+      fireEvent.change(field(/^Interest rate/), { target: { value: "4.6" } });
+      fireEvent.change(field(/^What your home is worth/), { target: { value: "360000" } });
+      save();
+      await findByText(HOME_VALUE_NOT_SAVED);
+      // Changed elsewhere since: a retry for the home value alone does not put 4.6 back.
+      loaderData = loaded({ updatedAt: "2099-01-01T00:00:00.000Z", interestRate: 4.8 });
+      rerender(<MortgageContainer />);
+      save();
+      await waitFor(() => expect(accountPatches(fetchSpy, "home")).toHaveLength(2));
+      expect(accountPatches(fetchSpy, "m1")).toHaveLength(1);
+      await findByText(HOME_VALUE_NOT_SAVED);
+      fireEvent.change(field(/^Interest rate/), { target: { value: "4.5" } });
+      save();
+      await waitFor(() => expect(accountPatches(fetchSpy, "m1")).toHaveLength(2));
+      expect(accountPatches(fetchSpy, "m1")[1]?.[1]?.body).toBe(
+        JSON.stringify({ interestRate: 4.5 }),
+      );
+    });
+
+    test("the account cannot be switched while a save is being sent", async () => {
+      setApiEnv();
+      loaderData = withSecond();
+      const ok = contractFetch();
+      let release: (() => void) | undefined;
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+        await held;
+        return ok(input, init);
+      });
+      const { findByText } = customRender(<MortgageContainer />);
+      await openEdit();
+      fireEvent.change(field(/^Interest rate/), { target: { value: "4.6" } });
+      save();
+      fireEvent.change(screen.getByLabelText("Mortgage account"), { target: { value: "m2" } });
+      release?.();
+      await findByText("Saved interest rate");
+      expect(accountPatches(fetchSpy, "m1")).toHaveLength(1);
+      expect(accountPatches(fetchSpy, "m2")).toHaveLength(0);
+    });
+
+    test("choosing another account shows and saves that mortgage's own home, never the first's", async () => {
+      setApiEnv();
+      const accounts = [
+        account({ interestRate: 4.5, termMonths: 240, linkedAccountId: "home" }),
+        account({
+          id: "m2",
+          name: "Second",
+          interestRate: 3,
+          termMonths: 300,
+          linkedAccountId: "home2",
+          repaymentType: "interest-only",
+        }),
+        { id: "home", name: "Home", type: "Property", balance: 350_000 },
+        { id: "home2", name: "Cottage", type: "Property", balance: 210_000 },
+      ];
+      loaderData = { accounts, accountDetails: [], userProfile: {} };
+      const fetchSpy = okFetch();
+      const { findByText } = customRender(<MortgageContainer />);
+      await openEdit();
+      fireEvent.change(field(/^What your home is worth/), { target: { value: "360000" } });
+      fireEvent.change(screen.getByLabelText("Mortgage account"), { target: { value: "m2" } });
+      expect(field(/^What your home is worth/).value).toBe("210,000");
+      expect(screen.getByRole("radio", { name: /Interest-only/ })).toHaveProperty("checked", true);
+      save();
+      await findByText("No changes to save");
+      expect(accountPatches(fetchSpy, "home2")).toHaveLength(0);
+      expect(accountPatches(fetchSpy, "m2")).toHaveLength(0);
+    });
+
+    test("a save made before a change elsewhere does not come back with the next save", async () => {
+      setApiEnv();
+      const savedVersion = Date.parse(accountWithDetailsFixture.updatedAt);
+      const at = (ms: number) => new Date(savedVersion + ms).toISOString();
+      const answers = [at(0), at(2000)];
+      const ok = contractFetch();
+      vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) =>
+        String(input).endsWith("/accounts/m1")
+          ? new Response(
+              JSON.stringify({ ...accountWithDetailsFixture, updatedAt: answers.shift() }),
+              { status: 200, headers: { "Content-Type": "application/json" } },
+            )
+          : ok(input, init),
+      );
+      loaderData = loaded({ updatedAt: at(-1000) });
+      const { container, rerender, findByText } = customRender(<MortgageContainer />);
+      await openEdit();
+      fireEvent.change(field(/^Interest rate/), { target: { value: "4.6" } });
+      save();
+      await findByText("Saved interest rate");
+      loaderData = loaded({ updatedAt: at(1000), interestRate: 3.9 });
+      rerender(<MortgageContainer />);
+      await openEdit();
+      fireEvent.change(field(/^Years/), { target: { value: "18" } });
+      save();
+      await findByText("Saved term");
+      expect(savedText(container)).toContain("3.9%");
+      expect(savedText(container)).toContain("18 years");
+    });
+
+    test("the mortgage in the open form deleted elsewhere closes the form and says why", async () => {
+      loaderData = withSecond();
+      const page = (
+        <ToastProvider>
+          <MortgageContainer />
+        </ToastProvider>
+      );
+      const { rerender } = customRender(page);
+      await openEdit();
+      fireEvent.change(field(/^Interest rate/), { target: { value: "9" } });
+      loaderData = {
+        ...withSecond(),
+        accounts: withSecond().accounts.filter((a) => a.id !== "m1"),
+      };
+      rerender(
+        <ToastProvider>
+          <MortgageContainer />
+        </ToastProvider>,
+      );
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(screen.getByText(FORM_CLOSED.title)).toBeDefined();
+    });
+
+    test("a mortgage added elsewhere never takes the place of the one in the open form", async () => {
+      loaderData = loaded();
+      const { rerender } = customRender(<MortgageContainer />);
+      await openEdit();
+      fireEvent.change(field(/^Interest rate/), { target: { value: "9" } });
+      const [first, ...rest] = withSecond().accounts;
+      loaderData = { ...withSecond(), accounts: [...rest.toReversed(), first] };
+      rerender(<MortgageContainer />);
+      expect(field(/^Interest rate/).value).toBe("9");
+      expect(screen.getByLabelText("Mortgage account")).toHaveProperty("value", "m1");
+    });
+
+    test("what-if changes made for a mortgage deleted elsewhere go with it", () => {
+      loaderData = withSecond();
+      const { rerender } = customRender(<MortgageContainer />);
+      openZone();
+      fireEvent.click(screen.getByRole("button", { name: "Starting figures" }));
+      fireEvent.change(screen.getByLabelText("Rate to try"), { target: { value: "6" } });
+      expect(screen.getByRole("button", { name: "Reset to saved figures" })).toBeDefined();
+      loaderData = {
+        ...withSecond(),
+        accounts: withSecond().accounts.filter((a) => a.id !== "m1"),
+      };
+      rerender(<MortgageContainer />);
+      expect(screen.queryByRole("button", { name: "Reset to saved figures" })).toBeNull();
     });
 
     test("a buy-to-let mortgage or a rental added since the page loaded brings the tabs", () => {

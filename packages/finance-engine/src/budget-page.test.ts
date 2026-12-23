@@ -1187,6 +1187,8 @@ describe("edges the mutation run asked for", () => {
   });
 });
 
+const later = (amount: number) => [{ month: "2027-01", amount }];
+
 describe("isBudgetEmpty (E12 S10: web's empty state rule, moved so the phone reads it too)", () => {
   it("no saved rows, or only missing ones, is empty", () => {
     expect(isBudgetEmpty([])).toBe(true);
@@ -1207,6 +1209,17 @@ describe("isBudgetEmpty (E12 S10: web's empty state rule, moved so the phone rea
   it("amounts that cancel out to £0 still read as empty, as web's sum did", () => {
     // 50 + (-50) = 0.
     expect(isBudgetEmpty([{ amount: 50 }, { amount: -50 }])).toBe(true);
+  });
+
+  it("a £0 row with an amount from a later month is a budget line", () => {
+    expect(isBudgetEmpty([{ amount: 0, amountChanges: later(500) }])).toBe(false);
+    expect(isBudgetEmpty([{ amount: 0, amountChanges: later(0) }])).toBe(true);
+    expect(
+      isBudgetEmpty([
+        { amount: 0, amountChanges: [] },
+        { amount: 0, amountChanges: null },
+      ]),
+    ).toBe(true);
   });
 
   it("a linked row is a budget line whatever its stored £0", () => {

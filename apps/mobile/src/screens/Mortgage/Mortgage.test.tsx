@@ -20,6 +20,7 @@ import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { styleOf } from "../../testing/pageLayout";
 import { pageContentSide } from "../../testing/pageSide";
 import { layOutScreen } from "../../testing/pageWidth";
+import { refreshControl } from "../../testing/refresh";
 import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Mortgage } from "./Mortgage";
@@ -629,6 +630,21 @@ describe("Mortgage", () => {
         await screen.findByLabelText("Monthly payment, £400, Repayment mortgage"),
       ).toBeOnTheScreen();
       expect(screen.getByLabelText("Mortgage account, Second charge")).toBeOnTheScreen();
+    });
+
+    it("the chosen mortgage deleted elsewhere gives way to the one that is left", async () => {
+      const h = ownerWithSecondMortgage();
+      let accounts = h.accounts;
+      await mortgage(fakeApi(routes(h, { "GET /accounts": () => accounts })));
+      expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
+      await user().press(screen.getByTestId("mortgage-picker"));
+      await user().press(screen.getByTestId(`mortgage-picker-option-${SECOND_ID}`));
+      await screen.findByLabelText("Monthly payment, £400, Repayment mortgage");
+      accounts = h.accounts.filter((a) => a.id !== SECOND_ID);
+      await act(async () => {
+        await refreshControl()?.onRefresh();
+      });
+      expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
     });
   });
 

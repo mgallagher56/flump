@@ -29,6 +29,7 @@ import {
 } from "@flump/finance-engine/mortgage";
 import type {
   MortgageCategory,
+  MortgageChoice,
   MortgageHistory,
   MortgagePageFromRows,
   MortgageScenarioValues,
@@ -75,7 +76,7 @@ import { useTaxRecordsQuery } from "../../data/taxRecords";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useSectionIntroProfile } from "../../features/intro/useSectionIntroProfile";
 import { useMortgageData } from "../../features/mortgage/useMortgageData";
-import type { MortgageChoice, MortgageDataState } from "../../features/mortgage/useMortgageData";
+import type { MortgageDataState } from "../../features/mortgage/useMortgageData";
 import { useKeptAccountNotice } from "../../features/offline/useKeptAccountNotice";
 import { ShellContext } from "../../navigation/shell";
 import type { WebLink } from "../../navigation/shell";
