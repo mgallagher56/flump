@@ -21,24 +21,29 @@ function detailsOf(features: ReadonlyArray<AdminFeatureDto>, to: FeatureState): 
   const [first] = features;
   const single = features.length === 1 && first ? first : null;
   if (to === "on") {
-    const who = `Everyone who uses Flump will be able to use ${nameAreas(features.map(({ key }) => key))}.`;
     if (single) {
+      const who = `Everyone who uses Flump will be able to use ${FEATURE_NAME[single.key]}.`;
       const missing = missingSteps(single.reviews);
       return missing.length > 0
         ? [who, `Not recorded yet: ${missing.map((step) => STEP_LABEL[step]).join("; ")}.`]
         : [who];
     }
     const unready = features.filter(({ reviews }) => missingSteps(reviews).length > 0);
+    const whoAll = [
+      "Everyone who uses Flump will be able to use these areas:",
+      nameAreas(features.map(({ key }) => key)),
+    ];
     return unready.length > 0
-      ? [who, `Review steps are not all recorded for ${countAreas(unready.length)}.`]
-      : [who];
+      ? [...whoAll, `Review steps are not all recorded for ${countAreas(unready.length)}.`]
+      : whoAll;
   }
   const losing = features.flatMap(({ key, state }) => (state === "on" ? [key] : []));
-  const verb = losing.length === 1 ? "is" : "are";
-  const them = losing.length === 1 ? "it" : "them";
-  return [
-    `${nameAreas(losing)} ${verb} on for everyone now. After this, ${WHO_AFTER[to]} can use ${them}.`,
-  ];
+  return losing.length === 1
+    ? [`${nameAreas(losing)} is on for everyone now. After this, ${WHO_AFTER[to]} can use it.`]
+    : [
+        `These areas are on for everyone now. After this, ${WHO_AFTER[to]} can use them:`,
+        nameAreas(losing),
+      ];
 }
 
 /**

@@ -10,7 +10,7 @@ import {
   VisuallyHidden,
 } from "@repo/ui";
 import { ChevronDown } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FC } from "react";
 import { useFetcher } from "react-router";
 import {
@@ -18,6 +18,7 @@ import {
   formatRolloutDate,
   missingSteps,
   ROLLOUT_ACTION,
+  STATE_FETCHER_PREFIX,
   STATE_LABEL,
   STATE_OPTIONS,
   versionOf,
@@ -61,6 +62,10 @@ export interface FeatureFlagRowProps {
   onOpenChange: (open: boolean) => void;
   /** Called as a new state is sent, so the list can keep the row in view. */
   onStateChange?: () => void;
+  /** Called when a change could not be saved, and again when that no longer stands. */
+  onStateFailed?: (failed: boolean) => void;
+  /** Out of the search or filter: kept, but not shown. */
+  hidden?: boolean;
   /** A change to several areas is being saved: this row's state waits for it. */
   busy?: boolean;
 }
@@ -92,10 +97,12 @@ export const FeatureFlagRow: FC<FeatureFlagRowProps> = ({
   open,
   onOpenChange,
   onStateChange,
+  onStateFailed,
+  hidden = false,
   busy = false,
 }) => {
   // One fetcher per kind of change, keyed by area, so each shows its own outcome.
-  const stateUpdate = useFetcher<ActionResult>({ key: `rollout-state-${feature.key}` });
+  const stateUpdate = useFetcher<ActionResult>({ key: `${STATE_FETCHER_PREFIX}${feature.key}` });
   const review = useFetcher<ActionResult>({ key: `rollout-review-${feature.key}` });
   const remove = useFetcher<ActionResult>({ key: `rollout-delete-${feature.key}` });
   const name = FEATURE_NAME[feature.key];
@@ -121,14 +128,26 @@ export const FeatureFlagRow: FC<FeatureFlagRowProps> = ({
     fetcher.state === "idle" && fetcher.data && !fetcher.data.success
       ? (fetcher.data.error ?? fallback)
       : null;
-  const stateError = failure(stateUpdate, STATE_SAVE_ERROR);
+  // A change to several areas makes this row's own last result old news.
+  const [oldResult, setOldResult] = useState<ActionResult | undefined>(undefined);
+  if (busy && stateUpdate.data !== oldResult) {
+    setOldResult(stateUpdate.data);
+  }
+  const resultStands = stateUpdate.data !== oldResult;
+  const stateError = resultStands ? failure(stateUpdate, STATE_SAVE_ERROR) : null;
   const reviewError = failure(review, REVIEW_SAVE_ERROR);
   const removeError = failure(remove, DELETE_ERROR);
   const saving = stateUpdate.state !== "idle";
   // The state being saved shows at once; a refused save falls back to the saved one.
   const sending = STATE_OPTIONS.find(({ value }) => value === stateUpdate.formData?.get("state"));
   const shownState = sending?.value ?? feature.state;
-  const saveNote = saving ? "Saving…" : stateUpdate.data?.success ? "Saved" : "";
+  const saveNote = saving ? "Saving…" : resultStands && stateUpdate.data?.success ? "Saved" : "";
+
+  const stateFailed = stateError !== null;
+  useEffect(() => {
+    onStateFailed?.(stateFailed);
+    // Only a change of outcome is reported, not a new callback.
+  }, [stateFailed]);
 
   const recorded = FEATURE_REVIEW_STEPS.length - missingSteps(feature.reviews).length;
   const detailsId = `rollout-${feature.key}-details`;
@@ -170,7 +189,7 @@ export const FeatureFlagRow: FC<FeatureFlagRowProps> = ({
   };
 
   return (
-    <li className={flagRow()} id={`rollout-${feature.key}`}>
+    <li className={flagRow()} hidden={hidden} id={`rollout-${feature.key}`}>
       <div className={flagRowLine()}>
         <Checkbox
           checked={selected}

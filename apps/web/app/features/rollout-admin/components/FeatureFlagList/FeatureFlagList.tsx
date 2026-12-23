@@ -3,12 +3,13 @@ import type { AdminFeatureDto, FeatureKey, FeatureState } from "@flump/api-contr
 import { Button, Card, Checkbox, InlineAlert, SegmentedControl, TableToolbar } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
-import { useFetcher } from "react-router";
+import { useFetcher, useFetchers } from "react-router";
 import {
   countAreas,
   matchesSearch,
   nameAreas,
   ROLLOUT_ACTION,
+  STATE_FETCHER_PREFIX,
   STATE_LABEL,
   versionOf,
 } from "../../rolloutAdmin";
@@ -16,6 +17,7 @@ import type { BulkStateResult, StateChange, StateFilter } from "../../rolloutAdm
 import { BulkStateBar } from "../BulkStateBar/BulkStateBar";
 import { FeatureFlagRow } from "../FeatureFlagRow/FeatureFlagRow";
 import {
+  flagAreas,
   flagEmpty,
   flagFoot,
   flagList,
@@ -34,7 +36,7 @@ export interface FeatureFlagListProps {
 /** A refusal of the whole change carries only its message. */
 type BulkAnswer = BulkStateResult | { success: false; error: string };
 
-/** "3 areas set to Testers." and, when some were not saved, which and why. */
+/** "3 areas set to Testers." and, when some were not saved, why and which. */
 function resultLines(answer: BulkAnswer): Array<string> {
   if (!("changed" in answer)) {
     return [answer.error];
@@ -44,7 +46,12 @@ function resultLines(answer: BulkAnswer): Array<string> {
       ? [`${countAreas(answer.changed.length)} set to ${STATE_LABEL[answer.state]}.`]
       : [];
   return answer.notChanged.length > 0
-    ? [...done, `Not changed: ${nameAreas(answer.notChanged)}. ${answer.error ?? ""}`.trim()]
+    ? [
+        ...done,
+        answer.conflict
+          ? `Changed somewhere else, so not saved: ${nameAreas(answer.notChanged)}.`
+          : `Not saved: ${nameAreas(answer.notChanged)}. ${answer.error ?? ""}`.trim(),
+      ]
     : done;
 }
 
@@ -59,19 +66,31 @@ export const FeatureFlagList: FC<FeatureFlagListProps> = ({ features, today }) =
   // Rows changed by hand since the filter was chosen: they stay, so the next row does not jump up
   // under the pointer.
   const [kept, setKept] = useState<ReadonlySet<FeatureKey>>(new Set());
+  // Rows whose last change was not saved: they stay in view, so the reason is never missed.
+  const [failed, setFailed] = useState<ReadonlySet<FeatureKey>>(new Set());
   const [selected, setSelected] = useState<ReadonlySet<FeatureKey>>(new Set());
   const [openKey, setOpenKey] = useState<FeatureKey | null>(null);
   const bulk = useFetcher<BulkAnswer>({ key: "rollout-bulk" });
   const resultRef = useRef<HTMLDivElement>(null);
+  const areasRef = useRef<HTMLDivElement>(null);
+  // A row still saving has a new state and version on the way: a change to several waits for it.
+  const rowSaving = useFetchers().some(
+    ({ key, state }) => key.startsWith(STATE_FETCHER_PREFIX) && state !== "idle",
+  );
 
   const saving = bulk.state !== "idle";
   const answer = saving ? undefined : bulk.data;
-  // Once a change is saved, its areas are unticked; the ones not saved stay ticked to try again.
+  // Once a change is saved, its areas are unticked. The ones not saved stay ticked to try again, as
+  // do any ticked in the meantime.
   const [seenAnswer, setSeenAnswer] = useState<BulkAnswer | undefined>(answer);
   if (answer && answer !== seenAnswer) {
     setSeenAnswer(answer);
     if ("changed" in answer) {
-      setSelected(new Set(answer.notChanged));
+      const next = new Set(selected);
+      for (const key of answer.changed) {
+        next.delete(key);
+      }
+      setSelected(next);
     }
   }
   // The result shows where the bar was until it is dismissed or the next area is ticked.
@@ -86,8 +105,10 @@ export const FeatureFlagList: FC<FeatureFlagListProps> = ({ features, today }) =
 
   const shown = features.filter(
     ({ key, state }) =>
-      matchesSearch(key, search) && (filter === "all" || state === filter || kept.has(key)),
+      failed.has(key) ||
+      (matchesSearch(key, search) && (filter === "all" || state === filter || kept.has(key))),
   );
+  const shownKeys = new Set(shown.map(({ key }) => key));
   const chosen = features.filter(({ key }) => selected.has(key));
   const shownChosen = shown.filter(({ key }) => selected.has(key)).length;
 
@@ -108,6 +129,23 @@ export const FeatureFlagList: FC<FeatureFlagListProps> = ({ features, today }) =
     setFilter(next);
     setKept(new Set());
   };
+
+  const markFailed = (key: FeatureKey, hasFailed: boolean) =>
+    setFailed((before) => {
+      if (before.has(key) === hasFailed) {
+        return before;
+      }
+      const next = new Set(before);
+      if (hasFailed) {
+        next.add(key);
+      } else {
+        next.delete(key);
+      }
+      return next;
+    });
+
+  // For a button that goes away when pressed: the focus moves to the areas, not to the page's top.
+  const focusAreas = () => areasRef.current?.focus({ preventScroll: true });
 
   const setStates = (changing: ReadonlyArray<AdminFeatureDto>, state: FeatureState) => {
     const changes: Array<StateChange> = changing.map((feature) => ({
@@ -140,8 +178,13 @@ export const FeatureFlagList: FC<FeatureFlagListProps> = ({ features, today }) =
       </TableToolbar>
 
       <Card padding="md">
-        {shown.length > 0 ? (
-          <>
+        <section
+          aria-label="Areas and their states"
+          className={flagAreas({ clearOfFoot: chosen.length > 0 })}
+          ref={areasRef}
+          tabIndex={-1}
+        >
+          {shown.length > 0 ? (
             <div className={flagListHead()}>
               <Checkbox
                 checked={shownChosen === shown.length}
@@ -156,38 +199,43 @@ export const FeatureFlagList: FC<FeatureFlagListProps> = ({ features, today }) =
               />
               <output className={flagShownCount()}>{countAreas(shown.length)}</output>
             </div>
-            <ul aria-label="Areas" className={flagRows()}>
-              {shown.map((feature) => (
-                <FeatureFlagRow
-                  busy={saving}
-                  feature={feature}
-                  key={feature.key}
-                  open={openKey === feature.key}
-                  selected={selected.has(feature.key)}
-                  today={today}
-                  onOpenChange={(open) => setOpenKey(open ? feature.key : null)}
-                  onSelectedChange={(on) => select([feature.key], on)}
-                  onStateChange={() => setKept(new Set(kept).add(feature.key))}
-                />
-              ))}
-            </ul>
-          </>
-        ) : (
-          <div className={flagEmpty()}>
-            <output>No areas match.</output>
-            <Button
-              size="sm"
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setSearch("");
-                showState("all");
-              }}
-            >
-              Show all areas
-            </Button>
-          </div>
-        )}
+          ) : (
+            <div className={flagEmpty()}>
+              <output>No areas match.</output>
+              <Button
+                size="sm"
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  focusAreas();
+                  setSearch("");
+                  showState("all");
+                }}
+              >
+                Show all areas
+              </Button>
+            </div>
+          )}
+          {/* Rows out of the search or filter are hidden, not removed: a save under way still shows its
+            result, and a step half typed is kept. */}
+          <ul aria-label="Areas" hidden={shown.length === 0} className={flagRows()}>
+            {features.map((feature) => (
+              <FeatureFlagRow
+                busy={saving}
+                feature={feature}
+                hidden={!shownKeys.has(feature.key)}
+                key={feature.key}
+                open={openKey === feature.key}
+                selected={selected.has(feature.key)}
+                today={today}
+                onOpenChange={(open) => setOpenKey(open ? feature.key : null)}
+                onSelectedChange={(on) => select([feature.key], on)}
+                onStateFailed={(hasFailed) => markFailed(feature.key, hasFailed)}
+                onStateChange={() => setKept(new Set(kept).add(feature.key))}
+              />
+            ))}
+          </ul>
+        </section>
       </Card>
 
       <div className={flagFoot()}>
@@ -196,7 +244,10 @@ export const FeatureFlagList: FC<FeatureFlagListProps> = ({ features, today }) =
             <InlineAlert
               dismissLabel="Close"
               tone={result.success ? "positive" : "danger"}
-              onDismiss={() => setDismissed(answer)}
+              onDismiss={() => {
+                focusAreas();
+                setDismissed(answer);
+              }}
             >
               {resultLines(result).join(" ")}
             </InlineAlert>
@@ -205,9 +256,12 @@ export const FeatureFlagList: FC<FeatureFlagListProps> = ({ features, today }) =
         {chosen.length > 0 ? (
           <BulkStateBar
             hiddenCount={chosen.length - shownChosen}
-            pending={saving}
+            pending={saving || rowSaving}
             selected={chosen}
-            onClear={() => setSelected(new Set())}
+            onClear={() => {
+              focusAreas();
+              setSelected(new Set());
+            }}
             onSetState={setStates}
           />
         ) : null}

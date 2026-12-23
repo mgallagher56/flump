@@ -160,6 +160,7 @@ describe("/app/features", () => {
       changed: ["budget", "debt", "plus"],
       notChanged: [],
       error: undefined,
+      conflict: false,
     });
     const body = { state: "testers" };
     expect(puts()).toEqual([
@@ -185,6 +186,7 @@ describe("/app/features", () => {
       changed: ["budget", "plus"],
       notChanged: ["debt"],
       error: CONFLICT_MESSAGE,
+      conflict: true,
     });
   });
 
@@ -197,6 +199,7 @@ describe("/app/features", () => {
       success: false,
       changed: ["budget"],
       notChanged: ["debt", "plus"],
+      conflict: false,
     });
     expect(puts().some(({ area }) => area === "plus")).toBe(false);
   });

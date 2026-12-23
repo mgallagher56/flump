@@ -75,9 +75,7 @@ describe("<StateChangeDialog />", () => {
     expect(
       screen.getByRole("alertdialog", { name: "Switch 3 areas on for everyone?" }),
     ).toBeTruthy();
-    expect(
-      screen.getByText("Everyone who uses Flump will be able to use Budget, Debt and Flump Plus."),
-    ).toBeTruthy();
+    expect(screen.getByText("Budget, Debt and Flump Plus")).toBeTruthy();
     expect(screen.getByText("Review steps are not all recorded for 2 areas.")).toBeTruthy();
   });
 
@@ -88,10 +86,9 @@ describe("<StateChangeDialog />", () => {
     );
     expect(screen.getByRole("alertdialog", { name: "Set 3 areas to Off?" })).toBeTruthy();
     expect(
-      screen.getByText(
-        "Budget and Flump Plus are on for everyone now. After this, nobody can use them.",
-      ),
+      screen.getByText("These areas are on for everyone now. After this, nobody can use them:"),
     ).toBeTruthy();
+    expect(screen.getByText("Budget and Flump Plus")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onCancel).toHaveBeenCalledOnce();
     expect(onConfirm).not.toHaveBeenCalled();

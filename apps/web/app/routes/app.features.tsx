@@ -109,6 +109,7 @@ async function setStates(form: FormData, accessToken: string) {
   }
   const changed: Array<FeatureKey> = [];
   let failure: string | undefined;
+  let conflict = false;
   for (const { key, version } of changes) {
     try {
       await backendFetch(`/features/admin/${encodeURIComponent(key)}/state`, {
@@ -121,7 +122,8 @@ async function setStates(form: FormData, accessToken: string) {
       changed.push(key);
     } catch (error) {
       failure = actionErrorResponse(error).data.error;
-      if (!isConflict(error)) {
+      conflict = isConflict(error);
+      if (!conflict) {
         break;
       }
     }
@@ -134,6 +136,7 @@ async function setStates(form: FormData, accessToken: string) {
     changed,
     notChanged: changes.map(({ key }) => key).filter((key) => !saved.has(key)),
     error: failure,
+    conflict,
   });
 }
 
