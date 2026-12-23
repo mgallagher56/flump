@@ -1,3 +1,4 @@
+import { SPLIT_BILL_ENTRY } from "@flump/copy/splitBill";
 import {
   STUDENT_LOAN_PENSION_ENTRY,
   STUDENT_LOAN_PENSION_SWITCH,
@@ -50,6 +51,12 @@ const ALL_TOOL_ITEMS = [
       "Estimate a year's interest on an arranged overdraft from the balance and rate you enter.",
     domain: "debt",
     icon: "wallet",
+  },
+  {
+    slug: "split-a-bill-calculator",
+    ...SPLIT_BILL_ENTRY,
+    domain: "budget",
+    icon: "receipt",
   },
   {
     slug: "childcare-cost-calculator",

@@ -552,7 +552,9 @@ describe("SliderField entry and edges", () => {
     // iOS's decimal keypad has no minus key, so a range below zero asks for the full keyboard.
     [{ min: -10, step: 1 }, "text"],
     [{ min: 0, step: 0.5 }, "decimal"],
-  ])("asks phones for a keypad that fits %j: %s", (props, mode) => {
+    // The slider moves in whole pounds, but pence can be typed.
+    [{ min: 0, step: 1, format: "currency" }, "decimal"],
+  ] as const)("asks phones for a keypad that fits %j: %s", (props, mode) => {
     render(<SliderField label="Rate" max={100} value={5} onChange={vi.fn()} {...props} />);
     expect(pill().getAttribute("inputmode")).toBe(mode);
   });

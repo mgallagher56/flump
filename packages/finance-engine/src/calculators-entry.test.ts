@@ -72,6 +72,7 @@ describe("the calculators entry", () => {
       "debtMethodsTool",
       "zeroPercentTool",
       "overdraftTool",
+      "splitBillTool",
       "mortgageVsIsaTool",
       "studentLoanTool",
       "section24Tool",

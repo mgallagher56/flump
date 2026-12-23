@@ -84,6 +84,34 @@ export const TOOL_GUIDES: Readonly<Record<ToolSlug, ToolGuideContent>> = {
       },
     ],
   },
+  "split-a-bill-calculator": {
+    guideSections: [
+      {
+        heading: "How the bill is shared",
+        body: [
+          "The tip is worked out on the bill total and added to it. The new total is then shared equally between everyone.",
+          "When it does not divide evenly, some people pay a penny more, so the amounts add up to the total exactly.",
+        ],
+      },
+      {
+        heading: "When one person had more or less",
+        body: [
+          "Take that person's own items off the bill first, then split what is left between everyone. They pay their part of the split and their own items.",
+          "Example: a bill comes to 70 for 3 people, and one of them had a bottle of wine at 10 to themselves. Splitting the other 60 is 20 each, so that person pays 30 and the other two pay 20.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: "Does a service charge already on the bill count as a tip?",
+        a: "It is part of the bill total, so leave the tip at 0% unless you want to add more.",
+      },
+      {
+        q: "Is anything I type saved?",
+        a: "No. The figures stay on this page and are gone when you close it.",
+      },
+    ],
+  },
   "childcare-cost-calculator": {
     guideSections: [
       {
