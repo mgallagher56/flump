@@ -1,8 +1,9 @@
 import { ACCOUNTS } from "@flump/copy/accounts";
-import { changeLine, HOME } from "@flump/copy/home";
+import { changeLine, FINISH_SETUP, HOME } from "@flump/copy/home";
 import { HOME_CARDS_ERROR } from "@flump/copy/homeCards";
 import { WAITING_IMPORTS } from "@flump/copy/importsWaiting";
 import { WORK_LOG_ROW } from "@flump/copy/invoicing";
+import { ONBOARDING_APP } from "@flump/copy/onboarding";
 import { PROFILE } from "@flump/copy/settings";
 import { netWorthChoicesAvailable } from "@flump/finance-engine/net-worth";
 import type { ChecklistStepKey } from "@flump/finance-engine/onboarding";
@@ -94,6 +95,8 @@ export interface HomeProps {
   onAddBudget: () => void;
   /** Opens a setup checklist step's page in the app (E12 S15). */
   onOpenSetupStep: (key: ChecklistStepKey) => void;
+  /** Opens set-up, for someone using Flump before finishing it. */
+  onFinishSetup: () => void;
   /**
    * Opens Work log and invoicing at its add sheet, from the "Log work" row. The row shows only when
    * this is given: the route passes it for people who have the invoicing switch on (web's
@@ -126,6 +129,7 @@ export function Home({
   onAddBudget,
   onOpenCard,
   onOpenSetupStep,
+  onFinishSetup,
   onLogWork,
   marketingOrigin,
   now = () => new Date(),
@@ -165,6 +169,7 @@ export function Home({
         onAddBudget={onAddBudget}
         onOpenCard={onOpenCard}
         onOpenSetupStep={onOpenSetupStep}
+        onFinishSetup={onFinishSetup}
         onLogWork={onLogWork}
         now={now}
       />
@@ -196,6 +201,7 @@ function HomeBody({
   onAddBudget,
   onOpenCard,
   onOpenSetupStep,
+  onFinishSetup,
   onLogWork,
   now,
 }: {
@@ -214,6 +220,7 @@ function HomeBody({
   onAddBudget: () => void;
   onOpenCard: OpenHomeCard;
   onOpenSetupStep: (key: ChecklistStepKey) => void;
+  onFinishSetup: () => void;
   onLogWork?: () => void;
   now: () => Date;
 }) {
@@ -241,7 +248,14 @@ function HomeBody({
   if (home.status === "notSetUp") {
     return <NotSetUp edges={TAB_EDGES} />;
   }
-  const row = isFeatureOn(features, "checkIn") ? checkInRow(checkIn, londonToday(now())) : null;
+  // Here before set-up is finished (`useNeedsSetup`): the way back to it stands in for the check-in
+  // and the checklist, which are about figures not added yet. Once any are, it goes and they show.
+  const unfinished = profile?.onboardingCompleted === false;
+  const added = Boolean(checklist?.inputs.hasAccounts || checklist?.inputs.hasBudget);
+  const row =
+    (!unfinished || added) && isFeatureOn(features, "checkIn")
+      ? checkInRow(checkIn, londonToday(now()))
+      : null;
   return (
     <Screen
       edges={TAB_EDGES}
@@ -261,7 +275,10 @@ function HomeBody({
         <CheckInRow row={row} onOpen={onOpenCheckIn} />
       ) : null}
       {ukRules && cards ? <TaxRatesStatusBanner rates={cards.rates} /> : null}
-      {home.status === "ready" && checklist ? (
+      {unfinished && checklist && !added ? (
+        <FinishSetupRow onOpen={onFinishSetup} offline={offline} />
+      ) : null}
+      {home.status === "ready" && checklist && (!unfinished || added) ? (
         <SetupChecklist
           {...checklist.inputs}
           dismissed={checklist.dismissed}
@@ -615,6 +632,25 @@ function NoticeRow({
         testID={`${testID}-action`}
         onPress={onPress}
       />
+    </Card>
+  );
+}
+
+/**
+ * The way back to set-up for someone who went straight to an area that needs no figures (web's
+ * `FinishSetupRow`). It goes once set-up is finished. Setting up needs a connection.
+ */
+function FinishSetupRow({ onOpen, offline }: { onOpen: () => void; offline: boolean }) {
+  return (
+    <Card testID="finish-setup-row">
+      <Text>{FINISH_SETUP.line}</Text>
+      <Button
+        label={FINISH_SETUP.action}
+        disabled={offline}
+        testID="finish-setup-row-action"
+        onPress={onOpen}
+      />
+      {offline ? <Text color="secondary">{ONBOARDING_APP.offline}</Text> : null}
     </Card>
   );
 }

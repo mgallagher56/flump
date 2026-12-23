@@ -1,12 +1,7 @@
 import { featureAllowedInCountry, usesUkRules } from "./countries.js";
 import type { FeatureKey } from "./features.js";
-import {
-  SECTION_SWITCH_KEYS,
-  SETTINGS_SWITCH_KEYS,
-  TOUR_AREA_FEATURE,
-  TOUR_AREA_KEYS,
-} from "./intro.js";
-import type { SectionSwitchKey, SettingsSwitchKey, TourAreaKey } from "./intro.js";
+import { SETTINGS_SWITCH_KEYS } from "./intro.js";
+import type { SettingsSwitchKey } from "./intro.js";
 import type { QuickActionKey } from "./quick-actions.js";
 
 /**
@@ -246,21 +241,6 @@ export function openSwitchGroups(
     const offered = switches.filter((item: FeatureSwitchKey) => open.has(item));
     return offered.length > 0 ? [{ key, switches: offered }] : [];
   });
-}
-
-/** The switches the tour's last screen offers a person, in the switches' order. */
-export function openSectionSwitches(
-  features: OpenAreas,
-  country?: string | null,
-): Array<SectionSwitchKey> {
-  return SECTION_SWITCH_KEYS.filter((key) => isSwitchOpen(key, features, country));
-}
-
-/** The tour's screens whose area is open to a person, in journey order. */
-export function openTourAreas(features: OpenAreas): Array<TourAreaKey> {
-  return TOUR_AREA_KEYS.filter(
-    (key) => features === null || features.includes(TOUR_AREA_FEATURE[key]),
-  );
 }
 
 /** Which switches to set, on or off. A switch left out keeps its stored value. */

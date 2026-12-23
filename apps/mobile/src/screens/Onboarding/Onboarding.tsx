@@ -1,4 +1,16 @@
-import { openSectionSwitches, openTourAreas, usesUkRules } from "@flump/api-contract";
+import {
+  hadHomeBeforeSetup,
+  isPageEnabled,
+  openAlwaysNames,
+  openSettingsSwitches,
+  openSetupPicks,
+  pickedAtSetup,
+  picksWithLater,
+  setupSwitchesUpdate,
+  startingPicks,
+  usesUkRules,
+} from "@flump/api-contract";
+import type { EnabledKey, SettingsSwitchChoices, SettingsSwitchKey } from "@flump/api-contract";
 import {
   COST_FIELD,
   EMPLOYMENT_OPTIONS,
@@ -15,6 +27,8 @@ import {
   REVIEW_ROWS,
   SAVE_ERRORS,
   SAVINGS,
+  SETUP_REASONS,
+  SETUP_REVIEW,
   STEP_ACTIONS,
   STEP_LABELS,
   STEPPER as STEPPER_WORDS,
@@ -28,18 +42,21 @@ import {
   getUkTaxYearContext,
   isInvalidAge,
   isOnboardingFieldShown,
-  MODULE_LABELS,
+  isPickedField,
   onboardingSteps,
   ownsHome,
+  PICKED_FIELD_KEYS,
+  PICKED_FIELDS,
+  setupReason,
   valuesFromProfile,
   withoutClosedAreaAnswers,
   withoutUkAnswers,
 } from "@flump/finance-engine/onboarding";
 import type {
   OnboardingArea,
-  OnboardingPageKey,
   OnboardingSummary,
   OnboardingValues,
+  PickedField,
   StepId,
   StepOutcome,
 } from "@flump/finance-engine/onboarding";
@@ -62,9 +79,9 @@ import { PercentInput } from "../../components/PercentInput/PercentInput";
 import { ProjectionNotice } from "../../components/ProjectionNotice/ProjectionNotice";
 import { Screen } from "../../components/Screen/Screen";
 import type { ScreenHandle } from "../../components/Screen/Screen";
+import { SectionSwitchList } from "../../components/SectionSwitchList/SectionSwitchList";
 import { SelectField } from "../../components/SelectField/SelectField";
 import { Skeleton } from "../../components/Skeleton/Skeleton";
-import { StatusBadge } from "../../components/StatusBadge/StatusBadge";
 import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner/TaxRatesStatusBanner";
 import { Text } from "../../components/Text/Text";
 import { WholeNumberInput } from "../../components/WholeNumberInput/WholeNumberInput";
@@ -92,14 +109,14 @@ const EDGES = ["right", "bottom", "left"] as const;
 /** Web's `SALARY_PRESETS`: example salaries a tap fills in. */
 const SALARY_PRESETS = [32_000, 45_000, 65_000] as const;
 
-type FinishDestination = "home" | "budget";
-
 export interface OnboardingProps {
   offline: boolean;
   onSignOut: () => void;
   marketingOrigin: string;
-  /** Setup finished: Home, or the Budget tab's setup wizard (web's `?setup=common`). */
-  onFinished: (destination: FinishDestination) => void;
+  /** Setup finished: Home. */
+  onFinished: () => void;
+  /** The one area picked needs no figures: opens it, with set-up left for later. False if it did not. */
+  onGoStraightTo: (area: SettingsSwitchKey) => boolean;
   /** "Save and exit" saved the answers so far. */
   onSavedAndExit: () => void;
   /** Setup is already finished: web's loader sends the person home. */
@@ -118,12 +135,14 @@ export function Onboarding({
   onSignOut,
   marketingOrigin,
   onFinished,
+  onGoStraightTo,
   onSavedAndExit,
   onAlreadyFinished,
 }: OnboardingProps) {
   const profile = useProfile({ enabled: !offline });
   // Setup waits for the rollout flags too, so its steps never shrink under the person's thumb.
   const flags = useFeaturesRead({ enabled: !offline });
+  const tour = useFinishTour(profile.data, flags.features, onGoStraightTo);
   const loading = !offline && ((profile.data === undefined && !profile.isError) || flags.waiting);
   const skeleton = useDelayedLoading(loading);
   const shownOnline = useShownOnline(offline);
@@ -176,8 +195,20 @@ export function Onboarding({
   const saved = parseOnboardingProfile(profile.data);
   // The tour comes first, once (web's `setupRouteFor`): every way into set-up arrives here, so
   // this is the one gate. Its save writes the profile query, and set-up then shows in its place.
-  if (tourDue(profile.data)) {
-    return <Tour profile={saved} features={flags.features} />;
+  if (tourDue(profile.data) || tour.leaving) {
+    const offered = openSetupPicks(flags.features, profile.data?.country);
+    return (
+      <IntroTour
+        features={flags.features}
+        offered={offered}
+        initialPicks={startingPicks(profile.data, offered)}
+        onFinish={tour.finish}
+        onGoStraightTo={tour.goStraightTo}
+        saving={tour.saving}
+        error={tour.error}
+        edges={EDGES}
+      />
+    );
   }
   // Answers saved with "Save and exit" come back, as web's `valuesFromProfile`.
   const initial = valuesFromProfile(saved);
@@ -187,33 +218,11 @@ export function Onboarding({
       saved={saved}
       features={flags.features}
       offline={offline}
-      onFinished={(destination) => {
+      onFinished={() => {
         leaving.current = true;
-        onFinished(destination);
+        onFinished();
       }}
       onSavedAndExit={onSavedAndExit}
-    />
-  );
-}
-
-/** The tour before set-up, its areas and switches the ones open to this person (rollout flags). */
-function Tour({
-  profile,
-  features,
-}: {
-  profile: OnboardingProfile | null;
-  features: RolloutFeatures;
-}) {
-  const { skip, start, saving, error } = useFinishTour(profile);
-  return (
-    <IntroTour
-      areas={openTourAreas(features)}
-      switches={openSectionSwitches(features, profile?.country)}
-      onSkip={skip}
-      onStart={start}
-      saving={saving}
-      error={error}
-      edges={EDGES}
     />
   );
 }
@@ -227,35 +236,56 @@ function Flow({
   onSavedAndExit,
 }: {
   initial: OnboardingValues;
-  /** The saved profile: the switches the tour saved stay on at Finish. */
+  /** The saved profile: the areas picked at the start of set-up stay on at Finish. */
   saved: OnboardingProfile | null;
   /** The areas open to this person; null (unknown) counts every area as open. */
   features: RolloutFeatures;
   offline: boolean;
-  onFinished: (destination: FinishDestination) => void;
+  onFinished: () => void;
   onSavedAndExit: () => void;
 }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   // Steps and answers for areas not open yet (rollout flags) are left out, as on web: Finish would
   // only save rows that no page could show. Unknown flags (null) count as open.
-  const { steps, isAreaOn } = useMemo(() => {
-    const areaOn = (area: OnboardingArea) => isFeatureOn(features, area);
-    return { steps: onboardingSteps(areaOn), isAreaOn: areaOn };
-  }, [features]);
-  const isShown = (field: keyof OnboardingValues) => isOnboardingFieldShown(field, isAreaOn);
-  const stepper = useMemo(() => steps.map((id) => STEP_LABELS[id]), [steps]);
+  const isAreaOn = (area: OnboardingArea) => isFeatureOn(features, area);
+  // The picks when set-up opened, and any made elsewhere since, kept from then on: a Finish that
+  // saves part of the way changes the saved list, and the review must still say why each area is on.
+  const [knownPicks, setKnownPicks] = useState(() => pickedAtSetup(saved));
+  const [fromAnswers, setFromAnswers] = useState<ReadonlyArray<EnabledKey>>([]);
+  const picked = picksWithLater(knownPicks, pickedAtSetup(saved), fromAnswers);
+  if (picked.length > knownPicks.length) {
+    setKnownPicks(picked);
+  }
+  const [sawHome] = useState(() => hadHomeBeforeSetup(saved));
+  // A pension pot and card or loan balances are asked for only if that area was picked, or if an
+  // answer is there already. Once asked, a question stays, so clearing its box never takes it away.
+  const [asked, setAsked] = useState<ReadonlyArray<PickedField>>(() =>
+    PICKED_FIELD_KEYS.filter((field) => picked.includes(PICKED_FIELDS[field])),
+  );
+  const isShown = (field: keyof OnboardingValues) =>
+    isOnboardingFieldShown(field, isAreaOn) && (!isPickedField(field) || asked.includes(field));
+  const steps = onboardingSteps(isAreaOn, isShown);
+  const stepper = steps.map((id) => STEP_LABELS[id]);
   const reviewStep = steps.length;
   const budgetOpen = isAreaOn("budget");
   const form = useOnboardingForm(initial, steps);
   const { step } = form;
+  const answered = PICKED_FIELD_KEYS.filter(
+    (field) => form.values[field] !== null && !asked.includes(field),
+  );
+  if (answered.length > 0) {
+    setAsked([...asked, ...answered]);
+  }
   const openValues = withoutClosedAreaAnswers(form.values, isAreaOn);
   // Outside the UK take-home pay is typed and no UK tax question is asked.
   const ukRules = usesUkRules(saved?.country);
   const values = ukRules ? openValues : withoutUkAnswers(openValues);
   const summary = deriveOnboardingSummary(values, { ukRules });
-  // The answers' sections, with the switches chosen in the tour kept on (web's).
-  const modules = pagesToSaveOnFinish(values, saved);
+  // What the last step's switches changed. Finish saves it with the figures.
+  const [switches, setSwitches] = useState<SettingsSwitchChoices>({});
+  // Every area a pick or an answer switched on, those off again included, for the last step.
+  const pages = pagesToSaveOnFinish(values, saved, {}, picked);
   const ratesContext = useMemo(() => getUkTaxYearContext(), []);
   const writes = useOnboardingWrites();
   const screenRef = useRef<ScreenHandle>(null);
@@ -272,15 +302,16 @@ function Flow({
   const exitingRef = useRef(false);
 
   const [moved, setMoved] = useState(false);
+  const stepName = stepper[step - 1] ?? "";
   useEffect(() => {
     if (moved) {
       screenRef.current?.scrollToTop();
       // The new step is said without moving focus, as the check-in's cards (CheckIn.tsx).
       AccessibilityInfo.announceForAccessibility(
-        `${STEPPER_WORDS.stepOf(step, stepper.length)}: ${stepper[step - 1] ?? ""}`,
+        `${STEPPER_WORDS.stepOf(step, reviewStep)}: ${stepName}`,
       );
     }
-  }, [step, moved, stepper]);
+  }, [step, moved, reviewStep, stepName]);
   // Counting visits: which setup step was reached (the step's fixed key only, never an answer).
   const reachedStep = steps[step - 1];
   useEffect(() => {
@@ -295,26 +326,35 @@ function Flow({
       fn(...args);
     };
 
-  const finish = async (destination: FinishDestination) => {
+  const finish = async () => {
     if (offline || !summary.canFinish || finishing.current || exitingRef.current) {
       return;
     }
     finishing.current = true;
     setSubmitting(true);
     setFinishError(null);
+    // Set before the save, which brings the new list back first, and undone if nothing was saved.
+    setFromAnswers([
+      ...fromAnswers,
+      ...pages.filter((key) => !picked.some((pick) => pick === key)),
+    ]);
     // Never throws: a failure comes back as `failed`.
-    const result = await writes.finish({ values, summary, modules, budgetOpen });
+    const modules = pagesToSaveOnFinish(values, saved, switches, picked);
+    const result = await writes.finish({ values, summary, modules, budgetOpen, sawHome });
     if (result.status === "saved") {
       // The guard stays set: the screen is leaving, so a late second tap sends nothing.
       AccessibilityInfo.announceForAccessibility(SAVE_ERRORS.saved);
       trackAppEvent({ name: "setup-done" });
-      onFinished(destination);
+      onFinished();
       return;
     }
-    const saved = profileSaved || result.profileSaved;
-    setProfileSaved(saved);
+    if (!result.profileSaved) {
+      setFromAnswers(fromAnswers);
+    }
+    const partly = profileSaved || result.profileSaved;
+    setProfileSaved(partly);
     setAttempted(true);
-    setFinishError(saved ? SAVE_ERRORS.partial : SAVE_ERRORS.finish);
+    setFinishError(partly ? SAVE_ERRORS.partial : SAVE_ERRORS.finish);
     finishing.current = false;
     setSubmitting(false);
   };
@@ -326,9 +366,10 @@ function Flow({
     exitingRef.current = true;
     setExiting(true);
     setExitError(null);
-    const result = await writes.saveDraft(
-      draftFromValues(values, { employmentAnswered: form.employmentAnswered }),
-    );
+    const result = await writes.saveDraft({
+      ...draftFromValues(values, { employmentAnswered: form.employmentAnswered }),
+      ...setupSwitchesUpdate(saved, switches, picked),
+    });
     if (result === "saved") {
       // The guard stays set: the screen is leaving, so a second tap saves nothing again.
       onSavedAndExit();
@@ -428,9 +469,14 @@ function Flow({
             values={values}
             steps={steps}
             ukRules={ukRules}
-            budgetOpen={budgetOpen}
             summary={summary}
-            modules={modules}
+            switches={openSettingsSwitches(features, saved?.country).filter((key) =>
+              isPageEnabled(pages, key),
+            )}
+            alwaysOn={openAlwaysNames(features)}
+            picked={picked}
+            isSwitchOn={(key) => switches[key] !== false}
+            onSwitch={(key, on) => setSwitches((now) => ({ ...now, [key]: on }))}
             outcomes={form.outcomes}
             liveSummary={liveSummary}
             submitting={submitting}
@@ -440,7 +486,7 @@ function Flow({
             onBack={move(form.back)}
             onEdit={move(form.goTo)}
             onFixMissing={move(form.goToMissing)}
-            onFinish={(destination) => void finish(destination)}
+            onFinish={() => void finish()}
           />
         ) : null}
       </Card>
@@ -838,15 +884,18 @@ function reviewGroups(values: OnboardingValues, steps: ReadonlyArray<StepId>, uk
   });
 }
 
-/** Web's `FinishSummary`: what will be saved, the sections, and the two ways to finish. */
+/** Web's `FinishSummary`: what will be saved, what shows in the menu, and Finish. */
 function Review({
   styles,
   values,
   steps,
   ukRules,
-  budgetOpen,
   summary,
-  modules,
+  switches,
+  alwaysOn,
+  picked,
+  isSwitchOn,
+  onSwitch,
   outcomes,
   liveSummary,
   submitting,
@@ -863,10 +912,15 @@ function Review({
   steps: ReadonlyArray<StepId>;
   /** False outside the UK: no student loan row, and the savings row names no ISA. */
   ukRules: boolean;
-  /** False while Budget is not open yet: no "Finish and add common budget items". */
-  budgetOpen: boolean;
   summary: OnboardingSummary;
-  modules: ReadonlyArray<OnboardingPageKey>;
+  /** The areas a pick or an answer switched on, each with its switch; those off again included. */
+  switches: ReadonlyArray<SettingsSwitchKey>;
+  /** The names of the pages everyone has (`openAlwaysNames`). */
+  alwaysOn: ReadonlyArray<string>;
+  /** The areas picked at the start of set-up, so each switch can say why it is on. */
+  picked: ReadonlyArray<SettingsSwitchKey>;
+  isSwitchOn: (key: SettingsSwitchKey) => boolean;
+  onSwitch: (key: SettingsSwitchKey, on: boolean) => void;
   outcomes: Partial<Record<StepId, StepOutcome>>;
   liveSummary: ReactNode;
   submitting: boolean;
@@ -876,7 +930,7 @@ function Review({
   onBack: () => void;
   onEdit: (step: number) => void;
   onFixMissing: () => void;
-  onFinish: (destination: FinishDestination) => void;
+  onFinish: () => void;
 }) {
   const cannotFinish = !summary.canFinish || offline;
   // As web's role="status": the live region reads it on Android; iOS needs an announcement.
@@ -891,8 +945,9 @@ function Review({
   return (
     <View style={styles.step} testID="onboarding-review">
       <Text textStyle="heading.md" accessibilityRole="header">
-        {REVIEW.title}
+        {STEP_LABELS.review}
       </Text>
+      <Text color="secondary">{SETUP_REVIEW.line}</Text>
       {liveSummary}
       {reviewGroups(values, steps, ukRules).map((group) => (
         <View key={group.id} style={styles.group} testID={`onboarding-review-${group.id}`}>
@@ -933,13 +988,21 @@ function Review({
       ))}
       <View style={styles.group}>
         <Text textStyle="heading.sm" accessibilityRole="header">
-          {REVIEW.sectionsTitle}
+          {SETUP_REVIEW.switchesTitle}
         </Text>
-        <View style={styles.badges}>
-          {modules.map((key) => (
-            <StatusBadge key={key} label={MODULE_LABELS[key] ?? key} />
-          ))}
-        </View>
+        {switches.length > 0 ? (
+          <SectionSwitchList
+            switches={switches}
+            isOn={isSwitchOn}
+            onChange={onSwitch}
+            hintFor={(key) => SETUP_REASONS[setupReason(key, values, picked)]}
+            disabled={submitting}
+            testID="review-switch"
+          />
+        ) : null}
+        <Text color="secondary">
+          {[SETUP_REVIEW.always(alwaysOn), SETUP_REVIEW.more].join(" ").trim()}
+        </Text>
       </View>
       {summary.missingForFinish ? (
         <View style={styles.group} testID="onboarding-missing">
@@ -959,18 +1022,9 @@ function Review({
           label={submitting ? REVIEW.saving : REVIEW.finish}
           pending={submitting}
           disabled={cannotFinish}
-          onPress={() => onFinish("home")}
+          onPress={onFinish}
           testID="onboarding-finish"
         />
-        {budgetOpen ? (
-          <Button
-            label={REVIEW.finishToBudget}
-            variant="outline"
-            disabled={cannotFinish || submitting}
-            onPress={() => onFinish("budget")}
-            testID="onboarding-finish-budget"
-          />
-        ) : null}
         <Button
           label={STEP_ACTIONS.back}
           variant="ghost"

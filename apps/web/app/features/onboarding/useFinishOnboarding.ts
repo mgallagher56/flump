@@ -3,9 +3,10 @@ import {
   AccountListResponse,
   BudgetEntryListResponse,
   BudgetEntryResponse,
-  chosenSwitches,
   CreateAccountResponse,
-  SETTINGS_SWITCH_KEYS,
+  pickedAtSetup,
+  setupPagesToSave,
+  setupSectionsToSave,
   usesUkRules,
 } from "@flump/api-contract";
 import { SAVE_ERRORS } from "@flump/copy/onboarding";
@@ -17,13 +18,10 @@ import {
 } from "@flump/finance-engine/onboarding";
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { hasSeenIntro } from "~/features/intro/introRoutes";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import { trackAppEvent } from "~/services/analytics";
 import { apiFetch, apiFetchAll } from "~/services/api-client";
 import { buildOnboardingSeedJobs } from "~/services/onboarding-seed";
-import { isDashboardWidgetKey } from "~/utils/pageConfig";
-import type { DashboardWidgetKey } from "~/utils/pageConfig";
 import type { OnboardingSummary } from "./deriveOnboardingSummary";
 import { inferModules } from "./inferModules";
 import { useOnboardingNotify } from "./notify";
@@ -47,43 +45,11 @@ export type FinishSaveState = "idle" | "partial" | "unconfirmed";
 
 export { onboardingProfileUpdate };
 
-/** The switches the person picked at the start of set-up, once they have been asked. */
-export const pickedSwitches = (
-  saved:
-    | (Parameters<typeof chosenSwitches>[0] & { introsSeen?: ReadonlyArray<string> | null })
-    | null,
-): Array<SettingsSwitchKey> => (saved && hasSeenIntro(saved, "tour") ? chosenSwitches(saved) : []);
-
 /**
- * The Home sections Finish saves: those of the pages it switches on, less any the person had hidden.
- * Someone using an area that needs no figures has Home before set-up is finished, so a page that is
- * on with no section there was hidden by them. `sawHome` says so (`hadHomeBeforeSetup`), as set-up
- * opened: Finish can switch that area off and be tried again.
- */
-export function sectionsToSaveOnFinish(
-  pages: ReadonlyArray<EnabledKey>,
-  saved: {
-    enabledPages?: ReadonlyArray<string> | null;
-    dashboardWidgets?: ReadonlyArray<string> | null;
-  } | null,
-  sawHome: boolean,
-): Array<DashboardWidgetKey> {
-  const sections = saved?.dashboardWidgets;
-  const isHidden = (key: string) =>
-    Boolean(sections && sawHome && saved.enabledPages?.includes(key) && !sections.includes(key));
-  // Sections are pages only: the landlord and invoicing switches have none.
-  return pages.filter(isDashboardWidgetKey).filter((key) => !isHidden(key));
-}
-
-/**
- * The pages and switches Finish saves: those the answers point to (`inferModules`), with the
- * section switches already saved kept on, so Finish never turns off a switch the person chose.
- * The saved switches count as choices only once the tour is seen: the tour saves every switch
- * (Skip saves them all off). Before that the stored list is the defaults a new profile is made
- * with (`mortgage` included), or a profile that started set-up before the tour existed, so the
- * answers alone decide. `picked` is those choices as they stood when set-up opened, so a Finish that
- * saves part of the way and is tried again still knows them. `switches` is what the last step
- * switched off, which wins over both.
+ * The pages and switches Finish saves: those the answers point to (`inferModules`), the picks made
+ * at the start of set-up, and less what the last step switched off (`setupPagesToSave`). `picked` is
+ * the picks as they stood when set-up opened, so a Finish that saves part of the way and is tried
+ * again still knows them.
  */
 export function pagesToSaveOnFinish(
   values: OnboardingValues,
@@ -94,18 +60,13 @@ export function pagesToSaveOnFinish(
     introsSeen?: ReadonlyArray<string> | null;
   } | null,
   switches: SettingsSwitchChoices = {},
-  picked: ReadonlyArray<SettingsSwitchKey> = pickedSwitches(saved),
+  picked: ReadonlyArray<SettingsSwitchKey> = pickedAtSetup(saved),
 ): Array<EnabledKey> {
-  const inferred: Array<EnabledKey> = inferModules(values, {
+  const fromAnswers = inferModules(values, {
     hasRentalIncome: saved?.hasRentalIncome ?? false,
     country: saved?.country,
   });
-  const switchedOff = new Set<EnabledKey>(
-    SETTINGS_SWITCH_KEYS.filter((key) => switches[key] === false),
-  );
-  return [...inferred, ...picked.filter((key) => !inferred.includes(key))].filter(
-    (key) => !switchedOff.has(key),
-  );
+  return setupPagesToSave(fromAnswers, picked, switches);
 }
 
 /**
@@ -157,7 +118,7 @@ export function useFinishOnboarding(
     setIsSubmitting(true);
     setError(null);
     const pagesToSave = pagesToSaveOnFinish(values, profile, switches, picked);
-    const dashboardWidgets = sectionsToSaveOnFinish(pagesToSave, profile, sawHome);
+    const dashboardWidgets = setupSectionsToSave(pagesToSave, profile, sawHome);
     // No dashboardWidgetOrder: the section order is the user's own, set on the dashboard.
     const cash = values.cashSavings ?? 0;
     const pot = values.pensionPot ?? 0;

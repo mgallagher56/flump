@@ -34,7 +34,7 @@ export const SHOTS = [
   "link-not-found",
   "not-set-up",
   "onboarding-review",
-  "onboarding-tour-switches",
+  "onboarding-question",
   "home-owner",
   "home-renter",
   "home-out-of-step",

@@ -857,7 +857,7 @@ The switched-on pages in web's drawer groups (Income: Self Assessment when on; S
 Screen: `Onboarding`.
 
 Web's four steps (income, housing and spending, savings and debt, review) with a running take-home estimate, Save and exit, and Finish, which saves the profile, starting accounts and budget lines.
-After Save and exit the app opens as normal, as on web, with "Finish setting up" first in Home's checklist while nothing has been added.
+After Save and exit the app opens as normal, as on web, with a "Finish setting up" row on Home in place of its checklist while nothing has been added.
 Needs a connection.
 
 #### `/check-in`
@@ -1065,7 +1065,6 @@ Sign-out, deleting the account and a financial data reset cancel them all.
   The phone app reads the same list (`apps/mobile/src/data/features.ts`, kept in the sealed offline cache as an optional read; unknown means every area open): its tabs, quick actions and the Preferences pickers follow it, More and the tablet sidebar leave a chosen closed page out, unlike web (both app stores refuse unfinished parts; an old link still opens a page that says it is coming soon), and a queued change refused because its area is closed (404 `feature_disabled`, `isAreaClosed` in `@flump/api-client`) waits in the outbox instead of being dropped as gone.
   The tab bar and setup wait for the first read so a closed tab or step never flashes in.
   Phone setup follows the same engine rules as web, Home offers no way into a closed area (Accounts and history links, Add an account, the check-in row, setup checklist steps), and a `flump://page/<key>` link into a closed area says the area is coming soon, in web's words.
-  Review on either app offers "Finish and add common budget items" only while Budget is open.
   Every area is open today.
   The admins (`BETA_ADMIN_USER_IDS`) set each area's state and keep its review records (the seven gate steps, in `feature_reviews`) through `features/admin` (the web page `/app/features`), which answers anyone else as an unknown route; the gate is advisory, so the server never refuses a state change for a missing step.
   `GET /features/public` needs no sign-in and lists only the areas on for everyone whose older switch is open to all, for the marketing site.

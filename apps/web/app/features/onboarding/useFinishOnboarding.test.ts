@@ -10,7 +10,6 @@ import {
   onboardingProfileUpdate,
   PARTIAL_FINISH_ERROR,
   pagesToSaveOnFinish,
-  sectionsToSaveOnFinish,
   useFinishOnboarding,
 } from "./useFinishOnboarding";
 
@@ -481,30 +480,6 @@ describe("what the last step switched off", () => {
   it("reads the picks set-up opened with, not a list an earlier try has changed", () => {
     const tried = { ...saved, enabledPages: ["accounts", "budget"] };
     expect(pagesToSaveOnFinish(INITIAL_VALUES, tried, {}, ["debt"])).toContain("debt");
-  });
-});
-
-describe("sectionsToSaveOnFinish", () => {
-  it("is the sections of the pages, less one the person had hidden on Home", () => {
-    const pages = ["accounts", "budget", "savings", "invoicing"] as const;
-    expect(sectionsToSaveOnFinish(pages, null, false)).toEqual(["budget", "savings"]);
-    expect(
-      sectionsToSaveOnFinish(
-        pages,
-        { enabledPages: ["accounts", "budget"], dashboardWidgets: [] },
-        true,
-      ),
-    ).toEqual(["savings"]);
-  });
-
-  it("gives a page switched on without its section one, for someone who has not seen Home", () => {
-    expect(
-      sectionsToSaveOnFinish(
-        ["budget", "tax"],
-        { enabledPages: ["accounts", "budget", "tax"], dashboardWidgets: ["budget"] },
-        false,
-      ),
-    ).toEqual(["budget", "tax"]);
   });
 });
 

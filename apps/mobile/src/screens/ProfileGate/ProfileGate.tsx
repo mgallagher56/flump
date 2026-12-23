@@ -1,4 +1,3 @@
-import { isSetUpDue } from "@flump/api-contract";
 import { PROFILE } from "@flump/copy/settings";
 import type { ReactNode } from "react";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
@@ -9,6 +8,7 @@ import { classifyApiError } from "../../data/problems";
 import { useProfile } from "../../data/profile";
 import type { AppProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
+import { useNeedsSetup } from "../../features/intro/useNeedsSetup";
 import { useShownOnline } from "../../features/offline/useShownOnline";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { Offline } from "../Offline/Offline";
@@ -42,6 +42,7 @@ export function ProfileGate({
   children,
 }: ProfileGateProps) {
   const profile = useProfile({ enabled: !offline });
+  const needsSetup = useNeedsSetup(profile.data);
   const loading = !offline && profile.data === undefined && !profile.isError;
   const skeleton = useDelayedLoading(loading);
 
@@ -82,7 +83,7 @@ export function ProfileGate({
       </Screen>
     );
   }
-  if (profile.data === null || isSetUpDue(profile.data)) {
+  if (profile.data === null || needsSetup) {
     return <NotSetUp edges={EDGES} />;
   }
   return children(profile.data);

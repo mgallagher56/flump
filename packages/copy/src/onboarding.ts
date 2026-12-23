@@ -206,17 +206,13 @@ const FINISH_LABEL = "Finish and open Home";
 
 /** With "on this phone" for "in this browser tab". */
 export const REVIEW = {
-  title: "Review what will be saved",
   edit: "Edit",
   editGroup: (title: string) => `Edit ${title}`,
-  sectionsTitle: "Sections we have set up for you",
   nothingAdded: "Nothing added yet.",
   skipped: "Skipped",
   missingLine: (missing: string) => `${missing} to finish setting up.`,
   editIncome: "Go to Income",
   finish: FINISH_LABEL,
-  /** Phone. */
-  finishToBudget: "Finish and add common budget items",
   saving: "Saving…",
   savedNotes: {
     partial: `Some of your details are saved. Select "${FINISH_LABEL}" again to save the rest.`,

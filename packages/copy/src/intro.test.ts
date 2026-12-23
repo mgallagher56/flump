@@ -10,10 +10,7 @@ import {
 } from "./intro.js";
 
 describe("intro copy", () => {
-  it("counts the open areas in words", () => {
-    expect(TOUR_COPY.areaCount(5)).toBe("Five areas");
-    expect(TOUR_COPY.areaCount(1)).toBe("One area");
-    expect(TOUR_COPY.areaCount(2)).toBe("Two areas");
+  it("counts the screens for screen readers", () => {
     expect(TOUR_COPY.stepOf(2, 7)).toBe("Step 2 of 7");
   });
 

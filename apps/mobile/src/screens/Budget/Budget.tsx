@@ -186,8 +186,7 @@ export interface BudgetProps {
   /** Opens a money guide in the app, from the "Help with living costs" note. */
   onOpenGuide: (slug: LearnSlug) => void;
   /**
-   * Opened from setup's "Finish and add common budget items" (web's `?setup=common`) or Home's
-   * budget strip: the wizard opens once, for setup on an empty budget, otherwise to add the
+   * Opened from Home's budget strip (`?setup=common`): the wizard opens once, for setup on an empty budget, otherwise to add the
    * common items it lacks (S15).
    */
   openWizard?: boolean;
@@ -595,7 +594,7 @@ function Ready({
       onAddHandled?.();
     }
   }, [handledAdd, onAddHandled]);
-  // Setup's "Finish and add common budget items" or Home's Budget card: once per param, never offline.
+  // Home's Budget card: once per param, never offline.
   // Decided during render (React's "adjusting state when a prop changes"), so no effect sets state.
   const [wizardRequest, setWizardRequest] = useState(false);
   if (openWizard !== wizardRequest) {

@@ -127,7 +127,7 @@ export const IntroTour: FC<IntroTourProps> = ({
     if (screen.kind === "welcome") {
       return TOUR_COPY.welcome.begin;
     }
-    return isLast ? TOUR_COPY.switches.start : TOUR_COPY.next;
+    return isLast ? TOUR_COPY.start : TOUR_COPY.next;
   })();
 
   return (

@@ -2,6 +2,7 @@ import type {
   PageHelpKey,
   SectionSwitchKey,
   FeatureSwitchKey,
+  SetupPickKey,
   TourAreaKey,
 } from "@flump/api-contract";
 /**
@@ -57,6 +58,16 @@ export const SECTION_SWITCH_TILE: Readonly<Record<FeatureSwitchKey, IntroTile>> 
   splitCosts: TILES.splitCosts,
   partner: TILES.partner,
   business: TILES.business,
+};
+
+/** The stamp of each answer to set-up's question. */
+export const SETUP_PICK_TILE: Readonly<Record<SetupPickKey, IntroTile>> = {
+  debt: TILES.debts,
+  mortgage: TILES.mortgage,
+  pension: TILES.pension,
+  selfEmployed: TILES.takeHomePay,
+  renting: TILES.landlord,
+  splitCosts: TILES.splitCosts,
 };
 
 /**

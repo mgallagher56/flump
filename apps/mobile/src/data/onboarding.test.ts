@@ -107,7 +107,8 @@ describe("finishOnboarding", () => {
         monthlyOtherOutgoings: 400,
         isSalarySacrifice: false,
         enabledPages: inferModules(v),
-        dashboardWidgets: inferModules(v),
+        // Accounts has no section of its own on Home.
+        dashboardWidgets: inferModules(v).filter((key) => key !== "accounts"),
       }),
     });
     expect(api.calls[0]?.body).not.toHaveProperty("onboardingCompleted");
@@ -208,6 +209,23 @@ describe("finishOnboarding", () => {
     await finishOnboarding(api.client, cachedProfile(), input(v), newFinishMemory(), keys());
     const posts = api.calls.filter((c) => c.method === "POST");
     expect(posts.map((c) => bodyField(c.body, "name"))).toEqual(["General living and outgoings"]);
+  });
+
+  it("does not add the typed savings beside savings an import already added", async () => {
+    const api = backend({
+      "GET /accounts": () => [
+        {
+          id: "00000000-0000-4000-8000-000000000006",
+          name: "Easy access saver",
+          type: "Saving",
+          balance: 5200,
+        },
+      ],
+    });
+    await finishOnboarding(api.client, cachedProfile(), input(values()), newFinishMemory(), keys());
+    const posts = api.calls.filter((c) => c.method === "POST");
+    expect(posts.map((c) => c.path)).not.toContain("/accounts");
+    expect(posts.length).toBeGreaterThan(0);
   });
 
   it("a closed account is not the row: its name and its home are added again", async () => {

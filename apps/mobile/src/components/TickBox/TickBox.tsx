@@ -2,6 +2,8 @@ import { useMemo } from "react";
 import { Platform, View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { pressedStyle } from "../Button/Button.styles";
+import { IconTile } from "../IconTile/IconTile";
+import type { IconTileProps } from "../IconTile/IconTile";
 import { Pressable } from "../Pressable/Pressable";
 import { useMarkSheetEdited } from "../SheetModal/sheetEdit";
 import { Text } from "../Text/Text";
@@ -18,6 +20,8 @@ export interface TickBoxProps {
   accessibilityLabel?: string;
   /** Help under the label, also read as the box's hint. */
   hint?: string;
+  /** A stamp before the words: the row is then a card of its own, with the box at its end. */
+  stamp?: Readonly<Pick<IconTileProps, "name" | "tone">>;
   checked: boolean;
   /** Stands for several rows of which only some are ticked: a dash, read as mixed. */
   mixed?: boolean;
@@ -38,6 +42,7 @@ export function TickBox({
   label,
   accessibilityLabel,
   hint,
+  stamp,
   checked,
   mixed = false,
   onChange,
@@ -47,6 +52,24 @@ export function TickBox({
   const theme = useTheme();
   const markEdited = useMarkSheetEdited();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const box = (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      testID={testID ? `${testID}-box` : undefined}
+      style={[
+        styles.box,
+        checked || mixed ? styles.boxChecked : null,
+        disabled ? styles.boxDisabled : null,
+      ]}
+    >
+      {mixed ? (
+        <View testID={testID ? `${testID}-dash` : undefined} style={styles.dash} />
+      ) : checked ? (
+        <View testID={testID ? `${testID}-tick` : undefined} style={styles.tick} />
+      ) : null}
+    </View>
+  );
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -56,36 +79,29 @@ export function TickBox({
       disabled={disabled}
       testID={testID}
       android_ripple={{ color: theme.colors["surface.subtle"] }}
-      style={({ pressed }) => [styles.row, pressedStyle(pressed, Platform.OS)]}
+      style={({ pressed }) => [
+        styles.row,
+        stamp ? styles.card : null,
+        stamp && checked ? styles.cardChecked : null,
+        pressedStyle(pressed, Platform.OS),
+      ]}
       onPress={() => {
         markEdited();
         onChange(!checked);
       }}
     >
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        testID={testID ? `${testID}-box` : undefined}
-        style={[
-          styles.box,
-          checked || mixed ? styles.boxChecked : null,
-          disabled ? styles.boxDisabled : null,
-        ]}
-      >
-        {mixed ? (
-          <View testID={testID ? `${testID}-dash` : undefined} style={styles.dash} />
-        ) : checked ? (
-          <View testID={testID ? `${testID}-tick` : undefined} style={styles.tick} />
-        ) : null}
-      </View>
+      {stamp ? <IconTile growWithText={false} name={stamp.name} tone={stamp.tone} /> : box}
       <View style={styles.words}>
-        <Text color={disabled ? "muted" : "primary"}>{label}</Text>
+        <Text color={disabled ? "muted" : "primary"} wholeWords={stamp !== undefined}>
+          {label}
+        </Text>
         {hint ? (
           <Text textStyle="body.sm" color="secondary">
             {hint}
           </Text>
         ) : null}
       </View>
+      {stamp ? box : null}
     </Pressable>
   );
 }

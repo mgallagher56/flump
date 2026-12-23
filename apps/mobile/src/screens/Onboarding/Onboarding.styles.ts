@@ -16,7 +16,6 @@ export const createStyles = (theme: Theme) =>
     groupHeader: { flexDirection: "row", alignItems: "center", gap: theme.spacing["2"] },
     grow: { flex: 1 },
     row: { flexDirection: "row", flexWrap: "wrap", gap: theme.spacing["2"] },
-    badges: { flexDirection: "row", flexWrap: "wrap", gap: theme.spacing["2"] },
     finish: { gap: theme.spacing["2"] },
     /** Review figures line up digit for digit (AGENTS.md section 2), as Money's. */
     figure: { fontVariant: ["tabular-nums"] },

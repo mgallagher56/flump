@@ -13,12 +13,14 @@ import { Text } from "../Text/Text";
 import { createStyles } from "./SectionSwitchList.styles";
 
 export interface SectionSwitchListProps<K extends FeatureSwitchKey = FeatureSwitchKey> {
-  /** The switches to show, in order: those whose area is open (`openSectionSwitches`, `openSettingsSwitches`). */
+  /** The switches to show, in order: those whose area is open (`openSettingsSwitches`). */
   switches: ReadonlyArray<K>;
   /** Whether each switch is on. */
   isOn: (key: K) => boolean;
   onChange: (key: K, on: boolean) => void;
-  /** Every switch waits (the tour's save). */
+  /** The line under each name; the shared description when not given. */
+  hintFor?: (key: K) => string;
+  /** Every switch waits (set-up's save). */
   disabled?: boolean;
   /** The switch whose save is on its way: announced as busy, presses ignored. */
   busyKey?: K | null;
@@ -26,19 +28,20 @@ export interface SectionSwitchListProps<K extends FeatureSwitchKey = FeatureSwit
   isNew?: (key: K) => boolean;
   /** What a switch just turned off says, under it (What you use). */
   noteFor?: (key: K) => string | undefined;
-  /** Each switch's testID is `<testID>-<key>`, so the tour and Settings never clash. */
+  /** Each switch's testID is `<testID>-<key>`, so set-up and Settings never clash. */
   testID: string;
 }
 
 /**
  * The sections not everyone needs (web's `SectionSwitchList`), each with its stamp, name and one
- * line from the shared copy (SECTION_SWITCH_COPY): the tour's last screen and Settings' What you
+ * line from the shared copy (SECTION_SWITCH_COPY): set-up's last step and Settings' What you
  * use show their switches through it. The stamp is decorative; the switch is named by its label.
  */
 export function SectionSwitchList<K extends FeatureSwitchKey>({
   switches,
   isOn,
   onChange,
+  hintFor,
   disabled = false,
   busyKey = null,
   isNew,
@@ -71,7 +74,7 @@ export function SectionSwitchList<K extends FeatureSwitchKey>({
               {isNew?.(key) ? <StatusBadge label={WHAT_YOU_USE.new} /> : null}
               <Switch
                 label={copy.label}
-                hint={copy.description}
+                hint={hintFor?.(key) ?? copy.description}
                 value={isOn(key)}
                 busy={busyKey === key}
                 disabled={disabled}

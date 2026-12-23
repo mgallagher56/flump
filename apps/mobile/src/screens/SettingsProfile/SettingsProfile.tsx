@@ -1,4 +1,4 @@
-import { isSetUpDue, usesUkRules } from "@flump/api-contract";
+import { usesUkRules } from "@flump/api-contract";
 import { EMAIL_CHANGE } from "@flump/copy/emailChange";
 import { TAX_REGION_OPTIONS } from "@flump/copy/pay";
 import { PROFILE, PROFILE_BASICS, SECURITY, SETTINGS } from "@flump/copy/settings";
@@ -27,6 +27,7 @@ import { classifyApiError } from "../../data/problems";
 import { parseProfileSummary, useAccountEmail, useProfile } from "../../data/profile";
 import type { AppProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
+import { useNeedsSetup } from "../../features/intro/useNeedsSetup";
 import { useShownOnline } from "../../features/offline/useShownOnline";
 import { useProfileSaves } from "../../features/settings/useProfileSaves";
 import type { ProfileSaves } from "../../features/settings/useProfileSaves";
@@ -72,6 +73,7 @@ export function SettingsProfile({
   onOpenSettings,
 }: SettingsProfileProps) {
   const profile = useProfile({ enabled: !offline });
+  const needsSetup = useNeedsSetup(profile.data);
   const loading = !offline && profile.data === undefined && !profile.isError;
   // Nothing for 200 ms, then a placeholder for at least 400 ms, as Home (S5).
   const skeleton = useDelayedLoading(loading);
@@ -117,7 +119,7 @@ export function SettingsProfile({
       </Screen>
     );
   }
-  if (profile.data === null || isSetUpDue(profile.data)) {
+  if (profile.data === null || needsSetup) {
     return <NotSetUp edges={EDGES} />;
   }
   return (

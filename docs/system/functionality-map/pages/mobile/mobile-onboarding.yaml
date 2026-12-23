@@ -5,9 +5,13 @@ title: Set up Flump
 auth: required
 purpose: |-
   Web's onboarding on a phone (E12 S15), opened from the not-set-up screen, Home's "Finish setting up" and after Delete your financial data.
-  Someone who has not seen the intro gets web's welcome tour here first (welcome, one screen per open area, then the four section switches, all off at first); Skip the intro saves the tour as seen, Start setting up also saves the switches, and both go on to set-up, whose Finish keeps those switches.
+  Someone who has not seen the intro gets web's start of set-up here first: a welcome, one question (what would you like Flump to help with?) offering only the areas open to the person, then one to three screens with an example and two points (Budget, and the picked areas that have one).
+  Skip or Start setting up saves the tour as seen and each switch on or off, then goes on to set-up.
+  Someone who picks only Group expenses can go straight to it, with no figures typed.
   The line, Save and exit, the stepper and the rates banner, then the four steps (income; housing and spending; savings and debt; review) with the running take-home estimate under each step.
-  Finish saves the profile, adds the starting accounts (savings, pension pot, debt, mortgage and home) and budget lines once each, then marks setup finished; it opens Home, or the Budget tab's setup wizard.
+  A pension pot and what is owed are asked for only if that area was picked.
+  The last step shows the figures to check and a switch for each area that is on, with why it is on.
+  Finish saves the profile, adds the starting accounts (savings, pension pot, debt, mortgage and home) and budget lines once each, then marks setup finished, then opens Home.
   Save and exit returns to Home.
   Opened offline it says setup needs a connection; a connection lost part way keeps the answers and waits.
   A finished setup goes to Home.
@@ -20,8 +24,8 @@ sections:
     facts_read:
       - enabled-pages-and-widgets
 
-  - id: section-switches
-    component: apps/mobile/src/components/SectionSwitchList/SectionSwitchList.tsx
+  - id: question
+    component: apps/mobile/src/components/TickBox/TickBox.tsx
     facts_read:
       - enabled-pages-and-widgets
 

@@ -3,7 +3,6 @@
  * and a way to try again, or ready with the inputs the engine takes. A failure is never shown as an
  * empty list (plan section 2, failure 1): "ready" needs every read to have answered.
  */
-import { isSetUpDue } from "@flump/api-contract";
 import { getUkCalendarDate, netWorthBasisFromProfile } from "@flump/finance-engine/check-in";
 import type {
   CheckInAccountInput,
@@ -15,6 +14,7 @@ import { useCheckInQueries } from "../../data/checkIn";
 import type { AccountDetails } from "../../data/checkIn";
 import { classifyApiError } from "../../data/problems";
 import type { ApiProblem } from "../../data/problems";
+import { useNeedsSetup } from "../intro/useNeedsSetup";
 
 export interface CheckInInputs {
   /** The Europe/London month being checked in. */
@@ -62,6 +62,7 @@ export function useCheckInData(now: () => Date = () => new Date()): CheckInDataS
   const d = details.data;
   const p = profile.data;
   const c = checkIns.data;
+  const needsSetup = useNeedsSetup(p);
   const ready = a && d && p !== undefined && c;
 
   // Rebuilt only when an answer changes, so the engine's steps keep their identity between renders.
@@ -88,7 +89,7 @@ export function useCheckInData(now: () => Date = () => new Date()): CheckInDataS
   }
   // As web, which sends a person to onboarding until it is finished. Only once every read has
   // answered: a slower read that then fails shows its error, never "not set up" first.
-  if (p === null || (p && isSetUpDue(p))) {
+  if (needsSetup) {
     return a && d && c ? { status: "notSetUp" } : { status: "loading" };
   }
   if (ready && inputs) {

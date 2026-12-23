@@ -3379,7 +3379,7 @@ facts:
       - {
           surface: mobile-onboarding,
           path: apps/mobile/src/features/intro/useFinishTour.ts,
-          note: "the section switches on the tour's last screen, before set-up",
+          note: "the switches the question's answers turn on or off, before set-up",
         }
       - {
           surface: mobile-settings,

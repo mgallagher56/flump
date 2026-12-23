@@ -3,9 +3,10 @@ import {
   isPageEnabled,
   openAlwaysNames,
   openSettingsSwitches,
+  pickedAtSetup,
   picksWithLater,
 } from "@flump/api-contract";
-import type { EnabledKey, SettingsSwitchChoices, SettingsSwitchKey } from "@flump/api-contract";
+import type { EnabledKey, SettingsSwitchChoices } from "@flump/api-contract";
 import { STEPPER } from "@flump/copy/onboarding";
 import { getUkTaxYearContext } from "@flump/finance-engine";
 import { Briefcase, ClipboardList, House, PiggyBank, TriangleAlert } from "@flump/icons/web";
@@ -32,18 +33,17 @@ import { deriveOnboardingSummary } from "../../deriveOnboardingSummary";
 import { valuesFromProfile } from "../../draft";
 import {
   isOnboardingFieldShown,
+  isPickedField,
   onboardingSteps,
+  PICKED_FIELD_KEYS,
+  PICKED_FIELDS,
   STEP_LABELS,
   withoutClosedAreaAnswers,
   withoutUkAnswers,
 } from "../../types";
-import type { OnboardingArea, OnboardingValues } from "../../types";
+import type { OnboardingArea, OnboardingValues, PickedField } from "../../types";
 import type { StepId } from "../../types";
-import {
-  pagesToSaveOnFinish,
-  pickedSwitches,
-  useFinishOnboarding,
-} from "../../useFinishOnboarding";
+import { pagesToSaveOnFinish, useFinishOnboarding } from "../../useFinishOnboarding";
 import { stepperStates, useOnboardingForm } from "../../useOnboardingForm";
 import { useSaveAndExit } from "../../useSaveAndExit";
 import { useSeedHydration } from "../../useSeedHydration";
@@ -70,16 +70,6 @@ const STEP_SCENES: Record<StepId, DocumentScene> = {
   review: "onboarding",
 };
 
-/** The answers asked for only when their area was picked at the start of set-up. */
-const PICKED_FIELDS = {
-  pensionPot: "pension",
-  unsecuredDebt: "debt",
-} as const satisfies Partial<Record<keyof OnboardingValues, SettingsSwitchKey>>;
-type PickedField = keyof typeof PICKED_FIELDS;
-const PICKED_FIELD_KEYS: ReadonlyArray<PickedField> = ["pensionPot", "unsecuredDebt"];
-const isPickedField = (field: keyof OnboardingValues): field is PickedField =>
-  field in PICKED_FIELDS;
-
 /** The step's stamp: what a phone shows in place of the picture, which is as tall as a step. */
 const STEP_TILES: Record<StepId, { icon: IconComponent; domain: IconTileDomain }> = {
   income: { icon: Briefcase, domain: "pay" },
@@ -102,9 +92,9 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
   const isAreaOn = (area: OnboardingArea) => isFeatureOn(features, area);
   // The picks when set-up opened, and any made elsewhere since, kept from then on: a Finish that
   // saves part of the way changes the saved list, and the review must still say why each area is on.
-  const [knownPicks, setKnownPicks] = useState(() => pickedSwitches(savedProfile));
+  const [knownPicks, setKnownPicks] = useState(() => pickedAtSetup(savedProfile));
   const [fromAnswers, setFromAnswers] = useState<ReadonlyArray<EnabledKey>>([]);
-  const picked = picksWithLater(knownPicks, pickedSwitches(savedProfile), fromAnswers);
+  const picked = picksWithLater(knownPicks, pickedAtSetup(savedProfile), fromAnswers);
   if (picked.length > knownPicks.length) {
     setKnownPicks(picked);
   }
@@ -161,6 +151,7 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
     form.employmentAnswered,
     isFeatureOn(features, "accountsList"),
     switches,
+    picked,
   );
   const [hasMoved, setHasMoved] = useState(false);
   const moved =

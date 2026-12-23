@@ -105,6 +105,7 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         onAddBudget={noop}
         onOpenCard={noop}
         onOpenSetupStep={noop}
+        onFinishSetup={noop}
         now={NOW}
       />
     ),
@@ -448,6 +449,7 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         onSignOut={noop}
         marketingOrigin={ORIGIN}
         onFinished={noop}
+        onGoStraightTo={() => true}
         onSavedAndExit={noop}
         onAlreadyFinished={noop}
       />

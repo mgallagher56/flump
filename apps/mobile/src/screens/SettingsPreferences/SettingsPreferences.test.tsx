@@ -194,6 +194,7 @@ describe("SettingsPreferences", () => {
           onAddBudget={jest.fn()}
           onOpenCard={jest.fn()}
           onOpenSetupStep={jest.fn()}
+          onFinishSetup={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           now={NOW}
         />
@@ -257,6 +258,7 @@ describe("SettingsPreferences", () => {
           onAddBudget={jest.fn()}
           onOpenCard={jest.fn()}
           onOpenSetupStep={jest.fn()}
+          onFinishSetup={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           now={NOW}
         />

@@ -16,6 +16,18 @@ export const tickBoxStates = {
   },
   disabledTicked: { label: "Gym membership", checked: true, disabled: true, onChange: noop },
   disabledUnticked: { label: "Gym membership", checked: false, disabled: true, onChange: noop },
+  stamped: {
+    label: "Cards and loans",
+    stamp: { name: "credit-card", tone: "apricot" },
+    checked: false,
+    onChange: noop,
+  },
+  stampedTicked: {
+    label: "Cards and loans",
+    stamp: { name: "credit-card", tone: "apricot" },
+    checked: true,
+    onChange: noop,
+  },
   longLabel: {
     label:
       "Record this value instead of this month's bank balance, for a current account with a long name",

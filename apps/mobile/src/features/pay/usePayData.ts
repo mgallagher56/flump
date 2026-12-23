@@ -6,7 +6,6 @@
  * which web's Take-home pay page calls too: the app does no money arithmetic (the screen makes
  * only web's own above-zero checks on the engine's figures).
  */
-import { isSetUpDue } from "@flump/api-contract";
 import { getUkTaxYearContext, selectPayPage } from "@flump/finance-engine/pay";
 import type { PayPage, UkTaxYearContext } from "@flump/finance-engine/pay";
 import { useQueryClient } from "@tanstack/react-query";
@@ -17,6 +16,7 @@ import { classifyApiError } from "../../data/problems";
 import type { ApiProblem } from "../../data/problems";
 import { useProfile } from "../../data/profile";
 import { queryKeys } from "../../data/queryKeys";
+import { useNeedsSetup } from "../intro/useNeedsSetup";
 
 export type PayDataState =
   | { status: "loading" }
@@ -37,6 +37,7 @@ export function usePayData(now: () => Date = () => new Date()): PayDataState {
   // The rates context is read once per screen, as web reads it once per page.
   const [rates] = useState(() => getUkTaxYearContext(now()));
   const p = profile.data;
+  const needsSetup = useNeedsSetup(p);
   const facts = useMemo(
     (): PayProfile | null | undefined => (p ? parsePayProfile(p) : undefined),
     [p],
@@ -62,7 +63,7 @@ export function usePayData(now: () => Date = () => new Date()): PayDataState {
     };
   }
   // As web, which sends a person to onboarding until it is finished.
-  if (p === null || (p && isSetUpDue(p))) {
+  if (needsSetup) {
     return { status: "notSetUp" };
   }
   if (facts === null) {
