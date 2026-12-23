@@ -1,39 +1,19 @@
-import { DEVICE_LOCK_KEY } from "../device/storageKeys";
 import { createAppLock, LOCK_AFTER_MS } from "./deviceLock";
 import type { AppLockDeps, Authenticator } from "./deviceLock";
 import { createScreenCaptureGuard } from "./screenCaptureGuard";
-import type { SecureStoreLike } from "./tokenStore";
 
 // expo-local-authentication's SecurityLevel: NONE 0, SECRET 1 (passcode only), BIOMETRIC_STRONG 3.
 const NONE = 0;
 const SECRET = 1;
 const BIOMETRIC_STRONG = 3;
 
-function memoryStore(initial: Record<string, string> = {}) {
-  const values = new Map(Object.entries(initial));
-  const store: SecureStoreLike & { values: Map<string, string> } = {
-    getItemAsync: jest.fn(async (key: string) => values.get(key) ?? null),
-    setItemAsync: jest.fn(async (key: string, value: string) => {
-      values.set(key, value);
-    }),
-    deleteItemAsync: jest.fn(async (key: string) => {
-      values.delete(key);
-    }),
-    values,
-  };
-  return store;
-}
-
-function harness(
-  over: { flag?: string; level?: number; succeed?: boolean; monotonic?: boolean } = {},
-) {
+function harness(over: { level?: number; succeed?: boolean; monotonic?: boolean } = {}) {
   let clock = 1_000_000;
   // The phone's monotonic clock (FlumpDevice); null when a reading fails.
   let mono: number | null = 5000;
   let level = over.level ?? BIOMETRIC_STRONG;
   let succeed = over.succeed ?? true;
   let exempt = false;
-  const store = memoryStore(over.flag ? { [DEVICE_LOCK_KEY]: over.flag } : {});
   const auth: Authenticator & { authenticateAsync: jest.Mock } = {
     getEnrolledLevelAsync: jest.fn(async () => level),
     authenticateAsync: jest.fn(async () => ({ success: succeed })),
@@ -44,12 +24,10 @@ function harness(
   };
   const deps: AppLockDeps = {
     auth,
-    store,
     screenCapture,
-    accessible: 7,
     now: () => clock,
     isExempt: () => exempt,
-    prompts: { unlock: "Unlock Flump", turnOn: "Turn on", turnOff: "Turn off" },
+    prompt: "Unlock Flump",
   };
   if (over.monotonic) {
     deps.monotonicNow = () => mono;
@@ -58,7 +36,6 @@ function harness(
   return {
     lock,
     auth,
-    store,
     screenCapture,
     advance: (ms: number) => {
       clock += ms;
@@ -91,45 +68,68 @@ function awayFor(h: ReturnType<typeof harness>, ms: number) {
   h.lock.appStateChanged("active");
 }
 
-describe("app lock on a cold start", () => {
-  it("is off when the flag is absent, and asks for nothing", async () => {
+describe("a restored session (a cold start)", () => {
+  it("is covered until the phone answers, then locked, always", async () => {
     const h = harness();
     expect(h.lock.getPhase()).toBe("checking");
-    await h.lock.start();
-    expect(h.lock.getPhase()).toBe("off");
-    expect(h.auth.authenticateAsync).not.toHaveBeenCalled();
-  });
-
-  it("locks when the flag is on", async () => {
-    const h = harness({ flag: "on" });
     await h.lock.start();
     expect(h.lock.getPhase()).toBe("locked");
     // Only Unlock asks the phone; starting never does.
     expect(h.auth.authenticateAsync).not.toHaveBeenCalled();
   });
 
-  it.each(["", "true", "ON"])("only the exact value on counts: %j is off", async (flag) => {
-    const h = harness({ flag });
-    await h.lock.start();
-    expect(h.lock.getPhase()).toBe("off");
-  });
-
-  it("fails closed when the flag cannot be read", async () => {
+  it("fails closed when the phone cannot say whether it has a screen lock", async () => {
     const h = harness();
-    jest.mocked(h.store.getItemAsync).mockRejectedValueOnce(new Error("locked keychain"));
+    jest.mocked(h.auth.getEnrolledLevelAsync).mockRejectedValueOnce(new Error("no answer"));
     await h.lock.start();
     expect(h.lock.getPhase()).toBe("locked");
   });
 
-  it("with the flag on and the phone's screen lock removed, offers only sign-out", async () => {
-    const h = harness({ flag: "on", level: NONE });
+  it("stays closed on a phone with no screen lock", async () => {
+    const h = harness({ level: NONE });
     await h.lock.start();
     expect(h.lock.getPhase()).toBe("noScreenLock");
+  });
+
+  it("starting again changes nothing once answered", async () => {
+    const h = harness();
+    await h.lock.start();
+    await h.lock.unlock();
+    await h.lock.start();
+    expect(h.lock.getPhase()).toBe("unlocked");
+  });
+});
+
+describe("a sign-in typed just now", () => {
+  it("opens without asking again, then locks like any other", async () => {
+    const h = harness();
+    await h.lock.signedInNow();
+    expect(h.lock.getPhase()).toBe("unlocked");
+    expect(h.auth.authenticateAsync).not.toHaveBeenCalled();
+    awayFor(h, LOCK_AFTER_MS);
+    expect(h.lock.getPhase()).toBe("locked");
+  });
+
+  it("does not open a phone with no screen lock, or one that cannot answer", async () => {
+    const h = harness({ level: NONE });
+    await h.lock.signedInNow();
+    expect(h.lock.getPhase()).toBe("noScreenLock");
+    const h2 = harness();
+    jest.mocked(h2.auth.getEnrolledLevelAsync).mockRejectedValueOnce(new Error("no answer"));
+    await h2.lock.signedInNow();
+    expect(h2.lock.getPhase()).toBe("locked");
+  });
+
+  it("never opens an app that is already locked", async () => {
+    const h = harness();
+    await h.lock.start();
+    await h.lock.signedInNow();
+    expect(h.lock.getPhase()).toBe("locked");
   });
 });
 
 async function unlockedMono() {
-  const h = harness({ flag: "on", monotonic: true });
+  const h = harness({ monotonic: true });
   await h.lock.start();
   await h.lock.unlock();
   expect(h.lock.getPhase()).toBe("unlocked");
@@ -216,24 +216,30 @@ describe("the 60 second timer with the phone's monotonic clock", () => {
     h.lock.appStateChanged("active");
     expect(h.lock.getPhase()).toBe("unlocked");
   });
-
-  it("keeps the phone-prompt exemption: a cancelled prompt away for long stays unlocked", async () => {
-    const h = await unlockedMono();
-    h.auth.authenticateAsync.mockImplementationOnce(async () => {
-      away(h, 10_000, 600_000);
-      return { success: false };
-    });
-    expect(await h.lock.turnOff()).toBe("cancelled");
-    expect(h.lock.getPhase()).toBe("unlocked");
-    // The next trip away is timed on its own, on both clocks.
-    away(h, 10_000, LOCK_AFTER_MS);
-    expect(h.lock.getPhase()).toBe("locked");
-  });
 });
 
 describe("unlock", () => {
+  it("two presses ask once", async () => {
+    const h = harness();
+    await h.lock.start();
+    await Promise.all([h.lock.unlock(), h.lock.unlock()]);
+    expect(h.auth.authenticateAsync).toHaveBeenCalledTimes(1);
+    expect(h.lock.getPhase()).toBe("unlocked");
+  });
+
+  it("an answer that arrives after a sign-out opens nothing", async () => {
+    const h = harness();
+    await h.lock.start();
+    h.auth.authenticateAsync.mockImplementationOnce(async () => {
+      h.lock.clear();
+      return { success: true };
+    });
+    await h.lock.unlock();
+    expect(h.lock.getPhase()).toBe("checking");
+  });
+
   it("a successful prompt unlocks", async () => {
-    const h = harness({ flag: "on" });
+    const h = harness();
     await h.lock.start();
     await h.lock.unlock();
     expect(h.lock.getPhase()).toBe("unlocked");
@@ -243,7 +249,7 @@ describe("unlock", () => {
   });
 
   it("a cancelled or failed prompt stays locked", async () => {
-    const h = harness({ flag: "on", succeed: false });
+    const h = harness({ succeed: false });
     await h.lock.start();
     await h.lock.unlock();
     expect(h.lock.getPhase()).toBe("locked");
@@ -253,27 +259,27 @@ describe("unlock", () => {
   });
 
   it("a passcode-only phone can still unlock", async () => {
-    const h = harness({ flag: "on", level: SECRET });
+    const h = harness({ level: SECRET });
     await h.lock.start();
     await h.lock.unlock();
     expect(h.lock.getPhase()).toBe("unlocked");
   });
 
-  it("a screen lock removed while locked fails closed: no prompt, sign-out only", async () => {
-    const h = harness({ flag: "on" });
+  it("a screen lock removed while locked fails closed: no prompt, until one is set again", async () => {
+    const h = harness();
     await h.lock.start();
     h.setLevel(NONE);
     await h.lock.unlock();
     expect(h.lock.getPhase()).toBe("noScreenLock");
     expect(h.auth.authenticateAsync).not.toHaveBeenCalled();
-    // Unlock does nothing from there: only signing out leaves it.
     h.setLevel(BIOMETRIC_STRONG);
     await h.lock.unlock();
-    expect(h.lock.getPhase()).toBe("noScreenLock");
+    expect(h.auth.authenticateAsync).toHaveBeenCalledTimes(1);
+    expect(h.lock.getPhase()).toBe("unlocked");
   });
 
   it("a screen lock that cannot be checked stays locked", async () => {
-    const h = harness({ flag: "on" });
+    const h = harness();
     await h.lock.start();
     jest.mocked(h.auth.getEnrolledLevelAsync).mockRejectedValueOnce(new Error("no module"));
     await h.lock.unlock();
@@ -284,7 +290,7 @@ describe("unlock", () => {
 
 describe("the 60 second timer", () => {
   async function unlocked() {
-    const h = harness({ flag: "on" });
+    const h = harness();
     await h.lock.start();
     await h.lock.unlock();
     expect(h.lock.getPhase()).toBe("unlocked");
@@ -323,20 +329,14 @@ describe("the 60 second timer", () => {
   });
 
   it("time spent in the phone's own unlock prompt never locks", async () => {
-    const h = await unlocked();
+    const h = harness();
+    await h.lock.start();
     h.auth.authenticateAsync.mockImplementationOnce(async () => {
       awayFor(h, LOCK_AFTER_MS * 2);
       return { success: true };
     });
-    expect(await h.lock.turnOff()).toBe("off");
-    expect(h.lock.getPhase()).toBe("off");
-  });
-
-  it("does nothing while the lock is off", async () => {
-    const h = harness();
-    await h.lock.start();
-    awayFor(h, LOCK_AFTER_MS * 2);
-    expect(h.lock.getPhase()).toBe("off");
+    await h.lock.unlock();
+    expect(h.lock.getPhase()).toBe("unlocked");
   });
 
   it("each trip away is timed on its own", async () => {
@@ -368,7 +368,7 @@ describe("the 60 second timer", () => {
     expect(h.lock.getPhase()).toBe("unlocked");
   });
 
-  it("keeps the sign-in browser and phone prompt exemptions even when the clock moves backwards", async () => {
+  it("keeps the sign-in browser exemption even when the clock moves backwards", async () => {
     const h = await unlocked();
     h.setExempt(true);
     h.lock.appStateChanged("background");
@@ -376,153 +376,42 @@ describe("the 60 second timer", () => {
     h.lock.appStateChanged("active");
     h.setExempt(false);
     expect(h.lock.getPhase()).toBe("unlocked");
-
-    const h2 = await unlocked();
-    h2.auth.authenticateAsync.mockImplementationOnce(async () => {
-      h2.lock.appStateChanged("background");
-      h2.setNow(0);
-      h2.lock.appStateChanged("active");
-      return { success: false };
-    });
-    expect(await h2.lock.turnOff()).toBe("cancelled");
-    expect(h2.lock.getPhase()).toBe("unlocked");
-  });
-});
-
-describe("turning it on and off", () => {
-  it("turning on asks the phone first, then stores the flag", async () => {
-    const h = harness();
-    await h.lock.start();
-    h.auth.authenticateAsync.mockImplementationOnce(async () => {
-      expect(h.store.values.get(DEVICE_LOCK_KEY)).toBeUndefined();
-      return { success: true };
-    });
-    expect(await h.lock.turnOn()).toBe("on");
-    expect(h.store.values.get(DEVICE_LOCK_KEY)).toBe("on");
-    expect(h.store.setItemAsync).toHaveBeenCalledWith(DEVICE_LOCK_KEY, "on", {
-      keychainAccessible: 7,
-    });
-    expect(h.lock.getPhase()).toBe("unlocked");
-  });
-
-  it("a cancelled confirmation leaves it off and stores nothing", async () => {
-    const h = harness({ succeed: false });
-    await h.lock.start();
-    expect(await h.lock.turnOn()).toBe("cancelled");
-    expect(h.store.values.has(DEVICE_LOCK_KEY)).toBe(false);
-    expect(h.lock.getPhase()).toBe("off");
-  });
-
-  it("cannot be turned on without a screen lock, and asks nothing", async () => {
-    const h = harness({ level: NONE });
-    await h.lock.start();
-    expect(await h.lock.availability()).toBe("noScreenLock");
-    expect(await h.lock.turnOn()).toBe("noScreenLock");
-    expect(h.auth.authenticateAsync).not.toHaveBeenCalled();
-    expect(h.store.values.has(DEVICE_LOCK_KEY)).toBe(false);
-  });
-
-  it("availability is available with a passcode or biometrics", async () => {
-    expect(await harness({ level: SECRET }).lock.availability()).toBe("available");
-    expect(await harness({ level: BIOMETRIC_STRONG }).lock.availability()).toBe("available");
-  });
-
-  it("turning off asks first; cancelled keeps the flag", async () => {
-    const h = harness({ flag: "on" });
-    await h.lock.start();
-    await h.lock.unlock();
-    h.setSucceed(false);
-    expect(await h.lock.turnOff()).toBe("cancelled");
-    expect(h.store.values.get(DEVICE_LOCK_KEY)).toBe("on");
-    h.setSucceed(true);
-    expect(await h.lock.turnOff()).toBe("off");
-    expect(h.store.values.has(DEVICE_LOCK_KEY)).toBe(false);
-    expect(h.lock.getPhase()).toBe("off");
-  });
-
-  it("a store that refuses the flag leaves it off", async () => {
-    const h = harness();
-    await h.lock.start();
-    jest.mocked(h.store.setItemAsync).mockRejectedValueOnce(new Error("full"));
-    expect(await h.lock.turnOn()).toBe("failed");
-    expect(h.lock.getPhase()).toBe("off");
   });
 });
 
 describe("clear (sign-out, session end, deletion)", () => {
-  it("removes the flag and switches the lock off with no prompt", async () => {
-    const h = harness({ flag: "on" });
+  it.each([BIOMETRIC_STRONG, NONE])("covers again with no prompt (level %d)", async (level) => {
+    const h = harness({ level });
     await h.lock.start();
-    await h.lock.clear();
-    expect(h.store.values.has(DEVICE_LOCK_KEY)).toBe(false);
-    expect(h.lock.getPhase()).toBe("off");
+    h.lock.clear();
+    expect(h.lock.getPhase()).toBe("checking");
     expect(h.auth.authenticateAsync).not.toHaveBeenCalled();
   });
 
-  it("from the no-screen-lock dead end too", async () => {
-    const h = harness({ flag: "on", level: NONE });
-    await h.lock.start();
-    await h.lock.clear();
-    expect(h.lock.getPhase()).toBe("off");
-    expect(h.store.values.has(DEVICE_LOCK_KEY)).toBe(false);
-  });
-
-  it("empties the flag when the delete fails, so it reads as off", async () => {
-    const h = harness({ flag: "on" });
-    jest.mocked(h.store.deleteItemAsync).mockRejectedValueOnce(new Error("busy"));
-    await h.lock.clear();
-    // An emptied flag reads as off on the next start ("only the exact value on counts").
-    expect(h.store.values.get(DEVICE_LOCK_KEY)).toBe("");
-    expect(h.lock.getPhase()).toBe("off");
-  });
-
-  it("tells subscribers about each change", async () => {
-    const h = harness({ flag: "on" });
+  it("tells subscribers about each change, and the next person starts afresh", async () => {
+    const h = harness();
     const seen: Array<string> = [];
     h.lock.subscribe((phase) => seen.push(phase));
     await h.lock.start();
     await h.lock.unlock();
-    await h.lock.clear();
-    expect(seen).toEqual(["locked", "unlocked", "off"]);
+    h.lock.clear();
+    await h.lock.start();
+    expect(seen).toEqual(["locked", "unlocked", "checking", "locked"]);
   });
-});
 
-/** A promise whose answer the test gives when it chooses. */
-function deferred<T>() {
-  let resolve: (value: T) => void = () => undefined;
-  const promise = new Promise<T>((r) => {
-    resolve = r;
-  });
-  return { promise, resolve };
-}
-
-describe("clear during a cold start", () => {
-  it("a flag read still pending when clear runs never locks afterwards", async () => {
-    const h = harness({ flag: "on" });
-    const read = deferred<string | null>();
-    jest.mocked(h.store.getItemAsync).mockReturnValueOnce(read.promise);
-    const starting = h.lock.start();
-    await h.lock.clear();
-    read.resolve("on");
+  it("a screen lock check still pending when it runs changes nothing afterwards", async () => {
+    const h = harness();
+    let answer: (level: number) => void = () => undefined;
+    jest.mocked(h.auth.getEnrolledLevelAsync).mockReturnValueOnce(
+      new Promise<number>((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const starting = h.lock.signedInNow();
+    h.lock.clear();
+    answer(BIOMETRIC_STRONG);
     await starting;
-    expect(h.lock.getPhase()).toBe("off");
-    expect(h.screenCapture.prevent).not.toHaveBeenCalled();
-    expect(h.auth.getEnrolledLevelAsync).not.toHaveBeenCalled();
-  });
-
-  it("a screen lock check still pending when clear runs never locks afterwards", async () => {
-    const h = harness({ flag: "on" });
-    const level = deferred<number>();
-    jest.mocked(h.auth.getEnrolledLevelAsync).mockReturnValueOnce(level.promise);
-    const starting = h.lock.start();
-    // Let the flag read answer, so start is waiting on the screen lock check.
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(h.auth.getEnrolledLevelAsync).toHaveBeenCalledTimes(1);
-    await h.lock.clear();
-    level.resolve(BIOMETRIC_STRONG);
-    await starting;
-    expect(h.lock.getPhase()).toBe("off");
+    expect(h.lock.getPhase()).toBe("checking");
     expect(h.screenCapture.prevent).not.toHaveBeenCalled();
   });
 });
@@ -537,8 +426,8 @@ const calls = (h: ReturnType<typeof harness>) =>
     .map(([, name]) => name);
 
 describe("screenshots and the recents card (Android's FLAG_SECURE) follow the lock", () => {
-  it("a cold start with the flag on blocks them before the phase leaves checking", async () => {
-    const h = harness({ flag: "on" });
+  it("a cold start blocks them before the phase leaves checking", async () => {
+    const h = harness();
     const seenWhenLocked: Array<number> = [];
     h.lock.subscribe(() => seenWhenLocked.push(h.screenCapture.prevent.mock.calls.length));
     expect(calls(h)).toEqual([]);
@@ -549,28 +438,15 @@ describe("screenshots and the recents card (Android's FLAG_SECURE) follow the lo
     expect(seenWhenLocked).toEqual([1]);
   });
 
-  it.each([
-    ["the flag cannot be read", { flag: "on" }, true],
-    ["the phone has no screen lock left", { flag: "on", level: NONE }, false],
-  ])("a cold start where %s blocks them too", async (_name, over, unreadable) => {
-    const h = harness(over);
-    if (unreadable) {
-      jest.mocked(h.store.getItemAsync).mockRejectedValueOnce(new Error("busy"));
-    }
+  it("a phone with no screen lock blocks them too", async () => {
+    const h = harness({ level: NONE });
     await h.lock.start();
     expect(calls(h)).toEqual(["prevent"]);
   });
 
-  it("a cold start with the flag off touches nothing", async () => {
+  it("a sign-in blocks them once; locking and unlocking again never allows", async () => {
     const h = harness();
-    await h.lock.start();
-    expect(calls(h)).toEqual([]);
-  });
-
-  it("turning on blocks them once; locking and unlocking again never allows", async () => {
-    const h = harness();
-    await h.lock.start();
-    await h.lock.turnOn();
+    await h.lock.signedInNow();
     expect(calls(h)).toEqual(["prevent"]);
     awayFor(h, LOCK_AFTER_MS);
     expect(h.lock.getPhase()).toBe("locked");
@@ -580,35 +456,16 @@ describe("screenshots and the recents card (Android's FLAG_SECURE) follow the lo
     expect(calls(h)).toEqual(["prevent", "prevent"]);
   });
 
-  it("a cancelled turn-on blocks nothing", async () => {
-    const h = harness({ succeed: false });
-    await h.lock.start();
-    expect(await h.lock.turnOn()).toBe("cancelled");
-    expect(calls(h)).toEqual([]);
-  });
-
-  it("turning off allows them again; a cancelled turn-off does not", async () => {
-    const h = harness({ flag: "on" });
-    await h.lock.start();
-    await h.lock.unlock();
-    h.setSucceed(false);
-    await h.lock.turnOff();
-    expect(calls(h)).toEqual(["prevent"]);
-    h.setSucceed(true);
-    await h.lock.turnOff();
-    expect(calls(h)).toEqual(["prevent", "allow"]);
-  });
-
   it.each([
     ["unlocked", true],
     ["locked", false],
   ])("clear (sign-out, session end, deletion) allows them again from %s", async (_p, unlock) => {
-    const h = harness({ flag: "on" });
+    const h = harness();
     await h.lock.start();
     if (unlock) {
       await h.lock.unlock();
     }
-    await h.lock.clear();
+    h.lock.clear();
     expect(calls(h)).toEqual(["prevent", "allow"]);
   });
 
@@ -616,14 +473,14 @@ describe("screenshots and the recents card (Android's FLAG_SECURE) follow the lo
     const h = harness();
     h.screenCapture.prevent.mockRejectedValueOnce(new Error("no window"));
     h.screenCapture.allow.mockRejectedValueOnce(new Error("no window"));
-    await h.lock.start();
-    expect(await h.lock.turnOn()).toBe("on");
-    await h.lock.clear();
-    expect(h.lock.getPhase()).toBe("off");
+    await h.lock.signedInNow();
+    expect(h.lock.getPhase()).toBe("unlocked");
+    h.lock.clear();
+    expect(h.lock.getPhase()).toBe("checking");
   });
 
-  it("a refused block is tried again on the next return to the foreground while the lock is on", async () => {
-    const h = harness({ flag: "on" });
+  it("a refused block is tried again on the next return to the foreground while someone is signed in", async () => {
+    const h = harness();
     h.screenCapture.prevent.mockRejectedValueOnce(new Error("no window"));
     await h.lock.start();
     expect(h.screenCapture.prevent).toHaveBeenCalledTimes(1);
@@ -637,96 +494,55 @@ describe("screenshots and the recents card (Android's FLAG_SECURE) follow the lo
     expect(h.screenCapture.allow).not.toHaveBeenCalled();
   });
 
-  it("a refused block is not tried again once the lock is off", async () => {
-    const h = harness({ flag: "on" });
+  it("a refused block is not tried again once signed out", async () => {
+    const h = harness();
     h.screenCapture.prevent.mockRejectedValueOnce(new Error("no window"));
     await h.lock.start();
-    await h.lock.clear();
+    h.lock.clear();
     h.lock.appStateChanged("active");
     expect(h.screenCapture.prevent).toHaveBeenCalledTimes(1);
     expect(h.screenCapture.allow).not.toHaveBeenCalled();
   });
 
   it("without the module (iOS, or an older build), the lock works the same", async () => {
-    const store = memoryStore({ [DEVICE_LOCK_KEY]: "on" });
     const lock = createAppLock({
       auth: {
         getEnrolledLevelAsync: async () => 3,
         authenticateAsync: async () => ({ success: true }),
       },
-      store,
-      accessible: 7,
       now: () => 0,
       isExempt: () => false,
-      prompts: { unlock: "u", turnOn: "on", turnOff: "off" },
+      prompt: "u",
     });
     await lock.start();
     await lock.unlock();
-    await lock.clear();
-    expect(lock.getPhase()).toBe("off");
+    lock.clear();
+    expect(lock.getPhase()).toBe("checking");
   });
 });
 
 describe("shared screenCaptureGuard integration", () => {
-  it("holds appLock on cold start or turnOn and keeps capture blocked while another reason holds", async () => {
-    const prevent = jest.fn(async () => {});
-    const allow = jest.fn(async () => {});
-    const guard = createScreenCaptureGuard({ prevent, allow });
-    const store = memoryStore({ [DEVICE_LOCK_KEY]: "on" });
-    const lock = createAppLock({
-      auth: {
-        getEnrolledLevelAsync: async () => BIOMETRIC_STRONG,
-        authenticateAsync: async () => ({ success: true }),
-      },
-      store,
-      screenCapture: guard,
-      accessible: 7,
-      now: () => 0,
-      isExempt: () => false,
-      prompts: { unlock: "u", turnOn: "on", turnOff: "off" },
-    });
-
-    await lock.start();
-    expect(guard.held()).toEqual(new Set(["appLock"]));
-    expect(prevent).toHaveBeenCalledTimes(1);
-
-    await lock.unlock();
-    guard.hold("oneTimeToken");
-    expect(await lock.turnOff()).toBe("off");
-    expect(guard.held()).toEqual(new Set(["oneTimeToken"]));
-    expect(allow).not.toHaveBeenCalled();
-
-    guard.release("oneTimeToken");
-    expect(guard.held()).toEqual(new Set());
-    expect(allow).toHaveBeenCalledTimes(1);
-  });
-
   it("clear releases appLock from the shared guard without dropping other held reasons", async () => {
     const prevent = jest.fn(async () => {});
     const allow = jest.fn(async () => {});
     const guard = createScreenCaptureGuard({ prevent, allow });
-    const store = memoryStore();
     const lock = createAppLock({
       auth: {
         getEnrolledLevelAsync: async () => BIOMETRIC_STRONG,
         authenticateAsync: async () => ({ success: true }),
       },
-      store,
       screenCapture: guard,
-      accessible: 7,
       now: () => 0,
       isExempt: () => false,
-      prompts: { unlock: "u", turnOn: "on", turnOff: "off" },
+      prompt: "u",
     });
 
-    await lock.start();
-    expect(guard.held()).toEqual(new Set());
     guard.hold("hideAmounts");
-    expect(await lock.turnOn()).toBe("on");
+    await lock.start();
     expect(guard.held()).toEqual(new Set(["hideAmounts", "appLock"]));
     expect(prevent).toHaveBeenCalledTimes(1);
 
-    await lock.clear();
+    lock.clear();
     expect(guard.held()).toEqual(new Set(["hideAmounts"]));
     expect(allow).not.toHaveBeenCalled();
 
@@ -745,12 +561,10 @@ describe("shared screenCaptureGuard integration", () => {
         getEnrolledLevelAsync: async () => BIOMETRIC_STRONG,
         authenticateAsync: async () => ({ success: true }),
       },
-      store: memoryStore({ [DEVICE_LOCK_KEY]: "on" }),
       screenCapture: guard,
-      accessible: 7,
       now: () => 0,
       isExempt: () => false,
-      prompts: { unlock: "u", turnOn: "on", turnOff: "off" },
+      prompt: "u",
     });
 
     await lock.start();

@@ -114,6 +114,8 @@ On the iPhone simulator, start the fixture server with `FIXTURE_PLATFORM=ios`, u
 
 A development build with `EXPO_PUBLIC_WORKOS_API_URL` set (the fixture server) hides React Native's LogBox toasts, whose "Open debugger to view warnings" bar caught Maestro's taps on a sheet's Save button (`src/device/fixtureLogBox.ts`). A development build on the real settings keeps them.
 
+The same build has no app lock (`usesFixtureSignIn` in `src/config.ts`): the lock is always on in the real app, and a simulator has no screen lock to open it with. A release build refuses that address, so it always has the lock. Jest covers the lock.
+
 You know it took when Sign in comes straight back signed in with no WorkOS page: the fixture's authorize page redirects at once. If a WorkOS page appears, the app is on the real settings; stop and start again from the first line. Go back to the real settings the same way: stop this Metro, then start yours without `EXPO_NO_DOTENV`.
 
 ### Large text and the iPhone

@@ -20,7 +20,6 @@ import {
   CHECK_IN_REMINDER_ID_KEY,
   CHECK_IN_REMINDER_KEY,
   DATE_REMINDERS_KEY,
-  DEVICE_LOCK_KEY,
   THEME_KEY,
 } from "../device/storageKeys";
 import { readQuery } from "./authorizeUrl";
@@ -83,7 +82,7 @@ function DataLayer({ session, queryClient }: { session: Session; queryClient: Qu
   );
 }
 
-it("a deletion leaves no token, cached answer, lock flag or export file; the theme stays", async () => {
+it("a deletion leaves no token, cached answer, open app lock or export file; the theme stays", async () => {
   const secure = memorySecureStore();
   const files = memoryFiles();
   const screenCapture = { prevent: jest.fn(async () => {}), allow: jest.fn(async () => {}) };
@@ -93,11 +92,9 @@ it("a deletion leaves no token, cached answer, lock flag or export file; the the
       getEnrolledLevelAsync: async () => 3,
       authenticateAsync: async () => ({ success: true }),
     },
-    store: secure,
-    accessible: 0,
     now: () => 0,
     isExempt: () => false,
-    prompts: { unlock: "u", turnOn: "on", turnOff: "off" },
+    prompt: "u",
   });
   const fakeNotifications = fakeLocalNotifications(true);
   const checkInReminder = createCheckInReminder({
@@ -147,11 +144,11 @@ it("a deletion leaves no token, cached answer, lock flag or export file; the the
     clearReminders: housekeeping.clearReminders,
   });
 
-  // Signed in, with the lock on, a theme chosen, figures cached and an export file left behind.
+  // Signed in, with the app open, a theme chosen, figures cached and an export file left behind.
   await session.restore();
   await session.signIn();
-  await lock.start();
-  expect(await lock.turnOn()).toBe("on");
+  await lock.signedInNow();
+  expect(lock.getPhase()).toBe("unlocked");
   await checkInReminder.start();
   expect(await checkInReminder.enable(14)).toBe(true);
   expect(await dateReminders.turnOn("fixedRate", "1m")).toBe(true);
@@ -177,7 +174,6 @@ it("a deletion leaves no token, cached answer, lock flag or export file; the the
   expect(session.getState()).toEqual({ status: "accountDeleted" });
   expect(session.getAccessToken()).toBeNull();
   expect(secure.values.has(REFRESH_TOKEN_KEY)).toBe(false);
-  expect(secure.values.has(DEVICE_LOCK_KEY)).toBe(false);
   expect(secure.values.has(CHECK_IN_REMINDER_KEY)).toBe(false);
   expect(secure.values.has(CHECK_IN_REMINDER_ID_KEY)).toBe(false);
   expect(secure.values.has(DATE_REMINDERS_KEY)).toBe(false);
@@ -186,8 +182,8 @@ it("a deletion leaves no token, cached answer, lock flag or export file; the the
   expect(fakeNotifications.scheduled).toHaveLength(2);
   expect(fakeNotifications.pending.size).toBe(0);
   expect(checkInReminder.getState().enabled).toBe(false);
-  expect(lock.getPhase()).toBe("off");
-  // Screenshots and the recents card, blocked while the lock was on, are allowed again.
+  expect(lock.getPhase()).toBe("checking");
+  // Screenshots and the recents card, blocked while signed in, are allowed again.
   expect(screenCapture.prevent).toHaveBeenCalledTimes(1);
   expect(screenCapture.allow).toHaveBeenCalledTimes(1);
   expect([...files.files]).toEqual([]);

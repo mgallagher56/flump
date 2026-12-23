@@ -1895,7 +1895,6 @@
     "apps/mobile/src/screens/Debt/Debt.test.tsx": 1,
     "apps/mobile/src/screens/Home/Home.test.tsx": 3,
     "apps/mobile/src/screens/Mortgage/Mortgage.test.tsx": 1,
-    "apps/mobile/src/screens/SessionGate/SessionGate.account.test.tsx": 1,
     "apps/mobile/src/screens/SessionGate/SessionGate.offline.test.tsx": 3,
     "apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.outcome.test.tsx": 5,
     "apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx": 1,

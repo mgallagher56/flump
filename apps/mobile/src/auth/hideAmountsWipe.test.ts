@@ -2,7 +2,6 @@ import {
   CHECK_IN_REMINDER_ID_KEY,
   CHECK_IN_REMINDER_KEY,
   DATE_REMINDERS_KEY,
-  DEVICE_LOCK_KEY,
   HIDE_AMOUNTS_KEY,
   MOTION_KEY,
   OFFLINE_CACHE_KEY,
@@ -21,7 +20,7 @@ import type { PreferencesLike } from "./reinstall";
 import type { SecureStoreLike } from "./tokenStore";
 
 /**
- * E12 S18 ruling 2: the hide amounts flag goes wherever the app lock flag goes: sign-out, session
+ * E12 S18 ruling 2: the hide amounts flag goes wherever the app lock is cleared: sign-out, session
  * end and deletion (the session's device wipe) and the iOS reinstall wipe.
  */
 function memoryStore(initial: Record<string, string> = {}) {
@@ -55,7 +54,7 @@ function preferences() {
 
 const noSplitLink = { clearSaved: async () => true };
 
-describe("the hide amounts flag is wiped with the app lock flag (E12 S18)", () => {
+describe("the hide amounts flag is wiped with the app lock (E12 S18)", () => {
   it("the device wipe (sign-out, session end, deletion) clears it and turns hiding off", async () => {
     const store = memoryStore({ [HIDE_AMOUNTS_KEY]: "on" });
     const hide = createHideAmounts({ store, accessible: 0 });
@@ -66,7 +65,7 @@ describe("the hide amounts flag is wiped with the app lock flag (E12 S18)", () =
       sweepExports: async () => {
         order.push("sweep");
       },
-      clearLock: async () => {
+      clearLock: () => {
         order.push("lock");
       },
       clearHideAmounts: async () => {
@@ -84,7 +83,7 @@ describe("the hide amounts flag is wiped with the app lock flag (E12 S18)", () =
     const clearHideAmounts = jest.fn(async () => {});
     await createDeviceHousekeeping({
       sweepExports: async () => {},
-      clearLock: async () => {},
+      clearLock: () => {},
       clearHideAmounts,
     }).onLaunch();
     expect(clearHideAmounts).not.toHaveBeenCalled();
@@ -95,7 +94,7 @@ describe("the hide amounts flag is wiped with the app lock flag (E12 S18)", () =
     await expect(
       createDeviceHousekeeping({
         sweepExports,
-        clearLock: async () => {},
+        clearLock: () => {},
         clearHideAmounts: async () => {
           throw new Error("store");
         },
@@ -111,7 +110,6 @@ describe("the hide amounts flag is wiped with the app lock flag (E12 S18)", () =
     expect(store.deleteItemAsync.mock.calls).toEqual([
       [THEME_KEY, { keychainAccessible: 7 }],
       [MOTION_KEY, { keychainAccessible: 7 }],
-      [DEVICE_LOCK_KEY, { keychainAccessible: 7 }],
       [OFFLINE_CACHE_KEY, { keychainAccessible: 7 }],
       [OUTBOX_KEY, { keychainAccessible: 7 }],
       [HIDE_AMOUNTS_KEY, { keychainAccessible: 7 }],

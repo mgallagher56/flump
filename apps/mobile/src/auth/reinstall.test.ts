@@ -2,7 +2,6 @@ import {
   CHECK_IN_REMINDER_ID_KEY,
   CHECK_IN_REMINDER_KEY,
   DATE_REMINDERS_KEY,
-  DEVICE_LOCK_KEY,
   HIDE_AMOUNTS_KEY,
   MOTION_KEY,
   OFFLINE_CACHE_KEY,
@@ -112,7 +111,7 @@ describe("wipeAfterReinstall", () => {
 const noSplitLink = { clearSaved: async () => true };
 
 describe("the device keys after a reinstall (E12 S9)", () => {
-  it("the first launch clears the theme and motion choices, the app lock flag, the cache key and the hide amounts flag too, then sets the marker", async () => {
+  it("the first launch clears the theme and motion choices, the cache key and the hide amounts flag too, then sets the marker", async () => {
     const prefs = preferences();
     const tokens = { clear: jest.fn(async () => true) };
     const store = {
@@ -124,7 +123,6 @@ describe("the device keys after a reinstall (E12 S9)", () => {
     expect(store.deleteItemAsync.mock.calls).toEqual([
       [THEME_KEY, { keychainAccessible: 7 }],
       [MOTION_KEY, { keychainAccessible: 7 }],
-      [DEVICE_LOCK_KEY, { keychainAccessible: 7 }],
       [OFFLINE_CACHE_KEY, { keychainAccessible: 7 }],
       [OUTBOX_KEY, { keychainAccessible: 7 }],
       [HIDE_AMOUNTS_KEY, { keychainAccessible: 7 }],
@@ -146,7 +144,7 @@ describe("the device keys after a reinstall (E12 S9)", () => {
       getItemAsync: jest.fn(async () => null),
       setItemAsync: jest.fn(async () => {}),
       deleteItemAsync: jest.fn(async (key: string) => {
-        if (key === DEVICE_LOCK_KEY) {
+        if (key === MOTION_KEY) {
           throw new Error("busy");
         }
       }),

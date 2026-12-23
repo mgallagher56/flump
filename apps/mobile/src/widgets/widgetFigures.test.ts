@@ -22,19 +22,18 @@ const MONEY: WidgetMoney = {
 };
 const DAY: WidgetDay = { nextCheckIn: "1 January", actions: ["logWork", "addExpense", "checkIn"] };
 
-function setUp({ saved = {}, hide = "off", lock = "off" } = {}) {
+function setUp({ saved = {}, hide = "off" } = {}) {
   const store = memorySecureStore(
     Object.keys(saved).length === 0 ? {} : { [WIDGET_CHOICES_KEY]: JSON.stringify(saved) },
   );
   const hideAmounts = fakeGuard(hide);
-  const appLock = fakeGuard(lock);
   const show = jest.fn<undefined, [FigureWidget, FigureView]>();
   const on = (widget: FigureWidget) => show.mock.calls.findLast(([name]) => name === widget)?.[1];
-  const figures = createWidgetFigures({ store, accessible: 1, hideAmounts, appLock, show });
+  const figures = createWidgetFigures({ store, accessible: 1, hideAmounts, show });
   const shown = () =>
     JSON.stringify([on("oneFigure"), on("workTimer"), on("savingsGoal"), on("overview")]);
   const leaks = () => PRIVATE.filter((text) => shown().includes(text));
-  return { store, hideAmounts, appLock, show, on, figures, shown, leaks };
+  return { store, hideAmounts, show, on, figures, shown, leaks };
 }
 
 const ON = { figures: true, goalName: true, clientName: true };
@@ -55,52 +54,30 @@ describe("figures on the home screen widgets (owner, 23 December 2026)", () => {
     });
   });
 
-  it.each(["hideAmounts", "appLock"] as const)(
-    "turning %s on hides them at once, and off shows them again once read",
-    async (which) => {
-      const t = setUp({ saved: ON });
-      await t.figures.start();
-      t.figures.setMoney(MONEY);
-      expect(t.leaks()).toEqual(expect.arrayContaining(["4.5 months", "Lisbon", "Acme"]));
-      t[which].set(which === "appLock" ? "unlocked" : "on");
-      expect(t.on("oneFigure")?.value).toBe("Hidden");
-      expect(t.leaks()).toEqual([]);
-      // Figures that arrive after are dropped, not kept for later.
-      t.figures.setMoney(MONEY);
-      expect(t.leaks()).toEqual([]);
-      t[which].set("off");
-      expect(t.leaks()).toEqual([]);
-      t.figures.setMoney(MONEY);
-      expect(t.leaks()).not.toEqual([]);
-    },
-  );
+  it("turning Hide amounts on hides them at once, and off shows them again once read", async () => {
+    const t = setUp({ saved: ON });
+    await t.figures.start();
+    t.figures.setMoney(MONEY);
+    expect(t.leaks()).toEqual(expect.arrayContaining(["4.5 months", "Lisbon", "Acme"]));
+    t.hideAmounts.set("on");
+    expect(t.on("oneFigure")?.value).toBe("Hidden");
+    expect(t.leaks()).toEqual([]);
+    // Figures that arrive after are dropped, not kept for later.
+    t.figures.setMoney(MONEY);
+    expect(t.leaks()).toEqual([]);
+    t.hideAmounts.set("off");
+    expect(t.leaks()).toEqual([]);
+    t.figures.setMoney(MONEY);
+    expect(t.leaks()).not.toEqual([]);
+  });
 
-  it.each(["unlocked", "locked", "noScreenLock"])(
-    "stay hidden for every way App lock is on: %s",
-    async (lock) => {
-      const t = setUp({ saved: ON, lock });
-      await t.figures.start();
-      t.figures.setMoney(MONEY);
-      expect(t.leaks()).toEqual([]);
-      expect(t.figures.getState().gate).toBe("hidden");
-    },
-  );
-
-  it("nothing is written while the two switches are still being read, then what they say", async () => {
-    const t = setUp({ saved: ON, hide: "checking", lock: "checking" });
+  it("nothing is written while Hide amounts is still being read, then what it says", async () => {
+    const t = setUp({ saved: ON, hide: "checking" });
     await t.figures.start();
     t.figures.setMoney(MONEY);
     expect(t.show).not.toHaveBeenCalled();
-    t.hideAmounts.set("off");
-    expect(t.show).not.toHaveBeenCalled();
-    t.appLock.set("locked");
+    t.hideAmounts.set("on");
     expect(t.on("oneFigure")?.value).toBe("Hidden");
-  });
-
-  it("one switch on hides them without waiting for the other", async () => {
-    const t = setUp({ saved: ON, hide: "on", lock: "checking" });
-    await t.figures.start();
-    expect(t.on("overview")?.value).toBe("Hidden");
   });
 
   it("a hidden left over figure never says it is short", async () => {

@@ -77,9 +77,8 @@ export const WIDGET_SETTINGS_COPY = {
     "Anyone who can see your phone's home screen can read these figures without opening Flump. Your phone keeps them outside Flump's encrypted storage, and they may be in your phone's backups.",
   stays:
     "These figures change only when you open Flump. To clear them, turn this off, sign out, or turn on App lock or Hide amounts.",
-  hiddenNow: "App lock or Hide amounts is on, so your home screen says Hidden in place of figures.",
-  hiddenRule:
-    "Your home screen says Hidden in place of figures while App lock or Hide amounts is on.",
+  hiddenNow: "Hide amounts is on, so your home screen says Hidden in place of figures.",
+  hiddenRule: "Your home screen says Hidden in place of figures while Hide amounts is on.",
   add: "To add one of these, press and hold an empty part of your home screen, then look for Flump.",
   figure: "Figure",
   goal: "Goal",

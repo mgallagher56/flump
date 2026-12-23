@@ -71,6 +71,12 @@ export interface AuthConfigSource {
   readonly EXPO_PUBLIC_WORKOS_API_URL?: string;
 }
 
+/**
+ * Whether sign-in goes to the end-to-end fixture server. Never in a release build, where
+ * `readAuthConfig` refuses the override.
+ */
+export const usesFixtureSignIn = (auth: AuthConfig) => auth.authBaseUrl !== WORKOS_API_URL;
+
 /** Read and check the sign-in config, under the same address rules as the API. */
 export function readAuthConfig(
   source: AuthConfigSource,

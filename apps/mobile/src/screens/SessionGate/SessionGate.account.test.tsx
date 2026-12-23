@@ -20,7 +20,6 @@ import { SessionProvider } from "../../auth/SessionProvider";
 import { SheetModal } from "../../components/SheetModal/SheetModal";
 import { Text } from "../../components/Text/Text";
 import { SIGN_OUT } from "../../copy/auth";
-import { DEVICE_LOCK_KEY } from "../../device/storageKeys";
 import { fakeApp } from "../../testing/fakeAppSession";
 import type { FakeApp } from "../../testing/fakeAppSession";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -48,6 +47,15 @@ async function gate(app: FakeApp) {
       </SessionProvider>
     </ThemeProvider>,
   );
+  // The lock asks the phone, then puts up its prompt by itself: one step for each, as effects run
+  // between them.
+  for (let step = 0; step < 3; step += 1) {
+    await act(async () => {
+      for (let turn = 0; turn < 10; turn += 1) {
+        await Promise.resolve();
+      }
+    });
+  }
 }
 
 /** Presses the confirm button of the platform alert the last Alert.alert call opened. */
@@ -147,40 +155,39 @@ const shellHidden = () =>
   screen.queryByText(/£/, { includeHiddenElements: true }) === null;
 
 function lockWith(over: {
-  flag?: string;
   level?: number;
   succeed?: boolean;
   exempt?: boolean;
-  /** The flag's read never settles, so the lock stays `checking`. */
+  /** The person confirms the prompt that comes by itself. */
+  confirmsAtOnce?: boolean;
+  /** The phone never answers, so the lock stays `checking`. */
   pending?: boolean;
 }) {
-  const values = new Map<string, string>(over.flag ? [[DEVICE_LOCK_KEY, over.flag]] : []);
   const auth = {
-    getEnrolledLevelAsync: jest.fn(async () => over.level ?? 3),
+    getEnrolledLevelAsync: jest.fn(() =>
+      over.pending ? new Promise<number>(() => {}) : Promise.resolve(over.level ?? 3),
+    ),
     authenticateAsync: jest.fn(async () => ({ success: over.succeed ?? true })),
   };
+  // The prompt that comes by itself is cancelled, unless a test says otherwise.
+  if (!over.confirmsAtOnce) {
+    auth.authenticateAsync.mockResolvedValueOnce({ success: false });
+  }
   const lock: AppLock = createAppLock({
     auth,
-    store: {
-      getItemAsync: (key: string) =>
-        over.pending
-          ? new Promise<string | null>(() => {})
-          : Promise.resolve(values.get(key) ?? null),
-      setItemAsync: async (key: string, value: string) => void values.set(key, value),
-      deleteItemAsync: async (key: string) => void values.delete(key),
-    },
-    accessible: 0,
     now: () => 0,
     isExempt: () => over.exempt ?? false,
-    prompts: { unlock: "u", turnOn: "on", turnOff: "off" },
+    prompt: "u",
   });
-  return { lock, auth, values };
+  return { lock, auth };
 }
 
 describe("the app lock over the shell", () => {
   let appStateListeners: Array<(next: AppStateStatus) => void> = [];
   beforeEach(() => {
     appStateListeners = [];
+    // React Native's own Jest stand-in is a function, which is no state at all.
+    Object.assign(AppState, { currentState: "active" });
     jest.spyOn(AppState, "addEventListener").mockImplementation((_type, handler) => {
       appStateListeners.push(handler);
       return { remove: () => undefined };
@@ -189,9 +196,9 @@ describe("the app lock over the shell", () => {
   afterEach(() => jest.restoreAllMocks());
 
   it.each([
-    ["checking", { flag: "on", pending: true }, null],
-    ["locked", { flag: "on" }, LOCKED.heading],
-    ["noScreenLock", { flag: "on", level: 0 }, LOCKED.heading],
+    ["checking", { pending: true }, null],
+    ["locked", {}, LOCKED.heading],
+    ["noScreenLock", { level: 0 }, LOCKED.noScreenLockHeading],
   ] as const)("while %s, no part of the shell is rendered", async (phase, over, heading) => {
     const { lock } = lockWith(over);
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
@@ -204,15 +211,45 @@ describe("the app lock over the shell", () => {
     expect(shellHidden()).toBe(true);
   });
 
-  it("with the lock off, the shell shows and nothing covers it", async () => {
-    const { lock } = lockWith({});
+  it("the phone asks by itself, once: confirming opens the shell with nothing to press", async () => {
+    const { lock, auth } = lockWith({ confirmsAtOnce: true });
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
     expect(shell()).toHaveTextContent(FIGURE);
     expect(screen.queryByText(LOCKED.heading)).toBeNull();
+    expect(auth.authenticateAsync).toHaveBeenCalledTimes(1);
   });
 
-  it("a cold start with the lock on covers the shell; Unlock uncovers it", async () => {
-    const { lock } = lockWith({ flag: "on" });
+  it("a cancelled prompt does not ask again by itself, even when the app comes back", async () => {
+    const { lock, auth } = lockWith({ succeed: false });
+    await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
+    for (const next of ["inactive", "active"] as const) {
+      await act(async () => {
+        for (const listener of appStateListeners) {
+          listener(next);
+        }
+      });
+    }
+    expect(auth.authenticateAsync).toHaveBeenCalledTimes(1);
+    expect(shellHidden()).toBe(true);
+  });
+
+  it("a screen lock set in the phone's settings is noticed on the way back", async () => {
+    const { lock, auth } = lockWith({ level: 0, confirmsAtOnce: true });
+    await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
+    expect(screen.getByText(LOCKED.noScreenLock)).toBeOnTheScreen();
+    auth.getEnrolledLevelAsync.mockResolvedValue(1);
+    for (const next of ["background", "active"] as const) {
+      await act(async () => {
+        for (const listener of appStateListeners) {
+          listener(next);
+        }
+      });
+    }
+    expect(shell()).toHaveTextContent(FIGURE);
+  });
+
+  it("a cold start covers the shell; Unlock uncovers it", async () => {
+    const { lock } = lockWith({});
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
     expect(screen.getByRole("header")).toHaveTextContent(LOCKED.heading);
     // The shell is not rendered behind the cover; the route lives in expo-router's global state.
@@ -223,7 +260,7 @@ describe("the app lock over the shell", () => {
   });
 
   it("a failed unlock stays locked", async () => {
-    const { lock } = lockWith({ flag: "on", succeed: false });
+    const { lock } = lockWith({ succeed: false });
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
     await fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock }));
     expect(screen.getByText(LOCKED.heading)).toBeOnTheScreen();
@@ -232,18 +269,19 @@ describe("the app lock over the shell", () => {
 
   it("Sign out from the lock screen asks first, then signs out", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
-    const { lock } = lockWith({ flag: "on", level: 0 });
+    const { lock } = lockWith({ level: 0 });
     const app = fakeApp({ status: "signedIn" }, { appLock: lock });
     await gate(app);
     expect(screen.getByText(LOCKED.noScreenLock)).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: LOCKED.unlock })).toBeNull();
+    expect(screen.getByRole("button", { name: LOCKED.tryAgain })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: SIGN_OUT }));
     await confirmAlert(alert, SIGN_OUT);
     expect(app.session.signOut).toHaveBeenCalledTimes(1);
   });
 
   it("while unlocked on iOS, a system sheet or the app switcher puts a cover over the shell, which stays mounted", async () => {
-    const { lock } = lockWith({ flag: "on" });
+    const { lock } = lockWith({});
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
     await fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock }));
     expect(shell()).toBeOnTheScreen();
@@ -273,7 +311,7 @@ describe("the app lock over the shell", () => {
   });
 
   it("on iOS, an open sheet (a Modal, its own window above the shell) gets the cover inside it", async () => {
-    const { lock } = lockWith({});
+    const { lock } = lockWith({ confirmsAtOnce: true });
     shellMounts = 0;
     await render(
       <ThemeProvider scheme="light">
@@ -306,7 +344,7 @@ describe("the app lock over the shell", () => {
 
   it("while unlocked on Android, no cover: FLAG_SECURE blanks the recents card instead", async () => {
     jest.replaceProperty(Platform, "OS", "android");
-    const { lock } = lockWith({ flag: "on" });
+    const { lock } = lockWith({});
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
     await act(async () => lock.unlock());
     await act(async () => {
@@ -319,41 +357,8 @@ describe("the app lock over the shell", () => {
     expect(shellMounts).toBe(1);
   });
 
-  it("the phone's own prompt (turning app lock off) brings no cover and no remount", async () => {
-    const { lock, auth } = lockWith({ flag: "on" });
-    await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
-    await fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock }));
-    let answer: (result: { success: boolean }) => void = () => undefined;
-    auth.authenticateAsync.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          answer = resolve;
-        }),
-    );
-    let turnedOff: Promise<unknown> = Promise.resolve();
-    await act(async () => {
-      turnedOff = lock.turnOff();
-    });
-    await act(async () => {
-      for (const listener of appStateListeners) {
-        listener("inactive");
-      }
-    });
-    expect(cover()).toBeNull();
-    await act(async () => {
-      for (const listener of appStateListeners) {
-        listener("active");
-      }
-      answer({ success: true });
-      await turnedOff;
-    });
-    expect(lock.getPhase()).toBe("off");
-    expect(shell()).toBeOnTheScreen();
-    expect(shellMounts).toBe(1);
-  });
-
   it("the sign-in browser keeps the shell mounted", async () => {
-    const { lock } = lockWith({ flag: "on", exempt: true });
+    const { lock } = lockWith({ exempt: true });
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
     await fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock }));
     await act(async () => {
@@ -367,19 +372,19 @@ describe("the app lock over the shell", () => {
   });
 
   it("the lock never covers the sign-in screen", async () => {
-    const { lock } = lockWith({ flag: "on" });
+    const { lock } = lockWith({});
     await gate(fakeApp({ status: "signedOut", notice: null }, { appLock: lock }));
     expect(screen.queryByText(LOCKED.heading)).toBeNull();
     expect(screen.getByRole("button", { name: "Sign in" })).toBeOnTheScreen();
   });
 });
 
-const noopAuthResult = (_result: { success: boolean }) => undefined;
-
 describe("S18 iOS switcher cover and browser exemption", () => {
   let appStateListeners: Array<(next: AppStateStatus) => void> = [];
   beforeEach(() => {
     appStateListeners = [];
+    // React Native's own Jest stand-in is a function, which is no state at all.
+    Object.assign(AppState, { currentState: "active" });
     jest.spyOn(AppState, "addEventListener").mockImplementation((_type, handler) => {
       appStateListeners.push(handler);
       return { remove: () => undefined };
@@ -394,28 +399,6 @@ describe("S18 iOS switcher cover and browser exemption", () => {
       }
     });
   };
-
-  it("on iOS with app lock off, background and inactive cover the shell without unmounting it", async () => {
-    const { lock } = lockWith({});
-    await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
-    expect(lock.getPhase()).toBe("off");
-    expect(shell()).toBeOnTheScreen();
-    expect(cover()).toBeNull();
-
-    for (const state of ["inactive", "background"] as const) {
-      await emitAppState(state);
-      expect(cover()).toBeOnTheScreen();
-      expect(mountedShell()).toBeOnTheScreen();
-      // VoiceOver reads only the cover: the mounted shell's figures are hidden from it.
-      expect(cover()).toHaveProp("accessibilityViewIsModal", true);
-      expect(screen.queryByText(FIGURE)).toBeNull();
-      expect(screen.getByText(FIGURE, { includeHiddenElements: true })).toBeTruthy();
-      await emitAppState("active");
-      expect(cover()).toBeNull();
-      expect(shell()).toHaveTextContent(FIGURE);
-    }
-    expect(shellMounts).toBe(1);
-  });
 
   it("on iOS with no appLock instance, background covers the shell without unmounting it", async () => {
     await gate(fakeApp({ status: "signedIn" }));
@@ -434,25 +417,20 @@ describe("S18 iOS switcher cover and browser exemption", () => {
 
   it("on iOS while the sign-in or re-auth browser is open, the cover still shows while the lock timer stays exempt", async () => {
     let clock = 1_000_000;
+    let confirms = false;
     const browserOpen = true;
-    const values = new Map<string, string>([[DEVICE_LOCK_KEY, "on"]]);
     const lock = createAppLock({
       auth: {
         getEnrolledLevelAsync: async () => 3,
-        authenticateAsync: async () => ({ success: true }),
+        authenticateAsync: async () => ({ success: confirms }),
       },
-      store: {
-        getItemAsync: async (key: string) => values.get(key) ?? null,
-        setItemAsync: async (key: string, value: string) => void values.set(key, value),
-        deleteItemAsync: async (key: string) => void values.delete(key),
-      },
-      accessible: 0,
       now: () => clock,
       isExempt: () => browserOpen,
-      prompts: { unlock: "u", turnOn: "on", turnOff: "off" },
+      prompt: "u",
     });
 
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
+    confirms = true;
     await fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock }));
     expect(lock.getPhase()).toBe("unlocked");
 
@@ -465,82 +443,5 @@ describe("S18 iOS switcher cover and browser exemption", () => {
     expect(cover()).toBeNull();
     expect(shell()).toBeOnTheScreen();
     expect(lock.getPhase()).toBe("unlocked");
-  });
-
-  it("on iOS while the sign-in browser is open with app lock off, the cover still shows", async () => {
-    const { lock } = lockWith({ exempt: true });
-    await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
-    expect(lock.getPhase()).toBe("off");
-
-    await emitAppState("background");
-    expect(cover()).toBeOnTheScreen();
-    expect(mountedShell()).toBeOnTheScreen();
-
-    await emitAppState("active");
-    expect(cover()).toBeNull();
-    expect(shell()).toBeOnTheScreen();
-  });
-
-  it("on iOS while the phone's own prompt is showing (turning on from off, or turning off from unlocked), no cover shows", async () => {
-    const offCase = lockWith({});
-    await gate(fakeApp({ status: "signedIn" }, { appLock: offCase.lock }));
-    expect(offCase.lock.getPhase()).toBe("off");
-    let resolveTurnOn: (result: { success: boolean }) => void = noopAuthResult;
-    offCase.auth.authenticateAsync.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          resolveTurnOn = resolve;
-        }),
-    );
-    let turningOn: Promise<unknown> = Promise.resolve();
-    await act(async () => {
-      turningOn = offCase.lock.turnOn();
-    });
-    await emitAppState("inactive");
-    expect(cover()).toBeNull();
-    await act(async () => {
-      await emitAppState("active");
-      resolveTurnOn({ success: true });
-      await turningOn;
-    });
-
-    let resolveTurnOff: (result: { success: boolean }) => void = noopAuthResult;
-    offCase.auth.authenticateAsync.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          resolveTurnOff = resolve;
-        }),
-    );
-    let turningOff: Promise<unknown> = Promise.resolve();
-    await act(async () => {
-      turningOff = offCase.lock.turnOff();
-    });
-    await emitAppState("inactive");
-    expect(cover()).toBeNull();
-    await act(async () => {
-      await emitAppState("active");
-      resolveTurnOff({ success: true });
-      await turningOff;
-    });
-    expect(shellMounts).toBe(1);
-  });
-
-  it("on Android, never shows the cover when phase is off or unlocked", async () => {
-    jest.replaceProperty(Platform, "OS", "android");
-    const { lock } = lockWith({});
-    await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
-    expect(lock.getPhase()).toBe("off");
-
-    for (const state of ["inactive", "background"] as const) {
-      await emitAppState(state);
-      expect(cover()).toBeNull();
-    }
-    await emitAppState("active");
-    await act(async () => lock.turnOn());
-    expect(lock.getPhase()).toBe("unlocked");
-    for (const state of ["inactive", "background"] as const) {
-      await emitAppState(state);
-      expect(cover()).toBeNull();
-    }
   });
 });

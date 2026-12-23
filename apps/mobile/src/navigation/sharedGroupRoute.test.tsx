@@ -19,7 +19,6 @@ import { fakeApi, realClient, testQueryClient } from "../data/fakeApi";
 import type { SignInCodes } from "../data/signInCodes";
 import { GROUP, SHARED_LISBON } from "../data/splitCostsTestData";
 import { deviceSplitLink } from "../device/splitLink";
-import { DEVICE_LOCK_KEY } from "../device/storageKeys";
 import { household, routes } from "../features/check-in/checkInTestData";
 import { fakeApp } from "../testing/fakeAppSession";
 import type { FakeApp } from "../testing/fakeAppSession";
@@ -281,26 +280,23 @@ describe("a shared group's address in the app", () => {
     listen.mockRestore();
   });
 
-  it("signed in with the app lock on, nothing is read or shown until it is unlocked", async () => {
+  it("signed in, nothing is read or shown until the app lock is confirmed", async () => {
+    // The prompt that comes by itself is cancelled; the one after Unlock is confirmed.
+    let confirms = false;
     const appLock = createAppLock({
       auth: {
         getEnrolledLevelAsync: async () => 3,
-        authenticateAsync: async () => ({ success: true }),
+        authenticateAsync: async () => ({ success: confirms }),
       },
-      store: {
-        getItemAsync: async (key: string) => (key === DEVICE_LOCK_KEY ? "on" : null),
-        setItemAsync: async () => undefined,
-        deleteItemAsync: async () => undefined,
-      },
-      accessible: 0,
       now: () => 1_000_000,
       isExempt: () => false,
-      prompts: { unlock: APP_LOCK.promptUnlock, turnOn: "", turnOff: "" },
+      prompt: APP_LOCK.prompt,
     });
     const { api, user } = await openApp(LINK, { status: "signedIn" }, { appLock });
     expect(await screen.findByText(LOCKED.heading)).toBeOnTheScreen();
     expect(screen.queryByText("Lisbon")).toBeNull();
     expect(api.calls.some((c) => c.path === "/split-links/open")).toBe(false);
+    confirms = true;
     await user.press(screen.getByRole("button", { name: LOCKED.unlock }));
     expect(await group()).toBeOnTheScreen();
   });

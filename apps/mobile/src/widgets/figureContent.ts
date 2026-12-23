@@ -110,7 +110,7 @@ export interface WidgetDay {
 export type FigureViews = Readonly<Record<FigureWidget, FigureView>>;
 
 /**
- * What the widgets may show now. "off": not turned on. "hidden": App lock or Hide amounts is on.
+ * What the widgets may show now. "off": not turned on. "hidden": Hide amounts is on.
  * "open": the figures themselves.
  */
 export type WidgetGate = "off" | "hidden" | "open";

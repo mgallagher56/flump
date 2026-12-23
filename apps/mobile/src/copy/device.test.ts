@@ -1,4 +1,4 @@
-import { APP_LOCK, EXPORT, LOCKED } from "@flump/copy/accountData";
+import { EXPORT, LOCKED } from "@flump/copy/accountData";
 import { setDeviceNoun } from "@flump/copy/device";
 import type { DeviceNoun } from "@flump/copy/device";
 import { REVIEW, SAVE_ERRORS } from "@flump/copy/onboarding";
@@ -23,7 +23,6 @@ const read = () => ({
   permissionDenied: CHECK_IN_REMINDER.permissionDenied,
   openSettings: CHECK_IN_REMINDER.openPhoneSettings,
   exportShared: EXPORT.shared,
-  appLockNoScreenLock: APP_LOCK.noScreenLock,
   lockedNoScreenLock: LOCKED.noScreenLock,
   sessionEnded: sessionEndedBody(),
   signOutIos: signOutConfirmMessage("ios"),
@@ -51,8 +50,7 @@ function expected(noun: DeviceNoun) {
     permissionDenied: `Notifications are off for Flump. Allow them in your ${noun}'s settings to turn on reminders.`,
     openSettings: `Open ${noun} settings`,
     exportShared: `Flump has removed its copy of the file from this ${noun}.`,
-    appLockNoScreenLock: `Set a screen lock on this ${noun} to use app lock.`,
-    lockedNoScreenLock: `This ${noun} no longer has a screen lock, so Flump cannot open. Sign out, then sign in again.`,
+    lockedNoScreenLock: `Flump only opens on a device with a screen lock, such as a face, fingerprint or passcode. Set one in the settings of this ${noun}, then try again. You can still use the Flump website.`,
     sessionEnded: `Your sign-in has ended, so we removed it from this ${noun}. Sign in again to carry on.`,
     signOutIos: `This removes your sign-in from this ${noun}. Your data stays in your Flump account.`,
     signOutAndroid: `This removes your sign-in from this ${noun}. Your data stays in your Flump account. If you sign in with Google, the Google account in this ${noun}'s browser can sign you back in without a password.`,
@@ -75,7 +73,7 @@ describe("the words that name the device", () => {
     setDeviceNoun("iPad");
     expect(read()).toEqual(expected("iPad"));
     expect(LOCKED.noScreenLock).toBe(
-      "This iPad no longer has a screen lock, so Flump cannot open. Sign out, then sign in again.",
+      "Flump only opens on a device with a screen lock, such as a face, fingerprint or passcode. Set one in the settings of this iPad, then try again. You can still use the Flump website.",
     );
   });
 

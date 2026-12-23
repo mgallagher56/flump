@@ -55,9 +55,8 @@ function Pick<T extends string>({ label, value, options, testID, onChange }: Pic
 }
 
 /**
- * Settings, Home screen (F4; owner, 23 December 2026: "Off at first, hidden with App lock"): one switch
- * that lets figures onto the home screen, then each widget as it reads now with its choices. The
- * choices stay on this phone and are forgotten at sign-out.
+ * Settings, Home screen (F4; owner, 23 December 2026: "Off at first"): one switch that lets
+ * figures onto the home screen, then each widget as it reads now with its choices. The choices stay on this phone and are forgotten at sign-out.
  */
 export function SettingsWidgets() {
   const theme = useTheme();

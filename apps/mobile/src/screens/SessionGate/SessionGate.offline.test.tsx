@@ -19,7 +19,6 @@ import { CACHE_FORMAT, createOfflineCache } from "../../data/offlineCache";
 import type { OfflineCache } from "../../data/offlineCache";
 import { usePlanReading } from "../../data/retirementPlan";
 import type { Connectivity } from "../../device/connectivity";
-import { DEVICE_LOCK_KEY } from "../../device/storageKeys";
 import { HOMEOWNER, personaHousehold } from "../../features/accounts/accountsTestData";
 import { renterHousehold } from "../../features/budget/budgetTestData";
 import { NOW, routes } from "../../features/check-in/checkInTestData";
@@ -193,26 +192,26 @@ const appState = (next: AppStateStatus) =>
 
 describe("the app lock and the cache", () => {
   let lockClock = 0;
+  let confirms = false;
+  /** Unlock pressed and confirmed. The prompt that comes by itself is cancelled in these tests. */
+  const unlock = (lock: AppLock) =>
+    act(async () => {
+      confirms = true;
+      await lock.unlock();
+      confirms = false;
+    });
   function lockWith(over: { pending?: boolean; level?: number }) {
     lockClock = 0;
-    const values = new Map<string, string>([[DEVICE_LOCK_KEY, "on"]]);
+    confirms = false;
     const lock: AppLock = createAppLock({
       auth: {
-        getEnrolledLevelAsync: async () => over.level ?? 3,
-        authenticateAsync: async () => ({ success: true }),
+        getEnrolledLevelAsync: () =>
+          over.pending ? new Promise<number>(() => {}) : Promise.resolve(over.level ?? 3),
+        authenticateAsync: async () => ({ success: confirms }),
       },
-      store: {
-        getItemAsync: (key: string) =>
-          over.pending
-            ? new Promise<string | null>(() => {})
-            : Promise.resolve(values.get(key) ?? null),
-        setItemAsync: async (key: string, value: string) => void values.set(key, value),
-        deleteItemAsync: async (key: string) => void values.delete(key),
-      },
-      accessible: 0,
       now: () => lockClock,
       isExempt: () => false,
-      prompts: { unlock: "u", turnOn: "on", turnOff: "off" },
+      prompt: "u",
     });
     return lock;
   }
@@ -242,9 +241,7 @@ describe("the app lock and the cache", () => {
     await start(fakeApp({ status: "restoredOffline" }, { appLock: lock, offlineCache: cache }));
     await settle();
     expect(store.read).not.toHaveBeenCalled();
-    await act(async () => {
-      await lock.unlock();
-    });
+    await unlock(lock);
     expect(await screen.findByLabelText(TOTAL)).toBeOnTheScreen();
     expect(store.read).toHaveBeenCalledTimes(1);
   });
@@ -257,9 +254,7 @@ describe("the app lock and the cache", () => {
     await settle();
     // Unlocked while the app is away (a system sheet): the cover goes over the shell.
     await appState("inactive");
-    await act(async () => {
-      await lock.unlock();
-    });
+    await unlock(lock);
     expect(screen.getByTestId("app-switcher-cover")).toBeOnTheScreen();
     await settle();
     expect(store.read).not.toHaveBeenCalled();
@@ -282,9 +277,7 @@ describe("the app lock and the cache", () => {
     const lock = lockWith({});
     const app = fakeApp({ status: "restoredOffline" }, { appLock: lock, offlineCache: cache });
     const { queryClient } = await start(app);
-    await act(async () => {
-      await lock.unlock();
-    });
+    await unlock(lock);
     await settle();
     expect(store.read).toHaveBeenCalledTimes(1);
     // Away for more than a minute: locked again, while the read is still running.
@@ -296,9 +289,7 @@ describe("the app lock and the cache", () => {
     await settle();
     expect(queryClient.getQueryData(["flump", "accounts"])).toBeUndefined();
     expect(screen.queryByText(/£/, { includeHiddenElements: true })).toBeNull();
-    await act(async () => {
-      await lock.unlock();
-    });
+    await unlock(lock);
     expect(await screen.findByLabelText(TOTAL)).toBeOnTheScreen();
     expect(store.read).toHaveBeenCalledTimes(2);
   });

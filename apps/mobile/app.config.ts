@@ -10,7 +10,7 @@ import {
 import type { ExportedConfig } from "expo/config-plugins";
 
 /** The iOS Face ID sentence (E12 S9): neutral en-GB, the same words as `packages/copy/src/accountData.ts`. */
-export const FACE_ID_PERMISSION = "Flump uses Face ID to open the app when you turn on app lock.";
+export const FACE_ID_PERMISSION = "Flump uses Face ID to check it is you when you open the app.";
 
 /**
  * iOS's privacy manifest: why the app, or a library built into it, uses the system calls Apple asks

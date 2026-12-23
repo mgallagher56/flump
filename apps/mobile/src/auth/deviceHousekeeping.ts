@@ -3,8 +3,8 @@
  * the coordinator on 27 November 2026):
  * - on launch: the iOS reinstall wipe, then the temporary export folder is swept, in case the app
  *   was stopped while a share sheet was open;
- * - on sign-out, session end and deletion: the app lock flag goes, then (since E12 S18) the hide
- *   amounts flag, and the export folder is swept;
+ * - on sign-out, session end and deletion: the app lock forgets it was open, then (since E12 S18) the hide
+ *   amounts flag goes, and the export folder is swept;
  * - on both, since E12 S7, the phone's HTTP cache is emptied (`httpCacheSweep.ts`).
  * The theme choice is kept through all of them, as web's.
  */
@@ -13,8 +13,9 @@ export interface HousekeepingDeps {
   sweepExports: () => Promise<void>;
   /** The phone's HTTP cache, which kept API answers before E12 S7 (`httpCacheSweep.ts`). */
   sweepHttpCache?: () => Promise<void>;
-  clearLock: () => Promise<void>;
-  /** The hide amounts flag (E12 S18), cleared with the app lock flag. */
+  /** The app lock's own memory; nothing is stored. */
+  clearLock: () => void;
+  /** The hide amounts flag (E12 S18), cleared after the app lock. */
   clearHideAmounts?: () => Promise<void>;
   /** Local monthly check-in reminder: cancels its own scheduled ID and clears device keys. */
   clearCheckInReminder?: () => Promise<void>;
@@ -49,7 +50,7 @@ export function createDeviceHousekeeping(deps: HousekeepingDeps) {
       await quietly(deps.sweepSplitLink);
     },
     async wipe() {
-      await quietly(deps.clearLock);
+      await quietly(async () => deps.clearLock());
       await quietly(deps.clearHideAmounts);
       await clearReminders();
       await quietly(deps.sweepExports);

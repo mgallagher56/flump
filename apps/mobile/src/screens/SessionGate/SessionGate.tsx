@@ -36,11 +36,10 @@ import { TermsRequired } from "../TermsRequired/TermsRequired";
  *
  * Since S9: an erased account shows the last step of the deletion and a deleted one the
  * confirmation, both in place of the shell; the Terms screen opens "Delete your account"
- * in place; and while app lock is on, the `Locked` cover replaces the shell (which is not
+ * in place; and the `Locked` cover replaces the shell (which is not
  * rendered at all) while locked or checking. Otherwise the shell stays mounted so a system sheet or
  * prompt leaves the person where they were; on iOS an opaque cover goes over it whenever the app is
- * away (`background` or `inactive`), including with app lock off, except during the phone's own
- * prompt (Android uses FLAG_SECURE while any screen capture reason holds).
+ * away (`background` or `inactive`) (Android uses FLAG_SECURE while any screen capture reason holds).
  */
 const noReconnect = () => Promise.resolve();
 
@@ -59,13 +58,14 @@ export function SessionGate({ sharedGroup, children }: SessionGateProps) {
   const [ownMode, setOwnMode] = useState<OwnSignInMode | null>(null);
   const [isAsking, setIsAsking] = useState(false);
   const waitingEdits = useOutboxState().edits.length;
-  const lock = useAppLock(app?.appLock);
   const status = app?.state.status;
   const isSigningIn = status === "signedOut" || status === "signingIn" || status === "sessionEnded";
   if (ownMode && !isSigningIn) {
     setOwnMode(null);
   }
-  useReturnAfterUnlock(status === "signedIn" || status === "restoredOffline", lock.locked);
+  const signedIn = status === "signedIn" || status === "restoredOffline";
+  const lock = useAppLock(app?.appLock, signedIn);
+  useReturnAfterUnlock(signedIn, lock.locked);
   // The sealed cache is read only while the shell itself shows: never behind the lock or the iOS
   // app switcher cover (E12 S7).
   const lockState = useRef({ locked: lock.locked, cover: lock.switcherCover });
@@ -75,7 +75,7 @@ export function SessionGate({ sharedGroup, children }: SessionGateProps) {
   const canReadNow = useCallback(
     () =>
       Boolean(appSession?.isRestoredOffline()) &&
-      !lockHidesShell(appLock?.getPhase() ?? "off") &&
+      !lockHidesShell(appLock?.getPhase() ?? "unlocked") &&
       !lockState.current.locked &&
       !lockState.current.cover,
     [appSession, appLock],

@@ -2968,7 +2968,7 @@ facts:
       - {
           surface: settings,
           path: apps/mobile/src/widgets/useWidgetFiguresSync.ts,
-          note: "the home screen widgets and their settings page (homeWidget area, off; in no build yet): copied to the phone's own widget storage, unsealed, only once figures are switched on, and overwritten while App lock or Hide amounts is on; the start time, and the client's name only by its own switch",
+          note: "the home screen widgets and their settings page (homeWidget area, off; in no build yet): copied to the phone's own widget storage, unsealed, only once figures are switched on, and overwritten while Hide amounts is on; the start time, and the client's name only by its own switch",
         }
       - {
           surface: invoicing,
@@ -3724,7 +3724,7 @@ figures:
       - {
           surface: settings,
           path: apps/mobile/src/widgets/useWidgetFiguresSync.ts,
-          note: "the home screen widgets and their settings page (homeWidget area, off; in no build yet): copied to the phone's own widget storage, unsealed, only once figures are switched on, and overwritten while App lock or Hide amounts is on",
+          note: "the home screen widgets and their settings page (homeWidget area, off; in no build yet): copied to the phone's own widget storage, unsealed, only once figures are switched on, and overwritten while Hide amounts is on",
         }
       - { surface: dashboard, path: apps/web/app/routes/_index.tsx }
       - { surface: accounts, path: apps/web/app/containers/accounts/accountsContainer }
@@ -4494,7 +4494,7 @@ figures:
       - {
           surface: settings,
           path: apps/mobile/src/widgets/useWidgetFiguresSync.ts,
-          note: "the home screen widgets and their settings page (homeWidget area, off; in no build yet): copied to the phone's own widget storage, unsealed, only once figures are switched on, and overwritten while App lock or Hide amounts is on",
+          note: "the home screen widgets and their settings page (homeWidget area, off; in no build yet): copied to the phone's own widget storage, unsealed, only once figures are switched on, and overwritten while Hide amounts is on",
         }
       - { surface: dashboard, path: apps/web/app/routes/_index.tsx }
       - {
@@ -4564,7 +4564,7 @@ figures:
       - {
           surface: settings,
           path: apps/mobile/src/widgets/useWidgetFiguresSync.ts,
-          note: "the home screen widgets and their settings page (homeWidget area, off; in no build yet): copied to the phone's own widget storage, unsealed, only once figures are switched on, and overwritten while App lock or Hide amounts is on",
+          note: "the home screen widgets and their settings page (homeWidget area, off; in no build yet): copied to the phone's own widget storage, unsealed, only once figures are switched on, and overwritten while Hide amounts is on",
         }
       - { surface: dashboard, path: apps/web/app/routes/_index.tsx }
       - { surface: budget, path: apps/web/app/containers/budget/BudgetContainer.tsx }
@@ -4650,7 +4650,7 @@ figures:
       - {
           surface: settings,
           path: apps/mobile/src/widgets/useWidgetFiguresSync.ts,
-          note: "the home screen widgets and their settings page (homeWidget area, off; in no build yet): copied to the phone's own widget storage, unsealed, only once figures are switched on, and overwritten while App lock or Hide amounts is on",
+          note: "the home screen widgets and their settings page (homeWidget area, off; in no build yet): copied to the phone's own widget storage, unsealed, only once figures are switched on, and overwritten while Hide amounts is on",
         }
       - { surface: savings, path: apps/web/app/containers/savings/SavingsContainer.tsx }
       - {
@@ -5809,18 +5809,11 @@ browser_storage:
       note: "mobile app: the Group expenses share link last opened, as web's flump_split_link cookie: a JSON object of its secret, the id of the person the reader chose and when it was opened, so the group can be opened again after signing in or closing the app; never in a route, a query key or a counted visit; removed after a week, once the link no longer works, on joining, sign-out, session end, deletion and by the reinstall wipe",
     }
   - {
-      key: flump.device-lock,
-      storage: secureStore,
-      user_data: false,
-      path: apps/mobile/src/device/storageKeys.ts,
-      note: 'mobile app (E12 S9): "on" while app lock is switched on, absent otherwise; a screen gate on this phone only; cleared on sign-out, session end, deletion and a reinstall; the check follows it from apps/mobile/src/auth since S9',
-    }
-  - {
       key: flump.hide-amounts,
       storage: secureStore,
       user_data: false,
       path: apps/mobile/src/device/storageKeys.ts,
-      note: 'mobile app (E12 S18): "on" while Hide amounts is switched on, absent otherwise; Home and the Accounts list draw a mask in place of every amount on this phone only; an unreadable flag hides for that run and writes nothing; cleared on sign-out, session end, deletion and a reinstall, as flump.device-lock',
+      note: 'mobile app (E12 S18): "on" while Hide amounts is switched on, absent otherwise; Home and the Accounts list draw a mask in place of every amount on this phone only; an unreadable flag hides for that run and writes nothing; cleared on sign-out, session end, deletion and a reinstall',
     }
   - {
       key: flump.visit-counting-off,

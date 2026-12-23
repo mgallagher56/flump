@@ -11,6 +11,7 @@ import type * as Network from "expo-network";
 import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
 import { AppState, PixelRatio, Platform, Settings } from "react-native";
+import { usesFixtureSignIn } from "../config";
 import type { AuthConfig, MobileConfig } from "../config";
 import { createAccountCheck } from "../data/account";
 import { createAppApiClient } from "../data/apiClient";
@@ -125,26 +126,24 @@ function deviceConnectivity(): Connectivity | undefined {
 
 /**
  * The app lock, when this app binary carries expo-local-authentication (a development build from
- * before S9 does not): the module is required only once it is known to be there.
+ * before S9 does not): the module is required only once it is known to be there. The end-to-end
+ * build has none either: a simulator has no screen lock, and a release build cannot be that build.
  */
-function createDeviceAppLock(screenCapture: ScreenCaptureGuard): AppLock | undefined {
-  if (!requireOptionalNativeModule("ExpoLocalAuthentication")) {
+function createDeviceAppLock(
+  screenCapture: ScreenCaptureGuard,
+  signIn: AuthConfig,
+): AppLock | undefined {
+  if (usesFixtureSignIn(signIn) || !requireOptionalNativeModule("ExpoLocalAuthentication")) {
     return undefined;
   }
   const auth: typeof LocalAuthentication = require("expo-local-authentication");
   return createAppLock({
     auth,
-    store: SecureStore,
     screenCapture,
-    accessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
     now: () => Date.now(),
     monotonicNow,
     isExempt: browserActivity.isOpen,
-    prompts: {
-      unlock: APP_LOCK.promptUnlock,
-      turnOn: APP_LOCK.promptTurnOn,
-      turnOff: APP_LOCK.promptTurnOff,
-    },
+    prompt: APP_LOCK.prompt,
   });
 }
 
@@ -275,8 +274,8 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
   const tokens = createTokenStore(SecureStore, accessible);
   const files = createDeviceFiles();
   const screenCaptureGuard = createScreenCaptureGuard(createNativeScreenCapture());
-  const appLock = createDeviceAppLock(screenCaptureGuard);
-  // Hide amounts (E12 S18): its flag beside the app lock's, with the same keychain option.
+  const appLock = createDeviceAppLock(screenCaptureGuard, config.auth);
+  // Hide amounts (E12 S18): its flag, kept as the refresh token is.
   const hideAmounts = createHideAmounts({
     store: SecureStore,
     accessible,
@@ -336,14 +335,11 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
     store: SecureStore,
     accessible,
     hideAmounts,
-    appLock,
   });
   const housekeeping = createDeviceHousekeeping({
     sweepExports: () => sweepExports(files),
     sweepHttpCache: () => sweepHttpCache(createSweepFiles()),
-    clearLock: async () => {
-      await appLock?.clear();
-    },
+    clearLock: () => appLock?.clear(),
     clearHideAmounts: () => hideAmounts.clear(),
     clearCheckInReminder: () => checkInReminder.clear(),
     clearDateReminders: () => dateReminders.clear(),
@@ -375,6 +371,9 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
     clearSplitLink: (starting) => {
       const splitLink = deviceSplitLink();
       void (starting ? splitLink.clearSaved() : splitLink.clear());
+    },
+    signedInNow: async () => {
+      await appLock?.signedInNow();
     },
     clearCache: async () => {
       await offlineCache?.wipe();
