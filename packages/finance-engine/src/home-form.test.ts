@@ -11,12 +11,13 @@ import {
   homePairChoices,
   homePairChoose,
   homePairFor,
+  homePairReloaded,
   isHomeFormAccountType,
   mortgageKindFor,
   newHomeForm,
   otherMortgagesNote,
 } from "./home-form.js";
-import type { HomePairAccount } from "./home-form.js";
+import type { HomeFormState, HomePair, HomePairAccount } from "./home-form.js";
 
 const home: HomePairAccount = {
   id: "p1",
@@ -530,6 +531,88 @@ describe("what an edit sends", () => {
     const opened = homeFormFromPair(pair);
     const request = homeFormRequest({ pair, opened, current: { ...opened, hasMortgage: false } });
     expect(request).toEqual({ kind: "none" });
+  });
+});
+
+/** The pair read again behind the form, with what was typed over what it opened with. */
+const reloaded = (
+  from: HomePair,
+  accounts: Array<HomePairAccount>,
+  typed: Partial<HomeFormState> = {},
+) => homePairReloaded(from, accounts, { ...homeFormFromPair(from), ...typed });
+const newer = {
+  ...home,
+  name: "Renamed",
+  balance: 315_000,
+  updatedAt: "2026-12-05T10:00:00.000Z",
+};
+
+describe("a second save after a row changed somewhere else", () => {
+  const pair = { property: home, mortgage };
+  it("sends the versions read again, and only what was typed", () => {
+    const opened = homeFormFromPair(pair);
+    const current = { ...opened, value: "360000" };
+    const again = reloaded(pair, [newer, mortgage]);
+    expect(homeFormRequest({ pair: again, opened, current })).toEqual({
+      kind: "savePair",
+      body: {
+        property: {
+          accountId: "p1",
+          expectedUpdatedAt: "2026-12-05T10:00:00.000Z",
+          fields: { balance: 360_000 },
+        },
+      },
+    });
+  });
+
+  it("takes in a mortgage added to the home elsewhere, so a new kind reaches it too", () => {
+    const second = { ...mortgage, id: "m2", name: "Second", updatedAt: "2026-12-06T10:00:00.000Z" };
+    const opened = homeFormFromPair(pair);
+    const again = reloaded(pair, [newer, mortgage, second]);
+    expect(
+      homeFormRequest({ pair: again, opened, current: { ...opened, kind: "rental" } }),
+    ).toMatchObject({
+      body: {
+        otherMortgages: [{ accountId: "m2", expectedUpdatedAt: "2026-12-06T10:00:00.000Z" }],
+      },
+    });
+  });
+
+  it("never undoes a link moved or removed elsewhere: the rows stay as they were", () => {
+    const at = "2026-12-05T10:00:00.000Z";
+    const moved = { ...mortgage, linkedAccountId: "p2", updatedAt: at };
+    const unlinked = { ...mortgage, linkedAccountId: null, updatedAt: at };
+    expect(reloaded(pair, [newer, moved])).toBe(pair);
+    expect(reloaded(pair, [newer, unlinked])).toBe(pair);
+    // Chosen in the form while linked to nothing, then linked to another home elsewhere.
+    const chosen = { property: home, mortgage: { ...mortgage, linkedAccountId: null } };
+    expect(reloaded(chosen, [home, moved])).toBe(chosen);
+    // Linked elsewhere to the home the form chose: the same end, so its version is taken.
+    const same = { ...mortgage, updatedAt: at };
+    expect(reloaded(chosen, [home, same])).toEqual({ property: home, mortgage: same });
+  });
+
+  it("never adds a second mortgage when one is on the home by now", () => {
+    const alone = { property: home, mortgage: null };
+    const saved = [newer, mortgage];
+    expect(reloaded(alone, saved, { hasMortgage: true, owed: "200000" })).toBe(alone);
+    // Any other change is safe, and takes the versions.
+    expect(reloaded(alone, saved)).toEqual({
+      property: newer,
+      mortgage: null,
+      otherMortgages: [mortgage],
+    });
+  });
+
+  it("keeps a row that is no longer there, and a form of one row", () => {
+    expect(reloaded(pair, [])).toEqual(pair);
+    const alone = { property: null, mortgage: { ...mortgage, linkedAccountId: null } };
+    const later = { ...alone.mortgage, updatedAt: "2026-12-05T10:00:00.000Z" };
+    expect(reloaded(alone, [later])).toEqual({ property: null, mortgage: later });
+    expect(reloaded({ property: home, mortgage: null }, [newer])).toEqual({
+      property: newer,
+      mortgage: null,
+    });
   });
 });
 

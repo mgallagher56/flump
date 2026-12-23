@@ -27,6 +27,7 @@ import {
   homePairChoices,
   homePairChoose,
   homePairFor,
+  homePairReloaded,
   isHomeFormAccountType,
   MORTGAGE_REPAYMENT_OPTIONS,
   mortgageLinkChoices,
@@ -82,7 +83,7 @@ import { HomeEquityLine } from "~/features/mortgage/components/HomeEquityLine/Ho
 import { useFormCheck } from "~/hooks/useFormCheck";
 import { useUkRules } from "~/hooks/useUkRules";
 import type { loader } from "~/routes/app.accounts._index";
-import { versionField } from "~/services/conflict";
+import { CONFLICT_MESSAGE, versionField } from "~/services/conflict";
 import { kindOptionsFor } from "~/utils/buyToLetOffers";
 import {
   deleteConsequence,
@@ -132,6 +133,15 @@ interface HomeStart {
 const homeKindOf = (subtype: string | undefined): HomeKind | undefined =>
   subtype === "home" || subtype === "rental" ? subtype : undefined;
 
+/** The saved rows as the page holds them now, the one being edited first and from its own read. */
+const savedRows = (
+  selected: AccountOption,
+  accounts: ReadonlyArray<AccountOption>,
+): Array<HomePairAccount> =>
+  [selected, ...accounts.filter((a) => a.id !== selected.id)].filter((a): a is HomePairAccount =>
+    Boolean(a.id),
+  );
+
 /**
  * The combined home form's start (owner, 10 December 2026: "Two rows, one form"). An edit of a
  * Property or Mortgage row opens its pair. An add for a mortgage ("Add an estimate", JO-6) opens
@@ -146,11 +156,10 @@ const homeStartFor = (input: {
   linkMortgageId?: string;
 }): HomeStart => {
   const { editing, selected, accounts, prefill, linkMortgageId } = input;
-  const rows = accounts.filter((a): a is HomePairAccount => Boolean(a.id));
+  const rows = savedRows(selected, accounts);
   if (editing && selected.id) {
     const opened = { ...selected, id: selected.id } as HomePairAccount;
-    const others = rows.filter((a) => a.id !== opened.id);
-    const pair = homePairFor(opened, [opened, ...others]);
+    const pair = homePairFor(opened, rows);
     return { pair, state: homeFormFromPair(pair), openedRow: opened };
   }
   const mortgage = linkMortgageId ? rows.find((a) => a.id === linkMortgageId) : undefined;
@@ -473,8 +482,17 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
       check();
       return;
     }
+    // Refused as changed somewhere else: the page has read the rows again, so this save sends
+    // their versions. Only then, so a retry after a timeout is the same request, and replays.
+    const pair =
+      saveOutcome.error === CONFLICT_MESSAGE
+        ? homePairReloaded(homePair, savedRows(selectedAccount, accounts), home)
+        : homePair;
+    if (pair !== homePair) {
+      setHomeStartState((prev) => ({ ...prev, pair }));
+    }
     const request = homeFormRequest({
-      pair: homePair,
+      pair,
       opened: homeStartState.state,
       current: home,
     });

@@ -866,6 +866,42 @@ describe("AccountForm: a home and its mortgage, one form (owner, 10 December 202
     expect(props.onSaved).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ["after a 412 the next save sends the version read again", 412, true],
+    ["after another failure the next save is the same request", 503, false],
+  ])("%s", async (_name, status, sendsNewer) => {
+    const h = withHome();
+    const id = h.idOf("Home");
+    const NEWER = "2026-11-21T08:30:00.000Z";
+    let version = NOW().toISOString();
+    let tries = 0;
+    const api = fakeApi(
+      routes(h, {
+        "GET /accounts": () => h.accounts.map((a) => ({ ...a, updatedAt: version })),
+        "POST /accounts/home-pair": () => {
+          tries += 1;
+          if (tries === 1) {
+            version = NEWER;
+            fail(status === 412 ? "client" : "server", status);
+          }
+          return { property: { id }, mortgage: null };
+        },
+      }),
+    );
+    const props = await form(api, { kind: "edit", id });
+    await type("home-form-name", "Cottage");
+    await save();
+    await settle();
+    expect(props.onSaved).not.toHaveBeenCalled();
+    await save();
+    expect(posts(api).map((c) => c.body)).toEqual(
+      [NOW().toISOString(), sendsNewer ? NEWER : NOW().toISOString()].map((expectedUpdatedAt) => ({
+        property: { accountId: id, expectedUpdatedAt, fields: { name: "Cottage" } },
+      })),
+    );
+    expect(props.onSaved).toHaveBeenCalledTimes(1);
+  });
+
   it("Delete names both rows and deletes the pair in one call", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     const h = withHome();

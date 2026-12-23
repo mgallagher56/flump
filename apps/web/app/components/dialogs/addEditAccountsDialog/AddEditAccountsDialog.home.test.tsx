@@ -1,12 +1,22 @@
 import { fireEvent, within } from "@testing-library/react";
 import mockUser from "__mocks__/user";
 import { vi } from "vite-plus/test";
+import type { Mock } from "vite-plus/test";
+import { CONFLICT_MESSAGE } from "~/services/conflict";
 import customRender from "~/testUtils/customRender";
 import AddEditAccountsDialogBtn from "./AddEditAccountsDialog";
 
-const mocks = vi.hoisted(() => ({
+interface Mocks {
+  mockUseLoaderData: Mock;
+  mockFetcherSubmit: Mock;
+  /** What the action last answered, the same object between renders as a real fetcher holds it. */
+  fetcher: { data: null | { success: boolean; error?: string } };
+}
+
+const mocks = vi.hoisted((): Mocks => ({
   mockUseLoaderData: vi.fn(),
   mockFetcherSubmit: vi.fn(),
+  fetcher: { data: null },
 }));
 
 vi.mock("react-router", async () => {
@@ -15,7 +25,11 @@ vi.mock("react-router", async () => {
     ...actual,
     useLoaderData: mocks.mockUseLoaderData,
     useRevalidator: () => ({ revalidate: vi.fn() }),
-    useFetcher: () => ({ submit: mocks.mockFetcherSubmit, state: "idle", data: null }),
+    useFetcher: () => ({
+      submit: mocks.mockFetcherSubmit,
+      state: "idle",
+      data: mocks.fetcher.data,
+    }),
   };
 });
 
@@ -70,6 +84,7 @@ const mortgage = {
 
 beforeEach(() => {
   mocks.mockFetcherSubmit.mockReset();
+  mocks.fetcher.data = null;
 });
 
 /** A select's option values, in order. */
@@ -402,5 +417,42 @@ describe("editing a home and its mortgage", () => {
         },
       },
     });
+  });
+});
+
+/** Types a new name and saves; the action answers `error`, and the page reads `reloaded`. */
+const refusedThenSaved = async (error: string, reloaded: Array<unknown>) => {
+  const utils = await openEdit("p1", [home, mortgage]);
+  const name = utils.getByLabelText("Name");
+  await utils.user.clear(name);
+  await utils.user.type(name, "Cottage");
+  await utils.user.click(utils.getByRole("button", { name: "Save" }));
+  mocks.fetcher.data = { success: false, error };
+  mocks.mockUseLoaderData.mockReturnValue({ user: mockUser, accounts: reloaded });
+  utils.rerender(<AddEditAccountsDialogBtn accountId="p1" isEditAccount />);
+  expect(utils.getByRole("alert").textContent).toBe(error);
+  await utils.user.click(utils.getByRole("button", { name: "Save" }));
+  expect(mocks.mockFetcherSubmit).toHaveBeenCalledTimes(2);
+};
+
+describe("saving again after a refused save", () => {
+  const LATER = "2026-12-05T10:00:00.000Z";
+  test("changed somewhere else: the next save sends the version read again, and what was typed", async () => {
+    await refusedThenSaved(CONFLICT_MESSAGE, [
+      { ...home, balance: 315_000, updatedAt: LATER },
+      mortgage,
+    ]);
+    expect(payload().body).toEqual({
+      property: { accountId: "p1", expectedUpdatedAt: LATER, fields: { name: "Cottage" } },
+    });
+  });
+
+  test("any other failure: the same request again, so one that did save is replayed", async () => {
+    await refusedThenSaved("Flump could not be reached.", [
+      { ...home, updatedAt: LATER },
+      mortgage,
+    ]);
+    const [first, second] = mocks.mockFetcherSubmit.mock.calls;
+    expect(second).toEqual(first);
   });
 });
