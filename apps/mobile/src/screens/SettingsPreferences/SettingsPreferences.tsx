@@ -34,6 +34,7 @@ import { FormField } from "../../components/FormField/FormField";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { PhoneTabsSetting } from "../../components/PhoneTabsSetting/PhoneTabsSetting";
 import { QuickActionsSetting } from "../../components/QuickActionsSetting/QuickActionsSetting";
+import { SaveFailure } from "../../components/SaveFailure/SaveFailure";
 import { Screen } from "../../components/Screen/Screen";
 import { SelectField } from "../../components/SelectField/SelectField";
 import { Switch } from "../../components/Switch/Switch";
@@ -250,16 +251,7 @@ function Group({
         </Text>
       ) : null}
       {children}
-      {error ? (
-        <Text
-          textStyle="body.sm"
-          color="danger"
-          accessibilityLiveRegion="polite"
-          testID={`${testID}-error`}
-        >
-          {error}
-        </Text>
-      ) : null}
+      <SaveFailure message={error} testID={`${testID}-error`} />
     </Card>
   );
 }

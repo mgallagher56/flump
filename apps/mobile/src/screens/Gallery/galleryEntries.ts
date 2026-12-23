@@ -325,6 +325,8 @@ import { RulesDrawer } from "../../components/RulesDrawer/RulesDrawer";
 import { rulesDrawerStates } from "../../components/RulesDrawer/RulesDrawer.states";
 import { SavedFiguresFrame } from "../../components/SavedFiguresFrame/SavedFiguresFrame";
 import { savedFiguresFrameStates } from "../../components/SavedFiguresFrame/SavedFiguresFrame.states";
+import { SaveFailure } from "../../components/SaveFailure/SaveFailure";
+import { saveFailureStates } from "../../components/SaveFailure/SaveFailure.states";
 import { SavingsGoals } from "../../components/SavingsGoals/SavingsGoals";
 import { savingsGoalsStates } from "../../components/SavingsGoals/SavingsGoals.states";
 import { SavingsList } from "../../components/SavingsList/SavingsList";
@@ -857,6 +859,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("ReceiptField", ReceiptField, receiptFieldStates),
   entry("ReceiptReader", ReceiptReader, receiptReaderStates),
   entry("VisitCountSetting", VisitCountSetting, visitCountSettingStates),
+  entry("SaveFailure", SaveFailure, saveFailureStates),
   entry("CheckInEmailReminder", CheckInEmailReminder, checkInEmailReminderStates),
   entry("DateReminderRow", DateReminderRow, dateReminderRowStates),
   entry("HouseholdRetirement", HouseholdRetirement, householdRetirementStates),
