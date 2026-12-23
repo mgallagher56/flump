@@ -287,12 +287,9 @@ describe("AddEditAccountsDialog action outcomes", () => {
       // No value typed, so the mortgage is added alone, at the joint share.
       expect(lastSubmit().intent).toBe("saveHome");
       expect(JSON.parse(lastSubmit().payload)).toMatchObject({
-        kind: "create",
+        kind: "savePair",
         body: {
-          name: "Home mortgage",
-          type: "Mortgage",
-          ownership: "joint",
-          sharePercent: 60,
+          mortgage: { fields: { name: "Home mortgage", ownership: "joint", sharePercent: 60 } },
         },
       });
     });

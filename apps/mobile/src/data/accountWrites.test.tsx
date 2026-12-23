@@ -92,7 +92,13 @@ describe("account writes", () => {
       property: { accountId: propertyId, fields: {} },
       otherMortgages: [{ accountId: randomUUID(), fields: { accountSubtype: "btl_mortgage" } }],
     };
-    await expect(postHomePair(api.client, body, "key-4:home")).resolves.toBeUndefined();
+    await expect(postHomePair(api.client, body, "key-4:home")).resolves.toMatchObject({
+      pair: {
+        property: { id: propertyId, type: "Property" },
+        otherMortgages: [{ type: "Mortgage" }],
+      },
+      replayed: false,
+    });
   });
 
   it("refuses a home pair with neither side, before any request", async () => {

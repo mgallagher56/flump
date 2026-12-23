@@ -37,6 +37,7 @@ export * from "./forecast.js";
 export * from "./health-score.js";
 export * from "./home-equity.js";
 export * from "./home-form.js";
+export * from "./home-form-save.js";
 export * from "./home-strip.js";
 export * from "./household-currency.js";
 export * from "./household-income-comparison.js";

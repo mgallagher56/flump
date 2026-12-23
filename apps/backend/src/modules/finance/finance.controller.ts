@@ -29,6 +29,7 @@ import { AuthGuard } from "../../auth/auth.guard";
 import type { AuthenticatedRequest } from "../../auth/authenticated-request";
 import { expectedVersion, setEtag } from "../../contract/etag";
 import { resolvePage, sendPage } from "../../contract/pagination";
+import { featureDisabledException } from "../../features/feature-gate.interceptor";
 import { FeatureStatesService } from "../../features/feature-states.service";
 import { RateLimit } from "../../security/rate-limit.decorator";
 import { toPublicAccount } from "./account-intake.service";
@@ -134,9 +135,22 @@ export class FinanceController {
     return sendPage(res, page);
   }
 
+  /**
+   * The account routes save every kind, so they carry no rollout flag: one that would add a
+   * mortgage asks here, as the route gate cannot see the body.
+   */
+  private async assertMortgageAreaOn(userId: string): Promise<void> {
+    if (!(await this.features.isEnabled("mortgage", userId))) {
+      throw featureDisabledException();
+    }
+  }
+
   @Post("accounts")
   @HttpCode(201)
   async createAccount(@Req() req: AuthenticatedRequest, @Body() body: CreateAccountRequest) {
+    if (body.type === "Mortgage") {
+      await this.assertMortgageAreaOn(req.user.id);
+    }
     return toPublicAccount(await this.financeService.createAccount(req.user.id, body));
   }
 
@@ -156,11 +170,16 @@ export class FinanceController {
 
   /**
    * A home and its mortgage saved together from the combined home form (owner, 10 December 2026:
-   * "Two rows, one form"), in one transaction, each saved side at its version.
+   * "Two rows, one form"), in one transaction, each saved side at its version. A home is saved
+   * whatever the Mortgage area's rollout flag says; a request with a mortgage in it is refused
+   * whole while that area is off for the caller.
    */
   @Post("accounts/home-pair")
   @HttpCode(200)
   async saveHomePair(@Req() req: AuthenticatedRequest, @Body() body: SaveHomePairRequest) {
+    if (body.mortgage !== undefined || body.otherMortgages?.length) {
+      await this.assertMortgageAreaOn(req.user.id);
+    }
     const { property, mortgage, otherMortgages } = await this.financeService.saveHomePair(
       req.user.id,
       body,
@@ -190,6 +209,10 @@ export class FinanceController {
     @Headers("if-match") ifMatch?: string,
     @Res({ passthrough: true }) res?: Response,
   ) {
+    // An account turned into a mortgage is one added; other changes to a saved one stay open.
+    if (body.type === "Mortgage") {
+      await this.assertMortgageAreaOn(req.user.id);
+    }
     // `If-Match` makes the update conditional (412 when stale); the answer carries the new ETag.
     const account = await this.financeService.updateAccount(
       req.user.id,

@@ -5,7 +5,7 @@ import { z } from "zod";
  * docs/api/versioning.md.
  */
 
-/** Optional on create POSTs (see `isIdempotentRoute`): a retry with the same key replays. */
+/** Optional on POSTs that add rows (see `isIdempotentRoute`): a retry with the same key replays. */
 export const IDEMPOTENCY_KEY_HEADER = "Idempotency-Key";
 /** `true` on a response replayed from a stored idempotent result. */
 export const IDEMPOTENT_REPLAYED_HEADER = "Idempotent-Replayed";

@@ -19,6 +19,7 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+import { Account } from "../../src/entities/account.entity";
 import { TaxRecord } from "../../src/entities/tax-record.entity";
 import { FeatureStatesService } from "../../src/features/feature-states.service";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
@@ -172,6 +173,57 @@ describe.skipIf(dbMode === "skip")("authz: rollout flags (real Postgres)", () =>
     expect(rows[0].n).toBe(0);
     // A shared read stays open: other pages build the picture from it.
     expect((await h.call("get", "/budget-entries", h.tokens.b)).status).toBe(200);
+  });
+
+  it("the home form saves a home while the Mortgage area is off, and refuses any mortgage", async () => {
+    const pair = (body: object) => h.call("post", "/accounts/home-pair", h.tokens.b, body);
+    const property = { fields: { name: "Home", balance: 300_000 } };
+    const mortgage = { fields: { name: "Loan", balance: 200_000 } };
+    const saved = await pair({ property, mortgage });
+    expect(saved.status).toBe(200);
+    const home = String(saved.body.property.id);
+    const loan = String(saved.body.mortgage.id);
+    const count = () => h.dataSource.getRepository(Account).countBy({ userId: USER_B });
+
+    await setState("mortgage", "off");
+    const refused = [
+      { mortgage },
+      { property, mortgage },
+      { mortgage: { accountId: loan, fields: { balance: 1 } } },
+      {
+        property: { accountId: home, fields: {} },
+        otherMortgages: [{ accountId: loan, fields: { accountSubtype: "btl_mortgage" } }],
+      },
+    ];
+    for (const body of refused) {
+      const res = await pair(body);
+      expect(res.status).toBe(404);
+      expect(res.body.code).toBe("feature_disabled");
+    }
+    expect(await count()).toBe(2);
+    expect((await pair({ property })).status).toBe(200);
+    expect((await pair({ property: { accountId: home, fields: { balance: 1 } } })).status).toBe(
+      200,
+    );
+    expect(await count()).toBe(3);
+
+    // The one-account routes add no mortgage either.
+    const single = await h.call("post", "/accounts", h.tokens.b, {
+      name: "Loan",
+      type: "Mortgage",
+      balance: 1,
+    });
+    const turned = await h.call("patch", `/accounts/${home}`, h.tokens.b, { type: "Mortgage" });
+    for (const res of [single, turned]) {
+      expect(res.status).toBe(404);
+      expect(res.body.code).toBe("feature_disabled");
+    }
+    expect(await count()).toBe(3);
+
+    // Deleting stays open, as for any account.
+    const body = { propertyId: home, mortgageIds: [loan] };
+    expect((await h.call("post", "/accounts/home-pair/delete", h.tokens.b, body)).status).toBe(200);
+    expect(await count()).toBe(1);
   });
 
   it("an area set to testers lets the admin through and refuses everyone else", async () => {

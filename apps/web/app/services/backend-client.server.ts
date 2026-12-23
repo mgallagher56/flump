@@ -40,6 +40,8 @@ interface BackendFetchBase {
   query?: Record<string, QueryValue>;
   /** `Idempotency-Key` for a POST: generated once per call (and reused by its retries) by default. */
   idempotencyKey?: string | false;
+  /** Called when the answer is a stored one: an earlier request with this key and body landed. */
+  onReplayed?: () => void;
   /** Sent as `If-Match` on a conditional update. */
   ifMatch?: string;
   /** Raw bytes in place of a JSON body (a receipt upload); see `callBackend`. */

@@ -1,10 +1,9 @@
 // @vitest-environment node
-import {
-  CreateAccountResponse,
-  CreateMortgageWithPropertyResponse,
-  DeleteHomePairResponse,
-} from "@flump/api-contract";
+import { DeleteHomePairResponse, SaveHomePairResponse } from "@flump/api-contract";
+import { ACCOUNT_FORM, SAVE_FAILED } from "@flump/copy/accountForms";
+import { newHomeForm } from "@flump/finance-engine";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { BackendError } from "./backend-error";
 import { isHomeIntent, parseHomeRequest, sendHomeIntent } from "./home-pair.server";
 
 const backendFetch = vi.hoisted(() => vi.fn());
@@ -16,6 +15,12 @@ const form = (values: Record<string, string>): FormData => {
     data.set(key, value);
   }
   return data;
+};
+
+const keyUsed = () => {
+  const error = new BackendError("client", "/accounts/home-pair", 422);
+  error.code = "idempotency_key_reused";
+  return error;
 };
 
 beforeEach(() => {
@@ -43,7 +48,7 @@ describe("parseHomeRequest", () => {
     },
   );
 
-  it.each(['{"kind":"create","body":"x"}', '{"kind":"create","body":null}'])(
+  it.each(['{"kind":"savePair","body":"x"}', '{"kind":"savePair","body":null}'])(
     "refuses a body that is not an object: %s",
     (raw) => {
       expect(parseHomeRequest(raw)).toBeNull();
@@ -57,7 +62,7 @@ describe("parseHomeRequest", () => {
       body: {},
     });
     expect(parseHomeRequest('{"kind":"drop","body":{}}')).toBeNull();
-    expect(parseHomeRequest('{"kind":"create"}')).toBeNull();
+    expect(parseHomeRequest('{"kind":"savePair"}')).toBeNull();
     expect(parseHomeRequest("not json")).toBeNull();
     expect(parseHomeRequest(null)).toBeNull();
   });
@@ -78,20 +83,77 @@ describe("sendHomeIntent", () => {
     );
   });
 
-  it("sends a new pair to mortgage-with-property and a lone row to accounts", async () => {
-    const pair = { mortgage: { name: "M" }, property: { balance: 2 } };
-    await sendHomeIntent({
+  const state = { ...newHomeForm(), name: "Flat", value: "240000" };
+  const body = { property: { fields: { name: "Flat", balance: 230_000 } } };
+  const saved = { id: "p1", name: "Flat", type: "Property", updatedAt: "2026-12-23T10:00:00.000Z" };
+  const save = (tries: Array<unknown>) =>
+    sendHomeIntent({
       intent: "saveHome",
       token: "t",
-      formData: form({ payload: JSON.stringify({ kind: "createWithProperty", body: pair }) }),
+      formData: form({
+        requestId: "r1",
+        payload: JSON.stringify({
+          kind: "savePair",
+          body: { property: { fields: { name: "Flat", balance: 240_000 } } },
+        }),
+        current: JSON.stringify(state),
+        tries: JSON.stringify(tries),
+      }),
     });
-    expect(backendFetch.mock.calls.at(-1)?.[0]).toBe("/accounts/mortgage-with-property");
-    await sendHomeIntent({
-      intent: "saveHome",
-      token: "t",
-      formData: form({ payload: JSON.stringify({ kind: "create", body: { name: "H" } }) }),
+  const earlier = {
+    pair: { property: null, mortgage: null },
+    body,
+    state: { ...state, value: "230000" },
+  };
+
+  it("saves the change on what an earlier try had saved", async () => {
+    backendFetch
+      .mockRejectedValueOnce(keyUsed())
+      .mockResolvedValueOnce({ property: saved, mortgage: null })
+      .mockResolvedValueOnce({ property: saved, mortgage: null });
+    expect(await save([earlier])).toBeNull();
+    expect(backendFetch.mock.calls.map((call: Array<unknown>) => call[1])).toMatchObject([
+      { idempotencyKey: "r1:home", body: { property: { fields: { balance: 240_000 } } } },
+      { idempotencyKey: "r1:home", body },
+      {
+        idempotencyKey: "r1:home:then",
+        body: {
+          property: {
+            accountId: "p1",
+            expectedUpdatedAt: saved.updatedAt,
+            fields: { balance: 240_000 },
+          },
+        },
+      },
+    ]);
+  });
+
+  it("answers a failed change as any failed save", async () => {
+    backendFetch
+      .mockRejectedValueOnce(keyUsed())
+      .mockResolvedValueOnce({ property: saved, mortgage: null })
+      .mockRejectedValueOnce(new BackendError("unavailable", "/accounts/home-pair"));
+    expect(await save([earlier])).toEqual({
+      status: 503,
+      notSaved: { success: false, error: SAVE_FAILED.unavailable },
     });
-    expect(backendFetch.mock.calls.at(-1)?.[0]).toBe("/accounts");
+  });
+
+  it("says one saved earlier when the answer is one given before this form opened", async () => {
+    backendFetch.mockImplementationOnce(async (_path: string, sent: { onReplayed: () => void }) => {
+      sent.onReplayed();
+      return { property: saved, mortgage: null };
+    });
+    expect(await save([])).toMatchObject({ status: 200, notSaved: { savedEarlier: true } });
+  });
+
+  it("says one saved earlier when the key was used before this form opened", async () => {
+    backendFetch.mockRejectedValueOnce(keyUsed());
+    expect(await save([])).toEqual({
+      status: 200,
+      notSaved: { success: false, error: ACCOUNT_FORM.homeSavedEarlier, savedEarlier: true },
+    });
+    expect(backendFetch).toHaveBeenCalledTimes(1);
   });
 
   it("sends nothing for an unchanged form, and refuses a missing payload", async () => {
@@ -107,23 +169,21 @@ describe("sendHomeIntent", () => {
     expect(backendFetch).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ["create", "/accounts", CreateAccountResponse],
-    ["createWithProperty", "/accounts/mortgage-with-property", CreateMortgageWithPropertyResponse],
-  ])("sends a %s as the person, once per opening of the form", async (kind, route, schema) => {
-    const body = { name: "Home" };
+  it("sends a save as the person, once per key", async () => {
+    const body = { property: { fields: { name: "Home" } } };
     const result = await sendHomeIntent({
       intent: "saveHome",
       token: "t",
-      formData: form({ requestId: "r2", payload: JSON.stringify({ kind, body }) }),
+      formData: form({ requestId: "r2", payload: JSON.stringify({ kind: "savePair", body }) }),
     });
     expect(result).toBeNull();
-    expect(backendFetch).toHaveBeenCalledExactlyOnceWith(route, {
+    expect(backendFetch).toHaveBeenCalledExactlyOnceWith("/accounts/home-pair", {
       accessToken: "t",
       method: "POST",
-      schema,
+      schema: SaveHomePairResponse,
       body,
       idempotencyKey: "r2:home",
+      onReplayed: expect.any(Function),
     });
   });
 
@@ -134,7 +194,7 @@ describe("sendHomeIntent", () => {
     await sendHomeIntent({
       intent: "saveHome",
       token: "t",
-      formData: form({ ...id, payload: '{"kind":"create","body":{}}' }),
+      formData: form({ ...id, payload: '{"kind":"savePair","body":{}}' }),
     });
     // A key every form shared would replay one person's save for the next.
     expect(backendFetch).toHaveBeenCalledTimes(1);

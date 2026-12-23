@@ -317,6 +317,12 @@ export interface RouteDefinition {
    * 204. The controller's `@HttpCode` must match (test/contract/http-status.spec.ts).
    */
   readonly status?: SuccessStatus;
+  /**
+   * A POST that answers 200 because it saves rows, but adds one when the body names none (the
+   * combined home form). It takes an `Idempotency-Key` as a 201 create does, so a retry after a
+   * lost answer never adds the row twice.
+   */
+  readonly mayCreate?: true;
   /** Request-schema group, for promoting groups to enforcement one at a time later. */
   readonly group: ContractGroup;
   /** Deprecated alias of another route id (kept for old clients). */
@@ -367,10 +373,13 @@ export const IDEMPOTENCY_EXCLUDED_ROUTES = [
   "bankConnections.connect",
 ] as const;
 
-/** Whether a route accepts the `Idempotency-Key` header: every create POST not excluded above. */
+/**
+ * Whether a route accepts the `Idempotency-Key` header: every POST that adds rows, which is each
+ * 201 create not excluded above and each route that says it `mayCreate`.
+ */
 export const isIdempotentRoute = (route: RouteDefinition): boolean =>
   route.method === "POST" &&
-  successStatusOf(route) === 201 &&
+  (successStatusOf(route) === 201 || route.mayCreate === true) &&
   !(IDEMPOTENCY_EXCLUDED_ROUTES as ReadonlyArray<string>).includes(route.id);
 
 /**
@@ -491,14 +500,16 @@ export const routes = {
       group: "accounts",
       response: CreateMortgageWithPropertyResponse,
     }),
+    // No `feature`: a home saves with no mortgage. The handler refuses a mortgage while its area is
+    // off. The delete is a way out, as `DELETE accounts/:id` is.
     saveHomePair: defineRoute({
       id: "accounts.saveHomePair",
       method: "POST",
       path: "accounts/home-pair",
+      mayCreate: true,
       auth: "user",
       ownership: "user",
       body: SaveHomePairRequest,
-      feature: "mortgage",
       group: "accounts",
       response: SaveHomePairResponse,
     }),
@@ -509,7 +520,6 @@ export const routes = {
       auth: "user",
       ownership: "user",
       body: DeleteHomePairRequest,
-      feature: "mortgage",
       group: "accounts",
       response: DeleteHomePairResponse,
     }),

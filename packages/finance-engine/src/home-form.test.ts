@@ -251,14 +251,17 @@ describe("what an add sends", () => {
   it("adds a home owned outright as one Property row", () => {
     const s = { ...newHomeForm(), name: "Flat 2", value: "240000" };
     expect(homeFormRequest({ pair: empty, opened: s, current: s })).toEqual({
-      kind: "create",
+      kind: "savePair",
       body: {
-        name: "Flat 2",
-        type: "Property",
-        accountSubtype: "home",
-        balance: 240_000,
-        ownership: "sole",
-        sharePercent: null,
+        property: {
+          fields: {
+            name: "Flat 2",
+            accountSubtype: "home",
+            balance: 240_000,
+            ownership: "sole",
+            sharePercent: null,
+          },
+        },
       },
     });
   });
@@ -279,23 +282,33 @@ describe("what an add sends", () => {
       fixedRateEndDate: "2028-03-31",
     };
     expect(homeFormRequest({ pair: empty, opened: s, current: s })).toEqual({
-      kind: "createWithProperty",
+      kind: "savePair",
       body: {
         mortgage: {
-          name: "Nationwide",
-          ownership: "sole",
-          sharePercent: null,
-          accountSubtype: "residential_mortgage",
-          // Owed 200,000 is stored as -200,000.
-          balance: -200_000,
-          interestRate: 4.5,
-          monthlyContribution: 1100,
-          // 25 years 6 months = 25 * 12 + 6 = 306 months.
-          termMonths: 306,
-          fixedRateEndDate: "2028-03-31",
-          repaymentType: "repayment",
+          fields: {
+            name: "Nationwide",
+            ownership: "sole",
+            sharePercent: null,
+            accountSubtype: "residential_mortgage",
+            // Owed 200,000 is stored as -200,000.
+            balance: -200_000,
+            interestRate: 4.5,
+            monthlyContribution: 1100,
+            // 25 years 6 months = 25 * 12 + 6 = 306 months.
+            termMonths: 306,
+            fixedRateEndDate: "2028-03-31",
+            repaymentType: "repayment",
+          },
         },
-        property: { name: "Home", balance: 350_000, ownership: "sole" },
+        property: {
+          fields: {
+            name: "Home",
+            accountSubtype: "home",
+            balance: 350_000,
+            ownership: "sole",
+            sharePercent: null,
+          },
+        },
       },
     });
   });
@@ -312,19 +325,20 @@ describe("what an add sends", () => {
       sharePercent: 40,
     };
     const request = homeFormRequest({ pair: empty, opened: s, current: s });
-    expect(request.kind).toBe("createWithProperty");
-    if (request.kind !== "createWithProperty") {
+    expect(request.kind).toBe("savePair");
+    if (request.kind !== "savePair") {
       return;
     }
-    expect(request.body.mortgage).toMatchObject({
+    expect(request.body.mortgage?.fields).toMatchObject({
       accountSubtype: "btl_mortgage",
       ownership: "joint",
       sharePercent: 40,
       balance: -90_000,
     });
     // 180,000.555 rounds to 180,000.56 (2 dp, the contract's rule).
-    expect(request.body.property).toEqual({
+    expect(request.body.property?.fields).toEqual({
       name: "Flat",
+      accountSubtype: "rental",
       balance: 180_000.56,
       ownership: "joint",
       sharePercent: 40,
@@ -334,14 +348,17 @@ describe("what an add sends", () => {
   it("adds the mortgage alone, unlinked, when no value is typed", () => {
     const s = { ...newHomeForm(), hasMortgage: true, owed: "150000" };
     expect(homeFormRequest({ pair: empty, opened: s, current: s })).toEqual({
-      kind: "create",
+      kind: "savePair",
       body: {
-        name: "Mortgage",
-        type: "Mortgage",
-        ownership: "sole",
-        sharePercent: null,
-        accountSubtype: "residential_mortgage",
-        balance: -150_000,
+        mortgage: {
+          fields: {
+            name: "Mortgage",
+            ownership: "sole",
+            sharePercent: null,
+            accountSubtype: "residential_mortgage",
+            balance: -150_000,
+          },
+        },
       },
     });
   });
@@ -546,6 +563,7 @@ const reloaded = (
     current: { ...homeFormFromPair(from), ...typed },
     refused: true,
     refusedBefore: false,
+    unsettled: false,
   });
 const newer = {
   ...home,
@@ -618,6 +636,18 @@ describe("a second save after a row changed somewhere else", () => {
     });
   });
 
+  it("asks to be opened again when a save of the pair chosen before may be what changed them", () => {
+    const alone = { property: home, mortgage: null };
+    const input = {
+      pair: alone,
+      accounts: [newer, mortgage],
+      current: homeFormFromPair(alone),
+      refusedBefore: false,
+    };
+    expect(homePairToSave({ ...input, refused: true, unsettled: true })).toBeNull();
+    expect(homePairToSave({ ...input, refused: false, unsettled: true })).toBe(alone);
+  });
+
   it("keeps the rows after any other failure, but never adds one once a save was refused", () => {
     const alone = { property: home, mortgage: null };
     const next = (refusedBefore: boolean, typed: Partial<HomeFormState>) =>
@@ -627,6 +657,7 @@ describe("a second save after a row changed somewhere else", () => {
         current: { ...homeFormFromPair(alone), ...typed },
         refused: false,
         refusedBefore,
+        unsettled: false,
       });
     expect(next(false, { hasMortgage: true })).toBe(alone);
     expect(next(true, { name: "Cottage" })).toBe(alone);

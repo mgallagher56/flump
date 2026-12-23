@@ -233,6 +233,9 @@ describe.skipIf(dbMode === "skip")("write conventions (real Postgres)", () => {
       })
       .set("Idempotency-Key", "same-click");
 
+  const saveHome = (sent: object) =>
+    h.call("post", "/accounts/home-pair", h.tokens.a, sent).set("Idempotency-Key", "home-1");
+
   describe("Idempotency-Key (M7)", () => {
     const body = { name: "Rainy day", type: "Saving", balance: 250 };
 
@@ -269,6 +272,23 @@ describe.skipIf(dbMode === "skip")("write conventions (real Postgres)", () => {
         message: "This Idempotency-Key was already used with a different request body.",
       });
       expect(await accounts().countBy({ userId: USER_A })).toBe(1);
+    });
+
+    it("the home form's save answers 200 but may add rows, so its key replays too", async () => {
+      const pair = {
+        property: { fields: { name: "Home", balance: 250_000 } },
+        mortgage: { fields: { name: "Mortgage", balance: 200_000 } },
+      };
+      const first = await saveHome(pair);
+      expect(first.status).toBe(200);
+      const again = await saveHome(pair);
+      expect(again.status).toBe(200);
+      expect(again.headers["idempotent-replayed"]).toBe("true");
+      expect(again.body).toEqual(first.body);
+      const changed = await saveHome({ property: pair.property });
+      expect(changed.status).toBe(422);
+      expect(changed.body.code).toBe("idempotency_key_reused");
+      expect(await accounts().countBy({ userId: USER_A })).toBe(2);
     });
 
     it("creates once under concurrent duplicates; the others replay or get 409", async () => {

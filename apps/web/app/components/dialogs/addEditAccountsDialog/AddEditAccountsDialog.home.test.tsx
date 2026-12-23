@@ -1,4 +1,5 @@
 import { ACCOUNT_FORM } from "@flump/copy/accountForms";
+import { newHomeForm } from "@flump/finance-engine";
 import { fireEvent, within } from "@testing-library/react";
 import mockUser from "__mocks__/user";
 import { vi } from "vite-plus/test";
@@ -11,7 +12,9 @@ interface Mocks {
   mockUseLoaderData: Mock;
   mockFetcherSubmit: Mock;
   /** What the action last answered, the same object between renders as a real fetcher holds it. */
-  fetcher: { data: null | { success: boolean; error?: string } };
+  fetcher: {
+    data: null | { success: boolean; error?: string; landed?: object; savedEarlier?: boolean };
+  };
 }
 
 const mocks = vi.hoisted((): Mocks => ({
@@ -39,6 +42,7 @@ interface Submitted {
   intent?: string;
   payload?: string;
   requestId?: string;
+  tries?: string;
   propertyId?: string;
   mortgageIds?: string;
 }
@@ -137,14 +141,17 @@ describe("adding a home or property", () => {
     await user.click(getAllByText("Add account").at(-1));
     expect(submitted().intent).toBe("saveHome");
     expect(payload()).toEqual({
-      kind: "create",
+      kind: "savePair",
       body: {
-        name: "Flat 2",
-        type: "Property",
-        accountSubtype: "home",
-        balance: 240_000,
-        ownership: "sole",
-        sharePercent: null,
+        property: {
+          fields: {
+            name: "Flat 2",
+            accountSubtype: "home",
+            balance: 240_000,
+            ownership: "sole",
+            sharePercent: null,
+          },
+        },
       },
     });
   });
@@ -161,10 +168,12 @@ describe("adding a home or property", () => {
     expect(getByTestId("home-equity-line").textContent).toContain("£100,000");
     await user.click(getAllByText("Add account").at(-1));
     expect(payload()).toMatchObject({
-      kind: "createWithProperty",
+      kind: "savePair",
       body: {
-        mortgage: { name: "Mortgage", accountSubtype: "residential_mortgage", balance: -200_000 },
-        property: { name: "Home", balance: 300_000, ownership: "sole" },
+        mortgage: {
+          fields: { name: "Mortgage", accountSubtype: "residential_mortgage", balance: -200_000 },
+        },
+        property: { fields: { name: "Home", balance: 300_000, ownership: "sole" } },
       },
     });
   });
@@ -184,8 +193,11 @@ describe("adding a home or property", () => {
     });
     await user.click(getAllByText("Add account").at(-1));
     expect(payload()).toMatchObject({
-      kind: "createWithProperty",
-      body: { mortgage: { accountSubtype: "btl_mortgage" } },
+      kind: "savePair",
+      body: {
+        mortgage: { fields: { accountSubtype: "btl_mortgage" } },
+        property: { fields: { accountSubtype: "rental" } },
+      },
     });
   });
 
@@ -200,9 +212,10 @@ describe("adding a home or property", () => {
     fireEvent.change(getByLabelText("Amount owed"), { target: { value: "150000" } });
     await user.click(getAllByText("Add account").at(-1));
     expect(payload()).toMatchObject({
-      kind: "create",
-      body: { name: "Mortgage", type: "Mortgage", balance: -150_000 },
+      kind: "savePair",
+      body: { mortgage: { fields: { name: "Mortgage", balance: -150_000 } } },
     });
+    expect(payload().body).not.toHaveProperty("property");
   });
 
   test("asks for a name before it saves a property", async () => {
@@ -422,6 +435,10 @@ describe("editing a home and its mortgage", () => {
 });
 
 /** Types a new name and saves; the action answers `error`, and the page reads `reloaded`. */
+/** Every submit's fields, oldest first. */
+const sentSaves = (): Array<Submitted> =>
+  mocks.mockFetcherSubmit.mock.calls.map((call: Array<unknown>): Submitted => call[0] ?? {});
+
 const refusedThenSaved = async (error: string, reloaded: Array<unknown>) => {
   const utils = await openEdit("p1", [home, mortgage]);
   const name = utils.getByLabelText("Name");
@@ -483,12 +500,128 @@ describe("saving again after a refused save", () => {
     expect(mocks.mockFetcherSubmit).toHaveBeenCalledTimes(2);
   });
 
+  test("closed before the answer: a home that saved spends its key, so the next is another", async () => {
+    const utils = await openAddHome();
+    await utils.user.type(utils.getByLabelText("Name"), "Flat");
+    await utils.user.click(utils.getAllByText("Add account").at(-1));
+    await utils.user.click(utils.getByRole("button", { name: "Cancel" }));
+    mocks.fetcher.data = { success: true };
+    utils.rerender(<AddEditAccountsDialogBtn />);
+    await utils.user.click(utils.getByText("Add account"));
+    await utils.user.selectOptions(utils.getByLabelText("Account type"), "Property");
+    await utils.user.type(utils.getByLabelText("Name"), "Cottage");
+    await utils.user.click(utils.getAllByText("Add account").at(-1));
+    const [first, second] = sentSaves();
+    expect(second?.requestId).not.toBe(first?.requestId);
+  });
+
+  test("opened again before the answer: the key is kept, so the next save finds out", async () => {
+    const utils = await openAddHome();
+    const add = async (name: string) => {
+      await utils.user.type(utils.getByLabelText("Name"), name);
+      await utils.user.click(utils.getAllByText("Add account").at(-1));
+    };
+    await add("Flat");
+    await utils.user.click(utils.getByRole("button", { name: "Cancel" }));
+    await utils.user.click(utils.getByText("Add account"));
+    await utils.user.selectOptions(utils.getByLabelText("Account type"), "Property");
+    mocks.fetcher.data = { success: true };
+    utils.rerender(<AddEditAccountsDialogBtn />);
+    await add("Flat");
+    const [first, second] = sentSaves();
+    expect(second?.requestId).toBe(first?.requestId);
+    // Told that one landed, so the next home has a key of its own.
+    mocks.fetcher.data = { success: true };
+    utils.rerender(<AddEditAccountsDialogBtn />);
+    await utils.user.click(utils.getByText("Add account"));
+    await utils.user.selectOptions(utils.getByLabelText("Account type"), "Property");
+    await add("Cottage");
+    expect(submitted().requestId).not.toBe(first?.requestId);
+  });
+
+  test("another pair chosen after a lost answer: still sent, as the link may have landed", async () => {
+    const alone = { ...mortgage, linkedAccountId: null };
+    const { getByLabelText, getByRole, rerender, user } = await openEdit("m1", [home, alone]);
+    const link = () => getByLabelText("Which property is this mortgage on");
+    await user.selectOptions(link(), "p1");
+    await user.click(getByRole("button", { name: "Save" }));
+    mocks.fetcher.data = { success: false, error: "Flump could not be reached." };
+    rerender(<AddEditAccountsDialogBtn accountId="m1" isEditAccount />);
+    await user.selectOptions(link(), "");
+    await user.click(getByRole("button", { name: "Save" }));
+    expect(sentSaves()).toHaveLength(2);
+    expect(payload()).toEqual({
+      kind: "savePair",
+      body: { mortgage: { accountId: "m1", expectedUpdatedAt: mortgage.updatedAt, fields: {} } },
+    });
+  });
+
+  test("put back as it opened after a lost answer: still sent, as the change may have landed", async () => {
+    const { getByLabelText, getByRole, rerender, user } = await openEdit("p1", [home, mortgage]);
+    const rename = async (name: string) => {
+      await user.clear(getByLabelText("Name"));
+      await user.type(getByLabelText("Name"), name);
+      await user.click(getByRole("button", { name: "Save" }));
+    };
+    await rename("Cottage");
+    mocks.fetcher.data = { success: false, error: "Flump could not be reached." };
+    rerender(<AddEditAccountsDialogBtn accountId="p1" isEditAccount />);
+    await rename(home.name);
+    expect(sentSaves()).toHaveLength(2);
+    expect(payload()).toEqual({
+      kind: "savePair",
+      body: {
+        property: { accountId: "p1", expectedUpdatedAt: home.updatedAt, fields: {} },
+      },
+    });
+  });
+
+  test("an add keeps its key when the form is closed, until it is known to have landed", async () => {
+    const utils = await openAddHome();
+    const add = async (name: string) => {
+      await utils.user.type(utils.getByLabelText("Name"), name);
+      await utils.user.click(utils.getAllByText("Add account").at(-1));
+    };
+    const reopen = async () => {
+      await utils.user.click(utils.getByRole("button", { name: "Cancel" }));
+      await utils.user.click(utils.getByText("Add account"));
+      await utils.user.selectOptions(utils.getByLabelText("Account type"), "Property");
+    };
+    await add("Flat");
+    mocks.fetcher.data = { success: false, error: "Flump could not be reached." };
+    utils.rerender(<AddEditAccountsDialogBtn />);
+    await reopen();
+    await add("Cottage");
+    const [first, second] = sentSaves();
+    expect(second?.requestId).toBe(first?.requestId);
+    // The backend refused the key: the first one had landed. Nothing more is sent from here.
+    mocks.fetcher.data = {
+      success: false,
+      error: ACCOUNT_FORM.homeSavedEarlier,
+      savedEarlier: true,
+    };
+    utils.rerender(<AddEditAccountsDialogBtn />);
+    expect(utils.getByRole("alert").textContent).toBe(ACCOUNT_FORM.homeSavedEarlier);
+    await utils.user.click(utils.getAllByText("Add account").at(-1));
+    expect(sentSaves()).toHaveLength(2);
+    await reopen();
+    await add("Cottage");
+    expect(sentSaves()).toHaveLength(3);
+    expect(submitted().requestId).not.toBe(first?.requestId);
+  });
+
   test("any other failure: the same request again, so one that did save is replayed", async () => {
     await refusedThenSaved("Flump could not be reached.", [
       { ...home, updatedAt: LATER },
       mortgage,
     ]);
-    const [first, second] = mocks.mockFetcherSubmit.mock.calls;
-    expect(second).toEqual(first);
+    const [first, second] = sentSaves();
+    expect(second?.payload).toBe(first?.payload);
+    expect(second?.requestId).toBe(first?.requestId);
+    // With the earlier try, so one that landed is found even when the form has changed since.
+    expect(JSON.parse(first?.tries ?? "")).toEqual([]);
+    expect(JSON.parse(second?.tries ?? "")).toMatchObject([
+      { body: { property: { fields: { name: "Cottage" } } }, state: { name: "Cottage" } },
+    ]);
   });
 });

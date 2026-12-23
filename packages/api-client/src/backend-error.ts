@@ -37,6 +37,26 @@ export class BackendError extends Error {
   }
 }
 
+/**
+ * Why a save was refused, for a caller that sends one again. `keyUsed`: its Idempotency-Key was
+ * used by a different request, so that one landed and this one wrote nothing. `invalid`: the
+ * contract refused the body, here or at the backend. `changed`: a row changed, or went, since it was
+ * read.
+ */
+export function saveRefusalOf(error: unknown): "keyUsed" | "invalid" | "changed" | undefined {
+  if (!(error instanceof BackendError)) {
+    return error instanceof Error && error.name === "ZodError" ? "invalid" : undefined;
+  }
+  if (error.status === 422 && error.code === "idempotency_key_reused") {
+    return "keyUsed";
+  }
+  if (error.status === 400) {
+    return "invalid";
+  }
+  const gone = error.status === 404 && !isAreaClosed(error);
+  return error.status === 412 || gone ? "changed" : undefined;
+}
+
 /** The error code the backend answers with (404) for a route whose rollout area is closed. */
 export const FEATURE_DISABLED_CODE = "feature_disabled";
 

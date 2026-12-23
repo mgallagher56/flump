@@ -63,6 +63,8 @@ const save = async () => {
 
 const ID = "0f6b1c1e-3c55-4f43-9a52-1f4c9f6f2a11";
 const created = (body: unknown) => ({ id: ID, ...(body as object) });
+/** A home saved through the pair route, answered with the property only. */
+const pairSaved = () => ({ property: { id: ID }, mortgage: null });
 const posts = (api: ReturnType<typeof fakeApi>) => api.calls.filter((c) => c.method !== "GET");
 
 // The first render in a file pays the cold module load (as the S6 screens): taken here.
@@ -70,6 +72,37 @@ beforeAll(async () => {
   await form(fakeApi(routes(household())), { kind: "add" });
   screen.unmount();
 }, 30_000);
+
+/** The pair route as the backend runs it: one save a key, replayed for the same body only. */
+const landsUnheard = () => {
+  const landed = new Map<string | undefined, string>();
+  let heard = false;
+  const api: ReturnType<typeof fakeApi> = fakeApi(
+    routes(household(), {
+      "POST /accounts/home-pair": (body: unknown) => {
+        const key = api.calls.at(-1)?.idempotencyKey;
+        const sent = JSON.stringify(body);
+        if ((landed.get(key) ?? sent) !== sent) {
+          return fail("client", 422, "idempotency_key_reused");
+        }
+        landed.set(key, sent);
+        if (!heard) {
+          heard = true;
+          return fail("unavailable");
+        }
+        return pairSaved();
+      },
+    }),
+  );
+  return api;
+};
+const addHome = async (api: ReturnType<typeof fakeApi>, name: string) => {
+  const props = await form(api, { kind: "add", type: "Property" });
+  await type("home-form-name", name);
+  await type("home-form-value", "250000");
+  await save();
+  return props;
+};
 
 const shown = (id: string) => screen.queryByTestId(id) !== null;
 
@@ -333,7 +366,7 @@ describe("AccountForm: add", () => {
   it("Home or property with a mortgage and a value adds both through the pair route", async () => {
     const api = fakeApi(
       routes(household([{ name: "Current account", type: "Current", balance: 100, nov: 100 }]), {
-        "POST /accounts/mortgage-with-property": () => ({
+        "POST /accounts/home-pair": () => ({
           mortgage: { id: ID },
           property: { id: "9a7b6c5d-1e2f-4a3b-8c9d-0e1f2a3b4c5d" },
         }),
@@ -348,27 +381,26 @@ describe("AccountForm: add", () => {
     await type("home-form-owed", "200000");
     await save();
     const [call] = posts(api);
-    expect(call?.path).toBe("/accounts/mortgage-with-property");
+    expect(call?.path).toBe("/accounts/home-pair");
     expect(call?.body).toMatchObject({
-      mortgage: { name: "Mortgage", balance: -200_000 },
-      property: { name: "Home", balance: 300_000 },
+      mortgage: { fields: { name: "Mortgage", balance: -200_000 } },
+      property: { fields: { name: "Home", balance: 300_000 } },
     });
     expect(call?.idempotencyKey).toMatch(/:home$/);
   });
 
   it("buy to let's add starts on a rental, and saves the pair as let", async () => {
-    const api = fakeApi(routes(household(), { "POST /accounts/mortgage-with-property": created }));
+    const api = fakeApi(routes(household(), { "POST /accounts/home-pair": pairSaved }));
     await form(api, { kind: "add", type: "Mortgage", subtype: "rental" });
     await type("home-form-name", "Flat 2");
     await type("home-form-value", "230000");
     await type("home-form-owed", "120000");
     await save();
     const [call] = posts(api);
-    expect(call?.path).toBe("/accounts/mortgage-with-property");
-    // The pair's kind rides on the mortgage: a let property's is a buy to let mortgage.
+    expect(call?.path).toBe("/accounts/home-pair");
     expect(call?.body).toMatchObject({
-      mortgage: { accountSubtype: "btl_mortgage" },
-      property: { name: "Flat 2" },
+      mortgage: { fields: { accountSubtype: "btl_mortgage" } },
+      property: { fields: { name: "Flat 2", accountSubtype: "rental" } },
     });
   });
 
@@ -402,16 +434,76 @@ describe("AccountForm: add", () => {
   });
 
   it("Home or property with the mortgage switch off adds the property alone", async () => {
-    const api = fakeApi(routes(household(), { "POST /accounts": created }));
+    const api = fakeApi(routes(household(), { "POST /accounts/home-pair": pairSaved }));
     await form(api, { kind: "add" });
     await choose("account-form-type", "Property");
     await type("home-form-name", "Flat");
     await type("home-form-value", "250000");
     await save();
-    const [call] = posts(api);
-    expect(call?.path).toBe("/accounts");
-    expect(call?.body).toMatchObject({ name: "Flat", type: "Property", balance: 250_000 });
     expect(posts(api)).toHaveLength(1);
+    const [call] = posts(api);
+    expect(call?.path).toBe("/accounts/home-pair");
+    expect(call?.body).toMatchObject({ property: { fields: { name: "Flat", balance: 250_000 } } });
+    expect(call?.body).not.toHaveProperty("mortgage");
+  });
+
+  describe("a home whose save landed but whose answer was lost", () => {
+    it("changed and saved again: the change goes to the saved home, never a second one", async () => {
+      const api = landsUnheard();
+      const props = await addHome(api, "Flat");
+      await type("home-form-value", "260000");
+      await save();
+      expect(props.onSaved).toHaveBeenCalledTimes(1);
+      expect(posts(api).at(-1)?.body).toEqual({
+        property: { accountId: ID, fields: { balance: 260_000 } },
+      });
+    });
+
+    it("answered after the form was opened again: the next save uses the same key", async () => {
+      const answers: Array<() => void> = [];
+      const api = fakeApi(
+        routes(household(), {
+          "POST /accounts/home-pair": () =>
+            new Promise((resolve) => {
+              answers.push(() => resolve(pairSaved()));
+            }),
+        }),
+      );
+      const left = await addHome(api, "Flat");
+      await screen.unmount();
+      await form(api, { kind: "add", type: "Property" });
+      answers[0]?.();
+      await settle();
+      // The form that was left does not go back a second time, over this one.
+      expect(left.onSaved).not.toHaveBeenCalled();
+      await type("home-form-name", "Flat");
+      await type("home-form-value", "250000");
+      await save();
+      const [first, second] = posts(api);
+      expect(second?.idempotencyKey).toBe(first?.idempotencyKey);
+      answers[1]?.();
+      await settle();
+    });
+
+    it("opened again and added differently: says one was saved, and adds nothing", async () => {
+      const api = landsUnheard();
+      await addHome(api, "Flat");
+      await screen.unmount();
+      const props = await addHome(api, "Cottage");
+      const keys = () => posts(api).map((c) => c.idempotencyKey);
+      expect(keys()).toEqual([keys()[0], keys()[0]]);
+      expect(screen.getByTestId("account-form-alert")).toHaveTextContent(
+        ACCOUNT_FORM.homeSavedEarlier,
+      );
+      await save();
+      expect(keys()).toHaveLength(2);
+      expect(props.onSaved).not.toHaveBeenCalled();
+      await screen.unmount();
+      // Told, and opened again: this one is another home.
+      await addHome(api, "Cottage");
+      expect(keys()).toHaveLength(3);
+      expect(keys()[2]).not.toBe(keys()[0]);
+    });
   });
 
   it("joint ownership shows with partner mode; the share is sent, and 0 is refused", async () => {
@@ -747,6 +839,42 @@ describe("AccountForm: edit and delete", () => {
     await settle();
     expect(props.onDeleted).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("We cannot find that account.")).toBeNull();
+  });
+
+  it.each([
+    ["account-form-save", "Credit card"],
+    ["account-form-delete", "Credit card"],
+    ["account-form-save", "Home"],
+    ["account-form-delete", "Home"],
+  ])("%s on %s answered after the form was left does not leave again", async (button, name) => {
+    jest.spyOn(Alert, "alert").mockImplementation((_title, _message, buttons) => {
+      buttons?.[1]?.onPress?.();
+    });
+    const h = withHome();
+    const id = h.idOf(name);
+    const answers: Array<() => void> = [];
+    const late = async (answer: unknown) =>
+      await new Promise((resolve) => {
+        answers.push(() => resolve(answer));
+      });
+    const api = fakeApi(
+      routes(h, {
+        [`PATCH /accounts/${id}`]: async () => await late({ id }),
+        [`DELETE /accounts/${id}`]: async () => await late({ success: true }),
+        "POST /accounts/home-pair": async () => await late(pairSaved()),
+        "POST /accounts/home-pair/delete": async () => await late({ success: true }),
+      }),
+    );
+    const props = await form(api, { kind: "edit", id });
+    await type(name === "Home" ? "home-form-name" : "account-form-name", "Renamed");
+    await press(button);
+    await settle();
+    expect(answers).toHaveLength(1);
+    await screen.unmount();
+    answers[0]?.();
+    await settle();
+    expect(props.onSaved).not.toHaveBeenCalled();
+    expect(props.onDeleted).not.toHaveBeenCalled();
   });
 
   it("delete asks first, saying what is removed; Cancel sends nothing", async () => {
