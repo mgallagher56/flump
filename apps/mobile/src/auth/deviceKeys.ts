@@ -22,6 +22,7 @@ import {
   PLUS_CUSTOMER_KEY,
   SECTION_OPEN_KEY,
   THEME_KEY,
+  WIDGET_CHOICES_KEY,
 } from "../device/storageKeys";
 import type { Clearable } from "./reinstall";
 import type { SecureStoreLike } from "./tokenStore";
@@ -43,6 +44,7 @@ export function deviceKeys(store: SecureStoreLike, accessible: number): Clearabl
         DATE_REMINDERS_KEY,
         SECTION_OPEN_KEY,
         PLUS_CUSTOMER_KEY,
+        WIDGET_CHOICES_KEY,
       ]) {
         try {
           await store.deleteItemAsync(key, options);

@@ -18,8 +18,9 @@ import config, {
   WIDGET_GLYPHS,
   WIDGETS_PLUGIN,
 } from "../app.config";
-import { QUICK_ADD_WIDGET_COPY } from "./copy/homeWidgets";
+import { FIGURE_WIDGETS_COPY, QUICK_ADD_WIDGET_COPY } from "./copy/homeWidgets";
 import { HEADING_FONT } from "./theme/textStyle";
+import { FIGURE_WIDGETS } from "./widgets/figureResting";
 import { QUICK_ACTION_ART } from "./widgets/quickAddContent";
 import { QUICK_ADD_WIDGET } from "./widgets/quickAddResting";
 
@@ -281,13 +282,29 @@ describe("app.config home screen widgets (F4)", () => {
     expect(homeWidgetsOn({ EXPO_PUBLIC_HOME_WIDGETS: "on" })).toBe(true);
   });
 
-  it("names the widget as the app draws it and the copy says it", () => {
-    const [quickAdd] = WIDGETS_PLUGIN.widgets;
-    expect(quickAdd.name).toBe(QUICK_ADD_WIDGET);
-    expect(quickAdd.displayName).toBe(QUICK_ADD_WIDGET_COPY.title);
-    expect(quickAdd.description).toBe(QUICK_ADD_WIDGET_COPY.description);
-    for (const platform of [quickAdd.ios, quickAdd.android]) {
-      expect(existsSync(resolve(__dirname, "..", platform.initialLayout))).toBe(true);
+  it("names each widget as the app draws it and the copy says it", () => {
+    expect(
+      WIDGETS_PLUGIN.widgets.map(({ name, displayName, description }) => ({
+        name,
+        displayName,
+        description,
+      })),
+    ).toEqual([
+      {
+        name: QUICK_ADD_WIDGET,
+        displayName: QUICK_ADD_WIDGET_COPY.title,
+        description: QUICK_ADD_WIDGET_COPY.description,
+      },
+      ...(["oneFigure", "workTimer", "savingsGoal", "overview"] as const).map((key) => ({
+        name: FIGURE_WIDGETS[key],
+        displayName: FIGURE_WIDGETS_COPY[key].title,
+        description: FIGURE_WIDGETS_COPY[key].description,
+      })),
+    ]);
+    for (const { ios, android } of WIDGETS_PLUGIN.widgets) {
+      for (const { initialLayout } of [ios, android]) {
+        expect(existsSync(resolve(__dirname, "..", initialLayout))).toBe(true);
+      }
     }
   });
 

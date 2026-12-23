@@ -42,8 +42,15 @@ import type { DateReminders } from "../device/dateReminders";
 import { createExpoNotificationsAdapter } from "../device/localNotifications";
 import type { ExpoNotificationsModule } from "../device/localNotifications";
 import type { AccountDataActions } from "../features/account-data/useAccountData";
-import { createHomeWidgets, isQuickAddModule } from "../widgets/homeWidgets";
+import {
+  createHomeWidgets,
+  isFigureWidgetsModule,
+  isQuickAddModule,
+  showFigureView,
+} from "../widgets/homeWidgets";
 import type { HomeWidgets } from "../widgets/homeWidgets";
+import { createWidgetFigures } from "../widgets/widgetFigures";
+import type { WidgetFigures, WidgetFiguresDeps } from "../widgets/widgetFigures";
 import { createBrowserActivity, createDeviceHousekeeping } from "./deviceHousekeeping";
 import { deviceKeys } from "./deviceKeys";
 import { createAppLock } from "./deviceLock";
@@ -137,18 +144,32 @@ function createDeviceAppLock(screenCapture: ScreenCaptureGuard): AppLock | undef
  * cannot hide it, so until launch no build registers one (the library itself is still linked). The drawing code is required only
  * once the native module is known to be there, and each platform bundles its own alone.
  */
-function createDeviceHomeWidgets(): HomeWidgets | undefined {
+function createDeviceHomeWidgets(
+  figureDeps: Omit<WidgetFiguresDeps, "show">,
+): { homeWidgets: HomeWidgets; widgetFigures: WidgetFigures } | undefined {
   if (
     process.env.EXPO_PUBLIC_HOME_WIDGETS !== "on" ||
     !requireOptionalNativeModule("ExpoWidgets")
   ) {
     return undefined;
   }
-  const quickAdd: unknown =
-    Platform.OS === "ios"
-      ? require("../widgets/quickAddApple")
-      : require("../widgets/quickAddAndroid");
-  return isQuickAddModule(quickAdd) ? createHomeWidgets(quickAdd.quickAddWidget) : undefined;
+  const isIos = Platform.OS === "ios";
+  const quickAdd: unknown = isIos
+    ? require("../widgets/quickAddApple")
+    : require("../widgets/quickAddAndroid");
+  const figures: unknown = isIos
+    ? require("../widgets/figureWidgetsApple")
+    : require("../widgets/figureWidgetsAndroid");
+  if (!isQuickAddModule(quickAdd) || !isFigureWidgetsModule(figures)) {
+    return undefined;
+  }
+  return {
+    homeWidgets: createHomeWidgets(quickAdd.quickAddWidget),
+    widgetFigures: createWidgetFigures({
+      ...figureDeps,
+      show: showFigureView(figures.figureWidgets),
+    }),
+  };
 }
 
 type AppSessionParts = {
@@ -165,6 +186,7 @@ type AppSessionParts = {
   edits: EditsDevice | undefined;
   connectivity: Connectivity | undefined;
   homeWidgets: HomeWidgets | undefined;
+  widgetFigures: WidgetFigures | undefined;
   checkInReminder: CheckInReminder;
   dateReminders: DateReminders;
 };
@@ -277,7 +299,12 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
         },
       }
     : undefined;
-  const homeWidgets = createDeviceHomeWidgets();
+  const widgets = createDeviceHomeWidgets({
+    store: SecureStore,
+    accessible,
+    hideAmounts,
+    appLock,
+  });
   const housekeeping = createDeviceHousekeeping({
     sweepExports: () => sweepExports(files),
     sweepHttpCache: () => sweepHttpCache(createSweepFiles()),
@@ -314,7 +341,8 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
       }
       // Theirs in the same way, and gone at the same moments: a launch with nobody signed in included,
       // which catches a widget left by a wipe cut short or by a restored iPhone backup.
-      await homeWidgets?.clear();
+      await widgets?.homeWidgets.clear();
+      await widgets?.widgetFigures.clear();
     },
   });
   late.session = session;
@@ -352,6 +380,7 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
     connectivity: deviceConnectivity(),
     checkInReminder,
     dateReminders,
-    homeWidgets,
+    homeWidgets: widgets?.homeWidgets,
+    widgetFigures: widgets?.widgetFigures,
   };
 }

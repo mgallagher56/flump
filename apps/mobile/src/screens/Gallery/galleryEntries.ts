@@ -394,6 +394,8 @@ import type { WarningSheetProps } from "../../components/WarningSheet/WarningShe
 import { warningSheetStates } from "../../components/WarningSheet/WarningSheet.states";
 import { WholeNumberInput } from "../../components/WholeNumberInput/WholeNumberInput";
 import { wholeNumberInputStates } from "../../components/WholeNumberInput/WholeNumberInput.states";
+import { WidgetPreview } from "../../components/WidgetPreview/WidgetPreview";
+import { widgetPreviewStates } from "../../components/WidgetPreview/WidgetPreview.states";
 import { WorkLogEntryForm } from "../../components/WorkLogEntryForm/WorkLogEntryForm";
 import { workLogEntryFormStates } from "../../components/WorkLogEntryForm/WorkLogEntryForm.states";
 import { WorkLogList } from "../../components/WorkLogList/WorkLogList";
@@ -850,6 +852,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("ChildBenefit", ChildBenefit, childBenefitStates),
   entry("HoursLog", HoursLog, hoursLogStates),
   entry("WorkTimerCard", WorkTimerCard, workTimerCardStates),
+  entry("WidgetPreview", WidgetPreview, widgetPreviewStates),
   entry("SavingsList", SavingsList, savingsListStates),
   entry("TaxAllowances", TaxAllowances, taxAllowancesStates),
   entry("SavingsGoals", SavingsGoals, savingsGoalsStates),

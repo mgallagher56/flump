@@ -100,6 +100,40 @@ export const BACKUP_RULE_FILES: Readonly<Record<string, string>> = {
 export const homeWidgetsOn = (env: Readonly<Record<string, string | undefined>>) =>
   env.EXPO_PUBLIC_HOME_WIDGETS === "on";
 
+/** Each size on iPhone, and the cells it starts at on Android: 2 by 2, 4 by 2 and 4 by 4. */
+const WIDGET_SIZES = {
+  small: { family: "systemSmall", minWidth: 110, minHeight: 110, columns: 2, rows: 2 },
+  medium: { family: "systemMedium", minWidth: 250, minHeight: 110, columns: 4, rows: 2 },
+  large: { family: "systemLarge", minWidth: 250, minHeight: 250, columns: 4, rows: 4 },
+} as const;
+
+/** A widget that can show figures: the four share one layout file on each platform. */
+function figureWidget(
+  name: string,
+  displayName: string,
+  description: string,
+  size: keyof typeof WIDGET_SIZES,
+) {
+  const { family, minWidth, minHeight, columns, rows } = WIDGET_SIZES[size];
+  return {
+    name,
+    displayName,
+    description,
+    ios: {
+      supportedFamilies: [family],
+      initialLayout: "./src/widgets/figureWidgetsApple.tsx",
+    },
+    android: {
+      minWidth,
+      minHeight,
+      targetCellWidth: columns,
+      targetCellHeight: rows,
+      resizeMode: "both",
+      initialLayout: "./src/widgets/figureWidgetsAndroid.tsx",
+    },
+  } as const;
+}
+
 /**
  * expo-widgets' options. Literals, because Expo reads this file before the workspace packages are
  * built; appConfig.test.ts holds the name and words to src/widgets and src/copy. `initialLayout`
@@ -125,6 +159,25 @@ export const WIDGETS_PLUGIN = {
         initialLayout: "./src/widgets/quickAddAndroid.tsx",
       },
     },
+    figureWidget(
+      "FlumpOneFigure",
+      "One figure",
+      "One figure you choose, such as net worth.",
+      "small",
+    ),
+    figureWidget("FlumpWorkTimer", "Work timer", "Whether your work timer is running.", "small"),
+    figureWidget(
+      "FlumpSavingsGoal",
+      "Savings goal",
+      "How much is saved towards one goal.",
+      "medium",
+    ),
+    figureWidget(
+      "FlumpOverview",
+      "Overview",
+      "Two figures, your next check-in and two buttons.",
+      "large",
+    ),
   ],
 } as const;
 

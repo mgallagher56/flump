@@ -2,15 +2,22 @@ import { MOTION, PHONE, THEME_OPTIONS } from "@flump/copy/settings";
 import { useMemo } from "react";
 import { Card } from "../../components/Card/Card";
 import { HideAmountsSetting } from "../../components/HideAmountsSetting/HideAmountsSetting";
+import { ListRow } from "../../components/ListRow/ListRow";
 import { OptionList } from "../../components/OptionList/OptionList";
 import { Screen } from "../../components/Screen/Screen";
 import { Switch } from "../../components/Switch/Switch";
 import { Text } from "../../components/Text/Text";
+import { WIDGET_SETTINGS_COPY } from "../../copy/homeWidgets";
 import { useHideAmountsChoice } from "../../theme/hideAmounts";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme, useThemeChoice } from "../../theme/ThemeProvider/ThemeProvider";
 import { AppLockRow } from "../AppLockRow/AppLockRow";
 import { createStyles } from "./SettingsPhone.styles";
+
+export interface SettingsPhoneProps {
+  /** Opens the home screen widgets' page (F4). Left out where there are none to set up. */
+  onOpenWidgets?: () => void;
+}
 
 /**
  * Settings, This phone (E12 S9, plan 9.10; CROSS-PLATFORM X9): choices kept on this phone only.
@@ -18,7 +25,7 @@ import { createStyles } from "./SettingsPhone.styles";
  * amounts (E12 S18) masks figures; Motion holds the lasting Reduce motion switch; App lock gates the app. Works
  * offline: nothing here talks to Flump.
  */
-export function SettingsPhone() {
+export function SettingsPhone({ onOpenWidgets }: SettingsPhoneProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { preference, setPreference } = useThemeChoice();
@@ -54,6 +61,15 @@ export function SettingsPhone() {
         />
       </Card>
       <AppLockRow />
+      {onOpenWidgets ? (
+        <Card padding="sm">
+          <ListRow
+            label={WIDGET_SETTINGS_COPY.title}
+            testID="settings-widgets-row"
+            onPress={onOpenWidgets}
+          />
+        </Card>
+      ) : null}
     </Screen>
   );
 }

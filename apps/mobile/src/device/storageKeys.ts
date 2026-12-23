@@ -84,3 +84,11 @@ export const VISIT_COUNTING_OFF_KEY = "flump.visit-counting-off";
  * reinstall wipe.
  */
 export const PLUS_CUSTOMER_KEY = "flump.plus-customer";
+
+/**
+ * What the home screen widgets may show (`widgets/widgetFigures.ts`, F4): a JSON map of whether
+ * figures are on and the picks for each widget, removed when it holds nothing but the defaults. The
+ * one id in it is the picked savings goal's. Never a name or an amount. Cleared with the widgets, on
+ * sign-out, session end, deletion and a launch with nobody signed in, and by the reinstall wipe.
+ */
+export const WIDGET_CHOICES_KEY = "flump.widget-choices";

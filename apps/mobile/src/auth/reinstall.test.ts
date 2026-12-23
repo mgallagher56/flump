@@ -10,6 +10,7 @@ import {
   PLUS_CUSTOMER_KEY,
   SECTION_OPEN_KEY,
   THEME_KEY,
+  WIDGET_CHOICES_KEY,
 } from "../device/storageKeys";
 import { deviceKeys } from "./deviceKeys";
 import { INSTALL_MARKER_KEY, INSTALL_MARKER_VALUE, wipeAfterReinstall } from "./reinstall";
@@ -129,6 +130,7 @@ describe("the device keys after a reinstall (E12 S9)", () => {
       [DATE_REMINDERS_KEY, { keychainAccessible: 7 }],
       [SECTION_OPEN_KEY, { keychainAccessible: 7 }],
       [PLUS_CUSTOMER_KEY, { keychainAccessible: 7 }],
+      [WIDGET_CHOICES_KEY, { keychainAccessible: 7 }],
     ]);
     expect(prefs.values[INSTALL_MARKER_KEY]).toBe(INSTALL_MARKER_VALUE);
   });

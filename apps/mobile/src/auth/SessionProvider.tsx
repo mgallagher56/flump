@@ -11,6 +11,7 @@ import type { Connectivity } from "../device/connectivity";
 import type { DateReminders } from "../device/dateReminders";
 import type { AccountDataActions } from "../features/account-data/useAccountData";
 import type { HomeWidgets } from "../widgets/homeWidgets";
+import type { WidgetFigures } from "../widgets/widgetFigures";
 import type { AppLock } from "./deviceLock";
 import type { HideAmounts } from "./hideAmounts";
 import type { ScreenCaptureGuard } from "./screenCaptureGuard";
@@ -59,6 +60,8 @@ export interface AppSession {
   dateReminders?: DateReminders;
   /** The home screen widgets (F4); absent in a build without them. */
   homeWidgets?: HomeWidgets;
+  /** What those widgets may show of the person's figures, on this phone only. */
+  widgetFigures?: WidgetFigures;
 }
 
 /** Why there is no session: a bad config value, or native modules this app binary lacks. */
@@ -134,6 +137,11 @@ export function useDateReminders(): DateReminders | undefined {
 /** The home screen widgets, or undefined in a build without them. */
 export function useHomeWidgets(): HomeWidgets | undefined {
   return useContext(SessionContext)?.homeWidgets;
+}
+
+/** The figures on those widgets, or undefined in a build without them. */
+export function useWidgetFigures(): WidgetFigures | undefined {
+  return useContext(SessionContext)?.widgetFigures;
 }
 
 /** The session and its state, or null in a misconfigured build. */
