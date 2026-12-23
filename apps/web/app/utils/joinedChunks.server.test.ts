@@ -35,6 +35,8 @@ describe("JoinedChunks", () => {
 
   it("splits a long page and loses nothing to a slow reader", async () => {
     const stream = new JoinedChunks();
+    // Counted as the stream sends them: how a slow reader gets them back differs between Node versions.
+    const push = vi.spyOn(stream, "push");
     const parts = Array.from({ length: 20_000 }, (_, i) => `<i>${i}</i>`);
     const accepted = parts.map((part) => stream.write(part));
     // With nobody reading, it asks the writer to wait rather than hold the page without limit.
@@ -46,8 +48,9 @@ describe("JoinedChunks", () => {
       await nextTurn();
     }
     expect(chunks.join("")).toBe(parts.join(""));
-    expect(chunks.length).toBeGreaterThan(1);
-    expect(chunks.length).toBeLessThan(40);
+    const sent = push.mock.calls.filter(([chunk]) => chunk !== null).length;
+    expect(sent).toBeGreaterThan(1);
+    expect(sent).toBeLessThan(40);
   });
 
   it("sends nothing after it is destroyed", async () => {
