@@ -20,6 +20,7 @@ The full table from section 19 of [`AGENTS.md`](../../AGENTS.md), moved here wor
 | No two open PRs add a migration with the same timestamp | `scripts/check-migration-clash.ts` in the "Migration clash" workflow (required check); `migration-files.spec.ts` for main |
 | Files most PRs edit keep a shape that merges: decisions as files, lists in order, no committed views (8) | `scripts/merge-shapes.test.ts`; no running totals in tests or documents: None |
 | One version per dependency across workspaces (9) | `check:laws`: `check-dependency-versions`, `check-workspace-deps` |
+| No new code comments, bar four kinds (22) | `check:laws`: `check-new-comments` (compared with main, no baseline); whether an allowed comment is useful: None |
 | No dependency newer than 7 days | `bunfig.toml` `minimumReleaseAge`, Renovate `minimumReleaseAge` (owner, 17 Nov: no lockfile-age CI check) |
 | Violet and rose on orb-like elements only (10; STYLE-GUIDE MC1) | `check:laws`: `check-orb-colours` (allow-list in `scripts/lib/orbColours.ts`) |
 | No GSAP or three.js outside `apps/marketing` (10; UX-GUIDELINES AT4) | `check:laws`: `check-motion-imports` (imports and `package.json` declarations; no allow-list) |

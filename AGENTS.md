@@ -28,7 +28,7 @@ Catch what you can locally before CI has to. CI is usually much slower than the 
 
 1. `bun run lint` (`vp check`: zero Oxlint lint and Oxfmt format errors). To fix, `bun run lint:fix` (or `bun scripts/lint-fix.ts <files>`) is the only fix command: it applies the safe fixes the rule table lists, then formats. Never run raw `vp lint --fix` or `vp check --fix`: they apply every rule's fix, and some change behaviour (Vite+ migration, 3 Dec 2026).
 2. `bun run check-types` (zero TypeScript errors across all monorepo packages; add `-- --continue` so one failing package does not hide the rest)
-3. `bun run check:laws` (design tokens, tabular numbers, react icons, the lucide direction glyphs (G16), style literals, number inputs, judgement colours, orb-only colours, the GSAP and three.js import ban, dependency versions, copy, the unsigned tax vector ratchet, the one tax engine guard, the value map, the functionality map, skill sync commits, London dates, typed currency, em dashes in Markdown, fake-tool PATHs in tests, the lint ratchet, raised baselines and duplicate JSON keys)
+3. `bun run check:laws` (design tokens, tabular numbers, react icons, the lucide direction glyphs (G16), style literals, number inputs, judgement colours, orb-only colours, the GSAP and three.js import ban, dependency versions, copy, the unsigned tax vector ratchet, the one tax engine guard, the value map, the functionality map, skill sync commits, London dates, typed currency, em dashes in Markdown, new code comments, fake-tool PATHs in tests, the lint ratchet, raised baselines and duplicate JSON keys)
 4. `bun run knip`
 5. The build of each app the change reaches, with the checks that run as part of that build (for example the marketing page weight check)
 6. The quick tests: the unit tests of each package the change touches and of the packages that consume it (`bunx vitest run <paths>` or `bun run test --filter=<package>`), and `bun run test:scripts` when scripts change
@@ -178,3 +178,14 @@ The repo is kept ready to hold more than one product, so every folder has one of
 - `product`: Flump itself. It may import anything.
 
 Base code never names the product, and never assumes pounds, a UK locale, the London clock or HMRC. Money code never names the product. The labels are in `scripts/lib/layer-map.ts`. `bun scripts/check-layers.ts` (in `check:laws`) holds both rules as ratchets, and says when a new folder needs a label. Move code down a layer when a second product needs it or it is plainly plumbing, not before. How to choose: [`docs/agents/layers.md`](./docs/agents/layers.md).
+
+## 22. NO NEW COMMENTS LAW
+
+A branch may not add comments to TypeScript or JavaScript files (owner, 23 December 2026). `bun scripts/check-new-comments.ts` (in `check:laws`) compares the branch with main and fails when the lines of comments go up. It skips `docs/`, skills, `patches/` and generated files. Moving a comment is not a rise, unless its kind is not allowed in the new place. Four kinds are allowed:
+
+- an instruction a tool reads, such as a lint exception with its reason (section 15 still applies);
+- the law or GOV.UK page behind a tax figure;
+- hand working beside an expected value in a test (section 14);
+- one line of `/** */` on something a shared package in `packages/*/src` exports, for a unit or a format.
+
+Put anything else where it can be checked: a clearer name, a type, a test that fails without the code, an error message, a decision file or the commit message. To clear old comments from the files a change touches, use the `clear-comments` skill, not pstack's `no-comments`, which deletes the allowed kinds. Never delete one of the four kinds to make room.
