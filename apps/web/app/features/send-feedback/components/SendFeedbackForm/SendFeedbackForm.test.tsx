@@ -22,7 +22,7 @@ describe("<SendFeedbackForm />", () => {
       ["problem", "Something is hard to use"],
       ["idea", "An idea"],
     ]);
-    expect(screen.getByText(FEEDBACK.privacyHint).id).toBe(
+    expect(screen.getByText(`${FEEDBACK.privacyHint} ${FEEDBACK.smallPrintWeb}`).id).toBe(
       messageBox().getAttribute("aria-describedby"),
     );
     expect(messageBox().maxLength).toBe(4000);

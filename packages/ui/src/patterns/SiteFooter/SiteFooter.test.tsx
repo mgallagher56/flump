@@ -58,7 +58,7 @@ describe("SiteFooter", () => {
     const { container } = render(
       <SiteFooter
         bottom="© 2026 Example Ltd"
-        bottomFrom="lg"
+        bottomFrom="xl"
         links={[
           { key: "a", label: "Always", href: "/a" },
           { key: "p", label: "Phones", href: "/p", show: "belowMd" },
@@ -73,7 +73,7 @@ describe("SiteFooter", () => {
     expect(within(nav).getAllByRole("link")).toHaveLength(3);
     expect(item("Phones")).toContain("md:d_none");
     expect(item("Wide")).toContain("md:d_list-item");
-    expect(screen.getByText("© 2026 Example Ltd").className).toContain("lg:d_block");
+    expect(screen.getByText("© 2026 Example Ltd").className).toContain("xl:d_block");
     expect(screen.queryByRole("heading")).toBeNull();
     expect(container.querySelectorAll("footer > div")).toHaveLength(1);
   });

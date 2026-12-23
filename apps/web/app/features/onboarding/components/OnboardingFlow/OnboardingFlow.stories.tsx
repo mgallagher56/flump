@@ -63,11 +63,11 @@ export const SkipEverything: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Skip this step" }));
     // Skipping savings lands on the review: there is no bank step.
     await expect(canvas.getByRole("heading", { name: "Review what will be saved" })).toBeVisible();
-    await expect(canvas.getByRole("button", { name: /finish and open dashboard/i })).toBeDisabled();
-    // Skipped steps are never shown as complete; only income was left with Next.
+    await expect(canvas.getByRole("button", { name: /finish and open home/i })).toBeDisabled();
+    // A step left empty is never shown as complete, whether by Next or by Skip.
     const progress = canvas.getByRole("list", { name: "Setup progress" });
-    await expect(within(progress).getAllByText("Complete")).toHaveLength(1);
-    await expect(within(progress).getAllByText("Skipped")).toHaveLength(2);
+    await expect(within(progress).queryAllByText("Complete")).toHaveLength(0);
+    await expect(within(progress).getAllByText("Skipped")).toHaveLength(3);
     await expect(within(progress).queryByText(/bank/i)).toBeNull();
   },
 };

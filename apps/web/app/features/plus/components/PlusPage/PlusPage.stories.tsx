@@ -22,7 +22,7 @@ export const Options: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("heading", { level: 1, name: "Flump Plus" })).toBeDefined();
-    await expect(canvas.queryByRole("button", { name: "Continue to payment" })).toBeNull();
+    await expect(canvas.getByRole("button", { name: "Continue to payment" })).toBeDisabled();
   },
 };
 

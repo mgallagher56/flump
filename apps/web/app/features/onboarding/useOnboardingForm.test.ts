@@ -33,10 +33,18 @@ describe("useOnboardingForm", () => {
 
   it("records whether each step was completed or skipped", () => {
     const { result } = renderHook(() => useOnboardingForm());
+    act(() => result.current.update({ grossSalary: 42_000 }));
     act(() => result.current.next());
     act(() => result.current.skip(2));
     expect(result.current.outcomes).toEqual({ income: "complete", housing: "skipped" });
     expect(result.current.step).toBe(3);
+  });
+
+  it("marks a step left empty as skipped when Next is pressed, never as complete", () => {
+    const { result } = renderHook(() => useOnboardingForm());
+    act(() => result.current.next());
+    act(() => result.current.next());
+    expect(result.current.outcomes).toEqual({ income: "skipped", housing: "skipped" });
   });
 
   it("marks missing fields only after goToMissing, and clears that on any other move", () => {

@@ -1,10 +1,20 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { OutsideUk } from "~/testUtils/outsideUk";
 import type { RolloutFeatures } from "~/utils/rollout";
 import { CHECKOUT_FAILED, PlusPage } from "./PlusPage";
+
+// The global setup renders router links as their children only; here the destination matters.
+vi.mock("react-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("react-router")>()),
+  Link: ({ children, to, ...rest }: { children?: ReactNode; to: string }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
+}));
 
 /** Renders with the rollout flags given, as the app shell provides them. */
 const withFeatures = (features: RolloutFeatures, ui: ReactElement) =>
@@ -26,14 +36,19 @@ const tick = () => {
   }
   return box;
 };
+/** The reason read with the button while it is off. */
+const whyOff = () => {
+  const id = checkout().getAttribute("aria-describedby");
+  return id === null ? undefined : document.getElementById(id)?.textContent;
+};
 
 describe("<PlusPage />", () => {
   it("lists what Plus adds, the free limits and the two prices, with no option chosen", () => {
     withFeatures(["plus"], <PlusPage entitlements={FREE} onCheckout={vi.fn()} />);
     expect(screen.getByRole("heading", { level: 1, name: "Flump Plus" })).toBeDefined();
     const facts = screen.getByTestId("plus-facts").textContent ?? "";
-    expect(facts).toContain("On Flump you can issue 3 a month.");
-    expect(facts).toContain("On Flump you can attach 20 each tax year.");
+    expect(facts).toContain("On the free plan you can issue 3 a month.");
+    expect(facts).toContain("On the free plan you can attach 20 each tax year.");
     // Owner, 16 Dec 2026: banks stay off the Plus page until bank connection opens to buyers
     // (no web or phone screen connects a bank yet; E19 D3-B; claim register row PL2).
     expect(facts).toContain("Connect AI: connect an AI assistant to Flump.");
@@ -47,9 +62,17 @@ describe("<PlusPage />", () => {
     );
     // Monthly and annual only: no lifetime option (owner, 22 December 2026).
     expect(screen.getAllByRole("radio")).toHaveLength(2);
-    // Nothing is offered for payment until an option is chosen.
+    // The next step shows from the start, and stays off until an option is chosen and ticked.
     expect(screen.queryByTestId("plus-key-terms")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Continue to payment" })).toBeNull();
+    expect(checkout().disabled).toBe(true);
+    expect(whyOff()).toBe("Choose how you pay to continue.");
+  });
+
+  it("links back to the plan in Settings, where the page is opened from", () => {
+    withFeatures(["plus"], <PlusPage entitlements={FREE} onCheckout={vi.fn()} />);
+    expect(screen.getByRole("link", { name: "Back to settings" }).getAttribute("href")).toBe(
+      "/app/settings?tab=plan",
+    );
   });
 
   it("leaves tax receipts out outside the UK, where no page takes one, and keeps the rest", () => {
@@ -62,7 +85,7 @@ describe("<PlusPage />", () => {
     const facts = [...screen.getByTestId("plus-facts").children].map((li) => li.textContent);
     expect(facts).toEqual([
       "Connect AI: connect an AI assistant to Flump.",
-      "No monthly limit on issuing invoices. On Flump you can issue 3 a month.",
+      "No monthly limit on issuing invoices. On the free plan you can issue 3 a month.",
     ]);
   });
 
@@ -76,11 +99,13 @@ describe("<PlusPage />", () => {
     expect(tick().required).toBe(true);
     expect(tick().checked).toBe(false);
     expect(checkout().disabled).toBe(true);
+    expect(whyOff()).toBe("Tick the box above to continue.");
     fireEvent.click(checkout());
     expect(onCheckout).not.toHaveBeenCalled();
 
     fireEvent.click(tick());
     expect(checkout().disabled).toBe(false);
+    expect(whyOff()).toBeUndefined();
     fireEvent.click(checkout());
     expect(onCheckout).toHaveBeenCalledTimes(1);
     expect(onCheckout).toHaveBeenCalledWith("annual");
@@ -122,7 +147,7 @@ describe("<PlusPage />", () => {
     const note = screen.getByTestId("plus-already");
     expect(note.textContent).toContain("You already have Flump Plus.");
     expect(screen.getByRole("link", { name: "See it in Settings" }).getAttribute("href")).toBe(
-      "/app/settings?tab=security",
+      "/app/settings?tab=plan",
     );
     expect(screen.queryByRole("alert")).toBeNull();
   });

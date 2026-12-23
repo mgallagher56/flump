@@ -8,16 +8,14 @@ import {
   FEEDBACK_INBOX_ACTION,
   FeedbackReportItem,
   GITHUB_LINK_ERROR,
-  LINKS_SAVE_ERROR,
   PUBLIC_SUMMARY_HINT,
-  STATUS_SAVE_ERROR,
+  SAVE_ERROR,
   TRELLO_LINK_ERROR,
 } from "./FeedbackReportItem";
 
 // Each change has its own fetcher, keyed `feedback-<change>-<id>`: data and state are set per change.
 interface PerChange<T> {
-  status?: T;
-  links?: T;
+  update?: T;
   delete?: T;
 }
 const router = vi.hoisted(() => {
@@ -28,7 +26,7 @@ const router = vi.hoisted(() => {
 
 const changeOf = (key: string): keyof PerChange<unknown> => {
   const change = key.split("-")[1];
-  if (change === "status" || change === "links" || change === "delete") {
+  if (change === "update" || change === "delete") {
     return change;
   }
   throw new Error(`unexpected fetcher key ${key}`);
@@ -79,8 +77,8 @@ describe("<FeedbackReportItem />", () => {
 
   it("shows the kind, date, source, platform, version, sender and the message as typed", () => {
     renderItem();
-    expect(screen.getByText("Bug")).toBeDefined();
-    expect(screen.getByText("11 Dec 2026 · app.budget · Web 1.4.0")).toBeDefined();
+    expect(screen.getByText("Something is not working")).toBeDefined();
+    expect(screen.getByText("11 Dec 2026 · Budget · Web 1.4.0")).toBeDefined();
     expect(screen.getByText("sam@example.com")).toBeDefined();
     expect(screen.getByText(/The budget page does not load/).textContent).toBe(REPORT.message);
   });
@@ -92,12 +90,11 @@ describe("<FeedbackReportItem />", () => {
 
   it("names every control with the note's kind and date, as each row has the same controls", () => {
     renderItem();
-    const note = "Bug note, 11 Dec 2026";
+    const note = "for “Something is not working”, 11 Dec 2026";
     expect(screen.getByRole("combobox", { name: `Status ${note}` })).toBeDefined();
     expect(screen.getByRole("textbox", { name: `GitHub issue link ${note}` })).toBeDefined();
     expect(screen.getByRole("textbox", { name: `Trello card link ${note}` })).toBeDefined();
-    expect(screen.getByRole("button", { name: `Save status ${note}` })).toBeDefined();
-    expect(screen.getByRole("button", { name: `Save links ${note}` })).toBeDefined();
+    expect(screen.getByRole("button", { name: `Save ${note}` })).toBeDefined();
     expect(screen.getByRole("button", { name: `Delete ${note}` })).toBeDefined();
     expect(screen.getByRole("textbox", { name: `Public summary ${note}` })).toBeDefined();
     expect(screen.getByRole("button", { name: `Make GitHub issue ${note}` })).toBeDefined();
@@ -123,49 +120,86 @@ describe("<FeedbackReportItem />", () => {
         />
       </ul>,
     );
-    expect(screen.getByRole("button", { name: "Delete Bug note, 11 Dec 2026" })).toBeDefined();
-    expect(screen.getByRole("button", { name: "Delete Idea note, 10 Dec 2026" })).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: "Delete for “Something is not working”, 11 Dec 2026" }),
+    ).toBeDefined();
+    expect(screen.getByRole("button", { name: "Delete for “An idea”, 10 Dec 2026" })).toBeDefined();
     expect(screen.getAllByRole("combobox", { name: /^Status / })).toHaveLength(2);
   });
 
-  it("sends the status only when Save status is pressed, with the version it read", () => {
-    renderItem();
+  it("sends the status and both links together, only when Save is pressed, with the version it read", () => {
+    renderItem({ ...REPORT, trelloCardUrl: "https://trello.com/c/AbCd1234" });
     const select = screen.getByRole("combobox", { name: /^Status/ });
     // Arrow keys on a closed select fire a change for each option passed: none is sent.
     fireEvent.change(select, { target: { value: "accepted" } });
     fireEvent.change(select, { target: { value: "dismissed" } });
+    fireEvent.change(screen.getByLabelText(/GitHub issue link/), {
+      target: { value: " https://github.com/mgallagher56/flump/issues/12 " },
+    });
+    // An empty field clears its link.
+    fireEvent.change(screen.getByLabelText(/Trello card link/), { target: { value: "" } });
     expect(submit).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: /^Save status/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
     expect(submit).toHaveBeenCalledTimes(1);
     expect(submit).toHaveBeenCalledWith(
-      { intent: "status", id: REPORT.id, version: REPORT.updatedAt, status: "dismissed" },
+      {
+        intent: "update",
+        id: REPORT.id,
+        version: REPORT.updatedAt,
+        status: "dismissed",
+        githubIssueUrl: "https://github.com/mgallagher56/flump/issues/12",
+        trelloCardUrl: "",
+      },
       { method: "POST", action: FEEDBACK_INBOX_ACTION },
     );
   });
 
-  it("does not send the status it already has", () => {
+  it("sends a new link with the status as it was", () => {
     renderItem({ ...REPORT, status: "accepted" });
-    fireEvent.change(screen.getByRole("combobox", { name: /^Status/ }), {
-      target: { value: "accepted" },
+    fireEvent.change(screen.getByLabelText(/Trello card link/), {
+      target: { value: "https://trello.com/c/AbCd1234" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /^Save status/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
+    expect(submit.mock.calls[0]?.[0]).toMatchObject({
+      status: "accepted",
+      githubIssueUrl: "",
+      trelloCardUrl: "https://trello.com/c/AbCd1234",
+    });
+  });
+
+  it("sends nothing when nothing has changed", () => {
+    renderItem({ ...REPORT, status: "accepted", trelloCardUrl: "https://trello.com/c/AbCd1234" });
+    fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
     expect(submit).not.toHaveBeenCalled();
   });
 
-  it("sends nothing while the links are saving, as both send the same version", () => {
-    router.state = { links: "submitting" };
+  it("sends nothing more while a save is on its way", () => {
+    router.state = { update: "submitting" };
     renderItem();
     fireEvent.change(screen.getByRole("combobox", { name: /^Status/ }), {
       target: { value: "accepted" },
     });
-    const save = screen.getByRole<HTMLButtonElement>("button", { name: /^Save status/ });
+    const save = screen.getByRole<HTMLButtonElement>("button", { name: /^Saving/ });
     expect(save.disabled).toBe(true);
     const form = save.form;
     if (!form) {
-      throw new Error("Save status is not in a form");
+      throw new Error("Save is not in a form");
     }
     fireEvent.submit(form);
     expect(submit).not.toHaveBeenCalled();
+  });
+
+  it("says Saved once a save has gone through, until something is changed again", () => {
+    const { unmount } = renderItem();
+    expect(screen.getByRole("status").textContent).toBe("");
+    unmount();
+    router.data = { update: { intent: "update", success: true } };
+    renderItem();
+    expect(screen.getByRole("status").textContent).toBe("Saved");
+    fireEvent.change(screen.getByRole("combobox", { name: /^Status/ }), {
+      target: { value: "accepted" },
+    });
+    expect(screen.getByRole("status").textContent).toBe("");
   });
 
   it("shows the saved status again when the inbox reloads", () => {
@@ -183,7 +217,9 @@ describe("<FeedbackReportItem />", () => {
   it("shows the note as sent beside an empty public summary, labelled for reference", () => {
     renderItem();
     expect(
-      screen.getByRole("region", { name: "Note as sent Bug note, 11 Dec 2026" }),
+      screen.getByRole("region", {
+        name: "Note as sent for “Something is not working”, 11 Dec 2026",
+      }),
     ).toBeDefined();
     expect(screen.getByText("Note as sent")).toBeDefined();
     const summary = screen.getByRole<HTMLTextAreaElement>("textbox", { name: /^Public summary/ });
@@ -247,42 +283,22 @@ describe("<FeedbackReportItem />", () => {
     fireEvent.change(screen.getByLabelText(/Trello card link/), {
       target: { value: "https://trello.com/b/abc" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /^Save links/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
     expect(screen.getByText(GITHUB_LINK_ERROR)).toBeDefined();
     expect(screen.getByText(TRELLO_LINK_ERROR)).toBeDefined();
     expect(submit).not.toHaveBeenCalled();
   });
 
-  it("saves the links with the version it read; an empty field clears its link", () => {
-    renderItem({ ...REPORT, trelloCardUrl: "https://trello.com/c/AbCd1234" });
-    fireEvent.change(screen.getByLabelText(/GitHub issue link/), {
-      target: { value: " https://github.com/mgallagher56/flump/issues/12 " },
-    });
-    fireEvent.change(screen.getByLabelText(/Trello card link/), { target: { value: "" } });
-    fireEvent.click(screen.getByRole("button", { name: /^Save links/ }));
-    expect(submit).toHaveBeenCalledWith(
-      {
-        intent: "links",
-        id: REPORT.id,
-        version: REPORT.updatedAt,
-        githubIssueUrl: "https://github.com/mgallagher56/flump/issues/12",
-        trelloCardUrl: "",
-      },
-      { method: "POST", action: FEEDBACK_INBOX_ACTION },
-    );
-  });
-
   it("shows why a change was refused", () => {
-    router.data = { links: { success: false, error: "We did not save this because it changed." } };
+    router.data = { update: { success: false, error: "We did not save this because it changed." } };
     renderItem();
     expect(screen.getByText("We did not save this because it changed.")).toBeDefined();
   });
 
-  it("says which change did not happen when no reason came back", () => {
-    router.data = { status: { success: false }, links: { success: false } };
+  it("says what was not saved when no reason came back", () => {
+    router.data = { update: { success: false } };
     renderItem();
-    expect(screen.getByText(STATUS_SAVE_ERROR)).toBeDefined();
-    expect(screen.getByText(LINKS_SAVE_ERROR)).toBeDefined();
+    expect(screen.getByText(SAVE_ERROR)).toBeDefined();
     expect(screen.queryByText(DELETE_ERROR)).toBeNull();
   });
 

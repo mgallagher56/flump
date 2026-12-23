@@ -147,7 +147,7 @@
 
 - Route: `/app/feedback` (auth: `admin`, file: `apps/web/app/routes/app.feedback.tsx`)
 - Purpose:
-  - Read notes sent with Send feedback, newest first with a status filter, set each one's status, link a GitHub issue and a Trello card, write a public summary beside the note as sent (not stored), open a prefilled GitHub issue from the kind and that summary only (off until a summary is written; never the sender or their words) and delete a note.
+  - Read notes sent with Send feedback, newest first with a status filter, set each one's status, GitHub issue link and Trello card link with one Save, write a public summary beside the note as sent (not stored), open a prefilled GitHub issue from the kind and that summary only (off until a summary is written; never the sender or their words) and delete a note.
   - Notes are also deleted 12 months after they are sent.
 
 | Section | Component | Facts read | Figures |
@@ -348,6 +348,7 @@
 - Route: `/app/onboarding` (auth: `required`, file: `apps/web/app/routes/app.onboarding.tsx`)
 - Purpose:
   - Enter initial income, housing, savings, pension, and debt details in a four-step guided setup (income, housing, savings and debts, review), starting from a salary carried over from a public calculator when there is one, see which sections will be switched on, or save and exit to continue later.
+  - A step left with nothing entered is marked skipped, by Next as by Skip.
   - Answers for an area not open yet (rollout flags) are not asked or saved, and a step with none left is skipped.
 
 | Section | Component | Facts read | Figures |
@@ -384,7 +385,7 @@
 - Route: `/app/plus` (auth: `required`, file: `apps/web/app/routes/app.plus._index.tsx`)
 - Purpose:
   - What Flump Plus adds (Connect AI, no monthly invoice limit, no yearly receipt limit, the last only in the UK) and the two ways to pay (monthly, annual).
-  - Choosing one shows its signed key terms above the payment button, which stays off until the required tick box is ticked; the button opens Stripe Checkout.
+  - The payment button always shows and stays off until an option is chosen and its required tick box is ticked; choosing one shows its signed key terms above it; the button opens Stripe Checkout.
   - Someone who already has Plus is told so.
   - Its action also opens the Stripe customer portal for the plan section in Settings.
   - Belongs to the rollout flag plus.
@@ -449,12 +450,14 @@
 - Route: `/app/features` (auth: `admin`, file: `apps/web/app/routes/app.features.tsx`)
 - Purpose:
   - Switch each area of Flump off, on for testers or on for everyone (each change sends If-Match and is refused when the area changed elsewhere), and keep the review gate's records per area (step, who checked it, date, link and note).
+  - Each area is a closed row; one is open at a time.
   - The gate is advisory; the page names the steps not recorded before an area moves up.
   - Belongs to no rollout flag.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
 | `header` | `apps/web/app/routes/app.features.tsx` | - | - |
+| `areas` | `apps/web/app/features/rollout-admin/components/FeatureFlagList/FeatureFlagList.tsx` | - | - |
 | `area` | `apps/web/app/features/rollout-admin/components/FeatureFlagCard/FeatureFlagCard.tsx` | - | - |
 | `review-steps` | `apps/web/app/features/rollout-admin/components/ReviewChecklist/ReviewChecklist.tsx` | - | - |
 | `record-step` | `apps/web/app/features/rollout-admin/components/AddReviewForm/AddReviewForm.tsx` | - | - |
@@ -523,23 +526,24 @@
 - Route: `/app/settings` (auth: `required`, file: `apps/web/app/routes/app.settings.tsx`)
 - Purpose:
   - How the app behaves for you, with a link back to Profile.
-  - Across General, Security, Connect AI and Data tabs, choose the phone bar's three middle tabs (Work log offered only to people who work for themselves) and up to four quick actions for the Add button (in the top bar from 768px, the round plus on a phone), switch the optional sections on or off (Cards and loans, Pension and retirement for people in the UK, Self Assessment, Property and mortgage, Landlord and buy to let, Self-employed and business invoicing), net worth choices (property less its mortgage, the student loan, and pensions, which are left out until turned on), monthly check-in day with an "Email me a reminder" switch (GET and PUT /v1/check-in-reminders, shown only while the server can send reminders), reduce motion, sign-in, the plan (Flump or Flump Plus, with Manage subscription for a Stripe plan and an admin-only "Give this account Plus" switch whose state comes from GET /v1/beta/admin/plus and which calls POST /v1/beta/admin/plus, only while the plus rollout flag is on), beta invites and the feedback inbox (admins only), legal change emails (admins only, POST /v1/beta/admin/legal-notices counts on a dry run, then emails one batch about the newest terms or privacy version after a confirm step showing the count), Connect AI tokens (each read only unless the person turns on "Let this connection propose changes for you to review", the write:stage scope) and the summary export, imports, data export, privacy and browser storage choices (with the "Count my visits" switch, which stops Flump's own Umami counting in this browser, and the AI answers switch, which turns in-app AI questions on or off and deletes saved answers when turned off, only while the ask rollout flag, Off by default, is on, and the Receipt reading switch, the opt-in for AI to read a receipt, while the receiptReading rollout flag, Off by default, is on or the person still has it turned on), financial data reset or account deletion, and (only when the backend's household switch is on) a household with one other person (in one currency; a change of country that would split it is refused until the person leaves, and a household in two currencies shows a notice and Leave in place of sharing and the summary).
+  - Across General, Security, Plan (while the plus rollout flag is on), Connect AI and Data tabs, choose the phone bar's three middle tabs (Work log offered only to people who work for themselves) and up to four quick actions for the Add button (in the top bar from 768px, the round plus on a phone), switch the optional sections on or off (Cards and loans, Pension and retirement for people in the UK, Self Assessment, Property and mortgage, Landlord and buy to let, Self-employed and business invoicing), net worth choices (property less its mortgage, the student loan, and pensions, which are left out until turned on), monthly check-in day with an "Email me a reminder" switch (GET and PUT /v1/check-in-reminders, shown only while the server can send reminders), reduce motion, sign-in, the plan (Flump or Flump Plus, with Manage subscription for a Stripe plan and an admin-only "Give this account Plus" switch whose state comes from GET /v1/beta/admin/plus and which calls POST /v1/beta/admin/plus, only while the plus rollout flag is on), beta invites and the feedback inbox (admins only), legal change emails (admins only, POST /v1/beta/admin/legal-notices counts on a dry run, then emails one batch about the newest terms or privacy version after a confirm step showing the count), Connect AI tokens (each read only unless the person turns on "Let this connection propose changes for you to review", the write:stage scope) and the summary export, imports, data export, privacy and browser storage choices (with the "Count my visits" switch, which stops Flump's own Umami counting in this browser, and the AI answers switch, which turns in-app AI questions on or off and deletes saved answers when turned off, only while the ask rollout flag, Off by default, is on, and the Receipt reading switch, the opt-in for AI to read a receipt, while the receiptReading rollout flag, Off by default, is on or the person still has it turned on), financial data reset or account deletion, and (only when the backend's household switch is on) a household with one other person (in one currency; a change of country that would split it is refused until the person leaves, and a household in two currencies shows a notice and Leave in place of sharing and the summary).
   - Outside the UK the Data tab names no tax records and Connect AI names no tax code.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
 | `header` | `apps/web/app/features/settings/components/SettingsPage/SettingsPage.tsx` | - | - |
-| `phone-tabs` | `apps/web/app/features/settings/components/PhoneTabsSetting/PhoneTabsSetting.tsx` | `phone-tabs`, `enabled-pages-and-widgets`, `employment-type` | - |
-| `quick-actions` | `apps/web/app/features/settings/components/QuickActionsSetting/QuickActionsSetting.tsx` | `quick-actions`, `enabled-pages-and-widgets`, `employment-type` | - |
 | `sections-you-use` | `apps/web/app/features/settings/components/SectionsYouUse/SectionsYouUse.tsx` | `enabled-pages-and-widgets` | - |
 | `net-worth-choices` | `apps/web/app/features/settings/components/NetWorthChoices/NetWorthChoices.tsx` | `net-worth-choices` | - |
 | `check-in-day` | `apps/web/app/features/settings/components/CheckInDaySetting/CheckInDaySetting.tsx` | `check-in-day` | - |
 | `check-in-reminder` | `apps/web/app/features/settings/components/CheckInReminderSetting/CheckInReminderSetting.tsx` | `check-in-reminder-consent` | - |
 | `motion-setting` | `apps/web/app/features/settings/components/MotionSetting/MotionSetting.tsx` | - | - |
+| `phone-tabs` | `apps/web/app/features/settings/components/PhoneTabsSetting/PhoneTabsSetting.tsx` | `phone-tabs`, `enabled-pages-and-widgets`, `employment-type` | - |
+| `quick-actions` | `apps/web/app/features/settings/components/QuickActionsSetting/QuickActionsSetting.tsx` | `quick-actions`, `enabled-pages-and-widgets`, `employment-type` | - |
 | `security-sign-in` | `apps/web/app/features/settings/components/SecurityTab/SecurityTab.tsx` | `sign-in-email` | - |
-| `security-plan` | `apps/web/app/features/plus/components/PlanSection/PlanSection.tsx` | `plus-entitlement` | - |
 | `security-invites` | `apps/web/app/features/settings/components/SecurityTab/SecurityTab.tsx` | - | - |
 | `security-legal-notices` | `apps/web/app/features/settings/components/LegalNoticeSection/LegalNoticeSection.tsx` | `legal-notice-sent` | - |
+| `security-feedback-and-rollout` | `apps/web/app/features/settings/components/SecurityTab/SecurityTab.tsx` | - | - |
+| `plan` | `apps/web/app/features/plus/components/PlanSection/PlanSection.tsx` | `plus-entitlement` | - |
 | `ai-data-access` | `apps/web/app/features/ai-connections/components/AiDataAccessCard/AiDataAccessCard.tsx` | - | - |
 | `ai-connections` | `apps/web/app/features/ai-connections/components/McpConnectionCard/McpConnectionCard.tsx` | - | - |
 | `security-imports` | `apps/web/app/features/settings/components/ConnectAiTab/ConnectAiTab.tsx` | - | - |

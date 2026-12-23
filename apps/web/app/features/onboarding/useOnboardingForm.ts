@@ -1,7 +1,6 @@
 import {
   applyHousingStatusChange,
   INITIAL_VALUES,
-  OPTIONAL_STEPS,
   STEP_IDS,
   stepHasEntries,
   stepperStates,
@@ -78,10 +77,9 @@ export function useOnboardingForm(
     setStep(1);
   }, []);
 
-  /** Next on an optional step with nothing entered counts as skipped, as the review then says. */
+  /** Next on a step with nothing entered counts as skipped, never as complete (fix 12.1). */
   const next = useCallback(() => {
-    const id = steps[step - 1];
-    const empty = id !== undefined && OPTIONAL_STEPS.has(id) && !stepHasEntries(id, values);
+    const empty = !stepHasEntries(steps[step - 1], values);
     markAndAdvance(step, empty ? "skipped" : "complete");
   }, [markAndAdvance, step, steps, values]);
   const back = useCallback(() => {

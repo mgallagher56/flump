@@ -366,7 +366,7 @@ export const FLOWS: Array<Flow> = [
       await actor.press(housing.getByRole("button", { name: "Skip this step" }));
       const savings = page.getByRole("region", { name: "Savings and debt" });
       await actor.press(savings.getByRole("button", { name: "Skip this step" }));
-      await actor.press(page.getByRole("button", { name: "Finish and open dashboard" }));
+      await actor.press(page.getByRole("button", { name: "Finish and open Home" }));
       await expect(page).toHaveURL(/\/$/);
       await expect(page.getByRole("heading", { level: 1, name: "Your money" })).toBeVisible();
       // The first dashboard figure: the Budget section's spending. Home no longer shows the

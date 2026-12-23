@@ -1,8 +1,8 @@
 /**
  * Setup's words (E12 S15, plan 9.10i), read by web's onboarding and the phone's setup screens, so
  * an edit here changes both. Words only one app shows say "Web." or "Phone." on their line. The
- * two differ on purpose where web says "in this browser tab" and "dashboard" and the phone says
- * "on this phone" and "Home". Step titles come from the engine (`STEP_LABELS`, `STEPPER_LABELS`).
+ * two differ on purpose where web says "in this browser tab" and the phone says "on this phone".
+ * Step names come from the engine (`STEP_LABELS`).
  */
 import type { HousingStatus } from "@flump/finance-engine/onboarding";
 import { thisDevice } from "./device.js";
@@ -147,10 +147,8 @@ export const SAVINGS = {
   debtPlaceholder: "For example, 2,000",
 } as const;
 
-/** Phone. The Finish label: the phone's dashboard is Home. */
+/** The page Finish opens is Home on both. */
 const FINISH_LABEL = "Finish and open Home";
-/** Web. */
-const WEB_FINISH_LABEL = "Finish and open dashboard";
 
 /** With "on this phone" for "in this browser tab". */
 export const REVIEW = {
@@ -163,16 +161,15 @@ export const REVIEW = {
   missingLine: (missing: string) => `${missing} to finish setting up.`,
   editIncome: "Edit you and income",
   finish: FINISH_LABEL,
-  /** Web. */
-  webFinish: WEB_FINISH_LABEL,
+  /** Beside Finish: the same save, then Budget's list of common items. */
   finishToBudget: "Finish and add common budget items",
   saving: "Saving…",
   savedNotes: {
     partial: `Some of your details are saved. Select "${FINISH_LABEL}" again to save the rest.`,
     /** Web. */
-    webPartial: `Some of your details are saved. Select "${WEB_FINISH_LABEL}" again to save the rest.`,
+    webPartial: `Some of your details are saved. Select "${FINISH_LABEL}" again to save the rest.`,
     /** Web. */
-    webUnconfirmed: `We could not confirm your details were saved. They are still in this browser tab. Select "${WEB_FINISH_LABEL}" again.`,
+    webUnconfirmed: `We could not confirm your details were saved. They are still in this browser tab. Select "${FINISH_LABEL}" again.`,
     get unconfirmed() {
       return `We could not confirm your details were saved. They are still on ${thisDevice()}. Select "${FINISH_LABEL}" again.`;
     },

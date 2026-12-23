@@ -107,4 +107,4 @@ export const storePriceLine = (price: string, plan: StorePlan): string =>
  * up. A note, not an error. Web passes its allowance.
  */
 export const receiptPlusNote = (allowance: number) =>
-  `We saved the record without the receipt. You have attached ${allowance} receipts this tax year, the most on Flump. Flump Plus has no limit.`;
+  `We saved the record without the receipt. You have attached ${allowance} receipts this tax year, the most on the free plan. Flump Plus has no limit.`;

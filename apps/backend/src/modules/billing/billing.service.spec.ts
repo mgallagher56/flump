@@ -207,7 +207,7 @@ describe("BillingService", () => {
     expect(stripe.createPortalSession).toHaveBeenCalledWith({
       customerId: storedCustomer,
       configurationId: "bpc_trimmed",
-      returnUrl: "https://app.flump.uk/app/settings",
+      returnUrl: "https://app.flump.uk/app/settings?tab=plan",
     });
   });
 

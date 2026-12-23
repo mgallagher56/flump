@@ -10,6 +10,7 @@ import type { HouseholdSettingsData } from "~/features/household/household";
 import { ConnectAiTab } from "~/features/settings/components/ConnectAiTab/ConnectAiTab";
 import { DataTab } from "~/features/settings/components/DataTab/DataTab";
 import { GeneralTab } from "~/features/settings/components/GeneralTab/GeneralTab";
+import { PlanTab } from "~/features/settings/components/PlanTab/PlanTab";
 import { SecurityTab } from "~/features/settings/components/SecurityTab/SecurityTab";
 import { parseSettingsTab, settingsTabItems } from "~/features/settings/settings-tabs";
 import type { SettingsTab } from "~/features/settings/settings-tabs";
@@ -33,7 +34,7 @@ export interface SettingsPageProps {
   netWorthChoices?: NetWorthChoicesAvailable | null;
   /** The reminder email switch's state; null when unread (no switch shows). */
   checkInReminders?: CheckInRemindersResponse | null;
-  /** True for a beta admin: the Security tab links to the invites page. */
+  /** True for a beta admin: the Security tab links to the invites, feedback and rollout pages. */
   isBetaAdmin?: boolean;
   /**
    * The household state from the loader (E34 C3). Null or absent when GET /household did not
@@ -46,8 +47,8 @@ export interface SettingsPageProps {
    */
   initialTab?: SettingsTab;
   /**
-   * The Flump Plus entitlement for the Security tab's plan section: null when it could not be
-   * read, absent while the `plus` area is off (no section then).
+   * The Flump Plus entitlement for the Plan tab: null when it could not be read, absent while the
+   * `plus` area is off (no tab then).
    */
   plan?: EntitlementsResponse | null;
   /**
@@ -65,8 +66,8 @@ export interface SettingsPageProps {
 }
 
 /**
- * Settings (E15 T3.10, E16 PR 9, R2-9): how the app behaves for you, in General, Security, Connect
- * AI, Data and (when available) Household tabs, in the standard page width with no hero. Facts
+ * Settings (E15 T3.10, E16 PR 9, R2-9): how the app behaves for you, in General, Security,
+ * Plan (while the `plus` area is on), Connect AI, Data and (when available) Household tabs, in the standard page width with no hero. Facts
  * about you are on the Profile page, linked beside the heading. The email shows once, on the
  * Security tab. Every change saves straight away, so there is nothing unsaved to guard when
  * switching tabs.
@@ -85,7 +86,10 @@ export const SettingsPage: FC<SettingsPageProps> = ({
   plan,
   adminPlusEnabled = null,
 }) => {
-  const householdAvailable = household !== null;
+  const optionalTabs = {
+    householdAvailable: household !== null,
+    planAvailable: plan !== undefined,
+  };
   const { profile } = useUserProfile();
   const effectiveProfile = profile.id ? profile : initialProfile;
   const email = accountEmail || user?.email || effectiveProfile.email;
@@ -101,11 +105,11 @@ export const SettingsPage: FC<SettingsPageProps> = ({
   // No or an unknown `?tab=` (the drawer's plain Settings link) falls back to the loader's
   // choice, which is General then, so the tab on screen matches the row the drawer marks. The
   // loader reads the same `?tab=`, so the server and client markup match.
-  const urlTab = parseSettingsTab(search, { householdAvailable }) ?? initialTab;
+  const urlTab = parseSettingsTab(search, optionalTabs) ?? initialTab;
   const [activeTab, setActiveTab] = useState<SettingsTab>(urlTab);
   // A later change of `?tab=` on the client (the account menu's link to ?tab=connect-ai) switches
   // tab. It is adjusted during render, not in an effect, so there is no extra render pass.
-  const urlKey = `${search}|${String(householdAvailable)}|${initialTab}`;
+  const urlKey = `${search}|${String(optionalTabs.householdAvailable)}|${String(optionalTabs.planAvailable)}|${initialTab}`;
   const [shownFor, setShownFor] = useState(urlKey);
   if (shownFor !== urlKey) {
     setShownFor(urlKey);
@@ -148,10 +152,10 @@ export const SettingsPage: FC<SettingsPageProps> = ({
         <Tabs
           activationMode="manual"
           aria-label="Settings sections"
-          items={[...settingsTabItems(householdAvailable)]}
+          items={[...settingsTabItems(optionalTabs)]}
           value={activeTab}
           onValueChange={(value) => {
-            const tab = optionValue(settingsTabItems(householdAvailable), value);
+            const tab = optionValue(settingsTabItems(optionalTabs), value);
             if (tab) {
               setActiveTab(tab);
             }
@@ -166,13 +170,13 @@ export const SettingsPage: FC<SettingsPageProps> = ({
             />
           </Tabs.Panel>
           <Tabs.Panel value="security">
-            <SecurityTab
-              adminPlusEnabled={adminPlusEnabled}
-              email={email}
-              isBetaAdmin={isBetaAdmin}
-              plan={plan}
-            />
+            <SecurityTab email={email} isBetaAdmin={isBetaAdmin} />
           </Tabs.Panel>
+          {plan === undefined ? null : (
+            <Tabs.Panel value="plan">
+              <PlanTab adminPlusEnabled={isBetaAdmin ? adminPlusEnabled : null} plan={plan} />
+            </Tabs.Panel>
+          )}
           <Tabs.Panel value="connect-ai">
             <ConnectAiTab guideUrl={aiGuideUrl} serverUrl={mcpServerUrl} />
           </Tabs.Panel>

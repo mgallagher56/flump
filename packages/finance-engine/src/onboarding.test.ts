@@ -116,6 +116,10 @@ describe("form helpers, inferModules, draft & seed jobs", () => {
   });
 
   it("tracks step entries, stepper states, and inferred modules", () => {
+    expect(stepHasEntries("income", v({}))).toBe(false);
+    expect(stepHasEntries("income", v({ employmentType: "self-employed" }))).toBe(true);
+    expect(stepHasEntries("income", v({ studentLoanPlan: "PLAN_2" }))).toBe(true);
+    expect(stepHasEntries("housing", v({ employmentType: "self-employed" }))).toBe(false);
     expect(stepHasEntries("housing", v({}))).toBe(false);
     expect(stepHasEntries("housing", v({ monthlyOtherOutgoings: 0 }))).toBe(true);
     expect(stepperStates({ income: "complete" }, 3)).toEqual({

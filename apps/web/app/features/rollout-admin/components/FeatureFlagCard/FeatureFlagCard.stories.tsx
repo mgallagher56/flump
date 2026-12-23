@@ -1,6 +1,6 @@
 import type { AdminFeatureDto } from "@flump/api-contract";
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 import { FeatureFlagCard } from "./FeatureFlagCard";
 
 const FEATURE: AdminFeatureDto = {
@@ -35,7 +35,7 @@ const meta: Meta<typeof FeatureFlagCard> = {
   title: "3. Patterns/Rollout/FeatureFlagCard",
   component: FeatureFlagCard,
   parameters: { layout: "padded" },
-  args: { feature: FEATURE, today: "2026-12-16" },
+  args: { feature: FEATURE, today: "2026-12-16", open: true, onOpenChange: fn() },
 };
 
 export default meta;
@@ -52,6 +52,9 @@ export const Default: Story = {
     ).toBeEnabled();
   },
 };
+
+/** As the list shows it until it is opened. */
+export const Closed: Story = { args: { open: false } };
 
 export const NotSetYet: Story = {
   args: {

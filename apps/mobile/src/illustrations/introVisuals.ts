@@ -29,6 +29,7 @@ const TILES = {
   pension: { name: "landmark", tone: "sky" },
   tax: { name: "file-text", tone: "violet" },
   mortgage: { name: "house", tone: "teal" },
+  landlord: { name: "key-round", tone: "teal" },
 } as const satisfies Record<string, IntroTile>;
 
 /** Each tour area's example picture and stamp. */
@@ -48,7 +49,7 @@ export const SECTION_SWITCH_TILE: Readonly<Record<SettingsSwitchKey, IntroTile>>
   pension: TILES.pension,
   tax: TILES.tax,
   mortgage: TILES.mortgage,
-  landlord: TILES.mortgage,
+  landlord: TILES.landlord,
   invoicing: TILES.takeHomePay,
 };
 

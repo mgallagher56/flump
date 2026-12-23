@@ -1,16 +1,18 @@
 import { STEPPER } from "@flump/copy/onboarding";
 import { getUkTaxYearContext } from "@flump/finance-engine";
-import { TriangleAlert } from "@flump/icons/web";
+import { Briefcase, ClipboardList, House, PiggyBank, TriangleAlert } from "@flump/icons/web";
+import type { IconComponent } from "@flump/icons/web";
 import {
   Card,
   DocumentIllustration,
   Icon,
+  IconTile,
   OrbImage,
   Stepper,
   TaxRatesStatusBanner,
   usePrefersReducedMotion,
 } from "@repo/ui";
-import type { DocumentScene } from "@repo/ui";
+import type { DocumentScene, IconTileDomain } from "@repo/ui";
 import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
@@ -23,7 +25,7 @@ import { valuesFromProfile } from "../../draft";
 import {
   isOnboardingFieldShown,
   onboardingSteps,
-  STEPPER_LABELS,
+  STEP_LABELS,
   withoutClosedAreaAnswers,
   withoutUkAnswers,
 } from "../../types";
@@ -49,18 +51,19 @@ export interface OnboardingFlowProps {
   savedProfile?: Partial<UserProfile> | null;
 }
 
-const STEP_TITLES: Record<StepId, string> = {
-  income: "Start with your income",
-  housing: "Where you live and spend",
-  savings: "Savings and debt, if you like",
-  review: "Your first picture",
-};
-
 const STEP_SCENES: Record<StepId, DocumentScene> = {
   income: "feature-pay",
   housing: "feature-budget",
   savings: "feature-savings-pension",
   review: "onboarding",
+};
+
+/** The step's stamp: what a phone shows in place of the picture, which is as tall as a step. */
+const STEP_TILES: Record<StepId, { icon: IconComponent; domain: IconTileDomain }> = {
+  income: { icon: Briefcase, domain: "pay" },
+  housing: { icon: House, domain: "mortgage" },
+  savings: { icon: PiggyBank, domain: "savings" },
+  review: { icon: ClipboardList, domain: "net-worth" },
 };
 
 export const OnboardingFlow: FC<OnboardingFlowProps> = ({
@@ -80,8 +83,8 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
   }, [features]);
   const isShown = (field: keyof OnboardingValues) => isOnboardingFieldShown(field, isAreaOn);
   const reviewStep = steps.length;
-  // One-word names so no step wraps; phones show only the current step (the Stepper's summary).
-  const stepperSteps = steps.map((id) => ({ id, label: STEPPER_LABELS[id] }));
+  // Phones show only the current step (the Stepper's summary).
+  const stepperSteps = steps.map((id) => ({ id, label: STEP_LABELS[id] }));
   const form = useOnboardingForm(valuesFromProfile(savedProfile), steps);
   const { step } = form;
   const openValues = withoutClosedAreaAnswers(form.values, isAreaOn);
@@ -180,7 +183,10 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
           <span className={classes.artStepCount}>
             Step {step} of {steps.length}
           </span>
-          <span className={classes.artStepTitle}>{STEP_TITLES[stepId]}</span>
+          <span className={classes.artStepTitle}>{STEP_LABELS[stepId]}</span>
+        </span>
+        <span className={classes.artTile}>
+          <IconTile domain={STEP_TILES[stepId].domain} icon={STEP_TILES[stepId].icon} />
         </span>
         <span className={classes.artPicture} data-step-enter={stepEnterAttr} key={step}>
           <DocumentIllustration scene={STEP_SCENES[stepId]} size="lg" />

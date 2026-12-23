@@ -116,7 +116,7 @@ test("a new user sets up, adds an account and a budget entry, and the dashboard 
     takeHome = Number(/£([\d,]+)/.exec(estimate)?.[1]?.replaceAll(",", ""));
     expect(takeHome).toBeGreaterThan(0);
 
-    await page.getByRole("button", { name: "Finish and open dashboard" }).click();
+    await page.getByRole("button", { name: "Finish and open Home" }).click();
     // Exact match: the toast also renders a screen-reader status line ("Success: Details saved").
     await expect(page.getByText("Details saved", { exact: true })).toBeVisible();
   });

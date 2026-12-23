@@ -3,7 +3,7 @@ import { FileText } from "@flump/icons/web";
 import { Card, PageSection, StoragePreference } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import type { FC } from "react";
-import { compactCard, compactSection, sectionCard } from "~/features/settings/settings.styles";
+import { sectionCard } from "~/features/settings/settings.styles";
 import { legalHref, useMarketingOrigin } from "~/utils/legalLinks";
 import { AiAnswersSetting } from "../AiAnswersSetting/AiAnswersSetting";
 import { ReceiptReadingSetting } from "../ReceiptReadingSetting/ReceiptReadingSetting";
@@ -16,16 +16,10 @@ import { choicesCard, legalLink, legalList } from "./PrivacyChoicesSection.style
  * 0.11), and links to the four legal pages on the marketing site
  * at every width, since the one-line footer has room for two of them from 1024px only.
  */
-export interface PrivacyChoicesSectionProps {
-  /** The Settings Data tab's compact look: no header rule, no tile, a smaller card. */
-  compact?: boolean;
-}
-
-export const PrivacyChoicesSection: FC<PrivacyChoicesSectionProps> = ({ compact = false }) => {
+export const PrivacyChoicesSection: FC = () => {
   const marketingOrigin = useMarketingOrigin();
   return (
     <PageSection
-      className={compact ? compactSection() : undefined}
       description="What Flump keeps in this browser, and the pages that explain how your data is used."
       headingId="privacy-choices-heading"
       icon={FileText}
@@ -33,7 +27,7 @@ export const PrivacyChoicesSection: FC<PrivacyChoicesSectionProps> = ({ compact 
       title="Privacy and browser storage"
       tone="neutral"
     >
-      <Card grain="standard" className={cx(sectionCard(), choicesCard(), compact && compactCard())}>
+      <Card grain="standard" className={cx(sectionCard(), choicesCard())}>
         <StoragePreference id="app-storage-preference" />
         <VisitCountSetting />
         <AiAnswersSetting />

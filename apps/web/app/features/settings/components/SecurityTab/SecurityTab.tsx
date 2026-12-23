@@ -1,14 +1,10 @@
-import type { EntitlementsResponse } from "@flump/api-contract";
 import { SECURITY } from "@flump/copy/settings";
-import { KeyRound, Mail, UserPlus } from "@flump/icons/web";
+import { KeyRound, ListChecks, Mail, UserPlus } from "@flump/icons/web";
 import { Button, Card, Icon, PageSection, useOptionalToast } from "@repo/ui";
+import { cx } from "@repo/ui/styled-system/css";
 import { useState } from "react";
 import type { FC } from "react";
 import { Link, useFetcher } from "react-router";
-import { ADMIN_PLUS_INTENT } from "~/features/plus/adminPlus";
-import type { AdminPlusActionData } from "~/features/plus/adminPlus";
-import { PlanSection } from "~/features/plus/components/PlanSection/PlanSection";
-import { useBillingSession } from "~/features/plus/useBillingSession";
 import { LegalNoticeSection } from "~/features/settings/components/LegalNoticeSection/LegalNoticeSection";
 import { LEGAL_NOTICES_INTENT } from "~/features/settings/legalNotices";
 import type { LegalNoticesActionData } from "~/features/settings/legalNotices";
@@ -25,35 +21,21 @@ import {
   accountIdentity,
   accountLabel,
   accountRow,
+  buttonRow,
 } from "./SecurityTab.styles";
 
 export interface SecurityTabProps {
   /** The sign-in email shown to the person. */
   email?: string | null;
-  /** True for a beta admin: a section links to the invites, feedback and rollout pages. */
+  /** True for a beta admin: sections link to the invites, feedback and rollout pages. */
   isBetaAdmin?: boolean;
-  /**
-   * The Flump Plus entitlement for the plan section: null when it could not be read, absent while
-   * the `plus` area is off (no section then).
-   */
-  plan?: EntitlementsResponse | null;
-  /**
-   * For a beta admin, whether their own manual Plus grant exists (GET /beta/admin/plus): the
-   * switch's state. Null or absent: no switch.
-   */
-  adminPlusEnabled?: boolean | null;
 }
 
 /**
- * How you sign in (password reset by email), your plan (Flump or Flump Plus, while the `plus` area
- * is on) and, for a beta admin, the invites page and the legal change emails.
+ * How you sign in (password reset by email) and, for a beta admin, three sections nobody else sees:
+ * invites, the feedback inbox and rollout, and the legal change emails.
  */
-export const SecurityTab: FC<SecurityTabProps> = ({
-  email,
-  isBetaAdmin = false,
-  plan,
-  adminPlusEnabled = null,
-}) => {
+export const SecurityTab: FC<SecurityTabProps> = ({ email, isBetaAdmin = false }) => {
   const { sendPasswordResetEmail } = useUserProfile();
   // A toast as well as the status line; a no-op when rendered without a ToastProvider.
   const toast = useOptionalToast()?.toast;
@@ -144,22 +126,33 @@ export const SecurityTab: FC<SecurityTabProps> = ({
         </Card>
       </PageSection>
 
-      {plan === undefined ? null : (
-        <PlanSettings adminPlusEnabled={isBetaAdmin ? adminPlusEnabled : null} plan={plan} />
-      )}
-
       {isBetaAdmin ? (
         <PageSection
-          description="Create invite links, choose who can use Flump during the private test, read feedback and switch areas on in stages."
+          description="Create invite links and choose who can use Flump during the private test."
           icon={UserPlus}
           id="settings-invites"
           title="Invites"
           tone="neutral"
         >
           <Card grain="standard" className={sectionCard()}>
-            <Button asChild variant="outline">
-              <Link to="/app/invites">Manage invites</Link>
-            </Button>
+            <div>
+              <Button asChild variant="outline">
+                <Link to="/app/invites">Manage invites</Link>
+              </Button>
+            </div>
+          </Card>
+        </PageSection>
+      ) : null}
+
+      {isBetaAdmin ? (
+        <PageSection
+          description="Only you see this. Read the feedback people send, and switch areas on in stages."
+          icon={ListChecks}
+          id="settings-feedback-rollout"
+          title="Feedback and rollout"
+          tone="neutral"
+        >
+          <Card grain="standard" className={cx(sectionCard(), buttonRow())}>
             <Button asChild variant="outline">
               <Link to="/app/feedback">Open feedback inbox</Link>
             </Button>
@@ -192,44 +185,6 @@ const LegalNoticeSettings: FC = () => {
       result={answer && "result" in answer ? answer.result : null}
       onCheck={(document) => submit(document, true)}
       onSend={(document) => submit(document, false)}
-    />
-  );
-};
-
-/** The plan section, wired to the billing action that opens Stripe's customer portal. */
-const PlanSettings: FC<{ plan: EntitlementsResponse | null; adminPlusEnabled: boolean | null }> = ({
-  plan,
-  adminPlusEnabled,
-}) => {
-  const billing = useBillingSession();
-  const adminPlusFetcher = useFetcher<AdminPlusActionData>();
-  const pendingEnabled = adminPlusFetcher.formData?.get("enabled");
-  const adminChecked =
-    typeof pendingEnabled === "string" ? pendingEnabled === "true" : adminPlusEnabled === true;
-  return (
-    <PlanSection
-      adminPlus={
-        adminPlusEnabled !== null
-          ? {
-              checked: adminChecked,
-              pending: adminPlusFetcher.state !== "idle",
-              failed:
-                adminPlusFetcher.state === "idle" &&
-                adminPlusFetcher.data !== undefined &&
-                !adminPlusFetcher.data.ok,
-              onToggle: (enabled) => {
-                void adminPlusFetcher.submit(
-                  { intent: ADMIN_PLUS_INTENT, enabled: String(enabled) },
-                  { method: "post" },
-                );
-              },
-            }
-          : undefined
-      }
-      entitlements={plan}
-      manageOutcome={billing.outcome}
-      managing={billing.pending}
-      onManage={() => billing.start("portal")}
     />
   );
 };

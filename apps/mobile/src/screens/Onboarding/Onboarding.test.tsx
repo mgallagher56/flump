@@ -99,7 +99,7 @@ describe("Onboarding", () => {
     expect(
       screen.getByText("Add what you know. You can change your details later."),
     ).toBeOnTheScreen();
-    expect(screen.getByLabelText("Setup progress. Step 1 of 4: Income")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Setup progress. Step 1 of 4: You and income")).toBeOnTheScreen();
     expect(screen.getByRole("header", { name: "You and income" })).toBeOnTheScreen();
     expect(screen.getByText("Not set")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
@@ -114,7 +114,9 @@ describe("Onboarding", () => {
     expect(screen.getByLabelText("Yearly salary before tax").props.value).toBe("45,000");
     await press("England", "radio");
     await press("Next");
-    expect(screen.getByLabelText("Setup progress. Step 2 of 4: Housing")).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText("Setup progress. Step 2 of 4: Housing and spending"),
+    ).toBeOnTheScreen();
     await press("Renting", "radio");
     await type("Monthly rent", "1100");
     await type("Other monthly spending (bills, food, travel, subscriptions)", "400");
@@ -176,7 +178,7 @@ describe("Onboarding", () => {
   it("early access (Pay and Budget): no savings step, the home waits for Mortgage, no accounts made", async () => {
     const api = backend(states.fresh, { "GET /features": () => ({ features: ["pay", "budget"] }) });
     const { p } = await open(api);
-    expect(screen.getByLabelText("Setup progress. Step 1 of 3: Income")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Setup progress. Step 1 of 3: You and income")).toBeOnTheScreen();
     await press("£45,000", "radio");
     await press("England", "radio");
     await press("Next");
@@ -197,7 +199,7 @@ describe("Onboarding", () => {
   it("with Budget not open: no housing step, no budget wizard, and no budget entries saved", async () => {
     const api = backend(states.fresh, { "GET /features": () => ({ features: ["pay"] }) });
     const { p } = await open(api);
-    expect(screen.getByLabelText("Setup progress. Step 1 of 2: Income")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Setup progress. Step 1 of 2: You and income")).toBeOnTheScreen();
     await press("£45,000", "radio");
     await press("England", "radio");
     await press("Next");
@@ -270,7 +272,9 @@ describe("Onboarding", () => {
       expect.stringMatching(/^Step /),
     );
     await press("Next");
-    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith("Step 2 of 4: Housing");
+    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith(
+      "Step 2 of 4: Housing and spending",
+    );
   });
 
   it("what is missing to finish is a polite live region, and read out on iOS", async () => {
@@ -411,7 +415,9 @@ describe("Onboarding", () => {
         }),
       ]);
       expect(screen.queryByTestId("intro-tour")).toBeNull();
-      expect(screen.getByLabelText("Setup progress. Step 1 of 4: Income")).toBeOnTheScreen();
+      expect(
+        screen.getByLabelText("Setup progress. Step 1 of 4: You and income"),
+      ).toBeOnTheScreen();
     });
 
     it("Start setting up saves the chosen switches with the tour in one save, and Finish keeps them", async () => {

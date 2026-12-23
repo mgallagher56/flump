@@ -86,48 +86,50 @@ describe("/app/feedback (the owner's feedback inbox)", () => {
     expect(lastCall(fetchMock).url).toMatch(/\/beta\/admin\/feedback$/);
   });
 
-  it("sets the status with the version it read as If-Match", async () => {
+  it("saves the status and links together with the version it read as If-Match", async () => {
     const fetchMock = vi.fn<typeof fetch>(async () => json(200, REPORT));
     globalThis.fetch = fetchMock;
-    const result = await post({ intent: "status", id: ID, version: VERSION, status: "accepted" });
-    expect(result.data).toEqual({ intent: "status", success: true });
+    const result = await post({
+      intent: "update",
+      id: ID,
+      version: VERSION,
+      status: "accepted",
+      githubIssueUrl: " https://github.com/mgallagher56/flump/issues/12 ",
+      trelloCardUrl: "",
+    });
+    expect(result.data).toEqual({ intent: "update", success: true });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     const call = lastCall(fetchMock);
     expect(call.url).toMatch(new RegExp(`/beta/admin/feedback/${ID}$`));
     expect(call.init.method).toBe("PATCH");
     expect(call.headers.get("if-match")).toBe(`"${VERSION}"`);
-    expect(JSON.parse(String(call.init.body))).toEqual({ status: "accepted" });
-  });
-
-  it("saves the links, an empty field removing its link", async () => {
-    const fetchMock = vi.fn<typeof fetch>(async () => json(200, REPORT));
-    globalThis.fetch = fetchMock;
-    await post({
-      intent: "links",
-      id: ID,
-      version: VERSION,
-      githubIssueUrl: " https://github.com/mgallagher56/flump/issues/12 ",
-      trelloCardUrl: "",
-    });
-    expect(JSON.parse(String(lastCall(fetchMock).init.body))).toEqual({
+    // An empty field removes its link.
+    expect(JSON.parse(String(call.init.body))).toEqual({
+      status: "accepted",
       githubIssueUrl: "https://github.com/mgallagher56/flump/issues/12",
       trelloCardUrl: null,
     });
   });
 
-  it("refuses a link that is not a GitHub issue without calling the API", async () => {
+  it.each([
+    ["a link that is not a GitHub issue", "accepted", "https://example.com/issues/12"],
+    ["a status it does not know", "closed", ""],
+  ])("refuses %s without calling the API", async (_what, status, githubIssueUrl) => {
     const fetchMock = vi.fn<typeof fetch>();
     globalThis.fetch = fetchMock;
     const result = await post({
-      intent: "links",
+      intent: "update",
       id: ID,
       version: VERSION,
-      githubIssueUrl: "https://example.com/issues/12",
+      status,
+      githubIssueUrl,
       trelloCardUrl: "",
     });
     expect(result.init?.status).toBe(400);
     expect(result.data).toEqual({
       success: false,
-      error: "We could not save the links. Nothing has changed. Check them and try again.",
+      error:
+        "We could not save the status and links. Nothing has changed. Check them and try again.",
     });
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -138,18 +140,6 @@ describe("/app/feedback (the owner's feedback inbox)", () => {
     const result = await post({ intent: "delete", id: "../invites" });
     expect(result.init?.status).toBe(400);
     expect(result.data).toEqual({ success: false, error: UNKNOWN_CHANGE_ERROR });
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("refuses a status it does not know, saying what did not happen", async () => {
-    const fetchMock = vi.fn<typeof fetch>();
-    globalThis.fetch = fetchMock;
-    const result = await post({ intent: "status", id: ID, version: VERSION, status: "closed" });
-    expect(result.init?.status).toBe(400);
-    expect(result.data).toEqual({
-      success: false,
-      error: "We could not save the status. Nothing has changed. Try again.",
-    });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -164,7 +154,7 @@ describe("/app/feedback (the owner's feedback inbox)", () => {
 
   it("says so when the note changed somewhere else (412)", async () => {
     globalThis.fetch = vi.fn(async () => json(412, { statusCode: 412 })) as typeof fetch;
-    const result = await post({ intent: "status", id: ID, version: VERSION, status: "dismissed" });
+    const result = await post({ intent: "update", id: ID, version: VERSION, status: "dismissed" });
     expect(result.init?.status).toBe(412);
     expect(result.data).toMatchObject({ success: false, conflict: true });
   });

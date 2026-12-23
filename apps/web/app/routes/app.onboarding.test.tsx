@@ -59,7 +59,7 @@ const goToReview = () => {
   next();
 };
 const finishButton = () =>
-  screen.getByRole("button", { name: /finish and open dashboard/i }) as HTMLButtonElement;
+  screen.getByRole("button", { name: /finish and open home/i }) as HTMLButtonElement;
 const clickFinish = () => fireEvent.click(finishButton());
 
 // Lists (GET) answer with an empty array; creates (POST) answer with a contract-valid record.

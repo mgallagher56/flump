@@ -23,7 +23,9 @@ export const FEEDBACK = {
   sending: "Sending…",
   cancel: "Cancel",
   close: "Close",
-  sent: "Feedback sent. Thank you for taking the time.",
+  /** The title once a note is sent. */
+  sentTitle: "Feedback sent",
+  sent: "Thank you for taking the time. We read every note. We may email you if we need to know more, but we cannot reply to them all.",
   failed: "We could not send your feedback. Your message is still here. Try again.",
   /** What was sent does not fit the contract. */
   invalid: "Write a message of up to 4,000 characters and choose what it is about.",
@@ -38,9 +40,16 @@ export const FEEDBACK = {
   offlineNote: "You are offline. What you type stays here, so you can send it once you reconnect.",
 } as const;
 
+/** The kind by its key, in the sender's own words: the owner's inbox. */
+export const FEEDBACK_KIND_NAME: Readonly<Record<FeedbackKind, string>> = {
+  bug: "Something is not working",
+  problem: "Something is hard to use",
+  idea: "An idea",
+};
+
 /** What a note can be about, in order. */
 export const FEEDBACK_KIND_OPTIONS: ReadonlyArray<{ value: FeedbackKind; label: string }> = [
-  { value: "bug", label: "Something is not working" },
-  { value: "problem", label: "Something is hard to use" },
-  { value: "idea", label: "An idea" },
+  { value: "bug", label: FEEDBACK_KIND_NAME.bug },
+  { value: "problem", label: FEEDBACK_KIND_NAME.problem },
+  { value: "idea", label: FEEDBACK_KIND_NAME.idea },
 ];

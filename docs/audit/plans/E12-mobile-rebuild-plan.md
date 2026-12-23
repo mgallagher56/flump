@@ -1538,7 +1538,7 @@ Specified 6 December 2026 from web's onboarding (`apps/web/app/routes/app.onboar
 **Engine moves first (S5 method).** Characterisation tests (`onboarding.characterisation.test.ts` and `budgetWizard.characterisation.test.ts`) pin web's results before and after with no expected value edited; web's copies become thin re-exports or call the engine; Stryker / hand-worked tests cover the moved code.
 
 - New `packages/finance-engine/src/onboarding.ts` and `packages/finance-engine/src/setup-checklist.ts`, exported from `@flump/finance-engine/onboarding` (`onboarding-entry.ts`) alongside `estimateHomeEquity` and `getUkTaxYearContext`:
-  - `OnboardingValues`, `INITIAL_VALUES`, `STEP_IDS`, `STEP_LABELS`, `STEPPER_LABELS`, `OPTIONAL_STEPS`, `REVIEW_STEP`, `HOUSING_STATUSES`, `ownsHome`.
+  - `OnboardingValues`, `INITIAL_VALUES`, `STEP_IDS`, `STEP_LABELS`, `REVIEW_STEP`, `HOUSING_STATUSES`, `ownsHome`.
   - `AGE_MIN`, `AGE_MAX`, `AGE_ERROR`, `birthYearFromAge`, `isInvalidAge`.
   - `onboardingTakeHomeFacts`, `deriveOnboardingSummary`, `inferModules`, `MODULE_LABELS`.
   - `draftFromValues`, `valuesFromProfile`, `onboardingProfileUpdate`, `buildOnboardingSeedJobs`.
@@ -1569,8 +1569,8 @@ Specified 6 December 2026 from web's onboarding (`apps/web/app/routes/app.onboar
 
 - The wizard has web's welcome and common items steps only (`setup`: welcome, then common entries or blank; `add`: common items only), each item added one at a time with a key kept per item for the wizard's life; then the budget editor opens for the amounts. Web's later steps (income, essentials, savings, debt, expenses, summary) are the existing editor's job on mobile; linked savings and debt rows from the wizard are deferred.
 - The wizard's housing item is linked and named for the kind of housing payment only when the page already has its linked housing line. An empty budget has none (`withLinkedBudgetRows` builds no linked rows for an empty budget), so the item is added as web's unlinked "Rent / Mortgage". Closed 22 December 2026: the page gives its `housingPayment`, so the item is linked, as on web.
-- Finish reads "Finish and open Home" (web's "Finish and open dashboard"), a second deliberate difference pinned by `onboardingCopyParity.test.tsx`. "Details saved" is announced (`announceForAccessibility`) and not shown as a toast, as Home has no toast.
-- The stepper is the compact summary (`Setup progress. Step 2 of 4: Housing`) with web's step states, not web's art panel.
+- Finish reads "Finish and open Home", on web too since 22 Dec 2026 (fix 12.3); pinned by `onboardingCopyParity.test.tsx`. "Details saved" is announced (`announceForAccessibility`) and not shown as a toast, as Home has no toast.
+- The stepper is the compact summary (`Setup progress. Step 2 of 4: Housing and spending`) with web's step states, not web's art panel.
 - Opened offline, `/onboarding` shows `"Setting up Flump needs a connection. Try again once you are back online."` in place of `Offline`, as `NotSetUp` says it. Offline on Home, the checklist shows its saved state with "Not for me" and Hide disabled under `SavedFiguresFrame`'s "Changes need a connection."; nothing is queued (ruled 6 Dec 2026).
 - The tax step counts tax records active in the current UK tax year (`currentTaxYearRecordsCount`, ruled 6 Dec 2026); the records are not read offline.
 - The example salaries are a segmented option list, so their labels are not set in tabular figures; every typed and derived figure is.

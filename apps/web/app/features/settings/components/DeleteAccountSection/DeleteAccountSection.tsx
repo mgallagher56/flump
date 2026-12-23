@@ -1,19 +1,12 @@
 import { WEB_DELETE } from "@flump/copy/accountData";
 import { UserX } from "@flump/icons/web";
 import { Button, Card, ConfirmDialog, PageSection } from "@repo/ui";
-import { cx } from "@repo/ui/styled-system/css";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import { DELETE_ACCOUNT_CONFIRMATION, RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
 import type { AllowedReturnPath, DeleteAccountStatus } from "~/features/settings/account";
 import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
-import {
-  actionRow,
-  actionWords,
-  compactCard,
-  compactSection,
-  sectionCard,
-} from "~/features/settings/settings.styles";
+import { actionRow, actionWords, sectionCard } from "~/features/settings/settings.styles";
 import { useUkRules } from "~/hooks/useUkRules";
 import { deleteDialogBody, deleteList } from "./DeleteAccountSection.styles";
 
@@ -35,8 +28,6 @@ export interface DeleteAccountSectionProps {
   reauthReturnPath?: AllowedReturnPath;
   /** False where "Download your data" is not offered, so the description does not mention it. */
   offerDownload?: boolean;
-  /** The Settings Data tab's compact look: no header rule, no tile, a smaller card. */
-  compact?: boolean;
 }
 
 /**
@@ -46,7 +37,6 @@ export interface DeleteAccountSectionProps {
 export const DeleteAccountSection: FC<DeleteAccountSectionProps> = ({
   status,
   onConfirm,
-  compact = false,
   reauthReturnPath,
   offerDownload = true,
 }) => {
@@ -82,14 +72,13 @@ export const DeleteAccountSection: FC<DeleteAccountSectionProps> = ({
 
   return (
     <PageSection
-      className={compact ? compactSection() : undefined}
       headingId="delete-account-heading"
       icon={UserX}
       id="delete-account-section"
       title={WEB_DELETE.heading}
       tone="neutral"
     >
-      <Card grain="standard" className={cx(sectionCard(), compact && compactCard())}>
+      <Card grain="standard" className={sectionCard()}>
         {/* Subtle danger at rest (owner item 25); the confirmation dialog carries the full danger button. */}
         <div className={actionRow()}>
           <p className={actionWords()}>

@@ -1282,7 +1282,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     const note = screen.getByTestId("plus-prompt");
     expect(note.getAttribute("role")).toBe("status");
     expect(note.textContent).toContain(
-      "You have issued 3 invoices this month, the most on Flump. Flump Plus has no limit.",
+      "You have issued 3 invoices this month, the most on the free plan. Flump Plus has no limit.",
     );
     expect(screen.queryByTestId("invoicing-action-error")).toBeNull();
     // What is already saved stays on the page.

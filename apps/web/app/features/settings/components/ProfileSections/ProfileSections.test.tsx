@@ -93,7 +93,7 @@ describe("<ProfileSections />", () => {
   it("points to the tax, pension and mortgage pages with text links, not buttons", () => {
     render(<ProfileSections profile={{ ...DEFAULT_PROFILE, housingStatus: "mortgage" }} />);
     const links = [
-      ["Tax and take-home pay", "/app/self-assessment"],
+      ["Tax and take-home pay", "/app/take-home"],
       // Once, in the age and pay section.
       ["Your pension", "/app/pension"],
       ["Your mortgage", "/app/mortgage"],

@@ -26,9 +26,10 @@ export const CheckingDark: Story = { ...Checking, globals: { theme: "dark" } };
 export const HasPlus: Story = {
   args: { status: "plus" },
   play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByRole("link", { name: "Go to the app" }),
-    ).toHaveAttribute("href", "/app");
+    await expect(within(canvasElement).getByRole("link", { name: "Go to Home" })).toHaveAttribute(
+      "href",
+      "/app",
+    );
   },
 };
 
@@ -39,7 +40,7 @@ export const TakingLonger: Story = {
   play: async ({ canvasElement }) => {
     await expect(
       within(canvasElement).getByRole("link", { name: "Go to Settings" }),
-    ).toHaveAttribute("href", "/app/settings?tab=security");
+    ).toHaveAttribute("href", "/app/settings?tab=plan");
   },
 };
 

@@ -11,6 +11,7 @@ import {
 } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
+import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import type { BillingOutcome } from "~/features/plus/billing";
 import { PLAN_SETTINGS_PATH, PLUS_KEY_TERMS, PLUS_TICK_LABEL } from "~/features/plus/plusCopy";
 import {
@@ -23,6 +24,8 @@ import {
 import { usePlusOn } from "~/features/plus/usePlusOn";
 import { useUkRules } from "~/hooks/useUkRules";
 import {
+  checkoutAction,
+  checkoutWhy,
   factList,
   keyTerms,
   keyTermsHeading,
@@ -49,7 +52,7 @@ export interface PlusPageProps {
 }
 
 /**
- * The Plus page: what Flump Plus adds, the three ways to pay, and for the chosen one its signed
+ * The Plus page: what Flump Plus adds, the ways to pay, and for the chosen one its signed
  * key terms right above the button, which stays off until the tick box is ticked. Someone who
  * already has Plus is told so. Nothing while the `plus` area is off.
  */
@@ -75,8 +78,12 @@ export const PlusPage: FC<PlusPageProps> = ({
     }
   };
 
+  const chooseFirst = plan === null ? "Choose how you pay to continue." : null;
+  const whyOff = chooseFirst ?? (ticked ? null : "Tick the box above to continue.");
+
   return (
     <PageBody>
+      <BackLink to={PLAN_SETTINGS_PATH}>Back to settings</BackLink>
       <PageHeader
         description="What Flump Plus adds, and the ways to pay for it."
         title="Flump Plus"
@@ -87,14 +94,14 @@ export const PlusPage: FC<PlusPageProps> = ({
         <ul className={factList()} data-testid="plus-facts" id="plus-facts">
           <li>Connect AI: connect an AI assistant to Flump.</li>
           <li>
-            No monthly limit on issuing invoices. On Flump you can issue {FREE_INVOICES_PER_MONTH} a
-            month.
+            No monthly limit on issuing invoices. On the free plan you can issue{" "}
+            {FREE_INVOICES_PER_MONTH} a month.
           </li>
           {/* Receipts belong to Self Assessment, which is only for the UK. */}
           {ukRules ? (
             <li>
-              No yearly limit on tax receipts. On Flump you can attach {FREE_RECEIPTS_PER_TAX_YEAR}{" "}
-              each tax year.
+              No yearly limit on tax receipts. On the free plan you can attach{" "}
+              {FREE_RECEIPTS_PER_TAX_YEAR} each tax year.
             </li>
           ) : null}
         </ul>
@@ -160,20 +167,31 @@ export const PlusPage: FC<PlusPageProps> = ({
                   {CHECKOUT_FAILED}
                 </InlineAlert>
               ) : null}
-              <div>
-                <Button
-                  data-testid="plus-checkout"
-                  id="plus-checkout"
-                  disabled={!ticked}
-                  pending={pending}
-                  type="button"
-                  onClick={() => onCheckout(plan)}
-                >
-                  Continue to payment
-                </Button>
-              </div>
             </>
           ) : null}
+          {/* Shown before a plan is chosen, so the next step is known from the start. */}
+          <div className={checkoutAction()}>
+            <Button
+              aria-describedby={whyOff ? "plus-checkout-why" : undefined}
+              data-testid="plus-checkout"
+              id="plus-checkout"
+              disabled={plan === null || !ticked}
+              pending={pending}
+              type="button"
+              onClick={() => {
+                if (plan !== null) {
+                  onCheckout(plan);
+                }
+              }}
+            >
+              Continue to payment
+            </Button>
+            {whyOff ? (
+              <p className={checkoutWhy()} id="plus-checkout-why">
+                {whyOff}
+              </p>
+            ) : null}
+          </div>
         </Card>
       )}
     </PageBody>

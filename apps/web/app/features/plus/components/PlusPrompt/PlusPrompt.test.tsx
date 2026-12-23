@@ -15,11 +15,11 @@ describe("<PlusPrompt />", () => {
     ["connectAi", "Connecting an AI assistant is part of Flump Plus."],
     [
       "invoices",
-      "You have issued 3 invoices this month, the most on Flump. Flump Plus has no limit.",
+      "You have issued 3 invoices this month, the most on the free plan. Flump Plus has no limit.",
     ],
     [
       "receipts",
-      "We saved the record without the receipt. You have attached 20 receipts this tax year, the most on Flump. Flump Plus has no limit.",
+      "We saved the record without the receipt. You have attached 20 receipts this tax year, the most on the free plan. Flump Plus has no limit.",
     ],
   ] as const)("says the %s fact as a note, with a link to the Plus page", (kind, text) => {
     withFeatures(["plus"], <PlusPrompt kind={kind} />);

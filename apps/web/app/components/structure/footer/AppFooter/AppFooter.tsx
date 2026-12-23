@@ -8,22 +8,26 @@ import { Link as RouterLink } from "react-router";
 import { renderFooterLogoLink } from "~/components/navigation/renderHomeLogoLink";
 import { LazySendFeedbackDialog } from "~/features/send-feedback/lazySendFeedbackDialog";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
+import { useUkRules } from "~/hooks/useUkRules";
 import { legalHref, useMarketingOrigin } from "~/utils/legalLinks";
 import { isFeatureOn } from "~/utils/rollout";
 import type { RolloutFeatures } from "~/utils/rollout";
 import { appFooterFeedbackButton, appFooterSpacing } from "./AppFooter.styles";
 
-/** "© 2026 Flump Tech Ltd": on the line from 1024px, where it fits after the links. */
+/** "© 2026 Flump Tech Ltd": on the line from 1280px, where it fits after the links. */
 export const appFooterLine = shortCompanyLine;
 
 /** The footer entry that opens the "Send feedback" dialog rather than going anywhere. */
 const FEEDBACK_LINK_KEY = "feedback";
 
+/** The money guides are written for the UK, so the link follows the person's country. */
+const GUIDES_LINK_KEY = "learn";
+
 /**
  * The footer's links, as many as fit on one line at each width (owner ruling: the links stay on
  * the logo's line, never a second line). On phones: Settings, Calculators, Send feedback; Security
- * and Data and export are tabs on Settings. From 768px: all five, as the old footer had them.
- * Privacy and Terms join from 1024px and open the marketing site, the one home of the legal pages;
+ * and Data and export are tabs on Settings. From 768px: all six, with the
+ * Money guides link that was only in the account menu before. Privacy and Terms join from 1024px and open the marketing site, the one home of the legal pages;
  * all four legal pages are linked from Settings, "Data and export", at every width.
  */
 export const APP_FOOTER_LINKS: Array<SiteFooterLink> = [
@@ -32,6 +36,7 @@ export const APP_FOOTER_LINKS: Array<SiteFooterLink> = [
   { key: "data", label: "Data and export", href: "/app/settings?tab=data", show: "fromMd" },
   { key: "tools-short", label: "Calculators", href: "/tools", show: "belowMd" },
   { key: "tools", label: "All calculators", href: "/tools", show: "fromMd" },
+  { key: GUIDES_LINK_KEY, label: "Money guides", href: "/learn", show: "fromMd" },
   // Drawn as a button by the footer below: it opens the "Send feedback" dialog.
   { key: FEEDBACK_LINK_KEY, label: "Send feedback", href: "#send-feedback" },
 ];
@@ -39,13 +44,18 @@ export const APP_FOOTER_LINKS: Array<SiteFooterLink> = [
 /** The calculator links' keys: left out while the calculators area is not open (rollout flags). */
 const CALCULATOR_LINK_KEYS = new Set(["tools-short", "tools"]);
 
-/** The footer links for the areas open to this person. */
-export const appFooterLinks = (features: RolloutFeatures): Array<SiteFooterLink> =>
-  isFeatureOn(features, "calculators")
-    ? APP_FOOTER_LINKS
-    : APP_FOOTER_LINKS.filter((link) => !CALCULATOR_LINK_KEYS.has(link.key));
+/** The footer links for the areas open to this person, and written for their country. */
+export const appFooterLinks = (
+  features: RolloutFeatures,
+  ukRules: boolean,
+): Array<SiteFooterLink> =>
+  APP_FOOTER_LINKS.filter(
+    (link) =>
+      (isFeatureOn(features, "calculators") || !CALCULATOR_LINK_KEYS.has(link.key)) &&
+      (ukRules || link.key !== GUIDES_LINK_KEY),
+  );
 
-/** Privacy and Terms, on the marketing site, from 1024px (seven links do not fit at 768px). */
+/** Privacy and Terms, on the marketing site, from 1024px (eight links do not fit at 768px). */
 export const appFooterLegalLinks = (marketingOrigin: string): Array<SiteFooterLink> => [
   {
     key: "privacy",
@@ -71,6 +81,7 @@ export const appFooterLegalLinks = (marketingOrigin: string): Array<SiteFooterLi
 export const AppFooter: FC = () => {
   const marketingOrigin = useMarketingOrigin();
   const features = useRolloutFeatures();
+  const ukRules = useUkRules();
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const feedbackButton = useRef<HTMLButtonElement | null>(null);
   const renderLink: SiteFooterRenderLink = (link, className, children) =>
@@ -93,9 +104,9 @@ export const AppFooter: FC = () => {
     <>
       <SiteFooter
         bottom={appFooterLine(new Date().getFullYear())}
-        bottomFrom="lg"
+        bottomFrom="xl"
         className={appFooterSpacing()}
-        links={[...appFooterLinks(features), ...appFooterLegalLinks(marketingOrigin)]}
+        links={[...appFooterLinks(features, ukRules), ...appFooterLegalLinks(marketingOrigin)]}
         linksLabel="Footer"
         logo={<HomeLogo renderLink={renderFooterLogoLink} />}
         renderLink={renderLink}

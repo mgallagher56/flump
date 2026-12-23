@@ -1,5 +1,22 @@
 import { cva } from "@repo/ui/styled-system/css";
 
+/**
+ * One column, or two from lg: Your age and pay is as tall as the other cards together, so it takes
+ * the second column and they stack beside it with no hole (fix 13.4). The last row takes what is
+ * left, so the cards keep their own heights.
+ */
+export const profileGrid = cva({
+  base: {
+    display: "grid",
+    gridTemplateColumns: { base: "minmax(0, 1fr)", lg: "repeat(2, minmax(0, 1fr))" },
+    gridTemplateRows: { lg: "auto auto 1fr" },
+    alignItems: "start",
+    gap: "page.section",
+    minWidth: 0,
+    "& > #settings-age-and-pay": { gridColumn: { lg: "2" }, gridRow: { lg: "1 / span 3" } },
+  },
+});
+
 export const avatarRow = cva({
   base: {
     display: "flex",
@@ -27,12 +44,4 @@ export const avatarActions = cva({
 
 export const linkRow = cva({
   base: { display: "flex", flexWrap: "wrap", gap: "3" },
-});
-
-/**
- * The pay details are the tall card. From lg it takes the right side of the first two rows, so the
- * short cards sit one under the other beside it with no gap (design review, 22 Dec 2026).
- */
-export const profileGrid = cva({
-  base: { lg: { alignItems: "start", "& > :nth-child(2)": { gridRow: "span 2" } } },
 });

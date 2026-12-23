@@ -10,7 +10,14 @@ export const inboxFilter = cva({
 });
 
 export const inboxList = cva({
-  base: { listStyle: "none", margin: "0", padding: "0", display: "flex", flexDirection: "column" },
+  base: {
+    listStyle: "none",
+    margin: "0",
+    padding: "0",
+    display: "flex",
+    flexDirection: "column",
+    gap: "4",
+  },
 });
 
 export const inboxEmpty = cva({

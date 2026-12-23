@@ -32,6 +32,8 @@ export const Default: Story = {
       "href",
       "/app/settings",
     );
-    await expect(canvas.getByRole("switch", { name: "Partner mode" })).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("switch", { name: "Show joint ownership and your share" }),
+    ).toBeInTheDocument();
   },
 };

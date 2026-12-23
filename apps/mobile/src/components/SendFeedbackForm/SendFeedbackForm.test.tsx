@@ -182,7 +182,9 @@ describe("SendFeedbackForm", () => {
   it("sent: the confirmation is read out, the form is gone, and Close closes", async () => {
     const onClose = jest.fn();
     await draw({ ...sendFeedbackFormStates.sent, onClose });
-    expect(screen.getByTestId("send-feedback-form-sent-text")).toHaveTextContent(FEEDBACK.sent);
+    expect(screen.getByTestId("send-feedback-form-sent-text")).toHaveTextContent(
+      `${FEEDBACK.sentTitle}. ${FEEDBACK.sent}`,
+    );
     expect(screen.getByTestId("send-feedback-form-sent-text").props.accessibilityRole).toBe(
       "alert",
     );

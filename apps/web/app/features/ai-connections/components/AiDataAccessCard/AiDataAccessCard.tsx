@@ -12,7 +12,7 @@ import {
   Switch,
   useOptionalToast,
 } from "@repo/ui";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { sectionCard, statusText } from "~/features/settings/settings.styles";
 import { useUkRules } from "~/hooks/useUkRules";
@@ -35,16 +35,13 @@ export interface AiDataAccessCardProps {
   onReload: () => void;
 }
 
-const sameSets = (a: ReadonlyArray<AiDataSet>, b: ReadonlyArray<AiDataSet>) =>
-  a.length === b.length && a.every((set) => b.includes(set));
-
 /**
  * What AI can use (Settings > Connect AI, owner 20 Dec 2026): one switch per data set and the
- * names and details switch, all off until the person turns them on, saved together with Save.
+ * names and details switch, all off until the person turns them on, each saved as it is switched.
  * Turning names and details on asks first; turning it off does not. A set whose area is not open
- * to the person is not offered, and a choice saved for it earlier is kept as it was.
+ * to the person is not offered, unless it is already on: then it can be turned off here.
  *
- * The parent remounts the card on each new saved version, so the switches start from what is saved.
+ * The switches show the choice being saved, then what is saved; a failed save puts them back.
  */
 export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
   access,
@@ -55,40 +52,72 @@ export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
 }) => {
   const toast = useOptionalToast()?.toast;
   const ukRules = useUkRules();
-  const saved = access?.dataSets ?? [];
-  const [chosen, setChosen] = useState<ReadonlyArray<AiDataSet>>(saved);
-  const [showDetails, setShowDetails] = useState(access?.showPersonalDetails ?? false);
-  const [confirmingDetails, setConfirmingDetails] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  // A set not offered (its area is closed) keeps its saved choice: only what is shown changes.
-  const next = AI_DATA_SETS.filter((set) =>
-    offeredSets.includes(set) ? chosen.includes(set) : saved.includes(set),
-  );
-  const changed =
-    access !== null && (!sameSets(next, saved) || showDetails !== access.showPersonalDetails);
-
-  const toggleSet = (set: AiDataSet, on: boolean) => {
-    setError(null);
-    setChosen((prev) =>
-      on ? [...prev.filter((s) => s !== set), set] : prev.filter((s) => s !== set),
-    );
+  const saved: AiDataAccessChoice = {
+    dataSets: access?.dataSets ?? [],
+    showPersonalDetails: access?.showPersonalDetails ?? false,
   };
+  /** The choice on screen while it saves; null shows what is saved. */
+  const [choice, setChoice] = useState<AiDataAccessChoice | null>(null);
+  const shown = choice ?? saved;
+  const [confirmingDetails, setConfirmingDetails] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // A finished reload takes an old error away. New choices alone do not, as a failed save can read
+  // them back and still have an error to show.
+  const [readStatus, setReadStatus] = useState(status);
+  if (readStatus !== status) {
+    setReadStatus(status);
+    if (status === "ready") {
+      setError(null);
+    }
+  }
+  // A set that is shared always has its switch, even when its area has closed since.
+  const listedSets = AI_DATA_SETS.filter(
+    (set) => offeredSets.includes(set) || saved.dataSets.includes(set),
+  );
 
-  const handleSave = async () => {
-    setSaving(true);
+  // Saves go one at a time, as each needs the version the one before it gave. A switch turned
+  // while one is on its way waits here, and only the latest choice is sent.
+  const wanted = useRef<AiDataAccessChoice | null>(null);
+  const saving = useRef(false);
+
+  const save = async (next: AiDataAccessChoice) => {
+    wanted.current = next;
+    setChoice(next);
     setError(null);
+    if (saving.current) {
+      return;
+    }
+    saving.current = true;
     try {
-      await onSave({ dataSets: next, showPersonalDetails: showDetails });
+      while (wanted.current) {
+        const sending: AiDataAccessChoice = wanted.current;
+        // One at a time on purpose (see above).
+        await onSave(sending);
+        if (wanted.current === sending) {
+          wanted.current = null;
+        }
+      }
       toast?.({ title: AI_DATA_ACCESS.saved, tone: "positive" });
     } catch (error) {
+      wanted.current = null;
       const message = error instanceof Error ? error.message : "";
       setError(message === DATA_ACCESS_CONFLICT ? DATA_ACCESS_CONFLICT : DATA_ACCESS_SAVE_FAILED);
     } finally {
-      setSaving(false);
+      saving.current = false;
+      setChoice(null);
     }
   };
+
+  const toggleSet = (set: AiDataSet, on: boolean) => {
+    const from = wanted.current ?? saved;
+    void save({
+      ...from,
+      dataSets: AI_DATA_SETS.filter((s) => (s === set ? on : from.dataSets.includes(s))),
+    });
+  };
+
+  const setShowDetails = (showPersonalDetails: boolean) =>
+    void save({ ...(wanted.current ?? saved), showPersonalDetails });
 
   let body: ReactNode;
   if (access === null) {
@@ -115,11 +144,10 @@ export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
       <>
         <fieldset className={dataSetList()} data-testid="ai-data-sets" id="ai-data-sets">
           <legend className={dataSetLegend()}>{AI_DATA_ACCESS.dataSetsLabel}</legend>
-          {offeredSets.map((set) => (
+          {listedSets.map((set) => (
             <Switch
-              checked={chosen.includes(set)}
+              checked={shown.dataSets.includes(set)}
               data-testid={`ai-data-set-${set}`}
-              disabled={saving}
               hint={aiDataSetDescription(set, ukRules)}
               id={`ai-data-set-${set}`}
               key={set}
@@ -131,14 +159,12 @@ export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
 
         <div className={detailsBlock()}>
           <Switch
-            checked={showDetails}
+            checked={shown.showPersonalDetails}
             data-testid="ai-show-personal-details"
-            disabled={saving}
             hint={AI_DATA_ACCESS.detailsHint}
             id="ai-show-personal-details"
             label={AI_DATA_ACCESS.detailsLabel}
             onChange={(e) => {
-              setError(null);
               // Showing names asks first; hiding them is always safe and needs no confirm.
               if (e.target.checked) {
                 setConfirmingDetails(true);
@@ -160,8 +186,8 @@ export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
           </p>
         ) : null}
 
-        <FormActions>
-          {error === DATA_ACCESS_CONFLICT ? (
+        {error === DATA_ACCESS_CONFLICT ? (
+          <FormActions>
             <Button
               data-testid="ai-data-access-reload"
               id="ai-data-access-reload"
@@ -172,27 +198,17 @@ export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
             >
               {AI_DATA_ACCESS.reload}
             </Button>
-          ) : null}
-          <Button
-            data-testid="ai-data-access-save"
-            disabled={!changed}
-            id="ai-data-access-save"
-            pending={saving}
-            size="sm"
-            type="button"
-            variant="primary"
-            onClick={() => void handleSave()}
-          >
-            {AI_DATA_ACCESS.save}
-          </Button>
-        </FormActions>
+          </FormActions>
+        ) : null}
       </>
     );
   }
 
   return (
     <PageSection
-      description={AI_DATA_ACCESS.description}
+      description={
+        shown.dataSets.length > 0 ? AI_DATA_ACCESS.descriptionSharing : AI_DATA_ACCESS.description
+      }
       headingId="ai-data-access-heading"
       icon={ShieldCheck}
       id={AI_DATA_ACCESS_ANCHOR}

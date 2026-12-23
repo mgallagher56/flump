@@ -259,7 +259,7 @@ const EVERYTHING_OVERLAYS: Array<PhoneOverlay> = [
   {
     name: "settings-delete-data",
     url: "/app/settings",
-    open: tabThen(/^Data/, /^Delete all data$/),
+    open: tabThen(/^Data/, /^Delete financial data$/),
   },
   {
     name: "settings-delete-account",
@@ -403,7 +403,7 @@ export const PHONE_SETS: Array<PhoneSet> = [
       {
         name: "settings-delete-data",
         url: "/app/settings",
-        open: tabThen(/^Data/, /^Delete all data$/),
+        open: tabThen(/^Data/, /^Delete financial data$/),
       },
       {
         name: "settings-delete-account",

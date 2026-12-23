@@ -31,7 +31,6 @@ import {
   onboardingSteps,
   ownsHome,
   STEP_LABELS,
-  STEPPER_LABELS,
   valuesFromProfile,
   withoutClosedAreaAnswers,
   withoutUkAnswers,
@@ -250,7 +249,7 @@ function Flow({
     return { steps: onboardingSteps(areaOn), isAreaOn: areaOn };
   }, [features]);
   const isShown = (field: keyof OnboardingValues) => isOnboardingFieldShown(field, isAreaOn);
-  const stepper = useMemo(() => steps.map((id) => STEPPER_LABELS[id]), [steps]);
+  const stepper = useMemo(() => steps.map((id) => STEP_LABELS[id]), [steps]);
   const reviewStep = steps.length;
   const budgetOpen = isAreaOn("budget");
   const form = useOnboardingForm(initial, steps);

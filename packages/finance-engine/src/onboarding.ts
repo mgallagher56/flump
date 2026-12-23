@@ -96,7 +96,7 @@ export const INITIAL_VALUES: OnboardingValues = {
 
 export { STEP_IDS, type StepId } from "./onboarding-steps.js";
 
-/** Step titles, as headed on each step and on the review. */
+/** Each step's one name: in the stepper, beside the picture, on the step and on the review. */
 export const STEP_LABELS: Record<StepId, string> = {
   income: "You and income",
   housing: "Housing and spending",
@@ -104,24 +104,15 @@ export const STEP_LABELS: Record<StepId, string> = {
   review: "Review",
 };
 
-/** One-word names for the stepper, so no step name wraps at narrow widths. */
-export const STEPPER_LABELS: Record<StepId, string> = {
-  income: "Income",
-  housing: "Housing",
-  savings: "Savings",
-  review: "Review",
-};
-
-/** Steps that can be skipped. "You and income" holds what Finish needs, so it has no skip. */
-export const OPTIONAL_STEPS: ReadonlySet<StepId> = new Set(["housing", "savings"]);
-
 /** Step numbers count from 1, matching the stepper. */
 export const REVIEW_STEP = STEP_IDS.length;
 
-/** How the user last left a step: with Next ("complete") or with "Skip this step" ("skipped"). */
+/** How the user last left a step: with something entered ("complete") or with nothing ("skipped"). */
 export type StepOutcome = "complete" | "skipped";
 
+/** The answers a step asks for that start empty. */
 const STEP_FIELDS: Partial<Record<StepId, Array<keyof OnboardingValues>>> = {
+  income: ["grossSalary", "monthlyTakeHome", "taxRegion", "age"],
   housing: [
     "housingStatus",
     "monthlyHousingCost",
@@ -132,10 +123,20 @@ const STEP_FIELDS: Partial<Record<StepId, Array<keyof OnboardingValues>>> = {
   savings: ["cashSavings", "pensionPot", "pensionPercent", "isSalarySacrifice", "unsecuredDebt"],
 };
 
-/** True when an optional step holds any answer (a field that is not null). */
+/**
+ * True when a step holds any answer: a field that is not null, or on the income step "How you earn"
+ * or the loan plan moved from where it starts (neither is ever empty).
+ */
 export function stepHasEntries(id: StepId | undefined, values: OnboardingValues): boolean {
   if (!id) {
     return false;
+  }
+  if (
+    id === "income" &&
+    (values.employmentType !== INITIAL_VALUES.employmentType ||
+      values.studentLoanPlan !== INITIAL_VALUES.studentLoanPlan)
+  ) {
+    return true;
   }
   return (STEP_FIELDS[id] ?? []).some((field) => values[field] !== null);
 }

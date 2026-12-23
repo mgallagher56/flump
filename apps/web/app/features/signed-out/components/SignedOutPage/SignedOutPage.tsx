@@ -1,7 +1,7 @@
 import type { FC, ReactNode } from "react";
 import { useRootUser } from "~/hooks/useRootUser";
 import { SignedOutFooter } from "../SignedOutFooter/SignedOutFooter";
-import { pageContent, pageRoot } from "./SignedOutPage.styles";
+import { pageContent, pageFooter, pageRoot } from "./SignedOutPage.styles";
 
 export interface SignedOutPageProps {
   children: ReactNode;
@@ -18,7 +18,7 @@ export const SignedOutPage: FC<SignedOutPageProps> = ({ children, width = "defau
   return (
     <div className={pageRoot({ signedIn })}>
       <div className={pageContent({ width })}>{children}</div>
-      {signedIn ? null : <SignedOutFooter />}
+      {signedIn ? null : <SignedOutFooter className={pageFooter({ width })} />}
     </div>
   );
 };

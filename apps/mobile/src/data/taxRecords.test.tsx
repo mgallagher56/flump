@@ -230,7 +230,7 @@ describe("uploadReceipt", () => {
       expect(result).toEqual({
         kind: "note",
         message:
-          "We saved the record without the receipt. You have attached 20 receipts this tax year, the most on Flump. Flump Plus has no limit.",
+          "We saved the record without the receipt. You have attached 20 receipts this tax year, the most on the free plan. Flump Plus has no limit.",
       });
     },
   );

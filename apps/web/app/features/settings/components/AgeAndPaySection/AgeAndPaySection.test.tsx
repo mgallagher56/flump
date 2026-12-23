@@ -48,7 +48,7 @@ const setup = (profile: UserProfile = SAVED, onSave = vi.fn().mockResolvedValue(
     onSave,
     year: screen.getByLabelText("Year of birth") as HTMLInputElement,
     salary: screen.queryByLabelText("Yearly salary before tax") as HTMLInputElement,
-    own: screen.getByLabelText("Your pension contribution (% of salary)") as HTMLInputElement,
+    own: screen.getByLabelText("Your contribution (% of salary)") as HTMLInputElement,
     employer: screen.getByLabelText("Employer contribution (% of salary)") as HTMLInputElement,
   };
 };
@@ -207,7 +207,7 @@ describe("<AgeAndPaySection />", () => {
     const { onSave } = setup();
     fireEvent.mouseDown(screen.getByRole("tab", { name: "£ a month" }));
     fireEvent.click(screen.getByRole("tab", { name: "£ a month" }));
-    const own = screen.getByLabelText("Your pension contribution (£ a month)") as HTMLInputElement;
+    const own = screen.getByLabelText("Your contribution (£ a month)") as HTMLInputElement;
     const employer = screen.getByLabelText("Employer contribution (£ a month)") as HTMLInputElement;
     expect(own.value).toBe("260");
     expect(employer.value).toBe("173.33");
@@ -218,7 +218,7 @@ describe("<AgeAndPaySection />", () => {
     fireEvent.mouseDown(screen.getByRole("tab", { name: "% of salary" }));
     fireEvent.click(screen.getByRole("tab", { name: "% of salary" }));
     expect(
-      (screen.getByLabelText("Your pension contribution (% of salary)") as HTMLInputElement).value,
+      (screen.getByLabelText("Your contribution (% of salary)") as HTMLInputElement).value,
     ).toBe("6");
   });
 
@@ -226,7 +226,7 @@ describe("<AgeAndPaySection />", () => {
     const { onSave } = setup();
     fireEvent.mouseDown(screen.getByRole("tab", { name: "£ a month" }));
     fireEvent.click(screen.getByRole("tab", { name: "£ a month" }));
-    const own = screen.getByLabelText("Your pension contribution (£ a month)");
+    const own = screen.getByLabelText("Your contribution (£ a month)");
     fireEvent.change(own, { target: { value: "300" } });
     fireEvent.blur(own);
     // £300 a month on £52,000: 3,600 ÷ 52,000 = 6.923076...%, stored to four places as 6.9231%.
@@ -240,7 +240,7 @@ describe("<AgeAndPaySection />", () => {
     const { onSave } = setup({ ...SAVED, annualSalary: 37_260 });
     fireEvent.mouseDown(screen.getByRole("tab", { name: "£ a month" }));
     fireEvent.click(screen.getByRole("tab", { name: "£ a month" }));
-    const own = screen.getByLabelText("Your pension contribution (£ a month)") as HTMLInputElement;
+    const own = screen.getByLabelText("Your contribution (£ a month)") as HTMLInputElement;
     fireEvent.change(own, { target: { value: "100" } });
     fireEvent.blur(own);
     // £100 a month on £37,260: 1,200 ÷ 37,260 = 3.22061...%, stored as 3.2206%.
@@ -254,7 +254,7 @@ describe("<AgeAndPaySection />", () => {
     fireEvent.mouseDown(screen.getByRole("tab", { name: "% of salary" }));
     fireEvent.click(screen.getByRole("tab", { name: "% of salary" }));
     expect(
-      (screen.getByLabelText("Your pension contribution (% of salary)") as HTMLInputElement).value,
+      (screen.getByLabelText("Your contribution (% of salary)") as HTMLInputElement).value,
     ).toBe("3.22");
   });
 
@@ -264,7 +264,7 @@ describe("<AgeAndPaySection />", () => {
     setup({ ...SAVED, annualSalary: 37_260, pensionPercent: 3.2206 });
     fireEvent.mouseDown(screen.getByRole("tab", { name: "£ a month" }));
     fireEvent.click(screen.getByRole("tab", { name: "£ a month" }));
-    const own = screen.getByLabelText("Your pension contribution (£ a month)") as HTMLInputElement;
+    const own = screen.getByLabelText("Your contribution (£ a month)") as HTMLInputElement;
     expect(Number(own.value.replaceAll(",", ""))).toBe(100);
   });
 
@@ -279,7 +279,7 @@ describe("<AgeAndPaySection />", () => {
     );
     // No pounds are invented beside the rates.
     expect(screen.queryByText(/^About £/)).toBeNull();
-    expect(screen.getByLabelText("Your pension contribution (% of salary)")).toBeDefined();
+    expect(screen.getByLabelText("Your contribution (% of salary)")).toBeDefined();
   });
 
   it("saves the employment type on change, and Not set as null", async () => {

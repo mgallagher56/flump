@@ -1,16 +1,8 @@
 import { cva } from "@repo/ui/styled-system/css";
 
+/** The note's own card: the standard grain every section card draws. */
 export const reportItem = cva({
-  base: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "3",
-    paddingY: "4",
-    borderBottomWidth: "1px",
-    borderBottomStyle: "solid",
-    borderBottomColor: "border.subtle",
-    _last: { borderBottomWidth: "0" },
-  },
+  base: { display: "flex", flexDirection: "column", gap: "4" },
 });
 
 export const reportHeader = cva({
@@ -54,7 +46,7 @@ export const reportActions = cva({
   base: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "2" },
 });
 
-export const reportLinksForm = cva({
+export const reportForm = cva({
   base: { display: "flex", flexDirection: "column", gap: "3" },
 });
 
@@ -115,3 +107,6 @@ export const reportSummaryField = cva({
 export const reportIssueIdle = cva({
   base: { color: "text.muted", cursor: "not-allowed" },
 });
+
+/** "Saved" beside the button, until something changes again. */
+export const reportSaved = cva({ base: { textStyle: "body.sm", color: "text.secondary" } });

@@ -102,10 +102,56 @@ describe("useAiDataAccess", () => {
     apiFetchVersioned.mockRejectedValueOnce(backendError(409, "conflict"));
     await expect(result.current.save(choice)).rejects.toThrow(DATA_ACCESS_CONFLICT);
     apiFetchVersioned.mockRejectedValueOnce(backendError(409, "ai_data_access_required"));
+    apiFetchVersioned.mockResolvedValueOnce({ data: SAVED, etag: `"${AT}"` });
     await expect(result.current.save(choice)).rejects.toThrow(DATA_ACCESS_SAVE_FAILED);
+    // Neither the save nor the read back answers.
+    apiFetchVersioned.mockRejectedValueOnce(backendError(500));
     apiFetchVersioned.mockRejectedValueOnce(backendError(500));
     await expect(result.current.save(choice)).rejects.toThrow(DATA_ACCESS_SAVE_FAILED);
     expect(result.current.access).toEqual(SAVED);
+  });
+
+  it("reads the choices back when an answer is lost, and counts a save that landed", async () => {
+    apiFetchVersioned.mockResolvedValueOnce({ data: SAVED, etag: `"${AT}"` });
+    const { result } = renderHook(() => useAiDataAccess());
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    const landed: AiDataAccess = { ...SAVED, dataSets: ["budget", "accounts"], version: 3 };
+    apiFetchVersioned.mockRejectedValueOnce(backendError(504));
+    apiFetchVersioned.mockResolvedValueOnce({ data: landed, etag: null });
+    await act(() =>
+      result.current.save({ dataSets: ["accounts", "budget"], showPersonalDetails: false }),
+    );
+    expect(result.current.access).toEqual(landed);
+  });
+
+  it("shows what is saved when a failed save reads back something else", async () => {
+    apiFetchVersioned.mockResolvedValueOnce({ data: SAVED, etag: `"${AT}"` });
+    const { result } = renderHook(() => useAiDataAccess());
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    const elsewhere: AiDataAccess = { ...SAVED, dataSets: ["accounts"], version: 3 };
+    apiFetchVersioned.mockRejectedValueOnce(backendError(504));
+    apiFetchVersioned.mockResolvedValueOnce({ data: elsewhere, etag: null });
+    await act(() =>
+      expect(result.current.save({ dataSets: [], showPersonalDetails: false })).rejects.toThrow(
+        DATA_ACCESS_SAVE_FAILED,
+      ),
+    );
+    expect(result.current.access).toEqual(elsewhere);
+  });
+
+  it("drops a read that began before a save", async () => {
+    apiFetchVersioned.mockResolvedValueOnce({ data: SAVED, etag: `"${AT}"` });
+    const { result } = renderHook(() => useAiDataAccess());
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    const slow = Promise.withResolvers<{ data: AiDataAccess; etag: string | null }>();
+    apiFetchVersioned.mockReturnValueOnce(slow.promise);
+    act(() => result.current.reload());
+    const next: AiDataAccess = { ...SAVED, dataSets: ["accounts"], version: 3 };
+    apiFetchVersioned.mockResolvedValueOnce({ data: next, etag: null });
+    await act(() => result.current.save({ dataSets: ["accounts"], showPersonalDetails: false }));
+    await act(async () => slow.resolve({ data: SAVED, etag: `"${AT}"` }));
+    expect(result.current.status).toBe("ready");
+    expect(result.current.access).toEqual(next);
   });
 
   it("reads again on reload", async () => {

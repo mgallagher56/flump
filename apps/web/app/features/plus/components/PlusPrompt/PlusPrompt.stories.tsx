@@ -16,7 +16,7 @@ export const InvoiceLimit: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("status")).toHaveTextContent(
-      "You have issued 3 invoices this month, the most on Flump. Flump Plus has no limit.",
+      "You have issued 3 invoices this month, the most on the free plan. Flump Plus has no limit.",
     );
     await expect(canvas.getByRole("link", { name: "See Flump Plus" })).toHaveAttribute(
       "href",

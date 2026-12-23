@@ -212,7 +212,10 @@ export default function HouseholdJoinRoute() {
         <Heading as="h1" size="md">
           Join a household
         </Heading>
-        <p className={joinText()}>Joining shares nothing. You choose what to share afterwards.</p>
+        <p className={joinText()}>
+          You will see the name of the other person, and they will see yours. Joining shares none of
+          your figures: you choose what to share afterwards.
+        </p>
         <p className={joinText()}>Only accept a link given to you directly.</p>
         <Form className={joinActions()} method="post">
           <Button disabled={joining} type="submit" variant="primary">

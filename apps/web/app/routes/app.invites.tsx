@@ -6,11 +6,12 @@ import {
   CreateBetaInviteResponse,
 } from "@flump/api-contract";
 import { Link2, Users } from "@flump/icons/web";
-import { Button, FormField, PageBody, PageHeader, PageSection, TextInput } from "@repo/ui";
+import { PageBody, PageHeader, PageSection } from "@repo/ui";
 import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data, useFetcher, useLoaderData } from "react-router";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
+import { CreateInviteFields } from "~/features/invites/components/CreateInviteFields/CreateInviteFields";
 import { InviteList } from "~/features/invites/components/InviteList/InviteList";
 import { MemberList } from "~/features/invites/components/MemberList/MemberList";
 import { NewInviteLink } from "~/features/invites/components/NewInviteLink/NewInviteLink";
@@ -138,21 +139,7 @@ const InvitesRoute = (): ReactElement => {
       >
         <create.Form method="post">
           <input name="intent" type="hidden" value="create" />
-          <FormField error={createError} label="Label" optional>
-            {(field) => (
-              <TextInput
-                aria-describedby={field.describedBy}
-                aria-invalid={field.invalid || undefined}
-                autoComplete="off"
-                id={field.id}
-                maxLength={60}
-                name="label"
-              />
-            )}
-          </FormField>
-          <Button disabled={create.state !== "idle"} type="submit" variant="primary">
-            {create.state !== "idle" ? "Creating…" : "Create invite link"}
-          </Button>
+          <CreateInviteFields error={createError} pending={create.state !== "idle"} />
         </create.Form>
         {created ? (
           <NewInviteLink expiresAt={created.expiresAt} label={created.label} link={created.link} />

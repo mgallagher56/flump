@@ -28,7 +28,7 @@ export interface FinishSummaryProps {
   summary: OnboardingSummary;
   modules: Array<EnabledKey>;
   isSubmitting: boolean;
-  /** Saves everything, then opens the dashboard or, for "budget", the budget page's wizard. */
+  /** Saves everything, then opens Home or, for "budget", the budget page's wizard. */
   onFinish: (destination?: FinishDestination) => void;
   onBack: () => void;
   /** Jump to a step (counting from 1) to add or change something. */
@@ -66,7 +66,7 @@ const EMPLOYMENT: Record<string, string> = labelsByValue(EMPLOYMENT_OPTIONS);
 const STUDENT_LOANS: Record<string, string> = labelsByValue(STUDENT_LOAN_OPTIONS);
 const percent = new Intl.NumberFormat("en-GB", { style: "percent", maximumFractionDigits: 1 });
 
-const FINISH_LABEL = REVIEW.webFinish;
+const FINISH_LABEL = REVIEW.finish;
 const FINISH_TO_BUDGET_LABEL = REVIEW.finishToBudget;
 
 const SECTIONS_TITLE = REVIEW.sectionsTitle;
@@ -275,14 +275,14 @@ export const FinishSummary: FC<FinishSummaryProps> = ({
         </Button>
         <div className={classes.finishGroup}>
           {/* The same save, then the budget page's wizard: onboarding adds no bills or everyday
-            costs, so this is where the common ones are offered. Secondary: Finish stays the one
-            primary action. */}
+            costs, so this is where the common ones are offered. Quiet, as text: Finish is
+            the one button (fix 12.3). */}
           {budgetOpen ? (
             <Button
               disabled={!summary.canFinish || isSubmitting}
               onClick={() => onFinish("budget")}
               type="button"
-              variant="outline"
+              variant="link"
             >
               {FINISH_TO_BUDGET_LABEL}
             </Button>

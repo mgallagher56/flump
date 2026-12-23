@@ -101,7 +101,7 @@ export const siteFooterCompactText = cva({
     fontVariantNumeric: "tabular-nums",
   },
   variants: {
-    from: { always: {}, lg: { display: "none", lg: { display: "block" } } },
+    from: { always: {}, xl: { display: "none", xl: { display: "block" } } },
   },
   defaultVariants: { from: "always" },
 });

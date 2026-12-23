@@ -1,7 +1,6 @@
 import { WEB_RESET } from "@flump/copy/accountData";
 import { Eraser } from "@flump/icons/web";
 import { Button, Card, ConfirmDialog, PageSection } from "@repo/ui";
-import { cx } from "@repo/ui/styled-system/css";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import { RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
@@ -13,8 +12,6 @@ import { useDeleteAccount } from "~/features/settings/hooks/useDeleteAccount";
 import {
   actionRow,
   actionWords,
-  compactCard,
-  compactSection,
   sectionCard,
   statusText,
 } from "~/features/settings/settings.styles";
@@ -94,19 +91,18 @@ export const DataTab: FC = () => {
 
   return (
     <div className={dataGrid()} id="settings-data-tab" data-testid="settings-data-tab">
-      <DataExportSection compact />
+      <DataExportSection />
 
-      <PrivacyChoicesSection compact />
+      <PrivacyChoicesSection />
 
       <PageSection
-        className={compactSection()}
         headingId="reset-data-heading"
         icon={Eraser}
         id="settings-reset-data"
         title={WEB_RESET.heading}
         tone="neutral"
       >
-        <Card grain="standard" className={cx(sectionCard(), compactCard())}>
+        <Card grain="standard" className={sectionCard()}>
           {/* Subtle danger at rest (owner item 25); the confirmation dialog carries the full danger button. */}
           <div className={actionRow()}>
             <p className={actionWords()}>{WEB_RESET.description(ukRules)}</p>
@@ -168,7 +164,7 @@ export const DataTab: FC = () => {
         onConfirm={handleResetFinancialData}
       />
 
-      <DeleteAccountSection compact status={deleteStatus} onConfirm={handleDeleteAccount} />
+      <DeleteAccountSection status={deleteStatus} onConfirm={handleDeleteAccount} />
     </div>
   );
 };

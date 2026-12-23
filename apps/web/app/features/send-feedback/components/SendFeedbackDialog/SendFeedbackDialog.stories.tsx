@@ -19,7 +19,7 @@ export const Open: Story = {
     const body = within(canvasElement.ownerDocument.body);
     await expect(body.getByRole("dialog", { name: "Send feedback" })).toBeInTheDocument();
     await expect(
-      body.getByText("Please leave out account numbers and amounts unless they help explain it."),
+      body.getByText(/Please leave out account numbers and amounts unless they help explain it\./),
     ).toBeInTheDocument();
   },
 };

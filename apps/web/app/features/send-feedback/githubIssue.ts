@@ -3,8 +3,8 @@ import type { FeedbackKind } from "@flump/api-contract";
 /** Where the owner files issues. He opens the link signed in; Flump holds no GitHub token. */
 export const GITHUB_NEW_ISSUE_URL = "https://github.com/mgallagher56/flump/issues/new";
 
-/** The kind as the inbox and the issue title name it. */
-export const FEEDBACK_KIND_LABEL: Record<FeedbackKind, string> = {
+/** The kind as the issue title names it. */
+const FEEDBACK_KIND_LABEL: Record<FeedbackKind, string> = {
   bug: "Bug",
   problem: "Problem",
   idea: "Idea",

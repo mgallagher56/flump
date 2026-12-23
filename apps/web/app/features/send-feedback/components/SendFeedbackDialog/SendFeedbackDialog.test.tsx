@@ -99,7 +99,10 @@ describe("<SendFeedbackDialog />", () => {
     act(() => {
       rerender(<SendFeedbackDialog open onClose={onClose} />);
     });
-    expect(screen.getByRole("status").textContent).toMatch(/^Feedback sent/);
+    // The title says so, and the line asking for a note goes (fix 16.1).
+    expect(screen.getByRole("dialog", { name: "Feedback sent" })).toBeDefined();
+    expect(screen.queryByText("Tell us about a bug, a problem or an idea.")).toBeNull();
+    expect(screen.getByRole("status").textContent).toMatch(/cannot reply to them all\.$/);
     // The form's own Close button (the dialog's corner button has the same name).
     fireEvent.click(screen.getByText("Close", { selector: "button" }));
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -112,5 +115,23 @@ describe("<SendFeedbackDialog />", () => {
     send();
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getByRole("button", { name: "Sending…" })).toBeDefined();
+  });
+
+  it("starts afresh each time it opens, with a new key for the same words", () => {
+    const { rerender } = render(<SendFeedbackDialog open onClose={vi.fn()} />);
+    fill("bug", "The same words");
+    send();
+    router.fetcher = { state: "idle", data: { success: true, id: "x" }, submit };
+    rerender(<SendFeedbackDialog open onClose={vi.fn()} />);
+    expect(screen.getByRole("dialog", { name: "Feedback sent" })).toBeDefined();
+    rerender(<SendFeedbackDialog open={false} onClose={vi.fn()} />);
+    rerender(<SendFeedbackDialog open onClose={vi.fn()} />);
+    expect(screen.getByRole("dialog", { name: "Send feedback" })).toBeDefined();
+    expect(screen.getByLabelText<HTMLTextAreaElement>("Your message").value).toBe("");
+    fill("bug", "The same words");
+    send();
+    const keys = submit.mock.calls.map((call) => keyOf(call[0]));
+    expect(keys).toHaveLength(2);
+    expect(keys[1]).not.toBe(keys[0]);
   });
 });

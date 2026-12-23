@@ -3,10 +3,10 @@ import type { AdminFeatureDto } from "@flump/api-contract";
 import { Rocket } from "@flump/icons/web";
 import {
   Button,
+  CollapsibleSection,
   controlProps,
   FormField,
   InlineAlert,
-  PageSection,
   Select,
   StatusBadge,
   VisuallyHidden,
@@ -50,6 +50,9 @@ export interface FeatureFlagCardProps {
   feature: AdminFeatureDto;
   /** Today's UK date (YYYY-MM-DD), the latest date a step can be recorded on. */
   today: string;
+  /** Whether the area shows its form: the list opens one at a time. */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
 /** "The default is On. You set this on 4 Dec 2026." */
@@ -66,12 +69,18 @@ function savedLine(feature: AdminFeatureDto): string {
 }
 
 /**
- * One area on the rollout page: its state with a control to change it, the review checklist and a
+ * One area on the rollout page. Closed, a line: its name, state and how many steps are recorded.
+ * Open, its state with a control to change it, the review checklist and a
  * form to record a step. The gate is advisory: moving up with steps missing is allowed, and the
  * card names the missing steps first. A state change sends the version it read (If-Match), so a
  * change made elsewhere is refused and the page reloads.
  */
-export const FeatureFlagCard: FC<FeatureFlagCardProps> = ({ feature, today }) => {
+export const FeatureFlagCard: FC<FeatureFlagCardProps> = ({
+  feature,
+  today,
+  open,
+  onOpenChange,
+}) => {
   // One fetcher per kind of change, keyed by area, so each shows its own outcome.
   const stateUpdate = useFetcher<ActionResult>({ key: `rollout-state-${feature.key}` });
   const review = useFetcher<ActionResult>({ key: `rollout-review-${feature.key}` });
@@ -110,6 +119,7 @@ export const FeatureFlagCard: FC<FeatureFlagCardProps> = ({ feature, today }) =>
   const recorded = FEATURE_REVIEW_STEPS.length - missing.length;
   const parsedSelected = FeatureState.safeParse(selected);
   const movingUp = parsedSelected.success && isMoveUp(feature.state, parsedSelected.data);
+  const recordedLine = `${recorded} of ${FEATURE_REVIEW_STEPS.length} steps recorded.`;
   const stateId = `rollout-${feature.key}-state`;
 
   const saveState = (event: FormEvent) => {
@@ -141,13 +151,16 @@ export const FeatureFlagCard: FC<FeatureFlagCardProps> = ({ feature, today }) =>
   };
 
   return (
-    <PageSection
+    <CollapsibleSection
       icon={Rocket}
       id={`rollout-${feature.key}`}
+      open={open}
+      summary={recordedLine}
       title={name}
       titleAddon={
         <StatusBadge variant={STATE_TONE[feature.state]}>{STATE_LABEL[feature.state]}</StatusBadge>
       }
+      onOpenChange={onOpenChange}
     >
       <div className={flagCard()}>
         <p className={flagMeta()}>{savedLine(feature)}</p>
@@ -185,9 +198,7 @@ export const FeatureFlagCard: FC<FeatureFlagCardProps> = ({ feature, today }) =>
 
         <div className={flagBlock()}>
           <h3 className={flagSubheading()}>Review steps</h3>
-          <p className={flagMeta()}>
-            {`${recorded} of ${FEATURE_REVIEW_STEPS.length} steps recorded.`}
-          </p>
+          <p className={flagMeta()}>{recordedLine}</p>
           <ReviewChecklist
             featureName={name}
             pendingId={remove.state !== "idle" ? String(remove.formData?.get("id") ?? "") : null}
@@ -210,6 +221,6 @@ export const FeatureFlagCard: FC<FeatureFlagCardProps> = ({ feature, today }) =>
           />
         </div>
       </div>
-    </PageSection>
+    </CollapsibleSection>
   );
 };

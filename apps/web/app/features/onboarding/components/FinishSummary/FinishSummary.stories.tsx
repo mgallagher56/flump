@@ -32,7 +32,7 @@ export const Complete: Story = {
   }),
   play: async ({ canvasElement, args }) => {
     await userEvent.click(
-      within(canvasElement).getByRole("button", { name: /finish and open dashboard/i }),
+      within(canvasElement).getByRole("button", { name: /finish and open home/i }),
     );
     await expect(args.onFinish).toHaveBeenCalled();
   },
@@ -60,7 +60,7 @@ export const MissingIncome: Story = {
   args: make({}),
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("button", { name: /finish and open dashboard/i })).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: /finish and open home/i })).toBeDisabled();
     await userEvent.click(canvas.getByRole("button", { name: /^Edit you and income$/ }));
     await expect(args.onEdit).toHaveBeenCalledWith(1);
   },
@@ -80,7 +80,7 @@ export const PartialSave: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("alert")).toHaveTextContent(/saved some of your details/i);
     await expect(canvas.getByTestId("onboarding-saved-note")).toHaveTextContent(
-      'Some of your details are saved. Select "Finish and open dashboard" again to save the rest.',
+      'Some of your details are saved. Select "Finish and open Home" again to save the rest.',
     );
   },
 };

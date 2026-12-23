@@ -60,7 +60,7 @@ export const PoundsAMonth: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("tab", { name: "£ a month" }));
-    const own = canvas.getByLabelText("Your pension contribution (£ a month)") as HTMLInputElement;
+    const own = canvas.getByLabelText("Your contribution (£ a month)") as HTMLInputElement;
     // £52,000 at 6%: 3,120 a year ÷ 12 = £260 a month.
     await expect(own.value).toBe("260");
     await expect(canvas.getByText("6% of salary")).toBeDefined();

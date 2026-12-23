@@ -46,6 +46,7 @@ describe("AppFooter", () => {
       "/app/settings?tab=data",
       "/tools",
       "/tools",
+      "/learn",
       "https://flump.example/privacy",
       "https://flump.example/terms",
     ]);
@@ -75,9 +76,10 @@ describe("AppFooter", () => {
       "Security",
       "Data and export",
       "All calculators",
+      "Money guides",
       "Send feedback",
     ]);
-    // Privacy and Terms join from 1024px only: seven links do not fit the one line at 768px.
+    // Privacy and Terms join from 1024px only: eight links do not fit the one line at 768px.
     expect(appFooterLegalLinks("https://flump.example").map((l) => [l.label, l.show])).toEqual([
       ["Privacy", "fromLg"],
       ["Terms", "fromLg"],
@@ -96,11 +98,23 @@ describe("AppFooter", () => {
   });
 
   it("drops the calculator links while that area is not open, and keeps them when flags are unknown", () => {
-    expect(appFooterLinks(null)).toBe(APP_FOOTER_LINKS);
-    expect(appFooterLinks(["calculators"])).toBe(APP_FOOTER_LINKS);
-    const keys = appFooterLinks(["pay"]).map((link) => link.key);
+    expect(appFooterLinks(null, true)).toEqual(APP_FOOTER_LINKS);
+    expect(appFooterLinks(["calculators"], true)).toEqual(APP_FOOTER_LINKS);
+    const keys = appFooterLinks(["pay"], true).map((link) => link.key);
     expect(keys).not.toContain("tools");
     expect(keys).not.toContain("tools-short");
     expect(keys).toContain("settings");
+  });
+
+  it("links to the money guides only where UK rules apply: they are written for the UK", () => {
+    expect(appFooterLinks(null, true).map((link) => link.label)).toContain("Money guides");
+    expect(appFooterLinks(null, false).map((link) => link.label)).toEqual([
+      "Settings",
+      "Security",
+      "Data and export",
+      "Calculators",
+      "All calculators",
+      "Send feedback",
+    ]);
   });
 });
