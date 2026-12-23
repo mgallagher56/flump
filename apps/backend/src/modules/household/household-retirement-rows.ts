@@ -28,7 +28,8 @@ const PROFILE_COLUMNS = {
 /**
  * A saved plan row as the engine's builder reads it. The engine fills the same defaults the
  * retirement module's `savedPlanInputFromRow` does (2%, 5%, 8% growth and 2% inflation when not
- * set); household-retirement-rows.spec.ts checks the two give the same figures.
+ * set); household-retirement-rows.spec.ts checks the two give the same figures. Spending changes
+ * (`spendingSteps`) are left out: the household's figures are for one target at every age.
  */
 const savedPlan = (row: RetirementPlan): RetirementSavedPlanInput => ({
   retirementAge: row.retirementAge,

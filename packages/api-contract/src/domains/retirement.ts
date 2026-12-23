@@ -56,6 +56,16 @@ export const RetirementHousingOverrideSchema = z.discriminatedUnion("kind", [
 ]);
 export type RetirementHousingOverrideDto = z.infer<typeof RetirementHousingOverrideSchema>;
 
+/** "£20,000 a year from 75": spending after tax, in today's prices, from an age on. */
+export const RetirementSpendingStepSchema = z.strictObject({
+  fromAge: z.number().int().min(19).max(119),
+  yearlyAmount: Money.positive(),
+});
+export type RetirementSpendingStepDto = z.infer<typeof RetirementSpendingStepSchema>;
+
+/** The most spending changes a plan holds (the engine's `RETIREMENT_SPENDING_STEPS_MAX`). */
+export const MAX_RETIREMENT_SPENDING_STEPS = 3;
+
 const RetirementPlanFields = z.strictObject({
   retirementAge: z.number().int().min(18).max(110).nullable().optional(),
   planToAge: z.number().int().min(19).max(120).nullable().optional(),
@@ -69,6 +79,13 @@ const RetirementPlanFields = z.strictObject({
   cashSavingsNominalRate: z.number().finite().min(-0.2).max(0.5).nullable().optional(),
   realRentGrowthRate: z.number().finite().min(-0.2).max(0.5).optional(),
   excludedAccountIds: z.array(Uuid).max(200).optional(),
+  spendingSteps: z
+    .array(RetirementSpendingStepSchema)
+    .max(MAX_RETIREMENT_SPENDING_STEPS)
+    .refine((steps) => steps.every((step, i) => step.fromAge > (steps[i - 1]?.fromAge ?? 0)), {
+      message: "Each change must be at a later age than the one before.",
+    })
+    .optional(),
 });
 
 const agesInOrder = (v: { retirementAge?: number | null; planToAge?: number | null }) =>
@@ -83,7 +100,27 @@ const AGE_ORDER = {
   path: ["planToAge"],
 };
 
-export const UpsertRetirementPlanRequest = RetirementPlanFields.refine(agesInOrder, AGE_ORDER);
+/**
+ * Each spending change is after the retirement age and before the age the plan ends, where the same
+ * request gives those ages. A later change to an age alone is allowed: the engine then applies a
+ * passed change from the start of the plan, and leaves out one after its end.
+ */
+const stepsInsidePlan = (v: {
+  retirementAge?: number | null;
+  planToAge?: number | null;
+  spendingSteps?: ReadonlyArray<RetirementSpendingStepDto>;
+}) =>
+  (v.spendingSteps ?? []).every(
+    ({ fromAge }) => fromAge > (v.retirementAge ?? 0) && fromAge < (v.planToAge ?? Infinity),
+  );
+
+export const UpsertRetirementPlanRequest = RetirementPlanFields.refine(
+  agesInOrder,
+  AGE_ORDER,
+).refine(stepsInsidePlan, {
+  message: "Each spending change must be after retirementAge and before planToAge",
+  path: ["spendingSteps"],
+});
 export type UpsertRetirementPlanRequest = z.infer<typeof UpsertRetirementPlanRequest>;
 
 /**
@@ -115,7 +152,8 @@ const AgentBudgetTargetSchema = z.strictObject({
  * details form's own fields and rules. The target is a typed yearly figure, budget lines that
  * continue or stop (as the form's buttons set them), or none. The accounts left out of the plan
  * are listed once each. The housing override, cash savings rate and rent growth are not on the
- * form at all (the form keeps what is saved), so an agent never sets them. Each refused field
+ * form at all (the form keeps what is saved), so an agent never sets them. Nor does it set the
+ * spending changes, which are behind a switch that is off. Each refused field
  * fails on its own key (`invalid_fields` naming it), never as an unknown key. Whose budget lines
  * and accounts the ids name is checked by the change handler.
  */
@@ -147,6 +185,7 @@ export const AgentUpdateRetirementPlanRequest = RetirementPlanFields.pick({
     housingOverride: z.never().optional(),
     cashSavingsNominalRate: z.never().optional(),
     realRentGrowthRate: z.never().optional(),
+    spendingSteps: z.never().optional(),
   })
   .refine(agesInOrder, AGE_ORDER);
 export type AgentUpdateRetirementPlanRequest = z.infer<typeof AgentUpdateRetirementPlanRequest>;
@@ -170,6 +209,8 @@ export const RetirementPlanDto = z.strictObject({
   cashSavingsNominalRate: z.number().finite().nullable(),
   realRentGrowthRate: z.number().finite(),
   excludedAccountIds: z.array(Uuid),
+  /** Left out by a backend older than spending that changes with age: none saved. */
+  spendingSteps: z.array(RetirementSpendingStepSchema).default([]),
   createdAt: IsoDateTime.nullable(),
   updatedAt: IsoDateTime.nullable(),
 });

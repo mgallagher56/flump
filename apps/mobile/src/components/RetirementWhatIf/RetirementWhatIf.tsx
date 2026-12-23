@@ -376,6 +376,15 @@ function Outcome({
           )}
         </View>
       )}
+      {!hasError && scenario.spendingLines.length > 0 ? (
+        <View style={styles.result} testID={`${testID}-spending-lines`}>
+          {scenario.spendingLines.map((line) => (
+            <Text key={line} textStyle="body.sm" color="secondary" tabular>
+              {line}
+            </Text>
+          ))}
+        </View>
+      ) : null}
       {!hasError && result && scenario.showChart ? (
         <RetirementPotChart
           points={result.accumulation}

@@ -71,8 +71,8 @@ export const fieldLabel = cva({
   },
 });
 
-/** The lower pay fields and their notes. A fieldset is as wide as its content until told not to be. */
-export const lowerPayGroup = cva({
+/** A group of fields under its own heading. A fieldset is as wide as its content until told not to be. */
+export const fieldsetGroup = cva({
   base: {
     display: "flex",
     flexDirection: "column",
@@ -84,14 +84,38 @@ export const lowerPayGroup = cva({
   },
 });
 
-/** The heading over the what-if's lower pay fields, a step above their own labels. */
-export const lowerPayLegend = cva({
+/** The heading over a group of fields, a step above their own labels. */
+export const fieldsetLegend = cva({
   base: { padding: 0, marginBottom: "3", textStyle: "heading.sm", color: "text.primary" },
 });
 
-/** The two lower pay fields, one above the other: side by side, a wrapped label splits the boxes. */
-export const lowerPayFields = cva({
+/** A pair of fields, one above the other: side by side, a wrapped label splits the boxes. */
+export const fieldsetFields = cva({
   base: { display: "flex", flexDirection: "column", gap: "4", marginBottom: "1" },
+});
+
+/** One spending change: its name, its two fields and Remove. */
+export const spendingStep = cva({
+  base: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "stretch",
+    gap: "4",
+    minWidth: 0,
+    margin: 0,
+    marginTop: "3",
+    p: "3",
+    borderRadius: "md",
+    bg: "surface.subtle",
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: "border.subtle",
+  },
+});
+
+/** A group's one button, as wide as its words. */
+export const groupAction = cva({
+  base: { alignSelf: "flex-start", marginTop: "2" },
 });
 
 /**

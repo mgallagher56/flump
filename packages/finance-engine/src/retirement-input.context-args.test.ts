@@ -51,6 +51,7 @@ describe("retirementArgsFromContextInput", () => {
     };
     expect(retirementArgsFromContextInput(data, NOW, overrides)).toEqual({
       plan: retirementPlan,
+      countSpendingSteps: true,
       birthYear: 1981,
       now: NOW,
       housingStatus: "renting",
@@ -83,6 +84,7 @@ describe("retirementArgsFromContextInput", () => {
     );
     expect(args).toEqual({
       plan: null,
+      countSpendingSteps: true,
       birthYear: null,
       now: NOW,
       housingStatus: null,

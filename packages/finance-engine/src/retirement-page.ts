@@ -52,6 +52,7 @@ import type {
   RetirementHousingKind,
   RetirementLowerPay,
   RetirementPlanResult,
+  RetirementSpendingStep,
 } from "./retirement.js";
 import { formatEstimate, roundEstimate } from "./round-estimate.js";
 import { pensionAccessChangeNote, UK_PENSION_ACCESS_RULES } from "./uk-pension-access.js";
@@ -357,6 +358,10 @@ const pensionsJoinLater = (plan: RetirementPlanResult): boolean =>
 const pensionsJoinInsidePlan = (plan: RetirementPlanResult): boolean =>
   pensionsJoinLater(plan) && plan.pensionAccess.insidePlan;
 
+/** Income that follows spending differs by year, so a figure is for one age, not from it on. */
+const fromOrAt = (plan: RetirementPlanResult | null): "at" | "from" =>
+  plan?.incomeFollowsSpending ? "at" : "from";
+
 /**
  * When pension money is counted from, for a plan that starts before it can usually be taken, or
  * null when there is no such gap. The same words whatever the figures are (R1).
@@ -377,7 +382,7 @@ function pensionAccessLine(plan: RetirementPlanResult, per: PeriodFigures): stri
   const income = incomeWithPensions(plan);
   return sentence === null || income === null
     ? sentence
-    : `${sentence} Estimate from age ${plan.pensionAccess.startAge}: ${per.estimate(income.middle)} ${per.each}.`;
+    : `${sentence} Estimate ${fromOrAt(plan)} age ${plan.pensionAccess.startAge}: ${per.estimate(income.middle)} ${per.each}.`;
 }
 
 /**
@@ -543,6 +548,8 @@ export interface RetirementPage {
   periodNote: string | null;
   /** When pensions join, if after the retirement age, and the estimate from then; else null. */
   pensionAccessLine: string | null;
+  /** One line for each spending change inside the plan, then what they do to the estimate. */
+  spendingLines: Array<string>;
   /** The refusal notice and the before-tax line, or null when income tax is worked out. */
   refusalLine: string | null;
   strip: RetirementStrip | null;
@@ -589,6 +596,13 @@ const stripCards = (
   const sp = plan.statePension;
   const spAge = bySource?.age ?? sp?.statePensionAge ?? plan.retirementAge;
   const growth = growthWords(caseLabels);
+  const follows = plan.incomeFollowsSpending;
+  // The year the pot figures are for when they differ by year: the taxed year while the plan lasts,
+  // else the first with pensions (the first of all when the plan ends before they join).
+  const taxedYear = bySource && bySource.age < plan.planToAge ? bySource : null;
+  const potsAge =
+    taxedYear?.age ??
+    (plan.pensionAccess.insidePlan ? plan.pensionAccess.startAge : plan.retirementAge);
   return [
     {
       key: "sp",
@@ -607,16 +621,20 @@ const stripCards = (
         bySource ? bySource.pensionsGbp.middle : plan.annualPensionWithdrawalGbp.middle,
       ),
       subtext: bySource
-        ? `${per.eachStart} from age ${bySource.age} after income tax, ${growth}`
-        : pensionsJoinInsidePlan(plan)
-          ? `${per.eachStart} from age ${plan.pensionAccess.startAge} before tax, ${growth}`
+        ? `${per.eachStart} ${fromOrAt(plan)} age ${bySource.age} after income tax, ${growth}`
+        : follows || pensionsJoinInsidePlan(plan)
+          ? `${per.eachStart} ${fromOrAt(plan)} age ${plan.pensionAccess.startAge} before tax, ${growth}`
           : `${per.eachStart} before tax, ${growth}`,
     },
     {
       key: "isa-savings",
       label: "From ISAs and savings",
-      value: per.estimateOrNil(plan.annualOtherPotIncomeGbp.middle),
-      subtext: `${per.eachStart}, ${growth}`,
+      value: per.estimateOrNil(
+        follows && taxedYear ? taxedYear.otherPotsGbp.middle : plan.annualOtherPotIncomeGbp.middle,
+      ),
+      subtext: follows
+        ? `${per.eachStart} at age ${potsAge}, ${growth}`
+        : `${per.eachStart}, ${growth}`,
     },
     {
       key: "housing",
@@ -677,8 +695,8 @@ const heroOf = (
   return {
     label: plan
       ? refusal
-        ? `Estimated ${per.adjective} income before tax from age ${plan.retirementAge}`
-        : `Estimated ${per.adjective} income from age ${plan.retirementAge}`
+        ? `Estimated ${per.adjective} income before tax ${fromOrAt(plan)} age ${plan.retirementAge}`
+        : `Estimated ${per.adjective} income ${fromOrAt(plan)} age ${plan.retirementAge}`
       : `Estimated ${per.adjective} income in retirement`,
     value: plan ? per.estimateOrNil(retirementHeadlineIncome(plan).middle) : null,
     subline: heroSubline(plan, isTypedTarget, per),
@@ -687,6 +705,67 @@ const heroOf = (
     emptyAction,
   };
 };
+
+/**
+ * Each spending change inside the plan with the estimate and target from its age, then what the
+ * changes do to the estimate, or why one is not used. Empty for a plan with none.
+ */
+function spendingLines(
+  plan: RetirementPlanResult,
+  { plan: savedPlan, countSpendingSteps }: BuildRetirementPlanInputArgs,
+  growthCase: RetirementGrowthCase,
+  per: PeriodFigures,
+): Array<string> {
+  const steps = countSpendingSteps === true ? (savedPlan?.spendingSteps ?? []) : [];
+  if (steps.length === 0) {
+    return [];
+  }
+  if (!plan.targetYearlyIncome) {
+    return [
+      `Your spending changes are not used, because there is no yearly target above ${rulePounds(0)}.`,
+    ];
+  }
+  const lines = plan.spendingSteps.flatMap(({ fromAge, yearlyAmount }) => {
+    const year = plan.yearlySchedule.find((r) => r.age === fromAge);
+    if (!year) {
+      return [];
+    }
+    const income = (year.yearlyIncomeAfterTax ?? year.grossYearlyIncome)[growthCase];
+    return [
+      `At age ${fromAge}: estimate ${per.estimateOrNil(income)} ${per.each}. Your target from age ${fromAge}: ${per.whole(yearlyAmount)} ${per.each}. Difference at age ${fromAge}: ${per.estimate(income - yearlyAmount)} ${per.each}.`,
+    ];
+  });
+  // Of the changes at or before the retirement age only the latest counts.
+  const atStart = steps.filter((step) => step.fromAge <= plan.retirementAge).at(-1);
+  if (atStart) {
+    lines.push(`Your spending from age ${atStart.fromAge} applies from the start of this plan.`);
+  }
+  for (const step of steps.filter((s) => s.fromAge >= plan.planToAge)) {
+    lines.push(
+      `Your spending from age ${step.fromAge} is not used, because this plan ends at age ${plan.planToAge}.`,
+    );
+  }
+  if (plan.incomeFollowsSpending && plan.projectedPotAtRetirementGbp.higher > 0) {
+    lines.push(SPENDING_CHANGES_NOTE);
+  }
+  return lines;
+}
+
+const SPENDING_CHANGES_NOTE =
+  "Your spending changes with age. This estimate takes money from your savings and pensions in line with it, over the years each one is used. The State Pension does not change with your spending.";
+
+/**
+ * Whether the target in use is a figure the person typed. A change in spending from the retirement
+ * age or earlier takes the target's place, also when the target is built from budget lines.
+ */
+const targetIsTyped = (
+  plan: RetirementPlanResult | null,
+  { plan: savedPlan, countSpendingSteps }: BuildRetirementPlanInputArgs,
+): boolean =>
+  savedPlan?.target?.kind === "typed" ||
+  (countSpendingSteps === true &&
+    plan !== null &&
+    (savedPlan?.spendingSteps ?? []).some((step) => step.fromAge <= plan.retirementAge));
 
 /** The page's saved figures, from saved data only: no what-if input reaches them. */
 export function selectRetirementPage({
@@ -731,9 +810,10 @@ export function selectRetirementPage({
       ? "Estimates in today's prices, before tax."
       : "Estimates in today's prices, after income tax.",
     period,
-    hero: heroOf(saved, caseLabels, savedPlan?.target?.kind === "typed", per),
+    hero: heroOf(saved, caseLabels, targetIsTyped(plan, planArgs), per),
     periodNote: plan && period === "month" ? MONTH_NOTE : null,
     pensionAccessLine: plan ? pensionAccessLine(plan, per) : null,
+    spendingLines: plan ? spendingLines(plan, planArgs, "middle", per) : [],
     refusalLine: refusal ? `${refusal.notice} ${BEFORE_TAX_LINE}` : null,
     strip: plan ? stripCards(plan, caseLabels, Boolean(savedPlan?.statePensionAge), per) : null,
     countedLine: latestCounted
@@ -884,6 +964,8 @@ export interface RetirementScenario {
   row: RetirementScenarioRow | undefined;
   /** The income once pensions join, when that is after the retirement age. */
   pensionRow: RetirementScenarioRow | undefined;
+  /** As the page's `spendingLines`, for the what-if's plan and growth case. */
+  spendingLines: Array<string>;
   /** The chart is drawn from three years to retirement: fewer points make no useful chart. */
   showChart: boolean;
   drawer: RetirementDrawer | null;
@@ -927,6 +1009,8 @@ export function incomeTaxNotes(
   tax: RetirementPlanResult["tax"],
   /** The age the tax-free lump sum is taken when that is after the retirement age, or "never". */
   laterLumpSumAge: number | "never" | null = null,
+  /** True when withdrawals follow spending that changes with age. */
+  followsSpending = false,
 ): Array<string> {
   if (tax.refusal) {
     return [`${tax.refusal.notice} ${BEFORE_TAX_LINE}`, UNTAXED_LINE];
@@ -940,7 +1024,7 @@ export function incomeTaxNotes(
   const allowance = retirementWholePounds(tax.lumpSumAllowanceGbp);
   const method =
     tax.withdrawalMethod === "lumpSum"
-      ? `This illustration takes a tax-free lump sum at ${laterLumpSumAge === null ? "retirement" : `age ${laterLumpSumAge}`}: 25% of your pensions, up to the lump sum allowance of ${allowance}. The rest is taken evenly and taxed.`
+      ? `This illustration takes a tax-free lump sum at ${laterLumpSumAge === null ? "retirement" : `age ${laterLumpSumAge}`}: 25% of your pensions, up to the lump sum allowance of ${allowance}. The rest is ${followsSpending ? "taken in line with your spending" : "taken evenly"} and taxed.`
       : `25% of each pension withdrawal is tax-free until the lump sum allowance of ${allowance} is reached. The rest is taxed.`;
   return [
     `Income tax on pension withdrawals and the State Pension uses the ${taxYearInSentence(tax.taxYear)} tax year's allowances and bands for every year, in today's prices. ${region}`,
@@ -972,6 +1056,7 @@ const drawerOf = (
           ? plan.pensionAccess.startAge
           : "never"
         : null,
+      plan.incomeFollowsSpending,
     ),
     pensionAccessNotes: pensionAccessNotes(plan.pensionAccess.minimumAge, birthYear),
     statePensionLine: sp
@@ -986,7 +1071,7 @@ const drawerOf = (
         : "Change them on the Pension page"
       : null,
     // With a gap before pensions join, the heading says which year the income is for.
-    caseIncomeHeading: `${plan.tax.refusal ? "Yearly income before tax" : "Yearly income after tax"}${pensionsJoinLater(plan) ? ` from age ${plan.retirementAge}` : ""}`,
+    caseIncomeHeading: `${plan.tax.refusal ? "Yearly income before tax" : "Yearly income after tax"}${plan.incomeFollowsSpending || pensionsJoinLater(plan) ? ` ${fromOrAt(plan)} age ${plan.retirementAge}` : ""}`,
     caseRows: RETIREMENT_GROWTH_CASES.map((c) => ({
       growthCase: c,
       label: page.caseLabels[c],
@@ -1082,7 +1167,7 @@ const noteOf = (
   if (result && accessSentence !== null) {
     if (laterDifference !== null) {
       parts.push(
-        ` Difference from age ${result.pensionAccess.startAge}: ${per.estimate(laterDifference)} ${per.each}.`,
+        ` Difference ${fromOrAt(result)} age ${result.pensionAccess.startAge}: ${per.estimate(laterDifference)} ${per.each}.`,
       );
     }
     // The row above the note holds the figure from that age, so the note only says why.
@@ -1092,7 +1177,7 @@ const noteOf = (
     const firstTax = `${per.estimateOrNil(tax)} ${per.each}`;
     parts.push(
       laterTax === null
-        ? ` Estimated income tax: ${firstTax}.`
+        ? ` Estimated income tax: ${firstTax}${result.incomeFollowsSpending ? ` at age ${result.retirementAge}` : ""}.`
         : ` Estimated income tax: ${firstTax} at age ${result.retirementAge} and ${per.estimateOrNil(laterTax)} ${per.each} at age ${startAge}.`,
     );
   }
@@ -1106,7 +1191,7 @@ const noteOf = (
   }
   if (laterChange !== null) {
     parts.push(
-      ` Change from your saved plan from age ${startAge}: ${per.signed(laterChange)} ${per.each}.`,
+      ` Change from your saved plan ${fromOrAt(result)} age ${startAge}: ${per.signed(laterChange)} ${per.each}.`,
     );
   }
   if (aboveAllowance) {
@@ -1271,23 +1356,24 @@ export function selectRetirementScenario({
         )
       : undefined,
     qualifyingEarningsTip: `Counts only pay between ${retirementWholePounds(UK_QUALIFYING_EARNINGS_LOWER)} and ${retirementWholePounds(UK_QUALIFYING_EARNINGS_UPPER)} a year.`,
-    resultLabel: `Estimated ${per.adjective} income from age ${result?.retirementAge ?? retirementAge}`,
+    resultLabel: `Estimated ${per.adjective} income ${fromOrAt(result)} age ${result?.retirementAge ?? retirementAge}`,
     resultFigure: income === null ? undefined : per.estimateOrNil(income),
     note: noteOf(result, page, values, isModified, now, lowerPay, formatPounds, per),
     row:
       fromSpa && spaForRow !== null
         ? {
-            label: `From State Pension age (${spaForRow})`,
+            label: `${result?.incomeFollowsSpending ? "At" : "From"} State Pension age (${spaForRow})`,
             value: `${per.estimate(fromSpa[values.growthCase])} ${per.each}`,
           }
         : undefined,
     pensionRow:
       result && withPensions
         ? {
-            label: `From age ${result.pensionAccess.startAge}, with pensions`,
+            label: `${result.incomeFollowsSpending ? "At" : "From"} age ${result.pensionAccess.startAge}, with pensions`,
             value: `${per.estimate(withPensions[values.growthCase])} ${per.each}`,
           }
         : undefined,
+    spendingLines: result ? spendingLines(result, planArgs, values.growthCase, per) : [],
     showChart: result !== null && result.accumulation.length >= 3,
     drawer: result
       ? drawerOf(
@@ -1508,6 +1594,30 @@ const asText = (n: number | null | undefined) => (n === null || n === undefined 
 
 export type RetirementTargetMode = "typed" | "budget";
 
+/** The most spending changes a plan holds. */
+export const RETIREMENT_SPENDING_STEPS_MAX = 3;
+
+/** The ages a change can start at whatever the plan's own ages, as the API takes them. */
+const SPENDING_STEP_AGES = { min: 19, max: 119 } as const;
+
+/** One spending change as typed text; `key` tells the rows apart while they are edited. */
+export interface RetirementSpendingStepForm {
+  key: number;
+  fromAge: string;
+  yearlyAmount: string;
+}
+
+/** The rows with an empty one added, up to the most a plan holds. */
+export const withSpendingStepAdded = (
+  steps: ReadonlyArray<RetirementSpendingStepForm>,
+): Array<RetirementSpendingStepForm> =>
+  steps.length >= RETIREMENT_SPENDING_STEPS_MAX
+    ? [...steps]
+    : [
+        ...steps,
+        { key: Math.max(-1, ...steps.map((s) => s.key)) + 1, fromAge: "", yearlyAmount: "" },
+      ];
+
 /** The form's fields as typed text, with the target and the accounts left out. */
 export interface RetirementPlanForm {
   retirementAge: string;
@@ -1525,6 +1635,7 @@ export interface RetirementPlanForm {
   higher: string;
   inflation: string;
   excludedAccountIds: Array<string>;
+  spendingSteps: Array<RetirementSpendingStepForm>;
 }
 
 /** The form as the saved plan fills it: rates times 100, a budget line with no status continues. */
@@ -1552,6 +1663,11 @@ export function retirementPlanFormSeed(
     higher: retirementRateText(rates.higher),
     inflation: retirementRateText(savedPlan?.inflationRate ?? DEFAULT_RETIREMENT_INFLATION_RATE),
     excludedAccountIds: [...(savedPlan?.excludedAccountIds ?? [])],
+    spendingSteps: (savedPlan?.spendingSteps ?? []).map((step, key) => ({
+      key,
+      fromAge: String(step.fromAge),
+      yearlyAmount: String(step.yearlyAmount),
+    })),
   };
 }
 
@@ -1565,6 +1681,8 @@ export interface RetirementPlanSaveBody {
   growthRates: RetirementGrowthBand<number>;
   inflationRate: number;
   excludedAccountIds: Array<string>;
+  /** Sent only where the area is on; left out, the server keeps what is saved. */
+  spendingSteps?: Array<RetirementSpendingStep>;
   target:
     | { kind: "typed"; yearlyAmount: number }
     | {
@@ -1579,13 +1697,64 @@ export type RetirementPlanSaveResult =
   | { ok: false; error: string };
 
 /**
- * The form's four checks, in order, then the body: rates divided by 100, the typed target (none
+ * The typed spending changes, or what is wrong with them: an empty row is left out, each age is
+ * inside the plan and after the one before, and they need a target to change from.
+ */
+function spendingStepsOf(
+  form: RetirementPlanForm,
+  retirementAge: number | null,
+  planToAge: number | null,
+): { ok: true; steps: Array<RetirementSpendingStep> } | { ok: false; error: string } {
+  const steps: Array<RetirementSpendingStep> = [];
+  for (const row of form.spendingSteps) {
+    const fromAge = parseRetirementWhole(row.fromAge);
+    // To the penny, as the API takes it.
+    const typed = parseRetirementAmount(row.yearlyAmount);
+    const yearlyAmount = typed === null ? null : Math.round(typed * 100) / 100;
+    if (fromAge === null && yearlyAmount === null) {
+      continue;
+    }
+    if (fromAge === null || yearlyAmount === null || !(fromAge > 0 && yearlyAmount > 0)) {
+      return {
+        ok: false,
+        error: `Enter an age and an amount above ${rulePounds(0)} for each change in spending.`,
+      };
+    }
+    if (
+      fromAge < SPENDING_STEP_AGES.min ||
+      fromAge > SPENDING_STEP_AGES.max ||
+      (retirementAge !== null && fromAge <= retirementAge) ||
+      (planToAge !== null && fromAge >= planToAge)
+    ) {
+      return {
+        ok: false,
+        error: "Enter an age after your retirement age and before the age your plan ends.",
+      };
+    }
+    if (fromAge <= (steps.at(-1)?.fromAge ?? 0)) {
+      return { ok: false, error: "Enter each change at a later age than the one before." };
+    }
+    steps.push({ fromAge, yearlyAmount });
+  }
+  const noTarget = form.targetMode === "typed" && !parseRetirementAmount(form.typedTarget);
+  return steps.length > 0 && noTarget
+    ? {
+        ok: false,
+        error: `Enter a yearly target above ${rulePounds(0)} to use spending that changes with age.`,
+      }
+    : { ok: true, steps };
+}
+
+/**
+ * The form's checks, in order, then the body: rates divided by 100, the typed target (none
  * when empty) or every listed budget line with its setting. Never names the housing override,
  * the cash savings rate or rent growth: the server keeps what is saved.
  */
 export function retirementPlanSaveBody(
   form: RetirementPlanForm,
   budgetLines: ReadonlyArray<Pick<RetirementBudgetLine, "id">>,
+  /** "Spending that changes with age" (`retirementSpendingByAge`, a dark area). */
+  offersSpendingSteps = false,
 ): RetirementPlanSaveResult {
   const retirementAge = parseRetirementWhole(form.retirementAge);
   const planToAge = parseRetirementWhole(form.planToAge);
@@ -1614,6 +1783,10 @@ export function retirementPlanSaveBody(
   if (rates.some((r) => !(r >= 0 && r <= 100)) || !(inflation >= -20 && inflation <= 50)) {
     return { ok: false, error: "Growth rates go from 0% to 100% and inflation from -20% to 50%." };
   }
+  const spending = offersSpendingSteps ? spendingStepsOf(form, retirementAge, planToAge) : null;
+  if (spending?.ok === false) {
+    return spending;
+  }
   return {
     ok: true,
     body: {
@@ -1641,6 +1814,8 @@ export function retirementPlanSaveBody(
                 status: form.lineStatuses[entry.id] ?? "continues",
               })),
             },
+      // Left out while the area is off: the save body never names it, so the server keeps it.
+      spendingSteps: spending?.steps,
     },
   };
 }

@@ -152,6 +152,16 @@ export const PLAN_DETAILS = {
   /** The same note while the target comes from Budget lines, where the engine adds housing. */
   budgetTargetNote:
     "Your target is compared with your estimated income after income tax and before housing costs. Any rent or mortgage payments you will still have are added to these lines, averaged over your retirement.",
+  spendingSteps: "Spending that changes with age",
+  spendingStepsHelper: "In today's money. Each figure replaces your target from that age.",
+  /** Beside the helper when the target is built from budget lines, which count housing apart. */
+  spendingStepsHousing: "Include housing costs in each figure.",
+  spendingFromAge: "From age",
+  spendingYearly: "Yearly spending after tax",
+  addSpendingStep: "Add a change",
+  removeSpendingStep: "Remove",
+  /** Each change's own name, read out with its fields and its Remove button. */
+  spendingStepName: (n: number) => `Change ${n}`,
   statePensionAge: "State Pension age",
   statePensionAgeLink: "Check your State Pension age on GOV.UK",
   statePensionAgeUrl: "https://www.gov.uk/state-pension-age",

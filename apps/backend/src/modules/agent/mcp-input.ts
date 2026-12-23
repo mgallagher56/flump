@@ -276,6 +276,7 @@ function toWirePlan(plan: RetirementSavedPlanInput | null): WirePlan | null {
     cashSavingsNominalRate: numOrNull(plan.cashSavingsNominalRate),
     realRentGrowthRate: plan.realRentGrowthRate ?? 0,
     excludedAccountIds: [...(plan.excludedAccountIds ?? [])],
+    spendingSteps: [...(plan.spendingSteps ?? [])],
   };
 }
 

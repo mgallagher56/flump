@@ -43,6 +43,7 @@ export const FEATURE_DEFAULTS: Readonly<Record<FeatureKey, FeatureState>> = {
   receiptReading: "off",
   retirementLowerPay: "off",
   retirementMonthly: "off",
+  retirementSpendingByAge: "off",
   splitCosts: "off",
   taxPot: "off",
   yourYear: "off",

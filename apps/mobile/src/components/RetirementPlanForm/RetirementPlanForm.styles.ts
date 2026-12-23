@@ -9,5 +9,9 @@ export const createStyles = (theme: Theme) =>
     budgetLine: { gap: theme.spacing["2"] },
     budgetLineHeader: { gap: theme.spacing["1"] },
     accountsList: { gap: theme.spacing["1"] },
+    spendingStep: {
+      gap: theme.spacing["3"],
+      paddingTop: theme.spacing["2"],
+    },
     link: { alignSelf: "flex-start" },
   });

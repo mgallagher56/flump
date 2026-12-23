@@ -18,7 +18,7 @@ import type {
   RetirementInputMissingField,
   RetirementStatePensionMissingField,
 } from "@flump/finance-engine";
-import { formatRuleDate } from "@flump/finance-engine/retirement";
+import { formatRuleDate, retirementWholePounds } from "@flump/finance-engine/retirement";
 import { z } from "zod";
 import { dataSetOn, notSharedMissing } from "../../data-access.js";
 import { defineFlumpTool } from "../../define-tool.js";
@@ -306,6 +306,23 @@ export async function runRetirementPlan(
       value: minimumAge,
       source: "derived",
       reason: `The usual minimum age for taking a personal or workplace pension, from the birth year: ${UK_PENSION_ACCESS_RULES.ageBefore}, rising to ${UK_PENSION_ACCESS_RULES.ageFrom} on ${formatRuleDate(UK_PENSION_ACCESS_RULES.risesOn)}. Some people can take theirs earlier.${startsLater ? (insidePlan ? ` Income from the retirement age holds no pension money until age ${minimumAge}.` : ` The plan ends before age ${minimumAge}, so it includes no pension income.`) : ""}`,
+    });
+  }
+  const spendingSteps = (savedPlan?.spendingSteps ?? []).filter(
+    (step) => step.fromAge < (plan?.planToAge ?? 0),
+  );
+  if (plan?.targetYearlyIncome && spendingSteps.length > 0) {
+    assumptions.push({
+      field: "spendingByAge",
+      value: spendingSteps
+        .map(
+          (step) => `${retirementWholePounds(step.yearlyAmount)} a year from age ${step.fromAge}`,
+        )
+        .join(", "),
+      source: "user_profile",
+      reason: plan.incomeFollowsSpending
+        ? "The user's spending changes at these ages, and savings and pensions are taken in line with it. Income, tax and target figures differ by year. A figure that names an age is for the year at that age. A figure that names no age is for the year at the retirement age. The State Pension does not change with spending."
+        : "The latest of these amounts that has started by the retirement age is the target, in place of the one the plan was saved with.",
     });
   }
   if (built.ok && built.retirementAgeAdjusted) {

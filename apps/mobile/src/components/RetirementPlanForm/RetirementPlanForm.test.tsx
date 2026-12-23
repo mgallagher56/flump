@@ -108,6 +108,32 @@ describe("RetirementPlanForm", () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
+  it("spending that changes with age: hidden while off, then checked, removed and saved", async () => {
+    const off = renderForm();
+    const { unmount } = await render(off.ui());
+    expect(screen.queryByTestId("retirement-plan-form-spending-steps")).toBeNull();
+    await unmount();
+
+    const { onSave, ui } = renderForm(retirementPlanFormStates.spendingByAge);
+    await render(ui());
+    const user = userEvent.setup();
+    await user.press(formId("add-spending-step"));
+    expect(screen.queryByTestId("retirement-plan-form-add-spending-step")).toBeNull();
+    await fireEvent.changeText(formId("spending-step-3-age"), "80");
+    await fireEvent.changeText(formId("spending-step-3-amount"), "18000");
+    await user.press(formId("save"));
+    expect(formId("alert")).toHaveTextContent(
+      "Enter each change at a later age than the one before.",
+    );
+    expect(onSave).not.toHaveBeenCalled();
+    await user.press(screen.getByRole("button", { name: "Remove change 2" }));
+    await user.press(formId("save"));
+    expect(onSave.mock.calls[0]?.[0].spendingSteps).toEqual([
+      { fromAge: 75, yearlyAmount: 24_000 },
+      { fromAge: 80, yearlyAmount: 18_000 },
+    ]);
+  });
+
   it("submits the engine body with rates divided by 100 and negative inflation allowed", async () => {
     const { onSave, ui } = renderForm();
     await render(ui());

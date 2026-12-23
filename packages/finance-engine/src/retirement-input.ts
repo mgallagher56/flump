@@ -27,6 +27,7 @@ import type {
   RetirementLowerPay,
   RetirementPlanInput,
   RetirementPotAccountInput,
+  RetirementSpendingStep,
   RetirementStatePensionInput,
   RetirementTargetInput,
 } from "./retirement.js";
@@ -62,6 +63,8 @@ export interface RetirementSavedPlanInput {
   cashSavingsNominalRate?: number | null;
   realRentGrowthRate?: number | null;
   excludedAccountIds?: ReadonlyArray<string> | null;
+  /** Spending that changes with age. Counted only where the caller asks (`countSpendingSteps`). */
+  spendingSteps?: ReadonlyArray<RetirementSpendingStep> | null;
 }
 
 /** What-if values that sit on top of the saved plan. They are never saved. */
@@ -106,6 +109,11 @@ export interface BuildRetirementPlanInputArgs {
    * Null or anything else: England, Wales and NI bands, marked as assumed.
    */
   taxRegion?: string | null;
+  /**
+   * Count the saved spending changes (`retirementSpendingByAge`, a dark area). Off when left out,
+   * so a plan that holds some gives the figures it gave without them while the area is off.
+   */
+  countSpendingSteps?: boolean;
   overrides?: RetirementInputOverrides;
 }
 
@@ -539,6 +547,11 @@ export function buildRetirementPlanInput(
       : null,
     lowerPay: args.workplacePension ? (overrides.lowerPay ?? null) : null,
     target,
+    // A tried target is one figure for every age, so the saved changes stay out of it.
+    spendingSteps:
+      args.countSpendingSteps === true && overrides.targetYearlyGbp === undefined
+        ? (plan?.spendingSteps ?? null)
+        : null,
     housing: {
       housingStatus: normaliseHousingStatus(args.housingStatus),
       monthlyHousingCostGbp: savedHousingAtShare(args),
@@ -590,6 +603,8 @@ export function retirementArgsFromContextInput(
     budgetEntries: data.budgetEntries ?? [],
     workplacePension: data.workplacePension ?? null,
     taxRegion: data.profileFacts?.taxRegion ?? null,
+    // The backend sends them only while the area is on for the person.
+    countSpendingSteps: true,
     overrides,
   };
 }

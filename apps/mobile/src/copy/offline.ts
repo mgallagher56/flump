@@ -199,6 +199,7 @@ export const EDIT_FIELD_LABELS: ReadonlyMap<string, string> = new Map([
   ["growthRates", "Growth band"],
   ["inflationRate", "Inflation"],
   ["excludedAccountIds", "Accounts left out of the plan"],
+  ["spendingSteps", "Spending that changes with age"],
   // A work log entry.
   ["date", "Date worked"],
   ["description", "Work description"],

@@ -134,7 +134,13 @@ export function Retirement({
   const offersMonths = flags.features?.includes("retirementMonthly") === true;
   const [chosenPeriod, setChosenPeriod] = useState<RetirementPeriod>("year");
   const period = offersMonths ? chosenPeriod : "year";
-  const data = useRetirementData({ offline, now, period });
+  const offersSpendingSteps = flags.features?.includes("retirementSpendingByAge") === true;
+  const data = useRetirementData({
+    offline,
+    now,
+    period,
+    countSpendingSteps: offersSpendingSteps,
+  });
   const { refreshAll } = useCheckInQueries();
   const budget = useBudgetEntriesQuery();
   const plan = useRetirementPlan();
@@ -226,6 +232,7 @@ export function Retirement({
           data={data}
           skeleton={skeleton}
           offline={offline}
+          offersSpendingSteps={offersSpendingSteps}
           offersLowerPay={flags.features?.includes("retirementLowerPay") === true}
           links={links}
           onOpenPension={onOpenPension}
@@ -304,6 +311,8 @@ interface ReadyProps {
   offline: boolean;
   /** The what-if's "Lower pay before retirement" (a dark area, so unknown flags count as off). */
   offersLowerPay: boolean;
+  /** "Spending that changes with age" in the plan details, and its lines (a dark area). */
+  offersSpendingSteps: boolean;
   links: RetirementWebLinks;
   onOpenPension: () => void;
   /** Scrolls to "Your plan details" ("Add your plan details", "Update your details"). */
@@ -373,6 +382,7 @@ function Ready({
   data,
   offline,
   offersLowerPay,
+  offersSpendingSteps,
   links,
   onOpenPension,
   onShowDetails,
@@ -594,6 +604,15 @@ function Ready({
           {page.pensionAccessLine}
         </Text>
       ) : null}
+      {page.spendingLines.length > 0 ? (
+        <View style={styles.lines} testID="retirement-spending-lines">
+          {page.spendingLines.map((line) => (
+            <Text key={line} color="secondary" tabular>
+              {line}
+            </Text>
+          ))}
+        </View>
+      ) : null}
       {page.periodNote ? (
         <Text color="secondary" tabular testID="retirement-period-note">
           {page.periodNote}
@@ -647,7 +666,7 @@ function Ready({
           testID="retirement-plan-details-section"
         >
           {offline && !savesLater ? (
-            <PlanDetails data={data} />
+            <PlanDetails data={data} showSpendingSteps={offersSpendingSteps} />
           ) : (
             <RetirementPlanForm
               key={`${data.savedPlan.updatedAt ?? "unsaved"}:${conflictCount}`}
@@ -658,6 +677,7 @@ function Ready({
               saveError={saveError}
               saveSuccess={saveSuccess}
               savesLater={savesLater}
+              offersSpendingSteps={offersSpendingSteps}
               onSave={(body) => handleSavePlan(body, data.savedPlan.updatedAt)}
               headed={false}
               focusField={focusField}
@@ -733,7 +753,13 @@ const percent = (text: string) => `${text}%`;
  * "Your plan details", read only while offline: the saved values as a list, with no form and no
  * "Save plan" button.
  */
-function PlanDetails({ data }: { data: RetirementReady }) {
+function PlanDetails({
+  data,
+  showSpendingSteps,
+}: {
+  data: RetirementReady;
+  showSpendingSteps: boolean;
+}) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { page, savedPlan } = data;
@@ -799,6 +825,17 @@ function PlanDetails({ data }: { data: RetirementReady }) {
         }
         testID="retirement-plan-details-target"
       />
+      {showSpendingSteps && savedPlan.spendingSteps?.length ? (
+        <DataList
+          caption={PLAN_DETAILS.spendingSteps}
+          rows={savedPlan.spendingSteps.map((step) => ({
+            id: `spending-${step.fromAge}`,
+            label: `${PLAN_DETAILS.spendingFromAge} ${step.fromAge}`,
+            figure: retirementWholePounds(step.yearlyAmount),
+          }))}
+          testID="retirement-plan-details-spending"
+        />
+      ) : null}
       <DataList
         rows={[
           {

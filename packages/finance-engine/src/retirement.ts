@@ -893,6 +893,12 @@ export function doesAccountCountTowardsRetirement(
   return defaultCountsTowardsRetirement(account.type);
 }
 
+/** "£20,000 a year from 75": spending after tax, in today's money, from an age on. */
+export interface RetirementSpendingStep {
+  fromAge: number;
+  yearlyAmount: number;
+}
+
 /** Pay before tax from an age before retirement, in today's money. */
 export interface RetirementLowerPay {
   fromAge: number;
@@ -924,6 +930,12 @@ export interface RetirementPlanInput {
    */
   lowerPay?: RetirementLowerPay | null;
   target?: RetirementTargetInput | number | null;
+  /**
+   * Spending that changes with age: from each age the yearly amount (after tax, in today's money)
+   * takes the place of the whole target. Pots are then drawn in proportion to that spending, not
+   * evenly. Used only with a target above 0; left out, nothing changes.
+   */
+  spendingSteps?: ReadonlyArray<RetirementSpendingStep> | null;
   housing?: Omit<
     RetirementHousingInput,
     "currentAge" | "retirementAge" | "planToAge" | "inflationRate"
@@ -1042,7 +1054,8 @@ export interface RetirementPlanResult {
    * Annual income before tax from the pots once pensions have joined: savings and investments
    * drawn evenly in real terms from `retirementAge` to `planToAge`, pensions from
    * `pensionAccess.startAge` (they keep growing until then). With a tax-free lump sum, the pension
-   * part is drawn from the pot left after it.
+   * part is drawn from the pot left after it. With `spendingSteps` the income differs by year: this
+   * and the two parts below are then the year at `pensionAccess.startAge`.
    */
   annualPotIncomeGbp: RetirementGrowthBand<number>;
   /** The pension part of `annualPotIncomeGbp`, before tax, from `pensionAccess.startAge`. */
@@ -1118,6 +1131,13 @@ export interface RetirementPlanResult {
    * budget lines, or the direct typed figure when typed). `null` when no target has been set.
    */
   targetYearlyIncome: number | null;
+  /**
+   * The spending changes inside the plan, in age order: each after `retirementAge` and before
+   * `planToAge`. One at or before the retirement age is already in `targetYearlyIncome`.
+   */
+  spendingSteps: Array<RetirementSpendingStep>;
+  /** True when pots are drawn in proportion to spending that changes with age, not evenly. */
+  incomeFollowsSpending: boolean;
   /** Detailed target breakdown, or `null` when no target is set. */
   targetDetail: RetirementTargetResult | null;
   /**
@@ -1181,6 +1201,25 @@ export function calculateEvenRealDrawdown(
 }
 
 /**
+ * The amount a pot pays for each pound of a year's spending, when it is drawn in proportion to
+ * `spending` (one figure a year, taken at each year end as `calculateEvenRealDrawdown` does) and
+ * is used up at the end: `P / sum(T_j / (1 + r)^j)`. Equal spending gives the even drawdown.
+ */
+export function calculateDrawdownPerPoundSpent(
+  potGbp: number,
+  realAnnualRate: number,
+  spending: ReadonlyArray<number>,
+): number {
+  const growth = 1 + realAnnualRate;
+  // As the even drawdown: a rate of -100% or less has no discount, so the pot is shared as it is.
+  const discounted = spending.reduce(
+    (sum, amount, i) => sum + (growth > 0 ? amount / growth ** (i + 1) : amount),
+    0,
+  );
+  return potGbp > 0 && discounted > 0 ? potGbp / discounted : 0;
+}
+
+/**
  * Projects eligible retirement pots in today's prices to `retirementAge`, then draws them down
  * evenly in real terms to `planToAge` alongside State Pension and retirement housing costs. Savings
  * and investments are drawn from `retirementAge`; pensions keep growing, with nothing paid in, until
@@ -1232,18 +1271,37 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
   const targetDetail = resolveRetirementTarget(input.target);
   // When the target is built from non-housing budget lines, add the average annual retirement housing cost
   // so total retirement spending includes both non-housing lines and the retirement housing model.
-  const targetYearlyIncome =
+  const baseTargetYearly =
     targetDetail === null
       ? null
       : targetDetail.source === "budget"
         ? roundPence(targetDetail.yearlyAmount + housing.averageAnnualCostGbp)
         : targetDetail.yearlyAmount;
+  /** The changes that can apply, latest age first. */
+  const usedSteps =
+    baseTargetYearly !== null && baseTargetYearly > 0
+      ? (input.spendingSteps ?? [])
+          .filter((step) => step.yearlyAmount > 0 && step.fromAge < planToAge)
+          .sort((a, b) => b.fromAge - a.fromAge)
+      : [];
+  /** The target at an age: the latest change by then, or the plan's own. */
+  const targetAtAge = (age: number): number | null =>
+    usedSteps.find((step) => step.fromAge <= age)?.yearlyAmount ?? baseTargetYearly;
+  const targetYearlyIncome = targetAtAge(retirementAge);
+  // Each year's spending, or null when it is the same every year and pots are drawn evenly.
+  const spendingByYear = Array.from(
+    { length: yearsInRetirement },
+    (_, i) => targetAtAge(retirementAge + i) ?? 0,
+  );
+  const incomeFollowsSpending = spendingByYear.some((amount) => amount !== spendingByYear[0]);
 
   let currentCountedPotGbp = 0;
   const pensionsAtRetirement: RetirementGrowthBand<number> = { lower: 0, middle: 0, higher: 0 };
   const investmentsAtRetirement: RetirementGrowthBand<number> = { lower: 0, middle: 0, higher: 0 };
   let savingsAtRetirement = 0;
   let savingsDrawdownAnnual = 0;
+  /** What savings pay for each pound spent, summed over accounts that each have their own rate. */
+  let savingsPerPoundSpent = 0;
 
   const cases: ReadonlyArray<RetirementGrowthCase> = ["lower", "middle", "higher"];
 
@@ -1325,6 +1383,11 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
         projected.realAnnualRate,
         yearsInRetirement,
       );
+      savingsPerPoundSpent += calculateDrawdownPerPoundSpent(
+        projected.endBalance,
+        projected.realAnnualRate,
+        spendingByYear,
+      );
       addToPath(projected, cases, true);
     } else {
       const target = category === "pensions" ? pensionsAtRetirement : investmentsAtRetirement;
@@ -1380,6 +1443,11 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
       projected.endBalance,
       projected.realAnnualRate,
       yearsInRetirement,
+    );
+    savingsPerPoundSpent += calculateDrawdownPerPoundSpent(
+      projected.endBalance,
+      projected.realAnnualRate,
+      spendingByYear,
     );
     addToPath(projected, cases, true);
   }
@@ -1464,27 +1532,74 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
   // from pensionStartAge. With a tax-free lump sum the pension is drawn from what is left after it.
   const drawdown = (pot: number, c: RetirementGrowthCase, years: number) =>
     calculateEvenRealDrawdown(pot, assumptions.realGrowthRates[c], years);
-  const annualPensionWithdrawalGbp = mapBand((c) =>
+  const evenPensionWithdrawal = mapBand((c) =>
     roundPence(drawdown(pensionPotAtStart[c] - (taxFreeLumpSumGbp?.[c] ?? 0), c, pensionYears)),
   );
-  const annualPotIncomeGbp = mapBand((c) =>
+  const evenPotIncome = mapBand((c) =>
     roundPence(
-      annualPensionWithdrawalGbp[c] +
+      evenPensionWithdrawal[c] +
         drawdown(projectedPotByGroupGbp.investments[c], c, yearsInRetirement) +
         savingsDrawdownAnnual,
     ),
   );
-  const annualOtherPotIncomeGbp = mapBand((c) =>
-    roundPence(annualPotIncomeGbp[c] - annualPensionWithdrawalGbp[c]),
+  const evenOtherPotIncome = mapBand((c) =>
+    roundPence(evenPotIncome[c] - evenPensionWithdrawal[c]),
   );
+
+  // Spending that changes with age: every pot is drawn in proportion to it over its own years.
+  const pensionPerPoundSpent = mapBand((c) =>
+    calculateDrawdownPerPoundSpent(
+      pensionPotAtStart[c] - (taxFreeLumpSumGbp?.[c] ?? 0),
+      assumptions.realGrowthRates[c],
+      spendingByYear.slice(pensionGapYears),
+    ),
+  );
+  const investmentsPerPoundSpent = mapBand((c) =>
+    calculateDrawdownPerPoundSpent(
+      projectedPotByGroupGbp.investments[c],
+      assumptions.realGrowthRates[c],
+      spendingByYear,
+    ),
+  );
+  /** Spending in year `i` of retirement; past the plan, the plan's last year. */
+  const spendingInYear = (i: number) => spendingByYear[Math.min(i, yearsInRetirement - 1)] ?? 0;
 
   const noPension: RetirementGrowthBand<number> = { lower: 0, middle: 0, higher: 0 };
   /** The pension withdrawal in year `i` of retirement: none before the minimum age. */
-  const pensionInYear = (i: number) =>
-    i >= pensionGapYears ? annualPensionWithdrawalGbp : noPension;
+  const pensionInYear = (i: number) => {
+    if (i < pensionGapYears) {
+      return noPension;
+    }
+    return incomeFollowsSpending
+      ? mapBand((c) => roundPence(pensionPerPoundSpent[c] * spendingInYear(i)))
+      : evenPensionWithdrawal;
+  };
   /** What every pot pays in year `i` of retirement. */
-  const potIncomeInYear = (i: number) =>
-    i >= pensionGapYears ? annualPotIncomeGbp : annualOtherPotIncomeGbp;
+  const potIncomeInYear = (i: number) => {
+    if (incomeFollowsSpending) {
+      const pension = pensionInYear(i);
+      return mapBand((c) =>
+        roundPence(
+          pension[c] + (investmentsPerPoundSpent[c] + savingsPerPoundSpent) * spendingInYear(i),
+        ),
+      );
+    }
+    return i >= pensionGapYears ? evenPotIncome : evenOtherPotIncome;
+  };
+  /** What ISAs, investments and savings pay in year `i` of retirement. */
+  const otherPotIncomeInYear = (i: number) => {
+    if (!incomeFollowsSpending) {
+      return evenOtherPotIncome;
+    }
+    const all = potIncomeInYear(i);
+    const pension = pensionInYear(i);
+    return mapBand((c) => roundPence(all[c] - pension[c]));
+  };
+  // The first year with pensions, or the first year of all when the plan ends before they join.
+  const mainYear = pensionYears > 0 ? pensionGapYears : 0;
+  const annualPensionWithdrawalGbp = pensionInYear(mainYear);
+  const annualPotIncomeGbp = potIncomeInYear(mainYear);
+  const annualOtherPotIncomeGbp = otherPotIncomeInYear(mainYear);
 
   // The first year from State Pension age, as an index from the retirement age (0 when it has
   // started by then). It can fall after planToAge, when the State Pension starts after the plan.
@@ -1656,20 +1771,25 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
       pensionsGbp: mapBand((c) =>
         roundPence(pensionInYear(sourceYearIndex)[c] - (sourceYearTax.tax[c] - statePensionOwnTax)),
       ),
-      otherPotsGbp: annualOtherPotIncomeGbp,
+      otherPotsGbp: otherPotIncomeInYear(sourceYearIndex),
     };
   }
 
-  const differenceFrom = (band: RetirementGrowthBand<number> | null) =>
-    band === null || targetYearlyIncome === null ? null : addToBand(band, -targetYearlyIncome);
-  const differenceYearly = differenceFrom(estimatedYearlyIncomeGbp);
+  /** The income less the target at the age it is for; past the plan, the plan's last year. */
+  const differenceFrom = (band: RetirementGrowthBand<number> | null, yearIndex: number) => {
+    const target = targetAtAge(retirementAge + Math.min(yearIndex, yearsInRetirement - 1));
+    return band === null || target === null ? null : addToBand(band, -target);
+  };
+  const differenceYearly = differenceFrom(estimatedYearlyIncomeGbp, 0);
   const differenceBeforeStatePensionAgeYearly = differenceFrom(
     estimatedYearlyIncomeBeforeStatePensionAgeGbp,
+    0,
   );
   const differenceFromStatePensionAgeYearly = differenceFrom(
     estimatedYearlyIncomeFromStatePensionAgeGbp,
+    statePensionYearIndex ?? 0,
   );
-  const differenceYearlyAfterTax = differenceFrom(estimatedYearlyIncomeAfterTaxGbp);
+  const differenceYearlyAfterTax = differenceFrom(estimatedYearlyIncomeAfterTaxGbp, 0);
 
   return {
     currentAge,
@@ -1712,22 +1832,28 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
     estimatedIncomeTaxYearlyGbp: taxForYear(0)?.tax ?? null,
     incomeAfterTaxBySource,
     targetYearlyIncome,
+    spendingSteps: usedSteps.filter((step) => step.fromAge > retirementAge).reverse(),
+    incomeFollowsSpending,
     targetDetail,
     differenceYearly,
     differenceBeforeStatePensionAgeYearly,
     differenceFromStatePensionAgeYearly,
     differenceFromPensionAccessAgeYearly: differenceFrom(
       estimatedYearlyIncomeFromPensionAccessAgeGbp,
+      pensionGapYears,
     ),
     differenceFromPensionAccessAgeYearlyAfterTax: differenceFrom(
       estimatedYearlyIncomeFromPensionAccessAgeAfterTaxGbp,
+      pensionGapYears,
     ),
     differenceYearlyAfterTax,
     differenceBeforeStatePensionAgeYearlyAfterTax: differenceFrom(
       estimatedYearlyIncomeBeforeStatePensionAgeAfterTaxGbp,
+      0,
     ),
     differenceFromStatePensionAgeYearlyAfterTax: differenceFrom(
       estimatedYearlyIncomeFromStatePensionAgeAfterTaxGbp,
+      statePensionYearIndex ?? 0,
     ),
     yearlySchedule,
     accumulation,

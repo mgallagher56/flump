@@ -17,6 +17,7 @@ import {
   exactMoney,
   FREQUENCY_OPTIONS,
 } from "@flump/copy/budget";
+import { PLAN_DETAILS } from "@flump/copy/retirement";
 import { HIDE_AMOUNTS } from "@flump/copy/settings";
 import { moneyIn } from "@flump/copy/splitCosts";
 import { isBudgetMonth } from "@flump/finance-engine/budget";
@@ -83,9 +84,31 @@ function shownChange(value: FieldValue): string | null {
     : null;
 }
 
+/** One spending change of the retirement plan: "£20,000 from age 75"; null when it is not one. */
+function shownSpendingStep(value: FieldValue): string | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return null;
+  }
+  const step = new Map<string, FieldValue>(Object.entries(value));
+  const age = step.get("fromAge");
+  const yearly = step.get("yearlyAmount");
+  return typeof age === "number" && typeof yearly === "number"
+    ? `${formatCurrency(yearly, undefined, { fractionDigits: 0 })} ${PLAN_DETAILS.spendingFromAge.toLowerCase()} ${age}`
+    : null;
+}
+
+/** `Array.isArray` reads a read-only list as one of anything; this keeps what it holds. */
+const isFieldList = (value: FieldValue): value is ReadonlyArray<FieldValue> => Array.isArray(value);
+
+/** A list of changes by its own words, "None" when empty, null when one is not known. */
+const shownList = (value: ReadonlyArray<FieldValue>, show: (item: FieldValue) => string | null) => {
+  const items = value.map(show);
+  return items.length === 0 ? OFFLINE_EDITS.none : items.includes(null) ? null : items.join(", ");
+};
+
 /** A list or group of values, as the person reads it; null when it is not one this knows. */
 function shownSet(field: string, value: FieldValue): string | null {
-  if (Array.isArray(value)) {
+  if (isFieldList(value)) {
     if (field === "studentLoanPlans") {
       return value.length === 0 ? OFFLINE_EDITS.none : formatPlans(value.map(String));
     }
@@ -93,12 +116,10 @@ function shownSet(field: string, value: FieldValue): string | null {
       return value.length === 0 ? OFFLINE_EDITS.none : OFFLINE_EDITS.accountsLeftOut(value.length);
     }
     if (field === "amountChanges") {
-      const changes = value.map(shownChange);
-      return value.length === 0
-        ? OFFLINE_EDITS.none
-        : changes.includes(null)
-          ? null
-          : changes.join(", ");
+      return shownList(value, shownChange);
+    }
+    if (field === "spendingSteps") {
+      return shownList(value, shownSpendingStep);
     }
     return null;
   }

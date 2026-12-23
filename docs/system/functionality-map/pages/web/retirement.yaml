@@ -10,6 +10,7 @@ purpose: |-
   Pension money is counted from the usual minimum pension age; when retirement starts earlier, the page says so and gives both figures.
   Behind the retirementMonthly switch (off), the income figures can be shown by the month instead of the year.
   Behind the retirementLowerPay switch (off), the what-if can take lower pay from an age before retirement, which lowers workplace pension contributions from then.
+  Behind the retirementSpendingByAge switch (off), the plan details can hold up to three changes in yearly spending from later ages, and savings and pensions are drawn in line with them.
   The household view leaves out a member outside the UK.
 route_file: apps/web/app/routes/app.retirement.tsx
 

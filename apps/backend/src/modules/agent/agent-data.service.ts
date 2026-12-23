@@ -8,7 +8,12 @@ import {
   apiPayFrequency,
   payFrequencyOrMonthly,
 } from "@flump/finance-engine";
-import type { NetWorthBasis, ProfileFacts, RawAccount } from "@flump/finance-engine";
+import type {
+  NetWorthBasis,
+  ProfileFacts,
+  RawAccount,
+  RetirementSavedPlanInput,
+} from "@flump/finance-engine";
 import { calculateInvoiceTotals } from "@flump/finance-engine/invoicing";
 import { DEFAULT_CURRENCY } from "@flump/format";
 import {
@@ -57,6 +62,7 @@ import { TaxRecord } from "../../entities/tax-record.entity";
 import { Transaction } from "../../entities/transaction.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
+import { FeatureStatesService } from "../../features/feature-states.service";
 import { UserProfileService } from "../profile/user-profile.service";
 import { defaultPlanFields } from "../retirement/retirement-plan-writes";
 import { savedPlanInputFromRow } from "../retirement/retirement.service";
@@ -349,6 +355,7 @@ export class AgentDataService implements McpUserDataProvider {
     private readonly accountGoalRepository: AccountGoalReads,
     @InjectRepository(UserProfile)
     private readonly userProfileRepository: UserProfileReads,
+    private readonly features: FeatureStatesService,
   ) {}
 
   // --- Ranged reads for the MCP query tools (E17 re-plan PR B) ---------------------------------
@@ -965,11 +972,27 @@ export class AgentDataService implements McpUserDataProvider {
       // anonymiser keeps them as it keeps the baseline age (which is derived from the same year).
       // The saved salary and pension rates go with the plan (E33 RD6): they are for the
       // retirement tools only, the same workplace contributions the web Retirement page counts.
-      retirementPlan: planRow ? savedPlanInputFromRow(planRow) : null,
+      retirementPlan: planRow ? await this.planForTools(userId, planRow) : null,
       workplacePension: workplacePensionFromProfile(profile),
       birthYear: birthYearOf(profile.birthYear),
       picture: loaded.picture,
     };
+  }
+
+  /**
+   * The saved plan for the tools. Its spending changes go only while that area is on for the person,
+   * so the tools count them exactly when the Retirement page does.
+   */
+  private async planForTools(
+    userId: string,
+    row: RetirementPlan,
+  ): Promise<RetirementSavedPlanInput> {
+    const plan = savedPlanInputFromRow(row);
+    if (!plan.spendingSteps?.length) {
+      return plan;
+    }
+    const counted = await this.features.isEnabled("retirementSpendingByAge", userId);
+    return counted ? plan : { ...plan, spendingSteps: [] };
   }
 
   async queryTransactions(

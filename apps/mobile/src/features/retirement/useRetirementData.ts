@@ -58,12 +58,15 @@ export function useRetirementData({
   offline,
   now = () => new Date(),
   period = "year",
+  countSpendingSteps = false,
 }: {
   /** Restored without reaching Flump: with no sealed plan, this page alone shows `Offline`. */
   offline: boolean;
   now?: () => Date;
   /** The period the income figures are for. */
   period?: RetirementPeriod;
+  /** Count the plan's spending changes (`retirementSpendingByAge`). Off when left out. */
+  countSpendingSteps?: boolean;
 }): RetirementDataState {
   const checkIn = useCheckInData(now);
   const { accounts, details, profile } = useCheckInQueries();
@@ -85,10 +88,13 @@ export function useRetirementData({
     if (!facts || !a || !d || !b || !savedPlan) {
       return null;
     }
-    const planArgs = retirementArgsFromRows(
-      { userProfile: facts, accounts: a, budgetEntries: b, retirementPlan: savedPlan },
-      today,
-    );
+    const planArgs = {
+      ...retirementArgsFromRows(
+        { userProfile: facts, accounts: a, budgetEntries: b, retirementPlan: savedPlan },
+        today,
+      ),
+      countSpendingSteps,
+    };
     return {
       planArgs,
       page: selectRetirementPage({
@@ -98,7 +104,7 @@ export function useRetirementData({
         period,
       }),
     };
-  }, [facts, a, d, b, savedPlan, today, period]);
+  }, [facts, a, d, b, savedPlan, today, period, countSpendingSteps]);
 
   if (checkIn.status === "notSetUp" || checkIn.status === "error") {
     return checkIn;

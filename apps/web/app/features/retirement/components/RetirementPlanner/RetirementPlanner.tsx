@@ -17,6 +17,7 @@ import {
   parseRetirementWhole,
   PLAN_TO_AGE_LABEL,
   RETIREMENT_GROWTH_CASES,
+  RETIREMENT_SPENDING_STEPS_MAX,
   retirementFormMessage,
   retirementPlanFormSeed,
   retirementPlanSaveBody,
@@ -25,12 +26,14 @@ import {
   selectRetirementScenario,
   UNTIL_AGE_PREFIX,
   untilAgeText,
+  withSpendingStepAdded,
 } from "@flump/finance-engine/retirement";
 import type {
   AccountDetailInput,
   BuildRetirementPlanInputArgs,
   RetirementCaseRow,
   RetirementPeriod,
+  RetirementSpendingStepForm,
   RetirementStatePensionField,
   RetirementStripCard,
   RetirementYearRow,
@@ -62,9 +65,10 @@ import {
   Th,
   useRememberedOpen,
   useTableSort,
+  VisuallyHidden,
   WholeNumberInput,
 } from "@repo/ui";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
 import { HouseholdRetirementView } from "~/features/household/components/HouseholdRetirementView/HouseholdRetirementView";
@@ -95,14 +99,16 @@ import {
   mutedNote,
   planDetailsSummaryText,
   heroGroup,
-  lowerPayFields,
-  lowerPayGroup,
-  lowerPayLegend,
+  fieldsetFields,
+  fieldsetGroup,
+  fieldsetLegend,
   promptLink,
   resultsStack,
   scheduleCell,
   scheduleHeaderCell,
+  groupAction,
   scheduleTable,
+  spendingStep,
   targetChoice,
   yearSchedule,
 } from "./RetirementPlanner.styles";
@@ -317,8 +323,97 @@ const typedFigure = (id: string, value: number | null): number | null => {
     : value;
 };
 
+const ADD_SPENDING_STEP_ID = "retirement-add-spending-step";
+const spendingAgeId = (key: number) => `retirement-spending-step-${key}-age`;
+
+/** "Spending that changes with age" in the plan details: up to three ages, each with an amount. */
+const SpendingSteps: FC<{
+  steps: ReadonlyArray<RetirementSpendingStepForm>;
+  /** The target is built from budget lines, which count housing apart. */
+  fromBudget: boolean;
+  onChange: (steps: Array<RetirementSpendingStepForm>) => void;
+}> = ({ steps, fromBudget, onChange }) => {
+  // The control to focus once it is on the page: a new change's age, or "Add a change" after one is
+  // taken out, so focus never falls to the page (as the Budget dates dialog does).
+  const focusNext = useRef<string | null>(null);
+  useEffect(() => {
+    if (focusNext.current) {
+      document.getElementById(focusNext.current)?.focus();
+      focusNext.current = null;
+    }
+  }, [steps]);
+  const add = () => {
+    const next = withSpendingStepAdded(steps);
+    focusNext.current = spendingAgeId(next.at(-1)?.key ?? 0);
+    onChange(next);
+  };
+  const remove = (key: number) => {
+    focusNext.current = ADD_SPENDING_STEP_ID;
+    onChange(steps.filter((step) => step.key !== key));
+  };
+  const edit = (key: number, change: Partial<RetirementSpendingStepForm>) =>
+    onChange(steps.map((step) => (step.key === key ? { ...step, ...change } : step)));
+  return (
+    <fieldset className={fieldsetGroup()}>
+      <legend className={fieldLabel()}>{PLAN_DETAILS.spendingSteps}</legend>
+      <p className={mutedNote()}>
+        {PLAN_DETAILS.spendingStepsHelper}
+        {fromBudget ? ` ${PLAN_DETAILS.spendingStepsHousing}` : ""}
+      </p>
+      {steps.map((step, index) => (
+        <fieldset key={step.key} className={spendingStep()}>
+          <legend>
+            <VisuallyHidden>{PLAN_DETAILS.spendingStepName(index + 1)}</VisuallyHidden>
+          </legend>
+          <FormField id={spendingAgeId(step.key)} label={PLAN_DETAILS.spendingFromAge}>
+            {(field) => (
+              <WholeNumberInput
+                {...controlProps(field)}
+                value={parseRetirementWhole(step.fromAge)}
+                {...bindNumber((fromAge) => edit(step.key, { fromAge }))}
+              />
+            )}
+          </FormField>
+          <FormField label={PLAN_DETAILS.spendingYearly}>
+            {(field) => (
+              <CurrencyInput
+                {...controlProps(field)}
+                min={0}
+                value={parseRetirementAmount(step.yearlyAmount)}
+                {...bindNumber((yearlyAmount) => edit(step.key, { yearlyAmount }))}
+              />
+            )}
+          </FormField>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className={groupAction()}
+            aria-label={`${PLAN_DETAILS.removeSpendingStep} ${PLAN_DETAILS.spendingStepName(index + 1).toLowerCase()}`}
+            onClick={() => remove(step.key)}
+          >
+            {PLAN_DETAILS.removeSpendingStep}
+          </Button>
+        </fieldset>
+      ))}
+      {steps.length < RETIREMENT_SPENDING_STEPS_MAX && (
+        <Button
+          id={ADD_SPENDING_STEP_ID}
+          type="button"
+          size="sm"
+          variant="secondary"
+          className={groupAction()}
+          onClick={add}
+        >
+          {PLAN_DETAILS.addSpendingStep}
+        </Button>
+      )}
+    </fieldset>
+  );
+};
+
 export const RetirementPlanner: FC<RetirementPlannerProps> = ({
-  planArgs,
+  planArgs: savedArgs,
   accountDetails,
   etag = null,
   isSaving = false,
@@ -334,10 +429,15 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
   onSaveHouseholdTarget,
 }) => {
   const [viewMode, setViewMode] = useState<HouseholdViewMode>("me");
-  const savedPlan = planArgs.plan;
-  // A view only: nothing saves it, and each visit starts with the yearly figures. A dark area, so
-  // unknown flags count as off.
+  const savedPlan = savedArgs.plan;
+  // Dark areas, so unknown flags count as off.
   const features = useRolloutFeatures();
+  const offersSpendingSteps = features?.includes("retirementSpendingByAge") === true;
+  const planArgs = useMemo(
+    () => ({ ...savedArgs, countSpendingSteps: offersSpendingSteps }),
+    [savedArgs, offersSpendingSteps],
+  );
+  // A view only: nothing saves it, and each visit starts with the yearly figures.
   const offersMonths = features?.includes("retirementMonthly") === true;
   const offersLowerPay = features?.includes("retirementLowerPay") === true;
   const [chosenPeriod, setChosenPeriod] = useState<RetirementPeriod>("year");
@@ -389,6 +489,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
   const [higherInput, setHigherInput] = useState(seed.higher);
   const [inflationInput, setInflationInput] = useState(seed.inflation);
   const [excluded, setExcluded] = useState<Set<string>>(() => new Set(seed.excludedAccountIds));
+  const [spendingSteps, setSpendingSteps] = useState(seed.spendingSteps);
   const [formError, setFormError] = useState<string | null>(null);
   const [dirtyAfterSave, setDirtyAfterSave] = useState(false);
 
@@ -415,8 +516,10 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
         higher: higherInput,
         inflation: inflationInput,
         excludedAccountIds: [...excluded],
+        spendingSteps,
       },
       page.budgetLines.map(({ line }) => line),
+      offersSpendingSteps,
     );
     if ("error" in result) {
       return setFormError(result.error);
@@ -503,6 +606,12 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                 {page.pensionAccessLine}
               </p>
             )}
+
+            {page.spendingLines.map((line) => (
+              <p key={line} className={mutedNote()}>
+                {line}
+              </p>
+            ))}
 
             {page.periodNote && (
               <p className={mutedNote()} id="retirement-period-note">
@@ -637,6 +746,17 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                   {targetMode === "typed" ? PLAN_DETAILS.targetNote : PLAN_DETAILS.budgetTargetNote}
                 </p>
               </div>
+
+              {offersSpendingSteps && (
+                <SpendingSteps
+                  steps={spendingSteps}
+                  fromBudget={targetMode === "budget"}
+                  onChange={(steps) => {
+                    setSpendingSteps(steps);
+                    setDirtyAfterSave(true);
+                  }}
+                />
+              )}
 
               <div className={fieldGrid()}>
                 <div className={fieldGroup()}>
@@ -849,10 +969,10 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                       />
                     )}
                     {(view.lowerPay.offered || view.lowerPay.needsWorkplace) && (
-                      <fieldset className={lowerPayGroup()}>
-                        <legend className={lowerPayLegend()}>{ZONE.lowerPay}</legend>
+                      <fieldset className={fieldsetGroup()}>
+                        <legend className={fieldsetLegend()}>{ZONE.lowerPay}</legend>
                         {view.lowerPay.offered ? (
-                          <div className={lowerPayFields()}>
+                          <div className={fieldsetFields()}>
                             <FormField
                               label={ZONE.lowerPayFromAge}
                               error={view.lowerPay.errors.lowerPayFromAge}
@@ -926,6 +1046,16 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                           : (view.pensionRow ?? view.row)
                       }
                     />
+
+                    {view.spendingLines.length > 0 && (
+                      <div className={fieldGroup()}>
+                        {view.spendingLines.map((line) => (
+                          <p key={line} className={mutedNote()}>
+                            {line}
+                          </p>
+                        ))}
+                      </div>
+                    )}
 
                     {/* Drawn from three years to retirement: fewer points make no useful chart. */}
                     {scenarioResult && view.showChart && (
