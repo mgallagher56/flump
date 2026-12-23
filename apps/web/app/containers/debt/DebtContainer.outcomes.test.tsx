@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import DebtContainer from "./DebtContainer";
 
 /**
@@ -68,6 +68,10 @@ const show = (more: object = {}) => {
   return render(<DebtContainer />);
 };
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 beforeEach(() => {
   router.sent = [];
 });
@@ -96,7 +100,6 @@ describe("DebtContainer: Your debts", () => {
     fireEvent.click(screen.getByRole("button", { name: "Update your details" }));
     expect(scrolled.mock.contexts).toEqual([screen.getByRole("heading", { name: "Your debts" })]);
     expect(scrolled.mock.calls).toEqual([[{ block: "start" }]]);
-    scrolled.mockRestore();
   });
 });
 

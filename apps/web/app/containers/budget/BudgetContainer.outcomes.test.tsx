@@ -174,7 +174,8 @@ const holdFrames = () => {
     });
 };
 
-/** The income step of first-time setup, in 2027/28, when some rates are not published. */
+/** The income step of first-time setup, in 2027/28, when some rates are not published. The two
+ * tests that use it fail once those rates are added: move them to a later year then. */
 const incomeStepIn2027 = async (profile: object) => {
   vi.setSystemTime(new Date("2027-06-15T12:00:00Z"));
   load([], { ...salaryProfile, ...profile });
