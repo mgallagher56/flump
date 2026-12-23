@@ -7,9 +7,11 @@ import {
   font,
   foregroundStyle,
   frame,
+  layoutPriority,
   lineLimit,
   minimumScaleFactor,
   monospacedDigit,
+  padding,
   privacySensitive,
   tint,
   widgetURL,
@@ -23,7 +25,8 @@ import type { FigureWidgetProps } from "./figureResting";
  * The four figure widgets on iPhone and iPad, from one layout, as `figureWidgetsAndroid.tsx`. The
  * small size takes one press for the whole widget, so the timer's button is drawn, not linked. A
  * phone that is locked can still show widgets (Today View), so what is the person's is marked
- * sensitive and iOS covers it until the phone is unlocked.
+ * sensitive and iOS covers it until the phone is unlocked. At the largest text sizes the figure
+ * takes its room first and words shrink before they are cut.
  */
 const FigureApple = (props: FigureWidgetProps, environment: WidgetEnvironment) => {
   "widget";
@@ -44,20 +47,21 @@ const FigureApple = (props: FigureWidgetProps, environment: WidgetEnvironment) =
           font({ textStyle: "footnote", weight: "semibold" }),
           foregroundStyle(colours.ink),
           lineLimit(1),
+          minimumScaleFactor(0.6),
           privacySensitive(props.personal),
         ]}
       >
         {props.title}
       </Text>
-      <Spacer />
-      <HStack alignment="lastTextBaseline" spacing={8}>
+      <Spacer minLength={0} />
+      <HStack alignment="lastTextBaseline" spacing={8} modifiers={[layoutPriority(1)]}>
         <Text
           modifiers={[
             font({ textStyle: large ? "largeTitle" : "title2", weight: "bold" }),
             foregroundStyle(colours.figure),
             monospacedDigit(),
             lineLimit(2),
-            minimumScaleFactor(0.7),
+            minimumScaleFactor(0.5),
             privacySensitive(props.personal),
           ]}
         >
@@ -70,6 +74,7 @@ const FigureApple = (props: FigureWidgetProps, environment: WidgetEnvironment) =
               foregroundStyle(colours.muted),
               monospacedDigit(),
               lineLimit(1),
+              minimumScaleFactor(0.6),
               privacySensitive(props.personal),
             ]}
           >
@@ -93,6 +98,8 @@ const FigureApple = (props: FigureWidgetProps, environment: WidgetEnvironment) =
             modifiers={[
               font({ textStyle: "subheadline" }),
               foregroundStyle(colours.muted),
+              lineLimit(1),
+              minimumScaleFactor(0.6),
               privacySensitive(props.personal),
             ]}
           >
@@ -105,7 +112,7 @@ const FigureApple = (props: FigureWidgetProps, environment: WidgetEnvironment) =
               foregroundStyle(colours.ink),
               monospacedDigit(),
               lineLimit(1),
-              minimumScaleFactor(0.8),
+              minimumScaleFactor(0.6),
               privacySensitive(props.personal),
             ]}
           >
@@ -120,6 +127,7 @@ const FigureApple = (props: FigureWidgetProps, environment: WidgetEnvironment) =
               <HStack
                 spacing={6}
                 modifiers={[
+                  padding({ horizontal: 8 }),
                   frame({ maxWidth: Number.POSITIVE_INFINITY, minHeight: 48 }),
                   background(colours.tile),
                   clipShape("roundedRectangle", 14),
@@ -136,7 +144,7 @@ const FigureApple = (props: FigureWidgetProps, environment: WidgetEnvironment) =
                     font({ textStyle: "subheadline", weight: "semibold" }),
                     foregroundStyle(colours.ink),
                     lineLimit(1),
-                    minimumScaleFactor(0.8),
+                    minimumScaleFactor(0.6),
                   ]}
                 >
                   {action.label}
@@ -151,7 +159,7 @@ const FigureApple = (props: FigureWidgetProps, environment: WidgetEnvironment) =
           font({ textStyle: "caption" }),
           foregroundStyle(colours.muted),
           lineLimit(2),
-          minimumScaleFactor(0.8),
+          minimumScaleFactor(0.6),
           privacySensitive(props.personal),
         ]}
       >

@@ -13,6 +13,7 @@ import SettingsPhoneRoute from "../../app/(app)/settings/phone";
 import { createAppLock, LOCK_AFTER_MS } from "../auth/deviceLock";
 import type { AppLock } from "../auth/deviceLock";
 import { SessionProvider } from "../auth/SessionProvider";
+import { closeOpenSheets, sheetGone, sheetUp } from "../components/SheetModal/openSheets";
 import { ApiProvider } from "../data/ApiProvider";
 import { fakeApi, testQueryClient } from "../data/fakeApi";
 import { DEVICE_LOCK_KEY } from "../device/storageKeys";
@@ -267,6 +268,20 @@ describe("app lock with the signed-in routes", () => {
         expect(router.getPathname()).toBe("/settings/phone");
       },
     );
+
+    it("still waiting for a half-filled form when the lock comes on, opens after Unlock", async () => {
+      const { router, press } = await openWithLinks("/settings/phone");
+      const form = { close: undefined };
+      const formGone = sheetUp(form);
+      const waited = closeOpenSheets();
+      await act(async () => press("flump://quick/addDebt"));
+      await act(async () => appRouter.back());
+      await timedLockThenUnlock();
+      expect(router.getPathname()).toBe("/accounts/new");
+      formGone();
+      sheetGone(form);
+      await waited;
+    });
 
     it("opened with no lock in between, is not opened again by a later lock", async () => {
       const { router, press } = await openWithLinks("/settings/phone");

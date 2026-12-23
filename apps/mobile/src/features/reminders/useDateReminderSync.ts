@@ -64,8 +64,7 @@ export function useDateReminderSync(now: () => Date = systemNow): void {
       return;
     }
     const open = async (route: string) => {
-      if (isDateReminderRoute(route)) {
-        await closeOpenSheets();
+      if (isDateReminderRoute(route) && (await closeOpenSheets())) {
         router.push(route);
       }
     };

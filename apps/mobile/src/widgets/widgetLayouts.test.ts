@@ -20,8 +20,8 @@ jest.mock("expo-widgets", () => ({ createWidget: jest.fn(() => ({})) }));
 
 const APPLE = [
   "HStack,Image,Link,ProgressView,Spacer,Text,VStack,ZStack,accessibilityHidden,background,clipShape",
-  "containerBackground,font,foregroundStyle,frame,lineLimit,minimumScaleFactor,monospacedDigit",
-  "multilineTextAlignment,privacySensitive,tint,widgetURL",
+  "containerBackground,font,foregroundStyle,frame,layoutPriority,lineLimit,minimumScaleFactor,monospacedDigit",
+  "multilineTextAlignment,padding,privacySensitive,tint,widgetURL",
 ];
 const ANDROID = [
   "Box,Column,Image,LinearProgressIndicator,Row,Spacer,Text,background,cornerRadius,fillMaxSize",
@@ -187,4 +187,43 @@ it.each([
   expect(uncovered(open)).toEqual(buttons);
   const hidden = drawFigure("apple", widget, "hidden");
   expect(hidden).not.toContain('{"privacySensitive":[true]}');
+});
+
+/** Every text size an Android layout asks for, as drawn at the phone's largest text. */
+const drawnSizes = (drawn: string) =>
+  [...drawn.matchAll(/"fontSize":([\d.]+)/g)].map(([, size]) => Number(size) * 2);
+
+describe("Android at 200% text", () => {
+  it("One figure keeps a long figure and its name inside the smallest size's lines", () => {
+    const view = {
+      title: "Breathing room",
+      value: "About 3 years 4 months",
+      foot: "Updated 23 Dec",
+    };
+    const props = { ...FIGURES_RESTING.oneFigure, ...view, textScale: 2 };
+    const drawn = run("android", androidFigures.oneFigure, props, { colorScheme: "light" });
+    expect(drawnSizes(drawn)).toEqual([19, 24, 19]);
+  });
+
+  it("the timer keeps its time, and its button apart on the lower edge; its name and note go", () => {
+    const view = {
+      value: "Since 2:27 AM",
+      foot: "Grey & Young Joinery, from 22 Dec",
+      button: "Stop",
+    };
+    const props = { ...FIGURES_RESTING.workTimer, ...view, textScale: 2 };
+    const drawn = run("android", androidFigures.workTimer, props, { colorScheme: "light" });
+    expect(drawn).toMatch(/"contentAlignment":"bottomCenter".*"Stop"/);
+    expect(drawnSizes(drawn)).toEqual([21, 20]);
+  });
+
+  it.each([
+    [["addExpense", "addAccount", "checkIn"], 80, 18.8],
+    [FOUR, 60, 14.1],
+  ] as const)("Quick add's labels stop where a word would break", (keys, column, size) => {
+    const props = { ...quickAddProps(keys), textScale: 2 };
+    const drawn = run("android", androidWidget, props, { colorScheme: "light" });
+    expect(drawn).toContain(`{"width":[${column}]}`);
+    expect(Math.max(...drawnSizes(drawn))).toBeCloseTo(size);
+  });
 });

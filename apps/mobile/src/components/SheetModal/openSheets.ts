@@ -1,69 +1,89 @@
 import { Platform } from "react-native";
 
-/** A sheet that is up. `close` is undefined while it must stay: something typed, or a save on its way. */
+/** A sheet over the page. */
 export interface OpenSheet {
+  /** Undefined while it must stay: something typed in it, or a save on its way. */
   close: (() => void) | undefined;
+  /** Set while iOS slides it away; runs out should the phone never say it has gone. */
+  leaving?: ReturnType<typeof setTimeout> | undefined;
 }
 
-/** Every sheet that is up, the lowest first. */
+/** Every sheet that is up or on its way down, the lowest first. */
 const open: Array<OpenSheet> = [];
 let waiting: { sheet: OpenSheet; done: () => void } | undefined;
 
-/** Longer than any sheet takes to go, for one that refused to close or never says it has gone. */
+/** Longer than any sheet takes to slide away. */
 const LONGEST_MS = 1000;
 
-/** The phone says this sheet has gone. */
-export function sheetGone(sheet: OpenSheet): void {
+function remove(sheet: OpenSheet): void {
+  clearTimeout(sheet.leaving);
+  sheet.leaving = undefined;
+  if (open.includes(sheet)) {
+    open.splice(open.indexOf(sheet), 1);
+  }
   if (waiting?.sheet === sheet) {
-    waiting.done();
+    const { done } = waiting;
+    waiting = undefined;
+    done();
+  }
+}
+
+/** iOS says a sheet has gone (`onDismiss`). One shown again meanwhile is still up. */
+export function sheetGone(sheet: OpenSheet): void {
+  if (sheet.leaving !== undefined) {
+    remove(sheet);
   }
 }
 
 /** Call when a sheet is shown; what it returns, when it is no longer. */
 export function sheetUp(sheet: OpenSheet): () => void {
-  open.push(sheet);
+  clearTimeout(sheet.leaving);
+  sheet.leaving = undefined;
+  if (!open.includes(sheet)) {
+    open.push(sheet);
+  }
   return () => {
-    open.splice(open.indexOf(sheet), 1);
-    // iOS slides it away first and then says so (`onDismiss`); Android has no such call.
-    if (Platform.OS !== "ios") {
-      sheetGone(sheet);
+    // Android takes a sheet away at once and has no call to say so.
+    if (Platform.OS === "ios") {
+      sheet.leaving = setTimeout(() => remove(sheet), LONGEST_MS);
+    } else {
+      remove(sheet);
     }
   };
 }
 
-function closeOne(sheet: OpenSheet, close: () => void): Promise<void> {
-  return new Promise((resolve) => {
-    const done = () => {
-      clearTimeout(timer);
-      waiting = undefined;
-      resolve();
-    };
-    const timer = setTimeout(done, LONGEST_MS);
-    waiting = { sheet, done };
-    close();
-  });
-}
+/** True while a link waits for a sheet to go. */
+export const isLinkWaiting = () => waiting !== undefined;
 
 async function closeFromTheTop(): Promise<void> {
   const top = open.at(-1);
-  if (top?.close) {
-    await closeOne(top, top.close);
-    if (!open.includes(top)) {
-      await closeFromTheTop();
-    }
+  if (top) {
+    await new Promise<void>((done) => {
+      waiting = { sheet: top, done };
+      if (top.leaving === undefined) {
+        top.close?.();
+      }
+    });
+    await closeFromTheTop();
   }
 }
 
 let last: Promise<void> = Promise.resolve();
+let newest = 0;
 
 /**
- * Closes the sheets that are up before a link or a reminder opens a page: a sheet is a native
+ * Closes the sheets over the page before a link or a reminder opens another: a sheet is a native
  * window above every page, so the page would open out of sight beneath it. The top one goes first,
  * and each has gone before the next is asked: iOS takes down only the upper of two asked together,
- * and cannot raise the new page's own sheet while an old one is going. One that must stay keeps
- * those under it as well. Two links in a row take turns.
+ * and cannot raise the new page's own sheet while an old one is up or going. One that must stay is
+ * waited for, so the page opens once the person is done with it.
+ *
+ * True when the page may open; false when a later link took its place while it waited.
  */
-export function closeOpenSheets(): Promise<void> {
+export async function closeOpenSheets(): Promise<boolean> {
+  newest += 1;
+  const mine = newest;
   last = last.then(closeFromTheTop, closeFromTheTop);
-  return last;
+  await last;
+  return mine === newest;
 }

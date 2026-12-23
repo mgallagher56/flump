@@ -10,7 +10,7 @@ import type * as LocalAuthentication from "expo-local-authentication";
 import type * as Network from "expo-network";
 import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
-import { AppState, Platform, Settings } from "react-native";
+import { AppState, PixelRatio, Platform, Settings } from "react-native";
 import type { AuthConfig, MobileConfig } from "../config";
 import { createAccountCheck } from "../data/account";
 import { createAppApiClient } from "../data/apiClient";
@@ -44,6 +44,7 @@ import type { ExpoNotificationsModule } from "../device/localNotifications";
 import type { AccountDataActions } from "../features/account-data/useAccountData";
 import {
   createHomeWidgets,
+  createTextScaling,
   isFigureWidgetsModule,
   isQuickAddModule,
   redrawAroundUse,
@@ -165,14 +166,31 @@ function createDeviceHomeWidgets(
   if (!isQuickAddModule(quickAdd) || !isFigureWidgetsModule(figures)) {
     return undefined;
   }
-  if (!isIos) {
-    redrawAroundUse(() => native.reloadAllWidgets(), AppState);
+  if (isIos) {
+    return {
+      homeWidgets: createHomeWidgets(quickAdd.quickAddWidget),
+      widgetFigures: createWidgetFigures({
+        ...figureDeps,
+        show: showFigureView(figures.figureWidgets),
+      }),
+    };
   }
+  const { scaled, redraw } = createTextScaling(() => PixelRatio.getFontScale());
+  const { oneFigure, workTimer, savingsGoal, overview } = figures.figureWidgets;
+  redrawAroundUse(() => {
+    redraw();
+    native.reloadAllWidgets();
+  }, AppState);
   return {
-    homeWidgets: createHomeWidgets(quickAdd.quickAddWidget),
+    homeWidgets: createHomeWidgets(scaled(quickAdd.quickAddWidget)),
     widgetFigures: createWidgetFigures({
       ...figureDeps,
-      show: showFigureView(figures.figureWidgets),
+      show: showFigureView({
+        oneFigure: scaled(oneFigure),
+        workTimer: scaled(workTimer),
+        savingsGoal: scaled(savingsGoal),
+        overview: scaled(overview),
+      }),
     }),
   };
 }

@@ -1,6 +1,6 @@
 import type { ImageProps } from "@expo/ui/swift-ui";
 import type { QuickActionKey } from "@flump/api-contract";
-import { dark, light } from "../../../../packages/tokens/dist/native.generated";
+import { dark, fontSizes, light } from "../../../../packages/tokens/dist/native.generated";
 import type { NativeTheme } from "../../../../packages/tokens/dist/native.generated";
 import { QUICK_ADD_WIDGET_COPY } from "../copy/homeWidgets";
 
@@ -41,6 +41,10 @@ export interface QuickAddProps {
   readonly openUrl: string;
   /** Up to four. None: the widget only opens the app. */
   readonly actions: ReadonlyArray<QuickAddAction>;
+  /** How much larger than usual the phone's text is, on Android: a widget cannot ask. 1: as usual. */
+  readonly textScale: number;
+  /** Android's letter size for a label, from the app's own scale. */
+  readonly labelSize: number;
   readonly light: QuickAddColours;
   readonly dark: QuickAddColours;
 }
@@ -58,6 +62,8 @@ export const QUICK_ADD_RESTING: QuickAddProps = {
   openHint: QUICK_ADD_WIDGET_COPY.openHint,
   openUrl: "flump://",
   actions: [],
+  textScale: 1,
+  labelSize: fontSizes.xs,
   light: colours(light),
   dark: colours(dark),
 };
