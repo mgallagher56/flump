@@ -4028,7 +4028,7 @@ figures:
     computed_by:
       { function: selectAccountBalanceSeries, path: packages/finance-engine/src/account-balance.ts }
     other_paths: []
-    inputs: [account-balance, balance-history, account-type]
+    inputs: [account-balance, balance-history, account-type, account-closed]
     shown_on:
       - {
           surface: account-detail,

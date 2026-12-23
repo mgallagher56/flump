@@ -197,6 +197,40 @@ describe("an account's page", () => {
     expect(d?.notCounted).toBe(false);
   });
 
+  it("a missed month holds the last balance, marked, and is not counted as recorded", () => {
+    const h = personaHousehold(HOMEOWNER);
+    const { accounts, details } = rowsOf(h);
+    const missed = details.filter((row) => Number(row.month) !== 7 && Number(row.month) !== 8);
+    const d = buildAccountDetail(h.idOf("Residential mortgage"), accounts, missed, BASIS, MONTH);
+    // June's 188,750 stands for July and August; September's 187,100 follows.
+    expect(d?.series.map((p) => p.value)).toEqual([
+      189_300, 188_750, 188_750, 188_750, 187_100, 186_550, 186_000,
+    ]);
+    expect(d?.chart.map((p) => p.carried)).toEqual([false, false, true, true, false, false, true]);
+    expect([d?.missedMonths, d?.recordedMonths, d?.change]).toEqual([true, 4, -3300]);
+  });
+
+  it("a closed account's months end at the month it closed", () => {
+    const h = personaHousehold(HOMEOWNER);
+    const { accounts, details } = rowsOf(h);
+    const id = h.idOf("Residential mortgage");
+    const closed = accounts.map((a) =>
+      a.id === id ? { ...a, balance: 0, closedOn: "2026-09-10" } : a,
+    );
+    const zeroed = details.map((row) =>
+      row.accountId === id && Number(row.month) === 9 ? { ...row, value: 0 } : row,
+    );
+    const d = buildAccountDetail(id, closed, zeroed, BASIS, MONTH);
+    expect(d?.series.map((p) => [p.month, p.value])).toEqual([
+      [5, 189_300],
+      [6, 188_750],
+      [7, 188_200],
+      [8, 187_650],
+      [9, 0],
+    ]);
+    expect(d?.endCarried).toBe(false);
+  });
+
   it("a joint account: the hero is the share, the whole beside it, the chart the whole", () => {
     const h = household([
       {

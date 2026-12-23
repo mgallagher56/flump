@@ -1,6 +1,6 @@
 import { css } from "@repo/ui/styled-system/css";
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import AccountDetailChart from "./AccountDetailChart";
 
 /** The width of the account page's content column. */
@@ -54,6 +54,30 @@ export const SavedEnd: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(/^Down £3,000 since May 2026\./)).toBeDefined();
+  },
+};
+
+/** July and August have no balance recorded: they hold June's, with no dot, so the line is flat there. */
+export const MissedMonths: Story = {
+  args: {
+    title: "Rainy day savings balance history",
+    accountDetails: [
+      { month: 5, year: 2026, value: 4000 },
+      { month: 6, year: 2026, value: 4200 },
+      { month: 7, year: 2026, value: 4200, filled: true },
+      { month: 8, year: 2026, value: 4200, filled: true },
+      { month: 9, year: 2026, value: 4800 },
+      { month: 10, year: 2026, value: 5000 },
+      { month: 11, year: 2026, value: 5150, carried: true },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByText(/Filled dots mark months with a recorded balance\./),
+    ).toBeDefined();
+    // May, June, September and October have a dot, July and August none; November's is the end dot.
+    await waitFor(() => expect(canvasElement.querySelectorAll("[data-month-dot]")).toHaveLength(4));
   },
 };
 

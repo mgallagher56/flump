@@ -290,6 +290,8 @@ export interface AccountDetail {
   change: number | null;
   firstMonth: string | null;
   endCarried: boolean;
+  /** A month before the last has no balance recorded: it holds the one before it, with no dot. */
+  missedMonths: boolean;
   /** The Europe/London month, as numbers: the date line names a month of another year in full. */
   current: { month: number; year: number };
 }
@@ -327,10 +329,14 @@ export function buildAccountDetail(
     hasMonths: months.length > 0,
     recordedMonths: months.length,
     series,
-    chart: series.map((p, i) => ({ fraction: fractions[i] ?? 0.5, carried: p.carried === true })),
+    chart: series.map((p, i) => ({
+      fraction: fractions[i] ?? 0.5,
+      carried: p.carried === true || p.filled === true,
+    })),
     change: selectSeriesChange(series),
     firstMonth: first ? monthKey(first) : null,
     endCarried: series.at(-1)?.carried === true,
+    missedMonths: series.some((p) => p.filled === true),
     current: { month: Number(currentMonth.slice(5, 7)), year: Number(currentMonth.slice(0, 4)) },
   };
 }

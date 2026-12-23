@@ -4,7 +4,7 @@ route: /app/accounts/:account
 title: The account's name
 auth: required
 purpose: |-
-  View an account's current balance (or amount owed), update its balance quickly, set and manage a savings or investment account's goals (progress, estimated time to reach each, savings with it spent), set a card's, loan's or mortgage's paid-off-by month and see the monthly payment it takes against the saved payment (other account types keep goals saved earlier but take no new ones), inspect its monthly balance history, edit or delete the account (a delete goes back to the list it was opened from; a pension also says whether it is a current or past pot), and jump to the mortgage or debt page for those account types.
+  View an account's current balance (or amount owed), update its balance quickly, set and manage a savings or investment account's goals (progress, estimated time to reach each, savings with it spent), set a card's, loan's or mortgage's paid-off-by month and see the monthly payment it takes against the saved payment (other account types keep goals saved earlier but take no new ones), inspect its monthly balance history (a month with no balance recorded holds the last one before it, with no dot), edit or delete the account (a delete goes back to the list it was opened from; a pension also says whether it is a current or past pot), and jump to the mortgage or debt page for those account types.
   Close an account you no longer have: it asks first, then the balance, monthly amount and any linked budget line go to £0, and its past months stay in net worth.
   A closed account shows when it closed and its history, takes no change, and can be reopened.
 route_file: apps/web/app/routes/app.accounts.$account.tsx

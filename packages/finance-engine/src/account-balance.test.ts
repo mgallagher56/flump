@@ -668,11 +668,60 @@ describe("selectAccountBalanceSeries", () => {
         { type: "Saving", balance: 150 },
         [{ month: 11, year: 2025, value: 100 }],
         NOV,
-      ).map((p) => [p.month, p.year, p.value, p.carried ?? false]),
+      ).map((p) => [p.month, p.year, p.value, p.carried ?? false, p.filled ?? false]),
     ).toEqual([
-      [11, 2025, 100, false],
-      [11, 2026, 150, true],
+      [11, 2025, 100, false, false],
+      // The eleven months between hold the 100.
+      [12, 2025, 100, false, true],
+      ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((month) => [month, 2026, 100, false, true]),
+      [11, 2026, 150, true, false],
     ]);
+  });
+
+  it("holds the last balance across missed months, over a year's end, and marks them", () => {
+    expect(
+      selectAccountBalanceSeries(
+        { type: "Loan", balance: -700 },
+        [
+          { month: 2, year: 2026, value: -800, source: "confirmed" },
+          { month: 11, year: 2025, value: -900 },
+        ],
+        "2026-04",
+      ),
+    ).toEqual([
+      { month: 11, year: 2025, value: 900, source: undefined },
+      { month: 12, year: 2025, value: 900, filled: true },
+      { month: 1, year: 2026, value: 900, filled: true },
+      { month: 2, year: 2026, value: 800, source: "confirmed" },
+      { month: 3, year: 2026, value: 800, filled: true },
+      { month: 4, year: 2026, value: 700, carried: true },
+    ]);
+  });
+
+  it("ends at the month the account was closed, however long ago", () => {
+    expect(
+      selectAccountBalanceSeries(
+        { type: "Saving", balance: 0, closedOn: "2026-06-12" },
+        [
+          { month: 4, year: 2026, value: 500 },
+          { month: 6, year: 2026, value: 0 },
+        ],
+        NOV,
+      ),
+    ).toEqual([
+      { month: 4, year: 2026, value: 500, source: undefined },
+      { month: 5, year: 2026, value: 500, filled: true },
+      { month: 6, year: 2026, value: 0, source: undefined },
+    ]);
+  });
+
+  it("carries nothing past the last recorded month when there is no saved balance", () => {
+    const points = selectAccountBalanceSeries(
+      { type: "Saving", balance: null },
+      [{ month: 8, year: 2026, value: 100 }],
+      NOV,
+    );
+    expect(points).toHaveLength(1);
   });
 
   it("draws a joint account's whole balances, not the share", () => {
