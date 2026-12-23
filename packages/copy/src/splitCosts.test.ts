@@ -1,7 +1,31 @@
 import { EXCHANGE_RATE_CURRENCIES } from "@flump/api-contract";
 import { describe, expect, it } from "vite-plus/test";
-import * as words from "./splitCosts.js";
 import {
+  deletePaymentLabel,
+  deletePaymentTitle,
+  deleteTitle,
+  editCostLabel,
+  editPersonLabel,
+  endAccessLabel,
+  endAccessTitle,
+  groupTotalLine,
+  guestJoinLine,
+  joinGroupTitle,
+  leaveGroupTitle,
+  lookingAsLine,
+  markPaidLabel,
+  originalLine,
+  partLabel,
+  paymentRecordedLine,
+  personFieldLabel,
+  putBackLabel,
+  rateLabel,
+  removePersonLabel,
+  removePersonTitle,
+  sharesLabel,
+  splitShareText,
+  yourCostLine,
+  yourPartLine,
   readPrice,
   SPLIT_COST_FORM,
   splitRefusedLine,
@@ -163,45 +187,41 @@ describe("the lines worked out from a figure or an answer", () => {
 
 describe("the name on each control and question", () => {
   it.each([
-    ["personFieldLabel", words.personFieldLabel(2), "Name of person 2"],
-    ["removePersonLabel", words.removePersonLabel(2), "Remove person 2"],
-    ["sharesLabel", words.sharesLabel("Priya"), "Shares for Priya"],
-    ["partLabel", words.partLabel("Priya"), "Amount for Priya"],
-    ["editPersonLabel", words.editPersonLabel("Priya"), "Edit Priya"],
-    ["editCostLabel", words.editCostLabel("Dinner"), "Edit Dinner"],
-    ["markPaidLabel", words.markPaidLabel("Tom pays Priya"), "Mark as paid: Tom pays Priya"],
-    ["putBackLabel", words.putBackLabel("Dinner"), "Put it back: Dinner"],
-    ["endAccessLabel", words.endAccessLabel("Priya"), "End access: Priya"],
-    [
-      "deletePaymentLabel",
-      words.deletePaymentLabel("Tom paid you"),
-      "Delete payment: Tom paid you",
-    ],
-    ["rateLabel", words.rateLabel("EUR", "GBP"), "EUR for 1 GBP"],
-    ["endAccessTitle", words.endAccessTitle("Priya"), "End Priya's access?"],
-    ["joinGroupTitle", words.joinGroupTitle("Lisbon", "Priya"), "Join Lisbon as Priya?"],
-    ["leaveGroupTitle", words.leaveGroupTitle("Lisbon"), "Leave Lisbon?"],
-    ["deleteTitle", words.deleteTitle("Dinner"), "Delete Dinner?"],
-    ["deletePaymentTitle", words.deletePaymentTitle("£5.00"), "Delete this payment of £5.00?"],
-    ["removePersonTitle", words.removePersonTitle("Priya"), "Remove Priya?"],
+    ["personFieldLabel", personFieldLabel(2), "Name of person 2"],
+    ["removePersonLabel", removePersonLabel(2), "Remove person 2"],
+    ["sharesLabel", sharesLabel("Priya"), "Shares for Priya"],
+    ["partLabel", partLabel("Priya"), "Amount for Priya"],
+    ["editPersonLabel", editPersonLabel("Priya"), "Edit Priya"],
+    ["editCostLabel", editCostLabel("Dinner"), "Edit Dinner"],
+    ["markPaidLabel", markPaidLabel("Tom pays Priya"), "Mark as paid: Tom pays Priya"],
+    ["putBackLabel", putBackLabel("Dinner"), "Put it back: Dinner"],
+    ["endAccessLabel", endAccessLabel("Priya"), "End access: Priya"],
+    ["deletePaymentLabel", deletePaymentLabel("Tom paid you"), "Delete payment: Tom paid you"],
+    ["rateLabel", rateLabel("EUR", "GBP"), "EUR for 1 GBP"],
+    ["endAccessTitle", endAccessTitle("Priya"), "End Priya's access?"],
+    ["joinGroupTitle", joinGroupTitle("Lisbon", "Priya"), "Join Lisbon as Priya?"],
+    ["leaveGroupTitle", leaveGroupTitle("Lisbon"), "Leave Lisbon?"],
+    ["deleteTitle", deleteTitle("Dinner"), "Delete Dinner?"],
+    ["deletePaymentTitle", deletePaymentTitle("£5.00"), "Delete this payment of £5.00?"],
+    ["removePersonTitle", removePersonTitle("Priya"), "Remove Priya?"],
   ])("%s says which one it is", (_name, said, expected) => {
     expect(said).toBe(expected);
   });
 
   it("writes each money line with the amount it is given", () => {
-    expect(words.yourCostLine("£152.73")).toBe("Your cost is £152.73.");
-    expect(words.groupTotalLine("£600.00")).toBe("£600.00 in all");
-    expect(words.yourPartLine("£20.00")).toBe("Your part £20.00");
-    expect(words.originalLine("€58.00")).toBe("paid as €58.00");
-    expect(words.paymentRecordedLine("£5.00")).toBe("Payment of £5.00 recorded");
+    expect(yourCostLine("£152.73")).toBe("Your cost is £152.73.");
+    expect(groupTotalLine("£600.00")).toBe("£600.00 in all");
+    expect(yourPartLine("£20.00")).toBe("Your part £20.00");
+    expect(originalLine("€58.00")).toBe("paid as €58.00");
+    expect(paymentRecordedLine("£5.00")).toBe("Payment of £5.00 recorded");
   });
 
   it("speaks to someone who opened the link", () => {
-    expect(words.lookingAsLine("Priya")).toBe("You are looking at this as Priya.");
-    expect(words.guestJoinLine("Priya")).toBe(
+    expect(lookingAsLine("Priya")).toBe("You are looking at this as Priya.");
+    expect(guestJoinLine("Priya")).toBe(
       "Join as Priya with a free Flump account, and add or change costs yourself.",
     );
-    expect(words.splitShareText("Lisbon")).toBe("Our shared costs for Lisbon");
+    expect(splitShareText("Lisbon")).toBe("Our shared costs for Lisbon");
   });
 });
 

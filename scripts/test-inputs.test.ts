@@ -10,8 +10,9 @@ import { dirname, join, relative, resolve } from "node:path";
  * December 2026). Each such file must be in the task's `inputs`. And a workspace whose tests are in
  * no task CI runs is never tested at all (packages/copy and packages/business-details, same day).
  *
- * This reads paths written in the test files, so it cannot see one built from a variable. A folder
- * counts as covered when an input is inside it, as a test may read only part of it.
+ * This reads the paths written out in test files. It cannot see one built from a variable or a
+ * template, nor one read by a config, a helper or the code under test: declare those by hand. A
+ * folder counts as covered when an input is inside it, as a test may read only part of it.
  */
 const repoRoot = resolve(import.meta.dir, "..");
 const read = (file: string) => readFileSync(resolve(repoRoot, file), "utf8");
@@ -45,9 +46,11 @@ const workspaceOf = (file: string) => file.split("/").slice(0, 2).join("/");
 const workspaces = [...new Set(testFiles.map(workspaceOf))];
 
 const manifests = new Map<string, Manifest>(
-  tracked
-    .filter((file) => /^(apps|packages)\/[^/]+\/package\.json$/.test(file))
-    .map((file) => [workspaceOf(file), JSON.parse(read(file))]),
+  tracked.flatMap((file): Array<[string, Manifest]> =>
+    /^(apps|packages)\/[^/]+\/package\.json$/.test(file)
+      ? [[workspaceOf(file), JSON.parse(read(file))]]
+      : [],
+  ),
 );
 
 /** The specs that run in a task of their own, so only that task's inputs must hold their reads. */
@@ -55,7 +58,7 @@ const OWN_TASK: Readonly<Record<string, string>> = {
   "apps/backend/test/contract/route-inventory.spec.ts": "test:web-calls",
 };
 
-/** The Playwright specs: apps/e2e has no Turbo test task, and its jobs always run them. */
+/** The Playwright specs: apps/e2e has no Turbo test task. Its jobs start Playwright, uncached. */
 const NOT_IN_TURBO = new Set(["apps/e2e"]);
 
 /** The Turbo task CI runs for a workspace's tests: Jest in Mobile checks, Vitest elsewhere. */
@@ -74,15 +77,15 @@ function turboTask(workspace: string, task: string) {
 }
 
 const inputsOf = (workspace: string, task: string): Array<string> =>
-  (turboTask(workspace, task)?.inputs ?? [])
-    .filter((input) => input.startsWith("$TURBO_ROOT$/"))
-    .map((input) => input.slice("$TURBO_ROOT$/".length));
+  (turboTask(workspace, task)?.inputs ?? []).flatMap((input) =>
+    input.startsWith("$TURBO_ROOT$/") ? [input.slice("$TURBO_ROOT$/".length)] : [],
+  );
 
 /** Workspaces a task names in `dependsOn`, as the web's does `backend#build`: hashed too. */
 const hashedByTask = (workspace: string, task: string): Array<string> =>
   (turboTask(workspace, task)?.dependsOn ?? []).flatMap((entry) => {
     const name = /^([^#]+)#build$/.exec(entry)?.[1];
-    return [...manifests].filter(([, manifest]) => manifest.name === name).map(([dir]) => dir);
+    return [...manifests].flatMap(([dir, manifest]) => (manifest.name === name ? [dir] : []));
   });
 
 /** A workspace and every workspace it depends on: Turbo hashes these through `^build`. */
@@ -206,20 +209,23 @@ describe("CI runs every workspace's tests, and re-runs them when a file they rea
   });
 
   test("every file a test names outside its workspace is in its task's Turbo hash", () => {
-    const missing = testFiles
-      .filter((file) => !NOT_IN_TURBO.has(workspaceOf(file)))
-      .flatMap((file) => {
-        const workspace = workspaceOf(file);
-        const task = OWN_TASK[file] ?? ciTask(workspace);
-        const hashed = hashedWithoutInputs(workspace);
-        for (const other of hashedByTask(workspace, task)) {
-          hashedWithoutInputs(other, hashed);
-        }
-        const globs = inputsOf(workspace, task);
-        return outsideReads(file, read(file))
-          .filter((path) => !hashed.has(workspaceOf(path)) && !isCovered(path, globs))
-          .map((path) => `${file} reads ${path}: add it to ${task} in ${workspace}/turbo.json`);
-      });
+    const missing = testFiles.flatMap((file) => {
+      const workspace = workspaceOf(file);
+      if (NOT_IN_TURBO.has(workspace)) {
+        return [];
+      }
+      const task = OWN_TASK[file] ?? ciTask(workspace);
+      const hashed = hashedWithoutInputs(workspace);
+      for (const other of hashedByTask(workspace, task)) {
+        hashedWithoutInputs(other, hashed);
+      }
+      const globs = inputsOf(workspace, task);
+      return outsideReads(file, read(file)).flatMap((path) =>
+        hashed.has(workspaceOf(path)) || isCovered(path, globs)
+          ? []
+          : [`${file} reads ${path}: add it to ${task} in ${workspace}/turbo.json`],
+      );
+    });
     expect(missing).toEqual([]);
   });
 
@@ -227,7 +233,7 @@ describe("CI runs every workspace's tests, and re-runs them when a file they rea
     const mapped = [...read("apps/mobile/jest.config.js").matchAll(/packages\/ui\/src\/[\w./-]+/g)];
     expect(mapped.length).toBeGreaterThan(0);
     const globs = inputsOf("apps/mobile", "test");
-    expect(mapped.map(([path]) => path).filter((path) => !isCovered(path, globs))).toEqual([]);
+    expect(mapped.flatMap(([path]) => (isCovered(path, globs) ? [] : [path]))).toEqual([]);
   });
 
   test("the Mobile checks job runs for every file the phone's tests declare", () => {
