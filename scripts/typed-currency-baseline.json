@@ -10,7 +10,6 @@
   "apps/backend/src/modules/profile/profile-view.ts": 1,
   "apps/backend/src/modules/profile/user-profile.service.ts": 2,
   "apps/mobile/src/navigation/toolItems.ts": 1,
-  "apps/web/app/features/plus/plusCopy.ts": 3,
   "apps/web/app/features/savings/components/AnnualAllowancePill/AnnualAllowancePill.tsx": 1,
   "apps/web/app/features/tax/components/CopyTaxYearModal/CopyTaxYearModal.tsx": 1,
   "apps/web/app/features/tax/components/PaymentsOnAccountCard/PaymentsOnAccountCard.tsx": 3,

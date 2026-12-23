@@ -1,45 +1,7 @@
 // @vitest-environment node
 import { RECEIPT } from "@flump/copy/selfAssessment";
 import { describe, expect, it } from "vite-plus/test";
-import {
-  PLUS_FOR_TWO_KEY_TERMS,
-  PLUS_KEY_TERMS,
-  PLUS_MOVE_TO_TWO_KEY_TERMS,
-  PLUS_MOVE_TO_TWO_TICK_LABEL,
-  PLUS_PROMPT_MESSAGE,
-  PLUS_TICK_LABEL,
-} from "./plusCopy";
-
-describe("signed Plus wording", () => {
-  it("holds the signed key terms and tick label word for word", () => {
-    expect(PLUS_KEY_TERMS.monthly).toBe(
-      "Flump Plus monthly. £4.99 a month, paid today and then every month. It renews until you cancel. You can cancel online at any time in Settings, under Manage subscription. Plus then stays on until the end of the month you have paid for. You can change your mind within 14 days of your first payment and get a full refund. To ask, use Send feedback in the menu.",
-    );
-    expect(PLUS_TICK_LABEL).toBe(
-      "I have read the key terms. I want Flump Plus to start today and to pay now.",
-    );
-  });
-});
-
-describe("signed wording for the plan for two (an independent decider, 22 December 2026)", () => {
-  it("holds the key terms and tick label word for word", () => {
-    expect(PLUS_FOR_TWO_KEY_TERMS).toEqual({
-      monthly:
-        "Flump Plus for two, monthly. £7.49 a month, paid today and then every month. It covers you and one other person, on their own Flump account. You pay for both. It renews until you cancel. You can cancel online at any time in Settings, under Manage subscription. Plus then stays on for both of you until the end of the month you have paid for. You can change your mind within 14 days of your first payment and get a full refund. Plus then ends for both of you. To ask, use Send feedback in the menu.",
-      annual:
-        "Flump Plus for two, annual. £64.99 a year, paid today and then every year. It covers you and one other person, on their own Flump account. You pay for both. It renews until you cancel. You can cancel online at any time in Settings, under Manage subscription. Plus then stays on for both of you until the end of the year you have paid for. You can change your mind within 14 days of your first payment and get a full refund. Plus then ends for both of you. To ask, use Send feedback in the menu.",
-    });
-    expect(PLUS_MOVE_TO_TWO_KEY_TERMS).toEqual({
-      monthly:
-        "Flump Plus for two, monthly. £7.49 a month in place of your plan for one. Today you pay the difference in price for the rest of the month you have already paid for. Stripe's page shows the exact amount before you confirm. Your payment date stays the same, and from then you pay £7.49 every month. It covers you and one other person, on their own Flump account. You pay for both. It renews until you cancel. You can cancel online at any time in Settings, under Manage subscription. Plus then stays on for both of you until the end of the month you have paid for. You can change your mind within 14 days of moving and get a full refund of what you pay today. You then go back to your plan for one, and Plus from your plan ends for the other person. To ask, use Send feedback in the menu.",
-      annual:
-        "Flump Plus for two, annual. £64.99 a year in place of your plan for one. If you pay yearly now, your payment date stays the same. If you pay monthly now, your year starts today and your next payment is a year from today. Today you pay for the plan for two up to that date, less the unused part of what you have already paid for your plan for one. Stripe's page shows the exact amount before you confirm. After that you pay £64.99 every year. It covers you and one other person, on their own Flump account. You pay for both. It renews until you cancel. You can cancel online at any time in Settings, under Manage subscription. Plus then stays on for both of you until the end of the year you have paid for. You can change your mind within 14 days of moving and get a full refund of what you pay today. You then go back to your plan for one, and Plus from your plan ends for the other person. To ask, use Send feedback in the menu.",
-    });
-    expect(PLUS_MOVE_TO_TWO_TICK_LABEL).toBe(
-      "I have read the key terms. I want Flump Plus for two to start today and to pay now.",
-    );
-  });
-});
+import { PLUS_PROMPT_MESSAGE } from "./plusCopy";
 
 describe("the receipts prompt", () => {
   it("reads as the phone's note, so the phone's allowance is web's", () => {

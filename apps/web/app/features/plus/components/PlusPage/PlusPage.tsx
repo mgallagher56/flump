@@ -15,14 +15,14 @@ import { useState } from "react";
 import type { FC } from "react";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import type { BillingOutcome } from "~/features/plus/billing";
+import { PLAN_SETTINGS_PATH } from "~/features/plus/plusCopy";
 import {
-  PLAN_SETTINGS_PATH,
   PLUS_FOR_TWO_KEY_TERMS,
   PLUS_KEY_TERMS,
   PLUS_MOVE_TO_TWO_KEY_TERMS,
   PLUS_MOVE_TO_TWO_TICK_LABEL,
   PLUS_TICK_LABEL,
-} from "~/features/plus/plusCopy";
+} from "~/features/plus/plusKeyTerms";
 import {
   FREE_INVOICES_PER_MONTH,
   FREE_RECEIPTS_PER_TAX_YEAR,
