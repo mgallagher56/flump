@@ -96,8 +96,16 @@ export function useHouseholdMembership({
     membership: on && !query.isError ? (query.data ?? null) : null,
     /** The last read failed, so whether there is a household is not known. */
     failed: on && query.isError,
-    /** In a household when last read, whatever a later failed read says. */
-    lastInOne: on && query.data != null,
+    /**
+     * In a household when last read, whatever a later failed read says; or never read, because the
+     * read failed while the area is known to be open. Unread is not "in none": a member must still be
+     * able to reach the page that says so and tries again.
+     */
+    mayBeInOne:
+      on &&
+      (query.data === undefined
+        ? features !== null && query.errorUpdatedAt > 0
+        : query.data !== null),
     refetch: () => (on ? query.refetch().then(() => undefined) : Promise.resolve()),
   };
 }

@@ -49,7 +49,7 @@ We know these reduce risk and do not remove it. A person can still be made to sh
 
 **What I share.** On the website, a list of my own accounts, debts and pensions included, each with a switch that is off to begin with. A line above the switches says that sharing an account also shares its saved monthly balances, including those from before I joined. In the UK, two more switches, also off to begin with, cover a retirement estimate and a comparison of our incomes for the Child Benefit charge: it says only whose income is higher, never an amount, and is worked out at most once every 30 days.
 
-**Household view.** A "Me / Household" switch appears for members. "Household" lists the accounts each of us has shared: name, type, whole balance, past monthly balances, whether it is marked as a child's money and who added it, with a combined net worth over those accounts. It is read only. A joint account counts in the combined figure at the share its owner recorded, so someone who knows the whole balance may work out that share. If we have both added the same account, it appears twice. There is no view of the other person alone. An account the other person has not shared does not appear in any form.
+**Household view.** A "Me / Household" switch appears for members. "Household" lists the accounts each of us has shared: name, type, whole balance, past monthly balances, whether it is marked as a child's money and who added it, with a combined net worth over those accounts. If we use different currencies, each of us sees these amounts in our own, marked approximate, with the original beside them. It is read only. A joint account counts in the combined figure at the share its owner recorded, so someone who knows the whole balance may work out that share. If we have both added the same account, it appears twice. There is no view of the other person alone. An account the other person has not shared does not appear in any form.
 
 **Stopping sharing.** I turn an account's switch off, on the website. It leaves the other person's view straight away, past balances included. Nothing is sent to them.
 
@@ -59,12 +59,14 @@ We know these reduce risk and do not remove it. A person can still be made to sh
 
 **What the other person can notice.** We send no message, but they can see, next time they look, that items have gone or that the "Household" switch is no longer there. They may also see a shared balance change, without a name or a time.
 
+**Currency can show a country.** Two people who use different currencies can share a household. From joining, each can see that the currencies differ, even if neither shares anything. Flump has only pounds and euros today, so that probably shows which country the other lives in. If a person later changed country, the other could notice the change of currency, though we send no message. Neither app lets a person change country yet.
+
 ## 5. What we would like to know
 
 The questions we most need answered are first.
 
 1. **Should this be built at all** by a small product with no support team? Is there a version you would call safe enough?
-2. **Leaving and un-sharing are silent but not invisible** (section 4, last paragraph). Is an instant change the safest behaviour, or would something else be safer, for example a delay, or keeping a last-seen figure in the other person's view?
+2. **Leaving and un-sharing are silent but not invisible** (section 4, "What the other person can notice"). Is an instant change the safest behaviour, or would something else be safer, for example a delay, or keeping a last-seen figure in the other person's view? Currency can also show a person's country, or a move, without them choosing to share it (section 4, last paragraph). Is that safe enough, and what should we say before someone joins or changes country?
 3. **The joining screen.** Does telling both people "Either of you can stop sharing or leave at any time. Flump does not tell the other person" help, or does it hand a controlling partner a warning?
 4. **Hiding that unshared items exist (G3).** Is it right that nothing shows what is held back? Could it backfire if a partner already knows an account exists and sees it missing?
 5. **The help line (G10).** There is none today: the owner removed it while deciding, and the product says nothing about economic abuse. Should there be one? Does a line about economic abuse on a screen both partners can see put anyone at risk? Should it name your service, another service, or none? What wording would you use, and should it use the words "economic abuse"? Three earlier draft lines are below; none is approved or shown anywhere.
