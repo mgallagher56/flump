@@ -17,4 +17,6 @@ export const createStyles = (theme: Theme) =>
     },
     // The title and description wrap beside the tile at large text.
     text: { flex: 1, gap: theme.spacing["1"] },
+    // Shorter than the tile, so it is centred beside it; once it wraps past the tile, it is not.
+    textAlone: { alignSelf: "center" },
   });

@@ -70,6 +70,23 @@ describe("SectionHeader", () => {
     expect(glyphStroke()).toEqual(brush("#c26a18"));
   });
 
+  it("a title alone sits level with the tile; over a description both start at the top", async () => {
+    const { description, ...alone } = sectionHeaderStates.withTile;
+    expect(description).toBeTruthy();
+    const view = await render(
+      <ThemeProvider scheme="light">
+        <SectionHeader {...alone} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByRole("header").parent).toHaveStyle({ alignSelf: "center" });
+    await view.rerender(
+      <ThemeProvider scheme="light">
+        <SectionHeader {...alone} description={description} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByRole("header").parent).not.toHaveStyle({ alignSelf: "center" });
+  });
+
   it("no tile when none is given; the words and rule stay", async () => {
     await render(
       <ThemeProvider scheme="light">

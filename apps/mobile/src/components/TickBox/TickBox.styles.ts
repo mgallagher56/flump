@@ -12,7 +12,8 @@ export const createStyles = (theme: Theme) =>
       alignItems: "flex-start",
       gap: theme.spacing["3"],
       minHeight: theme.sizes["control.lg"],
-      paddingVertical: theme.spacing["2"],
+      // Centres one line in the target, so the words sit level with a figure beside the row.
+      paddingVertical: theme.spacing["3"],
     },
     box: {
       width: BOX,

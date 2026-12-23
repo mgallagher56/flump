@@ -4,7 +4,7 @@ import { Keyboard } from "react-native";
 import type { KeyboardEvent } from "react-native";
 import { Text } from "../components/Text/Text";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
-import { QuickActionsRoomContext, QuickActionsScrollContext } from "./pageActions";
+import { QuickActionsRoomContext, QuickActionsScrollContext, usePlusHeld } from "./pageActions";
 import { QuickActionsHost } from "./quickActionsHost";
 import { ShellContext } from "./shell";
 import type { Shell } from "./shell";
@@ -88,6 +88,22 @@ const ScrollingPage = () => {
   );
 };
 
+/** A page showing a step by step task of its own, or not. */
+function TaskPage({ held }: { held: boolean }) {
+  usePlusHeld(held);
+  return <Room />;
+}
+
+const taskHost = (held: boolean) => (
+  <ThemeProvider scheme="light">
+    <ShellContext.Provider value={shellWith(false)}>
+      <QuickActionsHost under={80}>
+        <TaskPage held={held} />
+      </QuickActionsHost>
+    </ShellContext.Provider>
+  </ThemeProvider>
+);
+
 describe("QuickActionsHost", () => {
   afterEach(() => jest.restoreAllMocks());
 
@@ -106,6 +122,21 @@ describe("QuickActionsHost", () => {
     expect(plusLayer().props.pointerEvents).toBe("none");
     await userEvent.press(screen.getByText("Scroll up"));
     expect(plusLayer().props.pointerEvents).toBe("box-none");
+  });
+
+  it("no plus, and no room for one, while the page shows a step by step task", async () => {
+    fakeKeyboard();
+    const view = await render(taskHost(true));
+    expect(plus()).toBeNull();
+    expect(screen.getByTestId("room")).toHaveTextContent("0");
+    await view.rerender(taskHost(false));
+    expect(plus()).not.toBeNull();
+    // A task that starts with the menu open closes it.
+    await userEvent.setup().press(shownPlus());
+    await view.rerender(taskHost(true));
+    expect(pages()).toHaveProp("accessibilityElementsHidden", false);
+    await view.rerender(taskHost(false));
+    expect(shownPlus().props.accessibilityState).toMatchObject({ expanded: false });
   });
 
   it("draws the plus 12 points above what it sits on, as web's 12px gap", async () => {
@@ -166,7 +197,7 @@ interface Held {
 }
 
 /** The host in sidebar mode or not, with a registry that keeps what it was last given. */
-function sidebarHost(offline: boolean, sidebar: boolean, held: Held) {
+function sidebarHost(offline: boolean, sidebar: boolean, held: Held, task = false) {
   const registry: SidebarMenuRegistry = {
     set: (_owner, menu) => {
       held.menu = menu;
@@ -181,7 +212,7 @@ function sidebarHost(offline: boolean, sidebar: boolean, held: Held) {
         <SidebarModeContext.Provider value={sidebar}>
           <SidebarMenuContext.Provider value={registry}>
             <QuickActionsHost under={80}>
-              <Room />
+              <TaskPage held={task} />
             </QuickActionsHost>
           </SidebarMenuContext.Provider>
         </SidebarModeContext.Provider>
@@ -216,7 +247,7 @@ describe("QuickActionsHost beside the tablet sidebar", () => {
     expect(held.menu).toBeNull();
   });
 
-  it("offers no Add offline or while the keyboard is open, as the plus would be hidden", async () => {
+  it("offers no Add offline, while the keyboard is open or during a task, as the plus would be hidden", async () => {
     const keyboard = fakeKeyboard();
     const held: Held = { menu: null };
     const view = await render(sidebarHost(false, true, held));
@@ -226,6 +257,10 @@ describe("QuickActionsHost beside the tablet sidebar", () => {
     await keyboard.emit(false);
     expect(held.menu).not.toBeNull();
     await view.rerender(sidebarHost(true, true, held));
+    expect(held.menu).toBeNull();
+    await view.rerender(sidebarHost(false, true, held));
+    expect(held.menu).not.toBeNull();
+    await view.rerender(sidebarHost(false, true, held, true));
     expect(held.menu).toBeNull();
   });
 });

@@ -24,6 +24,8 @@ describe("TickBox", () => {
     expect(box.props.accessibilityState).toMatchObject({ checked: false, disabled: false });
     expect(StyleSheet.flatten(box.props.style)).toMatchObject({
       minHeight: 48,
+      // 12, 24 for the box and 12: one line sits in the middle, level with a figure beside it.
+      paddingVertical: 12,
     });
     // The words shown stay the label, not the longer spoken name.
     expect(screen.getByText("Gym membership")).toBeOnTheScreen();

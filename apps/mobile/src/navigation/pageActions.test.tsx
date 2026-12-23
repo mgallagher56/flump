@@ -1,7 +1,12 @@
 import { act, render } from "@testing-library/react-native";
 import { useEffect } from "react";
 import type { ReactNode } from "react";
-import { PageActionsContext, usePageActionsRegistry, usePageActionsWithFocus } from "./pageActions";
+import {
+  PageActionsContext,
+  usePageActionsRegistry,
+  usePageActionsWithFocus,
+  usePlusHeldWithFocus,
+} from "./pageActions";
 import type { PageAction, PageActionsHost, PageFocus } from "./pageActions";
 
 /** A page's focus that the test drives, as a navigator screen's `navigation` gives it. */
@@ -26,6 +31,11 @@ function fakeFocus(focused: boolean) {
 
 function Page({ actions, focus }: { actions: ReadonlyArray<PageAction>; focus?: PageFocus }) {
   usePageActionsWithFocus(actions, focus);
+  return null;
+}
+
+function Task({ held, focus }: { held: boolean; focus?: PageFocus }) {
+  usePlusHeldWithFocus(held, focus);
   return null;
 }
 
@@ -105,6 +115,23 @@ describe("page actions", () => {
     await act(async () => second.emit("focus"));
     await act(async () => first.emit("blur"));
     expect(held()).toEqual(["Add a debt"]);
+  });
+
+  it("a page's task takes the plus away while it shows and the page is focused", async () => {
+    const { host, hosted } = setUp();
+    const { focus, emit } = fakeFocus(false);
+    const view = await render(hosted(<Task held focus={focus} />));
+    expect(host().held).toBe(false);
+    await act(async () => emit("focus"));
+    expect(host().held).toBe(true);
+    await act(async () => emit("blur"));
+    expect(host().held).toBe(false);
+    await act(async () => emit("focus"));
+    await view.rerender(hosted(<Task held={false} focus={focus} />));
+    expect(host().held).toBe(false);
+    await view.rerender(hosted(<Task held focus={focus} />));
+    await view.rerender(hosted(null));
+    expect(host().held).toBe(false);
   });
 
   it("calls the page's latest handler, though the menu kept the first action", async () => {

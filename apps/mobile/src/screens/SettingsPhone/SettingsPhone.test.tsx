@@ -1,4 +1,5 @@
 import { HIDE_AMOUNTS } from "@flump/copy/settings";
+import { spacing } from "@flump/tokens/native";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { useState } from "react";
 import { AccessibilityInfo, Appearance } from "react-native";
@@ -160,6 +161,13 @@ describe("SettingsPhone", () => {
       expect(
         screen.getByRole("switch", { name: "Reduce motion" }).props.accessibilityState,
       ).toMatchObject({ checked: true });
+    });
+
+    it("has the padding of the cards around it", async () => {
+      await phoneWithMotion();
+      expect(screen.getByTestId("settings-motion")).toHaveStyle({
+        padding: spacing["density.cardPad"],
+      });
     });
 
     it("shows a stored choice as on", async () => {

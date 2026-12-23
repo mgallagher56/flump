@@ -49,7 +49,8 @@ export interface QuickActionsHostProps {
  * the pages with the person's quick actions from the live or cached profile, less any the page's
  * own actions repeat. Offline every action writes (the pages hide their add buttons offline the
  * same way), so there is no plus; nor while the profile is first being read, as the tab bar waits;
- * nor while the keyboard is open, where it could cover the field being typed in (WCAG 2.4.11).
+ * nor while the keyboard is open, where it could cover the field being typed in (WCAG 2.4.11);
+ * nor while the page shows a step by step task of its own (`usePlusHeld`).
  * While the menu is open the pages are hidden from screen readers, so focus stays in the menu. The
  * menu is open only while the plus is drawn: hiding the plus closes it, so a plus drawn again
  * later starts closed and the pages are read again. The plus fades while the page scrolls down and is
@@ -65,14 +66,14 @@ export function QuickActionsHost({
   const theme = useTheme();
   const shell = useShell();
   const { profile, features, waiting } = usePhoneTabs();
-  const { actions, registry } = usePageActionsRegistry();
+  const { actions, registry, held } = usePageActionsRegistry();
   const openQuickAction = useOpenQuickAction();
   const keyboardShown = useKeyboardShown();
   const [menuOpen, setMenuOpen] = useState(false);
   const { down, onScroll } = useScrollingDown();
   const sidebar = useSidebarNav();
   // Whether a plus would show here; with the sidebar, whether its Add is offered for this page.
-  const offered = !shell.offline && !waiting && !keyboardShown;
+  const offered = !shell.offline && !waiting && !keyboardShown && !held;
   const shown = offered && !sidebar;
   // The open state cannot outlive the plus: set back as the plus goes, not when it comes back.
   if (!shown && menuOpen) {
