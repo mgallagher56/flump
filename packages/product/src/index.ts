@@ -7,5 +7,7 @@
  */
 export * as COOKIES from "./cookies.js";
 export * as HEADERS from "./headers.js";
+export * as PHONE from "./phone.js";
+export * as PHONE_KEYS from "./phoneKeys.js";
 export * as PRODUCT from "./product.js";
 export * as STORAGE_KEYS from "./storageKeys.js";

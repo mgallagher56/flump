@@ -121,7 +121,7 @@ jobs:
           ghToken: ${{ secrets.GITHUB_TOKEN }}
           turboToken: ${{ env.TURBO_TOKEN }}
 
-      # check-types runs the mobile typegen task (Expo CLI, which needs Node 22.13 or later).
+      # check-types runs the mobile typegen task (Expo CLI, which needs Node 22.18 or later).
       - name: ⚙️ Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -734,7 +734,7 @@ jobs:
           ghToken: ${{ secrets.GITHUB_TOKEN }}
           turboToken: ${{ env.TURBO_TOKEN }}
 
-      # Expo CLI runs on Node (it needs 22.13 or later); use the repo's pinned version.
+      # Expo CLI runs on Node (it needs 22.18 or later); use the repo's pinned version.
       - name: ⚙️ Setup Node
         if: steps.changed.outputs.run == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

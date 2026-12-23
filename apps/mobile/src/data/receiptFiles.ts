@@ -23,6 +23,7 @@ import {
 } from "@flump/api-contract";
 import type { ReceiptMimeType } from "@flump/api-contract";
 import { RECEIPT } from "@flump/copy/selfAssessment";
+import { HEADERS } from "@flump/product";
 import type { Session } from "../auth/session";
 import type { ApiClient } from "./apiClient";
 import { RECEIPT_FOLDER } from "./exportData";
@@ -229,7 +230,7 @@ export interface ReceiptDownloadDeps {
   apiBaseUrl: string;
   session: Pick<Session, "getAccessToken" | "refresh">;
   files: ReceiptDownloadFiles;
-  /** `X-Flump-Client`, as the API client sends it. */
+  /** `HEADERS.client`, as the API client sends it. */
   clientHeader?: string;
 }
 
@@ -290,7 +291,7 @@ export function createReceiptDownload(deps: ReceiptDownloadDeps) {
       Authorization: `Bearer ${token}`,
       // Never kept by the phone's HTTP cache (E12 S7); the server sends no-store as well.
       "Cache-Control": "no-store",
-      ...(deps.clientHeader && { "X-Flump-Client": deps.clientHeader }),
+      ...(deps.clientHeader && { [HEADERS.client]: deps.clientHeader }),
     };
     try {
       return (await files.download(url, to, headers)).status;

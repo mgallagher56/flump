@@ -1,9 +1,10 @@
 import { PHONE_TAB_KEYS } from "@flump/api-contract";
 import type { PhoneTabKey } from "@flump/api-contract";
 import { useEffect } from "react";
+import { barePath } from "./appLink";
 import { isAlwaysTabRoute, isShownOnTab, tabKeyForPath, usePhoneTabs } from "./phoneTabs";
 
-const ONE_PART = /^(?:flump:\/\/\/?|\/)?([^/?#]+)\/?(\?.*)?$/;
+const ONE_PART = /^([^/?#]+)\/?(\?.*)?$/;
 
 /**
  * The pages that open as their tab, as last known: links arrive outside React. Null until the
@@ -38,7 +39,7 @@ export function useTabsForLinks(): void {
  * step, over the page the person was on.
  */
 export function offBarPagePath(path: string): string | undefined {
-  const [, first, query = ""] = ONE_PART.exec(path) ?? [];
+  const [, first, query = ""] = ONE_PART.exec(barePath(path)) ?? [];
   const key = first === undefined ? undefined : tabKeyForPath(`/${first}`);
   return key === undefined || tabKeys === null || isAlwaysTabRoute(key) || tabKeys.has(key)
     ? undefined

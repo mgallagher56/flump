@@ -81,6 +81,7 @@ describe("buildTypedPackages", () => {
         "--filter=@flump/tokens",
         "--filter=@flump/format",
         "--filter=@flump/icons",
+        "--filter=@flump/product",
         "--output-logs=errors-only",
       ],
       [

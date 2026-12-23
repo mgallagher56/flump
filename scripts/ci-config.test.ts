@@ -1446,6 +1446,14 @@ describe("mobile e2e sign-in config (E12 S2a)", () => {
     ).toBeGreaterThan(runner.indexOf("expo prebuild"));
   });
 
+  test("every eas.json build profile runs on the repo's own Node", () => {
+    const eas = readFileSync(resolve(repoRoot, "apps/mobile/eas.json"), "utf8");
+    const node = readFileSync(resolve(repoRoot, ".node-version"), "utf8").trim();
+    const build = /^ {2}"build": \{\n(.*?)^ {2}\}/ms.exec(eas)?.[1] ?? "";
+    const profiles = build.split(/^ {4}(?="[\w-]+": \{)/m).filter((part) => part.trim() !== "");
+    expect(profiles.length).toBeGreaterThan(1);
+    expect(profiles.filter((part) => !part.includes(`"node": "${node}"`))).toEqual([]);
+  });
   test("the eas.json e2e profile carries the same fixture values", () => {
     const eas = JSON.parse(
       readFileSync(resolve(import.meta.dir, "../apps/mobile/eas.json"), "utf8"),

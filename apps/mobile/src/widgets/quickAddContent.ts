@@ -1,4 +1,5 @@
 import type { QuickActionKey } from "@flump/api-contract";
+import { PHONE } from "@flump/product";
 import { QUICK_ACTION_SHORT_LABELS } from "../copy/homeWidgets";
 import { QUICK_ADD_RESTING } from "./quickAddResting";
 import type { QuickAddAction, QuickAddProps } from "./quickAddResting";
@@ -27,7 +28,7 @@ export function quickAddProps(keys: ReadonlyArray<QuickActionKey>): QuickAddProp
       key,
       label: QUICK_ACTION_SHORT_LABELS[key],
       // `redirectSystemPath` sends it to the action's form.
-      url: `flump://quick/${key}`,
+      url: `${PHONE.scheme}://quick/${key}`,
       drawable: widgetDrawable(QUICK_ACTION_ART[key].glyph),
       symbol: QUICK_ACTION_ART[key].symbol,
     })),

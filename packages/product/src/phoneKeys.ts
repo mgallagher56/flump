@@ -1,0 +1,16 @@
+export const theme = "flump.theme";
+export const motion = "flump.motion";
+export const hideAmounts = "flump.hide-amounts";
+export const offlineCacheKey = "flump.offline-cache-key";
+export const outboxKey = "flump.outbox-key";
+export const checkInReminder = "flump.check-in-reminder";
+export const checkInReminderId = "flump.check-in-reminder-id";
+export const dateReminders = "flump.date-reminders";
+export const sectionOpen = "flump.section-open";
+export const visitCountingOff = "flump.visit-counting-off";
+export const plusCustomer = "flump.plus-customer";
+export const signInDevice = "flump.sign-in-device";
+export const widgetChoices = "flump.widget-choices";
+export const authRefreshToken = "flump.auth.refresh-token";
+export const authCacheOwner = "flump.auth.cache-owner";
+export const splitLink = "flump.split-link";

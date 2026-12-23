@@ -3,6 +3,7 @@
  * `EXPO_PUBLIC_*` value into the bundle. S1a makes no network call; the API address is only parsed
  * and shown on the dev engine check screen, so a bad value is caught before any slice uses it.
  */
+import { PHONE } from "@flump/product";
 import { parseUmamiConfig } from "@repo/ui/analytics";
 import type { UmamiConfig } from "@repo/ui/analytics";
 
@@ -49,8 +50,8 @@ export function readConfig(source: ConfigSource, options: { releaseBuild: boolea
   return { apiBaseUrl: checkedOrigin("EXPO_PUBLIC_API_URL", source.EXPO_PUBLIC_API_URL, options) };
 }
 
-/** The sign-in redirect registered with WorkOS (owner step OS1). The app's `scheme` is `flump`. */
-const AUTH_REDIRECT_URI = "flump://auth/callback";
+/** The sign-in redirect registered with WorkOS (owner step OS1). */
+const AUTH_REDIRECT_URI = `${PHONE.scheme}://auth/callback`;
 
 const WORKOS_API_URL = "https://api.workos.com";
 

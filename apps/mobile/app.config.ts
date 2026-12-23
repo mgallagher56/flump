@@ -8,9 +8,11 @@ import {
   withMainActivity,
 } from "expo/config-plugins";
 import type { ExportedConfig } from "expo/config-plugins";
+import { appId, scheme, slug } from "../../packages/product/src/phone.ts";
+import { name as productName } from "../../packages/product/src/product.ts";
 
 /** The iOS Face ID sentence (E12 S9): neutral en-GB, the same words as `packages/copy/src/accountData.ts`. */
-export const FACE_ID_PERMISSION = "Flump uses Face ID to check it is you when you open the app.";
+export const FACE_ID_PERMISSION = `${productName} uses Face ID to check it is you when you open the app.`;
 
 /**
  * iOS's privacy manifest: why the app, or a library built into it, uses the system calls Apple asks
@@ -37,11 +39,10 @@ export const PRIVACY_ACCESSED_API_TYPES = [
 ];
 
 /** The iOS camera sentence: a tax record's receipt (Self Assessment), neutral en-GB. */
-export const CAMERA_PERMISSION = "Flump uses the camera to photograph a receipt for a tax record.";
+export const CAMERA_PERMISSION = `${productName} uses the camera to photograph a receipt for a tax record.`;
 
 /** The iOS photo library sentence: a tax record's receipt or a profile picture, neutral en-GB. */
-export const PHOTOS_PERMISSION =
-  "Flump opens your photos to attach a receipt to a tax record or to choose your profile picture.";
+export const PHOTOS_PERMISSION = `${productName} opens your photos to attach a receipt to a tax record or to choose your profile picture.`;
 
 /**
  * The app icon's background: the Midnight canvas (dark `surface.canvas`; appConfig.test.ts checks
@@ -250,20 +251,14 @@ ${paths.join("\n")}
 const HOME_WIDGETS_ON = homeWidgetsOn(process.env);
 
 /**
- * The app's id in both stores (owner, 24 December 2026). Neither store lets it change once the app
- * is listed: a different id is a different app, with no way for people to update to it.
- */
-const APP_ID = "io.flump.app";
-
-/**
  * Flump mobile app config (E12 S1a). No signing values yet: those are owner step OS3 in
  * docs/audit/plans/E12-mobile-rebuild-plan.md section 11. The EAS project is linked below
  * (`eas init` cannot write to a dynamic config, so the ID is set here by hand).
  */
 const baseConfig: ExpoConfig = {
-  name: "Flump",
-  slug: "flump",
-  scheme: "flump",
+  name: productName,
+  slug,
+  scheme,
   version: "1.0.0",
   // Phones stay in portrait. Tablets turn to any way up (tablet plan, owner pick 11 Dec 2026): on
   // iPad, Expo writes all four orientations under `UISupportedInterfaceOrientations~ipad` whenever
@@ -281,14 +276,14 @@ const baseConfig: ExpoConfig = {
     // One universal app (tablet plan, owner pick 11 Dec 2026): pages keep one centred column on an
     // iPad (`PAGE_COLUMN_MAX`, src/theme/pageColumn.ts) until the tablet layouts land.
     supportsTablet: true,
-    bundleIdentifier: APP_ID,
+    bundleIdentifier: appId,
     // Only the system's own encryption (HTTPS, the secure store, the sealed cache), which Apple
     // exempts, so App Store Connect does not ask again for every build (E12 round 3, OS16).
     infoPlist: { ITSAppUsesNonExemptEncryption: false },
     privacyManifests: { NSPrivacyAccessedAPITypes: PRIVACY_ACCESSED_API_TYPES },
   },
   android: {
-    package: APP_ID,
+    package: appId,
     // Drawing over other apps comes from Expo's template. Flump never does it, and Google asks why.
     blockedPermissions: [
       "android.permission.SYSTEM_ALERT_WINDOW",
