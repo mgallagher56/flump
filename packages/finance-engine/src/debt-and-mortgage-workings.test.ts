@@ -14,9 +14,9 @@ const REVERT_RATE = expect.stringMatching(/24\.9% APR/);
 const ESTIMATE = expect.stringMatching(/estimate is used/);
 
 describe("the working for the debt-free date", () => {
+  const dated = { debtFreeDate: "March 2029" };
   const input = {
-    payoffAchievable: true,
-    debtFreeDate: "March 2029",
+    outcome: dated,
     monthlyMinimumTotal: 250,
     promoRevertAssumed: false,
     minimumEstimated: false,
@@ -26,24 +26,27 @@ describe("the working for the debt-free date", () => {
     const working = buildDebtFreeDateWorking(input);
     expect(working).toMatchObject({
       kind: "formula",
+      sentence: expect.stringContaining("£250 a month"),
       lines: [{ amount: "£250" }],
-      result: { amount: "March 2029" },
+      result: { label: "Estimated debt-free by", amount: "March 2029" },
     });
     expect(working.kind === "formula" && working.layoutNotes).toHaveLength(1);
     expect(working.notes).toBeUndefined();
   });
 
   it.each([
-    ["the balance never clears", { payoffAchievable: false }],
-    ["there is no date", { debtFreeDate: null }],
-  ])("says it is not reached when %s", (_name, over) => {
-    const working = buildDebtFreeDateWorking({ ...input, ...over });
+    ["BALANCE_GROWING", "Not within 30 years", /£250 a month.*at least as much as the payments/],
+    ["MAX_MONTHS_REACHED", "Not within 30 years", /£250 a month.*coming down/],
+    ["APR_UNKNOWN", "No estimate", /no APR saved/],
+  ] as const)("says why there is no date: %s", (noDateReason, amount, sentence) => {
+    const working = buildDebtFreeDateWorking({ ...input, outcome: { noDateReason } });
     expect(working).toMatchObject({
       kind: "formula",
-      sentence: expect.stringContaining("£250 a month"),
+      sentence: expect.stringMatching(sentence),
       lines: [{ amount: "£250" }],
-      result: { amount: "Not reached" },
+      result: { label: "Debt-free date", amount },
     });
+    expect(working.kind === "formula" && working.layoutNotes).toHaveLength(1);
     expect(working.notes).toBeUndefined();
   });
 
@@ -52,11 +55,22 @@ describe("the working for the debt-free date", () => {
     ["a minimum payment", { minimumEstimated: true }, [ESTIMATE]],
     ["both", { promoRevertAssumed: true, minimumEstimated: true }, [REVERT_RATE, ESTIMATE]],
   ])("notes what is assumed for %s, with a date or without", (_name, over, notes) => {
-    for (const payoffAchievable of [true, false]) {
-      const working = buildDebtFreeDateWorking({ ...input, ...over, payoffAchievable });
+    for (const outcome of [dated, { noDateReason: "BALANCE_GROWING" as const }]) {
+      const working = buildDebtFreeDateWorking({ ...input, ...over, outcome });
       expect(working.notes).toEqual(notes);
       expect(working.kind === "formula" && working.layoutNotes?.slice(1)).toEqual(notes);
     }
+  });
+
+  it("leaves out the assumed revert rate when an APR is missing, as no schedule is shown", () => {
+    const working = buildDebtFreeDateWorking({
+      outcome: { noDateReason: "APR_UNKNOWN" },
+      monthlyMinimumTotal: 250,
+      promoRevertAssumed: true,
+      minimumEstimated: true,
+    });
+    expect(working.notes).toEqual([ESTIMATE]);
+    expect(working.kind === "formula" && working.layoutNotes?.slice(1)).toEqual([ESTIMATE]);
   });
 });
 
