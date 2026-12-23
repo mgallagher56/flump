@@ -11,6 +11,7 @@ import {
   accountFormNeedsPlan,
   accountFormSections,
   accountFormToSend,
+  accountAddKey,
   accountFormTypeOptions,
   accountFormValues,
   DEFAULT_JOINT_SHARE_PERCENT,
@@ -21,7 +22,6 @@ import {
   HOME_FORM_TYPE,
   HOME_FORM_TYPE_LABEL,
   homeAddKey,
-  homeAddKeyUsed,
   homeDeletePlan,
   homeFormFromPair,
   homeFormProblems,
@@ -46,6 +46,7 @@ import type {
   AccountFormSectionId,
   AccountFormState,
   AccountOwnership,
+  AddKey,
   HomeFormState,
   HomeFormTry,
   HomeKind,
@@ -88,7 +89,7 @@ import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUkRules } from "~/hooks/useUkRules";
 import type { loader } from "~/routes/app.accounts._index";
 import { CONFLICT_MESSAGE, versionField } from "~/services/conflict";
-import type { HomeNotSaved } from "~/services/home-pair.server";
+import type { NotSaved } from "~/services/settled-save.server";
 import { kindOptionsFor } from "~/utils/buyToLetOffers";
 import { isFeatureOn } from "~/utils/rollout";
 import {
@@ -138,8 +139,6 @@ interface HomeStart {
   tries?: ReadonlyArray<HomeFormTry>;
   /** Another pair was chosen after a save of the last one whose answer was lost. */
   unsettled?: boolean;
-  /** An earlier save landed that this form cannot carry on from: it has to be opened again. */
-  savedEarlier?: boolean;
   /** The saved row the form opened on (an edit, or the mortgage "Add an estimate" adds to). */
   openedRow: HomePairAccount | null;
 }
@@ -148,7 +147,7 @@ const homeKindOf = (subtype: string | undefined): HomeKind | undefined =>
   subtype === "home" || subtype === "rental" ? subtype : undefined;
 
 /** Whether an action's answer says that the save did not go through. */
-const isNotSaved = (answer: unknown): answer is HomeNotSaved =>
+const isNotSaved = (answer: unknown): answer is NotSaved =>
   typeof answer === "object" && answer !== null && "success" in answer && answer.success === false;
 
 const isSavedEarlier = (answer: unknown): boolean =>
@@ -391,23 +390,27 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
     handleCloseModal();
   }, [fetcher.data, toastApi, handleCloseModal]);
 
-  // An earlier save of the home form, whose answer was lost, had landed: open the form again.
+  // An earlier save, whose answer was lost, had landed and cannot be carried on from: the form has
+  // to be opened again.
+  const [savedEarlier, setSavedEarlier] = useState(false);
+  // An add's earlier saves with this opening's key, none of them known to have landed.
+  const [addTries, setAddTries] = useState<ReadonlyArray<FormState>>([]);
   const handleNotSaved = (answer: unknown) => {
     if (isSavedEarlier(answer)) {
-      setHomeStartState((prev) => ({ ...prev, savedEarlier: true }));
+      setSavedEarlier(true);
     }
   };
 
-  // A home that landed spends its key, also when the form was closed before the answer came.
-  const sentHome = useRef<{ key: string; before: unknown } | null>(null);
+  // An add that landed spends its key, also when the form was closed before the answer came.
+  const sentAdd = useRef<{ from: AddKey; key: string; before: unknown } | null>(null);
   useEffect(() => {
-    const sent = sentHome.current;
+    const sent = sentAdd.current;
     if (!sent || fetcher.state !== "idle" || fetcher.data === sent.before) {
       return;
     }
-    sentHome.current = null;
+    sentAdd.current = null;
     if (!isNotSaved(fetcher.data) || isSavedEarlier(fetcher.data)) {
-      homeAddKeyUsed(sent.key);
+      sent.from.used(sent.key);
     }
   }, [fetcher.state, fetcher.data]);
 
@@ -437,7 +440,9 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
   const resetForOpen = useCallback(
     (state: FormState, start?: HomeStart) => {
       // An answer still to come is not told in this opening, so its key stays used until it is.
-      sentHome.current = null;
+      sentAdd.current = null;
+      setSavedEarlier(false);
+      setAddTries([]);
       if (start) {
         setHomeStartState(start);
         setHome(start.state);
@@ -534,7 +539,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
         unsettled: homeStartState.unsettled === true,
       })
     : homePair;
-  const homeBlocked = !nextHomePair || homeStartState.savedEarlier === true;
+  const saveBlocked = !nextHomePair || savedEarlier;
   const saveErrorText = nextHomePair ? saveOutcome.error : ACCOUNT_FORM.homeConflict;
 
   const onSaveHome = () => {
@@ -544,7 +549,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
       check();
       return;
     }
-    if (!nextHomePair || homeBlocked) {
+    if (!nextHomePair) {
       return;
     }
     // A save refused because a row changed wrote nothing, and nor did any before it.
@@ -561,14 +566,14 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
     }
     // An add keeps its key past this opening, until the person knows it landed.
     const adds = !nextHomePair.property && !nextHomePair.mortgage;
-    const homeKey = adds ? homeAddKey(newRequestId) : requestId;
+    const homeKey = adds ? homeAddKey.current(newRequestId) : requestId;
     setHomeStartState((prev) => ({
       ...prev,
       pair: nextHomePair,
       refusedBefore: prev.refusedBefore || homeRefused,
       tries: [...tries, { pair: nextHomePair, body, state: home }],
     }));
-    sentHome.current = { key: homeKey, before: fetcher.data };
+    sentAdd.current = adds ? { from: homeAddKey, key: homeKey, before: fetcher.data } : null;
     saveOutcome.begin();
     void fetcher.submit(
       {
@@ -586,11 +591,14 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
   const nameProblem = formInput.name.trim() === "" ? FIELD_ERRORS.name : undefined;
 
   const onSave = () => {
+    if (saveBlocked) {
+      return;
+    }
     if (homeMode) {
       onSaveHome();
       return;
     }
-    sentHome.current = null;
+    sentAdd.current = null;
     const needsPlan = accountFormNeedsPlan(formInput);
     if (needsPlan) {
       setPlanError(ACCOUNT_FORM.planRequired);
@@ -606,6 +614,11 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
       current: formInput,
       linkedAccountId,
     });
+    const addKey = accountAddKey.current(newRequestId);
+    if (!isEditAccount) {
+      setAddTries([...addTries, formInput]);
+      sentAdd.current = { from: accountAddKey, key: addKey, before: fetcher.data };
+    }
     saveOutcome.begin();
     void fetcher.submit(
       {
@@ -615,7 +628,12 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
               accountId: accountId || "",
               ...versionField(account ?? accounts.find((option) => option.id === accountId)),
             }
-          : { intent: "create", requestId }),
+          : {
+              intent: "create",
+              requestId: addKey,
+              current: JSON.stringify(formInput),
+              tries: JSON.stringify(addTries),
+            }),
         ...toSend,
         ...(showHomeValue &&
           homeValue !== null &&
@@ -889,7 +907,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                 {ACCOUNT_FORM.cancel}
               </Button>
               <Button
-                disabled={homeBlocked}
+                disabled={saveBlocked}
                 pending={isConfirmDisabled}
                 type="button"
                 onClick={onSave}

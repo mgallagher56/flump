@@ -14,7 +14,6 @@ import {
   accountFormTypeOptions,
   deleteMortgageTitle,
   homeAddKey,
-  homeAddKeyUsed,
   homeDeletePlan,
   homeFormFromPair,
   homeFormProblems,
@@ -141,16 +140,9 @@ function homeStartFor(mode: HomeFormMode, accounts: ReadonlyArray<FormAccount>):
   };
 }
 
-/** The home form opened last, on screen or not. */
-let latestForm: object | null = null;
-
 export function useHomeForm({ mode, accounts, partnerMode, ...leave }: UseHomeFormInput) {
-  const { onSaved, onDeleted } = useLeaveWhileOpen(leave);
+  const { onSaved, onDeleted, isLatest } = useLeaveWhileOpen(leave);
   const writes = useAccountWrites();
-  const [self] = useState(() => ({}));
-  useEffect(() => {
-    latestForm = self;
-  }, [self]);
   const editing = mode.kind === "edit";
   const [start, setStart] = useState<Start>(() => homeStartFor(mode, accounts));
   const ukRules = useUkRules();
@@ -318,7 +310,7 @@ export function useHomeForm({ mode, accounts, partnerMode, ...leave }: UseHomeFo
       return;
     }
     if (start.savedEarlier) {
-      setAlert(ACCOUNT_FORM.homeSavedEarlier);
+      setAlert(ACCOUNT_FORM.savedEarlier);
       return;
     }
     if (!pairToSave) {
@@ -355,7 +347,7 @@ export function useHomeForm({ mode, accounts, partnerMode, ...leave }: UseHomeFo
     }));
     // An add keeps its key past this opening, until the person knows it landed.
     const adds = !pairToSave.property && !pairToSave.mortgage;
-    const key = adds ? homeAddKey(() => Crypto.randomUUID()) : requestKey;
+    const key = adds ? homeAddKey.current(() => Crypto.randomUUID()) : requestKey;
     const result = await writes.saveHomePair({
       body,
       current,
@@ -364,14 +356,14 @@ export function useHomeForm({ mode, accounts, partnerMode, ...leave }: UseHomeFo
     });
     setBusy(null);
     // Told only to the form open now: one opened since keeps the key, and finds out by saving.
-    if (latestForm === self && (result.status === "saved" || result.status === "savedEarlier")) {
-      homeAddKeyUsed(key);
+    if (isLatest() && (result.status === "saved" || result.status === "savedEarlier")) {
+      homeAddKey.used(key);
     }
     if (result.status === "saved") {
       onSaved();
     } else if (result.status === "savedEarlier") {
       setStart((prev) => ({ ...prev, savedEarlier: true }));
-      setAlert(ACCOUNT_FORM.homeSavedEarlier);
+      setAlert(ACCOUNT_FORM.savedEarlier);
     } else {
       fail(result);
     }
@@ -384,7 +376,7 @@ export function useHomeForm({ mode, accounts, partnerMode, ...leave }: UseHomeFo
     showRefusal,
     unread,
     unsettled,
-    self,
+    isLatest,
     start.state,
     start.tries,
     start.savedEarlier,

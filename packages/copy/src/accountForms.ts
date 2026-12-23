@@ -73,7 +73,7 @@ export const ACCOUNT_FORM = {
   homeConflict:
     "We did not save this because the home or its mortgage was changed somewhere else. Close this form and open it again to make your change. What you typed here will not be kept.",
   /** An earlier save whose answer was lost had landed, and this form cannot carry on from it. */
-  homeSavedEarlier:
+  savedEarlier:
     "An earlier save did go through after all, so we have not saved this one. Close this form and check your accounts before you add or change anything. What you typed here will not be kept.",
 } as const;
 

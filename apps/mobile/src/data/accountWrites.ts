@@ -23,13 +23,17 @@ import {
   SaveHomePairResponse,
   UpdateAccountRequest,
 } from "@flump/api-contract";
-import { saveHomeForm } from "@flump/finance-engine/account-form";
+import { saveHomeForm, saveNewAccount } from "@flump/finance-engine/account-form";
 import type {
+  AccountFormState,
+  AddedAccount,
   HomeFormState,
   HomeFormTry,
-  HomePairAnswer,
+  HomePair,
   HomePairAccount,
   HomePairBody,
+  SaveAnswer,
+  SettledSave,
 } from "@flump/finance-engine/account-form";
 import { useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
@@ -79,8 +83,15 @@ interface HomeSaveInput {
   key: string;
 }
 
+/** What the add form holds, and held at each earlier save with this key. */
+interface NewAccountInput {
+  current: AccountFormState;
+  tries: ReadonlyArray<AccountFormState>;
+  key: string;
+}
+
 /** `savedEarlier`: an earlier try had saved, and the form cannot carry on from it. */
-type HomeSaveResult = AccountWriteResult | { status: "savedEarlier" };
+type FormSaveResult = AccountWriteResult | { status: "savedEarlier" };
 
 function need(api: ApiClient | null): ApiClient {
   if (!api) {
@@ -89,19 +100,32 @@ function need(api: ApiClient | null): ApiClient {
   return api;
 }
 
-/** `POST /accounts`. The key is one per opening of the add form, so a retry never adds twice. */
-export async function postAccount(
+/** `POST /accounts`: the account added, and whether an earlier request with this key added it. */
+async function sendAccount(
   api: ApiClient | null,
   body: unknown,
-  idempotencyKey: string,
-): Promise<string> {
+  idempotencyKey: string | undefined,
+): Promise<SaveAnswer<AddedAccount>> {
+  let replayed = false;
   const saved = await need(api).request("/accounts", {
     method: "POST",
     body: CreateAccountRequest.parse(body),
     schema: SavedAccount,
     idempotencyKey,
+    onReplayed: () => {
+      replayed = true;
+    },
   });
-  return saved.id;
+  return { saved, replayed };
+}
+
+/** `POST /accounts`. A retry with the same key and body never adds twice. */
+export async function postAccount(
+  api: ApiClient | null,
+  body: unknown,
+  idempotencyKey: string,
+): Promise<string> {
+  return (await sendAccount(api, body, idempotencyKey)).saved.id;
 }
 
 /** `POST /accounts/mortgage-with-property`: both added and linked in one transaction. */
@@ -147,7 +171,7 @@ export async function postHomePair(
   api: ApiClient | null,
   body: unknown,
   idempotencyKey: string | undefined,
-): Promise<HomePairAnswer> {
+): Promise<SaveAnswer<HomePair>> {
   let replayed = false;
   const saved = await need(api).request("/accounts/home-pair", {
     method: "POST",
@@ -165,30 +189,27 @@ export async function postHomePair(
       otherMortgages: saved.otherMortgages.map((m) => pairRow(m, "Mortgage")),
     }),
   };
-  return { pair, replayed };
+  return { saved: pair, replayed };
 }
 
 /**
- * Saves the combined home form, settling an earlier try whose answer was lost (`saveHomeForm`).
- * After any save that may have landed the accounts are read again, so a home that did save shows.
+ * Runs a form's save, which settles an earlier try whose answer was lost (`settled-save.ts`). After
+ * any save that may have landed the accounts are read again, so one that did save shows.
  */
-async function sendHomeForm(
-  api: ApiClient | null,
+async function settleForm(
+  save: () => Promise<SettledSave>,
   queryClient: QueryClient,
-  input: HomeSaveInput,
-): Promise<HomeSaveResult> {
+  savedId: () => string | undefined = () => undefined,
+): Promise<FormSaveResult> {
   let savedEarlier = false;
   const result = await settle(async () => {
-    const saved = await saveHomeForm({
-      ...input,
-      send: (body, key) => postHomePair(api, body, key),
-      refusalOf: saveRefusalOf,
-    });
+    const saved = await save();
     if (saved.status === "savedEarlier") {
       savedEarlier = true;
     } else if (saved.status === "failed") {
       throw saved.error;
     }
+    return savedId();
   }, queryClient);
   if (savedEarlier) {
     return { status: "savedEarlier" };
@@ -198,6 +219,46 @@ async function sendHomeForm(
   }
   return result;
 }
+
+/** Saves the combined home form (`saveHomeForm`). */
+const sendHomeForm = (
+  api: ApiClient | null,
+  queryClient: QueryClient,
+  input: HomeSaveInput,
+): Promise<FormSaveResult> =>
+  settleForm(
+    () =>
+      saveHomeForm({
+        ...input,
+        send: (body, key) => postHomePair(api, body, key),
+        refusalOf: saveRefusalOf,
+      }),
+    queryClient,
+  );
+
+/** Adds an account from its form (`saveNewAccount`). */
+const sendNewAccount = (
+  api: ApiClient | null,
+  queryClient: QueryClient,
+  input: NewAccountInput,
+): Promise<FormSaveResult> => {
+  let id: string | undefined;
+  return settleForm(
+    () =>
+      saveNewAccount({
+        ...input,
+        send: async (body, key) => {
+          const answer = await sendAccount(api, body, key);
+          id = answer.saved.id;
+          return answer;
+        },
+        update: (account, body) => patchAccount(api, account.id, body, account.updatedAt),
+        refusalOf: saveRefusalOf,
+      }),
+    queryClient,
+    () => id,
+  );
+};
 
 /** `POST /accounts/home-pair/delete`: the rows named, with their balance history, together. */
 export async function postDeleteHomePair(api: ApiClient | null, body: unknown): Promise<void> {
@@ -276,7 +337,7 @@ async function settle(
 }
 
 export interface AccountWrites {
-  create(body: unknown, idempotencyKey: string): Promise<AccountWriteResult>;
+  saveNewAccount(input: NewAccountInput): Promise<FormSaveResult>;
   createMortgageWithProperty(body: unknown, idempotencyKey: string): Promise<AccountWriteResult>;
   update(
     id: string,
@@ -293,7 +354,7 @@ export interface AccountWrites {
     updatedAt: string | null | undefined,
   ): Promise<AccountWriteResult>;
   remove(id: string): Promise<AccountWriteResult>;
-  saveHomePair(input: HomeSaveInput): Promise<HomeSaveResult>;
+  saveHomePair(input: HomeSaveInput): Promise<FormSaveResult>;
   /** Deletes the rows named; `ids` are taken out of the cached reads once it lands. */
   removeHomePair(
     body: { propertyId?: string; mortgageIds?: Array<string> },
@@ -373,7 +434,7 @@ export function useAccountWrites(): AccountWrites {
       return result;
     };
     return {
-      create: (body, key) => settle(() => postAccount(api, body, key), queryClient),
+      saveNewAccount: (input) => sendNewAccount(api, queryClient, input),
       createMortgageWithProperty: (body, key) =>
         settle(() => postMortgageWithProperty(api, body, key), queryClient),
       update,

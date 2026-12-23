@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { newAccountForm } from "@flump/finance-engine/account-form";
 import { renderHook } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import {
@@ -93,7 +94,7 @@ describe("account writes", () => {
       otherMortgages: [{ accountId: randomUUID(), fields: { accountSubtype: "btl_mortgage" } }],
     };
     await expect(postHomePair(api.client, body, "key-4:home")).resolves.toMatchObject({
-      pair: {
+      saved: {
         property: { id: propertyId, type: "Property" },
         otherMortgages: [{ type: "Mortgage" }],
       },
@@ -205,7 +206,11 @@ describe("useAccountWrites", () => {
     const { api, wrapper } = setUp({});
     const { result } = await renderHook(() => useAccountWrites(), { wrapper });
     await expect(
-      result.current.create({ name: "", type: "Saving", balance: 0 }, "k"),
+      result.current.saveNewAccount({
+        current: newAccountForm({ initialType: "Saving" }),
+        tries: [],
+        key: "k",
+      }),
     ).resolves.toEqual({
       status: "invalid",
     });
@@ -264,7 +269,14 @@ describe("useAccountWrites create", () => {
     );
     const { result } = await renderHook(() => useAccountWrites(), { wrapper });
     await expect(
-      result.current.create({ name: "Home", type: "Property", balance: 300_000 }, "k"),
+      result.current.saveNewAccount({
+        current: {
+          ...newAccountForm({ initialName: "Pot", initialType: "Saving" }),
+          balance: "500",
+        },
+        tries: [],
+        key: "k",
+      }),
     ).resolves.toEqual({ status: "saved", id });
   });
 });

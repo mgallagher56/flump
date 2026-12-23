@@ -6,14 +6,10 @@ import {
   isHomeFormTries,
   saveHomeForm,
 } from "./home-form-save.js";
-import type {
-  HomeFormSaved,
-  HomeFormTry,
-  HomePairAnswer,
-  HomeSaveRefusal,
-} from "./home-form-save.js";
+import type { HomeFormTry } from "./home-form-save.js";
 import { homeFormFromPair, newHomeForm } from "./home-form.js";
 import type { HomeFormState, HomePair, HomePairAccount, HomePairBody } from "./home-form.js";
+import type { SaveAnswer, SaveRefusal, SettledSave } from "./settled-save.js";
 
 const NONE: HomePair = { property: null, mortgage: null };
 const KEY_USED = new Error("key used");
@@ -21,7 +17,7 @@ const TIMED_OUT = new Error("timed out");
 const STALE = new Error("stale");
 const TOO_LONG = new Error("name too long");
 
-const refusalOf = (error: unknown): HomeSaveRefusal => {
+const refusalOf = (error: unknown): SaveRefusal => {
   if (error === KEY_USED) {
     return "keyUsed";
   }
@@ -54,7 +50,10 @@ const backend = () => {
     rows.set(id, row);
     return row;
   };
-  const send = async (body: HomePairBody, key: string | undefined): Promise<HomePairAnswer> => {
+  const send = async (
+    body: HomePairBody,
+    key: string | undefined,
+  ): Promise<SaveAnswer<HomePair>> => {
     if (state.down) {
       throw TIMED_OUT;
     }
@@ -83,7 +82,7 @@ const backend = () => {
       state.lose = false;
       throw TIMED_OUT;
     }
-    return { pair, replayed: known !== undefined };
+    return { saved: pair, replayed: known !== undefined };
   };
   return { rows, send, state };
 };
@@ -91,7 +90,7 @@ const backend = () => {
 /** One opening of the form: each press sends what is typed now, with the tries so far. */
 const opening = (server: ReturnType<typeof backend>, pair: HomePair, opened: HomeFormState) => {
   const tries: Array<HomeFormTry> = [];
-  return async (current: HomeFormState): Promise<HomeFormSaved> => {
+  return async (current: HomeFormState): Promise<SettledSave> => {
     const body = homeFormToSave({ pair, opened, current, unsettled: tries.length > 0 });
     if (!body) {
       return { status: "saved" };
@@ -159,7 +158,7 @@ describe("saving the home form after a save whose answer was lost", () => {
   it("an edit: rows the save did not send are kept, never added again", async () => {
     const server = backend();
     const {
-      pair: { property, mortgage },
+      saved: { property, mortgage },
     } = await server.send(
       {
         property: { fields: { name: "Home", balance: 300_000 } },
@@ -216,7 +215,7 @@ describe("saving the home form after a save whose answer was lost", () => {
   it("an edit put back as it was, after it landed unheard, is put back", async () => {
     const server = backend();
     const {
-      pair: { property },
+      saved: { property },
     } = await server.send({ property: { fields: { name: "Home", balance: 300_000 } } }, undefined);
     const pair: HomePair = { property, mortgage: null };
     const opened = homeFormFromPair(pair);
@@ -230,7 +229,7 @@ describe("saving the home form after a save whose answer was lost", () => {
   it("a new mortgage that landed unheard, then switched off: says so, never closes as saved", async () => {
     const server = backend();
     const {
-      pair: { property },
+      saved: { property },
     } = await server.send({ property: { fields: { name: "Home", balance: 300_000 } } }, undefined);
     const pair: HomePair = { property, mortgage: null };
     const opened = homeFormFromPair(pair);

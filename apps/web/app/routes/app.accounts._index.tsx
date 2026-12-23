@@ -2,7 +2,6 @@ import type { ContractSchema } from "@flump/api-client";
 import {
   BankConnectionCapabilityResponse,
   ConnectBankResponse,
-  CreateAccountResponse,
   CreateMortgageWithPropertyResponse,
   DeleteAccountResponse,
   DeleteBankConnectionResponse,
@@ -24,6 +23,7 @@ import { backendFetch, loadWorkspacePicture } from "~/services/backend-client.se
 import { BackendError } from "~/services/backend-error";
 import { ifMatchFromForm, revalidateOnConflict } from "~/services/conflict";
 import { isHomeIntent, sendHomeIntent } from "~/services/home-pair.server";
+import { addAccount } from "~/services/new-account.server";
 import { actionErrorResponse } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
 
@@ -89,13 +89,16 @@ export const action = async (args: ActionFunctionArgs) => {
         return data({ success: true });
       }
       const createBody = request.kind === "create" ? request.body : {};
-      const created = await backendFetch("/accounts", {
-        accessToken: token,
-        method: "POST",
-        schema: CreateAccountResponse,
+      const result = await addAccount({
+        formData,
+        token,
         body: createBody,
-        idempotencyKey: keyFor(type === "Mortgage" ? "mortgage" : "account"),
+        key: keyFor(type === "Mortgage" ? "mortgage" : "account"),
       });
+      if ("notSaved" in result) {
+        return data(result.notSaved, { status: result.status });
+      }
+      const created = result.added;
       // A property added for a mortgage ("Add an estimate"): link the mortgage to it, at the
       // mortgage's version. The property is kept either way; a failed link says so.
       const linkMortgageId = formData.get("linkMortgageId");

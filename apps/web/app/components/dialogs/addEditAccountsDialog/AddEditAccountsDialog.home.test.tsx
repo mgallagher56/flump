@@ -597,11 +597,11 @@ describe("saving again after a refused save", () => {
     // The backend refused the key: the first one had landed. Nothing more is sent from here.
     mocks.fetcher.data = {
       success: false,
-      error: ACCOUNT_FORM.homeSavedEarlier,
+      error: ACCOUNT_FORM.savedEarlier,
       savedEarlier: true,
     };
     utils.rerender(<AddEditAccountsDialogBtn />);
-    expect(utils.getByRole("alert").textContent).toBe(ACCOUNT_FORM.homeSavedEarlier);
+    expect(utils.getByRole("alert").textContent).toBe(ACCOUNT_FORM.savedEarlier);
     await utils.user.click(utils.getAllByText("Add account").at(-1));
     expect(sentSaves()).toHaveLength(2);
     await reopen();

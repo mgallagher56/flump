@@ -1,5 +1,8 @@
 // @vitest-environment node
+import { ACCOUNT_FORM } from "@flump/copy/accountForms";
+import { newAccountForm } from "@flump/finance-engine";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { BackendError } from "~/services/backend-error";
 
 /**
  * Characterisation of the accounts list action's request bodies (E12 S8, S5 method), written
@@ -66,6 +69,48 @@ describe("create", () => {
       balance: -250.56,
       creditLimit: null,
       promoZeroPercentUntil: null,
+    });
+  });
+
+  describe("with the form's earlier tries", () => {
+    const pot = { ...newAccountForm({ initialType: "Saving" }), name: "Pot", balance: "500" };
+    const jar = { ...pot, name: "Jar" };
+    const save = (tries: Array<object>) =>
+      post({
+        intent: "create",
+        requestId: "r3",
+        name: "Jar",
+        type: "Saving",
+        ownership: "sole",
+        balance: "500",
+        current: JSON.stringify(jar),
+        tries: JSON.stringify(tries),
+      });
+    const keyUsed = new BackendError("client", "/accounts", 422);
+    keyUsed.code = "idempotency_key_reused";
+    const landed = { id: "a1", updatedAt: "2026-12-01T10:00:00.000Z" };
+
+    it("one that landed is changed, at the version it was made with, never added again", async () => {
+      backendFetch.mockRejectedValueOnce(keyUsed).mockResolvedValueOnce(landed);
+      expect((await save([pot])).data).toEqual({ success: true });
+      expect(call(1)[1]).toMatchObject({ body: { name: "Pot" }, idempotencyKey: "r3:account" });
+      const [endpoint, options] = call(2);
+      expect([endpoint, options.method, options.body]).toEqual([
+        "/accounts/a1",
+        "PATCH",
+        { name: "Jar" },
+      ]);
+      expect(options.ifMatch).toBe('"2026-12-01T10:00:00.000Z"');
+    });
+
+    it("another opening's that landed is said, with the page's accounts read again", async () => {
+      backendFetch.mockRejectedValueOnce(keyUsed);
+      expect((await save([])).data).toEqual({
+        success: false,
+        error: ACCOUNT_FORM.savedEarlier,
+        savedEarlier: true,
+      });
+      expect(backendFetch).toHaveBeenCalledTimes(1);
     });
   });
 

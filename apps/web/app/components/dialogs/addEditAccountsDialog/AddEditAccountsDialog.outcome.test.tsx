@@ -1,3 +1,4 @@
+import { ACCOUNT_FORM } from "@flump/copy/accountForms";
 import { ToastProvider } from "@repo/ui";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, test, vi } from "vite-plus/test";
@@ -30,6 +31,15 @@ const SERVER_DOWN = "We couldn't reach the server. Please try again.";
 const accounts = [{ id: "123456", name: "Monzo Current", type: "Current", balance: 10 }];
 
 const lastSubmit = () => mocks.mockFetcherSubmit.mock.calls.at(-1)?.[0] as Record<string, string>;
+
+/** Each save posted: its key, and what the form held then and at the earlier tries. */
+const sent = () =>
+  mocks.mockFetcherSubmit.mock.calls.map(([fields]: Array<unknown>) => {
+    const posted = new Map<string, unknown>(Object.entries(fields ?? {}));
+    const current: unknown = JSON.parse(String(posted.get("current")));
+    const tries: unknown = JSON.parse(String(posted.get("tries")));
+    return { requestId: posted.get("requestId"), current, tries };
+  });
 
 describe("AddEditAccountsDialog action outcomes", () => {
   beforeEach(() => {
@@ -104,6 +114,46 @@ describe("AddEditAccountsDialog action outcomes", () => {
     await user.type(getByRole("textbox", { name: "Name" }), "Pot");
     await user.click(getAllByText("Add account").at(-1));
     expect(sentId(2)).not.toBe(sentId(0));
+  });
+
+  test("an add keeps its key when the form is closed, until it is known to have landed", async () => {
+    const { getByText, getAllByText, getByRole, rerender, user } = customRender(
+      <AddEditAccountsDialogBtn />,
+    );
+    const add = async (name: string) => {
+      await user.clear(getByRole("textbox", { name: "Name" }));
+      await user.type(getByRole("textbox", { name: "Name" }), name);
+      await user.click(getAllByText("Add account").at(-1));
+    };
+    await user.click(getByText("Add account"));
+    await add("Pot");
+    mocks.fetcher.data = { success: false, error: SERVER_DOWN };
+    rerender(<AddEditAccountsDialogBtn />);
+    // Changed and saved again: with what was sent before, so one that landed is found.
+    await add("Jar");
+    expect(sent().map(({ current }) => current)).toMatchObject([{ name: "Pot" }, { name: "Jar" }]);
+    expect(sent().map(({ tries }) => tries)).toMatchObject([[], [{ name: "Pot" }]]);
+
+    await user.click(getByRole("button", { name: "Cancel" }));
+    await user.click(getByText("Add account"));
+    await add("Pot");
+    expect(sent()[2]?.requestId).toBe(sent()[0]?.requestId);
+    expect(sent()[2]?.tries).toEqual([]);
+    // One had landed: said, and nothing more is sent from here.
+    mocks.fetcher.data = {
+      success: false,
+      error: ACCOUNT_FORM.savedEarlier,
+      savedEarlier: true,
+    };
+    rerender(<AddEditAccountsDialogBtn />);
+    expect(getByRole("alert").textContent).toBe(ACCOUNT_FORM.savedEarlier);
+    await user.click(getAllByText("Add account").at(-1));
+    expect(sent()).toHaveLength(3);
+
+    await user.click(getByRole("button", { name: "Cancel" }));
+    await user.click(getByText("Add account"));
+    await add("Pot");
+    expect(sent()[3]?.requestId).not.toBe(sent()[0]?.requestId);
   });
 
   test("a save that answers with a notice closes the dialog and shows the notice", async () => {
