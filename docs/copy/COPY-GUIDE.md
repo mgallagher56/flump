@@ -390,7 +390,7 @@ The owner's review of Home, Budget, Income, Savings and Self Assessment found th
 The themes in 5.15 apply to the marketing site too. These are its own.
 
 - **Phone first.** Most people use the Android and iOS app first and the website now and then (owner, 20 December 2026). Copy never presents the website as the main place to use Flump. Write "on your phone and the website", not "on the web, and on your phone too".
-- **One call to action before launch.** Heroes and closing bands say "Join the waitlist". There is no "Try the preview" button or page.
+- **One call to action.** Heroes and closing bands say "Get started", which goes to sign-up (owner, 23 December 2026). There is no "Try the preview" button or page.
 - **One example household per page.** Every sample on a page, set piece and sample band alike, uses the same household, so one page never shows two different sets of example figures. The one exception is "How we check our figures", whose worked examples each show a different person on purpose (owner, 22 December 2026).
 - **Security wording is only what the code does today.** Each sentence on the Security page has evidence in the code. A setting that depends on how the service is deployed is left out until it is checked (7.4).
 

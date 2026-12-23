@@ -33,11 +33,11 @@ describe("HeroBand", () => {
   it("places extra content, such as store badges, after the actions inside the copy column", () => {
     render(
       band({
-        actions: <a href="/x">Join the waitlist</a>,
+        actions: <a href="/x">Get started</a>,
         children: <p data-testid="extra">Coming soon to both stores.</p>,
       }),
     );
-    const link = screen.getByRole("link", { name: "Join the waitlist" });
+    const link = screen.getByRole("link", { name: "Get started" });
     const extra = screen.getByTestId("extra");
     expect(link.compareDocumentPosition(extra) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,

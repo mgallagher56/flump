@@ -5,7 +5,6 @@ import type { FC } from "react";
 import { Footer } from "../../components/Footer/Footer";
 import { Header } from "../../components/Header/Header";
 import { HeroBand } from "../../components/HeroBand/HeroBand";
-import { InviteSignIn } from "../../components/InviteSignIn/InviteSignIn";
 import { MarketingBand } from "../../components/MarketingBand/MarketingBand";
 import { MarketingPageShell } from "../../components/MarketingPageShell/MarketingPageShell";
 import { PageMeta } from "../../components/PageMeta/PageMeta";
@@ -26,7 +25,7 @@ import {
   PLUS_PRICE_OPTIONS,
   plusPricesSentence,
 } from "../../utils/pricing";
-import { WAITLIST_LABEL, waitlistHref } from "../../utils/site";
+import { SIGN_UP_LABEL, signUpHref } from "../../utils/site";
 import {
   featureIcon,
   featureItem,
@@ -188,9 +187,8 @@ export const PricingPage: FC<PricingPageProps> = ({ plusOpen = isPlusOpen() }) =
               {renderFeatures(freeFeatures)}
               <div className={planActions}>
                 <Button asChild size="lg" variant="primary">
-                  <a href={waitlistHref()}>{WAITLIST_LABEL}</a>
+                  <a href={signUpHref()}>{SIGN_UP_LABEL}</a>
                 </Button>
-                <InviteSignIn />
               </div>
             </SoftCard>
 

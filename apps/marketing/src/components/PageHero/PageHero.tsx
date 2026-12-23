@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import type { FC, ReactNode } from "react";
-import { WAITLIST_LABEL, waitlistHref } from "../../utils/site";
+import { SIGN_UP_LABEL, signUpHref } from "../../utils/site";
 import { HeroBand } from "../HeroBand/HeroBand";
 import { HeroOrbs } from "../HeroOrbs/HeroOrbs";
 import type { HeroOrbTones } from "../HeroOrbs/HeroOrbs";
@@ -25,7 +25,7 @@ export interface PageHeroProps {
 
 /**
  * The first band of the features and area pages (OTHER-PAGES-PLAN slice P1, from the approved
- * prototypes at `prototypes/others`): `HeroBand` with the one call to action, "Join the waitlist"
+ * prototypes at `prototypes/others`): `HeroBand` with the one call to action, "Get started"
  * (owner, 20 Dec 2026: the interactive preview page was dropped), and its pointer light, and the orbs beside the copy, live at scene level S1. The scene is this
  * page's only ambient motion; the header's "Reduce motion" stops it (MK14, WCAG 2.2.2).
  */
@@ -34,7 +34,7 @@ export const PageHero: FC<PageHeroProps> = ({ tones, ...band }) => {
   return (
     <HeroBand
       {...band}
-      actions={<LitCtas href={waitlistHref()} label={WAITLIST_LABEL} />}
+      actions={<LitCtas href={signUpHref()} label={SIGN_UP_LABEL} />}
       orbs={<HeroOrbs tones={tones} watchRef={ref} />}
       ref={ref}
     />

@@ -3,9 +3,8 @@ import { useRef } from "react";
 import type { FC, ReactNode } from "react";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { useGsapMoment } from "../../motion/useGsapMoment";
-import { WAITLIST_LABEL, WAITLIST_LINE, waitlistHref } from "../../utils/site";
+import { SIGN_UP_LABEL, SIGN_UP_LINE, signUpHref } from "../../utils/site";
 import { CloseStack, STACK_SCATTER } from "../CloseStack/CloseStack";
-import { InviteSignIn } from "../InviteSignIn/InviteSignIn";
 import { MarketingBand } from "../MarketingBand/MarketingBand";
 import { closeCard, closeGlass, closePicture, closeText, closeTitle } from "./HomeClose.styles";
 
@@ -59,9 +58,7 @@ export interface HomeCloseProps {
 /**
  * The home page's close (ROLLOUT-PLAN M1, from prototype 11): calm, on the canvas band as the
  * prototype's, with no dark band. Prototype 10's gathered stack of the hero's pieces (owner,
- * 28 Nov 2026), the question, one line, "Join the waitlist" (owner, 20 Dec 2026: the interactive
- * preview page was dropped) and under it the quiet sign-in line for people with an invite link
- * (invites are shared by hand, owner, 28 Nov 2026).
+ * 28 Nov 2026), the question, one line and "Get started" (owner, 23 Dec 2026).
  */
 export const HomeClose: FC<HomeCloseProps> = ({ picture = <CloseStack /> }) => {
   const cardRef = useRef<HTMLDivElement>(null);
@@ -90,11 +87,10 @@ export const HomeClose: FC<HomeCloseProps> = ({ picture = <CloseStack /> }) => {
             <h2 className={closeTitle} id={TITLE_ID}>
               Ready to see where you stand?
             </h2>
-            <p className={closeText}>{WAITLIST_LINE}</p>
+            <p className={closeText}>{SIGN_UP_LINE}</p>
             <Button asChild size="lg" variant="primary">
-              <a href={waitlistHref()}>{WAITLIST_LABEL}</a>
+              <a href={signUpHref()}>{SIGN_UP_LABEL}</a>
             </Button>
-            <InviteSignIn />
           </div>
         </Card>
       </div>

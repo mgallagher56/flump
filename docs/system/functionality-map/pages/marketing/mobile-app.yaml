@@ -3,7 +3,7 @@ app: marketing
 route: /mobile-app
 title: Flump mobile app for Android and iOS | Flump
 auth: public
-purpose: Show that the Flump app is coming to Android and iOS, with the official App Store and Google Play badges as pictures, not links, "Coming soon to both stores" (the stores' trademark credit is in the footer of every page) and Join the waitlist (to the web app's sign-in page, which has the waitlist), list six things the app does today (same account and figures as the website, the five areas, Hide amounts, App lock, saved figures readable offline, the calculators without an account) beside three of the app's real screens (Home, Budget and a check-in; Pixel 8 captures with example figures, light or dark with the page) in a drawn Android phone that goes through them once, with a choice of screen and a pause button, and close by saying the website works in a phone's browser until then.
+purpose: Show that the Flump app is coming to Android and iOS, with the official App Store and Google Play badges as pictures, not links, "Coming soon to both stores" (the stores' trademark credit is in the footer of every page) and Get started (to the web app's sign-up page), list six things the app does today (same account and figures as the website, the five areas, Hide amounts, App lock, saved figures readable offline, the calculators without an account) beside three of the app's real screens (Home, Budget and a check-in; Pixel 8 captures with example figures, light or dark with the page) in a drawn Android phone that goes through them once, with a choice of screen and a pause button, and close by saying the website works in a phone's browser until then.
 route_file: apps/marketing/src/pages/MobileAppPage/MobileAppPage.tsx
 
 sections:

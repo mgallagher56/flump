@@ -7,7 +7,7 @@ import { pageForPath } from "./pageSet";
 import { startVisitCounting } from "./utils/visitCounting";
 
 // Counting visits: the tracker's hook first, then this page's one view (sent once the tracker, a
-// deferred script only on the page when configured, has loaded) and the waitlist event. The
+// deferred script only on the page when configured, has loaded) and the sign-up event. The
 // tracker sends nothing by itself, so without this bundle nothing is counted.
 startVisitCounting();
 

@@ -10,7 +10,7 @@ purpose: |-
   The free plan also names Group expenses, always free to use, once the splitCosts area is on for everyone.
   Flump Plus also names the plan for two, its two prices and the refund after a move, once plusForTwo is on for everyone too.
   Prices and limits come from packages/business-details.
-  The free plan card offers Join the waitlist and the invite sign-in line.
+  The free plan card offers Get started (to the web app's sign-up page).
 route_file: apps/marketing/src/pages/PricingPage/PricingPage.tsx
 
 sections:

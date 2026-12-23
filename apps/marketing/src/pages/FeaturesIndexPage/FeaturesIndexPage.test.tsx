@@ -66,13 +66,13 @@ describe("FeaturesIndexPage", () => {
     ).toBe(true);
   });
 
-  it("offers Join the waitlist as the hero's one primary button, and no invite request", () => {
+  it("offers Get started as the hero's one primary button, and no invite request", () => {
     renderPage();
     const main = screen.getByRole("main");
     expect(main.textContent).not.toMatch(/request an invite/i);
     const ctas = Array.from(main.querySelectorAll("[data-lit-ctas] a"));
-    expect(ctas.map((a) => a.textContent)).toEqual(["Join the waitlist"]);
-    expect(ctas[0]?.getAttribute("href")).toMatch(/\/login$/);
+    expect(ctas.map((a) => a.textContent)).toEqual(["Get started"]);
+    expect(ctas[0]?.getAttribute("href")).toMatch(/\/signup$/);
     expect(ctas[0]?.getAttribute("data-variant")).toBe("primary");
   });
 });

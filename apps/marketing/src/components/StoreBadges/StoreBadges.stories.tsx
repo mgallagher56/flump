@@ -17,7 +17,7 @@ const assertBadges: Story["play"] = async ({ canvasElement }) => {
   await expect(canvas.getByRole("list", { name: "App stores" })).toBeVisible();
   await expect(canvas.getByRole("img", { name: "App Store, coming soon" })).toBeVisible();
   await expect(canvas.getByRole("img", { name: "Google Play, coming soon" })).toBeVisible();
-  await expect(canvas.getByRole("link", { name: "Join the waitlist" })).toBeVisible();
+  await expect(canvas.getByRole("link", { name: "Get started" })).toBeVisible();
 };
 
 export const Light: Story = { globals: { theme: "light" }, play: assertBadges };

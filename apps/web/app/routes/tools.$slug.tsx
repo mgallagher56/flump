@@ -38,8 +38,8 @@ const renderCrumbLink: ToolBreadcrumbsRenderLink = (href, className, children) =
 );
 
 /**
- * What every calculator takes on a tool page: no own title, and Join the waitlist as its button.
- * Someone signed in is past the waitlist, so they get no button (`null`).
+ * What every calculator takes on a tool page: no own title, and Get started as its button.
+ * Someone signed in has an account, so they get no button (`null`).
  */
 interface ToolCalculatorProps {
   embedded: boolean;
@@ -74,13 +74,9 @@ const TOOL_COMPONENTS: Record<ToolSlug, ComponentType<ToolCalculatorProps>> = {
   "uk-100k-tax-trap-calculator": TaxTrapCalculator,
 };
 
-/**
- * The marketing site's one call to action, "Join the waitlist" (owner, 20 Dec 2026: the interactive
- * preview page was dropped). The waitlist is on this app's sign-in page, as the marketing site's
- * button goes.
- */
-const TOOL_CTA_TEXT = "Join the waitlist";
-const WAITLIST_PATH = "/login";
+/** The marketing site's one call to action (owner, 23 Dec 2026), to this app's sign-up. */
+const TOOL_CTA_TEXT = "Get started";
+const SIGN_UP_PATH = "/signup";
 
 export const meta: MetaFunction<typeof loader> = ({ loaderData }) => {
   if (!loaderData?.tool) {
@@ -166,7 +162,7 @@ export const ToolDetailPage: FC = () => {
           {...household}
           {...budget}
           onSaveAndContinue={() => {
-            window.location.href = WAITLIST_PATH;
+            window.location.href = SIGN_UP_PATH;
           }}
         />
       </section>

@@ -32,7 +32,7 @@ const assertHero: Story["play"] = async ({ canvasElement }) => {
   await expect(
     canvas.getByRole("heading", { level: 1, name: "Take-home pay and Self Assessment" }),
   ).toBeVisible();
-  await expect(canvas.getByRole("link", { name: "Join the waitlist" })).toBeVisible();
+  await expect(canvas.getByRole("link", { name: "Get started" })).toBeVisible();
   await expect(canvas.queryByRole("link", { name: /request an invite/i })).toBeNull();
 };
 

@@ -29,16 +29,16 @@ describe("StoreBadges", () => {
     expect(within(list).queryAllByRole("button")).toHaveLength(0);
   });
 
-  it("offers Join the waitlist, to the web app's sign-in page, which has the waitlist", () => {
+  it("offers Get started, to the web app's sign-up page", () => {
     render(<StoreBadges />);
     const links = screen.getAllByRole("link");
-    expect(links.map((a) => a.textContent)).toEqual(["Join the waitlist"]);
-    expect(links[0]?.getAttribute("href")).toBe("https://app.example.test/login");
+    expect(links.map((a) => a.textContent)).toEqual(["Get started"]);
+    expect(links[0]?.getAttribute("href")).toBe("https://app.example.test/signup");
     expect(links[0]?.getAttribute("data-variant")).toBe("primary");
   });
 
   it("says where the app is coming, and leaves the button out when asked", () => {
-    render(<StoreBadges waitlist={false} />);
+    render(<StoreBadges signUp={false} />);
     expect(screen.getByText("Coming soon to both stores.")).toBeDefined();
     expect(screen.queryAllByRole("link")).toHaveLength(0);
   });
@@ -72,11 +72,11 @@ describe("StoreBadges", () => {
     start.unmount();
   });
 
-  it("keeps the coming soon line with the badges it is about, before the waitlist", () => {
+  it("keeps the coming soon line with the badges it is about, before Get started", () => {
     render(<StoreBadges />);
     const group = screen.getByRole("list", { name: "App stores" }).parentElement;
     const line = screen.getByText(/^Coming soon/);
-    const link = screen.getByRole("link", { name: "Join the waitlist" });
+    const link = screen.getByRole("link", { name: "Get started" });
     expect(group?.contains(line)).toBe(true);
     expect(group?.contains(link)).toBe(false);
     expect(line.compareDocumentPosition(link)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);

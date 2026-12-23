@@ -18,7 +18,7 @@ import { StoreBadges } from "../../components/StoreBadges/StoreBadges";
 import { arriveMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { MOBILE_APP } from "../../utils/mobileApp";
-import { WAITLIST_LABEL, waitlistHref } from "../../utils/site";
+import { SIGN_UP_LABEL, signUpHref } from "../../utils/site";
 import {
   closeCard,
   closeOrb,
@@ -72,7 +72,7 @@ const Facts: FC = () => {
 
 /**
  * The Flump mobile app (feature review, owner, 9 Dec 2026): the still hero with the greyed store
- * badges and "Join the waitlist", what the app does today beside three of its screens in a phone
+ * badges and "Get started", what the app does today beside three of its screens in a phone
  * outline, then a close that says the website works on a phone until the app is out. Nothing
  * claims the app is in the stores yet; the badges become links at store release.
  */
@@ -86,7 +86,7 @@ export const MobileAppPage: FC = () => (
       {/* The same hero as the area pages (owner, 20 Dec 2026): label, h1, lead, the one call to
           action, then the store badges under it as on the home hero. Still orbs: no three.js here. */}
       <HeroBand
-        actions={<LitCtas href={waitlistHref()} label={WAITLIST_LABEL} />}
+        actions={<LitCtas href={signUpHref()} label={SIGN_UP_LABEL} />}
         data-testid="mobile-app-hero"
         label={MOBILE_APP.navLabel}
         lead={MOBILE_APP.lead}

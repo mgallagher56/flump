@@ -1,11 +1,11 @@
 import { fakeUmamiTracker } from "@repo/ui/testing";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { WAITLIST_LABEL, waitlistHref } from "./site";
+import { SIGN_UP_LABEL, signUpHref } from "./site";
 import {
   marketingBeforeSend,
   pageKey,
   startVisitCounting,
-  watchWaitlistPresses,
+  watchSignUpPresses,
 } from "./visitCounting";
 
 const PAYLOAD = {
@@ -60,7 +60,7 @@ const link = (href: string, label: string) => {
   return a;
 };
 
-describe("watchWaitlistPresses", () => {
+describe("watchSignUpPresses", () => {
   let stop: () => void = noop;
   afterEach(() => {
     stop();
@@ -69,27 +69,27 @@ describe("watchWaitlistPresses", () => {
     window.history.replaceState(null, "", "/");
   });
 
-  it("counts a waitlist press with the page it was on", () => {
+  it("counts a sign-up press with the page it was on", () => {
     const track = vi.fn();
     Object.assign(window, { umami: { track } });
     window.history.replaceState(null, "", "/features/budget?x=1");
-    stop = watchWaitlistPresses();
-    link(waitlistHref(), WAITLIST_LABEL).click();
-    expect(track.mock.calls).toEqual([["waitlist", { page: "/features/budget" }]]);
+    stop = watchSignUpPresses();
+    link(signUpHref(), SIGN_UP_LABEL).click();
+    expect(track.mock.calls).toEqual([["sign-up", { page: "/features/budget" }]]);
   });
 
   it("does not count the sign-in link, which goes to the same address with other words", () => {
     const track = vi.fn();
     Object.assign(window, { umami: { track } });
-    stop = watchWaitlistPresses();
-    link(waitlistHref(), "Sign in").click();
-    link("/pricing", WAITLIST_LABEL).click();
+    stop = watchSignUpPresses();
+    link(signUpHref(), "Sign in").click();
+    link("/pricing", SIGN_UP_LABEL).click();
     expect(track).not.toHaveBeenCalled();
   });
 
   it("does nothing when the tracker is not on the page", () => {
-    stop = watchWaitlistPresses();
-    expect(() => link(waitlistHref(), WAITLIST_LABEL).click()).not.toThrow();
+    stop = watchSignUpPresses();
+    expect(() => link(signUpHref(), SIGN_UP_LABEL).click()).not.toThrow();
   });
 });
 

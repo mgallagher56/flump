@@ -46,7 +46,7 @@ export const Dark: Story = {
 const assertLast: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   await expect(canvas.queryByRole("link", { name: /request an invite/i })).toBeNull();
-  await expect(canvas.getByRole("link", { name: "Join the waitlist" })).toBeVisible();
+  await expect(canvas.getByRole("link", { name: "Get started" })).toBeVisible();
 };
 
 export const LastStopLight: Story = {

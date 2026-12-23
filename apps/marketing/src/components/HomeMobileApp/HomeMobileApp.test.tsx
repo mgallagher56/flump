@@ -25,13 +25,13 @@ describe("HomeMobileApp", () => {
     expect(band.textContent).toContain("Android and iOS");
   });
 
-  it("shows the store badges, Join the waitlist and a link to the mobile app page", () => {
+  it("shows the store badges, Get started and a link to the mobile app page", () => {
     renderBand();
     const band = screen.getByTestId("home-mobile-app");
     expect(within(band).getByRole("list", { name: "App stores" })).toBeDefined();
     const links = within(band).getAllByRole("link");
     expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
-      ["Join the waitlist", "https://app.example.test/login"],
+      ["Get started", "https://app.example.test/signup"],
       ["About the Flump app", "/mobile-app"],
     ]);
   });

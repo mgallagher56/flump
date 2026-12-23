@@ -39,7 +39,7 @@ export function pointerLightAt(
 
 export interface LitCtasProps {
   /**
-   * Where the button goes: the waitlist, or a band on the same page (`#start`, the home page's
+   * Where the button goes: sign-up, or a band on the same page (`#start`, the home page's
    * "Start in minutes").
    */
   href: string;
@@ -54,8 +54,8 @@ export interface LitCtasProps {
  * The hero's call to action with prototype 11's pointer light (`p11/hero/LitCtas.tsx`): under a
  * mouse a soft light follows the pointer inside the button and the button leans a little towards
  * it, easing back on leave; a press presses it in. Touch, pen and reduced motion get the plain
- * button: no listeners and nothing written. One primary button, given by the page: "Join the
- * waitlist" on the feature pages (owner, 20 Dec 2026), "Try your ballpark figures" on Home.
+ * button: no listeners and nothing written. One primary button, given by the page: "Get
+ * started" on the feature pages (owner, 23 Dec 2026), "Try your ballpark figures" on Home.
  *
  * A page that links to a band of its own passes its move as `onClick` (the home hero's
  * `useMoveToSectionClick`), so the pages that load this button first carry none of it (MK12).

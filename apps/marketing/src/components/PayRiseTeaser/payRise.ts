@@ -2,9 +2,7 @@ import {
   calculateUkTax,
   getLatestSupportedUkTaxYear,
   getUkTaxYearRules,
-  persistOnboardingSeed,
 } from "@flump/finance-engine";
-import type { OnboardingSeedPayload } from "@flump/finance-engine";
 
 /**
  * The pay rise tool's sums, kept apart from the component so the marketing copy guards read only
@@ -47,14 +45,4 @@ export function payRiseResult(salary: number, rise: number): PayRiseResult {
     entersTaperBand: top > TAPER_START_GBP && salary < TAPER_END_GBP,
     taxYear: after.taxYear,
   };
-}
-
-/** Open sign-up only: hand the visitor's own salary to onboarding. Invite-only stores nothing. */
-export function seedSalaryForOnboarding(salary: number): void {
-  const payload: OnboardingSeedPayload = {
-    timestamp: Date.now(),
-    annualGrossSalary: salary,
-    inferredModules: ["budget", "tax", "forecast"],
-  };
-  persistOnboardingSeed(payload);
 }

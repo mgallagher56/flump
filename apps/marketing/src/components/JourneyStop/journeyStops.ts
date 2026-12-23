@@ -14,7 +14,7 @@ export interface JourneyStopCopy {
   readonly lead: string;
   /** One short fact under the lead. The last stop has none: its tiles carry their own info tips. */
   readonly fact?: string;
-  /** The area page; the last stop has the page's call to action (Join the waitlist) instead. */
+  /** The area page; the last stop has the page's call to action (Get started) instead. */
   readonly link?: { readonly to: string; readonly label: string };
   /**
    * The orb's two colours at this stop (prototype 11's `STOP_ORB_TONES`): the area's own on
@@ -82,7 +82,7 @@ const areaFor = (key: MoneyAreaKey) => {
 
 /**
  * The six stops in reading order, their copy from `featureAreas.ts` so the journey and the feature
- * pages cannot drift apart. The last stop ends on the page's call to action, Join the waitlist.
+ * pages cannot drift apart. The last stop ends on the page's call to action, Get started.
  */
 export const JOURNEY_STOPS: ReadonlyArray<JourneyStopCopy> = [
   ...JOURNEY_ORDER.map(areaFor).map((area) => ({

@@ -38,16 +38,16 @@ describe("pointerLightAt", () => {
   });
 });
 
-const WAITLIST = "https://app.example.test/login";
+const SIGN_UP = "https://app.example.test/signup";
 
 describe("LitCtas", () => {
   it("renders one primary, lit call to action with the words and address it is given, and no invite request", () => {
     stubMotion(false);
-    render(<LitCtas href={WAITLIST} label="Join the waitlist" />);
+    render(<LitCtas href={SIGN_UP} label="Get started" />);
     const links = screen.getAllByRole("link");
     expect(links).toHaveLength(1);
-    const preview = screen.getByRole("link", { name: "Join the waitlist" });
-    expect(preview.getAttribute("href")).toBe(WAITLIST);
+    const preview = screen.getByRole("link", { name: "Get started" });
+    expect(preview.getAttribute("href")).toBe(SIGN_UP);
     expect(preview.getAttribute("data-variant")).toBe("primary");
     expect(preview.hasAttribute("data-light")).toBe(true);
     expect(screen.queryByText(/request an invite/i)).toBeNull();
@@ -57,8 +57,8 @@ describe("LitCtas", () => {
     stubMotion(false);
     const frames: Array<FrameRequestCallback> = [];
     vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => frames.push(cb));
-    render(<LitCtas href={WAITLIST} label="Join the waitlist" />);
-    const preview = screen.getByRole("link", { name: "Join the waitlist" });
+    render(<LitCtas href={SIGN_UP} label="Get started" />);
+    const preview = screen.getByRole("link", { name: "Get started" });
     preview.getBoundingClientRect = () => box as DOMRect;
     moveOver(preview, "mouse");
     moveOver(preview, "mouse");
@@ -77,13 +77,13 @@ describe("LitCtas", () => {
     stubMotion(false);
     const frames: Array<FrameRequestCallback> = [];
     vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => frames.push(cb));
-    const { unmount } = render(<LitCtas href={WAITLIST} label="Join the waitlist" />);
-    moveOver(screen.getByRole("link", { name: "Join the waitlist" }), "touch");
+    const { unmount } = render(<LitCtas href={SIGN_UP} label="Get started" />);
+    moveOver(screen.getByRole("link", { name: "Get started" }), "touch");
     expect(frames).toHaveLength(0);
     unmount();
     stubMotion(true);
-    render(<LitCtas href={WAITLIST} label="Join the waitlist" />);
-    moveOver(screen.getByRole("link", { name: "Join the waitlist" }), "mouse");
+    render(<LitCtas href={SIGN_UP} label="Get started" />);
+    moveOver(screen.getByRole("link", { name: "Get started" }), "mouse");
     expect(frames).toHaveLength(0);
   });
 

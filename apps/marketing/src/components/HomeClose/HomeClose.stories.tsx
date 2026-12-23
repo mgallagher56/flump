@@ -25,8 +25,7 @@ const assertClose: Story["play"] = async ({ canvasElement }) => {
   await expect(
     canvas.getByRole("heading", { level: 2, name: "Ready to see where you stand?" }),
   ).toBeVisible();
-  await expect(canvas.getByRole("link", { name: "Join the waitlist" })).toBeVisible();
-  await expect(canvas.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await expect(canvas.getByRole("link", { name: "Get started" })).toBeVisible();
 };
 
 export const Light: Story = { globals: { theme: "light" }, play: assertClose };

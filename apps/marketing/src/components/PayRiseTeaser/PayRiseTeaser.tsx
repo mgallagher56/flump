@@ -1,11 +1,9 @@
-import { Button, Card, formatMoney, ProjectionNotice, SliderField } from "@repo/ui";
+import { Card, formatMoney, ProjectionNotice, SliderField } from "@repo/ui";
 import { useMemo, useState } from "react";
 import type { FC } from "react";
-import { Link } from "react-router";
-import { signupCta } from "../../utils/site";
 import { MarketingSection } from "../MarketingSection/MarketingSection";
 import { UnverifiedLabel } from "../UnverifiedLabel/UnverifiedLabel";
-import { payRiseResult, seedSalaryForOnboarding, taxYearInWords } from "./payRise";
+import { payRiseResult, taxYearInWords } from "./payRise";
 import {
   breakdownList,
   breakdownRow,
@@ -19,7 +17,6 @@ import {
   outcomeMonthly,
   taperFigure,
   taperNote,
-  teaserActions,
   teaserCard,
   teaserControls,
   teaserOutcome,
@@ -34,14 +31,9 @@ const PAY_RISE_TITLE = "What you keep from a pay rise";
 const PAY_RISE_SUBTITLE =
   "Move the sliders to see an estimate of how much of a rise reaches your pay after Income Tax and National Insurance.";
 
-/** The Pay page, where the home page's teaser points (E42: the marketing site has no calculator pages). */
-const PAY_PAGE_PATH = "/features/pay";
-
 const gbp = (value: number) => formatMoney(value, { fractionDigits: 0 }).text;
 
 export interface PayRiseTeaserProps {
-  /** `area` (the home page): a link to the Pay page. `none`: the Pay page itself, which needs none. */
-  link?: "area" | "none";
   /** Inside a section that already has its own heading: an h3 and no band of its own. */
   embedded?: boolean;
 }
@@ -51,18 +43,10 @@ export interface PayRiseTeaserProps {
  * rows (P1), what is kept a year and a month, and the page's single notice, led by the "Unverified
  * estimate" label with its fixed sentences in an info tip (ruling 3, R6; owner, 20 Dec 2026).
  */
-export const PayRiseTeaser: FC<PayRiseTeaserProps> = ({ link = "area", embedded = false }) => {
+export const PayRiseTeaser: FC<PayRiseTeaserProps> = ({ embedded = false }) => {
   const [salary, setSalary] = useState<number>(DEFAULT_SALARY_GBP);
   const [rise, setRise] = useState<number>(DEFAULT_RISE_GBP);
-  const cta = signupCta();
   const result = useMemo(() => payRiseResult(salary, rise), [salary, rise]);
-
-  const handleStart = () => {
-    seedSalaryForOnboarding(salary);
-    if (cta) {
-      window.location.href = cta.href;
-    }
-  };
 
   const card = (
     <Card padding="lg">
@@ -117,20 +101,6 @@ export const PayRiseTeaser: FC<PayRiseTeaserProps> = ({ link = "area", embedded 
               take-home pay in that band.
             </p>
           )}
-
-          {cta?.external ? (
-            <div className={teaserActions()}>
-              <Button size="md" variant="outline" onClick={handleStart}>
-                Start with this salary
-              </Button>
-            </div>
-          ) : link === "area" ? (
-            <div className={teaserActions()}>
-              <Button asChild size="md" variant="outline">
-                <Link to={PAY_PAGE_PATH}>About income in Flump</Link>
-              </Button>
-            </div>
-          ) : null}
         </div>
       </div>
       <ProjectionNotice
