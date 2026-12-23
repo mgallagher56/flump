@@ -1,7 +1,10 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vite-plus/test";
+import type { ReactNode } from "react";
+import { renderToString } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { domAs } from "../../testing";
 import { Table, TBody, Td, THead, Th, Tr } from "./Table";
+import { captionRecipe, sortButton, tableElement, thRecipe } from "./Table.styles";
 
 describe("Table Primitive", () => {
   it("renders financial table with headers and tabular rows", () => {
@@ -476,5 +479,131 @@ describe("Table sideways overflow", () => {
       client.mockRestore();
       vi.unstubAllGlobals();
     }
+  });
+});
+
+const header = (th: ReactNode) => (
+  <table>
+    <thead>
+      <tr>{th}</tr>
+    </thead>
+  </table>
+);
+
+const unlabelled = (stacked: boolean) => (
+  <Table stacked={stacked}>
+    <TBody>
+      <Tr>
+        <Td>Title</Td>
+        <Td>£1</Td>
+      </Tr>
+    </TBody>
+  </Table>
+);
+
+describe("Table looks, sort icons and the missing label warning", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it("draws a header in a plain table as a classic one, with no stacked role", () => {
+    render(header(<Th scope="col">Lender</Th>));
+    const th = screen.getByText("Lender");
+    expect(th.hasAttribute("role")).toBe(false);
+    expect(th.className).toBe(thRecipe({ align: "start", appearance: "classic", text: false }));
+  });
+
+  it.each([
+    ["asc", "lucide-arrow-up"],
+    ["desc", "lucide-arrow-down"],
+    ["none", "lucide-arrow-up-down"],
+    [undefined, "lucide-arrow-up-down"],
+  ] as const)("shows the way a column is sorted: %s", (sortDirection, icon) => {
+    render(
+      header(
+        <Th sortDirection={sortDirection} onSort={() => {}}>
+          Lender
+        </Th>,
+      ),
+    );
+    const svg = screen.getByRole("button", { name: "Lender" }).querySelector("svg");
+    expect(svg?.classList.contains(icon)).toBe(true);
+  });
+
+  it("puts a figure column's sort button at the end, over its figures", () => {
+    render(
+      header(
+        <Th numeric onSort={() => {}}>
+          Balance
+        </Th>,
+      ),
+    );
+    expect(screen.getByRole("button").className).toBe(sortButton({ align: "end" }));
+    expect(sortButton({ align: "end" })).not.toBe(sortButton({ align: "start" }));
+  });
+
+  it("takes its look from its props", () => {
+    render(
+      <Table appearance="soft" caption="Lenders" stacked>
+        <TBody />
+      </Table>,
+    );
+    const table = screen.getByRole("table", { name: "Lenders" });
+    expect(table.className).toBe(
+      tableElement({ appearance: "soft", stacked: true, sticky: false }),
+    );
+    expect(table.className).not.toBe(tableElement());
+    // Read out, not drawn, unless the page asks for it.
+    expect(screen.getByText("Lenders").className).not.toBe(captionRecipe());
+  });
+
+  it("is an ordinary box in the first HTML, before anything is measured", () => {
+    const html = renderToString(
+      <Table caption="Lenders">
+        <TBody />
+      </Table>,
+    );
+    expect(html).not.toContain('role="region"');
+  });
+
+  it("measures once where the browser cannot watch for resizes", () => {
+    vi.stubGlobal("ResizeObserver", undefined);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(300);
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(800);
+    render(
+      <Table caption="Lenders">
+        <TBody />
+      </Table>,
+    );
+    expect(screen.getByRole("region", { name: "Lenders" })).toBeDefined();
+  });
+
+  it("warns when a table starts to stack later, and never in a production build", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { rerender, unmount } = render(unlabelled(false));
+    expect(warn).not.toHaveBeenCalled();
+    rerender(unlabelled(true));
+    expect(warn).toHaveBeenCalledTimes(1);
+    unmount();
+    vi.stubEnv("NODE_ENV", "production");
+    render(unlabelled(true));
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for no label outside the table's body", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(
+      <Table stacked>
+        <THead>
+          <Tr>
+            <Td>Title</Td>
+            <Td>£1</Td>
+          </Tr>
+        </THead>
+      </Table>,
+    );
+    expect(warn).not.toHaveBeenCalled();
   });
 });

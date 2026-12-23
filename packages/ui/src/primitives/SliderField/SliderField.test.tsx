@@ -1,8 +1,8 @@
 import { colors } from "@flump/tokens";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { parseSliderEntry, SliderField, sliderStops } from "./SliderField";
-import { sliderPillInput } from "./SliderField.styles";
+import { sliderFieldValuePill, sliderPillInput } from "./SliderField.styles";
 
 function lum(hex: string): number {
   const channel = (i: number) => {
@@ -669,5 +669,164 @@ describe("SliderField stepped bands", () => {
     // The thumb sits on the nearest stop, £400; the field still reads £437.
     expect(screen.getByRole<HTMLInputElement>("slider").value).toBe("13");
     expect(screen.getByRole("slider").getAttribute("aria-valuenow")).toBe("437");
+  });
+});
+
+// Stops 0, 10, 20 ... 100, then 200, 300 ... 1,000: 20 stops, the last at position 19.
+const bands = [
+  { upTo: 100, step: 10 },
+  { upTo: 1000, step: 100 },
+];
+
+const stepped = (value: number, onChange = vi.fn()) => (
+  <SliderField bands={bands} label="Extra" max={1000} min={0} value={value} onChange={onChange} />
+);
+
+const slider = () => screen.getByRole<HTMLInputElement>("slider");
+
+const valueBox = (name = "Extra") => screen.getByLabelText<HTMLInputElement>(`${name} input`);
+
+const box = () => valueBox().parentElement?.className;
+
+describe("SliderField stops, keys and the value box", () => {
+  it("keeps pence in the stops when only the step has them", () => {
+    expect(sliderStops(0, 1, [{ upTo: 1, step: 0.25 }])).toEqual([0, 0.25, 0.5, 0.75, 1]);
+  });
+
+  it("rests on the lower stop for a value halfway between two", () => {
+    render(stepped(15));
+    // 15 is halfway from 10 (position 1) to 20 (position 2).
+    expect(slider().value).toBe("1");
+  });
+
+  it("takes up new stops", () => {
+    const { rerender } = render(stepped(100));
+    expect(slider().max).toBe("19");
+    rerender(
+      <SliderField
+        bands={[{ upTo: 1000, step: 100 }]}
+        label="Extra"
+        max={1000}
+        min={0}
+        value={100}
+        onChange={vi.fn()}
+      />,
+    );
+    // 0, 100, 200 ... 1,000.
+    expect(slider().max).toBe("10");
+    expect(slider().value).toBe("1");
+  });
+
+  it("goes up one stop from the bottom, and stays put at the top", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(stepped(0, onChange));
+    fireEvent.keyDown(slider(), { key: "ArrowRight" });
+    fireEvent.keyDown(slider(), { key: "ArrowUp" });
+    expect(onChange.mock.calls).toEqual([[10], [10]]);
+    onChange.mockClear();
+    rerender(stepped(1000, onChange));
+    fireEvent.keyDown(slider(), { key: "ArrowRight" });
+    fireEvent.keyDown(slider(), { key: "ArrowUp" });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("pages down by a tenth of the stops", () => {
+    const onChange = vi.fn();
+    render(stepped(200, onChange));
+    // 200 is position 11 and a page is 2 stops, so position 9, which is 90.
+    fireEvent.keyDown(slider(), { key: "PageDown" });
+    expect(onChange.mock.calls).toEqual([[90]]);
+  });
+
+  it("takes the keys it uses and leaves the others to the page", () => {
+    const onChange = vi.fn();
+    render(stepped(145, onChange));
+    // fireEvent answers false when the key was taken.
+    expect(fireEvent.keyDown(slider(), { key: "ArrowRight" })).toBe(false);
+    onChange.mockClear();
+    expect(fireEvent.keyDown(slider(), { key: "a" })).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["with stops", { bands }, "100"],
+    ["in even steps", {}, "91"],
+  ])("drops what was typed when a key moves the slider %s", (_name, props, shown) => {
+    const field = (value: number) => (
+      <SliderField label="Extra" max={1000} min={0} value={value} onChange={vi.fn()} {...props} />
+    );
+    const { rerender } = render(field(90));
+    fireEvent.focus(valueBox());
+    fireEvent.change(valueBox(), { target: { value: "45" } });
+    fireEvent.keyDown(slider(), { key: "ArrowRight" });
+    rerender(field(Number(shown)));
+    expect(valueBox().value).toBe(shown);
+  });
+
+  it("does nothing on leaving the box when the slider has already dropped what was typed", () => {
+    const failed = vi.fn((event: Event) => event.preventDefault());
+    window.addEventListener("error", failed);
+    const onChange = vi.fn();
+    const onClear = vi.fn();
+    render(
+      <SliderField
+        label="Extra"
+        max={1000}
+        min={0}
+        value={90}
+        onChange={onChange}
+        onClear={onClear}
+      />,
+    );
+    fireEvent.focus(valueBox());
+    fireEvent.change(slider(), { target: { value: "70" } });
+    onChange.mockClear();
+    fireEvent.blur(valueBox());
+    window.removeEventListener("error", failed);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onClear).not.toHaveBeenCalled();
+    expect(failed).not.toHaveBeenCalled();
+  });
+
+  describe("selecting the box's text a frame after focus", () => {
+    const cancelled: Array<number> = [];
+    beforeEach(() => {
+      cancelled.length = 0;
+      let id = 0;
+      vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => (id += 1));
+      vi.spyOn(window, "cancelAnimationFrame").mockImplementation((frame) => {
+        cancelled.push(frame);
+      });
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("is called off when the field goes", () => {
+      const { unmount } = render(stepped(90));
+      fireEvent.focus(valueBox());
+      expect(cancelled).toEqual([]);
+      unmount();
+      expect(cancelled).toEqual([1]);
+    });
+
+    it("waits for the newest focus only", () => {
+      render(stepped(90));
+      fireEvent.focus(valueBox());
+      fireEvent.focus(valueBox());
+      expect(cancelled).toEqual([1]);
+    });
+  });
+
+  it("dims the value box only while the field is off", () => {
+    const { rerender } = render(stepped(90));
+    expect(box()).toBe(sliderFieldValuePill({ disabled: false }));
+    rerender(
+      <SliderField disabled label="Extra" max={1000} min={0} value={90} onChange={vi.fn()} />,
+    );
+    expect(box()).toBe(sliderFieldValuePill({ disabled: true }));
+    expect(sliderFieldValuePill({ disabled: true })).not.toBe(
+      sliderFieldValuePill({ disabled: false }),
+    );
   });
 });

@@ -663,3 +663,106 @@ describe("ConfirmDialog motion (owner A4, 20 December 2026)", () => {
     expect(content?._closed?.animationName).toBe("scaleOut");
   });
 });
+
+const confirm = () => screen.getByRole("button", { name: "Delete year" });
+
+const dialog = (open: boolean, onConfirm: () => void) => (
+  <>
+    <input aria-label="Search" />
+    <ConfirmDialog
+      confirmLabel="Delete year"
+      description="Sure?"
+      open={open}
+      scope="single"
+      title="Delete?"
+      onConfirm={onConfirm}
+      onOpenChange={vi.fn()}
+    />
+  </>
+);
+
+/** The control stops its keys on itself, before they reach the page. */
+const quiet = () => {
+  const search = screen.getByLabelText("Search");
+  for (const type of ["keydown", "keyup"]) {
+    search.addEventListener(type, (event) => event.stopPropagation());
+  }
+  return search;
+};
+
+describe("ConfirmDialog keys at the edges", () => {
+  it("confirms on Enter from exactly the end of the arming delay", () => {
+    const { onConfirm } = setup();
+    vi.setSystemTime(Date.now() + CONFIRM_ARMING_DELAY_MS - 1);
+    fireEvent.keyDown(confirm(), { key: "Enter" });
+    expect(onConfirm).not.toHaveBeenCalled();
+    vi.setSystemTime(Date.now() + 1);
+    fireEvent.keyDown(confirm(), { key: "Enter" });
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("holds back only the release of a Space that was pressed while arming", () => {
+    setup();
+    fireEvent.keyDown(confirm(), { key: " " });
+    arm();
+    // fireEvent answers false when the key was held back.
+    expect(fireEvent.keyUp(confirm(), { key: " " })).toBe(false);
+    expect(fireEvent.keyUp(confirm(), { key: " " })).toBe(true);
+  });
+
+  it("does not hold back the release of a Space pressed before it opened, once armed", () => {
+    setup();
+    arm();
+    expect(fireEvent.keyUp(confirm(), { key: " " })).toBe(true);
+  });
+
+  describe("beside a control that keeps its keys to itself", () => {
+    it("still knows Enter was held from there when it opens", () => {
+      const onConfirm = vi.fn();
+      const { rerender } = render(dialog(false, onConfirm));
+      fireEvent.keyDown(quiet(), { key: "Enter" });
+      rerender(dialog(true, onConfirm));
+      arm();
+      fireEvent.keyDown(confirm(), { key: "Enter" });
+      expect(onConfirm).not.toHaveBeenCalled();
+    });
+
+    it("still knows Enter was let go there", () => {
+      const onConfirm = vi.fn();
+      const { rerender } = render(dialog(false, onConfirm));
+      const search = quiet();
+      fireEvent.keyDown(search, { key: "Enter" });
+      fireEvent.keyUp(search, { key: "Enter" });
+      rerender(dialog(true, onConfirm));
+      arm();
+      fireEvent.keyDown(confirm(), { key: "Enter" });
+      expect(onConfirm).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("leaves no key or window listener behind", () => {
+    const added = [vi.spyOn(document, "addEventListener"), vi.spyOn(window, "addEventListener")];
+    const removed = [
+      vi.spyOn(document, "removeEventListener"),
+      vi.spyOn(window, "removeEventListener"),
+    ];
+    const view = render(
+      <ConfirmDialog
+        confirmLabel="Delete"
+        description="Sure?"
+        open={false}
+        scope="single"
+        title="Delete?"
+        onConfirm={vi.fn()}
+        onOpenChange={vi.fn()}
+      />,
+    );
+    const own = ["keydown", "keyup", "blur"];
+    const listening = added.flatMap((spy) => spy.mock.calls).filter(([type]) => own.includes(type));
+    expect(listening.map(([type]) => type)).toEqual(own);
+    view.unmount();
+    const stopped = removed.flatMap((spy) => spy.mock.calls).filter(([type]) => own.includes(type));
+    expect(stopped).toEqual(listening);
+    vi.restoreAllMocks();
+  });
+});

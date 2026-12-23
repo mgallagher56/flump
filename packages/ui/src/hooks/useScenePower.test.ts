@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import {
   createFrameRateCheck,
   decideScenePower,
@@ -313,5 +313,118 @@ describe("useScenePower", () => {
     expect(result.current.reason).toBe("no-webgl");
     act(() => setReduced(true));
     expect(result.current).toMatchObject({ mode: "still", reason: "reduced-motion" });
+  });
+});
+
+/** Shows the page as hidden or not, as the browser reports it. */
+const hidePage = (hidden: boolean) =>
+  Object.defineProperty(document, "hidden", { configurable: true, value: hidden });
+
+describe("readDeviceHints and readWebgl at the edges", () => {
+  it("leaves a hint that is not a real number unknown", () => {
+    const hints = readDeviceHints({
+      deviceMemory: Number.NaN,
+      hardwareConcurrency: Number.POSITIVE_INFINITY,
+    });
+    expect(hints).toEqual({ saveData: false, deviceMemoryGb: undefined, cores: undefined });
+  });
+
+  it("still finds WebGL where the browser cannot release the probe", () => {
+    const gl = { ...namedContext("Apple GPU"), getExtension: () => null };
+    expect(readWebgl(doc(gl))).toEqual({ webgl: true, softwareWebgl: false });
+  });
+});
+
+/** `count` frames after `start`, the last exactly two seconds after it. */
+const twoSeconds = (
+  check: ReturnType<typeof createFrameRateCheck>,
+  start: number,
+  count: number,
+) => {
+  for (let i = 1; i < count; i += 1) {
+    check.tick(start + i);
+  }
+  return check.tick(start + 2000);
+};
+
+const setMemory = (value: number) =>
+  Object.defineProperty(navigator, "deviceMemory", { value, configurable: true });
+
+describe("createFrameRateCheck at the edges", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(document, "hidden");
+  });
+
+  it("reads the page's own visibility when it is given none", () => {
+    const check = createFrameRateCheck();
+    hidePage(true);
+    expect(run(check, 5, 10_000).verdicts).toEqual([]);
+    hidePage(false);
+    expect(run(createFrameRateCheck(), 5, 2500).verdicts).toEqual(["downgrade"]);
+  });
+
+  it("starts again after a hidden frame, counting none from before it", () => {
+    const { page, check } = withVisibility();
+    run(check, 60, 1000);
+    page.hidden = true;
+    check.tick(1100);
+    page.hidden = false;
+    // Hidden for ten seconds. Counted from the first window, 60 frames over 12 s is 5 fps.
+    expect(run(check, 60, 3500, 11_100).verdicts).toEqual(["settled"]);
+  });
+
+  it("does not count the first second after a hidden frame", () => {
+    const { page, check } = withVisibility();
+    page.hidden = true;
+    check.tick(0);
+    page.hidden = false;
+    // As above: 10 fps for 950 ms would make the first window 36 fps, a downgrade.
+    const slow = run(check, 10, 950, 5000);
+    expect(slow.verdicts).toEqual([]);
+    expect(run(check, 60, 2500, slow.end).verdicts).toEqual(["settled"]);
+  });
+
+  it("settles at exactly 40 fps, and at exactly 28 after a downgrade", () => {
+    const { check } = withVisibility();
+    check.tick(0);
+    // 80 frames in 2 s is 40 fps.
+    expect(twoSeconds(check, 0, 80)).toEqual({ kind: "settled", fps: 40 });
+
+    const slower = withVisibility().check;
+    slower.tick(0);
+    // 60 frames is 30 fps, then 56 frames is 28 fps.
+    expect(twoSeconds(slower, 0, 60)).toEqual({ kind: "downgrade", fps: 30 });
+    expect(twoSeconds(slower, 2000, 56)).toEqual({ kind: "settled", fps: 28 });
+  });
+});
+
+describe("useScenePower on a device", () => {
+  const original = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, "getContext");
+  beforeEach(() => {
+    mockReducedMotion(false);
+    Object.defineProperty(navigator, "hardwareConcurrency", { value: 8, configurable: true });
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+      value: () => namedContext(null),
+      configurable: true,
+    });
+  });
+  afterEach(() => {
+    if (original) {
+      Object.defineProperty(HTMLCanvasElement.prototype, "getContext", original);
+    }
+  });
+
+  it("reads the browser's own hints", () => {
+    setMemory(2);
+    expect(renderHook(() => useScenePower()).result.current.reason).toBe("low-memory");
+  });
+
+  it.each([60, 28])("drops to the still on slow frames after an earlier %d fps", (earlier) => {
+    setMemory(8);
+    const { result } = renderHook(() => useScenePower());
+    act(() => result.current.reportFps(earlier));
+    expect(result.current.mode).toBe("live");
+    act(() => result.current.reportFps(20));
+    expect(result.current.reason).toBe("slow-frames");
   });
 });

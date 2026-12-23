@@ -4,8 +4,10 @@ import {
   STUDENT_LOAN_PENSION_ENTRY,
   STUDENT_LOAN_PENSION_LINES,
 } from "@flump/copy/studentLoanPension";
+import { ONBOARDING_SEED_STORAGE_KEY } from "@flump/finance-engine";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { asAtTaxYear } from "../../patterns/TakeHomeDeltaPanel/copy";
 import { StudentLoanPensionCalculator } from "./StudentLoanPensionCalculator";
 
 const NOW = new Date("2026-12-22T12:00:00Z");
@@ -123,5 +125,88 @@ describe("StudentLoanPensionCalculator", () => {
     show({ embedded: true });
     expect(screen.queryByText(STUDENT_LOAN_PENSION_ENTRY.title)).toBeNull();
     expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(2);
+  });
+});
+
+const signUp = () => fireEvent.click(screen.getByRole("button", { name: "Continue to sign up" }));
+
+const slide = (name: string, value: number) =>
+  fireEvent.change(screen.getByRole("slider", { name }), { target: { value: String(value) } });
+
+const names = () => screen.getAllByRole("button").map((button) => button.textContent);
+
+describe("StudentLoanPensionCalculator inputs and sign-up", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it("works the figures out from a new salary and a new balance", () => {
+    show();
+    slide(STUDENT_LOAN_PENSION.salary, 40_000);
+    // (40,000 - 29,385) x 9% = 955.35.
+    expect(rows(STUDENT_LOAN_PENSION.loan)[1]).toEqual(["Loan repaid from pay", "£955"]);
+    slide(STUDENT_LOAN_PENSION.balance, 20_000);
+    // 20,000 - 1,200 - 955.35 = 17,844.65.
+    expect(rows(STUDENT_LOAN_PENSION.loan)[3]).toEqual([
+      "Loan left after the year, before interest",
+      "£17,845",
+    ]);
+  });
+
+  it("keeps the plan when a list sends a value it does not have", () => {
+    const failed = vi.fn((event: Event) => event.preventDefault());
+    window.addEventListener("error", failed);
+    show();
+    const before = rows(STUDENT_LOAN_PENSION.loan);
+    choose(STUDENT_LOAN_PENSION.plan, "not a plan");
+    window.removeEventListener("error", failed);
+    expect(failed).not.toHaveBeenCalled();
+    expect(rows(STUDENT_LOAN_PENSION.loan)).toEqual(before);
+  });
+
+  it("reads today's tax year when it is given no date", () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: NOW });
+    render(<StudentLoanPensionCalculator persistSeed={false} />);
+    expect(screen.getByText(asAtTaxYear("2026/27"))).toBeDefined();
+    expect(rows(STUDENT_LOAN_PENSION.loan)[1]).toEqual(["Loan repaid from pay", "£775"]);
+  });
+
+  it("starts sign-up's hand-over by default, and never when told not to", () => {
+    const { unmount } = render(
+      <StudentLoanPensionCalculator now={NOW} onSaveAndContinue={vi.fn()} />,
+    );
+    signUp();
+    expect(localStorage.getItem(ONBOARDING_SEED_STORAGE_KEY)).not.toBeNull();
+    localStorage.clear();
+    unmount();
+    show({ onSaveAndContinue: vi.fn() });
+    signUp();
+    expect(localStorage.length).toBe(0);
+  });
+
+  it("sends the visitor to the sign-up page with no callback", () => {
+    const goTo = vi.spyOn(window.location, "href", "set").mockImplementation(() => {});
+    show();
+    signUp();
+    expect(goTo.mock.calls).toEqual([["/signup"]]);
+  });
+
+  it("has no sign-up button when the page asks for none", () => {
+    const { unmount } = show();
+    const others = names().filter((name) => !name.includes("Continue to sign up"));
+    expect(names()).toHaveLength(others.length + 1);
+    unmount();
+    show({ ctaText: null });
+    expect(names()).toEqual(others);
+  });
+
+  it("names the year's rates only beside an estimate, and only when they are not final", () => {
+    const { unmount } = show();
+    expect(screen.queryByTestId("tax-rates-status-banner")).toBeNull();
+    unmount();
+    // 2027/28 rates are not all published, and with no balance there is no estimate to warn about.
+    show({ now: new Date("2027-05-01T12:00:00Z"), initialValues: { balance: 0 } });
+    expect(screen.queryByTestId("tax-rates-status-banner")).toBeNull();
   });
 });

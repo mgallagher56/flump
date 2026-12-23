@@ -13,7 +13,13 @@ import {
   SHORT_FORM_STARTING_DEBTS,
   STARTING_DEBTS,
 } from "./DebtSnowballCalculator";
-import { debtList, debtRow, debtRowActions, debtRowFields } from "./DebtSnowballCalculator.styles";
+import {
+  debtList,
+  debtOutcomes,
+  debtRow,
+  debtRowActions,
+  debtRowFields,
+} from "./DebtSnowballCalculator.styles";
 
 const outcomes = () => within(screen.getByTestId("debt-snowball-outcomes"));
 const toolText = () => screen.getByTestId("debt-snowball-tool").textContent ?? "";
@@ -548,5 +554,72 @@ describe("DebtSnowballCalculator", () => {
     expect(debtListClass()).toBe(debtList({ paired: true }));
     fireEvent.click(screen.getByRole("button", { name: DEBT_SNOWBALL_COPY.changeDetails }));
     expect(debtListClass()).toBe(debtList({ paired: false }));
+  });
+});
+
+/** Every balance typed as 0. */
+const clearBalances = () => {
+  for (const input of screen.getAllByLabelText(DEBT_SNOWBALL_COPY.balance)) {
+    enter(input, "0");
+  }
+};
+
+/** £900,000 at a £1 minimum and nothing extra: the interest alone is far more. */
+const neverPaidOff = () => {
+  const card = within(domAs(screen.getAllByRole("group")[0], HTMLElement));
+  enter(card.getByLabelText(DEBT_SNOWBALL_COPY.minimum), "1");
+  enter(card.getByLabelText(DEBT_SNOWBALL_COPY.balance), "900000");
+  fireEvent.change(extraSlider(), { target: { value: "0" } });
+};
+
+const layout = () => screen.getByTestId("debt-snowball-outcomes").className;
+
+const names = () => screen.getAllByRole("button").map((button) => button.textContent);
+
+describe("DebtSnowballCalculator outcome cards", () => {
+  it("captions the date only, when both methods pay the debts off", () => {
+    render(<DebtSnowballCalculator />);
+    expect(outcomes().queryByText(DEBT_SNOWBALL_COPY.nothingOwedInterest)).toBeNull();
+    expect(outcomes().queryByText(DEBT_SNOWBALL_COPY.notPaidOffDetail)).toBeNull();
+  });
+
+  it("explains on every card when the debts are not paid off", () => {
+    render(<DebtSnowballCalculator />);
+    openDebt(1);
+    neverPaidOff();
+    expect(outcomes().getAllByText(DEBT_SNOWBALL_COPY.notPaidOffDetail)).toHaveLength(3);
+  });
+
+  it("short form: says there is nothing to repay on both cards", () => {
+    render(<DebtSnowballCalculator shortForm />);
+    clearBalances();
+    expect(outcomes().getAllByText(DEBT_SNOWBALL_COPY.nothingOwed)).toHaveLength(2);
+    expect(outcomes().getAllByText(DEBT_SNOWBALL_COPY.nothingOwedInterest)).toHaveLength(2);
+  });
+
+  it("short form: says on both cards when the debts are not paid off", () => {
+    render(<DebtSnowballCalculator shortForm />);
+    fireEvent.click(toggle());
+    neverPaidOff();
+    expect(outcomes().getAllByText(DEBT_SNOWBALL_COPY.notPaidOff)).toHaveLength(2);
+    expect(outcomes().getAllByText(DEBT_SNOWBALL_COPY.notPaidOffDetail)).toHaveLength(2);
+  });
+
+  it("gives the short form's two cards one row, and the full form's date a row of its own", () => {
+    const { unmount } = render(<DebtSnowballCalculator shortForm />);
+    expect(layout()).toBe(debtOutcomes({ shortForm: true }));
+    unmount();
+    render(<DebtSnowballCalculator />);
+    expect(layout()).toBe(debtOutcomes({ shortForm: false }));
+    expect(debtOutcomes({ shortForm: true })).not.toBe(debtOutcomes({ shortForm: false }));
+  });
+
+  it("has no sign-up button when the page asks for none", () => {
+    const { unmount } = render(<DebtSnowballCalculator />);
+    const others = names().filter((name) => !name.includes("Continue to sign up"));
+    expect(names()).toHaveLength(others.length + 1);
+    unmount();
+    render(<DebtSnowballCalculator ctaText={null} />);
+    expect(names()).toEqual(others);
   });
 });

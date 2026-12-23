@@ -1,8 +1,10 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { domAs } from "../../testing";
 import { TOAST_ANNOUNCE_SLOT_MS, ToastProvider, useOptionalToast, useToast } from "./Toast";
 import type { ToastApi, ToastOptions } from "./Toast";
+import { toastIconRecipe, toastRecipe } from "./Toast.styles";
 
 const Trigger = ({
   options,
@@ -452,5 +454,129 @@ describe("Toast timing and dismissal details", () => {
     fireEvent.click(screen.getByRole("button", { name: "Two" }));
     fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
     expect(screen.queryByRole("listitem")).toBeNull();
+  });
+});
+
+/** Raises toasts by name through the API, so a test controls each one. */
+const setupApi = (props: { maxVisible?: number } = {}, strict = false) => {
+  let api: ToastApi | null = null;
+  const tree = (
+    <ToastProvider {...props}>
+      <OptionalProbe
+        onApi={(value) => {
+          api = value;
+        }}
+      />
+    </ToastProvider>
+  );
+  const view = render(strict ? <StrictMode>{tree}</StrictMode> : tree);
+  const raise = (options: ToastOptions | string) => act(() => void api?.toast(options));
+  return { ...view, raise };
+};
+const item = (title: string) => domAs(screen.getByText(title).closest("li"), HTMLLIElement);
+const dismissItem = (title: string) =>
+  fireEvent.click(within(item(title)).getByRole("button", { name: "Dismiss" }));
+
+const endFade = (li: HTMLElement) =>
+  act(() => {
+    const end = new Event("animationend", { bubbles: true });
+    Object.defineProperty(end, "animationName", { value: "fadeOut" });
+    li.dispatchEvent(end);
+  });
+
+describe("Toast fading out", () => {
+  // The test DOM reads no recipe styles, so the fade is given here: a toast slides in, and fades
+  // out once it is closed. Presence then waits for the end of the fade.
+  const motion = document.createElement("style");
+  motion.textContent =
+    'li[data-state="open"] { animation-name: slideUp } li[data-state="closed"] { animation-name: fadeOut }';
+  beforeEach(() => {
+    vi.useFakeTimers();
+    document.head.append(motion);
+  });
+  afterEach(() => {
+    motion.remove();
+    vi.useRealTimers();
+  });
+
+  it("fades a dismissed toast out, out of reach, and drops it at the end of the fade", () => {
+    const { raise } = setupApi();
+    raise("Copied");
+    const li = item("Copied");
+    expect(li.dataset.state).toBe("open");
+    expect(li.hasAttribute("inert")).toBe(false);
+    dismissItem("Copied");
+    expect(item("Copied")).toBe(li);
+    expect(li.dataset.state).toBe("closed");
+    expect(li.hasAttribute("inert")).toBe(true);
+    endFade(li);
+    expect(screen.queryByRole("list")).toBeNull();
+  });
+
+  it("lets each of two fading toasts finish its own fade", () => {
+    const { raise } = setupApi();
+    raise("One");
+    raise("Two");
+    dismissItem("One");
+    dismissItem("Two");
+    endFade(item("One"));
+    expect(screen.queryByText("One")).toBeNull();
+    expect(item("Two").dataset.state).toBe("closed");
+  });
+
+  it("does not count a toast that is fading out towards the most shown", () => {
+    const { raise } = setupApi({ maxVisible: 2 });
+    raise({ title: "Could not save", tone: "danger" });
+    raise("Copied");
+    dismissItem("Could not save");
+    raise("Saved");
+    expect(item("Copied").dataset.state).toBe("open");
+    expect(item("Saved").dataset.state).toBe("open");
+  });
+});
+
+describe("Toast clean-up and looks", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it("stays when React mounts it twice, as strict mode does", () => {
+    const { raise } = setupApi({}, true);
+    raise("Copied");
+    expect(screen.getByRole("listitem").textContent).toContain("Copied");
+  });
+
+  it("leaves no timer or page listener behind when it goes", () => {
+    const added = vi.spyOn(document, "addEventListener");
+    const removed = vi.spyOn(document, "removeEventListener");
+    const { raise, unmount } = setupApi();
+    raise({ title: "Could not save", tone: "danger" });
+    const watcher = added.mock.calls.find(([type]) => type === "visibilitychange")?.[1];
+    expect(watcher).toBeDefined();
+    unmount();
+    expect(removed).toHaveBeenCalledWith("visibilitychange", watcher);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("keeps the timer paused under the mouse when a touch leaves", () => {
+    setup("Copied");
+    show();
+    const li = screen.getByRole("listitem");
+    fireEvent.pointerEnter(li, { pointerType: "mouse" });
+    fireEvent.pointerLeave(li, { pointerType: "touch" });
+    advance(60_000);
+    expect(screen.queryByRole("list")).not.toBeNull();
+  });
+
+  it("draws the border and icon in the tone's own colours", () => {
+    const { raise } = setupApi();
+    raise({ title: "Could not save", tone: "danger" });
+    const li = item("Could not save");
+    expect(li.className).toBe(toastRecipe({ tone: "danger" }));
+    expect(li.className).not.toBe(toastRecipe({ tone: "neutral" }));
+    expect(li.firstElementChild?.className).toBe(toastIconRecipe({ tone: "danger" }));
+    expect(li.firstElementChild?.className).not.toBe(toastIconRecipe({ tone: "neutral" }));
   });
 });
