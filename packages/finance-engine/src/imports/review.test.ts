@@ -5,6 +5,7 @@ import {
   commitPlan,
   daysLeft,
   groupByMonth,
+  addsMortgage,
   initialAccountMap,
   monthRange,
   overwriteKeys,
@@ -29,6 +30,14 @@ describe("import review model", () => {
       { ...firstStaged, ref: "b", mappedAccountId: null },
     ];
     expect(initialAccountMap(twice)).toEqual({ a: SAVER, b: null });
+  });
+
+  it("adds a mortgage only for one that no saved account is chosen for", () => {
+    const loan = { ...firstStaged, ref: "loan", type: "Mortgage" };
+    expect(addsMortgage([firstStaged, loan], { loan: null })).toBe(true);
+    expect(addsMortgage([firstStaged, loan], {})).toBe(true);
+    expect(addsMortgage([firstStaged, loan], { loan: SAVER })).toBe(false);
+    expect(addsMortgage([firstStaged], { [firstStaged.ref]: null })).toBe(false);
   });
 
   it("lists accounts taken by other refs only", () => {

@@ -1,6 +1,7 @@
 import {
   commitPlan,
   daysLeft,
+  addsMortgage,
   initialAccountMap,
   monthRange,
   overwriteKeys,
@@ -164,7 +165,11 @@ const BalancesImportReview: FC<ImportReviewPageProps> = ({
       movedByAction.current = true;
       setBatch(done);
     } catch (error_) {
-      setError(isAreaClosed(error_) ? COMMIT_MORTGAGE_CLOSED : COMMIT_ERROR);
+      setError(
+        isAreaClosed(error_) && addsMortgage(preview.accounts, map)
+          ? COMMIT_MORTGAGE_CLOSED
+          : COMMIT_ERROR,
+      );
     } finally {
       setCommitting(false);
     }

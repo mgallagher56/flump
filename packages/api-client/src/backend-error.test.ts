@@ -4,6 +4,7 @@ import {
   BackendError,
   FEATURE_DISABLED_CODE,
   isAreaClosed,
+  savedNothing,
   saveRefusalOf,
   kindFromStatus,
 } from "./backend-error.js";
@@ -116,6 +117,26 @@ const refused = (status: number, code?: string) => {
   error.code = code;
   return saveRefusalOf(error);
 };
+
+const answered = (status?: number) =>
+  savedNothing(new BackendError(status ? kindFromStatus(status) : "unavailable", "/x", status));
+
+describe("savedNothing", () => {
+  it.each([400, 401, 403, 404, 412, 422, 429])("%i: refused, so nothing was written", (status) => {
+    expect(answered(status)).toBe(true);
+  });
+
+  it.each([undefined, 408, 409, 500, 502, 503])("%s: it may have saved", (status) => {
+    expect(answered(status)).toBe(false);
+  });
+
+  it("a body refused before it was sent wrote nothing; any other error may have saved", () => {
+    expect(savedNothing(Object.assign(new Error("bad body"), { name: "ZodError" }))).toBe(true);
+    expect(savedNothing(new Error("dropped"))).toBe(false);
+    // An answer that came but does not read.
+    expect(savedNothing(new BackendError("bad-response", "/x", 200))).toBe(false);
+  });
+});
 
 describe("saveRefusalOf", () => {
   it("says why a save was refused, and nothing for one that may have landed", () => {

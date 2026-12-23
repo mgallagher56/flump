@@ -13,7 +13,7 @@ interface Mocks {
   mockFetcherSubmit: Mock;
   /** What the action last answered, the same object between renders as a real fetcher holds it. */
   fetcher: {
-    data: null | { success: boolean; error?: string; landed?: object; savedEarlier?: boolean };
+    data: null | { success: boolean; error?: string; refused?: true; savedEarlier?: boolean };
   };
 }
 
@@ -574,6 +574,67 @@ describe("saving again after a refused save", () => {
         property: { accountId: "p1", expectedUpdatedAt: home.updatedAt, fields: {} },
       },
     });
+  });
+
+  test.each([
+    ["Property", "Saving"],
+    ["Saving", "Property"],
+  ])(
+    "a %s add changed to %s after a lost answer: says so and saves nothing more",
+    async (from, to) => {
+      const utils = await openAddHome();
+      const type = () => utils.getByLabelText("Account type");
+      await utils.user.selectOptions(type(), from);
+      await utils.user.type(utils.getByLabelText("Name"), "Flat");
+      await utils.user.click(utils.getAllByText("Add account").at(-1));
+      expect(mocks.mockFetcherSubmit).toHaveBeenCalledTimes(1);
+      mocks.fetcher.data = { success: false, error: "Flump could not be reached." };
+      utils.rerender(<AddEditAccountsDialogBtn />);
+      await utils.user.selectOptions(type(), to);
+      expect(utils.getByRole("alert").textContent).toBe(ACCOUNT_FORM.saveUnheard);
+      await utils.user.click(utils.getAllByText("Add account").at(-1));
+      expect(mocks.mockFetcherSubmit).toHaveBeenCalledTimes(1);
+      // Opened again, the form saves.
+      await utils.user.click(utils.getByRole("button", { name: "Cancel" }));
+      await utils.user.click(utils.getByText("Add account"));
+      expect(utils.queryByRole("alert")).toBeNull();
+      await utils.user.selectOptions(type(), to);
+      await utils.user.type(utils.getByLabelText("Name"), "Flat");
+      await utils.user.click(utils.getAllByText("Add account").at(-1));
+      expect(mocks.mockFetcherSubmit).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  test.each([
+    ["Property", "Saving"],
+    ["Saving", "Property"],
+  ])("a %s add refused outright, then changed to %s: saved as that", async (from, to) => {
+    const utils = await openAddHome();
+    const type = () => utils.getByLabelText("Account type");
+    const press = () => utils.user.click(utils.getAllByText("Add account").at(-1));
+    await utils.user.selectOptions(type(), from);
+    await utils.user.type(utils.getByLabelText("Name"), "Flat");
+    await press();
+    mocks.fetcher.data = { success: false, error: "Not open to you yet.", refused: true };
+    utils.rerender(<AddEditAccountsDialogBtn />);
+    await utils.user.selectOptions(type(), to);
+    expect(utils.queryByText(ACCOUNT_FORM.saveUnheard)).toBeNull();
+    await press();
+    expect(mocks.mockFetcherSubmit).toHaveBeenCalledTimes(2);
+  });
+
+  test("a lost answer, then a refusal, then another type: the first may still have landed", async () => {
+    const utils = await openAddHome();
+    const press = () => utils.user.click(utils.getAllByText("Add account").at(-1));
+    await utils.user.type(utils.getByLabelText("Name"), "Flat");
+    await press();
+    mocks.fetcher.data = { success: false, error: "Flump could not be reached." };
+    utils.rerender(<AddEditAccountsDialogBtn />);
+    await press();
+    mocks.fetcher.data = { success: false, error: "Check the details.", refused: true };
+    utils.rerender(<AddEditAccountsDialogBtn />);
+    await utils.user.selectOptions(utils.getByLabelText("Account type"), "Saving");
+    expect(utils.getByRole("alert").textContent).toBe(ACCOUNT_FORM.saveUnheard);
   });
 
   test("an add keeps its key when the form is closed, until it is known to have landed", async () => {

@@ -198,6 +198,7 @@ describe("useAccountWrites", () => {
     await expect(result.current.remove(id)).resolves.toEqual({
       status: "failed",
       kind: "rate-limited",
+      refused: true,
     });
     expect(invalidate).not.toHaveBeenCalled();
   });

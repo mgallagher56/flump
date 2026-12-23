@@ -2,6 +2,7 @@ import {
   commitPlan,
   daysLeft,
   groupByMonth,
+  addsMortgage,
   initialAccountMap,
   monthRange,
   overwriteKeys,
@@ -51,7 +52,7 @@ import {
   UNDO_CONFIRM,
   undoneSentence,
 } from "../../copy/imports";
-import { addsClosedMortgage } from "../../data/imports";
+import { isImportAreaClosed } from "../../data/imports";
 import type { ImportActions } from "../../data/imports";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./ImportReview.styles";
@@ -179,7 +180,11 @@ export function BalancesReview({
       await actions.commit(map, overwriteKeys(preview.rows, ticked));
       setActed(true);
     } catch (error_) {
-      setError(addsClosedMortgage(error_) ? COMMIT_MORTGAGE_CLOSED : COMMIT_ERROR);
+      setError(
+        isImportAreaClosed(error_) && addsMortgage(preview.accounts, map)
+          ? COMMIT_MORTGAGE_CLOSED
+          : COMMIT_ERROR,
+      );
     } finally {
       setCommitting(false);
     }

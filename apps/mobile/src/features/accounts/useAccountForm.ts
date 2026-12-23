@@ -2,8 +2,8 @@ import { ACCOUNT_FORM, FIX_FIELDS, saveFailedMessage } from "@flump/copy/account
 /**
  * The add and edit forms' state (E12 S8, plan 9.9b), as web's `AddEditAccountsDialog` holds it:
  * the typed values, what the form opened with (an edit sends only what changed), the mortgage link
- * and home value, and one idempotency key per opening of the add form, so a retry after a timeout
- * never adds a second copy. Every rule comes from the engine's shared form logic; this hook keeps
+ * and home value, and one idempotency key for an add, kept past the opening until the person
+ * knows a save with it landed, so a retry after a timeout never adds a second copy. Every rule comes from the engine's shared form logic; this hook keeps
  * the state, says what needs changing and runs the save or the delete.
  */
 import {
@@ -35,7 +35,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo } from "react-native";
 import { parseMoneyInput } from "../../components/CurrencyInput/CurrencyInput";
 import { useUkRules } from "../../country/ukRules";
-import { useAccountWrites } from "../../data/accountWrites";
+import { mayHaveSaved, useAccountWrites } from "../../data/accountWrites";
 import type { AccountWriteResult } from "../../data/accountWrites";
 import { amountProblem, buildAccountRequest, validateAccountForm } from "./accountFormModel";
 import type { AccountFormErrors, AccountFormField } from "./accountFormModel";
@@ -54,6 +54,8 @@ export type AccountFormMode =
       name?: string;
       /** A home or property's starting kind ("rental" from buy to let's add). */
       subtype?: "home" | "rental";
+      /** Why this form cannot save: what the home form it replaced sent has, or may have, landed. */
+      blocked?: string | null;
     }
   | { kind: "edit"; account: FormAccount };
 
@@ -98,9 +100,13 @@ function startFor(mode: AccountFormMode, prefill: PropertyPrefill | null): Accou
 }
 
 export function useAccountForm({ mode, accounts, partnerMode, ...leave }: UseAccountFormInput) {
-  const { onSaved, onDeleted, isLatest } = useLeaveWhileOpen(leave);
+  const { onSaved, onDeleted, isLatest } = useLeaveWhileOpen(
+    leave,
+    mode.kind === "add" ? accountAddKey : null,
+  );
   const writes = useAccountWrites();
   const editing = mode.kind === "edit";
+  const blocked = mode.kind === "add" ? (mode.blocked ?? null) : null;
   // Taken once, when the form opens, as web's dialog takes its props on opening.
   const [prefill] = useState<PropertyPrefill | null>(() =>
     mode.kind === "add" && mode.estimate ? propertyPrefillFor(accounts) : null,
@@ -113,6 +119,8 @@ export function useAccountForm({ mode, accounts, partnerMode, ...leave }: UseAcc
   const [tries, setTries] = useState<ReadonlyArray<AccountFormState>>([]);
   // An earlier add had landed and cannot be carried on from: the form has to be opened again.
   const [savedEarlier, setSavedEarlier] = useState(false);
+  // Whether an add of this opening may have landed without its answer saying so.
+  const [unheard, setUnheard] = useState(false);
   const [linkTouched, setLinkTouched] = useState(false);
   const [homeValue, setHomeValue] = useState<number | null>(null);
   const [unread, setUnread] = useState<ReadonlySet<AccountFormField>>(new Set());
@@ -131,7 +139,7 @@ export function useAccountForm({ mode, accounts, partnerMode, ...leave }: UseAcc
   }, []);
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState<"saving" | "deleting" | null>(null);
-  const [alert, setAlertState] = useState<string | null>(null);
+  const [alert, setAlertState] = useState<string | null>(blocked);
   // Counts each alert shown, so the screen scrolls to it even when the words repeat.
   const [alertCount, setAlertCount] = useState(0);
   /**
@@ -339,8 +347,8 @@ export function useAccountForm({ mode, accounts, partnerMode, ...leave }: UseAcc
     if (busy) {
       return;
     }
-    if (savedEarlier) {
-      setAlert(ACCOUNT_FORM.savedEarlier);
+    if (savedEarlier || blocked) {
+      setAlert(blocked ?? ACCOUNT_FORM.savedEarlier);
       return;
     }
     const found = validateAccountForm({
@@ -382,6 +390,9 @@ export function useAccountForm({ mode, accounts, partnerMode, ...leave }: UseAcc
         : request.kind === "createWithProperty"
           ? await writes.createMortgageWithProperty(request.body, `${requestKey}:mortgage`)
           : await writes.saveNewAccount({ current, tries, key: `${addKey}:account` });
+    if (mayHaveSaved(result)) {
+      setUnheard(true);
+    }
     const told = result.status === "saved" || result.status === "savedEarlier";
     // Told only to the form open now: one opened since keeps the key, and finds out by saving.
     if (request.kind === "create" && told && isLatest()) {
@@ -436,6 +447,7 @@ export function useAccountForm({ mode, accounts, partnerMode, ...leave }: UseAcc
     requestKey,
     tries,
     savedEarlier,
+    blocked,
     isLatest,
     prefill,
     onSaved,
@@ -462,6 +474,10 @@ export function useAccountForm({ mode, accounts, partnerMode, ...leave }: UseAcc
   return {
     editing,
     form,
+    /** Why a form this one changes to cannot save: a save from here has, or may have, landed. */
+    blocks:
+      blocked ??
+      (savedEarlier ? ACCOUNT_FORM.savedEarlier : unheard ? ACCOUNT_FORM.saveUnheard : null),
     fieldSet,
     owed,
     showsJoint,
