@@ -1,7 +1,7 @@
 import { Menu } from "@flump/icons/web";
 import { ChevronDown } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
-import type { FC, ReactNode, Ref } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import type { Dispatch, FC, ReactNode, Ref, SetStateAction } from "react";
 import { cx } from "../../../styled-system/css";
 import { Button } from "../../primitives/Button/Button";
 import { focusWithoutJump } from "../../primitives/Dialog/useDialogFocusReturn";
@@ -80,19 +80,53 @@ interface FlyoutGroupProps {
   active: boolean;
   activeKey?: string;
   renderLink: AppNavRenderLink;
+  open: boolean;
+  /** Held by the bar, so only one menu is ever open. */
+  setOpenKey: Dispatch<SetStateAction<string | null>>;
 }
 
-const FlyoutGroup: FC<FlyoutGroupProps> = ({ item, active, activeKey, renderLink }) => {
-  const [open, setOpen] = useState(false);
+/** How long a hover menu waits after the pointer leaves, so it can cross the gap to the panel. */
+export const HOVER_CLOSE_DELAY_MS = 150;
+
+const FlyoutGroup: FC<FlyoutGroupProps> = ({
+  item,
+  active,
+  activeKey,
+  renderLink,
+  open,
+  setOpenKey,
+}) => {
+  const setOpen = useCallback(
+    (next: boolean) =>
+      // Closing leaves another group's open menu alone.
+      setOpenKey((current) => (next ? item.key : current === item.key ? null : current)),
+    [item.key, setOpenKey],
+  );
+  /** Set while hover opened the menu, so the click that follows keeps it open. */
+  const hoverOpened = useRef(false);
+  /** A menu opened or confirmed by a press stays open when the mouse leaves, until dismissed. */
+  const pinned = useRef(false);
+  const closeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const rootRef = useRef<HTMLLIElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
 
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
+
   useEffect(() => {
     if (!open) {
+      hoverOpened.current = false;
+      pinned.current = false;
       return;
     }
+    // A menu opened by hover has no focus inside it, so Escape is heard on the page (WCAG 1.4.13).
+    // Escape from inside the group is handled below and does not get this far.
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+      }
+    };
     const onPointer = (event: PointerEvent) => {
       if (
         rootRef.current &&
@@ -107,17 +141,19 @@ const FlyoutGroup: FC<FlyoutGroupProps> = ({ item, active, activeKey, renderLink
         setOpen(false);
       }
     };
+    document.addEventListener("keydown", onEscape);
     document.addEventListener("pointerdown", onPointer);
     document.addEventListener("click", onFlyoutClick);
     return () => {
+      document.removeEventListener("keydown", onEscape);
       document.removeEventListener("pointerdown", onPointer);
       document.removeEventListener("click", onFlyoutClick);
     };
-  }, [open]);
+  }, [open, setOpen]);
 
   return (
     <li
-      className={topBarNavItem({ wideOnly: item.wideOnly })}
+      className={topBarNavItem({ wideOnly: item.wideOnly, open })}
       onBlur={(event) => {
         const next = event.relatedTarget as Node | null;
         if (open && next && !event.currentTarget.contains(next)) {
@@ -133,6 +169,34 @@ const FlyoutGroup: FC<FlyoutGroupProps> = ({ item, active, activeKey, renderLink
           }
         }
       }}
+      // Mouse only: a tap also fires these, and would open the menu just before its click closed it.
+      onPointerEnter={(event) => {
+        if (event.pointerType !== "mouse") {
+          return;
+        }
+        clearTimeout(closeTimer.current);
+        // Opening this menu would close another one, and drop the keyboard focus inside it.
+        const typing = event.currentTarget.parentElement?.querySelector(
+          "[data-flyout] :focus-visible",
+        );
+        if (!open && !typing) {
+          hoverOpened.current = true;
+          setOpen(true);
+        }
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType !== "mouse" || pinned.current) {
+          return;
+        }
+        const group = event.currentTarget;
+        clearTimeout(closeTimer.current);
+        closeTimer.current = setTimeout(() => {
+          // Someone using the keyboard inside the menu keeps it, wherever the mouse rests.
+          if (!group.querySelector(":focus-visible")) {
+            setOpen(false);
+          }
+        }, HOVER_CLOSE_DELAY_MS);
+      }}
       ref={rootRef}
     >
       <button
@@ -140,7 +204,13 @@ const FlyoutGroup: FC<FlyoutGroupProps> = ({ item, active, activeKey, renderLink
         aria-current={active ? "page" : undefined}
         aria-expanded={open}
         className={topBarLink()}
-        onClick={() => setOpen((value) => !value)}
+        onClick={(event) => {
+          // `detail` is 0 for a keyboard press, which always toggles.
+          const keepOpen = hoverOpened.current && event.detail > 0;
+          hoverOpened.current = false;
+          pinned.current = keepOpen || !open;
+          setOpen(pinned.current);
+        }}
         ref={triggerRef}
         type="button"
       >
@@ -152,7 +222,7 @@ const FlyoutGroup: FC<FlyoutGroupProps> = ({ item, active, activeKey, renderLink
         </span>
       </button>
       {open && (
-        <div className={topBarFlyout()} id={panelId} ref={panelRef}>
+        <div className={topBarFlyout()} data-flyout="" id={panelId} ref={panelRef}>
           {(item.children ?? []).map((child: AppNavChild) =>
             renderLink(
               child,
@@ -197,68 +267,74 @@ export const TopBar: FC<TopBarProps> = ({
   listRef,
   controls = "standard",
   className,
-}) => (
-  <header className={cx(topBarRoot(), className)} data-sticky-header="" data-top-bar="">
-    <div className={topBarInner({ controls })}>
-      {logo && <div className={topBarLogo()}>{logo}</div>}
-      <nav aria-label={navLabel} className={topBarNav({ from: linksFrom })}>
-        <ul className={topBarList()} ref={listRef}>
-          {items.map((item) => {
-            const active = isActiveItem(item, activeKey);
-            if (item.children && item.children.length > 0) {
+}) => {
+  const [openKey, setOpenKey] = useState<string | null>(null);
+
+  return (
+    <header className={cx(topBarRoot(), className)} data-sticky-header="" data-top-bar="">
+      <div className={topBarInner({ controls })}>
+        {logo && <div className={topBarLogo()}>{logo}</div>}
+        <nav aria-label={navLabel} className={topBarNav({ from: linksFrom })}>
+          <ul className={topBarList()} ref={listRef}>
+            {items.map((item) => {
+              const active = isActiveItem(item, activeKey);
+              if (item.children && item.children.length > 0) {
+                return (
+                  <FlyoutGroup
+                    active={active}
+                    activeKey={activeKey}
+                    item={item}
+                    key={item.key}
+                    open={openKey === item.key}
+                    renderLink={renderLink}
+                    setOpenKey={setOpenKey}
+                  />
+                );
+              }
               return (
-                <FlyoutGroup
-                  active={active}
-                  activeKey={activeKey}
-                  item={item}
-                  key={item.key}
-                  renderLink={renderLink}
-                />
+                <li className={topBarNavItem({ wideOnly: item.wideOnly })} key={item.key}>
+                  {renderLink(
+                    item,
+                    topBarLink(),
+                    <>
+                      {item.icon}
+                      <span>{item.label}</span>
+                      {item.badge !== undefined && (
+                        <span className={topBarBadge()}>{item.badge}</span>
+                      )}
+                    </>,
+                    active ? "page" : undefined,
+                  )}
+                </li>
               );
-            }
-            return (
-              <li className={topBarNavItem({ wideOnly: item.wideOnly })} key={item.key}>
-                {renderLink(
-                  item,
-                  topBarLink(),
-                  <>
-                    {item.icon}
-                    <span>{item.label}</span>
-                    {item.badge !== undefined && (
-                      <span className={topBarBadge()}>{item.badge}</span>
-                    )}
-                  </>,
-                  active ? "page" : undefined,
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
-      {(actions || inlineActions || onMenuClick) && (
-        <div className={topBarActions({ controls })}>
-          {inlineActions && <div className={topBarInlineActions()}>{inlineActions}</div>}
-          {actions}
-          {/* Last on the right: the drawer it opens slides in from the right edge, and the right
+            })}
+          </ul>
+        </nav>
+        {(actions || inlineActions || onMenuClick) && (
+          <div className={topBarActions({ controls })}>
+            {inlineActions && <div className={topBarInlineActions()}>{inlineActions}</div>}
+            {actions}
+            {/* Last on the right: the drawer it opens slides in from the right edge, and the right
               is the side a thumb reaches on a phone held in one hand, like the bar's "More". */}
-          {onMenuClick && (
-            <Button
-              aria-controls={menuExpanded ? menuControls : undefined}
-              aria-expanded={menuExpanded}
-              aria-label={menuLabel}
-              className={topBarMenuButton({ below: menuBelow })}
-              onClick={onMenuClick}
-              size="icon"
-              type="button"
-              variant="ghost"
-            >
-              <Icon icon={Menu} />
-            </Button>
-          )}
-        </div>
-      )}
-    </div>
-  </header>
-);
+            {onMenuClick && (
+              <Button
+                aria-controls={menuExpanded ? menuControls : undefined}
+                aria-expanded={menuExpanded}
+                aria-label={menuLabel}
+                className={topBarMenuButton({ below: menuBelow })}
+                onClick={onMenuClick}
+                size="icon"
+                type="button"
+                variant="ghost"
+              >
+                <Icon icon={Menu} />
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+    </header>
+  );
+};
 
 export default TopBar;
