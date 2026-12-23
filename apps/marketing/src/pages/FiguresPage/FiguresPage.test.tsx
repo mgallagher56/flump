@@ -39,6 +39,21 @@ describe("FiguresPage", () => {
     await waitFor(() => expect(document.title).toBe("How we check our figures | Flump"));
   });
 
+  it("numbers the three steps from the rule to the figure, in order", () => {
+    renderPage();
+    const steps = [...document.querySelectorAll("#from-rule-to-figure ol > li")];
+    expect(
+      steps.map((li) => [
+        li.querySelector("[data-step-number]")?.textContent,
+        li.querySelector("h3")?.textContent,
+      ]),
+    ).toEqual([
+      ["1", "Find the rule"],
+      ["2", "Work out the answer"],
+      ["3", "Test every change"],
+    ]);
+  });
+
   it("leads the notice under the examples with the unverified estimate line", () => {
     renderPage();
     const notice = screen.getByTestId("projection-notice");

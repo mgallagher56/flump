@@ -21,6 +21,7 @@ import { MOBILE_APP } from "../../utils/mobileApp";
 import { WAITLIST_LABEL, waitlistHref } from "../../utils/site";
 import {
   closeCard,
+  closeOrb,
   closeText,
   closeTitle,
   factCard,
@@ -97,8 +98,15 @@ export const MobileAppPage: FC = () => (
         <StoreBadges align="start" data-testid="mobile-app-hero-badges" size="compact" />
       </HeroBand>
       <Facts />
-      <MarketingBand id="until-then" labelledBy="until-then-title" tone="canvas" width="narrow">
+      <MarketingBand
+        bubbles="b"
+        id="until-then"
+        labelledBy="until-then-title"
+        tone="canvas"
+        width="narrow"
+      >
         <SoftCard band="canvas" className={closeCard} radius="showcase">
+          <GlassOrb className={closeOrb} tone="teal" />
           <h2 className={closeTitle} id="until-then-title">
             Until the app is out
           </h2>

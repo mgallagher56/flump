@@ -36,15 +36,20 @@ export const factCard = css({
 
 export const factOrb = css({ "--orb-size": "20px", flex: "none", mt: "2px" });
 
+/** The close, centred like the area pages' own, with bubbles in the band around it. */
 export const closeCard = css({
   display: "grid",
-  gap: "3",
+  justifyItems: "center",
+  textAlign: "center",
+  gap: "4",
   p: "clamp(24px, 3vw, 48px)",
   color: "text.primary",
 });
 
+export const closeOrb = css({ "--orb-size": "72px", mb: "2" });
+
 export const closeTitle = css({
-  textStyle: "heading.lg",
+  textStyle: "heading.xl",
   lineHeight: "heading",
   margin: 0,
 });

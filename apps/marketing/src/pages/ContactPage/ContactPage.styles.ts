@@ -1,12 +1,15 @@
 import { css } from "@repo/ui/styled-system/css";
 
-/* The approved contact prototype (`others2.css`, `o2-contact`): the email card, then one line. */
+/* The approved contact prototype (`others2.css`, `o2-contact`): the email card, then what to know
+ * before writing. */
 
 export const mainContent = css({ flex: "1", _focus: { outline: "none" } });
 
 export const card = css({
   display: "grid",
-  gap: "3",
+  gap: "4",
+  height: "full",
+  alignContent: "center",
   p: "clamp(24px, 3vw, 48px)",
   // Its 28px corner is SoftCard's `showcase` radius step.
 });
@@ -27,6 +30,7 @@ export const addressLine = css({
   alignItems: "baseline",
   rowGap: "2",
   columnGap: "3",
+  fontSize: { base: "xl", md: "2xl" },
 });
 
 export const placeholderNote = css({ color: "text.secondary" });
@@ -42,5 +46,10 @@ export const link = css({
   _focusVisible: { outline: "2px solid", outlineColor: "border.focusRing", outlineOffset: "2px" },
 });
 
-/** The band's own column gap (`SectionBand`'s 2rem), kept around the moment's wrapper. */
-export const stack = css({ display: "flex", flexDirection: "column", gap: "8" });
+/** The email card beside the three lines from 60rem, above them on narrower screens. */
+export const routes = css({
+  display: "grid",
+  gap: "8",
+  alignItems: "center",
+  "@media (min-width: 60rem)": { gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "12" },
+});

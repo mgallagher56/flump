@@ -22,10 +22,10 @@ export interface AreaPillsProps {
 const pillsArrive = arriveMoment("[data-arrive-item]", 12);
 
 /**
- * "Part of one picture" (the approved area and AI connection prototypes): the five areas as pills,
- * each with its area's orb, in production's words. The pills arrive in turn when the band comes
- * into view. Each pill that leads to another page ends in an arrow and answers a hover or focus, so
- * it reads as a link (owner feedback, 16 Dec 2026); the current page's pill has a firmer border and no arrow (owner feedback, 20 Dec 2026: no
+ * "Part of one picture" (the approved area and AI connection prototypes): the five areas as tiles
+ * (pills until 23 Dec 2026), each with its area's orb, in production's words. The tiles arrive in turn when the band comes
+ * into view. Each tile that leads to another page ends in an arrow and answers a hover or focus, so
+ * it reads as a link (owner feedback, 16 Dec 2026); the current page's tile has a firmer border and no arrow (owner feedback, 20 Dec 2026: no
  * "You are here" text).
  */
 export const AreaPills: FC<AreaPillsProps> = ({ current, tone }) => {

@@ -83,14 +83,13 @@ export const depthList = css({
 export const depthCard = css({
   display: "flex",
   alignItems: "center",
-  gap: "3",
-  py: "4",
-  px: "1.15rem",
+  gap: "4",
+  p: "5",
   color: "text.primary",
-  fontWeight: "medium",
+  textStyle: "heading.sm",
 });
 
-export const depthOrb = css({ "--orb-size": "18px" });
+export const depthOrb = css({ "--orb-size": "40px" });
 
 /** Titled groups of "More detail" (Income: PAYE, then self-employed), one under the other. */
 export const depthGroups = css({ display: "grid", gap: "6" });

@@ -34,7 +34,7 @@ const assertPage: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   await expect(canvas.getByRole("heading", { level: 1, name: "Connect AI" })).toBeVisible();
   await expect(canvas.queryByTestId("mcp-technical-details")).not.toBeInTheDocument();
-  await userEvent.click(canvas.getByRole("button", { name: "Show technical details" }));
+  await userEvent.click(canvas.getByRole("button", { name: /^Technical details/ }));
   await waitFor(() => expect(canvas.getByTestId("mcp-technical-details")).toBeVisible());
 };
 

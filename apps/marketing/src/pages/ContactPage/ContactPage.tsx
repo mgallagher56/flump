@@ -1,4 +1,5 @@
 import { BUSINESS_DETAILS } from "@flump/business-details";
+import { Inbox, Lock, ShieldCheck } from "lucide-react";
 import { useRef } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
@@ -9,6 +10,7 @@ import { MarketingBand } from "../../components/MarketingBand/MarketingBand";
 import { MarketingPageShell } from "../../components/MarketingPageShell/MarketingPageShell";
 import { PageMeta } from "../../components/PageMeta/PageMeta";
 import { SoftCard } from "../../components/SoftCard/SoftCard";
+import { StampList } from "../../components/StampList/StampList";
 import { StillHeroOrbs } from "../../components/StillHeroOrbs/StillHeroOrbs";
 import type { HeroOrbTones } from "../../components/StillHeroOrbs/StillHeroOrbs";
 import { TiltLight } from "../../components/TiltLight/TiltLight";
@@ -23,7 +25,7 @@ import {
   mainContent,
   placeholderNote,
   prose,
-  stack,
+  routes,
 } from "./ContactPage.styles";
 
 const SUPPORT_SUBJECT = "Flump support";
@@ -36,7 +38,8 @@ const contactArrives = arriveMoment("[data-arrive-item]", 14);
 /**
  * Contact (E16 PR 12, R2-10; the approved contact prototype, 27 Nov 2026, OTHER-PAGES-PLAN slice
  * P2): the compact hero with still orbs (scene level S0, no script), one glass card with the
- * address on its own line and one short note, then the security route as a plain line. No picture
+ * address large on its own line, beside three stamped lines: what else comes here, what to leave
+ * out and the security route (owner, 23 December 2026: the page looked plain). No picture
  * and no bubbles behind the text. One mailbox, one mailto link and no response-time promise.
  * Privacy requests and complaints go to the same mailbox (E19 holds any further wording). Mail
  * subjects never carry financial data.
@@ -62,8 +65,8 @@ export const ContactPage: FC = () => {
           title="Contact Flump"
           titleId="contact-title"
         />
-        <MarketingBand id="email" tone="card" width="narrow">
-          <div className={stack} ref={ref}>
+        <MarketingBand id="email" tone="card">
+          <div className={routes} ref={ref}>
             <TiltLight data-arrive-item="">
               <SoftCard
                 aria-labelledby="contact-email"
@@ -82,19 +85,39 @@ export const ContactPage: FC = () => {
                     <span className={placeholderNote}>A placeholder, not monitored yet.</span>
                   )}
                 </p>
-                <p className={prose}>
-                  Access is by invite link during testing. Privacy requests and complaints come here
-                  too. Please leave out account numbers, balances and other financial details.
-                </p>
+                <p className={prose}>Access is by invite link during testing.</p>
               </SoftCard>
             </TiltLight>
-            <p className={prose} data-arrive-item="">
-              To report a security issue, see{" "}
-              <Link className={link} to="/security">
-                Security and privacy
-              </Link>
-              .
-            </p>
+            <div data-arrive-item="">
+              <StampList
+                aria-label="Before you write"
+                items={[
+                  {
+                    id: "privacy",
+                    icon: Inbox,
+                    text: "Privacy requests and complaints come here too.",
+                  },
+                  {
+                    id: "leave-out",
+                    icon: Lock,
+                    text: "Please leave out account numbers, balances and other financial details.",
+                  },
+                  {
+                    id: "security",
+                    icon: ShieldCheck,
+                    text: (
+                      <>
+                        To report a security issue, see{" "}
+                        <Link className={link} to="/security">
+                          Security and privacy
+                        </Link>
+                        .
+                      </>
+                    ),
+                  },
+                ]}
+              />
+            </div>
           </div>
         </MarketingBand>
       </main>
