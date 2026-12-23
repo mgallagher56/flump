@@ -20,6 +20,7 @@ import {
   homePairChoices,
   homePairChoose,
   homePairFor,
+  homePairReloaded,
   newHomeForm,
   otherMortgagesNote,
   propertyPrefillFor,
@@ -134,6 +135,8 @@ export function useHomeForm({ mode, accounts, partnerMode, onSaved, onDeleted }:
   const [unread, setUnread] = useState<ReadonlySet<HomeFigureField>>(new Set());
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState<"saving" | "deleting" | null>(null);
+  // The last save was refused with 412: a row changed somewhere else since the form read it.
+  const [refused, setRefused] = useState(false);
   const [alert, setAlertState] = useState<string | null>(null);
   const [alertCount, setAlertCount] = useState(0);
 
@@ -239,6 +242,7 @@ export function useHomeForm({ mode, accounts, partnerMode, onSaved, onDeleted }:
   const fail = useCallback(
     (result: Exclude<AccountWriteResult, { status: "saved" }>) => {
       if (result.status === "conflict") {
+        setRefused(true);
         setAlert(ACCOUNT_FORM.conflict);
       } else if (result.status === "failed") {
         setAlert(saveFailedMessage(result.kind));
@@ -260,7 +264,14 @@ export function useHomeForm({ mode, accounts, partnerMode, onSaved, onDeleted }:
       return;
     }
     setAlert(null);
-    const request = homeFormRequest({ pair, opened: start.state, current });
+    // Refused as changed somewhere else: the accounts were read again, so this save sends their
+    // versions. Only then, so a retry after a timeout is the same request, and replays.
+    const sent = refused ? homePairReloaded(pair, rows, current) : pair;
+    if (refused) {
+      setRefused(false);
+      setStart((prev) => ({ ...prev, pair: sent }));
+    }
+    const request = homeFormRequest({ pair: sent, opened: start.state, current });
     if (request.kind === "none") {
       onSaved();
       return;
@@ -279,7 +290,20 @@ export function useHomeForm({ mode, accounts, partnerMode, onSaved, onDeleted }:
     } else {
       fail(result);
     }
-  }, [busy, form, pair, unread, start.state, requestKey, writes, onSaved, fail, setAlert]);
+  }, [
+    busy,
+    form,
+    pair,
+    refused,
+    rows,
+    unread,
+    start.state,
+    requestKey,
+    writes,
+    onSaved,
+    fail,
+    setAlert,
+  ]);
 
   const deletePlan = useMemo(() => homeDeletePlan(pair), [pair]);
 

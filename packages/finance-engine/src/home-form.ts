@@ -221,6 +221,39 @@ export function homePairChoose(
     : { property: opened, mortgage: chosen };
 }
 
+/**
+ * The pair after a save was refused because a row changed somewhere else: the same rows as read
+ * again, so the next save sends their versions. The form still compares with what it opened with,
+ * so a field nobody touched never puts an older value back. Two changes a second save would get
+ * wrong without showing it: a link moved elsewhere, which it would move back, and a mortgage now on
+ * the home the form is adding one to (an earlier try that did save, or another device), which it
+ * would add twice. Then the pair is kept as it was, and the save goes on being refused until the
+ * form is opened again. So is a row no longer there.
+ */
+export function homePairReloaded(
+  pair: HomePair,
+  accounts: ReadonlyArray<HomePairAccount>,
+  current: HomeFormState,
+): HomePair {
+  const { property, mortgage } = pair;
+  const live = (row: HomePairAccount | null) =>
+    row && (accounts.find((a) => a.id === row.id) ?? row);
+  const liveMortgage = live(mortgage);
+  const link = liveMortgage?.linkedAccountId ?? null;
+  if (link !== (mortgage?.linkedAccountId ?? null) && link !== (property?.id ?? null)) {
+    return pair;
+  }
+  const liveProperty = live(property);
+  if (!liveProperty) {
+    return { property: null, mortgage: liveMortgage };
+  }
+  const others = mortgagesOn(liveProperty.id, accounts).filter((m) => m.id !== mortgage?.id);
+  if (!mortgage && current.hasMortgage && others.length > 0) {
+    return pair;
+  }
+  return withOthers(liveProperty, liveMortgage, others);
+}
+
 // ---------------------------------------------------------------------------------------------
 // The form's state
 // ---------------------------------------------------------------------------------------------
