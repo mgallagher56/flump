@@ -578,6 +578,8 @@ Decided on 25 November 2026 by a Fable decider at the owner's delegation, and ad
 
 **Later the same day.** Relayed by the coordinator; only the words in quotation marks are the owner's. The owner said: "we can continue with e34 and e35". Nothing else about E34 was decided: the gates on C3 above stand, and the help line wording (CD10), the household DPIA and any approach to a charity (CD7) are still the owner's to approve, sign or make.
 
+Superseded in part by [two launch conditions are dropped](decisions/2026-12-23-household-launch-conditions.md): neither the charity review nor the help line wording is awaited any more.
+
 **Later still, 25 November 2026.** Relayed by the coordinator; only the words in quotation marks are the owner's. Asked whether the household invitation should still wait for the charity review and the signed DPIA, the owner chose "Build it gated now". C3 is being built in another lane behind an off-by-default switch. The switch stays off until the charity review, the signed DPIA and the approved help line wording exist, and only the owner turns it on. This replaces the first bullet above ("no invitation or shared view is built now, gated or not").
 
 # Owner decision (2026-11-25): E12 mobile framework is Expo (O1)
@@ -778,6 +780,8 @@ Offered "a public Child Benefit calculator with the other calculators", the owne
 - **Sign-off.** `fable-decider` (an independent Fable decider, not the owner) approved the figures, and the words with two changes made here: that question left out, and who pays the charge said for a person with no partner too. GOV.UK was not reachable, so it relied on the repo's record.
 
 ## No help line on the household screens for now (22 December 2026)
+
+Superseded in part by [two launch conditions are dropped](decisions/2026-12-23-household-launch-conditions.md): no help line is needed, so its wording is no longer a launch condition.
 
 Asked to approve the help line wording (E34 CD10, [`E34-help-line-wording.md`](./E34-help-line-wording.md)), the owner said "let's avoid writing anything about economic abuse for now".
 

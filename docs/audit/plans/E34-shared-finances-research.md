@@ -48,7 +48,7 @@ Only one UK product was checked today, and it is a bank, so this table shows pat
 | G7 | Leaving never costs a person their own data, and each keeps a copy of joint items with their history | Losing your records when you leave |
 | G8 | An invitation carries no figures and shows the invited person exactly what joining shares, which at first is nothing | Coerced or uninformed joining |
 | G9 | A person's shared items never reach the other person's AI connection unless the owner switches that on for the household | Disclosure to a third party through a partner |
-| G10 | One neutral line on the sharing screen, the same for everyone, naming one service for help with economic abuse (proposed: Surviving Economic Abuse), with an external-link cue | Never triggered by data (R4). Policy R3 allows one named service on the debt page only, so this needs decision CD10 |
+| G10 | One neutral line on the sharing screen, the same for everyone, naming one service for help with economic abuse (proposed: Surviving Economic Abuse), with an external-link cue | Never triggered by data (R4). Policy R3 allows one named service on the debt page only, so this needs decision CD10. Reversed by the owner on [23 December 2026](decisions/2026-12-23-household-launch-conditions.md): no help line |
 
 These reduce risk; they do not remove it. A person can still be made to share, or to hand over a phone. The plan should be shown to a specialist charity before the invitation slice ships (decision CD7; dropped by the owner, [23 December 2026](decisions/2026-12-23-household-launch-conditions.md)).
 
@@ -121,7 +121,7 @@ During the closed beta the invited person must also be on the allowlist (`apps/b
 | C0 | Owner decisions; DPIA; questions for the solicitor | None |
 | C1 | **Joint marker and share on accounts, budget entries and housing, for one user.** Net worth, debt, mortgage and Breathing room count my share. No second login | C0 |
 | C2 | Engine: combine two person pictures; two-person HICBC; per-person tax test vectors | C1 |
-| C3 | Household, invitation (I2), membership, leave, "What I share", the help line. The only shared screen is a read-only summary of joint items | C2 |
+| C3 | Household, invitation (I2), membership, leave, "What I share", the help line (since removed). The only shared screen is a read-only summary of joint items | C2 |
 | C4 | Per-item sharing and the Me / Household switch on Dashboard, Accounts and History | C3 |
 | C5 | Shared budget, Breathing room and check-in for joint items | C4 |
 | C6 | Retirement for two (E33 S9); the Child Benefit charge for two incomes | C4; E33 |
@@ -132,7 +132,7 @@ During the closed beta the invited person must also be on the allowlist (`apps/b
 - An invitation link lasts 48 hours, not seven days: a link that grants a shared view should not wait long, and the inviter can make a new one at any time.
 - The invited person sees nothing about the inviter before accepting; once accepted, the screen says at once who the household is with (their first name, else their display name, or "the other person") and how to leave. Open point: is not seeing who you would join safer or less safe?
 - The shared summary is joint accounts only, with no household total until C2 can pair the two people's copies of one account; until then an account both people added can appear twice, and the screen says so plainly.
-- No household name. The help line shows option A from `E34-help-line-wording.md`, marked in code and on screen as not yet approved by the owner.
+- No household name. The help line shows option A from `E34-help-line-wording.md`, marked in code and on screen as not yet approved by the owner. It was taken off the screens on 22 December 2026.
 - The switch stays off until the charity review (CD7; dropped by the owner on 23 December 2026), the owner's signature on the household DPIA and the approved help line wording (CD10; dropped the same day) exist. Only the owner turns it on, first by setting `HOUSEHOLD_LAUNCH_CONDITIONS_MET` in `apps/backend/src/config/household-gate.ts` to true in a PR of their own.
 
 **First slice: C1.** It is useful alone: a person with a joint mortgage sees figures that match their life, with no invitation and no new way to be watched. It also lays the ownership field every later slice needs.
@@ -143,7 +143,7 @@ Any sharing feature can be coerced, and Flump cannot tell a willing share from a
 
 ## 10. Decisions for the owner
 
-**Accepted 2026-11-17.** The owner accepted the recommendation in every row, CD1 to CD10. For CD10 the help line wording still needs owner approval before it is shown.
+**Accepted 2026-11-17.** The owner accepted the recommendation in every row, CD1 to CD10. For CD10 the help line wording still needed owner approval before it was shown; the owner dropped the line on 23 December 2026.
 
 | # | Decision | Options | Recommendation |
 | --- | --- | --- | --- |
