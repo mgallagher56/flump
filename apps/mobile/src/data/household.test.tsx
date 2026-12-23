@@ -157,12 +157,10 @@ describe("useHouseholdChildBenefit (E34 C6)", () => {
     const { result } = await renderHook(() => useHouseholdChildBenefit({ enabled: true }), {
       wrapper,
     });
+    // The hook itself, not the cache: the cache has the household before the hook has drawn it.
     await waitFor(() =>
-      expect(queryClient.getQueryData(queryKeys.household())).toMatchObject({
-        currenciesDiffer: true,
-      }),
+      expect(result.current).toEqual({ higherIncome: null, waiting: false, sharing: null }),
     );
-    expect(result.current).toEqual({ higherIncome: null, waiting: false, sharing: null });
     expect(api.calls.map((c) => c.path)).not.toContain(CHARGE);
   });
 
