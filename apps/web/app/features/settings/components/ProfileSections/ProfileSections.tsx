@@ -1,4 +1,5 @@
 import { usesUkRules } from "@flump/api-contract";
+import { EMAIL_CHANGE } from "@flump/copy/emailChange";
 import { formatPlans, PAY_DETAILS, STUDENT_LOAN_NOT_SET } from "@flump/copy/pay";
 import { PROFILE, SAVE, SECURITY } from "@flump/copy/settings";
 import { Camera, Landmark, Trash2, UserRound } from "@flump/icons/web";
@@ -19,6 +20,7 @@ import { useRef, useState } from "react";
 import type { ChangeEvent, FC, MouseEvent } from "react";
 import UserAvatar from "~/components/navigation/UserAvatar";
 import { AgeAndPaySection } from "~/features/settings/components/AgeAndPaySection/AgeAndPaySection";
+import { EmailChangeDialog } from "~/features/settings/components/EmailChangeDialog/EmailChangeDialog";
 import {
   accountEmail,
   accountLabel,
@@ -38,6 +40,7 @@ import {
   avatarRow,
   avatarText,
   avatarTitle,
+  changeEmail,
   linkRow,
   profileGrid,
 } from "./ProfileSections.styles";
@@ -84,6 +87,9 @@ export interface ProfileSectionsProps {
 export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, email, user }) => {
   const { updateProfile } = useUserProfile();
   const toast = useOptionalToast()?.toast;
+
+  const [emailChange, setEmailChange] = useState({ open: false, key: 0 });
+  const closeEmailChange = () => setEmailChange((n) => ({ ...n, open: false }));
 
   const navigate = useNavigateOrLoad();
 
@@ -337,6 +343,26 @@ export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, email, user
             <p className={accountEmail()} data-testid="profile-email" id="profile-email">
               {email || SECURITY.emailNotSet}
             </p>
+            <Button
+              className={changeEmail()}
+              data-testid="change-email-button"
+              id="change-email-button"
+              size="sm"
+              type="button"
+              variant="secondary"
+              onClick={() => setEmailChange((n) => ({ open: true, key: n.key + 1 }))}
+            >
+              {EMAIL_CHANGE.open}
+            </Button>
+            <EmailChangeDialog
+              formKey={String(emailChange.key)}
+              open={emailChange.open}
+              onChanged={() => {
+                closeEmailChange();
+                toast?.({ title: EMAIL_CHANGE.done, tone: "positive" });
+              }}
+              onCancel={closeEmailChange}
+            />
           </div>
           {errorLine("details")}
         </Card>

@@ -221,6 +221,14 @@ export const LEGAL_PAGE_LINKS: ReadonlyArray<LegalPageLink> = [
 /** Every version of each legal page, newest first. */
 const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageVersion>>> = {
   privacy: [
+    // 0.16 (changing the sign-in email, round 32 of docs/legal/legal-pages-review.md) was written after
+    // 0.15 went into a release and applies with it, so people are still asked to agree once. It must
+    // be released before 5 January 2027, or it takes a later date of its own.
+    {
+      version: "0.16",
+      updated: "23 December 2026",
+      effectiveFrom: AI_ANSWERS_EFFECTIVE_FROM,
+    },
     // 0.15 (Flump Plus for two, round 30 of docs/legal/legal-pages-review.md) applies with 0.14, on
     // the same condition: released before 5 January 2027, or it takes a later date of its own.
     {

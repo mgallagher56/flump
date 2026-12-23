@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { legalNoticeEmail, longUkDate } from "./legal-notice-email";
+import { legalNoticeEmail } from "./legal-notice-email";
 
 const terms = {
   version: "0.3",
@@ -83,12 +83,5 @@ describe("legalNoticeEmail", () => {
     const words = Array.from(body.matchAll(/>([^<>]+)</g), ([, text]) => text).join("");
     expect(words).toContain("What has changed:");
     expect(`${email.subject}${email.text}${words}`).not.toMatch(/[\u2014!]/);
-  });
-});
-
-describe("longUkDate", () => {
-  it("writes a UK day in words", () => {
-    expect(longUkDate("2026-12-25")).toBe("25 December 2026");
-    expect(longUkDate("2027-06-01")).toBe("1 June 2027");
   });
 });

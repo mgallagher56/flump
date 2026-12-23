@@ -1,7 +1,11 @@
 import { createContext, useContext } from "react";
 import type { ReactElement, ReactNode } from "react";
 // "react-router-real" is aliased in main.ts to the real package entry, because "react-router" itself is aliased to this mock.
-import { UNSAFE_DataRouterContext, useRevalidator as useRealRevalidator } from "react-router-real";
+import {
+  UNSAFE_DataRouterContext,
+  useFetcher as useRealFetcher,
+  useRevalidator as useRealRevalidator,
+} from "react-router-real";
 
 export {
   createRoutesStub,
@@ -54,8 +58,14 @@ export const useRouteLoaderData = (routeId: string) => {
   return context.loaderData?.[routeId] ?? context.loaderData;
 };
 
-export const useFetcher = () => {
+// Inside a real data router (createRoutesStub) the real hook, so a story's action answers it.
+export const useFetcher = (options?: { key?: string }) => {
   const context = useContext(StorybookRouterContext);
+  const inDataRouter = useContext(UNSAFE_DataRouterContext) != null;
+  if (inDataRouter) {
+    // oxlint-disable-next-line react-hooks/rules-of-hooks -- branch is stable per mounted instance
+    return useRealFetcher(options);
+  }
   return context.fetcher;
 };
 

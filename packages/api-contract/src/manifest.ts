@@ -149,10 +149,14 @@ import {
 import {
   AcceptTermsRequest,
   AccountExportSummaryResponse,
+  ConfirmEmailChangeRequest,
+  ConfirmEmailChangeResponse,
+  CreatePayHoursRequest,
   DeleteUserRequest,
   ResetFinancialDataRequest,
+  StartEmailChangeRequest,
+  StartEmailChangeResponse,
   UpdateChecklistRequest,
-  CreatePayHoursRequest,
   UpdateProfileRequest,
 } from "./domains/profile.js";
 import {
@@ -1320,6 +1324,32 @@ export const routes = {
       ownership: "user",
       group: "profile",
       response: SendPasswordResetResponse,
+    }),
+    /**
+     * Sends a code to the address the person wants to sign in with. 403 `recent_login_required`;
+     * 409 `email_unchanged` for the address they have; 409 `email_change_needs_support` when their
+     * invitation is tied to it; 422 `email_change_refused` when the sign-in provider refuses it.
+     */
+    startEmailChange: defineRoute({
+      id: "profile.startEmailChange",
+      method: "POST",
+      path: "user-profile/email-change",
+      auth: "user",
+      ownership: "user",
+      body: StartEmailChangeRequest,
+      group: "profile",
+      response: StartEmailChangeResponse,
+    }),
+    /** Makes the change. 422 `email_change_code_refused` for a wrong or expired code. */
+    confirmEmailChange: defineRoute({
+      id: "profile.confirmEmailChange",
+      method: "POST",
+      path: "user-profile/email-change/confirm",
+      auth: "user",
+      ownership: "user",
+      body: ConfirmEmailChangeRequest,
+      group: "profile",
+      response: ConfirmEmailChangeResponse,
     }),
     resetFinancialData: defineRoute({
       id: "profile.resetFinancialData",

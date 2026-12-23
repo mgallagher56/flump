@@ -92,6 +92,10 @@ import {
 } from "./ApproveMcpOAuthConnections1797950000000";
 import { AuditActionChangeSet1795800000000 } from "./AuditActionChangeSet1795800000000";
 import {
+  AUDIT_ACTION_EMAIL_CHANGED_DOWN_REFUSAL,
+  AuditActionEmailChanged1798510000000,
+} from "./AuditActionEmailChanged1798510000000";
+import {
   AUDIT_ACTION_HOUSEHOLD_DOWN_REFUSAL,
   AuditActionHousehold1798442000000,
 } from "./AuditActionHousehold1798442000000";
@@ -6344,6 +6348,55 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     it("up is idempotent", async () => {
       await ds.runMigrations();
       await expect(runUpInTransaction(new AuditActionHousehold1798442000000())).resolves.toBe(
+        undefined,
+      );
+    });
+  });
+
+  describe("AuditActionEmailChanged1798510000000 (changing the sign-in email)", () => {
+    const NAME = "AuditActionEmailChanged1798510000000";
+    const undoLaterMigrations = async (): Promise<void> => {
+      while ((await applied()).at(-1) !== NAME) {
+        await ds.undoLastMigration();
+      }
+    };
+
+    it("up allows an email change, keeps the earlier actions, and still rejects others", async () => {
+      await ds.runMigrations();
+      expect(await applied()).toContain(NAME);
+      await insertAction("user.email_changed");
+      await insertAction("household.left");
+      await expect(insertAction("user.renamed")).rejects.toThrow(/CHK_audit_events_action/);
+    });
+
+    it("the check up writes lists every action the app may record", async () => {
+      await ds.runMigrations();
+      const check = await actionCheck();
+      for (const action of AUDIT_ACTIONS) {
+        expect(check).toContain(`'${action}'`);
+      }
+    });
+
+    it("down restores the previous check", async () => {
+      await ds.runMigrations();
+      await undoLaterMigrations();
+      await ds.undoLastMigration();
+      expect(await actionCheck()).not.toContain("user.email_changed");
+      expect(await actionCheck()).toContain("household.left");
+    });
+
+    it("down is refused while a user.email_changed row exists, and changes nothing", async () => {
+      await ds.runMigrations();
+      await insertAction("user.email_changed");
+      await undoLaterMigrations();
+      await expect(ds.undoLastMigration()).rejects.toThrow(AUDIT_ACTION_EMAIL_CHANGED_DOWN_REFUSAL);
+      expect(await applied()).toContain(NAME);
+      expect(await actionCheck()).toContain("user.email_changed");
+    });
+
+    it("up is idempotent", async () => {
+      await ds.runMigrations();
+      await expect(runUpInTransaction(new AuditActionEmailChanged1798510000000())).resolves.toBe(
         undefined,
       );
     });

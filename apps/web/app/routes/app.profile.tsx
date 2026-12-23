@@ -4,6 +4,8 @@ import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data, redirect, useLoaderData } from "react-router";
 import { ProfilePage } from "~/features/settings/components/ProfilePage/ProfilePage";
 import type { ProfilePageProps } from "~/features/settings/components/ProfilePage/ProfilePage";
+import { emailChangeClientAction } from "~/features/settings/emailChange";
+import { emailChangeAction } from "~/features/settings/emailChange.server";
 import { settingsRedirectForProfileUrl } from "~/features/settings/settings-tabs";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import { readAccountEmail } from "~/services/account-email.server";
@@ -67,13 +69,21 @@ export const loader = async (args: LoaderFunctionArgs) => {
         signal: args.request.signal,
         schema: UserProfileResponse,
       }) as Promise<UserProfile>,
-      sessionEmail(session.user) ?? readAccountEmail(accessToken, args.request.signal),
+      // The session keeps the old address for a while after a change made or answered elsewhere.
+      readAccountEmail(accessToken, args.request.signal),
     ]);
-    return data({ userProfile, email, user: signInNames(session.user) });
+    return data({
+      userProfile,
+      email: email ?? sessionEmail(session.user),
+      user: signInNames(session.user),
+    });
   } catch (error) {
     throwRouteError(error);
   }
 };
+
+export const action = emailChangeAction;
+export const clientAction = emailChangeClientAction;
 
 const ProfileRoute = (): ReactElement => {
   const { userProfile, email, user } = useLoaderData<typeof loader>();

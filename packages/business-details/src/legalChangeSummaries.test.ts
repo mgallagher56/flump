@@ -14,6 +14,9 @@ describe("legalChangeSummary", () => {
     expect(legalChangeSummary("terms", "0.4")).toBe(
       "Adds AI answers, which are general ideas and not advice, and how many questions each plan includes.",
     );
+    expect(legalChangeSummary("privacy", "0.16")).toBe(
+      "Adds changing the email address you sign in with, and the email we send to the old address when you do.",
+    );
     expect(legalChangeSummary("privacy", "0.15")).toBe(
       "Adds Flump Plus for two: what we keep when one person pays for another, what each of you can see, and how long we keep it.",
     );
@@ -58,11 +61,11 @@ describe("legalChangeSummary", () => {
     for (const page of ["terms", "privacy"] as const) {
       const versions = legalPage(page).history.map((v) => v.version);
       const summarised = versions.filter((v) => legalChangeSummary(page, v) !== undefined);
-      // terms 0.2 to 0.7; privacy 0.9 to 0.15 (counted by hand from the table).
+      // terms 0.2 to 0.7; privacy 0.9 to 0.16 (counted by hand from the table).
       expect(summarised).toEqual(
         page === "terms"
           ? ["0.7", "0.6", "0.5", "0.4", "0.3", "0.2"]
-          : ["0.15", "0.14", "0.13", "0.12", "0.11", "0.10", "0.9"],
+          : ["0.16", "0.15", "0.14", "0.13", "0.12", "0.11", "0.10", "0.9"],
       );
     }
   });

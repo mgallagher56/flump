@@ -11,6 +11,16 @@ export const RATE_LIMIT_POLICIES = {
     { limit: 3, windowMs: 15 * MINUTE },
     { limit: 10, windowMs: DAY },
   ],
+  /** Emailing a code to a new sign-in address: as strict as `credential`, with its own budget. */
+  emailChangeStart: [
+    { limit: 3, windowMs: 15 * MINUTE },
+    { limit: 10, windowMs: DAY },
+  ],
+  /** Typing that code: room for a few slips, too few tries to guess six digits. */
+  emailChangeConfirm: [
+    { limit: 5, windowMs: 15 * MINUTE },
+    { limit: 20, windowMs: DAY },
+  ],
   destructive: [{ limit: 10, windowMs: HOUR }],
   tokenMint: [{ limit: 5, windowMs: HOUR }],
   bank: [{ limit: 10, windowMs: HOUR }],
@@ -115,6 +125,8 @@ export type RateLimitClass = keyof typeof RATE_LIMIT_POLICIES;
  */
 export const SHARED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> = new Set<RateLimitClass>([
   "credential",
+  "emailChangeStart",
+  "emailChangeConfirm",
   "tokenMint",
   "destructive",
   "bank",
@@ -141,6 +153,8 @@ export const SHARED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> = new Set<Ra
  */
 export const FAIL_CLOSED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> = new Set<RateLimitClass>([
   "credential",
+  "emailChangeStart",
+  "emailChangeConfirm",
   "tokenMint",
   "destructive",
   "inviteRedeem",

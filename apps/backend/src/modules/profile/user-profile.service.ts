@@ -192,18 +192,16 @@ export class UserProfileService implements ProfileLifecycle {
   }
 
   /**
-   * Resolves the caller's sign-in email for Profile and Settings > Security: uses the token's `email` claim
-   * when present, otherwise queries WorkOS bounded by `EMAIL_LOOKUP_TIMEOUT_MS`. Any failure,
-   * timeout, missing client or missing user returns `null` (never throws); failures log class/code
-   * only, never the address or user id.
+   * Resolves the caller's sign-in email for Profile and Settings > Security: WorkOS's
+   * answer, bounded by `EMAIL_LOOKUP_TIMEOUT_MS`, else the token's `email` claim, which keeps the old
+   * address for a while after a change of email. Any failure, timeout, missing client or missing user
+   * falls back to the claim or `null` (never throws); failures log class/code only, never the address
+   * or user id.
    */
   async getEmail(userId: string, tokenEmail?: string): Promise<string | null> {
-    const claimEmail = tokenEmail?.trim();
-    if (claimEmail) {
-      return claimEmail;
-    }
+    const claimEmail = tokenEmail?.trim() || null;
     if (!userId) {
-      return null;
+      return claimEmail;
     }
 
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -222,10 +220,10 @@ export class UserProfileService implements ProfileLifecycle {
           }, EMAIL_LOOKUP_TIMEOUT_MS);
         }),
       ]);
-      return resolved?.trim() || null;
+      return resolved?.trim() || claimEmail;
     } catch (error: unknown) {
       this.logger.warn(`Account email lookup failed: ${emailLookupErrorSummary(error)}`);
-      return null;
+      return claimEmail;
     } finally {
       clearTimeout(timer);
     }

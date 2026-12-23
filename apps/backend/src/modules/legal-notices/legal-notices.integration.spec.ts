@@ -44,7 +44,7 @@ const user = (name: string) => ["user", "notice", name, run].join("_");
 const A = user("a");
 const B = user("b");
 const C = user("c");
-/** Before terms 0.7 (12 January 2027) and privacy 0.15 (5 January 2027), the newest, apply. */
+/** Before terms 0.7 (12 January 2027) and privacy 0.16 (5 January 2027), the newest, apply. */
 const NOW = new Date("2026-12-20T10:00:00Z");
 const TERMS = legalPage("terms").history[0];
 const PRIVACY = legalPage("privacy").history[0];
@@ -133,7 +133,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
 
   it("counts on a dry run: agreed people, minus those emailed or already on this version", async () => {
     // A agreed to terms 0.1 and was shown privacy 0.7; B the same, twice; C already agreed to
-    // terms 0.7 and was shown privacy 0.15 (the newest of each).
+    // terms 0.7 and was shown privacy 0.16 (the newest of each).
     await agree(A, "0.1", "0.7");
     await agree(B, "0.1", "0.7");
     await agree(B, "0.1", "0.6");
@@ -156,12 +156,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
       failed: 0,
       remaining: 2,
     });
-    // A and B were shown 0.7 or older; C was shown 0.15.
+    // A and B were shown 0.7 or older; C was shown 0.16.
     expect(await service.run({ document: "privacy", dryRun: true })).toMatchObject({
-      version: "0.15",
-      // 0.10 to 0.15 all apply from 5 January 2027, so the email says all six changes.
+      version: "0.16",
+      // 0.10 to 0.16 all apply from 5 January 2027, so the email says all seven changes.
       summary: expect.stringMatching(
-        /^Adds AI answers, .* Adds counting visits to our website, .* Names the company that runs Flump, Flump Tech Ltd, and its address\. Our phone app gives RevenueCat your account reference only when you choose .* Adds the number of children you get Child Benefit for, which you can choose to save\. We never ask for names or ages\. Adds news and offers by email, which we send only if you ask\. Adds receipt reading, which sends a receipt to Anthropic only if you turn it on and ask\. Adds that you can also download your data as a spreadsheet\. Adds Group expenses: what we hold about a group, .* Receipt reading now takes photos and other images only, so a PDF is never sent to Anthropic\. Removes the line that said we did not know where Anthropic counts a PDF's length\. Adds Flump Plus for two: what we keep when one person pays for another, what each of you can see, and how long we keep it\.$/,
+        /^Adds AI answers, .* Adds counting visits to our website, .* Names the company that runs Flump, Flump Tech Ltd, and its address\. Our phone app gives RevenueCat your account reference only when you choose .* Adds the number of children you get Child Benefit for, which you can choose to save\. We never ask for names or ages\. Adds news and offers by email, which we send only if you ask\. Adds receipt reading, which sends a receipt to Anthropic only if you turn it on and ask\. Adds that you can also download your data as a spreadsheet\. Adds Group expenses: what we hold about a group, .* Receipt reading now takes photos and other images only, so a PDF is never sent to Anthropic\. Removes the line that said we did not know where Anthropic counts a PDF's length\. Adds Flump Plus for two: what we keep when one person pays for another, what each of you can see, and how long we keep it\. Adds changing the email address you sign in with, and the email we send to the old address when you do\.$/,
       ),
       pending: 2,
     });

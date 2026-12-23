@@ -37,6 +37,15 @@ describe("<ProfileSections />", () => {
     expect(screen.queryByRole("textbox", { name: /email/i })).toBeNull();
   });
 
+  it("opens the form that changes it", () => {
+    render(<ProfileSections profile={DEFAULT_PROFILE} />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Change email" }));
+    expect(screen.getByRole("dialog", { name: "Change your email" })).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("puts the headings side by side on shared rows, so their rules and cards start level", () => {
     render(<ProfileSections profile={DEFAULT_PROFILE} />);
     expect(screen.getByTestId("profile-sections").className).toContain(

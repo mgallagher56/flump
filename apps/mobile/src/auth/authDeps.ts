@@ -20,6 +20,7 @@ import type { UpdateCheck } from "../data/clientPolicy";
 import { createDeleteAccount, DELETE_TIMEOUT_MS } from "../data/deleteAccount";
 import { createDeviceCacheStore, createDeviceOutboxStore } from "../data/deviceCache";
 import { createDeviceFiles, createShareSheet, createSweepFiles } from "../data/deviceFiles";
+import { createConfirmEmailChange, createStartEmailChange } from "../data/emailChange";
 import { createExportData, sweepExports } from "../data/exportData";
 import { sweepHttpCache } from "../data/httpCacheSweep";
 import { IMPORT_WRITE_TIMEOUT_MS } from "../data/imports";
@@ -380,6 +381,8 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
       clientHeader: `mobile/${version} (${platform})`,
     }),
     deleteAccount: createDeleteAccount(deletionApi),
+    startEmailChange: createStartEmailChange(deletionApi),
+    confirmEmailChange: createConfirmEmailChange(deletionApi),
     resetFinancialData: createResetFinancialData(deletionApi, () => sweepExports(files)),
   };
   const receipts = createReceiptDevice({

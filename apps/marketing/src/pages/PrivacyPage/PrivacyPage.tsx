@@ -54,6 +54,12 @@ export const PrivacyPage: FC = () => (
         and to keep your account yours. Lawful basis: our contract with you (the{" "}
         <LegalLink to="/terms">terms of use</LegalLink>).
       </p>
+      <p>
+        You can change the email address you sign in with. WorkOS emails a code to the new address,
+        and makes the change when you enter the code. We then send one email to the old address to
+        say that it no longer signs in. That email never shows the new address. Our own database
+        holds neither address. Lawful basis: our contract with you.
+      </p>
 
       <h3>The figures and details you enter</h3>
       <p>Everything you type into Flump or import from a spreadsheet. That can include:</p>
@@ -217,12 +223,12 @@ export const PrivacyPage: FC = () => (
 
       <h3>Security records</h3>
       <p>
-        A record of sensitive actions on your account, such as creating or removing an AI connection
-        or deleting data. A record of permissions you gave and withdrew. The day you last used
-        Flump. Counters that limit how many requests an account or an internet address can make, and
-        how many confirm emails our website form sends to one email address. For that form, the
-        counters hold one-way codes, not the addresses. Lawful basis: our legitimate interest in
-        keeping Flump secure and stopping misuse.
+        A record of sensitive actions on your account, such as creating or removing an AI
+        connection, changing your sign-in email or deleting data. A record of permissions you gave
+        and withdrew. The day you last used Flump. Counters that limit how many requests an account
+        or an internet address can make, and how many confirm emails our website form sends to one
+        email address. For that form, the counters hold one-way codes, not the addresses. Lawful
+        basis: our legitimate interest in keeping Flump secure and stopping misuse.
       </p>
       <p>
         Which version of the terms you agreed to, which version of this notice we showed you, and
@@ -615,7 +621,8 @@ export const PrivacyPage: FC = () => (
         </li>
         <li>
           <strong>Emails we send you:</strong> Resend keeps a record of each one, with your email
-          address, for the limited period its plan sets.
+          address, for the limited period its plan sets. If you change your sign-in email, that
+          includes the email to your old address.
         </li>
         <li>
           <strong>News and offers by email:</strong> while you get them, Resend holds your email
@@ -814,6 +821,10 @@ export const PrivacyPage: FC = () => (
         effect.
       </p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.16, 23 December 2026: adds changing the email address you sign in with, and the
+          email we send to the old address when you do.
+        </li>
         <li>
           Version 0.15, 23 December 2026: adds Flump Plus for two: what we keep when one person pays
           for another, what each of you can see, and how long we keep it.

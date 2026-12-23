@@ -14,9 +14,11 @@ import { Transaction } from "../../entities/transaction.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { FeaturesModule } from "../../features/features.module";
 import { IdentityModule } from "../../identity/identity.module";
+import { MailModule } from "../../mail/mail.module";
 import { BankingModule } from "../banking/banking.module";
 import { PrivacyModule } from "../privacy/privacy.module";
 import { AuthGateService } from "./auth-gate.service";
+import { EmailChangeService } from "./email-change.service";
 import { PayHoursController } from "./pay-hours.controller";
 import { PayHoursService } from "./pay-hours.service";
 import { TermsAcceptanceService } from "./terms-acceptance.service";
@@ -42,11 +44,13 @@ import { UserProfileService } from "./user-profile.service";
     BankingModule,
     FeaturesModule,
     IdentityModule,
+    MailModule,
     PrivacyModule,
   ],
   controllers: [UserProfileController, PayHoursController],
   providers: [
     UserProfileService,
+    EmailChangeService,
     TermsAcceptanceService,
     PayHoursService,
     // The AuthGate: the erased-account, beta membership and terms questions of every signed-in

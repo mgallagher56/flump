@@ -9,6 +9,8 @@ import type { LegalPageKey } from "./index.js";
  */
 const SUMMARIES: Partial<Record<LegalPageKey, Readonly<Record<string, string>>>> = {
   privacy: {
+    "0.16":
+      "Adds changing the email address you sign in with, and the email we send to the old address when you do.",
     "0.15":
       "Adds Flump Plus for two: what we keep when one person pays for another, what each of you can see, and how long we keep it.",
     "0.14":

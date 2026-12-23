@@ -50,6 +50,26 @@ describe("credential policy (E20 section 6: 3 per 15 minutes, 10 per day)", () =
   });
 });
 
+describe("changing the sign-in email", () => {
+  it("sends 3 codes in 15 minutes and 10 a day", () => {
+    expect(RATE_LIMIT_POLICIES.emailChangeStart).toEqual(RATE_LIMIT_POLICIES.credential);
+  });
+
+  it("allows 5 tries at a code in 15 minutes and 20 a day, too few to guess six digits", () => {
+    expect(RATE_LIMIT_POLICIES.emailChangeConfirm).toEqual([
+      { limit: 5, windowMs: 900_000 },
+      { limit: 20, windowMs: 86_400_000 },
+    ]);
+  });
+
+  it("counts across every copy of the backend, and refuses when it cannot count", () => {
+    for (const cls of ["emailChangeStart", "emailChangeConfirm"] as const) {
+      expect(SHARED_RATE_LIMIT_CLASSES.has(cls)).toBe(true);
+      expect(FAIL_CLOSED_RATE_LIMIT_CLASSES.has(cls)).toBe(true);
+    }
+  });
+});
+
 describe("household invitation classes (E34 C3)", () => {
   it("previewing and accepting is as strict as redeeming a beta invite: 5 an hour", () => {
     expect(RATE_LIMIT_POLICIES.householdInviteAccept).toEqual([{ limit: 5, windowMs: 3_600_000 }]);

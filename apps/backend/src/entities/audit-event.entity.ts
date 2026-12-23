@@ -31,6 +31,8 @@ export const AUDIT_ACTIONS = [
   // neither names the household or the other person. Sharing choices are not recorded.
   "household.joined",
   "household.left",
+  // The sign-in email changed. No metadata: neither address is kept.
+  "user.email_changed",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

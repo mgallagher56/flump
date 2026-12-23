@@ -37,6 +37,7 @@ import OnboardingRoute from "../../app/(app)/onboarding";
 import MorePageRoute from "../../app/(app)/page/[key]";
 import ProfileRoute from "../../app/(app)/profile";
 import SelfAssessmentSourceRoute from "../../app/(app)/self-assessment/[source]";
+import SettingsChangeEmailRoute from "../../app/(app)/settings/change-email";
 import SettingsDeleteAccountRoute from "../../app/(app)/settings/delete-account";
 import SettingsRoute from "../../app/(app)/settings/index";
 import SettingsPhoneRoute from "../../app/(app)/settings/phone";
@@ -205,6 +206,7 @@ async function openApp(
       "(app)/settings/phone": SettingsPhoneRoute,
       "(app)/settings/widgets": SettingsWidgetsRoute,
       "(app)/settings/security": SettingsSecurityRoute,
+      "(app)/settings/change-email": SettingsChangeEmailRoute,
       "(app)/settings/delete-account": SettingsDeleteAccountRoute,
       "(app)/+not-found": NotFoundRoute,
       "(app)/check-in": () => <Text>Check-in stand-in</Text>,
@@ -492,6 +494,28 @@ describe("the signed-in routes", () => {
     expect(await screen.findByTestId("pay-details-sheet")).toBeOnTheScreen();
     expect(appStack(router)).toEqual(["(tabs)"]);
     expect(tab("Income").props.accessibilityState).toMatchObject({ selected: true });
+  });
+
+  it("Profile's Change email opens its page, and goes back to Profile once the email has changed", async () => {
+    const { router } = await openApp(
+      "/profile",
+      undefined,
+      undefined,
+      undefined,
+      {},
+      {
+        accountData: PANE_ACCOUNT_DATA,
+      },
+    );
+    const user = userEvent.setup();
+    await user.press(await screen.findByTestId("settings-profile-change-email"));
+    expect(router.getPathname()).toBe("/settings/change-email");
+    await user.type(await screen.findByTestId("change-email-address"), "new@example.com");
+    await user.press(screen.getByTestId("change-email-submit"));
+    await user.type(await screen.findByTestId("change-email-code"), "123456");
+    await user.press(screen.getByTestId("change-email-submit"));
+    await user.press(await screen.findByTestId("change-email-back"));
+    expect(router.getPathname()).toBe("/profile");
   });
 
   it("flump://settings/profile lands on Profile and ?focus=net-worth lands on Preferences", async () => {
@@ -1918,6 +1942,8 @@ const PANE_ACCOUNT_DATA: AppSession["accountData"] = {
     status: "reset" as const,
     profile: { onboardingCompleted: false },
   })),
+  startEmailChange: jest.fn(async () => ({ ok: true as const })),
+  confirmEmailChange: jest.fn(async () => ({ ok: true as const, email: "new@example.com" })),
 };
 
 const settingsPane = (key: string) => within(screen.getByTestId(`settings-pane-${key}`));

@@ -1,13 +1,17 @@
 import {
   AcceptTermsRequest,
+  ConfirmEmailChangeRequest,
   DeleteUserRequest,
   ResetFinancialDataRequest,
+  StartEmailChangeRequest,
 } from "@flump/api-contract";
 import type {
   AcceptTermsResponse,
   AccountExportKey,
   AccountExportSummaryResponse,
+  ConfirmEmailChangeResponse,
   DeleteUserResponse,
+  StartEmailChangeResponse,
   TermsStatusResponse,
   UpdateChecklistRequest,
   UpdateProfileRequest,
@@ -51,6 +55,7 @@ import {
   exportFileName,
   isAccountExportKey,
 } from "../privacy/account-export.service";
+import { EmailChangeService } from "./email-change.service";
 import { TermsAcceptanceService, TermsVersionMismatchError } from "./terms-acceptance.service";
 import { UserProfileService } from "./user-profile.service";
 import type { ProfileView, ResetFinancialDataResult } from "./user-profile.service";
@@ -65,6 +70,7 @@ export class UserProfileController {
     private readonly accountDeletion: AccountDeletionService,
     private readonly accountExport: AccountExportService,
     private readonly termsAcceptance: TermsAcceptanceService,
+    private readonly emailChange: EmailChangeService,
     @Inject(FeatureStatesService)
     private readonly features: Pick<FeatureStatesService, "isEnabled">,
   ) {}
@@ -81,7 +87,7 @@ export class UserProfileController {
   }
 
   /**
-   * Resolves the caller's sign-in email for Profile and Settings > Security (claim first, then WorkOS).
+   * Resolves the caller's sign-in email for Profile and Settings > Security (WorkOS, else the token's claim).
    * Always answers 200 with `{ email: string | null }`.
    */
   @Get("user-profile/email")
@@ -124,6 +130,44 @@ export class UserProfileController {
   @RateLimit("credential")
   async sendPasswordReset(@Req() req: AuthenticatedRequest): Promise<{ success: true }> {
     return this.userProfileService.sendPasswordReset(req.user.id);
+  }
+
+  /**
+   * Has a code emailed to the address the person wants to sign in with. Needs a recent sign-in, so
+   * someone at an open browser cannot take the account over.
+   */
+  @Post("user-profile/email-change")
+  @HttpCode(200)
+  @RateLimit("emailChangeStart")
+  async startEmailChange(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: StartEmailChangeRequest,
+  ): Promise<StartEmailChangeResponse> {
+    // Parsed here as well as by the contract interceptor, for when enforcement is off.
+    const parsed = StartEmailChangeRequest.safeParse(body);
+    if (!parsed.success) {
+      throw new BadRequestException("Enter a full email address.");
+    }
+    assertRecentLogin(req.user);
+    return this.emailChange.start(req.user.id, parsed.data.newEmail);
+  }
+
+  /**
+   * Makes the change with the code, and tells the old address. No recent sign-in check: the code
+   * exists only because `startEmailChange` passed one, and finding it must not take a second.
+   */
+  @Post("user-profile/email-change/confirm")
+  @HttpCode(200)
+  @RateLimit("emailChangeConfirm")
+  async confirmEmailChange(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: ConfirmEmailChangeRequest,
+  ): Promise<ConfirmEmailChangeResponse> {
+    const parsed = ConfirmEmailChangeRequest.safeParse(body);
+    if (!parsed.success) {
+      throw new BadRequestException("Enter the code from the email.");
+    }
+    return this.emailChange.confirm(req.user.id, parsed.data.code);
   }
 
   /**

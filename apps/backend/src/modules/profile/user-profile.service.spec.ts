@@ -1274,13 +1274,19 @@ describe("UserProfileService (Deep Module)", () => {
       vi.restoreAllMocks();
     });
 
-    it("returns the trimmed token email claim when present without calling WorkOS", async () => {
+    it("prefers WorkOS's address to the token's, which is the old one after a change", async () => {
       const claimEmail = ["claim", "example.com"].join("@");
-      const getUserEmail = vi.spyOn(identityAdapter, "getUserEmail");
+      const storedEmail = ["changed", "example.com"].join("@");
+      identityAdapter.emails.set("user-123", storedEmail);
+      await expect(service.getEmail("user-123", claimEmail)).resolves.toBe(storedEmail);
+    });
 
+    it("falls back to the trimmed token claim when WorkOS has none or cannot answer", async () => {
+      const claimEmail = ["claim", "example.com"].join("@");
+      await expect(service.getEmail("user-missing", `  ${claimEmail}  `)).resolves.toBe(claimEmail);
+      vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+      vi.spyOn(identityAdapter, "getUserEmail").mockRejectedValueOnce(new Error("down"));
       await expect(service.getEmail("user-123", claimEmail)).resolves.toBe(claimEmail);
-      await expect(service.getEmail("user-123", `  ${claimEmail}  `)).resolves.toBe(claimEmail);
-      expect(getUserEmail).not.toHaveBeenCalled();
     });
 
     it("resolves and trims via the identity adapter when the token claim is absent or blank, clearing the timer", async () => {

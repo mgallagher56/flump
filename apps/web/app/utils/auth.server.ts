@@ -1,7 +1,11 @@
-import { authkitLoader } from "@workos-inc/authkit-react-router";
+import { authkitLoader, refreshSession } from "@workos-inc/authkit-react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { redirect } from "react-router";
-import { recordRefreshedCookies } from "~/security/session-cookies.server";
+import {
+  cookieName,
+  readSetCookies,
+  recordRefreshedCookies,
+} from "~/security/session-cookies.server";
 import { hasDevSessionCookie, isDevSessionEnabled } from "~/utils/devSession.server";
 import { safeErrorSummary } from "~/utils/safeErrorSummary";
 import { applySessionPolicy } from "~/utils/sessionPolicy.server";
@@ -152,6 +156,44 @@ export async function getAuthSession(
       return { user: DEV_SESSION_USER, accessToken: DEV_ACCESS_TOKEN, headers: undefined };
     }
     throw error;
+  }
+}
+
+/** The request's Cookie header with the cookies set since it arrived in place of its own. */
+function withFreshCookies(request: Request, setCookies: Array<string>): Headers {
+  const headers = new Headers(request.headers);
+  const jar = new Map(
+    (headers.get("cookie") ?? "")
+      .split(/;\s*/)
+      .filter(Boolean)
+      .map((cookie) => [cookieName(cookie), cookie]),
+  );
+  for (const setCookie of setCookies) {
+    jar.set(cookieName(setCookie), setCookie.split(";")[0] ?? "");
+  }
+  headers.set("cookie", [...jar.values()].join("; "));
+  return headers;
+}
+
+/**
+ * Renews the session so its copy of the person's details (their email) is the sign-in provider's
+ * own. `session` is what `getAuthSession` gave this request: if that renewed the session already,
+ * the request's cookie holds a spent refresh token, so the new cookie is used instead. Never
+ * throws: the details then stay out of date only until the access token next runs out.
+ */
+export async function refreshAuthSession(
+  args: ActionFunctionArgs,
+  session: Pick<AuthSession, "headers">,
+): Promise<void> {
+  if (isDevSessionEnabled(process.env) || isDevBypass(process.env)) {
+    return;
+  }
+  try {
+    const headers = withFreshCookies(args.request, readSetCookies(session.headers));
+    const fresh = await refreshSession(new Request(args.request.url, { headers }));
+    recordRefreshedCookies(args.context, fresh.headers);
+  } catch (error) {
+    console.warn("Session not refreshed after a change:", safeErrorSummary(error));
   }
 }
 

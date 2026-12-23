@@ -13,6 +13,7 @@ import { checkInReminderEmail } from "../apps/backend/src/modules/check-in-remin
 import { legalNoticeEmail } from "../apps/backend/src/modules/legal-notices/legal-notice-email";
 import { confirmNewsEmail } from "../apps/backend/src/modules/news-emails/confirm-email";
 import { newsEmail } from "../apps/backend/src/modules/news-emails/news-frame";
+import { emailChangedEmail } from "../apps/backend/src/modules/profile/email-changed-email";
 
 const root = resolve(import.meta.dir, "..");
 const out = resolve(process.argv[2] ?? join(tmpdir(), "flump-email-previews"));
@@ -34,6 +35,7 @@ const emails = {
     webOrigin: "https://app.example.invalid",
     unsubscribeToken: "example",
   }),
+  "email-changed": emailChangedEmail(new Date("2027-01-01T12:00:00Z")),
   welcome: welcomeEmail(2027),
   "news-confirm": confirmNewsEmail("https://app.example.invalid/email/confirm?token=example", 2027),
   news: newsEmail({

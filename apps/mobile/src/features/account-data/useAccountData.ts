@@ -20,6 +20,7 @@ import type { ReauthResult } from "../../auth/session";
 import { useSession } from "../../auth/SessionProvider";
 import type { ExportState } from "../../components/ExportDataSection/ExportDataSection";
 import type { DeleteOutcome } from "../../data/deleteAccount";
+import type { ConfirmEmailChangeOutcome, StartEmailChangeOutcome } from "../../data/emailChange";
 import type { ExportFormat, ExportOutcome } from "../../data/exportData";
 import { queryKeys } from "../../data/queryKeys";
 import type { ResetFinancialDataOutcome } from "../../data/resetFinancialData";
@@ -29,6 +30,8 @@ export interface AccountDataActions {
   exportData(format?: ExportFormat): Promise<ExportOutcome>;
   deleteAccount(): Promise<DeleteOutcome>;
   resetFinancialData(): Promise<ResetFinancialDataOutcome>;
+  startEmailChange(newEmail: string): Promise<StartEmailChangeOutcome>;
+  confirmEmailChange(code: string): Promise<ConfirmEmailChangeOutcome>;
 }
 
 /** "Download your data": the section's state, the file last asked for, and the download. */

@@ -49,6 +49,7 @@ export function ProfileSettingsPage({ inPane = false }: { inPane?: boolean }) {
       marketingOrigin={shell.marketingOrigin}
       website={webLink(shell, PROFILE_SETTINGS_WEB_ROUTE)}
       onEditPayDetails={() => openTab({ pathname: "/pay", params: { edit: "1" } })}
+      onChangeEmail={() => router.push("/settings/change-email")}
       onOpenSettings={inPane ? undefined : () => router.push("/settings")}
     />
   );

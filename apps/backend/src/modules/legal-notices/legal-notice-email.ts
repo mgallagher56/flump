@@ -2,21 +2,12 @@ import type { LegalNoticeDocument } from "@flump/api-contract";
 import { BUSINESS_DETAILS, legalPage, SITE_ORIGINS, ukDate } from "@flump/business-details";
 import type { LegalPageVersion } from "@flump/business-details";
 import { serviceEmail } from "../../mail/email-layout";
+import { longUkDate } from "../../mail/uk-date-words";
 
 export interface LegalNoticeEmail {
   subject: string;
   text: string;
   html: string;
-}
-
-/** `2026-12-25` as `25 December 2026`. */
-export function longUkDate(isoDay: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone: "UTC",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(`${isoDay}T12:00:00Z`));
 }
 
 /** Where a person deletes their account: Settings, Data tab. */
