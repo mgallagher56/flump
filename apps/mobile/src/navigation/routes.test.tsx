@@ -387,8 +387,8 @@ describe("the signed-in routes", () => {
     expect(screen.queryByRole("button", { name: "Open More" })).toBeNull();
   });
 
-  it("More's Connect AI row opens the app's Connect AI screen, not the browser (S16)", async () => {
-    const { router } = await openApp("/more");
+  it("Settings' Connect AI row opens the app's Connect AI screen, not the browser (S16)", async () => {
+    const { router } = await openApp("/settings");
     const user = userEvent.setup();
     await user.press(screen.getByRole("link", { name: "Connect AI" }));
     expect(router.getPathname()).toBe("/page/connectAi");
@@ -514,13 +514,6 @@ describe("the signed-in routes", () => {
     const { router } = await openApp("/settings/widgets");
     await waitFor(() => expect(router.getPathname()).toBe("/settings/phone"));
     expect(screen.queryByRole("link", { name: "Home screen" })).toBeNull();
-  });
-
-  it("Settings' Connect AI row opens Connect AI", async () => {
-    const { router } = await openApp("/settings");
-    await userEvent.setup().press(screen.getByRole("link", { name: "Connect AI" }));
-    expect(router.getPathname()).toBe("/page/connectAi");
-    expect(await screen.findByTestId("connect-ai")).toBeOnTheScreen();
   });
 
   it("Settings' top Profile row opens Profile", async () => {
@@ -2268,7 +2261,7 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     await openApp("/", { status: "signedIn" }, h);
     await screen.findByTestId("home");
     // Connect AI is stacked with its own host and no action of its own.
-    await userEvent.setup().press(screen.getByTestId("sidebar-row-connectAi"));
+    await act(() => appRouter.push("/page/connectAi"));
     await userEvent.setup().press(await screen.findByTestId("sidebar-add"));
     expect(screen.queryByTestId("quick-actions-on-page")).toBeNull();
     await userEvent.setup().press(screen.getByTestId("quick-actions-close"));

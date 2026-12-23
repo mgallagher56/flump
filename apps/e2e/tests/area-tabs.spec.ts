@@ -33,7 +33,7 @@ test.describe("the row of an area's pages", () => {
     await expect(row.locator('[aria-current="page"]')).toHaveText("Cards and loans");
   });
 
-  for (const width of [320, 390, 768, 1024, 1440, 1920]) {
+  for (const width of [320, 390, 1024, 1440, 1920]) {
     test(`starts in line with the page title at ${width}px, and never widens the page`, async ({
       page,
     }) => {
@@ -52,4 +52,16 @@ test.describe("the row of an area's pages", () => {
       ).toBeLessThanOrEqual(0);
     });
   }
+
+  test("steps aside where the side menu lists the area's pages", async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 800 });
+    await page.goto("/app/debt");
+    await waitForHydration(page);
+    await expect(
+      page
+        .getByRole("navigation", { name: "Main menu" })
+        .getByRole("link", { name: "Mortgage", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Debt and borrowing pages" })).toBeHidden();
+  });
 });

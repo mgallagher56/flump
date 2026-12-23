@@ -6,3 +6,6 @@ import { cva } from "@repo/ui/styled-system/css";
  */
 export const compactOnly = cva({ base: { _navRoomy: { display: "none" } } });
 export const wideOnly = cva({ base: { display: "none", _navRoomy: { display: "flex" } } });
+
+/** The row of an area's pages goes where the side menu shows, which lists them already. */
+export const notBesideSideMenu = cva({ base: { _navSide: { display: "none" } } });

@@ -19,12 +19,12 @@ import { cva } from "@repo/ui/styled-system/css";
  */
 export const navDrawerFillHover = {
   "@media (hover: hover)": {
-    "&:not([aria-current='page']):hover": {
+    "&:not([aria-current]):hover": {
       bg: "surface.subtle",
       color: "text.primary",
     },
     // A focused row keeps its focus ring in forced colours: the hover outline skips it.
-    "&:not([aria-current='page']):not(:focus-visible):hover": {
+    "&:not([aria-current]):not(:focus-visible):hover": {
       _highContrast: { outline: "1px solid Highlight", outlineOffset: "-1px" },
     },
   },

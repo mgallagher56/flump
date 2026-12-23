@@ -5,7 +5,7 @@ export const budgetEditor = sva({
   slots: ["root", "header", "title", "hint", "sections", "childCosts", "foot"],
   base: {
     // 16px on a phone so each entry fits two lines at 375; the card's usual 28px from md.
-    root: { p: { base: "4", md: "7" } },
+    root: { p: { base: "4", md: "7", _besideMenu: "4" } },
     header: { display: "flex", flexDirection: "column", gap: "1", mb: "4" },
     title: { margin: "0", textStyle: "heading.sm", color: "text.primary" },
     hint: { margin: "0", textStyle: "body.sm", color: "text.muted" },
@@ -55,13 +55,13 @@ export const editorSection = sva({
 });
 
 /**
- * An entry row in two lines on a phone (flex wrap): name and amount, then how often, the essential
+ * An entry row in two lines on a phone and beside a tablet's open side menu (flex wrap): name and amount, then how often, the essential
  * switch and delete, each line sized on its own. One grid line from md: name, amount, how often,
  * essential, delete.
  */
 export const entryRow = cva({
   base: {
-    display: { base: "flex", md: "grid" },
+    display: { base: "flex", md: "grid", _besideMenu: "flex" },
     flexWrap: "wrap",
     // Fixed columns from md (each row is its own grid), so rows with no essential switch, such
     // as money in and savings, line up with the rest.
@@ -78,8 +78,8 @@ export const entryRow = cva({
     fontVariantNumeric: "tabular-nums",
     // The name: fills the first line beside the amount (104px plus the 12px gap) on a phone.
     "& > :first-child": {
-      order: { base: 1, md: 0 },
-      flex: { base: "1 1 calc(100% - 116px)", md: "none" },
+      order: { base: 1, md: 0, _besideMenu: 1 },
+      flex: { base: "1 1 calc(100% - 116px)", md: "none", _besideMenu: "1 1 calc(100% - 116px)" },
       minWidth: 0,
     },
     "&:not(:last-child)": {
@@ -97,15 +97,15 @@ export const rowControls = cva({
 
 export const amountField = cva({
   base: {
-    order: { base: 2, md: 0 },
-    width: { base: "104px", md: "100%" },
+    order: { base: 2, md: 0, _besideMenu: 2 },
+    width: { base: "104px", md: "100%", _besideMenu: "104px" },
     fontVariantNumeric: "tabular-nums",
   },
 });
 
 export const frequencyField = cva({
   base: {
-    order: { base: 3, md: 0 },
+    order: { base: 3, md: 0, _besideMenu: 3 },
     // Its natural width on a phone, so "a month" and its arrow are never cut short.
     flexShrink: 0,
   },
@@ -114,15 +114,15 @@ export const frequencyField = cva({
 export const essentialField = cva({
   // Its own width on a phone, so delete still fits at the end of the second line.
   base: {
-    order: { base: 4, md: 0 },
-    flex: { base: "0 0 auto", md: "none" },
+    order: { base: 4, md: 0, _besideMenu: 4 },
+    flex: { base: "0 0 auto", md: "none", _besideMenu: "0 0 auto" },
   },
 });
 
 export const removeCell = cva({
   base: {
-    order: { base: 5, md: 0 },
-    marginInlineStart: { base: "auto", md: "0" },
+    order: { base: 5, md: 0, _besideMenu: 5 },
+    marginInlineStart: { base: "auto", md: "0", _besideMenu: "auto" },
     justifySelf: "end",
   },
 });
@@ -130,8 +130,8 @@ export const removeCell = cva({
 /** Ownership and share (E34 C1): a line of its own under the row, on a phone and from md. */
 export const ownershipCell = cva({
   base: {
-    order: { base: 6, md: 0 },
-    flex: { base: "1 1 100%", md: "none" },
+    order: { base: 6, md: 0, _besideMenu: 6 },
+    flex: { base: "1 1 100%", md: "none", _besideMenu: "1 1 100%" },
     gridColumn: { md: "1 / -1" },
   },
 });
@@ -144,7 +144,7 @@ export const ownershipCell = cva({
 export const addRow = cva({
   base: {
     width: "100%",
-    display: { base: "flex", md: "grid" },
+    display: { base: "flex", md: "grid", _besideMenu: "flex" },
     flexWrap: "wrap",
     gridTemplateColumns: { md: "minmax(0, 1fr) 140px 120px 136px 44px" },
     columnGap: "3",
@@ -153,8 +153,8 @@ export const addRow = cva({
     py: "3",
     fontVariantNumeric: "tabular-nums",
     "& > :first-child": {
-      order: { base: 1, md: 0 },
-      flex: { base: "1 1 calc(100% - 116px)", md: "none" },
+      order: { base: 1, md: 0, _besideMenu: 1 },
+      flex: { base: "1 1 calc(100% - 116px)", md: "none", _besideMenu: "1 1 calc(100% - 116px)" },
       minWidth: 0,
     },
   },
@@ -162,8 +162,8 @@ export const addRow = cva({
 
 export const addActions = cva({
   base: {
-    order: { base: 7, md: 0 },
-    flex: { base: "1 1 100%", md: "none" },
+    order: { base: 7, md: 0, _besideMenu: 7 },
+    flex: { base: "1 1 100%", md: "none", _besideMenu: "1 1 100%" },
     gridColumn: { md: "1 / -1" },
     display: "flex",
     alignItems: "center",
@@ -190,8 +190,8 @@ export const linkedAmount = cva({
 /** Where a row's figure comes from, on a line of its own under the row. */
 export const sourceLine = cva({
   base: {
-    order: { base: 6, md: 0 },
-    flex: { base: "1 1 100%", md: "none" },
+    order: { base: 6, md: 0, _besideMenu: 6 },
+    flex: { base: "1 1 100%", md: "none", _besideMenu: "1 1 100%" },
     gridColumn: { md: "1 / -1" },
     margin: "0",
     textStyle: "body.sm",

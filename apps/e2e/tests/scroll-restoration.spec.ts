@@ -108,15 +108,12 @@ test.describe("web app", () => {
     await expect(page.locator("main#main-content")).toBeFocused();
   });
 
-  test("a drawer link opens the next page at the top, not on the menu button", async ({ page }) => {
+  test("a page opened from More starts at the top, not on the menu button", async ({ page }) => {
     await page.goto("/app/accounts");
     await waitForHydration(page);
     await scrollToBottom(page);
     await page.locator(BAR).getByRole("button", { name: "More pages" }).tap();
-    await page
-      .locator('[data-testid="mobile-nav-drawer"]')
-      .getByRole("link", { name: "Pension" })
-      .tap();
+    await page.getByTestId("all-features").getByRole("link", { name: "Pension" }).tap();
     await expect(page).toHaveURL(/\/app\/pension$/);
     await expect.poll(() => scrollY(page)).toBe(0);
     await expect(page.locator("main#main-content")).toBeFocused();

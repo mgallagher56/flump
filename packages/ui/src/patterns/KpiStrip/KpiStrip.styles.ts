@@ -4,6 +4,8 @@ import { cva } from "../../../styled-system/css";
  * Direction A: a single row from `sm` upwards. At phone width 2 cards sit side by side, 3 sit as
  * two columns with the third full width under them, and 4 sit 2x2, so three cards never stack
  * into a screen-tall column (phone audit P20).
+ * The same from 768px to 895px beside the web app's open side menu, where the page is narrower than
+ * a 640px window's.
  * `columns` defaults to 3 (E16 P1.5) and is capped at 4 by type. Passing more children than `columns` wraps onto a second
  * row rather than throwing, but top-level KPI strips should stay at four or fewer.
  *
@@ -57,8 +59,14 @@ export const kpiStripGrid = cva({
         gridTemplateColumns: TWO_UP,
       },
       3: {
-        gridTemplateColumns: { base: TWO_UP, sm: "repeat(3, minmax(0, 1fr))" },
-        "& > :nth-child(3):last-child": { gridColumn: { base: "1 / -1", sm: "auto" } },
+        gridTemplateColumns: {
+          base: TWO_UP,
+          sm: "repeat(3, minmax(0, 1fr))",
+          _besideMenuNarrow: TWO_UP,
+        },
+        "& > :nth-child(3):last-child": {
+          gridColumn: { base: "1 / -1", sm: "auto", _besideMenuNarrow: "1 / -1" },
+        },
         // The full-width third card shows the same figure size as the two above it (P22). Those
         // step to md when their content box is 7rem or less; the third card is then two cards
         // plus the gap wide. On a phone each card has 14px padding and a 1px
@@ -70,7 +78,11 @@ export const kpiStripGrid = cva({
         },
       },
       4: {
-        gridTemplateColumns: { base: TWO_UP, sm: "repeat(4, minmax(0, 1fr))" },
+        gridTemplateColumns: {
+          base: TWO_UP,
+          sm: "repeat(4, minmax(0, 1fr))",
+          _besideMenuNarrow: TWO_UP,
+        },
         // Four across a tablet leave no room for the full padding beside "£12,345.67".
         "& > [data-kpi-card]": { p: { base: "3.5", sm: "3.5", lg: "density.cardPad" } },
       },

@@ -1,6 +1,6 @@
 import { router, useSegments } from "expo-router";
 import { useCallback } from "react";
-import { MORTGAGE_ESTIMATES_KEY } from "./navItems";
+import { MORTGAGE_ESTIMATES_KEY, SETTINGS_PAGES } from "./navItems";
 import { openTabPathFor, useOpenPage } from "./openPage";
 import { useOpenTab } from "./openTab";
 import { tabKeyForPath, usePhoneTabs } from "./phoneTabs";
@@ -9,8 +9,11 @@ import { tabKeyForPath, usePhoneTabs } from "./phoneTabs";
 const SIDEBAR_HOME_KEY = "home";
 const SIDEBAR_PROFILE_KEY = "profile";
 
-/** Pages that open stacked over another page, marked in the sidebar as the page they belong to. */
-const BELONGS_TO = new Map([[MORTGAGE_ESTIMATES_KEY, "mortgage"]]);
+/** Pages with no row of their own, marked in the sidebar as the page they belong to. */
+const BELONGS_TO = new Map([
+  [MORTGAGE_ESTIMATES_KEY, "mortgage"],
+  ...SETTINGS_PAGES.map((page) => [page.key, "settings"] as const),
+]);
 
 /**
  * The pages that open the account pages shared by several pages (`/accounts/<id>`, its edit form,
@@ -125,7 +128,7 @@ export function isSidebarHiddenOn(pathname: string): boolean {
 /**
  * Opens a sidebar row. The sidebar's rows are places, not links within a page, so nothing piles up
  * under them: a page that opens as its tab goes back to the one set of tabs and selects it
- * (`useOpenPage`, then `useOpenTab`); Home does the same; any other place (Settings, Connect AI,
+ * (`useOpenPage`, then `useOpenTab`); Home does the same; any other place (Settings,
  * Calculators, Profile) first closes whatever is stacked over the tabs, then opens on top of them,
  * so Back from it returns to the tabs.
  */

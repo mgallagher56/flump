@@ -6,7 +6,6 @@
   "apps/web/.storybook/react-router-mock.tsx": 9,
   "apps/web/app/components/charts/AccountDetailChart/AccountDetailChart.test.tsx": 1,
   "apps/web/app/components/navigation/AvatarMenu/AvatarMenu.test.tsx": 2,
-  "apps/web/app/components/navigation/NavMenu/NavMenu.test.tsx": 1,
   "apps/web/app/components/navigation/UserLogin/UserLogin.test.tsx": 1,
   "apps/web/app/components/structure/header/Header.test.tsx": 2,
   "apps/web/app/components/structure/header/MobileNavDrawer/MobileNavDrawer.test.tsx": 3,

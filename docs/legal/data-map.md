@@ -154,7 +154,7 @@ Also needs a recent sign-in. Deletes every registry table marked `financial-clea
 | `flump-marketing-scroll` | sessionStorage, marketing | Scroll position of each page in history | Tab lifetime. **Optional**: not written once switched off |
 | `flump.scene-settled.*` | sessionStorage, each origin | Which illustrations have played | Tab lifetime. **Optional** |
 | `flump.setup-step-count` | sessionStorage, web app | Setup steps done when the ring last filled | Tab lifetime. **Optional** |
-| `flump.section-open` | localStorage, web app | Names of sections opened or closed | Kept until every section is back at its default or site data is cleared; stays after sign-out. **Optional**: not written once switched off, and removed when switched off |
+| `flump.section-open` | localStorage, web app | Names of sections opened or closed, the tablet side menu among them | Kept until every section is back at its default or site data is cleared; stays after sign-out. **Optional**: not written once switched off, and removed when switched off |
 | `umami.disabled` | localStorage, each origin | `1` | Written only when the person presses "Don't count my visits" on `/cookies` or switches off "Count my visits" in Settings; removed by switching counting back on. Stops the Umami script sending anything |
 | `flump_financial_baseline_v2` (and `_v1`), `flump_runway_calculator_settings`, `flump_setup_checklist_dismissed` | localStorage | Keys older versions wrote | No longer written; only removed on `/logout` form submit and on a financial reset |
 

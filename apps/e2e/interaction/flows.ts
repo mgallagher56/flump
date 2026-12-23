@@ -68,19 +68,16 @@ async function pressPageAction(actor: Actor, wide: Locator, name: string): Promi
   await actor.press(wide);
 }
 
-/** Opens a page in another area: the phone's More pages drawer, or on desktop the All features grid. */
+/** Opens a page in another area from the grid of every page: the phone's More, or the top bar. */
 async function openFromNav(actor: Actor, link: string): Promise<void> {
   const { page } = actor;
-  if (actor.mode === "phone-touch") {
-    await actor.press(
-      page.locator('nav[aria-label="Main navigation"]').getByRole("button", { name: "More pages" }),
-    );
-    await actor.press(
-      page.getByTestId("mobile-nav-drawer").getByRole("link", { name: link, exact: true }),
-    );
-    return;
-  }
-  await actor.press(page.getByRole("button", { name: "All features" }));
+  await actor.press(
+    actor.mode === "phone-touch"
+      ? page
+          .locator('nav[aria-label="Main navigation"]')
+          .getByRole("button", { name: "More pages" })
+      : page.getByRole("button", { name: "All features" }),
+  );
   await actor.press(
     page
       .getByRole("dialog", { name: "All features" })

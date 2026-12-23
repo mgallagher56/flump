@@ -4,7 +4,11 @@ import { cva } from "@repo/ui/styled-system/css";
 export const slotGrid = cva({
   base: {
     display: "grid",
-    gridTemplateColumns: { base: "minmax(0, 1fr)", sm: "repeat(3, minmax(0, 1fr))" },
+    gridTemplateColumns: {
+      base: "minmax(0, 1fr)",
+      sm: "repeat(3, minmax(0, 1fr))",
+      _besideMenu: "minmax(0, 1fr)",
+    },
     gap: "4",
     minWidth: 0,
   },

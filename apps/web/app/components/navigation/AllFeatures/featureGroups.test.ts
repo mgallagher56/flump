@@ -14,12 +14,7 @@ describe("featureGroups", () => {
   it("starts with Home and Accounts and ends with the person's own pages", () => {
     const groups = featureGroups(ALL);
     expect(groups[0]?.pages.slice(0, 2).map(({ key }) => key)).toEqual(["home", "accounts"]);
-    expect(groupOf(groups, "yourAccount")).toEqual([
-      "profile",
-      "settings",
-      "whatYouUse",
-      "connectAi",
-    ]);
+    expect(groupOf(groups, "yourAccount")).toEqual(["profile", "settings"]);
     expect(groups.at(-1)?.key).toBe("yourAccount");
   });
 
@@ -47,7 +42,7 @@ describe("featureGroups", () => {
       .flatMap((group) => group.pages)
       .filter(({ comingSoon }) => comingSoon)
       .map(({ key }) => key);
-    expect(soon).toEqual(expect.arrayContaining(["accounts", "savings", "tools", "connectAi"]));
+    expect(soon).toEqual(expect.arrayContaining(["accounts", "savings", "tools"]));
     expect(soon).not.toContain("home");
     expect(soon).not.toContain("settings");
   });

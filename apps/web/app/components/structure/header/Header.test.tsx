@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import mockUser from "__mocks__/user";
 import type { ReactNode } from "react";
 
@@ -10,6 +10,9 @@ import { resetRememberedRootUser } from "~/hooks/useRootUser";
 import customRender from "~/testUtils/customRender";
 
 import Header from "./Header";
+// The header loads its menus after first paint; here they are ready before the first test.
+import "./MobileNavDrawer/MobileNavDrawer";
+import "~/components/navigation/AllFeatures/AllFeatures";
 
 const mocks = vi.hoisted(() => ({
   mockUseLoaderData: vi.fn(),
@@ -23,6 +26,7 @@ vi.mock("react-router", async () => {
     useRouteLoaderData: mocks.mockUseLoaderData,
     // No data router here: saved writes reload through an inert stub (audit slice 8).
     useRevalidator: () => ({ revalidate: vi.fn(), state: "idle" }),
+    useNavigate: () => vi.fn(),
     useLocation: () => ({ pathname: mocks.pathname }),
     Link: ({ children, to }: any) => <a href={to}>{children}</a>,
     NavLink: ({ children, to }: { children?: ReactNode; to: string }) => (
@@ -207,14 +211,14 @@ describe("<Header />", () => {
     expect(screen.getByText("UserLogin")).not.toBeNull();
   });
 
-  test("signed-out visitors open the drawer from the menu button", () => {
+  test("signed-out visitors open the drawer from the menu button", async () => {
     mocks.mockUseLoaderData.mockReturnValue({ user: undefined });
     customRender(<Header isMobile variant="mobile" />);
     const toggleBtn = screen.getByLabelText("Open navigation menu");
     expect(toggleBtn).not.toBeNull();
 
     fireEvent.click(toggleBtn);
-    expect(screen.getByTestId("mobile-nav-drawer")).not.toBeNull();
+    expect(await screen.findByTestId("mobile-nav-drawer")).not.toBeNull();
 
     const closeBtn = screen.getByLabelText("Close navigation menu");
     fireEvent.click(closeBtn);
@@ -232,17 +236,17 @@ describe("<Header />", () => {
       expect(buttons[0].getAttribute("aria-label")).toBe("More pages");
     });
 
-    test("the menu button opens the drawer and focus returns to it on close", () => {
+    test("the menu button opens every page and focus returns to it on close", async () => {
       mocks.mockUseLoaderData.mockReturnValue({ user: mockUser });
       renderPhoneChrome();
       const menu = screen.getByRole("button", { name: "Open navigation menu" });
       menu.focus();
       fireEvent.click(menu);
-      expect(screen.getByTestId("mobile-nav-drawer")).not.toBeNull();
+      expect(await screen.findByTestId("all-features")).not.toBeNull();
       expect(menu.getAttribute("aria-expanded")).toBe("true");
-      fireEvent.click(screen.getByLabelText("Close navigation menu"));
-      expect(screen.queryByTestId("mobile-nav-drawer")).toBeNull();
-      expect(document.activeElement).toBe(menu);
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      expect(screen.queryByTestId("all-features")).toBeNull();
+      await waitFor(() => expect(document.activeElement).toBe(menu));
     });
 
     test("the top bar carries the one-button theme switch", () => {
@@ -252,7 +256,7 @@ describe("<Header />", () => {
       expect(screen.getByRole("button", { name: /^Colour theme: / })).not.toBeNull();
     });
 
-    test("the bottom bar's last item, More, opens and closes the drawer", () => {
+    test("the bottom bar's last item, More, opens and closes the same grid", async () => {
       mocks.mockUseLoaderData.mockReturnValue({ user: mockUser });
       renderPhoneChrome();
       const bar = screen.getByRole("navigation", { name: "Main navigation" });
@@ -261,12 +265,12 @@ describe("<Header />", () => {
       expect(more.getAttribute("aria-expanded")).toBe("false");
 
       fireEvent.click(more);
-      expect(screen.getByTestId("mobile-nav-drawer")).not.toBeNull();
+      expect(await screen.findByTestId("all-features")).not.toBeNull();
       expect(more.getAttribute("aria-expanded")).toBe("true");
-      expect(more.getAttribute("aria-controls")).toBe("mobile-nav-drawer");
+      expect(more.getAttribute("aria-controls")).toBe("all-features");
 
-      fireEvent.click(screen.getByLabelText("Close navigation menu"));
-      expect(screen.queryByTestId("mobile-nav-drawer")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      expect(screen.queryByTestId("all-features")).toBeNull();
     });
   });
 

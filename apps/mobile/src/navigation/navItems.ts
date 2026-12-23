@@ -2,7 +2,7 @@
  * The app's navigation, mirrored from web's `navConfig.ts` (E12 S4, plan 9.7): the tab bar is web's
  * `BOTTOM_BAR_TABS` plus More, and the More list is what web's phone drawer lists below the bottom
  * bar: `AUTH_NAV_ROUTES`' groups, filtered by the pages the person has switched on
- * (`pageSwitches.ts`, E12 S9), less the pages the tab bar reaches, then `DRAWER_FOOTER_ROUTES`.
+ * (`pageSwitches.ts`, E12 S9), less the pages the tab bar reaches, then `MENU_FOOTER_ROUTES`.
  * Plain data with no imports, so web's Vitest suite reads it:
  * `apps/web/app/components/navigation/mobileNavParity.test.tsx` fails when the two drift. Labels
  * are web's English locale strings.
@@ -105,7 +105,7 @@ export interface TabItem {
 
 /**
  * The tabs a person can put between Home and More (owner decision, 9 Dec 2026), by phone tab key,
- * with web's short labels ("Income", "Tax", "Debt") and icons (Income keeps `banknote`, as in `TABS`).
+ * with web's short labels ("Income", "Tax", "Debt") and icons.
  */
 export const PHONE_TAB_ITEMS = {
   accounts: {
@@ -256,13 +256,13 @@ export const MORE_GROUPS = [
   {
     key: "taxAndPay",
     label: "Income",
-    icon: "calculator",
+    icon: "banknote",
     collapseTo: "group",
     pages: [
       {
         key: "takeHome",
         label: "Income",
-        icon: "calculator",
+        icon: "banknote",
         webRoute: "/app/take-home",
         alwaysOn: true,
       },
@@ -310,12 +310,40 @@ export const MORE_GROUPS = [
 ] as const satisfies ReadonlyArray<MoreGroup>;
 
 /**
- * The rows under the groups: web's `DRAWER_FOOTER_ROUTES`. Sign out follows them. Accounts is the
+ * The rows under the groups: web's `MENU_FOOTER_ROUTES`. Sign out follows them. Accounts is the
  * first: the data every area reads, not an area of its own (owner decision, 12 Dec 2026).
  */
 export const MORE_FOOTER = [
   { key: "accounts", label: "Accounts", icon: "scale", webRoute: "/app/accounts" },
+  { key: "tools", label: "Calculators", icon: "calculator", webRoute: "/tools" },
+  { key: "learn", label: "Money guides", icon: "lightbulb", webRoute: "/learn" },
+  {
+    key: "moneyHelp",
+    label: "Where to get help with money",
+    icon: "landmark",
+    webRoute: "/learn/help",
+  },
   { key: "settings", label: "Settings", icon: "settings", webRoute: "/app/profile" },
+] as const satisfies ReadonlyArray<MorePage>;
+
+/** The footer rows the sidebar folds together as "Tools and guides", as web's menu does. */
+export const TOOLS_AND_GUIDES: {
+  readonly key: string;
+  readonly label: string;
+  readonly icon: IconName;
+  readonly pageKeys: ReadonlySet<string>;
+} = {
+  key: "toolsAndGuides",
+  label: "Tools and guides",
+  icon: "calculator",
+  pageKeys: new Set(["tools", "learn", "moneyHelp"]),
+};
+
+/**
+ * Pages opened from Settings, with no row in a menu (owner, 23 Dec 2026: the menu was too busy).
+ * Their `flump://page/<key>` links still open them.
+ */
+export const SETTINGS_PAGES = [
   {
     key: "whatYouUse",
     label: "Add or remove features",
@@ -328,20 +356,12 @@ export const MORE_FOOTER = [
     icon: "bot",
     webRoute: "/app/profile?tab=ai_connections",
   },
-  { key: "tools", label: "Calculators", icon: "calculator", webRoute: "/tools" },
-  { key: "learn", label: "Money guides", icon: "lightbulb", webRoute: "/learn" },
-  {
-    key: "moneyHelp",
-    label: "Where to get help with money",
-    icon: "landmark",
-    webRoute: "/learn/help",
-  },
 ] as const satisfies ReadonlyArray<MorePage>;
 
 /**
  * The footer rows web's drawer does not have (E12 Imports PR 2b): the phone's own "Imports", the
  * list of what an AI connection staged, reviewed and saved here instead of on the website. Kept
- * out of `MORE_FOOTER`, which web's `mobileNavParity.test.tsx` pins to `DRAWER_FOOTER_ROUTES`;
+ * out of `MORE_FOOTER`, which web's `mobileNavParity.test.tsx` pins to `MENU_FOOTER_ROUTES`;
  * `moreFooterEntries` lists it after them. Its page, `flump://page/imports`, opens `flump://imports`.
  */
 export const MORE_APP_ONLY_FOOTER = [
@@ -364,11 +384,12 @@ export const MORTGAGE_ESTIMATES_PAGE: MorePage = {
   alwaysOn: true,
 };
 
-/** Every page the More list opens, in its order. */
+/** Every page the More list and Settings open. */
 const MORE_PAGES: ReadonlyArray<MorePage> = [
   ...MORE_GROUPS.flatMap((group): ReadonlyArray<MorePage> => group.pages),
   ...MORE_FOOTER,
   ...MORE_APP_ONLY_FOOTER,
+  ...SETTINGS_PAGES,
 ];
 
 export const findMorePage = (key: string): MorePage | undefined =>

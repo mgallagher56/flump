@@ -8,6 +8,7 @@ import { HydratedRouter } from "react-router/dom";
 import i18n from "./i18n";
 import { NonceProvider, readNonceFromDom } from "./security/nonce";
 import { startVisitCounting } from "./services/analytics";
+import { hydrationHolds } from "./utils/holdHydration";
 import { scheduleHydration } from "./utils/scheduleHydration";
 
 type ClientEnv = { SENTRY_DSN?: string; SENTRY_ENVIRONMENT?: string; SENTRY_RELEASE?: string };
@@ -48,6 +49,9 @@ async function hydrate(): Promise<void> {
         backend: { loadPath: "/locales/{{lng}}/{{ns}}.json" },
       });
   }
+
+  // Code the server's page needs to hydrate in one pass, already on its way (the side menu).
+  await hydrationHolds();
 
   // Not awaited: error reporting must never delay hydration.
   void startSentry();

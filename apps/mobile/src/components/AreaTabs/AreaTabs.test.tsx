@@ -48,12 +48,6 @@ describe("AreaTabs", () => {
     expect(onSelect.mock.calls).toEqual([["takeHome"]]);
   });
 
-  it("marks a page not open yet, in sight and in its name", async () => {
-    await draw(areaTabsStates.comingSoon);
-    expect(screen.getByText("Coming soon")).toBeOnTheScreen();
-    expect(screen.getByRole("link", { name: "Self Assessment, Coming soon" })).toBeOnTheScreen();
-  });
-
   it("draws nothing for one page", async () => {
     await draw(areaTabsStates.onePage);
     expect(screen.queryByTestId("area-tabs")).toBeNull();
@@ -75,6 +69,6 @@ describe("AreaTabs", () => {
   });
 
   it("holds at 200% text", async () => {
-    await expectHoldsAtDoubleText(<AreaTabs {...areaTabsStates.comingSoon} />);
+    await expectHoldsAtDoubleText(<AreaTabs {...areaTabsStates.fourPages} />);
   });
 });

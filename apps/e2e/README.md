@@ -367,7 +367,7 @@ not what the spec intended. Per flow and run:
   own Skip to content link (one Tab and Enter, both counted); `tests/header-tab-stops.spec.ts` holds
   what the header itself costs;
 - transitions: path changes plus opens of anything with `role="dialog"` or `"alertdialog"`
-  (dialogs, sheets, the phone's More pages drawer, the All features grid, and popovers built on them). Query or hash
+  (dialogs, sheets, the All features grid, which the phone's More opens, and popovers built on them). Query or hash
   changes, menus (`role="menu"`) and scrolling are not counted.
 
 The touch run replaces a field's text with Ctrl/Cmd+A like the mouse run; a person on a phone

@@ -3,7 +3,7 @@ import { expect, fn, waitFor, within } from "storybook/test";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { AllFeatures } from "./AllFeatures";
 
-/** Full screen on a laptop; `VeryLarge` shows it as a window of its own. */
+/** Full screen on a phone or a laptop; `VeryLarge` shows it as a window of its own. */
 const meta: Meta<typeof AllFeatures> = {
   title: "3. Patterns/Navigation/AllFeatures",
   component: AllFeatures,
@@ -34,6 +34,21 @@ export const VeryLarge: Story = {
   },
   play: showsEveryArea,
 };
+
+/** What More opens on a phone: three pages to a row, two on the narrowest. */
+const phone = (width: number): Story => ({
+  globals: { viewport: { value: "phone" } },
+  parameters: {
+    viewport: {
+      options: {
+        phone: { name: `Phone ${width}`, styles: { width: `${width}px`, height: "844px" } },
+      },
+    },
+  },
+  play: showsEveryArea,
+});
+export const Phone: Story = phone(390);
+export const PhoneNarrow: Story = phone(320);
 
 /** Areas not open to the person yet say so on their tiles. */
 export const ComingSoon: Story = {

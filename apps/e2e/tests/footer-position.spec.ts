@@ -36,6 +36,19 @@ test.describe("footer on a short page, signed in", () => {
   });
 });
 
+test.describe("footer on a short page, beside the tablet's side menu", () => {
+  test.use({ storageState: AUTH_STATE, viewport: { width: 800, height: HEIGHT } });
+
+  test("the footer ends at the bottom of the screen, and the menu at the footer", async ({
+    page,
+  }) => {
+    expect(await footerGaps(page, "/app/accounts/history")).toEqual(AT_THE_FOOT);
+    const menu = await page.locator("nav[data-side-menu]").boundingBox();
+    const footer = await page.locator("footer").last().boundingBox();
+    expect(Math.round((menu?.y ?? 0) + (menu?.height ?? 0))).toBe(Math.round(footer?.y ?? -1));
+  });
+});
+
 test.describe("footer on a short page, signed out", () => {
   test.use({ viewport: { width: 1280, height: HEIGHT } });
 

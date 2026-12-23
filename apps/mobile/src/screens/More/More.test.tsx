@@ -73,13 +73,12 @@ describe("More", () => {
       "more-row-mortgage",
       // Accounts leads the footer: shared data, not a page group (owner, 12 Dec 2026).
       "more-row-accounts",
-      "more-row-settings",
-      "more-row-whatYouUse",
-      "more-row-connectAi",
       "more-row-tools",
       // Money guides: public reading, so no rollout flag (web's drawer row).
       "more-row-learn",
       "more-row-moneyHelp",
+      // Add or remove features and Connect AI are in Settings (owner, 23 Dec 2026).
+      "more-row-settings",
       // The phone's own Imports, where web has none: Connect AI's "Review imports" opens it too.
       "more-row-imports",
       // Web's avatar menu and footer have it too.
@@ -203,9 +202,9 @@ describe("More", () => {
     const { onOpenPage, onSignOut } = await more();
     const user = userEvent.setup();
     await user.press(screen.getByRole("link", { name: "Pension" }));
-    await user.press(screen.getByRole("link", { name: "Connect AI" }));
+    await user.press(screen.getByRole("link", { name: "Calculators" }));
     await user.press(screen.getByRole("button", { name: "Sign out" }));
-    expect(onOpenPage.mock.calls).toEqual([["pension"], ["connectAi"]]);
+    expect(onOpenPage.mock.calls).toEqual([["pension"], ["tools"]]);
     expect(onSignOut).toHaveBeenCalledTimes(1);
   });
 
@@ -225,12 +224,10 @@ describe("More", () => {
           .map((tile) => stringProp(tile, "testID")),
       ).toEqual([
         "more-row-accounts",
-        "more-row-settings",
-        "more-row-whatYouUse",
-        "more-row-connectAi",
         "more-row-tools",
         "more-row-learn",
         "more-row-moneyHelp",
+        "more-row-settings",
         "more-row-imports",
       ]);
       expect(within(grid).queryByRole("button", { name: "Sign out" })).toBeNull();
@@ -274,7 +271,7 @@ describe("More", () => {
       );
       const textSpy = jest.spyOn(textModule, "Text");
       await more();
-      for (const label of ["Settings", "Connect AI", "Calculators"]) {
+      for (const label of ["Settings", "Calculators"]) {
         const call = textSpy.mock.calls.find(([props]) => props.children === label);
         expect(call?.[0].wholeWords).toBe(true);
       }

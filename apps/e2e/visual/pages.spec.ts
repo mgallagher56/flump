@@ -152,7 +152,7 @@ for (const header of HEADER_CASES) {
 
 /**
  * Every nav form marks the current page, visibly and with `aria-current="page"` (owner ruling): on
- * the home page that is the open menu's "Home" row from 768 to 1023 and the inline "Home" link from
+ * the home page that is the side menu's "Home" row from 768 to 1023 and the inline "Home" link from
  * 1024 in the web app (one menu below 1024, owner 18 Dec 2026: the bar itself lists no pages there);
  * the logo on the marketing home page. Checked at 768, 900 and 1024.
  */
@@ -169,12 +169,9 @@ for (const header of HEADER_CASES) {
         await page.setViewportSize({ width, height: 800 });
         await page.goto(header.url);
         await settle(page);
-        // The web bar lists no pages below 1024: the menu does, so open it and look there.
+        // The web bar lists no pages below 1024: the side menu, always open there, does.
         const inMenu = header.signedIn && width < WEB_MENU_BELOW;
-        if (inMenu) {
-          await page.getByRole("button", { name: "Open navigation menu" }).click();
-        }
-        const scope = inMenu ? '[data-testid="mobile-nav-drawer"]' : "header";
+        const scope = inMenu ? 'nav[aria-label="Main menu"]' : "header";
         const current = page.locator(`${scope} [aria-current="page"]`).filter({ visible: true });
         await expect(current.first()).toBeVisible();
         await defineColourHelpers(page);

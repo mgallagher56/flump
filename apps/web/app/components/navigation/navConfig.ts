@@ -9,7 +9,7 @@ import {
 } from "@flump/api-contract";
 import type { FeatureKey, PhoneTabKey } from "@flump/api-contract";
 import {
-  Bot,
+  Banknote,
   Briefcase,
   Building2,
   Calculator,
@@ -24,7 +24,6 @@ import {
   Receipt,
   Scale,
   Settings,
-  SlidersHorizontal,
   TrendingDown,
   Users,
   Wallet,
@@ -80,22 +79,28 @@ export const ACCOUNTS_ROUTE = "/app/accounts";
 export const ACCOUNTS_ACTION = `${ACCOUNTS_ROUTE}?index`;
 
 /**
- * The rows under the pages in the phone drawer, signed in: Your accounts (shared data, not an area,
- * owner decision 12 December 2026), Settings, What you use, Connect AI (the same icon as the account menu's, P68)
- * Calculators, Money guides and Where to get help with money (public reading, so no rollout flag;
- * the account menu's icons). The
- * key names the row for `currentFooterRow`; the label is the locale key. The mobile app's More list
- * mirrors these (mobileNavParity.test.ts).
+ * The rows under the pages in the app's menu, signed in: Your accounts (shared data, not an area,
+ * owner decision 12 December 2026); Calculators, Money guides and Where to get help with money,
+ * together as "Tools and guides"; and Settings, which holds Add or remove features and Connect AI
+ * (owner, 23 December 2026: the menu was too busy). The key names the row for `currentMenuRow`; the
+ * label is the locale key. The mobile app's `MORE_FOOTER` mirrors these (mobileNavParity.test.tsx).
  */
-export const DRAWER_FOOTER_ROUTES = [
+export const MENU_FOOTER_ROUTES = [
   { key: "accounts", route: ACCOUNTS_ROUTE, icon: Scale, feature: "accountsList" },
-  { key: "settings", route: SETTINGS_ROUTE, icon: Settings },
-  { key: "whatYouUse", route: WHAT_YOU_USE_ROUTE, icon: SlidersHorizontal },
-  { key: "connectAi", route: CONNECT_AI_ROUTE, icon: Bot, feature: "connectAi" },
   { key: "tools", label: "calculators", route: "/tools", icon: Calculator, feature: "calculators" },
   { key: "learn", label: "moneyGuides", route: "/learn", icon: Lightbulb },
   { key: "moneyHelp", label: "moneyHelp", route: "/learn/help", icon: Landmark },
+  { key: "settings", route: SETTINGS_ROUTE, icon: Settings },
 ] as const satisfies ReadonlyArray<NavRouteItem & { route: string; icon: IconComponent }>;
+
+export type MenuFooterKey = (typeof MENU_FOOTER_ROUTES)[number]["key"];
+
+/** The footer rows that make up the menu's "Tools and guides" group. */
+export const TOOLS_AND_GUIDES: ReadonlySet<MenuFooterKey> = new Set([
+  "tools",
+  "learn",
+  "moneyHelp",
+]);
 
 /**
  * Whether a row under the pages (the drawer's rows, the account menu) is for this person's country.
@@ -151,13 +156,13 @@ export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
   },
   {
     key: "taxAndPay",
-    icon: Calculator,
+    icon: Banknote,
     collapseTo: "group",
     children: [
       {
         key: "takeHome",
         route: "/app/take-home",
-        icon: Calculator,
+        icon: Banknote,
         alwaysOn: true,
         feature: "pay",
       },
@@ -311,7 +316,7 @@ const HOME_TAB: BottomBarTab = { key: "home", labelKey: "home", to: "/", icon: H
 export const PHONE_TABS: Readonly<Record<PhoneTabKey, BottomBarTab>> = {
   accounts: { key: "accounts", labelKey: "accounts", to: ACCOUNTS_ROUTE, icon: Scale },
   budget: { key: "budget", labelKey: "budget", to: "/app/budget", icon: Wallet },
-  takeHome: { key: "taxAndPay", labelKey: "taxAndPay", to: "/app/take-home", icon: Calculator },
+  takeHome: { key: "taxAndPay", labelKey: "taxAndPay", to: "/app/take-home", icon: Banknote },
   tax: { key: "tax", labelKey: "phoneTabTax", to: "/app/self-assessment", icon: FileText },
   savings: { key: "savings", labelKey: "savings", to: "/app/savings", icon: PiggyBank },
   pension: { key: "pension", labelKey: "pension", to: "/app/pension", icon: Coins },

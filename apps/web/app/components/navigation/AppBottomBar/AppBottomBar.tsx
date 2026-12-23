@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 import { useResponsive } from "~/context/ResponsiveContext";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
+import { ALL_FEATURES_ID } from "../AllFeatures/allFeaturesId";
 import { buildBottomBarItems, findActiveBottomBarKey, MORE_NAV_KEY } from "../buildNavManifest";
 import { bottomBarTabs, DEFAULT_BOTTOM_BAR_TABS } from "../navConfig";
 import type { PhoneBarProfile } from "../navConfig";
@@ -23,9 +24,7 @@ export interface AppBottomBarProps {
 
 /**
  * The app's bottom bar, built on the @repo/ui MobileBottomBar. Signed-in users get it everywhere
- * (the shell reserves its space); signed-out visitors never see it. Below the nav breakpoint it is
- * the only navigation control (the header drops its menu button): "More" opens the navigation
- * drawer (Debt lives there).
+ * (the shell reserves its space); signed-out visitors never see it. "More" opens the grid of every page (`AllFeatures`), as the header's menu button does.
  */
 export const AppBottomBar: FC<AppBottomBarProps> = ({ user, profile, onMoreClick }) => {
   const { pathname } = useLocation();
@@ -45,7 +44,7 @@ export const AppBottomBar: FC<AppBottomBarProps> = ({ user, profile, onMoreClick
         buttonKey: MORE_NAV_KEY,
         buttonLabel: "More pages",
         buttonExpanded: isMobileDrawerOpen,
-        buttonControls: "mobile-nav-drawer",
+        buttonControls: ALL_FEATURES_ID,
         onButtonClick: onMoreClick ?? toggleMobileDrawer,
       }),
     [isMobileDrawerOpen, onMoreClick, toggleMobileDrawer],

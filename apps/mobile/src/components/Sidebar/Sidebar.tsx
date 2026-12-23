@@ -10,7 +10,12 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { SIGN_OUT } from "../../copy/auth";
 import { SEND_FEEDBACK, SIDEBAR } from "../../copy/navigation";
 import { focusScreenReader } from "../../device/focusScreenReader";
-import { HOME_TAB_ITEM, MORE_FOOTER, MORE_GROUPS } from "../../navigation/navItems";
+import {
+  HOME_TAB_ITEM,
+  MORE_FOOTER,
+  MORE_GROUPS,
+  TOOLS_AND_GUIDES,
+} from "../../navigation/navItems";
 import type { IconName, MorePage } from "../../navigation/navItems";
 import { groupHolding } from "../../navigation/pageSwitches";
 import type { MoreEntry } from "../../navigation/pageSwitches";
@@ -216,10 +221,10 @@ function Row({
  * The tablet sidebar (tablet plan, piece 2, the approved mock-up of 11 December 2026), in place of
  * the tab bar from 600 points wide: the Flump logo and name; Add, which opens the plus's menu for
  * the page in view; Home; every page the person has switched on in web's groups and names (a group
- * left with one page is one row, as in More); then Settings, Connect AI and Calculators, the
- * colour theme switch (as on a phone's More), the person's Profile row, Send feedback and Sign out.
- * Groups open and close; the one holding the current page starts open, and opens again when the
- * current page moves into it. The current row is announced as selected and drawn in the primary
+ * left with one page is one row, as in More); then Accounts, Tools and guides (one group) and
+ * Settings, the colour theme switch (as on a phone's More), the person's Profile row, Send feedback and Sign out.
+ * One group is open at a time: the one holding the current page starts open, and opens again when
+ * the current page moves into it. The current row is announced as selected and drawn in the primary
  * subtle fill and primary ink; closed, the group holding it is drawn and announced so in its
  * place. A tap on the current row does nothing on its own page and goes back to it from a page
  * under it. The theme switch, Profile, Send feedback and Sign out stay pinned below the scrolling
@@ -262,28 +267,19 @@ export function Sidebar({
   );
   const trimmedName = profileName?.trim();
 
-  const currentGroup = groupHolding(entries, currentKey);
-  const [openGroups, setOpenGroups] = useState<ReadonlySet<string>>(
-    () => new Set(currentGroup ? [currentGroup] : []),
-  );
-  // The group holding the current page opens when the current page moves into it.
+  const tools = footerPages.filter((page) => TOOLS_AND_GUIDES.pageKeys.has(page.key));
+  const currentGroup =
+    currentKey !== null && tools.some((page) => page.key === currentKey)
+      ? TOOLS_AND_GUIDES.key
+      : groupHolding(entries, currentKey);
+  // One group open at a time, as in web's menu: a long list of open groups was too busy.
+  const [openGroup, setOpenGroup] = useState(currentGroup);
+  // Moving to a page in another group opens that group and folds the last one.
   const [openedFor, setOpenedFor] = useState(currentGroup);
   if (openedFor !== currentGroup) {
     setOpenedFor(currentGroup);
-    if (currentGroup && !openGroups.has(currentGroup)) {
-      setOpenGroups(new Set([...openGroups, currentGroup]));
-    }
+    setOpenGroup(currentGroup);
   }
-  const toggleGroup = (key: string) =>
-    setOpenGroups((now) => {
-      const next = new Set(now);
-      if (next.has(key)) {
-        next.delete(key);
-      } else {
-        next.add(key);
-      }
-      return next;
-    });
 
   const [menuOpen, setMenuOpen] = useState(initiallyMenuOpen);
   // The menu cannot outlive Add: set back as Add goes, so Add drawn again later starts closed.
@@ -389,6 +385,52 @@ export function Sidebar({
     />
   );
 
+  /** A group: its heading, which opens and folds it, then its pages while open. */
+  const groupRows = (
+    group: { readonly key: string; readonly label: string; readonly icon: IconName },
+    pages: ReadonlyArray<MorePage>,
+  ) => {
+    const groupOpen = openGroup === group.key;
+    // Closed over the current page, the heading is marked in its place, as the row
+    // would be, so the current page always shows.
+    const holdsCurrent = !groupOpen && group.key === currentGroup;
+    return (
+      <View key={group.key}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{
+            expanded: groupOpen,
+            selected: holdsCurrent,
+          }}
+          testID={`sidebar-group-${group.key}`}
+          style={({ pressed }) => [
+            styles.row,
+            holdsCurrent ? styles.rowCurrent : pressed ? styles.rowPressed : null,
+          ]}
+          onPress={() => setOpenGroup(groupOpen ? null : group.key)}
+        >
+          <IconTile
+            name={group.icon}
+            tone={holdsCurrent ? "neutral" : "teal"}
+            size={ROW_STAMP_SIZE}
+            testID={`sidebar-group-${group.key}-tile`}
+          />
+          <Text
+            textStyle="label.md"
+            wholeWords
+            style={[styles.label, holdsCurrent ? styles.labelCurrent : null]}
+          >
+            {group.label}
+          </Text>
+          <View style={groupOpen ? styles.chevronOpen : styles.chevron}>
+            <Icon name="chevron-right" color="secondary" />
+          </View>
+        </Pressable>
+        {groupOpen ? pages.map((page) => pageRow(page, true)) : null}
+      </View>
+    );
+  };
+
   // The theme switch, Profile, Send feedback and Sign out: pinned below the scroll list, or at the
   // end of it. One block measured wherever it is, so the pin decision follows its height in both places.
   const accountRows = (
@@ -489,51 +531,19 @@ export function Sidebar({
                         />
                       );
                     }
-                    const groupOpen = openGroups.has(entry.key);
-                    // Closed over the current page, the heading is marked in its place, as the row
-                    // would be, so the current page always shows.
-                    const holdsCurrent = !groupOpen && entry.key === currentGroup;
                     const icon: IconName =
                       MORE_GROUPS.find((group) => group.key === entry.key)?.icon ?? "folder";
-                    return (
-                      <View key={entry.key}>
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityState={{
-                            expanded: groupOpen,
-                            selected: holdsCurrent,
-                          }}
-                          testID={`sidebar-group-${entry.key}`}
-                          style={({ pressed }) => [
-                            styles.row,
-                            holdsCurrent ? styles.rowCurrent : pressed ? styles.rowPressed : null,
-                          ]}
-                          onPress={() => toggleGroup(entry.key)}
-                        >
-                          <IconTile
-                            name={icon}
-                            tone={holdsCurrent ? "neutral" : "teal"}
-                            size={ROW_STAMP_SIZE}
-                            testID={`sidebar-group-${entry.key}-tile`}
-                          />
-                          <Text
-                            textStyle="label.md"
-                            wholeWords
-                            style={[styles.label, holdsCurrent ? styles.labelCurrent : null]}
-                          >
-                            {entry.label}
-                          </Text>
-                          <View style={groupOpen ? styles.chevronOpen : styles.chevron}>
-                            <Icon name="chevron-right" color="secondary" />
-                          </View>
-                        </Pressable>
-                        {groupOpen ? entry.pages.map((page) => pageRow(page, true)) : null}
-                      </View>
-                    );
+                    return groupRows({ key: entry.key, label: entry.label, icon }, entry.pages);
                   })}
                   <View style={styles.spacer} />
                   <View style={styles.footer} testID="sidebar-footer">
-                    {footerPages.map((page) => pageRow(page, false))}
+                    {footerPages.map((page) =>
+                      page === tools[0]
+                        ? groupRows(TOOLS_AND_GUIDES, tools)
+                        : tools.includes(page)
+                          ? null
+                          : pageRow(page, false),
+                    )}
                     {pinAccount ? null : accountRows}
                   </View>
                 </ScrollView>

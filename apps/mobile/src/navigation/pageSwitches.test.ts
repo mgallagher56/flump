@@ -189,12 +189,10 @@ describe("moreFooterEntries", () => {
   it("lists Accounts first with the default tabs", () => {
     expect(moreFooterEntries().map((page) => page.key)).toEqual([
       "accounts",
-      "settings",
-      "whatYouUse",
-      "connectAi",
       "tools",
       "learn",
       "moneyHelp",
+      "settings",
       "imports",
     ]);
   });
@@ -213,7 +211,7 @@ describe("moreFooterEntries", () => {
   it("leaves Accounts out when it is a picked tab, as web's drawer footer does", () => {
     expect(
       moreFooterEntries(new Set(["accounts", "budget", "takeHome"])).map((p) => p.key),
-    ).toEqual(["settings", "whatYouUse", "connectAi", "tools", "learn", "moneyHelp", "imports"]);
+    ).toEqual(["tools", "learn", "moneyHelp", "settings", "imports"]);
   });
 
   it("outside the UK leaves the UK-only pages out", () => {

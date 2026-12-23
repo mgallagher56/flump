@@ -463,7 +463,11 @@ export function renderReferenceAppendix(tokens: BrandTokens): string {
     ],
     ["sizes.control.lg", `${native.sizes["control.lg"]}px`, "Large control height (40px compact)"],
     ["breakpoints.sm", `${native.breakpoints.sm}px`, "Small landscape and large phone"],
-    ["breakpoints.md", `${native.breakpoints.md}px`, "Switches phone drawer to compact top bar"],
+    [
+      "breakpoints.md",
+      `${native.breakpoints.md}px`,
+      "Switches the phone bottom bar to the tablet side menu",
+    ],
     ["breakpoints.lg", `${native.breakpoints.lg}px`, "Full top bar and desktop split layout"],
     ["breakpoints.xl", `${native.breakpoints.xl}px`, "Desktop reference viewport"],
     ["breakpoints.2xl", `${native.breakpoints["2xl"]}px`, "Wide desktop"],

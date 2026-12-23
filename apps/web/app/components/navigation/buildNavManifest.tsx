@@ -82,7 +82,7 @@ export function buildNavManifest({
   t,
 }: NavManifestOptions): Array<AppNavItem> {
   // "Home" is a real nav item at every width (owner ruling): inline wherever links are inline (from
-  // navWide), in the drawer on tablets and in the phone bottom bar.
+  // navWide), in the side menu on tablets and in the phone bottom bar.
   if (!signedIn) {
     return SIGNED_OUT_NAV_ROUTES.map((route) => toItem(t, route));
   }
@@ -160,7 +160,7 @@ export function findActiveNavKey(items: Array<AppNavItem>, pathname: string): st
   return items.find((item) => !item.children && isUnder(pathname, item.href))?.key;
 }
 
-/** Bottom bar tabs (Home and the three phone tabs) plus the More button that opens the drawer. */
+/** Bottom bar tabs (Home and the three phone tabs) plus the More button that opens the grid of every page. */
 export function buildBottomBarItems(
   t: Translate,
   tabs: ReadonlyArray<BottomBarTab> = DEFAULT_BOTTOM_BAR_TABS,

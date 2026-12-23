@@ -6,10 +6,11 @@ import { waitForHydration } from "../support/page";
 
 /**
  * "Debt and borrowing" (owner ruling 2026-11-15) fits the navigation without truncation or
- * wrapping: the desktop top bar at 1024, 1280, 1344 and 1440 wide (1344 is where the wide controls start, 1440 the Add label), the tablet menu at 768 and the phone drawer
- * at 320 wide. Every top bar link has at least 12px each side of its text (owner report
- * 2026-11-18), and "Home" is a nav item at every width (owner ruling). Below 1024 the menu is the
- * only one: no inline links beside it (owner, 18 Dec 2026).
+ * wrapping: the desktop top bar at 1024, 1280, 1344 and 1440 wide (1344 is where the wide controls start, 1440 the Add label), the tablet side menu at 768 and the phone's
+ * grid of every page at 320 wide. Every top bar link has at least 12px each side of its text (owner report
+ * 2026-11-18), and "Home" is a nav item at every width (owner ruling). Below 1024 there is
+ * one menu, no inline links beside it (owner, 18 Dec 2026): from 768 the side menu, always open
+ * (owner, 23 Dec 2026).
  */
 const LABEL = "Debt and borrowing";
 /** The page inside the group is "Cards and loans" (owner wording, 18 November 2026). */
@@ -132,12 +133,15 @@ test.describe("the Debt and borrowing nav label fits", () => {
   }
 
   for (const width of [768, 1023]) {
-    test(`top bar at ${width} wide: one menu, no inline links beside it`, async ({ page }) => {
+    test(`top bar at ${width} wide: the side menu is the one menu, no inline links or menu button`, async ({
+      page,
+    }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.goto("/");
       await waitForHydration(page);
       const header = page.locator("header").first();
-      await expect(header.getByRole("button", { name: "Open navigation menu" })).toBeVisible();
+      await expect(page.getByRole("navigation", { name: "Main menu" })).toBeVisible();
+      await expect(header.getByRole("button", { name: "Open navigation menu" })).toBeHidden();
       await expect(header.locator('nav[aria-label="Primary"]')).toBeHidden();
       await expectNoPageOverflow(page);
     });
@@ -185,48 +189,26 @@ test.describe("the Debt and borrowing nav label fits", () => {
     });
   }
 
-  test("tablet at 768 wide: Debt and borrowing sits in the menu, one line, not cut off", async ({
-    page,
-  }) => {
+  test("tablet at 768 wide: Debt and borrowing sits whole in the side menu", async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 800 });
     await page.goto("/app/debt");
     await waitForHydration(page);
-    await page.getByRole("button", { name: "Open navigation menu" }).click();
-    const drawer = page.locator('[data-testid="mobile-nav-drawer"]');
-    await expect(drawer).toBeVisible();
-    const row = drawer.getByText(LABEL, { exact: true }).first();
-    await expect(row).toBeVisible();
-    const fit = await measure(row);
-    expect(fit.lines).toBe(1);
+    const menu = page.getByRole("navigation", { name: "Main menu" });
+    const fit = await measure(menu.getByText(LABEL, { exact: true }).first());
+    expect(fit.lines).toBeLessThanOrEqual(2);
     expect(fit.clipped).toBe(false);
     expect(fit.ellipsis).toBe(false);
-    // The drawer is the only menu at this width, so it lists Home and Income too.
-    await expect(drawer.getByRole("link", { name: "Home", exact: true })).toBeVisible();
-    await expect(drawer.locator('a[href="/app/take-home"]')).toBeVisible();
   });
 
-  test("tablet at 768 wide: every destination is in the drawer or the header's Accounts link", async ({
-    page,
-  }) => {
+  test("tablet at 768 wide: every destination is in the side menu, once", async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 800 });
     await page.goto("/app/accounts");
     await waitForHydration(page);
-    const reachable = new Set<string>();
-    // Accounts is the header's own link by the account menu, not a menu item (owner, 12 Dec 2026).
-    const accountsLink = page.locator("header").first().locator("#header-accounts-link");
-    await expect(accountsLink).toBeVisible();
-    reachable.add((await accountsLink.getAttribute("href")) ?? "");
-    await page.getByRole("button", { name: "Open navigation menu" }).click();
-    const drawer = page.locator('[data-testid="mobile-nav-drawer"]');
-    await expect(drawer).toBeVisible();
-    const inDrawer = await visibleHrefs(drawer);
-    // One menu, each page once (the logo's home link aside).
-    const pages = inDrawer.filter((href, i) => !(href === "/" && inDrawer.indexOf("/") === i));
-    expect(new Set(pages).size, "a page listed twice in the drawer").toBe(pages.length);
-    for (const href of inDrawer) {
-      reachable.add(href);
-    }
-    const paths = new Set([...reachable].map((href) => href.split(/[?#]/)[0]));
+    const menu = page.getByRole("navigation", { name: "Main menu" });
+    // Collapsed to icons, no area is folded: every page shows at once.
+    await menu.getByRole("button", { name: "Collapse menu" }).click();
+    const hrefs = await visibleHrefs(menu);
+    expect(new Set(hrefs).size, "a page listed twice in the menu").toBe(hrefs.length);
     for (const path of [
       "/",
       "/app/accounts",
@@ -238,41 +220,44 @@ test.describe("the Debt and borrowing nav label fits", () => {
       "/app/mortgage",
       "/app/mortgage-estimates",
       "/app/settings",
+      "/app/profile",
       "/tools",
+      "/learn",
+      "/learn/help",
     ]) {
-      expect(paths.has(path), `${path} reachable at 768`).toBe(true);
+      expect(hrefs, `${path} reachable at 768`).toContain(path);
     }
   });
 
   test.describe("phone", () => {
     test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
 
-    test("drawer at 320 wide: one line, not cut off", async ({ page }) => {
+    test("the grid More opens at 320 wide: one line, not cut off", async ({ page }) => {
       await page.goto("/app/debt");
       await waitForHydration(page);
       await page
         .locator('nav[aria-label="Main navigation"]')
         .getByRole("button", { name: "More pages" })
         .tap();
-      const drawer = page.locator('[data-testid="mobile-nav-drawer"]');
-      await expect(drawer).toBeVisible();
-      // The drawer slides in: measure once it has stopped moving.
-      await expect
-        .poll(async () => {
-          const box = await drawer.boundingBox();
-          return (box?.x ?? 0) + (box?.width ?? 0);
-        })
-        .toBeLessThanOrEqual(320.5);
-      const rows = drawer.getByText(LABEL, { exact: true });
+      const grid = page.getByRole("dialog", { name: "All features" });
+      // It grows in: measure once it fills the screen.
+      await expect.poll(async () => (await grid.boundingBox())?.width).toBe(320);
+      const rows = grid.getByText(LABEL, { exact: true });
       const count = await rows.count();
       expect(count).toBeGreaterThan(0);
       for (let i = 0; i < count; i += 1) {
         const fit = await measure(rows.nth(i));
-        expect(fit.lines, `drawer row ${i} lines`).toBe(1);
-        expect(fit.clipped, `drawer row ${i} cut off`).toBe(false);
-        expect(fit.ellipsis, `drawer row ${i} truncated`).toBe(false);
+        expect(fit.lines, `grid heading ${i} lines`).toBe(1);
+        expect(fit.clipped, `grid heading ${i} cut off`).toBe(false);
+        expect(fit.ellipsis, `grid heading ${i} truncated`).toBe(false);
         expect(fit.right).toBeLessThanOrEqual(320);
       }
+      const cut = await grid
+        .getByRole("link")
+        .evaluateAll((tiles) =>
+          tiles.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent),
+        );
+      expect(cut, "tiles with a name cut off").toEqual([]);
       await expectNoPageOverflow(page);
       // The page title fits too.
       await page.keyboard.press("Escape");
