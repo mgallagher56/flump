@@ -108,7 +108,10 @@ describe("Calculator on a tablet (tablet plan, piece 3)", () => {
       ).toBeNull();
       expect(screen.getAllByTestId("calculator-outcome")).toHaveLength(1);
       expect(inResults().getByTestId("calculator-outcome")).toBeOnTheScreen();
-      expect(inResults().getByTestId("projection-notice")).toBeOnTheScreen();
+      // Splitting a bill is a sum with no projection in it, so that tool alone has no notice.
+      expect(inResults().queryAllByTestId("projection-notice")).toHaveLength(
+        slug === "split-a-bill-calculator" ? 0 : 1,
+      );
       expect(inControls().queryByTestId("projection-notice")).toBeNull();
       expect(inControls().getAllByTestId(/^(tool-inputs|debt-rows)-/).length).toBeGreaterThan(0);
       expect(inResults().queryAllByTestId(/^tool-inputs-/)).toHaveLength(0);

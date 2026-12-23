@@ -6,6 +6,7 @@ export * from "./MarginalRateExplorer/MarginalRateExplorer.styles";
 export * from "./MortgageVsIsaCalculator/MortgageVsIsaCalculator";
 export * from "./OverdraftCostCalculator/OverdraftCostCalculator";
 export * from "./Section24Calculator/Section24Calculator";
+export * from "./SplitBillCalculator/SplitBillCalculator";
 export * from "./StudentLoanCalculator/StudentLoanCalculator";
 export * from "./StudentLoanPensionCalculator/StudentLoanPensionCalculator";
 export * from "./TaxTrapCalculator/TaxTrapCalculator";

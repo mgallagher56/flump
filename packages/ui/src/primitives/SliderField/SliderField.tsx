@@ -343,8 +343,15 @@ export const SliderField: FC<SliderFieldProps> = ({
             className={sliderPillInput()}
             data-focus-managed=""
             disabled={disabled}
-            // A range below zero needs a minus key, which the decimal keypad lacks on iOS.
-            inputMode={min < 0 ? "text" : decimalsOf(step) > 0 ? "decimal" : "numeric"}
+            // A range below zero needs a minus key, which the decimal keypad lacks on iOS. Money
+            // takes pence whatever the slider's step, and the numeric keypad has no point.
+            inputMode={
+              min < 0
+                ? "text"
+                : format === "currency" || decimalsOf(step) > 0
+                  ? "decimal"
+                  : "numeric"
+            }
             placeholder="Not set"
             // Wide enough for the whole value plus a character of room ("Not set" when empty).
             size={Math.max(4, (draft ?? display).length || "Not set".length) + 1}

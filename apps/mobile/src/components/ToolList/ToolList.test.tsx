@@ -51,6 +51,7 @@ describe("ToolList", () => {
       "Debt payoff methods compared",
       "When a 0% balance transfer ends",
       "Overdraft interest cost calculator",
+      "Split a bill",
       "Childcare cost calculator",
       "Child Benefit calculator",
       "Mortgage overpayment or Stocks and Shares ISA",
@@ -149,13 +150,14 @@ describe("ToolList", () => {
   describe("on a wide page (tablet plan, piece 3)", () => {
     it("puts each tool on a card of its own, two across as web's ToolsGrid, in the same order", async () => {
       await wide(1376);
-      // Ten tools, two across even where three would fit.
+      // Eleven tools, two across even where three would fit.
       expect(rowSlugs()).toEqual([
         slugs.slice(0, 2),
         slugs.slice(2, 4),
         slugs.slice(4, 6),
         slugs.slice(6, 8),
-        slugs.slice(8),
+        slugs.slice(8, 10),
+        slugs.slice(10),
       ]);
       expect(screen.getAllByRole("link").map((link) => stringProp(link, "testID"))).toEqual(slugs);
     });
@@ -163,7 +165,7 @@ describe("ToolList", () => {
     it("is the one card list under 840, as on a phone", async () => {
       await wide(839);
       expect(gridLines("tool-list")).toEqual([]);
-      expect(screen.getAllByRole("link")).toHaveLength(10);
+      expect(screen.getAllByRole("link")).toHaveLength(11);
     });
 
     it("the whole of a stretched card is pressable: its row fills it", async () => {

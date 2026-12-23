@@ -7,6 +7,7 @@ import {
   Layers,
   Percent,
   PoundSterling,
+  Receipt,
   Users,
   Wallet,
 } from "@flump/icons/web";
@@ -18,6 +19,7 @@ export const TOOL_ICONS: Record<ToolIconName, IconComponent> = {
   layers: Layers,
   "credit-card": CreditCard,
   wallet: Wallet,
+  receipt: Receipt,
   users: Users,
   banknote: Banknote,
   house: House,

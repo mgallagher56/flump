@@ -1,5 +1,5 @@
 # E12 S14: the signed-in calculators (plan 9.10g, test 5). Opens Calculators from More, checks the
-# ten tools are listed in web's order, types a balance into the overdraft tool and sees the
+# eleven tools are listed in web's order, types a balance into the overdraft tool and sees the
 # estimate change, then opens the pay rise tool and its "More details" drawer. Nothing is read,
 # saved or sent. THEME comes from the runner.
 appId: app.flump.mobile
@@ -39,13 +39,22 @@ appId: app.flump.mobile
 - takeScreenshot: calculators-list-${THEME}
 - scrollUntilVisible:
     element:
+      id: "tool-list-split-a-bill-calculator"
+    direction: DOWN
+    timeout: 15000
+- assertVisible:
+    id: "tool-list-split-a-bill-calculator"
+    below:
+      id: "tool-list-overdraft-cost-and-payoff-calculator"
+- scrollUntilVisible:
+    element:
       id: "tool-list-childcare-cost-calculator"
     direction: DOWN
     timeout: 15000
 - assertVisible:
     id: "tool-list-childcare-cost-calculator"
     below:
-      id: "tool-list-overdraft-cost-and-payoff-calculator"
+      id: "tool-list-split-a-bill-calculator"
 - scrollUntilVisible:
     element:
       id: "tool-list-child-benefit-calculator"

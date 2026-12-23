@@ -78,6 +78,7 @@ import {
   childcareTaxFreeConditions,
 } from "@flump/copy/childcare";
 import { asAtTaxYear } from "@flump/copy/pension";
+import { SPLIT_BILL, splitBillAnnouncement, splitBillCaption } from "@flump/copy/splitBill";
 import {
   STUDENT_LOAN_PAYMENT_LINES,
   STUDENT_LOAN_PENSION,
@@ -124,6 +125,9 @@ import {
   SECTION24_TOOL_EXAMPLE,
   SECTION24_TOOL_LIMITS,
   section24Tool,
+  SPLIT_BILL_EXAMPLE,
+  SPLIT_BILL_LIMITS,
+  splitBillTool,
   STUDENT_LOAN_PENSION_EXAMPLE,
   STUDENT_LOAN_PENSION_LIMITS,
   STUDENT_LOAN_TOOL_EXAMPLE,
@@ -149,6 +153,7 @@ import type {
   PayRisePensionMethod,
   PayRiseSaved,
   PayRiseValues,
+  SplitBillToolInput,
   StudentLoanPensionInput,
   StudentLoanToolPlan,
   UkTaxRegion,
@@ -264,6 +269,8 @@ export function Calculator({
       return <ZeroPercent page={page} />;
     case "overdraft-cost-and-payoff-calculator":
       return <Overdraft page={page} />;
+    case "split-a-bill-calculator":
+      return <SplitBill page={page} />;
     case "childcare-cost-calculator":
       return <ChildcareCost page={page} onAddToBudget={onAddToBudget} />;
     case "child-benefit-calculator":
@@ -798,6 +805,61 @@ function Overdraft({ page }: { page: Page }) {
           title={OVERDRAFT.explainerTitle}
           paragraphs={[OVERDRAFT.explainer]}
           testID="overdraft-explainer"
+        />
+      }
+    />
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Split a bill
+
+function SplitBill({ page }: { page: Page }) {
+  const [values, setValues] = useState<SplitBillToolInput>(SPLIT_BILL_EXAMPLE);
+  const tool = useMemo(() => splitBillTool(values), [values]);
+  const fields: ReadonlyArray<ToolField<keyof SplitBillToolInput>> = [
+    {
+      key: "bill",
+      label: SPLIT_BILL.bill,
+      kind: "money",
+      limit: SPLIT_BILL_LIMITS.bill,
+      value: values.bill,
+    },
+    {
+      key: "tipPercent",
+      label: SPLIT_BILL.tip,
+      hint: SPLIT_BILL.tipHelp,
+      kind: "percent",
+      limit: SPLIT_BILL_LIMITS.tipPercent,
+      value: values.tipPercent,
+    },
+    {
+      key: "people",
+      label: SPLIT_BILL.people,
+      kind: "whole",
+      limit: SPLIT_BILL_LIMITS.people,
+      value: values.people,
+    },
+  ];
+  return (
+    <ToolLayout
+      page={page}
+      announcement={splitBillAnnouncement(tool)}
+      // A sum, not an estimate, so there is no projection to qualify.
+      notice={false}
+      outcome={
+        <ToolOutcome
+          headline={{
+            label: SPLIT_BILL.each,
+            value: { kind: "money", amount: tool.each, fractionDigits: 2 },
+            caption: splitBillCaption(tool),
+          }}
+        />
+      }
+      inputs={
+        <ToolInputs
+          fields={fields}
+          onChange={(key, value) => setValues((was) => ({ ...was, [key]: value }))}
         />
       }
     />

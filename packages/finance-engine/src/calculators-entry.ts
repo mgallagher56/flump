@@ -54,6 +54,13 @@ export {
   zeroPercentTool,
 } from "./calculator-tools.js";
 export {
+  SPLIT_BILL_EXAMPLE,
+  SPLIT_BILL_LIMITS,
+  type SplitBillTool,
+  type SplitBillToolInput,
+  splitBillTool,
+} from "./calculator-tools-split-bill.js";
+export {
   CHILDCARE_EXAMPLE,
   CHILDCARE_LIMITS,
   type ChildcareOutcome,

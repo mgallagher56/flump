@@ -4,6 +4,7 @@
  * sitemap, canonical links). Pure data with no React, so either app's server can import it.
  */
 
+import { SPLIT_BILL_ENTRY } from "@flump/copy/splitBill";
 import {
   STUDENT_LOAN_PENSION_ENTRY,
   STUDENT_LOAN_PENSION_SWITCH,
@@ -17,6 +18,7 @@ const ALL_TOOL_SLUGS = [
   "uk-debt-snowball-vs-avalanche-calculator",
   "0-percent-balance-transfer-payoff-calculator",
   "overdraft-cost-and-payoff-calculator",
+  "split-a-bill-calculator",
   "childcare-cost-calculator",
   "child-benefit-calculator",
   "mortgage-overpayment-vs-isa-calculator",
@@ -44,6 +46,7 @@ export type ToolIconName =
   | "layers"
   | "credit-card"
   | "wallet"
+  | "receipt"
   | "users"
   | "banknote"
   | "house"
@@ -93,6 +96,13 @@ const ENTRIES: Record<ToolSlug, Omit<ToolCatalogueEntry, "slug">> = {
     metaTitle: "Arranged overdraft interest calculator",
     domain: "debt",
     icon: "wallet",
+  },
+  "split-a-bill-calculator": {
+    ...SPLIT_BILL_ENTRY,
+    shortTitle: "Split a bill",
+    metaTitle: "Split a bill calculator: what each person pays, with a tip",
+    domain: "budget",
+    icon: "receipt",
   },
   "childcare-cost-calculator": {
     title: "Childcare cost calculator",

@@ -8,6 +8,7 @@ import {
   MortgageVsIsaCalculator,
   OverdraftCostCalculator,
   Section24Calculator,
+  SplitBillCalculator,
   StudentLoanCalculator,
   StudentLoanPensionCalculator,
   TaxTrapCalculator,
@@ -43,6 +44,13 @@ const CASES: Array<{
     control: () => screen.getByLabelText("Average amount overdrawn"),
     value: "2000",
     expected: /^Illustration: estimated overdraft interest £798 a year$/,
+  },
+  {
+    name: "SplitBillCalculator",
+    element: <SplitBillCalculator />,
+    control: () => screen.getByRole("slider", { name: "Tip" }),
+    value: "10",
+    expected: /^Each person pays £22\.00\. £88\.00 between 4 people, with a tip of £8\.00\.$/,
   },
   {
     name: "Section24Calculator",

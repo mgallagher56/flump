@@ -186,10 +186,11 @@ describe("Tools Routes", () => {
     expect(within(calculator).queryByText(/request an invite/i)).toBeNull();
     expect(calculator.hasAttribute("aria-describedby")).toBe(false);
 
-    // Exactly one notice, and it is the calculator's own.
-    const notes = container.querySelectorAll('[role="note"]');
-    expect(notes).toHaveLength(1);
-    expect(calculator.contains(notes[0] as Node)).toBe(true);
+    // Exactly one notice, and it is the calculator's own. Splitting a bill is a sum with no
+    // projection in it, so that page alone has none (copy guide: one notice per projection surface).
+    const notes = Array.from(container.querySelectorAll('[role="note"]'));
+    expect(notes).toHaveLength(slug === "split-a-bill-calculator" ? 0 : 1);
+    expect(notes.every((note) => calculator.contains(note))).toBe(true);
 
     // Before the tool: only the breadcrumb and the page header (h1 and description).
     const before = Array.from(container.querySelectorAll("nav, h1, p, [role='note'], img, span"))
