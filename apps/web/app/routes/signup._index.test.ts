@@ -6,6 +6,7 @@ vi.mock("@workos-inc/authkit-react-router", () => ({
   getSignUpUrl: vi.fn(async () => ({ url: "https://authkit.example/sign-up", headers: {} })),
 }));
 
+import { getSignUpUrl } from "@workos-inc/authkit-react-router";
 import { loader } from "./signup._index";
 
 const call = (path: string) => {
@@ -36,10 +37,27 @@ describe("signup route", () => {
     expect(response.headers.get("Location")).toBe("https://authkit.example/sign-up");
   });
 
+  const PERSON = "0b8f7c1e-2d34-4a56-8b90-1c2d3e4f5a6b";
+  it.each([
+    ["/split", "/split"],
+    [`/split/join?me=${PERSON}`, `/split/join?me=${PERSON}`],
+    ["/split/join", "/app"],
+    [`/split/join?me=${PERSON}&next=//evil.example`, "/app"],
+    [`/split/join?me=${PERSON}\n`, "/app"],
+    ["//evil.example/split", "/app"],
+    ["https://evil.example/split", "/app"],
+    ["/split/../logout", "/app"],
+  ])("asked to come back to %j, comes back to %s", async (returnTo, expected) => {
+    await call(`/signup?returnTo=${encodeURIComponent(returnTo)}`);
+    expect(vi.mocked(getSignUpUrl).mock.lastCall?.[0]).toBe(expected);
+  });
+
   it("uses Flump's own page for both while it is on", async () => {
     vi.stubEnv("OWN_SIGN_IN", "true");
     const response = await call("/signup");
     expect(response.headers.get("Location")).toBe("/sign-in?returnTo=%2Fapp");
+    const fromGroup = await call("/signup?returnTo=%2Fsplit");
+    expect(fromGroup.headers.get("Location")).toBe("/sign-in?returnTo=%2Fsplit");
     vi.unstubAllEnvs();
   });
 });

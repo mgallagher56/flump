@@ -118,6 +118,204 @@ exports[`<Header /> > renders as expected by default 1`] = `
                 </span>
               </a>
             </li>
+            <li
+              class="pos_relative flex-sh_0"
+            >
+              <a
+                href="/tools"
+              >
+                <svg
+                  aria-hidden="true"
+                  class="lucide lucide-calculator d_inline-block flex-sh_0 c_currentColor va_middle w_16px h_16px"
+                  data-form="auto"
+                  fill="none"
+                  focusable="false"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  width="16"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <g
+                    data-glyph-form="solid"
+                  >
+                    <mask
+                      height="24"
+                      id="glyph_r_1_"
+                      maskUnits="userSpaceOnUse"
+                      width="24"
+                      x="0"
+                      y="0"
+                    >
+                      <rect
+                        fill="white"
+                        height="24"
+                        width="24"
+                      />
+                      <g
+                        transform="translate(12 12) scale(0.92) translate(-12 -12)"
+                      >
+                        <path
+                          d="M8 6.75h8"
+                          fill="none"
+                          stroke="black"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="1.75"
+                        />
+                        <path
+                          d="M8.5 12h.01"
+                          fill="none"
+                          stroke="black"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2.2"
+                        />
+                        <path
+                          d="M15.5 12h.01"
+                          fill="none"
+                          stroke="black"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2.2"
+                        />
+                        <path
+                          d="M8.5 16.5h.01"
+                          fill="none"
+                          stroke="black"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2.2"
+                        />
+                        <path
+                          d="M15.5 16.5h.01"
+                          fill="none"
+                          stroke="black"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2.2"
+                        />
+                      </g>
+                    </mask>
+                    <g
+                      mask="url(#glyph_r_1_)"
+                    >
+                      <g
+                        transform="translate(12 12) scale(0.92) translate(-12 -12)"
+                      >
+                        <path
+                          d="M6.5 2.5h11a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2Z"
+                          fill="currentColor"
+                          stroke="currentColor"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                        />
+                      </g>
+                    </g>
+                  </g>
+                  <g
+                    data-glyph-form="line"
+                    display="none"
+                  >
+                    <g
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="1.75"
+                      transform="translate(12 12) scale(0.92) translate(-12 -12)"
+                    >
+                      <path
+                        d="M6.5 2.5h11a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2Z"
+                      />
+                      <path
+                        d="M8 6.75h8"
+                      />
+                      <path
+                        d="M8.5 12h.01"
+                      />
+                      <path
+                        d="M15.5 12h.01"
+                      />
+                      <path
+                        d="M8.5 16.5h.01"
+                      />
+                      <path
+                        d="M15.5 16.5h.01"
+                      />
+                    </g>
+                  </g>
+                </svg>
+                <span>
+                  calculators
+                </span>
+              </a>
+            </li>
+            <li
+              class="pos_relative flex-sh_0"
+            >
+              <a
+                href="/learn"
+              >
+                <svg
+                  aria-hidden="true"
+                  class="lucide lucide-lightbulb d_inline-block flex-sh_0 c_currentColor va_middle w_16px h_16px"
+                  data-form="auto"
+                  fill="none"
+                  focusable="false"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  width="16"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <g
+                    data-glyph-form="solid"
+                  >
+                    <g
+                      transform="translate(12 12) scale(0.92) translate(-12 -12)"
+                    >
+                      <path
+                        d="M9 17c0-1.8-.8-2.8-2-4.1a6 6 0 1 1 10 0c-1.2 1.3-2 2.3-2 4.1Z"
+                        fill="currentColor"
+                        stroke="currentColor"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                      />
+                      <path
+                        d="M9.5 20.5h5"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2.5"
+                      />
+                    </g>
+                  </g>
+                  <g
+                    data-glyph-form="line"
+                    display="none"
+                  >
+                    <g
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="1.75"
+                      transform="translate(12 12) scale(0.92) translate(-12 -12)"
+                    >
+                      <path
+                        d="M9 17c0-1.8-.8-2.8-2-4.1a6 6 0 1 1 10 0c-1.2 1.3-2 2.3-2 4.1Z"
+                      />
+                      <path
+                        d="M9.5 20.5h5"
+                      />
+                    </g>
+                  </g>
+                </svg>
+                <span>
+                  moneyGuides
+                </span>
+              </a>
+            </li>
           </ul>
         </nav>
         <div
@@ -736,7 +934,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                   >
                     <mask
                       height="24"
-                      id="glyph_r_g_"
+                      id="glyph_r_k_"
                       maskUnits="userSpaceOnUse"
                       width="24"
                       x="0"
@@ -761,7 +959,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                       </g>
                     </mask>
                     <g
-                      mask="url(#glyph_r_g_)"
+                      mask="url(#glyph_r_k_)"
                     >
                       <g
                         transform="translate(12 12) scale(0.92) translate(-12 -12)"
@@ -824,7 +1022,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                   >
                     <mask
                       height="24"
-                      id="glyph_r_h_"
+                      id="glyph_r_l_"
                       maskUnits="userSpaceOnUse"
                       width="24"
                       x="0"
@@ -849,7 +1047,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                       </g>
                     </mask>
                     <g
-                      mask="url(#glyph_r_h_)"
+                      mask="url(#glyph_r_l_)"
                     >
                       <g
                         transform="translate(12 12) scale(0.92) translate(-12 -12)"
@@ -923,7 +1121,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                   >
                     <mask
                       height="24"
-                      id="glyph_r_i_"
+                      id="glyph_r_m_"
                       maskUnits="userSpaceOnUse"
                       width="24"
                       x="0"
@@ -980,7 +1178,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                       </g>
                     </mask>
                     <g
-                      mask="url(#glyph_r_i_)"
+                      mask="url(#glyph_r_m_)"
                     >
                       <g
                         transform="translate(12 12) scale(0.92) translate(-12 -12)"
@@ -1057,7 +1255,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                   >
                     <mask
                       height="24"
-                      id="glyph_r_k_"
+                      id="glyph_r_o_"
                       maskUnits="userSpaceOnUse"
                       width="24"
                       x="0"
@@ -1090,7 +1288,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                       </g>
                     </mask>
                     <g
-                      mask="url(#glyph_r_k_)"
+                      mask="url(#glyph_r_o_)"
                     >
                       <g
                         transform="translate(12 12) scale(0.92) translate(-12 -12)"
@@ -2086,7 +2284,7 @@ exports[`<Header /> > renders without ColorModeSwitch 1`] = `
                   >
                     <mask
                       height="24"
-                      id="glyph_r_8_"
+                      id="glyph_r_a_"
                       maskUnits="userSpaceOnUse"
                       width="24"
                       x="0"
@@ -2111,7 +2309,7 @@ exports[`<Header /> > renders without ColorModeSwitch 1`] = `
                       </g>
                     </mask>
                     <g
-                      mask="url(#glyph_r_8_)"
+                      mask="url(#glyph_r_a_)"
                     >
                       <g
                         transform="translate(12 12) scale(0.92) translate(-12 -12)"
@@ -2149,6 +2347,204 @@ exports[`<Header /> > renders without ColorModeSwitch 1`] = `
                 </svg>
                 <span>
                   home
+                </span>
+              </a>
+            </li>
+            <li
+              class="pos_relative flex-sh_0"
+            >
+              <a
+                href="/tools"
+              >
+                <svg
+                  aria-hidden="true"
+                  class="lucide lucide-calculator d_inline-block flex-sh_0 c_currentColor va_middle w_16px h_16px"
+                  data-form="auto"
+                  fill="none"
+                  focusable="false"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  width="16"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <g
+                    data-glyph-form="solid"
+                  >
+                    <mask
+                      height="24"
+                      id="glyph_r_b_"
+                      maskUnits="userSpaceOnUse"
+                      width="24"
+                      x="0"
+                      y="0"
+                    >
+                      <rect
+                        fill="white"
+                        height="24"
+                        width="24"
+                      />
+                      <g
+                        transform="translate(12 12) scale(0.92) translate(-12 -12)"
+                      >
+                        <path
+                          d="M8 6.75h8"
+                          fill="none"
+                          stroke="black"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="1.75"
+                        />
+                        <path
+                          d="M8.5 12h.01"
+                          fill="none"
+                          stroke="black"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2.2"
+                        />
+                        <path
+                          d="M15.5 12h.01"
+                          fill="none"
+                          stroke="black"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2.2"
+                        />
+                        <path
+                          d="M8.5 16.5h.01"
+                          fill="none"
+                          stroke="black"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2.2"
+                        />
+                        <path
+                          d="M15.5 16.5h.01"
+                          fill="none"
+                          stroke="black"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2.2"
+                        />
+                      </g>
+                    </mask>
+                    <g
+                      mask="url(#glyph_r_b_)"
+                    >
+                      <g
+                        transform="translate(12 12) scale(0.92) translate(-12 -12)"
+                      >
+                        <path
+                          d="M6.5 2.5h11a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2Z"
+                          fill="currentColor"
+                          stroke="currentColor"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                        />
+                      </g>
+                    </g>
+                  </g>
+                  <g
+                    data-glyph-form="line"
+                    display="none"
+                  >
+                    <g
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="1.75"
+                      transform="translate(12 12) scale(0.92) translate(-12 -12)"
+                    >
+                      <path
+                        d="M6.5 2.5h11a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2Z"
+                      />
+                      <path
+                        d="M8 6.75h8"
+                      />
+                      <path
+                        d="M8.5 12h.01"
+                      />
+                      <path
+                        d="M15.5 12h.01"
+                      />
+                      <path
+                        d="M8.5 16.5h.01"
+                      />
+                      <path
+                        d="M15.5 16.5h.01"
+                      />
+                    </g>
+                  </g>
+                </svg>
+                <span>
+                  calculators
+                </span>
+              </a>
+            </li>
+            <li
+              class="pos_relative flex-sh_0"
+            >
+              <a
+                href="/learn"
+              >
+                <svg
+                  aria-hidden="true"
+                  class="lucide lucide-lightbulb d_inline-block flex-sh_0 c_currentColor va_middle w_16px h_16px"
+                  data-form="auto"
+                  fill="none"
+                  focusable="false"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  width="16"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <g
+                    data-glyph-form="solid"
+                  >
+                    <g
+                      transform="translate(12 12) scale(0.92) translate(-12 -12)"
+                    >
+                      <path
+                        d="M9 17c0-1.8-.8-2.8-2-4.1a6 6 0 1 1 10 0c-1.2 1.3-2 2.3-2 4.1Z"
+                        fill="currentColor"
+                        stroke="currentColor"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                      />
+                      <path
+                        d="M9.5 20.5h5"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2.5"
+                      />
+                    </g>
+                  </g>
+                  <g
+                    data-glyph-form="line"
+                    display="none"
+                  >
+                    <g
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="1.75"
+                      transform="translate(12 12) scale(0.92) translate(-12 -12)"
+                    >
+                      <path
+                        d="M9 17c0-1.8-.8-2.8-2-4.1a6 6 0 1 1 10 0c-1.2 1.3-2 2.3-2 4.1Z"
+                      />
+                      <path
+                        d="M9.5 20.5h5"
+                      />
+                    </g>
+                  </g>
+                </svg>
+                <span>
+                  moneyGuides
                 </span>
               </a>
             </li>

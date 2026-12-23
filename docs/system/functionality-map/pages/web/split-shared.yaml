@@ -8,7 +8,11 @@ purpose: |-
   The link's secret waits in a cookie, never in the address.
   Choosing a name shows where that person stands.
   Everything here is read only.
-  Joining as the chosen name is offered only when Group expenses is open to the reader.
+  It has the site's menu and, signed out, its footer, so a reader can look round the rest of Flump.
+  One card offers what the reader can have: joining as the chosen name when they are signed in and Group expenses is open to them, or an account ("Get started").
+  What an account could do in the group is said only while Group expenses is open to everyone.
+  Signed out, the card also names a few other things Flump does and shows the App Store and Google Play badges, marked as coming soon.
+  Signing up or in from there comes back to the group.
   A link that was turned off is a 404 that says how to get a new one.
 route_file: apps/web/app/routes/split._index.tsx
 
@@ -16,5 +20,11 @@ sections:
   - id: shared-group
     component: apps/web/app/features/split-costs/components/SharedGroupView/SharedGroupView.tsx
 
+  - id: account-offer
+    component: apps/web/app/features/split-costs/components/AccountOffer/AccountOffer.tsx
+
   - id: link-gone
     component: apps/web/app/features/split-costs/components/SharedGroupView/SharedGroupGone.tsx
+
+  - id: signed-out-footer
+    component: apps/web/app/features/signed-out/components/SignedOutFooter/SignedOutFooter.tsx

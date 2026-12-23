@@ -21,11 +21,6 @@ export const MOBILE_APP = {
   lead: "Less fog, wherever you go.",
   /** The home band's sentence: the same line, naming the phones the app is for. */
   homeLine: "Less fog, wherever you go, with the Flump app for Android and iOS.",
-  /** The line under the badges until the app is in the stores. */
-  availability: "Coming soon to both stores.",
-  /** The credit both stores ask for wherever their badges show (Apple and Google guidelines). */
-  trademarks:
-    "Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.",
   facts: [
     {
       id: "same-figures",
@@ -54,11 +49,3 @@ export const MOBILE_APP = {
       "The Flump app for Android and iOS, coming soon: the same figures as the website, changes kept offline, Hide amounts and App lock.",
   },
 } as const;
-
-export type AppStoreKey = "app-store" | "google-play";
-
-/** The two stores, Apple's first as on most UK sites. */
-export const APP_STORES: ReadonlyArray<{ key: AppStoreKey; name: string; platform: string }> = [
-  { key: "app-store", name: "App Store", platform: "iOS" },
-  { key: "google-play", name: "Google Play", platform: "Android" },
-];

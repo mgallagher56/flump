@@ -31,6 +31,7 @@
     "./learn/icons": "./src/learn/learnIcons.ts",
     "./learn/slugs": "./src/learn/learnSlugs.ts",
     "./learn/guide": "./src/learn/LearnGuide/LearnGuide.tsx",
+    "./store-badges": "./src/patterns/StoreBadgeList/StoreBadgeList.tsx",
     "./testing": "./src/testing/index.ts",
     "./testing/app-look": "./src/testing/appLookRules.ts",
     "./illustration-data": "./src/primitives/Illustration/Illustration.documents.ts",

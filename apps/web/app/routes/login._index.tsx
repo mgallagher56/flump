@@ -3,12 +3,14 @@ import type { LoaderFunctionArgs } from "react-router";
 import { redirect } from "react-router";
 import { isAllowedReturnPath } from "~/features/settings/account";
 import { isOwnSignInOn, toSignIn } from "~/features/sign-in/signInSwitch.server";
+import { isSplitReturnPath } from "~/features/split-costs/splitCosts";
 import { devSessionSetCookie, isDevSessionEnabled } from "~/utils/devSession.server";
 
 export const loader = async ({ request, url: reqUrl }: LoaderFunctionArgs) => {
-  // Only the settings "Sign in again" return path is honoured (never an open redirect).
+  // Only the settings "Sign in again" paths and a shared group's are honoured (never an open redirect).
   const requested = reqUrl.searchParams.get("returnTo");
-  const returnTo = isAllowedReturnPath(requested) ? requested : "/app";
+  const returnTo =
+    isAllowedReturnPath(requested) || isSplitReturnPath(requested) ? requested : "/app";
   if (isDevSessionEnabled(process.env)) {
     // Test-only: no WorkOS round trip, just the dev session cookie.
     return redirect(returnTo, { headers: { "Set-Cookie": devSessionSetCookie } });

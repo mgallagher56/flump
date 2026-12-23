@@ -1,0 +1,34 @@
+import { css, cva } from "@repo/ui/styled-system/css";
+
+/**
+ * The two badges side by side. Their 12px gap is at least a quarter of the badges' height (40 to
+ * 48px), the clear space both stores ask for round their badges.
+ */
+export const badgeList = css({
+  listStyle: "none",
+  margin: 0,
+  padding: 0,
+  display: "flex",
+  flexWrap: "wrap",
+  gap: "3",
+});
+
+export const badge = css({ display: "flex" });
+
+/**
+ * Both badges at 48px tall, 44px on a phone so they sit side by side (Apple's onscreen minimum is
+ * 40px, Google's 28px), keeping each one's own shape. The artwork carries its own black and grey
+ * edge, so it reads on light and dark alike.
+ */
+export const badgeImage = cva({
+  base: { display: "block", width: "auto" },
+  variants: {
+    size: {
+      full: { height: { base: "44px", md: "48px" } },
+      // Apple's onscreen minimum; the 12px gap is still more than a quarter of it.
+      compact: { height: "40px" },
+    },
+  },
+});
+
+export const availability = css({ margin: 0, textStyle: "body.sm", color: "text.secondary" });

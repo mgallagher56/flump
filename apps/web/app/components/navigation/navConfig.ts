@@ -116,6 +116,17 @@ export function isMenuRowInCountry(
 export const HOME_NAV_ROUTE: NavRouteItem = { key: "home", route: "/", icon: House };
 
 /**
+ * The whole menu for somebody with no account, in the header and the drawer: Home and the pages
+ * that need no sign-in, so a visitor to any of them, or to a shared expense group, can look round
+ * (owner, 23 Dec 2026).
+ */
+export const SIGNED_OUT_NAV_ROUTES: Array<NavRouteItem> = [
+  HOME_NAV_ROUTE,
+  { key: "tools", label: "calculators", route: "/tools", icon: Calculator },
+  { key: "learn", label: "moneyGuides", route: "/learn", icon: Lightbulb },
+];
+
+/**
  * Signed-in navigation: the single source for the desktop header and the mobile drawer (IA review
  * T-IA-5). Order: Budget, Income, Savings and retirement, Debt and borrowing. Accounts is not listed: it
  * is the data every area reads and writes, so it is reached from Home, the header's Accounts link

@@ -131,7 +131,9 @@ describe("/split", () => {
     const calls = backend({ ...OPENS, ...AREA_OPEN });
     const answer = await loadSharedGroup(args("/split"));
     expect(answer).toMatchObject({
-      data: { shared: { group: SHARED_LISBON, me: null, joinable: true } },
+      data: {
+        shared: { group: SHARED_LISBON, me: null, offer: { kind: "account", groups: true } },
+      },
     });
     expect(headersOf(answer).get("Cache-Control")).toBe("no-store");
     const [url, init] = calls.mock.calls.find(([input]) => String(input).endsWith("/open")) ?? [];
@@ -148,20 +150,32 @@ describe("/split", () => {
     expect((await shared(`/split?me=${me}`))?.me).toBe(expected);
   });
 
-  it("does not offer joining while the area is closed or it cannot tell", async () => {
-    backend({ ...OPENS, "/features/public": { body: { features: [] } } });
-    expect((await shared())?.joinable).toBe(false);
-    backend(OPENS);
-    expect((await shared())?.joinable).toBe(false);
+  const AREA_CLOSED = { "/features/public": { body: { features: [] } } };
+  it.each([
+    ["the area open", AREA_OPEN, true],
+    ["the area closed", AREA_CLOSED, false],
+    ["the area not known", {}, false],
+  ])("offers somebody signed out what is true with %s", async (_case, area, groups) => {
+    backend({ ...OPENS, ...area });
+    expect((await shared())?.offer).toEqual({ kind: "account", groups });
   });
 
   it("goes by the reader's own areas when they are signed in", async () => {
     signedIn();
     backend({ ...OPENS, "/features": { body: { features: ["splitCosts"] } } });
-    expect((await shared())?.joinable).toBe(true);
+    expect((await shared())?.offer).toEqual({ kind: "join", groups: true });
     forgetRootFeatures();
     backend({ ...OPENS, ...AREA_OPEN, "/features": { body: { features: [] } } });
-    expect((await shared())?.joinable).toBe(false);
+    expect((await shared())?.offer).toBe(null);
+  });
+
+  it("offers joining to a new account that has not agreed to the terms, only while open to all", async () => {
+    signedIn();
+    const refused = { "/features": { status: 403, body: { error: "terms_not_accepted" } } };
+    backend({ ...OPENS, ...AREA_OPEN, ...refused });
+    expect((await shared())?.offer).toEqual({ kind: "join", groups: true });
+    backend({ ...OPENS, ...AREA_CLOSED, ...refused });
+    expect((await shared())?.offer).toBe(null);
   });
 
   it("is a 404 that forgets the link once it is dead", async () => {

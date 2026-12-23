@@ -7,6 +7,8 @@ describe("returnPathOr", () => {
     "/app",
     "/app/budget?month=2026-12",
     "/household/join",
+    "/split",
+    "/split/join?me=0b8f7c1e-2d34-4a56-8b90-1c2d3e4f5a6b",
     "/terms-acceptance",
     "/account-deleted?state=pending",
   ])("comes back to %s", (path) => {
@@ -25,6 +27,8 @@ describe("returnPathOr", () => {
     "/application",
     "/account-deleted",
     "/household/join/some-token",
+    "/split/a-links-secret",
+    "/split/join?me=someone",
     "javascript:alert(1)",
     `/app/${"x".repeat(600)}`,
   ])("goes to the app instead of %s", (path) => {

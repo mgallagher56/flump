@@ -15,3 +15,13 @@ declare module "*.webp?no-inline" {
   const url: string;
   export default url;
 }
+
+declare module "*.svg" {
+  const src: string;
+  export default src;
+}
+
+declare module "*.png" {
+  const src: string;
+  export default src;
+}

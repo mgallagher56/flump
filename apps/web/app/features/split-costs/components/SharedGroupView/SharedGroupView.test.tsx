@@ -13,7 +13,7 @@ const show = (props: Partial<SharedGroupViewProps> = {}) =>
     <MemoryRouter>
       <SharedGroupView
         group={SHARED_LISBON}
-        joinable={true}
+        offer={{ kind: "account", groups: true }}
         marketingUrl="https://site.example"
         me={null}
         {...props}
@@ -27,7 +27,7 @@ const hrefOf = (name: string) => screen.getByRole("link", { name }).getAttribute
 const inMain = (me: string | null) => (
   <MemoryRouter>
     <main id="main-content" tabIndex={-1}>
-      <SharedGroupView group={SHARED_LISBON} joinable={false} marketingUrl="/" me={me} />
+      <SharedGroupView group={SHARED_LISBON} offer={null} marketingUrl="/" me={me} />
     </main>
   </MemoryRouter>
 );
@@ -55,7 +55,7 @@ describe("SharedGroupView", () => {
   });
 
   it("shows where the chosen person stands, and a way to join as them", () => {
-    show({ me: TOM });
+    show({ me: TOM, offer: { kind: "join", groups: true } });
     const hero = within(screen.getByTestId("split-your-balance"));
     expect(hero.getByText("You owe")).toBeDefined();
     expect(hero.getByText("£20.00")).toBeDefined();
@@ -78,10 +78,17 @@ describe("SharedGroupView", () => {
   });
 
   it("offers no joining when it could not work, and never a way to change anything", () => {
-    show({ me: SAM, joinable: false });
-    expect(screen.queryByRole("link", { name: "Join this group" })).toBeNull();
+    show({ me: SAM, offer: null });
+    expect(screen.queryByText("Add your own costs")).toBeNull();
     expect(document.querySelector("form, input")).toBeNull();
     expect(hrefOf("Made with Flump, free to use")).toBe("https://site.example");
+  });
+
+  it("passes the chosen person to the offer", () => {
+    show({ me: TOM });
+    expect(hrefOf("Get started")).toBe(
+      `/signup?returnTo=${encodeURIComponent(`/split/join?me=${TOM}`)}`,
+    );
   });
 
   it("links to what the privacy notice says to someone who was added to a group", () => {

@@ -28,6 +28,13 @@ describe("SignedOutFooter", () => {
     );
   });
 
+  it("credits the app stores only on a page that shows their badges", () => {
+    const { rerender } = render(<SignedOutFooter />);
+    expect(screen.queryByText(/trademarks of Apple Inc/)).toBeNull();
+    rerender(<SignedOutFooter storeBadges />);
+    expect(screen.getByText(/trademarks of Apple Inc.*trademarks of Google LLC/)).toBeDefined();
+  });
+
   it("lists no per-tool links, only All calculators (same rule as marketing)", async () => {
     const { TOOL_CATALOGUE } = await import("@repo/ui/tools");
     render(<SignedOutFooter />);

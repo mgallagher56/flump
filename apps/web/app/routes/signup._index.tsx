@@ -2,6 +2,7 @@ import { configure, getSignUpUrl } from "@workos-inc/authkit-react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { redirect } from "react-router";
 import { isOwnSignInOn, toSignIn } from "~/features/sign-in/signInSwitch.server";
+import { isSplitReturnPath } from "~/features/split-costs/splitCosts";
 
 export const loader = async ({ request, url: reqUrl }: LoaderFunctionArgs) => {
   // `url` is the page's location: a client navigation's `/signup.data` read is `/signup` here.
@@ -10,9 +11,12 @@ export const loader = async ({ request, url: reqUrl }: LoaderFunctionArgs) => {
   if (reqUrl.pathname !== "/signup") {
     return redirect(`/signup${reqUrl.search}`, 301);
   }
+  // Someone who came from a shared group goes back to it (never an open redirect).
+  const requested = reqUrl.searchParams.get("returnTo");
+  const returnTo = isSplitReturnPath(requested) ? requested : "/app";
   // A code makes the account too, so there is one page for both.
   if (isOwnSignInOn(process.env)) {
-    return toSignIn("/app");
+    return toSignIn(returnTo);
   }
   if (
     process.env.NODE_ENV === "development" &&
@@ -25,7 +29,7 @@ export const loader = async ({ request, url: reqUrl }: LoaderFunctionArgs) => {
       return process.env[key];
     });
   }
-  const { url, headers } = await getSignUpUrl("/app", request);
+  const { url, headers } = await getSignUpUrl(returnTo, request);
   return redirect(url, { headers });
 };
 

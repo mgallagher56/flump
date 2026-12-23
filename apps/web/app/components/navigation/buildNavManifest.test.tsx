@@ -14,10 +14,13 @@ const t = (key: string, fallback?: string) => fallback ?? key;
 const base = { enabledPages: [] as Array<string>, t };
 
 describe("buildNavManifest", () => {
-  it("signed out: Home only", () => {
+  it("signed out: Home and the pages that need no account", () => {
     const items = buildNavManifest({ ...base, signedIn: false });
-    expect(items.map((i) => i.key)).toEqual(["home"]);
-    expect(items[0].href).toBe("/");
+    expect(items.map((i) => [i.key, i.href])).toEqual([
+      ["home", "/"],
+      ["tools", "/tools"],
+      ["learn", "/learn"],
+    ]);
   });
 
   it("signed in: home plus the filtered nav, groups keep their children", () => {
@@ -72,7 +75,7 @@ describe("buildNavManifest", () => {
   it("shows Work log and invoicing under Income when signed in with the invoicing switch on", () => {
     const invoicingPages = ["accounts", "budget", "invoicing"];
     const signedOut = buildNavManifest({ ...base, signedIn: false, enabledPages: invoicingPages });
-    expect(signedOut.map((i) => i.key)).toEqual(["home"]);
+    expect(signedOut.map((i) => i.key)).toEqual(["home", "tools", "learn"]);
 
     const switchOff = buildNavManifest({ ...base, signedIn: true });
     expect(switchOff.find((i) => i.key === "taxAndPay")?.children).toBeUndefined();

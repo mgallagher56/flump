@@ -1,4 +1,5 @@
 import { companyLine } from "@flump/business-details";
+import { STORE_TRADEMARKS } from "@flump/copy/appStores";
 import { MONEY_HELP_TITLE } from "@flump/copy/moneyHelpTitle";
 import { SiteFooter } from "@repo/ui";
 import type { SiteFooterRenderLink } from "@repo/ui";
@@ -6,6 +7,7 @@ import type { FC } from "react";
 import { Link as RouterLink } from "react-router";
 import { legalFooterLinks, useMarketingOrigin } from "~/utils/legalLinks";
 import { APP_VERSION, feedbackMailto } from "~/utils/support";
+import { footerBottom, footerTrademarks } from "./SignedOutFooter.styles";
 
 const renderLink: SiteFooterRenderLink = (link, className, children) => (
   <RouterLink className={className} to={link.href}>
@@ -16,18 +18,30 @@ const renderLink: SiteFooterRenderLink = (link, className, children) => (
 export interface SignedOutFooterProps {
   /** Puts the footer on the page's column. */
   className?: string;
+  /** Adds the stores' trademark credit, for a page that shows their badges. */
+  storeBadges?: boolean;
 }
 
 /**
  * Footer for the public calculator and money guide pages: the shared `SiteFooter` with the app's links. One "All
  * calculators" link and no per-tool links, the same rule as the marketing footer.
  */
-export const SignedOutFooter: FC<SignedOutFooterProps> = ({ className }) => {
+export const SignedOutFooter: FC<SignedOutFooterProps> = ({ className, storeBadges = false }) => {
   const marketingOrigin = useMarketingOrigin();
+  const company = companyLine(new Date().getFullYear());
   return (
     <SiteFooter
       blurb="UK debt, mortgage, student loan and tax calculators, and money guides."
-      bottom={companyLine(new Date().getFullYear())}
+      bottom={
+        storeBadges ? (
+          <div className={footerBottom()}>
+            <span>{company}</span>
+            <p className={footerTrademarks()}>{STORE_TRADEMARKS}</p>
+          </div>
+        ) : (
+          company
+        )
+      }
       className={className}
       columns={[
         {
