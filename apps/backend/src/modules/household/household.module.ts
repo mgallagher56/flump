@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import type { MiddlewareConsumer, NestModule } from "@nestjs/common";
+import { FeaturesModule } from "../../features/features.module";
 import { ExchangeRatesModule } from "../exchange-rates/exchange-rates.module";
 import { PrivacyModule } from "../privacy/privacy.module";
 import { HouseholdGateMiddleware } from "./household-gate.middleware";
@@ -12,7 +13,7 @@ import { HouseholdService } from "./household.service";
  * the switch is off. Erasure and export of household rows live in the privacy module.
  */
 @Module({
-  imports: [ExchangeRatesModule, PrivacyModule],
+  imports: [ExchangeRatesModule, FeaturesModule, PrivacyModule],
   controllers: [HouseholdController],
   providers: [HouseholdService],
 })

@@ -228,6 +228,7 @@ export function Retirement({
       ) : null}
       {mode === "household" && household.membership ? (
         <HouseholdView
+          countsFinalSalary={offersFinalSalary}
           withName={household.membership.withName}
           currenciesDiffer={household.membership.currenciesDiffer}
           sharesRetirementEstimate={household.membership.sharesRetirementEstimate}
@@ -268,11 +269,13 @@ function HouseholdView({
   withName,
   currenciesDiffer,
   sharesRetirementEstimate,
+  countsFinalSalary,
 }: {
   withName: string | null;
   /** The two people use different currencies: no household figure is asked for or shown. */
   currenciesDiffer: boolean;
   sharesRetirementEstimate: boolean;
+  countsFinalSalary: boolean;
 }) {
   const retirement = useHouseholdRetirement({ enabled: !currenciesDiffer });
   const sharing = useHouseholdRetirementSharing(sharesRetirementEstimate);
@@ -283,6 +286,7 @@ function HouseholdView({
     <HouseholdRetirement
       withName={withName}
       currenciesDiffer={currenciesDiffer}
+      countsFinalSalary={countsFinalSalary}
       // Fail closed: a read that fails after an earlier one (the household ended, or the switch went
       // off) drops the figures held from before, the other person's included.
       retirement={retirement.isError ? null : (retirement.data ?? null)}

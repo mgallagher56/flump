@@ -1,4 +1,5 @@
 // @vitest-environment node
+import type { FeatureKey } from "@flump/api-contract";
 import { computeRetirementPlan, retirementArgsFromRows } from "@flump/finance-engine/retirement";
 import type { EntityManager, EntityTarget } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -45,6 +46,20 @@ const pension = Object.assign(new Account(), {
   ownership: "sole",
 });
 
+const lifetimeIsa = Object.assign(new Account(), {
+  id: "acc-2",
+  userId: MEMBER,
+  name: "Lifetime ISA",
+  type: "ISA",
+  accountSubtype: "lifetime_isa",
+  balance: 10_000,
+  monthlyContribution: 100,
+  interestRate: 4,
+  isCurrent: true,
+  currency: "GBP",
+  ownership: "sole",
+});
+
 /** What the loader passes to a repository read. */
 interface RepoOptions {
   where?: unknown;
@@ -66,7 +81,7 @@ const fakeManager = (plan: RetirementPlan | null) => {
   });
   const repos = new Map<EntityTarget<unknown>, ReturnType<typeof repo>>([
     [UserProfile, repo("UserProfile", profile, [])],
-    [Account, repo("Account", null, [pension])],
+    [Account, repo("Account", null, [pension, lifetimeIsa])],
     [BudgetEntry, repo("BudgetEntry", null, [])],
     [RetirementPlan, repo("RetirementPlan", plan, [])],
   ]);
@@ -102,28 +117,50 @@ describe("household retirement rows (E34 C6)", () => {
     }
   });
 
-  it("gives the same figures as the member's own page reading the plan through the retirement module", async () => {
-    const row = planRow();
+  it.each([
+    { on: "none", features: [] },
+    { on: "spending changes", features: ["retirementSpendingByAge" as const] },
+    { on: "the Lifetime ISA bonus", features: ["retirementLifetimeIsa" as const] },
+    { on: "final salary pensions", features: ["retirementFinalSalary" as const] },
+  ])("gives the same figures as the member's own page, areas on: $on", async ({ features }) => {
+    const row = Object.assign(planRow(), {
+      spendingSteps: [{ fromAge: 80, yearlyAmount: 12_000 }],
+      finalSalaryPensions: [
+        { fromAge: 66, yearlyAmount: 5000, risesWithPrices: false, paidFromSalary: true },
+      ],
+    });
     const { manager } = fakeManager(row);
-    const viaHousehold = await computeMemberRetirement(manager, MEMBER, NOW);
-    const viaOwnPage = computeRetirementPlan(
-      retirementArgsFromRows(
+    const viaHousehold = computeMemberRetirement(
+      await loadRetirementRows(manager, MEMBER),
+      features,
+      NOW,
+    );
+    const on = (key: FeatureKey) => features.some((feature) => feature === key);
+    const viaOwnPage = computeRetirementPlan({
+      ...retirementArgsFromRows(
         {
           userProfile: profile,
-          accounts: [pension],
+          accounts: [pension, lifetimeIsa],
           budgetEntries: [],
           retirementPlan: savedPlanInputFromRow(row),
         },
         NOW,
       ),
-    );
+      countSpendingSteps: on("retirementSpendingByAge"),
+      countLifetimeIsaBonus: on("retirementLifetimeIsa"),
+      countFinalSalary: on("retirementFinalSalary"),
+    });
     expect(viaHousehold.plan).not.toBeNull();
     expect(viaHousehold.plan).toEqual(viaOwnPage.plan);
+    if (features.length > 0) {
+      const off = computeMemberRetirement(await loadRetirementRows(manager, MEMBER), [], NOW);
+      expect(viaHousehold.plan).not.toEqual(off.plan);
+    }
   });
 
   it("no saved plan is no estimate (the fake has no write method, so nothing is created)", async () => {
     const { manager } = fakeManager(null);
-    const computed = await computeMemberRetirement(manager, MEMBER, NOW);
+    const computed = computeMemberRetirement(await loadRetirementRows(manager, MEMBER), [], NOW);
     expect(computed.plan).toBeNull();
     expect(computed.built).toMatchObject({ ok: false, missing: ["retirementAge", "planToAge"] });
   });

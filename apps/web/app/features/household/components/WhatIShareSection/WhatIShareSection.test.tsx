@@ -82,9 +82,9 @@ describe("<WhatIShareSection />", () => {
 
   it("says the retirement age is shared and may give away roughly how old the person is", () => {
     renderSection();
-    const hint = screen.getByText(/roughly how old you are/);
+    const hint = screen.getByText(/work out how old you are/);
     expect(hint.textContent).toBe(
-      "Shows your retirement age while it is ahead, your estimated yearly income after tax and your State Pension. The other person may be able to work out roughly how old you are from your retirement age. Never your accounts or budget.",
+      "Shows your retirement age while it is ahead, your State Pension and your estimated yearly income after tax, as on your own Retirement page. The income can be shown for two different years. One is the first year of your retirement, or this year if you have already retired. The other is the first year both of you have retired. The second year moves when the other person changes their own retirement age, so they may see other years too. From these, they may be able to work out how old you are. They may also work out roughly what income of yours starts, or how your planned spending changes, between those years. Your accounts and budget are never shown.",
     );
     expect(screen.queryByText(/never your age/i)).toBeNull();
   });

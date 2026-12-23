@@ -4,21 +4,26 @@ import {
   HouseholdRetirementResponse,
   HouseholdViewResponse,
 } from "@flump/api-contract";
+import type { FeatureKey } from "@flump/api-contract";
 import { profileFactsFromProfile } from "@flump/finance-engine";
-import { computeRetirementPlan, retirementArgsFromRows } from "@flump/finance-engine/retirement";
+import type { RetirementPageRows } from "@flump/finance-engine/retirement";
 import type { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
 import { describeException } from "../../contract/api-exception.filter";
+import type { FeatureStatesService } from "../../features/feature-states.service";
 import type { ExchangeRatesService } from "../exchange-rates/exchange-rates.service";
 import type { AccountDeletionService } from "../privacy/account-deletion.service";
 import { computeHouseholdBudget } from "./household-budget-rows";
 import { loadIncomeComparisonFacts } from "./household-income-comparison-rows";
-import { computeMemberRetirement } from "./household-retirement-rows";
+import { loadRetirementRows } from "./household-retirement-rows";
 import { HouseholdService } from "./household.service";
 
 vi.mock("./household-budget-rows", () => ({ computeHouseholdBudget: vi.fn() }));
-vi.mock("./household-retirement-rows", () => ({ computeMemberRetirement: vi.fn() }));
+vi.mock("./household-retirement-rows", async (original) => ({
+  ...(await original<object>()),
+  loadRetirementRows: vi.fn(),
+}));
 vi.mock("./household-income-comparison-rows", () => ({ loadIncomeComparisonFacts: vi.fn() }));
 
 const HOUSEHOLD = "11111111-1111-4111-8111-111111111111";
@@ -56,10 +61,17 @@ const fakeDataSource = (handler: Handler) => {
 const ratesFor = vi.fn<ExchangeRatesService["ratesFor"]>();
 const exchangeRates: ExchangeRatesService = Object.assign(Object.create(null), { ratesFor });
 
-const serviceWith = (handler: Handler) => {
+/** `areas` are the areas on for each person; none, unless a test says otherwise. */
+const serviceWith = (handler: Handler, areas: Partial<Record<string, Array<FeatureKey>>> = {}) => {
   const fake = fakeDataSource(handler);
   const deletion: AccountDeletionService = Object.create(null);
-  return { ...fake, service: new HouseholdService(fake.dataSource, deletion, exchangeRates) };
+  const features: FeatureStatesService = Object.assign(Object.create(null), {
+    enabledFor: async (userId: string) => areas[userId] ?? [],
+  });
+  return {
+    ...fake,
+    service: new HouseholdService(fake.dataSource, deletion, exchangeRates, features),
+  };
 };
 
 const sqlOf = (query: ReturnType<typeof queryOf>) => query.mock.calls.map(([sql]) => sql);
@@ -477,35 +489,28 @@ const NOW = new Date("2026-12-20T12:00:00Z");
 const all = (n: number) => ({ lower: n, middle: n, higher: n });
 
 /**
- * A member's own estimate, worked out by the engine from saved rows with no pots: retiring at 67
- * with a State Pension of `statePensionGbp` a year from 67, born in 1980, so their income is the
- * State Pension alone. Under the £12,570 personal allowance it carries no income tax.
+ * A member's saved rows with no pots: retiring at 67 with a State Pension of `statePensionGbp` a
+ * year from 67, born in 1980, so their income is the State Pension alone. Under the £12,570
+ * personal allowance it carries no income tax.
  */
-const estimate = (statePensionGbp: number, birthYear = 1980) =>
-  computeRetirementPlan(
-    retirementArgsFromRows(
-      {
-        userProfile: { birthYear },
-        accounts: [],
-        budgetEntries: [],
-        retirementPlan: {
-          retirementAge: 67,
-          planToAge: 90,
-          statePensionAge: 67,
-          statePensionAnnualForecastGbp: statePensionGbp,
-        },
-      },
-      NOW,
-    ),
-  );
+const estimate = (
+  statePensionGbp: number,
+  birthYear = 1980,
+  plan: Partial<NonNullable<RetirementPageRows["retirementPlan"]>> = {},
+): RetirementPageRows => ({
+  userProfile: { birthYear },
+  accounts: [],
+  budgetEntries: [],
+  retirementPlan: {
+    retirementAge: 67,
+    planToAge: 90,
+    statePensionAge: 67,
+    statePensionAnnualForecastGbp: statePensionGbp,
+    ...plan,
+  },
+});
 /** No saved plan: no estimate. */
-const noEstimate = () =>
-  computeRetirementPlan(
-    retirementArgsFromRows(
-      { userProfile: { birthYear: 1980 }, accounts: [], budgetEntries: [], retirementPlan: null },
-      NOW,
-    ),
-  );
+const noEstimate = (): RetirementPageRows => ({ ...estimate(0), retirementPlan: null });
 
 /** The sources statements: the viewer's household with its target, then who shares. */
 const sources =
@@ -524,7 +529,7 @@ describe("HouseholdService retirement for two (E34 C6)", () => {
   const saved = process.env.HOUSEHOLD_ENABLED;
   beforeEach(() => {
     process.env.HOUSEHOLD_ENABLED = "true";
-    vi.mocked(computeMemberRetirement).mockReset();
+    vi.mocked(loadRetirementRows).mockReset();
   });
   afterEach(() => {
     if (saved === undefined) {
@@ -632,11 +637,11 @@ describe("HouseholdService retirement for two (E34 C6)", () => {
       const { service } = serviceWith(() => []);
       const error = await caught(service.retirement(VIEWER, NOW));
       expect(describeException(error)).toMatchObject({ status: 404, code: "household_not_found" });
-      expect(computeMemberRetirement).not.toHaveBeenCalled();
+      expect(loadRetirementRows).not.toHaveBeenCalled();
     });
 
     it("reads only the members who share, holding their rows in the same transaction", async () => {
-      vi.mocked(computeMemberRetirement).mockResolvedValue(estimate(10_000));
+      vi.mocked(loadRetirementRows).mockResolvedValue(estimate(10_000));
       const { service, query, dataSource } = serviceWith(sources(null, [OTHER]));
       const body = HouseholdRetirementResponse.parse(await service.retirement(VIEWER, NOW));
       const sqls = sqlOf(query);
@@ -645,9 +650,7 @@ describe("HouseholdService retirement for two (E34 C6)", () => {
       expect(sqls[1]).toContain("FOR SHARE");
       expect(query.mock.calls[1]?.[1]).toEqual([HOUSEHOLD, VIEWER]);
       // Only the sharer's rows are read, with the transaction's own manager.
-      expect(vi.mocked(computeMemberRetirement).mock.calls).toEqual([
-        [dataSource.manager, OTHER, NOW],
-      ]);
+      expect(vi.mocked(loadRetirementRows).mock.calls).toEqual([[dataSource.manager, OTHER]]);
       // By hand: a £10,000.00 State Pension under the personal allowance, no pots: £10,000.00.
       // Born 1980, 46 now: retiring at 67 is ahead, so that age is sent.
       expect(body.members).toEqual([
@@ -664,7 +667,7 @@ describe("HouseholdService retirement for two (E34 C6)", () => {
     });
 
     it("a member whose plan has ended by the later retirement says so, with no total", async () => {
-      vi.mocked(computeMemberRetirement).mockImplementation(async (_m, userId) =>
+      vi.mocked(loadRetirementRows).mockImplementation(async (_m, userId) =>
         userId === VIEWER ? estimate(10_000) : estimate(8000, 1950),
       );
       const { service } = serviceWith(sources(null, [VIEWER, OTHER]));
@@ -683,25 +686,15 @@ describe("HouseholdService retirement for two (E34 C6)", () => {
       // By hand: worked out in the 2027/28 tax year (1 May 2027), which has no Scottish rates, so
       // their income tax is refused and no after-tax figure exists. They are 47 and retire at 67,
       // inside their plan to 90, so the plan has not ended: the reason is the tax.
-      const scottish = computeRetirementPlan(
-        retirementArgsFromRows(
-          {
-            userProfile: { birthYear: 1980, taxRegion: "SCOTLAND" },
-            accounts: [],
-            budgetEntries: [],
-            retirementPlan: {
-              retirementAge: 67,
-              planToAge: 90,
-              statePensionAge: 67,
-              statePensionAnnualForecastGbp: 10_000,
-            },
-          },
-          new Date("2027-05-01T12:00:00Z"),
-        ),
-      );
-      vi.mocked(computeMemberRetirement).mockResolvedValue(scottish);
+      const rows = estimate(10_000);
+      vi.mocked(loadRetirementRows).mockResolvedValue({
+        ...rows,
+        userProfile: { birthYear: 1980, taxRegion: "SCOTLAND" },
+      });
       const { service } = serviceWith(sources(null, [OTHER]));
-      const body = HouseholdRetirementResponse.parse(await service.retirement(VIEWER, NOW));
+      const body = HouseholdRetirementResponse.parse(
+        await service.retirement(VIEWER, new Date("2027-05-01T12:00:00Z")),
+      );
       expect(body.members).toEqual([
         {
           addedBy: "other",
@@ -717,7 +710,7 @@ describe("HouseholdService retirement for two (E34 C6)", () => {
     });
 
     it("a member already retired is sent with no age, and the combined block has none", async () => {
-      vi.mocked(computeMemberRetirement).mockImplementation(async (_m, userId) =>
+      vi.mocked(loadRetirementRows).mockImplementation(async (_m, userId) =>
         userId === VIEWER ? estimate(10_000) : estimate(8000, 1958),
       );
       const { service } = serviceWith(sources(null, [VIEWER, OTHER]));
@@ -742,8 +735,38 @@ describe("HouseholdService retirement for two (E34 C6)", () => {
       expect(JSON.stringify(body)).not.toMatch(/\b(68|89)\b/);
     });
 
+    it("sends the first to retire's own income for the years before the other does, and no pay", async () => {
+      vi.mocked(loadRetirementRows).mockImplementation(async (_m, userId) =>
+        userId === VIEWER ? estimate(10_000) : estimate(8000, 1958),
+      );
+      const { service } = serviceWith(sources("30000.00", [VIEWER, OTHER]));
+      const body = HouseholdRetirementResponse.parse(await service.retirement(VIEWER, NOW));
+      // By hand: they are 68 and have retired on the State Pension alone, £8,000.00; you are 46.
+      expect(body.beforeBothRetired).toEqual({
+        retiredFirst: "other",
+        yearlyIncomeAfterTaxGbp: all(8000),
+        includesStatePension: true,
+      });
+    });
+
+    it("counts a final salary pension only for a member with that area on", async () => {
+      vi.mocked(loadRetirementRows).mockImplementation(async () =>
+        estimate(2000, 1980, {
+          finalSalaryPensions: [
+            { fromAge: 67, yearlyAmount: 5000, risesWithPrices: true, paidFromSalary: false },
+          ],
+        }),
+      );
+      const { service } = serviceWith(sources(null, [VIEWER, OTHER]), {
+        [OTHER]: ["retirementFinalSalary"],
+      });
+      const body = await service.retirement(VIEWER, NOW);
+      // By hand: £2,000.00 of State Pension; the other's £5,000.00 pension on top is £7,000.00.
+      expect(body.members.map((m) => m.yearlyIncomeAfterTaxGbp)).toEqual([all(2000), all(7000)]);
+    });
+
     it("a sharer with no estimate reads the same as a member who does not share (G3)", async () => {
-      vi.mocked(computeMemberRetirement).mockResolvedValue(noEstimate());
+      vi.mocked(loadRetirementRows).mockResolvedValue(noEstimate());
       const sharing = serviceWith(sources("30000.00", [OTHER]));
       const notSharing = serviceWith(sources("30000.00", []));
       const a = await sharing.service.retirement(VIEWER, NOW);
@@ -752,13 +775,14 @@ describe("HouseholdService retirement for two (E34 C6)", () => {
       // By hand: no one to add up, so no total and nothing to compare with the £30,000.00 target.
       expect(a).toEqual({
         members: [],
+        beforeBothRetired: null,
         combined: null,
         target: { yearlyGbp: 30_000, differenceGbp: null },
       });
     });
 
     it("adds both shared estimates and compares the total with the household target", async () => {
-      vi.mocked(computeMemberRetirement).mockImplementation(async (_m, userId) =>
+      vi.mocked(loadRetirementRows).mockImplementation(async (_m, userId) =>
         userId === VIEWER ? estimate(10_000) : estimate(8000.5),
       );
       const { service } = serviceWith(sources("25000.00", [VIEWER, OTHER]));

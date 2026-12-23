@@ -29,6 +29,12 @@ export const BOTH_SHARING: HouseholdRetirementResponse = {
       statePensionYearlyGbp: null,
     },
   ],
+  // You retire first, at 65: your own first year, before your State Pension.
+  beforeBothRetired: {
+    retiredFirst: "you",
+    yearlyIncomeAfterTaxGbp: { lower: 9800, middle: 13_400, higher: 17_900 },
+    includesStatePension: false,
+  },
   combined: {
     fromLaterRetirement: true,
     yearlyIncomeAfterTaxGbp: { lower: 34_700, middle: 41_500, higher: 49_500 },
@@ -49,6 +55,7 @@ const ONLY_ME: HouseholdRetirementResponse = {
       statePensionYearlyGbp: 11_973,
     },
   ],
+  beforeBothRetired: null,
   combined: {
     fromLaterRetirement: false,
     yearlyIncomeAfterTaxGbp: { lower: 20_000, middle: 24_000, higher: 28_000 },
@@ -78,6 +85,7 @@ const UNAVAILABLE: HouseholdRetirementResponse = {
       statePensionYearlyGbp: null,
     },
   ],
+  beforeBothRetired: null,
   combined: null,
   target: { yearlyGbp: 30_000, differenceGbp: null },
 };
@@ -98,7 +106,7 @@ export const householdRetirementStates = {
   nobodyShares: {
     ...base,
     sharesRetirementEstimate: false,
-    retirement: { members: [], combined: null, target: null },
+    retirement: { members: [], beforeBothRetired: null, combined: null, target: null },
   },
   twoCurrencies: { ...base, retirement: null, currenciesDiffer: true },
   loading: { ...base, retirement: null },

@@ -15,6 +15,9 @@ import { roundPence } from "./uk-tax-year.js";
  * - No combined figure when a member's income tax could not be worked out (a before-tax figure
  *   cannot be added to an after-tax one), or when a member's plan has ended by the time the other
  *   retires (their pots are spent, so their first-year figure no longer holds).
+ * - The years between the two retirements (`beforeBothRetired`): the first to retire's own estimate
+ *   for their first retired year. It is one person's income: the other's pay is not known here, so
+ *   it is never set against the household target.
  * - One member only: the combined figure is that member's own, from their own retirement.
  * - Only members who share their estimate are passed in, so nothing here can tell "does not
  *   share" from "has no plan" (G3).
@@ -56,6 +59,17 @@ export interface HouseholdRetirementCombined {
  */
 export type HouseholdRetirementIncomeUnavailable = "planEnded" | "taxNotWorkedOut";
 
+/**
+ * The first to retire's own income after tax for their first retired year (this year when they have
+ * already retired), while the other has not retired. It carries no age, date or count of years.
+ */
+export interface HouseholdRetirementBeforeBoth {
+  retiredFirst: "you" | "other";
+  yearlyIncomeAfterTaxGbp: RetirementGrowthBand<number>;
+  /** True when that income includes the member's own State Pension. */
+  includesStatePension: boolean;
+}
+
 /** The household target compared with the combined figure. */
 export interface HouseholdRetirementTargetComparison {
   yearlyGbp: number;
@@ -90,6 +104,7 @@ export interface HouseholdRetirementMemberFigures {
 
 export interface HouseholdRetirementResult {
   members: Array<HouseholdRetirementMemberFigures>;
+  beforeBothRetired: HouseholdRetirementBeforeBoth | null;
   combined: HouseholdRetirementCombined | null;
   target: HouseholdRetirementTargetComparison | null;
 }
@@ -142,6 +157,28 @@ function incomeAt(member: HouseholdRetirementMember, age: number): IncomeInForce
   };
 }
 
+/** Years from now until the member retires; 0 when they have. */
+const retiresIn = (m: HouseholdRetirementMember) => Math.max(0, m.retirementAge - m.currentAge);
+
+/**
+ * The years between the two retirements, or null: not two members, both retire in the same year,
+ * the first's income tax could not be worked out, or their plan ends before the other retires, so
+ * the figure would stop part-way. The later one's tax does not matter: none of their income is here.
+ */
+function beforeBothRetired(
+  members: ReadonlyArray<HouseholdRetirementMember>,
+): HouseholdRetirementBeforeBoth | null {
+  const [first, last] = [...members].sort((a, b) => retiresIn(a) - retiresIn(b));
+  if (!first || !last || members.length !== 2 || retiresIn(first) === retiresIn(last)) {
+    return null;
+  }
+  const { income, includesStatePension } = incomeAt(first, first.currentAge + retiresIn(first));
+  const lastYear = incomeAt(first, first.currentAge + retiresIn(last) - 1);
+  return income === null || lastYear.income === null
+    ? null
+    : { retiredFirst: first.addedBy, yearlyIncomeAfterTaxGbp: income, includesStatePension };
+}
+
 interface IncomesAtCombinedStart {
   incomes: Array<IncomeInForce>;
   fromLaterRetirement: boolean;
@@ -151,7 +188,7 @@ interface IncomesAtCombinedStart {
 function incomesAtCombinedStart(
   members: ReadonlyArray<HouseholdRetirementMember>,
 ): IncomesAtCombinedStart {
-  const startsIn = members.map((m) => Math.max(0, m.retirementAge - m.currentAge));
+  const startsIn = members.map(retiresIn);
   const yearsFromNow = Math.max(0, ...startsIn);
   return {
     incomes: members.map((m) => incomeAt(m, m.currentAge + yearsFromNow)),
@@ -214,6 +251,7 @@ export function combineHouseholdRetirement(
         statePensionYearlyGbp: m.statePensionYearlyGbp,
       };
     }),
+    beforeBothRetired: beforeBothRetired(members),
     combined,
     target,
   };

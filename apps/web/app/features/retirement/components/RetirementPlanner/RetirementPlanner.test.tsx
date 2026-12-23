@@ -1352,6 +1352,7 @@ describe("RetirementPlanner", () => {
                 statePensionYearlyGbp: 11_973,
               },
             ],
+            beforeBothRetired: null,
             combined: {
               fromLaterRetirement: true,
               yearlyIncomeAfterTaxGbp: { lower: 34_700, middle: 41_500, higher: 49_500 },

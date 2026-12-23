@@ -202,6 +202,102 @@ describe("combineHouseholdRetirement (E34 C6)", () => {
     });
   });
 
+  /** The cases signed by the fable-decider on 23 December 2026, worked by hand from the bands. */
+  describe("the years before both have retired", () => {
+    const later = member({
+      addedBy: "other",
+      currentAge: 45,
+      retirementAge: 66,
+      incomeAfterTaxByYearGbp: years(95, [66, { lower: 15_000, middle: 18_000, higher: 21_000 }]),
+    });
+    const firstYear = {
+      retiredFirst: "you",
+      yearlyIncomeAfterTaxGbp: { lower: 20_000, middle: 24_000, higher: 28_000 },
+      includesStatePension: false,
+    };
+
+    it("this year's income for one already retired, not the later one", () => {
+      const retired = member({
+        currentAge: 70,
+        retirementAge: 70,
+        statePensionAge: 67,
+        incomeAfterTaxByYearGbp: years(
+          100,
+          [70, { lower: 25_000, middle: 29_000, higher: 33_000 }],
+          [80, { lower: 22_000, middle: 25_000, higher: 28_000 }],
+        ),
+      });
+      const result = combineHouseholdRetirement([retired, other], null);
+      expect(result.beforeBothRetired).toEqual({
+        retiredFirst: "you",
+        yearlyIncomeAfterTaxGbp: { lower: 25_000, middle: 29_000, higher: 33_000 },
+        includesStatePension: true,
+      });
+      expect(result.members[0]?.yearlyIncomeAfterTaxGbp?.middle).toBe(25_000);
+      expect(result.combined?.yearlyIncomeAfterTaxGbp).toEqual({
+        lower: 34_000,
+        middle: 40_000.75,
+        higher: 47_999.8,
+      });
+    });
+
+    it("none when they retire in the same year, whatever their ages", () => {
+      const older = {
+        ...other,
+        currentAge: 45,
+        retirementAge: 72,
+        incomeAfterTaxByYearGbp: years(95, [72, OTHER_INCOME]),
+      };
+      const result = combineHouseholdRetirement([you, older], null);
+      expect(result.beforeBothRetired).toBeNull();
+      expect(result.combined?.fromLaterRetirement).toBe(false);
+    });
+
+    it("the first year, before a State Pension that starts between, with no age or date", () => {
+      const result = combineHouseholdRetirement([early(67), later], 40_000);
+      expect(result.beforeBothRetired).toEqual(firstYear);
+      expect(Object.keys(result.beforeBothRetired ?? {}).sort()).toEqual([
+        "includesStatePension",
+        "retiredFirst",
+        "yearlyIncomeAfterTaxGbp",
+      ]);
+      expect(result.members[0]?.includesStatePension).toBe(true);
+      const swapped = combineHouseholdRetirement(
+        [
+          { ...later, addedBy: "you" },
+          { ...early(67), addedBy: "other" },
+        ],
+        null,
+      );
+      expect(swapped.beforeBothRetired).toEqual({ ...firstYear, retiredFirst: "other" });
+    });
+
+    it("none when the plan ends before the last of those years", () => {
+      // They retire when you are 71, so the last year between is your age 70.
+      const [to71, to70] = [71, 70].map((planToAge) =>
+        combineHouseholdRetirement([early(67, planToAge), later], null),
+      );
+      expect(to71?.beforeBothRetired).toEqual(firstYear);
+      expect(to71?.combined).toBeNull();
+      expect(to70?.beforeBothRetired).toBeNull();
+    });
+
+    it("needs the first one's income tax, not the later one's", () => {
+      const refused = { incomeAfterTaxByYearGbp: null };
+      expect(
+        combineHouseholdRetirement([{ ...early(67), ...refused }, later], null).beforeBothRetired,
+      ).toBeNull();
+      const result = combineHouseholdRetirement([early(67), { ...later, ...refused }], 40_000);
+      expect(result.beforeBothRetired).toEqual(firstYear);
+      expect(result.combined).toBeNull();
+      expect(result.target?.differenceGbp).toBeNull();
+    });
+
+    it("none with one member sharing", () => {
+      expect(combineHouseholdRetirement([other], 20_000).beforeBothRetired).toBeNull();
+    });
+  });
+
   it("reads each member's own estimate for that year, as the tax-free allowance runs out", () => {
     // A £2m pension: 25% of each withdrawal is tax-free until £268,275 has been, so income after
     // tax falls within the plan. The other retires in 10 years, when you are 70.
@@ -259,6 +355,7 @@ describe("combineHouseholdRetirement (E34 C6)", () => {
   it("no one sharing: no members, no combined figure, and a target with nothing to compare", () => {
     expect(combineHouseholdRetirement([], 30_000)).toEqual({
       members: [],
+      beforeBothRetired: null,
       combined: null,
       target: { yearlyGbp: 30_000, differenceGbp: null },
     });

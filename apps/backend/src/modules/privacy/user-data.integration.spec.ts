@@ -54,6 +54,7 @@ import { Transaction } from "../../entities/transaction.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { WorkTimer } from "../../entities/work-timer.entity";
+import { FeatureStatesService } from "../../features/feature-states.service";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import { ReceiptCleanup } from "../../receipts/receipt-cleanup";
 import { InMemoryReceiptObjectStore, newReceiptKey } from "../../receipts/receipt-object-store";
@@ -2126,7 +2127,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
 
     beforeEach(() => {
       process.env.HOUSEHOLD_ENABLED = "true";
-      households = new HouseholdService(ds, deletion, Object.create(null));
+      households = new HouseholdService(
+        ds,
+        deletion,
+        Object.create(null),
+        new FeatureStatesService(ds),
+      );
       inviter = `user_hh_inviter_${randomBytes(6).toString("hex")}`;
       joiner = `user_hh_joiner_${randomBytes(6).toString("hex")}`;
     });

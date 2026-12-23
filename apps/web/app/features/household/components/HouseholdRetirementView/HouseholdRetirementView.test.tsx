@@ -2,6 +2,7 @@ import { HOUSEHOLD_RETIREMENT } from "@flump/copy/household";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import type { HouseholdRetirementViewData } from "../../household";
 import { HouseholdRetirementView } from "./HouseholdRetirementView";
 
@@ -28,6 +29,7 @@ const BOTH_SHARING: HouseholdRetirementViewData = {
         statePensionYearlyGbp: null,
       },
     ],
+    beforeBothRetired: null,
     combined: {
       fromLaterRetirement: true,
       yearlyIncomeAfterTaxGbp: { lower: 34_700, middle: 41_500, higher: 49_500 },
@@ -94,6 +96,49 @@ describe("<HouseholdRetirementView />", () => {
     );
   });
 
+  it("shows the first to retire's own income until both have, with what is left out", () => {
+    const retirement = BOTH_SHARING.retirement;
+    if (!retirement) {
+      throw new Error("expected a retirement view");
+    }
+    const data = {
+      ...BOTH_SHARING,
+      retirement: {
+        ...retirement,
+        beforeBothRetired: {
+          retiredFirst: "other" as const,
+          yearlyIncomeAfterTaxGbp: { lower: 12_100, middle: 14_300, higher: 17_600 },
+          includesStatePension: false,
+        },
+      },
+    };
+    const { rerender } = render(<HouseholdRetirementView data={data} />);
+    const card = within(screen.getByTestId("household-retirement-before-both-card"));
+    expect(card.getByText("£14,300")).toBeDefined();
+    expect(card.getByText(/^Your pay from work is not counted/)).toBeDefined();
+    expect(
+      card.getByText(/^Does not include Sam's State Pension\. This figure is not compared/),
+    ).toBeDefined();
+    expect(screen.getByText(/in the first year of their retirement/)).toBeDefined();
+    // The combined figure and its target are still their own section.
+    expect(screen.getByText(HOUSEHOLD_RETIREMENT.combinedTitle)).toBeDefined();
+
+    rerender(<HouseholdRetirementView data={BOTH_SHARING} />);
+    expect(screen.queryByTestId("household-retirement-before-both-card")).toBeNull();
+  });
+
+  it.each([
+    [["retirement"], HOUSEHOLD_RETIREMENT.pensionAccessNote],
+    [["retirement", "retirementFinalSalary"], HOUSEHOLD_RETIREMENT.pensionAccessNoteFinalSalary],
+  ] as const)("the pension age note follows the areas on: %j", (features, note) => {
+    render(
+      <RolloutFeaturesContext.Provider value={[...features]}>
+        <HouseholdRetirementView data={BOTH_SHARING} />
+      </RolloutFeaturesContext.Provider>,
+    );
+    expect(screen.getByTestId("household-retirement-pension-access-note").textContent).toBe(note);
+  });
+
   it("shows State Pension included or not included for either member", () => {
     const flipped: HouseholdRetirementViewData = {
       withName: "Sam",
@@ -118,6 +163,7 @@ describe("<HouseholdRetirementView />", () => {
             statePensionYearlyGbp: 11_973,
           },
         ],
+        beforeBothRetired: null,
         combined: {
           fromLaterRetirement: true,
           yearlyIncomeAfterTaxGbp: { lower: 34_700, middle: 41_500, higher: 49_500 },
@@ -166,6 +212,7 @@ describe("<HouseholdRetirementView />", () => {
             statePensionYearlyGbp: null,
           },
         ],
+        beforeBothRetired: null,
         combined: null,
         target: null,
       },
@@ -210,6 +257,7 @@ describe("<HouseholdRetirementView />", () => {
             statePensionYearlyGbp: null,
           },
         ],
+        beforeBothRetired: null,
         combined: null,
         target: null,
       },
@@ -246,6 +294,7 @@ describe("<HouseholdRetirementView />", () => {
             statePensionYearlyGbp: null,
           },
         ],
+        beforeBothRetired: null,
         combined: null,
         target: null,
       },
@@ -272,6 +321,7 @@ describe("<HouseholdRetirementView />", () => {
             statePensionYearlyGbp: null,
           },
         ],
+        beforeBothRetired: null,
         combined: null,
         target: null,
       },
@@ -325,6 +375,7 @@ describe("<HouseholdRetirementView />", () => {
             statePensionYearlyGbp: 11_973,
           },
         ],
+        beforeBothRetired: null,
         combined: {
           fromLaterRetirement: false,
           yearlyIncomeAfterTaxGbp: { lower: 18_500, middle: 22_000, higher: 26_400 },
@@ -366,6 +417,7 @@ describe("<HouseholdRetirementView />", () => {
             statePensionYearlyGbp: 11_973,
           },
         ],
+        beforeBothRetired: null,
         combined: {
           fromLaterRetirement: false,
           yearlyIncomeAfterTaxGbp: { lower: 16_200, middle: 19_500, higher: 23_100 },
@@ -387,7 +439,7 @@ describe("<HouseholdRetirementView />", () => {
   it("shows an empty state when neither member shares, while keeping the target form", () => {
     const empty: HouseholdRetirementViewData = {
       withName: "Sam",
-      retirement: { members: [], combined: null, target: null },
+      retirement: { members: [], beforeBothRetired: null, combined: null, target: null },
     };
     render(<HouseholdRetirementView data={empty} onSaveTarget={vi.fn()} />);
 

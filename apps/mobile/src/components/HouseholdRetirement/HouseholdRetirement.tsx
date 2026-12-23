@@ -1,5 +1,6 @@
 import type { HouseholdRetirementResponse } from "@flump/api-contract";
 import {
+  beforeBothRetiredWords,
   currentTargetLine,
   HOUSEHOLD_CASES,
   HOUSEHOLD_CURRENCY,
@@ -41,6 +42,8 @@ export interface HouseholdRetirementProps {
   retirement: HouseholdRetirementResponse | null;
   /** The read failed: an error with Try again in place of the figures. */
   failed?: boolean;
+  /** Final salary pensions are open, so the note on pension ages names them, whoever has one. */
+  countsFinalSalary?: boolean;
   onRetry: () => void;
   /** The person's own choice, as the server last said. Off by default. */
   sharesRetirementEstimate: boolean;
@@ -68,6 +71,7 @@ export function HouseholdRetirement({
   currenciesDiffer = false,
   retirement,
   failed = false,
+  countsFinalSalary = false,
   onRetry,
   sharesRetirementEstimate,
   onShareChange,
@@ -143,7 +147,8 @@ export function HouseholdRetirement({
     );
   }
 
-  const { members, combined, target } = retirement;
+  const { members, beforeBothRetired: before, combined, target } = retirement;
+  const beforeWords = before && beforeBothRetiredWords(before, members, withName);
   const singleSharer = members.length === 1;
   const difference = target?.differenceGbp ?? null;
 
@@ -220,10 +225,44 @@ export function HouseholdRetirement({
             {HOUSEHOLD_RETIREMENT.perPersonTaxNote}
           </Text>
           <Text textStyle="body.sm" color="secondary" testID={`${testID}-pension-access-note`}>
-            {HOUSEHOLD_RETIREMENT.pensionAccessNote}
+            {countsFinalSalary
+              ? HOUSEHOLD_RETIREMENT.pensionAccessNoteFinalSalary
+              : HOUSEHOLD_RETIREMENT.pensionAccessNote}
           </Text>
         </View>
       )}
+
+      {before && beforeWords ? (
+        <View style={styles.section} testID={`${testID}-before-both`}>
+          <SectionHeader
+            title={HOUSEHOLD_RETIREMENT.beforeBothTitle}
+            description={beforeWords.description}
+            tile={{ name: "users", tone: "neutral" }}
+            testID={`${testID}-before-both-header`}
+          />
+          <DataList
+            rows={HOUSEHOLD_CASES.map(({ key, label }) => ({
+              id: key,
+              label,
+              figure: yearlyPounds(before.yearlyIncomeAfterTaxGbp[key]),
+            }))}
+            testID={`${testID}-before-both-figures`}
+          />
+          <Text textStyle="body.sm" color="secondary" testID={`${testID}-before-both-pay`}>
+            {beforeWords.pay}
+          </Text>
+          <Text textStyle="body.sm" color="secondary" testID={`${testID}-before-both-basis`}>
+            {target === null
+              ? beforeWords.statePension
+              : `${beforeWords.statePension} ${HOUSEHOLD_RETIREMENT.notComparedWithTarget}`}
+          </Text>
+          <Text textStyle="body.sm" color="secondary" testID={`${testID}-before-both-change`}>
+            {beforeWords.zero
+              ? `${beforeWords.zero} ${beforeWords.canChange}`
+              : beforeWords.canChange}
+          </Text>
+        </View>
+      ) : null}
 
       {combined !== null ? (
         <View style={styles.section} testID={`${testID}-combined`}>

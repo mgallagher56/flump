@@ -17040,6 +17040,51 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "beforeBothRetired": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "includesStatePension": {
+                              "type": "boolean"
+                            },
+                            "retiredFirst": {
+                              "enum": ["you", "other"],
+                              "type": "string"
+                            },
+                            "yearlyIncomeAfterTaxGbp": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "higher": {
+                                  "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                  "type": "number"
+                                },
+                                "lower": {
+                                  "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                  "type": "number"
+                                },
+                                "middle": {
+                                  "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                  "type": "number"
+                                }
+                              },
+                              "required": ["lower", "middle", "higher"],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "retiredFirst",
+                            "yearlyIncomeAfterTaxGbp",
+                            "includesStatePension"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "combined": {
                       "anyOf": [
                         {
@@ -17213,7 +17258,7 @@
                       "default": null
                     }
                   },
-                  "required": ["members", "combined", "target"],
+                  "required": ["members", "beforeBothRetired", "combined", "target"],
                   "type": "object"
                 }
               }

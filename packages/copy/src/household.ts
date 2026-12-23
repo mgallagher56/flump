@@ -1,4 +1,4 @@
-import type { HouseholdRetirementMember } from "@flump/api-contract";
+import type { HouseholdRetirementBeforeBoth, HouseholdRetirementMember } from "@flump/api-contract";
 import { currencyWords, formatCurrency, formatDate } from "@flump/format";
 
 /**
@@ -166,7 +166,12 @@ export const HOUSEHOLD_RETIREMENT = {
   perPersonTaxNote:
     "State Pension and income tax are worked out per person, not on a combined income.",
   pensionAccessNote:
-    "Each person's pensions are counted only from the usual minimum age for taking them, and any Lifetime ISA only from age 60.",
+    "Each person's pension pots are counted only from the usual minimum age for taking them, and any Lifetime ISA only from age 60.",
+  /** In its place while final salary pensions are open, whoever has one. */
+  pensionAccessNoteFinalSalary:
+    "Each person's pension pots are counted only from the usual minimum age for taking them, and any Lifetime ISA only from age 60. A final salary or career average pension is counted from the age it is paid from, or from retirement if that is later.",
+  beforeBothTitle: "Until both of you have retired",
+  notComparedWithTarget: "This figure is not compared with the household target.",
   laterRetirementNote:
     "You retire in different years. The combined figure starts from the later retirement age.",
   combinedTitle: "Combined estimate",
@@ -202,7 +207,7 @@ export const HOUSEHOLD_RETIREMENT = {
 } as const;
 
 const SHARE_HINT =
-  "Shows your retirement age while it is ahead, your estimated yearly income after tax and your State Pension. The other person may be able to work out roughly how old you are from your retirement age. Never your accounts or budget.";
+  "Shows your retirement age while it is ahead, your State Pension and your estimated yearly income after tax, as on your own Retirement page. The income can be shown for two different years. One is the first year of your retirement, or this year if you have already retired. The other is the first year both of you have retired. The second year moves when the other person changes their own retirement age, so they may see other years too. From these, they may be able to work out how old you are. They may also work out roughly what income of yours starts, or how your planned spending changes, between those years. Your accounts and budget are never shown.";
 
 /** The person's own sharing switch. */
 export const HOUSEHOLD_SHARING = {
@@ -273,6 +278,41 @@ export function memberIncomeBasisLine(
     ? `Includes ${whose} State Pension.`
     : `Does not include ${whose} State Pension.`;
   return `Yearly income after tax ${whenPart}. ${statePensionPart}`;
+}
+
+/** The words around the first to retire's income, for the years before both have. */
+export function beforeBothRetiredWords(
+  { retiredFirst, includesStatePension, yearlyIncomeAfterTaxGbp }: HouseholdRetirementBeforeBoth,
+  members: ReadonlyArray<HouseholdRetirementMember>,
+  otherName: string | null,
+): {
+  description: string;
+  statePension: string;
+  pay: string;
+  /** Said when nothing counted is paid in that year, so a zero is not read as a mistake. */
+  zero: string | null;
+  canChange: string;
+} {
+  const others = `${memberName("other", otherName)}'s`;
+  const isYou = retiredFirst === "you";
+  const alreadyRetired = members.some((m) => m.addedBy === retiredFirst && m.alreadyRetired);
+  const whose = isYou ? "Your" : others;
+  const midSentence = isYou ? "your" : otherName ? others : "the other person's";
+  const firstYear = isYou
+    ? "in the first year of your retirement"
+    : "in the first year of their retirement";
+  const when = alreadyRetired ? "this year" : firstYear;
+  const includes = includesStatePension ? "Includes" : "Does not include";
+  const whosePay = isYou ? others : "Your";
+  return {
+    description: `${whose} estimated yearly income after tax ${when}, in today's prices.`,
+    statePension: `${includes} ${midSentence} State Pension.`,
+    pay: `${whosePay} pay from work is not counted, because pay is not shared here. This is ${midSentence} income only, not your household's.`,
+    zero: HOUSEHOLD_CASES.every(({ key }) => yearlyIncomeAfterTaxGbp[key] === 0)
+      ? `${pounds(0)} means no income counted here is paid in that year.`
+      : null,
+    canChange: `This figure is for one year. It can change in later years, for example when a pension, a Lifetime ISA or the State Pension starts, or when planned spending changes.${isYou ? " Your own Retirement page shows each year." : ""}`,
+  };
 }
 
 /**
