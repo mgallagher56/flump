@@ -1,11 +1,10 @@
-import {
-  CreateAccountResponse,
-  CreateMortgageWithPropertyResponse,
-  DeleteHomePairResponse,
-  SaveHomePairResponse,
-} from "@flump/api-contract";
-import type { HomeFormRequest } from "@flump/finance-engine";
+import { DeleteHomePairResponse, SaveHomePairResponse } from "@flump/api-contract";
+import { ACCOUNT_FORM } from "@flump/copy/accountForms";
+import { isHomeFormState, isHomeFormTries, saveHomeForm } from "@flump/finance-engine";
+import type { HomePairAnswer } from "@flump/finance-engine";
 import { backendFetch } from "~/services/backend-client.server";
+import { saveRefusalOf } from "~/services/backend-error";
+import { actionErrorResponse } from "~/services/route-error.server";
 
 /** The combined home form's two intents (owner, 10 December 2026: "Two rows, one form"). */
 type HomeIntent = "saveHome" | "deleteHome";
@@ -14,59 +13,68 @@ type HomeIntent = "saveHome" | "deleteHome";
 export const isHomeIntent = (intent: unknown): intent is HomeIntent =>
   intent === "saveHome" || intent === "deleteHome";
 
-/** A posted request: nothing to do, or the route to send to and its body. */
-export type PostedHomeRequest =
-  | { kind: "none" }
-  | { kind: Exclude<HomeFormRequest["kind"], "none">; body: object };
+/** A posted request: nothing to do, or the body to send. */
+export type PostedHomeRequest = { kind: "none" } | { kind: "savePair"; body: object };
 
-const sends = (kind: string): kind is Exclude<HomeFormRequest["kind"], "none"> =>
-  kind === "create" || kind === "createWithProperty" || kind === "savePair";
+/** A posted JSON object or list, or null when there is none or it does not read. */
+const jsonOf = (raw: FormDataEntryValue | null): object | null => {
+  if (typeof raw !== "string") {
+    return null;
+  }
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+};
 
 /**
  * The posted request, as the engine built it (`homeFormRequest`), or null when it is not one.
  * The body's fields are the backend's to check against the contract.
  */
 export function parseHomeRequest(raw: FormDataEntryValue | null): PostedHomeRequest | null {
-  if (typeof raw !== "string") {
-    return null;
-  }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  if (typeof parsed !== "object" || parsed === null || !("kind" in parsed)) {
+  const parsed = jsonOf(raw);
+  if (!parsed || !("kind" in parsed)) {
     return null;
   }
   if (parsed.kind === "none") {
     return { kind: "none" };
   }
   if (
-    typeof parsed.kind === "string" &&
-    sends(parsed.kind) &&
+    parsed.kind === "savePair" &&
     "body" in parsed &&
     typeof parsed.body === "object" &&
     parsed.body !== null
   ) {
-    return { kind: parsed.kind, body: parsed.body };
+    return { kind: "savePair", body: parsed.body };
   }
   return null;
 }
 
 /**
- * Sends the combined home form's save or delete. A save goes to one route, so a home and its
- * mortgage are written together or not at all: `POST /accounts` for a home owned outright or a
- * mortgage alone, `POST /accounts/mortgage-with-property` for a new pair, and
- * `POST /accounts/home-pair` for a saved pair (each saved row at its version). A delete removes
- * the rows the form named (a property with every mortgage on it), in one transaction. The backend checks the body against the contract.
- * Returns the ids deleted, or null for a save; throws what the backend answered.
+ * What the form is told when a save did not go through. `landed`: an earlier try had saved, so the
+ * form carries on from those rows. `savedEarlier`: one had, and the form cannot carry on.
+ */
+export interface HomeNotSaved {
+  success: false;
+  error: string;
+  savedEarlier?: true;
+}
+
+/**
+ * Sends the combined home form's save or delete. Every save goes to `POST /accounts/home-pair`, so
+ * a home and its mortgage are written together or not at all, each saved row at its version, and
+ * one key covers whatever the form sends (`saveHomeForm`, which also settles an earlier try whose
+ * answer was lost). A delete removes the rows the form named (a property with every mortgage on
+ * it), in one transaction. The backend checks the body against the contract.
+ * Returns the ids deleted, null for a save, or the answer for a save that did not go through.
  */
 export async function sendHomeIntent(input: {
   intent: string;
   formData: FormData;
   token: string;
-}): Promise<{ deleted: Array<string> } | null> {
+}): Promise<{ deleted: Array<string> } | { notSaved: HomeNotSaved; status: number } | null> {
   const { intent, formData, token } = input;
   if (intent === "deleteHome") {
     const propertyId = String(formData.get("propertyId") ?? "");
@@ -91,34 +99,54 @@ export async function sendHomeIntent(input: {
   if (!request) {
     throw new Error("The home form sent nothing to save.");
   }
-  // One id per opening of the form, so a retry after a timeout that did save replays it.
+  if (request.kind === "none") {
+    return null;
+  }
   const requestId = formData.get("requestId");
-  const idempotencyKey =
-    typeof requestId === "string" && requestId !== "" ? `${requestId}:home` : undefined;
-  if (request.kind === "create") {
-    await backendFetch("/accounts", {
-      accessToken: token,
-      method: "POST",
-      schema: CreateAccountResponse,
-      body: request.body,
-      idempotencyKey,
-    });
-  } else if (request.kind === "createWithProperty") {
-    await backendFetch("/accounts/mortgage-with-property", {
-      accessToken: token,
-      method: "POST",
-      schema: CreateMortgageWithPropertyResponse,
-      body: request.body,
-      idempotencyKey,
-    });
-  } else if (request.kind === "savePair") {
-    await backendFetch("/accounts/home-pair", {
+  const key = typeof requestId === "string" && requestId !== "" ? `${requestId}:home` : undefined;
+  const current = jsonOf(formData.get("current"));
+  const tries = jsonOf(formData.get("tries"));
+  const send = async (
+    body: object,
+    idempotencyKey: string | undefined,
+  ): Promise<HomePairAnswer> => {
+    let replayed = false;
+    const saved = await backendFetch("/accounts/home-pair", {
       accessToken: token,
       method: "POST",
       schema: SaveHomePairResponse,
-      body: request.body,
+      body,
       idempotencyKey,
+      onReplayed: () => {
+        replayed = true;
+      },
     });
+    const pair = { ...saved, property: saved.property ?? null, mortgage: saved.mortgage ?? null };
+    return { pair, replayed };
+  };
+  if (!isHomeFormState(current)) {
+    // No form to carry an earlier try on with: this request alone.
+    await send(request.body, key);
+    return null;
   }
-  return null;
+  const saved = await saveHomeForm({
+    body: request.body,
+    current,
+    tries: isHomeFormTries(tries) ? tries : [],
+    key,
+    send,
+    refusalOf: saveRefusalOf,
+  });
+  if (saved.status === "saved") {
+    return null;
+  }
+  if (saved.status === "savedEarlier") {
+    // Answered as a success is, so the page reads the accounts again and shows what was saved.
+    return {
+      notSaved: { success: false, error: ACCOUNT_FORM.homeSavedEarlier, savedEarlier: true },
+      status: 200,
+    };
+  }
+  const { data, init } = actionErrorResponse(saved.error);
+  return { notSaved: data, status: init?.status ?? 500 };
 }

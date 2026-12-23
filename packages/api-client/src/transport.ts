@@ -2,6 +2,7 @@ import {
   ErrorResponse,
   ETAG_HEADER,
   IDEMPOTENCY_KEY_HEADER,
+  IDEMPOTENT_REPLAYED_HEADER,
   IF_MATCH_HEADER,
   NEXT_CURSOR_HEADER,
 } from "@flump/api-contract";
@@ -73,6 +74,8 @@ interface BaseCallOptions {
    * none. Never sent on other methods.
    */
   idempotencyKey?: string | false;
+  /** Called when the answer is a stored one: an earlier request with this key and body landed. */
+  onReplayed?: () => void;
   /** Sent as `If-Match` (the `ETag` last seen) on conditional updates. */
   ifMatch?: string;
   /**
@@ -317,6 +320,10 @@ export async function callBackend<T>(
 
     if (!res.ok) {
       throw await errorFor(res, endpoint, sentRequestId);
+    }
+
+    if (res.headers.get(IDEMPOTENT_REPLAYED_HEADER) === "true") {
+      opts.onReplayed?.();
     }
 
     const requestId = res.headers.get(REQUEST_ID_HEADER) ?? sentRequestId;

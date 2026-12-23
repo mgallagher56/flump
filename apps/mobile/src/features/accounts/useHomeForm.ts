@@ -7,16 +7,18 @@ import {
 /**
  * The combined home form's state on mobile (owner, 10 December 2026: "Two rows, one form"), as
  * web's Accounts dialog holds it: the pair the form opened on, the typed values, what it opened
- * with (an edit sends only what changed) and one idempotency key per opening. Every rule comes
- * from the engine (`home-form.ts`); this hook keeps the state and runs the save and the deletes.
+ * with (an edit sends only what changed) and the key of a save until it is known to have landed.
+ * Every rule comes from the engine (`home-form.ts`, `home-form-save.ts`); this hook keeps the state and runs the save and the deletes.
  */
 import {
   accountFormTypeOptions,
   deleteMortgageTitle,
+  homeAddKey,
+  homeAddKeyUsed,
   homeDeletePlan,
   homeFormFromPair,
   homeFormProblems,
-  homeFormRequest,
+  homeFormToSave,
   homePairChoices,
   homePairChoose,
   homePairFor,
@@ -25,7 +27,12 @@ import {
   otherMortgagesNote,
   propertyPrefillFor,
 } from "@flump/finance-engine/account-form";
-import type { HomeFormState, HomePair, HomePairAccount } from "@flump/finance-engine/account-form";
+import type {
+  HomeFormState,
+  HomeFormTry,
+  HomePair,
+  HomePairAccount,
+} from "@flump/finance-engine/account-form";
 import * as Crypto from "expo-crypto";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AccessibilityInfo } from "react-native";
@@ -33,6 +40,7 @@ import { useUkRules } from "../../country/ukRules";
 import { useAccountWrites } from "../../data/accountWrites";
 import type { AccountWriteResult } from "../../data/accountWrites";
 import type { FormAccount } from "./useAccountForm";
+import { useLeaveWhileOpen } from "./useLeaveWhileOpen";
 
 /** The figures the form reads, by field, so an unreadable one is named before a save. */
 export type HomeFigureField =
@@ -71,6 +79,12 @@ interface Start {
   openedRow: HomePairAccount | null;
   /** A save was refused as changed somewhere else since the form opened. */
   refusedBefore?: boolean;
+  /** The saves sent with this form's key, none of them known to have landed. */
+  tries?: ReadonlyArray<HomeFormTry>;
+  /** An earlier save landed that this form cannot carry on from: it has to be opened again. */
+  savedEarlier?: boolean;
+  /** Another pair was chosen after a save of the last one whose answer was lost. */
+  unsettled?: boolean;
 }
 
 /** What an unreadable figure says, by field: read when shown, as the words name the currency. */
@@ -127,13 +141,21 @@ function homeStartFor(mode: HomeFormMode, accounts: ReadonlyArray<FormAccount>):
   };
 }
 
-export function useHomeForm({ mode, accounts, partnerMode, onSaved, onDeleted }: UseHomeFormInput) {
+/** The home form opened last, on screen or not. */
+let latestForm: object | null = null;
+
+export function useHomeForm({ mode, accounts, partnerMode, ...leave }: UseHomeFormInput) {
+  const { onSaved, onDeleted } = useLeaveWhileOpen(leave);
   const writes = useAccountWrites();
+  const [self] = useState(() => ({}));
+  useEffect(() => {
+    latestForm = self;
+  }, [self]);
   const editing = mode.kind === "edit";
   const [start, setStart] = useState<Start>(() => homeStartFor(mode, accounts));
   const ukRules = useUkRules();
   const [form, setForm] = useState<HomeFormState>(start.state);
-  const [requestKey] = useState(() => Crypto.randomUUID());
+  const [requestKey, setRequestKey] = useState(() => Crypto.randomUUID());
   const [unread, setUnread] = useState<ReadonlySet<HomeFigureField>>(new Set());
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState<"saving" | "deleting" | null>(null);
@@ -154,10 +176,12 @@ export function useHomeForm({ mode, accounts, partnerMode, onSaved, onDeleted }:
   const pair = start.pair;
   const rows = useMemo(() => asPairAccounts(accounts), [accounts]);
   const refusedBefore = start.refusedBefore === true;
+  const unsettled = start.unsettled === true;
   // Null when no save from this form can be right, and it says to open it again.
   const pairToSave = useMemo(
-    () => homePairToSave({ pair, accounts: rows, current: form, refused, refusedBefore }),
-    [refused, refusedBefore, pair, rows, form],
+    () =>
+      homePairToSave({ pair, accounts: rows, current: form, refused, refusedBefore, unsettled }),
+    [refused, refusedBefore, unsettled, pair, rows, form],
   );
   const cannotSave = pairToSave === null;
   // Which of the two refusals holds follows the form: switching a new mortgage off can save again.
@@ -254,10 +278,19 @@ export function useHomeForm({ mode, accounts, partnerMode, onSaved, onDeleted }:
       }
       const nextPair = homePairChoose(opened, rows, id);
       const state = homeFormFromPair(nextPair);
-      setStart((prev) => ({ ...prev, pair: nextPair, state }));
+      // Another pair of rows: what was sent for the last one is no try at saving these. It may have
+      // landed all the same, so the next save checks these rows' versions even with nothing changed.
+      setRequestKey(Crypto.randomUUID());
+      setStart((prev) => ({
+        ...prev,
+        pair: nextPair,
+        state,
+        unsettled: prev.unsettled || Boolean(prev.tries?.length && !refused),
+        tries: [],
+      }));
       setForm(state);
     },
-    [start.openedRow, rows],
+    [start.openedRow, rows, refused],
   );
 
   /** Read out by the effect above, which knows whether another save can work. */
@@ -284,6 +317,10 @@ export function useHomeForm({ mode, accounts, partnerMode, onSaved, onDeleted }:
     if (busy) {
       return;
     }
+    if (start.savedEarlier) {
+      setAlert(ACCOUNT_FORM.homeSavedEarlier);
+      return;
+    }
     if (!pairToSave) {
       // Shown and read out again, so a press is never met with silence.
       showRefusal();
@@ -297,27 +334,44 @@ export function useHomeForm({ mode, accounts, partnerMode, onSaved, onDeleted }:
     }
     setAlert(null);
     setRefused(false);
-    setStart((prev) => ({
-      ...prev,
+    // A save refused because a row changed wrote nothing, and nor did any before it.
+    const tries = refused ? [] : (start.tries ?? []);
+    const body = homeFormToSave({
       pair: pairToSave,
-      refusedBefore: prev.refusedBefore || refused,
-    }));
-    const request = homeFormRequest({ pair: pairToSave, opened: start.state, current });
-    if (request.kind === "none") {
+      opened: start.state,
+      current,
+      unsettled: unsettled || tries.length > 0,
+    });
+    if (!body) {
       onSaved();
       return;
     }
     setBusy("saving");
-    const key = `${requestKey}:home`;
-    const result =
-      request.kind === "savePair"
-        ? await writes.saveHomePair(request.body, key)
-        : request.kind === "createWithProperty"
-          ? await writes.createMortgageWithProperty(request.body, key)
-          : await writes.create(request.body, key);
+    setStart((prev) => ({
+      ...prev,
+      pair: pairToSave,
+      refusedBefore: prev.refusedBefore || refused,
+      tries: [...tries, { pair: pairToSave, body, state: current }],
+    }));
+    // An add keeps its key past this opening, until the person knows it landed.
+    const adds = !pairToSave.property && !pairToSave.mortgage;
+    const key = adds ? homeAddKey(() => Crypto.randomUUID()) : requestKey;
+    const result = await writes.saveHomePair({
+      body,
+      current,
+      tries,
+      key: `${key}:home`,
+    });
     setBusy(null);
+    // Told only to the form open now: one opened since keeps the key, and finds out by saving.
+    if (latestForm === self && (result.status === "saved" || result.status === "savedEarlier")) {
+      homeAddKeyUsed(key);
+    }
     if (result.status === "saved") {
       onSaved();
+    } else if (result.status === "savedEarlier") {
+      setStart((prev) => ({ ...prev, savedEarlier: true }));
+      setAlert(ACCOUNT_FORM.homeSavedEarlier);
     } else {
       fail(result);
     }
@@ -329,7 +383,11 @@ export function useHomeForm({ mode, accounts, partnerMode, onSaved, onDeleted }:
     refused,
     showRefusal,
     unread,
+    unsettled,
+    self,
     start.state,
+    start.tries,
+    start.savedEarlier,
     requestKey,
     writes,
     onSaved,

@@ -38,6 +38,7 @@ import { useAccountWrites } from "../../data/accountWrites";
 import type { AccountWriteResult } from "../../data/accountWrites";
 import { amountProblem, buildAccountRequest, validateAccountForm } from "./accountFormModel";
 import type { AccountFormErrors, AccountFormField } from "./accountFormModel";
+import { useLeaveWhileOpen } from "./useLeaveWhileOpen";
 
 /** An account as the list read it: the saved fields the form opens with, and its version. */
 export type FormAccount = SavedAccountForForm & { id: string; updatedAt?: string | null };
@@ -95,13 +96,8 @@ function startFor(mode: AccountFormMode, prefill: PropertyPrefill | null): Accou
   );
 }
 
-export function useAccountForm({
-  mode,
-  accounts,
-  partnerMode,
-  onSaved,
-  onDeleted,
-}: UseAccountFormInput) {
+export function useAccountForm({ mode, accounts, partnerMode, ...leave }: UseAccountFormInput) {
+  const { onSaved, onDeleted } = useLeaveWhileOpen(leave);
   const writes = useAccountWrites();
   const editing = mode.kind === "edit";
   // Taken once, when the form opens, as web's dialog takes its props on opening.

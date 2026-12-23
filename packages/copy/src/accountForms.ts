@@ -72,6 +72,9 @@ export const ACCOUNT_FORM = {
   /** Refused with 412 in a way the open home form can never save, whatever is pressed. */
   homeConflict:
     "We did not save this because the home or its mortgage was changed somewhere else. Close this form and open it again to make your change. What you typed here will not be kept.",
+  /** An earlier save whose answer was lost had landed, and this form cannot carry on from it. */
+  homeSavedEarlier:
+    "An earlier save did go through after all, so we have not saved this one. Close this form and check your accounts before you add or change anything. What you typed here will not be kept.",
 } as const;
 
 /** What a failed save says, by the kind of failure. */
@@ -80,6 +83,8 @@ export const SAVE_FAILED = {
   server: "That did not work because of a problem on our side. Try again in a moment.",
   "bad-response": "That did not work because of a problem on our side. Try again in a moment.",
   "not-found": "We could not find that. It may have been deleted.",
+  /** The save reached an area that is not open to this person (rollout flags). */
+  "area-closed": "We did not save this because that part of Flump is not open to you yet.",
   forbidden: "Your account does not have permission to do that.",
   "rate-limited":
     "You have tried this a few times in a short while. Wait a little, then try again.",

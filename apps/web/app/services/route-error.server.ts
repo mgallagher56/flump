@@ -4,6 +4,7 @@ import {
   ACCOUNT_ERASED_PATH,
   BackendError,
   isAccountErased,
+  isAreaClosed,
   isTermsNotAccepted,
   TERMS_ACCEPTANCE_REDIRECT_PATH,
 } from "./backend-error";
@@ -70,8 +71,9 @@ export function actionErrorResponse(err: unknown) {
       { status: CONFLICT_STATUS },
     );
   }
+  const error = isAreaClosed(err) ? SAVE_FAILED["area-closed"] : ACTION_MESSAGE_BY_KIND[err.kind];
   return data(
-    { success: false as const, error: ACTION_MESSAGE_BY_KIND[err.kind] },
+    { success: false as const, error },
     { status: err.status ?? STATUS_BY_KIND[err.kind] },
   );
 }

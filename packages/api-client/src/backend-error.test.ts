@@ -4,6 +4,7 @@ import {
   BackendError,
   FEATURE_DISABLED_CODE,
   isAreaClosed,
+  saveRefusalOf,
   kindFromStatus,
 } from "./backend-error.js";
 import { ACTION_MESSAGE_BY_KIND } from "./messages.js";
@@ -107,5 +108,28 @@ describe("isAreaClosed", () => {
     forbidden.code = FEATURE_DISABLED_CODE;
     expect(isAreaClosed(forbidden)).toBe(false);
     expect(isAreaClosed(new Error("feature_disabled"))).toBe(false);
+  });
+});
+
+const refused = (status: number, code?: string) => {
+  const error = new BackendError("client", "/accounts/home-pair", status);
+  error.code = code;
+  return saveRefusalOf(error);
+};
+
+describe("saveRefusalOf", () => {
+  it("says why a save was refused, and nothing for one that may have landed", () => {
+    expect(refused(422, "idempotency_key_reused")).toBe("keyUsed");
+    expect(refused(422, "constraint_violation")).toBeUndefined();
+    expect(refused(400)).toBe("invalid");
+    expect(saveRefusalOf(Object.assign(new Error("bad body"), { name: "ZodError" }))).toBe(
+      "invalid",
+    );
+    expect(refused(412)).toBe("changed");
+    expect(refused(404)).toBe("changed");
+    // The area is closed, not the row gone.
+    expect(refused(404, FEATURE_DISABLED_CODE)).toBeUndefined();
+    expect(refused(503)).toBeUndefined();
+    expect(saveRefusalOf(new Error("anything else"))).toBeUndefined();
   });
 });

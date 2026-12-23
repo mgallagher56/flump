@@ -20,10 +20,12 @@ import {
   HOME_FORM_COPY,
   HOME_FORM_TYPE,
   HOME_FORM_TYPE_LABEL,
+  homeAddKey,
+  homeAddKeyUsed,
   homeDeletePlan,
   homeFormFromPair,
   homeFormProblems,
-  homeFormRequest,
+  homeFormToSave,
   homePairChoices,
   homePairChoose,
   homePairFor,
@@ -45,6 +47,7 @@ import type {
   AccountFormState,
   AccountOwnership,
   HomeFormState,
+  HomeFormTry,
   HomeKind,
   HomePair,
   HomePairAccount,
@@ -84,6 +87,7 @@ import { useFormCheck } from "~/hooks/useFormCheck";
 import { useUkRules } from "~/hooks/useUkRules";
 import type { loader } from "~/routes/app.accounts._index";
 import { CONFLICT_MESSAGE, versionField } from "~/services/conflict";
+import type { HomeNotSaved } from "~/services/home-pair.server";
 import { kindOptionsFor } from "~/utils/buyToLetOffers";
 import {
   deleteConsequence,
@@ -128,12 +132,25 @@ interface HomeStart {
   state: HomeFormState;
   /** A save was refused as changed somewhere else since the form opened. */
   refusedBefore?: boolean;
+  /** The saves sent with this form's key, none of them known to have landed. */
+  tries?: ReadonlyArray<HomeFormTry>;
+  /** Another pair was chosen after a save of the last one whose answer was lost. */
+  unsettled?: boolean;
+  /** An earlier save landed that this form cannot carry on from: it has to be opened again. */
+  savedEarlier?: boolean;
   /** The saved row the form opened on (an edit, or the mortgage "Add an estimate" adds to). */
   openedRow: HomePairAccount | null;
 }
 
 const homeKindOf = (subtype: string | undefined): HomeKind | undefined =>
   subtype === "home" || subtype === "rental" ? subtype : undefined;
+
+/** Whether an action's answer says that the save did not go through. */
+const isNotSaved = (answer: unknown): answer is HomeNotSaved =>
+  typeof answer === "object" && answer !== null && "success" in answer && answer.success === false;
+
+const isSavedEarlier = (answer: unknown): boolean =>
+  isNotSaved(answer) && answer.savedEarlier === true;
 
 /** The saved rows as the page holds them now, the one being edited first and from its own read. */
 const savedRows = (
@@ -330,28 +347,6 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
     setConfirmDeleteOpen(false);
   }, []);
 
-  // A save that went through but left something out (the link to a mortgage, say) answers with a
-  // `notice`: the dialog closes, since what saved is kept, and the notice shows.
-  const handleSaved = useCallback(() => {
-    const notice = (fetcher.data as { notice?: unknown } | undefined)?.notice;
-    if (typeof notice === "string" && notice !== "") {
-      toastApi?.toast({ title: notice });
-    }
-    handleCloseModal();
-  }, [fetcher.data, toastApi, handleCloseModal]);
-
-  // Create, edit and delete keep the modal open until the action answers; only a success closes it.
-  const saveOutcome = useFetcherOutcome(fetcher, { onSuccess: handleSaved });
-  const deleteOutcome = useFetcherOutcome(fetcher, { onSuccess: handleCloseModal });
-  const { dismiss: dismissSave } = saveOutcome;
-  const { dismiss: dismissDelete } = deleteOutcome;
-
-  const handleDismiss = useCallback(() => {
-    handleCloseModal();
-    dismissSave();
-    dismissDelete();
-  }, [handleCloseModal, dismissSave, dismissDelete]);
-
   const selectedAccount: AccountOption = useMemo(
     () => account ?? accounts?.find((option) => option.id === accountId),
     [account, accounts, accountId],
@@ -383,6 +378,51 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
   // The combined home form's pair, state and what it opened with (an edit sends only changes).
   const [homeStartState, setHomeStartState] = useState<HomeStart>(homeStart);
   const [home, setHome] = useState<HomeFormState>(homeStartState.state);
+  // A save that went through but left something out (the link to a mortgage, say) answers with a
+  // `notice`: the dialog closes, since what saved is kept, and the notice shows.
+  const handleSaved = useCallback(() => {
+    const notice = (fetcher.data as { notice?: unknown } | undefined)?.notice;
+    if (typeof notice === "string" && notice !== "") {
+      toastApi?.toast({ title: notice });
+    }
+    handleCloseModal();
+  }, [fetcher.data, toastApi, handleCloseModal]);
+
+  // An earlier save of the home form, whose answer was lost, had landed: open the form again.
+  const handleNotSaved = (answer: unknown) => {
+    if (isSavedEarlier(answer)) {
+      setHomeStartState((prev) => ({ ...prev, savedEarlier: true }));
+    }
+  };
+
+  // A home that landed spends its key, also when the form was closed before the answer came.
+  const sentHome = useRef<{ key: string; before: unknown } | null>(null);
+  useEffect(() => {
+    const sent = sentHome.current;
+    if (!sent || fetcher.state !== "idle" || fetcher.data === sent.before) {
+      return;
+    }
+    sentHome.current = null;
+    if (!isNotSaved(fetcher.data) || isSavedEarlier(fetcher.data)) {
+      homeAddKeyUsed(sent.key);
+    }
+  }, [fetcher.state, fetcher.data]);
+
+  // Create, edit and delete keep the modal open until the action answers; only a success closes it.
+  const saveOutcome = useFetcherOutcome(fetcher, {
+    onSuccess: handleSaved,
+    onFailure: handleNotSaved,
+  });
+  const deleteOutcome = useFetcherOutcome(fetcher, { onSuccess: handleCloseModal });
+  const { dismiss: dismissSave } = saveOutcome;
+  const { dismiss: dismissDelete } = deleteOutcome;
+
+  const handleDismiss = useCallback(() => {
+    handleCloseModal();
+    dismissSave();
+    dismissDelete();
+  }, [handleCloseModal, dismissSave, dismissDelete]);
+
   const [homeErrors, setHomeErrors] = useState<Partial<Record<"name" | "mortgageName", string>>>(
     {},
   );
@@ -393,6 +433,8 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
 
   const resetForOpen = useCallback(
     (state: FormState, start?: HomeStart) => {
+      // An answer still to come is not told in this opening, so its key stays used until it is.
+      sentHome.current = null;
       if (start) {
         setHomeStartState(start);
         setHome(start.state);
@@ -486,8 +528,10 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
         current: home,
         refused: homeRefused,
         refusedBefore: homeStartState.refusedBefore === true,
+        unsettled: homeStartState.unsettled === true,
       })
     : homePair;
+  const homeBlocked = !nextHomePair || homeStartState.savedEarlier === true;
   const saveErrorText = nextHomePair ? saveOutcome.error : ACCOUNT_FORM.homeConflict;
 
   const onSaveHome = () => {
@@ -497,26 +541,40 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
       check();
       return;
     }
-    if (!nextHomePair) {
+    if (!nextHomePair || homeBlocked) {
       return;
     }
+    // A save refused because a row changed wrote nothing, and nor did any before it.
+    const tries = homeRefused ? [] : (homeStartState.tries ?? []);
+    const body = homeFormToSave({
+      pair: nextHomePair,
+      opened: homeStartState.state,
+      current: home,
+      unsettled: tries.length > 0 || homeStartState.unsettled === true,
+    });
+    if (!body) {
+      handleCloseModal();
+      return;
+    }
+    // An add keeps its key past this opening, until the person knows it landed.
+    const adds = !nextHomePair.property && !nextHomePair.mortgage;
+    const homeKey = adds ? homeAddKey(newRequestId) : requestId;
     setHomeStartState((prev) => ({
       ...prev,
       pair: nextHomePair,
       refusedBefore: prev.refusedBefore || homeRefused,
+      tries: [...tries, { pair: nextHomePair, body, state: home }],
     }));
-    const request = homeFormRequest({
-      pair: nextHomePair,
-      opened: homeStartState.state,
-      current: home,
-    });
-    if (request.kind === "none") {
-      handleCloseModal();
-      return;
-    }
+    sentHome.current = { key: homeKey, before: fetcher.data };
     saveOutcome.begin();
     void fetcher.submit(
-      { intent: "saveHome", requestId, payload: JSON.stringify(request) },
+      {
+        intent: "saveHome",
+        requestId: homeKey,
+        payload: JSON.stringify({ kind: "savePair", body }),
+        current: JSON.stringify(home),
+        tries: JSON.stringify(tries),
+      },
       { method: "POST", action },
     );
   };
@@ -529,6 +587,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
       onSaveHome();
       return;
     }
+    sentHome.current = null;
     const needsPlan = accountFormNeedsPlan(formInput);
     if (needsPlan) {
       setPlanError(ACCOUNT_FORM.planRequired);
@@ -732,7 +791,16 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
       id,
     );
     const state = homeFormFromPair(pair);
-    setHomeStartState((prev) => ({ ...prev, pair, state }));
+    // Another pair of rows: what was sent for the last one is no try at saving these. It may have
+    // landed all the same, so the next save checks these rows' versions even with nothing changed.
+    setRequestId(newRequestId());
+    setHomeStartState((prev) => ({
+      ...prev,
+      pair,
+      state,
+      unsettled: prev.unsettled || Boolean(prev.tries?.length && !homeRefused),
+      tries: [],
+    }));
     setHome(state);
   };
 
@@ -817,7 +885,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                 {ACCOUNT_FORM.cancel}
               </Button>
               <Button
-                disabled={!nextHomePair}
+                disabled={homeBlocked}
                 pending={isConfirmDisabled}
                 type="button"
                 onClick={onSave}

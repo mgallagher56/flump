@@ -240,8 +240,14 @@ export function homePairToSave(input: {
   current: HomeFormState;
   refused: boolean;
   refusedBefore: boolean;
+  /** An earlier save of another pair, chosen before this one, was never heard to land or not. */
+  unsettled: boolean;
 }): HomePair | null {
-  const { pair, accounts, current, refused, refusedBefore } = input;
+  const { pair, accounts, current, refused, refusedBefore, unsettled } = input;
+  if (refused && unsettled) {
+    // That save may be what changed the rows, and this form opened on them as they were before it.
+    return null;
+  }
   if (refused) {
     return homePairReloaded(pair, accounts, current);
   }
@@ -484,9 +490,6 @@ export function homeFormProblems(
 /** The fields one side sends: the account form's fields and its name, never its type or link. */
 export type HomeSideFields = Omit<AccountFormFields, "linkedAccountId"> & { name?: string };
 
-/** A new row's body for `POST /accounts`. */
-export type HomeCreateBody = HomeSideFields & { type: "Property" | "Mortgage" };
-
 /** The account form's values as sent, by field key. */
 type SentValues = Record<string, string>;
 
@@ -505,17 +508,12 @@ export interface HomePairBody {
 
 export type HomeFormRequest =
   | { kind: "none" }
-  /** `POST /accounts`: a property alone, or a mortgage alone. */
-  | { kind: "create"; body: HomeCreateBody }
-  /** `POST /accounts/mortgage-with-property`: both new, linked, in one transaction. */
-  | {
-      kind: "createWithProperty";
-      body: { mortgage: HomeSideFields; property: HomeSideFields };
-    }
-  /** `POST /accounts/home-pair`: a saved pair's changes and any new row, in one transaction. */
+  /**
+   * `POST /accounts/home-pair`: the changes to saved rows and any new row, in one transaction. The
+   * one route for every save, so one Idempotency-Key covers whatever the form sends
+   * (`saveHomeForm`): the backend remembers keys by route.
+   */
   | { kind: "savePair"; body: HomePairBody };
-
-const roundTo2dp = (value: number): number => Math.round((value + Number.EPSILON) * 100) / 100;
 
 /** The fields to send for one side, read back as the backend takes them (name, never type). */
 const fieldsOf = (sent: SentValues): HomeSideFields => {
@@ -547,30 +545,6 @@ export function homeFormRequest(input: {
   current: HomeFormState;
 }): HomeFormRequest {
   const { pair, opened, current } = input;
-  const value = valueAboveZero(current.value);
-  if (!pair.property && !pair.mortgage) {
-    if (!current.hasMortgage) {
-      return { kind: "create", body: { ...toAdd(propertySide(current)), type: "Property" } };
-    }
-    const mortgage = toAdd(mortgageSide(current));
-    if (value === null) {
-      return { kind: "create", body: { ...mortgage, type: "Mortgage" } };
-    }
-    const joint = current.ownership === "joint";
-    return {
-      kind: "createWithProperty",
-      body: {
-        mortgage,
-        property: {
-          name: current.name,
-          balance: roundTo2dp(value),
-          ownership: current.ownership,
-          ...(joint && { sharePercent: mortgage.sharePercent ?? DEFAULT_JOINT_SHARE_PERCENT }),
-        },
-      },
-    };
-  }
-
   let property: HomePairSide | undefined;
   if (pair.property) {
     property = {
@@ -578,7 +552,7 @@ export function homeFormRequest(input: {
       ...version(pair.property),
       fields: toEdit(propertySide(opened), propertySide(current)),
     };
-  } else if (value !== null) {
+  } else if (homeFormSavesProperty(pair, current)) {
     property = { fields: toAdd(propertySide(current)) };
   }
 

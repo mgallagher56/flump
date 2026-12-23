@@ -12,6 +12,7 @@ import {
   allRoutes,
   isConditionalRoute,
   isIdempotentRoute,
+  successStatusOf,
   UNCONDITIONAL_UPDATE_ROUTES,
 } from "./manifest.js";
 import type { RouteDefinition } from "./manifest.js";
@@ -106,7 +107,7 @@ describe("pagination law (BE-09, audit M-API1)", () => {
 });
 
 describe("idempotency keys (BE-09, audit M7)", () => {
-  it("applies to every create POST except imports.stage, mcpTokens.create and bankConnections.connect", () => {
+  it("applies to every POST that adds rows except imports.stage, mcpTokens.create and bankConnections.connect", () => {
     expect(
       allRoutes
         .filter(isIdempotentRoute)
@@ -116,6 +117,7 @@ describe("idempotency keys (BE-09, audit M7)", () => {
       "accounts.create",
       "accounts.createGoal",
       "accounts.createMortgageWithProperty",
+      "accounts.saveHomePair",
       "budget.addCategory",
       "budget.create",
       "business.addCost",
@@ -139,7 +141,10 @@ describe("idempotency keys (BE-09, audit M7)", () => {
     for (const route of allRoutes.filter(isIdempotentRoute)) {
       const op = operation(route);
       expect(op.parameters?.find((p) => p.name === "Idempotency-Key")?.in, route.id).toBe("header");
-      expect(op.responses["201"]?.headers?.["Idempotent-Replayed"], route.id).toBeDefined();
+      expect(
+        op.responses[String(successStatusOf(route))]?.headers?.["Idempotent-Replayed"],
+        route.id,
+      ).toBeDefined();
       expect(op.responses["409"], route.id).toBeDefined();
       expect(op.responses["422"], route.id).toBeDefined();
     }

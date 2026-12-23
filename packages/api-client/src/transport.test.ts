@@ -177,6 +177,25 @@ describe("write conventions", () => {
     expect(keys[3]).toBeUndefined();
   });
 
+  it("says when the answer is an earlier request's, replayed", async () => {
+    const { cfg, fetchMock } = setup();
+    const onReplayed = vi.fn();
+    const post = {
+      method: "POST",
+      body: { name: "Gym" },
+      schema: BudgetEntryResponse,
+      onReplayed,
+    } as const;
+    fetchMock.mockResolvedValueOnce(json(201, recorded.budgetEntry));
+    await callBackend(cfg, "/budget-entries", post);
+    expect(onReplayed).not.toHaveBeenCalled();
+    fetchMock.mockResolvedValueOnce(
+      json(201, recorded.budgetEntry, { "Idempotent-Replayed": "true" }),
+    );
+    await callBackend(cfg, "/budget-entries", post);
+    expect(onReplayed).toHaveBeenCalledTimes(1);
+  });
+
   it("returns the response ETag, the version of what was read or written", async () => {
     const { cfg, fetchMock } = setup();
     const etag = '"2026-04-06T09:15:00.000Z"';

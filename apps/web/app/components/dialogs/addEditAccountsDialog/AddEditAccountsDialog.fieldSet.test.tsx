@@ -93,8 +93,7 @@ describe("the field set for each type (SD-8)", () => {
     fireEvent.change(getByLabelText("Months"), { target: { value: "6" } });
     await user.click(getAllByText("Add account").at(-1));
     // 24 years and 6 months = 24 * 12 + 6 = 294 months.
-    expect(JSON.parse(submitted().payload).body).toMatchObject({
-      type: "Mortgage",
+    expect(JSON.parse(submitted().payload).body.mortgage.fields).toMatchObject({
       repaymentType: "interest-only",
       termMonths: 294,
     });

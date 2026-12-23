@@ -44,8 +44,12 @@ export const action = async (args: ActionFunctionArgs) => {
       // The combined home form: a home and its mortgage saved or deleted together. Deleting the
       // row this page shows leaves for its list; deleting only its pair stays.
       const result = await sendHomeIntent({ intent, formData, token });
+      if (result && "notSaved" in result) {
+        return data(result.notSaved, { status: result.status });
+      }
       const shown = args.params.account ?? "";
-      return result?.deleted.includes(shown) ? redirect(list) : data({ success: true });
+      const deleted = result && "deleted" in result ? result.deleted : [];
+      return deleted.includes(shown) ? redirect(list) : data({ success: true });
     }
     if (intent === "update") {
       const request = accountRequestFrom({

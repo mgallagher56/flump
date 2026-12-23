@@ -95,6 +95,9 @@ describe("routes tagged with a rollout flag", () => {
       ["GET", "accounts"],
       ["GET", "features"],
       ["GET", "user-profile"],
+      // The home form saves a property too, with or without a mortgage on it.
+      ["POST", "accounts/home-pair"],
+      ["POST", "accounts/home-pair/delete"],
     ] as const) {
       expect(findRoute(method, path), `${method} ${path} exists`).toBeDefined();
       expect(tagged(method, path), `${method} ${path}`).toBeUndefined();

@@ -59,8 +59,10 @@ export const action = async (args: ActionFunctionArgs) => {
   try {
     if (isHomeIntent(intent)) {
       // The combined home form: a home and its mortgage saved or deleted together.
-      await sendHomeIntent({ intent, formData, token });
-      return data({ success: true });
+      const result = await sendHomeIntent({ intent, formData, token });
+      return result && "notSaved" in result
+        ? data(result.notSaved, { status: result.status })
+        : data({ success: true });
     }
     if (intent === "create") {
       // One id per opening of the add dialog. Each POST is keyed from it, so a retry after a

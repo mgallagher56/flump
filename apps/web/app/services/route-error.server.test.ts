@@ -124,6 +124,16 @@ describe("actionErrorResponse", () => {
     expect(res.data.error).toBe("Your session has ended. Sign in again.");
   });
 
+  it("says an area is closed, not that the record is gone", () => {
+    const closed = new BackendError("not-found", "/accounts", 404);
+    closed.code = "feature_disabled";
+    expect(actionErrorResponse(closed).data.error).toBe(
+      "We did not save this because that part of Flump is not open to you yet.",
+    );
+    const gone = actionErrorResponse(new BackendError("not-found", "/accounts", 404));
+    expect(gone.data.error).toBe("We could not find that. It may have been deleted.");
+  });
+
   it("falls back to the kind's status when the backend never answered", () => {
     const res = actionErrorResponse(new BackendError("unavailable", "/accounts"));
     expect(res.init?.status).toBe(503);

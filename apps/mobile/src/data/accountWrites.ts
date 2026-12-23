@@ -9,7 +9,7 @@
  * After any of them the accounts, their months and the check-in months are read again, so the
  * list, the account page, Home's hero and the two-figure strip show the change at once.
  */
-import { BackendError } from "@flump/api-client";
+import { BackendError, isAreaClosed, saveRefusalOf } from "@flump/api-client";
 import type { ApiClient, BackendErrorKind } from "@flump/api-client";
 import {
   AccountDto,
@@ -23,6 +23,14 @@ import {
   SaveHomePairResponse,
   UpdateAccountRequest,
 } from "@flump/api-contract";
+import { saveHomeForm } from "@flump/finance-engine/account-form";
+import type {
+  HomeFormState,
+  HomeFormTry,
+  HomePairAnswer,
+  HomePairAccount,
+  HomePairBody,
+} from "@flump/finance-engine/account-form";
 import { useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
@@ -46,6 +54,7 @@ const SavedHomePair = SaveHomePairResponse.extend({
   mortgage: SavedAccount.nullable(),
   otherMortgages: SavedAccount.array().optional(),
 }).loose();
+type SavedRow = ReturnType<typeof SavedAccount.parse>;
 const DeletedPair = DeleteHomePairResponse.loose();
 
 /**
@@ -59,8 +68,19 @@ export type AccountWriteResult =
   /** Kept on the phone and shown, to send when Flump answers (offline, or it could not be reached). */
   | { status: "kept" }
   | { status: "conflict" }
-  | { status: "failed"; kind: BackendErrorKind | "unknown" }
+  | { status: "failed"; kind: BackendErrorKind | "area-closed" | "unknown" }
   | { status: "invalid" };
+
+/** A save of the combined home form, with the tries before it whose answer was lost. */
+interface HomeSaveInput {
+  body: HomePairBody;
+  current: HomeFormState;
+  tries: ReadonlyArray<HomeFormTry>;
+  key: string;
+}
+
+/** `savedEarlier`: an earlier try had saved, and the form cannot carry on from it. */
+type HomeSaveResult = AccountWriteResult | { status: "savedEarlier" };
 
 function need(api: ApiClient | null): ApiClient {
   if (!api) {
@@ -114,6 +134,11 @@ export async function patchAccount(
   });
 }
 
+const pairRow = (account: SavedRow, type: "Property" | "Mortgage"): HomePairAccount => ({
+  ...account,
+  type,
+});
+
 /**
  * `POST /accounts/home-pair`: a home and its mortgage saved together from the combined home form,
  * in one transaction, each saved row at the version the form read (in the body).
@@ -121,14 +146,57 @@ export async function patchAccount(
 export async function postHomePair(
   api: ApiClient | null,
   body: unknown,
-  idempotencyKey: string,
-): Promise<void> {
-  await need(api).request("/accounts/home-pair", {
+  idempotencyKey: string | undefined,
+): Promise<HomePairAnswer> {
+  let replayed = false;
+  const saved = await need(api).request("/accounts/home-pair", {
     method: "POST",
     body: SaveHomePairRequest.parse(body),
     schema: SavedHomePair,
     idempotencyKey,
+    onReplayed: () => {
+      replayed = true;
+    },
   });
+  const pair = {
+    property: saved.property && pairRow(saved.property, "Property"),
+    mortgage: saved.mortgage && pairRow(saved.mortgage, "Mortgage"),
+    ...(saved.otherMortgages && {
+      otherMortgages: saved.otherMortgages.map((m) => pairRow(m, "Mortgage")),
+    }),
+  };
+  return { pair, replayed };
+}
+
+/**
+ * Saves the combined home form, settling an earlier try whose answer was lost (`saveHomeForm`).
+ * After any save that may have landed the accounts are read again, so a home that did save shows.
+ */
+async function sendHomeForm(
+  api: ApiClient | null,
+  queryClient: QueryClient,
+  input: HomeSaveInput,
+): Promise<HomeSaveResult> {
+  let savedEarlier = false;
+  const result = await settle(async () => {
+    const saved = await saveHomeForm({
+      ...input,
+      send: (body, key) => postHomePair(api, body, key),
+      refusalOf: saveRefusalOf,
+    });
+    if (saved.status === "savedEarlier") {
+      savedEarlier = true;
+    } else if (saved.status === "failed") {
+      throw saved.error;
+    }
+  }, queryClient);
+  if (savedEarlier) {
+    return { status: "savedEarlier" };
+  }
+  if (result.status === "failed") {
+    void invalidateAccounts(queryClient).catch(() => undefined);
+  }
+  return result;
 }
 
 /** `POST /accounts/home-pair/delete`: the rows named, with their balance history, together. */
@@ -189,7 +257,7 @@ async function settle(
         await invalidateAccounts(queryClient).catch(() => undefined);
         return { status: "conflict" };
       }
-      return { status: "failed", kind: error.kind };
+      return { status: "failed", kind: isAreaClosed(error) ? "area-closed" : error.kind };
     }
     // The contract refused the body before anything was sent.
     if (error instanceof Error && error.name === "ZodError") {
@@ -225,7 +293,7 @@ export interface AccountWrites {
     updatedAt: string | null | undefined,
   ): Promise<AccountWriteResult>;
   remove(id: string): Promise<AccountWriteResult>;
-  saveHomePair(body: unknown, idempotencyKey: string): Promise<AccountWriteResult>;
+  saveHomePair(input: HomeSaveInput): Promise<HomeSaveResult>;
   /** Deletes the rows named; `ids` are taken out of the cached reads once it lands. */
   removeHomePair(
     body: { propertyId?: string; mortgageIds?: Array<string> },
@@ -326,7 +394,7 @@ export function useAccountWrites(): AccountWrites {
             void outbox?.outbox.forget(id);
           },
         }),
-      saveHomePair: (body, key) => settle(() => postHomePair(api, body, key), queryClient),
+      saveHomePair: (input) => sendHomeForm(api, queryClient, input),
       removeHomePair: (body, ids) =>
         settle(() => postDeleteHomePair(api, body), queryClient, {
           awaitRefresh: false,
