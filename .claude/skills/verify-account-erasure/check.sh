@@ -22,7 +22,8 @@ promise|pass
 broken-writes-no-fence|ErasureLeavesNothing
 broken-reset-no-lock|ResetNeverOutlivesErasure
 broken-no-straggler-sweep|StragglerSweepCatchesEarlierWrites
-broken-partner-no-lock|ErasureLeavesNothing'
+broken-partner-no-lock|ErasureLeavesNothing
+broken-job-no-lock|ErasureLeavesNothing'
 
 only="$*"
 work=$(mktemp -d)
