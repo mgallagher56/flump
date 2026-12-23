@@ -201,7 +201,6 @@
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
 | `header` | `apps/web/app/features/imports/components/ImportReviewPage/ImportReviewPage.tsx` | - | - |
-| `summary-kpis` | `apps/web/app/features/imports/components/ImportReviewPage/ImportReviewPage.tsx` | - | - |
 | `expired-state` | `apps/web/app/features/imports/components/ImportReviewPage/ImportReviewPage.tsx` | - | - |
 | `account-mapping` | `apps/web/app/features/imports/components/AccountMappingPanel/AccountMappingPanel.tsx` | `account-name`, `account-type` | - |
 | `diff-table` | `apps/web/app/features/imports/components/ImportDiffTable/ImportDiffTable.tsx` | `account-name`, `account-balance`, `balance-history` | - |
@@ -217,6 +216,7 @@
 - Route: `/app/imports` (auth: `required`, file: `apps/web/app/routes/app.imports._index.tsx`)
 - Purpose:
   - View balance imports and change sets prepared for review (by an AI connection allowed to propose changes, with stage_import or stage_changes) as staged, saved, undone, or expired, and open any one to review or revisit it.
+  - Each balances import names its accounts and months while it waits and once saved.
   - Reached from Settings, Security tab, Imports.
 
 | Section | Component | Facts read | Figures |
@@ -252,7 +252,8 @@
 
 - Route: `/app/invoicing` (auth: `required`, file: `apps/web/app/routes/app.invoicing.tsx`)
 - Purpose:
-  - Log billable self-employed hours (Log work dialog), narrow the work log by client and dates, build drafts from the Create invoice dialog (pick the work to bill, Select all shown), issue numbered invoices, put an issued or void invoice back to draft, record payments (adding them to Self Assessment in the same save unless unticked), export CSVs, preview and print invoices (Print / Save as PDF opens a preview dialog; only the invoice prints, with pence on every figure, and each entry's extra detail when Show extra detail is ticked), and sync paid totals to Self Assessment.
+  - Log billable self-employed hours (Log work dialog), narrow the work log by client and dates, build drafts from the Create invoice dialog (starting on the client of the newest unbilled work, with it ticked; pick the work to bill, Select all shown), issue numbered invoices, put an issued or void invoice back to draft, record payments (adding them to Self Assessment in the same save unless unticked), export CSVs, preview and print invoices (Print / Save as PDF opens a preview dialog; only the invoice prints, with pence on every figure, and each entry's extra detail when Show extra detail is ticked), and sync paid totals to Self Assessment.
+  - A draft is deleted, never voided, and its amount shows under Unbilled amount; the figures and filters appear with the first entry.
   - Reached from the Income menu (and the phone drawer's Income group) for anyone whose main work is self-employed or who has Self Assessment on, from the Self Assessment self-employed page, and from Home's Log work, which lands at #log-work with the Log work dialog open and its description focused.
 
 | Section | Component | Facts read | Figures |
@@ -1098,7 +1099,6 @@
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
 | `header` | `apps/mobile/src/screens/ImportReview/ReviewParts.tsx` | - | - |
-| `summary-counts` | `apps/mobile/src/components/CountStrip/CountStrip.tsx` | - | - |
 | `expired-state` | `apps/mobile/src/screens/ImportReview/ImportReview.tsx` | - | - |
 | `account-mapping` | `apps/mobile/src/components/AccountMappingPanel/AccountMappingPanel.tsx` | `account-name`, `account-type` | - |
 | `diff-list` | `apps/mobile/src/components/ImportDiffRow/ImportDiffRow.tsx` | `account-name`, `account-balance`, `balance-history` | - |
@@ -1115,7 +1115,7 @@
 - Route: `/imports` (auth: `required`, file: `apps/mobile/app/(app)/imports/index.tsx`)
 - Purpose:
   - The imports an AI connection prepared (E12 Imports PR 2b), also opened by flump://imports, from Connect AI's Review imports button and the Imports row in More, as web's /app/imports.
-  - Every import newest first (every page of the list), each with the day it arrived, its status (Ready to review, Saved, Undone or Expired), what it holds or did, and for one still waiting how long is left.
+  - Every import newest first (every page of the list), each with the day it arrived, its status (Ready to review, Saved, Undone or Expired), the accounts and months it is about (a balances import, while it waits and once saved), what it holds or did, and for one still waiting how long is left.
   - A row opens its review at /imports/:id.
   - Read only, and never kept on the phone, so offline it shows Offline and a failed read says so with Try again, never an empty list.
   - In Connect AI's rollout area; a closed area says it is coming soon.
@@ -1131,6 +1131,7 @@
 - Route: `/invoicing` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/invoicing.tsx`)
 - Purpose:
   - Work log and invoicing when picked as a tab in the phone bottom bar (offered to anyone self-employed or with Self Assessment on), rendering the same Invoicing screen as /page/invoicing.
+  - A draft is deleted, never voided, and its amount shows under Unbilled amount; the figures and filters appear with the first entry; a draft starts on the newest client's unbilled work unless entries are picked, and its client name is filled in when they share one.
   - Home's Log work lands here with its add sheet open when Work log is a tab.
   - Offline on a phone that keeps changes, the work log is read from the sealed offline cache, and adding or changing an entry is kept on the phone, marked "Not sent yet", until Flump answers; deletes, invoices and settings still need a connection.
 

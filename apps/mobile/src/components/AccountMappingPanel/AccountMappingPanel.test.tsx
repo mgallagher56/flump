@@ -27,8 +27,8 @@ describe("AccountMappingPanel", () => {
     await draw(accountMappingPanelStates.suggested);
     expect(screen.getByRole("header", { name: "Match accounts" })).toBeOnTheScreen();
     expect(screen.getByText(MAPPING_HELP)).toBeOnTheScreen();
-    expect(screen.getByText("Current in the import")).toBeOnTheScreen();
-    expect(screen.getByText("Saving in the import")).toBeOnTheScreen();
+    expect(screen.getByText("Listed as a current account in the file")).toBeOnTheScreen();
+    expect(screen.getByText("Listed as savings in the file")).toBeOnTheScreen();
   });
 
   it("shows the chosen account, and says a suggested match was made by name and type", async () => {

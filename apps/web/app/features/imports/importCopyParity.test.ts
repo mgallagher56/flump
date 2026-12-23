@@ -52,10 +52,6 @@ interface MobileOnly {
     | "title"
     | "saved"
     | "undone"
-    | "newBalances"
-    | "replaced"
-    | "unchanged"
-    | "skipped"
     | "undo"
     | "undoTitle"
     | "cancel"
@@ -64,8 +60,7 @@ interface MobileOnly {
     | "undoing",
     string
   > & { savedOn(date: string): string; undoneOn(date: string): string };
-  CHANGES: Record<string, string>;
-  MAPPING: { heading: string; stagedType(type: string): string; matched: string };
+  MAPPING: { heading: string; matched: string };
   DIFF: Record<
     | "heading"
     | "allChanges"
@@ -206,7 +201,6 @@ describe("sentences and labels built from a count or a row", () => {
 
   it("the counts, plural or not, in each sentence", () => {
     for (const n of COUNTS) {
-      expect(mobile.formatCount(n)).toBe(web.formatCount(n));
       expect(mobile.invalidRowsLine(n)).toBe(web.invalidRowsLine(n));
       expect(mobile.invalidChangesLine(n)).toBe(web.invalidChangesLine(n));
       expect(mobile.commitButtonLabel(n)).toBe(web.commitButtonLabel(n));
@@ -550,16 +544,12 @@ describe("the words web's components say inline", () => {
     expect(web.changesToReview(1)).toBe("1 change to review");
   });
 
-  it("pins the review page's titles, figures and buttons to its source", () => {
-    const { REVIEW, CHANGES } = mobile;
+  it("pins the review page's titles and buttons to its source", () => {
+    const { REVIEW } = mobile;
     for (const key of [
       "title",
       "saved",
       "undone",
-      "newBalances",
-      "replaced",
-      "unchanged",
-      "skipped",
       "undo",
       "undoTitle",
       "updating",
@@ -567,9 +557,6 @@ describe("the words web's components say inline", () => {
       "undoing",
     ] as const) {
       expect([key, WEB.includes(REVIEW[key])]).toEqual([key, true]);
-    }
-    for (const key of Object.keys(CHANGES)) {
-      expect([key, WEB.includes(CHANGES[key] ?? "")]).toEqual([key, true]);
     }
     expect(WEB).toContain(REVIEW.savedOn("{formatDate(batch.committedAt)}"));
     expect(WEB).toContain(REVIEW.undoneOn("{formatDate(batch.revertedAt)}"));
@@ -580,7 +567,6 @@ describe("the words web's components say inline", () => {
   it("pins the account matching and the table's words to their source", () => {
     const { MAPPING, DIFF } = mobile;
     expect(WEB).toContain(MAPPING.heading);
-    expect(WEB).toContain(MAPPING.stagedType("${a.type}"));
     expect(WEB).toContain(MAPPING.matched);
     for (const key of [
       "heading",

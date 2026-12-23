@@ -40,7 +40,7 @@ const MONTH_KEY = /^(\d{4})-(0[1-9]|1[0-2])$/;
 export const formatMonth = (month: string): string =>
   MONTH_KEY.test(month) ? formatMonthYear(`${month}-01`, { month: "long" }) : month;
 
-export const formatCount = (n: number) => new Intl.NumberFormat("en-GB").format(n);
+const formatCount = (n: number) => new Intl.NumberFormat("en-GB").format(n);
 
 const plural = (n: number, one: string, other: string) =>
   `${formatCount(n)} ${n === 1 ? one : other}`;
@@ -807,10 +807,6 @@ export const REVIEW = {
   title: "Review import",
   saved: "Import saved",
   undone: "Import undone",
-  newBalances: "New balances",
-  replaced: "Replaced",
-  unchanged: "Unchanged",
-  skipped: "Skipped",
   undo: "Undo import",
   undoTitle: "Undo this import?",
   cancel: "Cancel",
@@ -821,19 +817,9 @@ export const REVIEW = {
   undoing: "Undoing…",
 } as const;
 
-/** Web's `ImportsListPage` and `ChangeSetReview`: the change counts' names. */
-export const CHANGES = {
-  toAdd: "To add",
-  toEdit: "To edit",
-  toDelete: "To delete",
-  skipped: "Skipped",
-  saved: "Saved",
-} as const;
-
 /** Web's `AccountMappingPanel`. */
 export const MAPPING = {
   heading: "Match accounts",
-  stagedType: (type: string) => `${type} in the import`,
   matched: "Matched by name and type",
 } as const;
 

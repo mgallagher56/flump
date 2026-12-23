@@ -17,6 +17,12 @@
       "import": "./dist/conflict.js",
       "default": "./src/conflict.ts"
     },
+    "./imports": {
+      "types": "./dist/imports.d.ts",
+      "bun": "./src/imports.ts",
+      "import": "./dist/imports.js",
+      "default": "./src/imports.ts"
+    },
     "./invoicing": {
       "types": "./dist/invoicing.d.ts",
       "bun": "./src/invoicing.ts",

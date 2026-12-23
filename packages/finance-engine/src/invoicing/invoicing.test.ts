@@ -249,6 +249,8 @@ describe("invoicing pure engine (E37 S0)", () => {
       // Billed entry (invoiceId === "inv-1"): 10h, £800.00 (excluded from unbilled)
       // Invoices:
       //   - draft: £500 (excluded from outstanding and paid)
+      //   - draft: subtotal £337.50, total £405.00
+      //   -> draftInvoiceCount = 2, draftAmount = 500 + 337.50 = £837.50 (before VAT)
       //   - issued #1: subtotal £1,000, total £1,200
       //   - issued #2: subtotal £400, total £400
       //   -> outstandingInvoiceCount = 2, outstandingAmount = £1,600.00
@@ -266,6 +268,13 @@ describe("invoicing pure engine (E37 S0)", () => {
         ],
         [
           { status: "draft", issueDate: "2026-06-01", paidDate: null, subtotal: 500, total: 500 },
+          {
+            status: "draft",
+            issueDate: "2026-06-02",
+            paidDate: null,
+            subtotal: 337.5,
+            total: 405,
+          },
           {
             status: "issued",
             issueDate: "2026-06-10",
@@ -310,6 +319,8 @@ describe("invoicing pure engine (E37 S0)", () => {
         unbilledEntryCount: 2,
         unbilledHours: 7.75,
         unbilledAmount: 620,
+        draftInvoiceCount: 2,
+        draftAmount: 837.5,
         outstandingInvoiceCount: 2,
         outstandingAmount: 1600,
         paidInTaxYearCount: 2,
@@ -324,6 +335,8 @@ describe("invoicing pure engine (E37 S0)", () => {
         unbilledEntryCount: 0,
         unbilledHours: 0,
         unbilledAmount: 0,
+        draftInvoiceCount: 0,
+        draftAmount: 0,
         outstandingInvoiceCount: 0,
         outstandingAmount: 0,
         paidInTaxYearCount: 0,

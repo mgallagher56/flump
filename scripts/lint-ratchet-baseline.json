@@ -1005,7 +1005,7 @@
     "apps/backend/test/authz/authz.budget.spec.ts": 1,
     "apps/backend/test/authz/authz.finance.spec.ts": 1,
     "apps/backend/test/authz/authz.household.spec.ts": 1,
-    "apps/backend/test/authz/authz.imports.spec.ts": 4,
+    "apps/backend/test/authz/authz.imports.spec.ts": 3,
     "apps/backend/test/authz/authz.mcp-tokens.spec.ts": 3,
     "apps/backend/test/authz/authz.mcp.spec.ts": 3,
     "apps/backend/test/authz/authz.tax.spec.ts": 1,

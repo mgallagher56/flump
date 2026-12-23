@@ -1,3 +1,4 @@
+import { importHoldsLine } from "@flump/copy/imports";
 import { daysLeft } from "@flump/finance-engine/imports";
 import type { ImportBatch } from "@flump/finance-engine/imports";
 import { useCallback, useMemo, useState } from "react";
@@ -119,6 +120,7 @@ export function Imports({ offline, onRetry, onSignOut, onOpenImport, now }: Impo
         renderItem={({ item }) => (
           <ImportListRow
             received={formatDate(item.createdAt)}
+            holds={importHoldsLine(item.holds)}
             status={item.status}
             outcome={outcomeLine(item)}
             expiry={expiryFor(item, now)}

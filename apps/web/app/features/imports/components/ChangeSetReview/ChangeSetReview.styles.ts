@@ -12,30 +12,3 @@ export const statusLine = cva({
     fontVariantNumeric: "tabular-nums",
   },
 });
-
-export const commitBar = cva({
-  base: {
-    display: "flex",
-    flexDirection: { base: "column", md: "row" },
-    alignItems: { base: "stretch", md: "center" },
-    justifyContent: "space-between",
-    gap: "12px",
-    padding: "16px",
-    borderRadius: "lg",
-    borderWidth: "1px",
-    borderStyle: "solid",
-    borderColor: "border",
-    backgroundColor: "surface.card",
-    position: { md: "sticky" },
-    bottom: { md: "16px" },
-  },
-});
-
-export const commitSummary = cva({
-  base: {
-    margin: 0,
-    textStyle: "body.md",
-    color: "text.primary",
-    fontVariantNumeric: "tabular-nums",
-  },
-});

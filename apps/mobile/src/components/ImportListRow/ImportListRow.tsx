@@ -14,6 +14,8 @@ import { createStyles } from "./ImportListRow.styles";
 export interface ImportListRowProps {
   /** The date it arrived, as web's list shows it ("20 Dec 2026"). */
   received: string;
+  /** The accounts and months it is about: "Easy saver, December 2026". */
+  holds?: string | null;
   status: ImportStatus;
   /** What it holds or did: "12 monthly balances to review", "5 saved". */
   outcome: string;
@@ -32,6 +34,7 @@ export interface ImportListRowProps {
  */
 export function ImportListRow({
   received,
+  holds = null,
   status,
   outcome,
   expiry = null,
@@ -43,6 +46,7 @@ export function ImportListRow({
   const open = status === "staged";
   const name = [
     open ? PHONE.reviewButton(received) : PHONE.viewButton(received),
+    holds,
     STATUS_LABEL[status],
     outcome,
     expiry,
@@ -63,6 +67,7 @@ export function ImportListRow({
           <Text textStyle="label.md" tabular wholeWords>
             {received}
           </Text>
+          {holds ? <Text>{holds}</Text> : null}
           <StatusBadge
             label={STATUS_LABEL[status]}
             tone={STATUS_TONE[status]}

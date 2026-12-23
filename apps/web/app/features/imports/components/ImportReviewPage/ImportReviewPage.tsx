@@ -16,8 +16,6 @@ import {
   ConfirmDialog,
   EmptyState,
   InlineAlert,
-  KpiCard,
-  KpiStrip,
   PageBody,
   PageHeader,
   StatusBadge,
@@ -32,7 +30,6 @@ import {
   EXPIRED_BODY,
   EXPIRED_TITLE,
   expiryLine,
-  formatCount,
   formatDate,
   invalidRowsLine,
   PREVIEW_ERROR,
@@ -49,7 +46,8 @@ import type { ImportActions } from "../../useImportActions";
 import { AccountMappingPanel } from "../AccountMappingPanel/AccountMappingPanel";
 import { ChangeSetReview } from "../ChangeSetReview/ChangeSetReview";
 import { ImportDiffTable } from "../ImportDiffTable/ImportDiffTable";
-import { actionsRow, commitBar, commitSummary, statusLine } from "./ImportReviewPage.styles";
+import { ReviewSaveArea } from "../ReviewSaveArea/ReviewSaveArea";
+import { actionsRow, statusLine } from "./ImportReviewPage.styles";
 
 export interface ImportReviewPageProps {
   batch: ImportBatch;
@@ -210,14 +208,6 @@ const BalancesImportReview: FC<ImportReviewPageProps> = ({
         ) : batch.committedAt ? (
           <p className={statusLine()}>Saved on {formatDate(batch.committedAt)}.</p>
         ) : null}
-        <KpiStrip
-          items={[
-            <KpiCard key="new" label="New balances" value={formatCount(batch.counts.new ?? 0)} />,
-            <KpiCard key="ow" label="Replaced" value={formatCount(batch.counts.overwrite ?? 0)} />,
-            <KpiCard key="un" label="Unchanged" value={formatCount(batch.counts.unchanged ?? 0)} />,
-            <KpiCard key="sk" label="Skipped" value={formatCount(batch.counts.skipped ?? 0)} />,
-          ]}
-        />
         {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree. */}
         <p className={statusLine()} id="import-result" ref={resultRef} role="status" tabIndex={-1}>
           {reverted && batch.revert ? undoneSentence(batch.revert) : savedSentence(batch.counts)}
@@ -268,18 +258,10 @@ const BalancesImportReview: FC<ImportReviewPageProps> = ({
         description={reviewDescription(p.rows.length, p.accounts.length, monthRange(p.rows))}
         title="Review import"
       />
-      <p className={statusLine()}>{expiryLine(daysLeft(p.expiresAt, now))}</p>
-
-      {plan ? (
-        <KpiStrip
-          items={[
-            <KpiCard key="new" label="New balances" value={formatCount(plan.new)} />,
-            <KpiCard key="ow" label="Replaced" value={formatCount(plan.overwrite)} />,
-            <KpiCard key="un" label="Unchanged" value={formatCount(plan.unchanged)} />,
-            <KpiCard key="kept" label="Skipped" value={formatCount(plan.kept)} />,
-          ]}
-        />
-      ) : null}
+      <p className={statusLine()} data-testid="import-status" id="import-status">
+        {loading ? "Updating changes… " : plan ? `${planSentence(plan)} ` : null}
+        {expiryLine(daysLeft(p.expiresAt, now))}
+      </p>
 
       {p.totals.errors > 0 ? (
         <InlineAlert tone="info">{invalidRowsLine(p.totals.errors)}</InlineAlert>
@@ -293,49 +275,44 @@ const BalancesImportReview: FC<ImportReviewPageProps> = ({
         onChange={(ref, id) => setMap((m) => ({ ...m, [ref]: id }))}
       />
 
-      <ImportDiffTable
-        accounts={p.accounts}
-        disabled={committing || loading}
-        onToggle={(key, checked) =>
-          setTicked((prev) => {
-            const next = new Set(prev);
-            if (checked) {
-              next.add(key);
-            } else {
-              next.delete(key);
-            }
-            return next;
-          })
+      <ReviewSaveArea
+        action={
+          <Button
+            data-testid="import-commit"
+            id="import-commit"
+            disabled={loading || committing || writes === 0}
+            onClick={() => void onCommit()}
+            type="button"
+          >
+            {committing ? "Saving…" : commitButtonLabel(writes)}
+          </Button>
         }
-        rows={p.rows}
-        ticked={ticked}
-      />
+        summary={loading ? "Updating changes…" : plan ? planSentence(plan) : null}
+      >
+        <ImportDiffTable
+          accounts={p.accounts}
+          disabled={committing || loading}
+          onToggle={(key, checked) =>
+            setTicked((prev) => {
+              const next = new Set(prev);
+              if (checked) {
+                next.add(key);
+              } else {
+                next.delete(key);
+              }
+              return next;
+            })
+          }
+          rows={p.rows}
+          ticked={ticked}
+        />
 
-      {error ? (
-        <InlineAlert data-testid="import-error" id="import-error" tone="danger">
-          {error}
-        </InlineAlert>
-      ) : null}
-
-      <div className={commitBar()}>
-        <p
-          aria-live="polite"
-          className={commitSummary()}
-          data-testid="import-plan"
-          id="import-plan"
-        >
-          {loading ? "Updating changes…" : plan ? planSentence(plan) : null}
-        </p>
-        <Button
-          data-testid="import-commit"
-          id="import-commit"
-          disabled={loading || committing || writes === 0}
-          onClick={() => void onCommit()}
-          type="button"
-        >
-          {committing ? "Saving…" : commitButtonLabel(writes)}
-        </Button>
-      </div>
+        {error ? (
+          <InlineAlert data-testid="import-error" id="import-error" tone="danger">
+            {error}
+          </InlineAlert>
+        ) : null}
+      </ReviewSaveArea>
     </PageBody>
   );
 };

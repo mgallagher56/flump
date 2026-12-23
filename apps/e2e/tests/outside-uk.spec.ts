@@ -53,7 +53,8 @@ const OPEN_PAGES: ReadonlyArray<{ path: string; shows: ReadonlyArray<string> }> 
   { path: "/app/savings", shows: ["€9,000", "€300"] },
   { path: "/app/debt", shows: ["€1,500", "€75"] },
   { path: "/app/mortgage", shows: ["€1,240", "€240,000", "€120,000"] },
-  { path: "/app/invoicing", shows: ["€0"] },
+  // Nothing logged yet, so no figures: the rate's own label names the currency.
+  { path: "/app/invoicing", shows: ["Default hourly rate (€)"] },
   { path: "/app/imports", shows: ["No imports yet"] },
   { path: "/app/profile", shows: ["Your budget uses your take-home pay."] },
   { path: "/app/settings?tab=general", shows: ["Property and mortgage"] },

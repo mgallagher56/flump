@@ -39,7 +39,7 @@ import { getCategoryLabel } from "~/types/budget";
 
 /** Copy for the import review (E17 re-plan PR E). Neutral and factual; en-GB. */
 
-export const formatCount = (n: number) => new Intl.NumberFormat("en-GB").format(n);
+const formatCount = (n: number) => new Intl.NumberFormat("en-GB").format(n);
 
 const plural = (n: number, one: string, other: string) =>
   `${formatCount(n)} ${n === 1 ? one : other}`;

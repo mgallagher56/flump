@@ -6,6 +6,7 @@ const noop = () => {};
 export const importListRowStates = {
   readyToReview: {
     received: "20 Dec 2026",
+    holds: "Easy access saver, December 2026",
     status: "staged",
     outcome: "12 monthly balances to review",
     expiry: "This import expires in 3 days.",

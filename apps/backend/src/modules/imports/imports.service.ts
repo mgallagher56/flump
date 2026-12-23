@@ -8,7 +8,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { InjectDataSource } from "@nestjs/typeorm";
-import { DataSource } from "typeorm";
+import { DataSource, In } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
 import { recordAuditEvent } from "../../audit/audit-events";
@@ -69,6 +69,8 @@ import {
   resolveAccountMap,
   rowKey,
   suggestAccount,
+  holdsOf,
+  savedMonths,
   toView,
 } from "./import-helpers";
 import {
@@ -77,6 +79,7 @@ import {
   CommitImportInput,
   IMPORT_EXPIRY_MS,
   ImportBatchView,
+  ListedImportView,
   ImportPreviewView,
   ImportValidationError,
   MAX_ACCOUNT_CHANGES,
@@ -498,13 +501,22 @@ export class ImportsService {
     userId: string,
     page: PageRequest,
     now: Date = new Date(),
-  ): Promise<Page<ImportBatchView>> {
+  ): Promise<Page<ListedImportView>> {
     await expireStale(this.dataSource.manager, userId, now);
     const qb = this.dataSource.manager
       .createQueryBuilder(ImportBatchEntity, "b")
       .where("b.userId = :userId", { userId });
     const { items, nextCursor } = await keysetPage(qb, BATCH_ORDER, page);
-    return { items: items.map((b) => toView(b)), nextCursor };
+    // A saved import keeps account ids only, so its names are the accounts' own today.
+    const ids = [...new Set(items.flatMap((b) => savedMonths(b).map((r) => r.accountId)))];
+    const accounts = ids.length
+      ? await this.dataSource.manager.find(Account, {
+          where: { userId, id: In(ids) },
+          select: { id: true, name: true },
+        })
+      : [];
+    const names = new Map(accounts.map((a) => [a.id, a.name]));
+    return { items: items.map((b) => ({ ...toView(b), holds: holdsOf(b, names) })), nextCursor };
   }
 
   /**

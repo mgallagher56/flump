@@ -77,7 +77,7 @@ function formatMoneyAmount(value: number): string {
 }
 
 /**
- * Recorded work log entries (E12 S23 PRs B2 and C): billed filter, keyword search, first 8 rows
+ * Work log (E12 S23 PRs B2 and C): billed filter, keyword search, first 8 rows
  * with the rest behind a closed CollapsibleDrawer, "Not set" for missing client names, formatted
  * dates, billed lock ("Locked on invoice" with no edit, delete or select), a checkbox on each
  * unbilled row for the draft invoice, and no red token on resting rows.
@@ -233,30 +233,34 @@ export function WorkLogList<T extends InvoicingPageWorkLogEntry = InvoicingPageW
   return (
     <View style={styles.base} testID={testID}>
       <SectionHeader title={WORK_LOG_LIST.title} testID={`${testID}-header`} />
-      <View style={styles.filters}>
-        <FormField label={WORK_LOG_LIST.filterLabel}>
-          <SelectField
-            label={WORK_LOG_LIST.filterLabel}
-            options={FILTER_OPTIONS}
-            value={billedFilter}
-            onChange={onBilledFilterChange}
-            testID={`${testID}-filter`}
-          />
-        </FormField>
-        <FormField label={WORK_LOG_LIST.searchLabel} hint={WORK_LOG_LIST.searchHint}>
-          <TextField
-            value={searchText}
-            onChangeText={onSearchTextChange}
-            accessibilityLabel={WORK_LOG_LIST.searchLabel}
-            autoComplete="off"
-            testID={`${testID}-search`}
-          />
-        </FormField>
-      </View>
+      {entries.length === 0 ? null : (
+        <View style={styles.filters}>
+          <FormField label={WORK_LOG_LIST.filterLabel}>
+            <SelectField
+              label={WORK_LOG_LIST.filterLabel}
+              options={FILTER_OPTIONS}
+              value={billedFilter}
+              onChange={onBilledFilterChange}
+              testID={`${testID}-filter`}
+            />
+          </FormField>
+          <FormField label={WORK_LOG_LIST.searchLabel} hint={WORK_LOG_LIST.searchHint}>
+            <TextField
+              value={searchText}
+              onChangeText={onSearchTextChange}
+              accessibilityLabel={WORK_LOG_LIST.searchLabel}
+              autoComplete="off"
+              testID={`${testID}-search`}
+            />
+          </FormField>
+        </View>
+      )}
 
       {split.totalCount === 0 ? (
         <Card variant="glass" testID={`${testID}-empty`}>
-          <Text color="secondary">{WORK_LOG_LIST.empty}</Text>
+          <Text color="secondary">
+            {entries.length === 0 ? WORK_LOG_LIST.nothingYet : WORK_LOG_LIST.empty}
+          </Text>
         </Card>
       ) : (
         <Card variant="glass" padding="none" testID={`${testID}-card`}>

@@ -15,9 +15,6 @@ sections:
   - id: header
     component: apps/web/app/features/imports/components/ImportReviewPage/ImportReviewPage.tsx
 
-  - id: summary-kpis
-    component: apps/web/app/features/imports/components/ImportReviewPage/ImportReviewPage.tsx
-
   - id: expired-state
     component: apps/web/app/features/imports/components/ImportReviewPage/ImportReviewPage.tsx
 

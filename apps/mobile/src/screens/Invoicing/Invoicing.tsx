@@ -12,6 +12,7 @@ import {
   INVOICING_STRIP,
   invoicesSectionLabel,
   issuedCountCaption,
+  unbilledAmountCaption,
   paidInTaxYearCaption,
   paidInTaxYearLabel,
   selectedEntriesLabel,
@@ -30,8 +31,10 @@ import {
   isWorkLogEntryLocked,
   isWorkLogSelectionFull,
   MAX_INVOICE_ENTRIES,
+  newestEntryClient,
   previewDraftInvoiceTotals,
   selectUnbilledWorkLogEntries,
+  toggleAllShownWorkLogSelection,
   toggleWorkLogSelection,
   WORK_TIMER_COPY,
 } from "@flump/finance-engine/invoicing";
@@ -222,7 +225,10 @@ function formatKpiItem(item: InvoicingKpiItem) {
         label: INVOICING_STRIP.unbilledAmount,
         value: null,
         text: formatPounds(item.amount, item.fractionDigits),
-        caption: INVOICING_STRIP.unbilledAmountCaption,
+        caption: unbilledAmountCaption(
+          formatPounds(item.draftAmount, item.draftFractionDigits),
+          item.draftCount,
+        ),
       };
     case "outstanding-invoices":
       return {
@@ -758,6 +764,26 @@ function Ready({
     () => selectedEntries.map((entry) => entry.id),
     [selectedEntries],
   );
+  // With nothing selected, a draft starts on the client of the newest work to bill, as web's does,
+  // or on all of it when no entry names a client.
+  const startIds = useMemo(() => {
+    const toBill = workLogs.filter((entry) => entry.invoiceId === null && !notSent.has(entry.id));
+    const client = newestEntryClient(toBill);
+    const work =
+      client === null ? toBill : filterWorkLogEntries(toBill, "unbilled", "", { client });
+    return toggleAllShownWorkLogSelection(
+      [],
+      work.map((entry) => entry.id),
+    );
+  }, [workLogs, notSent]);
+  // True while the open draft's entries were chosen here, so Cancel leaves none ticked in the list.
+  const [startedDraft, setStartedDraft] = useState(false);
+  const cancelDraft = () => {
+    setSheet(null);
+    if (startedDraft) {
+      setSelectedIds([]);
+    }
+  };
   const selectionFull = isWorkLogSelectionFull(liveSelectedIds.length);
 
   // The rows the list shows, through the engine: the work log CSV holds these, as web.
@@ -1059,14 +1085,11 @@ function Ready({
   return (
     <>
       {toast ? <Toast key={toast.count} message={toast.message} testID="invoicing-toast" /> : null}
-      {/* Two by two on a phone; from 840 in one row, as web's strip of four (KpiStrip's wide rule). */}
-      <KpiStrip items={kpiItems} testID="invoicing-strip" />
-      {ukRules ? (
-        <MtdNotice
-          copy={mtdNoticeCopy(mtdPosition)}
-          onOpenLink={(href) => void Linking.openURL(href)}
-        />
-      ) : null}
+      {/* Two by two on a phone; from 840 in one row, as web's strip of four (KpiStrip's wide rule).
+          Someone new sees no strip of zeros. */}
+      {workLogs.length === 0 && invoices.length === 0 ? null : (
+        <KpiStrip items={kpiItems} testID="invoicing-strip" />
+      )}
       {actionError ? <InlineAlert message={actionError} testID="invoicing-action-error" /> : null}
       <OptionList
         label={INVOICING_PAGE.sectionsLabel}
@@ -1140,7 +1163,7 @@ function Ready({
             <Card variant="glass" style={styles.addCard} testID="invoicing-draft-card">
               <SectionHeader
                 title={createDraftInvoiceTitle(savedPage.nextInvoiceNumber)}
-                description={DRAFT_INVOICE_FORM.subtitle}
+                description={DRAFT_INVOICE_FORM.startHint}
               />
               <StatusBadge
                 label={selectedEntriesLabel(selectedEntries.length, selectedHours)}
@@ -1153,10 +1176,14 @@ function Ready({
               ) : null}
               <Button
                 label={DRAFT_INVOICE_FORM.open}
-                disabled={selectedEntries.length === 0}
+                disabled={selectedEntries.length === 0 && startIds.length === 0}
                 testID="invoicing-open-draft"
                 onPress={() => {
                   setActionError(null);
+                  setStartedDraft(selectedEntries.length === 0);
+                  if (selectedEntries.length === 0) {
+                    setSelectedIds(startIds);
+                  }
                   setSheet({ mode: "draft-invoice", requestKey: Crypto.randomUUID() });
                 }}
               />
@@ -1241,6 +1268,13 @@ function Ready({
         </View>
       )}
 
+      {ukRules ? (
+        <MtdNotice
+          copy={mtdNoticeCopy(mtdPosition)}
+          onOpenLink={(href) => void Linking.openURL(href)}
+        />
+      ) : null}
+
       <SheetModal
         visible={
           sheet?.mode === "draft-invoice" ||
@@ -1249,7 +1283,9 @@ function Ready({
         }
         animationType={reduceMotion ? "none" : "slide"}
         presentationStyle="pageSheet"
-        onRequestClose={saving ? undefined : () => setSheet(null)}
+        onRequestClose={
+          saving ? undefined : sheet?.mode === "draft-invoice" ? cancelDraft : () => setSheet(null)
+        }
       >
         {sheet?.mode === "draft-invoice" ? (
           <Screen testID="draft-invoice-sheet" keyboardAware sheet ref={sheetScroll}>
@@ -1266,7 +1302,7 @@ function Ready({
               onSave={(payload) => void handleCreateInvoice(payload)}
               onTry={() => setSheetError(null)}
               onInvalid={() => sheetScroll.current?.scrollToTop()}
-              onCancel={() => setSheet(null)}
+              onCancel={cancelDraft}
             />
           </Screen>
         ) : sheet?.mode === "edit-invoice" && editingInvoice ? (

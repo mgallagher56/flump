@@ -4,6 +4,7 @@ import type {
   ChangeConfirmation,
   ChangeKind,
   ChangeValidationCode,
+  ImportHolds,
   ImportMode,
   StageChangesRequest,
 } from "@flump/api-contract";
@@ -168,6 +169,11 @@ export interface ImportBatchView {
   expiresAt: string;
   committedAt: string | null;
   revertedAt: string | null;
+}
+
+/** GET /imports, the session-only list: the batch and what it is about (never sent to MCP). */
+export interface ListedImportView extends ImportBatchView {
+  holds: ImportHolds | null;
 }
 
 export interface PreviewImportInput {

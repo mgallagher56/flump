@@ -18,8 +18,6 @@ import {
   ConfirmDialog,
   EmptyState,
   InlineAlert,
-  KpiCard,
-  KpiStrip,
   PageBody,
   PageHeader,
   StatusBadge,
@@ -46,7 +44,6 @@ import {
   changesExpiryLine,
   changesSavedSentence,
   changesUndoneSentence,
-  formatCount,
   formatDate,
   invalidChangesLine,
   refusedCommitNotice,
@@ -59,7 +56,8 @@ import type { CommitConfirmations, ImportActions } from "../../useImportActions"
 import { BusinessDetailsDialog } from "../BusinessDetailsDialog/BusinessDetailsDialog";
 import { ChangeReviewTable } from "../ChangeReviewTable/ChangeReviewTable";
 import { DeleteChangesDialog } from "../DeleteChangesDialog/DeleteChangesDialog";
-import { actionsRow, commitBar, commitSummary, statusLine } from "./ChangeSetReview.styles";
+import { ReviewSaveArea } from "../ReviewSaveArea/ReviewSaveArea";
+import { actionsRow, statusLine } from "./ChangeSetReview.styles";
 
 export interface ChangeSetReviewProps {
   batch: ImportBatch;
@@ -284,12 +282,6 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
         ) : batch.committedAt ? (
           <p className={statusLine()}>Saved on {formatDate(batch.committedAt)}.</p>
         ) : null}
-        <KpiStrip
-          items={[
-            <KpiCard key="saved" label="Saved" value={formatCount(saved)} />,
-            <KpiCard key="skipped" label="Skipped" value={formatCount(skipped)} />,
-          ]}
-        />
         {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree. */}
         <p className={statusLine()} id="import-result" ref={resultRef} role="status" tabIndex={-1}>
           {reverted && batch.revert
@@ -345,16 +337,9 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
         description={changesDescription(changes.length, kinds)}
         title={CHANGES_TITLE}
       />
-      <p className={statusLine()}>{changesExpiryLine(daysLeft(p.expiresAt, now))}</p>
-
-      <KpiStrip
-        items={[
-          <KpiCard key="add" label="To add" value={formatCount(plan.add)} />,
-          <KpiCard key="edit" label="To edit" value={formatCount(plan.edit)} />,
-          <KpiCard key="delete" label="To delete" value={formatCount(plan.delete)} />,
-          <KpiCard key="skipped" label="Skipped" value={formatCount(plan.skipped)} />,
-        ]}
-      />
+      <p className={statusLine()} data-testid="import-status" id="import-status">
+        {changePlanSentence(plan)} {changesExpiryLine(daysLeft(p.expiresAt, now))}
+      </p>
 
       {error ? null : notice ? (
         <div data-testid="change-conflict" id="change-conflict" ref={noticeRef} tabIndex={-1}>
@@ -364,39 +349,36 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
         <InlineAlert tone="info">{invalidChangesLine(p.totals.errors)}</InlineAlert>
       ) : null}
 
-      <ChangeReviewTable
-        changed={changed}
-        changes={changes}
-        disabled={committing}
-        onToggle={(ref, checked) => setTicked((prev) => toggleChange(changes, prev, ref, checked))}
-        ticked={ticked}
-      />
+      <ReviewSaveArea
+        action={
+          <Button
+            data-testid="import-commit"
+            id="import-commit"
+            disabled={committing || writes === 0}
+            onClick={onSave}
+            type="button"
+          >
+            {committing && !deleteOpen && !businessOpen ? "Saving…" : changesCommitLabel(writes)}
+          </Button>
+        }
+        summary={changePlanSentence(plan)}
+      >
+        <ChangeReviewTable
+          changed={changed}
+          changes={changes}
+          disabled={committing}
+          onToggle={(ref, checked) =>
+            setTicked((prev) => toggleChange(changes, prev, ref, checked))
+          }
+          ticked={ticked}
+        />
 
-      {error ? (
-        <InlineAlert data-testid="import-error" id="import-error" tone="danger">
-          {error}
-        </InlineAlert>
-      ) : null}
-
-      <div className={commitBar()}>
-        <p
-          aria-live="polite"
-          className={commitSummary()}
-          data-testid="import-plan"
-          id="import-plan"
-        >
-          {changePlanSentence(plan)}
-        </p>
-        <Button
-          data-testid="import-commit"
-          id="import-commit"
-          disabled={committing || writes === 0}
-          onClick={onSave}
-          type="button"
-        >
-          {committing && !deleteOpen && !businessOpen ? "Saving…" : changesCommitLabel(writes)}
-        </Button>
-      </div>
+        {error ? (
+          <InlineAlert data-testid="import-error" id="import-error" tone="danger">
+            {error}
+          </InlineAlert>
+        ) : null}
+      </ReviewSaveArea>
 
       <BusinessDetailsDialog
         changes={business}

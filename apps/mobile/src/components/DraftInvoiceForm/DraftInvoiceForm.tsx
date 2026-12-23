@@ -17,6 +17,7 @@ import {
   hasFieldErrors,
   invoicingMoneyFractionDigits,
   previewDraftInvoiceTotals,
+  sharedEntryClient,
   shouldShowDraftVatRow,
   validateInvoiceFields,
 } from "@flump/finance-engine/invoicing";
@@ -34,7 +35,7 @@ import { Text } from "../Text/Text";
 import { TextField } from "../TextField/TextField";
 import { createStyles } from "./DraftInvoiceForm.styles";
 
-type DraftInvoiceLine = InvoiceLineInput & { id: string };
+type DraftInvoiceLine = InvoiceLineInput & { id: string; clientName?: string | null };
 
 export interface DraftInvoiceFormProps {
   /** The engine's next invoice number from saved settings ("INV-0005"). */
@@ -87,7 +88,8 @@ export function DraftInvoiceForm({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
 
-  const [clientName, setClientName] = useState("");
+  // The selected work's client, when it is all for one.
+  const [clientName, setClientName] = useState(() => sharedEntryClient(selectedEntries) ?? "");
   const [clientEmail, setClientEmail] = useState("");
   const [issueDate, setIssueDate] = useState<string | null>(initialIssueDate || null);
   const [clientAddress, setClientAddress] = useState("");

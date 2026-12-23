@@ -135,9 +135,18 @@ export const BATCH_LIST: Array<ImportBatch> = [
   {
     ...STAGED_BATCH,
     batchId: "b0000000-0000-4000-8000-000000000004",
+    holds: {
+      accounts: ["Easy access saver", "Stocks ISA"],
+      accountCount: 2,
+      from: "2026-08",
+      to: "2026-10",
+    },
     createdAt: "2026-11-14T09:00:00.000Z",
   },
-  COMMITTED_BATCH,
+  {
+    ...COMMITTED_BATCH,
+    holds: { accounts: ["Stocks ISA"], accountCount: 1, from: "2026-10", to: "2026-10" },
+  },
   { ...REVERTED_BATCH, batchId: "b0000000-0000-4000-8000-000000000002" },
   {
     ...EXPIRED_BATCH,

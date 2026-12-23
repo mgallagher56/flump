@@ -66,7 +66,9 @@ describe("ChangeSetReview", () => {
     const actions = renderPage();
     expect(screen.getByRole("heading", { level: 1, name: "Review changes" })).toBeDefined();
     expect(screen.getByText(/7 changes prepared for your work log/)).toBeDefined();
-    expect(screen.getByText("These changes expire in 7 days.")).toBeDefined();
+    expect(screen.getByTestId("import-status").textContent).toBe(
+      "1 to add, 1 to edit, 2 to delete, 1 skipped, 2 cannot be saved. These changes expire in 7 days.",
+    );
     // Ticked: c1 add, c3 edit, c5 and c6 deletes. c2 duplicate unticked; c4 and c7 unavailable.
     expect(screen.getByTestId("import-plan").textContent).toBe(
       "1 to add, 1 to edit, 2 to delete, 1 skipped, 2 cannot be saved.",

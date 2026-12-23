@@ -1,3 +1,4 @@
+import { listedInFile } from "@flump/copy/imports";
 import { takenAccountIds } from "@flump/finance-engine/imports";
 import type { AccountMap, ExistingAccount, PreviewAccount } from "@flump/finance-engine/imports";
 import { Card, FormField, Select } from "@repo/ui";
@@ -45,7 +46,7 @@ export const AccountMappingPanel: FC<AccountMappingPanelProps> = ({
           ];
           return (
             <li className={staged()} key={a.ref}>
-              <FormField hint={`${a.type} in the import`} id={`import-map-${a.ref}`} label={a.name}>
+              <FormField hint={listedInFile(a.type)} id={`import-map-${a.ref}`} label={a.name}>
                 {(field) => (
                   <Select
                     aria-describedby={field.describedBy}

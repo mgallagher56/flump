@@ -42,6 +42,9 @@ export interface InvoicingKpiSummary {
   unbilledEntryCount: number;
   unbilledHours: number;
   unbilledAmount: number;
+  draftInvoiceCount: number;
+  /** Before VAT, as the unbilled amount is. */
+  draftAmount: number;
   outstandingInvoiceCount: number;
   outstandingAmount: number;
   paidInTaxYearCount: number;
@@ -136,7 +139,7 @@ export function formatInvoiceNumber(prefix: string, sequence: number, padLength 
 
 /**
  * Summarises the 4 top-level invoicing KPI figures for the `<KpiStrip>`:
- * unbilled hours, unbilled amount, outstanding issued invoices, and paid invoices in the given UK tax year.
+ * unbilled hours, unbilled amount (and the work already on drafts), outstanding issued invoices, and paid invoices in the given UK tax year.
  */
 export function summarizeInvoicingKpis(
   entries: ReadonlyArray<InvoicingKpiWorkLogInput>,
@@ -155,6 +158,8 @@ export function summarizeInvoicingKpis(
     }
   }
 
+  let draftInvoiceCount = 0;
+  let draftAmountSum = 0;
   let outstandingInvoiceCount = 0;
   let outstandingAmountSum = 0;
   let paidInTaxYearCount = 0;
@@ -162,7 +167,10 @@ export function summarizeInvoicingKpis(
   let paidInTaxYearSubtotalSum = 0;
 
   for (const invoice of invoices) {
-    if (invoice.status === "issued") {
+    if (invoice.status === "draft") {
+      draftInvoiceCount += 1;
+      draftAmountSum += invoice.subtotal;
+    } else if (invoice.status === "issued") {
       outstandingInvoiceCount += 1;
       outstandingAmountSum += invoice.total;
     } else if (invoice.status === "paid") {
@@ -179,6 +187,8 @@ export function summarizeInvoicingKpis(
     unbilledEntryCount,
     unbilledHours: roundHalfUpPence(unbilledHoursSum),
     unbilledAmount: roundHalfUpPence(unbilledAmountSum),
+    draftInvoiceCount,
+    draftAmount: roundHalfUpPence(draftAmountSum),
     outstandingInvoiceCount,
     outstandingAmount: roundHalfUpPence(outstandingAmountSum),
     paidInTaxYearCount,

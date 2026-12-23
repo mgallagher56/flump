@@ -231,13 +231,12 @@ const renderForSettings = () => {
 const pickSomeWorkToBill = () => {
   openCreateInvoice();
   const dialog = within(screen.getByRole("dialog", { name: /^Create invoice / }));
-  expect(dialog.getByTestId("invoice-pick-count").textContent).toMatch(/^0 selected/);
-  expect(dialog.getByLabelText<HTMLSelectElement>("Client").value).toBe("");
+  expect(dialog.getByTestId("invoice-pick-count").textContent).toMatch(/^2 selected/);
+  expect(dialog.getByLabelText<HTMLSelectElement>("Client").value).toBe("Acme");
   expect(dialog.getByLabelText("From date").textContent).toBe("Select date");
-  expect(dialog.getByLabelText<HTMLInputElement>("Client name").value).toBe("");
-  fireEvent.change(dialog.getByLabelText("Client"), { target: { value: "Acme" } });
+  expect(dialog.getByLabelText<HTMLInputElement>("Client name").value).toBe("Acme");
+  // August's entry is still ticked out of sight, but does not count.
   pickDate(dialog.getByLabelText("From date"), "2026-09-01");
-  fireEvent.click(dialog.getByRole("checkbox", { name: "Select all shown (1)" }));
   expect(dialog.getByTestId("invoice-pick-count").textContent).toMatch(/^1 selected/);
   // Each entry reads its date, client, hours and amount as one hint, the amount after a spoken " · ".
   const entry = within(dialog.getByRole("list", { name: "Unbilled work log entries" })).getByRole(
@@ -281,7 +280,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
         startLogging
       />,
     );
-    expect(screen.getByRole("dialog", { name: "Log billable work" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Log work" })).toBeTruthy();
     // The dialog's own first focus lands there: no wait for a later frame.
     expect(document.activeElement).toBe(screen.getByTestId("work-log-description"));
   });
@@ -326,7 +325,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     expect(vatInput.value).toBe("");
   });
 
-  it("shows the notice slot under the figures and above the tabs", () => {
+  it("shows the notice slot below the work, and no strip or filters until there is some", () => {
     render(
       <InvoicingWorkspace
         settings={settingsFixture}
@@ -339,8 +338,10 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     );
     const slot = screen.getByText("Slot content");
     const tabs = screen.getByRole("tablist", { name: "Invoicing sections" });
-    // The slot comes before the tabs in document order.
-    expect(slot.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The slot comes after the tabs and their panel in document order.
+    expect(slot.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    expect(screen.queryByText("Unbilled hours")).toBeNull();
+    expect(screen.queryByLabelText("Client")).toBeNull();
   });
 
   it("submits a new work log entry with pre-filled default hourly rate and live line amount", () => {
@@ -380,11 +381,11 @@ describe("InvoicingWorkspace (E37 S2)", () => {
       incomeSource: "self-employed",
     });
     // The dialog waits for the save, and closes once it has run with no error.
-    expect(screen.getByRole("dialog", { name: "Log billable work" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Log work" })).toBeTruthy();
     rerender(ui({ isSubmitting: true }));
-    expect(screen.getByRole("dialog", { name: "Log billable work" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Log work" })).toBeTruthy();
     rerender(ui({ isSubmitting: false }));
-    expect(screen.queryByRole("dialog", { name: "Log billable work" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Log work" })).toBeNull();
   });
 
   it("keeps Log work open with the typed words and shows the error when the save is refused", () => {
@@ -409,7 +410,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     expect(onCreateWorkLog).toHaveBeenCalledTimes(1);
     rerender(ui({ isSubmitting: true }));
     rerender(ui({ isSubmitting: false, actionError: refusal }));
-    const dialog = screen.getByRole("dialog", { name: "Log billable work" });
+    const dialog = screen.getByRole("dialog", { name: "Log work" });
     expect(within(dialog).getByTestId("log-work-error").textContent).toBe(`Error: ${refusal}`);
     expect(within(dialog).getByLabelText("Work description")).toHaveProperty("value", "Audit");
     // Closing drops the line; the next opening starts without it.
@@ -437,7 +438,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add work entry" }));
     rerender(ui({ isSubmitting: true }));
     fireEvent.click(
-      within(screen.getByRole("dialog", { name: "Log billable work" })).getByRole("button", {
+      within(screen.getByRole("dialog", { name: "Log work" })).getByRole("button", {
         name: "Cancel",
       }),
     );
@@ -449,7 +450,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     // Another action runs and settles: the reopened form keeps its words and stays open.
     rerender(ui({ isSubmitting: true }));
     rerender(ui({ isSubmitting: false }));
-    const dialog = screen.getByRole("dialog", { name: "Log billable work" });
+    const dialog = screen.getByRole("dialog", { name: "Log work" });
     expect(within(dialog).getByLabelText("Work description")).toHaveProperty("value", "Review");
   });
 
@@ -542,8 +543,12 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     );
 
     openCreateInvoice();
-    fireEvent.click(screen.getByLabelText("Frontend accessibility pass"));
-    fireEvent.click(screen.getByLabelText("Backend contract wiring"));
+    // The client of the newest work, with that client's work ticked.
+    expect(screen.getByLabelText<HTMLInputElement>("Client name").value).toBe(
+      "Britannia Media Ltd",
+    );
+    expect(screen.getByLabelText("Frontend accessibility pass").matches(":checked")).toBe(true);
+    expect(screen.getByLabelText("Backend contract wiring").matches(":checked")).toBe(true);
 
     fireEvent.change(screen.getByLabelText("Client name"), {
       target: { value: "Britannia Media Ltd" },
@@ -596,10 +601,8 @@ describe("InvoicingWorkspace (E37 S2)", () => {
       />,
     );
     openCreateInvoice();
-    expect(screen.queryByTestId("work-log-selection-full")).toBeNull();
     const all = screen.getByRole("checkbox", { name: "Select all shown (201)" });
-    fireEvent.click(all);
-    // The first 200 shown, the most one invoice takes.
+    // One client's work starts ticked: the first 200 shown, the most one invoice takes.
     expect(screen.getByTestId("work-log-selection-full").textContent).toBe(
       "A draft invoice takes up to 200 entries. Clear one to select another.",
     );
@@ -692,11 +695,14 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     openCreateInvoice();
     const dialog = within(screen.getByRole("dialog", { name: /^Create invoice / }));
     const name = dialog.getByLabelText<HTMLInputElement>("Client name");
-    expect(name.value).toBe("");
+    // It starts on Acme, whose September entry is the newest, with both of Acme's ticked.
+    expect(name.value).toBe("Acme");
+    expect(dialog.getByTestId("invoice-pick-count").textContent).toMatch(/^2 selected/);
+    fireEvent.change(dialog.getByLabelText("Client"), { target: { value: "" } });
     fireEvent.click(dialog.getByRole("checkbox", { name: "Select all shown (4)" }));
     // Four entries of 10 hours each: 4 x 10 = 40 hours.
     expect(dialog.getByTestId("invoice-pick-count").textContent).toBe("4 selected (40.00 hrs)");
-    // Narrowed to Acme: the two others are still ticked out of sight, but do not count.
+    // Narrowed to Acme: only Acme's are ticked.
     fireEvent.change(dialog.getByLabelText("Client"), { target: { value: "Acme" } });
     expect(dialog.getByTestId("invoice-pick-count").textContent).toMatch(/^2 selected/);
     expect(name.value).toBe("Acme");
@@ -714,7 +720,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     });
   });
 
-  it("starts Create invoice empty again after Cancel or Escape", () => {
+  it("starts Create invoice afresh after Cancel or Escape", () => {
     render(
       <InvoicingWorkspace
         settings={settingsFixture}
@@ -727,9 +733,44 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     );
     fireEvent.click(pickSomeWorkToBill().getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog", { name: /^Create invoice / })).toBeNull();
-    fireEvent.keyDown(pickSomeWorkToBill().getByLabelText("Client name"), { key: "Escape" });
+    const reopened = pickSomeWorkToBill();
+    // What was typed goes too: the next opening may start on another client's work.
+    const typed = ["Client name", "Client email (optional)", "Client address (optional)"];
+    for (const label of [...typed, "VAT rate (%)", "Payment notes (optional)"]) {
+      fireEvent.change(reopened.getByLabelText(label), { target: { value: "20" } });
+    }
+    pickDate(reopened.getByLabelText("Issue date"), "2026-11-05");
+    expect(reopened.getByLabelText("Issue date").textContent).toContain("5 Nov 2026");
+    fireEvent.keyDown(reopened.getByLabelText("Client name"), { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: /^Create invoice / })).toBeNull();
-    pickSomeWorkToBill();
+    const again = pickSomeWorkToBill();
+    for (const label of [...typed.slice(1), "VAT rate (%)", "Payment notes (optional)"]) {
+      expect(again.getByLabelText<HTMLInputElement>(label).value).toBe("");
+    }
+    expect(again.getByLabelText("Issue date").textContent).toContain("21 Nov 2026");
+  });
+
+  it("starts Create invoice on the newest unbilled client when the list's has nothing left to bill", () => {
+    const entries = narrowingEntries().map((entry) =>
+      entry.clientName === "Beta"
+        ? { ...entry, invoiceId: "33333333-3333-4333-8333-333333333333" }
+        : entry,
+    );
+    render(
+      <InvoicingWorkspace
+        settings={settingsFixture}
+        settingsEtag='"2026-11-15T10:00:00.000Z"'
+        workLogs={entries}
+        invoices={[]}
+        todayIso="2026-11-21"
+        onCreateInvoice={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Client"), { target: { value: "Beta" } });
+    openCreateInvoice();
+    const dialog = within(screen.getByRole("dialog", { name: /^Create invoice / }));
+    expect(dialog.getByLabelText<HTMLSelectElement>("Client").value).toBe("Acme");
+    expect(dialog.getByLabelText<HTMLInputElement>("Client name").value).toBe("Acme");
   });
 
   it("falls back to all clients when the filtered client's entries have gone", () => {
@@ -1339,7 +1380,10 @@ describe("InvoicingWorkspace (E37 S2)", () => {
       fireEvent.pointerDown(invoicesTab, { button: 0 });
       fireEvent.keyDown(invoicesTab, { key: "Enter", code: "Enter" });
       const draftCard = screen.getByTestId(`invoice-card-${invoicesFixture[1].id}`);
+      expect(within(draftCard).getByRole("button", { name: "Issue invoice" })).toBeDefined();
       fireEvent.click(within(draftCard).getByRole("button", { name: "Edit draft" }));
+      // Save is the one main action while editing.
+      expect(within(draftCard).queryByRole("button", { name: "Issue invoice" })).toBeNull();
       fireEvent.change(screen.getByTestId(`edit-invoice-client-${invoicesFixture[1].id}`), {
         target: { value: "  " },
       });

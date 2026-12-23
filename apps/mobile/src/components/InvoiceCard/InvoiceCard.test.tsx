@@ -25,12 +25,12 @@ async function renderCard(props: InvoiceCardProps, scheme: "light" | "dark" = "l
 describe("InvoiceCard", () => {
   beforeEach(() => jest.useRealTimers());
 
-  it("a draft shows web's title, meta line with Issued, stored figures, notes fallback and its four actions", async () => {
+  it("a draft shows web's title, meta line with Issue date, stored figures, notes fallback and its three actions", async () => {
     await renderCard(invoiceCardStates.draft);
     const id = "invoice-card-33333333-3333-4333-8333-333333333301";
     expect(screen.getByText("INV-0001: Draft Client Co")).toBeOnTheScreen();
     expect(screen.getByTestId(`${id}-meta`)).toHaveTextContent(
-      "Issued 15 Nov 2026 · Due 15 Dec 2026 · Tax year 2026/27",
+      "Issue date 15 Nov 2026 · Due 15 Dec 2026 · Tax year 2026/27",
     );
     expect(screen.getByText("Draft")).toBeOnTheScreen();
     expect(screen.getByLabelText("Hours (1 item), 3.33 hrs")).toBeOnTheScreen();
@@ -40,7 +40,7 @@ describe("InvoiceCard", () => {
     expect(screen.getByText("No payment notes added.")).toBeOnTheScreen();
     expect(screen.getByText("Edit draft")).toBeOnTheScreen();
     expect(screen.getByText("Issue invoice")).toBeOnTheScreen();
-    expect(screen.getByText("Void invoice")).toBeOnTheScreen();
+    expect(screen.queryByText("Void invoice")).toBeNull();
     expect(screen.getByText("Delete draft")).toBeOnTheScreen();
     expect(screen.queryByText("Mark as paid")).toBeNull();
     expect(screen.queryByText("Add to Self Assessment")).toBeNull();

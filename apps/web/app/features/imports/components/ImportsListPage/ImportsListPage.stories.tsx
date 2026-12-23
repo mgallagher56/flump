@@ -18,6 +18,8 @@ export const WithImports: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getAllByText("Ready to review")[0]).toBeDefined();
+    // The accounts and months each one is about, under its date.
+    await expect(canvas.getAllByText("Stocks ISA, October 2026")[0]).toBeVisible();
   },
 };
 
