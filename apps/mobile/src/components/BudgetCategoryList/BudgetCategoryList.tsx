@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { View } from "react-native";
 import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useLargeText } from "../../theme/useTextScale";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
 import { Icon } from "../Icon/Icon";
@@ -78,7 +79,8 @@ function rowFigure(row: CategoryRow): string | null {
  * a row, and the row opens its entries, one category at a time. Each row is one control (its
  * name, tenure and figure read as its name); each entry is one item. Neutral ink throughout.
  * The approved ledger (A7, layout A): each row's stamp in the budget's ink, the name, and the
- * amount bold and tabular in its own right-aligned column, on the standard grain.
+ * amount bold and tabular in its own right-aligned column, on the standard grain. At large text the
+ * amount goes under the name, as an account row's does, so neither squeezes the other.
  */
 export function BudgetCategoryList({
   rows,
@@ -89,6 +91,7 @@ export function BudgetCategoryList({
 }: BudgetCategoryListProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const stacked = useLargeText();
   const [open, setOpen] = useState<string | null>(null);
   return (
     <View style={styles.base} testID={testID}>
@@ -117,6 +120,19 @@ export function BudgetCategoryList({
           const link = linkFor?.(row.category);
           const isOpen = !link && open === row.category;
           const words = [label, meta, figure].filter(Boolean).join(", ");
+          const amount =
+            row.count > 0 ? (
+              <View
+                style={stacked ? null : styles.amount}
+                testID={`${testID}-${row.category}-amount`}
+              >
+                <Money
+                  value={row.notSet ? null : row.total}
+                  size={row.notSet ? "sm" : "row"}
+                  color={row.notSet ? "secondary" : "primary"}
+                />
+              </View>
+            ) : null;
           const identity = (
             <>
               {/* A fixed size at large text, as an account row's tile: the name needs the width more. */}
@@ -126,23 +142,16 @@ export function BudgetCategoryList({
                 size={32}
                 growWithText={false}
               />
-              <View style={styles.name}>
-                <Text>{label}</Text>
+              <View style={styles.name} testID={`${testID}-${row.category}-words`}>
+                <Text wholeWords>{label}</Text>
+                {stacked ? amount : null}
                 {meta ? (
-                  <Text textStyle="body.sm" color="secondary">
+                  <Text textStyle="body.sm" color="secondary" wholeWords>
                     {meta}
                   </Text>
                 ) : null}
               </View>
-              {row.count > 0 ? (
-                <View style={styles.amount} testID={`${testID}-${row.category}-amount`}>
-                  <Money
-                    value={row.notSet ? null : row.total}
-                    size={row.notSet ? "sm" : "row"}
-                    color={row.notSet ? "secondary" : "primary"}
-                  />
-                </View>
-              ) : null}
+              {stacked ? null : amount}
               <View style={link ? null : isOpen ? styles.up : styles.down}>
                 <Icon name="chevron-right" size="sm" color="secondary" />
               </View>
@@ -155,7 +164,7 @@ export function BudgetCategoryList({
                   accessibilityRole="link"
                   accessibilityLabel={`${words}${row.count > 0 ? ` ${CATEGORIES.aMonth}` : ""}, ${openPage(MORTGAGE_PAGE)}`}
                   testID={`${testID}-${row.category}`}
-                  style={styles.row}
+                  style={[styles.row, stacked ? styles.rowStacked : null]}
                   onPress={link}
                 >
                   {identity}
@@ -166,7 +175,11 @@ export function BudgetCategoryList({
                   accessibilityLabel={words}
                   accessibilityState={{ expanded: isOpen }}
                   testID={`${testID}-${row.category}`}
-                  style={[styles.row, isOpen ? styles.openRow : null]}
+                  style={[
+                    styles.row,
+                    stacked ? styles.rowStacked : null,
+                    isOpen ? styles.openRow : null,
+                  ]}
                   onPress={() => setOpen((was) => (was === row.category ? null : row.category))}
                 >
                   {identity}
@@ -175,7 +188,13 @@ export function BudgetCategoryList({
               {isOpen ? (
                 <View style={styles.entries} testID={`${testID}-${row.category}-entries`}>
                   {row.entries.map((entry) => (
-                    <EntryLine key={entry.id} entry={entry} styles={styles} testID={testID} />
+                    <EntryLine
+                      key={entry.id}
+                      entry={entry}
+                      stacked={stacked}
+                      styles={styles}
+                      testID={testID}
+                    />
                   ))}
                 </View>
               ) : null}
@@ -189,10 +208,13 @@ export function BudgetCategoryList({
 
 function EntryLine({
   entry,
+  stacked,
   styles,
   testID,
 }: {
   entry: CategoryEntry;
+  /** Large text: the figure goes under the name. */
+  stacked: boolean;
   styles: ReturnType<typeof createStyles>;
   testID: string;
 }) {
@@ -202,6 +224,14 @@ function EntryLine({
       : entry.figure.kind === "notSet"
         ? formatWholePounds(null)
         : null;
+  const amount =
+    entry.figure.kind === "nameOnly" ? null : (
+      <Money
+        value={entry.figure.kind === "amount" ? entry.figure.monthly : null}
+        size="sm"
+        color={entry.figure.kind === "notSet" ? "secondary" : "primary"}
+      />
+    );
   return (
     <View
       accessible
@@ -212,21 +242,16 @@ function EntryLine({
       style={styles.entry}
       testID={`${testID}-entry-${entry.id}`}
     >
-      <View style={styles.name}>
-        <Text>{entry.name}</Text>
+      <View style={styles.name} testID={`${testID}-entry-${entry.id}-words`}>
+        <Text wholeWords>{entry.name}</Text>
+        {stacked ? amount : null}
         {entry.source ? (
           <Text textStyle="body.sm" color="secondary" tabular>
             {entry.source}
           </Text>
         ) : null}
       </View>
-      {entry.figure.kind === "nameOnly" ? null : (
-        <Money
-          value={entry.figure.kind === "amount" ? entry.figure.monthly : null}
-          size="sm"
-          color={entry.figure.kind === "notSet" ? "secondary" : "primary"}
-        />
-      )}
+      {stacked ? null : amount}
     </View>
   );
 }

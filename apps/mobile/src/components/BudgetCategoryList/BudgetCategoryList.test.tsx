@@ -1,4 +1,4 @@
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { stringProp } from "../../testing/hostTree";
 import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
@@ -6,6 +6,8 @@ import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { BudgetCategoryList, categoryIcon } from "./BudgetCategoryList";
 import type { BudgetCategoryListProps } from "./BudgetCategoryList";
 import { budgetCategoryListStates } from "./BudgetCategoryList.states";
+
+const HIDDEN = { includeHiddenElements: true } as const;
 
 const draw = (props: BudgetCategoryListProps) =>
   render(
@@ -97,5 +99,25 @@ describe("BudgetCategoryList", () => {
 
   it.each(Object.entries(budgetCategoryListStates))("%s holds at 200%% text", async (_n, props) => {
     await expectHoldsAtDoubleText(<BudgetCategoryList {...props} />);
+  });
+
+  it.each([
+    [1.4, false],
+    [1.5, true],
+  ])("at %s times text, a row's and an entry's amount under its name: %s", async (scale, under) => {
+    // Beside it, iOS's largest text left the names a few points ("Housi / ng", then one letter a line).
+    await render(
+      <ThemeProvider scheme="light" textScale={scale}>
+        <BudgetCategoryList {...budgetCategoryListStates.renter} />
+      </ThemeProvider>,
+    );
+    await userEvent.setup().press(screen.getByRole("button", { name: "Expenses, £565" }));
+    const row = within(screen.getByTestId("budget-categories-expenses-words", HIDDEN));
+    expect(row.queryByText("£565", HIDDEN) !== null).toBe(under);
+    const entry = within(screen.getByTestId("budget-categories-entry-travel-words", HIDDEN));
+    expect(entry.queryByText("£120", HIDDEN) !== null).toBe(under);
+    // Shown once either way.
+    expect(screen.getAllByText("£565", HIDDEN)).toHaveLength(1);
+    expect(screen.getAllByText("£120", HIDDEN)).toHaveLength(1);
   });
 });

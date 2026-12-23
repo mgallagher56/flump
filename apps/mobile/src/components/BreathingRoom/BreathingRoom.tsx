@@ -18,6 +18,7 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 import { NARROW_PAGE_LAYOUT, PageLayoutContext, usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useLargeText } from "../../theme/useTextScale";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
@@ -100,6 +101,7 @@ export function BreathingRoom({
 }: BreathingRoomProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const stacked = useLargeText();
   const { wide } = usePageLayout();
   const wording = figure ? describeBreathingRoom(figure.months) : null;
   const figureSummary = figure
@@ -214,9 +216,12 @@ export function BreathingRoom({
                       key={account.id}
                       accessible
                       accessibilityLabel={`${account.name}, ${formatWholePounds(account.balance)}`}
-                      style={styles.line}
+                      style={stacked ? styles.lineStacked : styles.line}
+                      testID={`${testID}-account-${account.id}`}
                     >
-                      <Text style={styles.lineName}>{account.name}</Text>
+                      <Text wholeWords style={stacked ? null : styles.lineName}>
+                        {account.name}
+                      </Text>
                       <Money value={account.balance} size="sm" />
                     </View>
                   ))
@@ -248,11 +253,11 @@ export function BreathingRoom({
                         key={row.id}
                         accessible
                         accessibilityLabel={`${row.name}, ${hint}, ${status}`}
-                        style={styles.line}
+                        style={stacked ? styles.lineStacked : styles.line}
                         testID={`${testID}-entry-${row.id}`}
                       >
-                        <View style={styles.lineName}>
-                          <Text>{row.name}</Text>
+                        <View style={stacked ? null : styles.lineName}>
+                          <Text wholeWords>{row.name}</Text>
                           <Text textStyle="body.sm" color="secondary" tabular>
                             {hint}
                           </Text>

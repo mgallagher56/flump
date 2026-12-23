@@ -15,7 +15,7 @@ export const createStyles = (theme: Theme) =>
     // A minimum, not a width: the sign grows with the person's text size.
     op: { minWidth: theme.spacing["4"] },
     label: { flex: 1, minWidth: 0 },
-    // A long amount ("September 2031") wraps rather than squeezing the label to nothing.
+    // Beside the label, or under it at large text. A long amount ("September 2031") wraps rather than squeezing the label to nothing.
     amount: { textAlign: "right", flexShrink: 1, maxWidth: "50%" },
     note: { fontWeight: "400" },
   });

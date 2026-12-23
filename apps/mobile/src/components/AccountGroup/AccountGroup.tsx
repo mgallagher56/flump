@@ -6,6 +6,7 @@ import { View } from "react-native";
 import type { IconName } from "../../navigation/navItems";
 import { useAmountsHidden } from "../../theme/hideAmounts";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useLargeText } from "../../theme/useTextScale";
 import { Card } from "../Card/Card";
 import { FigureWorking } from "../FigureWorking/FigureWorking";
 import type { IconTileTone } from "../IconTile/IconTile.styles";
@@ -123,14 +124,15 @@ function TotalLine({
   const spokenTotal = useAmountsHidden()
     ? HIDE_AMOUNTS.spoken
     : formatWholePounds(total.value).replace(/^-/, "minus ");
+  const stacked = useLargeText();
   return (
     <View
       accessible
       accessibilityLabel={`${total.label}, ${spokenTotal}`}
-      style={[styles.totalLine, framed ? styles.total : null]}
+      style={[stacked ? styles.totalStacked : styles.totalLine, framed ? styles.total : null]}
       testID={testID ? `${testID}-total` : undefined}
     >
-      <Text textStyle="label.md" style={styles.totalLabel}>
+      <Text textStyle="label.md" wholeWords style={stacked ? null : styles.totalLabel}>
         {total.label}
       </Text>
       <Money value={total.value} size="md" />

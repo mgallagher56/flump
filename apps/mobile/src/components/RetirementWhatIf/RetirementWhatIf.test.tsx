@@ -1,7 +1,7 @@
 import { ZONE } from "@flump/copy/retirement";
 import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { useState } from "react";
-import { StyleSheet } from "react-native";
+import { Dimensions, StyleSheet } from "react-native";
 import { asElement } from "../../testing/hostTree";
 import { AtPageWidth, styleOf } from "../../testing/pageLayout";
 import { usePageLayout } from "../../theme/pageColumn";
@@ -61,6 +61,8 @@ function StatefulRetirementWhatIf({
 }
 
 describe("RetirementWhatIf", () => {
+  afterEach(() => jest.restoreAllMocks());
+
   it("typed ages and the contribution go to the caller as numbers", async () => {
     const { onType } = await draw(retirementWhatIfStates.saved);
     await fireEvent.changeText(screen.getByTestId(`${ID}-retirement-age`), "60");
@@ -152,6 +154,16 @@ describe("RetirementWhatIf", () => {
     expect(screen.getByText(/^Estimated monthly income from age/)).toBeOnTheScreen();
     expect(screen.getByTestId(`${ID}-note`)).toHaveTextContent(/ a month\./);
     expect(screen.getByTestId(`${ID}-row`)).toHaveTextContent(/ a month$/);
+  });
+
+  it.each([
+    [1.4, "row"],
+    [1.5, undefined],
+  ])("at %s times text a result row's figure is laid out: %s", async (fontScale, direction) => {
+    jest.spyOn(Dimensions, "get").mockReturnValue({ width: 390, height: 844, scale: 3, fontScale });
+    await draw(retirementWhatIfStates.saved);
+    // No direction is a column: the figure goes under its label.
+    expect(styleOf(`${ID}-row`).flexDirection).toBe(direction);
   });
 
   it("an input out of bounds shows its line and no figure, chart or drawer", async () => {

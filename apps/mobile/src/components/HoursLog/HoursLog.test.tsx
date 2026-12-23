@@ -1,6 +1,7 @@
 import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo, Alert } from "react-native";
 import type { AlertButton } from "react-native";
+import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { HoursLog } from "./HoursLog";
 import type { HoursLogProps } from "./HoursLog";
@@ -187,5 +188,19 @@ describe("HoursLog", () => {
   it("says when the log did not load", async () => {
     await draw(hoursLogStates.loadFailed);
     expect(screen.getByText("Your logged hours did not load. Try again later.")).toBeOnTheScreen();
+  });
+
+  it.each([
+    [1.4, "row"],
+    [1.5, "column"],
+  ])("at %s times text Remove and the dates are laid out: %s", async (scale, direction) => {
+    await render(
+      <ThemeProvider scheme="light" textScale={scale}>
+        <HoursLog {...hoursLogStates.withLoggedHours} />
+      </ThemeProvider>,
+    );
+    await user().press(screen.getByRole("button", { name: "Show logged hours" }));
+    const row = screen.getByTestId("hours-log-entry-a");
+    expect(viewStyle(row.props.style).flexDirection).toBe(direction);
   });
 });

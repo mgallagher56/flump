@@ -1,5 +1,6 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
+import { textStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Text } from "../Text/Text";
 import { FigureWorking, formattedOrNull } from "./FigureWorking";
@@ -131,5 +132,24 @@ describe("FigureWorking", () => {
     expect(formattedOrNull(figureWorkingStates.sum.working, false)?.text).toBe(
       "£3,200 money in − £2,750 going out = £450 left over each month.",
     );
+  });
+
+  it.each([
+    [1.4, "50%"],
+    [1.5, undefined],
+  ])("at %s times text an amount's share of its line: %s", async (scale, maxWidth) => {
+    await render(
+      <ThemeProvider scheme="light" textScale={scale}>
+        <FigureWorking {...figureWorkingStates.sum} testID="working" />
+      </ThemeProvider>,
+    );
+    await userEvent
+      .setup()
+      .press(screen.getByRole("button", { name: "How left over each month is worked out" }));
+    const amount = screen.getByText("£3,200", { includeHiddenElements: true });
+    expect(textStyle(amount.props.style).maxWidth).toBe(maxWidth);
+    // Under its label, in the label's own column, or beside it.
+    const label = screen.getByText("Money in", { includeHiddenElements: true });
+    expect(amount.parent === label.parent).toBe(maxWidth === undefined);
   });
 });

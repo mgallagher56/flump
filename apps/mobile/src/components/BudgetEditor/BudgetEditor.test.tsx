@@ -1,10 +1,12 @@
-import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { act, render, screen, userEvent, within } from "@testing-library/react-native";
 import { stringProp } from "../../testing/hostTree";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { BudgetEditor } from "./BudgetEditor";
 import type { BudgetEditorProps } from "./BudgetEditor";
 import { budgetEditorStates } from "./BudgetEditor.states";
+
+const HIDDEN = { includeHiddenElements: true } as const;
 
 const draw = (props: BudgetEditorProps) =>
   render(
@@ -128,5 +130,19 @@ describe("BudgetEditor", () => {
 
   it.each(Object.entries(budgetEditorStates))("%s holds at 200%% text", async (_n, props) => {
     await expectHoldsAtDoubleText(<BudgetEditor {...props} />);
+  });
+
+  it.each([
+    [1.4, false],
+    [1.5, true],
+  ])("at %s times text, a row's amount under its name: %s", async (scale, under) => {
+    await render(
+      <ThemeProvider scheme="light" textScale={scale}>
+        <BudgetEditor {...budgetEditorStates.renter} />
+      </ThemeProvider>,
+    );
+    const words = within(screen.getByTestId("budget-editor-row-salary-words", HIDDEN));
+    expect(words.queryByText("£2,085", HIDDEN) !== null).toBe(under);
+    expect(screen.getAllByText("£2,085", HIDDEN)).toHaveLength(1);
   });
 });

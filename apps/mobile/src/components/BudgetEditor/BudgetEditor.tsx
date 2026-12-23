@@ -2,6 +2,7 @@ import { addToLabel, CATEGORIES, categoryLabel, EDITOR, perFrequency } from "@fl
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useLargeText } from "../../theme/useTextScale";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
 import { ChildCosts } from "../ChildCosts/ChildCosts";
@@ -67,6 +68,7 @@ export function BudgetEditor({
 }: BudgetEditorProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const stacked = useLargeText();
   // Finishing while a child cost is on its way would hide a failed one.
   const [addingChild, setAddingChild] = useState(false);
   return (
@@ -97,6 +99,25 @@ export function BudgetEditor({
                   const words = [row.name, figure, row.note?.replaceAll(" · ", ", ")]
                     .filter(Boolean)
                     .join(", ");
+                  // Beside the name, or under it at large text, so neither squeezes the other.
+                  const amount = (
+                    <View
+                      style={stacked ? null : styles.figure}
+                      testID={`${testID}-row-${row.id}-amount`}
+                    >
+                      <Money
+                        value={row.amount}
+                        fractionDigits={fractionDigits}
+                        size="sm"
+                        color={row.amount === null ? "secondary" : "primary"}
+                      />
+                      {row.amount === null ? null : (
+                        <Text textStyle="body.sm" color="secondary">
+                          {perFrequency(row.frequency)}
+                        </Text>
+                      )}
+                    </View>
+                  );
                   return (
                     <Pressable
                       key={row.id}
@@ -105,11 +126,16 @@ export function BudgetEditor({
                         row.editable ? words : `${words}, ${CATEGORIES.changeOnWebsite}`
                       }
                       testID={`${testID}-row-${row.id}`}
-                      style={[styles.row, i > 0 ? styles.divided : null]}
+                      style={[
+                        styles.row,
+                        stacked ? styles.rowStacked : null,
+                        i > 0 ? styles.divided : null,
+                      ]}
                       onPress={row.editable ? () => onEdit(row.id) : onOpenWebsite}
                     >
-                      <View style={styles.name}>
-                        <Text>{row.name}</Text>
+                      <View style={styles.name} testID={`${testID}-row-${row.id}-words`}>
+                        <Text wholeWords>{row.name}</Text>
+                        {stacked ? amount : null}
                         {row.note ? (
                           <Text textStyle="body.sm" color="secondary" tabular>
                             {row.note}
@@ -121,19 +147,7 @@ export function BudgetEditor({
                           </Text>
                         )}
                       </View>
-                      <View style={styles.figure}>
-                        <Money
-                          value={row.amount}
-                          fractionDigits={fractionDigits}
-                          size="sm"
-                          color={row.amount === null ? "secondary" : "primary"}
-                        />
-                        {row.amount === null ? null : (
-                          <Text textStyle="body.sm" color="secondary">
-                            {perFrequency(row.frequency)}
-                          </Text>
-                        )}
-                      </View>
+                      {stacked ? null : amount}
                       <Icon name="chevron-right" size="sm" />
                     </Pressable>
                   );

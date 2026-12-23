@@ -13,6 +13,7 @@ import { useMemo } from "react";
 import type { ReactElement } from "react";
 import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useLargeText } from "../../theme/useTextScale";
 import { Button } from "../Button/Button";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
 import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
@@ -268,6 +269,7 @@ function Outcome({
 }: OutcomeProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const stacked = useLargeText();
   const { drawer, result } = scenario;
   const hasError = Object.values(errors).some(Boolean);
   // No figure for figures out of bounds: web's empty prompt in the result's place on a wide page.
@@ -303,10 +305,10 @@ function Outcome({
               {rows.map((row) => (
                 <View
                   key={row.label}
-                  style={styles.row}
+                  style={stacked ? styles.rowStacked : styles.row}
                   testID={row === scenario.row ? `${testID}-row` : `${testID}-pension-row`}
                 >
-                  <Text textStyle="body.sm" style={styles.fill}>
+                  <Text textStyle="body.sm" wholeWords style={stacked ? null : styles.fill}>
                     {row.label}
                   </Text>
                   <Text textStyle="body.sm" tabular>
