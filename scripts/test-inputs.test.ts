@@ -61,6 +61,9 @@ const OWN_TASK: Readonly<Record<string, string>> = {
 /** The Playwright specs: apps/e2e has no Turbo test task. Its jobs start Playwright, uncached. */
 const NOT_IN_TURBO = new Set(["apps/e2e"]);
 
+/** The web tasks that load its vite.config.mts beside `test:coverage`. */
+const STORYBOOK_TASKS = ["test:storybook", "test:storybook:dark", "build-storybook:test"];
+
 /** The Turbo task CI runs for a workspace's tests: Jest in Mobile checks, Vitest elsewhere. */
 const ciTask = (workspace: string) => (workspace === "apps/mobile" ? "test" : "test:coverage");
 
@@ -248,6 +251,7 @@ describe("CI runs every workspace's tests, and re-runs them when a file they rea
       const tasks = [
         ciTask(workspace),
         ...own.flatMap((o) => (o.workspace === workspace ? [o.task] : [])),
+        ...(workspace === "apps/web" ? STORYBOOK_TASKS : []),
       ];
       return tasks.flatMap((task) =>
         isCovered(path, inputsOf(workspace, task)) ? [] : [`${workspace} ${task}: ${path}`],
@@ -263,8 +267,27 @@ describe("CI runs every workspace's tests, and re-runs them when a file they rea
   test("every web component file Jest maps for the phone is in its Turbo hash", () => {
     const mapped = [...read("apps/mobile/jest.config.js").matchAll(/packages\/ui\/src\/[\w./-]+/g)];
     expect(mapped.length).toBeGreaterThan(0);
-    const globs = inputsOf("apps/mobile", "test");
-    expect(mapped.flatMap(([path]) => (isCovered(path, globs) ? [] : [path]))).toEqual([]);
+    const missing = ["test", "check-types", "export"].flatMap((task) => {
+      const globs = inputsOf("apps/mobile", task);
+      return mapped.flatMap(([path]) => (isCovered(path, globs) ? [] : [`${task}: ${path}`]));
+    });
+    expect(missing).toEqual([]);
+  });
+
+  test("every outside file the phone's code and tests import is in its type check's Turbo hash", () => {
+    const hashed = hashedWithoutInputs("apps/mobile");
+    const globs = inputsOf("apps/mobile", "check-types");
+    const imported = tracked
+      .filter((file) => /^apps\/mobile\/.*\.tsx?$/.test(file))
+      .flatMap((file) =>
+        [...read(file).matchAll(/(?:from|import\()\s*["'](\.[^"']+)["']/g)].map(([, path = ""]) =>
+          relative(repoRoot, resolve(repoRoot, dirname(file), path)),
+        ),
+      )
+      .filter((path) => !path.startsWith("apps/mobile/") && !hashed.has(workspaceOf(path)))
+      .map((path) => (/\.(tsx?|js|json)$/.test(path) ? path : `${path}.ts`));
+    expect(imported.length).toBeGreaterThan(1);
+    expect(imported.filter((path) => !isCovered(path, globs))).toEqual([]);
   });
 
   test("the Mobile checks job runs for every file the phone's tests declare", () => {

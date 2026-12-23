@@ -51,26 +51,36 @@
     // dependency of this app, so its files were in no hash: a new marketing story reached main
     // without the a11y job running it (the shards replayed from the cache). Declare them as
     // inputs. packages/ui stories need no entry: @repo/ui is a dependency, and its generate and
-    // build tasks hash its files. scripts/ci-config.test.ts checks every story glob is covered.
+    // build tasks hash its files. scripts/ci-config.test.ts checks every story glob is covered. They
+    // load the same vite.config.mts, so its repo scripts are listed too.
     "test:storybook": {
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/apps/marketing/src/**",
-        "$TURBO_ROOT$/apps/marketing/package.json"
+        "$TURBO_ROOT$/apps/marketing/package.json",
+        "$TURBO_ROOT$/scripts/lib/app-version.ts",
+        "$TURBO_ROOT$/scripts/lib/one-styled-system.ts",
+        "$TURBO_ROOT$/scripts/vitest/stuckFileReporter.ts"
       ]
     },
     "test:storybook:dark": {
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/apps/marketing/src/**",
-        "$TURBO_ROOT$/apps/marketing/package.json"
+        "$TURBO_ROOT$/apps/marketing/package.json",
+        "$TURBO_ROOT$/scripts/lib/app-version.ts",
+        "$TURBO_ROOT$/scripts/lib/one-styled-system.ts",
+        "$TURBO_ROOT$/scripts/vitest/stuckFileReporter.ts"
       ]
     },
     "build-storybook:test": {
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/apps/marketing/src/**",
-        "$TURBO_ROOT$/apps/marketing/package.json"
+        "$TURBO_ROOT$/apps/marketing/package.json",
+        "$TURBO_ROOT$/scripts/lib/app-version.ts",
+        "$TURBO_ROOT$/scripts/lib/one-styled-system.ts",
+        "$TURBO_ROOT$/scripts/vitest/stuckFileReporter.ts"
       ]
     }
   }
