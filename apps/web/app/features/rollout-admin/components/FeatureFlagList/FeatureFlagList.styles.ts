@@ -32,17 +32,21 @@ export const flagResult = cva({
 });
 
 /**
- * The areas: a place for the focus to rest when the button that held it goes. While the bar shows
- * at the foot, a control reached by keyboard scrolls clear of it (WCAG 2.4.11).
+ * The areas: a place for the focus to rest when the button that held it goes. While the foot
+ * holds something, a control reached by keyboard scrolls clear of it (WCAG 2.4.11).
  */
 export const flagAreas = cva({
   base: { outline: "none" },
   variants: {
-    clearOfFoot: {
-      true: {
+    /** What the foot holds: the bar or the result, or both, the result up to three lines. */
+    foot: {
+      none: {},
+      one: {
         "& :is(input, button, select, a)": { scrollMarginBottom: { base: "160px", md: "120px" } },
       },
-      false: {},
+      both: {
+        "& :is(input, button, select, a)": { scrollMarginBottom: { base: "260px", md: "200px" } },
+      },
     },
   },
 });
