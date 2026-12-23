@@ -1,6 +1,11 @@
 import { createHash, randomBytes } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import { SPLIT_ACTIVITY_LIMIT, SPLIT_COSTS_LIMITS } from "@flump/api-contract";
+import {
+  isPageEnabled,
+  sectionSwitchUpdate,
+  SPLIT_ACTIVITY_LIMIT,
+  SPLIT_COSTS_LIMITS,
+} from "@flump/api-contract";
 import type {
   AddSplitCostRequest,
   AddSplitPaymentRequest,
@@ -228,6 +233,22 @@ function readCost(
       shares: body.method === "shares" ? (shares.get(personId) ?? null) : null,
     })),
   };
+}
+
+/**
+ * Shows the area to somebody who has just joined a group, as its switch in Settings does. It is off
+ * until a person picks it, and a new account may not have its profile row yet.
+ */
+async function switchAreaOn(em: EntityManager, userId: string): Promise<void> {
+  const profiles = em.getRepository(UserProfile);
+  await profiles.createQueryBuilder().insert().values({ userId }).orIgnore().execute();
+  const profile = await profiles.findOneOrFail({
+    where: { userId },
+    lock: { mode: "for_no_key_update" },
+  });
+  if (!isPageEnabled(profile.enabledPages, "splitCosts")) {
+    await profiles.save(Object.assign(profile, sectionSwitchUpdate(profile, { splitCosts: true })));
+  }
 }
 
 /** Everyone in a group, in the order they were added. */
@@ -735,6 +756,7 @@ export class SplitCostsService {
       await em.getRepository(SplitPerson).save(me);
       await em.getRepository(SplitGroup).save(group);
       await this.record({ em, group, me }, { kind: "personJoined", personId: me.id });
+      await switchAreaOn(em, userId);
       return { groupId: group.id };
     });
   }
