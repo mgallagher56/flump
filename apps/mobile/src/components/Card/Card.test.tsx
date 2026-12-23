@@ -98,6 +98,30 @@ describe("Card", () => {
     }
   });
 
+  it("drops its shadow past the height iOS can draw one at, and takes it back under it", async () => {
+    // At the largest text a card of about 3,000 points got black and grey blocks over its words.
+    const onLayout = jest.fn();
+    await render(
+      <ThemeProvider scheme="light">
+        <Card testID="c" onLayout={onLayout}>
+          <Text>Body</Text>
+        </Card>
+      </ThemeProvider>,
+    );
+    for (const [height, shadow] of [
+      [2000, light.shadows.depth],
+      [2001, undefined],
+      [500, light.shadows.depth],
+    ] as const) {
+      await fireEvent(screen.getByTestId("c"), "layout", {
+        nativeEvent: { layout: { x: 0, y: 0, width: 358, height } },
+      });
+      expect(boxOf("c").boxShadow).toBe(shadow);
+    }
+    // The caller's own handler still runs.
+    expect(onLayout).toHaveBeenCalledTimes(3);
+  });
+
   it("elevation none drops the shadow", async () => {
     await render(
       <ThemeProvider scheme="light">

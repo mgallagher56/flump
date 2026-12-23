@@ -102,6 +102,7 @@ export function Switch({
     >
       <View testID="switch-words" style={[styles.words, stacked ? styles.wordsStacked : null]}>
         <Text
+          wholeWords
           color={disabled ? "muted" : "primary"}
           onLayout={(event) => setLabelTop(event.nativeEvent.layout.y)}
           onTextLayout={(event) => {

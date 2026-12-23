@@ -1,6 +1,8 @@
 import { SECTION_SWITCH_COPY } from "@flump/copy/intro";
 import { render, screen, userEvent } from "@testing-library/react-native";
+import { Dimensions } from "react-native";
 import { stringProp } from "../../testing/hostTree";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { SectionSwitchList } from "./SectionSwitchList";
@@ -9,6 +11,8 @@ import { sectionSwitchListStates } from "./SectionSwitchList.states";
 const switchNamed = (name: string) => screen.getByRole("switch", { name });
 
 describe("SectionSwitchList", () => {
+  afterEach(() => jest.restoreAllMocks());
+
   it("shows each open switch with the shared label and line, in order", async () => {
     await render(
       <ThemeProvider scheme="light">
@@ -75,5 +79,22 @@ describe("SectionSwitchList", () => {
 
   it.each(Object.entries(sectionSwitchListStates))("%s holds at 200%% text", async (_n, props) => {
     await expectHoldsAtDoubleText(<SectionSwitchList {...props} />);
+  });
+
+  it.each([
+    [1, "center"],
+    [3.12, "flex-start"],
+  ])("at %s times text the stamp keeps its size and sits at the %s", async (fontScale, align) => {
+    // Grown with the text it took the width "expenses" needed ("expense / s" at iOS's largest).
+    jest.spyOn(Dimensions, "get").mockReturnValue({ width: 390, height: 844, scale: 3, fontScale });
+    await render(
+      <ThemeProvider scheme="light">
+        <SectionSwitchList {...sectionSwitchListStates.allOff} />
+      </ThemeProvider>,
+    );
+    const id = `${sectionSwitchListStates.allOff.testID}-tax`;
+    const all = { includeHiddenElements: true };
+    expect(viewStyle(screen.getByTestId(`${id}-tile`, all).props.style).width).toBe(40);
+    expect(viewStyle(screen.getByTestId(`${id}-row`).props.style).alignItems).toBe(align);
   });
 });
