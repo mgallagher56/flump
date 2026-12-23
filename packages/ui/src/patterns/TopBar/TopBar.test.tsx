@@ -1,10 +1,10 @@
 import { materialGradients } from "@flump/tokens";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { domAs } from "../../testing";
 import { appLookRule } from "../../testing/appLookRules";
 import { sampleNavItems } from "../AppShell/AppShell.fixtures";
-import { TopBar } from "./TopBar";
+import { HOVER_CLOSE_DELAY_MS, TopBar } from "./TopBar";
 import {
   topBarActions,
   topBarBadge,
@@ -442,7 +442,7 @@ describe("TopBar, only what it was given", () => {
       for (const { type } of added) {
         listening.add(type);
       }
-      expect([...listening].sort()).toEqual(["click", "pointerdown"]);
+      expect([...listening].sort()).toEqual(["click", "keydown", "pointerdown"]);
       fireEvent.click(trigger);
       const removed = remove.mock.calls.map(([type, listener]) => ({ type, listener }));
       for (const listener of added) {
@@ -452,5 +452,115 @@ describe("TopBar, only what it was given", () => {
       add.mockRestore();
       remove.mockRestore();
     }
+  });
+});
+
+// jsdom has no PointerEvent, so `pointerType` is set on the event by hand.
+const point = (type: "Over" | "Out", target: Element, pointerType = "mouse") => {
+  const event = new MouseEvent(`pointer${type.toLowerCase()}`, { bubbles: true });
+  Object.defineProperty(event, "pointerType", { value: pointerType });
+  fireEvent(target, event);
+};
+const expanded = (button: HTMLElement) => button.getAttribute("aria-expanded");
+const wait = () => {
+  act(() => {
+    vi.advanceTimersByTime(HOVER_CLOSE_DELAY_MS);
+  });
+};
+
+describe("TopBar flyout hover", () => {
+  const twoMenus = [
+    ...sampleNavItems,
+    { key: "more", label: "More", href: "/more", children: [{ key: "a", label: "A", href: "/a" }] },
+  ];
+  const setup = () => {
+    vi.useFakeTimers();
+    render(<TopBar items={twoMenus} />);
+    return screen.getByRole("button", { name: "Plan" });
+  };
+  afterEach(() => vi.useRealTimers());
+
+  it("opens under a mouse and closes shortly after it leaves", () => {
+    const trigger = setup();
+    point("Over", trigger);
+    expect(expanded(trigger)).toBe("true");
+    point("Out", trigger);
+    expect(expanded(trigger)).toBe("true");
+    wait();
+    expect(expanded(trigger)).toBe("false");
+  });
+
+  it("stays open when the mouse comes back before the delay ends", () => {
+    const trigger = setup();
+    point("Over", trigger);
+    point("Out", trigger);
+    point("Over", trigger);
+    wait();
+    expect(expanded(trigger)).toBe("true");
+  });
+
+  it("keeps a hover menu open on the first click and closes it on the next", () => {
+    const trigger = setup();
+    point("Over", trigger);
+    fireEvent.click(trigger, { detail: 1 });
+    expect(expanded(trigger)).toBe("true");
+    fireEvent.click(trigger, { detail: 1 });
+    expect(expanded(trigger)).toBe("false");
+  });
+
+  it.each([
+    ["opened by hover, then pressed", true],
+    ["opened by a press alone", false],
+  ])("stays open after the mouse leaves a menu %s", (_name, hoverFirst) => {
+    const trigger = setup();
+    if (hoverFirst) {
+      point("Over", trigger);
+    }
+    fireEvent.click(trigger, { detail: 1 });
+    point("Out", trigger);
+    wait();
+    expect(expanded(trigger)).toBe("true");
+  });
+
+  it("leaves a tap to the click, which toggles", () => {
+    const trigger = setup();
+    point("Over", trigger, "touch");
+    expect(expanded(trigger)).toBe("false");
+    fireEvent.click(trigger, { detail: 1 });
+    expect(expanded(trigger)).toBe("true");
+    point("Out", trigger, "touch");
+    wait();
+    expect(expanded(trigger)).toBe("true");
+  });
+
+  it("closes on Escape pressed anywhere while hover holds it open", () => {
+    const trigger = setup();
+    point("Over", trigger);
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(expanded(trigger)).toBe("false");
+  });
+
+  it("does not take a menu from someone using the keyboard inside it", () => {
+    const trigger = setup();
+    fireEvent.click(trigger);
+    const link = screen.getByRole("link", { name: /Forecast/ });
+    act(() => link.focus());
+    point("Over", screen.getByRole("button", { name: "More" }));
+    point("Out", trigger);
+    wait();
+    expect(expanded(trigger)).toBe("true");
+    expect(document.activeElement).toBe(link);
+  });
+
+  it("shows one menu at a time", () => {
+    const trigger = setup();
+    const other = screen.getByRole("button", { name: "More" });
+    point("Over", trigger);
+    point("Out", trigger);
+    point("Over", other);
+    expect(expanded(trigger)).toBe("false");
+    expect(expanded(other)).toBe("true");
+    wait();
+    expect(expanded(other)).toBe("true");
   });
 });

@@ -128,10 +128,25 @@ export const topBarList = cva({
 });
 
 export const topBarNavItem = cva({
-  base: { position: "relative", flexShrink: 0 },
+  base: {
+    position: "relative",
+    flexShrink: 0,
+  },
   variants: {
     // Lower-priority links: in the menu on tablets, inline from navWide.
     wideOnly: { true: { display: "none", _navWide: { display: "list-item" } }, false: {} },
+    // Bridges the gap down to an open flyout, so a slow pointer crossing it stays on the group.
+    open: {
+      true: {
+        _after: {
+          content: '""',
+          position: "absolute",
+          top: "100%",
+          insetInline: "0",
+          height: "2",
+        },
+      },
+    },
   },
   defaultVariants: { wideOnly: false },
 });
