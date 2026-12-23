@@ -269,6 +269,23 @@ describe("<FeatureFlagList />", () => {
     expect(names()).toEqual(["Budget"]);
   });
 
+  it("keeps a row in view while it is tried again, whatever the search", () => {
+    const { rerender } = render(list());
+    search("budget");
+    router.fetchers.set("rollout-state-debt", { state: "idle", data: { success: false } });
+    rerender(list());
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "State of Debt" })).getByRole("radio", {
+        name: "Testers",
+      }),
+    );
+    router.fetchers.set("rollout-state-debt", { state: "submitting" });
+    rerender(list());
+    expect(names()).toEqual(["Budget", "Debt"]);
+    search("budge");
+    expect(names()).toEqual(["Budget"]);
+  });
+
   it("keeps a step half typed when the search hides its area", () => {
     render(list());
     fireEvent.click(steps("Debt"));
