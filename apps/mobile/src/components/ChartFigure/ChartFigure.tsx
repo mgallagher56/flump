@@ -4,7 +4,7 @@ import { View } from "react-native";
 import type { LayoutChangeEvent } from "react-native";
 import Svg, { Circle, Line, Polyline } from "react-native-svg";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
-import { useLargeText } from "../../theme/useTextScale";
+import { useLargeText, useTextScale } from "../../theme/useTextScale";
 import { DrawIn } from "../DrawIn/DrawIn";
 import { Text } from "../Text/Text";
 import {
@@ -12,6 +12,7 @@ import {
   chartHeight,
   createStyles,
   DOT_RING,
+  endLabelSize,
   FORECAST_DASH,
   POINT_RADIUS,
   STROKE,
@@ -157,6 +158,34 @@ function place(index: number, count: number, fraction: number, width: number, he
   return { x, y };
 }
 
+/**
+ * Whether the line passes through the right-hand corner the end figure would take: the top one when
+ * the line ends low, the bottom one when it ends high. The end point alone does not say: an account
+ * just closed falls from the top to £0 in its last month, right through the top corner.
+ */
+function meetsLine(
+  points: ReadonlyArray<MonthLinePoint>,
+  plot: { width: number; height: number },
+  label: { width: number; height: number },
+  endsLow: boolean,
+): boolean {
+  const reach = POINT_RADIUS + DOT_RING;
+  const left = plot.width - CHART_INSET - label.width - reach;
+  const depth = label.height + reach;
+  const inCorner = (y: number) => (endsLow ? y < depth : y > plot.height - depth);
+  const placed = points.map((p, i) => place(i, points.length, p.fraction, plot.width, plot.height));
+  return placed.some((to, i) => {
+    const from = placed[i - 1];
+    if (to.x < left) {
+      return false;
+    }
+    // A straight part is nearest the corner at one of its ends, or where it comes in at the left.
+    const entry =
+      from && from.x < left ? from.y + ((to.y - from.y) * (left - from.x)) / (to.x - from.x) : to.y;
+    return inCorner(to.y) || inCorner(entry);
+  });
+}
+
 /** The first and last month under a line's two ends, for the eye: a chart's months are listed in "Show data". */
 export function MonthEnds({ ends }: { ends: readonly [string, string] }) {
   const theme = useTheme();
@@ -205,12 +234,18 @@ export function ChartFigure({
   const height = chartHeight(width, grow);
   const endsLow = (points.at(-1)?.fraction ?? 0) < 0.5;
   const largeText = useLargeText();
+  const textScale = useTextScale();
+  const beside =
+    largeText ||
+    (!!endLabel &&
+      width > 0 &&
+      meetsLine(points, { width, height }, endLabelSize(theme, endLabel, textScale), endsLow));
   const figure =
     endLabel && points.length > 1 ? (
       <View
         {...SAID_BY_CHART}
         style={
-          largeText ? styles.endLabelBeside : endsLow ? styles.endLabelTop : styles.endLabelBottom
+          beside ? styles.endLabelBeside : endsLow ? styles.endLabelTop : styles.endLabelBottom
         }
       >
         <Text textStyle="label.md" tabular testID={`${testID}-end-label`}>
@@ -227,7 +262,7 @@ export function ChartFigure({
       style={styles.root}
       testID={testID}
     >
-      {largeText && !endsLow ? figure : null}
+      {beside && !endsLow ? figure : null}
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
@@ -246,9 +281,9 @@ export function ChartFigure({
             />
           </DrawIn>
         ) : null}
-        {largeText ? null : figure}
+        {beside ? null : figure}
       </View>
-      {largeText && endsLow ? figure : null}
+      {beside && endsLow ? figure : null}
       {ends && points.length > 1 ? <MonthEnds ends={ends} /> : null}
     </View>
   );
