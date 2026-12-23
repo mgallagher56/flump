@@ -56,6 +56,21 @@ const lastCall = () => {
   return { url: String(url), init, headers: new Headers(init?.headers) };
 };
 
+const several = (changes: unknown, state = "testers") =>
+  post({ intent: "setStates", state, changes: JSON.stringify(changes) });
+const THREE_AREAS = [
+  { key: "budget", version: FEATURE.updatedAt },
+  { key: "debt", version: null },
+  { key: "plus", version: null },
+];
+const puts = () =>
+  vi.mocked(globalThis.fetch).mock.calls.map(([url, init]) => ({
+    area: String(url).split("/").at(-2),
+    method: init?.method,
+    body: JSON.parse(String(init?.body)),
+    ifMatch: new Headers(init?.headers).get("If-Match"),
+  }));
+
 describe("/app/features", () => {
   beforeEach(() => {
     vi.mocked(getAuthSession).mockResolvedValue({
@@ -132,6 +147,79 @@ describe("/app/features", () => {
     const result = await post(fields);
     expect(result.init?.status).toBe(400);
     expect(result.data).toMatchObject({ success: false });
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it("sets several areas to one state, each with the version the page read", async () => {
+    globalThis.fetch = vi.fn(async () => json(200, FEATURE)) as typeof fetch;
+    const result = await several(THREE_AREAS);
+    expect(result.data).toEqual({
+      intent: "setStates",
+      success: true,
+      state: "testers",
+      changed: ["budget", "debt", "plus"],
+      notChanged: [],
+      error: undefined,
+    });
+    const body = { state: "testers" };
+    expect(puts()).toEqual([
+      { area: "budget", method: "PUT", body, ifMatch: etagFor(FEATURE.updatedAt) },
+      { area: "debt", method: "PUT", body, ifMatch: null },
+      { area: "plus", method: "PUT", body, ifMatch: null },
+    ]);
+  });
+
+  it("skips an area changed elsewhere and still saves the rest", async () => {
+    globalThis.fetch = vi.fn(async (url: unknown) =>
+      String(url).includes("/debt/")
+        ? json(412, { code: "precondition_failed", message: "changed" })
+        : json(200, FEATURE),
+    ) as typeof fetch;
+    const result = await several(THREE_AREAS);
+    // Not a 4xx, so the page reloads the states it did save.
+    expect(result.init?.status).toBeUndefined();
+    expect(result.data).toEqual({
+      intent: "setStates",
+      success: false,
+      state: "testers",
+      changed: ["budget", "plus"],
+      notChanged: ["debt"],
+      error: CONFLICT_MESSAGE,
+    });
+  });
+
+  it("stops at any other failure and names every area not saved", async () => {
+    globalThis.fetch = vi.fn(async (url: unknown) =>
+      String(url).includes("/debt/") ? json(429, { statusCode: 429 }) : json(200, FEATURE),
+    ) as typeof fetch;
+    const result = await several(THREE_AREAS);
+    expect(result.data).toMatchObject({
+      success: false,
+      changed: ["budget"],
+      notChanged: ["debt", "plus"],
+    });
+    expect(puts().some(({ area }) => area === "plus")).toBe(false);
+  });
+
+  it.each([
+    ["no areas", [], "on"],
+    ["an unknown area", [{ key: "nope", version: null }], "on"],
+    ["an area twice", [THREE_AREAS[1], THREE_AREAS[1]], "on"],
+    ["an unknown state", THREE_AREAS, "everyone"],
+  ])(
+    "refuses a change to several with %s without calling the backend",
+    async (_n, areas, state) => {
+      globalThis.fetch = vi.fn() as typeof fetch;
+      const result = await several(areas, state);
+      expect(result.init?.status).toBe(400);
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it("refuses a change to several that is not JSON", async () => {
+    globalThis.fetch = vi.fn() as typeof fetch;
+    const result = await post({ intent: "setStates", state: "on", changes: "{" });
+    expect(result.init?.status).toBe(400);
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 

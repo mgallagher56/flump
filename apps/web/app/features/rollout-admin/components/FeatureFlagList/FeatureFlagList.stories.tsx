@@ -34,12 +34,24 @@ type Story = StoryObj<typeof FeatureFlagList>;
 export const Default: Story = {};
 export const Dark: Story = { globals: { theme: "dark" } };
 
-/** One area open: its form shows, the rest stay lines. */
+/** Two areas ticked: the bar to change them together shows at the foot. */
+export const Selected: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Connected banks" }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Connect AI" }));
+    await expect(canvas.getByText("2 areas selected")).toBeVisible();
+  },
+};
+
+/** One area's review steps open: the rest stay lines. */
 export const OneOpen: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Connected banks" }));
+    await userEvent.click(
+      canvas.getByRole("button", { name: "0 of 7 steps recorded for Connected banks" }),
+    );
     // The form shows once its opening motion ends.
-    await waitFor(() => expect(canvas.getByLabelText("State of Connected banks")).toBeVisible());
+    await waitFor(() => expect(canvas.getByLabelText(/^Checked by/)).toBeVisible());
   },
 };

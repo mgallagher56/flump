@@ -1,5 +1,11 @@
-import { FEATURE_REVIEW_STEPS, FEATURE_STATES } from "@flump/api-contract";
-import type { FeatureReviewDto, FeatureReviewStep, FeatureState } from "@flump/api-contract";
+import { FEATURE_NAME, FEATURE_REVIEW_STEPS, FEATURE_STATES } from "@flump/api-contract";
+import type {
+  AdminFeatureDto,
+  FeatureKey,
+  FeatureReviewDto,
+  FeatureReviewStep,
+  FeatureState,
+} from "@flump/api-contract";
 import { getUkCalendarDate } from "@flump/finance-engine";
 
 /** The rollout page route, whose action sets a state and keeps the review records. */
@@ -36,9 +42,61 @@ export function missingSteps(
   return FEATURE_REVIEW_STEPS.filter((step) => !recorded.has(step));
 }
 
-/** True when `to` lets more people in than `from` (off, then testers, then on). */
-export function isMoveUp(from: FeatureState, to: FeatureState): boolean {
-  return FEATURE_STATES.indexOf(to) > FEATURE_STATES.indexOf(from);
+/** The filter's choices: every area, or the areas in one state. */
+export type StateFilter = FeatureState | "all";
+
+/** The words typed in the search are all in the area's name, in any order and any case. */
+export function matchesSearch(key: FeatureKey, search: string): boolean {
+  const name = FEATURE_NAME[key].toLowerCase();
+  return search
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => name.includes(word));
+}
+
+/**
+ * True when the change reaches people who are not testers: an area is switched on for everyone, or
+ * taken away from everyone. Such a change is confirmed first; every other one saves at once.
+ */
+export function changesForEveryone(
+  features: ReadonlyArray<Pick<AdminFeatureDto, "state">>,
+  to: FeatureState,
+): boolean {
+  return features.some(({ state }) => state !== to && (state === "on" || to === "on"));
+}
+
+/** "1 area", "3 areas". */
+export function countAreas(count: number): string {
+  return count === 1 ? "1 area" : `${count} areas`;
+}
+
+const NAMES = new Intl.ListFormat("en-GB", { type: "conjunction" });
+
+/** "Budget, Debt and Pension", in the order given. */
+export function nameAreas(keys: ReadonlyArray<FeatureKey>): string {
+  return NAMES.format(keys.map((key) => FEATURE_NAME[key]));
+}
+
+/** One area in a change to several: its key and the version the page read, when a state is saved. */
+export interface StateChange {
+  key: FeatureKey;
+  version: string | null;
+}
+
+/** The version the page read: an area with no saved state has none. */
+export function versionOf(feature: Pick<AdminFeatureDto, "saved" | "updatedAt">): string | null {
+  return feature.saved ? feature.updatedAt : null;
+}
+
+/** What the action answers after changing several areas: some can be saved and others not. */
+export interface BulkStateResult {
+  intent: "setStates";
+  success: boolean;
+  state: FeatureState;
+  changed: Array<FeatureKey>;
+  notChanged: Array<FeatureKey>;
+  /** Why the areas in `notChanged` were not saved, when there are any. */
+  error?: string;
 }
 
 const DATE = new Intl.DateTimeFormat("en-GB", {

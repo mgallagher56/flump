@@ -4,9 +4,9 @@ route: /app/features
 title: Rollout
 auth: admin
 purpose: |-
-  Switch each area of Flump off, on for testers or on for everyone (each change sends If-Match and is refused when the area changed elsewhere), and keep the review gate's records per area (step, who checked it, date, link and note).
-  Each area is a closed row; one is open at a time.
-  The gate is advisory; the page names the steps not recorded before an area moves up.
+  Set who can use each area of Flump: Off, Testers or On (each change sends If-Match and is refused when the area changed elsewhere), and keep the review gate's records per area (step, who checked it, date, link and note).
+  Each area is one row with its state on it, saved in one press. Rows are found by a search and a state filter, and ticked rows are set to one state together.
+  A change to or from On reaches everyone, so it is confirmed first; switching on names the review steps not recorded. The gate is advisory.
   Belongs to no rollout flag.
 route_file: apps/web/app/routes/app.features.tsx
 
@@ -17,8 +17,14 @@ sections:
   - id: areas
     component: apps/web/app/features/rollout-admin/components/FeatureFlagList/FeatureFlagList.tsx
 
+  - id: change-selected
+    component: apps/web/app/features/rollout-admin/components/BulkStateBar/BulkStateBar.tsx
+
+  - id: confirm-change
+    component: apps/web/app/features/rollout-admin/components/StateChangeDialog/StateChangeDialog.tsx
+
   - id: area
-    component: apps/web/app/features/rollout-admin/components/FeatureFlagCard/FeatureFlagCard.tsx
+    component: apps/web/app/features/rollout-admin/components/FeatureFlagRow/FeatureFlagRow.tsx
 
   - id: review-steps
     component: apps/web/app/features/rollout-admin/components/ReviewChecklist/ReviewChecklist.tsx
