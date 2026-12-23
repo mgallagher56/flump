@@ -113,7 +113,13 @@ describe("profile response schemas", () => {
   it("phoneTabs: the server sends the pick or null; an older backend without it reads as null", () => {
     // The fixture predates partnerMode and quickActions, other defaulted keys, so the server checks
     // add them.
-    const sent = { ...profile, partnerMode: false, quickActions: null, introsSeen: [] };
+    const sent = {
+      ...profile,
+      partnerMode: false,
+      quickActions: null,
+      introsSeen: [],
+      yourYearHidden: null,
+    };
     const picked = { ...sent, phoneTabs: ["tax", "accounts", "mortgage"] };
     expect(checkServerResponse(UserProfileResponse, picked)).toEqual({ ok: true });
     expect(checkServerResponse(UserProfileResponse, { ...sent, phoneTabs: null })).toEqual({
@@ -139,7 +145,13 @@ describe("profile response schemas", () => {
 
   it("introsSeen: the server sends the list; an older backend without it reads as nothing seen", () => {
     // The fixture predates the other defaulted keys, so the checks add them.
-    const sent = { ...profile, partnerMode: false, phoneTabs: null, quickActions: null };
+    const sent = {
+      ...profile,
+      partnerMode: false,
+      phoneTabs: null,
+      quickActions: null,
+      yourYearHidden: null,
+    };
     expect(
       checkServerResponse(UserProfileResponse, { ...sent, introsSeen: ["tour", "tax"] }),
     ).toEqual({ ok: true });
@@ -159,9 +171,35 @@ describe("profile response schemas", () => {
     expect(checkAgainst(UserProfileResponse, { ...profile, introsSeen: null }).ok).toBe(false);
   });
 
+  it("yourYearHidden: the server sends the list or null; a later key is still read", () => {
+    const sent = {
+      ...profile,
+      partnerMode: false,
+      phoneTabs: null,
+      quickActions: null,
+      introsSeen: [],
+    };
+    for (const yourYearHidden of [null, [], ["own", "years"]]) {
+      expect(checkServerResponse(UserProfileResponse, { ...sent, yourYearHidden })).toEqual({
+        ok: true,
+      });
+    }
+    expect(checkServerResponse(UserProfileResponse, sent).ok).toBe(false);
+    expect(UserProfileResponse.parse(profile).yourYearHidden).toBeNull();
+    expect(checkAgainst(UserProfileResponse, { ...profile, yourYearHidden: ["later"] }).ok).toBe(
+      true,
+    );
+  });
+
   it("quickActions: the server sends the pick or null; an older backend without it reads as null", () => {
     // The fixture predates partnerMode and phoneTabs, other defaulted keys, so the checks add them.
-    const sent = { ...profile, partnerMode: false, phoneTabs: null, introsSeen: [] };
+    const sent = {
+      ...profile,
+      partnerMode: false,
+      phoneTabs: null,
+      introsSeen: [],
+      yourYearHidden: null,
+    };
     const picked = { ...sent, quickActions: ["logWork", "addDebt"] };
     expect(checkServerResponse(UserProfileResponse, picked)).toEqual({ ok: true });
     expect(checkServerResponse(UserProfileResponse, { ...sent, quickActions: [] })).toEqual({

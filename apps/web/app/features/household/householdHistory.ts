@@ -20,7 +20,6 @@ export function buildHouseholdHistory(
     label: formatMonthTick(m.month, "2-digit"),
     netWorth: m.netWorth,
     recorded: m.allCarried ? null : m.netWorth,
-    carried: m.allCarried ? m.netWorth : null,
   }));
   return {
     points,

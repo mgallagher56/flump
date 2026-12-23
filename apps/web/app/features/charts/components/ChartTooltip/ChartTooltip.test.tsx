@@ -37,11 +37,10 @@ describe("ChartTooltip", () => {
     expect(swatches).toEqual(["line", "dashed"]);
   });
 
-  test("applies labelFormatter, hiddenKeys and swatch overrides", () => {
-    const { getByText, queryByText, container } = customRender(
+  test("applies labelFormatter and swatch overrides", () => {
+    const { getByText, container } = customRender(
       <ChartTooltip
         active
-        hiddenKeys={["projection"]}
         label={2}
         labelFormatter={(l) => `Month ${l}`}
         payload={payload}
@@ -49,7 +48,6 @@ describe("ChartTooltip", () => {
       />,
     );
     expect(getByText("Month 2")).toBeDefined();
-    expect(queryByText("Projection")).toBeNull();
     expect(container.querySelector("svg")?.getAttribute("data-swatch")).toBe("area");
   });
 

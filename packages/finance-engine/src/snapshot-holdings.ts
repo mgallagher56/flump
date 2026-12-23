@@ -103,6 +103,11 @@ export interface HoldingsChartGroups {
   rest: Array<HeldGroup>;
 }
 
+export interface OverTimeOptions {
+  /** False for a series that ends at an earlier month than the current one ("Your year"). */
+  endsAtSavedBalances?: boolean;
+}
+
 const round2 = (n: number): number => Math.round(n * 100) / 100 || 0;
 
 let monthFormatter: Intl.DateTimeFormat | null = null;
@@ -239,9 +244,18 @@ const sumOf = <K extends string>(amounts: Record<K, number>, keys: ReadonlyArray
 
 /**
  * How the last month's figures were found when some or all have no row: the series' last month
- * uses the saved balances (`selectSavedNetWorthSeries`), so the note never calls them recorded.
+ * uses the saved balances (`selectSavedNetWorthSeries`), so the note never calls them recorded. A
+ * series cut short at an earlier month (a past year) carries balances forward instead.
  */
-function carriedNote(month: { month: string; carried: boolean; someCarried: boolean }) {
+function carriedNote(
+  month: { month: string; carried: boolean; someCarried: boolean },
+  savedBalances: boolean,
+) {
+  if (!savedBalances) {
+    return month.carried || month.someCarried
+      ? `Accounts with no check-in in ${monthName(month.month)} show their balance from an earlier month.`
+      : null;
+  }
   if (month.carried) {
     return `${monthName(month.month)} has no check-in yet, so its figures are your saved balances.`;
   }
@@ -263,6 +277,7 @@ export function selectHoldingsOverTime(
   series: ReadonlyArray<NetWorthPoint>,
   accounts: ReadonlyArray<HoldingsAccount>,
   leftOut: ReadonlyArray<NetWorthLeftOut> = [],
+  { endsAtSavedBalances = true }: OverTimeOptions = {},
 ): HoldingsOverTime {
   const types = typesById(accounts);
   let lastBelowZero = false;
@@ -311,7 +326,7 @@ export function selectHoldingsOverTime(
       latest.total > 0
         ? `Each share is that amount divided by ${formatWorkingPounds(latest.total)}, the total.`
         : null,
-      carriedNote(latest),
+      carriedNote(latest, endsAtSavedBalances),
       lastBelowZero ? belowZeroNote(latest.month) : null,
       netWorthLeftOutNote(leftOut),
     ].filter((n): n is string => n !== null);
@@ -336,6 +351,7 @@ export function selectDebtsOverTime(
   series: ReadonlyArray<NetWorthPoint>,
   accounts: ReadonlyArray<HoldingsAccount>,
   leftOut: ReadonlyArray<NetWorthLeftOut> = [],
+  { endsAtSavedBalances = true }: OverTimeOptions = {},
 ): DebtsOverTime {
   const types = typesById(accounts);
   let lastBelowZero = false;
@@ -374,7 +390,7 @@ export function selectDebtsOverTime(
         : null;
     const notes = [
       firstNote,
-      carriedNote(last),
+      carriedNote(last, endsAtSavedBalances),
       lastBelowZero ? belowZeroNote(last.month) : null,
       // A child's money is only ever savings, so what is owed has nothing to say about it.
       netWorthLeftOutNote(leftOut.filter((item) => item !== "childSavings")),
@@ -396,7 +412,8 @@ export function selectDebtsOverTime(
  * (UX C3: 4 on a wide screen, 3 on a phone). When the groups fit, each is drawn. Otherwise the
  * largest groups in the last month (other than "other", the first in order on a tie) are kept,
  * one fewer than `maxSeries`, and every other group, "other" included, is drawn as one
- * "Everything else".
+ * "Everything else". `shown` is largest first in the last month, the order the panels are drawn in;
+ * "other" and the rest always come last.
  */
 export function selectHoldingsChartGroups(
   holdings: Pick<HoldingsOverTime, "groups" | "latest">,
@@ -404,21 +421,29 @@ export function selectHoldingsChartGroups(
 ): HoldingsChartGroups {
   const limit = Math.max(2, Number.isFinite(maxSeries) ? Math.trunc(maxSeries) : 2);
   const { groups, latest } = holdings;
-  if (groups.length <= limit) {
-    return { shown: [...groups], rest: [] };
-  }
-  const amount = (g: HeldGroup) => latest?.amounts[g] ?? 0;
   // The sort is stable, so groups of equal size keep their order.
-  const kept = new Set<HeldGroup>(
-    groups
-      .filter((g) => g !== "other")
-      .sort((a, b) => amount(b) - amount(a))
-      .slice(0, limit - 1),
+  const named: Array<HeldGroup> = largestFirst(
+    groups.filter((g): g is HeldGroup => g !== "other"),
+    latest?.amounts,
   );
-  return {
-    shown: groups.filter((g) => kept.has(g)),
-    rest: groups.filter((g) => !kept.has(g)),
-  };
+  if (groups.length <= limit) {
+    return { shown: [...named, ...groups.filter((g) => g === "other")], rest: [] };
+  }
+  const shown = named.slice(0, limit - 1);
+  return { shown, rest: groups.filter((g) => !shown.includes(g)) };
+}
+
+/** The kinds of debt in the order their panels are drawn: largest first in the last month. */
+export const selectDebtsChartGroups = (
+  debts: Pick<DebtsOverTime, "groups" | "last">,
+): Array<OwedGroup> => largestFirst(debts.groups, debts.last?.amounts);
+
+function largestFirst<G extends string>(
+  groups: ReadonlyArray<G>,
+  amounts: Readonly<Record<G, number>> | undefined,
+): Array<G> {
+  const amount = (g: G) => amounts?.[g] ?? 0;
+  return [...groups].sort((a, b) => amount(b) - amount(a));
 }
 
 /** One month's total for the groups a chart draws together as "Everything else". */

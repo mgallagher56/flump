@@ -37,7 +37,7 @@ export const Default: Story = {
   },
 };
 
-/** Seven months ending on this month's saved balance: ticks May, Jul, Sep, Nov; dashed end. */
+/** Seven months ending on this month's saved balance: ticks May, Jul, Sep, Nov; open dot at the end. */
 export const SavedEnd: Story = {
   args: {
     title: "Mortgage balance history",

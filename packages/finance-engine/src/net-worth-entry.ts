@@ -57,6 +57,7 @@ export {
   holdingsRestAmount,
   OWED_GROUPS,
   type OwedGroup,
+  selectDebtsChartGroups,
   selectDebtsOverTime,
   selectHoldingsChartGroups,
   selectHoldingsOverTime,
@@ -69,3 +70,14 @@ export {
   type SnapshotForecastMonth,
   selectSnapshotForecast,
 } from "./snapshot-forecast.js";
+// "Your year" on the phone.
+export {
+  selectYearHistory,
+  selectYearSummaries,
+  selectZeroBars,
+  type YearAccountChange,
+  type YearHistory,
+  type YearSummary,
+  type ZeroBar,
+} from "./year-history.js";
+export { selectPanelFractions } from "./chart-panels.js";

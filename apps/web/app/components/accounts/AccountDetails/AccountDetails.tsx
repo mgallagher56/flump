@@ -81,7 +81,7 @@ const AccountDetails: FC = () => {
 
   // The chart's months: recorded months up to now, oldest first, ending on the figure the hero
   // shows. With this month not recorded yet, the saved balance (D22) is this month's point, marked
-  // carried so the last segment is dashed. The engine works them out (E12 S6).
+  // carried so the end dot is open. The engine works them out (E12 S6).
   const rows = useMemo(
     () =>
       selectAccountBalanceSeries(

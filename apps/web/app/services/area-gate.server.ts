@@ -22,6 +22,7 @@ import { loadRootProfile } from "./root-profile.server";
  */
 const AREA_PAGES: ReadonlyArray<readonly [RegExp, FeatureKey]> = [
   [/^\/app\/accounts\/history(\/|$)/, "netWorthHistory"],
+  [/^\/app\/accounts\/your-year(\/|$)/, "yourYear"],
   [/^\/app\/accounts(\/|$)/, "accountsList"],
   [/^\/app\/budget(\/|$)/, "budget"],
   [/^\/app\/split-costs(\/|$)/, "splitCosts"],

@@ -1097,7 +1097,6 @@
     "apps/mobile/app/(app)/(tabs)/_layout.tsx": 1,
     "apps/mobile/src/appConfig.test.ts": 1,
     "apps/mobile/src/auth/session.test.ts": 1,
-    "apps/mobile/src/components/ChartFigure/ChartFigure.test.tsx": 1,
     "apps/mobile/src/components/ConfirmDialog/ConfirmDialog.test.tsx": 1,
     "apps/mobile/src/components/HeroFigure/HeroFigure.test.tsx": 1,
     "apps/mobile/src/components/OptionList/OptionList.test.tsx": 2,

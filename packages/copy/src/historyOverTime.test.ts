@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
-  chartKeyLabel,
+  monthEnds,
+  panelStart,
   debtsSummary,
   debtsTotalLabel,
   formatShare,
@@ -34,10 +35,10 @@ describe("what you own over time", () => {
         "2026-11",
       ),
     ).toBe(
-      "The largest share is in pensions (60%). Months with no check-in show as dashed bars. The dashed end is this month's saved balances, not yet recorded.",
+      "The largest share is in pensions (60%). Filled dots mark months with a check-in. The open dot is this month's saved balances, not yet recorded.",
     );
     expect(holdingsSummary(holdings([month("2026-11", false, true)], null), "2026-11")).toBe(
-      "What you own by group, month by month. This month's bar includes saved balances, not yet recorded.",
+      "What you own by group, month by month. This month includes saved balances, not yet recorded.",
     );
   });
 
@@ -79,6 +80,8 @@ describe("the labels", () => {
     expect(formatShare(null)).toBe("0%");
     expect(holdingsTotalLabel("2026-11")).toBe("What you own in November 2026:");
     expect(debtsTotalLabel("2026-11")).toBe("What you owe in November 2026:");
-    expect(chartKeyLabel("What you own")).toBe("What you own: chart key");
+    expect(panelStart(281_000)).toBe("from £281,000");
+    expect(monthEnds("2026-01", "2026-09")).toEqual(["Jan", "Sep"]);
+    expect(monthEnds("2025-09", "2026-11")).toEqual(["Sep 25", "Nov 26"]);
   });
 });

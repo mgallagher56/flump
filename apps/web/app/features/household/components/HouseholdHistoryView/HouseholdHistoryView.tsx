@@ -1,3 +1,4 @@
+import { carriedSentences } from "@flump/copy/historyOverTime";
 import { ChartLine } from "@flump/icons/web";
 import { Button, EmptyState, HeroFigure, InlineAlert, PageSection } from "@repo/ui";
 import { useMemo } from "react";
@@ -80,10 +81,20 @@ export const HouseholdHistoryView: FC<HouseholdHistoryViewProps> = ({ data }) =>
   }
   const hasJoint = data.view.accounts.some((a) => a.ownership === "joint");
   const latestFormatted = formatCurrency(latest.netWorth);
-  const summary =
+  const lead =
     series.points.length >= 2
       ? `Household net worth moved from ${formatCurrency(first.netWorth)} in ${formatMonth(first.month)} to ${latestFormatted} in ${formatMonth(latest.month)}.`
       : `Household net worth recorded for ${formatMonth(latest.month)}: ${latestFormatted}.`;
+  // The view does not say which month is this one, so an open dot is worded as any month's. With too
+  // few months there is no chart, so no dots to explain.
+  const dots =
+    series.recordedMonths >= MIN_CHART_MONTHS
+      ? carriedSentences(
+          series.points.map((p) => ({ month: p.month, carried: p.recorded === null })),
+          "",
+        )
+      : [];
+  const summary = [lead, ...dots].join(" ");
 
   return (
     <div className={historyViewStack()} data-testid="household-history-view">

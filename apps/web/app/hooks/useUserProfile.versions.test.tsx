@@ -68,6 +68,7 @@ describe("normalizeProfile", () => {
       phoneTabs: null,
       quickActions: null,
       introsSeen: [],
+      yourYearHidden: null,
       customBudgetCategories: [],
       partnerMode: false,
       hasResetFinancialData: false,

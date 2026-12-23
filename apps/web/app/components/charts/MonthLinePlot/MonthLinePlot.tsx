@@ -7,7 +7,8 @@ import {
   useChartFigure,
   xTickAnchor,
 } from "@repo/ui";
-import type { FC } from "react";
+import type { ChartColorRole } from "@repo/ui";
+import type { FC, ReactElement } from "react";
 import {
   CartesianGrid,
   Line,
@@ -29,6 +30,7 @@ import {
   chartYAxisProps,
 } from "~/features/charts/utils/chartProps";
 import type { HistoryChartPoint } from "~/features/snapshot/snapshotModel";
+import { useBelowMd } from "~/features/snapshot/useBelowMd";
 import { chartWrap, directLabel } from "./MonthLinePlot.styles";
 
 interface DirectLabelProps {
@@ -200,14 +202,77 @@ const MonthTick: FC<MonthTickProps> = ({ x, y, index = 0, payload, textFor, coun
   </text>
 );
 
-/** The drawn line's points (recorded or carried), oldest first, up to the labelled month. */
+/** The drawn line's points, oldest first, up to the labelled month. */
 const linePoints = (points: ReadonlyArray<HistoryChartPoint>, endLabel: string | number) => {
   const end = points.findIndex((p) => p.label === String(endLabel));
-  return points.slice(0, end === -1 ? points.length : end + 1).flatMap((p) => {
-    const v = p.recorded ?? p.carried;
-    return v === null || v === undefined ? [] : [{ x: p.label, y: v }];
-  });
+  return points
+    .slice(0, end === -1 ? points.length : end + 1)
+    .map((p) => ({ x: p.label, y: p.netWorth }));
 };
+
+/** With more months than this the dots shrink, so they stay apart on a phone. */
+const MANY_MONTHS = 24;
+
+/** A smaller dot than this has no surface ring: the ring would hide most of it. */
+const RINGED_RADIUS = 4;
+
+interface MonthDotProps {
+  color: ChartColorRole;
+  radius: number;
+  /** Supplied by recharts: where the month sits, and its data row. */
+  cx?: number;
+  cy?: number;
+  payload?: { recorded?: number | null };
+}
+
+/** A filled dot on a month with a check-in; a carried month has none. */
+export const MonthDot: FC<MonthDotProps> = ({ color, radius, cx, cy, payload }) =>
+  typeof payload?.recorded === "number" ? (
+    <circle
+      cx={cx}
+      cy={cy}
+      data-month-dot="recorded"
+      fill={chartColor(color)}
+      r={radius}
+      stroke={CHART_INK.surface}
+      strokeWidth={radius >= RINGED_RADIUS ? 2 : 0}
+    />
+  ) : null;
+
+/**
+ * A line's dots, one rule for every chart of months: `MonthDot` on each when some month before
+ * the last had no check-in. If none did there is nothing to tell apart, so the line has none (`false`);
+ * the last month has its own dot (`endDotProps`).
+ */
+export const monthDots = (
+  points: ReadonlyArray<Pick<HistoryChartPoint, "recorded">>,
+  role: ChartColorRole,
+  radius: number,
+): false | ReactElement<MonthDotProps> =>
+  points.slice(0, -1).some((p) => p.recorded === null) ? (
+    <MonthDot radius={points.length > MANY_MONTHS ? radius / 2 : radius} color={role} />
+  ) : (
+    false
+  );
+
+/** The last month's dot: filled for a check-in, open for balances carried or not recorded yet. */
+export const endDotProps = (recorded: boolean, role: ChartColorRole) => ({
+  fill: recorded ? chartColor(role) : CHART_INK.surface,
+  stroke: recorded ? CHART_INK.surface : chartColor(role),
+  strokeWidth: 2,
+});
+
+/** The tooltip's month, with ", carried forward" when it had no check-in. */
+export const plotMonthTitle = (
+  points: ReadonlyArray<Pick<HistoryChartPoint, "label" | "recorded">>,
+  label: string,
+): string => {
+  const point = points.find((p) => p.label === label);
+  return point?.recorded === null ? `${label}, carried forward` : label;
+};
+
+/** Most month names a phone fits once they carry their year: five touch ("Sep 25Dec 25"). */
+const PHONE_MAX_TICKS = 4;
 
 export interface MonthLinePlotProps {
   points: ReadonlyArray<HistoryChartPoint>;
@@ -219,8 +284,8 @@ export interface MonthLinePlotProps {
 
 /**
  * The drawing itself, shared by net worth history and the account page so both read the same:
- * evenly spaced month ticks, round £k y ticks, the same gridlines, a solid recorded line, a dashed
- * line through carried months, and the end point labelled. Reads the end-point annotation and
+ * evenly spaced month ticks, round £k y ticks, the same gridlines, one solid line, a dot on each month
+ * with a check-in when some have none, and the end point labelled. A dash is for forecasts only. Reads the end-point annotation and
  * tick limit from the enclosing `ChartFigure`.
  */
 export const MonthLinePlot: FC<MonthLinePlotProps> = ({
@@ -228,11 +293,11 @@ export const MonthLinePlot: FC<MonthLinePlotProps> = ({
   valueName = "Net worth",
   id = "net-worth-history-chart",
 }) => {
-  const hasCarried = points.some((p) => p.recorded === null && p.carried !== null);
   const { annotation, maxTicks, labelOffset, plotPaddingRight } = useChartFigure();
+  const narrow = useBelowMd();
   const ticks = monthTicks(
     points.map((p) => p.label),
-    maxTicks,
+    narrow ? Math.min(maxTicks, PHONE_MAX_TICKS) : maxTicks,
   );
   const monthByLabel = new Map(points.map((p) => [p.label, p.month]));
   const oneYear = new Set(points.map((p) => p.month.slice(0, 4))).size <= 1;
@@ -259,30 +324,21 @@ export const MonthLinePlot: FC<MonthLinePlotProps> = ({
           />
           <YAxis {...chartYAxisProps} domain={yDomain} interval={0} ticks={yAxisTicks} />
           <Tooltip
-            content={<ChartTooltip hiddenKeys={hasCarried ? [] : ["carried"]} />}
+            content={
+              <ChartTooltip labelFormatter={(label) => plotMonthTitle(points, String(label))} />
+            }
             cursor={chartCursorProps}
           />
-          {hasCarried ? (
-            <Line
-              {...chartLineProps("primary", { projection: true })}
-              connectNulls={false}
-              type="linear"
-              dataKey="carried"
-              name="Carried forward"
-              strokeOpacity={0.7}
-            />
-          ) : null}
           <Line
             {...chartLineProps("primary")}
-            connectNulls={false}
-            type="linear"
-            dataKey="recorded"
-            dot={false}
+            dataKey="netWorth"
+            dot={monthDots(points, "primary", 5)}
             name={valueName}
+            type="linear"
           />
           {annotation && annotated ? (
             <ReferenceDot
-              fill={chartColor("primary")}
+              {...endDotProps(annotated.recorded !== null, "primary")}
               label={
                 <DirectLabel
                   floor={yDomain[0]}
@@ -291,9 +347,7 @@ export const MonthLinePlot: FC<MonthLinePlotProps> = ({
                   text={annotation.label}
                 />
               }
-              r={4}
-              stroke={CHART_INK.surface}
-              strokeWidth={2}
+              r={6}
               x={annotation.x}
               y={annotated.netWorth}
             />

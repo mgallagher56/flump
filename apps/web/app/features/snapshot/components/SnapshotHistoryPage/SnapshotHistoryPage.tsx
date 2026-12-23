@@ -11,6 +11,7 @@ import {
   sentences,
 } from "@flump/copy/accounts";
 import { OVER_TIME } from "@flump/copy/historyOverTime";
+import { YOUR_YEAR } from "@flump/copy/yourYear";
 import {
   formatSnapshotHistoryCsv,
   resolveNetWorthScope,
@@ -66,7 +67,7 @@ import {
 
 /**
  * The chart summary (P10.1, at most 2 figures): the change from the first point to the last, then
- * one clause each for earlier months with no check-in and a dashed end.
+ * one clause each for earlier months with no check-in and an open dot at the end.
  */
 export const chartSummary = (
   series: ReadonlyArray<{ month: MonthKey; netWorth: number; allCarried: boolean }>,
@@ -116,6 +117,8 @@ export interface SnapshotHistoryPageProps {
    * Household view for the Me / Household switch (E34 C4). Null or omitted hides the switch.
    */
   householdView?: HouseholdPageViewData | null;
+  /** Offers the link to "Your year" (its rollout switch is on). */
+  yourYear?: boolean;
 }
 
 /* The over-time sections too: their drawer starts closed, so their tables load when it is first
@@ -162,6 +165,7 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
   today,
   lastCheckInMonth,
   householdView = null,
+  yourYear = false,
 }) => {
   const [sheet, setSheet] = useState<CheckInMode | null>(initialSheet);
   const [viewMode, setViewMode] = useState<HouseholdViewMode>("me");
@@ -436,6 +440,18 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
                 </Suspense>
               </div>
             </CollapsibleDrawer>
+          ) : null}
+
+          {/* One calendar year at a time, on the same months: its own page, never a second copy
+              of this one's charts here. */}
+          {yourYear ? (
+            <div className={downloadRow()}>
+              <Button asChild className={flushLink()} size="sm" variant="link">
+                <Link id="snapshot-your-year" to="/app/accounts/your-year">
+                  {YOUR_YEAR.link}
+                </Link>
+              </Button>
+            </div>
           ) : null}
         </>
       )}

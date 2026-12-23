@@ -47,7 +47,7 @@ export const flushLink = cva({
   base: { marginInline: "-1" },
 });
 
-/** "Download spreadsheet" on its own row under the chart, clear of the "Show data" row. */
+/** A quiet link on its own row: "Download spreadsheet" and "See your history year by year". */
 export const downloadRow = cva({
   base: { display: "flex", alignItems: "center", minHeight: "32px", minWidth: 0 },
 });

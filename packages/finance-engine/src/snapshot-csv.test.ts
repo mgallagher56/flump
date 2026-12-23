@@ -239,7 +239,7 @@ describe("the current month's saved balances", () => {
     DEFAULT_NET_WORTH_BASIS,
   );
 
-  it("shows them in the current month's column and says so, as the page's dashed end does", () => {
+  it("shows them in the current month's column and says so, as the page's open dot does", () => {
     expect(lines(formatSnapshotHistoryCsv(series, accounts, "2026-11"))).toEqual([
       "Account,Group,October 2026,November 2026",
       "New current,Cash,,200.00",

@@ -35249,6 +35249,20 @@
                     "usualHoursAWeek": {
                       "default": null,
                       "type": ["number", "null"]
+                    },
+                    "yourYearHidden": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
                     }
                   },
                   "required": [
@@ -35306,6 +35320,7 @@
                     "phoneTabs",
                     "quickActions",
                     "introsSeen",
+                    "yourYearHidden",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -35835,6 +35850,20 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "yourYearHidden": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "enum": ["netWorth", "own", "owe", "accounts", "years"],
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "type": "object"
@@ -36218,6 +36247,20 @@
                     "usualHoursAWeek": {
                       "default": null,
                       "type": ["number", "null"]
+                    },
+                    "yourYearHidden": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
                     }
                   },
                   "required": [
@@ -36275,6 +36318,7 @@
                     "phoneTabs",
                     "quickActions",
                     "introsSeen",
+                    "yourYearHidden",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -36793,6 +36837,20 @@
                     "usualHoursAWeek": {
                       "default": null,
                       "type": ["number", "null"]
+                    },
+                    "yourYearHidden": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
                     }
                   },
                   "required": [
@@ -36850,6 +36908,7 @@
                     "phoneTabs",
                     "quickActions",
                     "introsSeen",
+                    "yourYearHidden",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -38111,6 +38170,20 @@
                         "usualHoursAWeek": {
                           "default": null,
                           "type": ["number", "null"]
+                        },
+                        "yourYearHidden": {
+                          "anyOf": [
+                            {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
                         }
                       },
                       "required": [
@@ -38168,6 +38241,7 @@
                         "phoneTabs",
                         "quickActions",
                         "introsSeen",
+                        "yourYearHidden",
                         "createdAt",
                         "updatedAt"
                       ],
@@ -41367,6 +41441,20 @@
                         "usualHoursAWeek": {
                           "default": null,
                           "type": ["number", "null"]
+                        },
+                        "yourYearHidden": {
+                          "anyOf": [
+                            {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
                         }
                       },
                       "required": [
@@ -41424,6 +41512,7 @@
                         "phoneTabs",
                         "quickActions",
                         "introsSeen",
+                        "yourYearHidden",
                         "createdAt",
                         "updatedAt"
                       ],

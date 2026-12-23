@@ -210,16 +210,15 @@ export function buildSnapshotHistory(
 }
 
 /**
- * Chart points: a solid `recorded` line through months with a recorded value, and a dashed
- * `carried` line that bridges every carried month to its recorded neighbours. `netWorth` is the
- * plotted value (an account's balance on the account page).
+ * Chart points: `netWorth` is the plotted value (an account's balance on the account page), and
+ * `recorded` is the same value in a month with a check-in, or null in a carried one, so the line can
+ * mark which months were checked in.
  */
 export interface HistoryChartPoint {
   month: MonthKey;
   label: string;
   netWorth: number;
   recorded: number | null;
-  carried: number | null;
 }
 
 /** One month on a line chart: its value, and whether it is carried (not recorded). */
@@ -231,17 +230,12 @@ export interface LinePointInput {
 
 /** Line chart points for any monthly series, net worth or one account's balance. */
 export function toLinePoints(rows: ReadonlyArray<LinePointInput>): Array<HistoryChartPoint> {
-  return rows.map((p, i) => {
-    const prevCarried = i > 0 && rows[i - 1]?.carried === true;
-    const nextCarried = i < rows.length - 1 && rows[i + 1]?.carried === true;
-    return {
-      month: p.month,
-      label: formatMonthShort(p.month),
-      netWorth: p.value,
-      recorded: p.carried ? null : p.value,
-      carried: p.carried || prevCarried || nextCarried ? p.value : null,
-    };
-  });
+  return rows.map((p) => ({
+    month: p.month,
+    label: formatMonthShort(p.month),
+    netWorth: p.value,
+    recorded: p.carried ? null : p.value,
+  }));
 }
 
 export function toChartPoints(series: ReadonlyArray<NetWorthPoint>): Array<HistoryChartPoint> {

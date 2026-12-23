@@ -47,11 +47,7 @@ const NetWorthChart = () => (
         <XAxis dataKey="month" {...chartXAxisProps} />
         <YAxis {...chartYAxisProps} />
         <ReferenceArea x1="Oct" x2="Dec" {...chartBandProps} />
-        <Tooltip
-          content={<ChartTooltip hiddenKeys={[]} />}
-          cursor={chartCursorProps}
-          isAnimationActive={false}
-        />
+        <Tooltip content={<ChartTooltip />} cursor={chartCursorProps} isAnimationActive={false} />
         <Line dataKey="netWorth" name="Net worth" {...chartLineProps("primary")} />
         <Line
           dataKey="projection"

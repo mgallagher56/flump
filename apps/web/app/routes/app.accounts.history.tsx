@@ -6,6 +6,7 @@ import { loadHouseholdPageView } from "~/features/household/household.server";
 import { SnapshotHistoryPage } from "~/features/snapshot/components/SnapshotHistoryPage/SnapshotHistoryPage";
 import { londonDate, londonMonth } from "~/features/snapshot/snapshotModel";
 import { useSaveSnapshot } from "~/features/snapshot/useSaveSnapshot";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { loadWorkspaceSnapshot } from "~/services/backend-client.server";
 
 export const meta: MetaFunction = () => [{ title: "Net worth history | Flump" }];
@@ -53,6 +54,8 @@ const AccountsHistory = (): ReactElement => {
   } = useLoaderData<typeof loader>();
   const [params] = useSearchParams();
   const onSave = useSaveSnapshot(accountDetails);
+  // Offered only when the flags were read and it is on: unknown never shows an unopened page.
+  const yourYear = useRolloutFeatures()?.includes("yourYear") === true;
   return (
     <SnapshotHistoryPage
       accountDetails={accountDetails}
@@ -65,6 +68,7 @@ const AccountsHistory = (): ReactElement => {
       lastCheckInMonth={lastCheckInMonth}
       onSave={onSave}
       today={today}
+      yourYear={yourYear}
     />
   );
 };

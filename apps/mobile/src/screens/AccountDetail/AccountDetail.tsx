@@ -61,6 +61,7 @@ import { useAccountWrites } from "../../data/accountWrites";
 import { useOutboxContext, useWaitingRows } from "../../data/OutboxProvider";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
+import { monthEndsOf } from "../../features/accounts/accountsModel";
 import type { AccountDetail as Detail } from "../../features/accounts/accountsModel";
 import { HISTORY_TILE } from "../../features/accounts/accountTiles";
 import { useAccountDetail } from "../../features/accounts/useAccountsData";
@@ -356,6 +357,7 @@ function Loaded({
                 // Web's figure description, with a joint account's "the whole" sentence first.
                 summary={[jointHistory, chartSummary].filter(Boolean).join(" ")}
                 endLabel={lastPoint ? pounds(lastPoint.value) : undefined}
+                ends={monthEndsOf(detail.series)}
                 drawOnce={`account-${account.id}`}
                 testID="account-chart"
               />

@@ -161,7 +161,9 @@
 ### history: Net worth history
 
 - Route: `/app/accounts/history` (auth: `required`, file: `apps/web/app/routes/app.accounts.history.tsx`)
-- Purpose: View net worth over time across recorded monthly balances, where the money is held and what is owed each month, inspect month-by-month and account-by-account changes, set recorded net worth against an estimate from saved rates, download the recorded history as a CSV spreadsheet, complete the monthly check-in, and back-fill earlier months.
+- Purpose:
+  - View net worth over time across recorded monthly balances, where the money is held and what is owed each month, inspect month-by-month and account-by-account changes, set recorded net worth against an estimate from saved rates, download the recorded history as a CSV spreadsheet, complete the monthly check-in, and back-fill earlier months.
+  - Links to Your year (one calendar year at a time) while its rollout flag is on.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -673,6 +675,26 @@
 | --- | --- | --- | --- |
 | `tour` | `apps/web/app/features/intro/components/IntroTour/IntroTour.tsx` | `enabled-pages-and-widgets` | - |
 | `section-switches` | `apps/web/app/features/intro/components/SectionSwitchList/SectionSwitchList.tsx` | `enabled-pages-and-widgets` | - |
+
+### your-year: Your year
+
+- Route: `/app/accounts/your-year` (auth: `required`, file: `apps/web/app/routes/app.accounts.your-year.tsx`)
+- Purpose:
+  - Look at recorded balances one calendar year at a time, this one so far included: the change in net worth, net worth by month, what is owned and owed by month, each account at the start and end, and every year side by side.
+  - Choose what shows here hides or shows each part, saved on the profile and shared by web and phone; the change always shows.
+  - Saved balances only: no goals, check-in counts, projection or ranking of years.
+  - It differs from Net worth history, whose series and charts it uses: that page is the latest months, all time, and the check-in; this one is one year, and the years together.
+  - Reached by a link on Net worth history, and closed until the yourYear rollout flag is on.
+
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `hero` | `apps/web/app/features/your-year/components/YourYearPage/YourYearPage.tsx` | `balance-history`, `account-balance`, `net-worth-choices` | `net-worth-by-year` |
+| `net-worth-by-month` | `apps/web/app/features/snapshot/components/NetWorthHistoryChart/NetWorthHistoryChart.tsx` | `balance-history`, `account-balance`, `net-worth-choices` | `net-worth-over-time` |
+| `holdings-by-month` | `apps/web/app/features/snapshot/components/HoldingsOverTimeSection/HoldingsOverTimeSection.tsx` | `balance-history`, `account-balance`, `account-type`, `ownership-share`, `net-worth-choices` | `holdings-over-time` |
+| `debts-by-month` | `apps/web/app/features/snapshot/components/DebtsOverTimeSection/DebtsOverTimeSection.tsx` | `balance-history`, `account-balance`, `account-type`, `ownership-share`, `net-worth-choices` | `debts-over-time` |
+| `each-account` | `apps/web/app/features/snapshot/components/MonthlyChangeTable/MonthlyChangeTable.tsx` | `balance-history`, `account-name`, `account-type` | `net-worth-by-year` |
+| `years-side-by-side` | `apps/web/app/features/your-year/components/YearBars/YearBars.tsx` | `balance-history`, `net-worth-choices` | `net-worth-by-year` |
+| `choose-what-shows` | `apps/web/app/features/your-year/components/YearPartsSheet/YearPartsSheet.tsx` | `your-year-parts` | - |
 
 ## marketing
 
@@ -1287,6 +1309,7 @@
   - Net worth history (E12 S6), also opened by flump://accounts/history, from the Accounts list and Home's trend bars, as web's.
   - The change between the last two recorded months, the chart from three recorded months with its summary, every month, each account's change behind one control, the next check-in date, the months as a spreadsheet through the share sheet, and from three recorded months where the money is held and what is owed each month behind one drawer, and recorded net worth against an estimate from saved rates behind another (E30 v2 on the phone).
   - Read only.
+  - Links to Your year (one calendar year at a time) while its rollout flag is on.
   - With no recorded months it offers the monthly check-in and Add earlier months, which opens the website, or Add account (in the app) when there are no accounts; the page says adding earlier months is on the website for now.
   - Restored offline it shows the saved figures with their age.
 
@@ -1678,6 +1701,27 @@
 | `record-sheet` | `apps/mobile/src/components/TaxRecordForm/TaxRecordForm.tsx` | `tax-records` | - |
 | `receipt-viewer` | `apps/mobile/src/components/TaxReceiptViewer/TaxReceiptViewer.tsx` | `tax-records` | - |
 | `section-intro` | `apps/mobile/src/components/SectionIntro/SectionIntro.tsx` | `enabled-pages-and-widgets` | - |
+
+### mobile-your-year: Your year
+
+- Route: `/accounts/your-year` (auth: `required`, file: `apps/mobile/app/(app)/accounts/your-year.tsx`)
+- Purpose:
+  - Look at recorded balances one calendar year at a time, this one so far included: the change in net worth, net worth by month, what is owned and owed by month, each account at the start and end, and every year side by side.
+  - Choose what shows here hides or shows each part, saved on the profile and shared by web and phone; the change always shows.
+  - Saved balances only: no goals, check-in counts, projection or ranking of years.
+  - It differs from Net worth history, whose series and charts it uses: that page is the latest months, all time, and the check-in; this one is one year, and the years together.
+  - Reached by a link on Net worth history, and closed until the yourYear rollout flag is on.
+  - Offline it shows the saved figures, and what shows cannot be changed.
+
+| Section | Component | Facts read | Figures |
+| --- | --- | --- | --- |
+| `hero` | `apps/mobile/src/screens/YourYear/YourYear.tsx` | `balance-history`, `account-balance`, `net-worth-choices` | `net-worth-by-year` |
+| `net-worth-by-month` | `apps/mobile/src/components/ChartFigure/ChartFigure.tsx` | `balance-history`, `account-balance`, `net-worth-choices` | `net-worth-over-time` |
+| `holdings-by-month` | `apps/mobile/src/components/OverTimeSection/OverTimeSection.tsx` | `balance-history`, `account-balance`, `account-type`, `ownership-share`, `net-worth-choices` | `holdings-over-time` |
+| `debts-by-month` | `apps/mobile/src/components/OverTimeSection/OverTimeSection.tsx` | `balance-history`, `account-balance`, `account-type`, `ownership-share`, `net-worth-choices` | `debts-over-time` |
+| `each-account` | `apps/mobile/src/components/DataList/DataList.tsx` | `balance-history`, `account-name`, `account-type` | `net-worth-by-year` |
+| `years-side-by-side` | `apps/mobile/src/components/YearBars/YearBars.tsx` | `balance-history`, `net-worth-choices` | `net-worth-by-year` |
+| `choose-what-shows` | `apps/mobile/src/components/YearPartsChooser/YearPartsChooser.tsx` | `your-year-parts` | - |
 
 ### sign-in: Home
 

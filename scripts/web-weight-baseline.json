@@ -55,6 +55,12 @@
         "cssGzip": 41406
       }
     },
+    "routes/app.accounts.your-year": {
+      "baseline": {
+        "firstLoadJsGzip": 500028,
+        "cssGzip": 41406
+      }
+    },
     "routes/app.budget": {
       "baseline": {
         "firstLoadJsGzip": 408536,

@@ -33,7 +33,7 @@ export interface AccountChartRow {
   value: number;
   /** How a recorded figure was given: "calculated", "confirmed", or typed (anything else). */
   source?: unknown;
-  /** This month's saved balance, not recorded yet: the dashed end of the line. */
+  /** This month's saved balance, not recorded yet: the open dot at the end. */
   carried?: boolean;
 }
 
@@ -60,7 +60,7 @@ export const accountSourceLabel = (row: AccountChartRow): string =>
 
 /**
  * The summary under the account chart: the change since the first month and, when this month is
- * not recorded, one clause for the dashed end. Matches the net worth history summary.
+ * not recorded, one clause for the open dot. Matches the net worth history summary.
  */
 export const accountChartSummary = (rows: ReadonlyArray<AccountChartRow>): string =>
   summaryWords(
@@ -138,7 +138,7 @@ const AccountMonthTable: FC<{
 /**
  * One account's balance over time, drawn exactly like net worth history (the shared
  * `MonthLinePlot`): evenly spaced month ticks, round £k ticks, the end point labelled with the
- * current figure, and a dashed last segment when this month is not recorded. The visible summary
+ * current figure, and an open last dot when this month is not recorded. The visible summary
  * carries the takeaway; "Show data" lists every month with how it was given.
  */
 const AccountDetailChart: FC<AccountDetailChartProps> = ({

@@ -31,8 +31,6 @@ export interface ChartTooltipProps {
    * `undefined` to keep the default money format for that row.
    */
   valueFormatter?: (value: number | null, entry: ChartTooltipPayloadEntry) => ReactNode;
-  /** Series (by dataKey) to leave out, for example a shaded band. */
-  hiddenKeys?: ReadonlyArray<string>;
   /** Swatch style per series (by dataKey). Dashed is inferred from `strokeDasharray`. */
   swatches?: Readonly<Record<string, ChartSwatchStyle>>;
   fractionDigits?: 0 | 2;
@@ -51,7 +49,6 @@ export const ChartTooltip: FC<ChartTooltipProps> = ({
   label,
   labelFormatter,
   valueFormatter,
-  hiddenKeys = [],
   swatches = {},
   fractionDigits,
 }) => {
@@ -60,7 +57,7 @@ export const ChartTooltip: FC<ChartTooltipProps> = ({
   }
 
   const rows: Array<ChartTooltipRow> = payload
-    .filter((entry) => !entry.hide && !hiddenKeys.includes(String(entry.dataKey ?? entry.name)))
+    .filter((entry) => !entry.hide)
     .map((entry, index) => {
       const key = String(entry.dataKey ?? entry.name ?? index);
       const swatch: ChartSwatchStyle | undefined =

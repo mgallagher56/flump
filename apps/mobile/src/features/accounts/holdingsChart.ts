@@ -1,6 +1,5 @@
 import { formatMonth, pounds } from "@flump/copy/accounts";
 import {
-  chartKeyLabel,
   DEBTS,
   debtsSummary,
   debtsTotalLabel,
@@ -13,13 +12,17 @@ import {
   OWED_GROUP_LABELS,
 } from "@flump/copy/historyOverTime";
 /**
- * The stacked bars of net worth history's over-time sections (E30 v2 on the phone), shaped as web's
+ * The small line charts of net worth history's over-time sections (E30 v2 on the phone), shaped as web's
  * `holdingsModel` shapes them: one fixed colour per group, at most 3 series on a phone with the rest
  * as "Everything else", and one row per month. The amounts come from the engine's
  * `selectHoldingsOverTime`, `selectDebtsOverTime`, `selectHoldingsChartGroups` and
  * `holdingsRestAmount`; this file picks colours and keys and adds nothing.
  */
-import { holdingsRestAmount, selectHoldingsChartGroups } from "@flump/finance-engine/net-worth";
+import {
+  holdingsRestAmount,
+  selectDebtsChartGroups,
+  selectHoldingsChartGroups,
+} from "@flump/finance-engine/net-worth";
 import type {
   DebtsOverTime,
   HeldGroup,
@@ -65,29 +68,29 @@ const OWED_COLOURS: Record<OwedGroup, ColorKey> = {
 
 const REST_KEY = "rest";
 
-interface StackedSeries {
+interface PanelSeries {
   key: string;
   name: string;
   color: ColorKey;
 }
 
-/** One month's bar: whether it is carried, and each series' amount. */
-interface StackedMonth {
+/** One month: whether it is carried, and each series' amount. */
+interface PanelMonth {
   month: string;
   carried: boolean;
   values: Record<string, number>;
 }
 
-export interface StackedChart {
-  series: Array<StackedSeries>;
-  months: Array<StackedMonth>;
+export interface PanelsChart {
+  series: Array<PanelSeries>;
+  months: Array<PanelMonth>;
 }
 
-/** What you own as a phone draws it: up to 3 series, "Everything else" last. */
-function holdingsChart(holdings: HoldingsOverTime): StackedChart {
+/** What you own as a phone draws it: up to 3 groups, largest first and "Everything else" last. */
+function holdingsChart(holdings: HoldingsOverTime): PanelsChart {
   const groups = selectHoldingsChartGroups(holdings, PHONE_MAX_SERIES);
   const folded = groups.rest.length > 0;
-  const series: Array<StackedSeries> = groups.shown.map((g) => ({
+  const series: Array<PanelSeries> = groups.shown.map((g) => ({
     key: g,
     name: HELD_GROUP_LABELS[g],
     color: HELD_COLOURS[g],
@@ -108,10 +111,10 @@ function holdingsChart(holdings: HoldingsOverTime): StackedChart {
   return { series, months };
 }
 
-/** What you owe, every group drawn (at most 3). */
-function debtsChart(debts: DebtsOverTime): StackedChart {
+/** What you owe, every group drawn (at most 3), largest first. */
+function debtsChart(debts: DebtsOverTime): PanelsChart {
   return {
-    series: debts.groups.map((g) => ({
+    series: selectDebtsChartGroups(debts).map((g) => ({
       key: g,
       name: OWED_GROUP_LABELS[g],
       color: OWED_COLOURS[g],
@@ -138,7 +141,6 @@ export function holdingsSection(holdings: HoldingsOverTime, currentMonth: string
     chart: holdingsChart(holdings),
     chartTitle: HOLDINGS.chartTitle,
     summary: holdingsSummary(holdings, currentMonth),
-    keyLabel: chartKeyLabel(HOLDINGS.total),
     total:
       holdings.working && holdings.latest
         ? {
@@ -171,7 +173,6 @@ export function debtsSection(debts: DebtsOverTime, currentMonth: string): Sectio
     chart: debtsChart(debts),
     chartTitle: DEBTS.chartTitle,
     summary: debtsSummary(debts, currentMonth),
-    keyLabel: chartKeyLabel(DEBTS.total),
     total:
       debts.working && debts.last
         ? {

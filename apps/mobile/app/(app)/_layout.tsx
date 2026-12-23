@@ -1,6 +1,7 @@
 import { ACCOUNT_FORM } from "@flump/copy/accountForms";
 import { ACCOUNT, HISTORY } from "@flump/copy/accounts";
 import { HEADER } from "@flump/copy/onboarding";
+import { YOUR_YEAR } from "@flump/copy/yourYear";
 import { Stack } from "expo-router";
 import { renderAppAskSection } from "../../src/components/AskSection/AskSection";
 import { HOME_TITLE } from "../../src/copy/brand";
@@ -56,6 +57,7 @@ function SignedInStack() {
       <Stack.Screen name="check-in" options={{ title: CHECK_IN.title }} />
       <Stack.Screen name="onboarding" options={{ title: HEADER.title }} />
       <Stack.Screen name="accounts/history" options={{ title: HISTORY.title }} />
+      <Stack.Screen name="accounts/your-year" options={{ title: YOUR_YEAR.title }} />
       {/* The page sets the account's name once it is known. */}
       <Stack.Screen name="accounts/[id]" options={{ title: ACCOUNT.titleFallback }} />
       <Stack.Screen name="accounts/new" options={{ title: ACCOUNT_FORM.addTitle }} />

@@ -1,4 +1,5 @@
 import { changeByAccountCaption, HISTORY, historySourceLabel } from "@flump/copy/accounts";
+import { YOUR_YEAR } from "@flump/copy/yourYear";
 import {
   Table,
   TableFilterSelect,
@@ -19,8 +20,14 @@ import { formatMonth } from "../../snapshotModel";
 import type { AccountChange, MonthKey } from "../../snapshotModel";
 import { changeCell, changeTable, tableBlock, wideOnly } from "./MonthlyChangeTable.styles";
 
+/** An account's row. `previous` is null for one with nothing recorded by the earlier month. */
+type MonthlyChangeRow = Pick<
+  AccountChange,
+  "accountId" | "name" | "isLiability" | "current" | "effect" | "carried" | "currentSource"
+> & { previous: number | null };
+
 export interface MonthlyChangeTableProps {
-  rows: ReadonlyArray<AccountChange>;
+  rows: ReadonlyArray<MonthlyChangeRow>;
   month: MonthKey;
   previousMonth: MonthKey;
 }
@@ -105,7 +112,7 @@ export const MonthlyChangeTable: FC<MonthlyChangeTableProps> = ({ rows, month, p
                 {r.isLiability ? HISTORY.owed : ""}
               </Th>
               <Td className={wideOnly()} numeric>
-                {formatCurrency(r.previous)}
+                {r.previous === null ? YOUR_YEAR.notRecorded : formatCurrency(r.previous)}
               </Td>
               <Td
                 numeric

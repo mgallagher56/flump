@@ -31,6 +31,7 @@ import { SelfAssessment } from "./SelfAssessment/SelfAssessment";
 import { SelfAssessmentSource } from "./SelfAssessmentSource/SelfAssessmentSource";
 import { SettingsPreferences } from "./SettingsPreferences/SettingsPreferences";
 import { SettingsProfile } from "./SettingsProfile/SettingsProfile";
+import { YourYear } from "./YourYear/YourYear";
 
 const ORIGIN = "https://m.test.invalid";
 const LINK = { url: "https://app.test.invalid/app/test", exact: true } as const;
@@ -178,9 +179,17 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         links={{ addEarlierMonths: LINK }}
         onOpenCheckIn={noop}
         onAddAccount={noop}
+        onOpenYourYear={noop}
         now={NOW}
       />
     ),
+  },
+  {
+    name: "YourYear",
+    reads: CHECK_IN_READS,
+    errorTestID: "your-year-error",
+    baseRoutes: () => routes(checkInHousehold()),
+    element: () => <YourYear onSignOut={noop} marketingOrigin={ORIGIN} now={NOW} />,
   },
   {
     name: "CheckIn",

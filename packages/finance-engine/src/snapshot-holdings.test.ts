@@ -484,7 +484,7 @@ describe("selectHoldingsChartGroups", () => {
       ACCOUNTS,
     );
     expect(selectHoldingsChartGroups(four, 4)).toEqual({
-      shown: ["cash", "savings", "investments", "other"],
+      shown: ["investments", "savings", "cash", "other"],
       rest: [],
     });
   });
@@ -493,12 +493,12 @@ describe("selectHoldingsChartGroups", () => {
     // Named groups by size: pensions 900, savings 400, investments 300, property 200, cash 100.
     // Other (5,000) is never kept on its own when folding. Four series: three kept plus Other.
     expect(selectHoldingsChartGroups(holdings, 4)).toEqual({
-      shown: ["savings", "investments", "pensions"],
+      shown: ["pensions", "savings", "investments"],
       rest: ["cash", "property", "other"],
     });
     // Three series on a phone: two kept plus Other.
     expect(selectHoldingsChartGroups(holdings, 3)).toEqual({
-      shown: ["savings", "pensions"],
+      shown: ["pensions", "savings"],
       rest: ["cash", "investments", "property", "other"],
     });
     // 100 cash + 200 property + 5,000 other = 5,300.

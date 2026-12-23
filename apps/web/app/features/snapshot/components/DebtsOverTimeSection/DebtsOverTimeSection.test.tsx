@@ -40,12 +40,18 @@ describe("DebtsOverTimeSection", () => {
     // The change: 121,700 - 119,700 = 2,000.
     expect(
       screen.getAllByText(
-        "What you owe changed by £2,000 since August 2026. Months with no check-in show as dashed bars.",
+        "What you owe changed by £2,000 since August 2026. Filled dots mark months with a check-in.",
       ).length,
     ).toBeGreaterThan(0);
     expect(document.getElementById("debts-total")?.textContent).toBe("£119,700");
-    // Three series are stacked, so the chart has a key (C3).
-    expect(screen.getByTestId("snapshot-debts-legend").children).toHaveLength(3);
+    // One panel for each kind, largest in October first.
+    expect(
+      [...screen.getByTestId("snapshot-debts-chart").children].map((panel) => panel.textContent),
+    ).toEqual([
+      "Mortgages£99,000from £100,000",
+      "Student loans£20,000from £20,500",
+      "Debts£700from £1,200",
+    ]);
     expect(screen.getByRole("button", { name: "How what you owe is worked out" })).toBeDefined();
   });
 
@@ -54,7 +60,7 @@ describe("DebtsOverTimeSection", () => {
     // August: 1,200 + 100,000 = 101,200. October: 700 + 99,000 = 99,700; change 1,500.
     expect(
       screen.getAllByText(
-        "What you owe changed by £1,500 since August 2026. Months with no check-in show as dashed bars.",
+        "What you owe changed by £1,500 since August 2026. Filled dots mark months with a check-in.",
       ).length,
     ).toBeGreaterThan(0);
     expect(document.getElementById("debts-total")?.textContent).toBe("£99,700");

@@ -4,10 +4,10 @@ import { describe, expect, it } from "vite-plus/test";
 import { NetWorthHistoryChart } from "./NetWorthHistoryChart";
 
 const points = [
-  { month: "2026-07", label: "Jul 26", netWorth: 1000, recorded: 1000, carried: null },
-  { month: "2026-08", label: "Aug 26", netWorth: 1100, recorded: 1100, carried: 1100 },
-  { month: "2026-09", label: "Sep 26", netWorth: 1100, recorded: null, carried: 1100 },
-  { month: "2026-10", label: "Oct 26", netWorth: 1300, recorded: 1300, carried: 1300 },
+  { month: "2026-07", label: "Jul 26", netWorth: 1000, recorded: 1000 },
+  { month: "2026-08", label: "Aug 26", netWorth: 1100, recorded: 1100 },
+  { month: "2026-09", label: "Sep 26", netWorth: 1100, recorded: null },
+  { month: "2026-10", label: "Oct 26", netWorth: 1300, recorded: 1300 },
 ];
 
 describe("NetWorthHistoryChart", () => {

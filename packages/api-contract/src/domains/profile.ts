@@ -14,6 +14,7 @@ import { MAX_BUDGET_CATEGORY_NAME_LENGTH, MAX_CUSTOM_BUDGET_CATEGORIES } from ".
 import { INTRO_KEYS } from "./intro.js";
 import { PHONE_TAB_COUNT, PHONE_TAB_KEYS } from "./phone-tabs.js";
 import { QUICK_ACTION_KEYS, QUICK_ACTION_MAX } from "./quick-actions.js";
+import { YOUR_YEAR_PARTS } from "./your-year.js";
 
 const AvatarUrl = z
   .string()
@@ -65,6 +66,11 @@ const QuickActions = z
   .refine((keys) => new Set(keys).size === keys.length, {
     message: "Each quick action may appear once.",
   });
+
+/** The hidden parts of "Your year": known parts, each once. */
+const YourYearHidden = z
+  .array(z.enum(YOUR_YEAR_PARTS))
+  .refine((keys) => new Set(keys).size === keys.length, { message: "Each part may appear once." });
 
 /** The intros the person has seen: known intros, each once. */
 const IntrosSeen = z
@@ -302,6 +308,8 @@ export const UpdateProfileRequest = z.strictObject({
   quickActions: QuickActions.nullish(),
   /** The intro for new users: the tour and the section intros the person has seen. */
   introsSeen: IntrosSeen.optional(),
+  /** "Your year": the parts the person hid (null or [] = none). */
+  yourYearHidden: YourYearHidden.nullish(),
 });
 export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequest>;
 
@@ -395,6 +403,7 @@ const REFUSED_PROFILE_FIELDS = {
   phoneTabs: refused,
   quickActions: refused,
   introsSeen: refused,
+  yourYearHidden: refused,
 } satisfies Record<RefusedProfileField, typeof refused>;
 
 /**
@@ -579,6 +588,11 @@ export const UserProfileDto = z.strictObject({
    * none, read as nothing seen: at worst an intro shows once more.
    */
   introsSeen: z.array(z.string()).default([]),
+  /**
+   * "Your year": the parts the person hid, or null for none. Plain strings so a reader does not
+   * reject a key added later; `shownYourYearParts` ignores keys it does not know.
+   */
+  yourYearHidden: z.array(z.string()).nullable().default(null),
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
 });

@@ -72,6 +72,7 @@ export function RetirementPotChart({
       </View>
       <ChartFigure
         points={fractions.map((fraction) => ({ fraction, carried: false }))}
+        forecast
         title={copy.title}
         summary={summary}
         endLabel={last ? figure(last.pot, last.yearIndex) : undefined}

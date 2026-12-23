@@ -301,7 +301,7 @@ describe("RetirementWhatIf", () => {
       const chart = screen.getByTestId(`${ID}-chart-figure`);
       await fireEvent(chart, "layout", { nativeEvent: { layout: { width: 520, height: 120 } } });
       // Grown: a quarter of 520 is 130, more than the phone's 120.
-      expect(styleOf(`${ID}-chart-figure`).height).toBe(130);
+      expect(styleOf(`${ID}-chart-figure-drawing`).height).toBe(130);
     });
 
     it.each(Object.entries(retirementWhatIfWideStates))(

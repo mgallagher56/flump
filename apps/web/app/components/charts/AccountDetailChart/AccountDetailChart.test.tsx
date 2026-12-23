@@ -30,7 +30,7 @@ describe("<AccountDetailChart />", () => {
     expect(figure).toBeDefined();
     expect(
       getByText(
-        "Up £1,000 since May 2026. The dashed end is this month's saved balance, not yet recorded.",
+        "Up £1,000 since May 2026. The open dot is this month's saved balance, not yet recorded.",
       ),
     ).toBeDefined();
     await user.click(getByRole("button", { name: "Show data" }));
@@ -52,7 +52,7 @@ describe("<AccountDetailChart />", () => {
 });
 
 describe("accountChartSummary", () => {
-  test("words the change the same up or down, and names the dashed end only when it applies", () => {
+  test("words the change the same up or down, and names the open dot only when it applies", () => {
     const rows = [
       { month: 5, year: 2026, value: 900 },
       { month: 11, year: 2026, value: 600 },

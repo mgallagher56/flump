@@ -139,7 +139,7 @@ export const ACCOUNT = {
   noHistoryTitle: "No balance history yet",
   noHistoryDescription: "Record this account's balance each month and its history shows here.",
   chartNotEnough: "The chart appears once this account has more monthly balances.",
-  carriedEnd: "The dashed end is this month's saved balance, not yet recorded.",
+  carriedEnd: "The open dot is this month's saved balance, not yet recorded.",
   /**
    * Phone. No web equivalent (web does all of these on the page): what the app
    * leaves to the website for now, shown whatever the build's configuration, so the page says it
@@ -269,7 +269,7 @@ function changeSinceSentence(firstMonth: string | null, change: number | null): 
 /** The account chart's title, its figure's hidden name: "Residential mortgage balance history". */
 export const accountChartTitle = (name: string): string => `${name || "Account"} balance history`;
 
-/** The change since the first month, then the dashed end. */
+/** The change since the first month, then the open dot at the end. */
 export function accountChartSummary(
   firstMonth: string | null,
   change: number | null,
@@ -297,8 +297,10 @@ export const HISTORY = {
   noEarlierMonth: "No earlier month",
   chartTitle: "Net worth over time",
   chartDescription: "Your net worth each month, from your recorded balances.",
-  earlierCarried: "Months with no check-in show as a dashed line.",
-  endCarried: "The dashed end is this month's saved balances, not yet recorded.",
+  earlierCarried: "Filled dots mark months with a check-in.",
+  endCarried: "The open dot is this month's saved balances, not yet recorded.",
+  /** The same dot where the last month drawn is an earlier one (a past year on Your year). */
+  endNoCheckIn: "The open dot is a month with no check-in.",
   emptyTitle: "No monthly balances yet",
   emptyWithAccounts:
     "Record this month's balances to start your history. You can add earlier months too.",
@@ -356,7 +358,7 @@ export const sentences = (...parts: ReadonlyArray<string>): string => {
     .join(" ");
 };
 
-/** The change since the first month, then the dashed months. */
+/** The change since the first month, then how months with no check-in show. */
 export function historyChartSummary(
   firstMonth: string | null,
   change: number | null,

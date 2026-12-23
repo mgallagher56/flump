@@ -371,6 +371,13 @@ export class UserProfile {
   introsSeen: Array<string>;
 
   /**
+   * "Your year" (owner, 22 Dec 2026): the parts of the page the person hid, as keys from
+   * YOUR_YEAR_PARTS (@flump/api-contract). Null = none hidden. Shared by web and phone.
+   */
+  @Column({ name: "your_year_hidden", type: "text", array: true, nullable: true })
+  yourYearHidden: Array<string> | null;
+
+  /**
    * Last authenticated request, at day precision (BE-06, ruling D4: accounts inactive for 24 months
    * are due for erasure). Written by LastActiveInterceptor; new rows start at now().
    */

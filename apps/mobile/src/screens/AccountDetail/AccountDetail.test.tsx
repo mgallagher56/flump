@@ -95,7 +95,7 @@ describe("AccountDetail", () => {
     expect(
       screen.getByTestId("account-chart-summary", { includeHiddenElements: true }),
     ).toHaveTextContent(
-      "Down £3,300 since May 2026. The dashed end is this month's saved balance, not yet recorded.",
+      "Down £3,300 since May 2026. The open dot is this month's saved balance, not yet recorded.",
     );
     // The months sit behind "Show data", closed until pressed.
     expect(screen.queryByTestId("account-months-row-2026-5")).toBeNull();
@@ -117,7 +117,7 @@ describe("AccountDetail", () => {
     );
     expect(screen.getByTestId("account-chart-draw", { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByTestId("account-chart").props.accessibilityLabel).toBe(
-      "Residential mortgage balance history. Down £3,300 since May 2026. The dashed end is this month's saved balance, not yet recorded.",
+      "Residential mortgage balance history. Down £3,300 since May 2026. The open dot is this month's saved balance, not yet recorded.",
     );
     // Web's end label: the last point's figure.
     expect(

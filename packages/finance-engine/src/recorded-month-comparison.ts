@@ -82,6 +82,72 @@ function named(key: string, p: { year: number; month: number }): ComparedMonth {
 }
 
 /**
+ * The change between two recorded months, with its working. `gapNote` is added to the working when
+ * the two are not next to each other; a comparison meant to span months (a year) gives none.
+ *
+ * @throws RangeError when a month is not "YYYY-MM".
+ */
+export function compareRecordedMonths(
+  previousPoint: RecordedMonthPoint,
+  latestPoint: RecordedMonthPoint,
+  leftOut: ReadonlyArray<NetWorthLeftOut> = [],
+  gapNote: string | null = null,
+): RecordedMonthComparison {
+  const latest = parse(latestPoint.month);
+  const previous = parse(previousPoint.month);
+  if (!latest || !previous) {
+    throw new RangeError('months must be "YYYY-MM"');
+  }
+  const month = named(latestPoint.month, latest);
+  const previousMonth = named(previousPoint.month, previous);
+  const netWorth = latestPoint.netWorth;
+  const previousNetWorth = previousPoint.netWorth;
+  const netWorthChange = round2(netWorth - previousNetWorth) || 0;
+  const consecutive = index(latest) - index(previous) === 1;
+  const notes = [consecutive ? null : gapNote, netWorthLeftOutNote(leftOut)].filter(
+    (n): n is string => n !== null,
+  );
+  return {
+    month,
+    previousMonth,
+    netWorth,
+    previousNetWorth,
+    netWorthChange,
+    consecutive,
+    working: {
+      kind: "sum",
+      figureLabel: "net worth change",
+      parts: [
+        {
+          labelKey: "latest",
+          label: `in ${month.name} ${month.year}`,
+          sign: "+",
+          amount: netWorth,
+        },
+        // A month below zero is added back as the amount it was below zero: the same sum as
+        // taking away a negative, written without a double minus.
+        previousNetWorth < 0
+          ? {
+              labelKey: "previous",
+              label: `below zero in ${previousMonth.name} ${previousMonth.year}`,
+              sign: "+",
+              amount: -previousNetWorth,
+            }
+          : {
+              labelKey: "previous",
+              label: `in ${previousMonth.name} ${previousMonth.year}`,
+              sign: "-",
+              amount: previousNetWorth,
+            },
+      ],
+      total: netWorthChange,
+      signDisplay: "always",
+      notes: notes.length > 0 ? notes : undefined,
+    },
+  };
+}
+
+/**
  * Which two months the History hero compares, and the change between them.
  *
  * - Only recorded months (`allCarried === false`) count; carried months are skipped.
@@ -121,61 +187,15 @@ export function selectRecordedMonthComparison(
   const previous = months.at(-2);
   const currentMonthRecorded = latest?.idx === currentIdx;
 
-  let comparison: RecordedMonthComparison | null = null;
-  if (latest && previous) {
-    const month = named(latest.point.month, latest.parsed);
-    const previousMonth = named(previous.point.month, previous.parsed);
-    const netWorth = latest.point.netWorth;
-    const previousNetWorth = previous.point.netWorth;
-    const netWorthChange = round2(netWorth - previousNetWorth) || 0;
-    const consecutive = latest.idx - previous.idx === 1;
-    const leftOutNote = netWorthLeftOutNote(leftOut);
-    const notes: Array<string> = [];
-    if (!consecutive) {
-      notes.push("Months without a recorded check-in in between are skipped.");
-    }
-    if (leftOutNote) {
-      notes.push(leftOutNote);
-    }
-    comparison = {
-      month,
-      previousMonth,
-      netWorth,
-      previousNetWorth,
-      netWorthChange,
-      consecutive,
-      working: {
-        kind: "sum",
-        figureLabel: "net worth change",
-        parts: [
-          {
-            labelKey: "latest",
-            label: `in ${month.name} ${month.year}`,
-            sign: "+",
-            amount: netWorth,
-          },
-          // A month below zero is added back as the amount it was below zero: the same sum as
-          // taking away a negative, written without a double minus.
-          previousNetWorth < 0
-            ? {
-                labelKey: "previous",
-                label: `below zero in ${previousMonth.name} ${previousMonth.year}`,
-                sign: "+",
-                amount: -previousNetWorth,
-              }
-            : {
-                labelKey: "previous",
-                label: `in ${previousMonth.name} ${previousMonth.year}`,
-                sign: "-",
-                amount: previousNetWorth,
-              },
-        ],
-        total: netWorthChange,
-        signDisplay: "always",
-        notes: notes.length > 0 ? notes : undefined,
-      },
-    };
-  }
+  const comparison =
+    latest && previous
+      ? compareRecordedMonths(
+          previous.point,
+          latest.point,
+          leftOut,
+          "Months without a recorded check-in in between are skipped.",
+        )
+      : null;
 
   return {
     currentMonth: named(currentMonth, current),

@@ -17,8 +17,8 @@ describe("OverTimeSection", () => {
     await show(overTimeSectionStates.holdings);
     expect(screen.getByText("Where your money is held over time")).toBeOnTheScreen();
     // November: cash 1,500 and savings 3,500 of 5,000, so savings is the largest share, 70%.
-    expect(screen.getByTestId("s-chart-figure").props.accessibilityLabel).toBe(
-      "What you own by month. The largest share is in savings (70%). Months with no check-in show as dashed bars.",
+    expect(screen.getByTestId("s-chart").props.accessibilityLabel).toBe(
+      "What you own by month. The largest share is in savings (70%). Filled dots mark months with a check-in. Savings, £3,500 from £3,000. Cash, £1,500 from £1,000",
     );
   });
 
@@ -49,8 +49,8 @@ describe("OverTimeSection", () => {
   it("words the debts change unsigned since the first month", async () => {
     await show(overTimeSectionStates.debts);
     // The card went from 900 owed to 600: a change of 300, worded the same either way.
-    expect(screen.getByTestId("s-chart-figure").props.accessibilityLabel).toBe(
-      "What you owe by month. What you owe changed by £300 since September 2026. Months with no check-in show as dashed bars.",
+    expect(screen.getByTestId("s-chart").props.accessibilityLabel).toBe(
+      "What you owe by month. What you owe changed by £300 since September 2026. Filled dots mark months with a check-in. Debts, £600 from £900",
     );
     expect(screen.getByTestId("s-total").props.accessibilityLabel).toBe(
       "What you owe in November 2026: £600",

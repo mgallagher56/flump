@@ -822,6 +822,36 @@ describe("UserProfileService (Deep Module)", () => {
     });
   });
 
+  describe("the hidden parts of Your year", () => {
+    it("saves the list, leaves it alone when absent, clears it with null and starts as null", async () => {
+      mockUserProfileRepo.findOne.mockResolvedValue({ id: "profile-1", userId: "user-123" });
+      expect((await service.getProfile("user-123")).yourYearHidden).toBeNull();
+
+      const saved = await service.updateProfile("user-123", { yourYearHidden: ["own", "years"] });
+      expect(saved.yourYearHidden).toEqual(["own", "years"]);
+      const untouched = await service.updateProfile("user-123", { employmentType: "employed" });
+      expect(untouched.yourYearHidden).toEqual(["own", "years"]);
+      const cleared = await service.updateProfile("user-123", { yourYearHidden: null });
+      expect(cleared.yourYearHidden).toBeNull();
+    });
+
+    it("rejects a repeat, an unknown key or a non-array with a 400, saving nothing", async () => {
+      mockUserProfileRepo.findOne.mockResolvedValue({ id: "profile-1", userId: "user-123" });
+      mockUserProfileRepo.save.mockClear();
+      // Bodies as they arrive over the wire: untyped JSON, so bad shapes reach the service.
+      for (const body of [
+        '{"yourYearHidden":["own","own"]}',
+        '{"yourYearHidden":["goals"]}',
+        '{"yourYearHidden":"own"}',
+      ]) {
+        await expect(service.updateProfile("user-123", JSON.parse(body))).rejects.toThrow(
+          /yourYearHidden must be different known part keys or null/,
+        );
+      }
+      expect(mockUserProfileRepo.save).not.toHaveBeenCalled();
+    });
+  });
+
   describe("quick actions", () => {
     it("saves up to four actions in the order sent, an empty pick, null clears, and absent leaves them", async () => {
       const row = { id: "profile-1", userId: "user-123" };

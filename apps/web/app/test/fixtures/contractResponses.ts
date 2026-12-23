@@ -87,6 +87,7 @@ export const profileFixture = {
   phoneTabs: null,
   quickActions: null,
   introsSeen: [],
+  yourYearHidden: null,
   hasResetFinancialData: false,
   onboardingCompleted: true,
   taxRegion: "SCOTLAND",

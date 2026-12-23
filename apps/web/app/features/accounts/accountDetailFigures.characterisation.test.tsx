@@ -225,8 +225,8 @@ describe("account page figures", () => {
 
   describe("the balance history chart", () => {
     test("ends on this month's saved balance when this month is not recorded", async () => {
-      // September 1,000, October 1,200 (calculated), then November's saved 1,300 as the dashed
-      // end. December's 9,999 is future and left out. 1,300 - 1,000 = up 300 since September.
+      // September 1,000, October 1,200 (calculated), then November's saved 1,300 as the open
+      // dot. December's 9,999 is future and left out. 1,300 - 1,000 = up 300 since September.
       const view = renderAccount({ name: "Easy saver", type: "Saving", balance: 1300 }, [
         { month: 10, year: 2026, value: 1200, source: "calculated" },
         { month: 9, year: 2026, value: 1000 },
@@ -234,7 +234,7 @@ describe("account page figures", () => {
       ]);
       expect(
         view.getByText(
-          "Up £300 since September 2026. The dashed end is this month's saved balance, not yet recorded.",
+          "Up £300 since September 2026. The open dot is this month's saved balance, not yet recorded.",
         ),
       ).toBeDefined();
       expect(await chartRows(view)).toEqual([
@@ -253,7 +253,7 @@ describe("account page figures", () => {
       ]);
       expect(
         view.getByText(
-          "Down £1,000 since September 2026. The dashed end is this month's saved balance, not yet recorded.",
+          "Down £1,000 since September 2026. The open dot is this month's saved balance, not yet recorded.",
         ),
       ).toBeDefined();
       expect(await chartRows(view)).toEqual([

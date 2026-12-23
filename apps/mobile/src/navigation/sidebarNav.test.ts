@@ -5,6 +5,7 @@ describe("sidebarPlace", () => {
     ["/", "home", true],
     ["/accounts", "accounts", true],
     ["/accounts/history", "accounts", false],
+    ["/accounts/your-year", "accounts", false],
     ["/accounts/abc-123/edit", "accounts", false],
     ["/budget", "budget", true],
     ["/pay", "takeHome", true],

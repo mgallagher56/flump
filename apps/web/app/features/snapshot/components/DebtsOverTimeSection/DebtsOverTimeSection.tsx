@@ -1,7 +1,6 @@
-import { chartKeyLabel } from "@flump/copy/historyOverTime";
 import type { DebtsOverTime } from "@flump/finance-engine";
 import { CreditCard } from "@flump/icons/web";
-import { ChartFigure, ChartLegend, FigureWorking, PageSection } from "@repo/ui";
+import { ChartFigure, FigureWorking, PageSection } from "@repo/ui";
 import type { FC } from "react";
 import { ChartDataRow } from "~/components/charts/ChartDataRow/ChartDataRow";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
@@ -11,12 +10,11 @@ import {
   debtsSeries,
   debtsSummary,
   debtsTotalLabel,
-  needsLegend,
   OWED_GROUP_LABELS,
 } from "../../holdingsModel";
 import type { MonthKey } from "../../snapshotModel";
-import { MonthStackedBars, MonthStackedTable } from "../MonthStackedBars/MonthStackedBars";
-import type { MonthTableRow } from "../MonthStackedBars/MonthStackedBars";
+import { MonthPanels, MonthPanelsTable } from "../MonthPanels/MonthPanels";
+import type { MonthTableRow } from "../MonthPanels/MonthPanels";
 import { sectionStack, totalFigure, totalLine } from "./DebtsOverTimeSection.styles";
 
 export interface DebtsOverTimeSectionProps {
@@ -27,11 +25,11 @@ export interface DebtsOverTimeSectionProps {
 }
 
 /**
- * Debts over time (E30 v2): what you owe each month as stacked bars of debts, mortgages and (when
+ * Debts over time (E30 v2): what you owe each month as small line charts of debts, mortgages and (when
  * net worth counts them) student loans, with one summary of the change since the first month
  * worded the same whichever way it moved (advice policy R1), and the latest total on its own line
  * with its working. Saved
- * data only; carried months are drawn dashed and named in words.
+ * data only; months with a check-in have a dot when some have none.
  */
 export const DebtsOverTimeSection: FC<DebtsOverTimeSectionProps> = ({ debts, currentMonth }) => {
   const { formatCurrency } = useFormatCurrency();
@@ -54,30 +52,13 @@ export const DebtsOverTimeSection: FC<DebtsOverTimeSectionProps> = ({ debts, cur
     >
       <div className={sectionStack()}>
         <ChartFigure
-          // Each segment of the last bar is named beside it (C3, CH3); a legend joins them only
-          // when a series has no segment there (at most 3 series here).
-          directLabels
           headingLevel="h3"
           hideTitle
-          legend={
-            needsLegend(series) ? (
-              <ChartLegend
-                id="snapshot-debts-legend"
-                items={series.map((s) => ({
-                  id: s.key,
-                  label: s.name,
-                  color: s.color,
-                  swatch: "area" as const,
-                }))}
-                label={chartKeyLabel(DEBTS_COPY.total)}
-              />
-            ) : undefined
-          }
           seriesCount={series.length}
           summary={debtsSummary(debts, currentMonth)}
           title={DEBTS_COPY.chartTitle}
         >
-          <MonthStackedBars id="snapshot-debts-chart" rows={rows} series={series} />
+          <MonthPanels id="snapshot-debts-chart" rows={rows} series={series} />
         </ChartFigure>
         {/* The latest total, named by id so its working pairs with it (G15). Its own line, clear
             of the "Show data" row. */}
@@ -95,7 +76,7 @@ export const DebtsOverTimeSection: FC<DebtsOverTimeSectionProps> = ({ debts, cur
         <ChartDataRow
           tableName={DEBTS_COPY.dataName}
           table={
-            <MonthStackedTable
+            <MonthPanelsTable
               caption={DEBTS_COPY.tableCaption}
               columns={debts.groups.map((g) => ({ key: g, label: OWED_GROUP_LABELS[g] }))}
               formatCurrency={formatCurrency}

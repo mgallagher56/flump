@@ -3,12 +3,12 @@ import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine/
 import { useMemo } from "react";
 import { View } from "react-native";
 import type { AccountTile } from "../../features/accounts/accountTiles";
-import type { StackedChart } from "../../features/accounts/holdingsChart";
+import type { PanelsChart } from "../../features/accounts/holdingsChart";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
 import { DataList } from "../DataList/DataList";
 import { FigureWorking } from "../FigureWorking/FigureWorking";
-import { MonthStackedBars } from "../MonthStackedBars/MonthStackedBars";
+import { MonthPanels } from "../MonthPanels/MonthPanels";
 import { SectionHeader } from "../SectionHeader/SectionHeader";
 import { Text } from "../Text/Text";
 import { createStyles } from "./OverTimeSection.styles";
@@ -26,10 +26,9 @@ export interface OverTimeSectionProps {
   title: string;
   description: string;
   tile: AccountTile;
-  chart: StackedChart;
+  chart: PanelsChart;
   chartTitle: string;
   summary: string;
-  keyLabel: string;
   /** The latest total's line ("What you own in November 2026:", "£52,000") and its working. */
   total: { label: string; figure: string; working: FigureWorkingModel } | null;
   /** Read before the months in "Show data" ("What you own by month and group"). */
@@ -40,8 +39,8 @@ export interface OverTimeSectionProps {
 
 /**
  * One of net worth history's over-time sections, as web's `HoldingsOverTimeSection` and
- * `DebtsOverTimeSection` on a phone: the section header, the stacked bars with their summary and
- * key, the latest total on its own line with its working, and every month's figures behind "Show
+ * `DebtsOverTimeSection` on a phone: the section header, a small line chart for each group
+ * with its summary, the latest total on its own line with its working, and every month's figures behind "Show
  * data" (web's table, a list per month here). Saved data only.
  */
 export function OverTimeSection({
@@ -51,7 +50,6 @@ export function OverTimeSection({
   chart,
   chartTitle,
   summary,
-  keyLabel,
   total,
   tableCaption,
   months,
@@ -62,13 +60,7 @@ export function OverTimeSection({
   return (
     <View style={styles.base} testID={testID}>
       <SectionHeader title={title} description={description} tile={tile} />
-      <MonthStackedBars
-        chart={chart}
-        title={chartTitle}
-        summary={summary}
-        keyLabel={keyLabel}
-        testID={`${testID}-chart`}
-      />
+      <MonthPanels chart={chart} title={chartTitle} summary={summary} testID={`${testID}-chart`} />
       {total ? (
         <FigureWorking working={total.working} testID={`${testID}-total-working`}>
           <View
