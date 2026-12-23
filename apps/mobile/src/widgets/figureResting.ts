@@ -1,4 +1,4 @@
-import { dark, light } from "../../../../packages/tokens/dist/native.generated";
+import { dark, fontSizes, light } from "../../../../packages/tokens/dist/native.generated";
 import type { NativeTheme } from "../../../../packages/tokens/dist/native.generated";
 import { FIGURE_WIDGETS_COPY, WIDGET_STATES_COPY } from "../copy/homeWidgets";
 import type { QuickAddAction } from "./quickAddResting";
@@ -49,6 +49,10 @@ export interface FigureView {
 }
 
 export interface FigureWidgetProps extends FigureView {
+  /** As Quick add's. */
+  readonly textScale: number;
+  /** Android's letter sizes, from the app's own scale. */
+  readonly sizes: Pick<typeof fontSizes, "xs" | "sm" | "md" | "xl" | "3xl">;
   readonly light: FigureColours;
   readonly dark: FigureColours;
 }
@@ -92,6 +96,14 @@ const resting = (title: string) => ({
   value: WIDGET_STATES_COPY.off,
   foot: WIDGET_STATES_COPY.offFoot,
   openUrl: WIDGET_SETTINGS_URL,
+  textScale: 1,
+  sizes: {
+    xs: fontSizes.xs,
+    sm: fontSizes.sm,
+    md: fontSizes.md,
+    xl: fontSizes.xl,
+    "3xl": fontSizes["3xl"],
+  },
   ...colours,
 });
 

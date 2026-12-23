@@ -52,16 +52,16 @@ export function redirectSystemPath({
   return path;
 }
 
-/** For Expo Router: with the app open, the page waits until no sheet would cover it. */
+/**
+ * For Expo Router: with the app open, the page waits until no sheet would cover it. A later link
+ * takes the place of one still waiting.
+ */
 export async function openSystemPath(link: {
   path: string;
   initial: boolean;
 }): Promise<string | null> {
   const path = redirectSystemPath(link);
-  if (path !== null && !link.initial) {
-    await closeOpenSheets();
-  }
-  return path;
+  return path === null || link.initial || (await closeOpenSheets()) ? path : null;
 }
 
 /** A path from the app's root, which the router opens (or answers with its own "not found" page). */

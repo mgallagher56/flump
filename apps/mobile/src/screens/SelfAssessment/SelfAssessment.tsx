@@ -1197,7 +1197,8 @@ export function RecordSheet({
               visible={viewer !== null}
               animationType={reduceMotion ? "none" : "slide"}
               presentationStyle="pageSheet"
-              onRequestClose={closeViewer}
+              // The phone's own share sheet stands on this one while a receipt opens.
+              onRequestClose={opening ? undefined : closeViewer}
             >
               {viewer ? (
                 <Screen testID="tax-receipt-sheet" sheet>

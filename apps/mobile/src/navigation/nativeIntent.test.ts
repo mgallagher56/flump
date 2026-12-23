@@ -2,7 +2,7 @@ import { closeOpenSheets } from "../components/SheetModal/openSheets";
 import { linkedPath, openSystemPath, redirectSystemPath } from "./nativeIntent";
 
 jest.mock("../components/SheetModal/openSheets", () => ({
-  closeOpenSheets: jest.fn(() => Promise.resolve()),
+  closeOpenSheets: jest.fn(() => Promise.resolve(true)),
 }));
 
 describe("openSystemPath, what Expo Router asks", () => {
@@ -18,6 +18,21 @@ describe("openSystemPath, what Expo Router asks", () => {
       expect(closeOpenSheets).toHaveBeenCalledTimes(times);
     },
   );
+
+  it.each([
+    [true, "/check-in"],
+    [false, null],
+  ])("waits for the sheets, and goes nowhere if a later link took over (%s)", async (go, to) => {
+    const sheets = Promise.withResolvers<boolean>();
+    jest.mocked(closeOpenSheets).mockReturnValueOnce(sheets.promise);
+    const answered = jest.fn();
+    const answer = openSystemPath({ path: "/check-in", initial: false }).then(answered);
+    await Promise.resolve();
+    expect(answered).not.toHaveBeenCalled();
+    sheets.resolve(go);
+    await answer;
+    expect(answered).toHaveBeenCalledWith(to);
+  });
 });
 
 describe("redirectSystemPath", () => {

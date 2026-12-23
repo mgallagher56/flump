@@ -4,6 +4,7 @@ import { act, render } from "@testing-library/react-native";
 import { AppState } from "react-native";
 import type { AppStateStatus } from "react-native";
 import { SessionProvider } from "../../auth/SessionProvider";
+import { sheetUp } from "../../components/SheetModal/openSheets";
 import { ApiProvider } from "../../data/ApiProvider";
 import { fail, fakeApi, testQueryClient } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
@@ -149,10 +150,15 @@ describe("useDateReminderSync", () => {
     reminders.fakeNotifications.setLastTap("/page/mortgage");
     await open(reminders);
     expect(mockPush.mock.calls).toEqual([["/page/mortgage"]]);
+    // A form over the page is waited for, so the page never opens beneath it.
+    const formGone = sheetUp({ close: undefined });
     await act(async () => {
       reminders.fakeNotifications.emitTap("/check-in");
       reminders.fakeNotifications.emitTap("/page/tax");
     });
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    formGone();
+    await act(() => jest.advanceTimersByTimeAsync(1000));
     expect(mockPush.mock.calls).toEqual([["/page/mortgage"], ["/page/tax"]]);
   });
 });

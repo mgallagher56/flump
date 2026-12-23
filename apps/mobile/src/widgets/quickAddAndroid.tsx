@@ -17,12 +17,15 @@ import type { QuickAddProps } from "./quickAddResting";
 /**
  * The Quick add widget on Android. The `"widget"` function is turned into text at build time and run
  * outside the app, so it may use only its arguments and the `@expo/ui` parts above: no constants,
- * helpers or hooks from this file. The phone draws four columns of 60 dp in the narrowest four-cell
- * home screen; a press anywhere else opens the app.
+ * helpers or hooks from this file. Four columns of 60 dp fit the narrowest four-cell home screen, and
+ * fewer actions share the same width. A label grows with the phone's text size until its longest
+ * word fills its column, as Android would break the word. A press anywhere else opens the app.
  */
 const QuickAddAndroid = (props: QuickAddProps, environment: WidgetEnvironment) => {
   "widget";
   const colours = environment.colorScheme === "dark" ? props.dark : props.light;
+  const column = Math.min(100, 240 / Math.max(1, props.actions.length));
+  const label = Math.min(props.labelSize, (column * 0.235) / props.textScale);
   return (
     <Box
       contentAlignment="center"
@@ -50,7 +53,7 @@ const QuickAddAndroid = (props: QuickAddProps, environment: WidgetEnvironment) =
             <Column
               key={action.key}
               horizontalAlignment="center"
-              modifiers={[width(60), openURL(action.url)]}
+              modifiers={[width(column), openURL(action.url)]}
             >
               <Box
                 contentAlignment="center"
@@ -67,7 +70,7 @@ const QuickAddAndroid = (props: QuickAddProps, environment: WidgetEnvironment) =
               <Text
                 color={colours.ink}
                 maxLines={2}
-                style={{ typography: "labelMedium", textAlign: "center" }}
+                style={{ fontSize: label, textAlign: "center" }}
               >
                 {action.label}
               </Text>

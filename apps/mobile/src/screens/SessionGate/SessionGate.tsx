@@ -5,6 +5,7 @@ import { AppState, Linking, Platform, StyleSheet, View } from "react-native";
 import { useSession, useStartProblem } from "../../auth/SessionProvider";
 import { lockHidesShell, useAppLock } from "../../auth/useAppLock";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
+import { isLinkWaiting } from "../../components/SheetModal/openSheets";
 import { SIGN_OUT, SIGN_OUT_CONFIRM_TITLE, signOutConfirmMessage } from "../../copy/auth";
 import { signOutWithWaiting } from "../../copy/offline";
 import { useOutboxState } from "../../data/OutboxProvider";
@@ -266,9 +267,10 @@ function useReturnAfterUnlock(signedIn: boolean, locked: boolean) {
     if (!signedIn || locked) {
       return;
     }
-    // Leaving the app unlocked: the router has opened any link held so far, so no later lock may.
+    // Leaving the app unlocked: the router has opened any link held so far, so no later lock may,
+    // unless it still waits for a form over the page, which a lock would take away.
     const away = AppState.addEventListener("change", (next) => {
-      if (next === "background") {
+      if (next === "background" && !isLinkWaiting()) {
         linked.current = null;
       }
     });

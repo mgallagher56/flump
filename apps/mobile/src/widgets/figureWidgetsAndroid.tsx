@@ -28,14 +28,39 @@ import type { FigureWidgetProps } from "./figureResting";
  * The four figure widgets on Android, from one layout: each draws the parts it was given. As
  * `quickAddAndroid.tsx`, the `"widget"` function runs outside the app and may use only its arguments
  * and the `@expo/ui` parts above.
+ *
+ * Android grows the words with the phone's text size, never the widget, and shrinks nothing to fit.
+ * So each size here stops growing (`upTo`, in dp) where its longest words would no longer fit, and
+ * the timer's button stands on the lower edge, where no words can push it off. At the largest sizes
+ * the timer keeps its time and button, and leaves out its name and note.
  */
 const FigureAndroid = (props: FigureWidgetProps, environment: WidgetEnvironment) => {
   "widget";
   const colours = environment.colorScheme === "dark" ? props.dark : props.light;
   const large = props.rows.length > 0;
+  const small = !large && props.percent < 0;
+  const timer = props.button !== "";
+  const long = props.value.length > 8;
+  const { sizes } = props;
+  const crowded = timer && props.textScale >= 1.5;
+  const upTo = (size: number, most: number) => Math.min(size, most / props.textScale);
+  // Never a key named "value": the build takes `.value` in a style for an animation and breaks it.
+  const letters = {
+    figure: timer
+      ? upTo(sizes.md, 21)
+      : large
+        ? upTo(sizes["3xl"], long ? 40 : 60)
+        : upTo(sizes.xl, small && long ? 24 : 40),
+    note: upTo(sizes.xs, small ? 19 : 24),
+    target: upTo(sizes.sm, 20),
+    button: upTo(sizes.sm, 20),
+    label: upTo(sizes.xs, 20),
+    row: upTo(sizes.md, 24),
+    action: upTo(sizes.xs, 18),
+  };
   return (
     <Box
-      contentAlignment="centerStart"
+      contentAlignment={timer ? "topStart" : "centerStart"}
       modifiers={[
         fillMaxSize(),
         background(colours.card),
@@ -45,21 +70,24 @@ const FigureAndroid = (props: FigureWidgetProps, environment: WidgetEnvironment)
       ]}
     >
       <Column modifiers={[fillMaxWidth()]}>
-        <Text
-          color={colours.ink}
-          maxLines={1}
-          style={{ typography: "labelMedium", fontWeight: "600" }}
-        >
-          {props.title}
-        </Text>
-        <Spacer modifiers={[height(4)]} />
+        {crowded && long ? null : (
+          <Column>
+            <Text
+              color={colours.ink}
+              maxLines={1}
+              style={{ fontSize: letters.note, fontWeight: "600" }}
+            >
+              {props.title}
+            </Text>
+            <Spacer modifiers={[height(4)]} />
+          </Column>
+        )}
         <Row verticalAlignment="bottom">
           <Text
             color={colours.figure}
-            maxLines={2}
+            maxLines={timer ? 2 : 3}
             style={{
-              typography:
-                props.button !== "" ? "titleMedium" : large ? "headlineLarge" : "titleLarge",
+              fontSize: letters.figure,
               fontWeight: "700",
             }}
           >
@@ -67,7 +95,7 @@ const FigureAndroid = (props: FigureWidgetProps, environment: WidgetEnvironment)
           </Text>
           {props.target === "" ? null : <Spacer modifiers={[width(8)]} />}
           {props.target === "" ? null : (
-            <Text color={colours.muted} maxLines={1} style={{ typography: "bodyMedium" }}>
+            <Text color={colours.muted} maxLines={1} style={{ fontSize: letters.target }}>
               {props.target}
             </Text>
           )}
@@ -87,13 +115,13 @@ const FigureAndroid = (props: FigureWidgetProps, environment: WidgetEnvironment)
         {props.rows.map((row) => (
           <Column key={row.label}>
             <Spacer modifiers={[height(8)]} />
-            <Text color={colours.muted} maxLines={1} style={{ typography: "bodySmall" }}>
+            <Text color={colours.muted} maxLines={1} style={{ fontSize: letters.label }}>
               {row.label}
             </Text>
             <Text
               color={colours.ink}
               maxLines={1}
-              style={{ typography: "titleMedium", fontWeight: "600" }}
+              style={{ fontSize: letters.row, fontWeight: "600" }}
             >
               {row.value}
             </Text>
@@ -125,7 +153,7 @@ const FigureAndroid = (props: FigureWidgetProps, environment: WidgetEnvironment)
                     <Text
                       color={colours.ink}
                       maxLines={1}
-                      style={{ typography: "labelMedium", fontWeight: "600" }}
+                      style={{ fontSize: letters.action, fontWeight: "600" }}
                     >
                       {action.label}
                     </Text>
@@ -137,12 +165,18 @@ const FigureAndroid = (props: FigureWidgetProps, environment: WidgetEnvironment)
             <Spacer modifiers={[height(4)]} />
           </Column>
         )}
-        <Spacer modifiers={[height(4)]} />
-        <Text color={colours.muted} maxLines={2} style={{ typography: "bodySmall" }}>
-          {props.foot}
-        </Text>
-        {props.button === "" ? null : (
-          <Column modifiers={[fillMaxWidth()]}>
+        {crowded ? null : (
+          <Column>
+            <Spacer modifiers={[height(4)]} />
+            <Text color={colours.muted} maxLines={2} style={{ fontSize: letters.note }}>
+              {props.foot}
+            </Text>
+          </Column>
+        )}
+      </Column>
+      {timer ? (
+        <Box contentAlignment="bottomCenter" modifiers={[fillMaxSize()]}>
+          <Column modifiers={[fillMaxWidth(), background(colours.card)]}>
             <Spacer modifiers={[height(8)]} />
             <Box
               contentAlignment="center"
@@ -156,14 +190,15 @@ const FigureAndroid = (props: FigureWidgetProps, environment: WidgetEnvironment)
             >
               <Text
                 color={colours.onButton}
-                style={{ typography: "labelLarge", fontWeight: "600" }}
+                maxLines={1}
+                style={{ fontSize: letters.button, fontWeight: "600" }}
               >
                 {props.button}
               </Text>
             </Box>
           </Column>
-        )}
-      </Column>
+        </Box>
+      ) : null}
     </Box>
   );
 };

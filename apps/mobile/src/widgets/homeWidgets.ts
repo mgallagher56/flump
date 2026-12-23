@@ -48,6 +48,41 @@ export function createHomeWidgets(quickAdd: WidgetLike): HomeWidgets {
   };
 }
 
+interface Scaled {
+  readonly textScale: number;
+}
+interface Updated<Props> {
+  updateSnapshot: (props: Props) => void;
+}
+
+/**
+ * Android's widgets with the phone's text size, which their engine is never told, so that the
+ * layouts can fit their words. `redraw` hands on a new size.
+ */
+export function createTextScaling(scale: () => number) {
+  const again = new Set<() => void>();
+  const scaled = <Props extends Scaled>(widget: Updated<Props>): Updated<Props> => {
+    let last: Props | undefined;
+    const updateSnapshot = (props: Props) => {
+      const next = { ...props, textScale: scale() };
+      widget.updateSnapshot(next);
+      last = next;
+    };
+    again.add(() => {
+      if (last && last.textScale !== scale()) {
+        updateSnapshot(last);
+      }
+    });
+    return { updateSnapshot };
+  };
+  const redraw = () => {
+    for (const update of again) {
+      update();
+    }
+  };
+  return { scaled, redraw };
+}
+
 /** The part of React Native's `AppState` that `redrawAroundUse` needs. */
 interface AppStateLike {
   addEventListener(

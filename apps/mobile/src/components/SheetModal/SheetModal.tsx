@@ -32,7 +32,8 @@ export type SheetModalProps = Omit<ComponentProps<typeof Modal>, "onRequestClose
  * from Back, which closes as before.
  *
  * A link or a reminder that opens a page closes the sheets over it first (`closeOpenSheets`), by
- * the same rule: one with something typed or chosen in it stays. `onLinkClose` is for a sheet whose
+ * the same rule: one with something typed or chosen in it stays, and the page opens once the person
+ * is done with it. `onLinkClose` is for a sheet whose
  * `onRequestClose` does more or less than close it.
  */
 export function SheetModal({

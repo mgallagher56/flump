@@ -1,6 +1,14 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
-import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react-native";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  within,
+} from "@testing-library/react-native";
 import { useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { View } from "react-native";
@@ -52,8 +60,22 @@ const press = (testID = "field") => act(async () => fireEvent.press(screen.getBy
 
 const after = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
 
+/** What a link closed, and the page it opened. */
+const closed = jest.fn<undefined, [string]>();
+const opened = jest.fn();
+const link = () => act(async () => void closeOpenSheets().then(opened));
+
+/** A form with something typed in it, or with no way to close it: what forms pass as they save. */
+const staying = (visible: boolean, onRequestClose?: () => void) => (
+  <ThemeProvider scheme="light">
+    <SheetModal visible={visible} testID="probe-sheet" onRequestClose={onRequestClose}>
+      <Switch label="Essential" value={false} onValueChange={jest.fn()} testID="switch" />
+    </SheetModal>
+  </ThemeProvider>
+);
+
 /** A page's form with a list opened from it, as Budget's category list. */
-function Page({ onClosed, stays = false }: { onClosed: (name: string) => void; stays?: boolean }) {
+function Page({ onClosed }: { onClosed: (name: string) => void }) {
   const [form, setForm] = useState(true);
   const [list, setList] = useState(false);
   return (
@@ -73,7 +95,7 @@ function Page({ onClosed, stays = false }: { onClosed: (name: string) => void; s
           testID="list-sheet"
           onRequestClose={() => {
             onClosed("list");
-            setList(stays);
+            setList(false);
           }}
         >
           <Text>List</Text>
@@ -101,15 +123,18 @@ describe("SheetModal", () => {
   });
 
   describe("a link or a reminder opens another page", () => {
-    const closed = jest.fn<undefined, [string]>();
-    const opened = jest.fn();
-    const link = () => act(async () => void closeOpenSheets().then(opened));
     beforeEach(() => {
       jest.useFakeTimers();
       closed.mockClear();
       opened.mockClear();
     });
-    afterEach(() => jest.useRealTimers());
+    // iOS counts a sheet as up until it has slid away, those of the tests before included.
+    beforeAll(closeOpenSheets);
+    afterEach(async () => {
+      await cleanup();
+      jest.runAllTimers();
+      jest.useRealTimers();
+    });
 
     it("closes the top sheet, then the one under it, and only then goes on (iOS)", async () => {
       await render(<Page onClosed={closed} />);
@@ -122,6 +147,7 @@ describe("SheetModal", () => {
       expect(closed.mock.calls).toEqual([["list"], ["form"]]);
       expect(opened).not.toHaveBeenCalled();
       await act(async () => formGone());
+      await after(0);
       expect(opened).toHaveBeenCalledTimes(1);
     });
 
@@ -147,31 +173,40 @@ describe("SheetModal", () => {
       });
     });
 
-    it("leaves the sheet under one that would not close", async () => {
-      await render(<Page onClosed={closed} stays />);
-      await press("open-list");
-      await link();
-      await after(1000);
-      expect(closed.mock.calls).toEqual([["list"]]);
-      expect(opened).toHaveBeenCalledTimes(1);
-    });
-
-    it("keeps one with something typed or chosen in it, and one with a save on its way", async () => {
-      await render(
-        <ThemeProvider scheme="light">
-          <SheetModal visible testID="probe-sheet" onRequestClose={() => closed("form")}>
-            <Switch label="Essential" value={false} onValueChange={jest.fn()} testID="switch" />
-          </SheetModal>
-        </ThemeProvider>,
-      );
+    it.each([
+      ["something typed or chosen in it", () => closed("form")],
+      ["a save on its way", undefined],
+    ])("waits for a sheet with %s until the person is done with it", async (_name, close) => {
+      const view = await render(staying(true, close));
       await press("switch");
       await link();
-      expect(opened).toHaveBeenCalledTimes(1);
-      // No way to close it: what the forms pass while they save.
-      await sheet(null);
-      await link();
-      expect(opened).toHaveBeenCalledTimes(2);
+      await after(5000);
       expect(closed).not.toHaveBeenCalled();
+      expect(opened).not.toHaveBeenCalled();
+      const gone = propHandler(modal(), "onDismiss");
+      await view.rerender(staying(false, close));
+      expect(opened).not.toHaveBeenCalled();
+      await act(async () => gone());
+      await after(0);
+      expect(opened.mock.calls).toEqual([[true]]);
+    });
+
+    it("opens only the last of two links that waited", async () => {
+      const view = await render(staying(true));
+      await link();
+      await link();
+      await view.unmount();
+      await after(1000);
+      expect(opened.mock.calls).toEqual([[false], [true]]);
+    });
+
+    it("waits for a sheet the person had just closed, still on its way down", async () => {
+      const view = await render(staying(true));
+      await view.rerender(staying(false));
+      await link();
+      expect(opened).not.toHaveBeenCalled();
+      await after(1000);
+      expect(opened).toHaveBeenCalledTimes(1);
     });
   });
 
