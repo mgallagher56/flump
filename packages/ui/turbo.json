@@ -22,7 +22,8 @@
         "$TURBO_ROOT$/apps/mobile/e2e/**",
         "$TURBO_ROOT$/apps/mobile/modules/**",
         "$TURBO_ROOT$/apps/mobile/scripts/**",
-        "$TURBO_ROOT$/apps/mobile/*.{ts,tsx,js,json}"
+        "$TURBO_ROOT$/apps/mobile/*.{ts,tsx,js,json}",
+        "!$TURBO_ROOT$/apps/mobile/expo-env.d.ts"
       ]
     },
     "test:coverage": {
@@ -40,7 +41,8 @@
         "$TURBO_ROOT$/apps/mobile/e2e/**",
         "$TURBO_ROOT$/apps/mobile/modules/**",
         "$TURBO_ROOT$/apps/mobile/scripts/**",
-        "$TURBO_ROOT$/apps/mobile/*.{ts,tsx,js,json}"
+        "$TURBO_ROOT$/apps/mobile/*.{ts,tsx,js,json}",
+        "!$TURBO_ROOT$/apps/mobile/expo-env.d.ts"
       ]
     }
   }
