@@ -50,20 +50,29 @@ export interface VerifiedOAuthAccess {
   allowProposals: boolean;
 }
 
+/** A credential known to be genuine, before anything decides whether it may be used. */
+export interface IdentifiedCaller<T = VerifiedToken> {
+  /** The key the caller's rate limit is kept under: every caller has one, whatever comes next. */
+  limitKey: string;
+  /** Decides whether the caller may continue. Throws the refusal when they may not. */
+  resolve(): Promise<T>;
+}
+
 /**
- * OAuth access tokens (owner, 20 Dec 2026: sign in with Flump from ChatGPT and Claude). The host
- * verifies the JWT (signature against the authorization server's keys, issuer, audience, expiry)
- * and resolves the connection, refusing a disconnected one. It throws AuthenticationError for a
- * token it does not accept (or a connection the person disconnected), ConnectionNotApprovedError for
- * a connection waiting for the person's approval in Flump, and AuthorizationError for any other
- * refusal of a valid one; any other error fails the request (fail closed).
+ * OAuth access tokens (owner, 20 Dec 2026: sign in with Flump from ChatGPT and Claude), in two
+ * steps so the transport can limit the caller between them. `identifyAccessToken` verifies the JWT
+ * (signature against the authorization server's keys, issuer, audience, expiry), throws
+ * AuthenticationError for one it does not accept, and names the authorization the token was issued
+ * under. `resolve` then finds the connection: it throws AuthenticationError for one the person
+ * disconnected, ConnectionNotApprovedError for one waiting for their approval in Flump, and
+ * AuthorizationError for any other refusal; any other error fails the request (fail closed).
  */
 export interface McpOAuthAdapter {
   /** The protected resource: the public MCP URL, which every accepted token's audience names. */
   resource: string;
   /** The authorization server (issuer) clients are sent to. */
   issuer: string;
-  verifyAccessToken(token: string): Promise<VerifiedOAuthAccess>;
+  identifyAccessToken(token: string): Promise<IdentifiedCaller<VerifiedOAuthAccess>>;
   /** Called once per authenticated request with the number of `tools/call` messages. */
   recordRequest?(connectionId: string, toolCalls: number): Promise<void>;
 }
@@ -185,12 +194,24 @@ export class TokenVerifier {
   }
 
   /**
-   * Verifies an Authorization header: "Bearer flump_pat_..." or "Bearer <jwt>"
+   * Verifies an Authorization header in one go, with no rate limit between the steps. A transport
+   * uses `identifyAuthorizationHeader`, so that callers who end up refused are limited too.
    */
   async verifyAuthorizationHeader(
     authHeader?: string,
     options: VerifyOptions = {},
   ): Promise<VerifiedToken> {
+    return (await this.identifyAuthorizationHeader(authHeader, options)).resolve();
+  }
+
+  /**
+   * Checks that an Authorization header ("Bearer flump_pat_..." or "Bearer <jwt>") holds a genuine
+   * credential and says whose limit it counts against. The caller is accepted only by `resolve`.
+   */
+  async identifyAuthorizationHeader(
+    authHeader?: string,
+    options: VerifyOptions = {},
+  ): Promise<IdentifiedCaller> {
     // Checks the scheme with plain string tests, then slices: no regex runs on the header, so a long
     // or crafted value cannot make matching slow (CodeQL js/polynomial-redos, Semgrep regex_dos).
     if (!authHeader || !hasBearerScheme(authHeader)) {
@@ -206,17 +227,19 @@ export class TokenVerifier {
 
     // 1. Personal Access Token (PAT)
     if (token.startsWith("flump_pat_")) {
-      return this.verifyPat(token);
+      const verified = await this.verifyPat(token);
+      return { limitKey: `tok:${verified.tokenId}`, resolve: async () => verified };
     }
 
     // 2. Dev token (only when explicitly configured; exact match)
     if (this.devToken && token === this.devToken) {
-      return {
+      const verified: VerifiedToken = {
         userId: this.devUserId,
         scopes: ["mcp:read:anonymized"],
         anonymizeInstitutions: true,
         type: "dev",
       };
+      return { limitKey: `usr:${verified.userId}`, resolve: async () => verified };
     }
 
     // A route for personal access tokens alone refuses a JWT before anything resolves it.
@@ -227,14 +250,20 @@ export class TokenVerifier {
     // 3. OAuth access token (a JWT), verified by the host only when OAuth is on. Off, every JWT
     // is refused: nothing here ever reads a JWT without its signature checked.
     if (this.oauth && JWT_SHAPE.test(token)) {
-      const access = await this.oauth.verifyAccessToken(token);
+      const identified = await this.oauth.identifyAccessToken(token);
       return {
-        userId: access.userId,
-        connectionId: access.connectionId,
-        scopes: mcpScopesFromOAuth(access.allowProposals === true),
-        // As for a PAT: the server sets it per request from the user's AI data access.
-        anonymizeInstitutions: true,
-        type: "oauth",
+        limitKey: `conn:${identified.limitKey}`,
+        resolve: async () => {
+          const access = await identified.resolve();
+          return {
+            userId: access.userId,
+            connectionId: access.connectionId,
+            scopes: mcpScopesFromOAuth(access.allowProposals === true),
+            // As for a PAT: the server sets it per request from the user's AI data access.
+            anonymizeInstitutions: true,
+            type: "oauth",
+          };
+        },
       };
     }
 

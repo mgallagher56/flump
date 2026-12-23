@@ -155,7 +155,7 @@ describe("TokenVerifier", () => {
       oauth: {
         resource: "https://mcp.example.test/mcp",
         issuer: "https://auth.example.test",
-        verifyAccessToken: async () => {
+        identifyAccessToken: async () => {
           throw new Error("not called");
         },
       },

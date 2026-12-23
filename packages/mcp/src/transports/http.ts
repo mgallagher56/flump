@@ -208,14 +208,6 @@ async function readLimited(stream: ReadableStream<Uint8Array> | null, max: numbe
   return Buffer.concat(chunks).toString("utf8");
 }
 
-/** A PAT is limited per token and an OAuth connection per connection; the dev identity per user. */
-const limiterKey = (v: VerifiedToken) => {
-  if (v.tokenId) {
-    return `tok:${v.tokenId}`;
-  }
-  return v.connectionId ? `conn:${v.connectionId}` : `usr:${v.userId}`;
-};
-
 /** The JSON-RPC id of the request body for an error, or null: never fails, never reads past the cap. */
 async function readIdQuietly(request: Request): Promise<string | number | null> {
   try {
@@ -346,8 +338,8 @@ export class HttpMcpHandler {
 
   /**
    * The checks every PAT-authenticated Express route shares, in order: the kill switch and the
-   * Origin rule, the failed-attempt limiter per client IP, the token itself, the per-token rate
-   * limit, then the usage write. `/mcp` and the backend's `GET /mcp/input` both go through here,
+   * Origin rule, the failed-attempt limiter per client IP, the token itself, the per-caller rate
+   * limit, whether the caller may continue, then the usage write. `/mcp` and the backend's `GET /mcp/input` both go through here,
    * so a token is limited and counted the same way whichever route it calls.
    */
   async authenticateExpress(
@@ -376,19 +368,17 @@ export class HttpMcpHandler {
       };
     }
 
-    let verifiedOk = false;
     try {
-      // 1. Verify Authentication (a flump_pat_... personal access token, or an OAuth access token)
-      const verified = await this.verifier.verifyAuthorizationHeader(
+      // 1. Check the credential is genuine (a flump_pat_... token, or an OAuth access token)
+      const caller = await this.verifier.identifyAuthorizationHeader(
         req.headers?.authorization,
         verifyOptions,
       );
-      verifiedOk = true;
-      await this.failedAuthLimiter.recordSuccess(ip);
 
-      // 2. Check rate limits, then record usage for allowed requests only
-      const limitResult = await this.rateLimiter.checkLimit(limiterKey(verified));
+      // 2. Check rate limits before deciding on the caller, so a refused one is limited as well
+      const limitResult = await this.rateLimiter.checkLimit(caller.limitKey);
       if (!limitResult.allowed) {
+        await this.failedAuthLimiter.forgive(ip);
         return {
           ok: false,
           status: 429,
@@ -401,13 +391,14 @@ export class HttpMcpHandler {
         };
       }
 
+      // 3. Refuse a caller who may not continue, then record usage for allowed requests only
+      const verified = await caller.resolve();
+      await this.failedAuthLimiter.recordSuccess(ip);
       await this.recordUsage(verified, usageBody);
       return { ok: true, token: verified };
     } catch (error) {
       if (error instanceof AuthorizationError) {
-        if (!verifiedOk) {
-          await this.failedAuthLimiter.forgive(ip);
-        }
+        await this.failedAuthLimiter.forgive(ip);
         if (error instanceof ConnectionNotApprovedError) {
           return { ok: false, status: 403, body: connectionNotApprovedBody(error, usageBody) };
         }
@@ -430,10 +421,8 @@ export class HttpMcpHandler {
           body: { error: "mcp_auth_error", message: error.message },
         };
       }
-      // Not a guess: the verifier or a later step failed for another reason.
-      if (!verifiedOk) {
-        await this.failedAuthLimiter.forgive(ip);
-      }
+      // Not a guess: a check failed for another reason.
+      await this.failedAuthLimiter.forgive(ip);
       this.logger.error(`MCP request failed: ${errorName(error)}`);
       return { ok: false, status: 400, body: GENERIC_BAD_REQUEST };
     }
@@ -457,7 +446,7 @@ export class HttpMcpHandler {
     }
 
     try {
-      // 3. Create server and transport instance for this request
+      // 4. Create server and transport instance for this request
       const mcpServer = await this.serverFor(auth.token, req.headers?.["user-agent"]);
 
       const transport = new StreamableHTTPServerTransport();
@@ -505,12 +494,11 @@ export class HttpMcpHandler {
 
     try {
       const authHeader = request.headers.get("authorization") || undefined;
-      const verified = await this.verifier.verifyAuthorizationHeader(authHeader);
-      verifiedOk = true;
-      await this.failedAuthLimiter.recordSuccess(ip);
+      const caller = await this.verifier.identifyAuthorizationHeader(authHeader);
 
-      const limitResult = await this.rateLimiter.checkLimit(limiterKey(verified));
+      const limitResult = await this.rateLimiter.checkLimit(caller.limitKey);
       if (!limitResult.allowed) {
+        await this.failedAuthLimiter.forgive(ip);
         return new Response(
           JSON.stringify({
             error: "rate_limit_exceeded",
@@ -526,6 +514,10 @@ export class HttpMcpHandler {
           },
         );
       }
+
+      const verified = await caller.resolve();
+      verifiedOk = true;
+      await this.failedAuthLimiter.recordSuccess(ip);
 
       const declared = Number(request.headers.get("content-length"));
       if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {

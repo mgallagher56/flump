@@ -1134,7 +1134,7 @@
     "packages/finance-engine/src/profile.ts": 4,
     "packages/mcp/src/__tests__/consistency.test.ts": 1,
     "packages/mcp/src/tools/read/getBalanceHistory.test.ts": 1,
-    "packages/mcp/src/transports/http.test.ts": 19,
+    "packages/mcp/src/transports/http.test.ts": 16,
     "packages/mcp/src/transports/stdio.test.ts": 1,
     "scripts/ci-config.test.ts": 1,
     "scripts/lib/launch-readiness.ts": 1,
