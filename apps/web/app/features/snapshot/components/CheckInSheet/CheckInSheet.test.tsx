@@ -1,3 +1,4 @@
+import type { HouseholdCheckInResponse } from "@flump/api-contract";
 import { DEFAULT_NET_WORTH_BASIS } from "@flump/finance-engine";
 import { DOCUMENT_GRID_WIDTH, documentDefinitions } from "@repo/ui";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -11,6 +12,9 @@ import type { CheckInSheetProps } from "./CheckInSheet";
 const CURRENT = "a0000000-0000-4000-8000-000000000001";
 const MORTGAGE = "a0000000-0000-4000-8000-000000000003";
 const BANK = "a0000000-0000-4000-8000-000000000004";
+const apiFetch = vi.fn<(path: string) => Promise<HouseholdCheckInResponse>>();
+vi.mock("~/services/api-client", () => ({ apiFetch: (path: string) => apiFetch(path) }));
+
 /** The check-in calendar's height in the approved prototype (08bdad7c5), in document grid units. */
 const PROTOTYPE_CHECK_IN_PICTURE_HEIGHT = 228;
 
@@ -766,5 +770,57 @@ describe("CheckInSheet", () => {
     expect(documentDefinitions["check-in"].height).toBeLessThanOrEqual(
       PROTOTYPE_CHECK_IN_PICTURE_HEIGHT,
     );
+  });
+
+  describe("the shared check-in (E34 C5)", () => {
+    const REF = "11111111-1111-4111-8111-111111111111";
+    const joint = accounts.map((a) => (a.id === CURRENT ? { ...a, ownership: "joint" } : a));
+
+    it("fills the field with the shared balance; only Update saves it", async () => {
+      apiFetch.mockResolvedValueOnce({
+        month: "2026-11",
+        accounts: [{ ref: REF, name: "Joint current", type: "Current", balance: 1350.25 }],
+        matches: [{ accountId: CURRENT, ref: REF }],
+      });
+      const { onSave } = setup({ accounts: joint });
+      await userEvent.click(
+        await screen.findByRole("button", { name: /^Use £1,350\.25 from your household/ }),
+      );
+      const input = field(/New balance.*Current account/);
+      await waitFor(() => expect(document.activeElement?.id).toBe(`checkin-update-${CURRENT}`));
+      expect(input.value).toBe("1,350.25");
+      expect(onSave).not.toHaveBeenCalled();
+      // The focus is on Update, not in the field, where Tab would save it.
+      await userEvent.tab();
+      expect(onSave).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByTestId(`checkin-update-${CURRENT}`));
+      await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+      expect(onSave.mock.calls[0]?.[0].payload.values).toMatchObject([
+        { accountId: CURRENT, value: 1350.25 },
+      ]);
+    });
+
+    it("says a match was not confirmed when nothing is shared any more", async () => {
+      apiFetch
+        .mockResolvedValueOnce({
+          month: "2026-11",
+          accounts: [{ ref: REF, name: "Joint current", type: "Current", balance: 1350.25 }],
+          matches: [],
+        })
+        .mockRejectedValueOnce(new Error("no reply"))
+        .mockResolvedValueOnce({ month: "2026-11", accounts: [], matches: [] });
+      setup({ accounts: joint });
+      await userEvent.click(await screen.findByRole("button", { name: /^Match a shared account/ }));
+      await userEvent.selectOptions(screen.getByLabelText("Same account as"), REF);
+      await userEvent.click(screen.getByRole("button", { name: /^Save match/ }));
+      expect(await screen.findByText(/^We could not confirm the match\./)).toBeDefined();
+      expect(screen.queryByRole("button", { name: /^Save match/ })).toBeNull();
+    });
+
+    it("asks the household nothing when no account is joint", () => {
+      apiFetch.mockClear();
+      setup();
+      expect(apiFetch).not.toHaveBeenCalled();
+    });
   });
 });

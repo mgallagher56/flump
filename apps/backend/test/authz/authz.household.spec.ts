@@ -142,6 +142,13 @@ const ROUTES: Array<RouteCase> = [
     body: { line: MISSING_ID, shared: true },
   },
   { key: "GET /household/budget", method: "get", path: "/household/budget" },
+  { key: "GET /household/check-in", method: "get", path: "/household/check-in" },
+  {
+    key: "POST /household/account-matches",
+    method: "post",
+    path: "/household/account-matches",
+    body: { accountId: MISSING_ID, ref: null },
+  },
 ];
 
 /** Headers that differ per request (ids, timing) and so are not compared. */
@@ -378,6 +385,14 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
     h.dataSource.query(
       `SELECT budget_entry_id, user_id FROM household_shared_budget_entries ORDER BY user_id`,
     );
+  const checkIn = (token: string) => h.call("get", "/household/check-in", token);
+  const match = (token: string, accountId: string, ref: string | null | undefined) =>
+    h.call("post", "/household/account-matches", token, { accountId, ref });
+  /** The references of the accounts the other member shares with `token`'s owner. */
+  const refsFor = async (token: string) =>
+    arrayField((await checkIn(token)).body, "accounts").map((a) => stringField(a, "ref"));
+  const matchRows = (): Promise<Array<object>> =>
+    h.dataSource.query(`SELECT account_id, user_id FROM household_account_matches`);
   /** Straight into the table, past the routes that refuse it. */
   const setCountry = (userId: string, country: "GB" | "IE") =>
     h.dataSource.query(
@@ -2226,6 +2241,224 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
         `SELECT 1 FROM household_members WHERE shares_housing_line`,
       );
       expect(housing).toEqual([]);
+    });
+
+    it("GET /household/check-in: only the other member's shared joint accounts, and this month's balance (G3, G4)", async () => {
+      await addAccount(USER_A, {
+        name: "A joint",
+        type: "Current",
+        balance: 5,
+        ownership: "joint",
+      });
+      const joint = await addAccount(USER_B, {
+        name: "B joint",
+        type: "Current",
+        balance: 900,
+        ownership: "joint",
+      });
+      const loan = await addAccount(USER_B, {
+        name: "B loan",
+        type: "Loan",
+        balance: -333,
+        ownership: "joint",
+      });
+      const sole = await addAccount(USER_B, { name: "B sole", type: "Current", balance: 111.11 });
+      const unshared = await addAccount(USER_B, {
+        name: "B secret",
+        type: "Current",
+        balance: 777.77,
+        ownership: "joint",
+      });
+      await joinAandB();
+      for (const { id } of [joint, loan, sole]) {
+        await shareAccount(h.tokens.b, id);
+      }
+      const read = await checkIn(h.tokens.a);
+      expect(read.status).toBe(200);
+      // Neither record has a balance for this month: the saved one is not offered as if it did.
+      expect(read.body).toEqual({
+        month: getUkCalendarDate(new Date()).slice(0, 7),
+        accounts: [
+          { ref: expect.any(String), name: "B joint", type: "Current", balance: null },
+          { ref: expect.any(String), name: "B loan", type: "Loan", balance: null },
+        ],
+        matches: [],
+      });
+      const today = getUkCalendarDate(new Date());
+      const [year, month] = [Number(today.slice(0, 4)), Number(today.slice(5, 7))];
+      const details = (
+        id: string,
+        at: { year: number; month: number },
+        value: number,
+        source: string,
+      ) =>
+        h.dataSource.query(
+          `INSERT INTO account_details (account_id, user_id, year, month, value, as_of_date, source)
+           VALUES ($1, $2, $3, $4, $5, make_date($3, $4, 1), $6)
+           ON CONFLICT (account_id, year, month) DO UPDATE SET value = $5, source = $6`,
+          [id, USER_B, at.year, at.month, value, source],
+        );
+      // Neither last month's balance, an estimate nor the balance an account was added with counts.
+      const last = month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 };
+      await details(joint.id, last, 555, "manual");
+      const nothingOffered = [{ balance: null }, { balance: null }];
+      const offered = async () => arrayField((await checkIn(h.tokens.a)).body, "accounts");
+      expect(await offered()).toMatchObject(nothingOffered);
+      for (const source of ["calculated", "backfill"]) {
+        await details(joint.id, { year, month }, 556, source);
+        expect(await offered(), source).toMatchObject(nothingOffered);
+      }
+      for (const [account, value] of [
+        [joint, 912.34],
+        [loan, -320],
+        [unshared, 888.88],
+      ] as const) {
+        await details(account.id, { year, month }, value, "manual");
+      }
+      const now = await checkIn(h.tokens.a);
+      // A debt reads as the positive amount owed, as the check-in shows it.
+      expect(now.body.accounts).toMatchObject([
+        { name: "B joint", balance: 912.34 },
+        { name: "B loan", balance: 320 },
+      ]);
+      // A month from before the sharing began stays private until its owner shares past balances.
+      const since = (from: string, past: boolean) =>
+        h.dataSource.query(
+          `UPDATE household_shared_accounts SET shares_from = $2::date, includes_past = $3
+           WHERE account_id = $1`,
+          [joint.id, from, past],
+        );
+      await since(`${year + 1}-01-01`, false);
+      expect((await offered())[0]).toMatchObject({ name: "B joint", balance: null });
+      await since(`${year + 1}-01-01`, true);
+      expect((await offered())[0]).toMatchObject({ name: "B joint", balance: 912.34 });
+      for (const hidden of [
+        "B sole",
+        "B secret",
+        "888.88",
+        "777.77",
+        joint.id,
+        loan.id,
+        unshared.id,
+        USER_B,
+      ]) {
+        expect(now.text, hidden).not.toContain(hidden);
+      }
+      // The caller's own shared accounts are never offered back to them.
+      expect((await checkIn(h.tokens.b)).body).toMatchObject({ accounts: [], matches: [] });
+      const outsider = await checkIn((await thirdPerson()).token);
+      expect(outsider.status).toBe(404);
+      expect(outsider.body.code).toBe("household_not_found");
+      ran("GET /household/check-in");
+    });
+
+    it("POST /household/account-matches: the caller's own joint account to a shared one; every refusal is one 404 (G2, G3)", async () => {
+      const joint = { type: "Current", balance: 1, ownership: "joint" } as const;
+      const mine = await addAccount(USER_A, { name: "A joint", ...joint });
+      const mySole = await addAccount(USER_A, { name: "A sole", type: "Current", balance: 1 });
+      const myLoan = await addAccount(USER_A, {
+        ...joint,
+        name: "A loan",
+        type: "Loan",
+        balance: -1,
+      });
+      const theirs = await addAccount(USER_B, { name: "B joint", ...joint });
+      const other = await addAccount(USER_B, { name: "B other", ...joint });
+      await joinAandB();
+      await shareAccount(h.tokens.a, mine.id);
+      await shareAccount(h.tokens.b, theirs.id);
+      await shareAccount(h.tokens.b, other.id);
+      const [first, second] = await refsFor(h.tokens.a);
+      const [ownRef] = await refsFor(h.tokens.b);
+      const missing = await match(h.tokens.a, MISSING_ID, first);
+      expect(missing.status).toBe(404);
+      for (const [why, account, ref] of [
+        ["another person's account", theirs.id, first],
+        ["not joint", mySole.id, first],
+        ["another kind", myLoan.id, first],
+        ["an unknown reference", mine.id, MISSING_ID],
+        ["the caller's own share", mine.id, ownRef],
+        ["the other person's account, to remove", theirs.id, null],
+      ] as const) {
+        const res = await match(h.tokens.a, account, ref);
+        expect(res.status, why).toBe(404);
+        expect(sansRequestId(res.body), why).toEqual(sansRequestId(missing.body));
+      }
+      // Another currency: neither listed nor matched, though the account is shared and joint.
+      await h.dataSource.query(`UPDATE accounts SET currency = 'EUR' WHERE id = $1`, [other.id]);
+      expect(await refsFor(h.tokens.a)).toHaveLength(1);
+      const [{ share_ref: otherRef }] = await h.dataSource.query(
+        `SELECT share_ref FROM household_shared_accounts WHERE account_id = $1`,
+        [other.id],
+      );
+      expect((await match(h.tokens.a, mine.id, otherRef)).status).toBe(404);
+      await h.dataSource.query(`UPDATE accounts SET currency = 'GBP' WHERE id = $1`, [other.id]);
+      expect(await matchRows()).toEqual([]);
+
+      for (const ref of [first, second]) {
+        expect((await match(h.tokens.a, mine.id, ref)).body).toEqual({ accountId: mine.id, ref });
+      }
+      expect((await checkIn(h.tokens.a)).body.matches).toEqual([
+        { accountId: mine.id, ref: second },
+      ]);
+      // The other member is never told of it.
+      expect((await checkIn(h.tokens.b)).body.matches).toEqual([]);
+      expect((await match(h.tokens.a, mine.id, null)).status).toBe(200);
+      expect(await matchRows()).toEqual([]);
+      const outsider = await thirdPerson();
+      expect((await match(outsider.token, mine.id, first)).body.code).toBe("household_not_found");
+      ran("POST /household/account-matches");
+    });
+
+    it("closed accounts are in no check-in: the other's match ends, the person's own waits for a reopening", async () => {
+      const joint = { type: "Current", balance: 1, ownership: "joint" } as const;
+      const mine = await addAccount(USER_A, { name: "A joint", ...joint });
+      const theirs = await addAccount(USER_B, { name: "B joint", ...joint });
+      await joinAandB();
+      await shareAccount(h.tokens.b, theirs.id);
+      const [ref] = await refsFor(h.tokens.a);
+      await match(h.tokens.a, mine.id, ref);
+      const setClosed = async (token: string, id: string, closed: boolean) =>
+        expect((await h.call("patch", `/accounts/${id}`, token, { closed })).status).toBe(200);
+
+      // The person's own, their only joint account: nothing to offer, and no new match on it.
+      await setClosed(h.tokens.a, mine.id, true);
+      expect((await checkIn(h.tokens.a)).body).toMatchObject({ accounts: [], matches: [] });
+      expect((await match(h.tokens.a, mine.id, ref)).status).toBe(404);
+      await setClosed(h.tokens.a, mine.id, false);
+      expect((await checkIn(h.tokens.a)).body.matches).toEqual([{ accountId: mine.id, ref }]);
+
+      // The other's: it stops being shared, which takes the match with it, for good.
+      await setClosed(h.tokens.b, theirs.id, true);
+      expect((await checkIn(h.tokens.a)).body).toMatchObject({ accounts: [], matches: [] });
+      expect(await matchRows()).toEqual([]);
+      await setClosed(h.tokens.b, theirs.id, false);
+      expect(await refsFor(h.tokens.a)).toEqual([]);
+    });
+
+    it("a match ends when the other stops sharing or either leaves, and sharing again does not bring it back (G5)", async () => {
+      const joint = { type: "Current", balance: 1, ownership: "joint" } as const;
+      const mine = await addAccount(USER_A, { name: "A joint", ...joint });
+      const theirs = await addAccount(USER_B, { name: "B joint", ...joint });
+      await joinAandB();
+      await shareAccount(h.tokens.b, theirs.id);
+      const [ref] = await refsFor(h.tokens.a);
+      await match(h.tokens.a, mine.id, ref);
+      expect(await matchRows()).toHaveLength(1);
+      await shareAccount(h.tokens.b, theirs.id, false);
+      expect(await matchRows()).toEqual([]);
+      expect((await checkIn(h.tokens.a)).body).toMatchObject({ accounts: [], matches: [] });
+      await shareAccount(h.tokens.b, theirs.id);
+      const [again] = await refsFor(h.tokens.a);
+      expect(again).not.toBe(ref);
+      expect((await match(h.tokens.a, mine.id, ref)).status).toBe(404);
+      expect((await match(h.tokens.a, mine.id, again)).status).toBe(200);
+      // An account that stops being joint is neither offered nor matched.
+      await h.dataSource.query(`UPDATE accounts SET ownership = 'sole' WHERE id = $1`, [theirs.id]);
+      expect((await checkIn(h.tokens.a)).body).toMatchObject({ accounts: [], matches: [] });
+      expect((await h.call("post", "/household/leave", h.tokens.b, {})).status).toBe(200);
+      expect(await matchRows()).toEqual([]);
+      expect((await checkIn(h.tokens.a)).body.code).toBe("household_not_found");
     });
 
     it("rate limits: five previews or accepts an hour per person and per address", async () => {

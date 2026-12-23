@@ -9,6 +9,9 @@ import {
 } from "../primitives.js";
 import { AccountOwnership, AccountSubtype, StoredAccountType } from "./accounts.js";
 
+/** A calendar month, "YYYY-MM". Kept here: importing the budget contract for it makes every web page load more script. */
+const HouseholdMonth = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "must be YYYY-MM");
+
 /**
  * Households for couples (E34 slice C3, plan docs/audit/plans/E34-shared-finances-research.md).
  *
@@ -271,7 +274,7 @@ export type HouseholdViewNetWorth = z.infer<typeof HouseholdViewNetWorth>;
  */
 export const HouseholdViewNetWorthMonth = z.strictObject({
   /** "YYYY-MM". */
-  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "must be YYYY-MM"),
+  month: HouseholdMonth,
   netWorth: ResponseMoney,
   totalAssets: ResponseMoney,
   totalLiabilities: ResponseMoney,
@@ -577,3 +580,53 @@ export const HouseholdBudgetResponse = z.strictObject({
   yours: z.array(HouseholdOwnBudgetLine),
 });
 export type HouseholdBudgetResponse = z.infer<typeof HouseholdBudgetResponse>;
+
+/**
+ * One joint account the other member shares, as the caller's check-in may match it (E34 C5):
+ * nothing the household view does not already show. `ref` is random, made when the account was
+ * shared and gone when sharing stops; the other member's account id is never sent. `balance` is
+ * what their record holds for this month (a debt as the positive amount owed), or null. Never a
+ * date, a time or where the balance came from (G4).
+ */
+export const HouseholdCheckInAccount = z.strictObject({
+  ref: Uuid,
+  name: z.string(),
+  type: StoredAccountType,
+  balance: ResponseMoney.nullable(),
+});
+export type HouseholdCheckInAccount = z.infer<typeof HouseholdCheckInAccount>;
+
+/**
+ * GET /household/check-in (E34 C5): the joint accounts the other member shares, and which of the
+ * caller's own joint accounts the caller has matched to one of them. A match is the caller's alone:
+ * the other member is never told of it. 404 `household_not_found` when the caller is in no
+ * household.
+ */
+export const HouseholdCheckInResponse = z.strictObject({
+  /** The month the balances are for: the server's current London month, never anyone's activity. */
+  month: HouseholdMonth,
+  accounts: z.array(HouseholdCheckInAccount),
+  matches: z.array(z.strictObject({ accountId: Uuid, ref: Uuid })),
+});
+export type HouseholdCheckInResponse = z.infer<typeof HouseholdCheckInResponse>;
+
+/**
+ * POST /household/account-matches (E34 C5): the caller says one of their own joint accounts is the
+ * same as one the other member shares, or, with a null `ref`, that it is not matched. One match an
+ * account: a new one takes the old one's place. Every refusal is the same 404 `not_found`: either
+ * account not joint, not shared, no longer shared, not of the same kind (money or a debt), in
+ * another currency, or unknown (G3). 404 `household_not_found` when the caller is in no household.
+ */
+export const UpdateHouseholdAccountMatchRequest = z.strictObject({
+  accountId: Uuid,
+  ref: Uuid.nullable(),
+});
+export type UpdateHouseholdAccountMatchRequest = z.infer<typeof UpdateHouseholdAccountMatchRequest>;
+
+export const UpdateHouseholdAccountMatchResponse = z.strictObject({
+  accountId: Uuid,
+  ref: Uuid.nullable(),
+});
+export type UpdateHouseholdAccountMatchResponse = z.infer<
+  typeof UpdateHouseholdAccountMatchResponse
+>;

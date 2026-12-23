@@ -16,6 +16,7 @@ export {
   withClosedAccounts,
 } from "./closed-accounts.js";
 export * from "./earlier-months.js";
+export * from "./household-check-in.js";
 export {
   countsTowardNetWorth,
   type NetWorthBasis,

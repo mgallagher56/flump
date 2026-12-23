@@ -6,6 +6,7 @@ auth: required
 purpose: |-
   View net worth over time across recorded monthly balances, counting the current month only once its check-in is completed, see where the money is held each month without opening anything and what is owed each month behind one button, inspect month-by-month and account-by-account changes, set recorded net worth against an estimate from saved rates, download the recorded history as a CSV spreadsheet, complete the monthly check-in (offered only while its rollout flag is on), and back-fill earlier months.
   Links to Your year (one calendar year at a time) while its rollout flag is on.
+  In the check-in, a household member with a joint account not connected to a bank can match it to a joint account the other member shares and is offered its balance for the month, which only fills the field; with the backend's household switch off nothing shows.
 route_file: apps/web/app/routes/app.accounts.history.tsx
 
 sections:

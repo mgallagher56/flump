@@ -65,6 +65,11 @@ const controllerWith = () => {
       shared,
     })),
     budget: vi.fn(async () => ({ lines: [] })),
+    checkIn: vi.fn(async () => ({ month: "2026-12", accounts: [], matches: [] })),
+    updateAccountMatch: vi.fn(async (_id: string, accountId: string, ref: string | null) => ({
+      accountId,
+      ref,
+    })),
   };
   const service: HouseholdService = Object.assign(Object.create(null), mocks);
   return {
@@ -353,5 +358,25 @@ describe("HouseholdController: starting to share needs a recent sign-in, stoppin
     const { controller, service } = controllerWith();
     await controller.updateSharedAccountPast(req, { accountId: ACCOUNT, includesPast: true });
     expect(service.updateSharedAccountPast).toHaveBeenCalledWith("user_caller", ACCOUNT, true);
+  });
+});
+
+describe("HouseholdController the shared check-in (E34 C5)", () => {
+  it("GET /household/check-in answers 200 for the signed-in caller", async () => {
+    expect(route("checkIn")).toEqual({ path: "check-in", method: RequestMethod.GET, code: 200 });
+    const { controller, service } = controllerWith();
+    await controller.checkIn(req);
+    expect(service.checkIn).toHaveBeenCalledWith("user_caller");
+  });
+
+  it("POST /household/account-matches answers 200 for the caller, the body passed on as sent", async () => {
+    expect(route("updateAccountMatch")).toEqual({
+      path: "account-matches",
+      method: RequestMethod.POST,
+      code: 200,
+    });
+    const { controller, service } = controllerWith();
+    await controller.updateAccountMatch(req, { accountId: ACCOUNT, ref: null });
+    expect(service.updateAccountMatch).toHaveBeenCalledWith("user_caller", ACCOUNT, null);
   });
 });

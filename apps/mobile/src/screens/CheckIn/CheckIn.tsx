@@ -1,5 +1,10 @@
 import { CONFLICT_MESSAGE } from "@flump/copy/conflict";
-import { accountCategory, countsTowardNetWorth, doneKind } from "@flump/finance-engine/check-in";
+import {
+  accountCategory,
+  countsTowardNetWorth,
+  doneKind,
+  selectHouseholdCheckInOffer,
+} from "@flump/finance-engine/check-in";
 import type { CheckInStep } from "@flump/finance-engine/check-in";
 import { currencyWords } from "@flump/format";
 import { durations, easings } from "@flump/tokens/native";
@@ -12,6 +17,7 @@ import { CurrencyInput } from "../../components/CurrencyInput/CurrencyInput";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { FillBar } from "../../components/FillBar/FillBar";
 import { FormField } from "../../components/FormField/FormField";
+import { HouseholdMatch } from "../../components/HouseholdMatch/HouseholdMatch";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { Money } from "../../components/Money/Money";
 import { PictureScene } from "../../components/PictureScene/PictureScene";
@@ -35,6 +41,8 @@ import {
 } from "../../copy/checkIn";
 import { OFFLINE_EDITS, rowNotes } from "../../copy/offline";
 import { checkInTarget, isAccountField } from "../../data/checkInEdit";
+import { useFeaturesRead } from "../../data/features";
+import { useHouseholdCheckIn } from "../../data/household";
 import { useOutboxContext, useOutboxState } from "../../data/OutboxProvider";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useCheckInFlow } from "../../features/check-in/checkInFlow";
@@ -192,6 +200,15 @@ function Walkthrough({
   const savesLater = offline && keepsEdits;
   const blocked = offline && !keepsEdits;
   const waiting = useMonthWaiting(inputs.month);
+  // The shared check-in (E34 C5): asked only while online and only with a joint account to match.
+  const asksHousehold =
+    !offline && inputs.accounts.some((a) => a.ownership === "joint" && !a.connectionId);
+  // It waits for the rollout flags' first read, so a closed area is never asked.
+  const flags = useFeaturesRead({ enabled: asksHousehold });
+  const household = useHouseholdCheckIn({
+    enabled: asksHousehold && !flags.waiting,
+    features: flags.features,
+  });
 
   if (flow.steps.length === 0) {
     return (
@@ -223,6 +240,7 @@ function Walkthrough({
   return (
     <Cards
       flow={flow}
+      household={household}
       inputs={inputs}
       offline={blocked}
       savesLater={savesLater}
@@ -231,14 +249,18 @@ function Walkthrough({
   );
 }
 
+type HouseholdCheckIn = ReturnType<typeof useHouseholdCheckIn>;
+
 function Cards({
   flow,
+  household,
   inputs,
   offline,
   savesLater,
   waiting,
 }: {
   flow: CheckInFlow;
+  household: HouseholdCheckIn;
   inputs: CheckInInputs;
   /** Offline with nowhere to keep a change: saving is off. */
   offline: boolean;
@@ -313,7 +335,14 @@ function Cards({
         testID="check-in-kept"
       />
       <StepArrival key={step.accountId} from={shown.from}>
-        <StepCard flow={flow} inputs={inputs} offline={offline} position={position} step={step} />
+        <StepCard
+          flow={flow}
+          household={household}
+          inputs={inputs}
+          offline={offline}
+          position={position}
+          step={step}
+        />
       </StepArrival>
       <View style={styles.nav}>
         {position > 1 ? (
@@ -380,12 +409,14 @@ function StepArrival({ from, children }: { from: StepSide; children: ReactNode }
 
 function StepCard({
   flow,
+  household,
   inputs,
   offline,
   position,
   step,
 }: {
   flow: CheckInFlow;
+  household: HouseholdCheckIn;
   inputs: CheckInInputs;
   offline: boolean;
   position: number;
@@ -411,6 +442,13 @@ function StepCard({
   const outside = !countsTowardNetWorth(accountCategory(step), inputs.basis);
   const fieldLabel = step.isLiability ? CHECK_IN.owedNow : CHECK_IN.newBalance;
   const type = typeLabel(step.type, step.name);
+  const offer = selectHouseholdCheckInOffer(
+    step,
+    inputs.accounts.find((a) => String(a.id ?? "").toLowerCase() === id),
+    flow.month,
+    household.data,
+  );
+  const matchFailure = household.failure?.accountId === id ? household.failure.kind : null;
   const update = () => {
     if (draft !== null) {
       void flow.answer(step, { kind: "update", value: draft });
@@ -533,6 +571,16 @@ function StepCard({
               />
             )}
           </View>
+          {offer || matchFailure ? (
+            <HouseholdMatch
+              accountName={step.name}
+              failure={matchFailure}
+              offer={offer}
+              onMatch={(ref) => household.match(id, ref)}
+              onUse={(balance) => flow.setDraft(id, balance)}
+              saving={household.savingId === id}
+            />
+          ) : null}
           {flow.hasError(id) ? (
             <>
               <InlineAlert message={CHECK_IN.stepError} testID="check-in-step-error" />

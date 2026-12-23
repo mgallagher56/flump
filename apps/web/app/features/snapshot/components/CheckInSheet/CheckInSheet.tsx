@@ -46,6 +46,7 @@ import {
 import type { AccountDetailInput, MonthKey } from "../../snapshotModel";
 import { useBelowMd } from "../../useBelowMd";
 import { useCheckIn } from "../../useCheckIn";
+import { useHouseholdCheckIn } from "../../useHouseholdCheckIn";
 import type { SaveSnapshot } from "../../useSaveSnapshot";
 import { CheckInCard } from "../CheckInCard/CheckInCard";
 import { CheckInList } from "../CheckInList/CheckInList";
@@ -152,6 +153,7 @@ const MonthlyCheckInSheet: FC<CheckInSheetProps> = ({
     onSave,
     checkedIn,
   });
+  const household = useHouseholdCheckIn(open, currentMonth, accounts);
   const phone = useBelowMd();
   const { steps, answers, finished } = checkIn;
   const summary = useMemo(
@@ -235,7 +237,11 @@ const MonthlyCheckInSheet: FC<CheckInSheetProps> = ({
             </Button>
           </div>
         ) : null}
-        {phone ? <CheckInCard checkIn={checkIn} /> : <CheckInList checkIn={checkIn} />}
+        {phone ? (
+          <CheckInCard checkIn={checkIn} household={household} />
+        ) : (
+          <CheckInList checkIn={checkIn} household={household} />
+        )}
         {checkIn.allAnswered ? (
           // Every balance has a figure this month, but the check-in was not finished (a balance
           // saved on its own counts as a figure, not as a check-in): finish it here.

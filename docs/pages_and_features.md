@@ -429,7 +429,7 @@ Component: `AccountsContainer`. Status: Usable.
   Every account is listed, with no "Show all", and the link to the ISA allowance shows once.
 - **Account management**: Add, edit, and delete accounts via `AddEditAccountsDialog` (balances, rates, joint ownership share % gated by Partner mode while keeping already-joint items visible, and one combined "Home or property" form for a home and its mortgage: the two rows stay apart in the list, either opens the same form, and saving or deleting both goes through `POST /accounts/home-pair` and `POST /accounts/home-pair/delete` in one transaction).
 - **Closed accounts** (`ClosedAccounts`): under the open ones, shut to how many there are, each with the day it closed and no figure. Closed accounts are in no total of today, form, goal or check-in question.
-- **Monthly check-in**: Opens `CheckInSheet` (`?checkIn=1`) to record month-end balances across accounts and view the **"Month in brief"** summary (`CheckInSummary`).
+- **Monthly check-in**: Opens `CheckInSheet` (`?checkIn=1`) to record month-end balances across accounts and view the **"Month in brief"** summary (`CheckInSummary`). For a household member (behind the household switch), a joint account not connected to a bank also shows `HouseholdMatch`: "Match a shared account", then "Use £X from your household", which fills the field and never saves.
 - **Me / Household switch** (E34 C4, household members only when the household switch is on): `HouseholdViewSwitch` toggles between Me and `HouseholdAccountsView` (`GET /household/view` only, grouping shared accounts into what is owned and what is owed, with shared pensions shown side by side, never merged). When the two people use different currencies, each sees it in their own, converted at today's rate, with the original amounts, the rate and its date.
 
 #### `/app/accounts/:account`
@@ -889,6 +889,7 @@ Needs a connection.
 Screen: `CheckIn`, `CheckInDone`.
 
 The monthly check-in: one card per account with Update or No change, a one-press keep for the rest, then the summary.
+Online, a household member (behind the household switch) can match a joint account to one shared with them, as on web, and use its balance for the month.
 
 #### `/accounts/:id`, `/accounts/:id/edit`, `/accounts/new`
 

@@ -18,6 +18,8 @@
  *   Any failure is null too, and the calculator is then as it is for one person.
  * - `GET /household/budget`: the shared costs, shared breathing room and the person's own lines (E34
  *   C5). `POST /household/shared-budget-lines`: one of those lines shared or not.
+ * - `GET /household/check-in`: the joint accounts the other member shares, for the monthly check-in
+ *   (E34 C5). `POST /household/account-matches`: the person's own match to one of them.
  *
  * Online only. None of these is in the sealed offline cache (`offlineCache.ts` keeps an allow-list):
  * the other member's figures must not sit on the phone. Offline the switch does not show and no
@@ -27,10 +29,13 @@ import { BackendError } from "@flump/api-client";
 import type { ApiClient } from "@flump/api-client";
 import {
   HouseholdBudgetResponse,
+  HouseholdCheckInResponse,
   HouseholdChildBenefitChargeResponse,
   HouseholdDoneResponse,
   HouseholdResponse,
   HouseholdRetirementResponse,
+  UpdateHouseholdAccountMatchRequest,
+  UpdateHouseholdAccountMatchResponse,
   UpdateHouseholdIncomeComparisonSharingRequest,
   UpdateHouseholdIncomeComparisonSharingResponse,
   UpdateHouseholdRetirementSharingRequest,
@@ -145,7 +150,7 @@ export async function fetchHouseholdHigherIncome(
  * a recent sign-in. "unconfirmed": it may still land, so nobody can say.
  */
 export type SharingFailure = "failed" | "signInAgain" | "unconfirmed";
-/** What went wrong with a step that never needs a recent sign-in: leaving, or stopping. */
+/** What went wrong with a step that never needs a recent sign-in: leaving, stopping, or a match. */
 type StopFailure = Exclude<SharingFailure, "signInAgain">;
 
 /** The server read the request and turned it down (a 4xx), so nothing was saved. */
@@ -544,6 +549,72 @@ export function useHouseholdBudgetLineSharing(yours: HouseholdBudgetResponse["yo
   return {
     change: (line: string, shared: boolean) => mutation.mutate({ line, shared }),
     pending: mutation.isPending,
+    failure,
+  };
+}
+
+/** One match, as the person has just chosen it: null for not matched. */
+interface AccountMatchChoice {
+  accountId: string;
+  ref: string | null;
+}
+
+const matchedRef = (data: HouseholdCheckInResponse | undefined, accountId: string) =>
+  data?.matches.find((m) => m.accountId === accountId)?.ref ?? null;
+
+/**
+ * The household's part of the monthly check-in (E34 C5): the joint accounts the other member
+ * shares, with this month's balance, and the person's own matches to them. `enabled: false`
+ * (offline, no joint account) sends nothing, and so do rollout flags that leave out "household".
+ * Null when the person is in no household, the switch is off or the read failed: the check-in is
+ * then as it is for one person.
+ *
+ * A match is read again whatever the answer. As `useSharingChoice`: a save with no reply may still
+ * have landed, so a failure stands only while the match reads as it did before, and only a refusal
+ * says that nothing has changed.
+ */
+export function useHouseholdCheckIn({
+  enabled,
+  features,
+}: {
+  enabled: boolean;
+  features: RolloutFeatures;
+}) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const on = enabled && isFeatureOn(features, "household");
+  const query = useQuery({
+    queryKey: queryKeys.householdCheckIn(),
+    queryFn: ({ signal }) =>
+      need(api).request("/household/check-in", { schema: HouseholdCheckInResponse, signal }),
+    enabled: on,
+    // The other member's record changes on their own phone, so nothing is kept from an earlier
+    // check-in: the account may no longer be shared.
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+  });
+  const mutation = useMutation({
+    mutationFn: ({ accountId, ref }: AccountMatchChoice) =>
+      need(api).request("/household/account-matches", {
+        method: "POST",
+        body: UpdateHouseholdAccountMatchRequest.parse({ accountId, ref }),
+        schema: UpdateHouseholdAccountMatchResponse,
+      }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.householdCheckIn() }),
+  });
+  const choice = mutation.variables;
+  // A failed read shows nothing, even with an older answer held: that account may no longer be shared.
+  const data = on && !query.isError ? query.data : undefined;
+  let failure: { accountId: string; kind: StopFailure } | null = null;
+  if (mutation.isError && choice && (!data || matchedRef(data, choice.accountId) !== choice.ref)) {
+    failure = { accountId: choice.accountId, kind: stopFailure(mutation.error) };
+  }
+  return {
+    data: data ?? null,
+    match: (accountId: string, ref: string | null) => mutation.mutate({ accountId, ref }),
+    /** The account whose match is being saved. */
+    savingId: mutation.isPending ? (choice?.accountId ?? null) : null,
     failure,
   };
 }

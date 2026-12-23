@@ -6,6 +6,7 @@ import {
   HouseholdInvitationToken,
   issuesFromZodError,
   StoredAccountType,
+  UpdateHouseholdAccountMatchRequest,
   UpdateHouseholdIncomeComparisonSharingRequest,
   UpdateHouseholdRetirementSharingRequest,
   UpdateHouseholdRetirementTargetRequest,
@@ -18,6 +19,7 @@ import type {
   AcceptHouseholdInvitationResponse,
   CreateHouseholdInvitationResponse,
   HouseholdBudgetResponse,
+  HouseholdCheckInResponse,
   HouseholdChildBenefitChargeResponse,
   HouseholdDoneResponse,
   HouseholdInvitationPreviewResponse,
@@ -25,6 +27,7 @@ import type {
   HouseholdRetirementResponse,
   HouseholdViewAccount,
   HouseholdViewResponse,
+  UpdateHouseholdAccountMatchResponse,
   UpdateHouseholdIncomeComparisonSharingResponse,
   UpdateHouseholdRetirementSharingResponse,
   UpdateHouseholdRetirementTargetResponse,
@@ -38,8 +41,10 @@ import {
   combineHouseholdRetirement,
   convertHouseholdAccounts,
   compareHouseholdAdjustedNetIncome,
+  getUkCalendarDate,
   HOUSEHOLD_HOUSING_LINE,
   householdIncomeComparisonTaxYear,
+  isCheckInLiability,
   profileFactsFromProfile,
   resolveAccountOwnership,
   selectHouseholdNetWorthSeries,
@@ -81,6 +86,7 @@ import {
 } from "./household-kept-retirement";
 import {
   householdBudgetSources,
+  householdCheckInSources,
   householdIncomeComparisonSources,
   householdRetirementSources,
   householdVisibleAccounts,
@@ -208,6 +214,7 @@ const InviterRow = z.object({ inviter_user_id: z.string() });
 const IdRow = z.object({ id: z.string() });
 const SharedAccountRow = z.object({ id: z.string(), includes_past: z.boolean() });
 const OwnedRow = z.object({ owned: z.boolean() });
+const MatchPairRow = z.object({ own_type: z.string(), shared_type: z.string() });
 
 const PG_UNIQUE_VIOLATION = "23505";
 const PG_FOREIGN_KEY_VIOLATION = "23503";
@@ -269,6 +276,25 @@ const UNSHARE_ACCOUNT_SQL = `
     RETURNING 1
   )
   SELECT EXISTS (SELECT 1 FROM own) AS "owned"`;
+
+/**
+ * The two accounts of one match, both open: the caller's own joint account, and a joint account the other
+ * member shares with the household ($4) in the same currency. The caller's account and the share are
+ * held until the match is saved, so neither can go in between; a shared account that stops being
+ * joint is left out when read. No row when any of it fails, so the caller cannot tell which (G3).
+ */
+const MATCH_PAIR_SQL = `
+  SELECT mine."type" AS "own_type", theirs."type" AS "shared_type"
+  FROM "accounts" mine
+  JOIN "household_shared_accounts" s
+    ON s."share_ref" = $3 AND s."household_id" = $4 AND s."user_id" <> mine."user_id"
+  JOIN "accounts" theirs
+    ON theirs."id" = s."account_id" AND theirs."user_id" = s."user_id"
+      AND theirs."ownership" = 'joint' AND theirs."currency" = mine."currency"
+      AND theirs."closed_on" IS NULL
+  WHERE mine."id" = $2 AND mine."user_id" = $1 AND mine."ownership" = 'joint'
+    AND mine."closed_on" IS NULL
+  FOR SHARE OF mine, s`;
 
 /**
  * Shares one budget line, as SHARE_ACCOUNT_SQL shares an account. The INSERT itself checks that the
@@ -1249,5 +1275,115 @@ export class HouseholdService {
       conversion,
       yours,
     };
+  }
+
+  /**
+   * What the caller's check-in may offer from their household (E34 C5): the joint accounts the
+   * other member shares, with this London month's recorded balance, and the caller's own matches.
+   * What may be read is decided by householdCheckInSources alone. Balances read as the check-in
+   * shows them (a debt as the positive amount owed); no date, time or source is sent (G4). 404
+   * `household_not_found` when the caller is in no household.
+   */
+  async checkIn(userId: string, now: Date = new Date()): Promise<HouseholdCheckInResponse> {
+    this.assertEnabled();
+    const today = getUkCalendarDate(now);
+    const sources = await householdCheckInSources(this.dataSource.manager, userId, {
+      year: Number(today.slice(0, 4)),
+      month: Number(today.slice(5, 7)),
+    });
+    if (!sources) {
+      throw householdNotFound();
+    }
+    const accounts = sources.map((s) => ({
+      ref: s.ref,
+      // E36 H4: raw SQL skips the entity subscriber, so decrypt here.
+      name: readName("accounts", "name", s.accountId, s.name) ?? "",
+      type: StoredAccountType.parse(s.type),
+      balance: s.balance !== null && isCheckInLiability(s.type) ? Math.abs(s.balance) : s.balance,
+    }));
+    accounts.sort((x, y) => x.name.localeCompare(y.name, "en-GB") || x.ref.localeCompare(y.ref));
+    return {
+      month: today.slice(0, 7),
+      accounts,
+      matches: sources.flatMap((s) =>
+        s.matchedAccountIds.map((accountId) => ({ accountId, ref: s.ref })),
+      ),
+    };
+  }
+
+  /**
+   * Match one of the caller's own joint accounts to a joint account the other member shares, or
+   * remove the match (E34 C5). It changes no figure of either person and is told to nobody (G4).
+   * Every refusal is one 404, whether the shared account is unknown, not joint, no longer shared or
+   * of another kind (G3). 404 `household_not_found` when the caller is in no household.
+   */
+  async updateAccountMatch(
+    userId: string,
+    accountIdInput: unknown,
+    refInput: unknown,
+  ): Promise<UpdateHouseholdAccountMatchResponse> {
+    this.assertEnabled();
+    const ref = parseBodyField(UpdateHouseholdAccountMatchRequest.shape.ref, refInput, "ref");
+    const parsedId = Uuid.safeParse(accountIdInput);
+    if (!parsedId.success) {
+      throw accountNotFound();
+    }
+    const accountId = parsedId.data;
+    const outcome = await this.dataSource.transaction(async (m) => {
+      await lockUserDataShared(m, userId);
+      // One at a time: a removal never answers while an earlier match is still being saved.
+      await this.lockHouseholdState(m, [userId]);
+      const household = parseRows(
+        "household.account-matches.household",
+        IdRow,
+        await m.query(
+          `SELECT h."id" FROM "households" h
+           JOIN "household_members" v ON v."household_id" = h."id"
+           WHERE v."user_id" = $1
+           FOR KEY SHARE OF h`,
+          [userId],
+        ),
+      )[0];
+      if (!household) {
+        return "no-household";
+      }
+      if (ref === null) {
+        const own = parseRows(
+          "household.account-matches.own",
+          IdRow,
+          await m.query(`SELECT "id" FROM "accounts" WHERE "id" = $2 AND "user_id" = $1`, [
+            userId,
+            accountId,
+          ]),
+        );
+        await m.query(
+          `DELETE FROM "household_account_matches" WHERE "account_id" = $2 AND "user_id" = $1`,
+          [userId, accountId],
+        );
+        return own.length > 0 ? "done" : "not-found";
+      }
+      const pair = parseRows(
+        "household.account-matches.pair",
+        MatchPairRow,
+        await m.query(MATCH_PAIR_SQL, [userId, accountId, ref, household.id]),
+      )[0];
+      if (!pair || isCheckInLiability(pair.own_type) !== isCheckInLiability(pair.shared_type)) {
+        return "not-found";
+      }
+      await m.query(
+        `INSERT INTO "household_account_matches" ("account_id", "user_id", "share_ref")
+         VALUES ($2, $1, $3)
+         ON CONFLICT ("account_id") DO UPDATE SET "share_ref" = EXCLUDED."share_ref"`,
+        [userId, accountId, ref],
+      );
+      return "done";
+    });
+    if (outcome === "no-household") {
+      throw householdNotFound();
+    }
+    if (outcome === "not-found") {
+      throw accountNotFound();
+    }
+    return { accountId, ref };
   }
 }

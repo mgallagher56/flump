@@ -119,6 +119,10 @@ export const API_ALLOW_LIST: ReadonlyArray<ProxyRule> = [
   { methods: ["GET"], pattern: "/household/child-benefit-charge" },
   // Group expenses: a day's exchange rates, for a cost paid in another currency.
   { methods: ["GET"], pattern: String.raw`/exchange-rates/\d{4}-\d{2}-\d{2}` },
+  // The monthly check-in for two: the joint accounts the other person shares, read once a check-in
+  // with a joint account opens, and the person's own match to one of them.
+  { methods: ["GET"], pattern: "/household/check-in" },
+  { methods: ["POST"], pattern: "/household/account-matches" },
 ];
 
 const COMPILED = API_ALLOW_LIST.map((rule) => ({

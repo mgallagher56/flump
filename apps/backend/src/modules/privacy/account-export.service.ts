@@ -590,6 +590,7 @@ const HouseholdSharedAccountRow = z.object({
   includes_past: z.boolean(),
 });
 const HouseholdSharedBudgetEntryRow = z.object({ budget_entry_id: z.string() });
+const HouseholdAccountMatchRow = z.object({ account_id: z.string() });
 
 /**
  * The stored columns an export reads: the exported ones that are not derived, plus each column a
@@ -785,6 +786,20 @@ async function householdNotes(manager: EntityManager, userId: string): Promise<A
   if (lines.length > 0) {
     notes.push(
       `Household budget: you share these budget lines of yours with your household, by line id: ${lines.map((l) => l.budget_entry_id).join(", ")}.`,
+    );
+  }
+  const matches = parseRows(
+    "export.household-account-matches",
+    HouseholdAccountMatchRow,
+    await manager.query(
+      `SELECT "account_id" FROM "household_account_matches"
+       WHERE "user_id" = $1 ORDER BY "account_id"`,
+      [userId],
+    ),
+  );
+  if (matches.length > 0) {
+    notes.push(
+      `Household check-in: you matched these accounts of yours to one shared in your household, by account id: ${matches.map((x) => x.account_id).join(", ")}.`,
     );
   }
   return notes;

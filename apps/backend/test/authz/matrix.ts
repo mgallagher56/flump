@@ -355,6 +355,9 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   // 404), and the shared lines with the shared breathing room.
   "POST /household/shared-budget-lines": household,
   "GET /household/budget": household,
+  // E34 C5: the other member's shared joint accounts, and the caller's own matches to them.
+  "GET /household/check-in": household,
+  "POST /household/account-matches": household,
 
   // The picture's rows in one read (profile, accounts, budget, tax): the caller's own only.
   "GET /workspace": workspace,

@@ -523,6 +523,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
        SELECT $1, b.id, b.user_id FROM budget_entries b WHERE b.user_id = $2 LIMIT 1`,
       [household.id, userId],
     );
+    // E34 C5: a match on their saver (to its own share here; the owner of the share is not stored).
+    await m.query(
+      `INSERT INTO household_account_matches (account_id, user_id, share_ref)
+       SELECT account_id, user_id, share_ref FROM household_shared_accounts WHERE user_id = $1`,
+      [userId],
+    );
     await m.query(
       `INSERT INTO household_invitations (token_hash, inviter_user_id, expires_at)
        VALUES ($1, $2, '2026-11-20T10:00:00Z')`,
@@ -1544,6 +1550,16 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       [USER_B],
     );
     expect(text).not.toContain(bShared.account_id);
+    // E34 C5: their matched accounts by their own id, and never the reference to the share.
+    expect(doc.notes).toContain(
+      `Household check-in: you matched these accounts of yours to one shared in your household, by account id: ${ownShared.account_id}.`,
+    );
+    const refs: Array<{ share_ref: string }> = await ds.query(
+      `SELECT share_ref FROM household_shared_accounts`,
+    );
+    for (const { share_ref } of refs) {
+      expect(text).not.toContain(share_ref);
+    }
     // E34 C5: the person's own shared budget lines, and never B's.
     expect(doc.notes).toContain(
       "Household budget: you share the housing line Budget adds from your saved rent or mortgage.",
@@ -1846,6 +1862,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       household_shared_accounts: 0,
       // E34 C5: and with the budget lines.
       household_shared_budget_entries: 0,
+      household_account_matches: 0,
       idempotency_keys: 0,
       consents: 1,
       import_batches: 0,

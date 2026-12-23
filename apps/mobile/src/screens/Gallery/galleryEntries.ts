@@ -198,6 +198,8 @@ import { HoursLog } from "../../components/HoursLog/HoursLog";
 import { hoursLogStates } from "../../components/HoursLog/HoursLog.states";
 import { HouseholdBudget } from "../../components/HouseholdBudget/HouseholdBudget";
 import { householdBudgetStates } from "../../components/HouseholdBudget/HouseholdBudget.states";
+import { HouseholdMatch } from "../../components/HouseholdMatch/HouseholdMatch";
+import { householdMatchStates } from "../../components/HouseholdMatch/HouseholdMatch.states";
 import { HouseholdRetirement } from "../../components/HouseholdRetirement/HouseholdRetirement";
 import { householdRetirementStates } from "../../components/HouseholdRetirement/HouseholdRetirement.states";
 import { HousingRoomDetails } from "../../components/HousingRoomDetails/HousingRoomDetails";
@@ -1081,6 +1083,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("CheckInEmailReminder", CheckInEmailReminder, checkInEmailReminderStates),
   entry("DateReminderRow", DateReminderRow, dateReminderRowStates),
   entry("HouseholdBudget", HouseholdBudget, householdBudgetStates),
+  entry("HouseholdMatch", HouseholdMatch, householdMatchStates),
   entry("HouseholdRetirement", HouseholdRetirement, householdRetirementStates),
   entry("SharingFailureNote", SharingFailureNote, sharingFailureNoteStates),
   entry("IncomeComparisonSharing", IncomeComparisonSharing, incomeComparisonSharingStates),

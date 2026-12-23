@@ -70,6 +70,7 @@ import {
   CreateHouseholdInvitationRequest,
   CreateHouseholdInvitationResponse,
   HouseholdBudgetResponse,
+  HouseholdCheckInResponse,
   HouseholdChildBenefitChargeResponse,
   HouseholdDoneResponse,
   HouseholdInvitationPreviewResponse,
@@ -88,6 +89,8 @@ import {
   UpdateHouseholdSharedAccountPastResponse,
   UpdateHouseholdSharedAccountRequest,
   UpdateHouseholdSharedAccountResponse,
+  UpdateHouseholdAccountMatchRequest,
+  UpdateHouseholdAccountMatchResponse,
   UpdateHouseholdSharedBudgetLineRequest,
   UpdateHouseholdSharedBudgetLineResponse,
 } from "./domains/household.js";
@@ -2102,6 +2105,31 @@ export const routes = {
       feature: "household",
       group: "household",
       response: HouseholdBudgetResponse,
+    }),
+    /** The other member's shared joint accounts and the caller's own matches to them (E34 C5). */
+    checkIn: defineRoute({
+      id: "household.checkIn",
+      method: "GET",
+      path: "household/check-in",
+      auth: "user",
+      ownership: "user",
+      feature: "household",
+      group: "household",
+      response: HouseholdCheckInResponse,
+    }),
+    /**
+     * Match one of the caller's own joint accounts to one the other member shares, or stop (E34
+     * C5). Changing one's own match carries no flag, like the sharing switches.
+     */
+    updateAccountMatch: defineRoute({
+      id: "household.updateAccountMatch",
+      method: "POST",
+      path: "household/account-matches",
+      auth: "user",
+      ownership: "user",
+      body: UpdateHouseholdAccountMatchRequest,
+      group: "household",
+      response: UpdateHouseholdAccountMatchResponse,
     }),
   },
   workspace: {

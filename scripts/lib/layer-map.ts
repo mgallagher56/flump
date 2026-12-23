@@ -352,6 +352,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "ask-usage.entity.ts",
       "check-in-reminder-consent.entity.ts",
       "check-in-reminder-send.entity.ts",
+      "household-account-match.entity.ts",
       "household-invitation.entity.ts",
       "household-member.entity.ts",
       "household-shared-account.entity.ts",

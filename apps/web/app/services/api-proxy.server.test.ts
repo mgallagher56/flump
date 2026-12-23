@@ -98,6 +98,8 @@ describe("allow-list", () => {
         "GET /household",
         "GET /household/child-benefit-charge",
         "GET /exchange-rates/\\d{4}-\\d{2}-\\d{2}",
+        "GET /household/check-in",
+        "POST /household/account-matches",
       ]
     `);
   });

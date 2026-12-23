@@ -174,7 +174,7 @@ describe("AccountDeletionService", () => {
         t.secondUserColumn ? [t.entity.name, t.entity.name] : [t.entity.name],
       ),
     ];
-    expect(order.slice(-7)).toEqual([
+    expect(order.slice(-8)).toEqual([
       "HouseholdMember",
       "HouseholdInvitation",
       "HouseholdSharedAccount",
@@ -182,6 +182,7 @@ describe("AccountDeletionService", () => {
       "PlusMember",
       "PlusInvitation",
       "HouseholdSharedBudgetEntry",
+      "HouseholdAccountMatch",
     ]);
     expect(f.deletes).toEqual([...order, ...order]);
     const updates = [

@@ -56,6 +56,9 @@ async function open(api: ReturnType<typeof fakeApi>, props: { offline?: boolean 
   return { onClose, onAddAccount };
 }
 
+const householdCalls = (api: ReturnType<typeof fakeApi>) =>
+  api.calls.map((c) => `${c.method} ${c.path}`).filter((c) => c.includes("household"));
+
 const puts = (api: ReturnType<typeof fakeApi>) =>
   api.calls.filter((c) => c.method === "PUT").map((c) => c.body as Record<string, unknown>);
 
@@ -1359,5 +1362,101 @@ describe("CheckIn when another device saved the same month (24 December 2026)", 
     await act(async () => jest.advanceTimersByTimeAsync(60_000));
     expect(phone.saved()[0]?.body).toMatchObject({ [server.current]: 1400 });
     expect(screen.queryByTestId("check-in-step-error")).toBeNull();
+  });
+});
+
+describe("the shared check-in (E34 C5)", () => {
+  const REF = "11111111-1111-4111-8111-111111111111";
+  const OTHER = "22222222-2222-4222-8222-222222222222";
+  const CHECK = "GET /household/check-in";
+  const MATCH = "POST /household/account-matches";
+  const seeds = [
+    { name: "Bills", type: "Current", balance: 1204, oct: 1204, ownership: "joint" },
+    { name: "Easy access savings", type: "Saving", balance: 8200, oct: 8200 },
+  ] as const;
+  const shared = [
+    { ref: REF, name: "Joint current", type: "Current", balance: 1350.25 },
+    { ref: OTHER, name: "Our mortgage", type: "Mortgage", balance: 212_000 },
+  ];
+  it("offers a matched account's balance; using it only fills the field, and Update saves it", async () => {
+    const h = household(seeds);
+    const matches = [{ accountId: h.idOf("Bills"), ref: REF }];
+    const api = fakeApi(
+      routes(h, { [CHECK]: () => ({ month: MONTH, accounts: shared, matches }) }),
+    );
+    await open(api);
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.press(await screen.findByText("Use £1,350.25 from your household"));
+    expect(puts(api)).toEqual([]);
+    await user.press(screen.getByTestId("check-in-update"));
+    expect(puts(api)[0]).toMatchObject({
+      values: [{ accountId: h.idOf("Bills"), value: 1350.25, source: "manual" }],
+    });
+  });
+
+  it("the person matches the account themselves, from shared accounts of the same kind", async () => {
+    const h = household(seeds);
+    let matches: Array<{ accountId: string; ref: string }> = [];
+    const api = fakeApi(
+      routes(h, {
+        [CHECK]: () => ({ month: MONTH, accounts: shared, matches }),
+        [MATCH]: (body) => {
+          matches = [{ accountId: h.idOf("Bills"), ref: REF }];
+          return body;
+        },
+      }),
+    );
+    await open(api);
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.press(await screen.findByText("Match a shared account"));
+    await user.press(screen.getByTestId("check-in-match"));
+    expect(screen.queryByTestId(`check-in-match-option-${OTHER}`)).toBeNull();
+    await user.press(screen.getByTestId(`check-in-match-option-${REF}`));
+    expect(await screen.findByText("Use £1,350.25 from your household")).toBeOnTheScreen();
+    expect(api.calls.find((c) => c.method === "POST")?.body).toEqual({
+      accountId: h.idOf("Bills"),
+      ref: REF,
+    });
+  });
+
+  it.each([
+    ["nothing is shared any more", () => ({ month: MONTH, accounts: [], matches: [] })],
+    ["it cannot be read again", () => fail("not-found", 404)],
+  ])("says a match was not confirmed when %s", async (_, after) => {
+    let sharing = true;
+    const api = fakeApi(
+      routes(household(seeds), {
+        [CHECK]: () => (sharing ? { month: MONTH, accounts: shared, matches: [] } : after()),
+        [MATCH]: () => {
+          sharing = false;
+          return fail("not-found", 404);
+        },
+      }),
+    );
+    await open(api);
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.press(await screen.findByText("Match a shared account"));
+    await user.press(screen.getByTestId("check-in-match"));
+    await user.press(screen.getByTestId(`check-in-match-option-${REF}`));
+    expect(await screen.findByText(/^We could not confirm the match\./)).toBeOnTheScreen();
+    expect(screen.queryByTestId("check-in-household")).toBeNull();
+  });
+
+  it.each([
+    ["with no joint account", undefined, false],
+    ["offline", seeds, true],
+  ])("asks the household nothing %s", async (_, accounts, offline) => {
+    const api = fakeApi(routes(household(accounts)));
+    await open(api, { offline });
+    expect(householdCalls(api)).toEqual([]);
+  });
+
+  it("is the check-in for one person when the read fails", async () => {
+    const failing = fakeApi(routes(household(seeds), { [CHECK]: () => fail("not-found", 404) }));
+    await open(failing);
+    await act(async () => jest.advanceTimersByTimeAsync(1000));
+    expect(householdCalls(failing)).toEqual([CHECK]);
+    expect(screen.queryByTestId("check-in-household")).toBeNull();
+    expect(screen.getByTestId("check-in-input")).toBeOnTheScreen();
   });
 });

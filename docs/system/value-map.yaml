@@ -354,6 +354,12 @@ surfaces:
       path: apps/backend/src/modules/household/household.service.ts,
     }
   - {
+      id: household-check-in,
+      name: Backend shared check-in (GET /household/check-in),
+      kind: service,
+      path: apps/backend/src/modules/household/household.service.ts,
+    }
+  - {
       id: household-child-benefit,
       name: Backend household Child Benefit income comparison (GET /household/child-benefit-charge),
       kind: service,
@@ -1667,6 +1673,11 @@ facts:
           surface: household-view,
           path: apps/backend/src/modules/household/household-visibility.ts,
           note: "E34 C4: the stored monthly values of the accounts each household member chose to share, behind the household switch",
+        }
+      - {
+          surface: household-check-in,
+          path: apps/backend/src/modules/household/household-visibility.ts,
+          note: "E34 C5: this month's stored balance of the joint accounts the other member shares, offered in the check-in and never saved for anyone, behind the household switch",
         }
       - {
           surface: mobile-home,

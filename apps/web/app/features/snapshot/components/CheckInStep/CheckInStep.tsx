@@ -1,11 +1,14 @@
 import { currencyWords } from "@flump/format";
 import { Button, CurrencyInput, InlineAlert, StatusBadge, VisuallyHidden } from "@repo/ui";
+import { lazy, Suspense } from "react";
 import type { FC, KeyboardEvent } from "react";
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
 import { calculatedExplain, doneKind, statementPromptText } from "../../checkInModel";
 import type { CheckInAnswer, CheckInStep as CheckInStepModel } from "../../checkInModel";
 import { CHECK_IN_COPY, checkInWholePounds, doneText, lastFigureText } from "../../snapshotCopy";
 import type { CheckInController } from "../../useCheckIn";
+import type { HouseholdCheckIn } from "../../useHouseholdCheckIn";
+import type { HouseholdMatchProps } from "../HouseholdMatch/HouseholdMatch";
 import {
   actions,
   calculatedBlock,
@@ -24,6 +27,14 @@ import {
   stepRoot,
 } from "./CheckInStep.styles";
 
+/** Only for a household member with a joint account; without its file the step is as for one person. */
+const HouseholdMatch = lazy<FC<HouseholdMatchProps>>(() =>
+  import("../HouseholdMatch/HouseholdMatch").then(
+    (module) => ({ default: module.HouseholdMatch }),
+    () => ({ default: () => null }),
+  ),
+);
+
 export type CheckInStepLayout = "card" | "row";
 
 export interface CheckInStepProps {
@@ -35,6 +46,8 @@ export interface CheckInStepProps {
   onAnswer: (step: CheckInStepModel, answer: CheckInAnswer) => void;
   /** Save a failed answer again. */
   onRetry: (step: CheckInStepModel) => void;
+  /** What a joint account may take from the person's household (E34 C5). */
+  household?: HouseholdCheckIn;
   /** The desktop list's keyboard flow (Enter and Tab on the balance field). */
   onFieldKeyDown?: (event: KeyboardEvent<HTMLInputElement>, step: CheckInStepModel) => void;
 }
@@ -64,6 +77,7 @@ export const CheckInStep: FC<CheckInStepProps> = ({
   layout,
   onAnswer,
   onRetry,
+  household,
   onFieldKeyDown,
 }) => {
   const id = step.accountId;
@@ -145,6 +159,8 @@ export const CheckInStep: FC<CheckInStepProps> = ({
   const calc = step.calculated;
   const fieldLabelText = step.isLiability ? CHECK_IN_COPY.owedNow : CHECK_IN_COPY.newBalance;
   const canRepeat = step.lastValue !== null;
+  const offer = household?.offer(step) ?? null;
+  const matchFailure = household?.failure?.accountId === id ? household.failure.kind : null;
 
   return (
     <div className={stepRoot()}>
@@ -238,6 +254,25 @@ export const CheckInStep: FC<CheckInStepProps> = ({
           )}
         </div>
       </div>
+
+      {household && (offer || matchFailure) ? (
+        <Suspense fallback={null}>
+          <HouseholdMatch
+            accountId={id}
+            accountName={step.name}
+            failure={matchFailure}
+            offer={offer}
+            onMatch={(ref) => household.match(id, ref)}
+            onUse={(balance) => {
+              checkIn.setDraft(id, balance);
+              // On to Update, never into the field: Tab there saves a figure the person did not type.
+              setTimeout(() => document.getElementById(`checkin-update-${id}`)?.focus(), 0);
+            }}
+            saving={household.savingId === id}
+            waiting={household.savingId !== null}
+          />
+        </Suspense>
+      ) : null}
 
       {checkIn.hasError(id) ? (
         <InlineAlert
