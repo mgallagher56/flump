@@ -5,6 +5,10 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: "happy-dom",
+    // A VM context per file keeps the files apart as a process per file does, but reuses the
+    // worker, so happy-dom and React are not loaded from cold each time (E41, 23 December 2026).
+    pool: "vmForks",
+    vmMemoryLimit: "1200MB",
     globals: true,
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
     exclude: ["node_modules", "dist"],

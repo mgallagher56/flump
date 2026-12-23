@@ -350,3 +350,24 @@ Unit tests in `apps/web`, `packages/ui` and `apps/marketing` run under happy-dom
 - Put the docblock only on a file whose test and the source it imports use no DOM: no `document`, `window`, `localStorage`, `navigator`, no `render`, `screen` or `renderHook`, and no `typeof window` or `typeof document` check. The web setup file defines a fake `window` under node, so a source with such a check would take a different branch there and the test would prove something else.
 - **A file with the docblock that later needs the DOM drops its docblock.** Do not work around it with stubs.
 - `apps/web/test/vitest.setup.ts` loads Testing Library only when a DOM exists. A node test that needs it should not have the docblock.
+
+## VM contexts for web, UI and backend unit tests (23 December 2026)
+
+Vitest gave each test file a process of its own, so each file loaded React, happy-dom or NestJS from cold. `apps/web` (unit project), `packages/ui` and `apps/backend` (unit project) now run with `pool: "vmForks"`: each file has its own VM context, with its own modules and globals, inside a worker that is reused. Same tests, all passing, at `7e79638a6` on a 4-core Linux container with Node 26.15.0:
+
+| Package              | Files | Before | After | Before, with coverage | After, with coverage |
+| -------------------- | ----: | -----: | ----: | --------------------: | -------------------: |
+| `apps/web`, unit     |   625 |  213 s | 109 s |                 259 s |                192 s |
+| `packages/ui`        |   172 |   30 s |  12 s |                  35 s |                 25 s |
+| `apps/backend`, unit |   250 |   33 s |  14 s |                  40 s |                 47 s |
+
+One run each, except UI and backend without coverage (three runs after). CI always measures coverage, so it gains on web and UI and loses a few seconds on the backend, where collecting coverage from each context costs more than the reuse saves.
+
+What a VM context does not separate:
+
+- **Memory.** A finished context is not all given back. Without a limit the web run used more than 14 GB and was killed; `vmMemoryLimit` replaces a worker that passes it, and the peak for the whole machine was 4.4 GB. Vitest reads that option from the top-level `test` block only and ignores it inside a project. The backend sets none: with coverage its run peaked at 6.5 GB for the whole machine, against 2.8 GB before, and a limit barely lowered it.
+- **`process`.** Files in one worker share it, so an environment variable one file leaves behind reaches the next. `restore-env.setup` puts `process.env` back after each file (`apps/backend/test/support/`, `apps/web/test/`).
+- **`instanceof` on built-ins.** An object made by Node itself can come from the outer context, so `instanceof Error` or `Array` may be false in a test. No test here needed a change for it.
+- **Timing.** A dynamic `import()` settles later than in a process of its own. A test that waits for a lazy component uses `findBy`, never a fixed number of ticks.
+
+Turning isolation off was faster still for the backend (5 s), but specs then share modules and mocks, and up to 68 tests failed, so it was not used.

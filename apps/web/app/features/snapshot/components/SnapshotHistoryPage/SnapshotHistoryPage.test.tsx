@@ -413,14 +413,16 @@ describe("SnapshotHistoryPage", () => {
       await userEvent.click(toggle);
       await settleOverTime();
       expect(toggle.getAttribute("aria-expanded")).toBe("true");
-      expect(screen.getByRole("region", { name: "Debts over time" })).toBeDefined();
+      expect(await screen.findByRole("region", { name: "Debts over time" })).toBeDefined();
     });
 
     it("shows both sections below the chart from three recorded months, over the same series", async () => {
       renderPage({ accountDetails: [...TREND, ...owedRows] });
       await openOverTime();
-      const holdings = screen.getByRole("region", { name: "Where your money is held over time" });
-      const debts = screen.getByRole("region", { name: "Debts over time" });
+      const holdings = await screen.findByRole("region", {
+        name: "Where your money is held over time",
+      });
+      const debts = await screen.findByRole("region", { name: "Debts over time" });
       const chart = screen.getByRole("region", { name: "Net worth over time" });
       // In page order: the chart, then what you own, then what you owe.
       expect(
@@ -455,7 +457,7 @@ describe("SnapshotHistoryPage", () => {
       renderPage({ accountDetails: TREND });
       await openOverTime();
       expect(
-        screen.getByRole("region", { name: "Where your money is held over time" }),
+        await screen.findByRole("region", { name: "Where your money is held over time" }),
       ).toBeDefined();
       expect(screen.queryByRole("region", { name: "Debts over time" })).toBeNull();
     });
@@ -466,7 +468,7 @@ describe("SnapshotHistoryPage", () => {
       expect(
         screen.queryByRole("region", { name: "Where your money is held over time" }),
       ).toBeNull();
-      expect(screen.getByRole("region", { name: "Debts over time" })).toBeDefined();
+      expect(await screen.findByRole("region", { name: "Debts over time" })).toBeDefined();
     });
   });
 

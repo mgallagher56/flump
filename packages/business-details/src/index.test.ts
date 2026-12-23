@@ -140,8 +140,8 @@ describe("launch guard", () => {
       /Launch blocked/,
     );
   });
-  it("allows non-launch environments", () => {
-    expect(() => assertLaunchReady({})).not.toThrow();
+  it("allows non-launch environments, even while a placeholder remains", () => {
+    expect(() => assertLaunchReady({}, standInDetails())).not.toThrow();
   });
   it("allows a launch once every placeholder is replaced", () => {
     expect(() => assertLaunchReady({ ALLOW_INDEXING: "true" }, realDetails())).not.toThrow();
