@@ -20,7 +20,7 @@ import {
   Select,
   StatusBadge,
 } from "@repo/ui";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import {
   body,
@@ -65,9 +65,10 @@ export const TaxPotCard: FC<TaxPotCardProps> = ({ pot, currentTaxYear, onSave })
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [statusNote, setStatusNote] = useState<string | null>(null);
-  // Save leaves the page once it has worked, so its result takes the focus.
+  // Save leaves the page once it has worked, so its result takes the focus as it appears: a plain
+  // effect runs a moment later, with the focus nowhere in between.
   const statusRef = useRef<HTMLOutputElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (statusNote) {
       statusRef.current?.focus();
     }
