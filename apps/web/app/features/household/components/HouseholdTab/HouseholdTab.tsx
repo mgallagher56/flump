@@ -1,6 +1,7 @@
 import { HOUSEHOLD_CURRENCY, HOUSEHOLD_LEAVE } from "@flump/copy/household";
 import { Users } from "@flump/icons/web";
 import { Card, InlineAlert, PageSection } from "@repo/ui";
+import { useState } from "react";
 import type { FC } from "react";
 import { useFetcher } from "react-router";
 import { tabStack } from "~/features/settings/settings.styles";
@@ -42,6 +43,19 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
 
   const submit = (fetcher: typeof linkFetcher, fields: Record<string, string>) =>
     fetcher.submit(fields, { method: "post" });
+  const shareFetchers = {
+    account: accountShareFetcher,
+    past: accountPastFetcher,
+    budgetLine: budgetLineShareFetcher,
+    retirement: retirementShareFetcher,
+    income: incomeComparisonFetcher,
+  };
+  // One message is shown for every switch, so it is about the switch pressed last.
+  const [lastShare, setLastShare] = useState<keyof typeof shareFetchers | null>(null);
+  const submitShare = (which: keyof typeof shareFetchers, fields: Record<string, string>) => {
+    setLastShare(which);
+    void submit(shareFetchers[which], fields);
+  };
 
   if (household) {
     // Shows the choice being saved at once; the loader's value once it is saved.
@@ -71,12 +85,8 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
       typeof incomeComparisonPending === "string"
         ? incomeComparisonPending === "true"
         : household.sharesIncomeComparison;
-    const shareFailure =
-      failureOf(accountShareFetcher.data, accountShareFetcher.state === "idle") ??
-      failureOf(accountPastFetcher.data, accountPastFetcher.state === "idle") ??
-      failureOf(budgetLineShareFetcher.data, budgetLineShareFetcher.state === "idle") ??
-      failureOf(retirementShareFetcher.data, retirementShareFetcher.state === "idle") ??
-      failureOf(incomeComparisonFetcher.data, incomeComparisonFetcher.state === "idle");
+    const last = lastShare && shareFetchers[lastShare];
+    const shareFailure = last && failureOf(last.data, last.state === "idle");
     return (
       <div className={tabStack()} id="settings-household-tab" data-testid="settings-household-tab">
         <PageSection icon={Users} id="household-membership" title="Your household" tone="neutral">
@@ -101,9 +111,8 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
           </Card>
         </PageSection>
         <WhatIShareSection
-          accountPending={
-            accountShareFetcher.state !== "idle" || accountPastFetcher.state !== "idle"
-          }
+          accountPastPending={accountPastFetcher.state !== "idle"}
+          accountPending={accountShareFetcher.state !== "idle"}
           accounts={shareableAccounts}
           budgetLinePending={budgetLineShareFetcher.state !== "idle"}
           budgetLines={shareableBudgetLines}
@@ -114,34 +123,34 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
           sharesIncomeComparison={sharesIncomeComparison}
           sharesRetirementEstimate={sharesRetirementEstimate}
           onAccountPastChange={(accountId, includesPast) =>
-            void submit(accountPastFetcher, {
+            submitShare("past", {
               intent: HOUSEHOLD_INTENT.includePastBalances,
               accountId,
               includesPast: String(includesPast),
             })
           }
           onAccountShareChange={(accountId, shared) =>
-            void submit(accountShareFetcher, {
+            submitShare("account", {
               intent: HOUSEHOLD_INTENT.shareAccount,
               accountId,
               shared: String(shared),
             })
           }
           onBudgetLineShareChange={(line, shared) =>
-            void submit(budgetLineShareFetcher, {
+            submitShare("budgetLine", {
               intent: HOUSEHOLD_INTENT.shareBudgetLine,
               line,
               shared: String(shared),
             })
           }
           onIncomeComparisonChange={(shares) =>
-            void submit(incomeComparisonFetcher, {
+            submitShare("income", {
               intent: HOUSEHOLD_INTENT.incomeComparisonSharing,
               shares: String(shares),
             })
           }
           onRetirementShareChange={(shares) =>
-            void submit(retirementShareFetcher, {
+            submitShare("retirement", {
               intent: HOUSEHOLD_INTENT.retirementSharing,
               shares: String(shares),
             })

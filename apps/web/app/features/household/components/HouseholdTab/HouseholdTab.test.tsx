@@ -173,6 +173,20 @@ describe("<HouseholdTab />", () => {
     expect(screen.queryByRole("button", { name: "Sign in again" })).toBeNull();
   });
 
+  it("a refusal goes once another switch is saved, as the message is about the last one pressed", async () => {
+    renderTab(inOne("Sam"), (form) =>
+      form.get("intent") === "household-retirement-sharing"
+        ? { success: false, error: "We could not save that." }
+        : { intent: "household-income-comparison-sharing", sharesIncomeComparison: true },
+    );
+    const retirement = await screen.findByRole("switch", { name: HOUSEHOLD_SHARING.label });
+    await act(async () => fireEvent.click(retirement));
+    expect(await screen.findByRole("alert")).toBeDefined();
+    const income = screen.getByRole("switch", { name: HOUSEHOLD_INCOME_COMPARISON.label });
+    await act(async () => fireEvent.click(income));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+
   it("an old sign-in: making an invitation link offers Sign in again too", async () => {
     renderTab(NOT_IN_ONE, () => ({ success: false, error: RECENT_LOGIN, signInAgain: true }));
     const make = await screen.findByRole("button", { name: /Make a/ });

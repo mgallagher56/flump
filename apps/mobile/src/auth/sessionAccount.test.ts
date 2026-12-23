@@ -62,7 +62,12 @@ const successBrowser = async (url: string): Promise<BrowserResult> => {
   return { type: "success", url: `flump://auth/callback?code=c${counter}&state=${q.state}` };
 };
 
-function harness(over: { account?: () => Promise<AccountCheck> } = {}) {
+function harness(
+  over: {
+    account?: () => Promise<AccountCheck>;
+    signInAgainStarted?: SessionDeps["signInAgainStarted"];
+  } = {},
+) {
   const tokens = memoryTokens();
   const exchanges: Array<TokenResult> = [];
   const workos = {
@@ -84,6 +89,7 @@ function harness(over: { account?: () => Promise<AccountCheck> } = {}) {
     endServerSession: serverSignOut,
     wipeDevice,
     clearReminders,
+    signInAgainStarted: over.signInAgainStarted,
   };
   return {
     deps,
@@ -191,7 +197,6 @@ async function lockedLock(h: H) {
     },
     screenCapture,
     now: () => 0,
-    isExempt: () => false,
     prompt: "u",
   });
   h.wipeDevice.mockImplementation(async () => lock.clear());
@@ -289,6 +294,25 @@ describe("account deletion", () => {
 });
 
 describe("reauthenticate", () => {
+  it.each([
+    ["the same person", "user_a", true],
+    ["someone else", "user_b", false],
+    ["a browser closed", null, false],
+  ] as const)("tells the app lock how it ended: %s", async (_name, who, confirmed) => {
+    const ended = jest.fn();
+    const h = harness({ signInAgainStarted: () => ended });
+    const session = await signedIn(h, tokensFor("user_a"));
+    if (who === null) {
+      h.browser.mockResolvedValueOnce({ type: "closed" });
+    } else {
+      h.exchanges.push(ok(tokensFor(who)));
+    }
+    const result = session.reauthenticate();
+    expect(ended).not.toHaveBeenCalled();
+    await result;
+    expect(ended.mock.calls).toEqual([[confirmed]]);
+  });
+
   it("the same person: saves the new refresh token first, swaps the access token, revokes the old session", async () => {
     const h = harness();
     const first = tokensFor("user_a");

@@ -1,8 +1,11 @@
 import { WEB_DELETE } from "@flump/copy/accountData";
 import { RECENT_LOGIN } from "@flump/copy/conflict";
 import { HOUSEHOLD_SHARING } from "@flump/copy/household";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { ComponentRef } from "react";
+import type { View } from "react-native";
 import type { SharingFailure } from "../../data/household";
+import { focusScreenReader } from "../../device/focusScreenReader";
 import { signInAgainProblem, useSignInAgain } from "../../features/account-data/useSignInAgain";
 import { Button } from "../Button/Button";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
@@ -10,6 +13,21 @@ import { InlineAlert } from "../InlineAlert/InlineAlert";
 export interface SharingFailureNoteProps {
   failure: SharingFailure;
   testID: string;
+}
+
+/** In place of the button just pressed, so it takes the screen reader's focus too. */
+function SignedInAgain({ testID }: { testID: string }) {
+  const note = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => focusScreenReader(note.current), []);
+  return (
+    <InlineAlert
+      ref={note}
+      announce={false}
+      message={HOUSEHOLD_SHARING.signedInAgain}
+      tone="info"
+      testID={testID}
+    />
+  );
 }
 
 /**
@@ -25,7 +43,7 @@ export function SharingFailureNote({ failure, testID }: SharingFailureNoteProps)
     return <InlineAlert message={HOUSEHOLD_SHARING[failure]} testID={testID} />;
   }
   if (confirmed) {
-    return <InlineAlert message={HOUSEHOLD_SHARING.signedInAgain} tone="info" testID={testID} />;
+    return <SignedInAgain testID={testID} />;
   }
   const again = async () => {
     const result = await signInAgain();

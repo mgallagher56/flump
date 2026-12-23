@@ -210,7 +210,6 @@ describe("the app lock and the cache", () => {
         authenticateAsync: async () => ({ success: confirms }),
       },
       now: () => lockClock,
-      isExempt: () => false,
       prompt: "u",
     });
     return lock;

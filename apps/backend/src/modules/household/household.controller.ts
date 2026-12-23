@@ -25,7 +25,7 @@ import type {
 import { Body, Controller, Delete, Get, HttpCode, Post, Req, UseGuards } from "@nestjs/common";
 import { AuthGuard } from "../../auth/auth.guard";
 import type { AuthenticatedRequest } from "../../auth/authenticated-request";
-import { assertRecentLogin } from "../../auth/recent-login";
+import { assertRecentLogin, RecentLoginGuard } from "../../auth/recent-login";
 import { RateLimit } from "../../security/rate-limit.decorator";
 import { HouseholdService } from "./household.service";
 
@@ -59,9 +59,9 @@ export class HouseholdController {
   /** Never logs the token. Rate limited per user (`householdInviteCreate`). */
   @Post("invitations")
   @HttpCode(201)
+  @UseGuards(RecentLoginGuard)
   @RateLimit("householdInviteCreate")
   createInvitation(@Req() req: AuthenticatedRequest): Promise<CreateHouseholdInvitationResponse> {
-    assertRecentLogin(req.user);
     return this.households.createInvitation(req.user.id);
   }
 
@@ -84,12 +84,12 @@ export class HouseholdController {
 
   @Post("invitations/accept")
   @HttpCode(200)
+  @UseGuards(RecentLoginGuard)
   @RateLimit("householdInviteAccept")
   acceptInvitation(
     @Req() req: AuthenticatedRequest,
     @Body() body: HouseholdInvitationTokenRequest,
   ): Promise<AcceptHouseholdInvitationResponse> {
-    assertRecentLogin(req.user);
     return this.households.acceptInvitation(req.user.id, body?.token);
   }
 

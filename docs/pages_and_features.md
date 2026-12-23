@@ -1059,7 +1059,7 @@ Sign-out, deleting the account and a financial data reset cancel them all.
   Narrowing while a page opened from a pane (delete your account, delete your financial data, Connect AI) is on top leaves that page on top, and Back goes to the list.
   Phones and windows under 840 keep the list that opens each page.
   Wider charts are planned.
-- **Not on the phone yet**: inviting to a household, starting to share an account with it (stopping is on the phone), and the AI connection's setup page open the website or are not offered.
+- **Not on the phone yet**: inviting to a household, starting to share an account with it or including its past balances (stopping is on the phone), and the AI connection's setup page open the website or are not offered.
 
 ---
 

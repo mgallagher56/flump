@@ -2,7 +2,10 @@ import { UpdateHouseholdSharedAccountRequest } from "@flump/api-contract";
 import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { AccessibilityInfo, Alert } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
+import { focusScreenReader } from "../../device/focusScreenReader";
 import { SettingsHousehold } from "./SettingsHousehold";
+
+jest.mock("../../device/focusScreenReader", () => ({ focusScreenReader: jest.fn() }));
 
 const member = { sharesJointSummary: false, withName: "Sam" };
 
@@ -270,7 +273,7 @@ describe("SettingsHousehold", () => {
       expect(screen.queryByText("Accounts you share")).toBeNull();
     });
 
-    it("names that cannot be read come with Try again", async () => {
+    it("names that cannot be read never stop someone stopping; each is numbered, and Try again reads them", async () => {
       let down = true;
       await draw(
         sharing({
@@ -279,9 +282,23 @@ describe("SettingsHousehold", () => {
         }),
       );
       expect(await screen.findByTestId("settings-household-accounts-error")).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: "Stop sharing Account 2" })).toBeOnTheScreen();
+      await stopIsa();
+      expect(await screen.findByText("You have stopped sharing Account 1.")).toBeOnTheScreen();
+      // The one left keeps its number.
+      expect(screen.getByRole("button", { name: "Stop sharing Account 2" })).toBeOnTheScreen();
       down = false;
       await userEvent.setup().press(screen.getByTestId("settings-household-accounts-retry"));
-      expect(await screen.findByText("Rainy day")).toBeOnTheScreen();
+      expect(await screen.findByText("Bills")).toBeOnTheScreen();
+    });
+
+    it("the screen reader goes to what was stopped, as its button has gone", async () => {
+      jest.mocked(focusScreenReader).mockClear();
+      await draw(sharing());
+      await stopIsa();
+      await screen.findByText("You have stopped sharing Rainy day.");
+      expect(focusScreenReader).toHaveBeenCalledTimes(1);
+      expect(focusScreenReader).toHaveBeenCalledWith(expect.anything());
     });
   });
 

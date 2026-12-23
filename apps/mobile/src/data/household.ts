@@ -467,8 +467,9 @@ export function useStopSharingAccount(sharedIds: ReadonlyArray<string>) {
     stop: (id: string) => mutation.mutate(id),
     /** The account being stopped now. */
     stopping: mutation.isPending ? accountId : null,
-    /** The account last stopped. */
-    stopped: mutation.isSuccess ? accountId : null,
+    /** The account last stopped, unless it has been shared again since. */
+    stopped:
+      mutation.isSuccess && accountId !== null && !sharedIds.includes(accountId) ? accountId : null,
     failure:
       mutation.isError && accountId !== null && sharedIds.includes(accountId)
         ? { accountId, kind: stopFailure(mutation.error) }

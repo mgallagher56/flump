@@ -49,7 +49,6 @@ function testLock(): AppLock {
       authenticateAsync: async () => ({ success: confirms }),
     },
     now: () => clock,
-    isExempt: () => false,
     prompt: "u",
   });
 }

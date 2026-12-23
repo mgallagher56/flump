@@ -13,7 +13,6 @@ function harness(over: { level?: number; succeed?: boolean; monotonic?: boolean 
   let mono: number | null = 5000;
   let level = over.level ?? BIOMETRIC_STRONG;
   let succeed = over.succeed ?? true;
-  let exempt = false;
   const auth: Authenticator & { authenticateAsync: jest.Mock } = {
     getEnrolledLevelAsync: jest.fn(async () => level),
     authenticateAsync: jest.fn(async () => ({ success: succeed })),
@@ -26,7 +25,6 @@ function harness(over: { level?: number; succeed?: boolean; monotonic?: boolean 
     auth,
     screenCapture,
     now: () => clock,
-    isExempt: () => exempt,
     prompt: "Unlock Flump",
   };
   if (over.monotonic) {
@@ -54,9 +52,6 @@ function harness(over: { level?: number; succeed?: boolean; monotonic?: boolean 
     },
     setSucceed: (next: boolean) => {
       succeed = next;
-    },
-    setExempt: (next: boolean) => {
-      exempt = next;
     },
   };
 }
@@ -191,11 +186,13 @@ describe("the 60 second timer with the phone's monotonic clock", () => {
     expect(h.lock.getPhase()).toBe("unlocked");
   });
 
-  it("keeps the sign-in browser exemption", async () => {
+  it("counts while signing in again too, once that comes to nothing", async () => {
     const h = await unlockedMono();
-    h.setExempt(true);
+    const ended = h.lock.signInAgainStarted();
     away(h, 10_000, 600_000);
     expect(h.lock.getPhase()).toBe("unlocked");
+    ended(false);
+    expect(h.lock.getPhase()).toBe("locked");
   });
 
   it("with no monotonic reading on leaving but one on return, the wall clock alone decides", async () => {
@@ -265,6 +262,15 @@ describe("unlock", () => {
     expect(h.lock.getPhase()).toBe("unlocked");
   });
 
+  it("a screen lock set since: a cancelled prompt waits for Unlock, as any other lock does", async () => {
+    const h = harness({ level: NONE, succeed: false });
+    await h.lock.start();
+    h.setLevel(SECRET);
+    await h.lock.unlock();
+    expect(h.auth.authenticateAsync).toHaveBeenCalledTimes(1);
+    expect(h.lock.getPhase()).toBe("locked");
+  });
+
   it("a screen lock removed while locked fails closed: no prompt, until one is set again", async () => {
     const h = harness();
     await h.lock.start();
@@ -320,12 +326,54 @@ describe("the 60 second timer", () => {
     expect(h.lock.getPhase()).toBe("unlocked");
   });
 
-  it("time spent in the sign-in browser never locks", async () => {
+  it("signing in again for longer than that stays open, as it confirms the person", async () => {
     const h = await unlocked();
-    h.setExempt(true);
+    const ended = h.lock.signInAgainStarted();
     awayFor(h, LOCK_AFTER_MS * 5);
-    h.setExempt(false);
+    ended(true);
     expect(h.lock.getPhase()).toBe("unlocked");
+    // It covers that one trip: the next is timed as any other.
+    awayFor(h, LOCK_AFTER_MS);
+    expect(h.lock.getPhase()).toBe("locked");
+  });
+
+  it("a sign-in browser left open and closed locks, but not one closed within the minute", async () => {
+    const h = await unlocked();
+    const soon = h.lock.signInAgainStarted();
+    awayFor(h, LOCK_AFTER_MS - 1);
+    soon(false);
+    expect(h.lock.getPhase()).toBe("unlocked");
+    const late = h.lock.signInAgainStarted();
+    awayFor(h, LOCK_AFTER_MS);
+    // Back in front of the browser once more does not wipe what is due.
+    awayFor(h, 0);
+    late(false);
+    expect(h.lock.getPhase()).toBe("locked");
+  });
+
+  it("a sign-in that ends in the background: time away counts from it, or from leaving", async () => {
+    for (const [confirmed, phase] of [
+      [true, "unlocked"],
+      [false, "locked"],
+    ] as const) {
+      const h = await unlocked();
+      const ended = h.lock.signInAgainStarted();
+      h.lock.appStateChanged("background");
+      h.advance(LOCK_AFTER_MS);
+      ended(confirmed);
+      h.advance(LOCK_AFTER_MS - 1);
+      h.lock.appStateChanged("active");
+      expect(h.lock.getPhase()).toBe(phase);
+    }
+  });
+
+  it("a sign-in that ends after a sign-out changes nothing", async () => {
+    const h = await unlocked();
+    const ended = h.lock.signInAgainStarted();
+    awayFor(h, LOCK_AFTER_MS);
+    h.lock.clear();
+    ended(false);
+    expect(h.lock.getPhase()).toBe("checking");
   });
 
   it("time spent in the phone's own unlock prompt never locks", async () => {
@@ -368,14 +416,14 @@ describe("the 60 second timer", () => {
     expect(h.lock.getPhase()).toBe("unlocked");
   });
 
-  it("keeps the sign-in browser exemption even when the clock moves backwards", async () => {
+  it("locks when the clock moves backwards during a sign-in that comes to nothing", async () => {
     const h = await unlocked();
-    h.setExempt(true);
+    const ended = h.lock.signInAgainStarted();
     h.lock.appStateChanged("background");
     h.setNow(0);
     h.lock.appStateChanged("active");
-    h.setExempt(false);
-    expect(h.lock.getPhase()).toBe("unlocked");
+    ended(false);
+    expect(h.lock.getPhase()).toBe("locked");
   });
 });
 
@@ -511,7 +559,6 @@ describe("screenshots and the recents card (Android's FLAG_SECURE) follow the lo
         authenticateAsync: async () => ({ success: true }),
       },
       now: () => 0,
-      isExempt: () => false,
       prompt: "u",
     });
     await lock.start();
@@ -533,7 +580,6 @@ describe("shared screenCaptureGuard integration", () => {
       },
       screenCapture: guard,
       now: () => 0,
-      isExempt: () => false,
       prompt: "u",
     });
 
@@ -563,7 +609,6 @@ describe("shared screenCaptureGuard integration", () => {
       },
       screenCapture: guard,
       now: () => 0,
-      isExempt: () => false,
       prompt: "u",
     });
 

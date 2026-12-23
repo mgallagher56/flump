@@ -1,6 +1,6 @@
 import { createSplitLinkStore } from "../device/splitLink";
 import { SPLIT_LINK_KEY } from "../device/storageKeys";
-import { createBrowserActivity, createDeviceHousekeeping } from "./deviceHousekeeping";
+import { createDeviceHousekeeping } from "./deviceHousekeeping";
 import { deviceKeys } from "./deviceKeys";
 
 function deps() {
@@ -123,36 +123,5 @@ describe("device housekeeping (E12 S9)", () => {
     await expect(housekeeping.wipe()).resolves.toBeUndefined();
     await expect(housekeeping.onLaunch()).resolves.toBeUndefined();
     expect(d.sweepExports).toHaveBeenCalledTimes(2);
-  });
-});
-
-describe("the browser activity", () => {
-  it("is open only while a tracked browser is open, nested calls included", async () => {
-    const activity = createBrowserActivity();
-    expect(activity.isOpen()).toBe(false);
-    let finishFirst: (v: string) => void = () => {};
-    const first = activity.track(
-      () =>
-        new Promise<string>((r) => {
-          finishFirst = r;
-        }),
-    );
-    const second = activity.track(async () => "second");
-    expect(activity.isOpen()).toBe(true);
-    expect(await second).toBe("second");
-    expect(activity.isOpen()).toBe(true);
-    finishFirst("first");
-    expect(await first).toBe("first");
-    expect(activity.isOpen()).toBe(false);
-  });
-
-  it("closes when the browser throws", async () => {
-    const activity = createBrowserActivity();
-    await expect(
-      activity.track(async () => {
-        throw new Error("no browser");
-      }),
-    ).rejects.toThrow("no browser");
-    expect(activity.isOpen()).toBe(false);
   });
 });

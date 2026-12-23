@@ -116,6 +116,11 @@ export interface SessionDeps {
    * restored session. Must not throw.
    */
   signedInNow?(): Promise<void>;
+  /**
+   * "Sign in again" starts; the answer is called when it is over, with whether the same person signed
+   * in. The app lock holds until then. Must not throw.
+   */
+  signInAgainStarted?(): (confirmed: boolean) => void;
 }
 
 export interface Session {
@@ -568,8 +573,11 @@ export function createSession(deps: SessionDeps): Session {
       return Promise.resolve("failed");
     }
     if (!reauthenticating) {
-      reauthenticating = runReauthentication().finally(() => {
+      const ended = deps.signInAgainStarted?.();
+      reauthenticating = runReauthentication().then((result) => {
         reauthenticating = null;
+        ended?.(result === "confirmed");
+        return result;
       });
     }
     return reauthenticating;

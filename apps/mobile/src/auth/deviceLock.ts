@@ -11,7 +11,9 @@
  * - A sign-in typed just now counts as confirming (`signedInNow`); a restored session never does.
  * - A failed or cancelled unlock stays locked. A phone with no screen lock has nothing to confirm
  *   with, so Flump stays closed there until one is set.
- * - Time in the sign-in browser never counts as time away.
+ * - Signing in again opens a browser, and that time counts as time away. The answer waits until the
+ *   browser is done with (`signInAgainStarted`): a sign-in that went through counts as confirming,
+ *   and anything else locks if the 60 seconds are up.
  * - Time away is measured on the wall clock and, when the app binary has the FlumpDevice module,
  *   on the phone's monotonic clock too (it cannot be set back and counts while the phone sleeps).
  *   Either clock reading 60 seconds or more, or running backwards, locks.
@@ -56,8 +58,6 @@ export interface AppLockDeps {
    * read. Absent or null: the wall clock alone decides, as before.
    */
   monotonicNow?(): number | null;
-  /** True while the sign-in browser is open: leaving for it is not time away. */
-  isExempt(): boolean;
   /** What the phone's prompt says. */
   prompt: string;
 }
@@ -69,6 +69,11 @@ export interface AppLock {
   start(): Promise<void>;
   /** Someone has just typed their sign-in: open, if the phone has a screen lock. */
   signedInNow(): Promise<void>;
+  /**
+   * "Sign in again" has opened its browser. Call the answer when it is over, saying whether the same
+   * person signed in. Until then coming back does not lock, since signing in often takes a minute.
+   */
+  signInAgainStarted(): (confirmed: boolean) => void;
   /** Every AppState change: times the trips to the background. */
   appStateChanged(next: AppStateLike): void;
   unlock(): Promise<void>;
@@ -103,6 +108,9 @@ export function createAppLock(deps: AppLockDeps): AppLock {
   // In memory only: a reboot (which also restarts the monotonic clock) ends the process, and a
   // cold start is locked anyway, so no boot id is needed.
   let leftAt: { wall: number; mono: number | null } | null = null;
+  /** "Sign in again" is under way, so a lock that falls due waits for how it ends. */
+  let signingInAgain = false;
+  let lockIsDue = false;
   /** An unlock is under way, so a second press asks nothing. */
   let unlocking = false;
   /** Bumped by `clear`: an answer from the phone that arrives after a sign-out changes nothing. */
@@ -153,13 +161,17 @@ export function createAppLock(deps: AppLockDeps): AppLock {
   }
 
   /** What an unlock comes to: open, no screen lock to confirm with, or no change. */
-  async function askToUnlock(): Promise<AppLockPhase | null> {
+  async function askToUnlock(startedAt: number): Promise<AppLockPhase | null> {
     try {
       if (!(await hasScreenLock())) {
         return "noScreenLock";
       }
     } catch {
       return null;
+    }
+    // One has been set since: from here it is an ordinary lock, so a cancelled prompt waits for Unlock.
+    if (phase === "noScreenLock" && epoch === startedAt) {
+      set("locked");
     }
     return (await confirm()) ? "unlocked" : null;
   }
@@ -183,7 +195,7 @@ export function createAppLock(deps: AppLockDeps): AppLock {
 
   function appStateChanged(next: AppStateLike) {
     if (next === "background") {
-      if (phase === "unlocked" && !deps.isExempt()) {
+      if (phase === "unlocked") {
         leftAt = { wall: deps.now(), mono: readMonotonic() };
       }
       return;
@@ -204,9 +216,32 @@ export function createAppLock(deps: AppLockDeps): AppLock {
       // Fail closed if either clock moved backwards while away, as well as after 60 seconds on
       // either: a wall clock set back by less than the time away is caught by the monotonic one.
       if (isTimeAway(wallElapsed) || (monoElapsed !== null && isTimeAway(monoElapsed))) {
-        set("locked");
+        if (signingInAgain) {
+          lockIsDue = true;
+        } else {
+          set("locked");
+        }
       }
     }
+  }
+
+  function signInAgainStarted() {
+    const startedAt = epoch;
+    signingInAgain = true;
+    return (confirmed: boolean) => {
+      if (epoch !== startedAt) {
+        return;
+      }
+      signingInAgain = false;
+      const due = lockIsDue;
+      lockIsDue = false;
+      if (confirmed) {
+        // Still in the background: the time away starts again from this sign-in.
+        leftAt = leftAt && { wall: deps.now(), mono: readMonotonic() };
+      } else if (due && phase === "unlocked") {
+        set("locked");
+      }
+    };
   }
 
   async function unlock() {
@@ -215,7 +250,7 @@ export function createAppLock(deps: AppLockDeps): AppLock {
     }
     const startedAt = epoch;
     unlocking = true;
-    const answer = await askToUnlock();
+    const answer = await askToUnlock(startedAt);
     unlocking = false;
     if (answer !== null && epoch === startedAt) {
       set(answer);
@@ -225,6 +260,8 @@ export function createAppLock(deps: AppLockDeps): AppLock {
   function clear() {
     epoch += 1;
     leftAt = null;
+    signingInAgain = false;
+    lockIsDue = false;
     set("checking");
   }
 
@@ -238,6 +275,7 @@ export function createAppLock(deps: AppLockDeps): AppLock {
     },
     start: () => begin("locked"),
     signedInNow: () => begin("unlocked"),
+    signInAgainStarted,
     appStateChanged,
     unlock,
     clear,

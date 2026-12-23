@@ -6,9 +6,16 @@ import type {
   UpdateHouseholdSharedBudgetLineRequest,
 } from "@flump/api-contract";
 import { RequestMethod } from "@nestjs/common";
-import { HTTP_CODE_METADATA, METHOD_METADATA, PATH_METADATA } from "@nestjs/common/constants";
+import {
+  GUARDS_METADATA,
+  HTTP_CODE_METADATA,
+  METHOD_METADATA,
+  PATH_METADATA,
+} from "@nestjs/common/constants";
+import { ExecutionContextHost } from "@nestjs/core/helpers/execution-context-host";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { AuthenticatedRequest } from "../../auth/authenticated-request";
+import { RecentLoginGuard } from "../../auth/recent-login";
 import { HouseholdController } from "./household.controller";
 import type { HouseholdService } from "./household.service";
 
@@ -242,6 +249,16 @@ describe("HouseholdController the shared budget (E34 C5)", () => {
   });
 });
 
+/**
+ * The two that count towards a small allowance are refused by a guard: Nest runs guards before the
+ * limits are counted, so being asked to sign in again never uses up a try.
+ */
+const passGuards = (name: "createInvitation" | "acceptInvitation", r: AuthenticatedRequest) => {
+  const guards: unknown = Reflect.getMetadata(GUARDS_METADATA, HouseholdController.prototype[name]);
+  expect(guards).toEqual([RecentLoginGuard]);
+  new RecentLoginGuard().canActivate(new ExecutionContextHost([r]));
+};
+
 describe("HouseholdController: starting to share needs a recent sign-in, stopping never does", () => {
   const TOKEN = { token: "a".repeat(43) };
   type Mocks = ReturnType<typeof controllerWith>["service"];
@@ -249,8 +266,20 @@ describe("HouseholdController: starting to share needs a recent sign-in, stoppin
   const STARTS: Array<
     [keyof Mocks, (c: HouseholdController, r: AuthenticatedRequest) => Promise<object>]
   > = [
-    ["createInvitation", async (c, r) => c.createInvitation(r)],
-    ["acceptInvitation", async (c, r) => c.acceptInvitation(r, TOKEN)],
+    [
+      "createInvitation",
+      async (c, r) => {
+        passGuards("createInvitation", r);
+        return c.createInvitation(r);
+      },
+    ],
+    [
+      "acceptInvitation",
+      async (c, r) => {
+        passGuards("acceptInvitation", r);
+        return c.acceptInvitation(r, TOKEN);
+      },
+    ],
     [
       "updateSharedAccount",
       async (c, r) => c.updateSharedAccount(r, { accountId: ACCOUNT, shared: true }),

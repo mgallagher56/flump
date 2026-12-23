@@ -157,7 +157,6 @@ const shellHidden = () =>
 function lockWith(over: {
   level?: number;
   succeed?: boolean;
-  exempt?: boolean;
   /** The person confirms the prompt that comes by itself. */
   confirmsAtOnce?: boolean;
   /** The phone never answers, so the lock stays `checking`. */
@@ -176,7 +175,6 @@ function lockWith(over: {
   const lock: AppLock = createAppLock({
     auth,
     now: () => 0,
-    isExempt: () => over.exempt ?? false,
     prompt: "u",
   });
   return { lock, auth };
@@ -246,6 +244,23 @@ describe("the app lock over the shell", () => {
       });
     }
     expect(shell()).toHaveTextContent(FIGURE);
+  });
+
+  it("a screen lock set since, and its prompt cancelled: asks once, then waits for Unlock", async () => {
+    const { lock, auth } = lockWith({ level: 0 });
+    await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
+    auth.getEnrolledLevelAsync.mockResolvedValue(1);
+    // The prompt itself takes the app out of the front and back.
+    for (const next of ["background", "active", "inactive", "active"] as const) {
+      await act(async () => {
+        for (const listener of appStateListeners) {
+          listener(next);
+        }
+      });
+    }
+    expect(auth.authenticateAsync).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: LOCKED.unlock })).toBeOnTheScreen();
+    expect(shellHidden()).toBe(true);
   });
 
   it("a cold start covers the shell; Unlock uncovers it", async () => {
@@ -358,7 +373,7 @@ describe("the app lock over the shell", () => {
   });
 
   it("the sign-in browser keeps the shell mounted", async () => {
-    const { lock } = lockWith({ exempt: true });
+    const { lock } = lockWith({});
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
     await fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock }));
     await act(async () => {
@@ -379,7 +394,7 @@ describe("the app lock over the shell", () => {
   });
 });
 
-describe("S18 iOS switcher cover and browser exemption", () => {
+describe("S18 iOS switcher cover and the sign-in browser", () => {
   let appStateListeners: Array<(next: AppStateStatus) => void> = [];
   beforeEach(() => {
     appStateListeners = [];
@@ -415,17 +430,15 @@ describe("S18 iOS switcher cover and browser exemption", () => {
     expect(shellMounts).toBe(1);
   });
 
-  it("on iOS while the sign-in or re-auth browser is open, the cover still shows while the lock timer stays exempt", async () => {
+  it("on iOS while the sign-in or re-auth browser is open, the cover still shows, and a sign-in that went through leaves it open", async () => {
     let clock = 1_000_000;
     let confirms = false;
-    const browserOpen = true;
     const lock = createAppLock({
       auth: {
         getEnrolledLevelAsync: async () => 3,
         authenticateAsync: async () => ({ success: confirms }),
       },
       now: () => clock,
-      isExempt: () => browserOpen,
       prompt: "u",
     });
 
@@ -434,12 +447,14 @@ describe("S18 iOS switcher cover and browser exemption", () => {
     await fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock }));
     expect(lock.getPhase()).toBe("unlocked");
 
+    const ended = lock.signInAgainStarted();
     await emitAppState("background");
     expect(cover()).toBeOnTheScreen();
     expect(mountedShell()).toBeOnTheScreen();
 
     clock += LOCK_AFTER_MS * 2;
     await emitAppState("active");
+    await act(async () => ended(true));
     expect(cover()).toBeNull();
     expect(shell()).toBeOnTheScreen();
     expect(lock.getPhase()).toBe("unlocked");

@@ -1,9 +1,13 @@
 import { REAUTH } from "@flump/copy/accountData";
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
 import type { ReauthResult } from "../../auth/session";
+import { focusScreenReader } from "../../device/focusScreenReader";
 import { fakeApp, renderWithSession } from "../../testing/fakeAppSession";
 import { SharingFailureNote } from "./SharingFailureNote";
 import { sharingFailureNoteStates as states } from "./SharingFailureNote.states";
+
+jest.mock("../../device/focusScreenReader", () => ({ focusScreenReader: jest.fn() }));
 
 const SIGN_IN_FIRST = "For your security, sign in again, then try again.";
 const words = () => screen.getByTestId("sharing-error");
@@ -26,6 +30,17 @@ describe("SharingFailureNote", () => {
     await renderWithSession(<SharingFailureNote {...states[state]} />, fakeApp());
     expect(words()).toHaveTextContent(message);
     expect(button()).toBeNull();
+  });
+
+  it("signed in again: the screen reader moves to the note, which is not read out twice", async () => {
+    jest.mocked(focusScreenReader).mockClear();
+    const spoken = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockReturnValue();
+    await pressed("confirmed");
+    await waitFor(() => expect(button()).toBeNull());
+    expect(focusScreenReader).toHaveBeenCalledTimes(1);
+    expect(focusScreenReader).toHaveBeenCalledWith(expect.anything());
+    expect(spoken).not.toHaveBeenCalledWith(expect.stringContaining("You signed in again"));
+    jest.restoreAllMocks();
   });
 
   it("signed in again: asks them to make the choice again, and shares nothing itself", async () => {

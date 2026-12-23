@@ -15,3 +15,5 @@ route_file: apps/mobile/app/(app)/settings/household.tsx
 sections:
   - id: leave
     component: apps/mobile/src/screens/SettingsHousehold/SettingsHousehold.tsx
+  - id: accounts-shared
+    component: apps/mobile/src/screens/SettingsHousehold/SettingsHousehold.tsx

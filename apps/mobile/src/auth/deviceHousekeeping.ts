@@ -58,22 +58,3 @@ export function createDeviceHousekeeping(deps: HousekeepingDeps) {
     },
   };
 }
-
-/**
- * Whether the system browser sheet is open (sign-in or a re-authentication): the app lock does not
- * count that time as time away, so the lock never appears over a sign-in.
- */
-export function createBrowserActivity() {
-  let open = 0;
-  return {
-    async track<T>(run: () => Promise<T>): Promise<T> {
-      open += 1;
-      try {
-        return await run();
-      } finally {
-        open -= 1;
-      }
-    },
-    isOpen: () => open > 0,
-  };
-}

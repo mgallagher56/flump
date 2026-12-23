@@ -93,7 +93,6 @@ it("a deletion leaves no token, cached answer, open app lock or export file; the
       authenticateAsync: async () => ({ success: true }),
     },
     now: () => 0,
-    isExempt: () => false,
     prompt: "u",
   });
   const fakeNotifications = fakeLocalNotifications(true);

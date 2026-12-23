@@ -164,8 +164,6 @@ import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/Collapsibl
 import { DataList } from "../../components/DataList/DataList";
 import { DebtRowsEditor } from "../../components/DebtRowsEditor/DebtRowsEditor";
 import { FormField } from "../../components/FormField/FormField";
-import { IncomeComparisonSharing } from "../../components/IncomeComparisonSharing/IncomeComparisonSharing";
-import type { IncomeComparisonSharingProps } from "../../components/IncomeComparisonSharing/IncomeComparisonSharing";
 import { formatPounds, formatWholePounds } from "../../components/Money/Money";
 import { ProjectionNotice } from "../../components/ProjectionNotice/ProjectionNotice";
 import { Screen } from "../../components/Screen/Screen";
@@ -203,9 +201,11 @@ export interface CalculatorProps {
   householdHigherIncome?: HouseholdHigherIncome | null;
   /**
    * The pay rise tool, signed in only (E34 C6): the person's own "Compare my income" switch, shown
-   * while Child Benefit is on. Null or left out (no household, offline), no switch shows.
+   * while Child Benefit is on. Null or left out (no household, offline), no switch shows. The route
+   * hands over the switch itself, as it can sign the person in again and the signed-out calculators
+   * must never reach the session.
    */
-  incomeComparison?: IncomeComparisonSharingProps | null;
+  incomeComparison?: ReactNode;
   /**
    * The childcare tool, signed in with Budget open: "Add to budget" hands over the cost a month in
    * whole pounds. Left out, there is no button. Never pass it signed out.
@@ -2069,7 +2069,7 @@ function PayRise({
 }: {
   page: Page;
   householdHigherIncome: HouseholdHigherIncome | null;
-  incomeComparison: IncomeComparisonSharingProps | null;
+  incomeComparison: ReactNode;
 }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -2226,9 +2226,7 @@ function PayRise({
               </Text>
             </View>
           )}
-          {childBenefit && incomeComparison ? (
-            <IncomeComparisonSharing {...incomeComparison} />
-          ) : null}
+          {childBenefit ? incomeComparison : null}
           <FormField label={PAY_RISE.taxYear}>
             <SelectField
               label={PAY_RISE.taxYear}

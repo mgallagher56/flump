@@ -74,18 +74,23 @@ export const HOUSEHOLD_LEAVE = {
 /** Phone. Settings, Household: the person's own shared accounts, each of which they can stop sharing. */
 export const HOUSEHOLD_STOP_SHARING = {
   title: "Accounts you share",
-  description: "Stop sharing any of them at once. Flump does not tell the other person.",
+  description:
+    "You can stop sharing any of these. It takes effect straight away, and Flump does not tell the other person.",
   none: "You do not share any accounts.",
   button: "Stop sharing",
   /** The button read out on its own. */
   buttonFor: (name: string) => `Stop sharing ${name}`,
   stopping: "Stopping…",
-  /** A shared account this phone has not read yet, such as one just added on the website. */
-  unnamed: "Another of your accounts",
+  /**
+   * A shared account whose name this phone has not read: still listed, as stopping never waits for a
+   * name. Numbered, so that two of them can be told apart.
+   */
+  unnamed: (number: number) => `Account ${number}`,
   stopped: (name: string) => `You have stopped sharing ${name}.`,
-  loading: "Loading the accounts you share…",
+  /** Above the list, while the names are on their way. */
+  loading: "Loading the names of these accounts…",
   /** The names could not be read. */
-  unread: "We could not load the accounts you share. Try again.",
+  unread: "We could not load the names of these accounts. You can still stop sharing them.",
   /** The server refused, so it is still shared. */
   failed: (name: string) => `We could not stop sharing ${name}. Try again.`,
   /** No reply came, so nobody can say. */

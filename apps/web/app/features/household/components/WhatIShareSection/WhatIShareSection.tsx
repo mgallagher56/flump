@@ -45,6 +45,8 @@ export interface WhatIShareSectionProps {
   budgetLinePending?: boolean;
   /** True while a per-account share change is being saved. */
   accountPending?: boolean;
+  /** True while a choice about past balances is being saved. Never holds up a share switch. */
+  accountPastPending?: boolean;
   /** True while the retirement sharing switch is being saved. */
   retirementPending?: boolean;
   /** True while the income comparison switch is being saved. */
@@ -73,6 +75,7 @@ export const WhatIShareSection: FC<WhatIShareSectionProps> = ({
   budgetLines,
   budgetLinePending = false,
   accountPending = false,
+  accountPastPending = false,
   retirementPending = false,
   incomeComparisonPending = false,
   failure,
@@ -151,7 +154,7 @@ export const WhatIShareSection: FC<WhatIShareSectionProps> = ({
                           <Switch
                             aria-label={HOUSEHOLD_ACCOUNT_SHARING.includePastFor(account.name)}
                             checked={account.includesPast}
-                            disabled={accountPending || !onAccountPastChange}
+                            disabled={accountPending || accountPastPending || !onAccountPastChange}
                             hint={HOUSEHOLD_ACCOUNT_SHARING.includePastHint}
                             id={`household-include-past-${account.id}`}
                             label={HOUSEHOLD_ACCOUNT_SHARING.includePast}

@@ -61,10 +61,10 @@ import {
 import type { HomeWidgets } from "../widgets/homeWidgets";
 import { createWidgetFigures } from "../widgets/widgetFigures";
 import type { WidgetFigures, WidgetFiguresDeps } from "../widgets/widgetFigures";
-import { createBrowserActivity, createDeviceHousekeeping } from "./deviceHousekeeping";
+import { createDeviceHousekeeping } from "./deviceHousekeeping";
 import { deviceKeys } from "./deviceKeys";
 import { createAppLock } from "./deviceLock";
-import type { AppLock } from "./deviceLock";
+import type { AppLock, Authenticator } from "./deviceLock";
 import { createHideAmounts } from "./hideAmounts";
 import type { HideAmounts } from "./hideAmounts";
 import { monotonicNow } from "./nativeClock";
@@ -87,10 +87,7 @@ const pkceCrypto = {
   },
 };
 
-/** Whether the sign-in browser is open: the app lock does not count that time as time away. */
-const browserActivity = createBrowserActivity();
-
-async function openSystemBrowser(url: string, redirectUri: string): Promise<BrowserResult> {
+async function openBrowser(url: string, redirectUri: string): Promise<BrowserResult> {
   // iOS: a private session, so no WorkOS cookie is kept. Android: a Custom Tab, which shares
   // Chrome's cookies; `max_age=0` in the address makes WorkOS ask again all the same.
   const result = await WebBrowser.openAuthSessionAsync(url, redirectUri, {
@@ -98,9 +95,6 @@ async function openSystemBrowser(url: string, redirectUri: string): Promise<Brow
   });
   return result.type === "success" ? { type: "success", url: result.url } : { type: "closed" };
 }
-
-const openBrowser = (url: string, redirectUri: string) =>
-  browserActivity.track(() => openSystemBrowser(url, redirectUri));
 
 /**
  * The phone's connection signal (E12 S7 follow-up), when this app binary carries expo-network (a
@@ -124,25 +118,39 @@ function deviceConnectivity(): Connectivity | undefined {
   return createConnectivity(network);
 }
 
+/** For a release build without the module: it can confirm nobody, so the app stays locked. */
+const NO_AUTHENTICATOR: Authenticator = {
+  getEnrolledLevelAsync: () => Promise.reject(new Error("No local authentication")),
+  authenticateAsync: async () => ({ success: false }),
+};
+
 /**
  * The app lock, when this app binary carries expo-local-authentication (a development build from
  * before S9 does not): the module is required only once it is known to be there. The end-to-end
  * build has none either: a simulator has no screen lock, and a release build cannot be that build.
+ * A release without the module is a broken build: it stays locked, never open.
  */
 function createDeviceAppLock(
   screenCapture: ScreenCaptureGuard,
   signIn: AuthConfig,
 ): AppLock | undefined {
-  if (usesFixtureSignIn(signIn) || !requireOptionalNativeModule("ExpoLocalAuthentication")) {
+  if (usesFixtureSignIn(signIn)) {
     return undefined;
   }
-  const auth: typeof LocalAuthentication = require("expo-local-authentication");
+  const present = requireOptionalNativeModule("ExpoLocalAuthentication") !== null;
+  if (!present && __DEV__) {
+    return undefined;
+  }
+  let auth = NO_AUTHENTICATOR;
+  if (present) {
+    const native: typeof LocalAuthentication = require("expo-local-authentication");
+    auth = native;
+  }
   return createAppLock({
     auth,
     screenCapture,
     now: () => Date.now(),
     monotonicNow,
-    isExempt: browserActivity.isOpen,
     prompt: APP_LOCK.prompt,
   });
 }
@@ -375,6 +383,7 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
     signedInNow: async () => {
       await appLock?.signedInNow();
     },
+    signInAgainStarted: () => appLock?.signInAgainStarted() ?? (() => {}),
     clearCache: async () => {
       await offlineCache?.wipe();
       // Its figures too: while new terms wait to be accepted, no screen shows any.

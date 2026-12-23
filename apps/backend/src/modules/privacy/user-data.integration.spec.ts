@@ -1616,6 +1616,15 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(doc.auditEvents.map((e) => (e as { action?: string }).action)).toContain(
       "user.exported",
     );
+
+    // Including the past balances is their own choice too, so a later copy says so.
+    await ds.query(`UPDATE household_shared_accounts SET includes_past = true WHERE user_id = $1`, [
+      USER_A,
+    ]);
+    const later = AccountExportDocument.parse(JSON.parse(await exportFor(USER_A)));
+    expect(later.notes).toContain(
+      `Household sharing: you share these accounts of yours with your household, by account id: ${ownShared.account_id} (past balances included).`,
+    );
   });
 
   it("the spreadsheet holds a row for every table too, for the caller only", async () => {

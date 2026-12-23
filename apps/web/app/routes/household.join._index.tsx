@@ -169,7 +169,9 @@ export const action = async (args: ActionFunctionArgs) => {
   } catch (error) {
     const outcome = outcomeFor(error);
     const headers = keepsLink(outcome) ? { "Cache-Control": "no-store" } : cleared;
-    return data({ outcome: outcome as JoinOutcome }, { headers });
+    // A refusal answers as one, so the page does not check the link again: that uses up a try.
+    const status = outcome === "signInAgain" ? 403 : 200;
+    return data({ outcome: outcome as JoinOutcome }, { status, headers });
   }
   return redirect(HOUSEHOLD_SETTINGS_PATH, { headers: cleared });
 };

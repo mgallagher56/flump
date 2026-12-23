@@ -1874,7 +1874,7 @@
     "apps/marketing/src/motion/moments/bandMoments.test.ts": 1,
     "apps/marketing/src/motion/useGsapMoment.test.tsx": 1,
     "apps/mobile/e2e/fixture-server/fixture-server.test.ts": 1,
-    "apps/mobile/src/auth/deviceHousekeeping.test.ts": 2,
+    "apps/mobile/src/auth/deviceHousekeeping.test.ts": 1,
     "apps/mobile/src/auth/deviceLock.test.ts": 2,
     "apps/mobile/src/auth/offlineWipe.test.ts": 1,
     "apps/mobile/src/auth/session.test.ts": 3,

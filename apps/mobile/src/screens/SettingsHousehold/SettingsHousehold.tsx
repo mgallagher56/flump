@@ -1,5 +1,5 @@
 import { HOUSEHOLD_CURRENCY, HOUSEHOLD_LEAVE, HOUSEHOLD_STOP_SHARING } from "@flump/copy/household";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
@@ -8,6 +8,7 @@ import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { Screen } from "../../components/Screen/Screen";
 import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
 import { Text } from "../../components/Text/Text";
+import type { TextRef } from "../../components/Text/Text";
 import { useAccounts } from "../../data/checkIn";
 import { useFeaturesRead } from "../../data/features";
 import {
@@ -16,6 +17,7 @@ import {
   useStopSharingAccount,
 } from "../../data/household";
 import { useAnnounceOnIos } from "../../device/announceOnIos";
+import { focusScreenReader } from "../../device/focusScreenReader";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./SettingsHousehold.styles";
 
@@ -132,19 +134,36 @@ export function SettingsHousehold({ offline }: SettingsHouseholdProps) {
   );
 }
 
+/** What was stopped. Its button has gone from the list, so the line takes the screen reader's focus. */
+function StoppedSharing({ name }: { name: string }) {
+  const line = useRef<TextRef>(null);
+  useEffect(() => focusScreenReader(line.current), []);
+  return (
+    <Text ref={line} testID="settings-household-stopped">
+      {HOUSEHOLD_STOP_SHARING.stopped(name)}
+    </Text>
+  );
+}
+
 /**
  * The person's own shared accounts by name, each with "Stop sharing". It needs no second question:
- * stopping only makes something private, and it can be shared again on the website.
+ * stopping only makes something private, and it can be shared again on the website. The list comes
+ * from the household, not from the accounts, so a name that cannot be read never stands in the way.
  */
 function AccountsYouShare({ sharedIds }: { sharedIds: ReadonlyArray<string> }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const accounts = useAccounts();
   const { stop, stopping, stopped, failure } = useStopSharingAccount(sharedIds);
+  // In the order first seen, so an account without a name keeps its number when another one goes.
+  const [seen, setSeen] = useState(sharedIds);
+  const added = sharedIds.filter((id) => !seen.includes(id));
+  if (added.length > 0) {
+    setSeen([...seen, ...added]);
+  }
   const nameOf = (id: string) =>
-    accounts.data?.find((account) => account.id === id)?.name ?? HOUSEHOLD_STOP_SHARING.unnamed;
-  const done = stopped === null ? null : HOUSEHOLD_STOP_SHARING.stopped(nameOf(stopped));
-  useAnnounceOnIos(done);
+    accounts.data?.find((account) => account.id === id)?.name ??
+    HOUSEHOLD_STOP_SHARING.unnamed(seen.indexOf(id) + 1);
 
   return (
     <Card>
@@ -152,11 +171,7 @@ function AccountsYouShare({ sharedIds }: { sharedIds: ReadonlyArray<string> }) {
         title={HOUSEHOLD_STOP_SHARING.title}
         description={sharedIds.length > 0 ? HOUSEHOLD_STOP_SHARING.description : undefined}
       />
-      {done ? (
-        <Text accessibilityLiveRegion="polite" testID="settings-household-stopped">
-          {done}
-        </Text>
-      ) : null}
+      {stopped === null ? null : <StoppedSharing key={stopped} name={nameOf(stopped)} />}
       {failure ? (
         <InlineAlert
           message={HOUSEHOLD_STOP_SHARING[failure.kind](nameOf(failure.accountId))}
@@ -165,25 +180,7 @@ function AccountsYouShare({ sharedIds }: { sharedIds: ReadonlyArray<string> }) {
       ) : null}
       {sharedIds.length === 0 ? (
         <Text color="secondary">{HOUSEHOLD_STOP_SHARING.none}</Text>
-      ) : accounts.data ? (
-        sharedIds.map((id) => (
-          <View key={id} style={styles.row}>
-            <Text style={styles.name}>{nameOf(id)}</Text>
-            <Button
-              label={
-                stopping === id ? HOUSEHOLD_STOP_SHARING.stopping : HOUSEHOLD_STOP_SHARING.button
-              }
-              accessibilityLabel={HOUSEHOLD_STOP_SHARING.buttonFor(nameOf(id))}
-              variant="secondary"
-              size="sm"
-              pending={stopping === id}
-              disabled={stopping !== null && stopping !== id}
-              testID={`settings-household-stop-${id}`}
-              onPress={() => stop(id)}
-            />
-          </View>
-        ))
-      ) : accounts.isError ? (
+      ) : accounts.data ? null : accounts.isError ? (
         <>
           <InlineAlert
             message={HOUSEHOLD_STOP_SHARING.unread}
@@ -200,6 +197,23 @@ function AccountsYouShare({ sharedIds }: { sharedIds: ReadonlyArray<string> }) {
       ) : (
         <Text color="secondary">{HOUSEHOLD_STOP_SHARING.loading}</Text>
       )}
+      {sharedIds.map((id) => (
+        <View key={id} style={styles.row}>
+          <Text style={styles.name}>{nameOf(id)}</Text>
+          <Button
+            label={
+              stopping === id ? HOUSEHOLD_STOP_SHARING.stopping : HOUSEHOLD_STOP_SHARING.button
+            }
+            accessibilityLabel={HOUSEHOLD_STOP_SHARING.buttonFor(nameOf(id))}
+            variant="secondary"
+            size="sm"
+            pending={stopping === id}
+            disabled={stopping !== null && stopping !== id}
+            testID={`settings-household-stop-${id}`}
+            onPress={() => stop(id)}
+          />
+        </View>
+      ))}
     </Card>
   );
 }

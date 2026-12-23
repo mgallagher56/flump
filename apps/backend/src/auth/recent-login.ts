@@ -1,4 +1,6 @@
-import { ForbiddenException, GoneException } from "@nestjs/common";
+import { ForbiddenException, GoneException, Injectable } from "@nestjs/common";
+import type { CanActivate, ExecutionContext } from "@nestjs/common";
+import type { AuthenticatedRequest } from "./authenticated-request";
 import type { AuthenticatedUser } from "./token-verifier";
 
 /** How recently the person must have signed in for the steps that call `assertRecentLogin`. */
@@ -52,5 +54,18 @@ export function assertRecentLogin(
       error: RECENT_LOGIN_REQUIRED,
       message: RECENT_LOGIN_MESSAGE,
     });
+  }
+}
+
+/**
+ * `assertRecentLogin` as a guard, for a route that always needs it and has a small allowance of
+ * tries. Guards run before the per-user limits are counted, so being asked to sign in again never
+ * uses up a try. It goes after AuthGuard, which sets `req.user`.
+ */
+@Injectable()
+export class RecentLoginGuard implements CanActivate {
+  canActivate(context: ExecutionContext): boolean {
+    assertRecentLogin(context.switchToHttp().getRequest<AuthenticatedRequest>().user);
+    return true;
   }
 }

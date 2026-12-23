@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from "react";
+import type { ComponentRef, Ref } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
 import { problemHaptic } from "../../device/haptics";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -23,6 +24,11 @@ export interface InlineAlertProps {
    */
   haptic?: boolean;
   testID?: string;
+  /**
+   * For a message that takes the place of the control just pressed: the caller moves the screen
+   * reader's focus here, which reads it out, so it goes with `announce={false}`.
+   */
+  ref?: Ref<ComponentRef<typeof View>>;
 }
 
 /**
@@ -36,6 +42,7 @@ export function InlineAlert({
   announce = true,
   haptic = true,
   testID,
+  ref,
 }: InlineAlertProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -51,9 +58,10 @@ export function InlineAlert({
   }, [haptic, tone, message]);
   return (
     <View
+      ref={ref}
       accessible
       accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
+      accessibilityLiveRegion={announce ? "polite" : "none"}
       style={[styles.base, styles[tone]]}
       testID={testID}
     >

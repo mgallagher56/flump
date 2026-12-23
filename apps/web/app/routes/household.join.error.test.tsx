@@ -1,14 +1,19 @@
+import { RECENT_LOGIN } from "@flump/copy/conflict";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 const loaderData = vi.hoisted(() => ({ value: { outcome: "unusable" } }));
+const actionData = vi.hoisted((): { value: { outcome: string } | undefined } => ({
+  value: undefined,
+}));
 
 vi.mock("react-router", async () => ({
   ...(await vi.importActual<object>("react-router")),
   useLoaderData: () => loaderData.value,
-  useActionData: () => undefined,
+  useActionData: () => actionData.value,
   useNavigation: () => ({ state: "idle" }),
+  useFetcher: () => ({ state: "idle", submit: vi.fn() }),
   Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
   Form: ({ children, ...props }: { children: ReactNode }) => <form {...props}>{children}</form>,
 }));
@@ -50,5 +55,15 @@ describe("household join page, before joining", () => {
     ]) {
       expect(screen.getByText(line)).toBeDefined();
     }
+  });
+
+  it("an old sign-in: says to sign in again, with the button, and Join stays", () => {
+    loaderData.value = { outcome: "ready" };
+    actionData.value = { outcome: "signInAgain" };
+    render(<HouseholdJoinRoute />);
+    expect(screen.getByRole("alert").textContent).toContain(RECENT_LOGIN);
+    expect(screen.getByRole("button", { name: "Sign in again" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Join household" })).toBeDefined();
+    actionData.value = undefined;
   });
 });
