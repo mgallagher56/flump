@@ -1,7 +1,7 @@
 import { LifeBuoy } from "@flump/icons/web";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { SECTION_OPEN_STORAGE_KEY, setOptionalStorageOff } from "../../hooks/optionalStorage";
 import { CollapsibleSection } from "./CollapsibleSection";
 
@@ -203,5 +203,133 @@ describe("CollapsibleSection", () => {
         .getAttribute("aria-expanded"),
     ).toBe("false");
     window.history.replaceState(null, "", window.location.pathname);
+  });
+});
+
+const button = () => screen.getByRole("button", { name: /^How long your money lasts/ });
+
+const isOpen = () => button().getAttribute("aria-expanded") === "true";
+
+const go = (state: unknown, hash = "") =>
+  window.history.replaceState(state, "", `${window.location.pathname}${hash}`);
+
+const nextFrame = () =>
+  act(
+    () =>
+      new Promise<void>((resolve) => {
+        window.requestAnimationFrame(() => resolve());
+      }),
+  );
+
+/** Arrives on a link. The test DOM fires hashchange for it, which browsers do not: let it pass. */
+const arrive = async () => {
+  go(null, "#money-lasts");
+  await nextFrame();
+};
+
+describe("CollapsibleSection links and focus", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    go(null);
+  });
+  afterEach(() => go(null));
+
+  it("opens from a link whatever the page's history holds", () => {
+    go("a plain text state", "#money-lasts");
+    renderCollapsible();
+    expect(isOpen()).toBe(true);
+  });
+
+  it("checks the link on every mount when the history entry has no name", () => {
+    go({ key: 5 }, "#money-lasts");
+    renderCollapsible().unmount();
+    renderCollapsible();
+    expect(isOpen()).toBe(true);
+  });
+
+  it("opens from a link added to an entry it has already mounted on", () => {
+    go({ key: "entry-2" });
+    renderCollapsible().unmount();
+    go({ key: "entry-2" }, "#money-lasts");
+    renderCollapsible();
+    expect(isOpen()).toBe(true);
+  });
+
+  it("moves focus to the heading on arrival when nothing else has it", async () => {
+    await arrive();
+    renderCollapsible();
+    await nextFrame();
+    const heading = screen.getByRole("heading", { level: 2 });
+    expect(document.activeElement).toBe(heading);
+    // Reached by a link only, never by Tab.
+    expect(heading.tabIndex).toBe(-1);
+  });
+
+  it("leaves focus where the reader has it on arrival", async () => {
+    await arrive();
+    render(<input aria-label="Search" />);
+    screen.getByLabelText("Search").focus();
+    renderCollapsible();
+    await nextFrame();
+    expect(isOpen()).toBe(true);
+    expect(document.activeElement).toBe(screen.getByLabelText("Search"));
+  });
+
+  it("tells the newest caller that a link opened it, and nobody once it has gone", () => {
+    const first = vi.fn();
+    const latest = vi.fn();
+    const props = { icon: LifeBuoy, id: "money-lasts", title: "How long your money lasts" };
+    const { rerender, unmount } = render(
+      <CollapsibleSection {...props} onOpenChange={first}>
+        x
+      </CollapsibleSection>,
+    );
+    rerender(
+      <CollapsibleSection {...props} onOpenChange={latest}>
+        x
+      </CollapsibleSection>,
+    );
+    go(null, "#money-lasts");
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    expect(latest.mock.calls).toEqual([[true]]);
+    expect(first).not.toHaveBeenCalled();
+    unmount();
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    expect(latest).toHaveBeenCalledTimes(1);
+  });
+
+  it("listens for its own link after its id changes", () => {
+    const { rerender } = render(
+      <CollapsibleSection icon={LifeBuoy} id="one" title="How long your money lasts">
+        x
+      </CollapsibleSection>,
+    );
+    rerender(
+      <CollapsibleSection icon={LifeBuoy} id="two" title="How long your money lasts">
+        x
+      </CollapsibleSection>,
+    );
+    go(null, "#two");
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    expect(isOpen()).toBe(true);
+  });
+
+  it("moves when pressed, and not when it is first drawn open", () => {
+    renderCollapsible({ defaultOpen: true });
+    const content = screen.getByTestId("money-lasts-content");
+    expect(content.hasAttribute("data-animate")).toBe(false);
+    fireEvent.click(button());
+    fireEvent.click(button());
+    expect(content.hasAttribute("data-animate")).toBe(true);
+  });
+
+  it("needs no one listening to a press", () => {
+    const failed = vi.fn((event: Event) => event.preventDefault());
+    window.addEventListener("error", failed);
+    renderCollapsible();
+    fireEvent.click(button());
+    window.removeEventListener("error", failed);
+    expect(isOpen()).toBe(true);
+    expect(failed).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
@@ -86,6 +86,19 @@ function Replacing({ shown }: { shown: boolean }) {
         <button ref={(button) => button?.focus()} type="button">
           Retry
         </button>
+      )}
+    </FigureWorkingGroup>
+  );
+}
+
+/** The grouped workings named, each keeping its own place in the page. */
+function Cards({ shown }: { shown: ReadonlyArray<string> }) {
+  return (
+    <FigureWorkingGroup label="How these figures are worked out">
+      {[totalWorking, goingInWorking, cashWorking].map((figure) =>
+        shown.includes(figure.figureLabel) ? (
+          <FigureWorking key={figure.figureLabel} working={figure} />
+        ) : null,
       )}
     </FigureWorkingGroup>
   );
@@ -283,6 +296,60 @@ describe("FigureWorkingGroup", () => {
     const replacement = screen.getByRole("button", { name: "Retry" });
     await waitFor(() => expect(trigger("total in your pots").tabIndex).toBe(0));
     expect(document.activeElement).toBe(replacement);
+  });
+
+  it("follows the page's order for a figure that arrives later, above the others", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Cards shown={["going in each month", "cash"]} />);
+    rerender(<Cards shown={["total in your pots", "going in each month", "cash"]} />);
+    trigger("total in your pots").focus();
+    await user.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(trigger("going in each month"));
+    await user.keyboard("{Home}");
+    expect(document.activeElement).toBe(trigger("total in your pots"));
+  });
+
+  it("takes no focus when a figure nobody was on goes", () => {
+    const { rerender } = render(<Shrinking shown />);
+    rerender(<Shrinking shown={false} />);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("keeps Tab on the figure last used when another one goes", () => {
+    const { rerender } = render(
+      <Cards shown={["total in your pots", "going in each month", "cash"]} />,
+    );
+    act(() => trigger("cash").focus());
+    act(() => trigger("cash").blur());
+    rerender(<Cards shown={["total in your pots", "cash"]} />);
+    expect(trigger("cash").tabIndex).toBe(0);
+    expect(trigger("total in your pots").tabIndex).toBe(-1);
+  });
+
+  it("moves focus once for a figure that goes, not again at the next change", () => {
+    const { rerender } = render(<Cards shown={["total in your pots", "cash"]} />);
+    act(() => trigger("cash").focus());
+    rerender(<Cards shown={["total in your pots"]} />);
+    expect(document.activeElement).toBe(trigger("total in your pots"));
+    act(() => trigger("total in your pots").blur());
+    rerender(<Cards shown={["total in your pots", "cash"]} />);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("copes when the only figure goes while it has focus", () => {
+    const { rerender } = render(<Cards shown={["cash"]} />);
+    act(() => trigger("cash").focus());
+    expect(() => rerender(<Cards shown={[]} />)).not.toThrow();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("stops the page scrolling on an arrow key only when it moves to another figure", () => {
+    const { rerender } = render(<Cards shown={["total in your pots", "cash"]} />);
+    // fireEvent answers false when the key was taken.
+    expect(fireEvent.keyDown(trigger("total in your pots"), { key: "ArrowDown" })).toBe(false);
+    expect(fireEvent.keyDown(trigger("cash"), { key: "PageDown" })).toBe(true);
+    rerender(<Cards shown={["cash"]} />);
+    expect(fireEvent.keyDown(trigger("cash"), { key: "ArrowDown" })).toBe(true);
   });
 
   it("draws no box of its own, so the page layout is unchanged", () => {

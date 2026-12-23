@@ -1,7 +1,9 @@
+import { durations, easings } from "@flump/tokens/native";
 import { act, render } from "@testing-library/react";
 import { useLayoutEffect, useRef } from "react";
 import type { FC, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { domAs } from "../testing";
 import { fakeAnimations } from "../testing/fakeAnimations";
 import { useCarriedFigure } from "./useCarriedFigure";
 
@@ -132,5 +134,92 @@ describe("useCarriedFigure", () => {
     document.documentElement.setAttribute("data-motion", "reduce");
     await move(<Figure place="card" />, <Figure place="page" />);
     expect(animations.played).toHaveLength(0);
+  });
+});
+
+const Empty: FC = () => {
+  useCarriedFigure(useRef<HTMLSpanElement>(null), "savings", "flight");
+  return null;
+};
+
+describe("useCarriedFigure at the edges", () => {
+  const places = { ...PLACES };
+  afterEach(() => {
+    for (const place of Object.keys(PLACES)) {
+      Reflect.deleteProperty(PLACES, place);
+    }
+    Object.assign(PLACES, places);
+  });
+
+  it.each([
+    ["no width", new DOMRect(20, 300, 0, 20)],
+    ["no height", new DOMRect(20, 300, 80, 0)],
+    ["its foot on the top edge of the screen", new DOMRect(20, -20, 80, 20)],
+    ["its head on the bottom edge of the screen", new DOMRect(20, window.innerHeight, 80, 20)],
+  ])("does not move from a figure with %s", async (_name, box) => {
+    PLACES.card = box;
+    await move(<Figure place="card" />, <Figure place="page" />);
+    expect(animations.played).toHaveLength(0);
+  });
+
+  it.each([
+    ["at the top", new DOMRect(20, -19, 80, 20)],
+    ["at the bottom", new DOMRect(20, window.innerHeight - 1, 80, 20)],
+  ])("moves from a figure with one pixel on the screen %s", async (_name, box) => {
+    PLACES.card = box;
+    await move(<Figure place="card" />, <Figure place="page" />);
+    expect(animations.played).toHaveLength(2);
+  });
+
+  it("draws the copy in the figure's own type, over the page change's own time", async () => {
+    await move(
+      <Figure place="card" />,
+      <Figure place="page">
+        <b style={{ color: "rgb(1, 2, 3)", fontSize: "31px", letterSpacing: "2px" }}>£17,600</b>
+      </Figure>,
+    );
+    const copy = domAs(flight(), HTMLElement);
+    expect(copy.style.color).toBe("rgb(1, 2, 3)");
+    expect(copy.style.fontSize).toBe("31px");
+    expect(copy.style.letterSpacing).toBe("2px");
+    for (const animation of animations.played) {
+      expect(animation.options.duration).toBe(durations.base);
+      expect(animation.options.easing).toBe(`cubic-bezier(${easings.standard.join(", ")})`);
+    }
+  });
+
+  it("follows a figure whose name changes while its page is open", async () => {
+    const view = render(
+      <div key="first">
+        <Figure name="pension" place="card" />
+      </div>,
+    );
+    await act(async () =>
+      view.rerender(
+        <div key="first">
+          <Figure name="savings" place="card" />
+        </div>,
+      ),
+    );
+    await act(async () =>
+      view.rerender(
+        <div key="second">
+          <Figure name="savings" place="page" />
+        </div>,
+      ),
+    );
+    expect(animations.played).toHaveLength(2);
+  });
+
+  it("does nothing for a page that draws no figure", () => {
+    const { unmount } = render(<Empty />);
+    expect(() => unmount()).not.toThrow();
+  });
+
+  it("shows the figure at once in a browser that cannot animate", async () => {
+    animations.restore();
+    await move(<Figure place="card" />, <Figure place="page" />);
+    expect(flight()).toBeNull();
+    expect(document.querySelector('[data-place="page"]')?.textContent).toBe("£17,600");
   });
 });
