@@ -59,6 +59,9 @@ export const useFetcher = () => {
   return context.fetcher;
 };
 
+/** Stories save nothing, so no fetcher is ever under way. */
+export const useFetchers = (): Array<{ key: string; state: string }> => [];
+
 export const useNavigate = () => {
   const context = useContext(StorybookRouterContext);
   return context.navigate;
@@ -145,6 +148,7 @@ const mockReactRouter = {
   useLoaderData,
   useRouteLoaderData,
   useFetcher,
+  useFetchers,
   useNavigate,
   useLocation,
   useSearchParams,
