@@ -122,6 +122,9 @@ export function tabLayout({
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
+    // The bar and the held tab's preview, with no padding of its own: a share of a height ("100%")
+    // leaves the parent's padding out, so against the padded bar the preview sat over it.
+    dock: { alignSelf: "stretch" },
     bar: {
       alignSelf: "stretch",
       backgroundColor: theme.colors["surface.card"],

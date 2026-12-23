@@ -123,6 +123,7 @@ export function Text({
         scaledTextStyle(textStyle, theme),
         styles[color],
         tabular ? styles.tabular : null,
+        lines ? null : styles.unclipped,
         style,
         shrunk,
       ]}

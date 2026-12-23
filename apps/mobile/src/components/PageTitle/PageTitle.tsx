@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { View } from "react-native";
 import type { LayoutChangeEvent, StyleProp, ViewStyle } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useTextScale } from "../../theme/useTextScale";
 import { OrbGroup } from "../OrbGroup/OrbGroup";
 import type { OrbArea } from "../OrbGroup/OrbGroup.styles";
 import { Text } from "../Text/Text";
@@ -34,7 +35,8 @@ export function PageTitle({
   testID = "page-title-block",
 }: PageTitleProps) {
   const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  const textScale = useTextScale();
+  const styles = useMemo(() => createStyles(theme, textScale), [theme, textScale]);
   return (
     <View testID={testID} style={[orbArea ? styles.withOrbs : null, style]} onLayout={onLayout}>
       <Text

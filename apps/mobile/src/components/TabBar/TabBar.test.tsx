@@ -151,7 +151,8 @@ it("tells the navigator its whole height, bottom safe area included, so pages ab
 const radius = () =>
   flat<ViewStyle>(screen.getByRole("tab", { name: "Home" }).props.style).borderRadius;
 
-const preview = () => screen.queryByTestId("tab-preview", { includeHiddenElements: true });
+const HIDDEN = { includeHiddenElements: true } as const;
+const preview = () => screen.queryByTestId("tab-preview", HIDDEN);
 
 async function press(name: string, event: "pressIn" | "pressOut") {
   await fireEvent(screen.getByRole("tab", { name }), event);
@@ -450,6 +451,21 @@ describe("TabBar", () => {
       expect(label.props.maxFontSizeMultiplier).toBeUndefined();
       await press("Budget", "pressOut");
       expect(preview()).toBeNull();
+    });
+
+    it("the preview stands on the whole bar, padding and safe area included", async () => {
+      phone(2, 390);
+      await renderBar();
+      await press("Budget", "pressIn");
+      await act(() => jest.advanceTimersByTime(500));
+      expect(preview()?.props.style).toMatchObject({ position: "absolute", bottom: "100%" });
+      // "100%" leaves out a parent's own padding, so the preview is beside the padded bar, not in it.
+      const frameOfBar = screen.getByTestId("tab-bar-frame");
+      expect(within(frameOfBar).queryByTestId("tab-preview", HIDDEN)).toBeNull();
+      const dock = screen.getByTestId("tab-bar-dock");
+      expect(within(dock).getByTestId("tab-preview", HIDDEN)).toBeTruthy();
+      const sides = Object.keys(StyleSheet.flatten<ViewStyle>(dock.props.style) ?? {});
+      expect(sides.filter((name) => /padding|border/.test(name))).toEqual([]);
     });
 
     it("a tap shows no preview, and a hold let go on the tab still opens it", async () => {

@@ -196,14 +196,7 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
   };
 
   return (
-    <SafeAreaView
-      edges={["right", "bottom", "left"]}
-      style={styles.bar}
-      testID="tab-bar-frame"
-      // The navigator's tab bar height (bottom safe area included) is this bar's own, so a page
-      // above it makes room only for the part of the keyboard that covers the page (S22).
-      onLayout={(event) => reportHeight?.(event.nativeEvent.layout.height)}
-    >
+    <View style={styles.dock} testID="tab-bar-dock">
       {held ? (
         <View
           pointerEvents="none"
@@ -220,54 +213,63 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
           </View>
         </View>
       ) : null}
-      <View
-        accessibilityRole="tablist"
-        accessibilityLabel={TAB_BAR_LABEL}
-        style={styles.tablist}
-        testID="tab-bar"
-        onLayout={(event) => {
-          const { width: nextWidth } = event.nativeEvent.layout;
-          if (typeof nextWidth === "number" && nextWidth > 0) {
-            setWidth(nextWidth);
-          }
-        }}
+      <SafeAreaView
+        edges={["right", "bottom", "left"]}
+        style={styles.bar}
+        testID="tab-bar-frame"
+        // The navigator's tab bar height (bottom safe area included) is this bar's own, so a page
+        // above it makes room only for the part of the keyboard that covers the page (S22).
+        onLayout={(event) => reportHeight?.(event.nativeEvent.layout.height)}
       >
-        <View testID="tab-row" style={styles.row}>
-          {items.map(renderCell)}
-        </View>
         <View
-          key={measureKey}
-          testID="tab-measure-row"
-          pointerEvents="none"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={styles.measureRow}
+          accessibilityRole="tablist"
+          accessibilityLabel={TAB_BAR_LABEL}
+          style={styles.tablist}
+          testID="tab-bar"
+          onLayout={(event) => {
+            const { width: nextWidth } = event.nativeEvent.layout;
+            if (typeof nextWidth === "number" && nextWidth > 0) {
+              setWidth(nextWidth);
+            }
+          }}
         >
-          {items.map((item) => (
-            <Text
-              key={item.key}
-              testID={`tab-measure-${item.key}`}
-              textStyle={LABEL_STYLE}
-              style={styles.label}
-              maxTextScale={1}
-              onLayout={(event) => {
-                onMeasureLabel(measureKey, item.key, event.nativeEvent.layout.width);
-              }}
-              onTextLayout={(event) => {
-                const lineWidth = event.nativeEvent.lines.reduce(
-                  (sum, line) => sum + line.width,
-                  0,
-                );
-                if (lineWidth > 0) {
-                  onMeasureLabel(measureKey, item.key, lineWidth);
-                }
-              }}
-            >
-              {item.label}
-            </Text>
-          ))}
+          <View testID="tab-row" style={styles.row}>
+            {items.map(renderCell)}
+          </View>
+          <View
+            key={measureKey}
+            testID="tab-measure-row"
+            pointerEvents="none"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={styles.measureRow}
+          >
+            {items.map((item) => (
+              <Text
+                key={item.key}
+                testID={`tab-measure-${item.key}`}
+                textStyle={LABEL_STYLE}
+                style={styles.label}
+                maxTextScale={1}
+                onLayout={(event) => {
+                  onMeasureLabel(measureKey, item.key, event.nativeEvent.layout.width);
+                }}
+                onTextLayout={(event) => {
+                  const lineWidth = event.nativeEvent.lines.reduce(
+                    (sum, line) => sum + line.width,
+                    0,
+                  );
+                  if (lineWidth > 0) {
+                    onMeasureLabel(measureKey, item.key, lineWidth);
+                  }
+                }}
+              >
+                {item.label}
+              </Text>
+            ))}
+          </View>
         </View>
-      </View>
-    </SafeAreaView>
+      </SafeAreaView>
+    </View>
   );
 }
