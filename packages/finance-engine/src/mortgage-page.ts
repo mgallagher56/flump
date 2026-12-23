@@ -500,6 +500,24 @@ export interface MortgagePage {
   lastUpdated: MortgageLastUpdated | null;
 }
 
+/** The mortgages and rentals on record, by kind, and which kinds the page has something for. */
+function mortgageKinds(
+  rows: ReadonlyArray<MortgagePageRow>,
+  profile: MortgagePageInput["profile"],
+) {
+  const mortgageAccounts = rows.filter((acc) => acc.type === "Mortgage" && !isBuyToLetAccount(acc));
+  const btlMortgageAccounts = rows.filter(
+    (acc) => acc.type === "Mortgage" && isBuyToLetAccount(acc),
+  );
+  const rentalProperties = rows.filter(
+    (row) => !!row.id && isPropertyRow(row) && isBuyToLetAccount(row),
+  );
+  const hasResidential =
+    mortgageAccounts.length > 0 || !!profile?.hasMortgage || profile?.housingStatus === "mortgage";
+  const hasBtl = btlMortgageAccounts.length > 0 || rentalProperties.length > 0;
+  return { mortgageAccounts, btlMortgageAccounts, rentalProperties, hasResidential, hasBtl };
+}
+
 /** The Mortgage page's figures for the chosen mortgage. Saved figures only. */
 export function selectMortgagePage(input: MortgagePageInput): MortgagePage {
   const { accounts, details, category, selectedAccountId, loanAmount, interestRate } = input;
@@ -513,13 +531,8 @@ export function selectMortgagePage(input: MortgagePageInput): MortgagePage {
     : null;
   const storedPayment =
     isBtl || !selectedAccountId ? 0 : storedMonthlyPayment(rows, selectedAccountId);
-  const mortgageAccounts = rows.filter((acc) => acc.type === "Mortgage" && !isBuyToLetAccount(acc));
-  const btlMortgageAccounts = rows.filter(
-    (acc) => acc.type === "Mortgage" && isBuyToLetAccount(acc),
-  );
-  const rentalProperties = rows.filter(
-    (row) => !!row.id && isPropertyRow(row) && isBuyToLetAccount(row),
-  );
+  const { mortgageAccounts, btlMortgageAccounts, rentalProperties, hasResidential, hasBtl } =
+    mortgageKinds(rows, profile);
   const categoryAccounts = isBtl ? btlMortgageAccounts : mortgageAccounts;
   const selectedMortgageRow = selectedAccountId
     ? (rows.find((a) => a.id === selectedAccountId) ?? null)
@@ -596,9 +609,6 @@ export function selectMortgagePage(input: MortgagePageInput): MortgagePage {
         }
       : null;
 
-  const hasResidential =
-    mortgageAccounts.length > 0 || !!profile.hasMortgage || profile.housingStatus === "mortgage";
-  const hasBtl = btlMortgageAccounts.length > 0 || rentalProperties.length > 0;
   const noAccount = categoryAccounts.length === 0;
 
   const fixEndText =
@@ -690,9 +700,19 @@ export interface MortgagePageRows {
   } | null;
   /** The day fix-end dates are measured from. */
   today: Date;
+  /** The tab and mortgage the person picked on the page, or null for the opening view. */
+  choice?: MortgageChoice | null;
+  /** The last save made on the page, and the mortgage it was for. */
+  lastSave?: { accountId: string | null; at: string } | null;
 }
 
-/** The Mortgage page from the API rows, as web first draws it: the first mortgage of its kind. */
+/** What the person picked on the page. Held by the page, never stored. */
+export interface MortgageChoice {
+  category: MortgageCategory;
+  accountId: string | null;
+}
+
+/** The Mortgage page from the saved rows: the mortgage shown and its figures. */
 export interface MortgagePageFromRows extends MortgagePage {
   category: MortgageCategory;
   selectedAccountId: string | null;
@@ -702,41 +722,44 @@ export interface MortgagePageFromRows extends MortgagePage {
 }
 
 /**
- * The one call the mobile app's Mortgage screen makes. Residential first, as web opens; with no
- * residential mortgage on record but a buy-to-let one, the buy to let figures, as web lands on
- * them. A second mortgage of a kind is not chosen here (open question 5).
+ * The mortgage to show, read from the rows each time, so a choice never outlives its mortgage: one
+ * deleted, closed or changed to the other kind gives way to the first of the shown kind. Only one
+ * kind on record is always the one shown. With no choice, residential first; with no residential
+ * mortgage on record but a buy-to-let one, buy to let.
+ */
+function shownMortgage(rows: MortgagePageRows): MortgageChoice {
+  const accounts = (rows.accounts ?? []) as ReadonlyArray<MortgagePageRow>;
+  const kinds = mortgageKinds(accounts, rows.profile);
+  const only: MortgageCategory = kinds.hasResidential || !kinds.hasBtl ? "residential" : "btl";
+  const category =
+    rows.choice && kinds.hasResidential && kinds.hasBtl ? rows.choice.category : only;
+  const ofKind = category === "btl" ? kinds.btlMortgageAccounts : kinds.mortgageAccounts;
+  const withId = ofKind.filter((row) => !!row.id);
+  const row = withId.find((r) => r.id === rows.choice?.accountId) ?? withId[0];
+  return { category, accountId: row?.id ?? null };
+}
+
+/**
+ * The one call the Mortgage page makes, on web and on the phone. Every figure is read from the
+ * rows, so what was removed or changed elsewhere shows as soon as the rows are read again. An
+ * unsaved figure is 0; only the first residential mortgage's balance falls back to the profile's.
  */
 export function selectMortgagePageFromRows(rows: MortgagePageRows): MortgagePageFromRows {
   const accounts = Array.isArray(rows.accounts) ? [...rows.accounts] : [];
   const details = Array.isArray(rows.details) ? [...rows.details] : [];
   const profile = rows.profile ?? {};
-  const fixedRateEnds = selectFixedRateEnds(accounts, rows.today);
-  const initial = firstResidentialFigures(accounts, details, profile.mortgageBalance ?? 0);
-  const residential = {
-    category: "residential" as const,
-    selectedAccountId: initial.accountId,
-    loanAmount: initial.loanAmount,
-    interestRate: initial.interestRate,
-    remainingTerm: initial.remainingTerm,
-  };
-  const first = selectMortgagePage({
-    accounts: accounts as Array<MortgagePageRow>,
-    details,
-    profile,
-    fixedRateEnds,
-    ...residential,
-  });
-  if (first.hasResidential || !first.hasBtl) {
-    return { ...first, ...residential };
-  }
-  const btlId = first.btlMortgageAccounts[0]?.id ?? null;
-  const figures = btlId
-    ? mortgageAccountFigures(accounts, details, btlId)
+  const { category, accountId } = shownMortgage(rows);
+  const first = firstResidentialFigures(accounts, details, profile.mortgageBalance ?? 0);
+  const figures = accountId
+    ? mortgageAccountFigures(accounts, details, accountId)
     : { balance: 0, rate: 0, term: 0 };
-  const btl = {
-    category: "btl" as const,
-    selectedAccountId: btlId,
-    loanAmount: figures.balance,
+  const shown = {
+    category,
+    selectedAccountId: accountId,
+    loanAmount:
+      category === "residential" && accountId === first.accountId
+        ? first.loanAmount
+        : figures.balance,
     interestRate: figures.rate,
     remainingTerm: figures.term,
   };
@@ -745,10 +768,11 @@ export function selectMortgagePageFromRows(rows: MortgagePageRows): MortgagePage
       accounts: accounts as Array<MortgagePageRow>,
       details,
       profile,
-      fixedRateEnds,
-      ...btl,
+      fixedRateEnds: selectFixedRateEnds(accounts, rows.today),
+      savedAt: rows.lastSave?.accountId === accountId ? rows.lastSave.at : null,
+      ...shown,
     }),
-    ...btl,
+    ...shown,
   };
 }
 

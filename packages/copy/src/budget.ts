@@ -335,6 +335,8 @@ export const EDITOR = {
   addFailed: "We could not add that entry. Nothing has changed. Try again.",
   saveFailed: "We could not save your changes. Nothing has changed. Try again.",
   deleteFailed: "We could not delete that entry. Nothing has changed. Try again.",
+  addCategoryFailed: "We could not add that category. Nothing has changed. Try again.",
+  removeCategoryFailed: "We could not remove that category. Nothing has changed. Try again.",
   conflict: CONFLICT_MESSAGE,
   /** After an entry's name and figure in the delete confirmation's body. */
   deleteTail: "will be deleted from your budget. This cannot be undone.",

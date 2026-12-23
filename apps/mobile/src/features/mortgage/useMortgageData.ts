@@ -2,21 +2,18 @@
  * What the Mortgage screen shows (E12 S11, plan 9.10c), as one state: loading, not set up, an
  * error with the reason and a way to try again (a failed read is never "No mortgage added"), or
  * ready with the page. It reads the check-in's queries (accounts, details, profile), each once.
- * Every figure and rule comes from the engine (`selectMortgagePageFromRows`, or `selectMortgagePage`
- * for a mortgage chosen in the picker or a tab), which web's Mortgage page calls too: the app adds,
- * subtracts and compares no money.
+ * Every figure and rule comes from the engine (`selectMortgagePageFromRows`), which web's Mortgage
+ * page calls too: the app adds, subtracts and compares no money.
  */
 import { UserProfileResponse } from "@flump/api-contract";
 import {
   btlAccountTerm,
   mortgageAccountFigures,
-  selectFixedRateEnds,
-  selectMortgagePage,
   selectMortgageHistory,
   selectMortgagePageFromRows,
 } from "@flump/finance-engine/mortgage";
 import type {
-  MortgageCategory,
+  MortgageChoice,
   MortgageHistory,
   MortgagePageFromRows,
 } from "@flump/finance-engine/mortgage";
@@ -38,16 +35,6 @@ const MortgageProfile = UserProfileResponse.pick({
   .partial()
   .loose();
 type MortgageProfile = ReturnType<typeof MortgageProfile.parse>;
-
-/**
- * The person's choice on the screen, never stored: a tab (with both kinds) and a mortgage of that
- * kind (with two or more). Null is web's opening view: the first residential mortgage, or the
- * first buy to let one when there is no residential mortgage.
- */
-export interface MortgageChoice {
-  category: MortgageCategory;
-  accountId: string | null;
-}
 
 export type MortgageDataState =
   | { status: "loading" }
@@ -71,51 +58,6 @@ export type MortgageDataState =
        */
       besidePension: MortgageBesidePensionSaved;
     };
-
-/**
- * The page for a choice, from the engine. With no choice, web's opening view. With one, as web's
- * tab switch and account choice: that mortgage's stored figures, 0 where none is saved.
- */
-function mortgagePageFor(
-  rows: {
-    accounts: Parameters<typeof selectMortgagePageFromRows>[0]["accounts"];
-    details: Parameters<typeof selectMortgagePageFromRows>[0]["details"];
-    profile: MortgageProfile;
-    today: Date;
-  },
-  choice: MortgageChoice | null,
-): MortgagePageFromRows {
-  const accounts = [...(rows.accounts ?? [])];
-  const details = [...(rows.details ?? [])];
-  const profile = {
-    hasMortgage: rows.profile.hasMortgage ?? null,
-    housingStatus: rows.profile.housingStatus ?? null,
-    updatedAt: rows.profile.updatedAt ?? null,
-  };
-  if (!choice) {
-    return selectMortgagePageFromRows({ accounts, details, profile, today: rows.today });
-  }
-  const figures = choice.accountId
-    ? mortgageAccountFigures(accounts, details, choice.accountId)
-    : { balance: 0, rate: 0, term: 0 };
-  const chosen = {
-    category: choice.category,
-    selectedAccountId: choice.accountId,
-    loanAmount: figures.balance,
-    interestRate: figures.rate,
-    remainingTerm: figures.term,
-  };
-  return {
-    ...selectMortgagePage({
-      accounts,
-      details,
-      profile,
-      fixedRateEnds: selectFixedRateEnds(accounts, rows.today),
-      ...chosen,
-    }),
-    ...chosen,
-  };
-}
 
 export function useMortgageData(
   choice: MortgageChoice | null,
@@ -141,7 +83,17 @@ export function useMortgageData(
     if (!facts || !a || !d) {
       return null;
     }
-    return mortgagePageFor({ accounts: a, details: d, profile: facts, today }, choice);
+    return selectMortgagePageFromRows({
+      accounts: a,
+      details: d,
+      profile: {
+        hasMortgage: facts.hasMortgage ?? null,
+        housingStatus: facts.housingStatus ?? null,
+        updatedAt: facts.updatedAt ?? null,
+      },
+      today,
+      choice,
+    });
   }, [facts, a, d, today, choice]);
   const history = useMemo(
     () =>

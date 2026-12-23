@@ -97,6 +97,12 @@ const LTV_BANDS_NOTE =
   "Lenders often group mortgage rates into loan to value bands, and each lender sets its own.";
 
 /** The figure labels, in the partial state and the strip. */
+/** The open edit form's mortgage was removed, closed or changed kind somewhere else. */
+export const FORM_CLOSED = {
+  title: "We closed the form for this mortgage",
+  description: "It was removed or changed somewhere else, so your changes were not saved.",
+} as const;
+
 export const FIGURES = {
   balance: "Remaining balance",
   payment: "Monthly payment",

@@ -21,7 +21,13 @@ import {
   selectRateChange,
   storedMonthlyPayment,
 } from "./mortgage-page.js";
-import type { MortgagePageInput, MortgagePageRow, RateChange } from "./mortgage-page.js";
+import type {
+  MortgageChoice,
+  MortgagePageInput,
+  MortgagePageRow,
+  MortgagePageRows,
+  RateChange,
+} from "./mortgage-page.js";
 
 /**
  * The Mortgage page's sums and rules (E12 S11). Every expected value is worked out by hand beside
@@ -806,6 +812,20 @@ describe("selectMortgagePage", () => {
   });
 });
 
+const shown = (
+  accounts: MortgagePageRows["accounts"],
+  choice: MortgageChoice | null,
+  rest: Partial<MortgagePageRows> = {},
+) => {
+  const page = selectMortgagePageFromRows({
+    accounts,
+    choice,
+    today: new Date("2026-12-02T12:00:00Z"),
+    ...rest,
+  });
+  return [page.category, page.selectedAccountId, page.loanAmount, page.interestRate];
+};
+
 describe("selectMortgagePageFromRows", () => {
   const today = new Date("2026-12-02T12:00:00Z");
 
@@ -894,6 +914,90 @@ describe("selectMortgagePageFromRows", () => {
       interestRate: 0,
       remainingTerm: 0,
       noAccount: true,
+    });
+  });
+
+  describe("the person's choice", () => {
+    const home = {
+      id: "m1",
+      type: "Mortgage",
+      balance: -100_000,
+      interestRate: 4,
+      termMonths: 240,
+    };
+    const second = {
+      id: "m2",
+      type: "Mortgage",
+      balance: -20_000,
+      interestRate: 3,
+      termMonths: 60,
+    };
+    const flat = {
+      id: "b1",
+      type: "Mortgage",
+      accountSubtype: "btl_mortgage",
+      balance: -150_000,
+      interestRate: 5,
+    };
+
+    it("shows the mortgage picked, by kind and id", () => {
+      const rows = [home, second, flat];
+      expect(shown(rows, { category: "residential", accountId: "m2" })).toEqual([
+        "residential",
+        "m2",
+        20_000,
+        3,
+      ]);
+      expect(shown(rows, { category: "btl", accountId: null })).toEqual(["btl", "b1", 150_000, 5]);
+    });
+
+    it("a picked mortgage no longer in the rows gives way to the first of its kind", () => {
+      const picked = { category: "residential", accountId: "m1" } as const;
+      expect(shown([second, flat], picked)).toEqual(["residential", "m2", 20_000, 3]);
+      // Changed to the other kind counts as gone too.
+      expect(shown([{ ...home, accountSubtype: "btl_mortgage" }, second], picked)).toEqual([
+        "residential",
+        "m2",
+        20_000,
+        3,
+      ]);
+    });
+
+    it("the last mortgage of the picked kind gone: the other kind is shown", () => {
+      expect(shown([home], { category: "btl", accountId: "b1" })).toEqual([
+        "residential",
+        "m1",
+        100_000,
+        4,
+      ]);
+      expect(shown([flat], { category: "residential", accountId: "m1" })).toEqual([
+        "btl",
+        "b1",
+        150_000,
+        5,
+      ]);
+    });
+
+    it("the profile's balance stands in for the first residential mortgage only", () => {
+      const rows = [
+        { ...home, balance: 0 },
+        { ...second, balance: 0 },
+      ];
+      const profile = { profile: { mortgageBalance: 90_000 } };
+      expect(shown(rows, { category: "residential", accountId: "m1" }, profile)[2]).toBe(90_000);
+      expect(shown(rows, { category: "residential", accountId: "m2" }, profile)[2]).toBe(0);
+    });
+
+    it("dates the page from the last save only while that mortgage is shown", () => {
+      const at = "2026-12-02T12:00:00Z";
+      const rows = { accounts: [home, second], today, lastSave: { accountId: "m1", at } };
+      expect(selectMortgagePageFromRows(rows).lastUpdated).toEqual({ kind: "day", iso: at });
+      expect(
+        selectMortgagePageFromRows({
+          ...rows,
+          choice: { category: "residential", accountId: "m2" },
+        }).lastUpdated,
+      ).toBeNull();
     });
   });
 

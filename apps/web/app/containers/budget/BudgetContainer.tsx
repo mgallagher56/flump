@@ -1,5 +1,4 @@
 import {
-  AddBudgetCategoryResponse,
   BudgetEntryListResponse,
   BudgetEntryResponse,
   DeleteBudgetEntryResponse,
@@ -223,26 +222,33 @@ const BudgetContainer: FC = () => {
     );
   };
 
-  // Custom categories initialized from profile + any non-standard categories in entries
-  const [customCategories, setCustomCategories] = useState<Array<string>>(() => {
-    const fromProfile = userProfile?.customBudgetCategories || [];
-    const fromEntries = budgetEntries
-      .map((e) => e.category)
-      .filter((c) => !STANDARD_BUDGET_CATEGORIES.includes(c));
-    return Array.from(new Set([...fromProfile, ...fromEntries]));
-  });
+  // The person's own categories: the saved list, read from the profile so it follows every reload,
+  // then those only an entry named when the page opened, which stay once their last entry goes.
+  const [entryCategories, setEntryCategories] = useState<Array<string>>(() =>
+    budgetEntries.map((e) => e.category).filter((c) => !STANDARD_BUDGET_CATEGORIES.includes(c)),
+  );
+  const savedCategories: Array<string> | undefined = userProfile?.customBudgetCategories;
+  const customCategories = useMemo(
+    () => Array.from(new Set([...(savedCategories ?? []), ...entryCategories])),
+    [savedCategories, entryCategories],
+  );
 
+  // Saves of the list run one at a time, each from the list the one before it left, so two quick
+  // changes never undo each other.
+  const latestCategories = useRef(savedCategories);
   useEffect(() => {
-    if (userProfile?.customBudgetCategories && userProfile.customBudgetCategories.length > 0) {
-      setCustomCategories((prev) => {
-        const next = Array.from(new Set([...prev, ...(userProfile.customBudgetCategories || [])]));
-        if (next.length === prev.length && next.every((val, index) => val === prev[index])) {
-          return prev;
-        }
-        return next;
-      });
-    }
-  }, [userProfile?.customBudgetCategories]);
+    latestCategories.current = savedCategories;
+  }, [savedCategories]);
+  const categoryWrites = useRef<Promise<unknown>>(Promise.resolve());
+  const saveCategories = (change: (saved: Array<string>) => Array<string>): Promise<void> => {
+    const write = categoryWrites.current.then(async () => {
+      const customBudgetCategories = change(latestCategories.current ?? []);
+      await updateProfile({ customBudgetCategories });
+      latestCategories.current = customBudgetCategories;
+    });
+    categoryWrites.current = write.catch(() => undefined);
+    return write;
+  };
 
   // A category an entry moves into (a line linked to a debt moves to "debt") shows too, without
   // being saved as a custom category of its own.
@@ -694,31 +700,29 @@ const BudgetContainer: FC = () => {
       return;
     }
 
-    let updatedCategories = Array.from(new Set([...customCategories, trimmed]));
+    // One save, the profile's own, so its version moves with it. A failed one rejects, so the form
+    // says so and keeps the name typed.
     try {
-      const data = await apiFetch("/budget-entries/categories", {
-        method: "POST",
-        body: { category: trimmed },
-        schema: AddBudgetCategoryResponse,
-      });
-      updatedCategories = data?.categories || updatedCategories;
+      await saveCategories((saved) => Array.from(new Set([...saved, trimmed])));
     } catch (error) {
-      console.error("Error creating category:", error);
+      throw new Error(isConflict(error) ? CONFLICT_MESSAGE : EDITOR.addCategoryFailed, {
+        cause: error,
+      });
     }
-    setCustomCategories(updatedCategories);
-    try {
-      await updateProfile({ customBudgetCategories: updatedCategories });
-      setActionError(null);
-    } catch {
-      setActionError("We could not save your new category. Nothing has changed. Try again.");
-    }
+    setActionError(null);
     setOpenCategory(trimmed);
   };
 
   const handleDeleteCategory = async (catToDelete: string) => {
-    const updated = customCategories.filter((c) => c !== catToDelete);
-    setCustomCategories(updated);
-    await updateProfile({ customBudgetCategories: updated });
+    try {
+      await saveCategories((saved) => saved.filter((c) => c !== catToDelete));
+    } catch (error) {
+      // A refused save (changed somewhere else) has already said so in a toast: once is enough.
+      setActionError(isConflict(error) ? null : EDITOR.removeCategoryFailed);
+      return;
+    }
+    setActionError(null);
+    setEntryCategories((prev) => prev.filter((c) => c !== catToDelete));
     if (openCategory === catToDelete) {
       setOpenCategory(null);
     }

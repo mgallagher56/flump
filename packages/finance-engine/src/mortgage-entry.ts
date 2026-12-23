@@ -41,6 +41,7 @@ export {
   type LoanToValueGap,
   ltvFractionDigits,
   type MortgageCategory,
+  type MortgageChoice,
   type MortgageLastUpdated,
   type MortgagePage,
   type MortgagePageFromRows,

@@ -535,14 +535,24 @@ export function selectBudgetOverview(picture: {
 
 /**
  * True when there is no budget to show yet: no saved rows, or only rows of £0 with none linked to
- * a saved fact. A linked row stores £0 and reads its figure elsewhere, so it is a budget line
+ * a saved fact and none with an amount from a later month. A linked row stores £0 and reads its figure elsewhere, so it is a budget line
  * whatever its stored amount. Web's empty state and the phone's both read it.
  */
 export function isBudgetEmpty(
-  rows: ReadonlyArray<{ amount?: unknown; linkKind?: unknown } | null | undefined>,
+  rows: ReadonlyArray<
+    | {
+        amount?: unknown;
+        linkKind?: unknown;
+        amountChanges?: ReadonlyArray<{ amount: unknown }> | null;
+      }
+    | null
+    | undefined
+  >,
 ): boolean {
   const saved = rows.filter((row) => row != null);
-  if (saved.some((row) => Boolean(row.linkKind))) {
+  const hasLaterAmount = (row: (typeof saved)[number]) =>
+    (row.amountChanges ?? []).some((change) => Number(change.amount) > 0);
+  if (saved.some((row) => Boolean(row.linkKind) || hasLaterAmount(row))) {
     return false;
   }
   const total = saved.reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
