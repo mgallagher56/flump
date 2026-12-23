@@ -367,7 +367,7 @@ What a VM context does not separate:
 
 - **Memory.** A finished context is not all given back. Without a limit the web run used more than 14 GB and was killed; `vmMemoryLimit` replaces a worker that passes it, and the peak for the whole machine was 4.4 GB. Vitest reads that option from the top-level `test` block only and ignores it inside a project. The backend sets none: with coverage its run peaked at 6.5 GB for the whole machine, against 2.8 GB before, and a limit barely lowered it.
 - **`process`.** Files in one worker share it, so an environment variable one file leaves behind reaches the next. `restore-env.setup` puts `process.env` back after each file (`apps/backend/test/support/`, `apps/web/test/`).
-- **`instanceof` on built-ins.** An object made by Node itself can come from the outer context, so `instanceof Error` or `Array` may be false in a test. No test here needed a change for it.
+- **`instanceof` on built-ins.** An object made by Node itself can come from the outer context, so `instanceof Error` or `Array` may be false in a test, and a strict deep comparison counts its foreign prototype as a difference. The web contract test failed this way on a body from `res.json()`: it now uses `JSON.parse(await res.text())`.
 - **Timing.** A dynamic `import()` settles later than in a process of its own. A test that waits for a lazy component uses `findBy`, never a fixed number of ticks.
 
 Turning isolation off was faster still for the backend (5 s), but specs then share modules and mocks, and up to 68 tests failed, so it was not used.

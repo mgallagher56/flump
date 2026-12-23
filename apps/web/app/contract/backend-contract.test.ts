@@ -182,30 +182,32 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const deadline = Date.now() + 60_000;
       const auth = { Authorization: `Bearer ${DEV_TOKEN}` };
       while (Date.now() < deadline) {
+        // Ready once the terms status answers. Only a refused connection means "not listening yet":
+        // anything that fails after an answer is a real fault, so it must not be caught here.
+        let res: Response | undefined;
         try {
-          // Ready once the terms status answers. The dev user then agrees to the terms, as the
-          // acceptance page does: every other route answers 403 terms_not_accepted until then.
-          const res = await fetch(`${baseUrl}/v1/user-profile/terms-acceptance`, { headers: auth });
-          if (res.ok) {
-            const status = parseBody(TermsStatusResponse, await res.json());
-            const agreed = await fetch(`${baseUrl}/v1/user-profile/terms-acceptance`, {
-              method: "POST",
-              headers: { ...auth, "Content-Type": "application/json" },
-              body: JSON.stringify({
-                termsVersion: status.terms.version,
-                privacyNoticeVersion: status.privacyNotice.version,
-              }),
-            });
-            if (!agreed.ok) {
-              throw new Error(`agreeing to the terms failed: ${agreed.status}`);
-            }
-            break;
-          }
-        } catch (error) {
-          if (error instanceof Error && error.message.startsWith("agreeing")) {
-            throw error;
-          }
+          res = await fetch(`${baseUrl}/v1/user-profile/terms-acceptance`, { headers: auth });
+        } catch {
           // Not listening yet.
+        }
+        if (res?.ok) {
+          // The dev user then agrees to the terms, as the acceptance page does: every other route
+          // answers 403 terms_not_accepted until then. JSON.parse, not res.json(): in the vmForks
+          // pool res.json() builds its objects outside this file's context, and parseBody's strict
+          // comparison counts their foreign prototypes as a difference.
+          const status = parseBody(TermsStatusResponse, JSON.parse(await res.text()));
+          const agreed = await fetch(`${baseUrl}/v1/user-profile/terms-acceptance`, {
+            method: "POST",
+            headers: { ...auth, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              termsVersion: status.terms.version,
+              privacyNoticeVersion: status.privacyNotice.version,
+            }),
+          });
+          if (!agreed.ok) {
+            throw new Error(`agreeing to the terms failed: ${agreed.status}`);
+          }
+          break;
         }
         if (backend.exitCode !== null) {
           throw new Error(`backend exited early:\n${backendLog}`);
