@@ -1,6 +1,6 @@
 # From a signed-in screen: Sign out, confirm in the platform dialog, and wait for the sign-in
 # screen. No browser opens (E12 S2b): the app clears the device and revokes on the server. With the
-# tab bar on screen, Sign out is in the More list (E12 S4); a screen without it (Not invited) has
+# tab bar on screen, Sign out is in the More list (E12 S4); a screen without it (Terms) has
 # its own Sign out button, so the More tab is tapped only with the bar on screen (through
 # tap-tab.yaml, which swipes the bar first at large text).
 appId: app.flump.mobile
@@ -14,7 +14,7 @@ appId: app.flump.mobile
       TAB: "tab-more"
 # Sign out is More's last row, but the build's version line and the page's foot sit under it, so
 # it reaches the middle (one swipe on the iPhone) and is centred, as in flows/sign-out.yaml: with
-# the tab bar below, iOS counts a row under the bar as on screen. Not invited's own Sign out sits
+# the tab bar below, iOS counts a row under the bar as on screen. the Terms screen's own Sign out sits
 # mid-screen already.
 - scrollUntilVisible:
     element:

@@ -768,7 +768,7 @@ export type TermsStatusResponse = z.infer<typeof TermsStatusResponse>;
 
 /**
  * GET /user-profile/export/summary: whether the caller has anything to export beyond the bare
- * account record (the not-invited page and the terms screen offer "Download your data" only then).
+ * account record (the terms screen offers "Download your data" only then).
  * A bare boolean: no counts and no section names.
  */
 export const AccountExportSummaryResponse = z.strictObject({

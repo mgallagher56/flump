@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { BetaInviteToken } from "./beta.js";
 
 /**
  * Signing in with an emailed code on Flump's own pages (`OWN_SIGN_IN`). WorkOS still holds the
@@ -10,8 +9,6 @@ import { BetaInviteToken } from "./beta.js";
 /** GET /sign-in: whether this server signs people in itself. The phone app reads it. */
 export const SignInModeResponse = z.strictObject({
   on: z.boolean(),
-  /** Anyone may join, so a code also makes an account. */
-  isOpen: z.boolean(),
   /** The web page that shows Cloudflare's human check, for the phone's web view. Null when off. */
   checkUrl: z.url().nullable(),
 });
@@ -22,8 +19,6 @@ export const SendSignInCodeRequest = z.strictObject({
   email: z.email().max(254),
   /** Cloudflare Turnstile's answer from the page. Works once. */
   humanCheck: z.string().min(1).max(2048),
-  /** The beta invite link's token, while Flump is invite-only. */
-  invite: BetaInviteToken.optional(),
   /** `device` from this browser's or phone's last sign-in. */
   device: z.string().min(1).max(1024).optional(),
 });

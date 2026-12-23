@@ -86,11 +86,6 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
     status: "public",
     reason: "mobile client version policy (no user data)",
   },
-  "GET /app/beta": {
-    status: "public",
-    reason:
-      "whether the beta is invite-only: one boolean, no user data (coordinator sign-off 20 Nov)",
-  },
   "GET /mcp": mcpTransport,
   "POST /mcp": mcpTransport,
   "GET /mcp/input": mcpTransport,
@@ -210,15 +205,8 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   "POST /mcp-connections/:id/approve": mcpConnections,
   "PATCH /mcp-connections/:id": mcpConnections,
 
-  // Invite links for the invite-only beta. Redeem is any signed-in caller (AllowUninvited); the
-  // admin routes are BETA_ADMIN_USER_IDS only, the 404 of an unknown route for anyone else.
-  "POST /beta/invites/redeem": beta,
+  // Admin routes: BETA_ADMIN_USER_IDS only, the 404 of an unknown route for anyone else.
   "GET /beta/admin": beta,
-  "GET /beta/admin/invites": beta,
-  "POST /beta/admin/invites": beta,
-  "DELETE /beta/admin/invites/:id": beta,
-  "GET /beta/admin/members": beta,
-  "DELETE /beta/admin/members/:userId": beta,
   "GET /beta/admin/plus": beta,
   "POST /beta/admin/plus": beta,
   // Legal change emails: admin only (BetaAdminGuard), the 404 of an unknown route otherwise.
@@ -400,7 +388,6 @@ export const UNGUARDED_ALLOWLIST: ReadonlyArray<string> = [
   "GET /.well-known/oauth-protected-resource/mcp",
   "GET /.well-known/oauth-protected-resource/v1/mcp",
   "GET /app/client-policy",
-  "GET /app/beta",
   "GET /features/public",
   "POST /webhooks/stripe",
   "POST /webhooks/revenuecat",

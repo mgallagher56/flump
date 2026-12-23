@@ -2,7 +2,6 @@ import "reflect-metadata";
 import {
   AdminFeatureDto,
   AdminFeatureListResponse,
-  CreateBetaInviteResponse,
   FEATURE_KEYS,
   FeatureListResponse,
   FeatureReviewDto,
@@ -130,10 +129,6 @@ describe.skipIf(dbMode === "skip")("authz: rollout flags (real Postgres)", () =>
     await truncateAll(h.dataSource);
     await h.resetRateLimits();
     await clearStates();
-    // The admin makes the beta invite-only, so B joins through a link to be let in at all.
-    const created = await h.call("post", "/beta/admin/invites", h.tokens.a, {});
-    const { token } = parseBody(CreateBetaInviteResponse, created.body);
-    expect((await h.call("post", "/beta/invites/redeem", h.tokens.b, { token })).status).toBe(200);
   });
 
   // States outlive truncateAll (it empties entity tables), so no other spec sees an area off.
@@ -205,6 +200,7 @@ describe.skipIf(dbMode === "skip")("authz: rollout flags (real Postgres)", () =>
     const token = await h.call("post", "/mcp-tokens", h.tokens.b, { name: "Laptop" });
     expect(token.status).toBe(404);
     expect(token.body.code).toBe("feature_disabled");
+    expect((await h.call("get", "/mcp-tokens/context-pack", h.tokens.b)).status).toBe(404);
     // Listing tokens is never gated, so a user can always see and revoke what they made.
     expect((await h.call("get", "/mcp-tokens", h.tokens.b)).status).toBe(200);
     const rows = await h.dataSource.query(`SELECT count(*)::int AS n FROM "mcp_tokens"`);

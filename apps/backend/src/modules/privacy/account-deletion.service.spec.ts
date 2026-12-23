@@ -166,8 +166,7 @@ describe("AccountDeletionService", () => {
     expect(revenueCatCleanup.kicks).toBe(1);
 
     // The sweep runs in the deletion transaction and once more after it commits.
-    // Then the beta tables: the member row is deleted, the redeemed invite's link and the Split costs
-    // link blanked.
+    // Then the linked tables: rows naming the person are deleted, the Split costs link blanked.
     const order = [
       ...USER_DATA_REGISTRY.map((t) => t.entity.name),
       ...USER_LINKED_TABLES.filter((t) => t.erasure === "delete-rows").flatMap((t) =>
@@ -175,8 +174,7 @@ describe("AccountDeletionService", () => {
         t.secondUserColumn ? [t.entity.name, t.entity.name] : [t.entity.name],
       ),
     ];
-    expect(order.slice(-8)).toEqual([
-      "BetaMember",
+    expect(order.slice(-7)).toEqual([
       "HouseholdMember",
       "HouseholdInvitation",
       "HouseholdSharedAccount",
@@ -186,9 +184,7 @@ describe("AccountDeletionService", () => {
       "HouseholdSharedBudgetEntry",
     ]);
     expect(f.deletes).toEqual([...order, ...order]);
-    const blank = { entity: "BetaInvite", where: { redeemedByUserId: "user_A" } };
     const updates = [
-      { ...blank, patch: { redeemedByUserId: null } },
       { entity: "SplitPerson", where: { memberUserId: "user_A" }, patch: { memberUserId: null } },
     ];
     expect(f.updates).toEqual([...updates, ...updates]);
@@ -229,12 +225,7 @@ describe("AccountDeletionService", () => {
     expect(deleted).toHaveLength(1);
     expect(Object.keys(at(deleted, 0)).sort()).toEqual(["event", "removed", "tombstoneId"]);
     expect(JSON.stringify(deleted[0])).not.toContain("user_A");
-    // The beta tables' counts go on their own line: the tombstone id and counts, no user id.
-    const beta = events.map(String).filter((e) => e.startsWith("account_deleted_beta_access"));
-    expect(beta).toEqual([
-      "account_deleted_beta_access tombstoneId=11111111-1111-4111-8111-111111111111 members=2 invitesUnlinked=2",
-    ]);
-    // The household counts too: no user id, never the other person's.
+    // The household counts go on their own line: the tombstone id and counts, no user id, never the other person's.
     const household = events.map(String).filter((e) => e.startsWith("account_deleted_household"));
     expect(household).toEqual([
       "account_deleted_household tombstoneId=11111111-1111-4111-8111-111111111111 householdsClosed=0 invitationsRemoved=0",

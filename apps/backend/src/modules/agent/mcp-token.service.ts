@@ -14,7 +14,6 @@ import { recordAuditEvent } from "../../audit/audit-events";
 import { grantConsent, withdrawConsent } from "../../audit/consents";
 import { AUTH_GATE } from "../../auth/auth-gate";
 import type { AuthGate } from "../../auth/auth-gate";
-import { isBetaUserIdAllowedByEnv } from "../../auth/beta-access";
 import { readMcpAccessConfig } from "../../auth/mcp-access";
 import { PlanService } from "../../billing/plan.service";
 import { keysetPage } from "../../contract/pagination";
@@ -57,9 +56,8 @@ export class McpTokenService implements Required<McpTokenStoreAdapter> {
       return null;
     }
     // E29-T8: a token is unusable while the kill switch is on, or while the connectAi rollout flag
-    // is off for its owner (its ceiling is the MCP allowlist, features/env-ceilings.ts). Listing
-    // and revoking tokens is not gated so users can revoke during an outage (those routes sit
-    // behind AuthGuard).
+    // is off for its owner. Listing and revoking tokens is not gated so users can revoke during an
+    // outage (those routes sit behind AuthGuard).
     if (!readMcpAccessConfig(process.env).enabled) {
       return null;
     }
@@ -67,29 +65,15 @@ export class McpTokenService implements Required<McpTokenStoreAdapter> {
       this.logger.warn(`mcp_token_denied tokenId=${found.id} reason=connect_ai_off`);
       return null;
     }
-    // The membership and the terms are asked of the AuthGate together: one round trip after the
-    // token read, none when the env allows the owner and the terms answer is cached. A failed read
-    // throws, so the request fails rather than passing.
+    // No round trip when the terms answer is cached. A failed read throws, so the request fails
+    // rather than passing.
     // Terms only for a live token: a revoked or expired one keeps its own refusal (the
     // verifier's), so the message never sends someone to agree for a token that would fail anyway.
     const live =
       found.revokedAt === null &&
       found.expiresAt !== null &&
       new Date(found.expiresAt).getTime() > Date.now();
-    const allowedByEnv = isBetaUserIdAllowedByEnv(process.env, found.userId);
-    const answers = await this.gate.answer(found.userId, {
-      erased: false,
-      member: !allowedByEnv,
-      terms: live,
-    });
-    // BE-15 S1, invite links: while the beta is invite-only a token works only while its owner is
-    // allowed by user id (an admin, BETA_ALLOWED_USER_IDS or an active member), checked on every
-    // request, so removing a member stops their tokens at once (refused, not revoked). A token
-    // carries no email, so an owner known only to the email list is refused (fail closed).
-    if (!allowedByEnv && !answers.member) {
-      this.logger.warn(`mcp_token_denied tokenId=${found.id} reason=beta_allowlist`);
-      return null;
-    }
+    const answers = await this.gate.answer(found.userId, { erased: false, terms: live });
     // Terms acceptance: a token works only while its owner has agreed to the terms in force,
     // checked on every request. A new terms version coming into force stops the token until the
     // owner agrees in Flump; the token is refused, not revoked. The message says where to agree.

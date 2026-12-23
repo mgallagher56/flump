@@ -197,7 +197,7 @@ describe("user-data registry coverage", () => {
     }
   });
 
-  describe("linked tables (the invite-only beta)", () => {
+  describe("linked tables", () => {
     it.each(USER_LINKED_TABLES.map((t) => [t.entity.name, t] as const))(
       "%s: links to the user through its declared user columns, with no relation",
       (_name, t) => {

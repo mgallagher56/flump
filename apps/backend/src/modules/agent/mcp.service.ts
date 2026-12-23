@@ -14,7 +14,6 @@ import { DEV_BYPASS_TOKEN, DEV_USER } from "../../auth/dev-bypass.verifier";
 import {
   isProductionLike,
   mcpAllowedOriginsBootWarning,
-  mcpOpenAccessBootWarning,
   readMcpAccessConfig,
 } from "../../auth/mcp-access";
 import { mcpOAuthBootWarning, readMcpOAuthConfig } from "../../auth/mcp-oauth.config";
@@ -75,10 +74,6 @@ export class McpService {
     >,
     @Inject(MCP_OAUTH_KEYS) private readonly oauthKeys?: JWTVerifyGetKey | null,
   ) {
-    const warning = mcpOpenAccessBootWarning(process.env);
-    if (warning) {
-      this.logger.warn(warning);
-    }
     const originWarning = mcpAllowedOriginsBootWarning(process.env);
     if (originWarning) {
       this.logger.warn(originWarning);
@@ -249,7 +244,7 @@ export class McpService {
       const raw = await this.agentData.getUserFinancialData(token.userId);
       const body = {
         token: toMcpInputToken(token, anonymise),
-        // Retirement is open to everyone the beta lets in (owner, 20 Nov 2026, superseding RD9).
+        // Retirement is open to everyone (owner, 20 Nov 2026, superseding RD9).
         // Still sent: a local MCP server released before then hides the retirement tools unless
         // this says they are available.
         retirementAvailable: true,

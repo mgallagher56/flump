@@ -92,13 +92,13 @@ describe("TermsPage", () => {
     );
   });
 
-  it("drops the no-payment promise from the test phase but keeps the invite and faults", () => {
+  it("drops the no-payment promise from the test phase and the invite, and keeps faults", () => {
     renderPage();
     const testPhase = sectionText("Flump is in a test phase");
     // Terms 0.3: Flump Plus is paid, so the 0.2 promises about not charging went.
     expect(testPhase).not.toContain("we take no payment details");
     expect(testPhase).not.toContain("If we start charging");
-    expect(testPhase).toContain("You need an invite to create an account.");
+    expect(testPhase).not.toContain("invite");
     expect(testPhase).toContain("Flump may change, have faults or be unavailable at times.");
     expect(testPhase).toContain("Flump Plus is an optional paid plan");
   });
@@ -141,12 +141,15 @@ describe("TermsPage", () => {
     );
   });
 
-  it("dates versions 0.7, 0.6 and 0.5 from 12 January 2027 and 0.4 from 5 January, each at least 14 days after it was written", () => {
+  it("dates versions 0.8, 0.7, 0.6 and 0.5 from 12 January 2027 and 0.4 from 5 January, each at least 14 days after it was written", () => {
     renderPage();
     const changes = screen.getByRole("region", { name: "Changes to these terms" });
-    const [forTwo, groups, latest, newest, previous] = within(changes)
+    const [noInvite, forTwo, groups, latest, newest, previous] = within(changes)
       .getAllByRole("listitem")
-      .slice(-7);
+      .slice(-8);
+    expect(noInvite?.textContent).toBe(
+      "Version 0.8, 23 December 2026, applying from 12 January 2027: removes the line that said you need an invite to create an account.",
+    );
     expect(forTwo?.textContent).toBe(
       "Version 0.7, 23 December 2026, applying from 12 January 2027: adds Flump Plus for two, one plan that covers you and one other person, each with your own account. The two accounts share the payment and nothing else.",
     );
@@ -162,11 +165,12 @@ describe("TermsPage", () => {
     expect(previous?.textContent).toMatch(
       /^Version 0\.3, 20 December 2026, applying from 3 January 2027: adds Flump Plus/,
     );
-    // 23 December 2026 + 14 days = 6 January 2027, the earliest for 0.6 and 0.7; they apply with 0.5.
+    // 23 December 2026 + 14 days = 6 January 2027, the earliest for 0.6 to 0.8; they apply with 0.5.
     // 22 December 2026 + 14 days = 5 January 2027, the earliest for 0.5; 12 January leaves a week to release it.
     // 21 December 2026 + 14 days = 4 January 2027, the earliest; the owner chose 5 January.
     // 20 December 2026 + 14 days = 3 January 2027 for 0.3.
-    expect(pageIn(LEGAL_PAGES, "terms").history.slice(0, 5)).toEqual([
+    expect(pageIn(LEGAL_PAGES, "terms").history.slice(0, 6)).toEqual([
+      { version: "0.8", updated: "23 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.7", updated: "23 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.6", updated: "23 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.5", updated: "22 December 2026", effectiveFrom: "2027-01-12" },

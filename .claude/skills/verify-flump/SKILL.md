@@ -43,7 +43,7 @@ Teardown is `V down` (see Cleanup).
 V doctor [run-id]
 ```
 
-Read-only. Checks: the run's Postgres container is running; each recorded server PID is the process listening on its port (so you are not driving someone else's server); backend `/health/ready` and web `/healthz` return 200; a request with the dev session cookie reaches the dashboard without a redirect, or on a `--no-seed` run (no finished setup, or not invited) is accepted with no redirect to the marketing site and no 5xx; the seeded browser session exists; and the build matches the checkout (same commit and same uncommitted changes under `apps/` and `packages/`). Exit code 0 only when every line says `ok`. A `FAIL build is stale` line means your change is not in the running build: `V down`, then `V up`. Run doctor first whenever anything looks off.
+Read-only. Checks: the run's Postgres container is running; each recorded server PID is the process listening on its port (so you are not driving someone else's server); backend `/health/ready` and web `/healthz` return 200; a request with the dev session cookie reaches the dashboard without a redirect, or on a `--no-seed` run (no finished setup) is accepted with no redirect to the marketing site and no 5xx; the seeded browser session exists; and the build matches the checkout (same commit and same uncommitted changes under `apps/` and `packages/`). Exit code 0 only when every line says `ok`. A `FAIL build is stale` line means your change is not in the running build: `V down`, then `V up`. Run doctor first whenever anything looks off.
 
 ## Drive
 

@@ -6,7 +6,7 @@ import { FeedbackService } from "./feedback.service";
 
 /**
  * "Send feedback": a signed-in person's note (POST /feedback) and the owner's inbox under
- * /beta/admin/feedback, behind the same admin gate as the beta invites.
+ * /beta/admin/feedback, behind the same admin gate as the rollout page.
  */
 @Module({
   imports: [BetaModule],

@@ -43,7 +43,7 @@ Sources: [`data-map.md`](./data-map.md), `apps/backend/src/modules/privacy/user-
 
 ## Processing as controller
 
-Data subjects in every row are Flump account holders (adults in the UK, invited testers), unless the row says otherwise. No special category data is asked for; free-text notes could hold anything the user types.
+Data subjects in every row are Flump account holders (adults in the UK, while Flump is tested), unless the row says otherwise. No special category data is asked for; free-text notes could hold anything the user types.
 
 | # | Activity and purpose | Personal data | Lawful basis (Art 6) | Recipients | Retention |
 | --- | --- | --- | --- | --- | --- |
@@ -54,7 +54,7 @@ Data subjects in every row are Flump account holders (adults in the UK, invited 
 | 5 | Sensitive-action audit trail, consent records and terms acceptances | Action, actor type, target id, request id, allow-listed identifiers; consent kind, grant and withdrawal times; the terms of use version agreed to, the privacy notice version shown and when | Legitimate interests (f): security and accountability; for terms acceptances, keeping a record of the agreement | Railway | Audit trail 13 months; consents and terms acceptances until account deletion (no purge) |
 | 6 | Abuse prevention | Rate-limit counters keyed to user id, client IP address or, for the news form, keyed codes of the email and IP address; last-active day; idempotency records | Legitimate interests (f): keeping the service available and secure | Railway | Counters up to one day; idempotency records ignored after 24 hours and cleared on the next keyed request, a reset or deletion; unused ones are swept by the retention job (see below) |
 | 7 | Fault finding | Server logs (route, status, timing, request id); Railway's network logs may hold IP addresses; error reports scrubbed of user id, IP address, cookies, headers, bodies and query strings | Legitimate interests (f): finding and fixing faults | Railway (logs), Sentry (error reports) | The providers' plan periods. Not recorded in the repository |
-| 8 | Running the invite-only test phase | Invite label (may be a name), who used it and when, membership dates | Legitimate interests (f): limiting a test service to invited people | Railway | A used invite and its member row stay while the person is a member, then 30 days after removal; an unused invite goes 30 days after it is cancelled or expires |
+| 8 | Running the invite-only test phase. **Ended 23 December 2026**: the invite links and the member list were deleted, and nothing is recorded any more | None | None | None | None |
 | 9 | Account deletion record | HMAC of the user id, deletion time, expiry. Not reversible without the key | Legitimate interests (f): refusing a deleted account's tokens and finishing an interrupted deletion | Railway | 24 months (DECISIONS D1, recommended option) |
 | 10 | Unused account review | `last_active_at` (day precision) | Legitimate interests (f): not keeping data longer than needed | Railway | The retention job counts accounts unused for 24 months for the owner to erase (D4). See below |
 | 11 | Support, rights requests and complaints | The sender's email address and message | Legitimate interests (f); legal obligation (c) for rights requests and complaints (DPA 2018 s164A) | The mailbox provider, once the owner chooses one | Open for the owner |

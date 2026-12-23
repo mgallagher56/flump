@@ -53,7 +53,7 @@ import { UserProfileService } from "./user-profile.service";
     EmailChangeService,
     TermsAcceptanceService,
     PayHoursService,
-    // The AuthGate: the erased-account, beta membership and terms questions of every signed-in
+    // The AuthGate: the erased-account and terms questions of every signed-in
     // request (the AuthGuard, resolved lazily from the whole app) and of every AI connection token
     // (McpTokenService), in one database round trip.
     AuthGateService,

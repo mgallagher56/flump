@@ -32,7 +32,7 @@ These are in addition to the round 3 item 9 friends preconditions (invite-only s
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | ------ |
 | F1  | An E29a copy pass: advice-language patterns in `apps/marketing/src/claims.test.ts` and an equivalent web guard in `apps/web/app/copy-guard.test.ts`, with the allow-list ratchet green (E29-T3, T4, T5) |                    | `[ ]`  |
 | F2  | The widened Innovation Hub enquiry has been sent by the owner, covering projections, salary-sacrifice and pension outputs, and LLM replies through MCP (draft: E29-T11; date recorded above)            |                    | `[ ]`  |
-| F3  | MCP and PAT creation limited to owner-allowlisted accounts until the DPIA draft exists (E29-T8; env: `MCP_ALLOWED_USER_IDS=<owner id>`, `MCP_OPEN_ACCESS` unset; never `MCP_ENABLED=false`)             |                    | `[ ]`  |
+| F3  | MCP and PAT creation limited to testers until the DPIA is signed: the `connectAi` and `imports` rollout areas at Testers or Off (the owner allowlist was removed on 23 December 2026)                   |                    | `[ ]`  |
 | F4  | A beta notice that says "guidance and calculations, not advice; unreviewed" is published (`BETA_NOTICE`, E29-T7; E19 C1 and C2)                                                                         |                    | `[ ]`  |
 
 ## Gate 2: Before E25 copy ships
@@ -90,7 +90,7 @@ All money and engagement decisions are the owner's.
 | Marketing claims guard        | `apps/marketing/src/claims.test.ts`                                   | E29-T3 | `claims.test.ts` exists, without advice patterns                                           |
 | MCP output policy             | `packages/mcp/src/policy/output-policy.ts`                            | E29-T6 | Not landed                                                                                 |
 | Canonical notices             | `packages/finance-engine/src/disclaimers.ts`                          | E29-T7 | Not landed                                                                                 |
-| MCP and PAT allowlist         | `apps/backend/src/auth/mcp-access.ts`                                 | E29-T8 | Not landed                                                                                 |
+| MCP and PAT limit             | The `connectAi` rollout area (`apps/backend/src/features`)            | E29-T8 | The owner allowlist landed, then was removed on 23 December 2026                           |
 
 ## Requests to other lanes (from E29-T6)
 

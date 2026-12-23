@@ -13,12 +13,7 @@ export {
   SaveHomePairResponse,
   UpdateAccountResponse,
 } from "./domains/accounts.js";
-export {
-  BetaModeResponse,
-  ClientPolicyResponse,
-  HealthResponse,
-  ReadinessResponse,
-} from "./domains/app.js";
+export { ClientPolicyResponse, HealthResponse, ReadinessResponse } from "./domains/app.js";
 export {
   BankConnectionCapabilityResponse,
   BankConnectionListResponse,

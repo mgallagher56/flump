@@ -15,7 +15,7 @@ import { useDeletionFlow } from "../../features/account-data/useAccountData";
 export interface DeleteAccountProps {
   /** Restored offline: nothing can be sent, and the page says why. */
   offline?: boolean;
-  /** Shown in place of the Not invited or Terms screen: the way back there. */
+  /** Shown in place of the Terms screen: the way back there. */
   onCancel?: () => void;
 }
 

@@ -66,9 +66,7 @@
     "scripts/lib/dependency-versions.ts": 1
   },
   "quality/no-chained-type-assertions": {
-    "apps/backend/src/auth/auth.guard.spec.ts": 2,
-    "apps/backend/src/auth/mcp-access.spec.ts": 1,
-    "apps/backend/src/beta/beta-invites.service.spec.ts": 1,
+    "apps/backend/src/auth/auth.guard.spec.ts": 1,
     "apps/backend/src/contract/api-exception.filter.spec.ts": 2,
     "apps/backend/src/health/health.controller.spec.ts": 2,
     "apps/backend/src/identity/identity.adapter.spec.ts": 1,
@@ -254,7 +252,6 @@
     ".claude/skills/verify-flump/scripts/lib.ts": 1,
     "apps/backend/src/audit/audit-delete-guard.ts": 1,
     "apps/backend/src/auth/auth.guard.spec.ts": 1,
-    "apps/backend/src/beta/beta-invites.service.spec.ts": 2,
     "apps/backend/src/config/db-pool.integration.spec.ts": 1,
     "apps/backend/src/contract/contract-shadow.interceptor.spec.ts": 1,
     "apps/backend/src/contract/etag.spec.ts": 1,
@@ -335,7 +332,6 @@
   "quality/no-unsafe-dictionary-type": {
     ".claude/skills/verify-flump/journeys/accounts-add.ts": 1,
     ".claude/skills/verify-flump/journeys/budget-add-entry.ts": 1,
-    ".claude/skills/verify-flump/journeys/data-rights-not-invited.ts": 1,
     ".claude/skills/verify-flump/journeys/monthly-check-in.ts": 1,
     ".claude/skills/verify-flump/journeys/setup-new-user.ts": 1,
     "apps/backend/src/audit/audit-events.ts": 3,
@@ -628,7 +624,6 @@
     "apps/web/app/features/feedback/hooks/useFetcherOutcome.ts": 1,
     "apps/web/app/features/housing/components/HousingDetails/HousingDetails.tsx": 1,
     "apps/web/app/features/imports/components/ImportReviewPage/ImportReviewPage.tsx": 1,
-    "apps/web/app/features/invites/components/MemberList/MemberList.tsx": 1,
     "apps/web/app/features/mortgage/components/IncomeMultipleTool/IncomeMultipleTool.tsx": 2,
     "apps/web/app/features/mortgage/components/RateChangeTool/RateChangeTool.tsx": 3,
     "apps/web/app/features/onboarding/useSeedHydration.ts": 1,
@@ -775,8 +770,6 @@
     "apps/web/app/features/imports/components/AccountMappingPanel/AccountMappingPanel.stories.tsx": 1,
     "apps/web/app/features/imports/components/ImportReviewPage/ImportReviewPage.stories.tsx": 1,
     "apps/web/app/features/imports/components/ImportReviewPage/ImportReviewPage.test.tsx": 1,
-    "apps/web/app/features/invites/components/InviteList/InviteList.test.tsx": 1,
-    "apps/web/app/features/invites/components/NewInviteLink/NewInviteLink.test.tsx": 1,
     "apps/web/app/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace.test.tsx": 1,
     "apps/web/app/features/mortgage/components/LoanFromPaymentTool/LoanFromPaymentTool.test.tsx": 1,
     "apps/web/app/features/mortgage/components/MortgageEditDialog/MortgageEditDialog.test.tsx": 8,
@@ -817,11 +810,9 @@
     "apps/web/app/features/tax/components/TaxReservePanel/TaxReservePanel.test.tsx": 2,
     "apps/web/app/features/tax/components/TaxYearBar/TaxYearBar.test.tsx": 1,
     "apps/web/app/features/tax/hooks/useTaxRecordEditor.test.tsx": 2,
-    "apps/web/app/hooks/useInviteOnly.ts": 1,
     "apps/web/app/hooks/useScenarioState.test.ts": 2,
     "apps/web/app/routes/app.onboarding.test.tsx": 11,
     "apps/web/app/routes/household.join._index.tsx": 6,
-    "apps/web/app/routes/invite._index.tsx": 2,
     "apps/web/app/services/root-profile.server.test.ts": 2,
     "packages/finance-engine/src/account-form.test.ts": 1,
     "packages/finance-engine/src/ai-context-pack.test.ts": 1,
@@ -839,7 +830,7 @@
     "scripts/run-expo-doctor.ts": 1
   },
   "typescript/no-unsafe-argument": {
-    "apps/backend/src/auth/auth.guard.ts": 2,
+    "apps/backend/src/auth/auth.guard.ts": 1,
     "apps/backend/src/security/ip-rate-limit.guard.ts": 3,
     "apps/backend/src/security/user-rate-limit.interceptor.ts": 3,
     "apps/backend/test/authz/support.ts": 1,
@@ -997,7 +988,6 @@
     "apps/backend/src/modules/banking/bank-connection-sync.integration.spec.ts": 1,
     "apps/backend/src/modules/snapshots/liability-sign.integration.spec.ts": 2,
     "apps/backend/src/security/security.module.ts": 1,
-    "apps/backend/test/authz/authz.beta.spec.ts": 2,
     "apps/backend/test/authz/authz.budget.spec.ts": 1,
     "apps/backend/test/authz/authz.finance.spec.ts": 1,
     "apps/backend/test/authz/authz.household.spec.ts": 1,
@@ -1033,7 +1023,7 @@
     "scripts/ops/alert-rules.test.ts": 2
   },
   "typescript/no-unsafe-member-access": {
-    "apps/backend/src/auth/auth.guard.ts": 4,
+    "apps/backend/src/auth/auth.guard.ts": 3,
     "apps/backend/src/config/security.config.ts": 2,
     "apps/backend/src/instrument.ts": 1,
     "apps/backend/src/security/ip-rate-limit.guard.ts": 6,
@@ -1140,18 +1130,16 @@
     "scripts/ops/railway-config.test.ts": 1
   },
   "typescript/no-unsafe-type-assertion": {
-    "apps/backend/src/app.controller.spec.ts": 4,
+    "apps/backend/src/app.controller.spec.ts": 3,
     "apps/backend/src/audit/audit-events.spec.ts": 1,
     "apps/backend/src/audit/audit-events.ts": 1,
     "apps/backend/src/audit/last-active.interceptor.spec.ts": 2,
     "apps/backend/src/auth/auth.config.spec.ts": 1,
-    "apps/backend/src/auth/auth.guard.spec.ts": 3,
+    "apps/backend/src/auth/auth.guard.spec.ts": 2,
     "apps/backend/src/auth/auth.module.ts": 1,
     "apps/backend/src/auth/mcp-access.spec.ts": 1,
     "apps/backend/src/auth/recent-login.spec.ts": 1,
     "apps/backend/src/beta/beta-admin.guard.spec.ts": 2,
-    "apps/backend/src/beta/beta-invites.integration.spec.ts": 1,
-    "apps/backend/src/beta/beta-invites.service.spec.ts": 2,
     "apps/backend/src/config/db-pool.integration.spec.ts": 2,
     "apps/backend/src/config/db.config.spec.ts": 2,
     "apps/backend/src/config/env.schema.spec.ts": 3,
@@ -1235,7 +1223,7 @@
     "apps/backend/src/modules/module-boot.spec.ts": 4,
     "apps/backend/src/modules/privacy/account-deletion.service.spec.ts": 14,
     "apps/backend/src/modules/privacy/account-deletion.service.ts": 1,
-    "apps/backend/src/modules/privacy/account-export.service.spec.ts": 2,
+    "apps/backend/src/modules/privacy/account-export.service.spec.ts": 1,
     "apps/backend/src/modules/privacy/account-export.service.ts": 2,
     "apps/backend/src/modules/privacy/multi-row-delete-rollback.integration.spec.ts": 1,
     "apps/backend/src/modules/privacy/user-data-lock.integration.spec.ts": 2,
@@ -1547,7 +1535,6 @@
     "apps/web/app/security/session-cookies.server.ts": 1,
     "apps/web/app/services/backend-client.server.test.ts": 2,
     "apps/web/app/services/conflict.test.ts": 3,
-    "apps/web/app/services/invite-gate.pipeline.test.ts": 1,
     "apps/web/app/services/root-profile.server.test.ts": 2,
     "apps/web/app/services/single-api-client.guard.test.ts": 2,
     "apps/web/app/services/terms-gate.server.test.ts": 3,
@@ -1786,7 +1773,6 @@
     "scripts/test-timings.ts": 4
   },
   "typescript/require-array-sort-compare": {
-    "apps/backend/src/beta/beta-invites.integration.spec.ts": 1,
     "apps/backend/src/migrations/migrations.integration.spec.ts": 1,
     "apps/backend/src/modules/agent/financial-picture.integration.spec.ts": 1,
     "apps/backend/src/modules/finance/account-intake.service.spec.ts": 3,
@@ -1813,7 +1799,6 @@
     "scripts/brand-book/uiSpecimens.ts": 1
   },
   "typescript/use-unknown-in-catch-callback-variable": {
-    "apps/backend/src/beta/beta-invites.integration.spec.ts": 1,
     "apps/backend/src/modules/banking/bank-connection-sync.integration.spec.ts": 1,
     "apps/backend/src/modules/privacy/user-data.integration.spec.ts": 1,
     "apps/web/app/hooks/useUserProfile.conflict.test.tsx": 1,
@@ -1923,7 +1908,6 @@
     "apps/web/app/features/tax/components/TaxReservePanel/TaxReservePanel.test.tsx": 4,
     "apps/web/app/observability/sentry.client.test.ts": 1,
     "apps/web/app/ratchets/no-browser-token.test.ts": 4,
-    "apps/web/app/root.test.tsx": 1,
     "apps/web/app/routes/_index.test.tsx": 2,
     "apps/web/app/routes/_index.tsx": 1,
     "apps/web/app/routes/actions.test.ts": 5,

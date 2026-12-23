@@ -97,7 +97,7 @@ async function gate(app: ReturnType<typeof fakeSession> | null, signInCodes?: Si
 }
 
 const codes = (url: string | null): SignInCodes => ({
-  mode: async () => (url ? { checkUrl: url, isOpen: false } : null),
+  mode: async () => (url ? { checkUrl: url } : null),
   sendCode: jest.fn(),
   checkCode: jest.fn(),
 });
@@ -141,7 +141,6 @@ describe("SessionGate", () => {
     [{ status: "signedIn" }, "Sign out"],
     [{ status: "restoredOffline" }, "Try again"],
     [{ status: "sessionEnded" }, "Sign in"],
-    [{ status: "notInvited" }, "Sign out"],
     [{ status: "termsRequired" }, "Try again"],
   ])("%j shows a %s button", async (state, button) => {
     await gate(fakeSession(state));
@@ -204,7 +203,6 @@ describe("SessionGate", () => {
     [{ status: "loading" }, null],
     [{ status: "signedOut", notice: null }, null],
     [{ status: "sessionEnded" }, null],
-    [{ status: "notInvited" }, null],
     [{ status: "termsRequired" }, null],
   ])("%j: the signed-in shell shows only while signed in (%s)", async (state, shell) => {
     await gate(fakeSession(state));

@@ -34,12 +34,10 @@ function setUp(status: number, body: unknown, saved: string | null = null) {
 
 it("uses Flump's own screen only when the server says so", async () => {
   const checkUrl = "https://app.test.invalid/sign-in/check";
-  const on = setUp(200, { on: true, checkUrl, isOpen: false });
-  await expect(on.codes.mode()).resolves.toEqual({ checkUrl, isOpen: false });
+  const on = setUp(200, { on: true, checkUrl });
+  await expect(on.codes.mode()).resolves.toEqual({ checkUrl });
   expect(on.asked().url).toBe(`${API}/v1/sign-in`);
-  await expect(
-    setUp(200, { on: false, checkUrl: null, isOpen: true }).codes.mode(),
-  ).resolves.toBeNull();
+  await expect(setUp(200, { on: false, checkUrl: null }).codes.mode()).resolves.toBeNull();
   await expect(setUp(404, { message: "no" }).codes.mode()).resolves.toBeNull();
 });
 

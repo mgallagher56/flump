@@ -5,8 +5,6 @@ import { Logger } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { BetaInvitesService } from "../../beta/beta-invites.service";
-import { newInviteToken } from "../../beta/invite-token";
 import { registerReporter } from "../../observability/report";
 import { MemorySharedRateLimitStore } from "../../security/rate-limit.store";
 import { SHARED_RATE_LIMIT_STORE } from "../../security/shared-rate-limit";
@@ -34,7 +32,6 @@ const KEY = ["workos", "test", "key"].join("-");
 const WEB_KEY = "w".repeat(40);
 const MEMBER = "member@test.example.com";
 const STRANGER = "nobody@test.example.com";
-const GOOD_INVITE = newInviteToken();
 
 /** The parts of a request to either that the stand-ins below read. */
 interface Asked {
@@ -44,7 +41,6 @@ interface Asked {
 
 /** What WorkOS and Cloudflare were asked, and how they answer. */
 interface World {
-  accounts: Set<string>;
   asked: Array<{ path: string; body: Asked }>;
   codes: Map<string, string>;
   human: { success: boolean; action?: string; hostname?: string } | "down";
@@ -96,16 +92,7 @@ async function outside(input: unknown, init?: RequestInit): Promise<Response> {
   if (world.fault?.path === path) {
     return json(world.fault.status, world.fault.body);
   }
-  if (path === "users" && (init?.method ?? "GET") === "GET") {
-    const email = url.searchParams.get("email") ?? "";
-    const data = world.accounts.has(email) ? [user(email)] : [];
-    return json(200, { object: "list", data, list_metadata: {} });
-  }
   const email = body.email ?? "";
-  if (path === "users") {
-    world.accounts.add(email);
-    return json(201, user(email));
-  }
   if (path === "magic_auth") {
     const code = String(100_000 + world.asked.length);
     world.codes.set(email, code);
@@ -155,7 +142,6 @@ const wrong = (code: string | undefined) => (code === "000000" ? "111111" : "000
 
 beforeEach(async () => {
   world = {
-    accounts: new Set([MEMBER]),
     asked: [],
     codes: new Map(),
     human: { success: true, action: "sign-in", hostname: "app.flump.test" },
@@ -169,8 +155,6 @@ beforeEach(async () => {
   vi.stubEnv("TURNSTILE_SECRET_KEY", ["real", "secret"].join("-"));
   vi.stubEnv("WEB_ORIGIN", "https://app.flump.test");
   vi.stubEnv("WEB_CLIENT_IP_HMAC_KEY", WEB_KEY);
-  vi.stubEnv("BETA_OPEN", "");
-  vi.stubEnv("BETA_ADMIN_USER_IDS", "user_admin");
   vi.stubGlobal("fetch", vi.fn(outside));
   // WorkOS's library waits no time before trying again, and a reply is due after 20 ms, not 1 s.
   const wait = globalThis.setTimeout;
@@ -199,10 +183,6 @@ beforeEach(async () => {
         },
       },
       { provide: SHARED_RATE_LIMIT_STORE, useValue: store },
-      {
-        provide: BetaInvitesService,
-        useValue: { isUsable: async (token: string) => [GOOD_INVITE].includes(token) },
-      },
     ],
   }).compile();
   app = module.createNestApplication();
@@ -236,13 +216,12 @@ describe("the switch", () => {
     expect(await mode()).toEqual({
       on: true,
       checkUrl: "https://app.flump.test/sign-in/check",
-      isOpen: false,
     });
   });
 
   it("is off unless asked for, and then both calls are unknown", async () => {
     vi.stubEnv("OWN_SIGN_IN", "");
-    expect(await mode()).toEqual({ on: false, checkUrl: null, isOpen: false });
+    expect(await mode()).toEqual({ on: false, checkUrl: null });
     expect((await send(MEMBER)).status).toBe(404);
     expect((await post("session", { ticket: "x", code: "123456" })).status).toBe(404);
     expect((await post("session", { nonsense: true })).status).toBe(404);
@@ -350,7 +329,6 @@ describe("limits", () => {
       200,
     ],
   ])("counts %s", async (_name, spellings, last) => {
-    world.accounts = new Set(spellings);
     const statuses = [];
     for (const email of spellings) {
       statuses.push((await send(email)).status);
@@ -524,54 +502,14 @@ describe("a code works only where it was asked for", () => {
   });
 });
 
-describe("strangers", () => {
-  it("makes no account and sends no email for someone with no account and no invite", async () => {
-    expect((await send(STRANGER)).status).toBe(200);
-    expect((await send(STRANGER, { invite: newInviteToken() })).status).toBe(200);
-    expect(paths().filter((path) => path !== "human")).toEqual(["users", "users"]);
-    expect(world.accounts).toEqual(new Set([MEMBER]));
-  });
-
-  it("lets someone in with a usable invite, a few addresses at most", async () => {
-    const { ticket } = (await send(STRANGER, { invite: GOOD_INVITE })).body;
+describe("who has an account", () => {
+  it("signs a new person up with their code, asking WorkOS nothing else", async () => {
+    const { ticket } = (await send(STRANGER)).body;
     const signedIn = await post("session", { ticket, code: world.codes.get(STRANGER) });
     expect(signedIn.status).toBe(200);
-    for (let i = 0; i < 6; i++) {
-      await send(`more${i}@test.example.com`, { invite: GOOD_INVITE });
-    }
-    // The member, the one above and one more: two on the one invite.
-    expect(world.accounts.size).toBe(3);
+    expect(paths()).toEqual(["human", "magic_auth", "authenticate"]);
   });
 
-  it("does not show an invite's holder who has an account, by what is left of the invite", async () => {
-    await send(MEMBER, { invite: GOOD_INVITE });
-    await send(MEMBER, { invite: GOOD_INVITE }, "198.51.100.2");
-    await send("first@test.example.com", { invite: GOOD_INVITE });
-    await send("second@test.example.com", { invite: GOOD_INVITE });
-    // As it would be had the first address been a stranger's: two addresses, then no more.
-    expect([...world.accounts]).toEqual([MEMBER, "first@test.example.com"]);
-  });
-
-  it("does not show an invite's holder who is on the allow list either", async () => {
-    vi.stubEnv("BETA_ALLOWED_EMAILS", STRANGER);
-    for (const email of [STRANGER, "first@test.example.com", "second@test.example.com"]) {
-      await send(email, { invite: GOOD_INVITE });
-    }
-    expect([...world.accounts]).toEqual([MEMBER, STRANGER, "first@test.example.com"]);
-  });
-
-  it("lets in an address on the allow list, and anyone once the beta is open", async () => {
-    vi.stubEnv("BETA_ALLOWED_EMAILS", STRANGER);
-    await send(STRANGER);
-    expect(world.codes.has(STRANGER)).toBe(true);
-    vi.stubEnv("BETA_ALLOWED_EMAILS", "");
-    vi.stubEnv("BETA_OPEN", "true");
-    await send("open@test.example.com");
-    expect(world.codes.has("open@test.example.com")).toBe(true);
-  });
-});
-
-describe("who has an account", () => {
   const sameLength = STRANGER.padStart(MEMBER.length, "x").slice(-MEMBER.length);
 
   it("answers alike with and without an account, for a code sent and a wrong guess", async () => {
@@ -593,39 +531,38 @@ describe("who has an account", () => {
   it.each([
     [403, { code: "policy_denied" }],
     [429, { code: "rate_limited" }],
-  ])("does not say so when WorkOS will not send to an account (%s)", async (status, body) => {
+    // WorkOS answers this for an address with no account while sign-up is off there.
+    [400, { code: "sign_up_not_allowed" }],
+  ])("does not say so when WorkOS will not send to an address (%s)", async (status, body) => {
     world.fault = { path: "magic_auth", status, body };
     expect((await send(MEMBER)).status).toBe(200);
   });
 
-  it("does say when WorkOS is down for everyone", async () => {
-    world.fault = { path: "users", status: 400, body: { code: "broken" } };
+  it.each([500, 401])("does say when WorkOS fails for everyone (%i)", async (status) => {
+    world.fault = { path: "magic_auth", status, body: { code: "broken" } };
     expect((await send(MEMBER)).status).toBe(503);
     expect((await send(STRANGER)).status).toBe(503);
   });
 
-  it.each(["users", "magic_auth"])(
-    "replies when due although WorkOS is slow at %s, and the late code still works",
-    async (slow) => {
-      let answer = nothing;
-      vi.mocked(globalThis.fetch).mockImplementation(async (input, init) => {
-        if (new URL(String(input)).pathname.endsWith(slow)) {
-          await new Promise<void>((resolve) => {
-            answer = resolve;
-          });
-        }
-        return outside(input, init);
-      });
-      const sent = await send(MEMBER);
-      expect(sent.status).toBe(200);
-      expect(codes.size).toBe(0);
-      answer();
-      await vi.waitFor(() => expect(codes.size).toBe(1), { interval: 0 });
-      const { ticket } = sent.body;
-      const { status } = await post("session", { ticket, code: world.codes.get(MEMBER) });
-      expect(status).toBe(200);
-    },
-  );
+  it("replies when due although WorkOS is slow, and the late code still works", async () => {
+    let answer = nothing;
+    vi.mocked(globalThis.fetch).mockImplementation(async (input, init) => {
+      if (new URL(String(input)).pathname.endsWith("magic_auth")) {
+        await new Promise<void>((resolve) => {
+          answer = resolve;
+        });
+      }
+      return outside(input, init);
+    });
+    const sent = await send(MEMBER);
+    expect(sent.status).toBe(200);
+    expect(codes.size).toBe(0);
+    answer();
+    await vi.waitFor(() => expect(codes.size).toBe(1), { interval: 0 });
+    const { ticket } = sent.body;
+    const { status } = await post("session", { ticket, code: world.codes.get(MEMBER) });
+    expect(status).toBe(200);
+  });
 
   it("does not reply early when WorkOS is quick", async () => {
     let due = nothing;
@@ -646,21 +583,6 @@ describe("who has an account", () => {
     expect(replied).toBe(false);
     due();
     await reply;
-  });
-
-  it.each(["", "true"])("hides a failure after the lookup (BETA_OPEN=%s)", async (open) => {
-    vi.stubEnv("BETA_OPEN", open);
-    vi.stubEnv("BETA_ALLOWED_EMAILS", STRANGER);
-    for (const path of ["users", "magic_auth"]) {
-      vi.mocked(globalThis.fetch).mockImplementation((input, init) =>
-        String(input).endsWith(path) && init?.method === "POST"
-          ? Promise.resolve(json(422, { code: "broken" }))
-          : outside(input, init),
-      );
-      expect((await send(STRANGER, {}, "198.51.100.8")).status).toBe(200);
-      expect((await send(path === "users" ? MEMBER : "second@test.example.com")).status).toBe(200);
-      vi.stubEnv("BETA_ALLOWED_EMAILS", "second@test.example.com");
-    }
   });
 
   it("tells WorkOS Radar its own name for the attempt", async () => {

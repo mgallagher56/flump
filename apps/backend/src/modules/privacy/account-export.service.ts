@@ -124,7 +124,7 @@ interface HeldSection {
  * Each export section is either data the person gave or that Flump holds about their money, or
  * bookkeeping Flump keeps about the account itself (the audit trail, idempotency keys, consent
  * and terms records, a bank sign-in in progress). Only data counts as "something to
- * export" for the not-invited page and the terms screen; the export itself still writes every
+ * export" for the terms screen; the export itself still writes every
  * section. A `Record` over every key, so a new section does not compile until it is classified.
  */
 export const EXPORT_SECTION_KIND: Record<AccountExportKey, "data" | "bookkeeping"> = {
@@ -540,7 +540,6 @@ export class AccountExportService {
 async function exportNotes(manager: EntityManager, userId: string): Promise<Array<string>> {
   return [
     ...EXPORT_NOTES,
-    ...(await betaAccessNotes(manager, userId)),
     ...(await withDisplayCurrency(
       await personCurrency(manager.getRepository(UserProfile), userId),
       () => householdNotes(manager, userId),
@@ -571,8 +570,6 @@ function spreadsheetRow(row: ExportRow): ExportRow {
 const day = (value: Date): string => value.toISOString().slice(0, 10);
 
 /** Row shapes of the note queries below, as `pg` returns them (timestamps as Date). */
-const BetaMemberRow = z.object({ added_at: z.date(), removed_at: z.date().nullable() });
-const BetaInviteUsedRow = z.object({ label: z.string().nullable(), redeemed_at: z.date() });
 const HouseholdMemberRow = z.object({
   joined_at: z.date(),
   shares_retirement_estimate: z.boolean(),
@@ -587,48 +584,6 @@ const POUNDS = () => moneyFormat(2);
 const HouseholdInvitationRow = z.object({ expires_at: z.date() });
 const HouseholdSharedAccountRow = z.object({ account_id: z.string() });
 const HouseholdSharedBudgetEntryRow = z.object({ budget_entry_id: z.string() });
-
-/**
- * The invite-only beta tables (USER_LINKED_TABLES) are not export sections, since the document's
- * sections are fixed by the API contract, so the person's membership (joined, removed) and every
- * invite link they used (its label and when) are written as notes. Only the columns the registry
- * lists for export are read.
- */
-async function betaAccessNotes(manager: EntityManager, userId: string): Promise<Array<string>> {
-  const notes: Array<string> = [];
-  const members = parseRows(
-    "export.beta-members",
-    BetaMemberRow,
-    await manager.query(
-      `SELECT "added_at", "removed_at" FROM "beta_members" WHERE "user_id" = $1`,
-      [userId],
-    ),
-  );
-  for (const m of members) {
-    notes.push(
-      m.removed_at
-        ? `Beta access: you joined the beta on ${day(m.added_at)} and your access was removed on ${day(m.removed_at)}.`
-        : `Beta access: you joined the beta on ${day(m.added_at)}.`,
-    );
-  }
-  const invites = parseRows(
-    "export.beta-invites-used",
-    BetaInviteUsedRow,
-    await manager.query(
-      `SELECT "label", "redeemed_at" FROM "beta_invites"
-       WHERE "redeemed_by_user_id" = $1 ORDER BY "redeemed_at" ASC`,
-      [userId],
-    ),
-  );
-  for (const i of invites) {
-    notes.push(
-      i.label
-        ? `Beta invite link: you used it on ${day(i.redeemed_at)}. Its label was ${JSON.stringify(i.label)}.`
-        : `Beta invite link: you used it on ${day(i.redeemed_at)}. It had no label.`,
-    );
-  }
-  return notes;
-}
 
 /**
  * The stored columns an export reads: the exported ones that are not derived, plus each column a

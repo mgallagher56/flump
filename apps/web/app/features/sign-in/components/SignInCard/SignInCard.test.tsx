@@ -13,7 +13,6 @@ vi.unmock("react-router");
 const CardProps = createContext<SignInCardProps>({
   busy: null,
   email: null,
-  isOpen: false,
   marketingOrigin: "https://flump.test",
   isSentAgain: false,
   returnTo: "/app/budget",
@@ -141,9 +140,9 @@ describe("SignInCard", () => {
     expect(describedBy(/Email address/)).not.toMatch(/Too many/);
   });
 
-  it.each([true, false])("says a code makes an account only while anyone may join", (isOpen) => {
-    show({ isOpen });
-    expect(screen.queryAllByText(/creates your account/)).toHaveLength(isOpen ? 1 : 0);
+  it("says a code makes an account for someone new", () => {
+    show();
+    expect(screen.getByText(/creates your account/)).toBeDefined();
   });
 
   describe("while the human check, which most people never see, has no answer", () => {

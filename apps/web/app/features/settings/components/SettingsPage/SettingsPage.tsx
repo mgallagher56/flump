@@ -43,10 +43,8 @@ export interface SettingsPageProps {
   checkInReminders?: CheckInRemindersResponse | null;
   /** News and offers by email; null when unread (no switch shows). */
   newsEmails?: NewsEmailsResponse | null;
-  /** True for a beta admin: the Security tab links to the invites, feedback and rollout pages. */
+  /** True for a beta admin: the Security tab links to the feedback and rollout pages. */
   isBetaAdmin?: boolean;
-  /** False while anyone may sign up: the Security tab then has no invites section. */
-  isInviteOnly?: boolean;
   /**
    * The household state from the loader (E34 C3). Null or absent when GET /household did not
    * succeed: then there is no Household tab and `?tab=household` is an unknown tab.
@@ -95,7 +93,6 @@ export const SettingsPage: FC<SettingsPageProps> = ({
   checkInReminders = null,
   newsEmails = null,
   isBetaAdmin = false,
-  isInviteOnly,
   household = null,
   initialTab = "general",
   plan,
@@ -196,7 +193,7 @@ export const SettingsPage: FC<SettingsPageProps> = ({
             />
           </Tabs.Panel>
           <Tabs.Panel value="security">
-            <SecurityTab email={email} isBetaAdmin={isBetaAdmin} isInviteOnly={isInviteOnly} />
+            <SecurityTab email={email} isBetaAdmin={isBetaAdmin} />
           </Tabs.Panel>
           {plan === undefined ? null : (
             <Tabs.Panel value="plan">

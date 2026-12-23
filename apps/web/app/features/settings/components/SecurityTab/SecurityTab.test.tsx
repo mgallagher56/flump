@@ -24,7 +24,6 @@ vi.mock("~/hooks/useUserProfile", async () => {
 });
 
 /** An admin's Security tab inside a data router. */
-const AdminOpenSecurityTab = () => <SecurityTab isBetaAdmin isInviteOnly={false} />;
 function AdminSecurityTab() {
   return <SecurityTab email="sam@example.com" isBetaAdmin />;
 }
@@ -87,27 +86,17 @@ describe("<SecurityTab />", () => {
     expect(screen.queryByTestId("settings-imports-link")).toBeNull();
   });
 
-  it("links a beta admin to the invites page, the feedback inbox and the rollout page, and shows none to anyone else", async () => {
+  it("links a beta admin to the feedback inbox and the rollout page, and shows none to anyone else", async () => {
     // A data router: the admin's legal change emails section posts through a fetcher.
     const Stub = createRoutesStub([{ path: "/", Component: AdminSecurityTab }]);
     const { unmount } = render(<Stub initialEntries={["/"]} />);
-    expect((await screen.findByRole("link", { name: "Manage invites" })).getAttribute("href")).toBe(
-      "/app/invites",
-    );
-    expect(screen.getByRole("link", { name: "Open feedback inbox" }).getAttribute("href")).toBe(
-      "/app/feedback",
-    );
+    const inbox = await screen.findByRole("link", { name: "Open feedback inbox" });
+    expect(inbox.getAttribute("href")).toBe("/app/feedback");
     expect(screen.getByRole("link", { name: "Manage rollout" }).getAttribute("href")).toBe(
       "/app/features",
     );
     unmount();
-    const Open = createRoutesStub([{ path: "/", Component: AdminOpenSecurityTab }]);
-    const open = render(<Open initialEntries={["/"]} />);
-    expect(await screen.findByRole("link", { name: "Manage rollout" })).toBeDefined();
-    expect(screen.queryByRole("link", { name: "Manage invites" })).toBeNull();
-    open.unmount();
     render(<SecurityTab email="sam@example.com" />);
-    expect(screen.queryByRole("link", { name: "Manage invites" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Open feedback inbox" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Manage rollout" })).toBeNull();
     expect(screen.queryByText("Invites")).toBeNull();

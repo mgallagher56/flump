@@ -67,7 +67,6 @@ describe("PrivacyPage", () => {
       "Receipt reading (preview)",
       "Security records",
       "Server logs and error reports",
-      "Invites",
       "Messages you send us",
       "Notes you send from the app",
       "Flump Plus and payments",
@@ -76,7 +75,7 @@ describe("PrivacyPage", () => {
       "Counting visits",
       "What we do not hold",
     ]);
-    // Nine groups of data, each with its own "Lawful basis:" sentence, and a second one in
+    // Eight groups of data, each with its own "Lawful basis:" sentence, and a second one in
     // "Security records" for the record of which terms were agreed to (privacy notice 0.2). The
     // group for the questions after a check-in went with them (privacy notice 0.5); "Send
     // feedback" notes came in privacy notice 0.8, Flump Plus and payments in 0.9 (one basis for
@@ -84,7 +83,8 @@ describe("PrivacyPage", () => {
     // (one sentence naming consent, contract and legitimate interest); counting visits in 0.11;
     // news and offers by email, and receipt reading, in 0.13; Group expenses, and receipts as images only, in 0.14; Flump Plus for two in 0.15;
     // a second sentence in "Your sign-in", for changing the sign-in email, in 0.16.
-    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(19);
+    // The group for invites went when invites did, in 0.16 too.
+    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(18);
     // The emails about changes give two bases, one for the terms and one for this notice.
     expect(what.textContent).toContain(
       "Lawful basis for emails about our terms: our contract with you",
@@ -170,7 +170,7 @@ describe("PrivacyPage", () => {
     );
     const rights = sectionText("Your rights");
     expect(rights).toContain(
-      "invite records, notes you send from the app, counting visits, the details of people without an account in an expense group, the cost part of the log of AI questions, the log of receipts read, emails about this notice, the record of news emails you have stopped and the one-way code for a website sign-up.",
+      "notes you send from the app, counting visits, the details of people without an account in an expense group, the cost part of the log of AI questions, the log of receipts read, emails about this notice, the record of news emails you have stopped and the one-way code for a website sign-up.",
     );
   });
 
@@ -219,9 +219,6 @@ describe("PrivacyPage", () => {
     );
     expect(kept).toContain("undo an update to Flump: up to 90 days");
     expect(kept).toContain("do not use Flump for 24 months");
-    expect(kept).toContain(
-      "Invite records: for as long as you are in the test phase, then 30 days.",
-    );
     // Privacy notice 0.8 (owner, 11 December 2026, revised 11:15 PM): the retention purge deletes a
     // note 12 months after created_at (retention.ts feedback_reports); the owner or erasure may
     // delete it sooner; a financial reset keeps it (USER_DATA_REGISTRY reset "keep").
@@ -292,7 +289,7 @@ describe("PrivacyPage", () => {
     const [newest16, newest15, newest14, newest13, newest12, newest11, newest, previous, older] =
       within(changes).getAllByRole("listitem");
     expect(newest16?.textContent).toBe(
-      "Version 0.16, 23 December 2026: adds changing the email address you sign in with, and the email we send to the old address when you do. Adds Flump's own sign-in page: what we give WorkOS, the check by Cloudflare, the counts of sign-in tries and the pass your browser or phone keeps. This page can be in use from the day this version is published.",
+      "Version 0.16, 23 December 2026: adds changing the email address you sign in with, and the email we send to the old address when you do. Adds Flump's own sign-in page: what we give WorkOS, the check by Cloudflare, the counts of sign-in tries and the pass your browser or phone keeps. This page can be in use from the day this version is published. Removes the part about invites, which Flump no longer uses. We have deleted the invite records we held.",
     );
     expect(newest15?.textContent).toBe(
       "Version 0.15, 23 December 2026: adds Flump Plus for two: what we keep when one person pays for another, what each of you can see, and how long we keep it.",

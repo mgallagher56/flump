@@ -184,25 +184,22 @@ export class AccountDeletionService {
   }
 
   /**
-   * The beta tables (USER_LINKED_TABLES): the member row is deleted, and any invite the user
-   * redeemed keeps its row (it is the admin's record) with its link to the user blanked. Counts
-   * per table, logged on their own line so the audit counts stay one per export section.
+   * The tables that are not an export section (USER_LINKED_TABLES), each by its own `erasure`
+   * rule.
    */
-  private async sweepLinked(manager: EntityManager, userId: string): Promise<Array<number>> {
-    const counts: Array<number> = [];
+  private async sweepLinked(manager: EntityManager, userId: string): Promise<void> {
     for (const t of USER_LINKED_TABLES) {
       const repo = manager.getRepository(t.entity);
       const where = { [t.userColumn]: userId };
-      const result =
-        t.erasure === "delete-rows"
-          ? await repo.delete(where)
-          : await repo.update(where, { [t.userColumn]: null });
-      const asSecond = t.secondUserColumn
-        ? await repo.delete({ [t.secondUserColumn]: userId })
-        : null;
-      counts.push((result.affected ?? 0) + (asSecond?.affected ?? 0));
+      if (t.erasure === "delete-rows") {
+        await repo.delete(where);
+      } else {
+        await repo.update(where, { [t.userColumn]: null });
+      }
+      if (t.secondUserColumn) {
+        await repo.delete({ [t.secondUserColumn]: userId });
+      }
     }
-    return counts;
   }
 
   async deleteAccount(userId: string): Promise<DeleteUserResponse> {
@@ -230,7 +227,7 @@ export class AccountDeletionService {
     await this.revokeBankConsent(userId);
 
     // (b) One transaction: every registry table, children first, then the tombstone.
-    const { tombstone, removed, linked, household, splitCosts } = await this.dataSource.transaction(
+    const { tombstone, removed, household, splitCosts } = await this.dataSource.transaction(
       async (manager) => {
         // First statement: serialise with a financial-data reset of the same user (see lockUserData).
         await lockUserData(manager, userId);
@@ -246,7 +243,7 @@ export class AccountDeletionService {
         // or go when nobody else there has an account. Before the linked sweep, which would only
         // blank the link and leave the name.
         const splitCosts = await forgetSplitCosts(manager, userId);
-        const linked = await this.sweepLinked(manager, userId);
+        await this.sweepLinked(manager, userId);
         // The RevenueCat customer is keyed by the user id, which no row holds once this commits, so
         // the clean-up queue takes it here. A retry of the erasure queues it again: harmless.
         await queueRevenueCatDeletion(manager, userId);
@@ -279,7 +276,7 @@ export class AccountDeletionService {
             metadata: { removed },
           });
         }
-        return { tombstone, removed, linked, household, splitCosts };
+        return { tombstone, removed, household, splitCosts };
       },
     );
 
@@ -287,18 +284,18 @@ export class AccountDeletionService {
     // after (b) (UserDataWriteFence: they wait for the lock, then see the tombstone). A write that
     // takes no fence (a background job) could commit while (b) ran: this second pass (also
     // run on every retry) removes it. One that commits after this pass is not caught.
-    const stragglers = await this.dataSource.transaction(async (manager) => ({
-      household: await leaveHousehold(manager, userId),
-      removed: await this.sweep(manager, userId),
-      splitCosts: await forgetSplitCosts(manager, userId),
-      linked: await this.sweepLinked(manager, userId),
-    }));
+    const stragglers = await this.dataSource.transaction(async (manager) => {
+      const counts = {
+        household: await leaveHousehold(manager, userId),
+        removed: await this.sweep(manager, userId),
+        splitCosts: await forgetSplitCosts(manager, userId),
+      };
+      await this.sweepLinked(manager, userId);
+      return counts;
+    });
     for (const [k, n] of Object.entries(stragglers.removed) as Array<[AccountExportKey, number]>) {
       removed[k] = (removed[k] ?? 0) + n;
     }
-    const [betaMembers = 0, betaInvitesUnlinked = 0] = linked.map(
-      (n, i) => n + (stragglers.linked[i] ?? 0),
-    );
     this.rememberErased(userId);
     // (b3) Receipt files, Stripe customer and RevenueCat customer deletion outboxes. Deleting
     // tax_records and billing_customers in (b) queued each item via trigger, and (b) queued the
@@ -312,9 +309,6 @@ export class AccountDeletionService {
     // and the scrubber passes this exact shape through (isAuditEventEntry).
     try {
       this.logger.log({ event: "account_deleted", tombstoneId: tombstone.id, removed });
-      this.logger.log(
-        `account_deleted_beta_access tombstoneId=${tombstone.id} members=${betaMembers} invitesUnlinked=${betaInvitesUnlinked}`,
-      );
       this.logger.log(
         `account_deleted_household tombstoneId=${tombstone.id} householdsClosed=${household.households + stragglers.household.households} invitationsRemoved=${household.invitations + stragglers.household.invitations}`,
       );

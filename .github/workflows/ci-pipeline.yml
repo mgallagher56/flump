@@ -1009,7 +1009,6 @@ jobs:
             -e AWS_ACCESS_KEY_ID=ci-receipts \
             -e AWS_SECRET_ACCESS_KEY="$(openssl rand -hex 20)" \
             -e AWS_S3_BUCKET_NAME=flump-ci-receipts \
-            -e BETA_OPEN=true \
             flump-backend-ci
           # BE-07 launch gate: the bank flag must refuse boot until BE-12 flips the gate. Bounded by
           # `timeout 60`: a boot that hangs instead of refusing fails the step (exit 124).
@@ -1019,7 +1018,7 @@ jobs:
             -e DB_SSL=false -e BANKING_TOKEN_ENCRYPTION_KEY="$key" -e RECEIPT_ENCRYPTION_KEY="$key" \
             -e WORKOS_CLIENT_ID=client_ci_dummy -e CORS_ALLOWED_ORIGINS=https://example.invalid \
             -e MCP_AUDIT_HMAC_KEY="$key" -e DELETION_TOMBSTONE_KEY="$key" -e WEB_CLIENT_IP_HMAC_KEY="$key" \
-            -e WORKOS_API_KEY="sk_ci_$(openssl rand -hex 8)" -e BETA_OPEN=true -e BANK_CONNECTIONS_ENABLED=true \
+            -e WORKOS_API_KEY="sk_ci_$(openssl rand -hex 8)" -e BANK_CONNECTIONS_ENABLED=true \
             flump-backend-ci > bank-gate.log 2>&1
           gate_status=$?
           set -e

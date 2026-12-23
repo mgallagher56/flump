@@ -21,7 +21,6 @@ import { FinishDeletion } from "../FinishDeletion/FinishDeletion";
 import { Loading } from "../Loading/Loading";
 import { Locked } from "../Locked/Locked";
 import { Misconfigured } from "../Misconfigured/Misconfigured";
-import { NotInvited } from "../NotInvited/NotInvited";
 import { SessionEnded } from "../SessionEnded/SessionEnded";
 import { SignIn } from "../SignIn/SignIn";
 import { LazySignInCode } from "../SignInCode/LazySignInCode";
@@ -35,8 +34,8 @@ import { TermsRequired } from "../TermsRequired/TermsRequired";
  * plan 9.7). Every Sign out asks first, saying what sign-out does on this platform.
  *
  * Since S9: an erased account shows the last step of the deletion and a deleted one the
- * confirmation, both in place of the shell; the Not invited and Terms screens open "Delete your
- * account" in place; and while app lock is on, the `Locked` cover replaces the shell (which is not
+ * confirmation, both in place of the shell; the Terms screen opens "Delete your account"
+ * in place; and while app lock is on, the `Locked` cover replaces the shell (which is not
  * rendered at all) while locked or checking. Otherwise the shell stays mounted so a system sheet or
  * prompt leaves the person where they were; on iOS an opaque cover goes over it whenever the app is
  * away (`background` or `inactive`), including with app lock off, except during the phone's own
@@ -186,7 +185,7 @@ export function SessionGate({ children }: { children?: ReactNode }) {
     );
   }
 
-  /** "Delete your account" in place of the Not invited or Terms screen, which have no stack. */
+  /** "Delete your account" in place of the Terms screen, which has no stack. */
   function deleteInPlace(): ReactElement {
     return <DeleteAccount onCancel={() => setDeletingInPlace(false)} />;
   }
@@ -237,11 +236,6 @@ export function SessionGate({ children }: { children?: ReactNode }) {
         ) : (
           <SessionEnded onSignIn={() => void openSignIn("sign-in")} />
         );
-      case "notInvited":
-        if (deletingInPlace) {
-          return deleteInPlace();
-        }
-        return <NotInvited onSignOut={signOut} onDeleteAccount={() => setDeletingInPlace(true)} />;
       case "termsRequired":
         if (deletingInPlace) {
           return deleteInPlace();

@@ -15,9 +15,9 @@ import { ConflictException, GoneException, Injectable, Logger } from "@nestjs/co
 import { DataSource } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
-import { hashInviteToken, newInviteToken } from "../../beta/invite-token";
 import { PlanService } from "../../billing/plan.service";
 import { plansForTwoFrom, SINGLE_STRIPE_PLAN_SQL } from "../../billing/plus-products";
+import { hashInviteToken, newInviteToken } from "../../common/invite-token";
 import { parseRows } from "../../common/parse-rows";
 import { isErasedIn } from "../privacy/erased-in";
 import { lockUserDataShared } from "../privacy/user-data-lock";

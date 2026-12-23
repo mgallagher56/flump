@@ -186,7 +186,7 @@ export class UserDataWriteFence implements EntitySubscriberInterface {
   /**
    * An insert outside a transaction cannot hold the lock until it commits, so in a signed-in
    * request it is refused: wrap it in a transaction. So is an update that sets a table's user column
-   * (a beta invite's redeemer, a row's user_id): it can relink a row the erasure blanked or moved
+   * (a group member's account, a row's user_id): it can relink a row the erasure blanked or moved
    * past. Other updates and deletes are allowed outside one (the last-active stamp, an idempotency
    * key's result): an update cannot bring back a deleted row, and a delete only removes.
    */

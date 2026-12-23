@@ -2,7 +2,6 @@ import "reflect-metadata";
 import { RequestMethod } from "@nestjs/common";
 import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from "@nestjs/common/constants";
 import { AppModule } from "../../src/app.module";
-import { ALLOW_UNINVITED } from "../../src/auth/allow-uninvited";
 import { AuthGuard } from "../../src/auth/auth.guard";
 import { PUBLIC_WEBHOOK } from "../../src/auth/public-webhook";
 import { ALLOW_WITHOUT_TERMS } from "../../src/auth/terms-acceptance";
@@ -13,8 +12,6 @@ export interface RegisteredRoute {
   /** "METHOD /path" with Nest `:param` syntax, the matrix key. */
   key: string;
   guarded: boolean;
-  /** Marked `@AllowUninvited()`: the AuthGuard's beta refusal does not apply. */
-  allowUninvited: boolean;
   /**
    * The reason given to `@AllowWithoutTerms(reason)`: the AuthGuard's terms check does not apply.
    * Null on every other route, which the check covers because it runs inside AuthGuard.
@@ -150,7 +147,6 @@ export function registeredRoutes(): Array<RegisteredRoute> {
       routes.push({
         key: `${VERBS[verb]} ${joinPath(prefix, sub)}`,
         guarded: [...classGuards, ...methodGuards].includes(AuthGuard),
-        allowUninvited: Reflect.getMetadata(ALLOW_UNINVITED, handler) === true,
         allowWithoutTerms: readReason(Reflect.getMetadata(ALLOW_WITHOUT_TERMS, handler)),
         publicWebhook: readReason(Reflect.getMetadata(PUBLIC_WEBHOOK, handler)),
         rateLimitClass: rateLimitClassOf(handler, controller),

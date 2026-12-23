@@ -175,12 +175,12 @@ function redeemContext(userId: string, ip: string) {
   };
   const reflector = new Reflector();
   vi.spyOn(reflector, "getAllAndOverride").mockImplementation((key) =>
-    key === RATE_LIMIT_CLASS ? "inviteRedeem" : undefined,
+    key === RATE_LIMIT_CLASS ? "householdInviteAccept" : undefined,
   );
   return { ctx: ctx as never, reflector };
 }
 
-describe("UserRateLimitInterceptor inviteRedeem (per user and per address)", () => {
+describe("UserRateLimitInterceptor householdInviteAccept (per user and per address)", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("counts both keys in the shared store and refuses the sixth try from one address", async () => {
@@ -195,8 +195,8 @@ describe("UserRateLimitInterceptor inviteRedeem (per user and per address)", () 
       );
     }
     expect(hit.mock.calls.map((c) => c[0]).slice(0, 2)).toEqual([
-      "user:user-1:inviteRedeem",
-      "ip:203.0.113.7:inviteRedeem",
+      "user:user-1:householdInviteAccept",
+      "ip:203.0.113.7:householdInviteAccept",
     ]);
     const { ctx, reflector } = redeemContext("user-6", "203.0.113.7");
     const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
@@ -277,8 +277,8 @@ describe("UserRateLimitInterceptor inviteRedeem (per user and per address)", () 
       };
       await run(new UserRateLimitInterceptor(reflector, new RateLimitStore(), shared), ctx);
       expect(hit.mock.calls.map((c) => c[0])).toEqual([
-        "user:user-1:inviteRedeem",
-        "ip:203.0.113.7:inviteRedeem",
+        "user:user-1:householdInviteAccept",
+        "ip:203.0.113.7:householdInviteAccept",
       ]);
     } finally {
       vi.unstubAllEnvs();

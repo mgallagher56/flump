@@ -46,11 +46,9 @@ describe("envAllows", () => {
     expect(envAllows("household", { HOUSEHOLD_ENABLED: "true" }, OWNER)).toBe(true);
   });
 
-  it.each(["connectAi", "imports"] as const)("%s follows the MCP allow-list", (key) => {
-    const env = { ...PRODUCTION, MCP_ALLOWED_USER_IDS: OWNER };
-    expect(envAllows(key, env, OWNER)).toBe(true);
-    expect(envAllows(key, env, OTHER)).toBe(false);
-    expect(envAllows(key, { ...env, MCP_OPEN_ACCESS: "true" }, OTHER)).toBe(true);
+  it.each(["connectAi", "imports"] as const)("%s has no allow-list of its own", (key) => {
+    // The kill switch answers 503 where it applies, so it is not a ceiling here.
+    expect(envAllows(key, { ...PRODUCTION, MCP_ENABLED: "false" }, OTHER)).toBe(true);
   });
 });
 
@@ -99,20 +97,9 @@ describe("envAllowsEveryone", () => {
     expect(envAllowsEveryone("household", { HOUSEHOLD_ENABLED: "true" })).toBe(true);
   });
 
-  it.each(["connectAi", "imports"] as const)("%s needs MCP open access", (key) => {
-    const env = { ...PRODUCTION, MCP_ALLOWED_USER_IDS: OWNER };
-    expect(envAllowsEveryone(key, env)).toBe(false);
-    expect(envAllowsEveryone(key, { ...env, MCP_OPEN_ACCESS: "false" })).toBe(false);
-    expect(envAllowsEveryone(key, { ...env, MCP_OPEN_ACCESS: "true" })).toBe(true);
-  });
-
   it("Connect AI is not open to everyone while the MCP kill switch is off", () => {
-    const open = {
-      ...PRODUCTION,
-      MCP_OPEN_ACCESS: "true",
-      MCP_ENABLED: "false",
-    };
-    expect(envAllowsEveryone("connectAi", open)).toBe(false);
+    expect(envAllowsEveryone("connectAi", PRODUCTION)).toBe(true);
+    expect(envAllowsEveryone("connectAi", { ...PRODUCTION, MCP_ENABLED: "false" })).toBe(false);
   });
 });
 

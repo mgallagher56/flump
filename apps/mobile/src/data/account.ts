@@ -1,7 +1,7 @@
 /**
  * The account check after sign-in and on launch: `GET /v1/user-profile` with the new access token
- * (plan section 9.5, S2b acceptance 3 and 7). The closed beta answers 403 `not_invited`; a person
- * who has not agreed to the terms in force gets 403 `terms_not_accepted`.
+ * (plan section 9.5, S2b acceptance 3 and 7). A person who has not agreed
+ * to the terms in force gets 403 `terms_not_accepted`.
  *
  * Only the status matters, so the body is not parsed (Fable decider, PR #951): the app meets older
  * and newer backends, and a field added to the profile since (such as `partnerMode`, missing on a
@@ -23,9 +23,6 @@ export function createAccountCheck(client: ApiClient): () => Promise<AccountChec
     } catch (error) {
       if (!(error instanceof BackendError)) {
         return "unavailable";
-      }
-      if (error.kind === "not-invited") {
-        return "not-invited";
       }
       // PR #939: until the terms in force are agreed, every authenticated route answers this.
       if (error.kind === "forbidden" && error.code === TERMS_NOT_ACCEPTED_CODE) {

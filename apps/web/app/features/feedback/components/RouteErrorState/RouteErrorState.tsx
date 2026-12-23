@@ -91,11 +91,6 @@ function copyFor(kind: RouteErrorStateProps["kind"]): Copy {
         heading: "You do not have access to this page",
         body: "Your account cannot open this page. If that looks wrong, contact support.",
       };
-    case "not-invited":
-      return {
-        heading: "This account has not been invited yet",
-        body: "Flump is in a private test. If you were expecting an invitation, check you signed in with the address it was sent to. If you were sent an invite link, open it again while signed in.",
-      };
     case "not-found":
       return {
         heading: "We cannot find that page",
@@ -153,11 +148,7 @@ export const RouteErrorState: FC<RouteErrorStateProps> = ({
       headingRef.current?.focus({ preventScroll: true });
     }
   }, []);
-  const showRetry =
-    kind !== "unauthorised" &&
-    kind !== "forbidden" &&
-    kind !== "not-found" &&
-    kind !== "not-invited";
+  const showRetry = kind !== "unauthorised" && kind !== "forbidden" && kind !== "not-found";
 
   return (
     <Card
@@ -179,21 +170,12 @@ export const RouteErrorState: FC<RouteErrorStateProps> = ({
       </Heading>
       <p className={errorStateBody()}>{copy.body}</p>
       {/* "Not found" is said once, by the heading; other failures keep their code for support. */}
-      {status && kind !== "not-found" && kind !== "not-invited" ? (
-        <p className={errorStateStatus()}>Error {status}</p>
-      ) : null}
+      {status && kind !== "not-found" ? <p className={errorStateStatus()}>Error {status}</p> : null}
       <div className={errorStateActions()}>
         {kind === "unauthorised" ? (
           <form method="post" action={signInAction}>
             <Button type="submit" variant="primary">
               Sign in again
-            </Button>
-          </form>
-        ) : null}
-        {kind === "not-invited" ? (
-          <form method="post" action={signInAction}>
-            <Button type="submit" variant="primary">
-              Sign out
             </Button>
           </form>
         ) : null}
@@ -203,22 +185,18 @@ export const RouteErrorState: FC<RouteErrorStateProps> = ({
           </Button>
         ) : null}
         {/* One way back (P12.3): a retryable failure offers "Try again", and the header has Home. */}
-        {/* Not invited, every page is this one, so the only way on is "Sign out". */}
-        {primaryHref && kind !== "not-invited" && !(showRetry && onRetry) ? (
+        {primaryHref && !(showRetry && onRetry) ? (
           <Button asChild variant="outline">
             <a href={primaryHref}>{primaryLabel}</a>
           </Button>
         ) : null}
-        {kind === "not-invited" || showRetry ? (
-          // Not being invited is not a fault, so that page offers contact rather than a report.
+        {showRetry ? (
           <a
-            aria-label={
-              kind === "not-invited" ? "Contact us by email" : "Report this problem by email"
-            }
+            aria-label="Report this problem by email"
             className={errorStateReport()}
             href={feedbackMailto(routeKey, APP_VERSION)}
           >
-            {kind === "not-invited" ? "Contact us" : "Report this problem"}
+            Report this problem
           </a>
         ) : null}
       </div>

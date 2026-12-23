@@ -255,14 +255,6 @@ describe("error envelope", () => {
     expect(err.message).not.toContain("Request failed validation");
   });
 
-  it("maps 403 not_invited to its own kind without detail", async () => {
-    const { cfg, fetchMock } = setup();
-    fetchMock.mockResolvedValue(json(403, recorded.notInvited));
-    const err = await rejectionOf(callBackend(cfg, "/x", { schema: BudgetEntryResponse }));
-    expect(err).toMatchObject({ kind: "not-invited", status: 403, code: "not_invited" });
-    expect(err.detail).toBeUndefined();
-  });
-
   it("keeps 412 and 410 statuses with their codes", async () => {
     const { cfg, fetchMock } = setup();
     fetchMock.mockResolvedValueOnce(json(412, recorded.preconditionFailed));
@@ -630,23 +622,6 @@ describe("error envelope, field by field", () => {
     fetchMock.mockResolvedValue(json(409, { code: "conflict" }));
     const err = await callBackend(cfg, "/x", { schema: anyJson }).catch((error: unknown) => error);
     expect(err).toMatchObject({ kind: "client", status: 409, code: "conflict" });
-  });
-
-  it("maps the legacy 403 { error: 'not_invited' } body to not-invited", async () => {
-    const { cfg, fetchMock } = setup();
-    fetchMock.mockResolvedValue(json(403, { error: "not_invited" }));
-    const err = await callBackend(cfg, "/x", { schema: anyJson }).catch((error: unknown) => error);
-    expect(err).toMatchObject({ kind: "not-invited", status: 403 });
-  });
-
-  it("treats not_invited as the beta refusal only on a 403", async () => {
-    const { cfg, fetchMock } = setup();
-    fetchMock.mockResolvedValue(
-      json(400, { code: "not_invited", message: "m", requestId: "req-1" }),
-    );
-    const err = await callBackend(cfg, "/x", { schema: anyJson }).catch((error: unknown) => error);
-    // 400 maps to "client" by status; the beta refusal is a 403 only.
-    expect(err).toMatchObject({ kind: "client", status: 400 });
   });
 
   it("never surfaces a 401 message as detail", async () => {

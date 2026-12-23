@@ -12,7 +12,6 @@ import type { ErrorCode } from "@flump/api-contract";
 
 export type ApiProblem =
   | "termsNotAccepted"
-  | "notInvited"
   | "unauthorised"
   | "unavailable"
   /**
@@ -30,9 +29,6 @@ export function classifyApiError(error: unknown): ApiProblem {
   }
   if (error.kind === "forbidden" && error.code === TERMS_NOT_ACCEPTED_CODE) {
     return "termsNotAccepted";
-  }
-  if (error.kind === "not-invited") {
-    return "notInvited";
   }
   if (error.kind === "unauthorised") {
     return "unauthorised";

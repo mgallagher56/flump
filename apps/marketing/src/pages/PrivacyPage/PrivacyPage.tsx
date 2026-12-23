@@ -35,10 +35,7 @@ export const PrivacyPage: FC = () => (
           Email: <ContactEmail subject={SUBJECT} />
         </li>
       </ul>
-      <p>
-        Flump is in a test phase with a small number of invited people. This notice describes how
-        Flump works today.
-      </p>
+      <p>Flump is in a test phase. This notice describes how Flump works today.</p>
     </LegalSection>
 
     <LegalSection id="what" title="What we hold and why">
@@ -266,13 +263,6 @@ export const PrivacyPage: FC = () => (
         breaks, an error report goes to our error reporting provider, Sentry. Reports are set up to
         leave out your figures, your name, your email address, cookies and the contents of requests.
         Lawful basis: our legitimate interest in finding and fixing faults.
-      </p>
-
-      <h3>Invites</h3>
-      <p>
-        While Flump is invite-only, we keep the label we gave your invite link, which may be your
-        name, and when you used it. Lawful basis: our legitimate interest in running a small test
-        phase.
       </p>
 
       <h3>Messages you send us</h3>
@@ -717,10 +707,6 @@ export const PrivacyPage: FC = () => (
           account as unused and may delete it.
         </li>
         <li>
-          <strong>Invite records:</strong> for as long as you are in the test phase, then 30 days.
-          An unused link is removed 30 days after it is cancelled or expires.
-        </li>
-        <li>
           <strong>Sign-in codes:</strong> a code works for 10 minutes. Our record of it is removed
           when you use it, when the next code is sent, or by our daily clean-up.
         </li>
@@ -801,10 +787,10 @@ export const PrivacyPage: FC = () => (
       <p>
         <strong>
           You can object to any use that rests on our legitimate interest. That covers security
-          records, the sign-in checks, logs, error reports, invite records, notes you send from the
-          app, counting visits, the details of people without an account in an expense group, the
-          cost part of the log of AI questions, the log of receipts read, emails about this notice,
-          the record of news emails you have stopped and the one-way code for a website sign-up.
+          records, the sign-in checks, logs, error reports, notes you send from the app, counting
+          visits, the details of people without an account in an expense group, the cost part of the
+          log of AI questions, the log of receipts read, emails about this notice, the record of
+          news emails you have stopped and the one-way code for a website sign-up.
         </strong>{" "}
         Tell us why it affects you. We will stop unless we have a strong reason to carry on, such as
         keeping other people&apos;s accounts secure.
@@ -868,6 +854,8 @@ export const PrivacyPage: FC = () => (
           email we send to the old address when you do. Adds Flump&apos;s own sign-in page: what we
           give WorkOS, the check by Cloudflare, the counts of sign-in tries and the pass your
           browser or phone keeps. This page can be in use from the day this version is published.
+          Removes the part about invites, which Flump no longer uses. We have deleted the invite
+          records we held.
         </li>
         <li>
           Version 0.15, 23 December 2026: adds Flump Plus for two: what we keep when one person pays

@@ -37,13 +37,11 @@ import type { McpAiDataAccess } from "./mcp.service";
 import { McpService } from "./mcp.service";
 
 /**
- * The process every test builds the service in: MCP_OPEN_ACCESS set explicitly, an audit key and
- * the web app's origin present, as a configured environment has them, so a test sees a boot
+ * The process every test builds the service in: an audit key and the web app's origin present, as a configured environment has them, so a test sees a boot
  * warning only when it unsets a variable itself ("warns at boot ..." below covers the MCP variables).
  * The key is built at run time.
  */
 beforeEach(() => {
-  vi.stubEnv("MCP_OPEN_ACCESS", "true");
   vi.stubEnv("MCP_AUDIT_HMAC_KEY", randomBytes(32).toString("hex"));
   vi.stubEnv("WEB_ORIGIN", "https://app.test.invalid");
 });
@@ -341,16 +339,14 @@ describe("McpService dev token wiring", () => {
     handlerOptions.length = 0;
   });
 
-  it("warns at boot when MCP_OPEN_ACCESS or MCP_AUDIT_HMAC_KEY is unset, and not when both are set", () => {
+  it("warns at boot when MCP_AUDIT_HMAC_KEY is unset, and not when it is set", () => {
     const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
     try {
       build("workos");
       expect(warn).not.toHaveBeenCalled();
-      vi.stubEnv("MCP_OPEN_ACCESS", undefined);
       vi.stubEnv("MCP_AUDIT_HMAC_KEY", undefined);
       build("workos");
       expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([
-        "MCP is open to every user because MCP_OPEN_ACCESS is not set; set it explicitly (true or false).",
         "MCP_AUDIT_HMAC_KEY is not set: MCP audit rows will have no argument fingerprint.",
       ]);
     } finally {

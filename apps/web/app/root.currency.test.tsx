@@ -8,7 +8,6 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 // The global test setup stubs parts of react-router; the root needs the real router.
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 vi.mock("./utils/auth.server", () => ({ getAuthSession: vi.fn() }));
-vi.mock("./services/beta-mode.server", () => ({ isInviteOnly: vi.fn() }));
 
 import { jsonResponse, profileFixture } from "~/test/fixtures/contractResponses";
 import { useFormatCurrency } from "./hooks/useFormatCurrency";

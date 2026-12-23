@@ -71,9 +71,8 @@ describe("changing the sign-in email", () => {
 });
 
 describe("household invitation classes (E34 C3)", () => {
-  it("previewing and accepting is as strict as redeeming a beta invite: 5 an hour", () => {
+  it("previewing and accepting is 5 an hour", () => {
     expect(RATE_LIMIT_POLICIES.householdInviteAccept).toEqual([{ limit: 5, windowMs: 3_600_000 }]);
-    expect(RATE_LIMIT_POLICIES.householdInviteAccept).toEqual(RATE_LIMIT_POLICIES.inviteRedeem);
   });
 
   it("making a link is 10 an hour", () => {
@@ -91,7 +90,7 @@ describe("household invitation classes (E34 C3)", () => {
 });
 
 describe("Flump Plus for two link classes", () => {
-  it("opening and accepting is as strict as redeeming a beta invite, making one 10 an hour", () => {
+  it("opening and accepting is 5 an hour, making one 10 an hour", () => {
     expect(RATE_LIMIT_POLICIES.plusInviteAccept).toEqual([{ limit: 5, windowMs: 3_600_000 }]);
     expect(RATE_LIMIT_POLICIES.plusInviteCreate).toEqual([{ limit: 10, windowMs: 3_600_000 }]);
   });

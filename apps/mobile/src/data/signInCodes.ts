@@ -21,8 +21,6 @@ type SignedIn = Extract<TokenResult, { ok: true }>;
 export interface OwnSignInMode {
   /** The page with the human check. */
   checkUrl: string;
-  /** Anyone may join, so a code also makes an account. */
-  isOpen: boolean;
 }
 
 export interface SignInCodes {
@@ -74,13 +72,13 @@ export function createSignInCodes(
   return {
     async mode() {
       try {
-        const { on, checkUrl, isOpen } = await ask(
+        const { on, checkUrl } = await ask(
           "/sign-in",
           SignInModeResponse,
           undefined,
           MODE_TIMEOUT_MS,
         );
-        return on && checkUrl ? { checkUrl, isOpen } : null;
+        return on && checkUrl ? { checkUrl } : null;
       } catch {
         return null;
       }

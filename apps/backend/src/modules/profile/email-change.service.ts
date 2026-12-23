@@ -11,9 +11,6 @@ import {
 import { DataSource } from "typeorm";
 import { recordAuditEvent } from "../../audit/audit-events";
 import type { AuditEventManager } from "../../audit/audit-events";
-import type { AuthGate } from "../../auth/auth-gate";
-import { AUTH_GATE } from "../../auth/auth-gate";
-import { isBetaUserIdAllowedByEnv } from "../../auth/beta-access";
 import { safeErrorSummary } from "../../common/log-safe";
 import { EmailChangeRefusedError, USER_IDENTITY_ADAPTER } from "../../identity/identity.adapter";
 import type { UserIdentityAdapter } from "../../identity/identity.adapter";
@@ -76,7 +73,6 @@ export class EmailChangeService {
   constructor(
     @Inject(USER_IDENTITY_ADAPTER) private readonly identity: UserIdentityAdapter,
     @Inject(MAILER) private readonly mailer: Mailer,
-    @Inject(AUTH_GATE) private readonly gate: AuthGate,
     @Inject(DataSource) private readonly dataSource: EmailChangeDb,
   ) {}
 
@@ -86,12 +82,6 @@ export class EmailChangeService {
       throw new ConflictException({
         code: "email_unchanged",
         message: "You already sign in with that email address.",
-      });
-    }
-    if (await this.invitedByAddress(userId)) {
-      throw new ConflictException({
-        code: "email_change_needs_support",
-        message: "Your invitation is tied to your email address. Ask us to change it.",
       });
     }
     try {
@@ -228,24 +218,6 @@ export class EmailChangeService {
       throw unavailable();
     }
     return email;
-  }
-
-  /** Only `BETA_ALLOWED_EMAILS` lets them in, so a new address would shut them out. */
-  private async invitedByAddress(userId: string): Promise<boolean> {
-    if (isBetaUserIdAllowedByEnv(process.env, userId)) {
-      return false;
-    }
-    try {
-      const { member } = await this.gate.answer(userId, {
-        erased: false,
-        member: true,
-        terms: false,
-      });
-      return !member;
-    } catch (error) {
-      this.logger.warn(`Email change membership check failed: ${safeErrorSummary(error)}`);
-      throw unavailable();
-    }
   }
 
   /** Never throws. The same key on every try, so a retry after a lost answer sends no second email. */

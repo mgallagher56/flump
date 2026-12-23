@@ -235,7 +235,6 @@ describe("quiet reconnect from restoredOffline", () => {
   });
 
   it.each([
-    ["not-invited", "notInvited"],
     ["terms-not-accepted", "termsRequired"],
     ["account-deleted", "deletionPending"],
   ] as const)(
@@ -251,7 +250,6 @@ describe("quiet reconnect from restoredOffline", () => {
   );
 
   it.each([
-    ["not-invited", "notInvited"],
     ["terms-not-accepted", "termsRequired"],
     ["account-deleted", "deletionPending"],
   ] as const)("on launch, %s also forgets the cache", async (answer, status) => {

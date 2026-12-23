@@ -47,7 +47,6 @@ export type EmailChangeProblem =
   | "unchanged"
   | "refused"
   | "codeRefused"
-  | "needsSupport"
   | "recentLogin"
   | "rateLimited"
   | "failed";
@@ -59,7 +58,6 @@ const PROBLEM_BY_CODE = new Map<string, EmailChangeProblem>(
     // The address passed the form's own check but not the server's.
     validation_failed: "refused",
     email_change_code_refused: "codeRefused",
-    email_change_needs_support: "needsSupport",
     recent_login_required: "recentLogin",
     rate_limited: "rateLimited",
   } satisfies Partial<Record<ErrorCode | "recent_login_required", EmailChangeProblem>>),
@@ -78,8 +76,6 @@ export function emailChangeError(step: EmailChangeStep, problem: EmailChangeProb
       return "That address cannot be used. Check it, or try another.";
     case "codeRefused":
       return "That code did not work. Check it, or go back and ask for a new one.";
-    case "needsSupport":
-      return "Your invitation to Flump is tied to your email address, so we need to change it for you. Use Send feedback to ask us.";
     case "recentLogin":
       return RECENT_LOGIN;
     case "rateLimited":

@@ -30,7 +30,6 @@ import { HouseholdService } from "./household.service";
  * Households (E34 C3). With the household switch off, HouseholdGateMiddleware answers every route
  * here like a route that does not exist, before the guards run. Every route is the caller's own:
  * there is none to remove the other person, change their settings or read their data (G6).
- * No AllowUninvited: the invite-only beta still applies to the invited person.
  */
 @Controller("household")
 @UseGuards(AuthGuard)

@@ -57,7 +57,7 @@ describe("featureIndex: one source of truth with the app", () => {
   it("reads the functionality map (guards the parser)", () => {
     expect(pageById.get("budget")?.route).toBe("/app/budget");
     expect(pageById.get("budget")?.sections).toContain("breathing-room");
-    expect(pageById.get("invites")?.auth).toBe("admin");
+    expect(pageById.get("rollout")?.auth).toBe("admin");
   });
 
   it("points every line at a page and section the functionality map has", () => {

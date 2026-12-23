@@ -10,16 +10,12 @@ describe("shouldRetry", () => {
     expect(shouldRetry(2, error)).toBe(false);
   });
 
-  it.each([
-    "unauthorised",
-    "forbidden",
-    "not-invited",
-    "not-found",
-    "client",
-    "bad-response",
-  ] as const)("never retries %s", (kind) => {
-    expect(shouldRetry(0, new BackendError(kind, "/accounts"))).toBe(false);
-  });
+  it.each(["unauthorised", "forbidden", "not-found", "client", "bad-response"] as const)(
+    "never retries %s",
+    (kind) => {
+      expect(shouldRetry(0, new BackendError(kind, "/accounts"))).toBe(false);
+    },
+  );
 
   it("never retries an error that is not from the backend", () => {
     expect(shouldRetry(0, new Error("x"))).toBe(false);

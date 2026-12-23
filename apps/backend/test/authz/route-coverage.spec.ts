@@ -56,7 +56,6 @@ describe("authz route coverage", () => {
       {
         key: "GET /secret",
         guarded: false,
-        allowUninvited: false,
         allowWithoutTerms: null,
         publicWebhook: null,
         rateLimitClass: null,
@@ -104,32 +103,12 @@ describe("authz route coverage", () => {
     expect(byKey.get("GET /user-profile/export")).toBe("dataExport");
   });
 
-  it("lets an uninvited caller through only to join, to sign out and to their own data rights", () => {
-    // Redeeming an invite is how they join; a removed member must still be able to export their
-    // data and delete their account (and learn whether they have any, so the page offers the
-    // download only then; coordinator sign-off 28 Nov 2026), and the mobile app's Not invited
-    // screen offers Sign out (E12 S2b). Nothing else may skip the beta refusal.
-    expect(
-      routes
-        .filter((r) => r.allowUninvited)
-        .map((r) => r.key)
-        .sort(),
-    ).toEqual([
-      "DELETE /user-profile",
-      "GET /user-profile/export",
-      "GET /user-profile/export/csv",
-      "GET /user-profile/export/summary",
-      "POST /beta/invites/redeem",
-      "POST /session/sign-out",
-    ]);
-  });
-
   it("lets a caller who has not agreed to the terms through only on the listed routes, each with a reason", () => {
     // Terms acceptance. Every AuthGuard route runs the terms check unless marked
     // @AllowWithoutTerms(reason); /mcp and its REST route check the token owner's agreement in
     // McpTokenService.findTokenByHash. A person who does not agree must still be able to read and
     // record the agreement, get a copy of their data, delete their account and sign out (the mobile
-    // Terms screen offers Sign out, E12 S2b); an invite is redeemed before the terms are shown. Adding a route here needs the coordinator's sign-off
+    // Terms screen offers Sign out, E12 S2b). Adding a route here needs the coordinator's sign-off
     // (AGENTS.md section 15).
     const exempt = routes.filter((r) => r.allowWithoutTerms !== null);
     expect(exempt.map((r) => r.key).sort()).toEqual([
@@ -138,7 +117,6 @@ describe("authz route coverage", () => {
       "GET /user-profile/export/csv",
       "GET /user-profile/export/summary",
       "GET /user-profile/terms-acceptance",
-      "POST /beta/invites/redeem",
       "POST /session/sign-out",
       "POST /user-profile/terms-acceptance",
     ]);

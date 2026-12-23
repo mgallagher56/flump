@@ -152,8 +152,6 @@ const backendEnvSchema = z.looseObject({
 
   // MCP
   MCP_ENABLED: bool(),
-  MCP_OPEN_ACCESS: bool(),
-  MCP_ALLOWED_USER_IDS: text(),
   MCP_ALLOWED_ORIGINS: text(),
   // Ignored since OAuth (20 Dec 2026): MCP_RESOURCE_URL and MCP_OAUTH_ISSUER replaced them. Still
   // accepted so an old value left in Railway does not fail boot.
@@ -207,10 +205,7 @@ const backendEnvSchema = z.looseObject({
   TERMS_VERSION: text(),
 
   // Access gates
-  BETA_ALLOWED_EMAILS: text(),
-  BETA_ALLOWED_USER_IDS: text(),
-  BETA_OPEN: bool(),
-  /** Comma-separated WorkOS user ids who create and cancel beta invite links. Sets invite-only. */
+  /** Comma-separated WorkOS user ids of the admins, who are also the testers (beta-access.ts). */
   BETA_ADMIN_USER_IDS: text(),
   BANK_CONNECTIONS_ENABLED: bool(),
   BANK_CONNECTIONS_ALLOWED_USER_IDS: text(),

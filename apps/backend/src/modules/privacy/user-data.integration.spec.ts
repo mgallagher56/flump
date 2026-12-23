@@ -478,17 +478,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
         source: "sign_up",
       }),
     );
-    // Invite-only beta: the link they used (the admin's row) and their member row.
-    const [invite] = await m.query(
-      `INSERT INTO beta_invites (token_hash, label, created_by, expires_at, redeemed_by_user_id, redeemed_at)
-       VALUES ($1, $2, 'user_admin', now() + interval '14 days', $3, '2026-11-01T10:00:00Z')
-       RETURNING id`,
-      [createHash("sha256").update(`invite-SECRET-${label}`).digest("hex"), `For ${label}`, userId],
-    );
-    await m.query(
-      `INSERT INTO beta_members (user_id, invite_id, added_at) VALUES ($1, $2, '2026-11-01T10:00:00Z')`,
-      [userId, invite.id],
-    );
     // E34 C3: in a household with a partner of their own (never the other seeded user), sharing
     // their joint accounts, and holding an open invitation link.
     const partner = partnerOf(label);
@@ -714,14 +703,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(months).toBe(24);
     await expect(deletion.isErased(USER_A)).resolves.toBe(true);
     await expect(deletion.isErased(USER_B)).resolves.toBe(false);
-    // The invite A used stays (the admin's record) with its link to A blanked; B's is untouched.
-    const invites: Array<{ label: string; redeemed_by_user_id: string | null }> = await ds.query(
-      `SELECT label, redeemed_by_user_id FROM beta_invites ORDER BY label`,
-    );
-    expect(invites).toEqual([
-      { label: "For A", redeemed_by_user_id: null },
-      { label: "For B", redeemed_by_user_id: USER_B },
-    ]);
     // E34 C3: A's household closed, so A's partner lost only their membership row; B's household,
     // B's partner and B's invitation are untouched. A's open invitation link is gone.
     expect(await membershipOf(partnerOf("A"))).toEqual([]);
@@ -1511,12 +1492,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       institutionId: "monzo",
       institutionName: "Monzo Bank",
     });
-    // Beta access is in the notes: joined, and the invite used with its label.
-    expect(doc.notes).toContain("Beta access: you joined the beta on 2026-11-01.");
-    expect(doc.notes).toContain(
-      'Beta invite link: you used it on 2026-11-01. Its label was "For A".',
-    );
-    expect(text).not.toContain("For B");
     // E34 C3: the household membership, the person's own sharing choice and their open link are
     // notes; never the partner's id or anything of theirs.
     expect(doc.notes).toContain("Household: you joined a household on 2026-11-02.");
@@ -1826,9 +1801,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       audit_events: 2,
       bank_connections: 0,
       bank_oauth_states: 0,
-      // Beta access is not financial data: a reset keeps it.
-      beta_members: 1,
-      // Nor is a Flump Plus plan or its Stripe customer link: a reset must not end a paid plan.
+      // Not financial data, so a reset keeps it: a Flump Plus plan or its Stripe customer link: a reset must not end a paid plan.
       billing_customers: 1,
       budget_entries: 0,
       entitlement_grants: 1,

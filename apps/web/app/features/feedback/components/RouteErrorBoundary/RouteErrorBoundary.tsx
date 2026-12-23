@@ -1,7 +1,6 @@
 import { FEATURE_KEYS, FEATURE_NAME } from "@flump/api-contract";
 import type { FeatureKey } from "@flump/api-contract";
 import { PageBody } from "@repo/ui";
-import { lazy, Suspense } from "react";
 import type { ReactElement } from "react";
 import { isRouteErrorResponse, useLocation, useRevalidator, useRouteError } from "react-router";
 import { forgetRootUserOnAuthError, useRootUser } from "../../../../hooks/useRootUser";
@@ -10,18 +9,6 @@ import { RouteErrorState } from "../RouteErrorState/RouteErrorState";
 import type { RouteErrorStateProps } from "../RouteErrorState/RouteErrorState";
 import { boundaryRoot } from "./RouteErrorBoundary.styles";
 
-/**
- * The not-invited page's data actions (download, delete account), loaded only when that page
- * shows. The boundary is in every route's first-load script through the root, and these sections
- * (their dialog, the export download, the delete flow) are drawn for almost no one, so they stay
- * out of it (web weight, 21 Dec 2026).
- */
-const NotInvitedDataActions = lazy(async () => ({
-  default: (
-    await import("~/features/settings/components/NotInvitedDataActions/NotInvitedDataActions")
-  ).NotInvitedDataActions,
-}));
-
 const ACCOUNT_DETAIL = /^\/app\/accounts\/[^/]+/;
 
 /** Dynamic routes whose segment is always a record id, whatever it looks like. */
@@ -29,9 +16,8 @@ const ID_ROUTES: ReadonlyArray<RegExp> = [
   /^(\/app\/accounts\/)[^/]+/,
   /^(\/app\/(?:tax|business)\/receipts\/)[^/]+/,
   /^(\/app\/split-costs\/)[^/]+/,
-  // An invite token: a secret, never in a feedback subject whatever it looks like.
-  /^(\/invite\/)[^/]+/,
-  // A household invitation token (E34 C3) or one for a plan for two: secrets too.
+  // A household invitation token (E34 C3) or one for a plan for two: secrets, never in a feedback
+  // subject whatever they look like.
   /^(\/(?:household|plus)\/join\/)[^/]+/,
   // A Split costs share link: a secret too.
   /^(\/split\/)(?!join$)[^/]+/,
@@ -95,19 +81,6 @@ function kindFromError(error: unknown): RouteErrorStateProps["kind"] {
   return error.status === 404 ? "not-found" : "unknown";
 }
 
-/** Only an explicit `false` from the server hides the download (unknown: offered). */
-function offerDownloadFrom(error: unknown): boolean {
-  if (!isRouteErrorResponse(error)) {
-    return true;
-  }
-  const data: unknown = error.data;
-  const offer =
-    typeof data === "object" && data !== null && "offerDataDownload" in data
-      ? data.offerDataDownload
-      : undefined;
-  return offer !== false;
-}
-
 /** The area a not-found page is coming soon in (rollout flags), when the gate said so. */
 function comingSoonFrom(error: unknown): FeatureKey | undefined {
   if (!isRouteErrorResponse(error)) {
@@ -142,23 +115,13 @@ export interface RouteErrorBoundaryProps {
    * h1 of its own, so the error heading is the page h1 by default.
    */
   headingLevel?: "h1" | "h2";
-  /**
-   * The root boundary draws the not-invited page itself. Every other boundary passes a
-   * not-invited error up to it, so the page never shows inside the app chrome (for example when an
-   * invite is withdrawn while the app is open and a client navigation is refused).
-   */
-  isRoot?: boolean;
 }
 
 /** Shared route ErrorBoundary: reads the thrown payload and never renders raw error messages. */
 export function RouteErrorBoundary({
   headingLevel = "h1",
-  isRoot = false,
 }: RouteErrorBoundaryProps = {}): ReactElement {
   const error = useRouteError();
-  if (!isRoot && kindFromError(error) === "not-invited") {
-    throw error;
-  }
   const revalidator = useRevalidator();
   const { pathname } = useLocation();
   // Signed-out visitors have no dashboard, so the home link gets a neutral label for them.
@@ -185,12 +148,6 @@ export function RouteErrorBoundary({
           onAccountDetail ? "Back to accounts" : signedIn ? "Back to home" : "Go to the home page"
         }
       />
-      {/* A removed member can still download or delete their data (UK GDPR access and erasure). */}
-      {kind === "not-invited" ? (
-        <Suspense fallback={null}>
-          <NotInvitedDataActions offerDownload={offerDownloadFrom(error)} />
-        </Suspense>
-      ) : null}
     </PageBody>
   );
 }

@@ -33,7 +33,6 @@ export type BrowserResult = { type: "success"; url: string } | { type: "closed" 
 /** The account check after sign-in: `GET /v1/user-profile` with the new token. */
 export type AccountCheck =
   | "ok"
-  | "not-invited"
   | "terms-not-accepted"
   | "unauthorised"
   | "unavailable"
@@ -58,7 +57,6 @@ export type ReauthResult =
 /** The states a re-authentication may start from: signed in, with a live login. */
 const REAUTH_FROM: ReadonlySet<SessionState["status"]> = new Set<SessionState["status"]>([
   "signedIn",
-  "notInvited",
   "termsRequired",
   "deletionPending",
 ]);
@@ -92,7 +90,7 @@ export interface SessionDeps {
    * Forgets the edits waiting to sync (`data/outbox.ts`, 11 December 2026), and sets the home screen
    * widgets back to only opening the app (F4). Runs with every wipe
    * above, on a launch with no stored session, before every new sign-in, and when Flump says the
-   * person is not invited or the account is erased. Not when new terms wait to be accepted, nor when
+   * account is erased. Not when new terms wait to be accepted, nor when
    * a re-sign-in brings back someone else: the session they belong to is still this one, and the
    * file is sealed for its person. Must not throw.
    */
@@ -100,7 +98,7 @@ export interface SessionDeps {
   /**
    * Cancels the reminders scheduled on this phone and forgets their choices. `wipeDevice` does it
    * too; this runs where the rest of the device is kept but no reminder may still come: Flump says
-   * the person is not invited or the account is erased, and a launch with no stored session, in case
+   * the account is erased, and a launch with no stored session, in case
    * a wipe was cut short.
    */
   clearReminders?(): Promise<void>;
@@ -279,13 +277,11 @@ export function createSession(deps: SessionDeps): Session {
     }
   }
 
-  /** After new tokens: is this person on the beta, and does the API take the token? */
+  /** After new tokens: does the API take the token, and can this person's data be shown? */
   async function settle() {
     const account = await deps.checkAccount();
     if (account === "ok") {
       dispatch({ type: "SIGNED_IN" });
-    } else if (account === "not-invited") {
-      await leaveData({ type: "NOT_INVITED" });
     } else if (account === "terms-not-accepted") {
       await leaveData({ type: "TERMS_REQUIRED" });
     } else if (account === "unavailable") {
@@ -298,7 +294,7 @@ export function createSession(deps: SessionDeps): Session {
   }
 
   /**
-   * A state where screens hold no figures (not invited, terms, an erased account): saved figures
+   * A state where screens hold no figures (terms to accept, an erased account): saved figures
    * from before must not come back on a later offline start, so the cache goes too (E12 S7).
    */
   async function leaveData(event: SessionEvent) {
@@ -535,12 +531,7 @@ export function createSession(deps: SessionDeps): Session {
    */
   async function accountDeleted() {
     const status = state.status;
-    if (
-      status !== "signedIn" &&
-      status !== "notInvited" &&
-      status !== "termsRequired" &&
-      status !== "deletionPending"
-    ) {
+    if (status !== "signedIn" && status !== "termsRequired" && status !== "deletionPending") {
       return;
     }
     await clearDevice();

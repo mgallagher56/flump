@@ -8,7 +8,7 @@ import {
   PlusSharingResponse,
 } from "@flump/api-contract";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { hashInviteToken } from "../../src/beta/invite-token";
+import { hashInviteToken } from "../../src/common/invite-token";
 import { EntitlementGrant } from "../../src/entities/entitlement-grant.entity";
 import { FeatureStatesService } from "../../src/features/feature-states.service";
 import { AccountDeletionService } from "../../src/modules/privacy/account-deletion.service";

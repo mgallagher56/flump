@@ -137,9 +137,9 @@ describe("GET /v1/user-profile/export", () => {
     );
   });
 
-  it("is open to a person not invited or who has not agreed to the terms, as the backend", async () => {
+  it("is open to a person who has not agreed to the terms, as the backend", async () => {
     const tokens = await signIn();
-    server.setScenario({ account: "not-invited", terms: "required" });
+    server.setScenario({ terms: "required" });
     const res = await fetch(url("/v1/user-profile/export"), {
       headers: bearer(tokens.access_token),
     });
@@ -168,13 +168,13 @@ describe("DELETE /v1/user-profile", () => {
     expect((await refresh(tokens.refresh_token)).status).toBe(400);
   });
 
-  it("an erased account's reads answer 410, before not invited", async () => {
+  it("an erased account's reads answer 410, before terms not agreed", async () => {
     const tokens = await signIn();
     server.setScenario({ deletion: "identity-pending" });
     expect(await (await deleteAccount(tokens.access_token)).json()).toEqual({
       status: "identity_pending",
     });
-    server.setScenario({ account: "not-invited" });
+    server.setScenario({ terms: "required" });
     for (const path of ["/v1/user-profile", "/v1/accounts", "/v1/user-profile/export"]) {
       const res = await fetch(url(path), { headers: bearer(tokens.access_token) });
       expect([path, res.status]).toEqual([path, 410]);

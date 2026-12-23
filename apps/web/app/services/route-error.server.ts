@@ -16,7 +16,6 @@ const STATUS_BY_KIND: Record<BackendErrorKind, number> = {
   "bad-response": 502,
   "not-found": 404,
   forbidden: 403,
-  "not-invited": 403,
   "rate-limited": 429,
   client: 400,
   unauthorised: 401,
@@ -30,10 +29,7 @@ const STATUS_BY_KIND: Record<BackendErrorKind, number> = {
  * account) redirects to the page that finishes the deletion, and a 403 `terms_not_accepted` to the
  * terms acceptance page.
  */
-export function throwRouteError(
-  err: unknown,
-  extra: Pick<RouteErrorPayload, "offerDataDownload"> = {},
-): never {
+export function throwRouteError(err: unknown): never {
   if (!(err instanceof BackendError)) {
     throw err;
   }
@@ -46,7 +42,7 @@ export function throwRouteError(
   if (isTermsNotAccepted(err)) {
     throw redirect(TERMS_ACCEPTANCE_REDIRECT_PATH);
   }
-  const payload: RouteErrorPayload = { kind: err.kind, endpoint: err.endpoint, ...extra };
+  const payload: RouteErrorPayload = { kind: err.kind, endpoint: err.endpoint };
   throw data(payload, { status: STATUS_BY_KIND[err.kind] });
 }
 

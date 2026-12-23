@@ -60,7 +60,6 @@ import { TermsChangeNotice } from "~/features/legal/components/TermsChangeNotice
 import { isUpcoming } from "~/features/legal/terms";
 import { backendFetch } from "~/services/backend-client.server";
 import { getMarketingUrl } from "~/utils/marketingUrl";
-import { offerDataDownload } from "./features/settings/exportSummary.server";
 import styles from "./index.css?url";
 
 import { sentryPublicEnv } from "./observability/env";
@@ -68,12 +67,9 @@ import { securityMiddleware } from "./security/middleware.server";
 import { useNonce } from "./security/nonce";
 import { areaGateMiddleware } from "./services/area-gate.server";
 import { ACCOUNT_ERASED_PATH, BackendError, isAccountErased } from "./services/backend-error";
-import { isInviteOnly } from "./services/beta-mode.server";
 import { displayCurrencyMiddleware } from "./services/display-currency.server";
-import { inviteGateMiddleware } from "./services/invite-gate.server";
 import { loadRootFeatures } from "./services/root-features.server";
 import { loadRootProfile } from "./services/root-profile.server";
-import { throwRouteError } from "./services/route-error.server";
 import {
   isTermsExemptPath,
   isTermsNotAccepted,
@@ -104,14 +100,12 @@ export const links = () => [
   { rel: "stylesheet", href: styles },
 ];
 
-// The invite and terms gates run inside the security middleware, so their answers get the same
-// headers. The terms gate runs after the invite gate: "not invited" comes before the terms.
+// The terms gate runs inside the security middleware, so its answers get the same headers.
 // The display currency comes first, so everything after it runs inside the request's own.
 // The area gate runs last: a page of an area not open yet (rollout flags) is a missing page.
 export const middleware = [
   displayCurrencyMiddleware,
   securityMiddleware,
-  inviteGateMiddleware,
   termsGateMiddleware,
   areaGateMiddleware,
 ];
@@ -121,16 +115,13 @@ export const shouldRevalidate = revalidateRootData;
 
 export const loader = async (args: LoaderFunctionArgs) => {
   const locale = i18n.lng;
-  // Started first so it overlaps the session and profile reads (usually answered from memory).
-  const inviteOnlyRead = isInviteOnly();
   const session = await getAuthSession(args, { ensureSignedIn: false });
   // A user without an access token is treated as signed out; never invent a token.
   const user = session.accessToken ? session.user : null;
   // Server-only: used below to fetch the profile and never returned from this loader (E20-N8).
   const { accessToken } = session;
   let userProfile: UserProfile | null = null;
-  let notInvited = false;
-  // The profile read starts first (the invite gate may already have it), then the rollout flags
+  // The profile read starts first (the terms gate may already have it), then the rollout flags
   // beside it (reused for 30 s per session, so most page changes spend no backend call on them).
   // The flags never fail the page: null shows what the person chose.
   let profileRead: Promise<UserProfile> | null = null;
@@ -142,26 +133,13 @@ export const loader = async (args: LoaderFunctionArgs) => {
 
   if (user && accessToken) {
     try {
-      // Shared with the invite gate, which may already have read it for this request.
+      // Shared with the terms gate, which may already have read it for this request.
       userProfile = await (profileRead ??
         loadRootProfile(args.context, accessToken, args.request.signal));
     } catch (error) {
       // An erased account (410) goes to the page that finishes the deletion, unless already there.
       if (isAccountErased(error) && !args.url.pathname.startsWith("/account-deleted")) {
         throw redirect(ACCOUNT_ERASED_PATH);
-      }
-      // An uninvited account gets the root "not invited" page, never the app shell. An invite link
-      // is the exception: it is how an uninvited person joins, so it renders its own outcome in a
-      // shell with no header or nav.
-      if (error instanceof BackendError && error.kind === "not-invited") {
-        // A client navigation lands here rather than in the invite gate: the page offers
-        // "Download your data" only when there is something to download, as the gate's does.
-        if (!isOpenToUninvited(args.url.pathname)) {
-          throwRouteError(error, {
-            offerDataDownload: await offerDataDownload(accessToken, args.request.signal),
-          });
-        }
-        notInvited = true;
       }
       // Not yet agreed to the terms in force: the acceptance page, unless already on a page that
       // works without agreeing (the acceptance page itself, sign-out, the export download). The
@@ -206,20 +184,16 @@ export const loader = async (args: LoaderFunctionArgs) => {
   }
 
   return {
-    // Whether the beta is invite-only: the chrome then offers "Sign in" and no "Sign up".
-    inviteOnly: await inviteOnlyRead,
     isMobileClient: isMobileRequest(args.request),
     locale,
-    // The image link previews show (invite links are shared by hand). Previews need an absolute URL.
+    // The image link previews show. Previews need an absolute URL.
     shareImage: `${new URL(args.request.url).origin}${SHARE_IMAGE.path}`,
     // Origin of the marketing site, the home of the legal pages the footers link to. Public.
     marketingUrl: getMarketingUrl(args.request.url),
-    // Uninvited (only ever on an invite link): no user, so the chrome offers nothing of the app.
-    user: notInvited ? null : user,
-    notInvited,
+    user,
     userProfile,
     // The areas on for this person (rollout flags), or null when not known.
-    features: notInvited || userProfile === null ? null : await featuresRead,
+    features: userProfile === null ? null : await featuresRead,
     termsUpcoming,
     // The browser's only public config channel (E20-N8): the three non-secret Sentry keys that
     // entry.client.tsx reads from `window.ENV`. Never add a token, API URL or other secret here.
@@ -377,7 +351,6 @@ export default function App() {
     user,
     ENV,
     isMobileClient,
-    notInvited,
     termsUpcoming,
     shareImage,
     features,
@@ -394,7 +367,7 @@ export default function App() {
   const location = useLocation();
   const nonce = useNonce();
   const { theme, preference, setPreference, toggleTheme } = useThemePreference();
-  const focused = useIsFocusedShell() || notInvited;
+  const focused = useIsFocusedShell();
 
   // Counting visits: the first view and each move to another page (only when the tracker is on).
   useCountPageViews();
@@ -470,23 +443,6 @@ export default function App() {
   );
 }
 
-/**
- * Pages somebody signed in but not invited still sees: invite links (`/invite/<token>`, `/invite`)
- * and a Split costs group shared by its link (`/split`).
- */
-function isOpenToUninvited(pathname: string): boolean {
-  return /^\/(invite(\/|$)|split\/?$)/.test(pathname);
-}
-
-/** The invite gate's refusal (or the root loader's): a 403 whose payload kind is "not-invited". */
-function isNotInvitedError(error: unknown): boolean {
-  if (!isRouteErrorResponse(error) || error.status !== 403) {
-    return false;
-  }
-  const data: unknown = error.data;
-  return typeof data === "object" && data !== null && "kind" in data && data.kind === "not-invited";
-}
-
 export function ErrorBoundary() {
   // A page refused before the root loader ran brings that loader's data for the chrome.
   const refused = refusedRootDataFrom(useRouteError());
@@ -506,10 +462,8 @@ function ErrorDocument() {
   const rootData = useRootData();
   forgetRootUserOnAuthError(error);
   const rootUser = useRootUser();
-  const notInvited = isNotInvitedError(error);
-  const title = notInvited
-    ? "This account has not been invited yet"
-    : isRouteErrorResponse(error) && error.status === 404
+  const title =
+    isRouteErrorResponse(error) && error.status === 404
       ? "We cannot find that page"
       : "This page did not load";
   // The root boundary replaces the whole document, so it must render html and body itself. It
@@ -545,9 +499,8 @@ function ErrorDocument() {
           <RolloutFeaturesContext.Provider value={rootData?.features ?? null}>
             <ResponsiveProvider serverIsMobile={rootData?.isMobileClient}>
               {/* useRootUser keeps a signed-in reader's shell when the root data was lost (P17). */}
-              {/* Not invited: no header, nav or bottom bar, just the page and its "Sign out". */}
-              <AppShell focused={notInvited} user={notInvited ? null : rootUser}>
-                <RouteErrorBoundary headingLevel="h1" isRoot />
+              <AppShell user={rootUser}>
+                <RouteErrorBoundary headingLevel="h1" />
               </AppShell>
             </ResponsiveProvider>
           </RolloutFeaturesContext.Provider>

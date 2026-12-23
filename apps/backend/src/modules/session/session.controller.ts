@@ -10,7 +10,6 @@ import {
 } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { recordAuditEvent } from "../../audit/audit-events";
-import { AllowUninvited } from "../../auth/allow-uninvited";
 import { AuthGuard } from "../../auth/auth.guard";
 import type { AuthenticatedRequest } from "../../auth/authenticated-request";
 import { AllowWithoutTerms } from "../../auth/terms-acceptance";
@@ -50,9 +49,8 @@ export class SessionController {
   @Post("session/sign-out")
   @HttpCode(204)
   @RateLimit("sessionSignOut")
-  @AllowUninvited()
   @AllowWithoutTerms(
-    "the Not invited and Terms screens in the mobile app offer Sign out, which must end the session",
+    "the Terms screen in the mobile app offers Sign out, which must end the session",
   )
   async signOut(@Req() req: AuthenticatedRequest): Promise<void> {
     const sessionId = req.user.sessionId;

@@ -19,7 +19,6 @@ export type SessionState =
   | { status: "restoredOffline" }
   /** WorkOS rejected the refresh token, or the API refused a fresh token; the device is cleared. */
   | { status: "sessionEnded" }
-  | { status: "notInvited" }
   /** Signed in, but the API answers 403 `terms_not_accepted` until the terms are agreed on the website. */
   | { status: "termsRequired" }
   | { status: "signingOut" }
@@ -41,7 +40,6 @@ export type SessionEvent =
   /** The phone's connection dropped while signed in (E12 S7 follow-up). */
   | { type: "CONNECTION_LOST" }
   | { type: "RETRY_STARTED" }
-  | { type: "NOT_INVITED" }
   | { type: "TERMS_REQUIRED" }
   | { type: "SESSION_ENDED" }
   | { type: "SIGN_OUT_STARTED" }
@@ -67,7 +65,6 @@ const FROM: Record<SessionEvent["type"], ReadonlyArray<SessionState["status"]>> 
   CONNECTION_LOST: ["signedIn"],
   // From the terms screen too: once agreed on the website, Try again checks the account again.
   RETRY_STARTED: ["restoredOffline", "termsRequired"],
-  NOT_INVITED: ["loading", "signingIn", "restoredOffline"],
   TERMS_REQUIRED: ["loading", "signingIn", "restoredOffline"],
   // A rejected refresh can arrive in any signed-in state, including mid sign-in.
   SESSION_ENDED: [
@@ -75,14 +72,12 @@ const FROM: Record<SessionEvent["type"], ReadonlyArray<SessionState["status"]>> 
     "signingIn",
     "signedIn",
     "restoredOffline",
-    "notInvited",
     "termsRequired",
     "deletionPending",
   ],
   SIGN_OUT_STARTED: [
     "signedIn",
     "restoredOffline",
-    "notInvited",
     "termsRequired",
     "sessionEnded",
     "deletionPending",
@@ -91,16 +86,9 @@ const FROM: Record<SessionEvent["type"], ReadonlyArray<SessionState["status"]>> 
   // Found on launch, at sign-in or on a quiet reconnect (the account check answers 410), or after a
   // delete. A read while offline holds no token (a reconnect whose check failed drops it), so no
   // 410 comes from one.
-  DELETION_PENDING: [
-    "loading",
-    "signingIn",
-    "signedIn",
-    "restoredOffline",
-    "notInvited",
-    "termsRequired",
-  ],
-  // The backend lets an uninvited person and one who has not agreed to the terms delete too.
-  ACCOUNT_DELETED: ["signedIn", "notInvited", "termsRequired", "deletionPending"],
+  DELETION_PENDING: ["loading", "signingIn", "signedIn", "restoredOffline", "termsRequired"],
+  // The backend lets a person who has not agreed to the terms delete too.
+  ACCOUNT_DELETED: ["signedIn", "termsRequired", "deletionPending"],
   DELETION_ACKNOWLEDGED: ["accountDeleted"],
 };
 
@@ -134,8 +122,6 @@ export function sessionReducer(state: SessionState, event: SessionEvent): Sessio
       return { status: "restoredOffline" };
     case "RETRY_STARTED":
       return { status: "loading" };
-    case "NOT_INVITED":
-      return { status: "notInvited" };
     case "TERMS_REQUIRED":
       return { status: "termsRequired" };
     case "SESSION_ENDED":

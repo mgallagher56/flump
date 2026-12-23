@@ -328,7 +328,6 @@ const success = { success: true };
 
 /** Admin lists read with GET, each answered empty: the path and the list's field. */
 const ADMIN_EMPTY_LISTS = new Map([
-  ["/beta/admin/invites", "invites"],
   ["/beta/admin/feedback", "reports"],
   ["/features/admin", "features"],
 ]);
@@ -456,12 +455,6 @@ export function contractBody(method: string, path: string) {
   const adminList = m === "GET" ? ADMIN_EMPTY_LISTS.get(p) : undefined;
   if (adminList) {
     return { [adminList]: [] };
-  }
-  if (p === "/beta/admin/members") {
-    return { members: [] };
-  }
-  if (p === "/beta/invites/redeem") {
-    return { status: "joined" };
   }
   if (p === "/household" && m === "GET") {
     return { household: null, invitation: null };

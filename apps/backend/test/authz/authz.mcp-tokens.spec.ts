@@ -370,20 +370,6 @@ describe.skipIf(dbMode === "skip")("authz: mcp-tokens controller (real Postgres)
   });
 
   describe("MCP access gates do not widen access", () => {
-    it("an allowlist excluding B refuses B's mint and export, but list and revoke stay own-scoped", async () => {
-      await withEnv({ MCP_OPEN_ACCESS: "false", MCP_ALLOWED_USER_IDS: USER_A }, async () => {
-        const mint = await h.call("post", "/mcp-tokens", h.tokens.b, { name: "B", expiryDays: 30 });
-        expect(mint.status).toBe(404);
-        const pack = await h.call("get", "/mcp-tokens/context-pack", h.tokens.b);
-        expect(pack.status).toBe(404);
-        expect(await tokens().findBy({ userId: USER_B })).toHaveLength(0);
-
-        expect((await h.call("get", "/mcp-tokens", h.tokens.b)).body).toEqual([]);
-        expect((await h.call("delete", `/mcp-tokens/${tokenA.id}`, h.tokens.b)).status).toBe(404);
-        await expectTokenAUntouched();
-      });
-    });
-
     it("the kill switch answers 503 to everyone on mint and export", async () => {
       await withEnv({ MCP_ENABLED: "false" }, async () => {
         for (const token of [h.tokens.a, h.tokens.b]) {

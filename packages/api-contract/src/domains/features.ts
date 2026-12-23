@@ -111,7 +111,7 @@ export const FEATURE_NAME: Readonly<Record<FeatureKey, string>> = {
 
 /**
  * Where an area is in its rollout. `off`: nobody. `testers`: the admins (`BETA_ADMIN_USER_IDS`)
- * only. `on`: everyone the beta lets in.
+ * only. `on`: everyone.
  */
 export const FEATURE_STATES = ["off", "testers", "on"] as const;
 export const FeatureState = z.enum(FEATURE_STATES);

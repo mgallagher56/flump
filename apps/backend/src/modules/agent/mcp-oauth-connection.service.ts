@@ -15,7 +15,6 @@ import { recordAuditEvent } from "../../audit/audit-events";
 import { grantConsent, withdrawConsent } from "../../audit/consents";
 import { AUTH_GATE } from "../../auth/auth-gate";
 import type { AuthGate } from "../../auth/auth-gate";
-import { isBetaUserIdAllowedByEnv } from "../../auth/beta-access";
 import { readMcpAccessConfig } from "../../auth/mcp-access";
 import {
   cimdHostOf,
@@ -91,9 +90,9 @@ const notApprovedConflict = () =>
  * (security review, 21 Dec 2026): the first verified call of a new authorization records the
  * connection as waiting and is refused with a message the AI app shows. Approving records the
  * `ai_access` consent. A connection gets every check a personal access token gets
- * (McpTokenService.findTokenByHash and authorizeToken: kill switch, connectAi rollout flag and the MCP allow-list
- * ceiling, beta membership, terms, Flump Plus) plus the erasure. A disconnected or waiting
- * connection is reported before the membership, terms and plan checks, so the AI app is told the
+ * (McpTokenService.findTokenByHash and authorizeToken: kill switch, connectAi rollout flag, terms,
+ * Flump Plus) plus the erasure. A disconnected or waiting
+ * connection is reported before the terms and plan checks, so the AI app is told the
  * reason the person can act on.
  */
 @Injectable()
@@ -135,13 +134,8 @@ export class McpOAuthConnectionService {
       this.logger.warn(`mcp_oauth_denied connectionId=${existing.id} reason=revoked`);
       throw new AuthenticationError(REVOKED_MESSAGE, { genuine: true });
     }
-    const allowedByEnv = isBetaUserIdAllowedByEnv(process.env, userId);
     // A failed read throws, so the request fails rather than passing.
-    const answers = await this.gate.answer(userId, {
-      erased: true,
-      member: !allowedByEnv,
-      terms: true,
-    });
+    const answers = await this.gate.answer(userId, { erased: true, terms: true });
     if (answers.erased) {
       this.logger.warn("mcp_oauth_denied reason=erased");
       throw new AuthorizationError("account_deleted", "This Flump account has been deleted.");
@@ -150,12 +144,7 @@ export class McpOAuthConnectionService {
       this.logger.warn("mcp_oauth_denied reason=connect_ai_off");
       throw new AuthorizationError("connect_ai_unavailable", "Connect AI is not available yet.");
     }
-    const isMember = allowedByEnv || answers.member === true;
     if (!existing) {
-      // Someone who cannot use Flump could never approve it, so no connection is recorded.
-      if (!isMember) {
-        this.notInvited();
-      }
       const created = await this.createPending(claims);
       this.logger.warn(`mcp_oauth_denied connectionId=${created.id} reason=not_approved`);
       throw new ConnectionNotApprovedError(NOT_APPROVED_MESSAGE);
@@ -163,9 +152,6 @@ export class McpOAuthConnectionService {
     if (!existing.approvedAt) {
       this.logger.warn(`mcp_oauth_denied connectionId=${existing.id} reason=not_approved`);
       throw new ConnectionNotApprovedError(NOT_APPROVED_MESSAGE);
-    }
-    if (!isMember) {
-      this.notInvited();
     }
     if (!answers.termsAgreed) {
       this.logger.warn("mcp_oauth_denied reason=terms_not_accepted");
@@ -188,14 +174,6 @@ export class McpOAuthConnectionService {
       connectionId: existing.id,
       allowProposals: existing.allowProposals,
     };
-  }
-
-  private notInvited(): never {
-    this.logger.warn("mcp_oauth_denied reason=beta_allowlist");
-    throw new AuthorizationError(
-      "not_invited",
-      "This account has not been invited to the Flump beta.",
-    );
   }
 
   private find(claims: McpOAuthClaims): Promise<McpOAuthConnection | null> {

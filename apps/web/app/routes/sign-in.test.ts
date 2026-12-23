@@ -15,7 +15,6 @@ vi.mock("@workos-inc/authkit-react-router", () => ({
   })),
   saveSession,
 }));
-vi.mock("~/services/beta-mode.server", () => ({ isInviteOnly: async () => true }));
 vi.mock("~/utils/auth.server", () => ({ ensureSessionStorage: vi.fn() }));
 
 import { RouterContextProvider } from "react-router";
@@ -23,7 +22,6 @@ import type { LoaderFunctionArgs } from "react-router";
 import { action, loader } from "./sign-in._index";
 
 const ORIGIN = "https://app.flump.test";
-const INVITE = "i".repeat(43);
 const USER = {
   object: "user",
   id: "user_1",
@@ -111,11 +109,11 @@ describe("Flump's own sign-in page", () => {
   });
 
   it("asks the backend for a code, then shows the code step in this browser only", async () => {
-    const sent = await askForCode(`flump_invite=${INVITE}`);
+    const sent = await askForCode();
     expect(asked).toEqual([
       {
         path: "/v1/sign-in/code",
-        body: { email: "me@example.com", humanCheck: "human", invite: INVITE },
+        body: { email: "me@example.com", humanCheck: "human" },
       },
     ]);
     const [cookie] = redirected(sent).headers.getSetCookie();

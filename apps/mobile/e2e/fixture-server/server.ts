@@ -9,7 +9,7 @@
  * Canned /v1:
  *   GET  /v1/app/client-policy               public
  *   GET  /v1/features                        bearer; every rollout area open (backend defaults)
- *   GET  /v1/user-profile                    bearer; 401 or 403 not_invited by scenario
+ *   GET  /v1/user-profile                    bearer; 401 or 403 by scenario
  *   PATCH /v1/user-profile                   bearer; the strict UpdateProfileRequest body and,
  *                                           when sent, If-Match against the profile's version
  *                                           (412 precondition_failed); the change is kept until
@@ -17,8 +17,8 @@
  *                                           answer is the whole saved profile, pay facts
  *                                           included, counted as `profileWrites` (S13)
  *   POST /v1/session/sign-out                bearer; revokes the token's session (sid), 204.
- *                                           Like the backend, it serves people who are not
- *                                           invited or have not agreed to the terms
+ *                                           Like the backend, it serves people who have
+ *                                           not agreed to the terms
  *   GET  /v1/accounts                        bearer; six manual accounts, `details: []` (S3)
  *   GET  /v1/account-details                 bearer; their monthly rows, nothing this month
  *   GET  /v1/snapshots/check-ins             bearer; last month started and completed
@@ -68,8 +68,8 @@
  *                                           left out (Send feedback, 12 Dec 2026)
  *   GET  /v1/user-profile/export/csv         bearer; the same as a small CSV file
  *   GET  /v1/user-profile/export             bearer; the export as an attachment with the backend's
- *                                           file name (S9); open to people not invited or who
- *                                           have not agreed to the terms, as the backend
+ *                                           file name (S9); open to people who have
+ *                                           not agreed to the terms, as the backend
  *   POST /v1/accounts, POST /v1/accounts/mortgage-with-property, PATCH and DELETE /v1/accounts/:id
  *                                            bearer; the strict request bodies, If-Match on PATCH,
  *                                            applied as the backend does (account-writes.ts, S8)
@@ -78,10 +78,9 @@
  *                                           later read answers 410 account_deleted and the login
  *                                           (its refresh tokens) is gone (S9)
  *   anything else under /v1                  404 not_found, so a missing fixture is loud
- *   The check-in routes and the budget ignore query strings (`?details=none`, `?limit=`) and answer 401,
- *   403 not_invited and 403 terms_not_accepted as the profile does.
+ *   The check-in routes and the budget ignore query strings (`?details=none`, `?limit=`) and answer 401 and
+ *   403 terms_not_accepted as the profile does.
  * Scenarios (POST /__fixture/scenario with a JSON patch; every reset restores the defaults):
- *   account  invited | not-invited          not-invited: /v1 answers 403 not_invited
  *   signIn   ok | denied                    denied: authorize returns error=access_denied
  *   refresh  ok | rejected | unavailable    every refresh invalid_grant, or 503
  *   accessTokenSeconds, minVersion          token lifetime; the client policy's minimum version
@@ -110,7 +109,7 @@
  *   backend  current | older | newer        the profile as an older backend sends it (no
  *                                           `partnerMode`), or with a field from a later one
  *   terms    agreed | required              required: authenticated /v1 answers 403
- *                                           terms_not_accepted (PR #939), after not_invited
+ *                                           terms_not_accepted (PR #939)
  *   profile  set-up | not-set-up | none     not-set-up: onboardingCompleted false; none: the
  *                                           profile answers 200 with no body (no profile yet)
  *   export   ok | rate-limited              the export answers 429 (S9)
@@ -401,8 +400,6 @@ const HOUSEHOLDS: Record<
 };
 
 interface Scenario {
-  /** `not-invited`: `/v1` answers 403 not_invited, as the closed beta does. */
-  account: "invited" | "not-invited";
   /** `denied`: authorize sends the browser back with `error=access_denied`. */
   signIn: "ok" | "denied";
   /** `rejected`: every refresh is `invalid_grant`. `unavailable`: 503, the token stays usable. */
@@ -434,7 +431,6 @@ interface Scenario {
 }
 
 const DEFAULT_SCENARIO: Scenario = {
-  account: "invited",
   signIn: "ok",
   refresh: "ok",
   accessTokenSeconds: 300,
@@ -449,7 +445,6 @@ const DEFAULT_SCENARIO: Scenario = {
 };
 
 const ALLOWED: { [K in keyof Scenario]: (v: unknown) => boolean } = {
-  account: (v) => v === "invited" || v === "not-invited",
   signIn: (v) => v === "ok" || v === "denied",
   refresh: (v) => v === "ok" || v === "rejected" || v === "unavailable",
   accessTokenSeconds: (v) => typeof v === "number" && Number.isInteger(v) && v >= 0,
@@ -861,8 +856,8 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     return oauthError(res, 400, "unsupported_grant_type");
   }
 
-  /** The signed-in, invited session, or undefined once the 401 or 403 has been sent. */
-  function invitedSession(req: IncomingMessage, res: ServerResponse): Session | undefined {
+  /** The signed-in session that may read data, or undefined once the 401 or 403 has been sent. */
+  function agreedSession(req: IncomingMessage, res: ServerResponse): Session | undefined {
     const session = sessionFor(req);
     if (!session) {
       apiError(res, 401, "unauthorized", "Sign in to continue.");
@@ -872,11 +867,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       apiError(res, 410, "account_deleted", "This account has been deleted.");
       return undefined;
     }
-    if (scenario.account === "not-invited") {
-      apiError(res, 403, "not_invited", "This account is not on the beta list.");
-      return undefined;
-    }
-    // The backend's order of refusals: erased, not invited, then terms not agreed (PR #939).
+    // The backend's order of refusals: erased, then terms not agreed (PR #939).
     if (scenario.terms === "required") {
       apiError(res, 403, "terms_not_accepted", "Agree to the terms to continue.");
       return undefined;
@@ -895,8 +886,8 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       return json(res, 200, cannedClientPolicy(scenario.minVersion));
     }
     if (req.method === "POST" && path === "/session/sign-out") {
-      // As the backend: the session comes from the verified token only, and a person who is not
-      // invited or has not agreed to the terms can still sign out.
+      // As the backend: the session comes from the verified token only, and a person who has
+      // not agreed to the terms can still sign out.
       const session = sessionFor(req);
       if (!session) {
         return apiError(res, 401, "unauthorized", "Sign in to continue.");
@@ -918,7 +909,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       return handleDelete(req, res);
     }
     if (req.method === "GET" && path === "/user-profile") {
-      const session = invitedSession(req, res);
+      const session = agreedSession(req, res);
       if (!session) {
         return;
       }
@@ -935,14 +926,14 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       return json(res, 200, profile);
     }
     if (req.method === "PATCH" && path === "/user-profile") {
-      const session = invitedSession(req, res);
+      const session = agreedSession(req, res);
       if (!session) {
         return;
       }
       return handleProfilePatch(session, req, res);
     }
     if (req.method === "POST" && path === "/feedback") {
-      const session = invitedSession(req, res);
+      const session = agreedSession(req, res);
       if (!session) {
         return;
       }
@@ -951,7 +942,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     if (req.method === "GET" && path === "/account-goals") {
       // Savings goals (owner, 10 December 2026) are set by the person, so no household starts
       // with one. Without this route the Savings page showed its "could not load" state.
-      if (!invitedSession(req, res)) {
+      if (!agreedSession(req, res)) {
         return;
       }
       if (scenario.data === "unavailable") {
@@ -960,7 +951,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       return json(res, 200, AccountGoalListResponse.parse({ goals: [] }));
     }
     if (req.method === "GET" && path === "/retirement-plan") {
-      const session = invitedSession(req, res);
+      const session = agreedSession(req, res);
       if (!session) {
         return;
       }
@@ -975,13 +966,13 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     }
     if (req.method === "GET" && path === "/features") {
       // The rollout flags: every area open, as the backend's defaults have them.
-      if (!invitedSession(req, res)) {
+      if (!agreedSession(req, res)) {
         return;
       }
       return json(res, 200, { features: [...FEATURE_KEYS] });
     }
     if (req.method === "PUT" && path === "/retirement-plan") {
-      const session = invitedSession(req, res);
+      const session = agreedSession(req, res);
       if (!session) {
         return;
       }
@@ -991,7 +982,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       return handleRetirementPlanPut(session, req, res);
     }
     if (path === "/ai-data-access" && (req.method === "GET" || req.method === "PUT")) {
-      const session = invitedSession(req, res);
+      const session = agreedSession(req, res);
       if (!session) {
         return;
       }
@@ -1003,7 +994,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       ((path === "/mcp-tokens" && req.method === "POST") ||
         (path === "/mcp-tokens/context-pack" && req.method === "GET"))
     ) {
-      if (!invitedSession(req, res)) {
+      if (!agreedSession(req, res)) {
         return;
       }
       return apiError(
@@ -1015,7 +1006,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     }
     const mcpTokenId = /^\/mcp-tokens\/([^/]+)$/.exec(path)?.[1];
     if (path === "/mcp-tokens/context-pack" && req.method === "GET") {
-      const session = invitedSession(req, res);
+      const session = agreedSession(req, res);
       if (!session) {
         return;
       }
@@ -1084,7 +1075,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       (path === "/mcp-tokens" && (req.method === "GET" || req.method === "POST")) ||
       (req.method === "DELETE" && mcpTokenId !== undefined)
     ) {
-      const session = invitedSession(req, res);
+      const session = agreedSession(req, res);
       if (!session) {
         return;
       }
@@ -1101,7 +1092,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
         accountId !== undefined &&
         accountId !== "mortgage-with-property");
     if (isAccountWrite) {
-      const session = invitedSession(req, res);
+      const session = agreedSession(req, res);
       if (!session) {
         return;
       }
@@ -1115,7 +1106,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       (req.method === "POST" && path === "/budget-entries") ||
       ((req.method === "PATCH" || req.method === "DELETE") && budgetId !== undefined);
     if (isBudgetWrite) {
-      const session = invitedSession(req, res);
+      const session = agreedSession(req, res);
       if (!session) {
         return;
       }
@@ -1129,7 +1120,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       (path === "/tax-records" && (req.method === "GET" || req.method === "POST")) ||
       ((req.method === "PATCH" || req.method === "DELETE") && taxRecordId !== undefined);
     if (isTaxRoute) {
-      const session = invitedSession(req, res);
+      const session = agreedSession(req, res);
       if (!session) {
         return;
       }
@@ -1145,7 +1136,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       );
     }
     if (isInvoicingRoute(req.method ?? "", path)) {
-      const session = invitedSession(req, res);
+      const session = agreedSession(req, res);
       if (!session) {
         return;
       }
@@ -1157,7 +1148,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     const snapshotMonth = /^\/snapshots\/([^/]+)$/.exec(path)?.[1];
     const isSnapshotPut = req.method === "PUT" && snapshotMonth !== undefined;
     if ((req.method === "GET" && CHECK_IN_ROUTES.has(path)) || isSnapshotPut) {
-      const session = invitedSession(req, res);
+      const session = agreedSession(req, res);
       if (!session) {
         return;
       }
@@ -1790,8 +1781,8 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
   }
 
   /**
-   * The export (S9): as the backend, open to a person who is not invited or has not agreed to the
-   * terms (`@AllowUninvited`, `@AllowWithoutTerms`), but not to an erased account.
+   * The export (S9): as the backend, open to a person who has not agreed to the terms
+   * (`@AllowWithoutTerms`), but not to an erased account.
    */
   function handleExport(
     req: IncomingMessage,
@@ -1825,8 +1816,8 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
   }
 
   /**
-   * The deletion (S9), in the backend's order: a signed-in caller (erased, uninvited and
-   * terms-refusing accounts included), the typed phrase, the rate limit, a recent sign-in, then
+   * The deletion (S9), in the backend's order: a signed-in caller (erased and terms-refusing
+   * accounts included), the typed phrase, the rate limit, a recent sign-in, then
    * the erase. `deleted` removes the login: every session is revoked, so refreshes are refused.
    */
   async function handleDelete(req: IncomingMessage, res: ServerResponse) {

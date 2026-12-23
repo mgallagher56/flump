@@ -198,15 +198,7 @@ async function errorFor(
   // A body that is not the envelope (an older backend or a proxy) is read field by field.
   const code = envelope.success ? envelope.data.code : stringField(body, "code");
 
-  let kind = kindFromStatus(res.status);
-  // A closed-beta refusal (E19 A7): `code` in the envelope (`error` was the field before BE-09).
-  if (
-    res.status === 403 &&
-    (code === "not_invited" || stringField(body, "error") === "not_invited")
-  ) {
-    kind = "not-invited";
-  }
-  const error = new BackendError(kind, endpoint, res.status);
+  const error = new BackendError(kindFromStatus(res.status), endpoint, res.status);
   if (code) {
     error.code = code;
   }

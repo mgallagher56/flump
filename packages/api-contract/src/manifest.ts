@@ -11,17 +11,7 @@ import {
 import { AiDataAccessResponse, UpdateAiDataAccessRequest } from "./domains/ai-data-access.js";
 import { AskConsentRequest, AskRequest, AskResponse, AskStatusResponse } from "./domains/ask.js";
 import { ConnectBankRequest } from "./domains/bank-connections.js";
-import {
-  BetaAdminDeleteResponse,
-  BetaAdminStatusResponse,
-  BetaInviteListResponse,
-  BetaMemberListResponse,
-  BetaMemberParams,
-  CreateBetaInviteRequest,
-  CreateBetaInviteResponse,
-  RedeemBetaInviteRequest,
-  RedeemBetaInviteResponse,
-} from "./domains/beta.js";
+import { BetaAdminDeleteResponse, BetaAdminStatusResponse } from "./domains/beta.js";
 import {
   ChangeToTwoRequest,
   CreateCheckoutRequest,
@@ -226,7 +216,6 @@ import {
   AdminPlusResponse,
   BankConnectionCapabilityResponse,
   BankConnectionListResponse,
-  BetaModeResponse,
   BillingSessionUrlResponse,
   BudgetEntryListResponse,
   BudgetEntryResponse,
@@ -363,7 +352,6 @@ export interface RouteDefinition {
  * - `imports.stage`: carries its own `idempotencyKey` in the body (E17).
  * - `mcpTokens.create`: the response holds the plaintext token, shown once; storing it to replay
  *   would keep a usable secret in the database.
- * - `beta.createInvite`: the response holds the raw invite token, shown once, for the same reason.
  * - `household.createInvitation`: the response holds the raw invitation token, shown once, for the
  *   same reason (E34 C3).
  * - `plusSharing.createInvitation`: the response holds the raw link token, shown once, for the same
@@ -374,7 +362,6 @@ export interface RouteDefinition {
 export const IDEMPOTENCY_EXCLUDED_ROUTES = [
   "imports.stage",
   "mcpTokens.create",
-  "beta.createInvite",
   "household.createInvitation",
   "plusSharing.createInvitation",
   "bankConnections.connect",
@@ -1334,8 +1321,7 @@ export const routes = {
     }),
     /**
      * Sends a code to the address the person wants to sign in with. 403 `recent_login_required`;
-     * 409 `email_unchanged` for the address they have; 409 `email_change_needs_support` when their
-     * invitation is tied to it; 422 `email_change_refused` when the sign-in provider refuses it.
+     * 409 `email_unchanged` for the address they have; 422 `email_change_refused` when the sign-in provider refuses it.
      */
     startEmailChange: defineRoute({
       id: "profile.startEmailChange",
@@ -1678,8 +1664,8 @@ export const routes = {
   session: {
     /**
      * The mobile app's own sign-out (E12 S2b): ends the caller's WorkOS session with no browser. No
-     * body; the session id comes only from the verified token's `sid` claim. Open to a caller who is
-     * not invited or has not agreed to the terms, since those screens offer Sign out. 503
+     * body; the session id comes only from the verified token's `sid` claim. Open to a caller who
+     * has not agreed to the terms, since that screen offers Sign out. 503
      * `service_unavailable` when WorkOS could not end it.
      */
     signOut: defineRoute({
@@ -1732,21 +1718,6 @@ export const routes = {
     }),
   },
   beta: {
-    /**
-     * Redeem an invite link as the signed-in caller. Exempt from the beta refusal (the caller is
-     * not a member yet); single use, strictly rate limited. Not idempotent by key: the token is a
-     * secret and must not be stored to replay.
-     */
-    redeem: defineRoute({
-      id: "beta.redeem",
-      method: "POST",
-      path: "beta/invites/redeem",
-      auth: "user",
-      ownership: "user",
-      body: RedeemBetaInviteRequest,
-      group: "beta",
-      response: RedeemBetaInviteResponse,
-    }),
     /** Admin only (`BETA_ADMIN_USER_IDS`); everyone else gets the 404 of an unknown route. */
     adminStatus: defineRoute({
       id: "beta.adminStatus",
@@ -1756,55 +1727,6 @@ export const routes = {
       ownership: "none",
       group: "beta",
       response: BetaAdminStatusResponse,
-    }),
-    listInvites: defineRoute({
-      id: "beta.listInvites",
-      method: "GET",
-      path: "beta/admin/invites",
-      auth: "user",
-      ownership: "none",
-      group: "beta",
-      response: BetaInviteListResponse,
-    }),
-    createInvite: defineRoute({
-      id: "beta.createInvite",
-      method: "POST",
-      status: 201,
-      path: "beta/admin/invites",
-      auth: "user",
-      ownership: "none",
-      body: CreateBetaInviteRequest,
-      group: "beta",
-      response: CreateBetaInviteResponse,
-    }),
-    cancelInvite: defineRoute({
-      id: "beta.cancelInvite",
-      method: "DELETE",
-      path: "beta/admin/invites/:id",
-      auth: "user",
-      ownership: "none",
-      params: IdParams,
-      group: "beta",
-      response: BetaAdminDeleteResponse,
-    }),
-    listMembers: defineRoute({
-      id: "beta.listMembers",
-      method: "GET",
-      path: "beta/admin/members",
-      auth: "user",
-      ownership: "none",
-      group: "beta",
-      response: BetaMemberListResponse,
-    }),
-    removeMember: defineRoute({
-      id: "beta.removeMember",
-      method: "DELETE",
-      path: "beta/admin/members/:userId",
-      auth: "user",
-      ownership: "none",
-      params: BetaMemberParams,
-      group: "beta",
-      response: BetaAdminDeleteResponse,
     }),
     /**
      * Legal change emails (20 Dec 2026), admin only: counts (`dryRun`) or emails one batch about the
@@ -2477,16 +2399,6 @@ export const routes = {
       ownership: "none",
       group: "app",
       response: ClientPolicyResponse,
-    }),
-    /** Whether the beta is invite-only (one boolean), read by the web app before sign-in. */
-    betaMode: defineRoute({
-      id: "app.betaMode",
-      method: "GET",
-      path: "app/beta",
-      auth: "public",
-      ownership: "none",
-      group: "app",
-      response: BetaModeResponse,
     }),
   },
   /**

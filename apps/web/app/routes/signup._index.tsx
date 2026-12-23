@@ -2,7 +2,6 @@ import { configure, getSignUpUrl } from "@workos-inc/authkit-react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { redirect } from "react-router";
 import { isOwnSignInOn, toSignIn } from "~/features/sign-in/signInSwitch.server";
-import { isInviteOnly } from "~/services/beta-mode.server";
 
 export const loader = async ({ request, url: reqUrl }: LoaderFunctionArgs) => {
   // `url` is the page's location: a client navigation's `/signup.data` read is `/signup` here.
@@ -10,10 +9,6 @@ export const loader = async ({ request, url: reqUrl }: LoaderFunctionArgs) => {
   // Canonical casing is /signup; send every other casing there so old links keep working.
   if (reqUrl.pathname !== "/signup") {
     return redirect(`/signup${reqUrl.search}`, 301);
-  }
-  // Invite-only: never open the provider's sign-up screen; an invited person signs in instead.
-  if (await isInviteOnly()) {
-    return redirect("/login");
   }
   // A code makes the account too, so there is one page for both.
   if (isOwnSignInOn(process.env)) {

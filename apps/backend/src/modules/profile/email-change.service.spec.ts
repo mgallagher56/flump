@@ -6,7 +6,6 @@ import type { AuditEvent } from "../../entities/audit-event.entity";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import { DisabledMailer, InMemoryMailer, MailError } from "../../mail/mailer";
 import type { Mailer } from "../../mail/mailer";
-import { fakeAuthGate } from "../../testing/fake-auth-gate";
 import { EmailChangeService } from "./email-change.service";
 import type { EmailChangeDb } from "./email-change.service";
 
@@ -17,10 +16,9 @@ const CODE = InMemoryIdentityAdapter.EMAIL_CHANGE_CODE;
 
 interface SetUp {
   mailer?: Mailer;
-  members?: Array<string>;
 }
 
-const setUp = ({ mailer = new InMemoryMailer(), members = [] }: SetUp = {}) => {
+const setUp = ({ mailer = new InMemoryMailer() }: SetUp = {}) => {
   const identity = new InMemoryIdentityAdapter();
   identity.emails.set(USER, OLD);
   const insert = vi.fn(
@@ -29,9 +27,8 @@ const setUp = ({ mailer = new InMemoryMailer(), members = [] }: SetUp = {}) => {
   const db: EmailChangeDb = {
     transaction: (work) => work({ getRepository: () => ({ insert }) }),
   };
-  const gate = fakeAuthGate({ members });
-  const service = new EmailChangeService(identity, mailer, gate, db);
-  return { service, identity, insert, gate };
+  const service = new EmailChangeService(identity, mailer, db);
+  return { service, identity, insert };
 };
 
 /** The HTTP status and code a refusal answers with. */
@@ -56,10 +53,6 @@ describe("EmailChangeService", () => {
   beforeEach(() => {
     logged.length = 0;
     vi.useFakeTimers();
-    vi.stubEnv("BETA_OPEN", "true");
-    for (const name of ["BETA_ALLOWED_EMAILS", "BETA_ALLOWED_USER_IDS", "BETA_ADMIN_USER_IDS"]) {
-      vi.stubEnv(name, "");
-    }
     for (const level of ["warn", "error"] as const) {
       vi.spyOn(Logger.prototype, level).mockImplementation((message: string) => {
         logged.push(message);
@@ -71,7 +64,6 @@ describe("EmailChangeService", () => {
     // Neither address may reach a log, whatever went wrong.
     expect(logged.join("\n")).not.toContain("@example.test");
     vi.useRealTimers();
-    vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
 
@@ -107,34 +99,6 @@ describe("EmailChangeService", () => {
     expect((await refusal(service.start(USER, NEW)))?.status).toBe(503);
     vi.spyOn(identity, "getUserEmail").mockRejectedValue(new Error(`down: ${OLD}`));
     expect((await refusal(service.start(USER, NEW)))?.status).toBe(503);
-  });
-
-  describe("while the beta is invite-only", () => {
-    beforeEach(() => {
-      vi.stubEnv("BETA_OPEN", "");
-      vi.stubEnv("BETA_ALLOWED_EMAILS", OLD);
-    });
-
-    it("sends someone let in by their address alone to support", async () => {
-      const { service, identity } = setUp();
-      expect(await refusal(service.start(USER, NEW))).toEqual({
-        status: 409,
-        code: "email_change_needs_support",
-      });
-      expect(identity.pendingEmails.size).toBe(0);
-    });
-
-    it("lets a member change it, and someone listed by user id", async () => {
-      await expect(setUp({ members: [USER] }).service.start(USER, NEW)).resolves.toBeDefined();
-      vi.stubEnv("BETA_ALLOWED_USER_IDS", USER);
-      await expect(setUp().service.start(USER, NEW)).resolves.toBeDefined();
-    });
-
-    it("answers 503 when membership cannot be read", async () => {
-      const { service, gate } = setUp();
-      vi.spyOn(gate, "answer").mockRejectedValue(new Error("db down"));
-      expect((await refusal(service.start(USER, NEW)))?.status).toBe(503);
-    });
   });
 
   it("does not say why the provider refused an address, and reports an outage as one", async () => {

@@ -17,7 +17,6 @@ describe("classifyApiError", () => {
     expect(classifyApiError(err("forbidden", "forbidden"))).toBe("other");
   });
   it.each([
-    ["not-invited", "notInvited"],
     ["unauthorised", "unauthorised"],
     ["unavailable", "unavailable"],
     ["server", "unavailable"],

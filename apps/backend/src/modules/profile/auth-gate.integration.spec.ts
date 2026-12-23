@@ -10,7 +10,6 @@ import { AuthGuard } from "../../auth/auth.guard";
 import { DEV_BYPASS_TOKEN, DevBypassVerifier } from "../../auth/dev-bypass.verifier";
 import { cliDataSourceOptions } from "../../data-source.options";
 import { AccountDeletionTombstone } from "../../entities/account-deletion-tombstone.entity";
-import { BetaMember } from "../../entities/beta-member.entity";
 import { TermsAcceptance } from "../../entities/terms-acceptance.entity";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
@@ -32,8 +31,8 @@ import {
 import { AuthGateService } from "./auth-gate.service";
 import { newestPair, TermsAcceptanceService } from "./terms-acceptance.service";
 
-// The AuthGate on real Postgres: the erased-account, beta membership and terms questions of a
-// request answered in one round trip, with the same answers the three separate reads gave.
+// The AuthGate on real Postgres: the erased-account and terms questions of a request answered
+// in one round trip, with the same answers the two separate reads gave.
 // Drops the public schema, so a throwaway database only:
 //   TEST_DATABASE_URL=postgres://postgres:postgres@localhost:55432/flump_gate_test \
 //     bunx vitest run --project db src/modules/profile/auth-gate.integration.spec.ts
@@ -42,8 +41,7 @@ import { newestPair, TermsAcceptanceService } from "./terms-acceptance.service";
 // dev_user_123, so the guard cases use that id.
 const ME = ["dev", "user", "123"].join("_");
 const OTHER = ["user", "gate", "other"].join("_");
-const ADMIN = ["user", "gate", "admin"].join("_");
-const ALL: AuthGateQuestions = { erased: true, member: true, terms: true };
+const ALL: AuthGateQuestions = { erased: true, terms: true };
 // LEGAL_PAGES today (see terms-acceptance.service.spec.ts): on 25 December 2026 the pair in force
 // is terms 0.2 with privacy notice 0.9 (from 20 December); terms 0.2, 0.3 or 0.4 (agreed early)
 // with privacy 0.9 or 0.10 (agreed early) satisfy it. On 11 December terms 0.1 is in force with
@@ -113,9 +111,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("AuthGate (real Postg
       deletedAt: NOW,
       expiresAt: tombstoneExpiry(NOW),
     });
-  const join = (userId: string) => ds.getRepository(BetaMember).insert({ userId });
-  const removeMember = (userId: string) =>
-    ds.getRepository(BetaMember).update({ userId }, { removedAt: NOW });
   const agree = (userId: string, termsVersion: string, privacyNoticeVersion: string) =>
     ds.getRepository(TermsAcceptance).insert({
       userId,
@@ -150,73 +145,51 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("AuthGate (real Postg
 
   beforeEach(async () => {
     await emptyEntityTables(ds);
-    // A test run with the development tombstone key, invite-only through an admin list.
-    process.env = { ...savedEnv, NODE_ENV: "test", BETA_ADMIN_USER_IDS: ADMIN };
-    for (const name of [
-      TOMBSTONE_KEY_ENV_VAR,
-      "BETA_ALLOWED_EMAILS",
-      "BETA_ALLOWED_USER_IDS",
-      "BETA_OPEN",
-      "RAILWAY_ENVIRONMENT",
-    ]) {
+    // A test run with the development tombstone key.
+    process.env = { ...savedEnv, NODE_ENV: "test" };
+    for (const name of [TOMBSTONE_KEY_ENV_VAR, "RAILWAY_ENVIRONMENT"]) {
       delete process.env[name];
     }
     key = must(resolveTombstoneKey(process.env).key, "tombstone key");
   });
 
-  it("answers all three questions in one round trip: a member who has agreed, not erased", async () => {
-    await join(OTHER);
+  it("answers both questions in one round trip: someone who has agreed, not erased", async () => {
     await agree(OTHER, "0.2", "0.9");
     const { gate } = freshGate();
     const first = await counted(() => gate.answer(OTHER, ALL, NOW));
     expect(first).toEqual({
-      result: { erased: false, member: true, termsAgreed: true },
+      result: { erased: false, termsAgreed: true },
       trips: 1,
     });
-    // The agreement is now cached; the erasure and the membership are read again (never cached
-    // as a no), still in one statement, which no longer names the terms table.
+    // The agreement is now cached; the erasure is read again (never cached as a no), in a
+    // statement that no longer names the terms table.
     const second = await counted(() => gate.answer(OTHER, ALL, NOW));
     expect(second).toEqual({
-      result: { erased: false, member: true, termsAgreed: true },
+      result: { erased: false, termsAgreed: true },
       trips: 1,
     });
     expect(statements[0]).toContain("account_deletion_tombstones");
-    expect(statements[0]).toContain("beta_members");
     expect(statements[0]).not.toContain("terms_acceptances");
   });
 
   it("sees an erasure on the very next request, then answers it from the cache with no read", async () => {
-    await join(OTHER);
     await agree(OTHER, "0.2", "0.9");
     const { gate, deletion } = freshGate();
     expect((await gate.answer(OTHER, ALL, NOW)).erased).toBe(false);
     await erase(OTHER);
     expect(await counted(() => gate.answer(OTHER, ALL, NOW))).toEqual({
-      result: { erased: true, member: false, termsAgreed: false },
+      result: { erased: true, termsAgreed: false },
       trips: 1,
     });
     expect(await counted(() => gate.answer(OTHER, ALL, NOW))).toEqual({
-      result: { erased: true, member: false, termsAgreed: false },
+      result: { erased: true, termsAgreed: false },
       trips: 0,
     });
     // The same cache the write fence and isErased use.
     expect(await counted(() => deletion.isErased(OTHER))).toEqual({ result: true, trips: 0 });
   });
 
-  it("refuses a removed member on the very next request", async () => {
-    await join(OTHER);
-    await agree(OTHER, "0.2", "0.9");
-    const { gate } = freshGate();
-    expect((await gate.answer(OTHER, ALL, NOW)).member).toBe(true);
-    await removeMember(OTHER);
-    expect(await counted(() => gate.answer(OTHER, ALL, NOW))).toEqual({
-      result: { erased: false, member: false, termsAgreed: true },
-      trips: 1,
-    });
-  });
-
   it("answers no terms as not agreed, and reads again next time (a refusal is never cached)", async () => {
-    await join(OTHER);
     const { gate } = freshGate();
     expect((await gate.answer(OTHER, ALL, NOW)).termsAgreed).toBe(false);
     await agree(OTHER, "0.2", "0.9");
@@ -226,7 +199,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("AuthGate (real Postg
   it("does not count terms of an older version once a newer one is in force", async () => {
     // Terms 0.1 with privacy 0.9 satisfies the pair in force on 11 December, not on 25 December.
     await agree(OTHER, "0.1", "0.9");
-    const ask = { erased: false, member: false, terms: true };
+    const ask = { erased: false, terms: true };
     expect((await freshGate().gate.answer(OTHER, ask, PUBLISHED)).termsAgreed).toBe(true);
     expect((await freshGate().gate.answer(OTHER, ask, NOW)).termsAgreed).toBe(false);
     // Shown an older privacy notice: not agreed even with the newest terms.
@@ -250,21 +223,20 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("AuthGate (real Postg
     expect(statements[0]).not.toContain("account_deletion_tombstones");
   });
 
-  it("makes no round trip when nothing is left to read: no key, no beta check, terms cached", async () => {
+  it("makes no round trip when nothing is left to read: no key, terms cached", async () => {
     await agree(OTHER, "0.2", "0.9");
     process.env.NODE_ENV = "production";
     const { gate } = freshGate();
-    const ask = { erased: true, member: false, terms: true };
+    const ask = { erased: true, terms: true };
     expect((await gate.answer(OTHER, ask, NOW)).termsAgreed).toBe(true);
     expect(await counted(() => gate.answer(OTHER, ask, NOW))).toEqual({
-      result: { erased: false, member: false, termsAgreed: true },
+      result: { erased: false, termsAgreed: true },
       trips: 0,
     });
   });
 
   describe("through the AuthGuard", () => {
-    it("lets a member who has agreed through on one round trip", async () => {
-      await join(ME);
+    it("lets someone who has agreed through on one round trip", async () => {
       await agree(ME, NEWEST.termsVersion, NEWEST.privacyNoticeVersion);
       const { gate } = freshGate();
       expect(await counted(() => guardOn(gate).canActivate(route()))).toEqual({
@@ -273,27 +245,22 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("AuthGate (real Postg
       });
     });
 
-    it("answers 410 for an erased account, 403 not_invited for a removed member, 403 terms_not_accepted without terms", async () => {
-      await join(ME);
+    it("answers 410 for an erased account, 403 terms_not_accepted without terms", async () => {
       const { gate } = freshGate();
       // Not agreed (no row): terms_not_accepted.
       expect(await refusal(gate)).toMatchObject({
         status: 403,
         body: { error: "terms_not_accepted" },
       });
-      // Removed: not_invited before the terms.
-      await removeMember(ME);
-      expect(await refusal(gate)).toMatchObject({ status: 403, body: { error: "not_invited" } });
-      // Erased: 410 before the beta.
+      // Erased: 410 before the terms.
       await erase(ME);
       await expect(guardOn(gate).canActivate(route())).rejects.toBeInstanceOf(GoneException);
     });
 
     it("fails closed with 503 when the read fails, and caches nothing", async () => {
-      await join(ME);
       await agree(ME, NEWEST.termsVersion, NEWEST.privacyNoticeVersion);
       const { gate, deletion } = freshGate();
-      await ds.query('ALTER TABLE "beta_members" RENAME TO "beta_members_away"');
+      await ds.query('ALTER TABLE "terms_acceptances" RENAME TO "terms_acceptances_away"');
       try {
         expect(await refusal(gate)).toEqual({
           status: 503,
@@ -303,7 +270,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("AuthGate (real Postg
           },
         });
       } finally {
-        await ds.query('ALTER TABLE "beta_members_away" RENAME TO "beta_members"');
+        await ds.query('ALTER TABLE "terms_acceptances_away" RENAME TO "terms_acceptances"');
       }
       // Nothing was remembered from the failed statement: the next request reads again.
       expect(await counted(() => deletion.isErased(ME))).toEqual({ result: false, trips: 1 });

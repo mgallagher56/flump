@@ -12,7 +12,7 @@ import {
  * live in `src/data` (`exportData.ts`, `deleteAccount.ts`) and reach screens through the app
  * session (`AppSession.accountData`); what each outcome does to the session (the wipe, the last
  * step) is the session controller's. Shared by the Data page, the delete page, the last step, and
- * the Not invited and Terms screens.
+ * the Terms screen.
  */
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";

@@ -59,8 +59,8 @@ import { McpService } from "./mcp.service";
     FeaturesModule,
     FinanceModule,
     ImportsModule,
-    // Also the AuthGate: an AI token works only while its owner is in the beta and has agreed to
-    // the terms in force, both read in one statement.
+    // Also the AuthGate: an AI token works only while its owner has not been erased and has agreed
+    // to the terms in force, both read in one statement.
     ProfileModule,
     // RateLimitStore and SHARED_RATE_LIMIT_STORE for the import adapter and the MCP limiters.
     SecurityModule,

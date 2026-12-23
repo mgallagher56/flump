@@ -8,15 +8,6 @@ export function isProductionLike(env: Env): boolean {
   return env.NODE_ENV === "production" || Boolean(env.RAILWAY_ENVIRONMENT);
 }
 
-/** Warning for a non-production process where MCP is open only because the flag is unset. */
-export function mcpOpenAccessBootWarning(env: Env): string | null {
-  const config = readMcpAccessConfig(env);
-  if (config.openAccess && env.MCP_OPEN_ACCESS === undefined) {
-    return "MCP is open to every user because MCP_OPEN_ACCESS is not set; set it explicitly (true or false).";
-  }
-  return null;
-}
-
 function parseOriginList(env: Env): Array<string> {
   return (env.MCP_ALLOWED_ORIGINS ?? "")
     .split(",")
@@ -31,10 +22,6 @@ function isDroppedOrigin(o: string): boolean {
 export interface McpAccessConfig {
   /** Global kill switch (E20-N18). False only when `MCP_ENABLED=false`. */
   enabled: boolean;
-  /** `MCP_OPEN_ACCESS`: true opens MCP to everyone. Unset means off in production-like environments, on elsewhere. */
-  openAccess: boolean;
-  /** `MCP_ALLOWED_USER_IDS`: comma-separated WorkOS user ids. */
-  allowedUserIds: Array<string>;
   /**
    * `MCP_ALLOWED_ORIGINS` (E20-N18): comma-separated browser origins that may call /mcp. Default
    * empty in every environment, so any request carrying an `Origin` header is rejected with 403.
@@ -45,31 +32,15 @@ export interface McpAccessConfig {
 }
 
 /**
- * MCP access (E29-T8). Creating tokens, downloading the context pack and using an existing
- * token are limited to allowlisted users until `MCP_OPEN_ACCESS=true`. Listing and revoking
- * tokens is never gated. E20-N18 reuses this reader for the kill switch. Since the rollout flags
- * (12 Dec 2026) the allow-list is the ceiling over the `connectAi` and `imports` flags
- * (features/env-ceilings.ts), which the API manifest, McpTokenService and the MCP imports adapter
- * check.
+ * The MCP switches held in the environment. Who may connect an AI app is the `connectAi` rollout
+ * flag, checked by the API manifest and McpTokenService.
  */
 export function readMcpAccessConfig(env: Env): McpAccessConfig {
-  const allowedUserIds = (env.MCP_ALLOWED_USER_IDS ?? "")
-    .split(",")
-    .map((id) => id.trim())
-    .filter(Boolean);
-  const enabled = env.MCP_ENABLED?.trim().toLowerCase() !== "false";
-  const flag = env.MCP_OPEN_ACCESS?.trim().toLowerCase();
-  const openAccess = flag === "true" ? true : flag === "false" ? false : !isProductionLike(env);
-  // `*` and `null` are never wildcards or allowed origins; they are dropped (see the boot warning).
-  const allowedOrigins = parseOriginList(env).filter((o) => !isDroppedOrigin(o));
-  return { enabled, openAccess, allowedUserIds, allowedOrigins };
-}
-
-export function isMcpUserAllowed(config: McpAccessConfig, userId: string | undefined): boolean {
-  if (config.openAccess) {
-    return true;
-  }
-  return Boolean(userId && config.allowedUserIds.includes(userId));
+  return {
+    enabled: env.MCP_ENABLED?.trim().toLowerCase() !== "false",
+    // `*` and `null` are never wildcards or allowed origins; they are dropped (see the boot warning).
+    allowedOrigins: parseOriginList(env).filter((o) => !isDroppedOrigin(o)),
+  };
 }
 
 /** Runs before AuthGuard: a disabled MCP answers 503 to everyone. */

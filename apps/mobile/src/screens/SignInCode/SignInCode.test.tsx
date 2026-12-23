@@ -32,7 +32,7 @@ async function show(over: Partial<SignInCodeProps> = {}) {
     })),
   };
   const props = {
-    mode: { checkUrl: PAGE, isOpen: false },
+    mode: { checkUrl: PAGE },
     marketingOrigin: "https://s.test.invalid",
     codes,
     notice: null,
@@ -112,11 +112,9 @@ it("moves a screen reader to each step's heading, and reads out what went wrong"
   expect(announce).toHaveBeenLastCalledWith(expect.stringMatching(/That code did not work/));
 });
 
-it("says a code makes an account only while anyone may join, and shows the legal pages", async () => {
+it("says a code makes an account for someone new, and shows the legal pages", async () => {
   await show();
-  expect(screen.queryByText(/creates your account/)).toBeNull();
   expect(screen.getByRole("link", { name: "Privacy notice" })).toBeOnTheScreen();
-  await show({ mode: { checkUrl: PAGE, isOpen: true } });
   expect(screen.getByText(/creates your account/)).toBeOnTheScreen();
 });
 

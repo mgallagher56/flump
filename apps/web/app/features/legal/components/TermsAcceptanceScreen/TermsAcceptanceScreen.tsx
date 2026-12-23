@@ -84,7 +84,7 @@ const TermsDataActions = lazy(async () => ({
 }));
 
 /**
- * Terms acceptance: the first page after sign-up (and the invite), before onboarding, and again
+ * Terms acceptance: the first page after sign-up, before onboarding, and again
  * when a version of the terms or the privacy notice changes. The terms of use are a contract the
  * person agrees to; the privacy notice is information they are shown, never agreed or consented
  * to. One clear action. A new person may also ask for news and offers by email: a box of its own

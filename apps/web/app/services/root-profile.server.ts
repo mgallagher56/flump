@@ -4,7 +4,7 @@ import type { UserProfile } from "~/hooks/useUserProfile";
 import { backendFetch } from "./backend-client.server";
 
 /**
- * One profile read per incoming request, shared by the invite gate (middleware) and the root
+ * One profile read per incoming request, shared by the terms gate (middleware) and the root
  * loader. Keyed on the router context, which React Router creates per request, so nothing is
  * shared between requests. A failure is shared too: each caller decides what it means.
  */

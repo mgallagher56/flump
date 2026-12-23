@@ -13,7 +13,6 @@ import { apiConfig } from "~/config.server";
 import { withRequestIdHeader } from "~/security/request-id.server";
 import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
-import { isInviteOnly } from "~/services/beta-mode.server";
 import { signedClientIpHeaders } from "~/services/client-ip.server";
 import { loadRootFeatures } from "~/services/root-features.server";
 import { throwRouteError } from "~/services/route-error.server";
@@ -81,17 +80,14 @@ const personIn = (group: SharedSplitGroupResponse, url: URL) =>
   group.people.find((p) => p.id === url.searchParams.get("me") && p.name !== null);
 
 /**
- * Whether joining can work for this reader: Split costs is open to them or, signed out, to everyone,
- * and anyone can sign up. Never offered when it is not known.
+ * Whether joining can work for this reader: Split costs is open to them or, signed out, to
+ * everyone. Never offered when it is not known.
  */
 async function canJoin(args: LoaderFunctionArgs): Promise<boolean> {
   const { request } = args;
   const { accessToken } = await getAuthSession(args, { ensureSignedIn: false });
   if (accessToken) {
     return (await loadRootFeatures(accessToken, request.signal))?.includes("splitCosts") ?? false;
-  }
-  if (await isInviteOnly()) {
-    return false;
   }
   try {
     const { data: open } = await callBackend(asGuest(request), "/features/public", {

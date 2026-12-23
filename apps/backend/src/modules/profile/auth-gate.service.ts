@@ -12,26 +12,24 @@ type AuthGateDeletion = Pick<AccountDeletionService, "erasedLookup" | "rememberE
 type AuthGateTerms = Pick<TermsAcceptanceService, "termsLookup" | "rememberAgreed">;
 
 /** The one row the statement returns: a column per question asked. */
-type AuthGateRow = { erased?: boolean; member?: boolean; termsAgreed?: boolean };
+type AuthGateRow = { erased?: boolean; termsAgreed?: boolean };
 
-const NONE: AuthGateAnswers = { erased: false, member: false, termsAgreed: false };
+const NONE: AuthGateAnswers = { erased: false, termsAgreed: false };
 /** An erased account answers nothing else: every caller stops at the erasure. */
 const ERASED: AuthGateAnswers = { ...NONE, erased: true };
 
 /**
- * The access questions every signed-in request asks (erased account, beta membership, terms
- * acceptance), answered in at most one database round trip. Each question is first answered from
+ * The access questions every signed-in request asks (erased account, terms acceptance), answered in at most one database round trip. Each question is first answered from
  * what the process already knows, with the same rules as before:
  *
  * - erased: false when no tombstone key is configured, true when this process has seen the
  *   tombstone (AccountDeletionService's cache of positives). Never a cached "not erased", so an
  *   erasure is refused on the very next request.
- * - member: never cached, so a removed member is refused on their very next request.
  * - terms: agreed when a positive answer for the user and the pair of legal versions in force is
  *   still in TermsAcceptanceService's 30-second cache. Never a cached refusal.
  *
  * What is left goes into one SELECT of EXISTS clauses, each served by its table's key, so a
- * request reads one snapshot instead of making up to three round trips. A known erasure answers
+ * request reads one snapshot instead of making two round trips. A known erasure answers
  * alone: every caller stops there. A failed read throws; the caller fails closed.
  */
 @Injectable()
@@ -67,21 +65,13 @@ export class AuthGateService implements AuthGate {
         );
       }
     }
-    // The user id is a parameter once, shared by the clauses keyed on it.
-    let user: string | undefined;
-    const userParam = () => (user ??= param(userId));
-    if (ask.member && userId) {
-      clauses.push(
-        `EXISTS (SELECT 1 FROM "beta_members" WHERE "user_id" = ${userParam()} AND "removed_at" IS NULL) AS "member"`,
-      );
-    }
     if (ask.terms) {
       const terms = this.terms.termsLookup(userId, now);
       if ("agreed" in terms) {
         answers.termsAgreed = true;
       } else {
         clauses.push(
-          `EXISTS (SELECT 1 FROM "terms_acceptances" WHERE "user_id" = ${userParam()}` +
+          `EXISTS (SELECT 1 FROM "terms_acceptances" WHERE "user_id" = ${param(userId)}` +
             ` AND "terms_version" = ANY(${param(terms.termsVersions)}::varchar[])` +
             ` AND "privacy_notice_version" = ANY(${param(terms.privacyNoticeVersions)}::varchar[])) AS "termsAgreed"`,
         );
@@ -96,7 +86,6 @@ export class AuthGateService implements AuthGate {
       this.deletion.rememberErased(userId);
       return { ...ERASED };
     }
-    answers.member = row?.member === true;
     if (row?.termsAgreed === true) {
       answers.termsAgreed = true;
       this.terms.rememberAgreed(userId, now);

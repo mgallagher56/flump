@@ -35,14 +35,14 @@ describe("parseBackendEnv", () => {
   it("types the values it parses and treats blank as unset", () => {
     const env = parseBackendEnv({
       PORT: "4100",
-      BETA_OPEN: " TRUE ",
+      OWN_SIGN_IN: " TRUE ",
       DB_SLOW_QUERY_MS: "750",
       SENTRY_TRACES_SAMPLE_RATE: "0.25",
       CONTRACT_MODE: "Shadow",
       WEB_ORIGIN: "",
     });
     expect(env.PORT).toBe(4100);
-    expect(env.BETA_OPEN).toBe(true);
+    expect(env.OWN_SIGN_IN).toBe(true);
     expect(env.DB_SLOW_QUERY_MS).toBe(750);
     expect(env.SENTRY_TRACES_SAMPLE_RATE).toBe(0.25);
     expect(env.CONTRACT_MODE).toBe("shadow");
@@ -256,8 +256,7 @@ describe("parseBackendEnv", () => {
     ["SENTRY_DSN", "not a url"],
     ["WEB_ORIGIN", "ftp://x"],
     ["WORKOS_ISSUER", "http://insecure.example"],
-    ["MCP_OPEN_ACCESS", "1"],
-    ["BETA_OPEN", "yes"],
+    ["OWN_SIGN_IN", "yes"],
     ["BANK_CONNECTIONS_ENABLED", "enabled-please"],
     ["CONTRACT_MODE", "enforced"],
     ["LOG_FORMAT", "xml"],

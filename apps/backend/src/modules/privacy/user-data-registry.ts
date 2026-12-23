@@ -10,8 +10,6 @@ import { AskUsage } from "../../entities/ask-usage.entity";
 import { AuditEvent } from "../../entities/audit-event.entity";
 import { BankConnection } from "../../entities/bank-connection.entity";
 import { BankOAuthState } from "../../entities/bank-oauth-state.entity";
-import { BetaInvite } from "../../entities/beta-invite.entity";
-import { BetaMember } from "../../entities/beta-member.entity";
 import { BillingCustomer } from "../../entities/billing-customer.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { BusinessCost } from "../../entities/business-cost.entity";
@@ -127,7 +125,7 @@ type ValueMapTie<E> =
 
 /**
  * A table that links to a user but is not a section of the export document (the sections are fixed
- * by the API contract): the invite-only beta's tables. Erasure, export and reset are each decided
+ * by the API contract): the household and Split costs tables. Erasure, export and reset are each decided
  * here and applied explicitly by account deletion and the export; user-data-registry.spec.ts and
  * the real-Postgres coverage test hold them to the same column-by-column rules as the registry.
  */
@@ -142,7 +140,7 @@ export interface UserLinkedTable<E extends ObjectLiteral = ObjectLiteral> {
   secondUserColumn?: keyof E & string;
   /**
    * `delete-rows`: the rows are the user's; erasure deletes them. `blank-column`: the rows are not
-   * the user's (an admin's invite); erasure sets `userColumn` to null and keeps the row.
+   * the user's (a shared group's); erasure sets `userColumn` to null and keeps the row.
    */
   erasure: "delete-rows" | "blank-column";
   export: {
@@ -1830,72 +1828,13 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
 ];
 
 /**
- * The invite-only beta's tables (invite links), the household tables (E34 C3) and who is in a Split costs group. None is an export
- * section: the export names the user's beta membership, the invite they used and their household
- * membership, open invitation and shared account ids in its notes (account-export.service.ts). Beta
- * members go first: an erasure deletes the member row, then blanks the invite's link to the user.
+ * The household tables (E34 C3) and who is in a Split costs group. None is an export section: the
+ * export names the user's household membership, open invitation and shared account ids in its notes
+ * (account-export.service.ts).
  * The erasure closes the person's household (leaveHousehold) before this sweep, so the household
  * rows are already gone, and the shares (E34 C4) with them, by cascade.
  */
 export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
-  table({
-    entity: BetaMember,
-    userColumn: "userId",
-    erasure: "delete-rows",
-    export: {
-      via: "the export's notes: when the person joined the beta and, if so, when they were removed",
-      columns: ["addedAt", "removedAt"],
-      excluded: {
-        userId: USER_ID_IN_ENVELOPE,
-        inviteId:
-          "an internal link to the invite; the invite's label and use date are given instead",
-      },
-    },
-    reset: {
-      kind: "keep",
-      reason: "beta access is not financial data; a reset must not lock the person out",
-    },
-    valueMap: {
-      noUserFacts: "who may use the invite-only beta, not a fact about the person's money",
-      columns: ["userId", "inviteId", "addedAt", "removedAt"],
-    },
-  }),
-  table({
-    entity: BetaInvite,
-    userColumn: "redeemedByUserId",
-    erasure: "blank-column",
-    export: {
-      via: "the export's notes: the label of the invite the person used and when they used it",
-      columns: ["label", "redeemedAt"],
-      excluded: {
-        id: "the invite's own id, meaningless outside Flump",
-        tokenHash: "secret: the hash that identifies the link, never exported",
-        createdBy: "the admin who made the link, not the person's data",
-        createdAt: "when the admin made the link",
-        expiresAt: "when the link would have stopped working",
-        redeemedByUserId: USER_ID_IN_ENVELOPE,
-        revokedAt: "an unused link the admin cancelled; a used link is never cancelled",
-      },
-    },
-    reset: {
-      kind: "keep",
-      reason: "the admin's invite record, not the person's financial data",
-    },
-    valueMap: {
-      noUserFacts: "an admin's invite link and who used it, not a fact about the person's money",
-      columns: [
-        "id",
-        "tokenHash",
-        "label",
-        "createdBy",
-        "createdAt",
-        "expiresAt",
-        "redeemedByUserId",
-        "redeemedAt",
-        "revokedAt",
-      ],
-    },
-  }),
   table({
     entity: HouseholdMember,
     userColumn: "userId",

@@ -6,7 +6,7 @@ import { AuthGateService } from "./auth-gate.service";
 const USER = ["user", "gate"].join("_");
 const HASH = "h".repeat(64);
 const NOW = new Date("2026-12-25T12:00:00Z");
-const ALL: AuthGateQuestions = { erased: true, member: true, terms: true };
+const ALL: AuthGateQuestions = { erased: true, terms: true };
 
 type Lookups = {
   erased?: { erased: boolean } | { subjectHash: string };
@@ -36,10 +36,10 @@ function gateWith({
 
 describe("AuthGateService.answer", () => {
   it("puts every question that needs the database into one statement, with each parameter once", async () => {
-    const { gate, query } = gateWith({ row: { erased: false, member: true, termsAgreed: true } });
+    const { gate, query } = gateWith({ row: { erased: false, termsAgreed: true } });
     await expect(gate.answer(USER, ALL, NOW)).resolves.toEqual({
       erased: false,
-      member: true,
+
       termsAgreed: true,
     });
     expect(query).toHaveBeenCalledTimes(1);
@@ -48,24 +48,22 @@ describe("AuthGateService.answer", () => {
     expect(sql).toBe(
       [
         'SELECT EXISTS (SELECT 1 FROM "account_deletion_tombstones" WHERE "subject_hash" = $1) AS "erased",',
-        '       EXISTS (SELECT 1 FROM "beta_members" WHERE "user_id" = $2 AND "removed_at" IS NULL) AS "member",',
         '       EXISTS (SELECT 1 FROM "terms_acceptances" WHERE "user_id" = $2 AND "terms_version" = ANY($3::varchar[]) AND "privacy_notice_version" = ANY($4::varchar[])) AS "termsAgreed"',
       ].join("\n"),
     );
-    // The user id is sent once and shared by the two clauses keyed on it.
     expect(params).toEqual([HASH, USER, ["0.2"], ["0.7"]]);
   });
 
   it("caches an agreement and an erasure it reads, and nothing it does not find", async () => {
-    const found = gateWith({ row: { erased: false, member: true, termsAgreed: true } });
+    const found = gateWith({ row: { erased: false, termsAgreed: true } });
     await found.gate.answer(USER, ALL, NOW);
     expect(found.terms.rememberAgreed).toHaveBeenCalledWith(USER, NOW);
     expect(found.deletion.rememberErased).not.toHaveBeenCalled();
 
-    const refused = gateWith({ row: { erased: false, member: false, termsAgreed: false } });
+    const refused = gateWith({ row: { erased: false, termsAgreed: false } });
     await expect(refused.gate.answer(USER, ALL, NOW)).resolves.toEqual({
       erased: false,
-      member: false,
+
       termsAgreed: false,
     });
     expect(refused.terms.rememberAgreed).not.toHaveBeenCalled();
@@ -74,11 +72,11 @@ describe("AuthGateService.answer", () => {
 
   it("answers an erasure it reads alone, caching it, and caches no terms for the erased user", async () => {
     const { gate, deletion, terms } = gateWith({
-      row: { erased: true, member: true, termsAgreed: true },
+      row: { erased: true, termsAgreed: true },
     });
     await expect(gate.answer(USER, ALL, NOW)).resolves.toEqual({
       erased: true,
-      member: false,
+
       termsAgreed: false,
     });
     expect(deletion.rememberErased).toHaveBeenCalledWith(USER);
@@ -89,52 +87,42 @@ describe("AuthGateService.answer", () => {
     const { gate, query } = gateWith({ erased: { erased: true } });
     await expect(gate.answer(USER, ALL, NOW)).resolves.toEqual({
       erased: true,
-      member: false,
+
       termsAgreed: false,
     });
     expect(query).not.toHaveBeenCalled();
   });
 
-  it("leaves out the tombstone with no key, the beta when not asked, and cached terms: no read at all", async () => {
+  it("leaves out the tombstone with no key and cached terms: no read at all", async () => {
     const { gate, query } = gateWith({ erased: { erased: false }, terms: { agreed: true } });
-    await expect(
-      gate.answer(USER, { erased: true, member: false, terms: true }, NOW),
-    ).resolves.toEqual({ erased: false, member: false, termsAgreed: true });
-    expect(query).not.toHaveBeenCalled();
-  });
-
-  it("reads only the membership when that is all that is left, and never the erasure unasked", async () => {
-    const { gate, query, deletion } = gateWith({ terms: { agreed: true }, row: { member: true } });
-    await expect(
-      gate.answer(USER, { erased: false, member: true, terms: true }, NOW),
-    ).resolves.toEqual({ erased: false, member: true, termsAgreed: true });
-    expect(deletion.erasedLookup).not.toHaveBeenCalled();
-    const [sql, params] = query.mock.calls[0] ?? [];
-    expect(sql).not.toContain("account_deletion_tombstones");
-    expect(sql).not.toContain("terms_acceptances");
-    expect(params).toEqual([USER]);
-  });
-
-  it("leaves the terms out when not asked, answering false even with a cached yes", async () => {
-    const { gate, query, terms } = gateWith({ terms: { agreed: true }, row: { member: true } });
-    await expect(
-      gate.answer(USER, { erased: true, member: true, terms: false }, NOW),
-    ).resolves.toEqual({ erased: false, member: true, termsAgreed: false });
-    expect(terms.termsLookup).not.toHaveBeenCalled();
-    const [sql] = query.mock.calls[0] ?? [];
-    expect(sql).not.toContain("terms_acceptances");
-  });
-
-  it("never asks the beta for an empty user id", async () => {
-    const { gate, query } = gateWith({ erased: { erased: false }, terms: { agreed: true } });
-    await expect(
-      gate.answer("", { erased: true, member: true, terms: true }, NOW),
-    ).resolves.toEqual({
+    await expect(gate.answer(USER, { erased: true, terms: true }, NOW)).resolves.toEqual({
       erased: false,
-      member: false,
       termsAgreed: true,
     });
     expect(query).not.toHaveBeenCalled();
+  });
+
+  it("reads only the terms when the erasure is not asked", async () => {
+    const { gate, query, deletion } = gateWith({ row: { termsAgreed: true } });
+    await expect(gate.answer(USER, { erased: false, terms: true }, NOW)).resolves.toEqual({
+      erased: false,
+      termsAgreed: true,
+    });
+    expect(deletion.erasedLookup).not.toHaveBeenCalled();
+    const [sql, params] = query.mock.calls[0] ?? [];
+    expect(sql).not.toContain("account_deletion_tombstones");
+    expect(params).toEqual([USER, ["0.2"], ["0.7"]]);
+  });
+
+  it("leaves the terms out when not asked, answering false even with a cached yes", async () => {
+    const { gate, query, terms } = gateWith({ terms: { agreed: true } });
+    await expect(gate.answer(USER, { erased: true, terms: false }, NOW)).resolves.toEqual({
+      erased: false,
+      termsAgreed: false,
+    });
+    expect(terms.termsLookup).not.toHaveBeenCalled();
+    const [sql] = query.mock.calls[0] ?? [];
+    expect(sql).not.toContain("terms_acceptances");
   });
 
   it("throws when the read fails, caching nothing", async () => {

@@ -52,7 +52,6 @@ describe("useCountScreenViews", () => {
     "signedOut",
     "signingIn",
     "sessionEnded",
-    "notInvited",
     "termsRequired",
     "signingOut",
     null,

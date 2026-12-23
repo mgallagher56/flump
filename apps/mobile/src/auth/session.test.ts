@@ -213,7 +213,6 @@ describe("restore on launch", () => {
   });
 
   it.each<[AccountCheck, string]>([
-    ["not-invited", "notInvited"],
     ["terms-not-accepted", "termsRequired"],
     ["unavailable", "restoredOffline"],
   ])("an account check of %s goes to %s and keeps the token", async (check, status) => {
@@ -364,13 +363,6 @@ describe("sign-in", () => {
     check = "ok";
     await session.retry();
     expect(session.getState()).toEqual({ status: "signedIn" });
-  });
-
-  it("a person not on the beta lands on Not invited", async () => {
-    const h = harness({ account: async () => "not-invited" });
-    const session = await signedOutSession(h);
-    await session.signIn();
-    expect(session.getState()).toEqual({ status: "notInvited" });
   });
 
   it("a second press while signing in opens nothing more", async () => {
@@ -577,8 +569,8 @@ describe("sign-out", () => {
     expect(session.getState()).toEqual({ status: "signedOut", notice: null });
   });
 
-  it("from Not invited signs out the same way, revoke included", async () => {
-    const h = harness({ account: async () => "not-invited" });
+  it("from the terms screen signs out the same way, revoke included", async () => {
+    const h = harness({ account: async () => "terms-not-accepted" });
     const session = await signedOutSession(h);
     await session.signIn();
     await session.signOut();

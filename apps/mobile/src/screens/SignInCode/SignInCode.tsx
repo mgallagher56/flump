@@ -239,7 +239,7 @@ export function SignInCode({
             </View>
           ) : (
             <View style={styles.content}>
-              {top(SIGN_IN_CODE.heading, mode.isOpen ? SIGN_IN_CODE.openBody : SIGN_IN_CODE.body)}
+              {top(SIGN_IN_CODE.heading, SIGN_IN_CODE.body)}
               <FormField label={SIGN_IN_CODE.emailLabel} error={errorFor("email")}>
                 <TextField
                   accessibilityLabel={SIGN_IN_CODE.emailLabel}

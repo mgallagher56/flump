@@ -154,14 +154,14 @@ describe("POST /v1/feedback", () => {
     expect(server.stats().feedbackSent).toBe(0);
   });
 
-  it("needs a signed-in, invited person: 401 without a token, 403 not_invited by scenario", async () => {
+  it("needs a signed-in person who has agreed to the terms: 401 without a token, 403 by scenario", async () => {
     const send = await signedIn();
     const anonymous = await send({ token: null });
     expect(anonymous.status).toBe(401);
-    server.setScenario({ account: "not-invited" });
-    const uninvited = await send();
-    expect(uninvited.status).toBe(403);
-    expect(await errorCode(uninvited)).toBe("not_invited");
+    server.setScenario({ terms: "required" });
+    const refused = await send();
+    expect(refused.status).toBe(403);
+    expect(await errorCode(refused)).toBe("terms_not_accepted");
     expect(server.stats().feedbackSent).toBe(0);
   });
 

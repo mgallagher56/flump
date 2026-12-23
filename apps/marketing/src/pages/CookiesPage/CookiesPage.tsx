@@ -22,7 +22,7 @@ interface StoredItem {
 }
 
 /**
- * Needed to do what you asked: sign-in, your invite, and choices you made. PECR Schedule A1
+ * Needed to do what you asked: sign-in, links you opened, and choices you made. PECR Schedule A1
  * paragraph 4 (strictly necessary). Mirrors `browser_storage` in docs/system/value-map.yaml.
  */
 export const NEEDED_ITEMS: Array<StoredItem> = [
@@ -59,13 +59,6 @@ export const NEEDED_ITEMS: Array<StoredItem> = [
     purpose:
       'Remembers which page to bring you back to when you press "Sign in again". It holds the address of one of three pages in the Flump app and nothing else, and scripts on the page cannot read it.',
     lifetime: "10 minutes, or until you are back at sign-in.",
-  },
-  {
-    name: "flump_invite",
-    kind: "Cookie, set by the Flump app",
-    purpose:
-      "Holds the code from your invite link until you have signed in, so the invite can be used.",
-    lifetime: "1 hour, or until the invite is used.",
   },
   {
     name: "flump_split_link",
@@ -111,7 +104,7 @@ export const NEEDED_ITEMS: Array<StoredItem> = [
     name: "flump_onboarding_seed",
     kind: "Cookie and local storage",
     purpose:
-      "Carries the salary you typed into the pay calculator on this site into account setup. Not used while Flump is invite-only.",
+      "Carries the salary you typed into the pay calculator on this site into account setup. Not used at the moment.",
     lifetime:
       "The cookie lasts 1 hour. The stored copy stays until you clear it or sign out of the Flump app.",
   },
@@ -205,9 +198,9 @@ export const CookiesPage: FC = () => (
 
     <LegalSection id="needed" title="Items Flump needs">
       <p>
-        These are needed to do what you asked for: sign in, use an invite, look at an expense group
-        someone shared with you, or keep a choice you made. They cannot be switched off here. You
-        can clear them in your browser, which signs you out.
+        These are needed to do what you asked for: sign in, look at an expense group someone shared
+        with you, or keep a choice you made. They cannot be switched off here. You can clear them in
+        your browser, which signs you out.
       </p>
       <Items items={NEEDED_ITEMS} label="Items Flump needs" />
       <p>
@@ -250,8 +243,8 @@ export const CookiesPage: FC = () => (
         <li>your browser, operating system, type of device, screen size and language</li>
         <li>your country, region and city, worked out from your internet address</li>
         <li>
-          a few named actions, such as pressing &quot;Join the waitlist&quot; or finishing setup,
-          with the page or step they happened on
+          a few named actions, such as pressing &quot;Get started&quot; or finishing setup, with the
+          page or step they happened on
         </li>
       </ul>
       <p>
@@ -310,7 +303,7 @@ export const CookiesPage: FC = () => (
         <li>
           Version 0.8, 23 December 2026: adds Flump&apos;s own sign-in page: the two items it keeps
           and the check from Cloudflare. Adds the item that brings you back after &quot;Sign in
-          again&quot;.
+          again&quot;. Removes the item for invites, which Flump no longer uses.
         </li>
         <li>
           Version 0.7, 23 December 2026: adds the item that holds the link to somebody&apos;s plan

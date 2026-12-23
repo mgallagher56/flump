@@ -167,18 +167,6 @@ describe("canned /v1", () => {
     expect((await getProfile(forged)).status).toBe(401);
   });
 
-  it("refuses a person not on the beta list with 403 not_invited, which the API client reads as not-invited", async () => {
-    server.setScenario({ account: "not-invited" });
-    const { access_token } = await signIn();
-    const client = createApiClient({
-      baseUrl: server.origin,
-      getAccessToken: () => access_token,
-    });
-    await expect(
-      client.request("/user-profile", { schema: UserProfileResponse }),
-    ).rejects.toMatchObject({ kind: "not-invited", status: 403 });
-  });
-
   it("refuses a person who has not agreed to the terms with 403 terms_not_accepted (PR #939)", async () => {
     server.setScenario({ terms: "required" });
     const { access_token } = await signIn();
@@ -197,19 +185,6 @@ describe("canned /v1", () => {
     await expect(
       client.request("/user-profile", { schema: UserProfileResponse }),
     ).resolves.toMatchObject({ email: expect.any(String) });
-  });
-
-  it("not invited comes before terms not agreed, as on the backend", async () => {
-    server.setScenario({ account: "not-invited", terms: "required" });
-    const { access_token } = await signIn();
-    expect((await getProfile(access_token)).status).toBe(403);
-    const client = createApiClient({
-      baseUrl: server.origin,
-      getAccessToken: () => access_token,
-    });
-    await expect(
-      client.request("/user-profile", { schema: UserProfileResponse }),
-    ).rejects.toMatchObject({ kind: "not-invited" });
   });
 });
 
@@ -431,7 +406,7 @@ describe("control routes", () => {
     const res = await fetch(url("/__fixture/scenario"), {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ account: "not-invited" }),
+      body: JSON.stringify({ terms: "required" }),
     });
     expect(res.status).toBe(204);
     const { access_token } = await signIn();
@@ -450,7 +425,7 @@ describe("control routes", () => {
   it.each([
     ['{"constructor":1}'],
     ['{"toString":"x"}'],
-    ['{"__proto__":{"account":"not-invited"}}'],
+    ['{"__proto__":{"terms":"required"}}'],
     ['["refresh"]'],
   ])("refuses an inherited or non-object scenario %s with 400", async (body) => {
     const res = await fetch(url("/__fixture/scenario"), {
@@ -464,7 +439,7 @@ describe("control routes", () => {
   });
 
   it("reset restores the default scenario and clears the counts", async () => {
-    server.setScenario({ account: "not-invited" });
+    server.setScenario({ terms: "required" });
     await signIn();
     await fetch(url("/__fixture/reset"), { method: "POST" });
     expect(server.stats()).toMatchObject({ refreshes: 0, exchanges: 0 });
@@ -620,21 +595,17 @@ describe("check-in routes (S3)", () => {
     ["GET", "/v1/snapshots/check-ins"],
     ["PUT", "/v1/snapshots/2026-11"],
   ])(
-    "%s %s refuses a missing token with 401 and a person not invited with 403",
+    "%s %s refuses a missing token with 401 and terms not agreed with 403",
     async (method, path) => {
       const body = method === "PUT" ? JSON.stringify({ values: [] }) : undefined;
       const anon = await fetch(url(path), { method, body });
       expect(anon.status).toBe(401);
       expect(ErrorResponse.parse(await anon.json()).code).toBe("unauthorized");
-      server.setScenario({ account: "not-invited" });
+      server.setScenario({ terms: "required" });
       const api = await signedIn();
       const res = await api(path, { method, body });
       expect(res.status).toBe(403);
-      expect(ErrorResponse.parse(await res.json()).code).toBe("not_invited");
-      server.setScenario({ account: "invited", terms: "required" });
-      const refused = await api(path, { method, body });
-      expect(refused.status).toBe(403);
-      expect(ErrorResponse.parse(await refused.json()).code).toBe("terms_not_accepted");
+      expect(ErrorResponse.parse(await res.json()).code).toBe("terms_not_accepted");
       expect(server.stats().snapshotPuts).toBe(0);
     },
   );
@@ -972,14 +943,14 @@ describe("canned /v1: sign-out (E12 S2b)", () => {
     expect(server.stats().signOuts).toBe(1);
   });
 
-  it.each([
-    ["not invited", { account: "not-invited" }],
-    ["terms not agreed", { terms: "required" }],
-  ] as const)("serves a person who is %s", async (_name, patch) => {
-    const mine = await signIn();
-    server.setScenario(patch);
-    expect((await signOut(mine.access_token)).status).toBe(204);
-  });
+  it.each([["terms not agreed", { terms: "required" }]] as const)(
+    "serves a person who is %s",
+    async (_name, patch) => {
+      const mine = await signIn();
+      server.setScenario(patch);
+      expect((await signOut(mine.access_token)).status).toBe(204);
+    },
+  );
 });
 
 describe("WorkOS stand-in: max_age", () => {
