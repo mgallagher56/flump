@@ -17,10 +17,13 @@ import { Link } from "react-router";
 import { getCategoryLabel } from "~/types/budget";
 import { describeBreathingRoom } from "~/utils/breathingRoom";
 import type { HouseholdBudgetViewData } from "../../household";
+import { ConvertedFrom } from "../ConvertedFrom/ConvertedFrom";
+import { HouseholdConversionNote } from "../HouseholdConversionNote/HouseholdConversionNote";
 import { HouseholdCurrencyNotice } from "../HouseholdCurrencyNotice/HouseholdCurrencyNotice";
 import {
   budgetViewStack,
   householdFooter,
+  lineAmount,
   lineFigure,
   lineInfo,
   lineList,
@@ -92,7 +95,8 @@ const SharedBreathingRoom: FC<{ budget: HouseholdBudgetResponse }> = ({ budget }
 /**
  * Household mode on Budget (E34 C5). Reads only `GET /household/budget`: the costs each member
  * chose to share, their total, what each category comes to, and shared breathing room. No income
- * and nothing left over. Never hints at a line that is not shared (G3), and gives no total for one
+ * and nothing left over. Costs kept in another currency are converted, each with its original
+ * amount, and with no exchange rate for one nothing is shown. Never hints at a line that is not shared (G3), and gives no total for one
  * person.
  */
 export const HouseholdBudgetView: FC<HouseholdBudgetViewProps> = ({ data }) => {
@@ -103,10 +107,10 @@ export const HouseholdBudgetView: FC<HouseholdBudgetViewProps> = ({ data }) => {
       data-testid="household-budget-view"
       id="household-budget-view"
     >
-      {data.currenciesDiffer ? (
-        <HouseholdCurrencyNotice reason="budget" otherName={withName} />
-      ) : budget === null ? (
+      {budget === null ? (
         <InlineAlert tone="danger">{HOUSEHOLD_BUDGET.loadErrorWeb}</InlineAlert>
+      ) : budget.totalMonthly === null ? (
+        <HouseholdCurrencyNotice reason="noRates" />
       ) : budget.lines.length === 0 ? (
         <EmptyState
           action={
@@ -126,6 +130,7 @@ export const HouseholdBudgetView: FC<HouseholdBudgetViewProps> = ({ data }) => {
             }
             value={budget.totalMonthly}
           />
+          <HouseholdConversionNote conversion={budget.conversion} />
 
           <PageSection
             description={HOUSEHOLD_BUDGET.linesDescription}
@@ -160,12 +165,15 @@ export const HouseholdBudgetView: FC<HouseholdBudgetViewProps> = ({ data }) => {
                               {addedByLine(line.addedBy, withName)}
                             </p>
                           </div>
-                          <Money
-                            className={lineFigure()}
-                            fractionDigits={2}
-                            size="sm"
-                            value={line.monthly}
-                          />
+                          <div className={lineAmount()}>
+                            <Money
+                              className={lineFigure()}
+                              fractionDigits={2}
+                              size="sm"
+                              value={line.monthly}
+                            />
+                            <ConvertedFrom fractionDigits={2} original={line.original} />
+                          </div>
                         </li>
                       ))}
                   </ul>

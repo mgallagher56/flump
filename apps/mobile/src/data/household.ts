@@ -404,7 +404,7 @@ export function useLeaveHousehold() {
 /**
  * The shared budget (`GET /household/budget`, E34 C5): the costs each member shares, what they come
  * to, shared breathing room, and the person's own lines with their switches. `enabled: false`
- * (offline, the Me view, two currencies) sends nothing.
+ * (offline, the Me view) sends nothing.
  */
 export function useHouseholdBudget({ enabled }: { enabled: boolean }) {
   const api = useApi();

@@ -64,8 +64,8 @@ export const HouseholdMembershipDto = z.strictObject({
    */
   sharesIncomeComparison: z.boolean().default(false),
   /**
-   * Whether the two people use different currencies. Each then sees shared accounts and the household
-   * net worth in their own currency, converted (`HouseholdConversion`). Retirement for two and the
+   * Whether the two people use different currencies. Each then sees shared accounts, the household
+   * net worth and the shared budget in their own currency, converted (`HouseholdConversion`). Retirement for two and the
    * Child Benefit comparison work from UK rules, so for these two people they answer 409
    * `household_currencies_differ`. False from a backend that does not send it, which is the true
    * state there: no country outside the UK was open.
@@ -475,8 +475,13 @@ export const HouseholdBudgetLine = z.strictObject({
   category: z.string(),
   /** A joint cost: `monthly` is its owner's share. */
   joint: z.boolean(),
-  /** What the line comes to this month, as it counts in its owner's own budget. */
+  /** What the line comes to this month in the caller's currency, at its owner's share. */
   monthly: ResponseMoney,
+  /**
+   * The same in the currency its owner keeps it in, when `monthly` was converted. Null when it was
+   * not, and on housing that adds mortgages kept in two currencies.
+   */
+  original: HouseholdOriginalAmount.nullable().default(null),
   addedBy: z.enum(["you", "other"]),
 });
 export type HouseholdBudgetLine = z.infer<typeof HouseholdBudgetLine>;
@@ -487,8 +492,15 @@ export const HouseholdOwnBudgetLine = z.strictObject({
   name: z.string(),
   category: z.string(),
   joint: z.boolean(),
-  /** Null when the line does not count this month or its amount is not set. */
+  /** In `currency`. Null when the line does not count this month or its amount is not set. */
   monthly: ResponseMoney.nullable(),
+  /**
+   * The currency the line is kept in, never converted: the caller's own, or that of the account it
+   * is linked to. Null from a backend that does not send it: the caller's own.
+   */
+  currency: Currency.nullable().default(null),
+  /** The line adds amounts kept in different currencies, so `monthly` is null: it has no one figure. */
+  severalCurrencies: z.boolean().default(false),
   shared: z.boolean(),
 });
 export type HouseholdOwnBudgetLine = z.infer<typeof HouseholdOwnBudgetLine>;
@@ -511,16 +523,23 @@ export type HouseholdBreathingRoom = z.infer<typeof HouseholdBreathingRoom>;
  * Nothing says that an item which is not shared exists (G3): `breathingRoomMissing` names the kind
  * of item not among those shared, never whose. `yours` is the caller's own lines with their
  * switches. 404 `household_not_found` when the caller is in no household.
+ *
+ * Amounts kept in another currency are converted into the caller's (`conversion`). When there is no
+ * recent rate for one, no figure is given: `totalMonthly` is null and there are no lines,
+ * categories or breathing room. `yours` is still given, so sharing can always be stopped.
  */
 export const HouseholdBudgetResponse = z.strictObject({
   lines: z.array(HouseholdBudgetLine),
   /** What each category comes to a month, largest first. */
   categories: z.array(z.strictObject({ category: z.string(), monthly: ResponseMoney })),
-  totalMonthly: ResponseMoney,
+  /** Null only when there is no recent exchange rate for an amount in it. */
+  totalMonthly: ResponseMoney.nullable(),
   /** A joint line is in the total, at its owner's share. */
   countsJointLines: z.boolean(),
   breathingRoom: HouseholdBreathingRoom.nullable(),
   breathingRoomMissing: z.enum(["essentials", "savings", "both"]).nullable(),
+  /** How amounts were converted; null when every amount was already in the caller's currency. */
+  conversion: HouseholdConversion.nullable().default(null),
   yours: z.array(HouseholdOwnBudgetLine),
 });
 export type HouseholdBudgetResponse = z.infer<typeof HouseholdBudgetResponse>;

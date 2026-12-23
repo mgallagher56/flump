@@ -33,6 +33,10 @@ function positive(value: unknown): number | null {
   return value !== null && value !== undefined && Number.isFinite(n) && n > 0 ? n : null;
 }
 
+/** A mortgage the home's housing payment is read from. */
+export const isHomeMortgage = (a: RawAccount): boolean =>
+  a.type === "Mortgage" && !isBuyToLetAccount(a);
+
 /**
  * The monthly payment for every mortgage on the home, at the person's share, or null when any one
  * has neither a saved payment nor a balance, rate and term to estimate it from (audit slice 5,
@@ -49,7 +53,7 @@ function homeMortgagePayments(
   snapshot: PortfolioSnapshot,
   rawAccounts: ReadonlyArray<RawAccount>,
 ): { monthly: number; estimated: boolean; sharePercent: number | null } | null {
-  const mortgages = rawAccounts.filter((a) => a.type === "Mortgage" && !isBuyToLetAccount(a));
+  const mortgages = rawAccounts.filter(isHomeMortgage);
   if (mortgages.length === 0) {
     return null;
   }

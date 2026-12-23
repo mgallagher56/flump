@@ -1,6 +1,7 @@
 import type { HouseholdRetirementMember } from "@flump/api-contract";
 import { describe, expect, it } from "vite-plus/test";
 import {
+  convertedFromLine,
   addedByLine,
   HOUSEHOLD_CURRENCY,
   beforeBothRetiredWords,
@@ -218,11 +219,14 @@ describe("household words", () => {
     for (const line of [
       HOUSEHOLD_CURRENCY.settingsDescription,
       HOUSEHOLD_CURRENCY.ukOnlyDescription,
-      HOUSEHOLD_CURRENCY.budgetDescription,
     ]) {
       expect(line("Sam")).toMatch(/^You and Sam /);
       expect(line(null)).toMatch(/^You and the other person /);
     }
+  });
+
+  it("gives the amount a cost was converted from in its own currency", () => {
+    expect(convertedFromLine({ amount: 1000, currency: "EUR" })).toBe("Converted from €1,000.00");
   });
 
   it("says a converted figure is approximate, with the rate and its day", () => {

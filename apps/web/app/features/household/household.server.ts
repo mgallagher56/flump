@@ -125,13 +125,12 @@ export async function loadHouseholdSettings(
   if (!state.household) {
     return { state, shareableAccounts: null, shareableBudgetLines: null };
   }
-  const { sharedAccountIds, currenciesDiffer } = state.household;
+  const { sharedAccountIds } = state.household;
   const [sharedIds, shareableBudgetLines] = await Promise.all([
     // From the person's own state, so they can always stop sharing, even with no exchange rate to
     // work the household out with. A backend from before that field says it through the view.
     sharedAccountIds ?? ownSharedIdsFromView(accessToken, signal),
-    // The shared budget is not given while the two people use different currencies (409).
-    currenciesDiffer ? null : readOwnBudgetLines(accessToken, signal),
+    readOwnBudgetLines(accessToken, signal),
   ]);
   return {
     state,
@@ -287,10 +286,7 @@ export async function loadHouseholdBudget(
   if (!state.household) {
     return null;
   }
-  const { withName, currenciesDiffer } = state.household;
-  if (currenciesDiffer) {
-    return { withName, budget: null, currenciesDiffer: true };
-  }
+  const { withName } = state.household;
   const budget = await backendFetch("/household/budget", {
     accessToken,
     signal,

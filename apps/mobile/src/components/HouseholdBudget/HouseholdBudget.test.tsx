@@ -7,6 +7,7 @@ import type { HouseholdBudgetProps } from "./HouseholdBudget";
 import {
   GYM,
   householdBudgetStates,
+  NO_RATES_EXAMPLE,
   NOTHING_SHARED,
   SIGNED_EXAMPLE,
 } from "./HouseholdBudget.states";
@@ -122,10 +123,21 @@ describe("HouseholdBudget (E34 C5)", () => {
     expect(screen.queryByRole("switch")).toBeNull();
   });
 
-  it("with two currencies, says why and where to leave, and nothing else", async () => {
+  it("with two currencies, a converted cost shows its original amount, the rate and its day", async () => {
     await show(householdBudgetStates.twoCurrencies);
-    expect(screen.getByText("Shared costs are not shown")).toBeOnTheScreen();
-    expect(screen.queryByTestId("household-budget-loading")).toBeNull();
-    expect(screen.queryByRole("switch")).toBeNull();
+    expect(part("conversion")).toHaveTextContent(
+      "Converted amounts are approximate. €1 is £0.80, the rate for 23 Dec 2026.",
+    );
+    expect(screen.getByText("Joint · Added by Sam · Converted from €900.00")).toBeOnTheScreen();
+    expect(screen.getAllByText(/Converted from/)).toHaveLength(1);
+  });
+
+  it("with no exchange rate, shows no figure and keeps every switch, each in its own currency", async () => {
+    await show(householdBudgetStates.noRates);
+    expect(part("no-rates")).toBeOnTheScreen();
+    expect(screen.queryByTestId("household-budget-total")).toBeNull();
+    expect(screen.queryByTestId("household-budget-empty")).toBeNull();
+    expect(screen.getAllByRole("switch")).toHaveLength(NO_RATES_EXAMPLE.yours.length);
+    expect(screen.getByText(/€40\.00 a month/)).toBeOnTheScreen();
   });
 });

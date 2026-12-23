@@ -12,7 +12,11 @@ import {
   within,
 } from "@testing-library/react-native";
 import { Alert, AppState, Keyboard, Linking, Platform, ScrollView, StyleSheet } from "react-native";
-import { GYM, SIGNED_EXAMPLE } from "../../components/HouseholdBudget/HouseholdBudget.states";
+import {
+  CONVERTED_EXAMPLE,
+  GYM,
+  SIGNED_EXAMPLE,
+} from "../../components/HouseholdBudget/HouseholdBudget.states";
 import { closeOpenSheets } from "../../components/SheetModal/openSheets";
 import { TOAST_MS } from "../../components/Toast/Toast";
 import { OFFLINE_EDITS } from "../../copy/offline";
@@ -2973,16 +2977,19 @@ describe("the shared budget: the Me / Household switch (E34 C5)", () => {
     expect(screen.queryByTestId("budget-view-switch")).toBeNull();
   });
 
-  it("two currencies: says why, and the shared budget is never asked for", async () => {
+  it("two currencies: the shared budget is read and shown, converted", async () => {
     const api = fakeApi(
       routes(renterHousehold(), {
         "GET /household": () => householdOf({ currenciesDiffer: true }),
+        "GET /household/budget": () => CONVERTED_EXAMPLE,
       }),
     );
     await budget(api);
     await showHousehold();
-    expect(screen.getByTestId("budget-household-currency")).toBeOnTheScreen();
-    expect(calls(api, "GET", "/household/budget")).toHaveLength(0);
+    expect(await screen.findByTestId("budget-household-conversion")).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId("budget-household-total")).getByText("£760"),
+    ).toBeOnTheScreen();
   });
 
   it("a line's switch sends that line only, then shows what the server now says", async () => {

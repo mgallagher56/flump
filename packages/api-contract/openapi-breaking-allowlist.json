@@ -328,5 +328,10 @@
     "kind": "removed-operation",
     "where": "PATCH /v1/mcp-connections/{id}",
     "reason": "The owner removed the separate \"propose changes\" switch (24 December 2026, \"Yes, remove it\"): approving an app covers proposing, including for apps approved before (migration ApprovedMcpAppsPropose1798563200000), and nothing is saved until the person reviews it in Flump. The route only set that switch. Only the web app called it, through its proxy, and the phone app. The web app deploys with the backend, and a page loaded before the deploy gets a 404 and shows \"could not be saved\" until reloaded. The phone app has no released build. To stop one app proposing, a person disconnects it. Signed by the independent Fable decider on 24 December 2026."
+  },
+  {
+    "kind": "retyped-response-property",
+    "where": "GET /v1/household/budget 200 response.totalMonthly",
+    "reason": "Owner decision (22 December 2026, \"yes\" to converting currencies in mixed households): with no recent exchange rate there is no total, so it is null rather than a wrong figure or 0. Households have never been on: HOUSEHOLD_LAUNCH_CONDITIONS_MET is false and production refuses to boot with the switch on, so the route answers 404 for everyone. The web and phone readers move in the same change. Signed by the thread under the owner's standing sign-off."
   }
 ]

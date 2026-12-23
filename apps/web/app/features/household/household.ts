@@ -70,8 +70,6 @@ export interface HouseholdBudgetViewData {
   withName: string | null;
   /** From GET /household/budget; null when it could not be read while in a household. */
   budget: HouseholdBudgetResponse | null;
-  /** The two people use different currencies: a notice shows in place of the figures. */
-  currenciesDiffer?: boolean;
 }
 
 /** The Me / Household switch choice on Dashboard, Accounts, History, Budget and Retirement. */

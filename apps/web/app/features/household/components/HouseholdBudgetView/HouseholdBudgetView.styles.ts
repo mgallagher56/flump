@@ -39,6 +39,11 @@ export const lineMeta = cva({
   base: { textStyle: "body.sm", color: "text.secondary", margin: 0 },
 });
 
+/** The amount, over what it was converted from. */
+export const lineAmount = cva({
+  base: { display: "flex", flexDirection: "column", alignItems: "flex-end", textAlign: "end" },
+});
+
 export const lineFigure = cva({
   base: { fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 });

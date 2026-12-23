@@ -456,6 +456,7 @@ describe("household contract, the shared budget (E34 C5)", () => {
         category: "housing",
         joint: true,
         monthly: 600,
+        original: null,
         addedBy: "other",
       },
     ],
@@ -464,8 +465,16 @@ describe("household contract, the shared budget (E34 C5)", () => {
     countsJointLines: true,
     breathingRoom: null,
     breathingRoomMissing: "savings",
+    conversion: null,
     yours: [],
   };
+
+  it("gives no total, not £0, when there is no exchange rate, and reads an answer from before", () => {
+    const none = { ...body, lines: [], categories: [], totalMonthly: null };
+    expect(HouseholdBudgetResponse.parse(none).totalMonthly).toBeNull();
+    const { conversion: _conversion, ...before } = body;
+    expect(HouseholdBudgetResponse.parse(before).conversion).toBeNull();
+  });
 
   it("G2, G6: a share names one line and a choice, never a person", () => {
     for (const line of [entry, "housing"]) {

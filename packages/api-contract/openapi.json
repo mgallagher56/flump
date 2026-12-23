@@ -16045,6 +16045,46 @@
                       },
                       "type": "array"
                     },
+                    "conversion": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "currency": {
+                              "pattern": "^[A-Z]{3}$",
+                              "type": "string"
+                            },
+                            "rateDate": {
+                              "type": "string"
+                            },
+                            "rates": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "currency": {
+                                    "pattern": "^[A-Z]{3}$",
+                                    "type": "string"
+                                  },
+                                  "rate": {
+                                    "exclusiveMinimum": 0,
+                                    "type": "number"
+                                  }
+                                },
+                                "required": ["currency", "rate"],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "required": ["currency", "rateDate", "rates"],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "countsJointLines": {
                       "type": "boolean"
                     },
@@ -16089,16 +16129,54 @@
                           },
                           "name": {
                             "type": "string"
+                          },
+                          "original": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "amount": {
+                                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                    "type": "number"
+                                  },
+                                  "currency": {
+                                    "pattern": "^[A-Z]{3}$",
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["amount", "currency"],
+                                "type": "object"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "default": null
                           }
                         },
-                        "required": ["line", "name", "category", "joint", "monthly", "addedBy"],
+                        "required": [
+                          "line",
+                          "name",
+                          "category",
+                          "joint",
+                          "monthly",
+                          "original",
+                          "addedBy"
+                        ],
                         "type": "object"
                       },
                       "type": "array"
                     },
                     "totalMonthly": {
-                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
-                      "type": "number"
+                      "anyOf": [
+                        {
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "yours": {
                       "items": {
@@ -16106,6 +16184,18 @@
                         "properties": {
                           "category": {
                             "type": "string"
+                          },
+                          "currency": {
+                            "anyOf": [
+                              {
+                                "pattern": "^[A-Z]{3}$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "default": null
                           },
                           "joint": {
                             "type": "boolean"
@@ -16137,11 +16227,24 @@
                           "name": {
                             "type": "string"
                           },
+                          "severalCurrencies": {
+                            "default": false,
+                            "type": "boolean"
+                          },
                           "shared": {
                             "type": "boolean"
                           }
                         },
-                        "required": ["line", "name", "category", "joint", "monthly", "shared"],
+                        "required": [
+                          "line",
+                          "name",
+                          "category",
+                          "joint",
+                          "monthly",
+                          "currency",
+                          "severalCurrencies",
+                          "shared"
+                        ],
                         "type": "object"
                       },
                       "type": "array"
@@ -16154,6 +16257,7 @@
                     "countsJointLines",
                     "breathingRoom",
                     "breathingRoomMissing",
+                    "conversion",
                     "yours"
                   ],
                   "type": "object"

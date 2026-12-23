@@ -1,3 +1,4 @@
+import type { HouseholdBudgetRows } from "./picture/household-budget.js";
 import type { HouseholdHistoryAccount } from "./picture/household.js";
 
 /**
@@ -98,4 +99,59 @@ export function convertHouseholdAccounts<T extends HouseholdMoneyAccount>(
     });
   }
   return converted;
+}
+
+/** A saved amount as a row holds it: a number, the database's text, or nothing. */
+const convertSaved = <T>(saved: T, rate: number): T | number => {
+  const amount = typeof saved === "string" && saved !== "" ? Number(saved) : saved;
+  return typeof amount === "number" && Number.isFinite(amount) ? toPennies(amount * rate) : saved;
+};
+
+/** A copy of a row with the named amounts converted. */
+const typedIn = <T extends object>(row: T, keys: ReadonlyArray<keyof T>, rate: number): T => {
+  const converted = { ...row };
+  for (const key of keys) {
+    Object.assign(converted, { [key]: convertSaved(row[key], rate) });
+  }
+  return converted;
+};
+
+/**
+ * One person's budget rows with every saved amount in the viewer's currency: what they typed from
+ * their own (`currency`), and each account from the one it is kept in. The amounts are converted
+ * before any line is worked out, so a housing line that adds two mortgages, a linked line and a
+ * debt's minimum payment all follow the same rules as in one currency.
+ *
+ * An amount whose currency has no rate stays as it is, so no figure may read it: the caller first
+ * makes sure that everything `householdBudgetCurrencies` names has a rate. A minimum payment that is
+ * an estimate is worked out from the converted balance, so its floor of 25 is in the viewer's
+ * currency.
+ */
+export function convertBudgetRows(
+  rows: HouseholdBudgetRows,
+  currency: string,
+  rates: HouseholdRates,
+): HouseholdBudgetRows {
+  const own = rateFor(currency, rates) ?? 1;
+  return {
+    profile: rows.profile && typedIn(rows.profile, ["monthlyHousingCost"], own),
+    accounts: rows.accounts?.map((account) => {
+      const kept = account.currency || currency;
+      const rate = rateFor(kept, rates);
+      return rate === null
+        ? account
+        : {
+            ...typedIn(account, ["balance", "monthlyContribution", "creditLimit"], rate),
+            currency: rates.currency,
+          };
+    }),
+    budgetEntries: rows.budgetEntries?.map((entry) => ({
+      ...typedIn(entry, ["amount"], own),
+      amountChanges: Array.isArray(entry.amountChanges)
+        ? entry.amountChanges.map((change: { amount?: unknown }) =>
+            typedIn(change, ["amount"], own),
+          )
+        : entry.amountChanges,
+    })),
+  };
 }

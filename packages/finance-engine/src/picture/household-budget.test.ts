@@ -32,7 +32,7 @@ const member = (
   accounts: Array<RawAccount> = [],
 ): HouseholdBudgetMember => ({
   addedBy,
-  lines: householdOwnBudgetLines({ profile: null, accounts, budgetEntries }, NOW),
+  lines: householdOwnBudgetLines({ profile: null, accounts, budgetEntries }, NOW, "GBP"),
   accounts,
 });
 
@@ -231,7 +231,7 @@ describe("combineHouseholdBudget", () => {
 });
 
 const own = (budgetEntries: Array<BudgetRowLike>, rest = {}) =>
-  householdOwnBudgetLines({ profile: null, accounts: [], budgetEntries, ...rest }, NOW).map(
+  householdOwnBudgetLines({ profile: null, accounts: [], budgetEntries, ...rest }, NOW, "GBP").map(
     ({ row: _row, ...line }) => line,
   );
 
@@ -257,6 +257,7 @@ describe("householdOwnBudgetLines", () => {
       joint: false,
       monthly: 950,
       ended: false,
+      keptIn: ["GBP"],
     });
     // Linked by the person, then unlinked again: the same key throughout.
     const linked = own([row("my-rent", { category: "housing", linkKind: "housing" })], { profile });
@@ -330,7 +331,9 @@ describe("householdOwnBudgetLines", () => {
             ] as const,
         ),
       );
-      const lines = householdOwnBudgetLines(rows, NOW).map((l) => [l.name, l.monthly] as const);
+      const lines = householdOwnBudgetLines(rows, NOW, "GBP").map(
+        (l) => [l.name, l.monthly] as const,
+      );
       expect(lines).toHaveLength(4);
       expect(new Map(lines)).toEqual(new Map(shown));
     }

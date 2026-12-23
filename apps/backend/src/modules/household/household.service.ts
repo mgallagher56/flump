@@ -1,5 +1,6 @@
 import {
   AccountSubtype,
+  Currency,
   HOUSEHOLD_INVITATION_TTL_HOURS,
   HouseholdBudgetLineRef,
   HouseholdInvitationToken,
@@ -64,9 +65,10 @@ import { ExchangeRatesService } from "../exchange-rates/exchange-rates.service";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
 import { leaveHousehold } from "../privacy/household-leave";
 import { lockUserDataShared, withoutWriteFence } from "../privacy/user-data-lock";
-import { computeHouseholdBudget } from "./household-budget-rows";
+import { householdBudgetIn, readHouseholdBudget } from "./household-budget-rows";
 import {
   householdCurrenciesDiffer,
+  householdRatesUnavailable,
   isMixedCurrencyHousehold,
   readWithHouseholdRates,
 } from "./household-currency";
@@ -115,6 +117,17 @@ const householdNotFound = () =>
  * that does not exist, so it says nothing about anyone else's accounts (G3).
  */
 const accountNotFound = () => new NotFoundException("Account not found");
+
+/** The shared budget with no recent rate for an amount it needs: no figure, not even a line. */
+const NO_BUDGET_FIGURES = {
+  lines: [],
+  categories: [],
+  totalMonthly: null,
+  countsJointLines: false,
+  breathingRoom: null,
+  breathingRoomMissing: null,
+  conversion: null,
+} satisfies Omit<HouseholdBudgetResponse, "yours">;
 
 /**
  * Not one of the caller's own spending lines: the same answer for another person's line, an income
@@ -733,6 +746,9 @@ export class HouseholdService {
       },
       now,
     );
+    if (rates === null) {
+      throw householdRatesUnavailable();
+    }
     const converted = convertHouseholdAccounts(found.accounts, rates);
     if (converted === null) {
       throw new Error("household view: a currency has no loaded rate");
@@ -1107,28 +1123,45 @@ export class HouseholdService {
   /**
    * The household budget and shared breathing room (E34 C5). What may be read is decided by
    * householdBudgetSources alone; each member's lines are worked out from their own rows and only
-   * the shared ones are kept (computeHouseholdBudget). The other member's line carries no id. One
-   * snapshot, so nothing changed after its owner stopped sharing it is ever read. 404
-   * `household_not_found` when the caller is in no household.
+   * the shared ones are kept (householdBudgetIn). The other member's line carries no id. One
+   * snapshot, so nothing changed after its owner stopped sharing it is ever read. Every amount kept
+   * in another currency is converted into the caller's before anything is added. With no recent rate
+   * for one there is no figure (`totalMonthly` null), and the caller's own lines are still given, so
+   * they can always stop sharing. 404 `household_not_found` when the caller is in no household.
    */
   async budget(userId: string, now: Date = new Date()): Promise<HouseholdBudgetResponse> {
     this.assertEnabled();
     // It cannot write, so it takes no write fence, which a snapshot could not honour.
-    const result = await withoutWriteFence(() =>
-      this.dataSource.transaction("REPEATABLE READ", async (m) => {
-        await m.query("SET TRANSACTION READ ONLY");
-        const sources = await householdBudgetSources(m, userId);
-        if (!sources) {
-          return null;
-        }
-        await this.assertOneCurrency(m, userId);
-        return computeHouseholdBudget(m, sources, now);
-      }),
+    const read = () =>
+      withoutWriteFence(() =>
+        this.dataSource.transaction("REPEATABLE READ", async (m) => {
+          await m.query("SET TRANSACTION READ ONLY");
+          const sources = await householdBudgetSources(m, userId);
+          if (!sources) {
+            throw householdNotFound();
+          }
+          return readHouseholdBudget(m, sources, now);
+        }),
+      );
+    const { found, rates, conversion } = await readWithHouseholdRates(
+      this.exchangeRates,
+      read,
+      now,
     );
-    if (!result) {
-      throw householdNotFound();
+    const yours = found.yours.map((l) => ({
+      line: HouseholdBudgetLineRef.parse(l.line),
+      name: l.name,
+      category: l.category,
+      joint: l.joint,
+      monthly: l.monthly,
+      currency: Currency.parse(l.currency),
+      severalCurrencies: l.severalCurrencies,
+      shared: l.shared,
+    }));
+    if (rates === null) {
+      return { ...NO_BUDGET_FIGURES, yours };
     }
-    const { budget, yours } = result;
+    const budget = householdBudgetIn(found, rates, now);
     return {
       lines: budget.lines.map((l) => ({
         line: l.addedBy === "you" ? HouseholdBudgetLineRef.parse(l.line) : null,
@@ -1136,6 +1169,7 @@ export class HouseholdService {
         category: l.category,
         joint: l.joint,
         monthly: l.monthly,
+        original: l.original,
         addedBy: l.addedBy,
       })),
       categories: budget.categories,
@@ -1143,14 +1177,8 @@ export class HouseholdService {
       countsJointLines: budget.countsJointLines,
       breathingRoom: budget.breathingRoom,
       breathingRoomMissing: budget.breathingRoomMissing,
-      yours: yours.map((l) => ({
-        line: HouseholdBudgetLineRef.parse(l.line),
-        name: l.name,
-        category: l.category,
-        joint: l.joint,
-        monthly: l.monthly,
-        shared: l.shared,
-      })),
+      conversion,
+      yours,
     };
   }
 }

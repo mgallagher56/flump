@@ -4,12 +4,10 @@ import type { FC } from "react";
 import { Link } from "react-router";
 
 export type HouseholdCurrencyNoticeProps =
-  /** Dashboard, Accounts and History, when there is no recent rate to convert with. */
+  /** Dashboard, Accounts, History and Budget, when there is no recent rate to convert with. */
   | { reason: "noRates" }
   /** Retirement, which works from UK rules and is not converted. `otherName`: a first name, or null. */
-  | { reason: "ukOnly"; otherName: string | null }
-  /** Budget, whose shared costs are not converted. */
-  | { reason: "budget"; otherName: string | null };
+  | { reason: "ukOnly"; otherName: string | null };
 
 const words = (props: HouseholdCurrencyNoticeProps): { title: string; description: string } => {
   switch (props.reason) {
@@ -22,11 +20,6 @@ const words = (props: HouseholdCurrencyNoticeProps): { title: string; descriptio
       return {
         title: HOUSEHOLD_CURRENCY.ukOnlyTitle,
         description: HOUSEHOLD_CURRENCY.ukOnlyDescription(props.otherName),
-      };
-    case "budget":
-      return {
-        title: HOUSEHOLD_CURRENCY.budgetTitle,
-        description: HOUSEHOLD_CURRENCY.budgetDescription(props.otherName),
       };
   }
 };
