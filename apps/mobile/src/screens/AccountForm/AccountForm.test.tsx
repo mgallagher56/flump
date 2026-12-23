@@ -1,3 +1,4 @@
+import { ACCOUNT_FORM } from "@flump/copy/accountForms";
 import { ACCOUNT_FORM_TYPES, accountFieldSet } from "@flump/finance-engine/account-form";
 import { setDisplayCurrency } from "@flump/format";
 import { spacing } from "@flump/tokens/native";
@@ -900,6 +901,38 @@ describe("AccountForm: a home and its mortgage, one form (owner, 10 December 202
       })),
     );
     expect(props.onSaved).toHaveBeenCalledTimes(1);
+  });
+
+  it("says to open the form again when a mortgage was moved elsewhere, and sends nothing more", async () => {
+    const h = withHome();
+    const id = h.idOf("Home");
+    let moved = false;
+    const api = fakeApi(
+      routes(h, {
+        "GET /accounts": () =>
+          h.accounts.map((a) =>
+            moved && a.type === "Mortgage" ? { ...a, linkedAccountId: h.idOf("Credit card") } : a,
+          ),
+        "POST /accounts/home-pair": () => {
+          moved = true;
+          return fail("client", 412);
+        },
+      }),
+    );
+    const props = await form(api, { kind: "edit", id });
+    const read = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockClear();
+    await type("home-form-name", "Cottage");
+    await save();
+    await settle();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(200);
+    });
+    expect(read.mock.calls).toEqual([[ACCOUNT_FORM.homeConflict]]);
+    expect(screen.getByTestId("account-form-alert")).toHaveTextContent(ACCOUNT_FORM.homeConflict);
+    await save();
+    expect(posts(api)).toHaveLength(1);
+    expect(screen.getByTestId("account-form-alert")).toHaveTextContent(ACCOUNT_FORM.homeConflict);
+    expect(props.onSaved).not.toHaveBeenCalled();
   });
 
   it("Delete names both rows and deletes the pair in one call", async () => {

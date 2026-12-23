@@ -69,6 +69,9 @@ export const ACCOUNT_FORM = {
     "We saved the property but could not link it to your mortgage. Edit the mortgage to choose it.",
   /** Refused with 412, the saved accounts read again. */
   conflict: CONFLICT_MESSAGE,
+  /** Refused with 412 in a way the open home form can never save, whatever is pressed. */
+  homeConflict:
+    "We did not save this because the home or its mortgage was changed somewhere else. Close this form and open it again to make your change. What you typed here will not be kept.",
 } as const;
 
 /** What a failed save says, by the kind of failure. */

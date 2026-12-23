@@ -221,37 +221,73 @@ export function homePairChoose(
     : { property: opened, mortgage: chosen };
 }
 
+/** Whether a save of this form adds a row to a saved one, or links two. */
+const addsOrLinks = (pair: HomePair, current: HomeFormState): boolean =>
+  (!pair.mortgage && current.hasMortgage) ||
+  (!pair.property && valueAboveZero(current.value) !== null) ||
+  (pair.property !== null &&
+    pair.mortgage !== null &&
+    pair.mortgage.linkedAccountId !== pair.property.id);
+
+/**
+ * The rows the next save is sent with, or null when the form has to be opened again
+ * (homePairReloaded). `refused`: the last save was refused as changed somewhere else.
+ * `refusedBefore`: an earlier one was, since the form opened. After any other failure the rows stay
+ * as they are, so a retry is the same request and one that did save is replayed; a row that could
+ * not be added after the refusal still cannot be.
+ */
+export function homePairToSave(input: {
+  pair: HomePair;
+  accounts: ReadonlyArray<HomePairAccount>;
+  current: HomeFormState;
+  refused: boolean;
+  refusedBefore: boolean;
+}): HomePair | null {
+  const { pair, accounts, current, refused, refusedBefore } = input;
+  if (refused) {
+    return homePairReloaded(pair, accounts, current);
+  }
+  return refusedBefore && addsOrLinks(pair, current) ? null : pair;
+}
+
 /**
  * The pair after a save was refused because a row changed somewhere else: the same rows as read
  * again, so the next save sends their versions. The form still compares with what it opened with,
- * so a field nobody touched never puts an older value back. Two changes a second save would get
- * wrong without showing it: a link moved elsewhere, which it would move back, and a mortgage now on
- * the home the form is adding one to (an earlier try that did save, or another device), which it
- * would add twice. Then the pair is kept as it was, and the save goes on being refused until the
- * form is opened again. So is a row no longer there.
+ * so only what the person changed is sent (the term's years and months count as one field).
+ *
+ * Null when the form has to be opened again, as saving again could be wrong without showing it:
+ *
+ * - it adds a row to a saved one, or links two. What changed may be that very row, added by an
+ *   earlier try that did save or on another device, so a second save could add it twice; and the
+ *   new row would take the kind and ownership the home had when the form opened;
+ * - the link was moved elsewhere, which a save could move back;
+ * - a row is no longer there.
  */
-export function homePairReloaded(
+function homePairReloaded(
   pair: HomePair,
   accounts: ReadonlyArray<HomePairAccount>,
   current: HomeFormState,
-): HomePair {
-  const { property, mortgage } = pair;
-  const live = (row: HomePairAccount | null) =>
-    row && (accounts.find((a) => a.id === row.id) ?? row);
-  const liveMortgage = live(mortgage);
-  const link = liveMortgage?.linkedAccountId ?? null;
-  if (link !== (mortgage?.linkedAccountId ?? null) && link !== (property?.id ?? null)) {
-    return pair;
+): HomePair | null {
+  if (addsOrLinks(pair, current)) {
+    return null;
   }
-  const liveProperty = live(property);
-  if (!liveProperty) {
-    return { property: null, mortgage: liveMortgage };
+  const read = (row: HomePairAccount | null) =>
+    row && (accounts.find((a) => a.id === row.id) ?? null);
+  const property = read(pair.property);
+  const mortgage = read(pair.mortgage);
+  if ((pair.property && !property) || (pair.mortgage && !mortgage)) {
+    return null;
   }
-  const others = mortgagesOn(liveProperty.id, accounts).filter((m) => m.id !== mortgage?.id);
-  if (!mortgage && current.hasMortgage && others.length > 0) {
-    return pair;
+  if ((mortgage?.linkedAccountId ?? null) !== (pair.mortgage?.linkedAccountId ?? null)) {
+    return null;
   }
-  return withOthers(liveProperty, liveMortgage, others);
+  return property
+    ? withOthers(
+        property,
+        mortgage,
+        mortgagesOn(property.id, accounts).filter((m) => m.id !== mortgage?.id),
+      )
+    : { property, mortgage };
 }
 
 // ---------------------------------------------------------------------------------------------
