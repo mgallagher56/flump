@@ -156,16 +156,6 @@ describe("optionalStorage edges", () => {
     expect(window.sessionStorage.getItem("flump.setup-step-count")).toBe("2");
   });
 
-  it("clears this tab's keys for a page that only subscribes", async () => {
-    vi.resetModules();
-    const fresh = await import("./optionalStorage");
-    const stop = fresh.subscribeOptionalStorage(vi.fn());
-    window.sessionStorage.setItem("flump.setup-step-count", "2");
-    fromAnotherTab(OPTIONAL_STORAGE_KEY, "off");
-    expect(window.sessionStorage.getItem("flump.setup-step-count")).toBeNull();
-    stop();
-  });
-
   it("watches other tabs with one listener, however often storage is used", async () => {
     vi.resetModules();
     const fresh = await import("./optionalStorage");

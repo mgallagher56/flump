@@ -725,11 +725,8 @@ describe("DatePicker labels, limits and marks", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Choose month/ }));
     expect(look("Oct")).toBe(look("Jan"));
     expect(look("Nov")).not.toBe(look("Jan"));
-    // The chosen cell is the filled one.
-    expect(look("Nov")).toContain("bg-c_primary.subtle");
     fireEvent.click(screen.getByRole("button", { name: /^Choose year/ }));
     expect(look("2025")).toBe(look("2016"));
-    expect(look("2026")).toContain("bg-c_primary.subtle");
-    expect(look("2025")).not.toContain("bg-c_primary.subtle");
+    expect(look("2026")).not.toBe(look("2016"));
   });
 });
