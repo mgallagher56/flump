@@ -184,6 +184,27 @@ describe("BreathingRoom", () => {
     expect(screen.queryAllByRole("switch")).toHaveLength(0);
   });
 
+  it.each([
+    [1.4, "row"],
+    [1.5, undefined],
+  ])("at %s times text what counts is laid out: %s", async (scale, direction) => {
+    // No direction is a column: the balance or status goes under the name, never squeezing it.
+    await render(
+      <ThemeProvider scheme="light" textScale={scale}>
+        <SectionOpenProvider store={memorySectionOpenStore({ "budget.money-lasts": true })}>
+          <BreathingRoom {...breathingRoomStates.renter} />
+        </SectionOpenProvider>
+      </ThemeProvider>,
+    );
+    await userEvent.setup().press(screen.getByRole("button", { name: "Show what counts" }));
+    for (const line of [
+      screen.getByLabelText("Easy access savings, £8,200"),
+      screen.getByLabelText("Rent, Housing, £950 a month, Essential, counted"),
+    ]) {
+      expect(viewStyle(line.props.style).flexDirection).toBe(direction);
+    }
+  });
+
   it("a housing row says why it always counts", async () => {
     await drawOpen(breathingRoomStates.housingRow);
     await userEvent.setup().press(screen.getByRole("button", { name: "Show what counts" }));

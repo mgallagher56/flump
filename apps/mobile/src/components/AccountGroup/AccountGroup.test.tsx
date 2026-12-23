@@ -144,4 +144,17 @@ describe("AccountGroup", () => {
   it.each(Object.entries(accountGroupStates))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<AccountGroup {...props} />);
   });
+
+  it.each([
+    [1.4, "row"],
+    [1.5, undefined],
+  ])("at %s times text the total's figure is laid out: %s", async (scale, direction) => {
+    await render(
+      <ThemeProvider scheme="light" textScale={scale}>
+        <AccountGroup {...accountGroupStates.withTotal} testID="g" />
+      </ThemeProvider>,
+    );
+    // No direction is a column: the figure goes under its label.
+    expect(viewStyle(screen.getByTestId("g-total").props.style).flexDirection).toBe(direction);
+  });
 });

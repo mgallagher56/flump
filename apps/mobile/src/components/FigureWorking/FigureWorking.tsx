@@ -13,6 +13,7 @@ import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useLargeText } from "../../theme/useTextScale";
 import { InfoTip } from "../InfoTip/InfoTip";
 import type { InfoTipProps } from "../InfoTip/InfoTip";
 import { Text } from "../Text/Text";
@@ -69,21 +70,32 @@ function spokenWorking(formatted: FormattedFigureWorking): string {
 function WorkingRow({ row, result }: { row: FormattedFigureWorkingRow; result?: boolean }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const stacked = useLargeText();
+  const amount = (
+    <Text
+      textStyle={result ? "label.md" : "body.sm"}
+      tabular
+      style={stacked ? null : styles.amount}
+    >
+      {row.amount}
+    </Text>
+  );
   return (
     <View style={[styles.row, result ? styles.result : null]}>
       <Text textStyle="body.sm" color="muted" style={styles.op}>
         {row.op?.visual ?? ""}
       </Text>
-      <Text
-        textStyle={result ? "label.md" : "body.sm"}
-        color={result ? "primary" : "secondary"}
-        style={styles.label}
-      >
-        {row.label}
-      </Text>
-      <Text textStyle={result ? "label.md" : "body.sm"} tabular style={styles.amount}>
-        {row.amount}
-      </Text>
+      <View style={styles.label}>
+        <Text
+          wholeWords
+          textStyle={result ? "label.md" : "body.sm"}
+          color={result ? "primary" : "secondary"}
+        >
+          {row.label}
+        </Text>
+        {stacked ? amount : null}
+      </View>
+      {stacked ? null : amount}
     </View>
   );
 }

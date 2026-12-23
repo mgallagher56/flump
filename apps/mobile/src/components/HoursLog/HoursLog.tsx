@@ -25,6 +25,7 @@ import type { HoursStretchKind } from "@flump/finance-engine/pay";
 import { useState } from "react";
 import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useLargeText } from "../../theme/useTextScale";
 import { Button } from "../Button/Button";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
 import { ConfirmDialog } from "../ConfirmDialog/ConfirmDialog";
@@ -69,6 +70,7 @@ export function HoursLog({
   testID = "hours-log",
 }: HoursLogProps) {
   const styles = createStyles(useTheme());
+  const stacked = useLargeText();
   const months = finishedMonthStarts(today, MONTHS_OFFERED);
   const [kind, setKind] = useState<HoursStretchKind>("week");
   const [weekStart, setWeekStart] = useState("");
@@ -216,7 +218,15 @@ export function HoursLog({
           {entries.map((entry, index) => {
             const name = formatHoursStretch(entry.periodStart, entry.periodEnd);
             return (
-              <View key={entry.id} style={[styles.row, index > 0 ? styles.divided : null]}>
+              <View
+                key={entry.id}
+                style={[
+                  styles.row,
+                  stacked ? styles.rowStacked : null,
+                  index > 0 ? styles.divided : null,
+                ]}
+                testID={`${testID}-entry-${entry.id}`}
+              >
                 <View style={styles.rowText}>
                   <Text>{name}</Text>
                   <Text tabular color="secondary">

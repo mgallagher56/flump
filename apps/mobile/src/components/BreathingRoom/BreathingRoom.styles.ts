@@ -16,6 +16,7 @@ export const createStyles = (theme: Theme) =>
     result: { gap: theme.spacing["0"] },
     basis: { gap: theme.spacing["1"] },
     line: { flexDirection: "row", alignItems: "center", gap: theme.spacing["3"] },
-    // The name wraps at large text rather than clip.
+    // Large text: the balance or status goes under the name, so neither squeezes the other.
+    lineStacked: { alignItems: "flex-start", gap: theme.spacing["1"] },
     lineName: { flex: 1 },
   });

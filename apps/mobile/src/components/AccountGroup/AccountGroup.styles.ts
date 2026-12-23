@@ -9,9 +9,6 @@ export const createStyles = (theme: Theme) =>
     // Web's dataListRow line: 1px of border.subtle between rows.
     divided: { borderTopWidth: 1, borderTopColor: theme.colors["border.subtle"] },
     total: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: theme.spacing["3"],
       // In line with the rows: nothing within 16 points of the card's edge.
       paddingHorizontal: theme.spacing["4"],
       paddingVertical: theme.spacing["density.rowPadY"],
@@ -20,6 +17,8 @@ export const createStyles = (theme: Theme) =>
     },
     totalLabel: { flex: 1 },
     totalLine: { flexDirection: "row", alignItems: "center", gap: theme.spacing["3"] },
+    // Large text: the figure under its label, as in the rows above, so neither squeezes the other.
+    totalStacked: { gap: theme.spacing["1"] },
     // With a working the row's padding and rule go round the line and its button together.
     totalWithWorking: {
       paddingHorizontal: theme.spacing["4"],

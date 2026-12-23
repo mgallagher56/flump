@@ -12,6 +12,8 @@ export const createStyles = (theme: Theme) =>
       paddingHorizontal: theme.spacing["4"],
       paddingVertical: theme.spacing["density.rowPadY"],
     },
+    // Large text: the chevron stays by the name, as an account row's.
+    rowStacked: { alignItems: "flex-start" },
     divided: { borderTopWidth: 1, borderTopColor: theme.colors["border.subtle"] },
     // The name wraps at large text rather than clip.
     name: { flex: 1, gap: theme.spacing["0"] },
