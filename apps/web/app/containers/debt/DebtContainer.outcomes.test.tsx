@@ -97,6 +97,8 @@ describe("DebtContainer: Your debts", () => {
     const scrolled = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
     show();
     fireEvent.click(screen.getByRole("button", { name: "Show estimate: pay more each month" }));
+    // Only what this press scrolls: opening the tool may scroll too.
+    scrolled.mockClear();
     fireEvent.click(screen.getByRole("button", { name: "Update your details" }));
     expect(scrolled.mock.contexts).toEqual([screen.getByRole("heading", { name: "Your debts" })]);
     expect(scrolled.mock.calls).toEqual([[{ block: "start" }]]);

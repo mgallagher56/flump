@@ -223,8 +223,11 @@ const nextFrame = () =>
 
 /** Arrives on a link. The test DOM fires hashchange for it, which browsers do not: let it pass. */
 const arrive = async () => {
+  const passed = new Promise((resolve) => {
+    window.addEventListener("hashchange", resolve, { once: true });
+  });
   go(null, "#money-lasts");
-  await nextFrame();
+  await passed;
 };
 
 describe("CollapsibleSection links and focus", () => {
