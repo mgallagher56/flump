@@ -118,7 +118,7 @@
 ### debt: Cards and loans
 
 - Route: `/app/debt` (auth: `required`, file: `apps/web/app/routes/app.debt.tsx`)
-- Purpose: Track saved credit cards and loans and overdrawn current accounts in one list, open an account's page from its row (where it is edited or deleted), add a debt, add a missing rate, see each debt's paid-off-by month (or a link to set one on its account page), see estimated minimum-payment debt-free date, and model extra monthly payments with avalanche or snowball payoff order, open the UK debt calculators drawer, and follow a link to the overpay or save calculator.
+- Purpose: Track saved credit cards and loans and overdrawn current accounts in one list, open an account's page from its row (where it is edited or deleted), add a debt, add a missing rate, see each debt's paid-off-by month (or a "Set a month to finish by" link to its account page), see estimated minimum-payment debt-free date, and model extra monthly payments with avalanche or snowball payoff order and open the UK debt calculators drawer.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -301,7 +301,7 @@
 
 - Route: `/app/mortgage` (auth: `required`, file: `apps/web/app/routes/app.mortgage.tsx`)
 - Purpose:
-  - View saved residential or buy-to-let mortgage details, loan-to-value, home equity, fix-end alerts, and model overpayments, rate changes, or overpaying versus saving, with a link to mortgage estimates.
+  - View saved residential or buy-to-let mortgage details, loan-to-value, home equity, fix-end alerts, what the mortgage costs over its term, and model overpayments, rate changes, or overpaying versus saving, with a link to mortgage estimates.
   - Behind the overpayBesidePension switch (off by default, UK only, residential only), a fourth what-if shows the same amount less take-home pay each month overpaid on the mortgage beside paid into a pension, with no difference or winner; nothing in it is saved.
   - A mortgage, and a home value, are added here in place (?add=1 opens the add form), not on Accounts.
   - With no rental property saved, the buy to let overview adds it on the mortgage's own form ("Add the property you let"); once one is saved it offers Edit on Accounts.
@@ -512,7 +512,7 @@
 ### self-assessment-source: The income source's name (Employment (PAYE), Rental property, Self-employed or Savings and dividends)
 
 - Route: `/app/self-assessment/:source` (auth: `required`, file: `apps/web/app/routes/app.self-assessment_.$source.tsx`)
-- Purpose: Inspect and manage income, expenses, the trading or property allowance comparison, calculated savings figures and receipts (a file, a photo or, behind the driveReceipts rollout flag, a copy from Google Drive; behind the receiptReading rollout flag, Off by default, a new expense can be filled in from its receipt by AI) for a single Self Assessment income source (self-employed, rental, savings, or PAYE) in one tax year, switch tax year, and go back to Self Assessment.
+- Purpose: Inspect and manage income, expenses, the trading or property allowance comparison, calculated savings figures and receipts (a file, a photo or, behind the driveReceipts rollout flag, a copy from Google Drive; behind the receiptReading rollout flag, Off by default, a new expense can be filled in from its receipt by AI), see which records have a receipt and list only the expenses with none, for a single Self Assessment income source (self-employed, rental, savings, or PAYE) in one tax year, switch tax year, and go back to Self Assessment.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -1052,7 +1052,7 @@
 - Route: `/calculators/:slug` (auth: `required`, file: `apps/mobile/app/(app)/calculators/[slug].tsx`)
 - Purpose:
   - One of web's ten calculators, also opened by flump://calculators/<slug> (E12 S14), as web's /tools/<slug>; the header carries the tool's name.
-  - Opened from the Calculators list, the link under Income's "Change your pay", Mortgage's "Overpay or save" and Cards and loans' "Compare paying off early with saving".
+  - Opened from the Calculators list, the link under Income's "Change your pay" and Mortgage's "Overpay or save".
   - The tool's line, the outcome above typed inputs held at the engine's limits, closed drawers, the one projection notice and a website link to the tool's guide and common questions.
   - Starts from web's examples; nothing it needs is read, and nothing typed is saved or sent, so it works offline.
   - The tax tools show the tax year, the rates banner and the Unverified estimate lead where web shows them; the pay rise tool has no chart (nor does web's), and when Income opens it, it starts once from the saved pay details Income hands over in memory (never from the link).
@@ -1075,7 +1075,7 @@
 ### mobile-debt: Cards and loans
 
 - Route: `/debt` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/debt.tsx`)
-- Purpose: Cards and loans when shown as a tab in the phone bottom bar, rendering the Debt screen with its saved balances (each row with its paid-off-by month when one is set), debt-free date, pay-extra scenario and links to calculators and Budget.
+- Purpose: Cards and loans when shown as a tab in the phone bottom bar, rendering the Debt screen with its saved balances (each row with its paid-off-by month when one is set), debt-free date, pay-extra scenario and links to Calculators and Budget.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
@@ -1433,6 +1433,7 @@
   - Also opened by flump://self-assessment/<source>?year=2026-27 (E12 S13), as web's source page for the same records.
   - Income and expenses for the year, the estimate's notice when there is one, and the records, added, edited and deleted in a sheet with their receipts (add from the camera, photos or files, replace, remove and view).
   - While the receiptReading rollout flag, Off by default, is on, a new self-employed or rental expense starts with its receipt, and "Fill in from receipt" has AI fill in the name, amount, date and category for the person to check and save, after a separate opt-in.
+  - Records with a receipt say so, a filter lists only the expenses with none, and a list over eight records keeps the rest behind a button.
   - The allowance comparison is a website link.
   - Offline it shows Offline; an unknown source shows not found with one way back, to More.
 

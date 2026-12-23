@@ -64,8 +64,6 @@ const SAVED_ORDER: PayoffOrder = "avalanche";
 export interface DebtProps {
   onSignOut: () => void;
   marketingOrigin: string;
-  /** "Compare paying off early with saving": the app's own calculator (S14 device check). */
-  onOpenCompare: () => void;
   /** "UK debt calculators": the app's own Calculators list. */
   onOpenCalculators: () => void;
   /** Opens S8's account form to add a debt (a credit card to start). */
@@ -82,9 +80,8 @@ export interface DebtProps {
 
 /**
  * Cards and loans (E12 S11, plan 9.10c): web's Debt page for the same rows. The title, the hero
- * ("Total you owe"), the strip of two (or the one prompt while a rate is missing), "Your debts",
- * the pay-extra what-if closed under the saved figures, the in-app "Compare paying off early with
- * saving", the app's Calculators list and the debt help
+ * ("Cards and loans"), the strip of two (or the one prompt while a rate is missing), "Your debts",
+ * the pay-extra what-if closed under the saved figures, the app's Calculators list and the debt help
  * line, in the approved prototype's order and web's words. Add, edit and delete go through S8's
  * account form. Every figure comes from the engine (`selectDebtPageFromRows`, `selectPayExtra`);
  * an amount owed is a positive figure in the ordinary colours, never red.
@@ -92,7 +89,6 @@ export interface DebtProps {
 export function Debt({
   onSignOut,
   marketingOrigin,
-  onOpenCompare,
   onOpenCalculators,
   onAddDebt,
   onEditDebt,
@@ -134,7 +130,6 @@ export function Debt({
       <Body
         data={data}
         skeleton={skeleton}
-        onOpenCompare={onOpenCompare}
         onOpenCalculators={onOpenCalculators}
         onAddDebt={onAddDebt}
         onEditDebt={onEditDebt}
@@ -171,7 +166,6 @@ function Body({
 }: {
   data: Exclude<DebtDataState, { status: "notSetUp" }>;
   skeleton: boolean;
-  onOpenCompare(): void;
   onOpenCalculators(): void;
   onAddDebt(): void;
   onEditDebt(id: string): void;
@@ -211,7 +205,6 @@ function Body({
 
 function Ready({
   page,
-  onOpenCompare,
   onOpenCalculators,
   onAddDebt,
   onEditDebt,
@@ -221,7 +214,6 @@ function Ready({
   jump,
 }: {
   page: DebtPageState;
-  onOpenCompare: () => void;
   onOpenCalculators: () => void;
   onAddDebt: () => void;
   onEditDebt: (id: string) => void;
@@ -361,14 +353,6 @@ function Ready({
       {/* The calculators and MoneyHelper are for the UK. */}
       {ukRules ? (
         <>
-          <Button
-            label={DEBT_LINKS.compare}
-            variant="link"
-            size="sm"
-            accessibilityRole="link"
-            testID="debt-compare-saving"
-            onPress={onOpenCompare}
-          />
           <Button
             label={DEBT_LINKS.calculators}
             variant="link"

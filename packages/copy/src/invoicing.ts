@@ -191,6 +191,8 @@ export const DRAFT_INVOICE_FORM = {
   open: "Enter client details",
   /** Phone. Invalid issue date line. */
   issueDateInvalid: "Enter a valid issue date.",
+  /** Web. "Create draft invoice" pressed with no entry ticked, by the list of entries. */
+  pickEntry: "Select at least one work log entry.",
   /** Phone. The selection emptied while the sheet was open (entries billed elsewhere). */
   noneSelected: "No unbilled entries are selected now. Close this and select entries again.",
   /** Phone. Toast after a draft is created. */

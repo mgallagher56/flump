@@ -103,7 +103,7 @@ describe("TaxRecordDialog finance costs brought forward", () => {
 describe("TaxRecordDialog", () => {
   it("is a titled dialog with labelled fields", () => {
     const { dialog } = setup();
-    expect(within(dialog).getByText("Add a record")).toBeDefined();
+    expect(within(dialog).getByRole("heading", { name: "Add income" })).toBeDefined();
     expect(within(dialog).getByLabelText(/^Name/)).toBeDefined();
     expect(within(dialog).getByLabelText(/^Amount/)).toBeDefined();
     expect(within(dialog).getByLabelText("Income source")).toBeDefined();
@@ -112,7 +112,7 @@ describe("TaxRecordDialog", () => {
 
   it("blocks saving and explains missing fields", () => {
     const { dialog, onSave } = setup();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Add record" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Add (income|expense)$/ }));
     expect(onSave).not.toHaveBeenCalled();
     expect(within(dialog).getByText("Enter a name for this record.")).toBeDefined();
     expect(within(dialog).getByLabelText(/^Name/).getAttribute("aria-invalid")).toBe("true");
@@ -121,7 +121,7 @@ describe("TaxRecordDialog", () => {
   it("rejects a date outside the supported tax years, so no record is saved out of sight", () => {
     expect(RECORD_DATE_RANGE_ERROR).toBe("Enter a date between 6 April 2020 and 5 April 2028.");
     const { dialog, onSave } = setup({ ...draft, name: "Rent", amount: 900, date: "2019-05-01" });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Add record" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Add (income|expense)$/ }));
     expect(onSave).not.toHaveBeenCalled();
     expect(within(dialog).getByText(RECORD_DATE_RANGE_ERROR)).toBeDefined();
 
@@ -137,7 +137,7 @@ describe("TaxRecordDialog", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "5 Apr 2028" }));
 
-    fireEvent.click(within(dialog).getByRole("button", { name: "Add record" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Add (income|expense)$/ }));
     expect(onSave).toHaveBeenCalledTimes(1);
   });
 
@@ -149,7 +149,7 @@ describe("TaxRecordDialog", () => {
     });
     fireEvent.change(within(dialog).getByLabelText("Type"), { target: { value: "expense" } });
     fireEvent.change(within(dialog).getByLabelText(/^Amount/), { target: { value: "1299" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Add record" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Add (income|expense)$/ }));
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({
         name: "Laptop",
@@ -192,7 +192,7 @@ describe("TaxRecordDialog", () => {
       target: { files: [pdf] },
     });
     expect(await within(dialog).findByText("boiler.pdf")).toBeDefined();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Add record" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Add (income|expense)$/ }));
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({
         receiptFile: pdf,
@@ -238,7 +238,7 @@ describe("TaxRecordDialog", () => {
       });
       // An <output> element: a polite live region, so a screen reader hears it.
       expect((await within(dialog).findByText("Getting the file ready.")).tagName).toBe("OUTPUT");
-      fireEvent.click(within(dialog).getByRole("button", { name: "Add record" }));
+      fireEvent.click(within(dialog).getByRole("button", { name: /^Add (income|expense)$/ }));
       expect(onSave).not.toHaveBeenCalled();
     } finally {
       vi.unstubAllGlobals();
@@ -375,7 +375,7 @@ describe("TaxRecordDialog", () => {
     expect(
       within(dialog).getByRole("option", { name: "Accountant, legal and bank fees" }),
     ).toBeDefined();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Add record" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Add (income|expense)$/ }));
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({ category: "legal_finance_fees", source: "self-employed" }),
     );
@@ -391,10 +391,12 @@ describe("TaxRecordDialog", () => {
     expect((within(dialog).getByLabelText(/^Notes/) as HTMLInputElement).value).toBe("Flat 2");
   });
 
-  it("keeps the actions in a sticky footer", () => {
+  it("names the title and the button after the type, and changes both with it", () => {
     const { dialog } = setup();
-    const footer = within(dialog).getByRole("button", { name: "Add record" }).parentElement;
-    expect(footer?.className).toContain("pos_sticky");
+    fireEvent.change(within(dialog).getByLabelText("Type"), { target: { value: "expense" } });
+    expect(screen.getByRole("dialog", { name: "Add expense" })).toBeDefined();
+    expect(within(dialog).getByRole("button", { name: "Add expense" })).toBeDefined();
+    expect(within(dialog).queryByRole("button", { name: "Add income" })).toBeNull();
   });
 
   it("lets each field row shrink to the dialog, so it fits a 320px screen (P79)", () => {
@@ -447,7 +449,7 @@ describe("TaxRecordDialog select options", () => {
     for (const value of options) {
       await user.selectOptions(frequency, value);
       expect(frequency.value).toBe(value);
-      await user.click(within(dialog).getByRole("button", { name: "Add record" }));
+      await user.click(within(dialog).getByRole("button", { name: /^Add (income|expense)$/ }));
       expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ frequency: value }));
     }
     expect(onSave).toHaveBeenCalledTimes(options.length);
@@ -464,7 +466,7 @@ describe("TaxRecordDialog select options", () => {
     for (const value of [...options.slice(1), ...options.slice(0, 1)]) {
       await user.selectOptions(type, value);
       expect(type.value).toBe(value);
-      await user.click(within(dialog).getByRole("button", { name: "Add record" }));
+      await user.click(within(dialog).getByRole("button", { name: /^Add (income|expense)$/ }));
       expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ type: value }));
     }
     expect(onSave).toHaveBeenCalledTimes(options.length);
@@ -539,7 +541,7 @@ describe("TaxRecordDialog linked account (slice 7)", () => {
     fireEvent.change(within(dialog).getByLabelText("Linked account"), {
       target: { value: "p1" },
     });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Add record" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Add (income|expense)$/ }));
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ accountId: "p1" }));
   });
 
@@ -562,7 +564,7 @@ describe("TaxRecordDialog linked account (slice 7)", () => {
       target: { value: "self-employed" },
     });
     expect(within(dialog).queryByLabelText("Linked account")).toBeNull();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Add record" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Add (income|expense)$/ }));
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ accountId: null }));
   });
 });
@@ -590,6 +592,17 @@ const Harness = ({ onSave }: { onSave: (d: TaxRecordDraft) => void }) => {
 };
 
 describe("TaxRecordDialog add and start another (E38 S2)", () => {
+  it("keeps Add and start another out of the footer, which holds two buttons", () => {
+    render(<Harness onSave={vi.fn()} />);
+    const dialog = screen.getByRole("dialog");
+    const footer = within(dialog).getByRole("button", { name: "Add income" }).parentElement;
+    expect([...(footer?.querySelectorAll("button") ?? [])].map((b) => b.textContent)).toEqual([
+      "Cancel",
+      "Add income",
+    ]);
+    expect(within(dialog).getByRole("button", { name: "Add and start another" })).toBeDefined();
+  });
+
   it("saves, says what was added, clears the form and puts the focus on Name", async () => {
     const onSave = vi.fn();
     render(<Harness onSave={onSave} />);
@@ -638,7 +651,7 @@ describe("TaxRecordDialog add and start another (E38 S2)", () => {
       />,
     );
     await userEvent.click(screen.getByRole("button", { name: "Add and start another" }));
-    await userEvent.click(screen.getByRole("button", { name: "Add record" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Add (income|expense)$/ }));
     expect(onAnother).not.toHaveBeenCalled();
     expect(onSave).not.toHaveBeenCalled();
   });

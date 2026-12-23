@@ -18,6 +18,7 @@ export const taxRecordListStates = {
         frequency: "monthly",
         date: "2026-04-06",
         endDate: null,
+        hasReceipt: false,
       },
       {
         id: "interest",
@@ -29,6 +30,7 @@ export const taxRecordListStates = {
         frequency: "monthly",
         date: "2026-04-06",
         endDate: "2027-03-06",
+        hasReceipt: true,
       },
       {
         id: "boiler",
@@ -40,6 +42,7 @@ export const taxRecordListStates = {
         frequency: "one-off",
         date: "2026-11-02",
         endDate: null,
+        hasReceipt: false,
       },
     ],
   },
@@ -57,6 +60,7 @@ export const taxRecordListStates = {
         frequency: "annual",
         date: "2026-05-01",
         endDate: null,
+        hasReceipt: false,
       },
     ],
   },

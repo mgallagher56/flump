@@ -10,6 +10,13 @@ const setup = (records = taxRecordsFixture) => {
   return handlers;
 };
 
+/** The names of the records listed, in order. */
+const listedNames = () =>
+  within(screen.getByRole("table"))
+    .getAllByRole("row")
+    .slice(1)
+    .map((r) => r.querySelector("button")?.textContent);
+
 describe("TaxRecordsTable", () => {
   it("lists the year's records newest first, in whole pounds, with how often they are paid", () => {
     setup();
@@ -68,6 +75,21 @@ describe("TaxRecordsTable", () => {
     expect(screen.queryByRole("columnheader", { name: "Source" })).toBeNull();
     expect(screen.queryByLabelText("Income source")).toBeNull();
     expect(screen.getByLabelText("Type")).toBeDefined();
+  });
+
+  it("says which records have a receipt, and lists only the expenses with none", () => {
+    setup();
+    const laptop = screen.getByRole("button", { name: "Laptop" }).closest("tr");
+    expect(laptop?.textContent).toContain(", with receipt");
+    const interest = screen.getByRole("button", { name: "Mortgage interest" }).closest("tr");
+    expect(interest?.textContent).not.toContain("with receipt");
+    fireEvent.change(screen.getByLabelText("Receipts"), { target: { value: "missing" } });
+    expect(listedNames()).toEqual(["Mortgage interest"]);
+  });
+
+  it("offers no receipt filter while the list has no expense", () => {
+    setup(taxRecordsFixture.filter((r) => r.type === "income"));
+    expect(screen.queryByLabelText("Receipts")).toBeNull();
   });
 
   it("filters by source and type", () => {
@@ -152,7 +174,7 @@ describe("TaxRecordsTable", () => {
 
   it("shows an empty state with an add action when there are no records", () => {
     const { onAdd } = setup([]);
-    fireEvent.click(screen.getByRole("button", { name: "Add record" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Add (income|expense)$/ }));
     expect(onAdd).toHaveBeenCalled();
   });
 

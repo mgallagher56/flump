@@ -373,6 +373,21 @@ export const RECORDS = {
   emptyDescription: "Add income or an expense and it will appear here.",
 } as const;
 
+/** The list's filter for the expenses still without a receipt. */
+export const RECEIPT_FILTER = {
+  label: "Receipts",
+  all: "With or without a receipt",
+  missing: "Expenses with no receipt",
+  /** Phone. The filter's other choice, beside `missing`. */
+  allRecords: "All records",
+  /** Phone. Every expense has a receipt while the filter is on. */
+  none: "Every expense here has a receipt.",
+} as const;
+
+/** Phone: the rest of a long list, "Show all 14 records", then "Show fewer records". */
+export const showAllRecords = (n: number) => `Show all ${count.format(n)} records`;
+export const SHOW_FEWER_RECORDS = "Show fewer records";
+
 /** A record's type in words, read with its row before the category. */
 export const RECORD_TYPE = { income: "Income", expense: "Expense" } as const;
 
@@ -392,7 +407,7 @@ export const recordTypeCounts = (records: ReadonlyArray<{ type: "income" | "expe
 export const otherDatesHeading = (n: number) => `Other dates (${count.format(n)})`;
 /** "No records for 2026/27". */
 export const noRecordsFor = (taxYear: string) => `No records for ${taxYear}`;
-/** The drawer and table caption on a source page: "Self-employed records for 2026/27". */
+/** The table caption on a source page: "Self-employed records for 2026/27". */
 export const sourceRecordsFor = (label: string, taxYear: string) =>
   `${label} records for ${taxYear}`;
 
@@ -556,7 +571,8 @@ export const categoryHint = (id: string): string | undefined => wordsFor(CATEGOR
 
 /** The record form and the delete confirmation. */
 export const RECORD_FORM = {
-  addTitle: "Add a record",
+  /** Titles the form while adding and names its button, as the buttons that open it say. */
+  addType: { income: "Add income", expense: "Add expense" },
   editTitle: "Edit record",
   description:
     "Income or an expense for one of your income sources. Regular records repeat until their end date.",
@@ -583,7 +599,6 @@ export const RECORD_FORM = {
   notes: "Notes (optional)",
   cancel: "Cancel",
   save: "Save changes",
-  add: "Add record",
   nameMissing: "Enter a name for this record.",
   amountMissing: "Enter an amount above £0.",
   dateMissing: "Enter the date of the first payment.",
@@ -630,6 +645,8 @@ export const RECEIPT = {
     "Flump needs your permission to open the file you choose. Try again and allow access, or upload a file.",
   driveDownloadError: "We could not copy this file from Google Drive. Try again, or upload a file.",
   view: "View receipt",
+  /** After a record's category, in the list: "Repairs and maintenance, with receipt". */
+  attached: ", with receipt",
   pdfTile: "PDF document",
   noPreview: "No preview for this file",
   open: "Open",

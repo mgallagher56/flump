@@ -32,11 +32,3 @@ export const errorBanner = css({
   color: "status.danger.text",
   fontSize: "sm",
 });
-
-export const plainLink = css({
-  color: "primary",
-  textDecoration: "underline",
-  fontWeight: "medium",
-  textStyle: "body.sm",
-  _focusVisible: { outline: "2px solid", outlineColor: "border.focusRing", outlineOffset: "2px" },
-});

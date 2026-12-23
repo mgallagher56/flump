@@ -223,7 +223,7 @@ describe("DebtContainer", () => {
       expect(container.querySelector("[data-testid=page-header-illustration]")).toBeNull();
       expect(screen.getAllByRole("button", { name: "Add a debt" })).toHaveLength(1);
       expect(screen.queryAllByRole("tab")).toHaveLength(0);
-      expect(screen.queryByText("Total you owe")).toBeNull();
+      expect(screen.queryByTestId("hero-figure")).toBeNull();
       expect(screen.queryByRole("region", { name: "Estimate a change" })).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "Add a debt" }));
       expect(screen.getByRole("dialog", { name: "Add a debt" })).toBeDefined();
@@ -234,7 +234,7 @@ describe("DebtContainer", () => {
     render(<DebtContainer />);
     openZone();
     const hero = document.querySelector("[data-tone='hero']");
-    expect(hero?.textContent).toContain("Total you owe");
+    expect(hero?.textContent).toContain("Cards and loans");
     expect(hero?.textContent).toContain("£7,500");
     expect(screen.getAllByText("Debt-free date").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Estimate").length).toBe(1);
@@ -321,7 +321,7 @@ describe("DebtContainer", () => {
   it("passes what the budget leaves over, not a hard-coded fallback", () => {
     render(<DebtContainer />);
     openZone();
-    expect(screen.getByRole("button", { name: "Use the £420 left over" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Try £420 a month" })).toBeDefined();
     const notice = document.querySelector("[data-notice='projection']");
     expect(notice?.textContent).not.toContain("We do not know what you have left over");
   });
@@ -358,11 +358,8 @@ describe("DebtContainer", () => {
     expect(container.textContent).not.toMatch(
       /went into savings|high APR|liability|creditor|surplus|cleared|UK standard/i,
     );
-    expect(
-      screen
-        .getByRole("link", { name: "Compare paying off early with saving" })
-        .getAttribute("href"),
-    ).toBe("/tools/mortgage-overpayment-vs-isa-calculator");
+    // That calculator is for mortgages (owner, 22 December 2026).
+    expect(container.querySelector('a[href*="mortgage-overpayment"]')).toBeNull();
   });
 
   it("keeps the UK debt calculators in a quiet drawer", () => {
@@ -688,14 +685,14 @@ describe("DebtContainer scenario zone", () => {
     const { container } = render(<DebtContainer />);
     openZone();
     const before = savedText(container);
-    expect(before).toContain("Total you owe");
+    expect(before).toContain("Cards and loans");
     expect(before).toContain("Debt-free date");
 
     fireEvent.change(screen.getByRole("textbox", { name: /Extra payment each month input/i }), {
       target: { value: "300" },
     });
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Smallest balance first" }), { button: 0 });
-    fireEvent.click(screen.getByRole("button", { name: /Use the £420 left over/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Try £420 a month/ }));
 
     expect(savedText(container)).toBe(before);
     expect(document.querySelectorAll("[data-tone='hero']")).toHaveLength(1);
@@ -1459,7 +1456,6 @@ describe("DebtContainer adding and editing", () => {
 
 const ukParts = () => [
   screen.queryByText("UK debt calculators"),
-  screen.queryByText("Compare paying off early with saving"),
   screen.queryByText(/MoneyHelper/),
 ];
 
@@ -1469,7 +1465,7 @@ describe("DebtContainer by country", () => {
     expect(ukParts()).not.toContain(null);
     unmount();
     render(<DebtContainer />, { wrapper: OutsideUk });
-    expect(ukParts()).toEqual([null, null, null]);
+    expect(ukParts()).toEqual([null, null]);
     expect(screen.getAllByText("Everyday credit card").length).toBeGreaterThan(0);
   });
 });

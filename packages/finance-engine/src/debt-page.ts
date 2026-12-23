@@ -155,7 +155,7 @@ export function selectDebtPage({
   // Law 16: the working comes only from the calculation that produced `totalDebt`. Without one,
   // no working is shown; the page never rebuilds a sentence from raw accounts or its own debts.
   const resolvedTotalDebtWorking: FigureWorking | null = totalDebtWorking
-    ? { ...totalDebtWorking, figureLabel: "total you owe" }
+    ? { ...totalDebtWorking, figureLabel: "cards and loans" }
     : null;
 
   return {

@@ -95,7 +95,7 @@ describe("PayExtraTool", () => {
   it("Use the left over sets the extra to the pound, and hides once used", async () => {
     const onExtraChange = jest.fn();
     await draw({ ...payExtraToolStates.atMinimum, monthlySurplus: 312.6, onExtraChange });
-    await userEvent.setup().press(screen.getByRole("button", { name: "Use the £313 left over" }));
+    await userEvent.setup().press(screen.getByRole("button", { name: "Try £313 a month" }));
     expect(onExtraChange).toHaveBeenCalledWith(313);
     await draw({
       ...payExtraToolStates.withExtra,

@@ -21,7 +21,6 @@ async function debt(
 ) {
   const props = {
     onSignOut: jest.fn(),
-    onOpenCompare: jest.fn(),
     onOpenCalculators: jest.fn(),
     onAddDebt: jest.fn(),
     onEditDebt: jest.fn(),
@@ -49,7 +48,7 @@ const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
 
 /** The home owner's hero, read out as one item. */
-const OWNER_HERO = "Total you owe, £9,600, Across 2 debts";
+const OWNER_HERO = "Cards and loans, £9,600, Across 2 debts";
 
 /**
  * The drawn tree as text: what is on screen, not the refresh control's element, whose owner chain
@@ -127,9 +126,7 @@ describe("Debt", () => {
       // months from November 2026, so January 2030. An estimate, never the hero.
       expect(screen.getByLabelText("Debt-free date, January 2030, Estimate")).toBeOnTheScreen();
       // Amounts owed are positive, each row read as name, type and balance.
-      expect(
-        screen.getByRole("link", { name: "Car loan, Personal loan, £8,400" }),
-      ).toBeOnTheScreen();
+      expect(screen.getByRole("link", { name: "Car loan, Loan, £8,400" })).toBeOnTheScreen();
       expect(
         screen.getByRole("link", { name: "Credit card, Credit card, £1,200" }),
       ).toBeOnTheScreen();
@@ -144,7 +141,7 @@ describe("Debt", () => {
           .map((b) => stringProp(b, "accessibilityLabel"))
           .filter((l: string | undefined) => l?.endsWith("worked out")),
       ).toEqual([
-        "How total you owe is worked out",
+        "How cards and loans are worked out",
         "How debt-free date is worked out",
         "How paying each month is worked out",
       ]);
@@ -160,7 +157,7 @@ describe("Debt", () => {
       const props = await debt(fakeApi(routes(h)));
       // By hand (personas.ts RENTER): one credit card of 1,800.
       expect(
-        await screen.findByLabelText("Total you owe, £1,800, Across 1 debt"),
+        await screen.findByLabelText("Cards and loans, £1,800, Across 1 debt"),
       ).toBeOnTheScreen();
       expect(
         screen.getByText("Add the rate for your debt to see your debt-free date"),
@@ -202,7 +199,6 @@ describe("Debt", () => {
         "debt-figures",
         "debt-list",
         "debt-what-if",
-        "debt-compare-saving",
         "debt-calculators",
         "debt-help-link",
       ];
@@ -296,7 +292,9 @@ describe("Debt", () => {
         "EverydayCurrent account below zero · Overdraft limit £500£350",
       );
       // The hero holds both: 1,200 (card) + 350 (overdrawn) = 1,550.
-      expect(screen.getByTestId("debt-hero")).toHaveTextContent("Total you owe£1,550Across 1 debt");
+      expect(screen.getByTestId("debt-hero")).toHaveTextContent(
+        "Cards and loans£1,550Across 1 debt",
+      );
       await user().press(row);
       expect(props.onOpenAccount).toHaveBeenCalledWith(id);
       expect(props.onEditDebt).not.toHaveBeenCalled();
@@ -351,7 +349,7 @@ describe("Debt", () => {
       expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
       expect(probe.actions()).toEqual([]);
       expect(screen.queryByRole("link", { name: /^Car loan/ })).toBeNull();
-      expect(screen.getByLabelText("Car loan, Personal loan, £8,400")).toBeOnTheScreen();
+      expect(screen.getByLabelText("Car loan, Loan, £8,400")).toBeOnTheScreen();
       expect(screen.getByTestId("debt-what-if-toggle")).toBeOnTheScreen();
     });
 
@@ -419,7 +417,7 @@ describe("Debt", () => {
       expect(api.calls.length).toBe(sent);
     });
 
-    it("Use the £135 left over: the budget's left over, by hand", async () => {
+    it("Try £135 a month: the budget's left over, by hand", async () => {
       await debt(fakeApi(routes(ownerHousehold())));
       await screen.findByLabelText(OWNER_HERO);
       const u = user();
@@ -427,7 +425,7 @@ describe("Debt", () => {
       // By hand (personas.ts HOMEOWNER budget): in 3,450; essentials 1,250 + 190 + 140 + 45 + 55 +
       // 30 + 265 + 520 + 180 = 2,675, other 120 + 40 + 180 = 340, savings 100 + 200 = 300; left
       // over 3,450 - 3,315 = 135.
-      await u.press(screen.getByRole("button", { name: "Use the £135 left over" }));
+      await u.press(screen.getByRole("button", { name: "Try £135 a month" }));
       expect(screen.getByTestId("pay-extra-extra").props.value).toBe("135");
       expect(screen.queryByTestId("pay-extra-use-left-over")).toBeNull();
     });
@@ -467,12 +465,10 @@ describe("Debt", () => {
       expect(props.onAddDebt).toHaveBeenCalledTimes(1);
     });
 
-    it("compare opens the app's calculator; UK debt calculators opens the app's calculators list", async () => {
+    it("UK debt calculators opens the app's calculators list", async () => {
       const props = await debt(fakeApi(routes(ownerHousehold())));
       await screen.findByLabelText(OWNER_HERO);
       const u = user();
-      await u.press(screen.getByRole("link", { name: "Compare paying off early with saving" }));
-      expect(props.onOpenCompare).toHaveBeenCalledTimes(1);
       await u.press(screen.getByRole("link", { name: "UK debt calculators" }));
       expect(props.onOpenCalculators).toHaveBeenCalledTimes(1);
       expect(Linking.openURL).not.toHaveBeenCalled();
@@ -485,7 +481,7 @@ describe("Debt", () => {
       ["dark", dark],
     ] as const)("no danger or warning colour anywhere in %s", async (scheme, set) => {
       await debt(fakeApi(routes(renterHousehold())), { scheme });
-      await screen.findByLabelText("Total you owe, £1,800, Across 1 debt");
+      await screen.findByLabelText("Cards and loans, £1,800, Across 1 debt");
       const json = treeText();
       for (const token of [
         "status.danger.text",
@@ -506,7 +502,7 @@ describe("Debt", () => {
 
     it("no warning icon: only the tile's glyph, the chevrons and the info buttons are drawn", async () => {
       await debt(fakeApi(routes(renterHousehold())));
-      await screen.findByLabelText("Total you owe, £1,800, Across 1 debt");
+      await screen.findByLabelText("Cards and loans, £1,800, Across 1 debt");
       const json = treeText();
       // lucide's triangle-alert and circle-alert paths: neither is in the app's shapes, nor here.
       expect(json).not.toContain("m21.73 18-8-14");

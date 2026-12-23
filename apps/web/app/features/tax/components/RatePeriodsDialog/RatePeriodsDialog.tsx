@@ -162,7 +162,7 @@ export const RatePeriodsDialog: FC<RatePeriodsDialogProps> = ({
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button disabled={pending} type="button" onClick={save}>
+          <Button pending={pending} type="button" onClick={save}>
             Save rate dates
           </Button>
         </>

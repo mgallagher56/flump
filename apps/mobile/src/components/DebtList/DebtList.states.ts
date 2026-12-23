@@ -14,7 +14,7 @@ export const debtListStates = {
   /** The home owner's two debts (personas.ts HOMEOWNER). */
   owner: {
     debts: [
-      { id: "car", name: "Car loan", detail: "Personal loan", balance: 8400 },
+      { id: "car", name: "Car loan", detail: "Loan", balance: 8400 },
       { id: "card", name: "Credit card", detail: "Credit card", balance: 1200 },
     ],
     onEdit: noop,
@@ -43,6 +43,6 @@ export const debtListStates = {
   },
   /** Offline: read-only rows. */
   offline: {
-    debts: [{ id: "car", name: "Car loan", detail: "Personal loan", balance: 8400 }],
+    debts: [{ id: "car", name: "Car loan", detail: "Loan", balance: 8400 }],
   },
 } satisfies Record<string, DebtListProps>;

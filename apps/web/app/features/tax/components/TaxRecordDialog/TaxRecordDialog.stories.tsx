@@ -63,7 +63,7 @@ const play: Story["play"] = async () => {
   const fields = [...dialog.querySelectorAll("input, select")];
   await expect(fields[1]).toBe(scope.getByLabelText(/^Amount/));
   // The actions stay in view and nothing (the bottom bar included) draws over them.
-  const save = scope.getByRole("button", { name: "Add record" });
+  const save = scope.getByRole("button", { name: /^Add (income|expense)$/ });
   const box = save.getBoundingClientRect();
   await expect(box.bottom).toBeLessThanOrEqual(window.innerHeight);
   const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
@@ -86,7 +86,7 @@ const linkedPlay: Story["play"] = async ({ args }) => {
   await expect(select.value).toBe("p1");
   await userEvent.type(scope.getByLabelText(/^Name/), "Flat rent");
   await userEvent.type(scope.getByLabelText(/^Amount/), "1150");
-  await userEvent.click(scope.getByRole("button", { name: "Add record" }));
+  await userEvent.click(scope.getByRole("button", { name: /^Add (income|expense)$/ }));
   await expect(args.onSave).toHaveBeenCalledWith(expect.objectContaining({ accountId: "p1" }));
 };
 

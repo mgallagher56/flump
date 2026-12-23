@@ -119,6 +119,17 @@ describe("<CopyTaxYearModal />", () => {
     );
   });
 
+  test("keeps Copy records on with nothing ticked, and says what to do on press (RC-12)", () => {
+    mockSubmit.mockClear();
+    customRender(<CopyTaxYearModal {...defaultProps} />);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select all records" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy records" }));
+    expect(mockSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText("Select at least one record to copy.")).toBeDefined();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select all records" }));
+    expect(screen.queryByText("Select at least one record to copy.")).toBeNull();
+  });
+
   test("shows select all as partly ticked when only some records are ticked", () => {
     const records: Array<TaxRecord> = [
       ...mockRecords,

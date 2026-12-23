@@ -15,13 +15,10 @@ const draw = (props: DebtListProps) =>
   );
 
 describe("DebtList", () => {
-  it("web's heading and sentence, then one row a debt read as name, type and amount owed", async () => {
+  it("web's heading, then one row a debt read as name, type and amount owed", async () => {
     await draw(debtListStates.owner);
     expect(screen.getByRole("header", { name: "Your debts" })).toBeOnTheScreen();
-    expect(
-      screen.getByText("Select a debt to see or change its rate and minimum payment."),
-    ).toBeOnTheScreen();
-    expect(screen.getByRole("link", { name: "Car loan, Personal loan, £8,400" })).toBeOnTheScreen();
+    expect(screen.getByRole("link", { name: "Car loan, Loan, £8,400" })).toBeOnTheScreen();
     expect(
       screen.getByRole("link", { name: "Credit card, Credit card, £1,200" }),
     ).toBeOnTheScreen();
@@ -103,7 +100,7 @@ describe("DebtList", () => {
   it("offline the rows are read-only", async () => {
     await draw(debtListStates.offline);
     expect(screen.queryByRole("link")).toBeNull();
-    expect(screen.getByLabelText("Car loan, Personal loan, £8,400")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Car loan, Loan, £8,400")).toBeOnTheScreen();
   });
 
   it.each(Object.entries(debtListStates))("%s holds at 200%% text", async (_name, props) => {

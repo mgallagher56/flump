@@ -86,7 +86,6 @@ export function DebtList({
     <View style={styles.base} testID={testID}>
       <SectionHeader
         title={LIST.title}
-        description={LIST.description}
         tile={{ name: "credit-card", tone: "apricot" }}
         headingRef={headingRef}
         testID={`${testID}-header`}

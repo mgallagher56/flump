@@ -89,7 +89,7 @@ export function renderLayoutChapter(tokens: BrandTokens): string {
       key: "overlay",
       level: "Level 4",
       name: "Floating overlay",
-      note: "Dialogs, side sheets, menus and toasts.",
+      note: "Dialogs, side sheets, menus and toasts. A pop-up form keeps Cancel and its main button in view while the fields scroll.",
     },
   ];
 

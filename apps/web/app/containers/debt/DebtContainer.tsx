@@ -30,10 +30,9 @@ import {
   ScenarioZone,
 } from "@repo/ui";
 import type { PageAction } from "@repo/ui";
-import type { ToolSlug } from "@repo/ui/tools";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FC } from "react";
-import { Link, useFetcher, useLoaderData } from "react-router";
+import { useFetcher, useLoaderData } from "react-router";
 import { AddDebtDialog } from "~/features/debt/components/AddDebtDialog/AddDebtDialog";
 import type { DebtOwnership } from "~/features/debt/components/AddDebtDialog/AddDebtDialog";
 import { DebtAccountsList } from "~/features/debt/components/DebtAccountsList/DebtAccountsList";
@@ -58,11 +57,7 @@ import {
   errorBanner,
   overdrawnNote,
   pageRoot,
-  plainLink,
 } from "./DebtContainer.styles";
-
-/** The overpay-or-save calculator (D5 replaces the debt "into savings" tool with this link). */
-const OVERPAY_OR_SAVE_SLUG: ToolSlug = "mortgage-overpayment-vs-isa-calculator";
 
 const SAVED_SCENARIO = { extraPayment: 0, strategy: "avalanche" as "avalanche" | "snowball" };
 
@@ -398,12 +393,6 @@ export const DebtContainer: FC = () => {
           {/* The calculators work from UK tax and lending rules. */}
           {ukRules ? (
             <>
-              <p>
-                <Link className={plainLink} to={`/tools/${OVERPAY_OR_SAVE_SLUG}`}>
-                  {DEBT_LINKS.compare}
-                </Link>
-              </p>
-
               <CollapsibleDrawer title={DEBT_LINKS.calculators} variant="quiet">
                 <UkDebtInstrumentsCard />
               </CollapsibleDrawer>

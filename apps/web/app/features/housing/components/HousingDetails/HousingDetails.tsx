@@ -1,6 +1,6 @@
 import { housingTenureLabel } from "@flump/copy/budget";
 import { zeroAmount } from "@flump/format";
-import { Button, CurrencyInput, controlProps, Dialog, FormField } from "@repo/ui";
+import { Button, CurrencyInput, controlProps, Dialog, FormActions, FormField } from "@repo/ui";
 import { useEffect, useState } from "react";
 import type { FC, FormEvent } from "react";
 import { housingDetails } from "./HousingDetails.styles";
@@ -162,15 +162,14 @@ export const HousingDetails: FC<HousingDetailsProps> = ({
                 />
               )}
             </FormField>
-            {/* The one sheet footer (RC-12): Save full width above Cancel on a phone. */}
-            <div className={slots.footer}>
+            <FormActions>
               <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
                 Cancel
               </Button>
-              <Button disabled={saving} type="submit">
-                {saving ? "Saving…" : "Save"}
+              <Button pending={saving} type="submit">
+                Save
               </Button>
-            </div>
+            </FormActions>
           </form>
         </Dialog>
       ) : null}

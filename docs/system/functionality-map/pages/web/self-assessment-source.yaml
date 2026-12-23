@@ -3,7 +3,7 @@ app: web
 route: /app/self-assessment/:source
 title: The income source's name (Employment (PAYE), Rental property, Self-employed or Savings and dividends)
 auth: required
-purpose: Inspect and manage income, expenses, the trading or property allowance comparison, calculated savings figures and receipts (a file, a photo or, behind the driveReceipts rollout flag, a copy from Google Drive; behind the receiptReading rollout flag, Off by default, a new expense can be filled in from its receipt by AI) for a single Self Assessment income source (self-employed, rental, savings, or PAYE) in one tax year, switch tax year, and go back to Self Assessment.
+purpose: Inspect and manage income, expenses, the trading or property allowance comparison, calculated savings figures and receipts (a file, a photo or, behind the driveReceipts rollout flag, a copy from Google Drive; behind the receiptReading rollout flag, Off by default, a new expense can be filled in from its receipt by AI), see which records have a receipt and list only the expenses with none, for a single Self Assessment income source (self-employed, rental, savings, or PAYE) in one tax year, switch tax year, and go back to Self Assessment.
 route_file: apps/web/app/routes/app.self-assessment_.$source.tsx
 
 sections:

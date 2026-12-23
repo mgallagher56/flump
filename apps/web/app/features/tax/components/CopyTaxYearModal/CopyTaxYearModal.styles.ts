@@ -145,18 +145,3 @@ export const td = cva({
   },
   defaultVariants: { align: "start", muted: false },
 });
-
-export const footer = cva({
-  base: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    flexWrap: "wrap",
-    gap: "3",
-  },
-});
-
-/** `FormActions` fills the rest of the footer line, so its phone stack is full width. */
-export const footerActions = cva({
-  base: { flexGrow: 1 },
-});

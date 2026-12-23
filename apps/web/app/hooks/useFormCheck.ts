@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 
 /**
@@ -9,6 +9,8 @@ export function useFormCheck(): {
   formRef: RefObject<HTMLFormElement | null>;
   check: () => void;
   shown: (line: string | undefined) => string | undefined;
+  /** For a form kept while its pop-up closes: the next opening says nothing until it is sent. */
+  reset: () => void;
 } {
   const formRef = useRef<HTMLFormElement>(null);
   const [tries, setTries] = useState(0);
@@ -17,9 +19,11 @@ export function useFormCheck(): {
       formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
     }
   }, [tries]);
+  const reset = useCallback(() => setTries(0), []);
   return {
     formRef,
     check: () => setTries((n) => n + 1),
     shown: (line) => (tries > 0 ? line : undefined),
+    reset,
   };
 }

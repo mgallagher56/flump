@@ -74,7 +74,7 @@ describe("the Debt page's words", () => {
   });
 
   it("pay extra's result", () => {
-    expect(leftOverLabel(135)).toBe("Use the £135 left over");
+    expect(leftOverLabel(135)).toBe("Try £135 a month");
     expect(payExtraFigure({ kind: "sooner", months: 10 })).toEqual({
       leadIn: "Debt-free",
       figure: "10 months sooner",

@@ -403,7 +403,7 @@ describe("<MortgageContainer />", () => {
       // "Your details" shows years left in years and months.
       expect(getByText("18 years 2 months")).toBeDefined();
       // The what-if zone is closed, so its notice is not on the page yet.
-      expectPageRules(container, { maxNotSet: 0, projectionNotices: 0 });
+      expectPageRules(container, { maxNotSet: 0, projectionNotices: 1 });
       openZone();
       expectPageRules(container, { maxNotSet: 0, projectionNotices: 1 });
     });
@@ -430,7 +430,7 @@ describe("<MortgageContainer />", () => {
     test("page rules: one hero, one notice below the h1, one primary, first view within budget", () => {
       loaderData = loaded();
       const { container } = customRender(<MortgageContainer />);
-      expectPageRules(container, { maxNotSet: 0, projectionNotices: 0 });
+      expectPageRules(container, { maxNotSet: 0, projectionNotices: 1 });
       openZone();
       expectPageRules(container, { maxNotSet: 0, projectionNotices: 1 });
       // "Your details" sits above the scenario zone.
@@ -477,11 +477,10 @@ describe("<MortgageContainer />", () => {
       ).toBeDefined();
     });
 
-    test("cost details are a quiet drawer, closed at first, and there is no bands drawer", () => {
+    test("what the mortgage costs always shows, under its own heading, and there is no bands drawer", () => {
       loaderData = loaded();
       const { container, getByRole, queryByRole } = customRender(<MortgageContainer />);
-      expect(container.querySelector("#mock-tracker")).toBeNull();
-      fireEvent.click(getByRole("button", { name: "Show cost details" }));
+      expect(getByRole("heading", { level: 2, name: "What your mortgage costs" })).toBeDefined();
       expect(container.querySelector("#mock-tracker")).not.toBeNull();
       // Loan to value stays as the KPI only.
       expect(queryByRole("button", { name: "Show loan to value bands" })).toBeNull();
@@ -1764,7 +1763,7 @@ describe("<MortgageContainer />", () => {
       expect(savedText(container)).not.toContain("£135,400");
     });
 
-    test("two quick clicks on Save add one home, and Save is disabled while it saves", async () => {
+    test("two quick clicks on Save add one home, and Save is busy while it saves", async () => {
       setApiEnv();
       loaderData = noHome();
       const ok = contractFetch();
@@ -1791,12 +1790,10 @@ describe("<MortgageContainer />", () => {
       save();
       await act(async () => {});
       expect(
-        (
-          within(screen.getByRole("dialog")).getByRole("button", {
-            name: /^Save$/,
-          }) as HTMLButtonElement
-        ).disabled,
-      ).toBe(true);
+        within(screen.getByRole("dialog"))
+          .getByRole("button", { name: /^Save$/ })
+          .getAttribute("aria-disabled"),
+      ).toBe("true");
       releaseList();
       await findByText(/home value/);
       const homePosts = posts(fetchSpy).filter(([url]) => String(url) === "/api/accounts");
@@ -3013,7 +3010,7 @@ describe("<MortgageContainer /> recorded balances (E30 v2 V3)", () => {
     expect(getByTestId("mortgage-history")).toBeDefined();
     expect(countFigures(getByTestId("mortgage-history"))).toBe(0);
     // UX H4: the whole page before any disclosure is opened holds at most 12 figures.
-    expectPageRules(container, { maxFigures: 12, maxNotSet: 0, projectionNotices: 0 });
+    expectPageRules(container, { maxFigures: 12, maxNotSet: 0, projectionNotices: 1 });
     fireEvent.click(screen.getByRole("button", { name: "Your recorded balances" }));
     // Opened: "Recorded each month since June 2026", the difference and its month, equity and its
     // month, and the schedule sentence's June 2026.

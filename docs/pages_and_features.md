@@ -459,6 +459,7 @@ Component: `TaxSourceContainer`. Status: Usable.
 
 Per-source Self Assessment ledger (`self-employed`, `rental`, `savings`, `paye`) for opted-in users; redirects non-opted-in users to `/app/self-assessment`.
 For self-employed and rental, the collapsible **Expenses and the trading (or property) allowance** section ends with the page's one notice (`TaxEstimateNotice`), so it opens and closes with the comparison it covers.
+The records table is always open, a record with a receipt says ", with receipt" after its category, and **Receipts** filters to the expenses with none.
 
 #### `/app/invoicing`
 
@@ -510,10 +511,11 @@ Component: `DebtContainer`. Status: Usable.
 
 - **Saved debts**: `DebtSummary` and `DebtAccountsList` for credit cards and loans, with `AddDebtDialog` to add one, or to add a missing rate.
   A row opens the account's page, where it is edited or deleted.
-  Each debt's row links to its paid-off-by month on its account page, or offers to set one.
+  Each debt's row links to its paid-off-by month on its account page, or offers **Set a month to finish by**.
+  The total is labelled **Cards and loans**, because a mortgage is not in it.
   Overdrawn current accounts are listed read-only after the debts and link to the account; an arranged overdraft is set on its current account.
 - **Pay extra model**: `PayExtraTool` comparing highest rate first (avalanche) and smallest balance first (snowball) with `ProjectionNotice`.
-- **UK debt tools**: `UkDebtInstrumentsCard` with four tabs (0% balance transfer, arranged overdraft cost, car finance final payment, student loan outlook), `DebtHelpLink`, and a link to the overpay-or-save calculator.
+- **UK debt tools**: `UkDebtInstrumentsCard` with four tabs (0% balance transfer, arranged overdraft cost, car finance final payment, student loan outlook) and `DebtHelpLink`.
 
 #### `/app/mortgage`
 
@@ -521,8 +523,9 @@ Component: `MortgageContainer`. Status: Usable.
 
 - **Property switcher**: Tabs for **Residential** and **Buy to let** when both exist, plus a header link to `/app/mortgage-estimates`.
 - **Saved overview**: Remaining balance, monthly payment, interest rate, years left, loan to value (LTV, its tip saying how it is worked out and, in general, that lenders group rates into bands of their own), `BtlOverview` yield (reading rental income from Self Assessment records), and `MortgageAlerts`.
-- **Scenario zone**: `Tabs` for **Overpay**, **Rate change** (`RateChangeTool`, modelling `+/- N` points projected to fix-end balance via `estimateMortgageAtFixEnd`), and **Overpay or save** (both totals at one size in one fixed order, never which gives more, stopping when the overpaid mortgage would end), plus repayment schedule (`MortgageTracker`) and **Your recorded balances** (collapsible, closed by default).
+- **Scenario zone**: `Tabs` for **Overpay**, **Rate change** (`RateChangeTool`, modelling `+/- N` points projected to fix-end balance via `estimateMortgageAtFixEnd`), and **Overpay or save** (both totals at one size in one fixed order, never which gives more, stopping when the overpaid mortgage would end).
   Behind the `overpayBesidePension` switch (off by default, UK only, residential only), a fourth tool, **Overpay beside a pension** (`MortgageBesidePension`, also on the phone), puts the same amount less take-home pay each month towards the mortgage and into a pension, side by side, with no difference or winner named. Nothing typed is saved.
+- **What your mortgage costs**: `MortgageTracker` (interest and total to the end of the term), always shown between **Your recorded balances** (collapsible, closed by default) and the scenario zone, with the page's one projection notice.
 
 #### `/app/mortgage-estimates`
 
@@ -774,7 +777,7 @@ Net worth history: the latest change, the chart, every month, each account's cha
 
 Screen: `SelfAssessment`, `SelfAssessmentSource`.
 
-Self Assessment, off until switched on: the tax year, the estimated bill with "How the estimate is worked out" opening its workings and payment dates in a sheet, the income sources, the Making Tax Digital line and records by source; each source page adds, edits and deletes records.
+Self Assessment, off until switched on: the tax year, the estimated bill with "How the estimate is worked out" opening its workings and payment dates in a sheet, the income sources, the Making Tax Digital line and records by source; each source page adds, edits and deletes records, marks those with a receipt, filters to the expenses with none and keeps a list over eight behind **Show all**.
 Not kept on the phone, so it needs a connection.
 
 #### `/page/savings`, `/page/pension`
@@ -794,7 +797,7 @@ Online, a household member (only while the backend's household switch is on) get
 
 Screen: `Debt`, `Mortgage`.
 
-Cards and loans (total owed, the strip, your debts, the pay extra what-if, overpay or save, the debt help line) and Mortgage (Residential and Buy to let tabs, the hero, the strip, the fixed rate line, details, **Your recorded balances** once the shown mortgage has two recorded months (against the schedule, equity and savings, each with its working and months, closed as on web) and the what-if).
+Cards and loans (the cards and loans total, the strip, your debts, the pay extra what-if, the debt help line) and Mortgage (Residential and Buy to let tabs, the hero, the strip, the fixed rate line, details, **Your recorded balances** once the shown mortgage has two recorded months (against the schedule, equity and savings, each with its working and months, closed as on web) and the what-if).
 
 #### `/page/mortgage-estimates`
 

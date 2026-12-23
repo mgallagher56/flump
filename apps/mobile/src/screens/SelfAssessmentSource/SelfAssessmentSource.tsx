@@ -58,9 +58,6 @@ import { createStyles } from "./SelfAssessmentSource.styles";
 /** A pushed page: the header pads the top. */
 const EDGES = ["right", "bottom", "left"] as const;
 
-/** A drawer of this many records or fewer starts open (web's). */
-const OPEN_UP_TO = 8;
-
 export interface SelfAssessmentSourceProps {
   source: TaxSource;
   /** The `?year=` param of the link that opened the page ("2026-27"). */
@@ -376,18 +373,11 @@ function Ready({
         {recordCount > 0 ? (
           <>
             {addButtons}
-            <CollapsibleDrawer
-              label={sourceRecordsFor(label, taxYear)}
-              openLabel={sourceRecordsFor(label, taxYear)}
-              initiallyOpen={recordCount <= OPEN_UP_TO}
-              testID="self-assessment-source-records-drawer"
-            >
-              <TaxRecordList
-                records={inYear}
-                onOpen={(id) => setSheet({ mode: "edit", id })}
-                testID="self-assessment-source-list"
-              />
-            </CollapsibleDrawer>
+            <TaxRecordList
+              records={inYear}
+              onOpen={(id) => setSheet({ mode: "edit", id })}
+              testID="self-assessment-source-list"
+            />
           </>
         ) : (
           <>

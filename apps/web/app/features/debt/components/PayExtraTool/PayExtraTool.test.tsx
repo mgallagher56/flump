@@ -172,7 +172,7 @@ describe("PayExtraTool", () => {
   it("pre-fills what the budget leaves over with one 'Use' button that names the amount once", () => {
     const { props, container } = renderTool();
     expect(screen.queryByText(/Your budget has/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Use the £420 left over" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try £420 a month" }));
     expect(props.onChangeExtraPayment).toHaveBeenCalledWith(420);
     expect(container.textContent?.match(/£420/g)).toHaveLength(1);
   });

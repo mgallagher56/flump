@@ -18,7 +18,7 @@ import {
 } from "./MortgageTracker.styles";
 
 /**
- * Cost details for the saved figures (E16 PR 6), shown inside the "Show cost details" drawer. The
+ * Cost details for the saved figures (E16 PR 6), the page's "What your mortgage costs" section. The
  * monthly payment is the page's hero, so it is not repeated here. Saved figures only: nothing is
  * editable, so nothing can drift from what is stored.
  */
@@ -45,7 +45,7 @@ export const MortgageTracker: FC<MortgageTrackerProps> = ({
     mortgageType,
   );
 
-  // The page only opens this drawer when every figure is known; say so plainly otherwise.
+  // The page only has this section when every figure is known; say so plainly otherwise.
   if (costSummary === null) {
     return (
       <p className={summaryText} id="tracker-empty">

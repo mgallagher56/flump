@@ -60,7 +60,7 @@ describe("useTaxRecordEditor: add and start another (E38 S2)", () => {
   it("keeps the dialog open on a blank record with the same source after the save lands", async () => {
     const { rerender } = render(<Page />);
     await userEvent.click(screen.getByRole("button", { name: "Open" }));
-    const dialog = screen.getByRole("dialog", { name: "Add a record" });
+    const dialog = screen.getByRole("dialog", { name: /^Add (income|expense)$/ });
     await userEvent.type(within(dialog).getByLabelText(/^Name/), "Design work");
     await userEvent.type(within(dialog).getByLabelText(/^Amount/), "800");
     await userEvent.click(within(dialog).getByRole("button", { name: "Add and start another" }));
@@ -79,7 +79,7 @@ describe("useTaxRecordEditor: add and start another (E38 S2)", () => {
     fetcherState.data = { success: true };
     rerender(<Page />);
 
-    const still = await screen.findByRole("dialog", { name: "Add a record" });
+    const still = await screen.findByRole("dialog", { name: /^Add (income|expense)$/ });
     // Two live regions: this message and the receipt's (empty) "getting the file ready" one.
     expect(
       within(still)
@@ -95,13 +95,13 @@ describe("useTaxRecordEditor: add and start another (E38 S2)", () => {
   it("sends a chosen receipt as a file part of a multipart form", async () => {
     render(<Page />);
     await userEvent.click(screen.getByRole("button", { name: "Open" }));
-    const dialog = screen.getByRole("dialog", { name: "Add a record" });
+    const dialog = screen.getByRole("dialog", { name: /^Add (income|expense)$/ });
     await userEvent.type(within(dialog).getByLabelText(/^Name/), "Design work");
     await userEvent.type(within(dialog).getByLabelText(/^Amount/), "800");
     const pdf = new File(["%PDF-1.4"], "invoice.pdf", { type: "application/pdf" });
     await userEvent.upload(within(dialog).getByLabelText("Upload a file"), pdf);
     await within(dialog).findByText("invoice.pdf");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Add record" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: /^Add (income|expense)$/ }));
 
     const [sent, options] = fetcherState.submit.mock.calls[0] ?? [];
     expect(options).toEqual({ method: "POST", encType: "multipart/form-data" });
@@ -119,12 +119,12 @@ describe("useTaxRecordEditor: add and start another (E38 S2)", () => {
     expect(sent.has("receiptFilename")).toBe(false);
   });
 
-  it.each(["Add record", "Add and start another"])(
+  it.each([/^Add (income|expense)$/, "Add and start another"])(
     "after %s, a record that saved without its receipt closes the dialog and says why on the page",
     async (button) => {
       const { rerender } = render(<Page />);
       await userEvent.click(screen.getByRole("button", { name: "Open" }));
-      const dialog = screen.getByRole("dialog", { name: "Add a record" });
+      const dialog = screen.getByRole("dialog", { name: /^Add (income|expense)$/ });
       await userEvent.type(within(dialog).getByLabelText(/^Name/), "Design work");
       await userEvent.type(within(dialog).getByLabelText(/^Amount/), "800");
       const pdf = new File(["%PDF-1.4"], "invoice.pdf", { type: "application/pdf" });
@@ -148,14 +148,14 @@ describe("useTaxRecordEditor: add and start another (E38 S2)", () => {
   it("a record that saved over the free plan's receipts closes the dialog and flags the Plus note, not an error", async () => {
     const { rerender } = render(<Page />);
     await userEvent.click(screen.getByRole("button", { name: "Open" }));
-    const dialog = screen.getByRole("dialog", { name: "Add a record" });
+    const dialog = screen.getByRole("dialog", { name: /^Add (income|expense)$/ });
     await userEvent.type(within(dialog).getByLabelText(/^Name/), "Design work");
     await userEvent.type(within(dialog).getByLabelText(/^Amount/), "800");
     const pdf = new File(["%PDF-1.4"], "invoice.pdf", { type: "application/pdf" });
     await userEvent.upload(within(dialog).getByLabelText("Upload a file"), pdf);
     await within(dialog).findByText("invoice.pdf");
     expect(screen.queryByTestId("receipt-plus")).toBeNull();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Add record" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: /^Add (income|expense)$/ }));
 
     fetcherState.state = "idle";
     fetcherState.data = { success: true, savedId: "rec-1", plusPrompt: "receipts" };
@@ -169,7 +169,7 @@ describe("useTaxRecordEditor: add and start another (E38 S2)", () => {
   it("closes the dialog after Add record, as before", async () => {
     const { rerender } = render(<Page />);
     await userEvent.click(screen.getByRole("button", { name: "Open" }));
-    const dialog = screen.getByRole("dialog", { name: "Add a record" });
+    const dialog = screen.getByRole("dialog", { name: /^Add (income|expense)$/ });
     await userEvent.type(within(dialog).getByLabelText(/^Name/), "Design work");
     await userEvent.type(within(dialog).getByLabelText(/^Amount/), "800{Enter}");
     expect(fetcherState.submit).toHaveBeenCalledTimes(1);
@@ -203,7 +203,7 @@ const openWith = async (features: RolloutFeatures, config: typeof DRIVE_CONFIG |
     </RolloutFeaturesContext.Provider>,
   );
   await userEvent.click(screen.getByRole("button", { name: "Open" }));
-  return screen.getByRole("dialog", { name: "Add a record" });
+  return screen.getByRole("dialog", { name: /^Add (income|expense)$/ });
 };
 
 const DRIVE_BUTTON = { name: "Choose from Google Drive" };
@@ -241,7 +241,7 @@ describe("useTaxRecordEditor: receipts from Google Drive", () => {
     await userEvent.type(within(dialog).getByLabelText(/^Amount/), "380");
     await userEvent.click(within(dialog).getByRole("button", DRIVE_BUTTON));
     await within(dialog).findByText("boiler.pdf");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Add record" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: /^Add (income|expense)$/ }));
     const [sent] = fetcherState.submit.mock.calls[0] ?? [];
     if (!(sent instanceof FormData)) {
       throw new Error("expected the form to be sent as FormData");
@@ -257,7 +257,7 @@ describe("useTaxRecordEditor: receipts from Google Drive", () => {
     const pdf = new File(["%PDF-1.4"], "scan.pdf", { type: "application/pdf" });
     await userEvent.upload(within(dialog).getByLabelText("Upload a file"), pdf);
     await within(dialog).findByText("scan.pdf");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Add record" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: /^Add (income|expense)$/ }));
     const [sent] = fetcherState.submit.mock.calls[0] ?? [];
     if (!(sent instanceof FormData)) {
       throw new Error("expected the form to be sent as FormData");

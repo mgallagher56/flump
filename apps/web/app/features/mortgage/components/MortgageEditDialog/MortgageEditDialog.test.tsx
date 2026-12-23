@@ -58,11 +58,11 @@ describe("<MortgageEditDialog />", () => {
     expect(props.onEditTermMonthsChange).toHaveBeenCalledWith("2");
   });
 
-  it("disables Save while a save is being sent", () => {
+  it("keeps Save busy while a save is being sent", () => {
     const props = { ...baseProps(), saving: true };
     customRender(<MortgageEditDialog {...props} />);
-    const saveButton = screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
-    expect(saveButton.disabled).toBe(true);
+    const saveButton = screen.getByRole("button", { name: "Save" });
+    expect(saveButton.getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(saveButton);
     expect(props.onSave).not.toHaveBeenCalled();
   });
