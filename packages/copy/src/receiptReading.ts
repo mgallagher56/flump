@@ -17,7 +17,7 @@ import type {
 import { currencyWords, DEFAULT_CURRENCY } from "@flump/format";
 
 const WHAT_IS_SENT =
-  "The whole receipt, each time you ask. It can show a name, an address or part of a card number.";
+  "The whole receipt, each time you ask. It can show names, addresses, part of a card number and what was bought, such as medicine.";
 const WHO_TO =
   "Anthropic, which runs Claude, in the US. Not used to train AI. Deleted within 30 days, unless the law or Anthropic's safety rules need it kept longer.";
 
