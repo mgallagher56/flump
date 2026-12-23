@@ -200,7 +200,8 @@ async function readLimited(stream: ReadableStream<Uint8Array> | null, max: numbe
     }
     total += value.byteLength;
     if (total > max) {
-      await reader.cancel().catch(() => undefined);
+      // Not awaited: a clone's cancel settles only once the original body is cancelled or read too.
+      void reader.cancel().catch(() => undefined);
       return null;
     }
     chunks.push(value);
@@ -208,10 +209,23 @@ async function readLimited(stream: ReadableStream<Uint8Array> | null, max: numbe
   return Buffer.concat(chunks).toString("utf8");
 }
 
+/**
+ * Reads a copy of the request's body, so the transport can still read the original. Over the limit
+ * the original is cancelled too: nothing reads it after that, and a cloned body lets go of its
+ * source only when both copies are cancelled.
+ */
+async function readBodyCopy(request: Request): Promise<string | null> {
+  const text = await readLimited(request.clone().body, MAX_BODY_BYTES);
+  if (text === null) {
+    void request.body?.cancel().catch(() => undefined);
+  }
+  return text;
+}
+
 /** The JSON-RPC id of the request body for an error, or null: never fails, never reads past the cap. */
 async function readIdQuietly(request: Request): Promise<string | number | null> {
   try {
-    const text = await readLimited(request.clone().body, MAX_BODY_BYTES);
+    const text = await readBodyCopy(request);
     return text === null ? null : jsonRpcId(JSON.parse(text));
   } catch {
     return null;
@@ -525,7 +539,7 @@ export class HttpMcpHandler {
       }
       let body: unknown;
       if (verified.tokenId || verified.connectionId) {
-        const text = await readLimited(request.clone().body, MAX_BODY_BYTES);
+        const text = await readBodyCopy(request);
         if (text === null) {
           return payloadTooLarge();
         }

@@ -1693,3 +1693,82 @@ describe("HttpMcpHandler with OAuth", () => {
     expect(recordRequest).not.toHaveBeenCalled();
   });
 });
+
+describe("HttpMcpHandler: a web body over the size limit that does not declare its length", () => {
+  const CHUNK = 256 * 1024;
+
+  /** A POST whose body never ends, counting what is read of it and whether it was let go. */
+  const endlessPost = (token: string) => {
+    const source = { chunks: 0, cancelled: false };
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        source.chunks += 1;
+        controller.enqueue(new Uint8Array(CHUNK).fill(120));
+      },
+      cancel() {
+        source.cancelled = true;
+      },
+    });
+    const init: RequestInit & { duplex: "half" } = {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body,
+      duplex: "half",
+    };
+    return { request: new Request("http://localhost/mcp", init), source };
+  };
+
+  /** 1 MB is four chunks; the fifth goes over. A few more may be queued, never the whole body. */
+  const expectLetGo = async (source: { chunks: number; cancelled: boolean }) => {
+    await vi.waitFor(() => expect(source.cancelled).toBe(true));
+    expect(source.chunks).toBeGreaterThan(MAX_BODY_BYTES / CHUNK);
+    expect(source.chunks).toBeLessThan(10);
+  };
+
+  it("answers 413, records no use and lets the body go", async () => {
+    const recordRequest = vi.fn(async () => undefined);
+    const handler = new HttpMcpHandler({
+      dataProvider: noDataProvider,
+      tokenStore: {
+        findTokenByHash: async () => ({
+          id: "tok-1",
+          userId: "user-1",
+          tokenHash: hashPatToken(PAT),
+          scopes: ["mcp:read:anonymized"],
+          anonymizeInstitutions: true,
+          expiresAt: new Date(Date.now() + 86_400_000),
+          revokedAt: null,
+        }),
+        recordRequest,
+      },
+    });
+    const { request, source } = endlessPost(PAT);
+    await expectJson(await handler.handleWebRequest(request), 413, "payload_too_large");
+    expect(recordRequest).not.toHaveBeenCalled();
+    await expectLetGo(source);
+  });
+
+  it("answers a connection waiting for approval with 403 and a null id, and lets the body go", async () => {
+    const handler = new HttpMcpHandler({
+      dataProvider: noDataProvider,
+      oauth: {
+        resource: "https://mcp.example.test/mcp",
+        issuer: "https://auth.example.test",
+        identifyAccessToken: async () => ({
+          limitKey: "conn:waiting",
+          resolve: async () => {
+            throw new ConnectionNotApprovedError("Open Flump and approve this connection.");
+          },
+        }),
+      },
+    });
+    const { request, source } = endlessPost("aA.dw.cw");
+    const res = await handler.handleWebRequest(request);
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({
+      id: null,
+      error: { data: { code: "connection_not_approved" } },
+    });
+    await expectLetGo(source);
+  });
+});
