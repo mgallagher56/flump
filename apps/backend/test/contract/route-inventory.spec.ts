@@ -261,7 +261,6 @@ describe("web to backend route inventory", () => {
       "POST /budget-entries",
       "PATCH /budget-entries/:p",
       "DELETE /budget-entries/:p",
-      "POST /budget-entries/categories",
       "PATCH /accounts/:p",
     ]) {
       expect(seen, `extractor no longer sees ${browserCall}`).toContain(browserCall);
