@@ -167,8 +167,8 @@ describe("settings route action: delete account", () => {
   });
 });
 
-const exportRequest = (headers: Record<string, string> = { "X-Flump-Request": "1" }) =>
-  argsFor(new Request("http://localhost/account/export", { headers }));
+const exportRequest = (headers: Record<string, string> = { "X-Flump-Request": "1" }, search = "") =>
+  argsFor(new Request(`http://localhost/account/export${search}`, { headers }));
 
 describe("export route", () => {
   beforeEach(() => {
@@ -262,6 +262,33 @@ describe("export route", () => {
     expect(res.headers.get("Content-Disposition")).toBe(
       'attachment; filename="flump-export-2026-11-14.json"',
     );
+  });
+
+  it.each([
+    ["the backend's name", "flump-export-2026-11-13.csv", "flump-export-2026-11-13.csv"],
+    ["a dated name for a JSON one", "flump-export-2026-11-13.json", "flump-export-2026-11-14.csv"],
+  ])("?format=csv streams the spreadsheet under %s", async (_name, upstream, expected) => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response("section,notes", {
+        status: 200,
+        headers: { "Content-Disposition": `attachment; filename="${upstream}"` },
+      }),
+    );
+    const res = await exportAccountData(exportRequest(undefined, "?format=csv"), {
+      fetchImpl,
+      now: () => new Date("2026-11-14T10:00:00Z"),
+    });
+    expect(fetchImpl.mock.calls[0]?.[0]).toBe(`${apiConfig.apiBaseUrl}/user-profile/export/csv`);
+    expect(res.headers.get("Content-Type")).toBe("text/csv; charset=utf-8");
+    expect(res.headers.get("Content-Disposition")).toBe(`attachment; filename="${expected}"`);
+    expect(res.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(await res.text()).toBe("section,notes");
+  });
+
+  it("any other format is the JSON file, never part of the backend path", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response("{}", { status: 200 }));
+    await exportAccountData(exportRequest(undefined, "?format=../admin"), { fetchImpl });
+    expect(fetchImpl.mock.calls[0]?.[0]).toBe(`${apiConfig.apiBaseUrl}/user-profile/export`);
   });
 
   it("refuses requests without the same-origin header", async () => {

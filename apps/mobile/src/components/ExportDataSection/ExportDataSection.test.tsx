@@ -36,6 +36,25 @@ describe("ExportDataSection", () => {
     expect(onDownload).not.toHaveBeenCalled();
   });
 
+  it("offers the spreadsheet too, and only the button pressed says it is preparing", async () => {
+    const onDownload = await show();
+    await fireEvent.press(screen.getByRole("button", { name: WEB_EXPORT.spreadsheetButton }));
+    expect(onDownload).toHaveBeenLastCalledWith("csv");
+    await fireEvent.press(screen.getByRole("button", { name: WEB_EXPORT.button }));
+    expect(onDownload).toHaveBeenLastCalledWith("json");
+  });
+
+  it("while the spreadsheet is prepared, neither button starts another", async () => {
+    const onDownload = await show({ state: "pending", format: "csv" });
+    const sheet = screen.getByTestId("export-spreadsheet-button");
+    expect(sheet.props.accessibilityLabel).toBe(WEB_EXPORT.pending);
+    const json = screen.getByRole("button", { name: WEB_EXPORT.button });
+    expect(json).toBeDisabled();
+    await fireEvent.press(sheet);
+    await fireEvent.press(json);
+    expect(onDownload).not.toHaveBeenCalled();
+  });
+
   it("the button keeps a spoken label before, during and after a download, and busy clears", async () => {
     // Device check: after a download the label read was just "busy" (the name came only from the
     // text inside, which TalkBack lost across the busy change). The label is now set on the control.

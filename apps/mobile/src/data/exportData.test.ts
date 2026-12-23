@@ -137,6 +137,33 @@ describe("exportData", () => {
     expect([...fs.files]).toEqual([]);
   });
 
+  it("downloads and shares the spreadsheet as a CSV file, then deletes it", async () => {
+    const { fs, share, run } = setUp([
+      {
+        status: 200,
+        headers: { "Content-Disposition": 'attachment; filename="flump-export-2026-11-27.csv"' },
+      },
+      { status: 200 },
+    ]);
+    const type = { mimeType: "text/csv", UTI: "public.comma-separated-values-text" };
+    expect(await run("csv")).toBe("shared");
+    expect(fs.downloads[0]?.url).toBe(`${API}/v1/user-profile/export/csv`);
+    expect(share.sheet.share).toHaveBeenCalledWith(`${FOLDER}flump-export-2026-11-27.csv`, type);
+    // With no name from the server, the plain one is still a CSV.
+    expect(await run("csv")).toBe("shared");
+    expect(share.sheet.share).toHaveBeenLastCalledWith(`${FOLDER}flump-export.csv`, type);
+    expect([...fs.files]).toEqual([]);
+  });
+
+  it("a refreshed session still asks for the spreadsheet", async () => {
+    const { fs, run } = setUp([{ status: 401 }, { status: 200 }]);
+    expect(await run("csv")).toBe("shared");
+    expect(fs.downloads.map((d) => d.url)).toEqual([
+      `${API}/v1/user-profile/export/csv`,
+      `${API}/v1/user-profile/export/csv`,
+    ]);
+  });
+
   it("reads the header in any case, and falls back to a plain name for an odd one", async () => {
     const lower = setUp([
       {

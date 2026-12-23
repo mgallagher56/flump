@@ -16,7 +16,7 @@ import { RECEIPT_OBJECT_STORE } from "../../receipts/receipt-object-store";
 import type { ReceiptObjectStore } from "../../receipts/receipt-object-store";
 import { getReceiptObject } from "../../receipts/receipt-objects";
 import { sniffReceiptMime } from "../../security/receipt-validation";
-import { formatCsvRow } from "./csv-export";
+import { formatCsvRow, sanitizeCsvFormula } from "./csv-export";
 import { splitCostsNotes } from "./split-costs-notes";
 import { revertDataForExport } from "./undo-data-names";
 import { withoutWriteFence } from "./user-data-lock";
@@ -31,6 +31,18 @@ const EXPORT_NOTES: ReadonlyArray<string> = [
   "Left out on purpose: secrets (bank access and refresh tokens, AI connection token hashes), browser retry keys and keyed hashes that mean nothing outside Flump.",
   "Your login details, such as your email address, are held by our sign-in provider, WorkOS, and are not in this file.",
 ];
+
+/**
+ * The most characters one spreadsheet cell holds (Excel's limit; it spills a longer one over the
+ * rows below). A longer value is left out of the spreadsheet and named, never cut short.
+ */
+const SPREADSHEET_CELL_MAX = 32_767;
+const TOO_LONG_FOR_SPREADSHEET = "Too long for a spreadsheet. The JSON file has it.";
+const RECEIPT_IN_JSON_FILE = "Receipt file. The JSON file has it.";
+const SPREADSHEET_NOTE =
+  "This spreadsheet leaves out your receipt files and any entry too long for one cell. The JSON file has them.";
+/** So spreadsheet apps read the pound sign and names with accents as UTF-8. */
+const BYTE_ORDER_MARK = "\uFEFF";
 
 /** Overall time an export may take, client included, before it is aborted. */
 const EXPORT_DEADLINE_MS = 2 * 60_000;
@@ -179,15 +191,7 @@ export class AccountExportService {
         schemaVersion: ACCOUNT_EXPORT_SCHEMA_VERSION,
         exportedAt: now.toISOString(),
         userId,
-        notes: [
-          ...EXPORT_NOTES,
-          ...(await betaAccessNotes(manager, userId)),
-          ...(await withDisplayCurrency(
-            await personCurrency(manager.getRepository(UserProfile), userId),
-            () => householdNotes(manager, userId),
-          )),
-          ...(await splitCostsNotes(manager, userId)),
-        ],
+        notes: await exportNotes(manager, userId),
       };
       // The envelope without its closing brace, then each section appended to it.
       await write(JSON.stringify(head).slice(0, -1));
@@ -219,9 +223,11 @@ export class AccountExportService {
 
   /**
    * Streams the caller's data export as RFC 4180 CSV with formula-injection protection. When
-   * `section` is specified, writes a single table with its header row; when omitted, writes every
-   * section in `ACCOUNT_EXPORT_SECTIONS` order. Writes the `user.exported` audit row before the
-   * first byte.
+   * `section` is specified, writes a single table with its header row; when omitted, writes the
+   * spreadsheet the apps offer: the same notes as the JSON document, then every section in
+   * `EXPORT_KEYS` order. A spreadsheet cell cannot hold a file, so there a receipt (and any other
+   * value too long for a cell) is replaced by words that send the person to the JSON file. Writes
+   * the `user.exported` audit row before the first byte.
    */
   async writeCsvExport(
     userId: string,
@@ -250,18 +256,29 @@ export class AccountExportService {
         await this.writeCsvSection(manager, table, userId, write, pending);
         return;
       }
-      for (const [i, key] of EXPORT_KEYS.entries()) {
+      await write(`${BYTE_ORDER_MARK}${formatCsvRow(["section", "notes"])}`);
+      for (const note of [SPREADSHEET_NOTE, ...(await exportNotes(manager, userId))]) {
+        await write(formatCsvRow([note]));
+      }
+      for (const key of EXPORT_KEYS) {
         const table = byKey.get(key);
         if (!table) {
           throw new Error(`export section ${key} has no registry table`);
         }
-        if (i > 0) {
-          await write("\r\n");
-        }
-        await write(formatCsvRow(["section", key]));
-        await this.writeCsvSection(manager, table, userId, write, pending);
+        await write(`\r\n${formatCsvRow(["section", key])}`);
+        await this.writeCsvSection(manager, table, userId, write, pending, spreadsheetRow);
       }
     });
+    if (!section) {
+      // No file is fetched from object storage: a spreadsheet has nowhere to put it.
+      for (const { row } of pending) {
+        const cells = spreadsheetRow({ ...row, receiptData: RECEIPT_IN_JSON_FILE });
+        await write(formatCsvRow((taxRecords?.export.columns ?? []).map((c) => cells[c])));
+      }
+      // Unlike cut JSON, a cut CSV still opens: this row shows that the file arrived whole.
+      await write(`\r\n${formatCsvRow(["section", "end of file"])}`);
+      return;
+    }
     if (pending.length > 0 && taxRecords) {
       const late = this.withDeadline(rawWrite, receiptsDeadlineMs);
       const { columns } = taxRecords.export;
@@ -465,13 +482,46 @@ export class AccountExportService {
     userId: string,
     write: ExportWriter,
     pending: Array<PendingReceiptRow>,
+    toCells: (row: ExportRow) => ExportRow = (row) => row,
   ): Promise<void> {
     const { columns } = table.export;
     await write(formatCsvRow(columns));
     await this.forEachExportRow(manager, table, userId, pending, async (row) => {
-      await write(formatCsvRow(columns.map((c) => row[c])));
+      const cells = toCells(row);
+      await write(formatCsvRow(columns.map((c) => cells[c])));
     });
   }
+}
+
+/** The notes every whole export starts with: what the file is, then what no section holds. */
+async function exportNotes(manager: EntityManager, userId: string): Promise<Array<string>> {
+  return [
+    ...EXPORT_NOTES,
+    ...(await betaAccessNotes(manager, userId)),
+    ...(await withDisplayCurrency(
+      await personCurrency(manager.getRepository(UserProfile), userId),
+      () => householdNotes(manager, userId),
+    )),
+    ...(await splitCostsNotes(manager, userId)),
+  ];
+}
+
+/** An export row with every value a spreadsheet cell cannot hold replaced by where to find it. */
+function spreadsheetRow(row: ExportRow): ExportRow {
+  return Object.fromEntries(
+    Object.entries(row).map(([column, value]) => {
+      if (column === "receiptData" && value !== null) {
+        return [column, RECEIPT_IN_JSON_FILE];
+      }
+      const text = typeof value === "object" && value !== null ? JSON.stringify(value) : value;
+      return [
+        column,
+        typeof text === "string" && sanitizeCsvFormula(text).length > SPREADSHEET_CELL_MAX
+          ? TOO_LONG_FOR_SPREADSHEET
+          : value,
+      ];
+    }),
+  );
 }
 
 const day = (value: Date): string => value.toISOString().slice(0, 10);

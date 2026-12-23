@@ -1474,6 +1474,33 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     );
   });
 
+  it("the spreadsheet holds a row for every table too, for the caller only", async () => {
+    await seed(USER_A, "A");
+    await seed(USER_B, "B");
+    const chunks: Array<string> = [];
+    await exporter.writeCsvExport(USER_A, async (c) => {
+      chunks.push(c);
+    });
+    const text = chunks.join("");
+
+    const written = text.split("\r\nsection,").slice(1);
+    const names = written.map((part) => part.slice(0, part.indexOf("\r\n")));
+    expect(names.at(-1)).toBe("end of file");
+    expect(names.slice(0, -1).sort()).toEqual(USER_DATA_REGISTRY.map((t) => t.key).sort());
+    // Below its name, a section has its column names, then at least the one row seeded.
+    const empty = written
+      .slice(0, -1)
+      .flatMap((part, i) => (part.trimEnd().split("\r\n").length < 3 ? [at(names, i)] : []));
+    expect(empty).toEqual([]);
+
+    expect(text).toContain("A Ltd");
+    // £15.33 a month, paid as $20 at 1.305 dollars to the pound, 60% for the business.
+    expect(text).toMatch(/,A hosting,,15\.33,20,USD,1\.305,monthly,active,2026-05-03,60,/);
+    expect(text).not.toContain(USER_B);
+    expect(text).not.toMatch(/\bB (saver|Bank|coffee|rent|desk|Claude|Ltd|hosting)\b/);
+    expect(text).not.toContain("SECRET");
+  });
+
   it("exports plaintext names while they are stored encrypted (E36 H4)", async () => {
     vi.stubEnv("NAME_ENCRYPTION_MODE", "write");
     vi.stubEnv("NAME_ENCRYPTION_KEYS", "");

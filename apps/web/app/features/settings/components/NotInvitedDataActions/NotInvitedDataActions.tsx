@@ -1,5 +1,6 @@
 import type { FC } from "react";
 import { DataExportSection } from "~/features/settings/components/DataExportSection/DataExportSection";
+import type { DataExportSectionProps } from "~/features/settings/components/DataExportSection/DataExportSection";
 import { DeleteAccountSection } from "~/features/settings/components/DeleteAccountSection/DeleteAccountSection";
 import { useDeleteAccount } from "~/features/settings/hooks/useDeleteAccount";
 import { notInvitedDataStack } from "./NotInvitedDataActions.styles";
@@ -11,7 +12,7 @@ export interface NotInvitedDataActionsProps {
    */
   offerDownload?: boolean;
   /** Injected for tests and stories; defaults to the real download. */
-  download?: () => Promise<void>;
+  download?: DataExportSectionProps["download"];
 }
 
 /**

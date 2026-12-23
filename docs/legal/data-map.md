@@ -175,6 +175,12 @@ keyed hash of agent arguments. The login (email, password) lives in WorkOS and i
 Rows are read in one read-only snapshot transaction, a page at a time, with a 30 s statement timeout, a 60 s idle-in-transaction timeout and a 2-minute overall deadline, so a slow client cannot hold a database connection. Limited to 10 exports an hour
 per user.
 
+The same data as a spreadsheet: `GET /user-profile/export/csv`, streamed as `flump-export-YYYY-MM-DD.csv`
+and offered beside the JSON file on web and the phone. It starts with the same notes, holds every
+section above with its column names and ends with an "end of file" row. A cell cannot hold a file, so a receipt, or any value over 32,767
+characters, is replaced by words that say the JSON file has it. Same read transaction, limits and audit
+row, and the two downloads share the 10 an hour.
+
 ### Financial reset (`POST /user-profile/reset-financial-data`)
 
 Also needs a recent sign-in. Deletes every registry table marked `financial-clear` (accounts,

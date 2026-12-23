@@ -4,3 +4,8 @@ import { cva } from "@repo/ui/styled-system/css";
 export const exportMessage = cva({
   base: { "&:not(:has(p))": { position: "absolute" } },
 });
+
+/** The two downloads under their words, not beside them: a half-width card has no room for both. */
+export const exportButtons = cva({
+  base: { display: "flex", flexWrap: "wrap", gap: "3" },
+});

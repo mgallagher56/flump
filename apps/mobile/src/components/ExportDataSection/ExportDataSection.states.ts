@@ -6,6 +6,7 @@ const onDownload = () => undefined;
 export const exportDataSectionStates = {
   idle: { state: "idle", onDownload },
   preparing: { state: "pending", onDownload },
+  preparingSpreadsheet: { state: "pending", format: "csv", onDownload },
   shared: { state: "shared", onDownload },
   rateLimited: { state: "rateLimited", onDownload },
   failed: { state: "failed", onDownload },

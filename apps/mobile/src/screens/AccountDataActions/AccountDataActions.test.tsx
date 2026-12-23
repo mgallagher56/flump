@@ -1,6 +1,6 @@
 import { EXPORT, WEB_DELETE, WEB_EXPORT } from "@flump/copy/accountData";
 import { light } from "@flump/tokens/native";
-import { fireEvent, screen } from "@testing-library/react-native";
+import { act, fireEvent, screen } from "@testing-library/react-native";
 import { CountryContext } from "../../country/ukRules";
 import type { ExportOutcome } from "../../data/exportData";
 import { fakeApp, renderWithSession } from "../../testing/fakeAppSession";
@@ -38,6 +38,23 @@ describe("AccountDataActions", () => {
     await fireEvent.press(screen.getByRole("button", { name: WEB_EXPORT.button }));
     expect(app.accountData.exportData).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("alert")).toHaveTextContent(EXPORT.shared);
+  });
+
+  it("asks for the file whose button was pressed, and shows that button as busy", async () => {
+    const download = Promise.withResolvers<ExportOutcome>();
+    const app = fakeApp();
+    app.accountData.exportData.mockReturnValueOnce(download.promise);
+    await show(app);
+    await fireEvent.press(screen.getByRole("button", { name: WEB_EXPORT.spreadsheetButton }));
+    expect(app.accountData.exportData.mock.calls).toEqual([["csv"]]);
+    // The spreadsheet's button carries the busy label; the other keeps its own and waits.
+    expect(screen.getByRole("button", { name: WEB_EXPORT.pending })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: WEB_EXPORT.spreadsheetButton })).toBeNull();
+    expect(screen.getByRole("button", { name: WEB_EXPORT.button })).toBeDisabled();
+    await act(async () => download.resolve("shared"));
+    expect(screen.getByRole("alert")).toHaveTextContent(EXPORT.shared);
+    await fireEvent.press(screen.getByRole("button", { name: WEB_EXPORT.button }));
+    expect(app.accountData.exportData.mock.calls).toEqual([["csv"], ["json"]]);
   });
 
   it.each<[ExportOutcome, string]>([

@@ -288,7 +288,7 @@ describe("PrivacyPage", () => {
     const [newest13, newest12, newest11, newest, previous, older] =
       within(changes).getAllByRole("listitem");
     expect(newest13?.textContent).toBe(
-      "Version 0.13, 22 December 2026: adds the number of children you get Child Benefit for, which you can choose to save. We never ask for names or ages. Adds news and offers by email, which we send only if you ask. Resend holds that list. Adds receipt reading, which sends a receipt to Anthropic only if you turn it on and ask.",
+      "Version 0.13, 22 December 2026: adds the number of children you get Child Benefit for, which you can choose to save. We never ask for names or ages. Adds news and offers by email, which we send only if you ask. Resend holds that list. Adds receipt reading, which sends a receipt to Anthropic only if you turn it on and ask. Adds that you can also download your data as a spreadsheet.",
     );
     expect(newest12?.textContent).toBe(
       "Version 0.12, 22 December 2026: names the company that runs Flump, Flump Tech Ltd, and its address. Our phone app gives RevenueCat your account reference only when you choose to see the plans or restore purchases, no longer when you open Security in Settings. This replaces version 0.11's line about prices. No longer mentions a lifetime plan, because Flump Plus is now monthly or annual only.",
@@ -314,6 +314,17 @@ describe("PrivacyPage", () => {
       { version: "0.9", updated: "20 December 2026", effectiveFrom: "2026-12-20" },
     ]);
     expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.13, 22 December 2026");
+  });
+
+  it("offers a copy as one file or a spreadsheet, and says what the spreadsheet leaves out", () => {
+    renderPage();
+    const rights = sectionText("Your rights");
+    expect(rights).toContain(
+      'You can also choose "Download spreadsheet". It has the same data, apart from your receipt files and any entry too long for one cell. It says where each one was left out.',
+    );
+    expect(rights).toContain(
+      "The download is a JSON file and the spreadsheet is a CSV file. Other software can read both.",
+    );
   });
 
   it("says the number of children is a choice, with no names or ages, and is not a child's data", () => {

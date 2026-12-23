@@ -1,5 +1,8 @@
 import { ACCOUNT_EXPORT_PATH } from "./account";
 
+/** The whole export as one JSON document, or as a CSV spreadsheet. */
+export type ExportFormat = "json" | "csv";
+
 export type ExportFailure = "rate_limited" | "failed";
 
 export class AccountExportError extends Error {
@@ -11,21 +14,27 @@ export class AccountExportError extends Error {
   }
 }
 
-const FILENAME = /filename="(flump-export-\d{4}-\d{2}-\d{2}\.json)"/i;
+const FILENAME = /filename="(flump-export-\d{4}-\d{2}-\d{2}\.(?:json|csv))"/i;
 
 /**
  * Fetches the export through the web server and hands it to the browser as a file download.
  * Throws AccountExportError on any failure, so the caller can show a calm message.
  */
-export async function downloadAccountExport(doc: Document = document): Promise<void> {
+export async function downloadAccountExport(
+  format: ExportFormat = "json",
+  doc: Document = document,
+): Promise<void> {
   let res: Response;
   try {
-    res = await fetch(ACCOUNT_EXPORT_PATH, {
-      method: "GET",
-      credentials: "same-origin",
-      cache: "no-store",
-      headers: { "X-Flump-Request": "1" },
-    });
+    res = await fetch(
+      format === "csv" ? `${ACCOUNT_EXPORT_PATH}?format=csv` : ACCOUNT_EXPORT_PATH,
+      {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { "X-Flump-Request": "1" },
+      },
+    );
   } catch {
     throw new AccountExportError("failed");
   }
@@ -40,7 +49,7 @@ export async function downloadAccountExport(doc: Document = document): Promise<v
     throw new AccountExportError("failed");
   }
   const filename =
-    FILENAME.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "flump-export.json";
+    FILENAME.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? `flump-export.${format}`;
 
   const url = URL.createObjectURL(blob);
   const link = doc.createElement("a");

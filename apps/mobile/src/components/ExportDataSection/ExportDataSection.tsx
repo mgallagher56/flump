@@ -1,6 +1,7 @@
 import { EXPORT, WEB_EXPORT } from "@flump/copy/accountData";
 import { useMemo } from "react";
 import { View } from "react-native";
+import type { ExportFormat } from "../../data/exportData";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
@@ -12,9 +13,11 @@ export type ExportState = "idle" | "pending" | "shared" | "rateLimited" | "faile
 
 export interface ExportDataSectionProps {
   state: ExportState;
+  /** The file last asked for: its button is the one that says it is preparing. */
+  format?: ExportFormat;
   /** Offline: the button is disabled (the page says why, once). */
   disabled?: boolean;
-  onDownload: () => void;
+  onDownload: (format: ExportFormat) => void;
   /**
    * A quiet compact row under another card (the terms and not-invited screens, A6): a smaller
    * heading, the words closer together and a small button. The words do not change.
@@ -40,13 +43,14 @@ const MESSAGES: Partial<Record<ExportState, { readonly text: string; tone: "info
  */
 export function ExportDataSection({
   state,
+  format = "json",
   disabled = false,
   onDownload,
   quiet = false,
 }: ExportDataSectionProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const pending = state === "pending";
+  const pending = state === "pending" ? format : null;
   const message = MESSAGES[state];
   return (
     <View style={[styles.base, quiet ? styles.quiet : null]}>
@@ -56,13 +60,22 @@ export function ExportDataSection({
       <Text color="secondary">{WEB_EXPORT.description}</Text>
       <Text color="secondary">{EXPORT.beforeSharing}</Text>
       <Button
-        label={pending ? WEB_EXPORT.pending : WEB_EXPORT.button}
+        label={pending === "json" ? WEB_EXPORT.pending : WEB_EXPORT.button}
         variant="outline"
         size={quiet ? "sm" : undefined}
-        pending={pending}
-        disabled={disabled}
+        pending={pending === "json"}
+        disabled={disabled || pending === "csv"}
         testID="export-data-button"
-        onPress={onDownload}
+        onPress={() => onDownload("json")}
+      />
+      <Button
+        label={pending === "csv" ? WEB_EXPORT.pending : WEB_EXPORT.spreadsheetButton}
+        variant="outline"
+        size={quiet ? "sm" : undefined}
+        pending={pending === "csv"}
+        disabled={disabled || pending === "json"}
+        testID="export-spreadsheet-button"
+        onPress={() => onDownload("csv")}
       />
       {message ? <InlineAlert message={message.text} tone={message.tone} /> : null}
     </View>

@@ -47,6 +47,7 @@ export function AccountDataActions({
     <View style={quiet ? styles.quiet : styles.page} testID="account-data-actions">
       <ExportDataSection
         state={exportData.state}
+        format={exportData.format}
         disabled={disabled}
         quiet={quiet}
         onDownload={exportData.download}

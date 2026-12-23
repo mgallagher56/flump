@@ -20,34 +20,41 @@ import type { ReauthResult } from "../../auth/session";
 import { useSession } from "../../auth/SessionProvider";
 import type { ExportState } from "../../components/ExportDataSection/ExportDataSection";
 import type { DeleteOutcome } from "../../data/deleteAccount";
-import type { ExportOutcome } from "../../data/exportData";
+import type { ExportFormat, ExportOutcome } from "../../data/exportData";
 import { queryKeys } from "../../data/queryKeys";
 import type { ResetFinancialDataOutcome } from "../../data/resetFinancialData";
 
 /** What the app session hands these hooks: the three requests, with the session's token. */
 export interface AccountDataActions {
-  exportData(): Promise<ExportOutcome>;
+  exportData(format?: ExportFormat): Promise<ExportOutcome>;
   deleteAccount(): Promise<DeleteOutcome>;
   resetFinancialData(): Promise<ResetFinancialDataOutcome>;
 }
 
-/** "Download your data": the section's state and its one action. */
-type ExportData = { state: ExportState; download: () => void; available: boolean };
+/** "Download your data": the section's state, the file last asked for, and the download. */
+type ExportData = {
+  state: ExportState;
+  format: ExportFormat;
+  download: (format: ExportFormat) => void;
+  available: boolean;
+};
 
 export function useExportData(): ExportData {
   const app = useSession();
   const [state, setState] = useState<ExportState>("idle");
+  const [format, setFormat] = useState<ExportFormat>("json");
   const inFlight = useRef(false);
   const actions = app?.accountData;
 
-  async function run() {
+  async function run(wanted: ExportFormat) {
     if (inFlight.current || !app || !actions) {
       return;
     }
     inFlight.current = true;
+    setFormat(wanted);
     setState("pending");
     try {
-      const outcome = await actions.exportData();
+      const outcome = await actions.exportData(wanted);
       if (outcome === "accountDeleted") {
         // An erased account: the last step of the deletion replaces this screen.
         app.session.deletionPending();
@@ -65,7 +72,7 @@ export function useExportData(): ExportData {
     }
   }
 
-  return { state, download: () => void run(), available: Boolean(actions) };
+  return { state, format, download: (wanted) => void run(wanted), available: Boolean(actions) };
 }
 
 /** Which words the deletion speaks: the first request, or the last step's repeat. */
