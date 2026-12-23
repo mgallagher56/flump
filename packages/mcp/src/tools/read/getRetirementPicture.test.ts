@@ -120,6 +120,40 @@ describe("get_retirement_picture: the saved plan", () => {
     expect(e.result.notes[1]).toMatch(/today's prices/);
   });
 
+  it("counts spending that changes with age, and says each income figure is for one year", async () => {
+    // No growth over 20 years: £462,000 pays 1.1 times spending of £22,000 then £20,000 from 70.
+    const e = await picture({
+      ...saver,
+      accounts: [{ id: "isa", name: "ISA", type: "ISA", balance: 462_000 }],
+      retirementPlan: {
+        ...PLAN,
+        target: { kind: "typed", yearlyAmount: 22_000 },
+        growthRates: { lower: 0.025, middle: 0.025, higher: 0.025 },
+        spendingSteps: [{ fromAge: 70, yearlyAmount: 20_000 }],
+      },
+    });
+    expect(e.result.estimatedYearlyIncomeGbp?.middle).toBe(24_200);
+    expect(e.result.differenceYearlyGbp?.middle).toBe(2200);
+    const spending = e.assumptions.find((a) => a.field === "spendingByAge");
+    expect(spending?.value).toBe("£20,000 a year from age 70");
+    expect(spending?.reason).toContain(
+      "A figure that names no age is for the year at the retirement age",
+    );
+    // A change that has started by the retirement age replaces the target, and the tool says why.
+    const fromStart = await picture({
+      ...saver,
+      retirementPlan: {
+        ...PLAN,
+        target: { kind: "typed", yearlyAmount: 22_000 },
+        spendingSteps: [{ fromAge: 55, yearlyAmount: 18_000 }],
+      },
+    });
+    expect(fromStart.result.targetYearlyIncomeGbp).toBe(18_000);
+    expect(fromStart.assumptions.find((a) => a.field === "spendingByAge")?.reason).toMatch(
+      /^The latest/,
+    );
+  });
+
   it("holds pension money back until the minimum age and says so", async () => {
     // Age 40 this year, so 57 long after April 2028. Retiring at 50 with a pension and nothing else.
     const young = { ...saver, birthYear: birthYear + 20 };

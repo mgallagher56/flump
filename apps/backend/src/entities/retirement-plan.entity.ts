@@ -1,6 +1,7 @@
 import type {
   RetirementGrowthRates,
   RetirementHousingOverrideDto,
+  RetirementSpendingStepDto,
   RetirementTargetDto,
 } from "@flump/api-contract";
 import {
@@ -94,6 +95,14 @@ export class RetirementPlan {
     default: () => `'[]'::jsonb`,
   })
   excludedAccountIds: Array<string>;
+
+  /** Spending that changes with age: up to three, in age order. */
+  @Column({
+    name: "spending_steps",
+    type: "jsonb",
+    default: () => `'[]'::jsonb`,
+  })
+  spendingSteps: Array<RetirementSpendingStepDto>;
 
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;

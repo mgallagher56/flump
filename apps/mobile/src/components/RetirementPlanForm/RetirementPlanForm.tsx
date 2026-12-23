@@ -1,8 +1,10 @@
 import { PLAN_DETAILS } from "@flump/copy/retirement";
 import {
+  RETIREMENT_SPENDING_STEPS_MAX,
   retirementFormMessage,
   retirementPlanFormSeed,
   retirementPlanSaveBody,
+  withSpendingStepAdded,
 } from "@flump/finance-engine/retirement";
 import type {
   RetirementAccountRow,
@@ -10,12 +12,14 @@ import type {
   RetirementPlanForm as PlanFormValues,
   RetirementPlanSaveBody,
   RetirementSavedPlanInput,
+  RetirementSpendingStepForm,
   RetirementStatePensionField,
   RetirementTargetMode,
 } from "@flump/finance-engine/retirement";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Linking, View } from "react-native";
 import { OFFLINE_EDITS } from "../../copy/offline";
+import { focusScreenReader } from "../../device/focusScreenReader";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
@@ -26,6 +30,7 @@ import { OptionList } from "../OptionList/OptionList";
 import { PercentInput, parsePercentInput } from "../PercentInput/PercentInput";
 import { Switch } from "../Switch/Switch";
 import { Text } from "../Text/Text";
+import type { TextRef } from "../Text/Text";
 import { WholeNumberInput, parseWholeNumberInput } from "../WholeNumberInput/WholeNumberInput";
 import { createStyles } from "./RetirementPlanForm.styles";
 
@@ -49,6 +54,8 @@ export interface RetirementPlanFormProps {
    * send on reconnect, and one line says so.
    */
   savesLater?: boolean;
+  /** Offers "Spending that changes with age" (`retirementSpendingByAge`). Defaults to off. */
+  offersSpendingSteps?: boolean;
   /** Called with the engine's validated save body when all four checks pass. */
   onSave: (body: RetirementPlanSaveBody) => void | Promise<void>;
   /**
@@ -76,6 +83,7 @@ export function RetirementPlanForm({
   saveError = null,
   saveSuccess = null,
   savesLater = false,
+  offersSpendingSteps = false,
   onSave,
   headed = true,
   focusField = null,
@@ -143,6 +151,7 @@ export function RetirementPlanForm({
     const result = retirementPlanSaveBody(
       form,
       budgetLines.map(({ line }) => line),
+      offersSpendingSteps,
     );
     if (!result.ok) {
       setFormError(result.error);
@@ -160,6 +169,21 @@ export function RetirementPlanForm({
       savingRef.current = false;
     }
   };
+
+  const setSteps = (steps: Array<RetirementSpendingStepForm>) =>
+    updateField("spendingSteps", steps);
+  const stepsTitle = useRef<TextRef>(null);
+  /** The button just pressed goes, so a screen reader moves to the section's title. */
+  const setStepsFromGoneButton = (steps: Array<RetirementSpendingStepForm>) => {
+    setSteps(steps);
+    focusScreenReader(stepsTitle.current);
+  };
+  const addStep = () => {
+    const next = withSpendingStepAdded(form.spendingSteps);
+    (next.length < RETIREMENT_SPENDING_STEPS_MAX ? setSteps : setStepsFromGoneButton)(next);
+  };
+  const editStep = (key: number, change: Partial<RetirementSpendingStepForm>) =>
+    setSteps(form.spendingSteps.map((step) => (step.key === key ? { ...step, ...change } : step)));
 
   const excluded = new Set(form.excludedAccountIds);
   const message = retirementFormMessage({ formError, saveError, saveSuccess, dirtyAfterSave });
@@ -305,6 +329,68 @@ export function RetirementPlanForm({
           {form.targetMode === "typed" ? PLAN_DETAILS.targetNote : PLAN_DETAILS.budgetTargetNote}
         </Text>
       </View>
+
+      {offersSpendingSteps ? (
+        <View style={styles.group} testID={`${testID}-spending-steps`}>
+          <Text ref={stepsTitle} textStyle="label.md">
+            {PLAN_DETAILS.spendingSteps}
+          </Text>
+          <Text textStyle="body.sm" color="secondary">
+            {form.targetMode === "budget"
+              ? `${PLAN_DETAILS.spendingStepsHelper} ${PLAN_DETAILS.spendingStepsHousing}`
+              : PLAN_DETAILS.spendingStepsHelper}
+          </Text>
+          {form.spendingSteps.map((step, index) => {
+            const name = PLAN_DETAILS.spendingStepName(index + 1);
+            const id = `${testID}-spending-step-${index + 1}`;
+            return (
+              <View key={step.key} style={styles.spendingStep} testID={id}>
+                <FormField label={PLAN_DETAILS.spendingFromAge}>
+                  <WholeNumberInput
+                    value={parseWholeNumberInput(step.fromAge)}
+                    onValueChange={(value, text) =>
+                      editStep(step.key, { fromAge: value === null ? text : String(value) })
+                    }
+                    accessibilityLabel={`${name}, ${PLAN_DETAILS.spendingFromAge}`}
+                    testID={`${id}-age`}
+                  />
+                </FormField>
+                <FormField label={PLAN_DETAILS.spendingYearly}>
+                  <CurrencyInput
+                    value={parseMoneyInput(step.yearlyAmount)}
+                    onValueChange={(value, text) =>
+                      editStep(step.key, { yearlyAmount: value === null ? text : String(value) })
+                    }
+                    accessibilityLabel={`${name}, ${PLAN_DETAILS.spendingYearly}`}
+                    testID={`${id}-amount`}
+                  />
+                </FormField>
+                <Button
+                  label={PLAN_DETAILS.removeSpendingStep}
+                  accessibilityLabel={`${PLAN_DETAILS.removeSpendingStep} ${name.toLowerCase()}`}
+                  variant="ghost"
+                  size="sm"
+                  style={styles.link}
+                  testID={`${id}-remove`}
+                  onPress={() =>
+                    setStepsFromGoneButton(form.spendingSteps.filter((s) => s.key !== step.key))
+                  }
+                />
+              </View>
+            );
+          })}
+          {form.spendingSteps.length < RETIREMENT_SPENDING_STEPS_MAX ? (
+            <Button
+              label={PLAN_DETAILS.addSpendingStep}
+              variant="secondary"
+              size="sm"
+              style={styles.link}
+              testID={`${testID}-add-spending-step`}
+              onPress={addStep}
+            />
+          ) : null}
+        </View>
+      ) : null}
 
       <FormField label={PLAN_DETAILS.statePensionAge}>
         <WholeNumberInput

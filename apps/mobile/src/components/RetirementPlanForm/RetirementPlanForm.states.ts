@@ -76,6 +76,17 @@ export const retirementPlanFormStates = {
       },
     },
   }),
+  /** Two changes, and room for one more (`retirementSpendingByAge`). */
+  spendingByAge: state({
+    offersSpendingSteps: true,
+    savedPlan: {
+      ...SAVED_PLAN,
+      spendingSteps: [
+        { fromAge: 75, yearlyAmount: 24_000 },
+        { fromAge: 85, yearlyAmount: 20_000 },
+      ],
+    },
+  }),
   emptyBudgetAndAccounts: state({
     savedPlan: { ...SAVED_PLAN, target: { kind: "budget", lineSettings: [] } },
     accounts: [],

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vite-plus/test";
 import { AgentUpdateProfileFinanceRequest, PROFILE_FINANCE_FIELDS } from "./domains/profile.js";
 import {
   AgentUpdateRetirementPlanRequest,
+  MAX_RETIREMENT_SPENDING_STEPS,
+  RetirementPlanDto,
   UpsertRetirementPlanRequest,
 } from "./domains/retirement.js";
 
@@ -28,6 +30,36 @@ describe("UpsertRetirementPlanRequest ages", () => {
     expect(ok({ planToAge: 60 })).toBe(true);
     expect(ok({ retirementAge: null, planToAge: 60 })).toBe(true);
     expect(ok({ retirementAge: 67, planToAge: null })).toBe(true);
+  });
+});
+
+const step = (fromAge: number, yearlyAmount = 20_000) => ({ fromAge, yearlyAmount });
+
+describe("UpsertRetirementPlanRequest spending changes", () => {
+  const ages = { retirementAge: 67, planToAge: 90 };
+
+  it("takes up to three, each later than the one before and inside the plan", () => {
+    expect(ok({ ...ages, spendingSteps: [step(68), step(75), step(89)] })).toBe(true);
+    expect(ok({ ...ages, spendingSteps: [] })).toBe(true);
+    expect(ok({ spendingSteps: [step(70), step(75), step(80), step(85)] })).toBe(false);
+    expect(ok({ ...ages, spendingSteps: [step(75), step(75)] })).toBe(false);
+    expect(ok({ ...ages, spendingSteps: [step(67)] })).toBe(false);
+    expect(ok({ ...ages, spendingSteps: [step(90)] })).toBe(false);
+    expect(ok({ spendingSteps: [step(75, 0)] })).toBe(false);
+    expect(ok({ spendingSteps: [step(75.5)] })).toBe(false);
+  });
+
+  it("holds as many as the engine's form offers", () => {
+    expect(MAX_RETIREMENT_SPENDING_STEPS).toBe(3);
+  });
+
+  it("is never an agent's to set", () => {
+    const result = AgentUpdateRetirementPlanRequest.safeParse({ spendingSteps: [step(75)] });
+    expect(result.error?.issues[0]?.path).toEqual(["spendingSteps"]);
+  });
+
+  it("reads a plan from a backend older than the changes as having none", () => {
+    expect(RetirementPlanDto.shape.spendingSteps.parse(undefined)).toEqual([]);
   });
 });
 

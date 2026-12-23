@@ -150,6 +150,10 @@ describe("pay, profile, retirement plan and work log fields (11 December 2026)",
     );
     expect(shownValue("excludedAccountIds", ["a", "b"])).toBe("2 accounts");
     expect(shownValue("excludedAccountIds", ["a"])).toBe("1 account");
+    expect(shownValue("spendingSteps", [{ fromAge: 75, yearlyAmount: 20_000 }])).toBe(
+      "£20,000 from age 75",
+    );
+    expect(shownValue("spendingSteps", [])).toBe(OFFLINE_EDITS.none);
     expect(shownValue("somethingNew", { a: 1 })).toBe(OFFLINE_EDITS.otherValue);
     expect(shownValue("hourlyRate", 80)).toBe("£80.00");
     expect(shownValue("payDayAmount", 520)).toBe("£520.00");

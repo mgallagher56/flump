@@ -102,6 +102,7 @@ function agentData(
     invoicingSettings,
     goals,
     profiles,
+    ALL_AREAS_ON,
   );
 }
 

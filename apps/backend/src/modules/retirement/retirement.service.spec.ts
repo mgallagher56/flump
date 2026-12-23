@@ -21,6 +21,7 @@ function makePlanRow(overrides: Partial<RetirementPlan> = {}): RetirementPlan {
     cashSavingsNominalRate: null,
     realRentGrowthRate: 0,
     excludedAccountIds: [],
+    spendingSteps: [],
     createdAt: now,
     updatedAt: now,
     ...overrides,
@@ -68,6 +69,9 @@ function makeRepo(
   return { repo, scoped, qb };
 }
 
+const serviceOf = (repo: ReturnType<typeof makeRepo>["repo"]) =>
+  new RetirementService(repo as never);
+
 describe("RetirementService.getPlan", () => {
   it("returns the default plan without writing when no row exists", async () => {
     const { repo } = makeRepo(null);
@@ -91,6 +95,7 @@ describe("RetirementService.getPlan", () => {
       cashSavingsNominalRate: null,
       realRentGrowthRate: 0,
       excludedAccountIds: [],
+      spendingSteps: [],
       createdAt: null,
       updatedAt: null,
     });
@@ -102,7 +107,7 @@ describe("RetirementService.getPlan", () => {
 
   it("sets no ETag header when there is no saved row", async () => {
     const { repo } = makeRepo(null);
-    const controller = new RetirementController(new RetirementService(repo as never));
+    const controller = new RetirementController(serviceOf(repo));
     const res = { setHeader: vi.fn() };
     const body = await controller.getPlan({ user: { id: "user_1" } }, res as never);
     expect(body.plan.id).toBeNull();
@@ -111,7 +116,7 @@ describe("RetirementService.getPlan", () => {
 
   it("sets the ETag header from a saved row", async () => {
     const { repo } = makeRepo(makePlanRow());
-    const controller = new RetirementController(new RetirementService(repo as never));
+    const controller = new RetirementController(serviceOf(repo));
     const res = { setHeader: vi.fn() };
     await controller.getPlan({ user: { id: "user_1" } }, res as never);
     expect(res.setHeader).toHaveBeenCalledTimes(1);
@@ -119,6 +124,19 @@ describe("RetirementService.getPlan", () => {
 });
 
 describe("RetirementService.upsertPlan", () => {
+  it("writes the spending changes a request carries, and leaves saved ones when it has none", async () => {
+    const steps = [{ fromAge: 75, yearlyAmount: 20_000 }];
+    const { repo, scoped } = makeRepo(makePlanRow({ spendingSteps: steps }));
+    const service = serviceOf(repo);
+
+    const kept = await service.upsertPlan("user_1", { retirementAge: 66 });
+    expect(scoped.update.mock.calls[0]?.[1]).toEqual({ retirementAge: 66 });
+    expect(kept.plan.spendingSteps).toEqual(steps);
+
+    await service.upsertPlan("user_1", { spendingSteps: [] });
+    expect(scoped.update.mock.calls[1]?.[1]).toEqual({ spendingSteps: [] });
+  });
+
   it("creates the row on the first PUT", async () => {
     const { repo } = makeRepo(null);
     // No row inside the transaction either.

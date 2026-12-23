@@ -1,6 +1,6 @@
 import { RetirementPlanResponse } from "@flump/api-contract";
 import type { FeatureKey } from "@flump/api-contract";
-import { ASSUMPTIONS, ZONE } from "@flump/copy/retirement";
+import { ASSUMPTIONS, PLAN_DETAILS, ZONE } from "@flump/copy/retirement";
 import type { BuildRetirementPlanInputArgs, RetirementSavedPlanInput } from "@flump/finance-engine";
 import { MAX_CONTRIBUTION_PERCENT } from "@flump/finance-engine";
 import { PLAN_TO_AGE_LABEL } from "@flump/finance-engine/retirement";
@@ -269,6 +269,94 @@ describe("RetirementPlanner", () => {
       fireEvent.click(screen.getByRole("radio", { name: "A year" }));
       expect(within(hero()).getByText("~£5,000")).toBeTruthy();
       expect(screen.queryByText(/^A month here is one twelfth/)).toBeNull();
+    });
+  });
+
+  describe("spending that changes with age", () => {
+    // Retired at 60 until 80 on £462,000 with no growth: spending £22,000 for ten years then
+    // £20,000 for ten takes £420,000, so each year gets 1.1 times its spending.
+    const args: BuildRetirementPlanInputArgs = {
+      ...planArgs,
+      plan: {
+        ...plan,
+        target: { kind: "typed", yearlyAmount: 22_000 },
+        statePensionAge: null,
+        spendingSteps: [{ fromAge: 70, yearlyAmount: 20_000 }],
+      },
+      accounts: [{ id: "isa", name: "Stocks ISA", type: "ISA", balance: 462_000 }],
+    };
+    const ON: Array<FeatureKey> = ["retirement", "retirementSpendingByAge"];
+    const LINE =
+      "At age 70: estimate ~£22,000 a year. Your target from age 70: £20,000 a year. Difference at age 70: ~£2,000 a year.";
+    const renderForm = (features: Array<FeatureKey> | null, onSavePlan = vi.fn()) => {
+      render(
+        <MemoryRouter>
+          <RolloutFeaturesContext.Provider value={features}>
+            <RetirementPlanner planArgs={args} accountDetails={[]} onSavePlan={onSavePlan} />
+          </RolloutFeaturesContext.Provider>
+        </MemoryRouter>,
+      );
+      const toggle = screen.getByRole("button", { name: DETAILS });
+      if (toggle.getAttribute("aria-expanded") === "false") {
+        fireEvent.click(toggle);
+      }
+      return { onSavePlan, save: () => fireEvent.click(screen.getByText(PLAN_DETAILS.save)) };
+    };
+
+    it("counts nothing, shows nothing and saves nothing of them while the area is off", () => {
+      for (const features of [["retirement"] satisfies Array<FeatureKey>, null]) {
+        const { onSavePlan, save } = renderForm(features);
+        expect(within(hero()).getByText("~£23,100")).toBeTruthy();
+        expect(screen.queryByText(PLAN_DETAILS.spendingSteps)).toBeNull();
+        save();
+        expect(onSavePlan.mock.calls[0]?.[0].spendingSteps).toBeUndefined();
+        cleanup();
+      }
+    });
+
+    it("shows the first year, then the change, on the page and in the what-if", () => {
+      renderForm(ON);
+      expect(within(hero()).getByText("Estimated yearly income at age 60")).toBeTruthy();
+      expect(within(hero()).getByText("~£24,200")).toBeTruthy();
+      expect(screen.getByText(LINE)).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: ZONE_SHOW }));
+      expect(screen.getAllByText(LINE)).toHaveLength(2);
+    });
+
+    it("adds, checks, removes and saves changes", async () => {
+      const { onSavePlan, save } = renderForm(ON);
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: PLAN_DETAILS.addSpendingStep }));
+      const second = within(screen.getByRole("group", { name: "Change 2" }));
+      expect(document.activeElement).toBe(second.getByLabelText(PLAN_DETAILS.spendingFromAge));
+      await user.type(second.getByLabelText(PLAN_DETAILS.spendingFromAge), "65");
+      await user.type(second.getByLabelText(PLAN_DETAILS.spendingYearly), "18000");
+      save();
+      expect(screen.getByRole("alert").textContent).toBe(
+        "Enter each change at a later age than the one before.",
+      );
+      expect(onSavePlan).not.toHaveBeenCalled();
+      await user.click(screen.getByRole("button", { name: "Remove change 1" }));
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: PLAN_DETAILS.addSpendingStep }),
+      );
+      // The change left keeps what was typed in it.
+      save();
+      expect(onSavePlan.mock.calls[0]?.[0].spendingSteps).toEqual([
+        { fromAge: 65, yearlyAmount: 18_000 },
+      ]);
+    });
+
+    it("offers no fourth change, and names housing for a target from budget lines", async () => {
+      renderForm(ON);
+      const user = userEvent.setup();
+      expect(screen.queryByText(/Include housing costs/)).toBeNull();
+      await user.click(screen.getByRole("radio", { name: PLAN_DETAILS.budgetTarget }));
+      expect(screen.getByText(/Include housing costs in each figure\.$/)).toBeTruthy();
+      await user.click(screen.getByRole("button", { name: PLAN_DETAILS.addSpendingStep }));
+      await user.click(screen.getByRole("button", { name: PLAN_DETAILS.addSpendingStep }));
+      expect(screen.getByRole("group", { name: "Change 3" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: PLAN_DETAILS.addSpendingStep })).toBeNull();
     });
   });
 

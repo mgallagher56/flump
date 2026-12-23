@@ -6,6 +6,7 @@ import { EntitlementPlan, EntitlementSource, EntitlementStatus, PlanPeople } fro
 import {
   RetirementGrowthRatesSchema,
   RetirementHousingOverrideSchema,
+  RetirementSpendingStepSchema,
   RetirementTargetSchema,
 } from "./retirement.js";
 
@@ -447,6 +448,7 @@ export const AccountExportRetirementPlan = z.strictObject({
   cashSavingsNominalRate: z.number().finite().nullable(),
   realRentGrowthRate: z.number().finite(),
   excludedAccountIds: z.array(Uuid),
+  spendingSteps: z.array(RetirementSpendingStepSchema).default([]),
   createdAt: ExportTimestamp,
   updatedAt: ExportTimestamp,
 });

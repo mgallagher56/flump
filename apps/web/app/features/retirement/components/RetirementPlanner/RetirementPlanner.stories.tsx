@@ -173,6 +173,43 @@ export const LowerPayDark: Story = {
   },
 };
 
+/** Spending that changes with age (the `retirementSpendingByAge` area, off for now). */
+export const SpendingByAge: Story = {
+  args: {
+    ...baseArgs,
+    planArgs: {
+      ...planArgs,
+      plan: planArgs.plan && {
+        ...planArgs.plan,
+        spendingSteps: [
+          { fromAge: 75, yearlyAmount: 24_000 },
+          { fromAge: 85, yearlyAmount: 20_000 },
+        ],
+      },
+    },
+  },
+  decorators: [
+    (Story) => (
+      <RolloutFeaturesContext.Provider value={["retirement", "retirementSpendingByAge"]}>
+        <Story />
+      </RolloutFeaturesContext.Provider>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Your plan details" }));
+    await expect(canvas.getByRole("group", { name: "Change 2" })).toBeInTheDocument();
+    await expect(canvas.getByText(/^At age 85: estimate/)).toBeInTheDocument();
+  },
+};
+
+export const SpendingByAgeDark: Story = {
+  ...SpendingByAge,
+  parameters: {
+    themes: { themeOverride: "dark" },
+  },
+};
+
 export const Dark: Story = {
   args: baseArgs,
   parameters: {

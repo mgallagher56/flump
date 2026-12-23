@@ -15229,6 +15229,7 @@
                           "receiptReading",
                           "retirementLowerPay",
                           "retirementMonthly",
+                          "retirementSpendingByAge",
                           "splitCosts",
                           "taxPot",
                           "yourYear"
@@ -15360,6 +15361,7 @@
                               "receiptReading",
                               "retirementLowerPay",
                               "retirementMonthly",
+                              "retirementSpendingByAge",
                               "splitCosts",
                               "taxPot",
                               "yourYear"
@@ -15968,6 +15970,7 @@
                         "receiptReading",
                         "retirementLowerPay",
                         "retirementMonthly",
+                        "retirementSpendingByAge",
                         "splitCosts",
                         "taxPot",
                         "yourYear"
@@ -16208,6 +16211,7 @@
                           "receiptReading",
                           "retirementLowerPay",
                           "retirementMonthly",
+                          "retirementSpendingByAge",
                           "splitCosts",
                           "taxPot",
                           "yourYear"
@@ -28536,6 +28540,27 @@
                                     }
                                   ]
                                 },
+                                "spendingSteps": {
+                                  "default": [],
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "fromAge": {
+                                        "maximum": 119,
+                                        "minimum": 19,
+                                        "type": "integer"
+                                      },
+                                      "yearlyAmount": {
+                                        "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                        "exclusiveMinimum": 0,
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": ["fromAge", "yearlyAmount"],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
                                 "statePensionAge": {
                                   "anyOf": [
                                     {
@@ -28664,7 +28689,8 @@
                                 "inflationRate",
                                 "cashSavingsNominalRate",
                                 "realRentGrowthRate",
-                                "excludedAccountIds"
+                                "excludedAccountIds",
+                                "spendingSteps"
                               ],
                               "type": "object"
                             },
@@ -30799,6 +30825,27 @@
                             }
                           ]
                         },
+                        "spendingSteps": {
+                          "default": [],
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "fromAge": {
+                                "maximum": 119,
+                                "minimum": 19,
+                                "type": "integer"
+                              },
+                              "yearlyAmount": {
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "exclusiveMinimum": 0,
+                                "type": "number"
+                              }
+                            },
+                            "required": ["fromAge", "yearlyAmount"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "statePensionAge": {
                           "anyOf": [
                             {
@@ -30937,6 +30984,7 @@
                         "cashSavingsNominalRate",
                         "realRentGrowthRate",
                         "excludedAccountIds",
+                        "spendingSteps",
                         "createdAt",
                         "updatedAt"
                       ],
@@ -31199,6 +31247,27 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "spendingSteps": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "fromAge": {
+                          "maximum": 119,
+                          "minimum": 19,
+                          "type": "integer"
+                        },
+                        "yearlyAmount": {
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "exclusiveMinimum": 0,
+                          "type": "number"
+                        }
+                      },
+                      "required": ["fromAge", "yearlyAmount"],
+                      "type": "object"
+                    },
+                    "maxItems": 3,
+                    "type": "array"
                   },
                   "statePensionAge": {
                     "anyOf": [
@@ -31502,6 +31571,27 @@
                             }
                           ]
                         },
+                        "spendingSteps": {
+                          "default": [],
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "fromAge": {
+                                "maximum": 119,
+                                "minimum": 19,
+                                "type": "integer"
+                              },
+                              "yearlyAmount": {
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "exclusiveMinimum": 0,
+                                "type": "number"
+                              }
+                            },
+                            "required": ["fromAge", "yearlyAmount"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "statePensionAge": {
                           "anyOf": [
                             {
@@ -31640,6 +31730,7 @@
                         "cashSavingsNominalRate",
                         "realRentGrowthRate",
                         "excludedAccountIds",
+                        "spendingSteps",
                         "createdAt",
                         "updatedAt"
                       ],

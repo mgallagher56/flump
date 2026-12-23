@@ -68,6 +68,7 @@ function formatFields(userId: string, row: PlanFields) {
         : Number(row.cashSavingsNominalRate),
     realRentGrowthRate: Number(row.realRentGrowthRate ?? 0),
     excludedAccountIds: Array.isArray(row.excludedAccountIds) ? row.excludedAccountIds : [],
+    spendingSteps: Array.isArray(row.spendingSteps) ? row.spendingSteps : [],
   };
 }
 

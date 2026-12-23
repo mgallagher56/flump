@@ -394,6 +394,26 @@ describe("Retirement", () => {
       expect(screen.queryByTestId("retirement-period")).toBeNull();
     });
 
+    it.each([false, true])("spending that changes with age, area on: %s", async (on) => {
+      const base = ownerRetirementHousehold();
+      const h = {
+        ...base,
+        plan: { ...base.plan, spendingSteps: [{ fromAge: 75, yearlyAmount: 15_000 }] },
+      };
+      const features = on ? ["retirement", "retirementSpendingByAge"] : ["retirement"];
+      await retirement(fakeApi(planRoutes(h, { "GET /features": () => ({ features }) })));
+      if (!on) {
+        await screen.findByLabelText(heroName(webPage(h)));
+        await settle();
+        expect(screen.queryByTestId("retirement-spending-lines")).toBeNull();
+        return;
+      }
+      expect(await screen.findByTestId("retirement-spending-lines")).toHaveTextContent(
+        /^At age 75: estimate .* a year\. Your target from age 75: £15,000 a year\./,
+      );
+      expect(screen.getByLabelText(/^Estimated yearly income at age \d+/)).toBeOnTheScreen();
+    });
+
     it("lower pay before retirement: changes the what-if only, refuses a late age, and resets", async () => {
       const h = ownerRetirementHousehold();
       await retirement(

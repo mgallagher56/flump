@@ -49,6 +49,7 @@ export {
   RETIREMENT_GROWTH_CASES,
   RETIREMENT_PLAN_SAVED,
   RETIREMENT_POT_CHART_COPY,
+  RETIREMENT_SPENDING_STEPS_MAX,
   type RetirementAccountRow,
   retirementArgsFromRows,
   retirementArgsFromSaved,
@@ -82,6 +83,7 @@ export {
   type RetirementScenarioInput,
   type RetirementScenarioRow,
   type RetirementScenarioValues,
+  type RetirementSpendingStepForm,
   type RetirementStrip,
   type RetirementStatePensionField,
   type RetirementStripCard,
@@ -97,6 +99,7 @@ export {
   untilAgeText,
   unusedPensionSavingsLines,
   unusedPensionSavingsNotice,
+  withSpendingStepAdded,
   WORKPLACE_SALARY_NOT_SET_TEXT,
   workplaceNote,
 } from "./retirement-page.js";
@@ -111,6 +114,7 @@ export {
   type RetirementGrowthBand,
   type RetirementGrowthCase,
   type RetirementPlanResult,
+  type RetirementSpendingStep,
   selectRetirementCountedSeries,
 } from "./retirement.js";
 export { formatEstimate, roundEstimate } from "./round-estimate.js";

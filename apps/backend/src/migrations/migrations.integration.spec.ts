@@ -77,6 +77,7 @@ import {
   AddReceiptReads1798431000000,
   RECEIPT_READS_DOWN_REFUSAL,
 } from "./AddReceiptReads1798431000000";
+import { AddRetirementSpendingSteps1798500000000 } from "./AddRetirementSpendingSteps1798500000000";
 import {
   AddRevenueCatCustomerDeletions1798000000000,
   REVENUECAT_QUEUE_DOWN_REFUSAL,
@@ -2422,6 +2423,30 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
         );
         await ds.query(`DELETE FROM "${table}"`);
       }
+    });
+  });
+
+  describe("AddRetirementSpendingSteps1798500000000", () => {
+    it("gives a saved plan no changes, and runs again", async () => {
+      await ds.runMigrations();
+      await runMigrationDown(new AddRetirementSpendingSteps1798500000000());
+      await ds.query("INSERT INTO retirement_plans (user_id) VALUES ('u1')");
+      await runUpInTransaction(new AddRetirementSpendingSteps1798500000000());
+      await runUpInTransaction(new AddRetirementSpendingSteps1798500000000());
+      expect(await ds.query("SELECT spending_steps FROM retirement_plans")).toEqual([
+        { spending_steps: [] },
+      ]);
+    });
+
+    it("down refuses while a plan holds a change", async () => {
+      await ds.runMigrations();
+      await ds.query(
+        `INSERT INTO retirement_plans (user_id, spending_steps) VALUES ('u1', '[{"fromAge":75,"yearlyAmount":20000}]')`,
+      );
+      await expect(runMigrationDown(new AddRetirementSpendingSteps1798500000000())).rejects.toThrow(
+        /holds saved spending changes/,
+      );
+      await ds.query("DELETE FROM retirement_plans");
     });
   });
 

@@ -4,6 +4,8 @@ import type { FindManyOptions } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { Invoice } from "../../entities/invoice.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
+import type { FeatureStatesService } from "../../features/feature-states.service";
+import { ALL_AREAS_ON, FakeFeatureStates } from "../../testing/feature-states";
 import { AgentDataService } from "./agent-data.service";
 import { FinancialPictureService } from "./financial-picture.service";
 
@@ -33,6 +35,7 @@ function agentData(
   },
   goals: ConstructorParameters<typeof AgentDataService>[11] = { find: async () => [] },
   profiles: ConstructorParameters<typeof AgentDataService>[12] = { findOne: async () => null },
+  features: FeatureStatesService = ALL_AREAS_ON,
 ): AgentDataService {
   const picture = new FinancialPictureService(budget, tax, finance, profile);
   return new AgentDataService(
@@ -49,6 +52,7 @@ function agentData(
     invoicingSettings,
     goals,
     profiles,
+    features,
   );
 }
 
@@ -284,7 +288,11 @@ describe("AgentDataService.getUserFinancialData retirement plan and birth year (
     updatedAt: new Date("2026-02-01T00:00:00Z"),
   };
 
-  function serviceWith(profile: Record<string, unknown>, row: Record<string, unknown> | null) {
+  function serviceWith(
+    profile: Record<string, unknown>,
+    row: Record<string, unknown> | null,
+    features?: FeatureStatesService,
+  ) {
     const writes = {
       save: vi.fn(),
       insert: vi.fn(),
@@ -304,6 +312,13 @@ describe("AgentDataService.getUserFinancialData retirement plan and birth year (
       {} as never,
       {} as never,
       { findOne, ...writes } as never,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      features,
     );
     return { service, findOne, writes };
   }
@@ -326,9 +341,21 @@ describe("AgentDataService.getUserFinancialData retirement plan and birth year (
       cashSavingsNominalRate: null,
       realRentGrowthRate: 0.01,
       excludedAccountIds: ["acc-2"],
+      spendingSteps: [],
     });
     // No row id, user id or timestamps go to the tools.
     expect(JSON.stringify(data.retirementPlan)).not.toContain("u1");
+  });
+
+  it("carries the spending changes only while their area is on", async () => {
+    const row = { ...savedRow, spendingSteps: [{ fromAge: 75, yearlyAmount: 20_000 }] };
+    const stepsWith = async (features: FeatureStatesService) =>
+      (await serviceWith({}, row, features).service.getUserFinancialData("u1")).retirementPlan
+        ?.spendingSteps;
+    expect(await stepsWith(ALL_AREAS_ON)).toEqual(row.spendingSteps);
+    expect(await stepsWith(new FakeFeatureStates(new Set(["retirementSpendingByAge"])))).toEqual(
+      [],
+    );
   });
 
   it("leaves the plan null and writes nothing when none is saved", async () => {
