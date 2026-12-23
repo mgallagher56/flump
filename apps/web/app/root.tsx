@@ -281,12 +281,16 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
             css({
               // A focused flow's wash is painted here, edge to edge: the page sits inside the
               // padded <main> below, so a wash on the page itself stopped short of the top and left.
-              minHeight: "100dvh",
               backgroundImage:
                 "radial-gradient(1200px 520px at 20% -120px, token(colors.surface.wash.soft), transparent 70%)",
               backgroundRepeat: "no-repeat",
             }),
           css({
+            // A column at least the window tall: <main> takes what the header and footer leave,
+            // so the footer ends at the foot of the screen however short the page is.
+            display: "flex",
+            flexDirection: "column",
+            minHeight: "100dvh",
             // The TopBar's height at every width: its 50px logo, 8px above and below, 1px border.
             "--app-header-offset": "67px",
             "--app-bottom-bar-offset": {
@@ -309,6 +313,11 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
               {!focused && <Header />}
               <div
                 className={css({
+                  flex: "1",
+                  display: "flex",
+                  flexDirection: "column",
+                  // Its full column: auto side margins would otherwise shrink a flex item to fit.
+                  width: "100%",
                   maxWidth: "1536px",
                   margin: "0 auto",
                   paddingX: { base: "12px", md: "24px" },
@@ -320,12 +329,20 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
                   ref={mainRef}
                   tabIndex={-1}
                   className={css({
+                    flex: "1",
                     // One gap between the sticky header and every page's first block, so no
                     // page title or banner sits flush against the header.
                     paddingTop: { base: "4", md: "6" },
                     // One gap, the section gap, between every page's last block and the footer,
                     // whether or not the page uses PageBody (which adds none inside this main).
                     paddingBottom: "page.section",
+                    // A signed-out tool or guide page carries its own footer inside <main>: the
+                    // page fills <main>, with no gap under that footer.
+                    "&:has(> [data-own-footer])": {
+                      display: "flex",
+                      flexDirection: "column",
+                      paddingBottom: "0",
+                    },
                   })}
                 >
                   {children}

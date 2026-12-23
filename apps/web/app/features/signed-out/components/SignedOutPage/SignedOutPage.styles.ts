@@ -19,8 +19,9 @@ export const pageRoot = cva({
   base: { display: "flex", flexDirection: "column" },
   variants: {
     signedIn: {
-      // A full window tall, so the footer sits at its foot however short the page is.
-      false: { minHeight: "100vh" },
+      // Fills the shell's <main>, so the footer sits at the foot of the screen however short the
+      // page is.
+      false: { flex: "1" },
       true: {},
     },
   },
