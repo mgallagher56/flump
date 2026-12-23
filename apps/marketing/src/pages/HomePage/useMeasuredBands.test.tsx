@@ -92,6 +92,43 @@ describe("useMeasuredBands", () => {
     expect(opened).toEqual(["visible", "visible"]);
   });
 
+  it("keeps a band laid out until its height has held for a frame", async () => {
+    // The first frames of a band that was skipping can be drawn with old styles.
+    const heights = [622, 3317];
+    const seen: Array<[number, string]> = [];
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      const open = this.style.getPropertyValue("content-visibility");
+      const height = this.id === "below" && open ? (heights.shift() ?? 3317) : 400;
+      if (this.id === "below" && open) {
+        seen.push([height, open]);
+      }
+      return new DOMRect(0, TOPS[this.id] ?? 0, 1280, height);
+    });
+    render(<Page />);
+    await settle();
+    expect(seen).toEqual([
+      [622, "visible"],
+      [3317, "visible"],
+      [3317, "visible"],
+    ]);
+  });
+
+  it("moves on from a band whose height never holds", async () => {
+    let height = 400;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      height += 1;
+      return new DOMRect(0, TOPS[this.id] ?? 0, 1280, height);
+    });
+    const { container } = render(<Page />);
+    await settle();
+    expect(opened).toEqual(["visible", "visible"]);
+    expect(container.querySelector("main")?.dataset.bandsMeasured).toBe("true");
+  });
+
   it("leaves a browser without content-visibility alone", async () => {
     vi.stubGlobal("CSS", { supports: () => false });
     render(<Page />);
