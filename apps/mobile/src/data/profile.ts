@@ -66,7 +66,7 @@ export const AppProfile = UserProfileResponse.pick({
   .loose();
 export type AppProfile = ReturnType<typeof AppProfile.parse>;
 
-/** The one fact the More list and the Making Tax Digital notice gate on (E12 S23 ruling 1). */
+/** The one fact More and the Making Tax Digital notice gate on (E12 S23 ruling 1). */
 const EmploymentFact = UserProfileResponse.pick({ employmentType: true }).partial().loose();
 
 /**
@@ -79,7 +79,7 @@ export function profileEmploymentType(profile: unknown): string | null {
 }
 
 /**
- * The person's name as More's and the sidebar's Profile rows show it: first and last name, trimmed,
+ * The person's name as the sidebar's Profile row shows it: first and last name, trimmed,
  * or null when neither is set.
  */
 export function profileFullName(

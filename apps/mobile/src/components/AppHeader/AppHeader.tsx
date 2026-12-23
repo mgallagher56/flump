@@ -28,7 +28,7 @@ import { createStyles, HEADER_MAX_SHARE } from "./AppHeader.styles";
 export interface AppHeaderProps {
   /** The screen's name, the page title under the bar's buttons. */
   title: string;
-  /** Opens the More list. Left out on More itself. */
+  /** Opens More. Left out on More itself. */
   onOpenMenu?: () => void;
   /** A page stacked over the tabs: Back, at the start of the bar. */
   onBack?: () => void;

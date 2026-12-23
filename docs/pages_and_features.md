@@ -74,7 +74,7 @@ Mobile app (apps/mobile, Expo Router; see section 4)
 ├── Signed out: /, /tools, /tools/:slug    # Sign in or create account, and the eleven calculators with no account
 ├── Tabs: Home, Accounts, Budget, Income, More
 ├── /accounts/:id, /accounts/:id/edit, /accounts/new, /accounts/history, /accounts/your-year, /check-in
-├── /page/:key                      # Pages under /page/:key: Self Assessment, Savings, Pension, Retirement, Cards and loans, Mortgage, Connect AI, Calculators from More; Mortgage estimates from Mortgage and Savings
+├── /page/:key                      # Pages under /page/:key: Self Assessment, Savings, Pension, Retirement, Cards and loans, Mortgage, Connect AI, Calculators from More; Mortgage estimates from Mortgage, Savings and More
 ├── /self-assessment/:source, /calculators/:slug, /onboarding
 └── /settings, /settings/profile, /settings/phone, /settings/widgets, /settings/security, /settings/plan, /settings/data, /settings/household, /settings/reset-data, /settings/change-email, /settings/delete-account
 ```
@@ -861,7 +861,10 @@ The what-if's link opens the pay rise calculator with the saved pay.
 
 Screen: `More`.
 
-The switched-on pages in web's drawer groups (Income: Self Assessment when on; Savings and retirement: Savings, Pension, Retirement; Debt and borrowing: Cards and loans, Mortgage), then Settings, Connect AI and Calculators as tiles, then Send feedback (opens `/feedback`) and Sign out.
+Every page the person can open, the ones on the tab bar included, as an icon tile over its name, in the groups of web's All features grid: Everyday (Home, Accounts, and an area left with one page), Income, Savings and retirement, Debt and borrowing with Mortgage estimates, Tools and guides, and Your account (Profile, with the person's own picture once they have one, Settings, and the phone's own Imports, which says how many wait for review).
+Three tiles to a row on most phones, two on the narrowest, and fewer as the text grows.
+A page whose area is not open yet is left out, where the website marks it "Coming soon" (both app stores refuse unfinished parts).
+Under the grid: the colour theme, Send feedback (opens `/feedback`), Sign out and the app's version.
 
 ### 4.3 Pages and flows
 
@@ -932,7 +935,7 @@ Cards and loans (the cards and loans total, the strip, what you owe over time, y
 Screen: `MortgageEstimates`.
 
 Web's Mortgage estimates: left each month before housing with its strip and details, then the loan, income multiple and rate change tools and a stamp duty estimate, none of them saved or sent.
-Opened from Mortgage and Savings; no More row, as on web.
+Opened from Mortgage, Savings and its tile in More.
 
 #### `/page/connectAi`
 
@@ -1060,12 +1063,12 @@ Sign-out, deleting the account and a financial data reset cancel them all.
 
 - **What is on (`packages/api-contract/src/domains/areas.ts`)**: one list for web and phone of the pages, the switches, what is on by default and where every rollout area belongs (always there, its own switch, part of another area, or a setting of its own). A new rollout area does not compile until it has its line there.
 - **Navigation (`navConfig.ts`)**: Single navigation source for the top bar, the tablet side menu, the All features grid and the phone bottom bar (`Budget`, a group with `Group expenses` once that area is open to the person and they have switched it on in Settings, never marked "Coming soon" (`onlyOnceOpen`), `Income` -> `Income` + opt-in `Self Assessment` + `Work log and invoicing` (invoicing switch on) + `Business` (open to the person and switched on, `onlyOnceOpen`), `Savings and retirement` -> `Savings` + `Pension` + `Retirement`, `Debt and borrowing` -> `Cards and loans` + `Mortgage` + `Mortgage estimates`), plus the pages outside an area (`Accounts`, `Tools and guides` -> `Calculators` + `Money guides` + `Where to get help with money`, `Settings`; `Connect AI` and `Add or remove features` are opened from Settings, not the menus) and the phone bottom bar tabs (`Home`, three tabs chosen in Settings, `Work log` among them for people who work for themselves, `More`; by default `Budget`, `Income`, `Savings`, which the mobile app shows until it reads `phoneTabs`).
-  Accounts is not a menu area (owner, 12 December 2026): it is the data every area reads and writes, reached from the top bar's `Accounts` link (from 1024px, `AccountsLink`), the side menu, the All features grid and the mobile app's More footer; anyone can still pick it as a phone tab.
+  Accounts is not a menu area (owner, 12 December 2026): it is the data every area reads and writes, reached from the top bar's `Accounts` link (from 1024px, `AccountsLink`), the side menu, the All features grid and the mobile app's More; anyone can still pick it as a phone tab.
   From 768px to 1023px a side menu stays beside the page (`SideMenu`, owner, 23 December 2026): Home and every page, one area open at a time, then Accounts, Tools and guides, Settings, Profile and Sign out. Its first row collapses it to a strip of icons, each named on hover and focus, remembered on the device.
   Below 768px the bottom bar's More and the menu button open the All features grid, which lists every page. Signed out, the menu button opens a drawer with Home, Calculators, Money guides, Sign in and Sign up.
   From 1024px every area is in the top bar, its pages are in a row of tabs under it, and an All features button opens the grid.
   The mobile app mirrors the same groups (section 4).
-  `Mortgage estimates` is always on (`alwaysOn`), so Debt and borrowing is always in the navigation; the mobile app's More list does not have it yet.
+  `Mortgage estimates` is always on (`alwaysOn`), so Debt and borrowing is always in the navigation; it is a tile in the mobile app's More, and the tablet sidebar does not list it yet.
   The account menu lists Profile, Settings, Connect AI, Calculators, Send feedback and Sign out.
   `/app/invoicing` is under Income for people self-employed or with Self Assessment on, and Home's Log work opens its add form.
 - **Rollout flags (`root-features.server.ts`, `area-gate.server.ts`, `utils/rollout.ts`)**: The root loader reads `GET /features` (the areas open to this person, kept 30 s per session) as `features`.

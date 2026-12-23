@@ -154,7 +154,7 @@ describe("Home", () => {
     jest.restoreAllMocks();
   });
 
-  it("the hero is the heading now; Sign out is in the More list, not here (S4)", async () => {
+  it("the hero is the heading now; Sign out is in the More grid, not here (S4)", async () => {
     const { onSignOut } = await home(fakeApi(routes(household())));
     expect(await screen.findByTestId("home-hero")).toBeOnTheScreen();
     expect(screen.queryByText("You are signed in")).toBeNull();

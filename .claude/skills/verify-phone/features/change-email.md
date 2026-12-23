@@ -10,7 +10,7 @@ A person moves their sign-in to a new address, with a code sent to it. The old a
 
 ## How to get to it (user POV)
 
-- More, then your name at the top, then "Change email".
+- More, then Profile, then "Change email".
 
 ## Driving it with verify-phone
 

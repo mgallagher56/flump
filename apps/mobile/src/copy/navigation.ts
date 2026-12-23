@@ -50,15 +50,9 @@ export const OPEN_FLUMP_WEBSITE = "Open the Flump website";
 export const websiteButtonName = (link: { exact: boolean }, intended: string): string | undefined =>
   link.exact ? undefined : `${OPEN_FLUMP_WEBSITE}. ${intended}.`;
 
-/**
- * More's last group: Accounts, Calculators, the guides, Settings and Sign out (web's drawer has no
- * heading). Accounts joined it on 12 Dec 2026 (owner): the data every area reads, not an area.
- */
-export const MORE_SETTINGS_HEADING = "Accounts, settings and tools";
-
 /** A link to a page the app does not know (an old or mistyped `flump://` link). */
 export const PAGE_NOT_FOUND_HEADING = "We could not find that page";
-/** A `flump://page/...` link whose page is not in the More list. */
+/** A `flump://page/...` link whose page More does not list. */
 export const PAGE_NOT_FOUND_BODY = "The link may be old. Go to More to find what you need.";
 export const GO_TO_MORE = "Go to More";
 /** Any other link the app does not know. */

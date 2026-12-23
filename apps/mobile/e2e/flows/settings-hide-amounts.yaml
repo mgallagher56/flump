@@ -87,16 +87,18 @@ appId: io.flump.app
     timeout: 15000
 - assertNotVisible: "£3,200"
 # The Accounts list: the mask in place of the total and every balance.
-# Accounts is not a default tab (owner, 12 Dec 2026): More's Accounts row opens it, with or
-# without accounts (Home's Your accounts link shows only beside a net worth figure).
+# Accounts is not a default tab (owner, 12 Dec 2026): More's Accounts tile opens it,
+# with or without accounts (Home's Your accounts link shows only beside a net worth figure). More
+# keeps its place, down at the Settings tile tapped above, so this scrolls back up.
 - tapOn:
     id: "tab-more"
 - scrollUntilVisible:
     element:
       id: "more-row-accounts"
-    direction: DOWN
+    direction: UP
     centerElement: true
     speed: 10
+    timeout: 10000
 - tapOn:
     id: "more-row-accounts"
 - extendedWaitUntil:

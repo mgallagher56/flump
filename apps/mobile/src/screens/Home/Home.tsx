@@ -70,7 +70,7 @@ import type { OpenHomeCard } from "./HomeSections";
 const TAB_EDGES = ["right", "left"] as const;
 
 export interface HomeProps {
-  /** Sign out, offered by the terms screen; otherwise it lives in the More list (S4). */
+  /** Sign out, offered by the terms screen; otherwise it lives in More (S4). */
   onSignOut: () => void;
   /** The website, for the terms screen. */
   marketingOrigin: string;

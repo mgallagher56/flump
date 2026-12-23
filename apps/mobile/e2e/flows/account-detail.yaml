@@ -10,16 +10,14 @@ appId: io.flump.app
       SCENARIO: '{"data": "joint"}'
 - runFlow: ../subflows/launch-signed-out.yaml
 - runFlow: ../subflows/sign-in-to-home.yaml
-# Accounts is not a default tab (owner, 12 Dec 2026): More's Accounts row opens it, with or
-# without accounts (Home's Your accounts link shows only beside a net worth figure).
+# Accounts is not a default tab (owner, 12 Dec 2026): More's Accounts tile, always on its
+# first screen, opens it, with or without accounts (Home's Your accounts link shows only beside a net worth figure).
 - tapOn:
     id: "tab-more"
-- scrollUntilVisible:
-    element:
+- extendedWaitUntil:
+    visible:
       id: "more-row-accounts"
-    direction: DOWN
-    centerElement: true
-    speed: 10
+    timeout: 10000
 - tapOn:
     id: "more-row-accounts"
 - extendedWaitUntil:

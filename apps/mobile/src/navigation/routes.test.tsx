@@ -78,7 +78,7 @@ import { linkedPath } from "./nativeIntent";
 
 /**
  * The signed-in routes as the app wires them (E12 S4, plan 9.7): the real route files under a root
- * that holds a fake session, so the tabs, the More list, `flump://` links and the session states
+ * that holds a fake session, so the tabs, More, `flump://` links and the session states
  * are tested together. The check-in route is a stand-in; it has its own tests.
  */
 function fakeSession(initial: SessionState) {
@@ -594,14 +594,25 @@ describe("the signed-in routes", () => {
     expect(await screen.findByTestId("profile-money-basics")).toBeOnTheScreen();
   });
 
-  it("More's top Profile row shows the person's name and opens Profile, whose links reach Pay and Settings", async () => {
+  it("More's Profile tile opens Profile, whose links reach Pay and Settings", async () => {
     const { router } = await openApp("/more");
     const user = userEvent.setup();
-    await user.press(await screen.findByRole("link", { name: "Profile, Sam Taylor" }));
+    await user.press(await screen.findByRole("link", { name: "Profile" }));
     expect(router.getPathname()).toBe("/profile");
     expect(await screen.findByTestId("profile-money-basics")).toBeOnTheScreen();
     await user.press(screen.getByRole("link", { name: "Settings" }));
     expect(router.getPathname()).toBe("/settings");
+  });
+
+  it("More's Home tile opens the Home tab, and Mortgage estimates its own page", async () => {
+    const { router } = await openApp("/more");
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole("link", { name: "Mortgage estimates" }));
+    expect(router.getPathname()).toBe("/page/mortgage-estimates");
+    await user.press(screen.getByRole("button", { name: "Back" }));
+    await user.press(screen.getByRole("link", { name: "Home" }));
+    expect(router.getPathname()).toBe("/");
+    expect(tab("Home").props.accessibilityState).toMatchObject({ selected: true });
   });
 
   it("Profile's Edit pay details opens the Income tab's sheet in the one set of tabs", async () => {
@@ -1014,7 +1025,7 @@ describe("the signed-in routes", () => {
     expect(screen.queryByText(/This page is not in the app yet/)).toBeNull();
   });
 
-  it("flump://page/mortgage-estimates is the app's own screen, with web's title and no More row (S22)", async () => {
+  it("flump://page/mortgage-estimates is the app's own screen, with web's title and a tile in More (S22)", async () => {
     const { router } = await openApp("/page/mortgage-estimates");
     expect(router.getPathname()).toBe("/page/mortgage-estimates");
     expect(await screen.findByTestId("mortgage-estimates")).toBeOnTheScreen();
@@ -1703,7 +1714,7 @@ describe("the signed-in routes", () => {
   });
 
   describe("custom phone tabs", () => {
-    it("shows the resolved phoneTabs, opens a picked section as a selected tab, and moves defaults into More", async () => {
+    it("shows the resolved phoneTabs, opens a picked section as a selected tab, and More lists every page, the tabs included", async () => {
       const h = household();
       h.profile.phoneTabs = ["debt", "pension", "mortgage"];
       const { router } = await openApp("/", { status: "signedIn" }, h);
@@ -1728,9 +1739,9 @@ describe("the signed-in routes", () => {
       expect(screen.getByRole("link", { name: "Income" })).toBeOnTheScreen();
       expect(screen.getByRole("link", { name: "Savings" })).toBeOnTheScreen();
       expect(screen.getByRole("link", { name: "Retirement" })).toBeOnTheScreen();
-      expect(screen.queryByRole("link", { name: "Cards and loans" })).toBeNull();
-      expect(screen.queryByRole("link", { name: "Pension" })).toBeNull();
-      expect(screen.queryByRole("link", { name: "Mortgage" })).toBeNull();
+      expect(screen.getByRole("link", { name: "Cards and loans" })).toBeOnTheScreen();
+      expect(screen.getByRole("link", { name: "Pension" })).toBeOnTheScreen();
+      expect(screen.getByRole("link", { name: "Mortgage" })).toBeOnTheScreen();
 
       await user.press(screen.getByRole("link", { name: "Accounts" }));
       expect(router.getPathname()).toBe("/accounts");
@@ -2727,7 +2738,7 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
   it("More open as the window widens gives way to Home beside the sidebar", async () => {
     windowOf(599, 820);
     const { router } = await openApp("/more");
-    expect(await screen.findByTestId("more-groups")).toBeOnTheScreen();
+    expect(await screen.findByTestId("more-group-everyday")).toBeOnTheScreen();
     await act(async () => windowOf(1180, 820));
     await waitFor(() => expect(router.getPathname()).toBe("/"));
     expect(screen.getByTestId("sidebar")).toBeOnTheScreen();
@@ -2737,7 +2748,7 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     await waitFor(() => expect(screen.getByTestId("tab-bar")).toBeOnTheScreen());
     await userEvent.setup().press(tab("More"));
     expect(router.getPathname()).toBe("/more");
-    expect(await screen.findByTestId("more-groups")).toBeOnTheScreen();
+    expect(await screen.findByTestId("more-group-everyday")).toBeOnTheScreen();
   });
 
   it("a sidebar row's own page has no Back beside the sidebar; a page under it, or a narrow window, does", async () => {

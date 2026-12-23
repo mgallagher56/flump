@@ -18,6 +18,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import enCommon from "../../../public/locales/en/common.json";
+import { featureGroups } from "./AllFeatures/featureGroups";
 import { areaTabsFor, buildNavManifest } from "./buildNavManifest";
 import {
   AUTH_NAV_ROUTES,
@@ -28,7 +29,7 @@ import {
 import type { NavRouteFacts, NavRouteItem } from "./navConfig";
 
 /**
- * The mobile app's tab bar and More list mirror web's navigation (E12 S4, plan 9.7). The app keeps
+ * The mobile app's tab bar, sidebar and More grid mirror web's navigation (E12 S4, plan 9.7). The app keeps
  * plain data (`apps/mobile/src/navigation`), because this file's sources import React glyphs and
  * web-only types; this test, run by web's suite so a web-only change fails at once, pins the copy.
  * The mobile files sit outside this project, so they are loaded by path rather than imported.
@@ -69,9 +70,16 @@ interface MobileSwitches {
   ): { label: string; pages: ReadonlyArray<MobilePage & { shortLabel?: string }> } | undefined;
   moreEntries(
     enabledPages: ReadonlyArray<string> | null | undefined,
-    barPageKeys?: ReadonlySet<string>,
     facts?: { selfEmployed?: boolean; features?: ReadonlyArray<string> | null },
   ): Array<MobileEntry>;
+  featureGroups(
+    enabledPages: ReadonlyArray<string> | null | undefined,
+    facts?: { features?: ReadonlyArray<string> | null; country?: string | null },
+  ): ReadonlyArray<{
+    key: string;
+    label: string;
+    pages: ReadonlyArray<{ key: string; label: string; icon: string; comingSoon?: boolean }>;
+  }>;
 }
 
 const loadMobile = async () => {
@@ -155,7 +163,8 @@ const pageOf = (route: NavRouteItem) => ({
  * Web's navigation that the app has not taken yet (feature review names, December 2026): the
  * Mortgage estimates page in Debt and borrowing, and the Settings page's own route. Web's old routes
  * still land in the right place (`app.profile.tsx` redirects `?tab=ai_connections`). The app
- * follows in its own change; the last test below fails once it has, so these are then removed.
+ * lists the estimates in More's grid but not yet in the sidebar; the last test of
+ * the block below fails once it does, so these are then removed.
  */
 const APP_CATCHING_UP_PAGES: ReadonlySet<string> = new Set(["mortgageEstimates"]);
 const APP_CATCHING_UP_ROUTES = {
@@ -184,52 +193,43 @@ const routesTheAppHas = AUTH_NAV_ROUTES.map((route) =>
 
 /**
  * Web lists a chosen page whose area is closed, marked "Coming soon". The phone leaves it out: both
- * app stores refuse unfinished parts (docs/audit/plans/decisions/2026-12-23-app-stores.md).
+ * app stores refuse unfinished parts (docs/audit/plans/decisions/2026-12-23-app-stores.md). So the
+ * phone treats every page as web treats one listed only once its area is open.
  */
-const openOnly = (routes: Array<NavRouteItem>) =>
-  routes.flatMap((route) =>
-    route.children
-      ? [{ ...route, children: route.children.filter((c) => !c.comingSoon) }]
-      : route.comingSoon
-        ? []
-        : [route],
-  );
+const openOnly = (routes: Array<NavRouteItem>, { features }: NavRouteFacts) =>
+  features
+    ? routes.map((route) => ({
+        ...route,
+        children: route.children?.map((child) => ({ ...child, onlyOnceOpen: true })),
+      }))
+    : routes;
 
-/** What the app's More leaves out: the pages on its tab bar, and a group with none left. */
-function withoutRoutes(
-  routes: Array<NavRouteItem>,
-  leaveOut: ReadonlySet<string>,
-): Array<NavRouteItem> {
-  const stays = (item: NavRouteItem) => item.route === undefined || !leaveOut.has(item.route);
-  return routes.flatMap((route) => {
-    if (!route.children) {
-      return stays(route) ? [route] : [];
-    }
-    const children = route.children.filter(stays);
-    return children.length === 0 ? [] : [{ ...route, children }];
-  });
-}
+type MobileGrid = ReturnType<MobileSwitches["featureGroups"]>;
 
-const DEFAULT_BAR_ROUTES = new Set(DEFAULT_BOTTOM_BAR_TABS.map((tab) => tab.to));
+/** More's grid as a person reads it: each heading, and each tile's name and icon. */
+const gridOf = (groups: MobileGrid) =>
+  groups.map((group) => ({
+    label: group.label,
+    pages: group.pages.map((page) => ({
+      label: page.label,
+      icon: lucideIcon(page.icon),
+    })),
+  }));
 
-/**
- * Web's pages for a stored page list, less the closed ones and those on the bottom bar, as the
- * phone app's More lists them.
- */
+/** Web's areas for a stored page list, less the closed pages, as the tablet sidebar lists them. */
 const drawerFor = (enabled: Array<string>, facts: NavRouteFacts = {}) =>
-  withoutRoutes(openOnly(filterNavRoutes(routesTheAppHas, enabled, facts)), DEFAULT_BAR_ROUTES).map(
-    (route) =>
-      route.children
-        ? {
-            kind: "group",
-            key: route.key,
-            label: EN[route.key],
-            pages: route.children.map(pageOf),
-          }
-        : { kind: "row", ...pageOf(route) },
+  filterNavRoutes(openOnly(routesTheAppHas, facts), enabled, facts).map((route) =>
+    route.children
+      ? {
+          kind: "group",
+          key: route.key,
+          label: EN[route.key],
+          pages: route.children.map(pageOf),
+        }
+      : { kind: "row", ...pageOf(route) },
   );
 
-describe("the mobile More list mirrors the phone drawer", () => {
+describe("the mobile areas mirror web's menu", () => {
   /**
    * Every subset of the pages and the switches that are not pages (landlord, invoicing, Group
    * expenses, Business), stored as web stores them: the following page (Retirement) is never
@@ -246,12 +246,23 @@ describe("the mobile More list mirrors the phone drawer", () => {
 
   it("lists every switchable page of web's (and no other) in its pages and footer", async () => {
     const { moreEntries } = await loadMobile();
-    // With every page and switch on, More reaches every switchable page the tab bar does not.
+    // With every page and switch on, the areas reach every switchable page.
     // The invoicing switch is on, so Work log and invoicing shows whatever the main work is.
     for (const selfEmployed of [false, true]) {
-      expect(pageKeys(moreEntries(SWITCHABLE, undefined, { selfEmployed })).sort()).toEqual(
-        // Savings is a default tab (12 Dec 2026); Accounts is a footer row, not a page group.
-        ["debt", "invoicing", "mortgage", "pension", "retirement", "tax"].sort(),
+      expect(pageKeys(moreEntries(SWITCHABLE, { selfEmployed })).sort()).toEqual(
+        // Accounts is a row of its own, not a page of an area. Group expenses and Business show only
+        // once open.
+        [
+          "budget",
+          "debt",
+          "invoicing",
+          "mortgage",
+          "pension",
+          "retirement",
+          "savings",
+          "takeHome",
+          "tax",
+        ].sort(),
       );
     }
     expect(SWITCHABLE.length).toBe(11);
@@ -273,17 +284,14 @@ describe("the mobile More list mirrors the phone drawer", () => {
         ([factLabel, facts]) => [list.join(",") || "(empty)", factLabel, list, facts] as const,
       ),
     ),
-  )(
-    "has the drawer's groups and rows, without the tab bar's, for %s (%s)",
-    async (_name, _factLabel, list, facts) => {
-      const { moreEntries } = await loadMobile();
-      expect(mobileFor(moreEntries(list, undefined, facts))).toEqual(drawerFor(list, facts));
-      // The app's self-employed fact no longer decides anything (owner, 16 Dec 2026).
-      expect(mobileFor(moreEntries(list, undefined, { ...facts, selfEmployed: true }))).toEqual(
-        drawerFor(list, facts),
-      );
-    },
-  );
+  )("has the menu's groups and rows for %s (%s)", async (_name, _factLabel, list, facts) => {
+    const { moreEntries } = await loadMobile();
+    expect(mobileFor(moreEntries(list, facts))).toEqual(drawerFor(list, facts));
+    // The app's self-employed fact no longer decides anything (owner, 16 Dec 2026).
+    expect(mobileFor(moreEntries(list, { ...facts, selfEmployed: true }))).toEqual(
+      drawerFor(list, facts),
+    );
+  });
 
   it.each(FACT_CASES)(
     "lists web's row of pages in every area, less the closed ones, for every list (%s)",
@@ -326,7 +334,7 @@ describe("the mobile More list mirrors the phone drawer", () => {
     async (_name, list, selfEmployed) => {
       const { moreEntries } = await loadMobile();
       // Web's drawer reads a missing list as [] (`profile.enabledPages || []`): the default set.
-      expect(mobileFor(moreEntries(list, undefined, { selfEmployed }))).toEqual(drawerFor([]));
+      expect(mobileFor(moreEntries(list, { selfEmployed }))).toEqual(drawerFor([]));
       const defaultKeys = drawerFor([]).flatMap((e) =>
         "pages" in e ? e.pages.map((p) => p.key) : [],
       );
@@ -356,6 +364,53 @@ describe("the mobile More list mirrors the phone drawer", () => {
       }),
     );
   });
+
+  it.each(FACT_CASES)(
+    "fills More's grid as web's All features grid, less the closed pages (%s)",
+    async (_label, facts) => {
+      const app = await loadMobile();
+      for (const list of ALL_LISTS) {
+        for (const country of [undefined, "GB", "IE"]) {
+          const webFacts = { features: facts.features, country };
+          const areas = filterNavRoutes(openOnly(AUTH_NAV_ROUTES, webFacts), list, webFacts);
+          const areaKeys = new Set(AUTH_NAV_ROUTES.map((area) => area.key));
+          const [everyday, ...others] = featureGroups([], webFacts).filter(
+            (group) => !areaKeys.has(group.key),
+          );
+          const rebuilt = [
+            {
+              key: everyday.key,
+              pages: [
+                ...everyday.pages.filter((page) => ["home", "accounts"].includes(page.key)),
+                ...areas.filter((area) => !area.children),
+              ],
+            },
+            ...areas.flatMap(({ key, children }) => (children ? [{ key, pages: children }] : [])),
+            ...others,
+          ];
+          // With no area closed the two grids are the same, so web's is compared as it is.
+          const closed = FEATURE_KEYS.some((key) => facts.features?.includes(key) === false);
+          const web = closed ? rebuilt : featureGroups(list, webFacts);
+          expect([list, country, gridOf(app.featureGroups(list, { ...facts, country }))]).toEqual([
+            list,
+            country,
+            web.map((group) => ({
+              label: EN[group.key],
+              pages: [
+                ...group.pages
+                  .filter((page) => !page.comingSoon)
+                  .map((page) => ({ label: EN[page.label ?? page.key], icon: page.icon })),
+                // The phone's own page, where web has none: Connect AI's "Review imports" opens it too.
+                ...(group.key === "yourAccount" && (facts.features?.includes("connectAi") ?? true)
+                  ? [{ label: "Imports", icon: lucideIcon("list-checks") }]
+                  : []),
+              ],
+            })),
+          ]);
+        }
+      }
+    },
+  );
 
   it("still lacks what web changed ahead of it (remove each entry once the app has it)", async () => {
     const { MORE_FOOTER, moreEntries } = await loadMobile();

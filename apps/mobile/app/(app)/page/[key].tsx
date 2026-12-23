@@ -51,7 +51,7 @@ function DismissToTab({ href }: { href: Href }) {
 }
 
 /**
- * A page from the More list, also opened by `flump://page/<key>` (E12 S4). Accounts, Budget and Pay
+ * A page from More, also opened by `flump://page/<key>` (E12 S4). Accounts, Budget and Pay
  * always open as their tab, and the other pages while they are on the bar, so the bar stays visible
  * with that tab selected; the rest open here stacked over the tabs with Back. Until the profile
  * says which tabs are on the bar, nothing is decided, but the page itself is drawn: off the bar it

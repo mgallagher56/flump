@@ -1,12 +1,11 @@
 /**
- * What More lists for a person (E12 S9, plan 9.10): a mirror of web's phone drawer
+ * What More and the tablet sidebar list for a person (E12 S9, plan 9.10): a mirror of web's menus
  * (`filterNavRoutes`). Which pages and switches are on is the contract's one
  * list, read by web too. Plain data and functions, so web's `mobileNavParity.test.tsx` runs both
  * over every combination of switches and fails when they drift.
  */
 import {
   areaOfKey,
-  DEFAULT_PHONE_TABS,
   featureAllowedInCountry,
   isEnabledKey,
   isPageEnabled,
@@ -15,15 +14,19 @@ import {
 } from "@flump/api-contract";
 import type { EnabledKey, FeatureKey } from "@flump/api-contract";
 import {
+  FEATURE_GROUP_LABELS,
+  HOME_TAB_ITEM,
   MORE_APP_ONLY_FOOTER,
   MORE_FOOTER,
   MORE_GROUPS,
   MORTGAGE_ESTIMATES_PAGE,
   PHONE_TAB_ITEMS,
+  PROFILE_PAGE,
+  TOOLS_AND_GUIDES,
 } from "./navItems";
-import type { MorePage } from "./navItems";
+import type { MoreGroup, MorePage } from "./navItems";
 
-/** One entry of More above its footer: a group with its heading, or a group left with one page. */
+/** One area in the tablet sidebar: a group with its heading, or a group left with one page. */
 export type MoreEntry =
   | { readonly kind: "group"; readonly key: string; readonly label: string; pages: Array<MorePage> }
   | {
@@ -36,9 +39,6 @@ export type MoreEntry =
       /** The page it opens (`flump://page/<pageKey>`). */
       readonly pageKey: string;
     };
-
-/** The default middle tab page keys (when `phoneTabs` is null or omitted). */
-const DEFAULT_BAR_PAGE_KEYS: ReadonlySet<string> = new Set(DEFAULT_PHONE_TABS);
 
 /** Profile facts beyond `enabledPages` that gate conditional More items. */
 export interface MoreNavFacts {
@@ -168,17 +168,24 @@ function chosenMorePages(
 }
 
 /**
- * What More lists above its footer for these switched-on pages, as web's phone drawer: switched-off
- * pages dropped, a group left with no page dropped, a group left with one page turned into a row
- * for it, then whatever the tab bar already shows dropped. With no profile read, the default set.
+ * The areas the tablet sidebar lists for these switched-on pages, as web's side menu: switched-off
+ * pages dropped, a group left with no page dropped, and a group left with one page turned into a
+ * row for it. With no profile read, the default set.
  */
 export function moreEntries(
   enabledPages: ReadonlyArray<string> | null | undefined,
-  barPageKeys: ReadonlySet<string> = DEFAULT_BAR_PAGE_KEYS,
   facts: MoreNavFacts = {},
 ): Array<MoreEntry> {
+  return groupEntries(MORE_GROUPS, enabledPages, facts);
+}
+
+function groupEntries(
+  groups: ReadonlyArray<MoreGroup>,
+  enabledPages: ReadonlyArray<string> | null | undefined,
+  facts: MoreNavFacts,
+): Array<MoreEntry> {
   const entries: Array<MoreEntry> = [];
-  for (const group of MORE_GROUPS) {
+  for (const group of groups) {
     const pages = chosenMorePages(group.pages, enabledPages, facts);
     if (pages.length === 0) {
       continue;
@@ -187,7 +194,7 @@ export function moreEntries(
     if (pages.length === 1 && only) {
       // Web's collapse. Under the group's name, the row keeps the group's key and icon.
       const row: MoreEntry =
-        "collapseTo" in group && group.collapseTo === "group"
+        group.collapseTo === "group"
           ? {
               kind: "row",
               key: group.key,
@@ -204,18 +211,21 @@ export function moreEntries(
               webRoute: only.webRoute,
               pageKey: only.key,
             };
-      if (!barPageKeys.has(row.pageKey)) {
-        entries.push(row);
-      }
+      entries.push(row);
       continue;
     }
-    const shown = pages.filter((page) => !barPageKeys.has(page.key));
-    if (shown.length > 0) {
-      entries.push({ kind: "group", key: group.key, label: group.label, pages: shown });
-    }
+    entries.push({ kind: "group", key: group.key, label: group.label, pages });
   }
   return entries;
 }
+
+/** The areas with Mortgage estimates in its own, where web lists it after Mortgage. */
+const groupsWithEstimates = (facts: MoreNavFacts): Array<MoreGroup> =>
+  MORE_GROUPS.map((group) =>
+    group.key === "borrowing" && featureAllowedInCountry("mortgageEstimates", facts.country)
+      ? { ...group, pages: [...group.pages, MORTGAGE_ESTIMATES_PAGE] }
+      : group,
+  );
 
 /** The pages of one area, for the row above the page's title (web's `areaTabsFor`). */
 export interface AreaPages {
@@ -225,7 +235,7 @@ export interface AreaPages {
   readonly pages: ReadonlyArray<MorePage & { readonly shortLabel?: string }>;
 }
 
-/** Whether an area holds a page: one More lists there, or Mortgage estimates, which it does not. */
+/** Whether an area holds a page: one of its rows, or Mortgage estimates, which the sidebar does not list. */
 const areaHolds = (group: (typeof MORE_GROUPS)[number], key: string): boolean =>
   group.pages.some((page) => page.key === key) ||
   (group.key === "borrowing" && key === MORTGAGE_ESTIMATES_PAGE.key);
@@ -239,15 +249,13 @@ export function areaPagesFor(
   enabledPages: ReadonlyArray<string> | null | undefined,
   facts: MoreNavFacts = {},
 ): AreaPages | undefined {
-  const group = MORE_GROUPS.find((candidate) => areaHolds(candidate, key));
+  const group = groupsWithEstimates(facts).find((area) =>
+    area.pages.some((page) => page.key === key),
+  );
   if (!group) {
     return undefined;
   }
-  const listed: ReadonlyArray<MorePage> =
-    group.key === "borrowing" && featureAllowedInCountry("mortgageEstimates", facts.country)
-      ? [...group.pages, MORTGAGE_ESTIMATES_PAGE]
-      : group.pages;
-  const pages = chosenMorePages(listed, enabledPages, facts);
+  const pages = chosenMorePages(group.pages, enabledPages, facts);
   if (pages.length < 2 || !pages.some((page) => page.key === key)) {
     return undefined;
   }
@@ -301,15 +309,59 @@ function isFooterPageListed(key: string, facts: MoreNavFacts): boolean {
 export type MoreFooterEntry = (typeof MORE_FOOTER | typeof MORE_APP_ONLY_FOOTER)[number];
 
 /**
- * More's footer tiles less any the tab bar already shows, as web's drawer footer leaves out a row
- * the phone bar shows: Accounts, when the person picked it as a tab. A tile whose area is not open
- * yet is left out, as the pages above it are.
+ * The pages outside the areas, as web's menu lists them, then the phone's own Imports. One whose
+ * area is not open yet is left out, as the areas' pages are.
  */
-export function moreFooterEntries(
-  barPageKeys: ReadonlySet<string> = DEFAULT_BAR_PAGE_KEYS,
-  facts: MoreNavFacts = {},
-): ReadonlyArray<MoreFooterEntry> {
-  return [...MORE_FOOTER, ...MORE_APP_ONLY_FOOTER].filter(
-    (page) => isFooterPageListed(page.key, facts) && !barPageKeys.has(page.key),
+export function moreFooterEntries(facts: MoreNavFacts = {}): ReadonlyArray<MoreFooterEntry> {
+  return [...MORE_FOOTER, ...MORE_APP_ONLY_FOOTER].filter((page) =>
+    isFooterPageListed(page.key, facts),
   );
+}
+
+/** One tile of More's grid. */
+type FeatureTile = Pick<MorePage, "key" | "label" | "icon">;
+
+export interface FeatureGroup {
+  readonly key: string;
+  readonly label: string;
+  readonly pages: ReadonlyArray<FeatureTile>;
+}
+
+/**
+ * Everything the person can open, for More's grid, as web's All features (`featureGroups`): Home,
+ * Accounts and each area left with one page as "Everyday", then the areas in the menus' order, the
+ * tools and guides, and the person's own pages. The pages on the tab bar are here too, so a page has
+ * one place whatever the person picked for the bar.
+ */
+export function featureGroups(
+  enabledPages: ReadonlyArray<string> | null | undefined,
+  facts: MoreNavFacts = {},
+): Array<FeatureGroup> {
+  const areas = groupEntries(groupsWithEstimates(facts), enabledPages, facts);
+  const outside = moreFooterEntries(facts);
+  return [
+    {
+      ...FEATURE_GROUP_LABELS.everyday,
+      pages: [
+        HOME_TAB_ITEM,
+        ...outside.filter((page) => page.key === "accounts"),
+        ...areas.flatMap((area) => (area.kind === "row" ? [{ ...area, key: area.pageKey }] : [])),
+      ],
+    },
+    ...areas.flatMap((area) => (area.kind === "group" ? [area] : [])),
+    {
+      key: TOOLS_AND_GUIDES.key,
+      label: TOOLS_AND_GUIDES.label,
+      pages: outside.filter((page) => TOOLS_AND_GUIDES.pageKeys.has(page.key)),
+    },
+    {
+      ...FEATURE_GROUP_LABELS.yourAccount,
+      pages: [
+        PROFILE_PAGE,
+        ...outside.filter(
+          (page) => page.key !== "accounts" && !TOOLS_AND_GUIDES.pageKeys.has(page.key),
+        ),
+      ],
+    },
+  ].filter((group) => group.pages.length > 0);
 }

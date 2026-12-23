@@ -172,7 +172,7 @@ describe("ListRow", () => {
     expect(StyleSheet.flatten(tile.props.style)).toMatchObject({ width: 40, height: 40 });
   });
 
-  it("a tile takes the size it is given (the More list's 24 point stamps)", async () => {
+  it("a tile takes the size it is given (the More grid's 24 point stamps)", async () => {
     jest
       .spyOn(Dimensions, "get")
       .mockReturnValue({ width: 390, height: 800, scale: 2, fontScale: 1 });

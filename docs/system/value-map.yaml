@@ -3271,7 +3271,7 @@ facts:
       - {
           surface: navigation,
           path: apps/mobile/src/navigation/phoneTabs.ts,
-          note: "usePhoneTabs / resolveMobilePhoneTabs: the mobile bottom bar and More list, from the live or cached profile",
+          note: "usePhoneTabs / resolveMobilePhoneTabs: the mobile bottom bar, and whether More opens a page as its tab, from the live or cached profile",
         }
       - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
     verdict: holds
