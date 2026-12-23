@@ -27,17 +27,17 @@ describe("FlumpLogo primitive", () => {
     }
   });
 
-  // The approved drawing "K2" (owner, 27 Nov 2026): violet (108,54) r20 lit by rose and with no
-  // glint, sky (140,92) r28 and teal (84,122) r48 lit by violet, teal drawn last, in front.
+  // The approved drawing "K2" (owner, 27 Nov 2026): violet (108,54) r20 with no glint, sky
+  // (140,92) r28 and teal (84,122) r48, teal drawn last, in front.
   it("draws the three approved bubbles, teal in front", () => {
     const { container } = render(<FlumpLogo />);
     expect(container.querySelector("svg")?.getAttribute("viewBox")).toBe(LOGO_VIEWBOX);
     const bubbles = Array.from(container.querySelectorAll("g[data-tone]"));
     expect(bubbles.map((g) => g.getAttribute("data-tone"))).toEqual(["violet", "sky", "teal"]);
-    expect(LOGO_ORBS.map(({ cx, cy, r, light, glint }) => [cx, cy, r, light, glint])).toEqual([
-      [108, 54, 20, "rose", false],
-      [140, 92, 28, "violet", true],
-      [84, 122, 48, "violet", true],
+    expect(LOGO_ORBS.map(({ cx, cy, r, glint }) => [cx, cy, r, glint])).toEqual([
+      [108, 54, 20, false],
+      [140, 92, 28, true],
+      [84, 122, 48, true],
     ]);
     bubbles.forEach((g, i) => {
       const circle = g.querySelector("circle");
@@ -48,6 +48,27 @@ describe("FlumpLogo primitive", () => {
       ]).toEqual([LOGO_ORBS[i]?.cx, LOGO_ORBS[i]?.cy, LOGO_ORBS[i]?.r].map(String));
       expect(g.querySelectorAll("ellipse")).toHaveLength(LOGO_ORBS[i]?.glint ? 1 : 0);
     });
+  });
+
+  // A second colour on the lower right edge read as a purple or red spot (owner, 23 Dec 2026).
+  it("paints each bubble in its own colour only", () => {
+    const { container } = render(<FlumpLogo />);
+    const bubbles = Array.from(container.querySelectorAll("g[data-tone]"));
+    const colours = bubbles.map((g) => {
+      const stops = Array.from(g.querySelectorAll("[fill^='url']")).flatMap((el) => {
+        const id = el.getAttribute("fill")?.slice("url(#".length, -1) ?? "";
+        return Array.from(container.querySelectorAll(`[id="${id}"] stop`));
+      });
+      const names = stops.map(
+        (s) => /colors\.logo\.(\w+)/.exec(s.getAttribute("class") ?? "")?.[1],
+      );
+      return [...new Set(names)];
+    });
+    expect(colours).toEqual([
+      ["violet", "glint"],
+      ["sky", "glint"],
+      ["teal", "glint"],
+    ]);
   });
 
   // The owner rejected two shadows and one off-centre: one floor, under the bubbles.
@@ -76,7 +97,7 @@ describe("FlumpLogo primitive", () => {
       </>,
     );
     const ids = Array.from(container.querySelectorAll("radialGradient")).map((g) => g.id);
-    expect(ids).toHaveLength(2 * (2 + 3 * LOGO_ORBS.length));
+    expect(ids).toHaveLength(2 * (2 + 2 * LOGO_ORBS.length));
     expect(new Set(ids).size).toBe(ids.length);
     const [first, second] = Array.from(container.querySelectorAll("svg"));
     for (const svg of [first, second]) {

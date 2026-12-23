@@ -37,12 +37,8 @@ const resolved = (variable: string, host: HTMLElement) => {
   return colour;
 };
 
-/** The bubble tints, back to front, and the colour lighting each one's lower right edge. */
-const BUBBLES = [
-  ["violet", "rose"],
-  ["sky", "violet"],
-  ["teal", "violet"],
-] as const;
+/** The bubble tints, back to front. */
+const BUBBLES = ["violet", "sky", "teal"] as const;
 
 const play: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
@@ -52,17 +48,17 @@ const play: Story["play"] = async ({ canvasElement }) => {
   // colour falls back to (owner report, 25 Nov 2026).
   for (const logo of logos) {
     const gradients = Array.from(logo.querySelectorAll("radialGradient")).slice(2);
-    for (const [i, [tone, light]] of BUBBLES.entries()) {
-      const [body, rim] = gradients
-        .slice(i * 3, i * 3 + 2)
-        .map((g) =>
-          Array.from(g.querySelectorAll("stop")).map((s) => getComputedStyle(s).stopColor),
-        );
-      for (const colour of body ?? []) {
-        await expect(colour).toBe(resolved(`--colors-logo-${tone}`, canvasElement));
-      }
-      for (const colour of rim ?? []) {
-        await expect(colour).toBe(resolved(`--colors-logo-${light}`, canvasElement));
+    // Each bubble has a body in its own colour, then the glint's sheen, and no second colour.
+    await expect(gradients).toHaveLength(BUBBLES.length * 2);
+    for (const [i, tone] of BUBBLES.entries()) {
+      for (const [j, token] of [tone, "glint"].entries()) {
+        const stops = Array.from(gradients[i * 2 + j]?.querySelectorAll("stop") ?? []);
+        await expect(stops.length).toBeGreaterThan(0);
+        for (const stop of stops) {
+          await expect(getComputedStyle(stop).stopColor).toBe(
+            resolved(`--colors-logo-${token}`, canvasElement),
+          );
+        }
       }
     }
   }

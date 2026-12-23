@@ -22,7 +22,7 @@ export interface LogoRenderOptions {
   title?: string;
 }
 
-const toneVar = (tone: "teal" | "sky" | "violet" | "rose") => colorVar(`logo.${tone}`);
+const toneVar = (tone: "teal" | "sky" | "violet") => colorVar(`logo.${tone}`);
 
 export function renderK2LogoSvg(tokens: BrandTokens, options: LogoRenderOptions): string {
   const { idPrefix, sizePx, title } = options;
@@ -31,20 +31,14 @@ export function renderK2LogoSvg(tokens: BrandTokens, options: LogoRenderOptions)
 
   const orbDefs = orbs
     .map((orb, i) => {
-      const { body, rim, sheen } = orbLayout(orb);
+      const { body, sheen } = orbLayout(orb);
       const t = toneVar(orb.tone);
-      const l = toneVar(orb.light);
       const glintCol = colorVar("logo.glint");
       return `
       <radialGradient id="${idPrefix}-${i}-body" gradientUnits="userSpaceOnUse" cx="${body.cx}" cy="${body.cy}" r="${body.r}">
         <stop offset="0" stop-color="${t}" style="stop-opacity:var(--logo-op-core)"/>
         <stop offset="0.62" stop-color="${t}" style="stop-opacity:var(--logo-op-mid)"/>
         <stop offset="1" stop-color="${t}" stop-opacity="1"/>
-      </radialGradient>
-      <radialGradient id="${idPrefix}-${i}-rim" gradientUnits="userSpaceOnUse" cx="${rim.cx}" cy="${rim.cy}" r="${rim.r}">
-        <stop offset="0" stop-color="${l}" stop-opacity="0.95"/>
-        <stop offset="0.55" stop-color="${l}" stop-opacity="0.35"/>
-        <stop offset="1" stop-color="${l}" stop-opacity="0"/>
       </radialGradient>
       <radialGradient id="${idPrefix}-${i}-sheen" gradientUnits="userSpaceOnUse" cx="${sheen.cx}" cy="${sheen.cy}" r="${sheen.r}">
         <stop offset="0" stop-color="${glintCol}" style="stop-opacity:var(--logo-op-sheen)"/>
@@ -63,7 +57,6 @@ export function renderK2LogoSvg(tokens: BrandTokens, options: LogoRenderOptions)
       <g data-tone="${orb.tone}">
         <circle cx="${orb.cx}" cy="${orb.cy}" r="${orb.r}" fill="${colorVar("logo.backing")}" style="opacity:var(--logo-op-backing)"/>
         <circle cx="${orb.cx}" cy="${orb.cy}" r="${orb.r}" fill="url(#${idPrefix}-${i}-body)"/>
-        <circle cx="${orb.cx}" cy="${orb.cy}" r="${orb.r}" fill="url(#${idPrefix}-${i}-rim)"/>
         <circle cx="${orb.cx}" cy="${orb.cy}" r="${orb.r}" fill="url(#${idPrefix}-${i}-sheen)"/>
         ${glintShape}
       </g>`;

@@ -9,6 +9,8 @@
 // - apps/mobile/assets/splash-icon.png and splash-icon-dark.png: 1024 square, transparent, the
 //   light and the dark drawing with the name "Flump" under it (owner, 9 Dec 2026), for the splash
 //   screen on each theme's canvas (app.config.ts).
+// - apps/marketing/public/email/logo.png: 120 square, transparent, the light drawing on its flat
+//   light floor, for the header of every email (email-layout.ts shows it at 40).
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
@@ -22,7 +24,7 @@ import {
   orbLayout,
 } from "../../../packages/ui/src/primitives/FlumpLogo/FlumpLogo.art";
 
-const OUT = resolve(import.meta.dirname, "../../mobile/assets");
+const REPO = resolve(import.meta.dirname, "../../..");
 const SIDE = 1024;
 type Theme = "light" | "dark";
 const COLOURS = { light: light.colors, dark: dark.colors } as const;
@@ -36,13 +38,12 @@ const box = {
   bottom: floor.contact.cy + floor.contact.ry,
 };
 
-function logo(theme: Theme): string {
+function logo(theme: Theme, floorKind: "soft" | "flat" = "soft"): string {
   const c = COLOURS[theme];
   const tone = {
     teal: c["logo.teal"],
     sky: c["logo.sky"],
     violet: c["logo.violet"],
-    rose: c["logo.rose"],
   };
   // The theme's glass.
   const O = LOGO_OPACITY[theme];
@@ -50,24 +51,23 @@ function logo(theme: Theme): string {
     `<radialGradient id="contact"><stop offset="0" stop-color="${c["logo.shadow"]}" stop-opacity="0.75"/><stop offset="0.6" stop-color="${c["logo.shadow"]}" stop-opacity="0.4"/><stop offset="1" stop-color="${c["logo.shadow"]}" stop-opacity="0"/></radialGradient>`,
     `<radialGradient id="pool"><stop offset="0" stop-color="${tone.teal}" stop-opacity="0.5"/><stop offset="0.45" stop-color="${tone.teal}" stop-opacity="0.2"/><stop offset="1" stop-color="${tone.teal}" stop-opacity="0"/></radialGradient>`,
   ];
-  const shapes = [
+  const flat = `<ellipse cx="${floor.light.cx}" cy="${floor.light.cy}" rx="${floor.light.rx}" ry="${floor.light.ry}" fill="${c["logo.shadow"]}" opacity="${floor.light.opacity}"/>`;
+  const soft = [
     `<ellipse cx="${floor.contact.cx}" cy="${floor.contact.cy}" rx="${floor.contact.rx}" ry="${floor.contact.ry}" fill="url(#contact)"/>`,
     `<ellipse cx="${floor.pool.cx}" cy="${floor.pool.cy}" rx="${floor.pool.rx}" ry="${floor.pool.ry}" fill="url(#pool)"/>`,
   ];
+  const shapes = floorKind === "flat" ? [flat] : soft;
   LOGO_ORBS.forEach((orb, i) => {
-    const { body, rim, sheen, glint } = orbLayout(orb);
+    const { body, sheen, glint } = orbLayout(orb);
     const t = tone[orb.tone];
-    const l = tone[orb.light];
     defs.push(
       `<radialGradient id="b${i}" gradientUnits="userSpaceOnUse" cx="${body.cx}" cy="${body.cy}" r="${body.r}"><stop offset="0" stop-color="${t}" stop-opacity="${O.core}"/><stop offset="0.62" stop-color="${t}" stop-opacity="${O.mid}"/><stop offset="1" stop-color="${t}"/></radialGradient>`,
-      `<radialGradient id="r${i}" gradientUnits="userSpaceOnUse" cx="${rim.cx}" cy="${rim.cy}" r="${rim.r}"><stop offset="0" stop-color="${l}" stop-opacity="0.95"/><stop offset="0.55" stop-color="${l}" stop-opacity="0.35"/><stop offset="1" stop-color="${l}" stop-opacity="0"/></radialGradient>`,
       `<radialGradient id="s${i}" gradientUnits="userSpaceOnUse" cx="${sheen.cx}" cy="${sheen.cy}" r="${sheen.r}"><stop offset="0" stop-color="${c["logo.glint"]}" stop-opacity="${O.sheen}"/><stop offset="1" stop-color="${c["logo.glint"]}" stop-opacity="0"/></radialGradient>`,
     );
     const circle = `cx="${orb.cx}" cy="${orb.cy}" r="${orb.r}"`;
     shapes.push(
       `<circle ${circle} fill="${c["logo.backing"]}" opacity="${O.backing}"/>`,
       `<circle ${circle} fill="url(#b${i})"/>`,
-      `<circle ${circle} fill="url(#r${i})"/>`,
       `<circle ${circle} fill="url(#s${i})"/>`,
     );
     if (orb.glint) {
@@ -88,6 +88,11 @@ function icon(scale: number, background: string | null, theme: Theme = "dark"): 
   const ground = background ? `<rect width="${SIDE}" height="${SIDE}" fill="${background}"/>` : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${SIDE}" height="${SIDE}" viewBox="0 0 ${SIDE} ${SIDE}">${ground}<g transform="translate(${x} ${y}) scale(${scale})">${logo(theme)}</g></svg>`;
 }
+
+const EMAIL_SIDE = 120;
+
+/** The email logo: the drawing and its flat floor, filling the square (the light theme only). */
+const emailLogo = `<svg xmlns="http://www.w3.org/2000/svg" width="${EMAIL_SIDE}" height="${EMAIL_SIDE}" viewBox="24 28 156 156" style="display:block">${logo("light", "flat")}</svg>`;
 
 // The heading font the apps set the name in, resolved from @repo/ui, which depends on it.
 const headingFont = readFileSync(
@@ -137,18 +142,19 @@ const androidScale = safeDiameter / Math.hypot(w, h);
 // CHROMIUM_PATH: a Chromium other than the one Playwright installed (a cloud session has one).
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 const page = await browser.newPage({ viewport: { width: SIDE, height: SIDE } });
-for (const [file, svg, transparent] of [
-  ["icon.png", icon(iosScale, dark.colors["surface.canvas"]), false],
-  ["adaptive-icon.png", icon(androidScale, null), true],
-  ["splash-icon.png", splash("light"), true],
-  ["splash-icon-dark.png", splash("dark"), true],
+for (const [path, svg, transparent, side] of [
+  ["apps/mobile/assets/icon.png", icon(iosScale, dark.colors["surface.canvas"]), false, SIDE],
+  ["apps/mobile/assets/adaptive-icon.png", icon(androidScale, null), true, SIDE],
+  ["apps/mobile/assets/splash-icon.png", splash("light"), true, SIDE],
+  ["apps/mobile/assets/splash-icon-dark.png", splash("dark"), true, SIDE],
+  ["apps/marketing/public/email/logo.png", emailLogo, true, EMAIL_SIDE],
 ] as const) {
   await page.setContent(
     svg.startsWith("<style")
       ? svg
       : `<style>html,body{margin:0;background:transparent}</style>${svg}`,
   );
-  if (file.startsWith("splash")) {
+  if (svg.startsWith("<style")) {
     await page.evaluate(() => document.fonts.ready);
     // The pair is centred, so scaling it about its centre scales every pixel's distance from the
     // middle: measure the farthest drawn pixel once, then scale to the radius.
@@ -186,13 +192,13 @@ for (const [file, svg, transparent] of [
         pair.style.transform = `scale(${value})`;
       }
     }, scale);
-    console.log(`${file}: pair scaled by ${scale.toFixed(4)}`);
+    console.log(`${path}: pair scaled by ${scale.toFixed(4)}`);
   }
   await page.screenshot({
-    path: resolve(OUT, file),
+    path: resolve(REPO, path),
     omitBackground: transparent,
-    clip: { x: 0, y: 0, width: SIDE, height: SIDE },
+    clip: { x: 0, y: 0, width: side, height: side },
   });
-  console.log(`wrote apps/mobile/assets/${file}`);
+  console.log(`wrote ${path}`);
 }
 await browser.close();

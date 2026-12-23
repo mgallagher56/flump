@@ -1144,7 +1144,6 @@ describe("Logo K2 tokens", () => {
     ["logo.teal", "chart.series1"],
     ["logo.sky", "chart.series6"],
     ["logo.violet", "chart.series4"],
-    ["logo.rose", "chart.series5"],
   ] as const;
 
   it.each(TONES)("%s has the values of %s in both themes", (logo, series) => {
