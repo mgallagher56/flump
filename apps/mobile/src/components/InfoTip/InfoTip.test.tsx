@@ -1,7 +1,8 @@
 import { dark, light } from "@flump/tokens/native";
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo, Dimensions, StyleSheet } from "react-native";
 import { asElement, stringProp } from "../../testing/hostTree";
+import { onPlatform } from "../../testing/platformOs";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -52,6 +53,26 @@ describe("InfoTip", () => {
     ).toMatchObject({ expanded: false });
     expect(screen.queryByText(infoTipStates.closed.body)).toBeNull();
     expect(announce).toHaveBeenCalledTimes(1);
+  });
+
+  it("Android: opening reads the body and not the state as well; closing says Collapsed", async () => {
+    const announce = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibility")
+      .mockImplementation(() => {});
+    announce.mockClear();
+    await onPlatform("android", async () => {
+      await render(
+        <ThemeProvider scheme="light">
+          <InfoTip {...infoTipStates.closed} testID="tip" />
+        </ThemeProvider>,
+      );
+      // A screen reader's own press: a touch draws a ripple, which has no native view here.
+      await fireEvent(screen.getByTestId("tip-trigger"), "click", { nativeEvent: {} });
+      expect(announce.mock.calls).toEqual([[infoTipStates.closed.body]]);
+      await fireEvent(screen.getByTestId("tip-trigger"), "click", { nativeEvent: {} });
+      expect(announce).toHaveBeenCalledTimes(2);
+      expect(announce).toHaveBeenLastCalledWith("Collapsed");
+    });
   });
 
   it("shows laid-out content in place of the body text, and still reads the body", async () => {

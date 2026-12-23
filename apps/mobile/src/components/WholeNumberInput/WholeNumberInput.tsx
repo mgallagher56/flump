@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-// Raw React Native inputs are allowed in src/components (no-restricted-imports, .oxlintrc.json).
-import { TextInput, View } from "react-native";
+import { View } from "react-native";
 import type { TextInputInstance } from "react-native";
-import { useFocusOnTap } from "../../device/focusOnTap";
+import { useBlurWhenKeyboardCloses, useFocusOnTap } from "../../device/focusOnTap";
 import { useScrollFieldIntoView } from "../../device/keyboardInset";
 import { numericKeyboardProps } from "../../device/numericKeyboard";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useFieldName } from "../FormField/FormField";
+import { NamedTextInput } from "../NamedTextInput/NamedTextInput";
 import { useMarkSheetEdited } from "../SheetModal/sheetEdit";
 import { Text } from "../Text/Text";
 import { createStyles } from "./WholeNumberInput.styles";
@@ -87,6 +87,7 @@ export function WholeNumberInput({
   // keyboard Back closed (`useFocusOnTap`).
   const input = useRef<TextInputInstance>(null);
   const focusOnTap = useFocusOnTap(input, editable);
+  useBlurWhenKeyboardCloses(input, focused);
   // Whether the field has focus, read by the effect below without running it again, and whether
   // a value from outside was held back while it had focus (`keepTextWhileFocused`).
   const editing = useRef(false);
@@ -157,7 +158,7 @@ export function WholeNumberInput({
           {prefix}
         </Text>
       ) : null}
-      <TextInput
+      <NamedTextInput
         ref={input}
         value={text}
         onChangeText={handleChange}
@@ -171,7 +172,7 @@ export function WholeNumberInput({
         onBlur={handleBlur}
         inputMode="numeric"
         {...numericKeyboardProps("number-pad", onSubmitEditing)}
-        accessibilityLabel={spokenName}
+        name={spokenName}
         accessibilityHint={accessibilityHint}
         accessibilityState={{ disabled: !editable }}
         editable={editable}

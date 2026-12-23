@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-// Raw React Native inputs are allowed in src/components (no-restricted-imports, .oxlintrc.json).
-import { Platform, TextInput, View } from "react-native";
+import { Platform, View } from "react-native";
 import type { TextInputInstance } from "react-native";
-import { useFocusOnTap } from "../../device/focusOnTap";
+import { useBlurWhenKeyboardCloses, useFocusOnTap } from "../../device/focusOnTap";
 import { useScrollFieldIntoView } from "../../device/keyboardInset";
 import { numericKeyboardProps } from "../../device/numericKeyboard";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useFieldName } from "../FormField/FormField";
+import { NamedTextInput } from "../NamedTextInput/NamedTextInput";
 import { useMarkSheetEdited } from "../SheetModal/sheetEdit";
 import { Text } from "../Text/Text";
 import { createStyles } from "./PercentInput.styles";
@@ -118,6 +118,7 @@ export function PercentInput({
   // keyboard Back closed (`useFocusOnTap`).
   const input = useRef<TextInputInstance>(null);
   const focusOnTap = useFocusOnTap(input, editable);
+  useBlurWhenKeyboardCloses(input, focused);
   // Whether the field has focus, read by the effect below without running it again, and whether
   // a value from outside was held back while it had focus (`keepTextWhileFocused`).
   const editing = useRef(false);
@@ -186,7 +187,7 @@ export function PercentInput({
       style={[styles.box, focused ? styles.focused : null, editable ? null : styles.disabled]}
       {...focusOnTap.responder}
     >
-      <TextInput
+      <NamedTextInput
         ref={input}
         value={text}
         onChangeText={handleChange}
@@ -202,7 +203,7 @@ export function PercentInput({
         {...(allowNegative
           ? {}
           : { inputMode: whole ? ("numeric" as const) : ("decimal" as const) })}
-        accessibilityLabel={spokenName}
+        name={spokenName}
         accessibilityHint={accessibilityHint}
         accessibilityState={{ disabled: !editable }}
         editable={editable}

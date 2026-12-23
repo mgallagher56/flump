@@ -208,6 +208,8 @@ import { MortgageWhatIf } from "../../components/MortgageWhatIf/MortgageWhatIf";
 import { mortgageWhatIfStates } from "../../components/MortgageWhatIf/MortgageWhatIf.states";
 import { MtdNotice } from "../../components/MtdNotice/MtdNotice";
 import { mtdNoticeStates } from "../../components/MtdNotice/MtdNotice.states";
+import { NamedTextInput } from "../../components/NamedTextInput/NamedTextInput";
+import { namedTextInputStates } from "../../components/NamedTextInput/NamedTextInput.states";
 import { NetWorthBasisLine } from "../../components/NetWorthBasisLine/NetWorthBasisLine";
 import { netWorthBasisLineStates } from "../../components/NetWorthBasisLine/NetWorthBasisLine.states";
 import { NetWorthTrendBars } from "../../components/NetWorthTrendBars/NetWorthTrendBars";
@@ -819,6 +821,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("PauseMotionButton", PauseMotionButton, pauseMotionButtonStates),
   entry("ThemeSwitch", ThemeSwitch, themeSwitchStates),
   entry("ExportDataSection", ExportDataSection, exportDataSectionStates),
+  entry("NamedTextInput", NamedTextInput, namedTextInputStates),
   entry("PhraseConfirm", PhraseConfirm, phraseConfirmStates),
   entry("AppLockSetting", AppLockSetting, appLockSettingStates),
   entry("HideAmountsSetting", HideAmountsSetting, hideAmountsSettingStates),

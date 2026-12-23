@@ -105,6 +105,8 @@ export function useInfoTip({
       accessibilityRole="button"
       accessibilityLabel={label ?? `About ${term}`}
       accessibilityState={{ expanded: open }}
+      // Opening reads the body out instead.
+      quietState={open}
       android_ripple={{ color: theme.colors["surface.subtle"] }}
       style={({ pressed }) => [
         styles.trigger,

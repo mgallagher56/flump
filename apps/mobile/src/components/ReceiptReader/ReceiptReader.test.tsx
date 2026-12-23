@@ -80,7 +80,8 @@ describe("ReceiptReader", () => {
     await press("turn-on");
     expect(client.setConsent.mock.calls).toEqual([[true]]);
     expect(client.read).toHaveBeenCalledTimes(1);
-    expectFocusOn("fill");
+    // Not the button, which is busy while it reads.
+    expectFocusOn("line");
     expect(line()).toHaveTextContent(FILLED);
   });
 
@@ -183,6 +184,43 @@ describe("ReceiptReader", () => {
     await press("fill");
     expect(screen.queryByTestId("receipt-reader-fill")).toBeNull();
     expectFocusOn("line");
+  });
+
+  it("reads the line once: by the focus it was given, or else as a live line", async () => {
+    const client = mockClient(false);
+    const { promise: answered, resolve: answer } = Promise.withResolvers<null>();
+    const base = client.read.getMockImplementation();
+    client.read.mockImplementationOnce(async (...args) => {
+      await answered;
+      return base ? base(...args) : Promise.reject(new Error("no reader"));
+    });
+    await show({ client });
+    await press("fill");
+    await press("turn-on");
+    // The focus has just moved to the line, which reads it.
+    expectFocusOn("line");
+    expect(line().props.accessibilityLiveRegion).toBe("none");
+    await act(async () => answer(null));
+    expect(line()).toHaveTextContent(FILLED);
+    expect(line().props.accessibilityLiveRegion).toBe("polite");
+  });
+
+  it("closing just after consent has the line read itself out, as it holds the focus already", async () => {
+    const client = mockClient(false);
+    const { promise: answered, resolve: answer } = Promise.withResolvers<null>();
+    client.read.mockImplementationOnce(async () => {
+      await answered;
+      return fail("not-found", 404, "feature_disabled");
+    });
+    await show({ client });
+    await press("fill");
+    await press("turn-on");
+    expectFocusOn("line");
+    jest.mocked(focusScreenReader).mockClear();
+    await act(async () => answer(null));
+    expect(screen.queryByTestId("receipt-reader-fill")).toBeNull();
+    expect(focusScreenReader).not.toHaveBeenCalled();
+    expect(line().props.accessibilityLiveRegion).toBe("polite");
   });
 
   it("shows nothing while the backend says it is closed, or before it has been asked offline", async () => {

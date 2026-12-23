@@ -68,6 +68,7 @@ export function ReceiptReadingSetting({ client, offline = false }: ReceiptReadin
   return (
     <View style={styles.base} testID="settings-receipt-reading">
       <Switch
+        quietState
         label={RECEIPT_READING_SETTING.label}
         hint={status.optedIn ? RECEIPT_READING_SETTING.hintOn : RECEIPT_READING_SETTING.hintOff}
         value={status.optedIn}

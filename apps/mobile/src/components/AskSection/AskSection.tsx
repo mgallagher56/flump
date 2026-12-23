@@ -11,7 +11,7 @@ import type { AskQuestionId, AskResponse, AskStatusResponse } from "@flump/api-c
 import { askQuestionsForPage } from "@flump/finance-engine";
 import type { AskPage, AskQuestion } from "@flump/finance-engine";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import type { ComponentRef } from "react";
 import { View } from "react-native";
 import {
@@ -99,6 +99,9 @@ export function AskSection({ page, client: calls, features, offline = false }: A
   // asked when the questions come back.
   const answerRef = useRef<TextRef>(null);
   const questionRefs = useRef(new Map<AskQuestionId, ComponentRef<typeof View> | null>());
+  // The line that says why no question can be asked now (offline, or none left), while it shows:
+  // the questions are disabled then, so the focus goes there instead.
+  const stoppedRef = useRef<TextRef>(null);
   const returnTo = useRef<AskQuestionId | null>(null);
   const asked = useRef<AskQuestionId | null>(null);
   const viewKind = view.kind;
@@ -107,7 +110,7 @@ export function AskSection({ page, client: calls, features, offline = false }: A
     if (viewKind === "answer") {
       focusScreenReader(answerRef.current);
     } else if (viewKind === "list" && returnTo.current) {
-      focusScreenReader(questionRefs.current.get(returnTo.current));
+      focusScreenReader(stoppedRef.current ?? questionRefs.current.get(returnTo.current));
       returnTo.current = null;
     }
   }, [viewKind]);
@@ -303,6 +306,7 @@ export function AskSection({ page, client: calls, features, offline = false }: A
             left={left}
             limit={status.limit}
             limitResetsOn={limitResetsOn}
+            stoppedRef={stoppedRef}
             offline={offline}
             view={view}
           />
@@ -353,14 +357,22 @@ function Line({
   text,
   testID,
   announce = false,
+  ref,
 }: {
   text: string;
   testID: string;
   announce?: boolean;
+  ref?: Ref<TextRef>;
 }) {
   useAnnounceOnIos(announce ? text : null);
   return (
-    <Text textStyle="body.sm" color="secondary" accessibilityLiveRegion="polite" testID={testID}>
+    <Text
+      textStyle="body.sm"
+      color="secondary"
+      accessibilityLiveRegion="polite"
+      ref={ref}
+      testID={testID}
+    >
       {text}
     </Text>
   );
@@ -371,12 +383,14 @@ function ViewLine({
   left,
   limit,
   limitResetsOn,
+  stoppedRef,
   offline,
   view,
 }: {
   left: number;
   limit: number;
   limitResetsOn: string | null;
+  stoppedRef: Ref<TextRef>;
   offline: boolean;
   view: AskView;
 }) {
@@ -384,7 +398,7 @@ function ViewLine({
     return <Line announce testID="ask-writing" text={ASK_COPY.writing} />;
   }
   if (offline) {
-    return <Line testID="ask-offline" text={ASK_COPY.offline} />;
+    return <Line ref={stoppedRef} testID="ask-offline" text={ASK_COPY.offline} />;
   }
   if (view.kind === "missing") {
     // The phone's help sits on the Budget page itself, so the line names the figure, no link.
@@ -397,6 +411,7 @@ function ViewLine({
     return (
       <Line
         announce={view.kind === "limit"}
+        ref={stoppedRef}
         testID="ask-limit"
         text={limitLine(limit, limitResetsOn)}
       />

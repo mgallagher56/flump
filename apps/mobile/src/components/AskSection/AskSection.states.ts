@@ -25,7 +25,7 @@ function askClientAnswering(
   };
 }
 
-export const ASK_ANSWER: AskResponse = {
+export const ASK_ANSWER: Extract<AskResponse, { status: "answer" }> = {
   status: "answer",
   questionId: "budget-improve",
   blocks: [...ASK_ANSWER_BLOCKS],

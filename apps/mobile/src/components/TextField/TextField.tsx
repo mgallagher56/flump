@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
-// Raw React Native inputs are allowed in src/components (no-restricted-imports, .oxlintrc.json).
-import { TextInput, View } from "react-native";
+import { View } from "react-native";
 import type { TextInputProps } from "react-native";
 import { useScrollFieldIntoView } from "../../device/keyboardInset";
 import { numericKeyboardProps } from "../../device/numericKeyboard";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
 import { useFieldName } from "../FormField/FormField";
+import { NamedTextInput } from "../NamedTextInput/NamedTextInput";
 import { useMarkSheetEdited } from "../SheetModal/sheetEdit";
 import { createStyles } from "./TextField.styles";
 
@@ -72,7 +72,7 @@ export function TextField({
       ]}
       testID={testID ? `${testID}-box` : undefined}
     >
-      <TextInput
+      <NamedTextInput
         value={value}
         onChangeText={(text) => {
           markEdited();
@@ -92,7 +92,7 @@ export function TextField({
         inputMode={inputMode}
         {...numericKeyboardProps(keyboardType, onSubmitEditing)}
         autoCorrect={false}
-        accessibilityLabel={spokenName}
+        name={spokenName}
         accessibilityState={{ disabled: !editable }}
         editable={editable}
         multiline={multiline}

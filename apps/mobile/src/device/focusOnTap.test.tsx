@@ -1,6 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { Keyboard } from "react-native";
+import type { KeyboardEvent } from "react-native";
+import { CurrencyInput } from "../components/CurrencyInput/CurrencyInput";
+import { PercentInput } from "../components/PercentInput/PercentInput";
 import { WholeNumberInput } from "../components/WholeNumberInput/WholeNumberInput";
+import { onPlatform } from "../testing/platformOs";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
 
 // The raw input is for src/components; here it is only spied on, as the field's own tests do.
@@ -36,5 +40,65 @@ describe("useFocusOnTap", () => {
 
   it("only focuses while the keyboard is open", async () => {
     expect(await tapUnit(true)).toEqual(["focus"]);
+  });
+});
+
+/** What Android sends as its keyboard closes. */
+const CLOSED: KeyboardEvent = {
+  duration: 0,
+  easing: "keyboard",
+  endCoordinates: { height: 0, screenX: 0, screenY: 800, width: 400 },
+};
+
+/** Closes the keyboard over each number field, after `before`, and counts the blurs. */
+const closeKeyboard = async (
+  Field: typeof CurrencyInput | typeof PercentInput | typeof WholeNumberInput,
+  before: ReadonlyArray<"focus" | "blur">,
+) => {
+  const listeners = new Set<(e: KeyboardEvent) => void>();
+  jest.spyOn(Keyboard, "addListener").mockImplementation((name, fn) => {
+    if (name === "keyboardDidHide") {
+      listeners.add(fn);
+    }
+    return { remove: () => void listeners.delete(fn) };
+  });
+  const blur = jest.spyOn(TextInput.prototype, "blur").mockImplementation(() => {});
+  blur.mockClear();
+  await render(
+    <ThemeProvider scheme="light">
+      <Field value={99} onValueChange={jest.fn()} accessibilityLabel="Figure" testID="field" />
+    </ThemeProvider>,
+  );
+  for (const event of before) {
+    await fireEvent(screen.getByTestId("field"), event);
+  }
+  for (const listener of listeners) {
+    listener(CLOSED);
+  }
+  return blur.mock.calls.length;
+};
+
+describe("useBlurWhenKeyboardCloses", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each([
+    ["an amount", CurrencyInput],
+    ["a percentage", PercentInput],
+    ["a whole number", WholeNumberInput],
+  ] as const)("Android: closing the keyboard ends the typing in %s", async (_name, Field) => {
+    await onPlatform("android", async () => {
+      expect(await closeKeyboard(Field, ["focus"])).toBe(1);
+    });
+  });
+
+  it("leaves a field alone that is not being typed in", async () => {
+    await onPlatform("android", async () => {
+      expect(await closeKeyboard(WholeNumberInput, [])).toBe(0);
+      expect(await closeKeyboard(WholeNumberInput, ["focus", "blur"])).toBe(0);
+    });
+  });
+
+  it("does nothing on iOS, where the focus leaves with the keyboard", async () => {
+    expect(await closeKeyboard(WholeNumberInput, ["focus"])).toBe(0);
   });
 });

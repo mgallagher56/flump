@@ -22,7 +22,7 @@ import type {
   RetirementPlanSaveBody,
   RetirementScenarioValues,
 } from "@flump/finance-engine/retirement";
-import { useContext, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Linking, View } from "react-native";
 import type { ScrollViewInstance } from "react-native";
 import { Button } from "../../components/Button/Button";
@@ -374,13 +374,20 @@ function Ready({
   // not remount the screen here (web's does), so the section and its save message stay as they are.
   const [detailsOpen, setDetailsOpen] = useRememberedOpen(PLAN_DETAILS_KEY, !page.saved.plan);
   const detailsToggle = useRef<PressableRef>(null);
+  const [detailsAsked, setDetailsAsked] = useState(0);
   // "Add your plan details" and "Update your details": shown now, not remembered (as a link to
   // the section on web), scrolled to, and a screen reader moved to the section's title.
   const openDetails = () => {
     setDetailsOpen(true, false);
     onShowDetails();
-    focusScreenReader(detailsToggle.current);
+    setDetailsAsked((n) => n + 1);
   };
+  // After the section is drawn open, so its title is not read as still collapsed.
+  useEffect(() => {
+    if (detailsAsked > 0) {
+      focusScreenReader(detailsToggle.current);
+    }
+  }, [detailsAsked]);
   const seed = page.scenarioSeed;
   const values = useMemo(() => ({ ...seed, ...edits.values }), [seed, edits.values]);
   const changed = SCENARIO_KEYS.filter(

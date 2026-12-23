@@ -1,6 +1,6 @@
 import { dark, durations, light, sizes } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
-import { AccessibilityInfo, Platform, StyleSheet } from "react-native";
+import { AccessibilityInfo, Platform, ScrollView, StyleSheet } from "react-native";
 import { fingerOn } from "../../testing/drag";
 import { transformNow } from "../../testing/motion";
 import { onPlatform } from "../../testing/platformOs";
@@ -48,6 +48,24 @@ async function openSheet() {
   expect(sheet()).not.toBeNull();
 }
 
+const layout = (id: string, y: number, height: number) =>
+  fireEvent(screen.getByTestId(id), "layout", {
+    nativeEvent: { layout: { x: 0, y, width: 300, height } },
+  });
+
+/** Lays out a sheet 400 high over a list `content` high, its chosen row 40 high at `y`. */
+const openedAt = async (y: number, content: number) => {
+  const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
+  scrollTo.mockClear();
+  await render(renderSelect({ value: "joint" }).ui);
+  await openSheet();
+  await layout("owner-option-joint", y, 40);
+  await layout("owner-option-track", 30, content - 30);
+  await layout("owner-options", 60, 400);
+  await fireEvent(screen.getByTestId("owner-options"), "contentSizeChange", 300, content);
+  return scrollTo;
+};
+
 describe("SelectField", () => {
   beforeEach(() => {
     jest.useRealTimers();
@@ -89,6 +107,26 @@ describe("SelectField", () => {
       ["Joint", true],
     ]);
     expect(screen.getByTestId("owner-option-joint")).toBe(radios[1]);
+  });
+
+  describe("opening at the chosen option", () => {
+    afterEach(() => jest.restoreAllMocks());
+
+    it("puts it in the middle of a long list, once", async () => {
+      const scrollTo = await openedAt(500, 1000);
+      expect(scrollTo.mock.calls).toEqual([[{ y: 350, animated: false }]]);
+      await layout("owner-options", 60, 380);
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+    });
+
+    it("goes no further than the end of the list", async () => {
+      expect((await openedAt(900, 1000)).mock.calls).toEqual([[{ y: 600, animated: false }]]);
+    });
+
+    it("stays at the start where the option already shows there", async () => {
+      expect(await openedAt(80, 1000)).not.toHaveBeenCalled();
+      expect(await openedAt(200, 300)).not.toHaveBeenCalled();
+    });
   });
 
   it("choosing an option reports it and closes the sheet", async () => {

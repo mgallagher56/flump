@@ -65,6 +65,57 @@ function useReduceMotion(): boolean {
 }
 
 /**
+ * The sheet's options, opened at the chosen one: a long list (the months) at large text otherwise
+ * showed only its start, with the choice out of sight below. Mounted with each opening.
+ */
+function Options<T extends string>({
+  options,
+  value,
+  onChange,
+  testID,
+}: Pick<SelectFieldProps<T>, "options" | "value" | "onChange" | "testID">) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  // The list's height on screen, its full height and the chosen row, as each is laid out.
+  const sizes = useRef<{ view?: number; content?: number; middle?: number }>({});
+  const placed = useRef(false);
+  const place = (next: { view?: number; content?: number; middle?: number }) => {
+    sizes.current = { ...sizes.current, ...next };
+    const { view, content, middle } = sizes.current;
+    if (placed.current || view === undefined || content === undefined || middle === undefined) {
+      return;
+    }
+    // Once only: from here the person scrolls.
+    placed.current = true;
+    // The chosen row in the middle, as far as the list goes.
+    const y = Math.min(middle - view / 2, content - view);
+    if (y > 0) {
+      scroll.current?.scrollTo({ y, animated: false });
+    }
+  };
+  return (
+    <ScrollView
+      ref={scroll}
+      contentContainerStyle={styles.list}
+      keyboardShouldPersistTaps="handled"
+      testID={testID ? `${testID}-options` : undefined}
+      onLayout={(event) => place({ view: event.nativeEvent.layout.height })}
+      onContentSizeChange={(_width, height) => place({ content: height })}
+    >
+      <OptionList
+        label={CHOOSE_ONE}
+        options={options}
+        value={value}
+        testID={testID ? `${testID}-option` : undefined}
+        onChange={onChange}
+        onChosenLayout={(top, height) => place({ middle: top + height / 2 })}
+      />
+    </ScrollView>
+  );
+}
+
+/**
  * One choice from a list without a native picker (CROSS-PLATFORM section 5 exception): a row at
  * least 48 high showing the chosen option, which opens a sheet holding an `OptionList`. iOS shows
  * it as a page sheet; Android as a sheet from the bottom over a scrim, closed by the back button.
@@ -127,18 +178,15 @@ export function SelectField<T extends string>({
           onPress={close}
         />
       </View>
-      <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
-        <OptionList
-          label={CHOOSE_ONE}
-          options={options}
-          value={value}
-          testID={testID ? `${testID}-option` : undefined}
-          onChange={(next) => {
-            onChange(next);
-            close();
-          }}
-        />
-      </ScrollView>
+      <Options
+        options={options}
+        value={value}
+        testID={testID}
+        onChange={(next) => {
+          onChange(next);
+          close();
+        }}
+      />
     </SafeAreaView>
   );
 

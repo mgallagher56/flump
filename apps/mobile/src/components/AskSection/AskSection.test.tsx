@@ -390,6 +390,17 @@ describe("AskSection", () => {
       expect(focused(spied)[1]?.testID).toBe("ask-question-budget-improve");
     });
 
+    it("with none left, Ask another moves focus to the line that says so, not a disabled question", async () => {
+      const spied = spies();
+      await show(mockClient(ASK_STATUS, { ...ASK_ANSWER, remaining: 0 }));
+      const user = userEvent.setup();
+      await user.press(question(IMPROVE));
+      await user.press(screen.getByRole("button", { name: ASK_COPY.askAnother }));
+      expect(focused(spied)).toHaveLength(2);
+      expect(screen.getByTestId("ask-limit")).toBeOnTheScreen();
+      expect(focused(spied)[1]?.testID).toBe("ask-limit");
+    });
+
     it("Not now returns focus to the question that was asked", async () => {
       const spied = spies();
       await show(mockClient({ ...ASK_STATUS, optedIn: false }));

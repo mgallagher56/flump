@@ -80,6 +80,7 @@ export function AiAnswersSetting({ client, features, offline = false }: AiAnswer
   return (
     <View style={styles.base} testID="settings-ai-answers">
       <Switch
+        quietState
         label={AI_ANSWERS_COPY.label}
         hint={status.optedIn ? AI_ANSWERS_COPY.hintOn : AI_ANSWERS_COPY.hintOff}
         value={status.optedIn}

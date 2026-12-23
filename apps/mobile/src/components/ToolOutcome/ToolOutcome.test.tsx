@@ -45,6 +45,22 @@ describe("ToolOutcome", () => {
     expect(screen.queryByText(/£0/)).toBeNull();
   });
 
+  it("keeps a figure on one line, shrinking to fit, and lets the engine's words wrap", async () => {
+    const view = await render(ui(toolOutcomeStates.withSupporting));
+    for (const id of ["tool-outcome-headline-figure", "tool-outcome-supporting-0-figure"]) {
+      expect(screen.getByTestId(id).props).toMatchObject({
+        numberOfLines: 1,
+        adjustsFontSizeToFit: true,
+      });
+    }
+    // Never smaller at double text than it is drawn at the default size.
+    expect(
+      screen.getByTestId("tool-outcome-headline-figure").props.minimumFontScale,
+    ).toBeGreaterThanOrEqual(0.5);
+    await view.rerender(ui(toolOutcomeStates.words));
+    expect(screen.getByTestId("tool-outcome-headline-text").props.numberOfLines).toBeUndefined();
+  });
+
   it("shows a loss with a minus sign in the default ink, and a whole percentage", async () => {
     await render(ui(toolOutcomeStates.lossAndPercent));
     const loss = screen.getByTestId("tool-outcome-supporting-0-figure");

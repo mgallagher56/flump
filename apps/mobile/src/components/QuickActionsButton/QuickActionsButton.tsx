@@ -181,6 +181,8 @@ export function QuickActionsButton({
           ref={plusRef}
           accessibilityLabel={QUICK_ACTIONS_MENU.button}
           accessibilityState={{ expanded: open }}
+          // The focus moves into the menu, and back here when it closes.
+          quietState
           testID="quick-actions-button"
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
