@@ -3,26 +3,12 @@ import { cva } from "@repo/ui/styled-system/css";
 /**
  * Layout shared by the Profile page and the Settings tabs. Every section is a `PageSection` (E17 5A: icon tile,
  * title and one line) holding a `Card` with at most one action row; a destructive action sits in a
- * danger row with the `danger` button and a type-to-confirm dialog. Sections sit `page.section`
- * apart.
+ * danger row with the `danger` button and a type-to-confirm dialog.
  */
 export const tabStack = cva({
-  base: { display: "flex", flexDirection: "column", gap: "page.section", minWidth: 0 },
-});
-
-/**
- * Two columns of section cards from lg, so the tabs use the standard page width (R2-9) without
- * stretching a form across it.
- */
-export const tabGrid = cva({
-  base: {
-    display: "grid",
-    gridTemplateColumns: { base: "minmax(0, 1fr)", lg: "repeat(2, minmax(0, 1fr))" },
-    // Cards in a row share a height, so the two columns line up with even gaps.
-    alignItems: "stretch",
-    gap: "page.section",
-    minWidth: 0,
-  },
+  // 48px: the Settings tabs have no rule under a heading, so the space alone marks the break
+  // (owner, 23 December 2026).
+  base: { display: "flex", flexDirection: "column", gap: "12", minWidth: 0 },
 });
 
 /**

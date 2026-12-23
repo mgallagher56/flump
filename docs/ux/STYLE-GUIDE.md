@@ -677,7 +677,7 @@ The dashboard's "Finish setting up" row is a progress ring with the next step na
 
 ### 12.5 Section headers and the result block (E17)
 
-- **Section header.** Every section on a page opens with an icon tile, a title and one line saying what it is. In the app the title sits on a dark rule (`border.section`). Sections sit 36 apart (`spacing.page.*`), so each reads as its own block.
+- **Section header.** Every section on a page opens with an icon tile, a title and one line saying what it is. In the app the title sits on a dark rule (`border.section`). Sections sit 36 apart (`spacing.page.*`), so each reads as its own block. Settings is the exception (owner, 23 December 2026): from `lg` the header sits in a column beside its content (one third to two thirds), there is no rule under it, and sections sit 48 apart, on narrower screens too (`PageSectionsBeside`).
 - **Saved sections are cards** on the canvas. A modelling zone is the only dashed outline on a page and has no fill.
 - **Result block.** A section's key figure sits in one result block: a card of its own holding a label, an optional lead-in, the figure at 36, a note and at most two supporting rows (two only where the figure is the first divided by the second, as in Budget's estimate: owner, 20 Dec 2026). One result block per section, for that section's key figure. It never uses `surface.hero` or a tint.
 - **A saved result has its own section.** A figure worked out from saved details (for example "Breathing room") is shown in a result block in a section of its own. It never sits inside a modelling zone.

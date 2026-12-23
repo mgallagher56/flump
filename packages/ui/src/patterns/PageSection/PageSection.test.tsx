@@ -1,7 +1,7 @@
 import { LifeBuoy } from "@flump/icons/web";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-import { PageSection } from "./PageSection";
+import { PageSection, PageSectionsBeside } from "./PageSection";
 
 describe("PageSection", () => {
   it("is a region named by its section header", () => {
@@ -49,5 +49,26 @@ describe("PageSection", () => {
     expect(heading.id).toBe("debts-heading");
     expect(heading.getAttribute("tabindex")).toBe("-1");
     expect(screen.getByRole("region", { name: "Your debts" })).toBeDefined();
+  });
+
+  it("drops the header rule and sits the header beside its content inside PageSectionsBeside", () => {
+    render(
+      <PageSectionsBeside>
+        <PageSection icon={LifeBuoy} id="motion" title="Motion">
+          x
+        </PageSection>
+      </PageSectionsBeside>,
+    );
+    expect(screen.getByTestId("motion").className).toContain("lg:d_grid");
+    expect(screen.getByTestId("motion-header").className).not.toContain("bd-b-w_2px");
+  });
+
+  it("keeps the header rule elsewhere", () => {
+    render(
+      <PageSection icon={LifeBuoy} id="motion" title="Motion">
+        x
+      </PageSection>,
+    );
+    expect(screen.getByTestId("motion-header").className).toContain("bd-b-w_2px");
   });
 });

@@ -395,10 +395,10 @@ describe("<SettingsPage />", () => {
     expect(screen.getByRole("tab", { name: "General" }).getAttribute("aria-selected")).toBe("true");
   });
 
-  it("shows the Motion setting on the General tab only, 24px under the section grid", async () => {
+  it("shows the Motion setting on the General tab only, its sections 48px apart", async () => {
     render(<SettingsPage initialProfile={profile} user={{ email: "j@example.com" }} />);
     expect(screen.getByTestId("settings-motion")).toBeDefined();
-    expect(screen.getByTestId("settings-general-tab").className.split(" ")).toContain("gap_6");
+    expect(screen.getByTestId("settings-general-tab").className.split(" ")).toContain("gap_12");
     for (const tab of ["Security", "Connect AI", "Data"]) {
       await pressTab(tab);
       expect(screen.queryByTestId("settings-motion")).toBeNull();

@@ -5,7 +5,7 @@ import { css } from "../../../styled-system/css";
 import { Card } from "../../primitives/Card/Card";
 import { Money } from "../../primitives/Money/Money";
 import { ResultBlock } from "../ResultBlock/ResultBlock";
-import { PageSection } from "./PageSection";
+import { PageSection, PageSectionsBeside } from "./PageSection";
 
 const meta: Meta<typeof PageSection> = {
   title: "3. Patterns/PageSection",
@@ -28,6 +28,7 @@ const body = css({
   color: "text.secondary",
 });
 const narrow = css({ maxWidth: "24rem" });
+const beside = css({ display: "flex", flexDirection: "column", gap: "12" });
 
 /** Two saved sections 36px apart: a card of details, then a result in its own section. */
 const TwoSections = () => (
@@ -84,3 +85,49 @@ export const Phone: Story = {
   ...Default,
   globals: { ...Default.globals, viewport: { value: "mobile1" } },
 };
+
+/** Settings: from `lg` each header sits beside its content, with no rule, 48px apart. */
+const BesideSections = () => (
+  <PageSectionsBeside>
+    <div className={beside}>
+      <PageSection
+        description="How much moves on the page."
+        icon={LifeBuoy}
+        id="motion"
+        title="Motion"
+        tone="neutral"
+      >
+        <Card>
+          <p className={body}>Reduce motion.</p>
+        </Card>
+      </PageSection>
+      <PageSection
+        description="Your sign-in email and password."
+        icon={WalletCards}
+        id="sign-in"
+        title="How you sign in"
+        tone="neutral"
+      >
+        <Card>
+          <p className={body}>Change password.</p>
+        </Card>
+      </PageSection>
+    </div>
+  </PageSectionsBeside>
+);
+
+const playBeside: Story["play"] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  const motion = canvas.getByRole("region", { name: "Motion" });
+  await expect(motion).toBeVisible();
+  const header = within(motion).getByTestId("motion-header");
+  await expect(getComputedStyle(header).borderBottomWidth).toBe("0px");
+};
+
+export const Beside: Story = {
+  globals: { theme: "light" },
+  render: () => <BesideSections />,
+  play: playBeside,
+};
+
+export const BesideDark: Story = { ...Beside, globals: { theme: "dark" } };

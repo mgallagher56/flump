@@ -13,7 +13,7 @@ export const groupsGrid = cva({
   base: {
     display: "grid",
     gridTemplateColumns: { base: "1fr", lg: "1fr 1fr" },
-    gap: "6",
+    gap: "page.section",
     minWidth: 0,
   },
 });

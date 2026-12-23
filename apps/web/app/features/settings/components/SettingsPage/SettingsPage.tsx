@@ -4,7 +4,7 @@ import type {
   NewsEmailsResponse,
 } from "@flump/api-contract";
 import type { NetWorthChoicesAvailable } from "@flump/finance-engine";
-import { ButtonLink, PageBody, PageHeader, Tabs } from "@repo/ui";
+import { ButtonLink, PageBody, PageHeader, PageSectionsBeside, Tabs } from "@repo/ui";
 import { useEffect, useState } from "react";
 import type { FC, MouseEvent } from "react";
 import { useLocation } from "react-router";
@@ -163,59 +163,61 @@ export const SettingsPage: FC<SettingsPageProps> = ({
           }
         />
 
-        <Tabs
-          activationMode="manual"
-          aria-label="Settings sections"
-          items={[...settingsTabItems(optionalTabs)]}
-          value={activeTab}
-          onValueChange={(value) => {
-            const tab = optionValue(settingsTabItems(optionalTabs), value);
-            if (tab) {
-              setActiveTab(tab);
-            }
-          }}
-        >
-          <Tabs.Panel value="general">
-            <GeneralTab
-              key={effectiveProfile.id}
-              netWorthChoices={netWorthChoices}
-              checkInReminders={checkInReminders}
-              newsEmails={newsEmails}
-              profile={effectiveProfile}
-            />
-          </Tabs.Panel>
-          <Tabs.Panel value="what-you-use">
-            <WhatYouUseTab
-              features={features}
-              key={effectiveProfile.id}
-              profile={effectiveProfile}
-              onSave={(update) => updateProfile(update)}
-            />
-          </Tabs.Panel>
-          <Tabs.Panel value="security">
-            <SecurityTab email={email} isBetaAdmin={isBetaAdmin} />
-          </Tabs.Panel>
-          {plan === undefined ? null : (
-            <Tabs.Panel value="plan">
-              <PlanTab
-                adminPlusEnabled={isBetaAdmin ? adminPlusEnabled : null}
-                plan={plan}
-                plusSharing={plusSharing}
+        <PageSectionsBeside>
+          <Tabs
+            activationMode="manual"
+            aria-label="Settings sections"
+            items={[...settingsTabItems(optionalTabs)]}
+            value={activeTab}
+            onValueChange={(value) => {
+              const tab = optionValue(settingsTabItems(optionalTabs), value);
+              if (tab) {
+                setActiveTab(tab);
+              }
+            }}
+          >
+            <Tabs.Panel value="general">
+              <GeneralTab
+                key={effectiveProfile.id}
+                netWorthChoices={netWorthChoices}
+                checkInReminders={checkInReminders}
+                newsEmails={newsEmails}
+                profile={effectiveProfile}
               />
             </Tabs.Panel>
-          )}
-          <Tabs.Panel value="connect-ai">
-            <ConnectAiTab guideUrl={aiGuideUrl} serverUrl={mcpServerUrl} />
-          </Tabs.Panel>
-          <Tabs.Panel value="data">
-            <DataTab />
-          </Tabs.Panel>
-          {household ? (
-            <Tabs.Panel value="household">
-              <HouseholdTab data={household} />
+            <Tabs.Panel value="what-you-use">
+              <WhatYouUseTab
+                features={features}
+                key={effectiveProfile.id}
+                profile={effectiveProfile}
+                onSave={(update) => updateProfile(update)}
+              />
             </Tabs.Panel>
-          ) : null}
-        </Tabs>
+            <Tabs.Panel value="security">
+              <SecurityTab email={email} isBetaAdmin={isBetaAdmin} />
+            </Tabs.Panel>
+            {plan === undefined ? null : (
+              <Tabs.Panel value="plan">
+                <PlanTab
+                  adminPlusEnabled={isBetaAdmin ? adminPlusEnabled : null}
+                  plan={plan}
+                  plusSharing={plusSharing}
+                />
+              </Tabs.Panel>
+            )}
+            <Tabs.Panel value="connect-ai">
+              <ConnectAiTab guideUrl={aiGuideUrl} serverUrl={mcpServerUrl} />
+            </Tabs.Panel>
+            <Tabs.Panel value="data">
+              <DataTab />
+            </Tabs.Panel>
+            {household ? (
+              <Tabs.Panel value="household">
+                <HouseholdTab data={household} />
+              </Tabs.Panel>
+            ) : null}
+          </Tabs>
+        </PageSectionsBeside>
       </div>
     </PageBody>
   );
