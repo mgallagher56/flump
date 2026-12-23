@@ -10,6 +10,7 @@ import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { Card } from "../../components/Card/Card";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
+import { SaveFailure } from "../../components/SaveFailure/SaveFailure";
 import { Screen } from "../../components/Screen/Screen";
 import { SectionSwitchList } from "../../components/SectionSwitchList/SectionSwitchList";
 import { Text } from "../../components/Text/Text";
@@ -76,8 +77,8 @@ function Switches({ profile, offline }: { profile: AppProfile; offline: boolean 
 
   const note =
     !busy && latest?.off && !isOn(latest.key) ? nowOffNote(latest.key, remindersOn) : undefined;
-  // Android reads both from their live regions.
-  useAnnounceOnIos(saves.errors.sections ?? note ?? null);
+  // Android reads it from its live region. A failure is read out by its own line.
+  useAnnounceOnIos(note ?? null);
 
   return (
     <Screen
@@ -114,15 +115,8 @@ function Switches({ profile, offline }: { profile: AppProfile; offline: boolean 
               disabled={offline}
               testID="settings-section"
             />
-            {saves.errors.sections && latest && switches.includes(latest.key) ? (
-              <Text
-                textStyle="body.sm"
-                color="danger"
-                accessibilityLiveRegion="polite"
-                testID="what-you-use-error"
-              >
-                {saves.errors.sections}
-              </Text>
+            {latest && switches.includes(latest.key) ? (
+              <SaveFailure message={saves.errors.sections} testID="what-you-use-error" />
             ) : null}
           </Card>
         </View>

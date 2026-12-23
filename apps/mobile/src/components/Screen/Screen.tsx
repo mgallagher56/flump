@@ -45,12 +45,14 @@ import {
 import { QuickActionsRoomContext, QuickActionsScrollContext } from "../../navigation/pageActions";
 import { claimWideRoute } from "../../navigation/routeColumn";
 import {
+  InSheetContext,
   setTitleFolded,
   useKeepTitleInHeader,
   useScrollingTitle,
   useTitleFolded,
 } from "../../navigation/scrollingTitle";
 import type { ScrollingTitle } from "../../navigation/scrollingTitle";
+import { ShowInPage } from "../../navigation/showInPage";
 import {
   PageAreaWidthContext,
   PAGE_COLUMN_MAX,
@@ -62,6 +64,7 @@ import {
 import type { PageColumn } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { PageTitle } from "../PageTitle/PageTitle";
+import { isSheetUp } from "../SheetModal/openSheets";
 import { createStyles, stickySlotStyle } from "./Screen.styles";
 
 export interface ScreenHandle {
@@ -550,6 +553,11 @@ export function Screen({
   // Where the page was last pressed (window points), how far it was scrolled then, and when. A
   // drag clears it: only a press that stays put counts.
   const lastTouch = useRef<{ y: number; scrollY: number; at: number } | null>(null);
+  // The last press, for a line that answers it (`ShowInPage`). A drag is not one, so the press
+  // before it is put back.
+  const lastPress = useRef<{ y: number; scrollY: number } | null>(null);
+  const pressBefore = useRef<{ y: number; scrollY: number } | null>(null);
+  const inSheet = useContext(InSheetContext);
   const overlayView = useRef<ViewInstance | null>(null);
   const margin = theme.spacing["density.gap"];
   // While pinned, the header covers the top of the scroll area once stuck: its backdrop, from the
@@ -736,6 +744,48 @@ export function Screen({
     );
     // `overlay` too: a second message of the same height is a new answer to a new press.
   }, [overlay, overlayRoom, scrolls, margin, coveredTop, scrollUntilThere]);
+  // A line that answers a press (a save that failed) can appear below the bottom of the page, where
+  // nobody would see why their switch went back. The page scrolls just far enough to show it, unless
+  // what was pressed has been scrolled away. With no press (a screen reader's activation sends no
+  // touch) it is shown.
+  const showInPage = useCallback(
+    (line: ViewInstance) => {
+      const scroller = own.current;
+      const inner = scroller?.getInnerViewRef?.();
+      if (!scroller || !inner) {
+        return;
+      }
+      scroller.measureInWindow((_sx, viewportTop) => {
+        const press = lastPress.current;
+        if (press) {
+          const pressedAt = press.y - viewportTop - (scrollY.current - press.scrollY);
+          if (pressedAt < 0 || pressedAt > viewport.current) {
+            return;
+          }
+        }
+        line.measureLayout(
+          inner,
+          (_x, y, _w, height) => {
+            const to = scrollToShowField({
+              fieldY: y,
+              fieldHeight: height,
+              scrollY: scrollY.current,
+              viewport: viewport.current,
+              // An earlier save's "Saved" toast can still be over the bottom of the page.
+              inset: room + overlayRoom + quickActionsRoom,
+              margin,
+              covered: coveredTop(),
+            });
+            if (to !== null) {
+              scrollUntilThere(to);
+            }
+          },
+          () => {},
+        );
+      });
+    },
+    [room, overlayRoom, quickActionsRoom, margin, coveredTop, scrollUntilThere],
+  );
   const refresh = useCallback(async () => {
     if (!onRefresh) {
       return;
@@ -766,10 +816,18 @@ export function Screen({
       viewport.current = e.nativeEvent.layout.height;
     },
     onTouchStart: (e: GestureResponderEvent) => {
-      lastTouch.current = { y: e.nativeEvent.pageY, scrollY: scrollY.current, at: Date.now() };
+      const press = { y: e.nativeEvent.pageY, scrollY: scrollY.current };
+      lastTouch.current = { ...press, at: Date.now() };
+      // React hands a sheet's touches on to the page under it, which was not pressed: what opened
+      // the sheet was. A second finger is part of a drag, not a press.
+      if (e.nativeEvent.touches.length < 2 && (inSheet || !isSheetUp())) {
+        pressBefore.current = lastPress.current;
+        lastPress.current = press;
+      }
     },
     onScrollBeginDrag: () => {
       lastTouch.current = null;
+      lastPress.current = pressBefore.current;
     },
     onContentSizeChange: keyboardAware || room > 0 ? () => showFocusedField() : undefined,
   };
@@ -842,13 +900,15 @@ export function Screen({
           {/* Only the Screen right inside a pane is one: a sheet opened from it is its own page. */}
           <PaneContext.Provider value={false}>
             <PageBelow.Provider value={below}>
-              {keyboardAware || scrolls ? (
-                <ScrollFieldIntoView.Provider value={showFocusedField}>
-                  {page}
-                </ScrollFieldIntoView.Provider>
-              ) : (
-                page
-              )}
+              <ShowInPage.Provider value={showInPage}>
+                {keyboardAware || scrolls ? (
+                  <ScrollFieldIntoView.Provider value={showFocusedField}>
+                    {page}
+                  </ScrollFieldIntoView.Provider>
+                ) : (
+                  page
+                )}
+              </ShowInPage.Provider>
             </PageBelow.Provider>
           </PaneContext.Provider>
         </KeyboardClaim.Provider>

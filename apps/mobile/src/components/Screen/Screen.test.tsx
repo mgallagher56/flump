@@ -2,7 +2,7 @@ import { dark, spacing } from "@flump/tokens/native";
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react-native";
 import { BottomTabBarHeightContext } from "expo-router/build/react-navigation/bottom-tabs/utils/BottomTabBarHeightContext";
 import { NavigationRouteContext } from "expo-router/react-navigation";
-import { createRef, useContext, useEffect } from "react";
+import { createRef, useContext, useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import {
   Animated,
@@ -14,12 +14,19 @@ import {
   TextInput,
   View,
 } from "react-native";
-import type { ScrollViewProps, StyleProp, ViewInstance, ViewStyle } from "react-native";
+import type {
+  ScrollViewInstance,
+  ScrollViewProps,
+  StyleProp,
+  ViewInstance,
+  ViewStyle,
+} from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { FieldFrame, useScrollFieldIntoView } from "../../device/keyboardInset";
 import { QuickActionsRoomContext } from "../../navigation/pageActions";
 import { useRouteWideSide } from "../../navigation/routeColumn";
 import { setScrollingTitle } from "../../navigation/scrollingTitle";
+import { useShowInPage } from "../../navigation/showInPage";
 import { asElement, callProp, hostElements, rootChildren } from "../../testing/hostTree";
 import { refreshControl } from "../../testing/refresh";
 import { viewStyle } from "../../testing/styles";
@@ -27,6 +34,7 @@ import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { usePageLayout } from "../../theme/pageColumn";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { FormField } from "../FormField/FormField";
+import { sheetUp } from "../SheetModal/openSheets";
 import { Text } from "../Text/Text";
 import { Screen, ScreenPane } from "./Screen";
 import type { ScreenHandle } from "./Screen";
@@ -104,6 +112,23 @@ function Probe({
   const frame = useContext(FieldFrame);
   useEffect(() => onReady(show, frame?.view.current), [onReady, show, frame]);
   return null;
+}
+
+/** Hands over the page's way to show a line that answers a press. */
+function LineProbe({ lineY, onReady }: { lineY: number; onReady: (show: () => void) => void }) {
+  const show = useShowInPage();
+  const line = useRef<ViewInstance>(null);
+  useEffect(() => {
+    const view = line.current;
+    if (view) {
+      Object.assign(view, {
+        measureLayout: (_to: unknown, done: (x: number, y: number, w: number, h: number) => void) =>
+          done(0, lineY, 300, 40),
+      });
+      onReady(() => show(view));
+    }
+  }, [lineY, onReady, show]);
+  return <View ref={line} />;
 }
 
 /** Until the field hands its own over. */
@@ -1896,5 +1921,131 @@ describe("Screen", () => {
     await screen.unmount();
     await drawWithEdges(undefined, true);
     expect(screen.getByTestId("page").props.cornerAdaptation).toBeUndefined();
+  });
+});
+
+describe("a line that answers a press", () => {
+  const TOP = 100;
+  const VIEWPORT = 600;
+  /** A page 100 down the window and 600 high, pressed at `press`, then scrolled to `scrolled`. */
+  const showLine = async ({
+    lineY,
+    press,
+    drags = [],
+    inSheet,
+    toast = 0,
+  }: {
+    lineY: number;
+    press?: number;
+    /** After the press: where each drag started, and how far down the page it left it. */
+    drags?: ReadonlyArray<{ from: number; to: number; fingers?: number }>;
+    /** After the press: a touch in a sheet it opened. */
+    inSheet?: number;
+    /** How tall an earlier save's toast still is. */
+    toast?: number;
+  }) => {
+    let show = notYet;
+    const scrollTo = jest.fn((_to: { y: number }) => {});
+    const scrollRef = createRef<ScrollViewInstance>();
+    await render(
+      <ThemeProvider scheme="light">
+        <Screen testID="s" scrollRef={scrollRef} overlay={toast ? <Text>Saved</Text> : null}>
+          <LineProbe
+            lineY={lineY}
+            onReady={(showInPage) => {
+              show = showInPage;
+            }}
+          />
+        </Screen>
+      </ThemeProvider>,
+    );
+    Object.assign(scrollRef.current ?? {}, {
+      getInnerViewRef: () => ({}),
+      measureInWindow: (done: (x: number, y: number) => void) => done(0, TOP),
+      scrollTo,
+    });
+    const page = view();
+    await act(async () =>
+      callProp(page, "onLayout", { nativeEvent: { layout: { height: VIEWPORT } } }),
+    );
+    if (toast) {
+      await fireEvent(screen.getByTestId("s-overlay"), "layout", {
+        nativeEvent: { layout: { height: toast } },
+      });
+    }
+    const touch = (pageY: number, touches = [{}]) =>
+      act(async () => callProp(view(), "onTouchStart", { nativeEvent: { pageY, touches } }));
+    if (press !== undefined) {
+      await touch(press);
+    }
+    for (const { from, to, fingers = 1 } of drags) {
+      for (let finger = 1; finger <= fingers; finger += 1) {
+        await touch(
+          from,
+          Array.from({ length: finger }, () => ({})),
+        );
+      }
+      await act(async () => {
+        callProp(view(), "onScrollBeginDrag");
+        callProp(view(), "onScroll", { nativeEvent: { contentOffset: { y: to } } });
+      });
+    }
+    if (inSheet !== undefined) {
+      const close = sheetUp({ close: undefined });
+      await touch(inSheet);
+      close();
+    }
+    await act(async () => show());
+    return scrollTo.mock.calls[0]?.[0];
+  };
+
+  it("below the bottom of the page scrolls just far enough to show whole", async () => {
+    const to = await showLine({ lineY: 800, press: 650 });
+    expect(to?.y).toBeGreaterThanOrEqual(800 + 40 - VIEWPORT);
+    expect(to?.y).toBeLessThan(800 + 40 - VIEWPORT + 48);
+  });
+
+  it("already in view moves nothing", async () => {
+    expect(await showLine({ lineY: 300, press: 350 })).toBeUndefined();
+  });
+
+  it("clears an earlier save's toast", async () => {
+    // In view of the page, but behind the toast.
+    const to = await showLine({ lineY: 540, press: 350, toast: 66 });
+    expect(to?.y).toBeGreaterThanOrEqual(540 + 40 - (VIEWPORT - 66));
+  });
+
+  it("moves nothing once what was pressed has been scrolled away, however many drags it took", async () => {
+    const drags = [
+      { from: 600, to: 900 },
+      // Short, so where this drag began is still on screen.
+      { from: 500, to: 1100 },
+    ];
+    expect(await showLine({ lineY: 2600, press: 650, drags })).toBeUndefined();
+  });
+
+  it("a two-finger drag is not a press either", async () => {
+    const drags = [
+      { from: 600, to: 900 },
+      { from: 500, to: 1100, fingers: 2 },
+    ];
+    expect(await showLine({ lineY: 2600, press: 650, drags })).toBeUndefined();
+  });
+
+  it("is shown when the page was only ever dragged, from a screen reader's activation", async () => {
+    expect(await showLine({ lineY: 2600, drags: [{ from: 600, to: 900 }] })).toBeDefined();
+  });
+
+  it("is shown after a short drag that left what was pressed on screen", async () => {
+    const drags = [{ from: 300, to: 60 }];
+    expect(await showLine({ lineY: 800, press: 650, drags })).toBeDefined();
+  });
+
+  it("is shown when what was pressed opened a sheet, wherever the sheet was touched", async () => {
+    expect(await showLine({ lineY: 800, press: 650, inSheet: 20 })).toBeDefined();
+  });
+
+  it("is shown when no touch came first, as from a screen reader", async () => {
+    expect(await showLine({ lineY: 800 })).toBeDefined();
   });
 });

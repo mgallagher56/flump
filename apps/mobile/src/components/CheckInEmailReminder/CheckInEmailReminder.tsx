@@ -3,8 +3,8 @@ import { SAVE } from "@flump/copy/settings";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { SaveFailure } from "../SaveFailure/SaveFailure";
 import { Switch } from "../Switch/Switch";
-import { Text } from "../Text/Text";
 import { createStyles } from "./CheckInEmailReminder.styles";
 
 export interface CheckInEmailReminderProps {
@@ -45,16 +45,10 @@ export function CheckInEmailReminder({
         testID="settings-check-in-email-reminder"
         onValueChange={onChange}
       />
-      {failed ? (
-        <Text
-          textStyle="body.sm"
-          color="danger"
-          accessibilityLiveRegion="polite"
-          testID="settings-check-in-email-reminder-error"
-        >
-          {SAVE.failed}
-        </Text>
-      ) : null}
+      <SaveFailure
+        message={failed ? SAVE.failed : null}
+        testID="settings-check-in-email-reminder-error"
+      />
     </View>
   );
 }

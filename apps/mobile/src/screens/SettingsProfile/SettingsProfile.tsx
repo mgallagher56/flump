@@ -12,6 +12,7 @@ import { FormField } from "../../components/FormField/FormField";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { ListRow } from "../../components/ListRow/ListRow";
 import { formatWholePounds } from "../../components/Money/Money";
+import { SaveFailure } from "../../components/SaveFailure/SaveFailure";
 import { Screen } from "../../components/Screen/Screen";
 import { Skeleton } from "../../components/Skeleton/Skeleton";
 import { Text } from "../../components/Text/Text";
@@ -224,16 +225,7 @@ function Group({
         {title}
       </Text>
       {children}
-      {error ? (
-        <Text
-          textStyle="body.sm"
-          color="danger"
-          accessibilityLiveRegion="polite"
-          testID={`${testID}-error`}
-        >
-          {error}
-        </Text>
-      ) : null}
+      <SaveFailure message={error} testID={`${testID}-error`} />
     </Card>
   );
 }

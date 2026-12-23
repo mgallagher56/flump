@@ -1252,6 +1252,7 @@ describe("SettingsPreferences", () => {
       .press(screen.getByRole("switch", { name: NEWS_EMAIL_CONSENT.label }));
     await settle();
     expect(screen.getByTestId("settings-news-emails-error")).toHaveTextContent(words);
+    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith(words);
     expect(newsSwitch()?.props.accessibilityState.checked).toBe(false);
   });
 });

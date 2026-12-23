@@ -52,6 +52,9 @@ export function sheetUp(sheet: OpenSheet): () => void {
   };
 }
 
+/** True while a sheet is over the page, but not one already on its way down. */
+export const isSheetUp = () => open.some((sheet) => sheet.leaving === undefined);
+
 /** True while a link waits for a sheet to go. */
 export const isLinkWaiting = () => waiting !== undefined;
 
