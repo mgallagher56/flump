@@ -29,6 +29,9 @@ describe("isIdSegment", () => {
     ["understanding-mortgages-and-more", false],
     ["self-assessment", false],
     ["accounts", false],
+    // Words that start with a number, and a long name in capitals with no digit.
+    ["30-days", false],
+    ["UNDERSTANDING-MORTGAGES-AND-MORE", false],
     ["v2", false],
     ["", false],
   ])("%s is an id: %s", (segment, expected) => {

@@ -93,3 +93,41 @@ describe("useRowsMakeRoom", () => {
     expect(animations.played).toHaveLength(0);
   });
 });
+
+const Late: FC<{ ids: ReadonlyArray<string>; drawn: boolean }> = ({ ids, drawn }) => {
+  const ref = useRef<HTMLUListElement>(null);
+  useRowsMakeRoom(ref, ids);
+  return drawn ? (
+    <ul ref={ref}>
+      {ids.map((id) => (
+        <li key={id}>{id}</li>
+      ))}
+    </ul>
+  ) : null;
+};
+
+describe("useRowsMakeRoom, one row for another", () => {
+  it("opens the new row and folds the old one when the count stays the same", () => {
+    const { rerender } = render(<Rows ids={["Current", "Cash ISA"]} />);
+    rerender(<Rows ids={["Current", "Pension"]} />);
+    const [opening, closing] = animations.played;
+    expect(animations.played).toHaveLength(2);
+    expect(opening?.element).toBe(screen.getByText("Pension"));
+    // Nothing follows the removed row, so its 56px closes at the end of the list.
+    expect(closing?.element).toBe(screen.getByRole("list"));
+    expect(closing?.keyframes[0]).toEqual({ paddingBottom: "56px" });
+  });
+
+  it("changes at once in a browser that cannot animate elements", () => {
+    animations.restore();
+    const { rerender } = render(<Rows ids={["Current"]} />);
+    rerender(<Rows ids={["Current", "Pension"]} />);
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("waits for a list that is not drawn yet, and treats it as a first view", () => {
+    const { rerender } = render(<Late drawn={false} ids={["Current"]} />);
+    rerender(<Late drawn ids={["Current", "Pension"]} />);
+    expect(animations.played).toHaveLength(0);
+  });
+});

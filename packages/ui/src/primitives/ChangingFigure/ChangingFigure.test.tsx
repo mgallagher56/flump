@@ -83,3 +83,36 @@ describe("ChangingFigure", () => {
     expect(container.firstElementChild?.getAttribute("data-was")).toBe("−£50");
   });
 });
+
+describe("ChangingFigure, how the fade is drawn", () => {
+  it("fades the old figure from full to nothing and the new one from nothing to full", () => {
+    const { change } = show("£41,400");
+    change("£52,000", 2000);
+    const [leaving, arriving] = animations.played;
+    expect(leaving?.keyframes).toEqual([{ opacity: 1 }, { opacity: 0 }]);
+    expect(leaving?.options.fill).toBe("both");
+    expect(arriving?.keyframes).toEqual([{ opacity: 0 }, { opacity: 1 }]);
+    expect(arriving?.options.fill).toBe("none");
+  });
+
+  it("fades a figure that has stood still for exactly 320ms", () => {
+    const { change } = show("£41,400");
+    change("£52,000", 320);
+    expect(animations.played).toHaveLength(2);
+  });
+
+  it("does not fade when the same figure is drawn again by a new element", () => {
+    const { rerender } = render(minus("50"));
+    now += 2000;
+    rerender(minus("50"));
+    expect(animations.played).toHaveLength(0);
+  });
+
+  it("swaps at once in a browser that cannot animate elements", () => {
+    animations.restore();
+    const { root, change } = show("£41,400");
+    change("£52,000", 2000);
+    expect(root?.textContent).toBe("£52,000");
+    expect(root?.hasAttribute("data-was")).toBe(false);
+  });
+});

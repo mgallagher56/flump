@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { APP_LOOK_CSS, appLookRule } from "../../testing/appLookRules";
 import { NavDrawer } from "./NavDrawer";
@@ -317,5 +318,33 @@ describe("NavDrawer keyboard and mounting", () => {
       .parentElement?.className.split(" ");
     expect(footer).toContain("bd-t-c_border.subtle");
     expect(footer).toContain("pt_4");
+  });
+});
+
+const emptyDrawer = (isOpen: boolean) => (
+  <NavDrawer isOpen={isOpen} onClose={vi.fn()}>
+    <span />
+  </NavDrawer>
+);
+
+describe("NavDrawer, before and after the browser", () => {
+  it("is in the server's HTML in its own place, where there is no page to move it to", () => {
+    const html = renderToString(
+      <NavDrawer isOpen={false} onClose={vi.fn()}>
+        <span />
+      </NavDrawer>,
+    );
+    expect(html).not.toContain("dialog");
+  });
+
+  it("closes without an error when nothing had the focus as it opened", () => {
+    const active = vi.spyOn(document, "activeElement", "get").mockReturnValue(null);
+    try {
+      const { rerender } = render(emptyDrawer(true));
+      expect(() => rerender(emptyDrawer(false))).not.toThrow();
+      expect(screen.queryByRole("dialog")).toBeNull();
+    } finally {
+      active.mockRestore();
+    }
   });
 });

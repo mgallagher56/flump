@@ -174,3 +174,33 @@ describe("useDialogFocusReturn", () => {
     expect(main.getAttribute("tabindex")).toBe("0");
   });
 });
+
+describe("useDialogFocusReturn, openers a browser does not focus", () => {
+  it.each(["pointerdown", "click"])(
+    "returns to a button pressed with %s, even one that keeps the event to itself",
+    (type) => {
+      const handlers = setUp();
+      const opener = document.createElement("button");
+      opener.addEventListener(type, (event) => event.stopPropagation());
+      document.body.append(opener);
+      opener.dispatchEvent(new Event(type, { bubbles: true }));
+      handlers.onOpenAutoFocus();
+      handlers.onCloseAutoFocus(closeEvent());
+      expect(document.activeElement).toBe(opener);
+    },
+  );
+
+  it("makes the main landmark focusable for the moment it takes the focus", () => {
+    const main = document.createElement("main");
+    document.body.append(main);
+    let duringFocus: string | null = null;
+    vi.spyOn(main, "focus").mockImplementation(() => {
+      duringFocus = main.getAttribute("tabindex");
+    });
+    const handlers = setUp();
+    openThenRemoveOpener(handlers);
+    handlers.onCloseAutoFocus(closeEvent());
+    expect(duringFocus).toBe("-1");
+    expect(main.hasAttribute("tabindex")).toBe(false);
+  });
+});

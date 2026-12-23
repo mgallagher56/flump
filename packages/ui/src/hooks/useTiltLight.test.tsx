@@ -55,6 +55,11 @@ describe("tiltLightAt", () => {
     });
   });
 
+  it("is flat, never minus zero, a hair below the centre", () => {
+    // py = 0.50001: rotateX = -0.00012, which rounds to 0; toEqual tells 0 from -0.
+    expect(tiltLightAt({ ...box, clientX: 200, clientY: 250.001 })).toEqual(TILT_LIGHT_REST);
+  });
+
   it("never passes six degrees, outside the box or with a larger maximum asked for", () => {
     const far = tiltLightAt({ ...box, clientX: -500, clientY: 900 }, { maxDeg: 20 });
     expect(far).toEqual({ rotateX: -MAX_TILT_DEG, rotateY: -MAX_TILT_DEG, lightX: 0, lightY: 100 });
@@ -66,6 +71,7 @@ describe("tiltLightAt", () => {
       TILT_LIGHT_REST,
     );
     expect(tiltLightAt({ ...box, width: 0, clientX: 300, clientY: 200 })).toEqual(TILT_LIGHT_REST);
+    expect(tiltLightAt({ ...box, height: 0, clientX: 300, clientY: 200 })).toEqual(TILT_LIGHT_REST);
   });
 });
 
@@ -113,6 +119,29 @@ describe("useTiltLight", () => {
     expect(card.dataset.tiltLight).toBe("off");
   });
 
+  it("tilts no further than the card's own maximum", () => {
+    mockReducedMotion(false);
+    const card = setup({ maxDeg: 2 });
+    pointer(card, "pointermove", { pointerType: "mouse", clientX: 300, clientY: 200 });
+    act(() => {
+      vi.advanceTimersByTime(16);
+    });
+    expect(vars(card).slice(0, 2)).toEqual(["2deg", "2deg"]);
+  });
+
+  it("writes the card once however many moves a frame has", () => {
+    mockReducedMotion(false);
+    const card = setup();
+    const written = vi.spyOn(card.style, "setProperty");
+    pointer(card, "pointermove", { pointerType: "mouse", clientX: 250, clientY: 200 });
+    pointer(card, "pointermove", { pointerType: "mouse", clientX: 300, clientY: 200 });
+    act(() => {
+      vi.advanceTimersByTime(16);
+    });
+    // The two angles and the light's two positions.
+    expect(written).toHaveBeenCalledTimes(4);
+  });
+
   it("ignores touch and pen", () => {
     mockReducedMotion(false);
     const card = setup();
@@ -147,6 +176,10 @@ describe("useTiltLight", () => {
     expect(vars(card)[0]).toBe("6deg");
     act(() => setReduced(true));
     expect(vars(card)).toEqual(["0deg", "0deg", "50%", "50%"]);
+    expect(card.dataset.tiltLight).toBeUndefined();
+    pointer(card, "pointermove", { pointerType: "mouse", clientX: 300, clientY: 200 });
+    expect(card.dataset.tiltLight).toBeUndefined();
+    pointer(card, "pointerleave", { pointerType: "mouse" });
     expect(card.dataset.tiltLight).toBeUndefined();
   });
 });

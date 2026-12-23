@@ -505,7 +505,31 @@ describe("MarginalRateExplorer controls", () => {
 
 const banner = () => screen.getByTestId("tax-rates-status-banner").textContent;
 
+const withPension = (extraPension: number) => (
+  <MarginalRateExplorer values={{ ...DEFAULTS_2026, extraPension }} onChange={vi.fn()} />
+);
+
 describe("MarginalRateExplorer results", () => {
+  it("keeps the slider at £0 when the contribution was first set from outside", () => {
+    const { rerender } = render(withPension(0));
+    openMoreOptions();
+    rerender(withPension(1000));
+    fireEvent.change(slider("Extra pension contribution"), { target: { value: "0" } });
+    rerender(withPension(0));
+    expect(slider("Extra pension contribution")).toBeDefined();
+  });
+
+  it("shows no sign-up button when its label is null, even with a callback", () => {
+    render(
+      <MarginalRateExplorerStandalone
+        ctaText={null}
+        initialValues={{ taxYear: "2026/27" }}
+        onSaveAndContinue={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /sign up/i })).toBeNull();
+  });
+
   it("shows no pension preview when no extra pension is set", () => {
     render(<MarginalRateExplorer values={DEFAULTS_2026} onChange={vi.fn()} />);
     expect(screen.queryByTestId("take-home-delta-pension")).toBeNull();
