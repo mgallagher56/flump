@@ -597,3 +597,7 @@ export function splitCurrencyOptions(code: string): Array<{ value: string; label
     ? options
     : [{ value: code, label: code }, ...options];
 }
+
+/** A cost form after the same cost changed somewhere else, perhaps by the same person: what was typed is still in it. */
+export const COST_CHANGED_MEANWHILE =
+  "This cost was changed somewhere else while you had it open. Your changes are still here, with the latest of the rest. Check it and save again.";

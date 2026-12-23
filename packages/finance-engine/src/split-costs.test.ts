@@ -1,17 +1,21 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  addIdFor,
   convertCost,
   groupBalances,
   groupChanges,
   groupStanding,
   lastRate,
   hasRatesFor,
+  isSameCost,
+  keepTyped,
   offeredRate,
   MAX_SHARES,
+  sentAdds,
   settleUp,
   splitCost,
 } from "./split-costs.js";
-import type { GroupCost, SplitCostInput } from "./split-costs.js";
+import type { CostDetails, GroupCost, SentAdd, SplitCostInput, TypedCost } from "./split-costs.js";
 
 const equal = (amount: number, people: Array<string>, costId = "c"): SplitCostInput => ({
   costId,
@@ -585,5 +589,197 @@ describe("offeredRate", () => {
       from: "nowhere",
       rate: null,
     });
+  });
+});
+
+describe("a cost form somebody else's change met", () => {
+  const opened: CostDetails & { id: string; updatedAt: string } = {
+    id: "c",
+    what: "Dinner",
+    amount: 30,
+    original: null,
+    paidBy: "a",
+    date: "2026-12-20",
+    method: "equal",
+    parts: [
+      { personId: "a", amount: 15, shares: null },
+      { personId: "b", amount: 15, shares: null },
+    ],
+    updatedAt: "1",
+  };
+  /** The form as it opened: it sends no amounts or shares for an equal split, in its own order. */
+  const untouched: TypedCost = {
+    what: "Dinner",
+    amount: 30,
+    paidBy: "a",
+    date: "2026-12-20",
+    method: "equal",
+    people: [{ personId: "b" }, { personId: "a" }],
+  };
+  const latest = {
+    ...opened,
+    what: "Late dinner",
+    amount: 40,
+    original: { amount: 46.4, currency: "EUR", rate: 1.16 },
+    paidBy: "b",
+    date: "2026-12-21",
+    method: "shares" as const,
+    parts: [
+      { personId: "a", amount: 10, shares: 1 },
+      { personId: "b", amount: 30, shares: 3 },
+    ],
+    updatedAt: "2",
+  };
+
+  it("takes everything from the latest when nothing was changed in the form", () => {
+    expect(keepTyped(opened, latest, untouched)).toEqual(latest);
+  });
+
+  it.each([
+    ["the name", { what: "Tapas" }, { what: "Tapas" }],
+    ["who paid", { paidBy: "c" }, { paidBy: "c" }],
+    ["the date", { date: "2026-12-19" }, { date: "2026-12-19" }],
+    ["the amount, with the currency it was in", { amount: 35 }, { amount: 35, original: null }],
+    [
+      "a currency",
+      { original: { amount: 30, currency: "USD", rate: null } },
+      { amount: 30, original: { amount: 30, currency: "USD", rate: null } },
+    ],
+    [
+      "who it is split between, with how",
+      { people: [{ personId: "a" }] },
+      { method: "equal", parts: [{ personId: "a", amount: 0, shares: null }] },
+    ],
+    [
+      "how it is split",
+      {
+        method: "exact" as const,
+        people: [
+          { personId: "a", amount: 10 },
+          { personId: "b", amount: 20 },
+        ],
+      },
+      {
+        method: "exact",
+        parts: [
+          { personId: "a", amount: 10, shares: null },
+          { personId: "b", amount: 20, shares: null },
+        ],
+      },
+    ],
+  ])("keeps %s, and takes the rest from the latest", (_, typed, kept) => {
+    expect(keepTyped(opened, latest, { ...untouched, ...typed })).toEqual({ ...latest, ...kept });
+  });
+
+  it.each([
+    ["shares", { shares: 1 }, { shares: 2 }],
+    ["exact", { amount: 15 }, { amount: 16 }],
+  ] as const)("sees a changed part when split by %s", (method, same, other) => {
+    const saved = {
+      ...opened,
+      method,
+      parts: opened.parts.map((p) => ({ ...p, shares: method === "shares" ? 1 : null })),
+    };
+    const form = (b: object): TypedCost => ({
+      ...untouched,
+      method,
+      people: [
+        { personId: "a", ...same },
+        { personId: "b", ...b },
+      ],
+    });
+    expect(keepTyped(saved, latest, form(same)).parts).toEqual(latest.parts);
+    expect(keepTyped(saved, latest, form(other)).parts[1]).toMatchObject(other);
+  });
+
+  it("knows the same cost typed again, and one that differs in anything", () => {
+    expect(isSameCost(untouched, { ...untouched, original: null })).toBe(true);
+    const changes: Array<Partial<TypedCost>> = [
+      { what: "Tapas" },
+      { amount: 31 },
+      { original: { amount: 30, currency: "EUR", rate: 1 } },
+      { paidBy: "b" },
+      { date: "2026-12-21" },
+      { people: [{ personId: "a" }] },
+    ];
+    const priced = (amount: number, paid: number): TypedCost => ({
+      ...untouched,
+      amount,
+      original: { amount: paid, currency: "EUR", rate: null },
+    });
+    expect(isSameCost(priced(1, 11), priced(11, 1))).toBe(false);
+    for (const change of changes) {
+      expect(isSameCost(untouched, { ...untouched, ...change })).toBe(false);
+    }
+  });
+});
+
+const taxiLike = (id: string, what = "Taxi") => ({
+  id,
+  what,
+  amount: 10,
+  paidBy: "a",
+  date: "2026-12-20",
+  method: "equal" as const,
+  people: [{ personId: "a" }],
+});
+const nextId = () => "new";
+const sentAs = (...ids: Array<string>) =>
+  ids.reduce<Array<SentAdd<string>>>(
+    (adds, id) => sentAdds(adds, { form: `form ${id}`, cost: taxiLike(id, id) }, "none", nextId),
+    [],
+  );
+
+describe("the id a new cost goes under", () => {
+  it("is the form's own the first time", () => {
+    expect(addIdFor([], "form", taxiLike("own"), [])).toBe("own");
+    expect(addIdFor(sentAs("Taxi"), "form", taxiLike("own", "Tea"), [])).toBe("own");
+  });
+
+  it("stays the same for its form, whatever is changed in it, there or not", () => {
+    for (const there of [[], [{ id: "Taxi" }]]) {
+      expect(addIdFor(sentAs("Taxi"), "form Taxi", taxiLike("own", "Tea"), there)).toBe("Taxi");
+    }
+  });
+
+  it("is the first one for the same cost in a new form, however many are not answered", () => {
+    const adds = sentAs("Taxi", "Tea");
+    expect(addIdFor(adds, "form", taxiLike("own", "Taxi"), [{ id: "Dinner" }])).toBe("Taxi");
+    expect(addIdFor(adds, "form", taxiLike("own", "Tea"), [])).toBe("Tea");
+    // Sent again from that form, it is still one add.
+    const again = sentAdds(adds, { form: "form", cost: taxiLike("Tea", "Tea") }, "none", nextId);
+    expect(again.map((add) => add.cost.id)).toEqual(["Taxi", "Tea"]);
+    // There to see, so it is typed again on purpose.
+    expect(addIdFor(adds, "form", taxiLike("own", "Tea"), [{ id: "Tea" }])).toBe("own");
+  });
+
+  it("is a new one once that cost was saved", () => {
+    const adds = sentAdds(
+      sentAs("Taxi", "Tea"),
+      { form: "", cost: taxiLike("Taxi") },
+      "saved",
+      nextId,
+    );
+    expect(adds).toEqual(sentAs("Tea"));
+  });
+
+  it("is a new one after a refusal, unless the cost is there after all", () => {
+    const [taxi] = sentAs("Taxi");
+    if (!taxi) {
+      throw new Error("nothing sent");
+    }
+    const adds = sentAdds([taxi], taxi, "refused", nextId);
+    expect(addIdFor(adds, "form Taxi", taxiLike("own"), [])).toBe("new");
+    expect(addIdFor(adds, "form Taxi", taxiLike("own"), [{ id: "Taxi" }])).toBe("Taxi");
+    expect(addIdFor(adds, "form", taxiLike("own", "Taxi"), [])).toBe("own");
+    // Sent again under the new one, that is the one to keep.
+    const again = sentAdds(
+      adds,
+      { form: "form Taxi", cost: taxiLike("new", "Taxi") },
+      "none",
+      nextId,
+    );
+    expect(again).toHaveLength(1);
+    expect(addIdFor(again, "form Taxi", taxiLike("own"), [])).toBe("new");
   });
 });

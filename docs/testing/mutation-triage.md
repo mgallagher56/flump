@@ -4707,21 +4707,23 @@ Measured on the changed lines on 22 December 2026, before the banner, no repayme
 
 ## Split costs (22 December 2026)
 
-Stryker on `packages/finance-engine/src/split-costs.ts`: 377 faults, 365 killed (6 by timeout), 12 survivors, all equivalent.
+Stryker on `packages/finance-engine/src/split-costs.ts`: 512 faults, 498 killed (6 by timeout), 14 survivors, all equivalent.
 
 ### `src/split-costs.ts`
 
 | Line      | Fault                                                      | Class      | Reason                                                                                                              |
 | --------- | ---------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
-| L82       | ConditionalExpression `pennies !== null` → true            | Equivalent | `null > 0` is false, so it is null all the same. The test is there for types                                        |
-| L101      | EqualityOperator `a.personId <= b.personId`                | Equivalent | No list sorted by it holds the same person twice                                                                    |
-| L130      | OptionalChaining dropped on `[leftOver]`                   | Equivalent | Fewer pennies are left over than there are people, so the row is always there                                       |
-| L134      | MethodExpression `tied.slice(0, first)` → `tied`           | Equivalent | The extra names come after everyone has had a turn, and are never reached: fewer are taken than are tied            |
-| L182      | ConditionalExpression `typeof weight !== "number"` → false | Equivalent | `Number.isInteger` is false for anything but a number. The test is there for types                                  |
-| L207      | ConditionalExpression `original === null` → false          | Equivalent | A null amount counts as 0 pennies, and nothing is given for 0 pennies. The test is there for types                  |
-| L310      | ArithmeticOperator `sum - side.pennies`                    | Equivalent | The total with its sign turned round, and only "is it zero" is asked                                                |
-| L313 (×3) | The filter on `owed` dropped, `true` or `>= 0`             | Equivalent | Extra rows are zero or below: they never match an amount owing, sort last, and stop the loop as an empty list would |
-| L336 (×2) | LogicalOperator `&&`, OptionalChaining dropped on `to`     | Equivalent | The balances add up to zero, so both sides run out together, and both lists are empty only together                 |
+| L84       | ConditionalExpression `pennies !== null` → true            | Equivalent | `null > 0` is false, so it is null all the same. The test is there for types                                        |
+| L103      | EqualityOperator `a.personId <= b.personId`                | Equivalent | No list sorted by it holds the same person twice                                                                    |
+| L132      | OptionalChaining dropped on `[leftOver]`                   | Equivalent | Fewer pennies are left over than there are people, so the row is always there                                       |
+| L136      | MethodExpression `tied.slice(0, first)` → `tied`           | Equivalent | The extra names come after everyone has had a turn, and are never reached: fewer are taken than are tied            |
+| L184      | ConditionalExpression `typeof weight !== "number"` → false | Equivalent | `Number.isInteger` is false for anything but a number. The test is there for types                                  |
+| L209      | ConditionalExpression `original === null` → false          | Equivalent | A null amount counts as 0 pennies, and nothing is given for 0 pennies. The test is there for types                  |
+| L312      | ArithmeticOperator `sum - side.pennies`                    | Equivalent | The total with its sign turned round, and only "is it zero" is asked                                                |
+| L315 (×3) | The filter on `owed` dropped, `true` or `>= 0`             | Equivalent | Extra rows are zero or below: they never match an amount owing, sort last, and stop the loop as an empty list would |
+| L338 (×2) | LogicalOperator `&&`, OptionalChaining dropped on `to`     | Equivalent | The balances add up to zero, so both sides run out together, and both lists are empty only together                 |
+| L520      | StringLiteral `equal: ""` → any text                       | Equivalent | The same text for every person split equally, on both sides of the comparison                                       |
+| L523      | StringLiteral `join(", ")` → `join("")`                    | Equivalent | Each part starts with the way it is split and a random id, so two different lists never run together as one         |
 
 ## Breathing room target (22 December 2026)
 

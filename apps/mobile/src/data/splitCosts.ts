@@ -675,6 +675,14 @@ export function useSplitGroupChanges(id: string): (change: SplitChange) => Promi
         void queryClient.invalidateQueries(group);
       } else {
         await queryClient.invalidateQueries(group);
+        const readAt = queryClient.getQueryState(group.queryKey)?.dataUpdatedAt ?? 0;
+        const needsLatest = outcome.status === "conflict" || change.intent === "add-cost";
+        if (outcome.status !== "saved" && needsLatest && readAt < sentAt) {
+          // The latest could not be read, so a form has nothing to go on from, and no telling
+          // whether an add turned down is there already. Trying again asks for it again, with
+          // whatever has been typed by then.
+          return { status: "failed" };
+        }
       }
       return outcome;
     },

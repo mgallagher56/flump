@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { DINNER, IDLE, LISBON, PRIYA, SAM, TODAY, TOM } from "../../splitCosts.fixtures";
@@ -7,7 +7,7 @@ import type { CostDialogProps } from "./CostDialog";
 
 const show = (props: Partial<CostDialogProps> = {}) => {
   const onSave = vi.fn<CostDialogProps["onSave"]>();
-  render(
+  const dialog = (now: Partial<CostDialogProps>) => (
     <CostDialog
       cost="new"
       formKey="new"
@@ -16,13 +16,32 @@ const show = (props: Partial<CostDialogProps> = {}) => {
       today={TODAY}
       onCancel={vi.fn()}
       onDelete={vi.fn()}
+      idFor={(typed) => typed.id}
       onSave={onSave}
       {...props}
-    />,
+      {...now}
+    />
   );
-  return { onSave, user: userEvent.setup() };
+  const { rerender } = render(dialog({}));
+  return {
+    onSave,
+    user: userEvent.setup(),
+    now: (next: Partial<CostDialogProps>) => rerender(dialog(next)),
+  };
 };
 const save = () => screen.getByRole("button", { name: "Save" });
+
+/** Whose part of 10.00 between three has the odd penny in the form, for a cost under this id. */
+const oddPennyUnder = async (id: string) => {
+  const { onSave, user } = show({ idFor: () => id });
+  await user.type(screen.getByRole("textbox", { name: "Amount" }), "10");
+  await user.type(screen.getByRole("textbox", { name: "What was it for?" }), "Tram");
+  const odd = screen.getByText("£3.34").closest("div")?.textContent;
+  await user.click(save());
+  expect(onSave.mock.calls[0]?.[0].id).toBe(id);
+  cleanup();
+  return odd;
+};
 
 const RATE_BOX = { name: "EUR for 1 GBP" };
 const rateBox = () => screen.getByRole("textbox", RATE_BOX);
@@ -249,6 +268,32 @@ describe("CostDialog", () => {
     );
   });
 
+  it("holds a save until another one is answered too, and sends it once", async () => {
+    const answer = answersLater();
+    const { now, onSave, user } = show({ state: { ...IDLE, saving: true } });
+    await user.type(screen.getByRole("textbox", { name: "Amount" }), "29");
+    await user.type(screen.getByRole("textbox", { name: "What was it for?" }), "Tram");
+    await inEuros(user);
+    await user.click(screen.getByRole("button", { name: "Save and add another" }));
+    await answer(TODAY, { EUR: 1, GBP: 0.8 });
+    expect(onSave).not.toHaveBeenCalled();
+    now({ state: IDLE });
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0]?.[1]).toBe(true);
+    now({ state: { ...IDLE, saving: true } });
+    now({ state: { ...IDLE, error: "That change could not be saved." } });
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows each part as it will be saved, under the id the cost goes under", async () => {
+    const ids = [1, 2, 3, 4, 5, 6].map((n) => `00000000-0000-4000-8000-00000000000${n}`);
+    const odd = new Set<string | undefined>();
+    for (const id of ids) {
+      odd.add(await oddPennyUnder(id));
+    }
+    expect(odd.size).toBeGreaterThan(1);
+  });
+
   it("does not send a held save once something else is typed", async () => {
     const answer = answersLater();
     const { onSave, user } = show();
@@ -374,6 +419,7 @@ describe("CostDialog", () => {
         today={TODAY}
         onCancel={vi.fn()}
         onDelete={vi.fn()}
+        idFor={(typed) => typed.id}
         onSave={vi.fn()}
       />,
     );

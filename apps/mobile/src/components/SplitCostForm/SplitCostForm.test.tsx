@@ -187,6 +187,23 @@ describe("SplitCostForm", () => {
     said.mockRestore();
   });
 
+  it("says what is missing, and brings it into view, when a held save turns out to have no rate", async () => {
+    const answer = Promise.withResolvers<null>();
+    const { props, user } = await show({
+      group: { ...LISBON, costs: [] },
+      loadRates: () => answer.promise,
+    });
+    await user.type(screen.getByTestId(f("amount")), "29");
+    await user.type(screen.getByTestId(f("what")), "Tram");
+    await inEuros(user);
+    await user.press(screen.getByTestId(f("submit")));
+    expect(screen.queryByTestId(f("fix"))).toBeNull();
+    await act(async () => answer.resolve(null));
+    expect(props.onSave).not.toHaveBeenCalled();
+    expect(props.onInvalid).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId(f("fix"))).toBeOnTheScreen();
+  });
+
   it("keeps the rate a saved cost has, and looks nothing up", async () => {
     const dinner = LISBON.costs[0];
     if (!dinner?.original) {
