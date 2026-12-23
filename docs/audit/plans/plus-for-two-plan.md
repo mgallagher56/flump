@@ -1,6 +1,6 @@
 # Flump Plus for two
 
-> Decisions: made. The price and the shape are the owner's (22 December 2026). On 23 December 2026 the owner also chose that a removed person's Plus stops 14 days later, and that the website and the phone apps both sell the plan. The owner approved the draft terms wording the same day; it goes live as terms 0.6.
+> Decisions: made. The price and the shape are the owner's (22 December 2026). On 23 December 2026 the owner also chose that a removed person's Plus stops 14 days later, and that the website and the phone apps both sell the plan. The owner approved the draft terms wording the same day; it goes live as terms 0.7.
 
 One person pays and a second person gets Flump Plus too. The owner's words: "The second account can be completely separate from the main account, only the payment comes from 1 account."
 
