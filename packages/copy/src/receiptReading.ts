@@ -68,9 +68,12 @@ export function receiptUnreadLine(reason: ReceiptUnreadReason): string {
 export const RECEIPT_FIELDS = ["name", "amount", "date", "category"] as const;
 export type ReceiptField = (typeof RECEIPT_FIELDS)[number];
 
-const LIST = new Intl.ListFormat("en-GB", { type: "conjunction" });
-const listed = (fields: ReadonlyArray<ReceiptField>): string =>
-  LIST.format(RECEIPT_FIELDS.filter((field) => fields.includes(field)));
+/** "name, amount and date". Joined by hand: the phone app's Hermes has no `Intl.ListFormat`. */
+const listed = (fields: ReadonlyArray<ReceiptField>): string => {
+  const names = RECEIPT_FIELDS.filter((field) => fields.includes(field));
+  const last = names.at(-1) ?? "";
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${last}` : last;
+};
 
 /**
  * What a read did to the form: "Filled in the name, amount and date. Check them before you save. We

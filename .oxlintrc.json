@@ -383,6 +383,7 @@
         "packages/format/**",
         "packages/icons/**",
         "packages/tokens/**",
+        "packages/ui/src/analytics/**",
         "packages/ui/src/learn/**",
         "packages/ui/src/primitives/Illustration/Illustration.documents.ts"
       ],
@@ -397,8 +398,54 @@
             "object": "Array",
             "property": "fromAsync",
             "message": "The phone app's Hermes has no Array.fromAsync, so this crashes there. Await the items in a for await loop."
+          },
+          {
+            "object": "Intl",
+            "property": "ListFormat",
+            "message": "The phone app's Hermes has no Intl.ListFormat, so this crashes there (Intl.ListFormat did, 22 Dec 2026). Join the words by hand."
+          },
+          {
+            "object": "Intl",
+            "property": "PluralRules",
+            "message": "The phone app's Hermes has no Intl.PluralRules, so this crashes there. Write the rule by hand, as ordinalDay in @flump/format does."
+          },
+          {
+            "object": "Intl",
+            "property": "RelativeTimeFormat",
+            "message": "The phone app's Hermes has no Intl.RelativeTimeFormat, so this crashes there. Use the relative dates in @flump/format."
+          },
+          {
+            "object": "Intl",
+            "property": "DisplayNames",
+            "message": "The phone app's Hermes has no Intl.DisplayNames, so this crashes there. Keep the names in @flump/copy."
+          },
+          {
+            "object": "Intl",
+            "property": "DurationFormat",
+            "message": "The phone app's Hermes has no Intl.DurationFormat, so this crashes there. Use the durations in @flump/format."
+          },
+          {
+            "object": "Intl",
+            "property": "Locale",
+            "message": "The phone app's Hermes has no Intl.Locale, so this crashes there. Flump's words are en-GB only."
+          },
+          {
+            "object": "Intl",
+            "property": "Segmenter",
+            "message": "The phone app's Hermes has no Intl.Segmenter, so this crashes there. Split the text by hand."
+          },
+          {
+            "object": "Intl",
+            "property": "supportedValuesOf",
+            "message": "The phone app's Hermes has no Intl.supportedValuesOf, so this crashes there. Keep the list in the shared code."
           }
         ]
+      }
+    },
+    {
+      "files": ["packages/format/src/**/*.test.ts"],
+      "rules": {
+        "eslint/no-restricted-properties": "off"
       }
     },
     {
