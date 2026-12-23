@@ -4,7 +4,7 @@ import {
   AddSplitPaymentRequest,
   SplitPersonRequest,
 } from "@flump/api-contract";
-import { SPLIT_REFUSED } from "@flump/copy/splitCosts";
+import { COST_CHANGED_MEANWHILE, SPLIT_REFUSED } from "@flump/copy/splitCosts";
 import { ToastProvider } from "@repo/ui";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -46,7 +46,7 @@ import { DINNER, LISBON, LISBON_ACTIVITY, PRIYA, TODAY } from "./splitCosts.fixt
 const saved = () => ({ success: true });
 const LATER = "2026-12-20T12:00:00.000Z";
 const refused = (status: number, error: string, conflict?: boolean) =>
-  data({ success: false, error, conflict }, { status });
+  data({ success: false, error, conflict, keyUsed: status === 409 }, { status });
 const DOWN = "Flump is not answering.";
 
 let group: SplitGroupResponse;
@@ -165,6 +165,42 @@ describe("a save on the group page", () => {
     expect(field("Amount")).toHaveProperty("value", "10");
   });
 
+  it("adds a cost typed again after its first was saved, then deleted, with its answer lost", async () => {
+    const user = await open();
+    const add = async () => {
+      await user.click(screen.getByTestId("split-add-cost"));
+      await typeCost(user, "10", "Taxi");
+      await user.click(press("Save"));
+    };
+    server.act
+      .mockReturnValueOnce(refused(503, DOWN))
+      .mockReturnValueOnce(refused(409, SPLIT_REFUSED))
+      .mockImplementation(saved);
+    await add();
+    await screen.findByText(DOWN);
+    await user.click(press("Cancel"));
+    await add();
+    await screen.findByText(SPLIT_REFUSED);
+    await user.click(press("Save"));
+    await waitFor(() => expect(costForm()).toBeNull());
+    const [first, second, third] = sentCosts().map((cost) => cost.id);
+    expect(second).toBe(first);
+    expect(third).not.toBe(first);
+  });
+
+  it("says on the page that a cost was not saved when its form was closed before the answer", async () => {
+    const user = await open();
+    await user.click(screen.getByTestId("split-add-cost"));
+    await typeCost(user, "10", "Taxi");
+    const answer = Promise.withResolvers<object>();
+    server.act.mockReturnValue(answer.promise);
+    await user.click(press("Save"));
+    await user.click(press("Cancel"));
+    answer.resolve(refused(503, DOWN));
+    expect(await screen.findByText(DOWN)).toBeDefined();
+    expect(costForm()).toBeNull();
+  });
+
   it("changes the saved cost when an add whose answer was lost is sent again corrected", async () => {
     const user = await open();
     await user.click(screen.getByTestId("split-add-cost"));
@@ -254,25 +290,28 @@ describe("a save on the group page", () => {
     expect(server.act).toHaveBeenCalledTimes(1);
   });
 
-  it("starts an edit again from the latest when somebody else changed the cost", async () => {
+  it("goes on with an edit from the latest when somebody else changed the cost, keeping what was typed", async () => {
     const user = await open();
     await user.click(press("Dinner"));
     await user.type(field("What was it for?"), " out");
     server.act.mockImplementationOnce(() => {
       const costs = LISBON.costs.map((c) =>
-        c.id === DINNER ? { ...c, what: "Tapas", updatedAt: LATER } : c,
+        c.id === DINNER ? { ...c, date: "2026-12-19", updatedAt: LATER } : c,
       );
       group = { ...LISBON, costs };
       return refused(412, CONFLICT_MESSAGE, true);
     });
     await user.click(press("Save"));
-    await screen.findByText(CONFLICT_MESSAGE);
+    await screen.findByText(COST_CHANGED_MEANWHILE);
     expect(server.act.mock.lastCall?.[0].version).toBe(LISBON.costs[0]?.updatedAt);
-    expect(field("What was it for?")).toHaveProperty("value", "Tapas");
+    expect(field("What was it for?")).toHaveProperty("value", "Dinner out");
     server.act.mockImplementation(saved);
     await user.click(press("Save"));
     await waitFor(() => expect(costForm()).toBeNull());
-    expect(server.act.mock.lastCall?.[0].version).toBe(LATER);
+    expect(server.act.mock.lastCall?.[0]).toMatchObject({
+      version: LATER,
+      payload: { what: "Dinner out", date: "2026-12-19" },
+    });
   });
 
   it("says on the page that a save was refused when the cost has gone", async () => {

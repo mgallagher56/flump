@@ -240,7 +240,11 @@ export async function splitCostsAction(args: ActionFunctionArgs) {
   } catch (error) {
     if (error instanceof BackendError && REFUSED_STATUS.has(error.status ?? 0)) {
       return data(
-        { success: false as const, error: splitRefusedLine(intent, error.status) },
+        {
+          success: false as const,
+          error: splitRefusedLine(intent, error.status),
+          keyUsed: intent === "add-cost" && error.status === 409,
+        },
         { status: error.status },
       );
     }

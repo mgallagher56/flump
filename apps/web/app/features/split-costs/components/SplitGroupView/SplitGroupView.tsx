@@ -1,4 +1,5 @@
 import type {
+  AddSplitCostRequest,
   SplitActivityDto,
   SplitCostDto,
   SplitGroupResponse,
@@ -7,6 +8,7 @@ import type {
 } from "@flump/api-contract";
 import { CONFLICT_MESSAGE } from "@flump/copy/conflict";
 import {
+  COST_CHANGED_MEANWHILE,
   activityLine,
   BALANCE_WORDS,
   deletePaymentLabel,
@@ -36,7 +38,14 @@ import {
   yourPartLine,
 } from "@flump/copy/splitCosts";
 import { getUkCalendarDate } from "@flump/finance-engine";
-import { groupChanges, groupStanding } from "@flump/finance-engine/split-costs";
+import {
+  addIdFor,
+  groupChanges,
+  groupStanding,
+  keepTyped,
+  sentAdds,
+} from "@flump/finance-engine/split-costs";
+import type { SentAdd } from "@flump/finance-engine/split-costs";
 import { HandCoins, History, Pencil, Plus, Receipt, Trash2, Users } from "@flump/icons/web";
 import {
   Button,
@@ -89,7 +98,15 @@ export interface SplitGroupViewProps {
  * started from: the save sends it, so a change somebody else makes meanwhile is never overwritten.
  */
 type Open =
-  | { kind: "cost"; id: string | "new"; form: string }
+  | {
+      kind: "cost";
+      id: string | "new";
+      form: string;
+      /** The cost as the form opened on it, to tell what has been changed in the form. */
+      opened?: SplitCostDto;
+      /** What the form goes on from after somebody else changed the cost. */
+      kept?: SplitCostDto;
+    }
   | { kind: "person"; id: string | "new"; form: string }
   | { kind: "group"; form: string }
   | { kind: "payment"; draft: PaymentDraft; newId: string }
@@ -119,7 +136,14 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
   const [open, setOpen] = useState<Open | null>(null);
   // Which form (null for the page itself) sent the last save: only that one closes when it lands,
   // or shows why it was refused. Each opening is a new object, so an older one never matches.
-  const [sent, setSent] = useState<{ from: Open | null; another: boolean } | null>(null);
+  const [sent, setSent] = useState<{
+    from: Open | null;
+    another: boolean;
+    cost?: AddSplitCostRequest;
+  } | null>(null);
+  // Kept until each is known to be saved, so none is ever added twice. See `addIdFor`.
+  const [adds, setAdds] = useState<Array<SentAdd<Open | null>>>([]);
+  const [answered, setAnswered] = useState(state.answers);
   const [landed, setLanded] = useState(state.count);
   // The next payment's id, kept until one with it is known to be recorded. So a payment tried again
   // after a lost answer, from the same form or a new one, is never recorded twice.
@@ -129,7 +153,13 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
   // Each id and name a new person was sent with: one whose answer was lost may have been saved.
   const addedAs = useRef(new Set<string>());
   const newCost = (): Open => ({ kind: "cost", id: "new", form: `new ${state.count}` });
-  const close = () => setOpen(null);
+  const close = () => {
+    if (state.saving && sent?.from === open) {
+      // Its form is gone: should this fail, it is said on the page.
+      setSent({ ...sent, from: null });
+    }
+    setOpen(null);
+  };
 
   const byId = new Map(group.people.map((p) => [p.id, p]));
   const openId = open !== null && "id" in open && open.id !== "new" ? open.id : undefined;
@@ -145,6 +175,14 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
     group.payments.some((p) => p.id === open.newId);
   const latest = open?.kind === "group" ? group : (openCost ?? openPerson);
 
+  if (answered !== state.answers) {
+    setAnswered(state.answers);
+    const add = adds.find((a) => a.cost.id === sent?.cost?.id);
+    if (add && (landed !== state.count || state.keyUsed)) {
+      const answer = state.keyUsed ? "refused" : "saved";
+      setAdds(sentAdds(adds, add, answer, () => crypto.randomUUID()));
+    }
+  }
   if (landed !== state.count) {
     setLanded(state.count);
     setSent(null);
@@ -169,8 +207,17 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
     latest &&
     latest.updatedAt !== open.form
   ) {
-    // Changed somewhere else: start again from the latest, with the line that says so.
-    const again = { ...open, form: latest.updatedAt };
+    // Changed somewhere else: go on from the latest, with the line that says so. A cost keeps what
+    // was typed; a name is quicker to type again than to explain.
+    const again =
+      open.kind === "cost" && open.opened && openCost && sent.cost
+        ? {
+            ...open,
+            form: latest.updatedAt,
+            opened: openCost,
+            kept: keepTyped(open.opened, openCost, sent.cost),
+          }
+        : { ...open, form: latest.updatedAt };
     setOpen(again);
     setSent({ from: again, another: false });
   }
@@ -189,12 +236,15 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
   const { inUse, canChangeCurrency, leavingDeletes } = groupChanges(group, activity);
   const others = group.people.filter((p) => p.id !== group.you);
 
-  const send = (request: SplitCostsSave, another = false) => {
+  const send = (request: SplitCostsSave, another = false, cost?: AddSplitCostRequest) => {
     // One at a time: a second would throw away the first one's answer.
     if (state.saving) {
       return;
     }
-    setSent({ from: open, another });
+    setSent({ from: open, another, cost });
+    if (cost && request.intent === "add-cost") {
+      setAdds(sentAdds(adds, { form: open, cost }, "none", () => crypto.randomUUID()));
+    }
     setRestarted(null);
     save(request);
   };
@@ -206,7 +256,9 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
     setOpen(again);
     setRestarted(again);
   };
-  const failed = sent?.from === open ? state.error : null;
+  const refusal =
+    state.conflict && open?.kind === "cost" && open.kept ? COST_CHANGED_MEANWHILE : state.error;
+  const failed = sent?.from === open ? refusal : null;
   const error = open !== null && restarted === open && !failed ? CONFLICT_MESSAGE : failed;
   const stateIn: SaveState = { ...state, error };
 
@@ -233,7 +285,7 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
           data-focus-managed=""
           className={cx(rowButton(), dataListRowLink())}
           type="button"
-          onClick={() => setOpen({ kind: "cost", id: cost.id, form: cost.updatedAt })}
+          onClick={() => setOpen({ kind: "cost", id: cost.id, form: cost.updatedAt, opened: cost })}
         >
           {cost.what}
         </button>
@@ -521,24 +573,26 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
       ) : null}
 
       <CostDialog
-        cost={open?.kind === "cost" ? (openCost ?? "new") : null}
+        cost={open?.kind === "cost" ? (open.kept ?? openCost ?? "new") : null}
         formKey={open?.kind === "cost" ? open.form : ""}
         group={group}
         state={stateIn}
         today={today}
         onCancel={close}
         onDelete={() => openCost && setOpen({ kind: "delete-cost", id: openCost.id })}
-        onSave={({ id, ...cost }, another) => {
+        idFor={(typed) => addIdFor(adds, open, typed, group.costs)}
+        onSave={(typed, another) => {
+          const { id, ...cost } = typed;
           const saved = openCost ?? group.costs.find((c) => c.id === id);
           if (!saved) {
-            send({ intent: "add-cost", payload: { id, ...cost } }, another);
+            send({ intent: "add-cost", payload: typed }, another, typed);
           } else if (openCost && open?.kind === "cost") {
-            send({ intent: "update-cost", id, payload: cost, version: open.form }, another);
+            send({ intent: "update-cost", id, payload: cost, version: open.form }, another, typed);
           } else if (saved.updatedAt === saved.createdAt) {
             // An add whose answer was lost, and nobody has touched it since: this corrects it.
             send({ intent: "update-cost", id, payload: cost, version: saved.updatedAt }, another);
           } else {
-            startFromSaved({ kind: "cost", id, form: saved.updatedAt });
+            startFromSaved({ kind: "cost", id, form: saved.updatedAt, opened: saved });
           }
         }}
       />

@@ -168,6 +168,14 @@ describe("the Split costs action", () => {
     });
   });
 
+  it("says when an add's id was used before, so it is not sent under it for ever", async () => {
+    const payload = { id: COST, ...cost };
+    backendFetch.mockRejectedValue(new BackendError("client", PATH, 409));
+    expect(await post("add-cost", { payload })).toMatchObject({ data: { keyUsed: true } });
+    backendFetch.mockRejectedValue(new BackendError("client", PATH, 400));
+    expect(await post("add-cost", { payload })).toMatchObject({ data: { keyUsed: false } });
+  });
+
   it("sends nothing for a payload the contract refuses, or an unknown intent", async () => {
     // Answered, not thrown: the error page would take the place of the form.
     expect(await post("add-cost", { payload: { id: COST, ...cost, amount: 0 } })).toMatchObject({

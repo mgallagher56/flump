@@ -487,3 +487,122 @@ export function offeredRate({
   const last = lastRate(costs, other);
   return last === null ? { from: "nowhere", rate: null } : { from: "last", rate: last };
 }
+
+/** What an edit can change in a saved cost. */
+export interface CostDetails {
+  what: string;
+  amount: number;
+  original?: { amount: number; currency: string; rate?: number | null } | null;
+  paidBy: string;
+  date: string;
+  method: SplitMethod;
+  parts: ReadonlyArray<{ personId: string; amount: number; shares?: number | null }>;
+}
+
+/** A cost as the form has it. */
+export interface TypedCost extends Omit<CostDetails, "parts"> {
+  people: ReadonlyArray<SplitPersonInput>;
+}
+
+const partsOf = (people: ReadonlyArray<SplitPersonInput>) =>
+  people.map((p) => ({
+    personId: p.personId,
+    amount: p.amount ?? 0,
+    shares: p.shares ?? null,
+  }));
+
+const priceKey = ({ amount, original }: Pick<CostDetails, "amount" | "original">): string =>
+  [amount, original?.amount, original?.currency, original?.rate].join(" ");
+
+const splitKey = ({ method, parts }: Pick<CostDetails, "method" | "parts">): string =>
+  parts
+    .map(
+      (p) => `${method} ${p.personId} ${{ equal: "", shares: p.shares, exact: p.amount }[method]}`,
+    )
+    .sort()
+    .join(", ");
+
+/**
+ * What a cost form goes on from when somebody else changed the cost while it was open: what was
+ * changed in the form stays, and everything else is as they left it. The price is one thing, and so
+ * is who it is split between and how.
+ */
+export function keepTyped<Cost extends CostDetails>(
+  opened: Cost,
+  latest: Cost,
+  { people, ...typed }: TypedCost,
+): Cost {
+  const parts = partsOf(people);
+  const price = priceKey(typed) === priceKey(opened) ? latest : typed;
+  const split = { method: typed.method, parts };
+  const { method, parts: kept } = splitKey(split) === splitKey(opened) ? latest : split;
+  return {
+    ...latest,
+    what: typed.what === opened.what ? latest.what : typed.what,
+    paidBy: typed.paidBy === opened.paidBy ? latest.paidBy : typed.paidBy,
+    date: typed.date === opened.date ? latest.date : typed.date,
+    amount: price.amount,
+    original: price.original ?? null,
+    method,
+    parts: kept,
+  };
+}
+
+/** Whether two adds are of the same cost, whatever their ids: one tried again after a lost answer. */
+export const isSameCost = (a: TypedCost, b: TypedCost): boolean => {
+  const key = ({ what, paidBy, date, method, people, ...price }: TypedCost) =>
+    JSON.stringify([
+      what,
+      paidBy,
+      date,
+      priceKey(price),
+      splitKey({
+        method,
+        parts: partsOf(people),
+      }),
+    ]);
+  return key(a) === key(b);
+};
+
+/** An add that has been sent and is not known to be saved. */
+export interface SentAdd<Form> {
+  /** The form that sent it. */
+  form: Form;
+  cost: TypedCost & { id: string };
+  /** Flump turned it down: what that form sends goes under this id, unless the cost is there. */
+  instead?: string;
+}
+
+/** The adds not known to be saved, after one was sent or answered. */
+export function sentAdds<Form>(
+  adds: ReadonlyArray<SentAdd<Form>>,
+  add: SentAdd<Form>,
+  answer: "none" | "saved" | "refused",
+  newId: () => string,
+): Array<SentAdd<Form>> {
+  const others = adds.filter((a) => a.cost.id !== add.cost.id && a.form !== add.form);
+  if (answer === "saved") {
+    return adds.filter((a) => a.cost.id !== add.cost.id);
+  }
+  return [...others, answer === "refused" ? { ...add, instead: newId() } : add];
+}
+
+/**
+ * The id a new cost goes under: its form's own, unless it may have been sent before. What a form
+ * sends again, or a new form has typed again the same, keeps its first id, so an answer lost on the
+ * way never adds a cost twice. One that is there to see is typed again on purpose.
+ */
+export function addIdFor<Form>(
+  adds: ReadonlyArray<SentAdd<Form>>,
+  form: Form,
+  typed: TypedCost & { id: string },
+  costs: ReadonlyArray<{ id: string }>,
+): string {
+  const isThere = (add: SentAdd<Form>) => costs.some((c) => c.id === add.cost.id);
+  const own = adds.find((a) => a.form === form);
+  if (own) {
+    return own.instead && !isThere(own) ? own.instead : own.cost.id;
+  }
+  const again = adds.find((a) => !a.instead && !isThere(a) && isSameCost(a.cost, typed));
+  return again?.cost.id ?? typed.id;
+}

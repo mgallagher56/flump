@@ -5,7 +5,7 @@ import {
 } from "@flump/api-contract";
 import type { SplitGroupResponse } from "@flump/api-contract";
 import { CONFLICT_MESSAGE } from "@flump/copy/conflict";
-import { SPLIT_GONE as GONE, SPLIT_PHONE } from "@flump/copy/splitCosts";
+import { COST_CHANGED_MEANWHILE, SPLIT_GONE as GONE, SPLIT_PHONE } from "@flump/copy/splitCosts";
 import {
   act,
   fireEvent,
@@ -132,6 +132,28 @@ const linkRoutes = (state: { token: string | null }) => {
 };
 
 const noop = () => undefined;
+const lostAnswer = () => fail("unavailable", 503);
+const sheetClosed = () => waitFor(() => expect(screen.queryByTestId("split-sheet")).toBeNull());
+
+/** Adds £30 costs one after the other, each from a new form, with these answers. */
+const addsFromNewForms = async (answers: Array<typeof lostAnswer | (() => object)>) => {
+  const { api, user } = await show({ [`POST ${PATH}/costs`]: () => answers.shift()?.() });
+  const add = async (what: string) => {
+    const before = writes(api).length;
+    await user.press(await screen.findByTestId("split-add-cost"));
+    await user.type(field("amount"), "30");
+    await user.type(field("what"), what);
+    await user.press(field("submit"));
+    await waitFor(() => expect(writes(api)).toHaveLength(before + 1));
+    return AddSplitCostRequest.parse(writes(api)[before]?.body).id;
+  };
+  const cancel = async () => {
+    await screen.findByTestId("split-cost-form-error");
+    await user.press(field("cancel"));
+    await sheetClosed();
+  };
+  return { add, cancel };
+};
 
 describe("SplitGroup", () => {
   beforeEach(() => {
@@ -280,7 +302,7 @@ describe("SplitGroup", () => {
     expect(writes(api)[0]?.body).not.toHaveProperty("id");
   });
 
-  it("starts the form again from the latest when somebody else changed the cost first", async () => {
+  it("keeps what was typed in a cost somebody else changed first, and the rest as they left it", async () => {
     const state = server();
     let theirs = true;
     const { api, user } = await show(
@@ -290,7 +312,7 @@ describe("SplitGroup", () => {
             return { cost: LISBON_COSTS[1] };
           }
           theirs = false;
-          const changed = { ...LISBON_COSTS[1], what: "Flat with a balcony", updatedAt: LATER };
+          const changed = { ...LISBON_COSTS[1], date: "2026-12-19", updatedAt: LATER };
           state.group = { ...state.group, costs: [LISBON_COSTS[0], changed] };
           return fail("client", 412);
         },
@@ -300,15 +322,77 @@ describe("SplitGroup", () => {
     await user.press(await screen.findByTestId(`split-cost-${FLAT}`));
     await user.type(field("what"), " by the sea");
     await user.press(field("submit"));
-    expect(await screen.findByText(CONFLICT_MESSAGE)).toBeOnTheScreen();
-    await waitFor(() => expect(field("what").props.value).toBe("Flat with a balcony"));
+    expect(await screen.findByText(COST_CHANGED_MEANWHILE)).toBeOnTheScreen();
+    const typed = `${LISBON_COSTS[1].what} by the sea`;
+    expect(field("what").props.value).toBe(typed);
     await user.press(field("submit"));
     expect(await screen.findByText("Cost saved")).toBeOnTheScreen();
     // Never the new version with the old details.
     expect(writes(api)[1]).toMatchObject({
       ifMatch: `"${LATER}"`,
-      body: { what: "Flat with a balcony" },
+      body: { what: typed, date: "2026-12-19" },
     });
+  });
+
+  it("keeps what is typed after a conflict whose latest version could not be read", async () => {
+    const state = server();
+    const theirs = { ...LISBON_COSTS[1], date: "2026-12-19", updatedAt: LATER };
+    let isDown = false;
+    const { api, queryClient, user } = await show(
+      {
+        [`GET ${PATH}`]: () => (isDown ? fail("client", 400) : state.group),
+        [`PATCH ${PATH}/costs/${FLAT}`]: () => {
+          if (writes(api).at(-1)?.ifMatch === `"${LATER}"`) {
+            return { cost: theirs };
+          }
+          isDown = state.group.costs[1] !== theirs;
+          state.group = { ...state.group, costs: [LISBON_COSTS[0], theirs] };
+          return fail("client", 412);
+        },
+      },
+      { state },
+    );
+    await user.press(await screen.findByTestId(`split-cost-${FLAT}`));
+    await user.type(field("what"), " one");
+    await user.press(field("submit"));
+    expect(await screen.findByText(SAVE_FAILED)).toBeOnTheScreen();
+    await user.type(field("what"), " two");
+    isDown = false;
+    await act(() => queryClient.invalidateQueries());
+    const typed = `${LISBON_COSTS[1].what} one two`;
+    expect(field("what").props.value).toBe(typed);
+    await user.press(field("submit"));
+    expect(await screen.findByText(COST_CHANGED_MEANWHILE)).toBeOnTheScreen();
+    expect(field("what").props.value).toBe(typed);
+    await user.press(field("submit"));
+    expect(await screen.findByText("Cost saved")).toBeOnTheScreen();
+    expect(writes(api).at(-1)).toMatchObject({ body: { what: typed, date: "2026-12-19" } });
+  });
+
+  it("never adds a cost again while it cannot tell whether the first is there", async () => {
+    let isDown = false;
+    const state = server();
+    const { api, user } = await show(
+      {
+        [`GET ${PATH}`]: () => (isDown ? fail("client", 400) : state.group),
+        [`POST ${PATH}/costs`]: () => {
+          const isFirst = !isDown;
+          isDown = true;
+          return isFirst ? fail("unavailable", 500) : fail("client", 409);
+        },
+      },
+      { state },
+    );
+    await user.press(await screen.findByTestId("split-add-cost"));
+    await user.type(field("amount"), "30");
+    await user.type(field("what"), "Museum");
+    for (const tries of [1, 2, 3]) {
+      await user.press(field("submit"));
+      await waitFor(() => expect(writes(api)).toHaveLength(tries));
+      expect(await screen.findByText(SAVE_FAILED)).toBeOnTheScreen();
+    }
+    const ids = writes(api).map((c) => AddSplitCostRequest.parse(c.body).id);
+    expect(new Set(ids).size).toBe(1);
   });
 
   it("an add whose answer was lost is sent as an edit once it is seen to be saved", async () => {
@@ -519,6 +603,30 @@ describe("SplitGroup", () => {
     expect(writes(api)).toHaveLength(1);
   });
 
+  it("a cost typed again in a new form is the same cost while its first answer is lost", async () => {
+    const { add, cancel } = await addsFromNewForms([lostAnswer, lostAnswer, () => ({})]);
+    const first = await add("Museum");
+    await cancel();
+    const other = await add("Tapas");
+    expect(other).not.toBe(first);
+    await cancel();
+    expect(await add("Tapas")).toBe(other);
+  });
+
+  it("a cost typed again is one of its own after one turned down for good, and after a save", async () => {
+    const { add, cancel } = await addsFromNewForms([
+      () => fail("client", 409),
+      () => ({}),
+      () => ({}),
+    ]);
+    const refused = await add("Tapas");
+    await cancel();
+    const saved = await add("Tapas");
+    expect(saved).not.toBe(refused);
+    await sheetClosed();
+    expect(await add("Tapas")).not.toBe(saved);
+  });
+
   it("a payment tried again from a new form after a lost answer is the same payment", async () => {
     const { api, user } = await show({
       [`POST ${PATH}/payments`]: () => fail("unavailable", 503),
@@ -586,7 +694,7 @@ describe("SplitGroup", () => {
     );
     await user.press(await screen.findByTestId(`split-cost-${DINNER}`));
     await user.press(field("submit"));
-    await screen.findByText(CONFLICT_MESSAGE);
+    await screen.findByText(COST_CHANGED_MEANWHILE);
     await user.clear(field("what"));
     await user.type(field("what"), "Late dinner");
     change("2026-12-21T10:00:00.000Z");

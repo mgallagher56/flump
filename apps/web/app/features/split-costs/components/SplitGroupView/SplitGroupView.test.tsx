@@ -4,6 +4,7 @@ import {
   SplitPersonRequest,
 } from "@flump/api-contract";
 import { CONFLICT_MESSAGE } from "@flump/copy/conflict";
+import { COST_CHANGED_MEANWHILE } from "@flump/copy/splitCosts";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
@@ -99,6 +100,15 @@ const addMuseum = async () => {
   const id = AddSplitCostRequest.parse(shown.save.mock.calls[0]?.[0].payload).id;
   return { ...shown, id };
 };
+const idOf = (save: Awaited<ReturnType<typeof addMuseum>>["save"], call: number) =>
+  AddSplitCostRequest.parse(save.mock.calls[call]?.[0].payload).id;
+const addAgain = async (user: ReturnType<typeof userEvent.setup>, what = "Museum") => {
+  await user.click(screen.getByRole("button", { name: "Add a cost" }));
+  await user.type(dialog().getByLabelText(/^Amount/), "30");
+  await user.type(dialog().getByLabelText(/^What/), what);
+  await user.click(dialog().getByRole("button", { name: "Save" }));
+};
+
 describe("SplitGroupView", () => {
   it("opens with where the reader stands and what the group cost them", () => {
     show();
@@ -244,6 +254,76 @@ describe("SplitGroupView", () => {
     expect(screen.queryByRole("heading", { name: "Settle up" })).toBeNull();
     await user.click(screen.getByTestId("split-add-cost"));
     expect(screen.getByRole("dialog", { name: "Add a cost" })).toBeDefined();
+  });
+
+  it("keeps what was typed in a cost somebody else changed first, and the rest as they left it", async () => {
+    const DINNER = LISBON.costs[0];
+    const theirs = {
+      ...LISBON,
+      costs: [
+        { ...DINNER, date: "2026-12-19", updatedAt: LATER },
+        ...LISBON.costs.filter((c) => c.id !== DINNER.id),
+      ],
+    };
+    const { save, answer, user } = show();
+    await user.click(screen.getByRole("button", { name: new RegExp(DINNER.what) }));
+    await user.type(dialog().getByLabelText(/^What was it for/), " by the sea");
+    await user.click(dialog().getByRole("button", { name: "Save" }));
+    answer({ state: { ...refused, conflict: true }, group: theirs });
+    expect(dialog().getByText(COST_CHANGED_MEANWHILE)).toBeDefined();
+    expect(dialog().getByLabelText(/^What was it for/)).toHaveProperty(
+      "value",
+      `${DINNER.what} by the sea`,
+    );
+    await user.click(dialog().getByRole("button", { name: "Save" }));
+    expect(save).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        intent: "update-cost",
+        version: LATER,
+        payload: expect.objectContaining({ what: `${DINNER.what} by the sea`, date: "2026-12-19" }),
+      }),
+    );
+  });
+
+  describe("a cost typed again in a new form", () => {
+    it("is the same cost after a lost answer, however often it is tried", async () => {
+      const { id, save, answer, user } = await addMuseum();
+      answer({ state: refused });
+      await user.click(dialog().getByRole("button", { name: "Cancel" }));
+      await addAgain(user);
+      expect(idOf(save, 1)).toBe(id);
+      // Saved after all, though that answer was lost too: the form corrects it.
+      answer({ state: { ...refused }, group: museum(id, 30, VERSION) });
+      await user.click(dialog().getByRole("button", { name: "Save" }));
+      expect(save).toHaveBeenLastCalledWith(
+        expect.objectContaining({ intent: "update-cost", id, version: VERSION }),
+      );
+    });
+
+    it("is a cost of its own when it differs, or when the first is there to see", async () => {
+      const { id, save, answer, user } = await addMuseum();
+      answer({ state: refused });
+      await user.click(dialog().getByRole("button", { name: "Cancel" }));
+      await addAgain(user, "Tapas");
+      expect(idOf(save, 1)).not.toBe(id);
+      const tapas = idOf(save, 1);
+      await user.click(dialog().getByRole("button", { name: "Cancel" }));
+      answer({ state: refused, group: museum(tapas, 30, VERSION) });
+      await addAgain(user, "Tapas");
+      expect(idOf(save, 2)).not.toBe(tapas);
+    });
+
+    it("is a cost of its own once the first was saved, or its id was turned down", async () => {
+      const { id, save, answer, user } = await addMuseum();
+      answer({ state: { ...IDLE, count: 1, answers: 1 } });
+      await addAgain(user);
+      const second = idOf(save, 1);
+      expect(second).not.toBe(id);
+      answer({ state: { ...refused, count: 1, answers: 2, keyUsed: true } });
+      await user.click(dialog().getByRole("button", { name: "Cancel" }));
+      await addAgain(user);
+      expect(idOf(save, 2)).not.toBe(second);
+    });
   });
 
   describe("an add whose answer was lost, once it is seen to have been saved", () => {

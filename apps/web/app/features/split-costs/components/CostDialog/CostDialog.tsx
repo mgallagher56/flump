@@ -57,6 +57,8 @@ export interface CostDialogProps {
   group: SplitGroupResponse;
   today: string;
   state: SaveState;
+  /** The id a new cost goes under, given one with an id of its own. */
+  idFor: (cost: AddSplitCostRequest) => string;
   onCancel: () => void;
   /** `another` keeps the form open for the next cost. */
   onSave: (cost: AddSplitCostRequest, another: boolean) => void;
@@ -110,9 +112,9 @@ const CostForm: FC<
     cost: SplitCostDto | "new";
     amountRef: RefObject<HTMLInputElement | null>;
   }
-> = ({ cost, group, today, state, amountRef, onCancel, onSave, onDelete }) => {
+> = ({ cost, group, today, state, amountRef, idFor, onCancel, onSave, onDelete }) => {
   const saved = cost === "new" ? null : cost;
-  const [id] = useState(() => saved?.id ?? crypto.randomUUID());
+  const [newId] = useState(() => crypto.randomUUID());
   const [what, setWhat] = useState(saved?.what ?? "");
   const [paidBy, setPaidBy] = useState(saved?.paidBy ?? group.you);
   const [date, setDate] = useState(saved?.date ?? today);
@@ -134,7 +136,9 @@ const CostForm: FC<
   const money = moneyIn(group.currency);
   // Saving while the rate is on its way waits for it, unless something changes in between.
   const fields = JSON.stringify([price.typed, what, paidBy, date, method, [...drafts]]);
-  const [queued, setQueued] = useState<{ fields: string; another: boolean } | null>(null);
+  const [queued, setQueued] = useState<{ fields: string; another: boolean; isDue: boolean } | null>(
+    null,
+  );
   if (queued && queued.fields !== fields) {
     setQueued(null);
   }
@@ -150,6 +154,22 @@ const CostForm: FC<
     const { included: isIn, shares, amount: exact } = draftFor(p);
     return isIn ? [{ personId: p.id, shares, amount: exact }] : [];
   });
+  /** The cost as it stands, whether or not it can be saved yet. */
+  const typed: AddSplitCostRequest = {
+    id: newId,
+    what: what.trim(),
+    amount: amount ?? 0,
+    paidBy,
+    date,
+    method,
+    people: included.map((p) => ({
+      personId: p.personId,
+      shares: method === "shares" ? (p.shares ?? undefined) : undefined,
+      amount: method === "exact" ? (p.amount ?? undefined) : undefined,
+    })),
+    original: price.original,
+  };
+  const id = saved?.id ?? idFor(typed);
   const split = splitCost({ costId: id, amount: amount ?? Number.NaN, method, people: included });
   const partOf = new Map(split.ok ? split.parts.map((p) => [p.personId, p.amount]) : []);
 
@@ -168,30 +188,13 @@ const CostForm: FC<
     );
 
   /** The cost as typed, or null while something is missing. */
-  const typedCost = (): AddSplitCostRequest | null => {
-    if (amount === null || !split.ok || !price.ready || whatLine || dateLine) {
-      return null;
-    }
-    return {
-      id,
-      what: what.trim(),
-      amount,
-      paidBy,
-      date,
-      method,
-      people: included.map((p) => ({
-        personId: p.personId,
-        shares: method === "shares" ? (p.shares ?? undefined) : undefined,
-        amount: method === "exact" ? (p.amount ?? undefined) : undefined,
-      })),
-      original: price.original,
-    };
-  };
+  const typedCost = (): AddSplitCostRequest | null =>
+    amount === null || !split.ok || !price.ready || whatLine || dateLine ? null : { ...typed, id };
 
   const send = (another: boolean) => {
     if (price.isLooking && !price.lines.asked && !whatLine) {
       price.leaveRateBox();
-      setQueued({ fields, another });
+      setQueued({ fields, another, isDue: false });
       return;
     }
     check();
@@ -201,19 +204,24 @@ const CostForm: FC<
     }
   };
 
-  // The rate a held save was waiting for has come, or cannot be had.
-  const rateIsIn = queued !== null && !price.isLooking;
-  const sendQueued = useEffectEvent(() => {
+  // The rate a held save was waiting for has come, or cannot be had, and no other save is on its way.
+  if (queued && !queued.isDue && !price.isLooking && !state.saving) {
+    setQueued({ ...queued, isDue: true });
+    // Whatever turns out to be missing is said.
+    check();
+  }
+  const due = queued?.isDue ? queued : null;
+  const sendDue = useEffectEvent((another: boolean) => {
     const ready = typedCost();
-    if (queued && ready) {
-      onSave(ready, queued.another);
+    if (ready) {
+      onSave(ready, another);
     }
   });
   useEffect(() => {
-    if (rateIsIn) {
-      sendQueued();
+    if (due) {
+      sendDue(due.another);
     }
-  }, [rateIsIn]);
+  }, [due]);
 
   const personControl = (person: SplitPersonDto, draft: PersonDraft) => {
     if (!draft.included) {
@@ -269,7 +277,7 @@ const CostForm: FC<
         chargedHint={COPY.chargedHint}
         idPrefix="split-cost"
         price={price}
-        shown={rateIsIn ? (line) => line : shown}
+        shown={shown}
       />
       <FormField
         required
@@ -362,7 +370,7 @@ const CostForm: FC<
         <Button
           data-testid="split-cost-save"
           id="split-cost-save"
-          pending={state.saving || (queued !== null && !rateIsIn)}
+          pending={state.saving || (queued !== null && !queued.isDue)}
           type="submit"
         >
           {COPY.save}

@@ -13,6 +13,7 @@ const meta: Meta<typeof CostDialog> = {
     today: TODAY,
     state: IDLE,
     onCancel: fn(),
+    idFor: (typed) => typed.id,
     onSave: fn(),
     onDelete: fn(),
   },

@@ -1,4 +1,5 @@
 import type {
+  AddSplitCostRequest,
   SplitActivityDto,
   SplitCostDto,
   SplitGroupResponse,
@@ -6,6 +7,7 @@ import type {
 } from "@flump/api-contract";
 import { CONFLICT_MESSAGE } from "@flump/copy/conflict";
 import {
+  COST_CHANGED_MEANWHILE,
   activityLine,
   BALANCE_WORDS,
   deletePaymentLabel,
@@ -40,7 +42,14 @@ import {
   yourPartLine,
 } from "@flump/copy/splitCosts";
 import { getUkCalendarDate } from "@flump/finance-engine/self-assessment";
-import { groupChanges, groupStanding } from "@flump/finance-engine/split-costs";
+import {
+  addIdFor,
+  groupChanges,
+  groupStanding,
+  keepTyped,
+  sentAdds,
+} from "@flump/finance-engine/split-costs";
+import type { SentAdd } from "@flump/finance-engine/split-costs";
 import { formatDate } from "@flump/format";
 import * as Crypto from "expo-crypto";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -211,7 +220,16 @@ export function SplitGroup({
 type Open =
   | { kind: "add-cost"; newId: string }
   /** `kept`: not sent when the form was opened. */
-  | { kind: "edit-cost"; id: string; form: string; kept?: boolean }
+  | {
+      kind: "edit-cost";
+      id: string;
+      form: string;
+      kept?: boolean;
+      /** The cost as the form opened on it, to tell what has been changed in the form. */
+      opened?: SplitCostDto;
+      /** What the form goes on from after somebody else changed the cost. */
+      typed?: SplitCostDto;
+    }
   | { kind: "add-person"; newId: string }
   | { kind: "edit-person"; id: string; form: string }
   | { kind: "group"; form: string }
@@ -235,6 +253,15 @@ interface Message {
   text: string;
   count: number;
 }
+
+/** What each outcome says of an add. One kept on this phone is sent from there, under its own id. */
+const ADD_ANSWERS = {
+  saved: "saved",
+  kept: "saved",
+  refused: "refused",
+  conflict: "none",
+  failed: "none",
+} as const;
 
 const newCost = (): Open => ({ kind: "add-cost", newId: Crypto.randomUUID() });
 
@@ -287,6 +314,8 @@ function GroupPage({
    * after a lost answer, from the same form or a new one, is never recorded twice.
    */
   const [paymentId, setPaymentId] = useState(() => Crypto.randomUUID());
+  /** Kept until each is known to be saved, so none is ever added twice. See `addIdFor`. */
+  const [adds, setAdds] = useState<Array<SentAdd<Open | null>>>([]);
   const [toast, setToast] = useState<Message | null>(null);
   // One save at a time, also between a press and the next render.
   const sending = useRef(false);
@@ -361,10 +390,19 @@ function GroupPage({
       version !== open.form
     ) {
       // Only once the latest is here, so the form never holds old details under the new version.
-      const again = { ...open, form: version };
+      // A cost keeps what was typed; a name is quicker to type again than to explain.
+      const { request } = mine.tried;
+      const typed =
+        open.kind === "edit-cost" && open.opened && openCost && request.intent === "update-cost"
+          ? keepTyped(open.opened, openCost, request.body)
+          : null;
+      const again =
+        open.kind === "edit-cost" && typed
+          ? { ...open, form: version, opened: openCost, typed }
+          : { ...open, form: version };
       setOpen(again);
       // Its own refusal only: a later change is met by the next save, never by wiping the form.
-      setProblem({ from: again, line: mine.line });
+      setProblem({ from: again, line: typed ? COST_CHANGED_MEANWHILE : mine.line });
     }
   }
 
@@ -397,6 +435,11 @@ function GroupPage({
       return;
     }
     setSaving(false);
+    if (request.intent === "add-cost") {
+      const add = { form: from, cost: request.body };
+      const answer = ADD_ANSWERS[outcome.status];
+      setAdds((now) => sentAdds(now, add, answer, () => Crypto.randomUUID()));
+    }
     if (outcome.status === "saved" || outcome.status === "kept") {
       if (request.intent === "leave-group") {
         onLeft();
@@ -483,6 +526,7 @@ function GroupPage({
                   id: cost.id,
                   form: cost.updatedAt,
                   kept: kept !== undefined,
+                  opened: cost,
                 })
             : undefined
         }
@@ -576,8 +620,9 @@ function GroupPage({
         return (
           <SplitCostForm
             key={open.kind === "add-cost" ? open.newId : open.form}
-            cost={openCost ?? null}
+            cost={(open.kind === "edit-cost" ? open.typed : null) ?? openCost ?? null}
             newId={open.kind === "add-cost" ? open.newId : ""}
+            idFor={(typed) => addIdFor(adds, open, typed, group.costs)}
             group={group}
             todayIso={today}
             loadRates={offline ? undefined : loadRates}
@@ -585,7 +630,8 @@ function GroupPage({
             offline={offline}
             kept={keeps && (open.kind === "add-cost" || keptCost(edits, open.id) !== undefined)}
             error={error}
-            onSave={({ id, ...cost }, another) => {
+            onSave={(typed, another) => {
+              const { id, ...cost } = typed;
               const next = another ? newCost() : null;
               const saved = group.costs.find((c) => c.id === id);
               if (open.kind === "edit-cost") {
@@ -594,7 +640,7 @@ function GroupPage({
                 const from = justSent ? saved.updatedAt : open.form;
                 void send(open, { intent: "update-cost", id, body: cost, version: from }, next);
               } else if (!saved) {
-                void send(open, { intent: "add-cost", body: { id, ...cost } }, next);
+                void send(open, { intent: "add-cost", body: typed }, next);
               } else if (isUntouched(saved)) {
                 // Nobody has touched it since, so what is typed now is a correction to it.
                 const { updatedAt } = saved;
@@ -604,7 +650,7 @@ function GroupPage({
                   next,
                 );
               } else {
-                startFromSaved({ kind: "edit-cost", id, form: saved.updatedAt });
+                startFromSaved({ kind: "edit-cost", id, form: saved.updatedAt, opened: saved });
               }
             }}
             onDelete={() => setAsking("delete-cost")}
