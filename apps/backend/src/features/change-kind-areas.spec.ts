@@ -38,6 +38,7 @@ describe("assertChangeAreasOn", () => {
       ["tax_record", "selfAssessment"],
       ["budget_entry", "budget"],
       ["savings_goal", "savingsGoals"],
+      ["debt_payoff_goal", "debt"],
       ["retirement_plan", "retirement"],
     ] as const) {
       const off = new FakeFeatureStates(new Set([area]));

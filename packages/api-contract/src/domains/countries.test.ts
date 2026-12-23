@@ -34,6 +34,20 @@ describe("countries", () => {
     expect(featureAllowedInCountry("retirementFinalSalary", "IE")).toBe(false);
   });
 
+  it.each([
+    "calculators",
+    "mortgageEstimates",
+    "pension",
+    "retirement",
+    "selfAssessment",
+    // The bank providers are UK ones, and Ask waits for its legal checks in each country.
+    "bankSync",
+    "ask",
+    "parentalLeave",
+  ] as const)("keeps %s closed outside the UK", (key) => {
+    expect(featureAllowedInCountry(key, "IE")).toBe(false);
+  });
+
   it("treats an unknown stored country as the UK", () => {
     expect(featureAllowedInCountry("selfAssessment", "ZZ")).toBe(true);
   });

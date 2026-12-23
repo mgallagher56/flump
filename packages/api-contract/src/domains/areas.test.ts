@@ -6,6 +6,7 @@ import {
   DEFAULT_ENABLED_PAGES,
   explicitEnabledPages,
   FEATURE_SWITCH_GROUPS,
+  isEnabledKey,
   isPageEnabled,
   openSettingsSwitches,
   openSwitchGroups,
@@ -38,12 +39,12 @@ describe("the list of areas", () => {
   });
 
   it("agrees with itself on which area a switch belongs to", () => {
-    for (const area of FEATURE_KEYS) {
+    const switches = FEATURE_KEYS.flatMap((area) => {
       const place = AREA_PLACE[area];
-      if (place.kind === "switch") {
-        expect(areaOfKey(place.key)).toBe(area);
-      }
-    }
+      return place.kind === "switch" ? [[area, areaOfKey(place.key)]] : [];
+    });
+    expect(switches.length).toBeGreaterThan(0);
+    expect(switches).toEqual(switches.map(([area]) => [area, area]));
     expect(areaOfKey("landlord")).toBe("mortgage");
     expect(areaOfKey("retirement")).toBe("retirement");
     expect(areaOfKey("takeHome")).toBeUndefined();
@@ -203,5 +204,35 @@ describe("the What you use groups", () => {
     ]);
     // Unknown flags: every switch but the one offered only once its area is known to be open.
     expect(openSwitchGroups(null, "GB").at(-1)).toEqual({ key: "people", switches: ["partner"] });
+  });
+});
+
+describe("isEnabledKey", () => {
+  it("takes a page or a switch, and nothing else", () => {
+    // "accounts" is a page with no switch of its own; "splitCosts" is a switch and not a page.
+    expect(isEnabledKey("accounts")).toBe(true);
+    expect(isEnabledKey("splitCosts")).toBe(true);
+    expect(isEnabledKey("settings")).toBe(false);
+    expect(isEnabledKey("")).toBe(false);
+  });
+});
+
+describe("chosenSwitches with no saved list", () => {
+  it("is empty", () => {
+    expect(chosenSwitches({})).toEqual([]);
+    expect(chosenSwitches({ enabledPages: null })).toEqual([]);
+  });
+});
+
+describe("the tour's screens when one area is open", () => {
+  it.each([
+    ["pay", "pay"],
+    ["budget", "budget"],
+    ["debt", "debt"],
+    ["savings", "savings"],
+    // The accounts screen shows the accounts list, whose area has a name of its own.
+    ["accountsList", "accounts"],
+  ] as const)("with only %s open, shows only the %s screen", (area, screen) => {
+    expect(openTourAreas([area])).toEqual([screen]);
   });
 });

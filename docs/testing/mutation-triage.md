@@ -924,121 +924,154 @@ One more class appears here. Timed out under load: a test killed the fault in an
 
 ### `packages/api-contract`
 
-1,255 faults: 1,163 killed, 0 timed out, 68 survived, 6 no coverage, 18 runtime errors (not scored). Re-measured by a forced run on 20 November 2026, after `main` changed `src/domains/mcp-tokens.ts`, `src/domains/profile.ts` and `src/domains/tax.ts` (retired profile fields removed, tax category lists added). Line numbers are those of that run's source. Three faults in `taxCategoryError` (`tax.ts` L20, L114, L115: the legacy salary id and the trim) are real gaps reported for a test, so they have no row.
+3,375 faults: 3,198 killed, 7 timed out, 94 survived, 3 no coverage, 73 runtime errors (not scored). A forced run over the whole package on 23 December 2026, on a laptop at low priority: 97.06%, or 96.85% with timeouts not counted as killed. Line numbers are those of that run's source. This replaces the entries of 20 November 2026.
 
-Not worth killing for want of a documented rule (the bound is written only in the schema; coordinator to decide): avatar https URL length 2048 (`profile.ts` L15), validation message cap of 200 characters (`validate.ts` L34), the float tolerance in the decimal-place checks (`primitives.ts` L6, L49).
+| File                            | Faults | Not caught | Equivalent | Not worth killing | Timeout | Possible bug |
+| ------------------------------- | ------ | ---------- | ---------- | ----------------- | ------- | ------------ |
+| `src/domains/ai-data-access.ts` | 77     | 8          | 2          | 6                 | 0       | 0            |
+| `src/domains/areas.ts`          | 191    | 23         | 1          | 22                | 0       | 0            |
+| `src/domains/ask-copy.ts`       | 102    | 5          | 1          | 4                 | 0       | 0            |
+| `src/domains/features.ts`       | 99     | 10         | 1          | 9                 | 0       | 0            |
+| `src/domains/feedback.ts`       | 134    | 7          | 2          | 0                 | 5       | 0            |
+| `src/domains/intro.ts`          | 13     | 1          | 1          | 0                 | 0       | 0            |
+| `src/domains/mcp-tokens.ts`     | 180    | 1          | 0          | 1                 | 0       | 0            |
+| `src/domains/phone-tabs.ts`     | 40     | 2          | 2          | 0                 | 0       | 0            |
+| `src/domains/profile.ts`        | 299    | 7          | 7          | 0                 | 0       | 0            |
+| `src/domains/quick-actions.ts`  | 73     | 5          | 5          | 0                 | 0       | 0            |
+| `src/domains/retirement.ts`     | 120    | 1          | 1          | 0                 | 0       | 0            |
+| `src/domains/tax.ts`            | 130    | 2          | 0          | 2                 | 0       | 0            |
+| `src/domains/your-year.ts`      | 20     | 1          | 1          | 0                 | 0       | 0            |
+| `src/manifest.ts`               | 32     | 1          | 1          | 0                 | 0       | 0            |
+| `src/openapi.ts`                | 397    | 15         | 5          | 10                | 0       | 0            |
+| `src/primitives.ts`             | 107    | 8          | 3          | 3                 | 0       | 2            |
+| `src/validate.ts`               | 142    | 7          | 4          | 1                 | 2       | 0            |
 
-| File                        | Faults | Not caught | Equivalent | Not worth killing | Tax gate | Possible bug |
-| --------------------------- | ------ | ---------- | ---------- | ----------------- | -------- | ------------ |
-| `src/domains/accounts.ts`   | 73     | 1          | 0          | 1                 | 0        | 0            |
-| `src/domains/imports.ts`    | 49     | 3          | 0          | 1                 | 0        | 0            |
-| `src/domains/mcp-tokens.ts` | 161    | 2          | 0          | 2                 | 0        | 0            |
-| `src/domains/profile.ts`    | 142    | 18         | 0          | 3                 | 0        | 0            |
-| `src/domains/retirement.ts` | 84     | 2          | 1          | 1                 | 0        | 0            |
-| `src/domains/snapshots.ts`  | 14     | 1          | 0          | 1                 | 0        | 0            |
-| `src/domains/tax.ts`        | 88     | 10         | 0          | 3                 | 0        | 0            |
-| `src/http-headers.ts`       | 49     | 2          | 0          | 1                 | 0        | 0            |
-| `src/manifest.ts`           | 32     | 1          | 1          | 0                 | 0        | 0            |
-| `src/openapi.ts`            | 285    | 15         | 4          | 2                 | 0        | 0            |
-| `src/pagination.ts`         | 11     | 1          | 0          | 1                 | 0        | 0            |
-| `src/primitives.ts`         | 82     | 17         | 2          | 3                 | 0        | 1            |
-| `src/validate.ts`           | 60     | 1          | 0          | 1                 | 0        | 0            |
+The class counts are faults, not rows: one row may cover several faults.
 
-The class counts are rows, not faults: one row may cover several faults on a line.
+One open question that is not a fault here: `IsoDateTime` in `src/primitives.ts` says it takes ISO text only, but it takes anything `Date.parse` reads, such as "20 December 2026".
 
-#### `src/domains/accounts.ts`
+#### `src/domains/ai-data-access.ts`
 
-| Line | Fault                                          | Class             | Reason                                                  |
-| ---- | ---------------------------------------------- | ----------------- | ------------------------------------------------------- |
-| L179 | StringLiteral `""` ("balance must be above 0") | Not worth killing | Error message copy; the rule itself (above 0) is tested |
+| Line                         | Fault                           | Class             | Reason                                                                  |
+| ---------------------------- | ------------------------------- | ----------------- | ----------------------------------------------------------------------- |
+| L87                          | ConditionalExpression `true`    | Equivalent        | The list holds only strings, so `includes` is false for any other value |
+| L30; L31; L33; L34; L35; L36 | StringLiteral `""`              | Not worth killing | Label copy; a test here would repeat the label                          |
+| L113                         | MethodExpression `AI_DATA_SETS` | Equivalent        | Every data set has a change kind today, so the filter keeps them all    |
 
-#### `src/domains/imports.ts`
+#### `src/domains/areas.ts`
 
-| Line          | Fault                                     | Class             | Reason                                                 |
-| ------------- | ----------------------------------------- | ----------------- | ------------------------------------------------------ |
-| L25; L30; L62 | StringLiteral `""` (regex error messages) | Not worth killing | Error message copy; the patterns themselves are tested |
+| Line                                     | Fault                                     | Class             | Reason                                                                                                                     |
+| ---------------------------------------- | ----------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| L314                                     | ArrayDeclaration `["Stryker was here"]`   | Equivalent        | The stand-in text is not a switch key, so the filter over the real keys never picks it                                     |
+| L101                                     | ArrayDeclaration `[]`; StringLiteral `""` | Not worth killing | Which switches carry the "New" mark; it changes as areas age, and a test would copy the list                               |
+| L115; L116; L118                         | ObjectLiteral `{}`; StringLiteral `""`    | Not worth killing | Only `key` is read by the apps; `kind` is there for the reader and the type                                                |
+| L325; L326; L327; L328; L329; L330; L331 | ObjectLiteral `{}`; StringLiteral `""`    | Not worth killing | The quick action to page map; `apps/web` checks what it does in `quickActions.test.ts`, and a test here would copy the map |
+
+#### `src/domains/ask-copy.ts`
+
+| Line                   | Fault                         | Class             | Reason                                                    |
+| ---------------------- | ----------------------------- | ----------------- | --------------------------------------------------------- |
+| L156                   | ConditionalExpression `false` | Equivalent        | `MISSING_PLACES[undefined]` is undefined, the same answer |
+| L168; L169; L170; L172 | StringLiteral `""`            | Not worth killing | Label copy; a test here would repeat the label            |
+
+#### `src/domains/features.ts`
+
+| Line                                                 | Fault                                  | Class             | Reason                                                                                                                                |
+| ---------------------------------------------------- | -------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| L119                                                 | ConditionalExpression `true`           | Equivalent        | The list holds only strings, so `includes` is false for any other value                                                               |
+| L269; L270; L271; L272; L273; L274; L277; L278; L281 | ObjectLiteral `{}`; StringLiteral `""` | Not worth killing | The change kind to area map; `apps/backend` checks it kind by kind in `change-kind-areas.spec.ts`, and a test here would copy the map |
+
+#### `src/domains/feedback.ts`
+
+| Line          | Fault                                                     | Class      | Reason                                                                                                                                                    |
+| ------------- | --------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| L40; L57      | EqualityOperator `i <= text.length`                       | Equivalent | One past the end `charCodeAt` gives NaN, which is in no range                                                                                             |
+| L40; L57; L62 | EqualityOperator `i >= text.length`; UpdateOperator `i--` | Timeout    | The loop runs on, at least for empty text, so only the time limit stops it. The control character and lone surrogate cases in `feedback.test.ts` reach it |
+
+#### `src/domains/intro.ts`
+
+| Line | Fault                        | Class      | Reason                                                                  |
+| ---- | ---------------------------- | ---------- | ----------------------------------------------------------------------- |
+| L42  | ConditionalExpression `true` | Equivalent | The list holds only strings, so `includes` is false for any other value |
 
 #### `src/domains/mcp-tokens.ts`
 
-| Line | Fault                                           | Class             | Reason                                                                                                                                                             |
-| ---- | ----------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| L14  | StringLiteral `""` ("must be 7, 30, 90 or 365") | Not worth killing | Error message copy; the allowed expiry days are tested                                                                                                             |
-| L29  | StringLiteral `""` (`WRITE_STAGE_SCOPE`)        | Not worth killing | A backend test asserts it equals `WRITE_STAGE_SCOPE` in `@flump/mcp`, the source of truth, outside this package; a test here would assert a constant equals itself |
+| Line | Fault              | Class             | Reason                                                                                                                 |
+| ---- | ------------------ | ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| L56  | StringLiteral `""` | Not worth killing | A backend test holds it equal to `WRITE_STAGE_SCOPE` in `@flump/mcp`; a test here would compare a constant with itself |
+
+#### `src/domains/phone-tabs.ts`
+
+| Line | Fault                                   | Class      | Reason                                                                  |
+| ---- | --------------------------------------- | ---------- | ----------------------------------------------------------------------- |
+| L37  | ConditionalExpression `true`            | Equivalent | The list holds only strings, so `includes` is false for any other value |
+| L58  | ArrayDeclaration `["Stryker was here"]` | Equivalent | The stand-in text is not a tab key, so it is skipped                    |
 
 #### `src/domains/profile.ts`
 
-| Line                                                                   | Fault                                                    | Class             | Reason                                                                                                                                                                                                                               |
-| ---------------------------------------------------------------------- | -------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| L15                                                                    | EqualityOperator `v.length < 2048`                       | Not worth killing | No documented length for an https avatar URL (E20 sets only the 256 kB data URL cap); a test at exactly 2048 would copy the number off the schema. Listed for the coordinator                                                        |
-| L16; L41; L114                                                         | StringLiteral `""`; ObjectLiteral `{}` (refine messages) | Not worth killing | Error message copy; the rules (avatar scheme, section order, checklist shape) are tested                                                                                                                                             |
-| L285; L331; L360; L373; L407; L435; L454; L460; L489; L507; L526; L535 | ObjectLiteral `{}` (export row shape emptied)            | Not worth killing | Each export row schema is checked field for field against the backend's real table projection by `apps/backend/src/modules/privacy/user-data-registry.spec.ts`, outside this package's run; a copy here would restate the field list |
+| Line                                     | Fault                  | Class      | Reason                                                                                   |
+| ---------------------------------------- | ---------------------- | ---------- | ---------------------------------------------------------------------------------------- |
+| L427; L434; L435; L437; L445; L447; L448 | BooleanLiteral `false` | Equivalent | The `.extend` below the pick defines this field again, so it is in the schema either way |
+
+#### `src/domains/quick-actions.ts`
+
+| Line | Fault                                                                            | Class      | Reason                                                                                                                       |
+| ---- | -------------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| L44  | ConditionalExpression `true`                                                     | Equivalent | The list holds only strings, so `includes` is false for any other value                                                      |
+| L90  | ConditionalExpression `true`; LogicalOperator `other !== -1 \|\| other !== slot` | Equivalent | With no other slot the write goes to index -1, which the filter never reads; with the same slot it writes back what is there |
 
 #### `src/domains/retirement.ts`
 
-| Line | Fault                                                    | Class             | Reason                                                                                                                          |
-| ---- | -------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| L77  | ConditionalExpression `false` (`retirementAge === null`) | Equivalent        | With a null retirement age the last test is `planToAge > null`, which is `planToAge > 0`, true for every planToAge (minimum 19) |
-| L82  | StringLiteral `""` (message)                             | Not worth killing | Error message copy; the rule and its path are tested                                                                            |
-
-#### `src/domains/snapshots.ts`
-
-| Line | Fault                                  | Class             | Reason                                    |
-| ---- | -------------------------------------- | ----------------- | ----------------------------------------- |
-| L5   | StringLiteral `""` ("must be YYYY-MM") | Not worth killing | Error message copy; the pattern is tested |
+| Line | Fault                         | Class      | Reason                                                                                      |
+| ---- | ----------------------------- | ---------- | ------------------------------------------------------------------------------------------- |
+| L76  | ConditionalExpression `false` | Equivalent | With a null retirement age the last check is `planToAge > null`, true for every age allowed |
 
 #### `src/domains/tax.ts`
 
-| Line               | Fault                                                          | Class             | Reason                                                                                                                                           |
-| ------------------ | -------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| L46; L49; L52; L95 | StringLiteral `""` (rule messages)                             | Not worth killing | Error message copy; the rule's path for each case is tested                                                                                      |
-| L123               | StringLiteral `""` (issue code "custom")                       | Not worth killing | Changes only the issue code from zod's own "custom" to empty; the request is still refused on the same path, and no client branches on this code |
-| L134; L135         | ObjectLiteral `{}`; StringLiteral `""` (legacy salary message) | Not worth killing | Error message copy; the refusal of the legacy salary category is tested                                                                          |
+| Line     | Fault              | Class             | Reason                                                                                       |
+| -------- | ------------------ | ----------------- | -------------------------------------------------------------------------------------------- |
+| L78; L85 | StringLiteral `""` | Not worth killing | A header name; the web and the backend read the same constant, and a test here would copy it |
 
-#### `src/http-headers.ts`
+#### `src/domains/your-year.ts`
 
-| Line     | Fault                         | Class             | Reason                                       |
-| -------- | ----------------------------- | ----------------- | -------------------------------------------- |
-| L23; L28 | StringLiteral `""` (messages) | Not worth killing | Error message copy; both patterns are tested |
+| Line | Fault                        | Class      | Reason                                                                  |
+| ---- | ---------------------------- | ---------- | ----------------------------------------------------------------------- |
+| L12  | ConditionalExpression `true` | Equivalent | The list holds only strings, so `includes` is false for any other value |
 
 #### `src/manifest.ts`
 
-| Line | Fault                                              | Class      | Reason                                                                                                          |
-| ---- | -------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------- |
-| L148 | ConditionalExpression `true` (`method === "POST"`) | Equivalent | No route that is not a POST answers 201 (checked over `allRoutes`), so the 201 test alone picks the same routes |
+| Line | Fault                        | Class      | Reason                                                     |
+| ---- | ---------------------------- | ---------- | ---------------------------------------------------------- |
+| L371 | ConditionalExpression `true` | Equivalent | No route but a POST answers 201 (checked over `allRoutes`) |
 
 #### `src/openapi.ts`
 
-| Line             | Fault                                                                                                            | Class             | Reason                                                                                                                                                                                    |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| L17              | StringLiteral `""` (default `io`)                                                                                | Equivalent        | zod reads any `io` other than "output" as input; every route schema gives byte-identical JSON Schema with `io: ""` (checked over `allRoutes`)                                             |
-| L42              | ConditionalExpression `false`; LogicalOperator `&&`; StringLiteral `""`; ArrayDeclaration `["Stryker was here"]` | Equivalent        | Every path-params schema lists all its fields as required (checked over `allRoutes`), so `required` comes out true for path params either way; no query field is named "Stryker was here" |
-| L78              | ConditionalExpression `true` (`auth === "public"`)                                                               | Equivalent        | Every route whose path starts with "health" is public (checked over `allRoutes`)                                                                                                          |
-| L175             | ConditionalExpression `false`; StringLiteral `""`; ObjectLiteral `{}` and StringLiteral `""` (NoCo)              | Not worth killing | No route answers 204 today (checked over `allRoutes`), so the no-body branch is unreachable from the manifest; `successResponseFor` is private                                            |
-| L195; L196; L197 | ObjectLiteral `{}`; BooleanLiteral `false`; StringLiteral (NoCo)                                                 | Not worth killing | No route has `aliasOf` today (checked over `allRoutes`), so the deprecated-alias branch is unreachable from the manifest                                                                  |
-| L244             | StringLiteral `""` (ErrorResponse `io` "output")                                                                 | Equivalent        | ErrorResponse has no defaults or transforms, so its input and output JSON Schema are the same; the committed openapi.json comparison still passes                                         |
-
-#### `src/pagination.ts`
-
-| Line | Fault                        | Class             | Reason                                           |
-| ---- | ---------------------------- | ----------------- | ------------------------------------------------ |
-| L39  | StringLiteral `""` (message) | Not worth killing | Error message copy; the cursor pattern is tested |
+| Line             | Fault                                                                                                                  | Class             | Reason                                                                                                                          |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| L261; L262; L263 | ObjectLiteral `{}`; BooleanLiteral `false`; StringLiteral; ConditionalExpression `false`; ConditionalExpression `true` | Not worth killing | No route has `aliasOf` today (checked over `allRoutes`), so nothing reaches this branch                                         |
+| L337             | EqualityOperator `a <= b`; ConditionalExpression `true`; ConditionalExpression `false`; EqualityOperator `a >= b`      | Not worth killing | The keys are all different, and the JavaScript engine in use only reads whether the answer is below 0, so the order is the same |
+| L45              | ConditionalExpression `false`; StringLiteral `""`; ArrayDeclaration `["Stryker was here"]`                             | Equivalent        | Every path parameter is listed as required by its own schema (checked over `allRoutes`)                                         |
+| L81              | ConditionalExpression `true`                                                                                           | Equivalent        | Every route whose path starts with "health" is public (checked over `allRoutes`)                                                |
+| L318             | StringLiteral `""`                                                                                                     | Equivalent        | `ErrorResponse` has no defaults or transforms, so its input and output schemas are the same                                     |
 
 #### `src/primitives.ts`
 
-| Line                                   | Fault                                                                                                | Class             | Reason                                                                                                                                                                                                                                                         |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| L6; L49                                | EqualityOperator `<` for `<=`                                                                        | Not worth killing | Differs only when the float error equals the tolerance exactly; no value on the 2-place grid (±200,000,000 in pennies) or the 4-place grid (±100) does (checked by enumeration). The tolerance has no documented value. Listed for the coordinator             |
-| L20; L21; L28; L44; L61; L74; L78; L83 | StringLiteral `""`; ObjectLiteral `{}` at L77 (messages)                                             | Not worth killing | Error message copy; every rule is tested                                                                                                                                                                                                                       |
-| L28                                    | ObjectLiteral `{}` (MoneyNonNegative `.meta`)                                                        | Equivalent        | The refined schema keeps Money's description through zod's parent link, so the generated openapi.json is unchanged (the committed-document test passes)                                                                                                        |
-| L49                                    | MethodExpression `Math.min` for `Math.max`                                                           | Not worth killing | Every 4-place value from -100 to 100 is still accepted (checked by enumeration); only values within about 1e-10 of a 4-place value, inside the undocumented float tolerance, could change                                                                      |
-| L72                                    | ConditionalExpression `true` (month check, col 39); ConditionalExpression `true` (day check, col 75) | Equivalent        | Any month or day overflow (month 00 or 13, day 00 or past the month end) also moves the year or the month, so the remaining checks refuse the same dates                                                                                                       |
-| L72                                    | ConditionalExpression `true` (year check); LogicalOperator `year \|\| month`                         | Possible bug      | `IsoDate` refuses years 0000 to 0099, because Date.UTC maps them to 1900 to 1999, so the year check fails on real calendar dates such as "0050-01-01". These two faults differ from the code only on those years. Reported to the coordinator; not fixed in M3 |
+| Line | Fault                                                                                                                          | Class             | Reason                                                                                                                  |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| L49  | EqualityOperator `Math.abs(scaled - Math.round(scaled)) < Mat...`; MethodExpression `Math.min(1e-6, Math.abs(scaled) * 1e-12)` | Not worth killing | Differs only for a rate a hair off four decimal places, such as 4.00000000001                                           |
+| L6   | EqualityOperator `Math.abs(scaled - Math.round(scaled)) < Mat...`                                                              | Not worth killing | Differs only when the float error equals the tolerance exactly                                                          |
+| L86  | LogicalOperator `date.getUTCFullYear() === year \|\| date.getU...`; ConditionalExpression `true`                               | Possible bug      | `IsoDate` refuses the years 0000 to 0099, because `Date.UTC` reads them as 1900 to 1999. No screen asks for such a year |
+| L86  | ConditionalExpression `true`                                                                                                   | Equivalent        | A month or day that does not exist always moves one of the other two parts, which is still checked                      |
+| L28  | ObjectLiteral `{}`                                                                                                             | Equivalent        | The schema keeps the description of the one it is built on, so the generated document is the same                       |
 
 #### `src/validate.ts`
 
-| Line | Fault                                                   | Class             | Reason                                                                                                                        |
-| ---- | ------------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| L34  | MethodExpression `issue.message` (no 200-character cap) | Not worth killing | The 200-character cap is a private constant with no documented rule; a test would copy the number. Listed for the coordinator |
+| Line       | Fault                                                                                                                            | Class             | Reason                                                                                                                                                                                |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| L31; L88   | BlockStatement `{}`                                                                                                              | Timeout           | Runs on past the limit of 100 issues; stopped by the time limit on the case with very many unknown keys                                                                               |
+| L47        | MethodExpression `issue.message`                                                                                                 | Not worth killing | The 200 character limit is a private constant with no written rule; a test would copy the number                                                                                      |
+| L60; L61   | LogicalOperator `!shape && typeof shape !== "object"`; ConditionalExpression `false`                                             | Equivalent        | A schema with a `shape` always holds an object there                                                                                                                                  |
+| L113; L120 | LogicalOperator `Array.isArray(parsed) \|\| Array.isArray(raw)`; LogicalOperator `!isPlainObject(parsed) && !isPlainObject(raw)` | Equivalent        | No schema turns one kind of value into another (numbers are coerced, and a list that is filtered stays a list), so the parsed value is an array or object exactly when the raw one is |
 
 ### `packages/mcp`
 

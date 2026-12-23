@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   allowanceLine,
+  ASK_COPY,
+  fallbackLine,
   formatResetDay,
   limitLine,
   missingLine,
@@ -18,12 +20,21 @@ describe("ask copy", () => {
 
   it("drops the count when the allowance is unknown", () => {
     expect(allowanceLine(2, 3)).toBe("Written by AI from your figures. 2 of 3 left this month.");
-    expect(allowanceLine(null, null)).toBe("Written by AI from your figures.");
+    for (const [left, limit] of [
+      [null, null],
+      [2, null],
+      [null, 3],
+    ] as const) {
+      expect(allowanceLine(left, limit)).toBe("Written by AI from your figures.");
+    }
   });
 
   it("reads the reset day as a calendar date", () => {
     expect(formatResetDay("2027-01-01")).toBe("1 January");
     expect(formatResetDay("2026-12-01")).toBe("1 December");
+    // Any day of the month, and a day only a leap year has.
+    expect(formatResetDay("2027-03-15")).toBe("15 March");
+    expect(formatResetDay("2028-02-29")).toBe("29 February");
     expect(limitLine(3, "2027-01-01")).toBe(
       "You've used your 3 questions this month. They reset on 1 January.",
     );
@@ -57,5 +68,23 @@ describe("ask copy", () => {
     expect(slotLabel("category_2_monthly")).toBe("Budget category 2");
     expect(slotLabel("line_4_monthly")).toBe("Budget line 4");
     expect(slotLabel("some_new_figure")).toBe("Some new figure");
+    expect(slotLabel("category_12_monthly")).toBe("Budget category 12");
+    expect(slotLabel("line_10_monthly")).toBe("Budget line 10");
+  });
+
+  it("reads an id that only looks numbered as words", () => {
+    expect(slotLabel("top_category_2_monthly")).toBe("Top category 2 monthly");
+    expect(slotLabel("category_2_monthly_average")).toBe("Category 2 monthly average");
+    expect(slotLabel("top_line_4_monthly")).toBe("Top line 4 monthly");
+    expect(slotLabel("line_4_monthly_average")).toBe("Line 4 monthly average");
+  });
+
+  it("says when to come back by why there was no answer", () => {
+    // Busy passes in minutes, the daily limit tomorrow; the rest can be tried again at once.
+    expect(fallbackLine("busy")).toBe(ASK_COPY.failed.busy);
+    expect(fallbackLine("limit")).toBe(ASK_COPY.failed.dailyLimit);
+    for (const reason of ["check_failed", "refused", "error"] as const) {
+      expect(fallbackLine(reason)).toBe(ASK_COPY.failed.fallback);
+    }
   });
 });

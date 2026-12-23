@@ -3,6 +3,8 @@ import {
   AddSplitCostRequest,
   AddSplitPaymentRequest,
   CreateSplitGroupRequest,
+  UpdateSplitGroupRequest,
+  UpdateSplitPersonRequest,
 } from "./split-costs.js";
 
 const A = "3f0e0c5e-7a55-4c1b-9d8c-0a1b2c3d4e5f";
@@ -61,5 +63,18 @@ describe("split costs requests", () => {
     expect(
       CreateSplitGroupRequest.parse({ ...group, id: up, me: { id: up, name: "Sam" } }),
     ).toEqual(group);
+  });
+});
+
+describe("split group and person edits", () => {
+  it("takes one field on its own", () => {
+    expect(UpdateSplitGroupRequest.parse({ name: " Lisbon " })).toEqual({ name: "Lisbon" });
+    expect(UpdateSplitGroupRequest.parse({ currency: "EUR" })).toEqual({ currency: "EUR" });
+    expect(UpdateSplitPersonRequest.parse({ hasLeft: false })).toEqual({ hasLeft: false });
+  });
+
+  it("takes a name of 60 characters and no more", () => {
+    expect(UpdateSplitGroupRequest.safeParse({ name: "a".repeat(60) }).success).toBe(true);
+    expect(UpdateSplitGroupRequest.safeParse({ name: "a".repeat(61) }).success).toBe(false);
   });
 });

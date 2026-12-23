@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 import { ConnectBankRequest } from "./domains/bank-connections.js";
+import { CreateBetaInviteRequest } from "./domains/beta.js";
 import {
   AddBudgetCategoryRequest,
   CreateBudgetEntryRequest,
   UpdateBudgetEntryRequest,
 } from "./domains/budget.js";
+import { UpdateWorkLogEntryRequest } from "./domains/invoicing.js";
 import { CreateMcpTokenRequest } from "./domains/mcp-tokens.js";
 
 // Handlers read the parsed output, "trimmed strings, coerced numbers" (validate.ts parseAgainst,
@@ -51,5 +53,18 @@ describe("bank connection institution", () => {
   it("is read without surrounding spaces, and a blank one is refused", () => {
     expect(ConnectBankRequest.parse({ institutionId: " monzo " }).institutionId).toBe("monzo");
     expect(ConnectBankRequest.safeParse({ institutionId: "   " }).success).toBe(false);
+  });
+});
+
+describe("beta invite label and work log description", () => {
+  it("are stored without surrounding spaces", () => {
+    expect(CreateBetaInviteRequest.parse({ label: "  Sam  " }).label).toBe("Sam");
+    expect(UpdateWorkLogEntryRequest.parse({ description: "  Design  " }).description).toBe(
+      "Design",
+    );
+  });
+
+  it("refuse a description made only of spaces", () => {
+    expect(UpdateWorkLogEntryRequest.safeParse({ description: "   " }).success).toBe(false);
   });
 });

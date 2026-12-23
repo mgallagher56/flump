@@ -123,6 +123,14 @@ describe("placeQuickAction", () => {
     expect(placeQuickAction(pick, 0, "checkIn")).toEqual(["checkIn", "addAccount", "addExpense"]);
   });
 
+  it("swaps the first two when the second is put first", () => {
+    expect(placeQuickAction(pick, 0, "addAccount")).toEqual([
+      "addAccount",
+      "addExpense",
+      "checkIn",
+    ]);
+  });
+
   it("putting a key in the slot it already holds changes nothing", () => {
     expect(placeQuickAction(pick, 2, "checkIn")).toEqual([...pick]);
   });
@@ -153,4 +161,16 @@ describe("placeQuickAction", () => {
     placeQuickAction(given, 0, "addAccount");
     expect(given).toEqual(["addExpense", "addAccount"]);
   });
+});
+
+describe("placeQuickAction with a slot that is not one of the four", () => {
+  it.each([-1, 0.5, Number.NaN, 4])(
+    "changes nothing for slot %s, even for a key already picked",
+    (slot) => {
+      expect(placeQuickAction(["addDebt", "logWork"], slot, "addDebt")).toEqual([
+        "addDebt",
+        "logWork",
+      ]);
+    },
+  );
 });

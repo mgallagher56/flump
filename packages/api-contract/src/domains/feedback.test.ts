@@ -68,6 +68,14 @@ describe("CreateFeedbackRequest", () => {
     expect(accepts({ ...valid, message: `a${String.fromCharCode(0xe0_00)}` })).toBe(true);
     expect(accepts({ ...valid, message: `a${String.fromCharCode(0xd8_00)}` })).toBe(false);
     expect(accepts({ ...valid, message: `a${String.fromCharCode(0xdf_ff)}` })).toBe(false);
+    // The last high half is still a high half, and pairs with the first and the last low half.
+    const lastHigh = String.fromCharCode(0xdb_ff);
+    const [firstLow, lastLow] = [String.fromCharCode(0xdc_00), String.fromCharCode(0xdf_ff)];
+    expect(accepts({ ...valid, message: `a${lastHigh}` })).toBe(false);
+    expect(accepts({ ...valid, message: `a${firstLow}` })).toBe(false);
+    expect(accepts({ ...valid, message: `${lastHigh}${firstLow}${high}${lastLow}` })).toBe(true);
+    // A high half before the first ordinary character past the range is alone.
+    expect(accepts({ ...valid, message: `${high}${String.fromCharCode(0xe0_00)}` })).toBe(false);
     // A lone surrogate sent as a JSON escape arrives the same way.
     const json = JSON.stringify({ ...valid, message: "MESSAGE" });
     const body: unknown = JSON.parse(json.replace("MESSAGE", String.raw`a\ud800b`));
@@ -130,6 +138,9 @@ describe("feedback links", () => {
     expect(TrelloCardUrl.safeParse("https://trello.com/c/AbCd1234/12-fix-budget").success).toBe(
       true,
     );
+    expect(TrelloCardUrl.safeParse(" https://trello.com/c/AbCd1234 ").data).toBe(
+      "https://trello.com/c/AbCd1234",
+    );
     for (const url of [
       "http://trello.com/c/AbCd1234",
       "https://trello.com/b/AbCd1234",
@@ -151,6 +162,9 @@ describe("UpdateFeedbackReportRequest", () => {
     });
     expect(UpdateFeedbackReportRequest.parse({ githubIssueUrl: null })).toEqual({
       githubIssueUrl: null,
+    });
+    expect(UpdateFeedbackReportRequest.parse({ trelloCardUrl: null })).toEqual({
+      trelloCardUrl: null,
     });
     expect(UpdateFeedbackReportRequest.safeParse({ status: "closed" }).success).toBe(false);
     expect(UpdateFeedbackReportRequest.safeParse({ trelloCardUrl: "https://x.y" }).success).toBe(
