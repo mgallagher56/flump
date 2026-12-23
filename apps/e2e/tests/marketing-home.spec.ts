@@ -1,6 +1,6 @@
 import http from "node:http";
 import { expect, test } from "@playwright/test";
-import type { Browser, Page } from "@playwright/test";
+import type { Browser, Page, Route } from "@playwright/test";
 import { MARKETING_URL } from "../support/env";
 import { sayGraphicsChip, sceneSettled } from "../support/graphicsChip";
 import { holdIdle, motionRangeEntered, releaseIdle } from "../support/idleHold";
@@ -1731,6 +1731,13 @@ test.describe("marketing home: receding scene", () => {
   }
 });
 
+/** Waits until each band below the screen has been laid out once, so its real height is known. */
+async function bandsMeasured(page: Page): Promise<void> {
+  await expect(page.locator("#main")).toHaveAttribute("data-bands-measured", "true", {
+    timeout: 15_000,
+  });
+}
+
 /** The page's length after a full scroll, back at the top, with every pin and band laid out. */
 async function lengthAfterScroll(page: Page): Promise<number> {
   await scrollThrough(page);
@@ -1740,7 +1747,8 @@ async function lengthAfterScroll(page: Page): Promise<number> {
 }
 
 test.describe("marketing home: page length (MK11)", () => {
-  for (const width of [390, 1440] as const) {
+  // Between the widths the bands' reserves were measured at as well as on them (23 Dec 2026).
+  for (const width of [320, 390, 700, 768, 1100, 1280, 1440, 1600] as const) {
     test(`at ${width}px the page is as long on arrival as after a full scroll`, async ({
       browser,
     }) => {
@@ -1756,6 +1764,7 @@ test.describe("marketing home: page length (MK11)", () => {
       await expect(page.locator("#journey")).toHaveAttribute("data-live", "on", {
         timeout: 15_000,
       });
+      await bandsMeasured(page);
       await page.waitForTimeout(500);
       const onArrival = await page.evaluate(() => document.documentElement.scrollHeight);
       const after = await lengthAfterScroll(page);
@@ -1763,6 +1772,86 @@ test.describe("marketing home: page length (MK11)", () => {
       await page.context().close();
     });
   }
+
+  // Until the bands are measured, and with no script, their written reserves stand in. The journey's
+  // depends on the window's height as well, so it is left out.
+  for (const width of [390, 1440] as const) {
+    test(`at ${width}px each band's written reserve is its real height`, async ({ browser }) => {
+      const page = await openPage(browser, {
+        viewport: { width, height: 900 },
+        reducedMotion: "reduce",
+      });
+      await bandsMeasured(page);
+      const off = await page.locator("#main").evaluate(async (main) => {
+        const bands = Array.from(main.children)
+          .slice(1)
+          .filter((band) => band instanceof HTMLElement);
+        for (const band of bands) {
+          band.style.contain = "layout style paint";
+          band.style.contentVisibility = "visible";
+        }
+        await new Promise((resolve) => {
+          requestAnimationFrame(resolve);
+        });
+        return bands
+          .filter((band) => band.id !== "journey")
+          .map((band) => {
+            const style = getComputedStyle(band);
+            const real =
+              band.getBoundingClientRect().height -
+              Number.parseFloat(style.paddingTop) -
+              Number.parseFloat(style.paddingBottom);
+            const reserve = Number.parseFloat(style.containIntrinsicHeight.replace("auto", ""));
+            return { band: band.id, off: Math.round(Math.abs(real - reserve)) };
+          });
+      });
+      expect(off).toHaveLength(6);
+      expect(off.filter((band) => !(band.off <= 4))).toEqual([]);
+      await page.context().close();
+    });
+  }
+
+  // On a short screen the journey still skips layout when it goes live or still, so a height
+  // remembered before the change would stand until a visitor reached it.
+  test("on a short screen the length holds when the motion library comes late", async ({
+    browser,
+  }) => {
+    test.setTimeout(SCENE_SCROLL_BUDGET);
+    const context = await browser.newContext({ viewport: { width: 1280, height: 600 } });
+    const page = await context.newPage();
+    const held: Array<Route> = [];
+    await page.route(/\/assets\/gsapKit.*\.js/, (route) => {
+      held.push(route);
+    });
+    await page.goto(HOME);
+    await bandsMeasured(page);
+    await expect(page.locator("#journey")).toHaveAttribute("data-live", "off");
+    await expect.poll(() => held.length).toBe(1);
+    await held[0]?.continue();
+    await expect(page.getByTestId("home-hero")).toHaveAttribute("data-hero-live", "true", {
+      timeout: 15_000,
+    });
+    await expect(page.locator("#journey")).toHaveAttribute("data-live", "on", { timeout: 15_000 });
+    await bandsMeasured(page);
+    const before = await page.evaluate(() => document.documentElement.scrollHeight);
+    expect(Math.abs((await lengthAfterScroll(page)) - before)).toBeLessThanOrEqual(4);
+    await context.close();
+  });
+
+  test("on a short screen the length holds after Reduce motion is pressed at the top", async ({
+    browser,
+  }) => {
+    test.setTimeout(SCENE_SCROLL_BUDGET);
+    const page = await openPage(browser, { viewport: { width: 1280, height: 600 } });
+    await expect(page.locator("#journey")).toHaveAttribute("data-live", "on", { timeout: 15_000 });
+    await bandsMeasured(page);
+    await page.getByRole("banner").getByRole("button", { name: "Reduce motion" }).click();
+    await expect(page.locator("#journey")).toHaveAttribute("data-live", "off");
+    await bandsMeasured(page);
+    const before = await page.evaluate(() => document.documentElement.scrollHeight);
+    expect(Math.abs((await lengthAfterScroll(page)) - before)).toBeLessThanOrEqual(4);
+    await page.context().close();
+  });
 
   test("a device too slow for the scene drops to the still without changing the page's length", async ({
     browser,
@@ -1793,6 +1882,7 @@ test.describe("marketing home: page length (MK11)", () => {
       timeout: 15_000,
     });
     await expect(slow.locator("#journey")).toHaveAttribute("data-live", "on", { timeout: 15_000 });
+    await bandsMeasured(slow);
     const stage = slow.getByTestId("journey-stage");
     const before = await slow.evaluate(() => document.documentElement.scrollHeight);
     await slow.locator("#journey").scrollIntoViewIfNeeded();

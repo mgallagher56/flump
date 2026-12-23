@@ -18,6 +18,10 @@ import { cva } from "@repo/ui/styled-system/css";
  * so its real size replaces the reserve as it nears the screen, below the viewport. The order
  * follows `HomePage.tsx`: features, journey, Start in minutes, the mobile app, security, the pair, the close; every band but the first two, the journey and the pair is keyed by id, so a move needs no renumbering. `useGsapMoment` refreshes ScrollTrigger when
  * a band's real size arrives.
+ *
+ * These reserves are a first guess, right only at the widths above. Soon after load
+ * `useMeasuredBands` lays each band out once so the browser remembers its real height, at any width
+ * (23 Dec 2026), so do not add ranges here to chase a width in between.
  */
 export const mainContent = cva({
   base: {

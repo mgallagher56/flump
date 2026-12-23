@@ -25,4 +25,12 @@ describe("StampList", () => {
       expect(stamps[0]?.getAttribute("aria-hidden")).toBe("true");
     }
   });
+
+  it("sets the items in columns on wide screens only when asked to run across", () => {
+    const items = [{ id: "hide", icon: EyeOff, text: "Names stay hidden." }];
+    const { rerender } = render(<StampList items={items} />);
+    expect(screen.getByRole("list").className).not.toContain("lg:grid-af_column");
+    rerender(<StampList items={items} layout="across" />);
+    expect(screen.getByRole("list").className).toContain("lg:grid-af_column");
+  });
 });
