@@ -650,6 +650,8 @@ export const PAGES_NOT_LISTED: Readonly<Record<string, string>> = {
   "split-join": "Part of 'split-costs': joining a group somebody shared.",
   "plus-return":
     "Part of 'plus': where Stripe Checkout returns people while the payment is confirmed.",
+  "plus-join":
+    "Part of 'plus': joining a plan somebody else pays for, behind an off switch (22 December 2026).",
 };
 
 /** "Start here": a few goals in plain words, each pointing at the lines it involves. */
