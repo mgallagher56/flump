@@ -1,6 +1,6 @@
 # DPIA addendum: Group expenses
 
-> **v0.1, 23 December 2026. Agent-drafted, not signed. Not legal advice.** An addendum to the E19 B2 DPIA, beside [`dpia-receipts.md`](./dpia-receipts.md). The feature is built and switched off. It must not reach anyone, testers included, until the items marked "before testers" in section 4 are closed.
+> **v1.0, 23 December 2026. Agent-drafted, approved by the owner on 23 December 2026 with items 1 to 4 of section 4 open. Not legal advice.** An addendum to the E19 B2 DPIA, beside [`dpia-receipts.md`](./dpia-receipts.md). The feature is built and switched off. It must not reach anyone, testers included, until the items marked "before testers" in section 4 are closed.
 
 This assessment follows the ICO's DPIA guidance. The laws behind it are listed in [`solicitor-questions.md`](./solicitor-questions.md), "The law behind the privacy assessments".
 
@@ -40,12 +40,12 @@ A DPIA is done because the feature holds details of people who may not use Flump
 2. **Before testers:** privacy notice 0.14 and cookies page 0.6 are released, and 0.14 is in force (5 January 2027). Terms 0.6 are in force (12 January 2027), since they say that Flump never holds or moves the money.
 3. **Before everyone:** confirm with the solicitor the lawful basis for people named without an account, that Flump does not have to tell them itself when it has no way to reach them, and that a record of who owes whom, with no money held or moved, is not a regulated payment service.
 4. **Before everyone:** decide how a named person's emailed request is handled: finding the group once names are encrypted, and checking that the person asking is the one named.
-5. Sign this addendum, or say what to change.
+5. Done: the owner approved this addendum on 23 December 2026.
 
 Residual risk with item 1 done: medium (R1, R2). No prior consultation with the ICO is proposed. Flump has no data protection officer and no users yet, so no views were sought.
 
 ## Sign-off
 
-| Role  | Name    | Date | Decision   |
-| ----- | ------- | ---- | ---------- |
-| Owner | (owner) |      | Not signed |
+| Role  | Name    | Date             | Decision                                      |
+| ----- | ------- | ---------------- | --------------------------------------------- |
+| Owner | (owner) | 23 December 2026 | Approved ("approved"), with items 1 to 4 open |
