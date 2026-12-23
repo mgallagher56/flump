@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { isComingSoon, isPlusOpen } from "./openAreas";
+import { isComingSoon, isMailingListOpen, isPlusOpen } from "./openAreas";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -35,6 +35,17 @@ describe("isComingSoon", () => {
   it("ignores keys it does not know, so an unknown key opens nothing", () => {
     vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["accountsListV2"]);
     expect(isComingSoon("accounts")).toBe(true);
+  });
+});
+
+describe("isMailingListOpen", () => {
+  it("is open only when a list was read and holds it", () => {
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", null);
+    expect(isMailingListOpen()).toBe(false);
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["plus"]);
+    expect(isMailingListOpen()).toBe(false);
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["mailingList"]);
+    expect(isMailingListOpen()).toBe(true);
   });
 });
 

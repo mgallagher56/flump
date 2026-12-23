@@ -8,6 +8,7 @@ import { Link } from "react-router";
 import { FEATURES, FEATURES_INDEX } from "../../utils/featureAreas";
 import { FIGURES_PAGE } from "../../utils/figuresPage";
 import { MOBILE_APP } from "../../utils/mobileApp";
+import { isMailingListOpen } from "../../utils/openAreas";
 import { mailto } from "../../utils/site";
 import { getAppUrl } from "../../utils/url";
 import {
@@ -75,6 +76,16 @@ export const Footer: FC = () => {
             { key: "security", label: "Security and privacy", href: "/security" },
             { key: "figures", label: FIGURES_PAGE.name, href: FIGURES_PAGE.path },
             { key: "contact", label: "Contact", href: "/contact" },
+            ...(isMailingListOpen()
+              ? [
+                  {
+                    key: "news",
+                    label: "News by email",
+                    href: `${appUrl}/email/news`,
+                    external: true,
+                  },
+                ]
+              : []),
             // No invite request: invite links are shared by hand (owner, 28 Nov 2026).
             {
               key: "signin",

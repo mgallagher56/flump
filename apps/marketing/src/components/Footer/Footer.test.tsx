@@ -1,7 +1,7 @@
 import { BUSINESS_DETAILS } from "@flump/business-details";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { Footer } from "./Footer";
 
 /** The HTML element a query found, or a clear failure when it found none. */
@@ -20,6 +20,21 @@ const renderFooter = () =>
   );
 
 describe("Footer", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("links to the news form only when the mailing list is on for everyone", () => {
+    renderFooter().unmount();
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay"]);
+    const closed = renderFooter();
+    expect(screen.queryByRole("link", { name: /news by email/i })).toBeNull();
+    closed.unmount();
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay", "mailingList"]);
+    renderFooter();
+    expect(screen.getByRole("link", { name: /news by email/i }).getAttribute("href")).toMatch(
+      /\/email\/news$/,
+    );
+  });
+
   it("is the dark contrast band with text.onContrast text (Midnight and Mint)", () => {
     const { container } = renderFooter();
     const footer = htmlElement(container.querySelector("footer"));

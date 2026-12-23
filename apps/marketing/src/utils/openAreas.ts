@@ -46,5 +46,13 @@ export function isPlusOpen(): boolean {
   return openAreas()?.includes("plus") ?? false;
 }
 
+/**
+ * Whether the news list is on for everyone, so the footer links to its form. An unread list counts
+ * as closed, as for Plus: the form answers 404 until the area is on.
+ */
+export function isMailingListOpen(): boolean {
+  return openAreas()?.includes("mailingList") ?? false;
+}
+
 /** The tag beside an area that is not open yet, in the app's own words. */
 export const COMING_SOON = "Coming soon";

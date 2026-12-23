@@ -1,4 +1,5 @@
 import { Button, Card, InlineAlert, PageBody } from "@repo/ui";
+import { useEffect, useRef } from "react";
 import type { FC } from "react";
 import { Form } from "react-router";
 import {
@@ -34,39 +35,50 @@ export const NewsConfirmNotice: FC<NewsConfirmNoticeProps> = ({
   token,
   outcome,
   submitting = false,
-}) => (
-  <PageBody>
-    <div className={noticeWrap()} data-testid="news-confirm-notice">
-      <Card
-        grain="standard"
-        as="section"
-        aria-labelledby="news-confirm-heading"
-        className={noticeCard()}
-      >
-        <h1 className={noticeHeading()} id="news-confirm-heading">
-          {NEWS_CONFIRM_HEADING}
-        </h1>
-        {outcome === "done" ? (
-          <output className={noticeCopy()}>{NEWS_CONFIRM_DONE}</output>
-        ) : outcome === "invalid" || token === null ? (
-          <p className={noticeCopy()}>{NEWS_CONFIRM_INVALID}</p>
-        ) : (
-          <>
-            <p className={noticeCopy()}>{NEWS_CONFIRM_ASK}</p>
-            {outcome === "failed" ? (
-              <InlineAlert id="news-confirm-error" tone="danger">
-                {NEWS_CONFIRM_FAILED}
-              </InlineAlert>
-            ) : null}
-            <Form method="post">
-              <input name="token" type="hidden" value={token} />
-              <Button disabled={submitting} type="submit">
-                {NEWS_CONFIRM_BUTTON}
-              </Button>
-            </Form>
-          </>
-        )}
-      </Card>
-    </div>
-  </PageBody>
-);
+}) => {
+  const doneRef = useRef<HTMLOutputElement>(null);
+  // The button is gone once it is done, so focus goes to the words that replaced it.
+  useEffect(() => {
+    if (outcome === "done") {
+      doneRef.current?.focus();
+    }
+  }, [outcome]);
+  return (
+    <PageBody>
+      <div className={noticeWrap()} data-testid="news-confirm-notice" id="news-confirm-notice">
+        <Card
+          grain="standard"
+          as="section"
+          aria-labelledby="news-confirm-heading"
+          className={noticeCard()}
+        >
+          <h1 className={noticeHeading()} id="news-confirm-heading">
+            {NEWS_CONFIRM_HEADING}
+          </h1>
+          {outcome === "done" ? (
+            <output className={noticeCopy()} ref={doneRef} tabIndex={-1}>
+              {NEWS_CONFIRM_DONE}
+            </output>
+          ) : outcome === "invalid" || token === null ? (
+            <p className={noticeCopy()}>{NEWS_CONFIRM_INVALID}</p>
+          ) : (
+            <>
+              <p className={noticeCopy()}>{NEWS_CONFIRM_ASK}</p>
+              {outcome === "failed" ? (
+                <InlineAlert id="news-confirm-error" tone="danger">
+                  {NEWS_CONFIRM_FAILED}
+                </InlineAlert>
+              ) : null}
+              <Form method="post">
+                <input name="token" type="hidden" value={token} />
+                <Button pending={submitting} type="submit">
+                  {NEWS_CONFIRM_BUTTON}
+                </Button>
+              </Form>
+            </>
+          )}
+        </Card>
+      </div>
+    </PageBody>
+  );
+};

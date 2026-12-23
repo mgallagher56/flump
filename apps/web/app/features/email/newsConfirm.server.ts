@@ -1,9 +1,7 @@
-import { BackendError, callBackend } from "@flump/api-client";
+import { BackendError } from "@flump/api-client";
 import { ConfirmNewsEmailsRequest } from "@flump/api-contract";
 import type { ErrorCode } from "@flump/api-contract";
-import { apiConfig } from "~/config.server";
-import { withRequestIdHeader } from "~/security/request-id.server";
-import { signedClientIpHeaders } from "~/services/client-ip.server";
+import { postPublicNews } from "./publicNews.server";
 
 /** What the confirm page shows after its button. */
 export type NewsConfirmOutcome = "done" | "invalid" | "failed";
@@ -16,28 +14,10 @@ export function newsConfirmToken(value: FormDataEntryValue | null): string | nul
   return parsed.success ? parsed.data.token : null;
 }
 
-/**
- * Posts the token to the backend's public confirm, with no session: the person may have no account.
- * The token holds their address, sealed, and is never logged.
- */
+/** Posts the token to the backend's public confirm. */
 export async function confirmNews(request: Request, token: string): Promise<NewsConfirmOutcome> {
   try {
-    await callBackend(
-      {
-        baseUrl: apiConfig.apiBaseUrl,
-        fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, init),
-        headers: () => withRequestIdHeader(signedClientIpHeaders(request)),
-      },
-      "/news-emails/confirm",
-      {
-        method: "POST",
-        body: { token },
-        idempotencyKey: false,
-        schema: null,
-        allowEmpty: true,
-        timeoutMs: 15_000,
-      },
-    );
+    await postPublicNews(request, "/news-emails/confirm", { token });
     return "done";
   } catch (error) {
     return error instanceof BackendError && error.code === LINK_INVALID ? "invalid" : "failed";

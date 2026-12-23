@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 vi.mock("~/config.server", () => ({ apiConfig: { apiBaseUrl: "https://backend.test" } }));
@@ -42,15 +42,21 @@ const post = (body: string) =>
     args(
       new Request(PAGE, {
         method: "POST",
-        headers: { "content-type": "application/x-www-form-urlencoded" },
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          "x-forwarded-for": "203.0.113.7",
+        },
         body,
       }),
     ),
   );
 
 describe("/email/confirm", () => {
+  afterEach(() => vi.unstubAllEnvs());
   beforeEach(() => {
     vi.clearAllMocks();
+    // Built at runtime: a sample key, never a literal secret.
+    vi.stubEnv("WEB_CLIENT_IP_HMAC_KEY", "k".repeat(32));
     callBackend.mockResolvedValue({ data: undefined, nextCursor: null });
   });
 
@@ -68,7 +74,11 @@ describe("/email/confirm", () => {
     const [cfg, path, opts] = callBackend.mock.calls[0] ?? [];
     expect(path).toBe("/news-emails/confirm");
     expect(opts).toMatchObject({ method: "POST", body: { token: TOKEN }, idempotencyKey: false });
-    expect(Object.keys((await cfg?.headers?.()) ?? {})).not.toContain("Authorization");
+    const headers = (await cfg?.headers?.()) ?? {};
+    const names = Object.keys(headers).map((name) => name.toLowerCase());
+    expect(names).toContain("x-flump-client-ip-sig");
+    expect(names).not.toContain("authorization");
+    expect(names).not.toContain("cookie");
   });
 
   it.each(["", "token=", `token=${"x".repeat(2049)}`])(
