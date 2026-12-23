@@ -37,7 +37,7 @@
   "apps/mobile/src/data/cacheStore.ts": 1,
   "apps/mobile/src/data/deviceCache.ts": 1,
   "apps/mobile/src/device/focusScreenReader.ts": 3,
-  "apps/mobile/src/device/storageKeys.ts": 14,
+  "apps/mobile/src/device/storageKeys.ts": 15,
   "apps/mobile/src/theme/textStyle.ts": 1,
   "apps/web/app/features/ai-connections/components/McpConnectionCard/McpConnectionCard.tsx": 3,
   "apps/web/app/features/email/components/NewsConfirmNotice/NewsConfirmNotice.tsx": 1,

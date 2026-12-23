@@ -56,13 +56,18 @@ const CHECKS = [
     baseline: "scripts/layer-imports-baseline.json",
     counts: imports,
     what: "import(s) that point up",
-    fix: "base may not import money or product code, and money may not import product code. Pass the value in, or move the code to the layer that owns it (`--list` names each import).",
+    fix: "remove the new import. Base code may not import money or product code, and money code may not import product code. Pass the value in from the page that uses it, or move the shared part down. Do not add to the baseline: it only shrinks.",
+    show: (file: string) =>
+      crossings
+        .filter(({ from }) => from === file)
+        .map(({ fromLayer, toLayer, to }) => `${fromLayer} file imports ${toLayer} file ${to}`),
   },
   {
     baseline: "scripts/layer-words-baseline.json",
     counts: words,
     what: "product or UK word(s)",
-    fix: "shared code may not name the product, and base code may not assume pounds, a UK locale, the London clock or HMRC. Take it as a setting or a parameter.",
+    fix: "shared code may not name the product, and base code may not assume pounds, a UK locale, the London clock or HMRC. Take it as a setting or a parameter. Do not add to the baseline: it only shrinks.",
+    show: () => [],
   },
 ];
 
@@ -79,7 +84,7 @@ for (const problem of labelProblems(files)) {
   failed = true;
   console.error(`FAIL ${problem} (docs/agents/layers.md says how to choose)`);
 }
-for (const { baseline: path, counts, what, fix } of CHECKS) {
+for (const { baseline: path, counts, what, fix, show } of CHECKS) {
   const baseline = readCountBaseline(resolve(repoRoot, path));
   const { failures, stale } = compareToBaseline(counts, baseline);
   const vsMain = baselineRaises(path, baseline);
@@ -93,6 +98,10 @@ for (const { baseline: path, counts, what, fix } of CHECKS) {
   }
   for (const f of failures) {
     console.error(`FAIL ${f.replace("violation(s)", what)}: ${fix}`);
+    // The file's name comes first: "path: 2 violation(s), baseline allows 1".
+    for (const line of show(f.slice(0, f.indexOf(":")))) {
+      console.error(`  ${line}`);
+    }
   }
   for (const s of stale) {
     console.log(`IMPROVED ${s} (lock it in: bun scripts/check-layers.ts --write-baseline)`);
