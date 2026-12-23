@@ -30,6 +30,20 @@ export const chartFigureStates = {
       { fraction: 1, carried: false },
     ],
   },
+  /** Closed after nearly three years: the last month falls from the top to £0, so the figure goes under it. */
+  closed: {
+    title: "Cash ISA balance history",
+    summary: "Down £5,545 since March 2024.",
+    endLabel: "£0",
+    ends: ["Mar 24", "Dec 26"],
+    points: [
+      ...Array.from({ length: 33 }, (_, i) => ({
+        fraction: 0.56 + (i * 0.44) / 32,
+        carried: false,
+      })),
+      { fraction: 0, carried: false },
+    ],
+  },
   flat: {
     title: "Cash ISA balance history",
     summary: "No change since October 2026.",

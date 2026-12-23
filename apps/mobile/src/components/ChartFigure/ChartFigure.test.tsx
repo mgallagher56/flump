@@ -185,6 +185,56 @@ describe("ChartFigure", () => {
     },
   );
 
+  // 212 wide at 1.4 times text: the label's 14 points draw at 19.6, so a character takes 12.74 and
+  // its line 27.4. With the 6 points round a dot the top corner is 33.4 deep and, for "£0" (25.48 wide),
+  // starts at 212 - 6 - 25.48 - 6 = 174.52 across.
+  it.each([
+    // 33 steps of 6.06: the last point but one is at x 199.9, y 6, in the top corner.
+    ["falls from the top in its last month", chartFigureStates.closed.points, "£0", "below"],
+    // The same upside down: at the bottom until its last month, so the figure goes above.
+    [
+      "rises from the bottom in its last month",
+      chartFigureStates.closed.points.map((p) => ({ ...p, fraction: 1 - p.fraction })),
+      "£0",
+      "above",
+    ],
+    // Two points: at x 174.52 the line is at 6 + 108 * 0.843 = 97, clear of the corner.
+    [
+      "falls all the way across",
+      [1, 0].map((fraction) => ({ fraction, carried: false })),
+      "£0",
+      "over",
+    ],
+    [
+      "falls all the way across, 11 characters: from x 59.86, where it is at 35.1, just clear",
+      [1, 0].map((fraction) => ({ fraction, carried: false })),
+      "£12,345,678",
+      "over",
+    ],
+    [
+      "falls all the way across, 12 characters: from x 47.12, where it is at 28.2, in the corner",
+      [1, 0].map((fraction) => ({ fraction, carried: false })),
+      "£123,456,789",
+      "below",
+    ],
+    // Upside down: at x 47.12 it is at 91.8, below the bottom corner's top edge at 120 - 33.4 = 86.6.
+    [
+      "rises all the way across, 12 characters",
+      [0, 1].map((fraction) => ({ fraction, carried: false })),
+      "£123,456,789",
+      "above",
+    ],
+  ] as const)("a line that %s", async (_name, points, endLabel, where) => {
+    await draw({ title: "t", summary: "s", endLabel, points });
+    const all = { includeHiddenElements: true };
+    const over =
+      within(screen.getByTestId("c-drawing", all)).queryByTestId("c-end-label", all) !== null;
+    const order = screen
+      .getAllByTestId(/^c-(drawing|end-label)$/, all)
+      .map((node) => stringProp(node, "testID"));
+    expect(over ? "over" : order[0] === "c-drawing" ? "below" : "above").toBe(where);
+  });
+
   it.each(Object.entries(chartFigureStates))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<ChartFigure {...props} />);
   });

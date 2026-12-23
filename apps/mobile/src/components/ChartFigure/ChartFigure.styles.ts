@@ -28,6 +28,18 @@ export const DOT_RING = 2;
 /** A forecast's line, dashed as web's. */
 export const FORECAST_DASH = "6 4";
 
+/** A digit's or pound sign's width as a share of the text size, rounded up (a comma is narrower). */
+const FIGURE_CHAR_WIDTH = 0.65;
+
+/** The room the end figure takes, in points, at a text scale: worked out, with no second layout pass to measure it. */
+export const endLabelSize = (theme: Theme, label: string, textScale: number) => {
+  const { fontSize, lineHeight } = theme.textStyles["label.md"];
+  return {
+    width: label.length * fontSize * FIGURE_CHAR_WIDTH * textScale,
+    height: lineHeight * textScale,
+  };
+};
+
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     root: { alignSelf: "stretch", gap: theme.spacing["1"] },
@@ -35,11 +47,12 @@ export const createStyles = (theme: Theme) =>
     ends: { flexDirection: "row", justifyContent: "space-between" },
     /**
      * The end figure sits in the right-hand corner away from the end point (top when the line
-     * ends low, bottom when it ends high), so it never covers the line's end.
+     * ends low, bottom when it ends high), so it never covers the line's end. Where the line passes
+     * through that corner on its way there, the figure is not over the plot (`meetsLine`).
      */
     endLabelTop: { position: "absolute", top: 0, right: CHART_INSET },
     endLabelBottom: { position: "absolute", bottom: 0, right: CHART_INSET },
-    // Large text: over the plot the figure is wide enough to meet the line, so it takes its own
-    // line instead, over a high end or under a low one.
+    // Large text, or a line through the figure's corner: it takes its own line instead, over a high
+    // end or under a low one.
     endLabelBeside: { alignSelf: "flex-end" },
   });
