@@ -52,8 +52,8 @@ const HistorySection: FC<{ children: ReactNode; description?: string | null }> =
 );
 
 /**
- * With history recorded, the section is supplementary (collapsible sections spec, 9 Dec 2026):
- * closed to how many months are recorded, remembered per device. The empty state never collapses.
+ * With history recorded the section opens from the start (owner, 22 December 2026) and can be closed
+ * to how many months are recorded, remembered per device. The empty state never collapses.
  */
 const CollapsibleHistorySection: FC<{
   children: ReactNode;
@@ -65,6 +65,7 @@ const CollapsibleHistorySection: FC<{
     domain="accounts"
     icon={History}
     id="account-balance-history"
+    defaultOpen
     persistKey="account.balance-history"
     summary={historySummary(months)}
     title={BALANCE_HISTORY_COPY.title}

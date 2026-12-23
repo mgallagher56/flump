@@ -10,6 +10,7 @@ import type {
   RetirementPlanForm as PlanFormValues,
   RetirementPlanSaveBody,
   RetirementSavedPlanInput,
+  RetirementStatePensionField,
   RetirementTargetMode,
 } from "@flump/finance-engine/retirement";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -55,6 +56,8 @@ export interface RetirementPlanFormProps {
    * them (the Retirement screen since the collapsible sections spec, choice E). Defaults to on.
    */
   headed?: boolean;
+  /** The State Pension box to type in now, from its card; a new `key` asks again. */
+  focusField?: { field: RetirementStatePensionField; key: number } | null;
   /** Defaults to "retirement-plan-form". */
   testID?: string;
 }
@@ -75,6 +78,7 @@ export function RetirementPlanForm({
   savesLater = false,
   onSave,
   headed = true,
+  focusField = null,
   testID = "retirement-plan-form",
 }: RetirementPlanFormProps) {
   const theme = useTheme();
@@ -298,7 +302,7 @@ export function RetirementPlanForm({
           </View>
         )}
         <Text textStyle="body.sm" color="secondary" testID={`${testID}-target-note`}>
-          {PLAN_DETAILS.targetNote}
+          {form.targetMode === "typed" ? PLAN_DETAILS.targetNote : PLAN_DETAILS.budgetTargetNote}
         </Text>
       </View>
 
@@ -307,6 +311,7 @@ export function RetirementPlanForm({
           value={parseWholeNumberInput(form.statePensionAge)}
           onValueChange={(value, text) => updateNumberField("statePensionAge", value, text)}
           accessibilityLabel={PLAN_DETAILS.statePensionAge}
+          focusRequest={focusField?.field === "statePensionAge" ? focusField.key : undefined}
           testID={`${testID}-state-pension-age`}
         />
       </FormField>
@@ -325,6 +330,7 @@ export function RetirementPlanForm({
           value={parseMoneyInput(form.forecast)}
           onValueChange={(value, text) => updateNumberField("forecast", value, text)}
           accessibilityLabel={PLAN_DETAILS.forecast}
+          focusRequest={focusField?.field === "forecast" ? focusField.key : undefined}
           testID={`${testID}-sp-forecast`}
         />
       </FormField>

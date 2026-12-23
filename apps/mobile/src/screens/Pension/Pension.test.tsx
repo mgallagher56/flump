@@ -164,7 +164,9 @@ describe("Pension", () => {
         screen.getByLabelText("Going in each month, £628, You and your employer"),
       ).toBeOnTheScreen();
       // One pot: its row has no balance, the hero shows it.
-      expect(screen.getByLabelText("Workplace pension, Current pot")).toBeOnTheScreen();
+      expect(
+        screen.getByLabelText("Workplace pension, Nothing besides what goes in from your salary"),
+      ).toBeOnTheScreen();
       await press("pension-details-facts-toggle");
       expect(screen.getByLabelText("Salary, £58,000 a year")).toBeOnTheScreen();
       // 58,000 x 8% / 12 = 386.67, about £387; 5% / 12 = 241.67, about £242.
@@ -224,8 +226,10 @@ describe("Pension", () => {
           "Going in each month, £1,189, You, your employer and payments into your pots",
         ),
       ).toBeOnTheScreen();
-      expect(screen.getByLabelText("Workplace pot, Current pot, £150,000")).toBeOnTheScreen();
-      expect(screen.getByLabelText("Old pot, Past pot, £40,000")).toBeOnTheScreen();
+      expect(screen.getByLabelText("Workplace pot, £200 a month, £150,000")).toBeOnTheScreen();
+      expect(
+        screen.getByLabelText("Old pot, Past pot, nothing going in, £40,000"),
+      ).toBeOnTheScreen();
       // Adjusted net income 112,000 - 4,480 = 107,520: 7,520 above the taper start.
       expect(
         screen.getByText(
@@ -264,7 +268,7 @@ describe("Pension", () => {
       ).toBeOnTheScreen();
       expect(
         screen.getByText(
-          "Add your salary in Profile to see the effect of a change on your take-home pay.",
+          "Add your salary in Profile to see the effect of a change on your take-home pay and your pot.",
         ),
       ).toBeOnTheScreen();
       expect(screen.queryByTestId("pension-what-if-input")).toBeNull();
@@ -466,7 +470,11 @@ describe("Pension", () => {
       const h = ownerPensionHousehold();
       const props = await pension(fakeApi(routes(h)));
       await screen.findByLabelText(OWNER_HERO);
-      await user().press(screen.getByRole("link", { name: "Workplace pension, Current pot" }));
+      await user().press(
+        screen.getByRole("link", {
+          name: "Workplace pension, Nothing besides what goes in from your salary",
+        }),
+      );
       expect(props.onEditPot).toHaveBeenCalledWith(h.idOf("Workplace pension"));
       // No add button at the top (build spec, 10 Dec 2026): it is the plus menu's "On this page".
       expect(screen.queryByTestId("pension-add-pot")).toBeNull();
@@ -648,7 +656,7 @@ describe("Pension", () => {
       expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
       expect(screen.queryByTestId("pension-add-pot")).toBeNull();
       expect(probe.actions()).toEqual([]);
-      expect(screen.queryAllByRole("link", { name: /Current pot/ })).toHaveLength(0);
+      expect(screen.queryAllByRole("link", { name: /Workplace pension/ })).toHaveLength(0);
       await press("pension-details-facts-toggle");
       expect(screen.queryByTestId("pension-details-edit")).toBeNull();
       expect(screen.getByTestId("pension-what-if-zone-toggle")).toBeOnTheScreen();

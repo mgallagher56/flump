@@ -18,6 +18,7 @@ const renderPage = (props: Partial<YourYearPageProps> = {}) =>
         accountDetails={YEARS_DETAILS}
         accounts={HOLDINGS_ACCOUNTS}
         basis={COUNT_ALL}
+        checkedIn
         currentMonth={YEARS_NOW}
         onYearChange={vi.fn()}
         parts={{ shown: YOUR_YEAR_PARTS, onChange: vi.fn(), error: null }}
@@ -147,6 +148,22 @@ describe("YourYearPage", () => {
       ["2025 so far", "£650", "+£250", "June 2025"],
     ]);
     expect(within(table).queryByRole("button")).toBeNull();
+  });
+
+  it("counts this month only once its check-in is done, as net worth history does", () => {
+    const page = {
+      accounts: SAVINGS,
+      accountDetails: [saved(2024, 12, 400), saved(2025, 6, 650), saved(2025, 8, 700)],
+      currentMonth: "2025-08",
+      year: null,
+    } as const;
+    // A balance saved on its own in August: the year still runs to June, 650 - 400 = 250.
+    const { unmount } = renderPage({ ...page, checkedIn: false });
+    expect(screen.getByTestId("hero-figure").textContent).toContain("+£250");
+    unmount();
+    // The check-in is done: 700 - 400 = 300.
+    renderPage({ ...page, checkedIn: true });
+    expect(screen.getByTestId("hero-figure").textContent).toContain("+£300");
   });
 
   it("with one month recorded, says what is needed instead of £0 or a chart", () => {

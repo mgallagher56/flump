@@ -163,13 +163,6 @@ describe("<AccountsGroupList />", () => {
     expect(items[1]?.textContent?.match(/Savings/g)?.length).toBe(1);
   });
 
-  test("keeps rows beyond the first eight behind Show all", () => {
-    const rows = Array.from({ length: 10 }, (_, i) => row({ id: `a${i}`, name: `Account ${i}` }));
-    const { getByRole } = customRender(<AccountsGroupList {...props} rows={rows} />);
-    expect(getByRole("button", { name: /Show all 10 accounts/ })).toBeDefined();
-    expect(getByRole("list", { name: "What you own" }).querySelectorAll("li").length).toBe(8);
-  });
-
   test("puts a left-out student loan in its own group with a footnote and no total", () => {
     const { getByText, getByTestId, getByRole, queryByText } = customRender(
       <AccountsGroupList
@@ -366,8 +359,9 @@ describe("<AccountsGroupList />", () => {
     expect(isaAnchor.className).toContain("z_1");
   });
 
-  test("hides the home value notice when a Property account is listed (P41)", () => {
-    const { queryByText } = customRender(
+  // The engine knows which home or rental has no value (`selectNetWorthBasis`); the list repeats it.
+  test("shows the home value notice beside a listed home when a rental has no value", () => {
+    const { getByText } = customRender(
       <AccountsGroupList
         {...props}
         leftOut={["homeValueMissing"]}
@@ -377,22 +371,24 @@ describe("<AccountsGroupList />", () => {
         ]}
       />,
     );
-    expect(queryByText(/mortgaged property is not counted/)).toBeNull();
+    expect(getByText(/mortgaged property is not counted/)).toBeDefined();
   });
 
-  test("hides the home value notice when the profile has a home value (P41)", () => {
-    const { queryByText } = customRender(
+  test("says See your ISA allowance once, and shows every account", () => {
+    const { getAllByRole, queryByRole } = customRender(
       <AccountsGroupList
         {...props}
-        leftOut={["homeValueMissing"]}
-        profileHomeValue={240_000}
-        rows={[row({ id: "m1", name: "Nationwide", type: "Mortgage", balance: 150_000 })]}
+        rows={Array.from({ length: 11 }, (_, i) =>
+          row({ id: `i${i}`, name: `Cash ISA ${i + 1}`, type: "Saving", balance: 100 }),
+        )}
       />,
     );
-    expect(queryByText(/mortgaged property is not counted/)).toBeNull();
+    expect(getAllByRole("link", { name: "See your ISA allowance" })).toHaveLength(1);
+    expect(getAllByRole("link", { name: /^Cash ISA/ })).toHaveLength(11);
+    expect(queryByRole("button", { name: /Show all/ })).toBeNull();
   });
 
-  test("shows the home value notice with no Property account and no profile value (P41)", () => {
+  test("shows the home value notice with no Property account (P41)", () => {
     const { getByText } = customRender(
       <AccountsGroupList
         {...props}

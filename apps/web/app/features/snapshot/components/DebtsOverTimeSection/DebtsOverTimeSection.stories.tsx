@@ -29,7 +29,7 @@ export const WithStudentLoan: Story = {
   globals: { theme: "light" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getAllByText(/^What you owe changed by £/)[0]).toBeDefined();
+    await expect(canvas.getAllByText(/^What you owe went down by £/)[0]).toBeDefined();
     await userEvent.click(canvas.getByRole("button", { name: "How what you owe is worked out" }));
     const body = within(canvasElement.ownerDocument.body);
     await expect(

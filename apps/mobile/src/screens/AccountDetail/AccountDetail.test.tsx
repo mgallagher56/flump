@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { UpdateAccountRequest } from "@flump/api-contract";
 import type { AccountGoalDto } from "@flump/api-contract";
-import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Alert, Linking } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Text } from "../../components/Text/Text";
@@ -46,8 +46,8 @@ async function detail(
   return props;
 }
 
-/** Opens "Balance history", closed by default once months are recorded (collapsible sections). */
-const openHistory = () =>
+/** Presses "Balance history", open from the start: the first press closes it. */
+const toggleHistory = () =>
   userEvent.setup().press(screen.getByRole("button", { name: "Balance history" }));
 
 /** A saved goal as the backend answers it, on the given account. */
@@ -90,7 +90,6 @@ describe("AccountDetail", () => {
     // The latest month is October, not this month: "As of October".
     expect(await screen.findByLabelText("Amount owed, £186,000, As of October")).toBeOnTheScreen();
     expect(screen.getByTestId("header-title")).toHaveTextContent("Residential mortgage");
-    await openHistory();
     expect(screen.getByText("This account's balance each month, as recorded.")).toBeOnTheScreen();
     // May 189,300 to November's saved 186,000: down 3,300.
     expect(
@@ -131,7 +130,6 @@ describe("AccountDetail", () => {
     h.details = h.details.filter((row) => Number(row.month) !== 7);
     await detail(fakeApi(routes(h)), h.idOf("Residential mortgage"));
     await screen.findByTestId("account-detail-hero");
-    await openHistory();
     expect(
       screen.getByTestId("account-chart-summary", { includeHiddenElements: true }),
     ).toHaveTextContent(
@@ -144,7 +142,7 @@ describe("AccountDetail", () => {
     );
   });
 
-  it("Edit sits under the title, before the hero, as the prototype's account page", async () => {
+  it("Edit sits beside Update balance, under the figure, as web's", async () => {
     const h = personaHousehold(HOMEOWNER);
     await detail(fakeApi(routes(h)), h.idOf("Residential mortgage"));
     await screen.findByTestId("account-detail-hero");
@@ -161,23 +159,17 @@ describe("AccountDetail", () => {
       }
     };
     walk(screen.toJSON() as never);
-    expect(ids.indexOf("account-edit")).toBeGreaterThan(-1);
-    expect(ids.indexOf("account-edit")).toBeLessThan(ids.indexOf("account-detail-hero"));
+    const order = ["account-detail-hero", "quick-balance-open", "account-edit", "account-facts"];
+    expect(ids.filter((id) => order.includes(id))).toEqual(order);
   });
 
-  it("the type under the name, as web's subline: a Barclaycard reads Credit card", async () => {
+  it("lists the account's saved details: its type, rate and monthly amount", async () => {
     const h = household([{ name: "Barclaycard", type: "Credit Card", balance: -1200, nov: -1200 }]);
     await detail(fakeApi(routes(h)), h.idOf("Barclaycard"));
-    expect(await screen.findByTestId("account-type")).toHaveTextContent("Credit card");
-  });
-
-  it("no type line when the name already says it: a Residential mortgage hides Mortgage", async () => {
-    const h = household([
-      { name: "Residential mortgage", type: "Mortgage", balance: -186_000, nov: -186_000 },
-    ]);
-    await detail(fakeApi(routes(h)), h.idOf("Residential mortgage"));
-    expect(await screen.findByTestId("account-detail-hero")).toBeOnTheScreen();
-    expect(screen.queryByTestId("account-type")).toBeNull();
+    const facts = within(await screen.findByTestId("account-facts"));
+    expect(facts.getByLabelText("Type, Credit card")).toBeOnTheScreen();
+    expect(facts.getByLabelText("Interest rate (APR), Not set")).toBeOnTheScreen();
+    expect(facts.getByLabelText("Minimum payment each month, Not set")).toBeOnTheScreen();
   });
 
   it("the hero agrees with the list row; a saving reads Current balance", async () => {
@@ -207,7 +199,6 @@ describe("AccountDetail", () => {
         "Amount owed, £100,000, Your 50% share. The whole amount owed is £200,000.",
       ),
     ).toBeOnTheScreen();
-    await openHistory();
     // Shown on screen, but a screen reader hears it once, in the chart's name below.
     expect(
       screen.getByText("The whole amount owed each month, as recorded. Your share is 50% of it.", {
@@ -255,7 +246,6 @@ describe("AccountDetail", () => {
         "Amount owed, £38,500, Calculated for October. Not counted in your net worth.",
       ),
     ).toBeOnTheScreen();
-    await openHistory();
     await userEvent.setup().press(screen.getByTestId("account-data-toggle"));
     expect(screen.getByTestId("account-months-row-2026-10").props.accessibilityLabel).toBe(
       "October 2026, £38,620, Calculated",
@@ -290,31 +280,32 @@ describe("AccountDetail", () => {
     expect(screen.getByRole("button", { name: "Balance history" })).toBeOnTheScreen();
   });
 
-  it("with months recorded, history starts closed to how many, and is remembered on this phone", async () => {
+  it("with months recorded, history starts open, closes to how many, and is remembered on this phone", async () => {
     const h = personaHousehold(HOMEOWNER);
     const sections = memorySectionOpenStore();
     await detail(fakeApi(routes(h)), h.idOf("Residential mortgage"), sections);
     await screen.findByTestId("account-detail-hero");
+    expect(screen.getByTestId("account-chart")).toBeOnTheScreen();
+    await toggleHistory();
     const toggle = screen.getByRole("button", { name: "Balance history" });
     expect(toggle.props.accessibilityState).toMatchObject({ expanded: false });
     // May to October recorded; November is the saved balance, not recorded: 6 months.
     expect(toggle.props.accessibilityHint).toBe("6 months recorded");
     expect(screen.queryByTestId("account-chart")).toBeNull();
-    await openHistory();
-    expect(screen.getByTestId("account-chart")).toBeOnTheScreen();
-    expect(sections.read("account.balance-history")).toBe(true);
+    expect(sections.read("account.balance-history")).toBe(false);
     await screen.unmount();
     await detail(fakeApi(routes(h)), h.idOf("Residential mortgage"), sections);
     await screen.findByTestId("account-detail-hero");
     expect(
       screen.getByRole("button", { name: "Balance history" }).props.accessibilityState,
-    ).toMatchObject({ expanded: true });
+    ).toMatchObject({ expanded: false });
   });
 
   it("one month recorded reads 1 month recorded", async () => {
     const h = household([{ name: "Current account", type: "Current", balance: 900, nov: 900 }]);
     await detail(fakeApi(routes(h)), h.idOf("Current account"));
     await screen.findByTestId("account-detail-hero");
+    await toggleHistory();
     expect(screen.getByRole("button", { name: "Balance history" }).props.accessibilityHint).toBe(
       "1 month recorded",
     );
@@ -324,7 +315,6 @@ describe("AccountDetail", () => {
     const h = household([{ name: "Current account", type: "Current", balance: 900, nov: 900 }]);
     await detail(fakeApi(routes(h)), h.idOf("Current account"));
     await screen.findByTestId("account-detail-hero");
-    await openHistory();
     expect(
       screen.getByText("The chart appears once this account has more monthly balances."),
     ).toBeOnTheScreen();
@@ -980,7 +970,8 @@ describe("closing an account", () => {
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Update balance" })).toBeNull();
     expect(screen.queryByTestId("account-goals")).toBeNull();
-    // Its months are still here.
+    // Its saved details and its months are still here.
+    expect(screen.getByTestId("account-facts")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Balance history" })).toBeOnTheScreen();
     await user.press(screen.getByRole("button", { name: "Reopen account" }));
     await settle();

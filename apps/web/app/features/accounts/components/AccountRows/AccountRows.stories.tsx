@@ -57,7 +57,7 @@ export const EveryLine: Story = {
       type: "Credit Card",
       detail: "Credit card · Rate not added",
       note: i === 0 ? { id: "check-d0", text: "Check this balance" } : undefined,
-      extra: i === 1 ? <a href="#payoff">Set a paid-off-by month</a> : undefined,
+      extra: i === 1 ? <a href="#payoff">Set a month to finish by</a> : undefined,
       value: 100 * (i + 1),
       valueDetail: i === 2 ? "Not counted" : undefined,
     })),

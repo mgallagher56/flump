@@ -7,6 +7,7 @@ import {
   TAKE_HOME,
   ZONE,
 } from "@flump/copy/pension";
+import { potChangeBasis, potChangeLabel, potChangeValue } from "@flump/copy/pensionPot";
 import type {
   ContributionChange,
   ContributionChangeRowKey,
@@ -58,7 +59,7 @@ const ROW_ORDER: ReadonlyArray<ContributionChangeRowKey> = [
  * `PensionTakeHomeEffect` (E12 S12): a typed percentage in place of web's slider (ruling 5), then
  * one outcome. Missing facts say what to add, a year with no published rates says so in one line in
  * place of a figure (never £0), the saved rate reads "No change", and a change shows the take-home
- * pay a month with its tax year badge, what reaches the pension, the relief sentence and the parts
+ * pay a month with its tax year badge, what reaches the pension, what it could come to in the pot, the relief sentence and the parts
  * behind "Show details". On a wide page the input sits in 4 twelfths beside the outcome, as web's
  * (`controlsSpan={4}`). Every figure is the engine's, passed in. Only the Pension screen uses it:
  * Retirement (S21) has its own what-if (`RetirementWhatIf`). Typing here saves and sends nothing.
@@ -172,7 +173,7 @@ function Outcome({
   const rows = ROW_ORDER.filter((key) => figures.rowKeys.includes(key));
   const takeHome = signedMonthly(figures.takeHomeMonthly);
   const reaches = signedMonthly(figures.pensionMonthly);
-  const note = [reliefSentence(figures.reliefMonthly), ...change.notes].join(" ");
+  const note = [reliefSentence(figures.reliefMonthly), potChangeBasis, ...change.notes].join(" ");
   return (
     <View style={styles.outcome} testID={testID}>
       <TaxRatesStatusBanner
@@ -210,6 +211,17 @@ function Outcome({
             {TAKE_HOME.reachesPension}
           </Text>
           <Text tabular>{reaches}</Text>
+        </View>
+        <View
+          accessible
+          accessibilityLabel={`${potChangeLabel}, ${potChangeValue(figures.potChange)}`}
+          style={styles.row}
+          testID={`${testID}-pot`}
+        >
+          <Text textStyle="body.sm" color="secondary">
+            {potChangeLabel}
+          </Text>
+          <Text tabular>{potChangeValue(figures.potChange)}</Text>
         </View>
         <Text textStyle="body.sm" color="secondary" tabular testID={`${testID}-relief`}>
           {note}

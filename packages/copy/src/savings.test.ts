@@ -21,7 +21,7 @@ import {
   stillToSave,
   unreliableSentence,
   yearLabel,
-  zoneSummary,
+  zoneBasis,
 } from "./savings.js";
 
 describe("the Savings page's words", () => {
@@ -97,14 +97,11 @@ describe("the Savings page's words", () => {
     );
   });
 
-  it("summarises the closed what-if zone", () => {
-    expect(zoneSummary("", 17_600, 300)).toBe(
+  it("says what the estimate starts from", () => {
+    expect(zoneBasis(17_600, 300)).toBe(
       "Starting from your savings of £17,600 and £300 a month going in.",
     );
-    expect(zoneSummary("", 3200, null)).toBe("Starting from your savings of £3,200.");
-    expect(zoneSummary("~£35,600 in 5 years", 17_600, 300)).toBe(
-      "Your illustration: ~£35,600 in 5 years.",
-    );
+    expect(zoneBasis(3200, null)).toBe("Starting from your savings of £3,200.");
   });
 
   it("puts the forecast into words", () => {

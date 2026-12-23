@@ -66,14 +66,17 @@ describe("the retirement page by the month", () => {
 
   it("says a month on every card of the strip", () => {
     const rented = { ...args(), housingStatus: "renting", monthlyHousingCostGbp: 1000 };
-    const strip = pageOf(rented, "month").strip;
+    const { hero, strip } = pageOf(rented, "month");
+    expect(hero.subline).toBe(
+      "Your housing costs are not taken off, so count them in your target of £1,667 a month (£20,000 a year).",
+    );
     // 12,547.60 / 12 = 1,045.63, less than the personal allowance, so untaxed: an exact figure.
     expect(strip?.[0].value).toBe("£1,046");
     expect(strip?.map((card) => card.subtext)).toEqual([
       "A month from age 67, after income tax",
-      "A month from age 67 after income tax, middle case (5%)",
-      "A month, middle case (5%)",
-      "A month, for life",
+      "A month from age 67 after income tax, if investments grow 5% a year",
+      "A month, if investments grow 5% a year",
+      "Rent a month, for life",
     ]);
     // The saved monthly rent, back as it was typed.
     expect(strip?.[3].value).toBe("~£1,000");
@@ -151,7 +154,9 @@ describe("the retirement page by the month", () => {
       "month",
     );
     expect(refused.hero.label).toBe("Estimated monthly income before tax from age 50");
-    expect(refused.strip?.[1].subtext).toBe("A month from age 57 before tax, middle case (5%)");
+    expect(refused.strip?.[1].subtext).toBe(
+      "A month from age 57 before tax, if investments grow 5% a year",
+    );
   });
 
   it("shows the year unless told otherwise, with no line about months", () => {

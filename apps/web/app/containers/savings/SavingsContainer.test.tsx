@@ -103,16 +103,12 @@ vi.mock("recharts", async () => {
   };
 });
 
-import { selectTaxAllowances, withFullStop } from "@flump/finance-engine";
+import { selectTaxAllowances } from "@flump/finance-engine";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { OutsideUk } from "~/testUtils/outsideUk";
 import SavingsContainer from "./SavingsContainer";
 
-const zone = () => screen.getByRole("region", { name: "Estimate a change" });
-
-/** The disclosure button: the zone sits closed below saved figures. */
-const modelToggle = () => screen.getByRole("button", { name: "Show estimate: grow your savings" });
-const openModel = () => fireEvent.click(modelToggle());
+const zone = () => screen.getByRole("region", { name: "How your savings could grow" });
 
 /** The saved facts: hero plus KPI strip. */
 const savedFacts = () =>
@@ -161,36 +157,26 @@ describe("SavingsContainer", () => {
     expect(screen.queryByText("Weighted by balance (AER)")).toBeNull();
     expect(screen.queryByText("Where you stand")).toBeNull();
     expect(screen.queryByText("Milestones")).toBeNull();
-    // Closed, nothing is projected, so no notice is needed yet.
-    expectPageRules(container, { maxFigures: 12, maxNotSet: 0, projectionNotices: 0 });
-    openModel();
-    expect(screen.getAllByRole("region", { name: "Estimate a change" })).toHaveLength(1);
+    expect(screen.getAllByRole("region", { name: "How your savings could grow" })).toHaveLength(1);
     expectPageRules(container, { maxFigures: 12, maxNotSet: 0, projectionNotices: 1 });
   });
 
   it("puts the one notice in the zone footer, below the h1", () => {
     render(<SavingsContainer />);
-    openModel();
     const notes = screen.getAllByRole("note", { name: "Guidance, not advice" });
     expect(notes).toHaveLength(1);
     expect(screen.getByTestId("forecast-footer").contains(notes[0] as Node)).toBe(true);
   });
 
-  it("starts the model closed below saved figures, and opens it from a named toggle", () => {
+  it("shows the model open below the saved figures, with what it starts from", () => {
     render(<SavingsContainer />);
-    const toggle = modelToggle();
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("button", { name: /(Show|Hide) estimate/ })).toBeNull();
     expect(screen.getByText(/^Starting from your savings of/)).toBeDefined();
-    expect(screen.queryByRole("slider")).toBeNull();
-    fireEvent.click(toggle);
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(zone()).toBeDefined();
-    expect(screen.getAllByRole("slider").length).toBeGreaterThan(0);
+    expect(within(zone()).getAllByRole("slider").length).toBeGreaterThan(0);
   });
 
   it("has no slider outside the scenario zone", () => {
     render(<SavingsContainer />);
-    openModel();
     for (const slider of screen.getAllByRole("slider")) {
       expect(zone().contains(slider)).toBe(true);
     }
@@ -199,7 +185,6 @@ describe("SavingsContainer", () => {
   it("never shows a £0 or 0.00% KPI when monthly amounts and rates are not set", () => {
     loader.accounts = [{ id: "a", name: "Saver", type: "Saving", balance: 5000 }];
     const { container } = render(<SavingsContainer />);
-    openModel();
     expect(screen.getByText(/Add what you save each month and your interest rates/)).toBeDefined();
     expect(screen.queryByText("Saved each month")).toBeNull();
     expect(container.textContent).not.toContain("0.00%");
@@ -250,7 +235,7 @@ describe("SavingsContainer", () => {
     // place), and the empty state still draws none.
     expect(container.querySelectorAll("svg[data-scene]")).toHaveLength(0);
     expect(container.querySelector("[data-testid=page-header-illustration]")).toBeNull();
-    expect(screen.queryByRole("region", { name: "Estimate a change" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "How your savings could grow" })).toBeNull();
     expect(screen.queryByRole("tab")).toBeNull();
     expect(screen.queryByTestId("hero-figure")).toBeNull();
     expectPageRules(container, { maxFigures: 0, maxNotSet: 0, projectionNotices: 0 });
@@ -266,19 +251,10 @@ describe("SavingsContainer", () => {
     window.location.hash = "";
   });
 
-  it("ends the illustration summary with one full stop", () => {
-    // forecastOutcomeText has none ("£12,000 in 5 years"); depositOutcomeText may ("... target.").
-    expect(withFullStop("£12,000 in 5 years")).toBe("£12,000 in 5 years.");
-    expect(withFullStop("Your starting amount already meets this target.")).toBe(
-      "Your starting amount already meets this target.",
-    );
-  });
-
   describe("saved versus scenario", () => {
     it("moving the forecast inputs never changes the hero, the KPIs or saved data", () => {
       const setItem = vi.spyOn(Storage.prototype, "setItem");
       render(<SavingsContainer />);
-      openModel();
       const before = savedFacts();
       const outcomeBefore = screen.getByTestId("savings-forecast-outcome").textContent;
 
@@ -307,7 +283,6 @@ describe("SavingsContainer", () => {
 
     it("models a target in the second tool, seeded from saved figures, and never saves it", () => {
       render(<SavingsContainer />);
-      openModel();
       const tab = screen.getByRole("tab", { name: "Time to a target" });
       fireEvent.pointerDown(tab, { button: 0 });
       fireEvent.keyDown(tab, { key: "Enter", code: "Enter" });
@@ -337,9 +312,8 @@ describe("SavingsContainer", () => {
   });
 
   describe("which accounts count and what the page shows", () => {
-    /** The one-line summary the closed zone shows. */
-    const summaryText = () =>
-      document.querySelector('[data-testid="scenario-zone-summary"]')?.textContent ?? "";
+    /** What the zone says the estimate starts from. */
+    const basisText = () => screen.getByText(/^Starting from your savings/).textContent ?? "";
     const selectTab = (name: string) => {
       const tab = screen.getByRole("tab", { name });
       fireEvent.pointerDown(tab, { button: 0 });
@@ -491,7 +465,6 @@ describe("SavingsContainer", () => {
         expect(screen.getByTestId("hero-figure").textContent).toContain("£27,000"),
       );
       expect(screen.getAllByText("Regular saver").length).toBeGreaterThan(0);
-      openModel();
       expect(screen.getByLabelText("Monthly amount").getAttribute("aria-valuenow")).toMatch(/400/);
       selectTab("Time to a target");
       // The default target is the next round £5,000 above £27,000: (floor(27,000 / 5,000) + 1)
@@ -507,13 +480,11 @@ describe("SavingsContainer", () => {
         { ...FILLED[1], interestRate: 5 },
       ];
       render(<SavingsContainer />);
-      openModel();
       expect((screen.getByLabelText("Rate (AER)") as HTMLInputElement).value).toBe("4.6");
     });
 
     it("starts the forecast in future money, not today's money", () => {
       render(<SavingsContainer />);
-      openModel();
       fireEvent.click(screen.getByRole("button", { name: /Goal and inflation options/ }));
       expect((screen.getByLabelText("Show in today's money") as HTMLInputElement).checked).toBe(
         false,
@@ -524,51 +495,38 @@ describe("SavingsContainer", () => {
       const { container } = render(<SavingsContainer />);
       const anchor = container.querySelector("#forecast");
       expect(anchor?.getAttribute("data-testid")).toBe("scenario-zone");
-      expect(anchor?.textContent).toContain("Show estimate: grow your savings");
+      expect(anchor?.textContent).toContain("How your savings could grow");
     });
 
-    it("sums up the closed model with the saved total and the monthly amount going in", () => {
+    it("says the model starts from the saved total and the monthly amount going in", () => {
       render(<SavingsContainer />);
-      const summary = summaryText();
+      const summary = basisText();
       expect(summary).toContain("£21,000");
       expect(summary).toContain("£300 a month going in");
     });
 
-    it("leaves the monthly amount out of the summary when nothing is saved each month", () => {
+    it("leaves the monthly amount out of that line when nothing is saved each month", () => {
       loader.accounts = [{ id: "a", name: "Saver", type: "Saving", balance: 5000 }];
       render(<SavingsContainer />);
-      const summary = summaryText();
+      const summary = basisText();
       expect(summary).toContain("£5,000");
       expect(summary).not.toContain("a month going in");
     });
 
-    it("sums up the outcome of the tool in view once closed, and switches tab when asked", () => {
-      const hide = () => fireEvent.click(screen.getByRole("button", { name: "Hide estimate" }));
+    it("keeps the starting point in view while the figures move, and switches tab when asked", () => {
       render(<SavingsContainer />);
-      openModel();
       fireEvent.change(screen.getByLabelText("Monthly amount input"), { target: { value: "800" } });
-      hide();
-      expect(summaryText()).toMatch(/^Your illustration: ~£[\d,]+ in 5 years/);
-
-      openModel();
-      const tab = selectTab("Time to a target");
-      expect(tab.getAttribute("aria-selected")).toBe("true");
-      hide();
-      // The target tool is untouched, so the summary is the saved starting point again.
-      expect(summaryText()).toMatch(/^Starting from your savings of £21,000/);
-
-      openModel();
+      expect(basisText()).toContain("£300 a month going in");
+      expect(selectTab("Time to a target").getAttribute("aria-selected")).toBe("true");
       fireEvent.change(screen.getByLabelText("Target amount input"), {
         target: { value: "31000" },
       });
-      hide();
       // With 4% interest added monthly, 27 months (worked above): 2 years 3 months.
-      expect(summaryText()).toMatch(/^Your illustration: .*2 years 3 months/);
+      expect(screen.getByText("2 years 3 months")).toBeDefined();
     });
 
     it("resets the model without touching the address", () => {
       render(<SavingsContainer />);
-      openModel();
       mockNavigate.mockClear();
       fireEvent.change(screen.getByLabelText("Monthly amount input"), { target: { value: "800" } });
       fireEvent.click(screen.getByRole("button", { name: "Reset to saved figures" }));
@@ -578,7 +536,6 @@ describe("SavingsContainer", () => {
 
     it("resets the target tool to the saved figures too", () => {
       render(<SavingsContainer />);
-      openModel();
       selectTab("Time to a target");
       const target = () => screen.getByLabelText("Target amount");
       fireEvent.change(screen.getByLabelText("Target amount input"), {
@@ -673,7 +630,6 @@ describe("SavingsContainer outside the UK", () => {
     expect(screen.getByTestId("hero-figure").textContent).toContain("£21,000");
     expect(screen.getByText("Saved each month")).toBeDefined();
     expect(screen.queryByText("Paid into ISAs this tax year")).toBeNull();
-    openModel();
     expect(screen.queryByRole("link", { name: "See mortgage estimates" })).toBeNull();
   });
 });
@@ -705,7 +661,7 @@ describe("children's savings", () => {
     expect(screen.getByRole("list", { name: "Children's savings" })).toBeDefined();
     expect(screen.queryByText("No savings accounts yet")).toBeNull();
     expect(screen.queryByText(SUMMARY.total)).toBeNull();
-    expect(screen.queryByRole("region", { name: "Estimate a change" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "How your savings could grow" })).toBeNull();
     expect(screen.getAllByRole("button", { name: "Add account" }).length).toBeGreaterThan(0);
   });
 });

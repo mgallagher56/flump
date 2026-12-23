@@ -35,6 +35,7 @@ describe("the net worth entry", () => {
       "selectNetWorth",
       "PortfolioSnapshot",
       "selectSavedNetWorthSeries",
+      "holdPendingMonth",
       // The settings page offers only the choices that change a figure (E12 S9).
       "netWorthChoicesAvailable",
       "offersAnyNetWorthChoice",

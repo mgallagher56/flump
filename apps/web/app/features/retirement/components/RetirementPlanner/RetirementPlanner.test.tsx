@@ -109,6 +109,9 @@ const plannerWith = (features: Array<FeatureKey> | null, args = planArgs) => (
 const renderWith = (features: Array<FeatureKey> | null, args = planArgs) =>
   render(plannerWith(features, args));
 
+/** The year by year table's age cells. */
+const yearCells = () => screen.getAllByRole("cell", { name: /^\d\d$/ });
+
 describe("RetirementPlanner", () => {
   beforeEach(() => {
     window.localStorage.removeItem(SECTION_OPEN_STORAGE_KEY);
@@ -441,6 +444,40 @@ describe("RetirementPlanner", () => {
     ).toBe("https://www.gov.uk/state-pension-age");
   });
 
+  it("a missing State Pension forecast opens the closed form at its box", async () => {
+    const user = userEvent.setup();
+    renderPlanner({
+      planArgs: { ...planArgs, plan: { ...plan, statePensionAnnualForecastGbp: null } },
+    });
+    expect(screen.getByText("Your forecast amount is missing.")).toBeTruthy();
+    const toggle = screen.getByRole("button", { name: "Your plan details" });
+    if (toggle.getAttribute("aria-expanded") === "true") {
+      await user.click(toggle);
+    }
+    await user.click(screen.getByRole("button", { name: "Add your State Pension forecast" }));
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    await waitFor(() => expect(document.activeElement?.id).toBe("sp-forecast-input"));
+  });
+
+  it("a missing State Pension age opens the form at the age", async () => {
+    const user = userEvent.setup();
+    renderPlanner({ planArgs: { ...planArgs, plan: { ...plan, statePensionAge: null } } });
+    await user.click(screen.getByRole("button", { name: "Add your State Pension age" }));
+    await waitFor(() => expect(document.activeElement?.id).toBe("sp-age-input"));
+  });
+
+  it("the year by year table shows eight years, then all of them", async () => {
+    const user = userEvent.setup();
+    renderPlanner();
+    await user.click(screen.getByRole("button", { name: /^Assumptions, pots/ }));
+    expect(yearCells()).toHaveLength(8);
+    // From 60 until 80 is 20 years.
+    await user.click(screen.getByRole("button", { name: "Show all 20 years" }));
+    expect(yearCells()).toHaveLength(20);
+    await user.click(screen.getByRole("button", { name: "Show fewer years" }));
+    expect(yearCells()).toHaveLength(8);
+  });
+
   it("labels the growth cases with the saved rates, not fixed figures", () => {
     renderPlanner({
       planArgs: {
@@ -448,10 +485,10 @@ describe("RetirementPlanner", () => {
         plan: { ...plan, growthRates: { lower: 0.03, middle: 0.045, higher: 0.07 } },
       },
     });
-    expect(screen.getByRole("radio", { name: "Lower case (3%)" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Middle case (4.5%)" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Higher case (7%)" })).toBeTruthy();
-    expect(screen.queryByText(/Lower case \(2%\)/)).toBeNull();
+    expect(screen.getByRole("radio", { name: "3% a year" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "4.5% a year" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "7% a year" })).toBeTruthy();
+    expect(screen.queryByRole("radio", { name: "2% a year" })).toBeNull();
   });
 
   it("saves the counted accounts, growth band and budget target through the save path", async () => {
@@ -562,8 +599,14 @@ describe("RetirementPlanner", () => {
   it("changing the scenario growth case never saves", async () => {
     const user = userEvent.setup();
     const onSavePlan = vi.fn();
-    renderPlanner({ onSavePlan });
-    await user.click(screen.getByRole("radio", { name: "Higher case (2%)" }));
+    renderPlanner({
+      onSavePlan,
+      planArgs: {
+        ...planArgs,
+        plan: { ...plan, growthRates: { lower: 0.02, middle: 0.04, higher: 0.06 } },
+      },
+    });
+    await user.click(screen.getByRole("radio", { name: "6% a year" }));
     expect(onSavePlan).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Reset to saved figures" })).toBeTruthy();
   });
@@ -635,11 +678,17 @@ describe("RetirementPlanner", () => {
 
     it("moving your contribution shows the change from the saved plan and never saves", () => {
       const onSavePlan = vi.fn();
-      renderPlanner({ planArgs: workplaceArgs, onSavePlan });
+      renderPlanner({
+        planArgs: {
+          ...workplaceArgs,
+          plan: { ...workplaceArgs.plan, growthRates: { lower: 0.02, middle: 0.02, higher: 0.06 } },
+        },
+        onSavePlan,
+      });
       const outcome = () => screen.getByTestId("retirement-scenario-outcome");
       expect(outcome().textContent).not.toMatch(/Change from your saved plan/);
       // Another growth case alone is not a change from the saved plan: it compares like with like.
-      fireEvent.click(screen.getByRole("radio", { name: /Higher case/ }));
+      fireEvent.click(screen.getByRole("radio", { name: "6% a year" }));
       expect(outcome().textContent).not.toMatch(/Change from your saved plan/);
       const heroBefore = hero().textContent;
       fireEvent.change(screen.getByLabelText("Your contribution"), { target: { value: "10" } });
@@ -951,7 +1000,7 @@ describe("RetirementPlanner", () => {
       // Pension alone is under the allowance, so pensions carry it all: 20,000 - 2,686 = 17,314.
       expect(screen.getByText("~£17,300")).toBeTruthy();
       expect(
-        screen.getByText("A year from age 67 after income tax, middle case (2%)"),
+        screen.getByText("A year from age 67 after income tax, if investments grow 2% a year"),
       ).toBeTruthy();
       expect(screen.getByText("A year from age 67, after income tax")).toBeTruthy();
     });
@@ -1056,7 +1105,7 @@ describe("RetirementPlanner", () => {
       expect(screen.getByText("Estimates in today's prices, before tax.")).toBeTruthy();
       expect(screen.queryByText(/cannot be worked out/)).toBeNull();
       expect(screen.queryByText(/Estimated income tax:/)).toBeNull();
-      expect(screen.getByText("A year before tax, middle case (2%)")).toBeTruthy();
+      expect(screen.getByText("A year before tax, if investments grow 2% a year")).toBeTruthy();
       await user.click(screen.getByRole("button", { name: /Assumptions, pots and year by year/ }));
       expect(screen.queryByRole("columnheader", { name: /Income tax/ })).toBeNull();
       expect(screen.getByRole("columnheader", { name: /Before tax/ })).toBeTruthy();
@@ -1072,7 +1121,7 @@ describe("RetirementPlanner", () => {
       ).toBeTruthy();
       expect(
         screen.getAllByText(
-          "Your target is compared with your estimated income after income tax. If you typed it as a figure before tax, you can change it here.",
+          "Your target is compared with your estimated income after income tax and before housing costs, so count in any rent or mortgage payments you will still have. If you typed it as a figure before tax or without them, you can change it here.",
         ),
       ).toHaveLength(1);
     });

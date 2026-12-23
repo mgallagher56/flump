@@ -96,9 +96,7 @@ describe("Accounts", () => {
   it("the home owner: the total, each group with its total, in web's order (acceptance 1)", async () => {
     await accounts(fakeApi(routes(personaHousehold(HOMEOWNER))));
     // Own 427,000 less owe 195,600.
-    expect(
-      await screen.findByLabelText("Total of the accounts listed, £231,400"),
-    ).toBeOnTheScreen();
+    expect(await screen.findByLabelText("Net worth, £231,400")).toBeOnTheScreen();
     expect(rowsIn("accounts-own")).toEqual([
       "Current account, £3,400",
       "Easy access savings, Savings, £7,600",
@@ -128,7 +126,7 @@ describe("Accounts", () => {
 
   it("explains net worth and each group's total with its working (W5)", async () => {
     await accounts(fakeApi(routes(personaHousehold(HOMEOWNER))));
-    await screen.findByLabelText("Total of the accounts listed, £231,400");
+    await screen.findByLabelText("Net worth, £231,400");
     expect(
       screen
         .getAllByRole("button")
@@ -236,7 +234,7 @@ describe("Accounts", () => {
   it("the renter: one debt has no total; the student loan sits under not counted, with its facts", async () => {
     await accounts(fakeApi(routes(personaHousehold(RENTER))));
     // 13,500 owned less 1,800 owed.
-    expect(await screen.findByLabelText("Total of the accounts listed, £11,700")).toBeOnTheScreen();
+    expect(await screen.findByLabelText("Net worth, £11,700")).toBeOnTheScreen();
     expect(rowsIn("accounts-owe")).toEqual(["Credit card, £1,800"]);
     expect(screen.queryByTestId("accounts-owe-total")).toBeNull();
     expect(rowsIn("accounts-not-counted")).toEqual(["Student loan, £38,500"]);
@@ -258,7 +256,7 @@ describe("Accounts", () => {
   it("lists a child's money apart, with its own total and out of the page's figure", async () => {
     await accounts(fakeApi(routes(FAMILY)));
     // 1,000 + 5,000, without the child's 2,000 + 3,000.
-    expect(await screen.findByLabelText("Total of the accounts listed, £6,000")).toBeOnTheScreen();
+    expect(await screen.findByLabelText("Net worth, £6,000")).toBeOnTheScreen();
     expect(rowsIn("accounts-own")).toHaveLength(2);
     expect(rowsIn("accounts-children").map((r) => String(r).split(",")[0])).toEqual([
       "For Sam",
@@ -340,7 +338,7 @@ describe("Accounts", () => {
     expect(screen.getByTestId("accounts-owe-total").props.accessibilityLabel).toBe(
       "Total you owe, £93,350",
     );
-    expect(screen.getByLabelText("Total of the accounts listed, £61,650")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Net worth, £61,650")).toBeOnTheScreen();
     expect(screen.queryByText("-£350")).toBeNull();
   });
 
@@ -475,9 +473,7 @@ describe("Accounts", () => {
       fakeApi(routes(h, { "GET /accounts": () => older, "GET /account-details": () => details })),
     );
     // With no ownership the mortgage counts whole: 1,000 - 200,000.
-    expect(
-      await screen.findByLabelText("Total of the accounts listed, minus £199,000"),
-    ).toBeOnTheScreen();
+    expect(await screen.findByLabelText("Net worth, minus £199,000")).toBeOnTheScreen();
     expect(rowsIn("accounts-owe")).toEqual(["Mortgage, £200,000"]);
   });
 
@@ -740,7 +736,7 @@ describe("Accounts with saved figures offline (E12 S7 with S8)", () => {
 
     it("an open total working stays open as the tablet turns across 840", async () => {
       await accounts(fakeApi(routes(personaHousehold(HOMEOWNER))));
-      await screen.findByLabelText("Total of the accounts listed, £231,400");
+      await screen.findByLabelText("Net worth, £231,400");
       await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).press(ownTotalWorking());
       expect(ownTotalWorking().props.accessibilityState?.expanded).toBe(true);
       await layOutScreen("accounts", 840);

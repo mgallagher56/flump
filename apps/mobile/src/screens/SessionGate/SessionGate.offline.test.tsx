@@ -46,7 +46,7 @@ const HOUR = 3_600_000;
 /** Any website page: these tests never open one. */
 const SITE = { url: "https://app.test.invalid/app", exact: true };
 // Own 427,000 less owe 195,600 (accountsTestData's home owner).
-const TOTAL = "Total of the accounts listed, £231,400";
+const TOTAL = "Net worth, £231,400";
 
 /** The sealed store as the cache sees it, already holding the home owner's figures. */
 function savedStore(savedAt: number | null) {

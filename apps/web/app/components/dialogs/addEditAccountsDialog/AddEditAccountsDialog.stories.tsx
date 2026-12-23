@@ -106,7 +106,7 @@ export const OpenAddDialog: Story = {
     await expect(screen.getByLabelText("Account type")).toBeInTheDocument();
     await expect(screen.queryByRole("tablist")).toBeNull();
     await expect(screen.getByRole("group", { name: "About the account" })).toBeInTheDocument();
-    await expect(screen.getByRole("group", { name: "What it is worth" })).toBeInTheDocument();
+    await expect(screen.getByRole("group", { name: "Balance" })).toBeInTheDocument();
   },
 };
 

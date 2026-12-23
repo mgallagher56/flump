@@ -156,30 +156,26 @@ vi.mock("~/hooks/useFormatCurrency", () => ({
   }),
 }));
 
-/** Opens the balance history: with months recorded it starts closed (collapsible sections spec). */
-const openHistory = () => fireEvent.click(screen.getByRole("button", { name: "Balance history" }));
-
 beforeEach(() => {
   window.localStorage.removeItem(SECTION_OPEN_STORAGE_KEY);
 });
 
 describe("<AccountDetails />", () => {
-  test("starts closed to how many months are recorded, and opens to the chart", () => {
+  test("starts open to the chart, and closes to how many months are recorded", () => {
     const { getByRole, queryByRole } = customRender(<AccountDetails />);
     const toggle = getByRole("button", { name: "Balance history" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(getByRole("figure", { name: "Monzo Current balance history" })).toBeDefined();
+    fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(toggle.getAttribute("aria-describedby")).toBeTruthy();
     expect(
       document.getElementById(toggle.getAttribute("aria-describedby") ?? "")?.textContent,
     ).toBe(`${mocks.mockAccountDetails.length} months recorded`);
     expect(queryByRole("figure", { name: "Monzo Current balance history" })).toBeNull();
-    openHistory();
-    expect(getByRole("figure", { name: "Monzo Current balance history" })).toBeDefined();
   });
 
   test("shows one chart with its data table, and no tabs or year table", async () => {
     const { getByRole, queryByRole, user } = customRender(<AccountDetails />);
-    openHistory();
     expect(queryByRole("tab")).toBeNull();
     expect(queryByRole("table", { name: "Balance by year" })).toBeNull();
     expect(getByRole("figure", { name: "Monzo Current balance history" })).toBeDefined();
@@ -192,7 +188,6 @@ describe("<AccountDetails />", () => {
     mocks.account.current = { ...saved, balance: 0, closedOn: "2023-12-20" };
     try {
       const { getByRole, getAllByRole, user } = customRender(<AccountDetails />);
-      openHistory();
       await user.click(getByRole("button", { name: "Show data" }));
       expect(getByRole("table", { name: /balance history by month$/ }).textContent).toContain(
         "Carried forward",
@@ -237,7 +232,6 @@ describe("estimated return from recorded balances", () => {
     };
     try {
       const { getByRole, getByText } = customRender(<AccountDetails />);
-      openHistory();
       const region = getByRole("region", {
         name: "Estimated return from your recorded balances",
       });
@@ -257,7 +251,6 @@ describe("estimated return from recorded balances", () => {
 
   test("does not show for other accounts", () => {
     const { queryByRole } = customRender(<AccountDetails />);
-    openHistory();
     expect(
       queryByRole("region", { name: "Estimated return from your recorded balances" }),
     ).toBeNull();

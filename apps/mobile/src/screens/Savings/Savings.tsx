@@ -10,7 +10,7 @@ import {
   savingsTypeLabel,
   SUMMARY,
   ZONE,
-  zoneSummary,
+  zoneBasis,
 } from "@flump/copy/savings";
 import {
   DEFAULT_FORECAST_YEARS,
@@ -420,7 +420,7 @@ function differs<T extends object>(values: T, saved: T): boolean {
 }
 
 /**
- * Web's "Estimate a change" under the saved figures, closed. Its inputs live here
+ * Web's "How your savings could grow" under the saved figures. Its inputs live here
  * only: they never reach the hero, the strip, the list, storage or the network.
  */
 function WhatIf({
@@ -477,9 +477,7 @@ function WhatIf({
     <ScenarioZone
       title={ZONE.title}
       intro={ZONE.intro}
-      collapsible
-      showLabel={ZONE.show}
-      summary={zoneSummary(announcement, page.total, page.monthly)}
+      basis={zoneBasis(page.total, page.monthly)}
       isModified={forecastModified || depositModified}
       onReset={() => {
         setForecastValues(savedForecast);
@@ -507,6 +505,7 @@ function WhatIf({
         forecastValues={forecastValues}
         onForecastChange={(key, value) => setForecastValues((v) => ({ ...v, [key]: value }))}
         forecast={forecast}
+        hasSavedRate={page.seedRate !== null}
         startYear={year}
         depositValues={depositValues}
         onDepositChange={(key, value) => setDepositValues((v) => ({ ...v, [key]: value }))}

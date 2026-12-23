@@ -19,13 +19,12 @@ import {
   recordedReturnBalances,
   savingsPageAccounts,
   savingsRowBalance,
-  savingsZoneSummary,
+  savingsZoneBasis,
   selectRecordedReturns,
   selectSavingsForecast,
   selectSavingsPage,
   selectSavingsPageFromRows,
   selectSavingsStrip,
-  withFullStop,
 } from "./savings-page.js";
 
 /**
@@ -312,25 +311,16 @@ describe("the page", () => {
 });
 
 describe("the zone's starting line", () => {
-  it("the illustration once an input moved, ending in one full stop", () => {
-    expect(savingsZoneSummary("~£41,400 in 5 years", 17_600, 300, pounds)).toBe(
-      "Your illustration: ~£41,400 in 5 years.",
-    );
-    expect(withFullStop("Already met.")).toBe("Already met.");
-  });
-
   it("the saved total, with the monthly amount only when above 0", () => {
-    expect(savingsZoneSummary("", 17_600, 300, pounds)).toBe(
+    expect(savingsZoneBasis(17_600, 300, pounds)).toBe(
       "Starting from your savings of £17,600 and £300 a month going in.",
     );
-    expect(savingsZoneSummary("", 2500, 0, pounds)).toBe("Starting from your savings of £2,500.");
-    expect(savingsZoneSummary("", 2500, null, pounds)).toBe(
-      "Starting from your savings of £2,500.",
-    );
+    expect(savingsZoneBasis(2500, 0, pounds)).toBe("Starting from your savings of £2,500.");
+    expect(savingsZoneBasis(2500, null, pounds)).toBe("Starting from your savings of £2,500.");
   });
 });
 
-describe("How it could grow", () => {
+describe("Balance over time", () => {
   it("the rate: as typed, never below 0, or the real rate after 2% inflation", () => {
     expect(effectiveRateOf(4, false)).toBe(4);
     expect(effectiveRateOf(-3, false)).toBe(0);

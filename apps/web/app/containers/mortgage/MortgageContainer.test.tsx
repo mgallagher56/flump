@@ -834,8 +834,8 @@ describe("<MortgageContainer />", () => {
       expect(container.textContent).not.toMatch(/999,999|111,111|1,200/);
       expect(container.textContent).not.toMatch(/Section 24/i);
       expect(container.querySelector("#mortgage-summary")?.textContent).toContain("Interest-only");
-      // The what-if zone is closed, so its notice is not on the page yet.
-      expectPageRules(container, { projectionNotices: 0 });
+      // The payment is an estimate, so the notice shows before the what-if zone is opened.
+      expectPageRules(container, { projectionNotices: 1 });
       openZone();
       expectPageRules(container, { projectionNotices: 1 });
     });

@@ -14,9 +14,12 @@ type Story = StoryObj<typeof AddPensionAccountDialog>;
 export const Add: Story = {
   play: async () => {
     const dialog = within(await within(document.body).findByRole("dialog"));
-    await expect(dialog.getByRole("button", { name: "Add pot" })).toHaveProperty("disabled", true);
-    await userEvent.type(dialog.getByLabelText(/Pot or provider name/), "Nest");
-    await expect(dialog.getByRole("button", { name: "Add pot" })).toHaveProperty("disabled", false);
+    // The button stays on, and says what is missing when pressed.
+    const name = dialog.getByLabelText(/Pot or provider name/);
+    await userEvent.click(dialog.getByRole("button", { name: "Add pot" }));
+    await expect(name).toHaveAttribute("aria-invalid", "true");
+    await userEvent.type(name, "Nest");
+    await expect(name).not.toHaveAttribute("aria-invalid", "true");
   },
 };
 

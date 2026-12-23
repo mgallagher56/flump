@@ -78,8 +78,6 @@ const heroAmount = (getByTestId: (id: string) => HTMLElement): string =>
 
 /** The "Show data" table's rows: month, balance and source, oldest first. */
 const chartRows = async (view: ReturnType<typeof renderAccount>): Promise<Array<Array<string>>> => {
-  // Balance history is a collapsible section, closed by default.
-  await view.user.click(view.getByRole("button", { name: /^Balance history/ }));
   await view.user.click(view.getByRole("button", { name: "Show data" }));
   const table = view.getByRole("table", { name: /balance history by month$/ });
   return within(table)

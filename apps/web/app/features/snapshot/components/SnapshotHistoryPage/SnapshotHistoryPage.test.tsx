@@ -278,13 +278,20 @@ describe("SnapshotHistoryPage", () => {
     expect(screen.queryByTestId("snapshot-hero-check-in")).toBeNull();
   });
 
-  it("a balance saved this month outside a check-in leaves the prompt and hides the next date (CH-3)", () => {
+  it("a balance saved this month outside a check-in does not count as recorded (CH-3)", () => {
     renderPage({
       // November has a row (an edited account, or one added this month), but the last completed
       // check-in is October.
-      accountDetails: [row(CURRENT, 2026, 10, 2000), row(CURRENT, 2026, 11, 2100)],
+      accountDetails: [
+        row(CURRENT, 2026, 9, 1800),
+        row(CURRENT, 2026, 10, 2000),
+        row(CURRENT, 2026, 11, 2100),
+      ],
       lastCheckInMonth: "2026-10",
     });
+    // September to October: 2,000 - 1,800. November's 2,100 is not one side of the change.
+    expect(screen.getByTestId("hero-figure").textContent).toContain("+£200");
+    expect(screen.getByTestId("hero-figure").textContent).toContain("September to October 2026.");
     expect(screen.getByRole("link", { name: "November check-in not done yet" })).toBeDefined();
     expect(screen.queryByText(/Next check-in/)).toBeNull();
   });
@@ -356,7 +363,7 @@ describe("SnapshotHistoryPage", () => {
     ).toBeDefined();
     expect(screen.queryByText(/The chart appears after/)).toBeNull();
     expect(screen.queryByTestId("net-worth-history-legend")).toBeNull();
-    // The header holds the one primary button; back-fill is a quiet link beside "Show data".
+    // The header holds the one primary button; back-fill is a quiet link under the chart.
     const header = screen.getByRole("heading", { level: 1 }).closest("header") as HTMLElement;
     expect(within(header).getAllByRole("button")).toHaveLength(1);
     expect(within(header).getByRole("button", { name: "Start monthly check-in" })).toBeDefined();
@@ -366,8 +373,11 @@ describe("SnapshotHistoryPage", () => {
       "button",
       { name: "Show data: net worth by month" },
     );
-    // One row, one style: the link and "Show data" share a parent row.
-    expect(backfill.parentElement?.parentElement).toBe(showData.parentElement?.parentElement);
+    // One row for the two links, under "Show data".
+    expect(backfill.parentElement).toBe(screen.getByTestId("snapshot-download-csv").parentElement);
+    expect(
+      showData.compareDocumentPosition(backfill) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     // The whole page view, drawer closed (P1.3 target for history: 6).
     expectPageRules(container, { maxFigures: 6, projectionNotices: 0 });
     expectPageRules(firstView(), { maxFigures: 4 });
@@ -390,22 +400,19 @@ describe("SnapshotHistoryPage", () => {
       row(MORTGAGE, 2026, 10, -8500),
     ];
 
-    it("keeps both sections behind the closed drawer, inside the figure budget", async () => {
+    it("shows where money is held at once, and debts behind the drawer, inside the figure budget", async () => {
       const { container } = renderPage({ accountDetails: [...TREND, ...owedRows] });
       const toggle = screen.getByRole("button", { name: "Show details" });
       expect(toggle.getAttribute("aria-expanded")).toBe("false");
       expect(
-        screen.queryByRole("region", { name: "Where your money is held over time" }),
-      ).toBeNull();
+        await screen.findByRole("region", { name: "Where your money is held over time" }),
+      ).toBeDefined();
       expect(screen.queryByRole("region", { name: "Debts over time" })).toBeNull();
       // The whole page view, drawers closed (P1.3 target for history: 6).
       expectPageRules(container, { maxFigures: 6, projectionNotices: 0 });
       await userEvent.click(toggle);
       await settleOverTime();
       expect(toggle.getAttribute("aria-expanded")).toBe("true");
-      expect(
-        screen.getByRole("region", { name: "Where your money is held over time" }),
-      ).toBeDefined();
       expect(screen.getByRole("region", { name: "Debts over time" })).toBeDefined();
     });
 
@@ -429,7 +436,7 @@ describe("SnapshotHistoryPage", () => {
       expect(document.getElementById("holdings-total")?.textContent).toBe("£1,900");
       // July 9,000 owed; November carries October's 8,500.
       expect(
-        within(debts).getAllByText(/^What you owe changed by £500 since July 2026\./).length,
+        within(debts).getAllByText(/^What you owe went down by £500 since July 2026\./).length,
       ).toBeGreaterThan(0);
       expect(document.getElementById("debts-total")?.textContent).toBe("£8,500");
     });

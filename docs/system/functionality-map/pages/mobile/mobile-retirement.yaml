@@ -5,6 +5,7 @@ title: Your retirement
 auth: required
 purpose: |-
   Your retirement when shown as a tab in the phone bottom bar, rendering the Retirement screen with estimate, strip, what-if, rule drawers, guidance and editable plan details.
+  A line by the estimate says housing costs are not taken off it and whether the target includes them, and a missing State Pension forecast opens the form at its box.
   Pension money is counted from the usual minimum pension age; when retirement starts earlier, the page says so and gives both figures.
   Behind the retirementMonthly switch (off), the income figures can be shown by the month instead of the year.
   Behind the retirementLowerPay switch (off), the what-if can take lower pay from an age before retirement, which lowers workplace pension contributions from then.

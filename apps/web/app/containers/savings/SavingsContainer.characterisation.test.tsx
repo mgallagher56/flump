@@ -1,6 +1,6 @@
 import type { RawAccount, RawAccountDetail } from "@flump/finance-engine";
 import { SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -136,7 +136,7 @@ const BARE: Array<Row> = [{ id: "b-saver", name: "Savings", type: "Saving", bala
 
 beforeEach(() => {
   window.localStorage.removeItem(SECTION_OPEN_STORAGE_KEY);
-  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
   // The ISA months since 6 April and the recorded months are read on 4 December 2026.
   vi.setSystemTime(new Date("2026-12-04T12:00:00Z"));
 });
@@ -264,9 +264,6 @@ describe("the first view", () => {
   });
 });
 
-const openZone = () =>
-  fireEvent.click(screen.getByRole("button", { name: "Show estimate: grow your savings" }));
-
 /** Types a figure into a slider's value box, as a person would for an exact amount. */
 const slide = (name: RegExp, value: number) =>
   fireEvent.change(
@@ -280,9 +277,6 @@ const slide = (name: RegExp, value: number) =>
 function forecast(accounts: Array<Row>, change?: () => void) {
   loader.accounts = accounts;
   render(<SavingsContainer />);
-  if (screen.queryByRole("button", { name: "Show estimate: grow your savings" })) {
-    openZone();
-  }
   change?.();
   act(() => {
     vi.advanceTimersByTime(2000);
@@ -302,13 +296,17 @@ function forecast(accounts: Array<Row>, change?: () => void) {
     lastYear: rows.at(-1)?.textContent ?? null,
     flat: pageText().includes("In this estimate your balance stays the same."),
   };
-  return { ...open, summary: closedSummary() };
+  return { ...open, summary: spoken() };
 }
 
-/** The closed zone's one line, read after closing the zone. */
-function closedSummary(): string | null {
-  fireEvent.click(screen.getByRole("button", { name: "Hide estimate" }));
-  return pageText().match(/Your illustration: [^.]*\./)?.[0] ?? null;
+/** What the zone reads out once an input moved, or null while the figures are the saved ones. */
+function spoken(): string | null {
+  // The zone waits for the figures to settle before it reads them out.
+  act(() => {
+    vi.advanceTimersByTime(1000);
+  });
+  const zone = screen.getByRole("region", { name: "How your savings could grow" });
+  return within(zone).getByRole("status").textContent || null;
 }
 
 const setGoal = (value: number) => {
@@ -318,7 +316,7 @@ const setGoal = (value: number) => {
   fireEvent.blur(input);
 };
 
-describe("How it could grow", () => {
+describe("Balance over time", () => {
   it("opens on the saved figures: the rate weighted by balance, to one place", () => {
     // Rate: (7,600 x 4 + 10,000 x 4.2) / 17,600 = 72,400 / 17,600 = 4.1136, shown as 4.1.
     // Monthly rate (1.041)^(1/12) - 1 = 0.3355%. 17,600 x 1.041^5 = 17,600 x 1.2225 = 21,516;
@@ -332,13 +330,13 @@ describe("How it could grow", () => {
       split: "You pay in£18,000Interest~£5,820",
       goal: null,
       firstYear: "2026£17,600",
-      lastYear: "2031£41,418",
+      lastYear: "2031~£41,400",
       summary: null,
       flat: false,
     });
   });
 
-  it("a typed monthly amount and years: the outcome and the zone's illustration line", () => {
+  it("a typed monthly amount and years: the outcome and what the zone reads out", () => {
     // 500 a month for 120 months = 60,000 paid in; growth on that and the 17,600 makes ~£100,000.
     expect(
       forecast(OWNER, () => {
@@ -352,8 +350,8 @@ describe("How it could grow", () => {
       split: "You pay in£60,000Interest~£22,400",
       goal: null,
       firstYear: "2026£17,600",
-      lastYear: "2036£100,026",
-      summary: "Your illustration: ~£100,000 in 10 years.",
+      lastYear: "2036~£100,000",
+      summary: "Illustration: ~£100,000 in 10 years",
       flat: false,
     });
   });
@@ -366,7 +364,7 @@ describe("How it could grow", () => {
     expect(result.outcome).toBeNull();
     expect(result.flat).toBe(true);
     expect(result.summary).toBe(
-      "Your illustration: Add a monthly amount or an interest rate to see how your savings could grow.",
+      "Illustration: Add a monthly amount or an interest rate to see how your savings could grow.",
     );
   });
 
@@ -414,7 +412,6 @@ describe("How it could grow", () => {
 function deposit(accounts: Array<Row>, change?: () => void) {
   loader.accounts = accounts;
   render(<SavingsContainer />);
-  openZone();
   fireEvent.mouseDown(screen.getByRole("tab", { name: "Time to a target" }));
   change?.();
   act(() => {
@@ -425,7 +422,7 @@ function deposit(accounts: Array<Row>, change?: () => void) {
     target: screen.getByRole("slider", { name: /Target amount/i }).getAttribute("aria-valuenow"),
     result: result?.textContent ?? null,
   };
-  return { ...open, summary: closedSummary() };
+  return { ...open, summary: spoken() };
 }
 
 describe("Time to a target", () => {
@@ -454,13 +451,13 @@ describe("Time to a target", () => {
 
   it("a target met, one reached on interest alone, and one in years and months", () => {
     expect(deposit(OWNER, () => slide(/Target amount/i, 15_000)).summary).toBe(
-      "Your illustration: Your starting amount already meets this target.",
+      "Illustration: Your starting amount already meets this target.",
     );
     cleanup();
     // Nothing saved a month: 17,600 x 1.041^(n / 12) >= 20,000. n = 38: £19,988.18 (short);
     // n = 39: £20,055.23. So 39 months, 3 years 3 months (never, without interest).
     expect(deposit(OWNER, () => slide(/Monthly saving/i, 0)).summary).toBe(
-      "Your illustration: Estimated time to reach target: 3 years 3 months.",
+      "Illustration: Estimated time to reach target: 3 years 3 months",
     );
     cleanup();
     // 40,000 at 300 a month and 4.1%, as above: n = 56 gives £39,677.42 (short), n = 57 gives
@@ -470,8 +467,6 @@ describe("Time to a target", () => {
     expect(far.result).toBe(
       "Time to your target4 years 9 monthsStill to save: £22,400. Includes interest at 4.1% a year.Reached bySep 2031",
     );
-    expect(far.summary).toBe(
-      "Your illustration: Estimated time to reach target: 4 years 9 months.",
-    );
+    expect(far.summary).toBe("Illustration: Estimated time to reach target: 4 years 9 months");
   });
 });

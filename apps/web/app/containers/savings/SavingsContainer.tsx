@@ -1,12 +1,11 @@
 import { isPageEnabled } from "@flump/api-contract";
 import type { AccountGoalDto } from "@flump/api-contract";
-import { SAVINGS, SAVINGS_EMPTY, ZONE } from "@flump/copy/savings";
+import { SAVINGS, SAVINGS_EMPTY, ZONE, zoneBasis } from "@flump/copy/savings";
 import {
   DEFAULT_FORECAST_YEARS,
   defaultDepositTarget,
   getUkTaxYearContext,
   goalMonthOf,
-  savingsZoneSummary,
   selectSavingsGoals,
   selectSavingsPage,
 } from "@flump/finance-engine";
@@ -58,7 +57,7 @@ import { useScenarioState } from "~/hooks/useScenarioState";
 import { useUkRules } from "~/hooks/useUkRules";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import { isFeatureOn } from "~/utils/rollout";
-import { emptyWrap, toolPanel, zoneSummary } from "./SavingsContainer.styles";
+import { emptyWrap, toolPanel, zoneFigures } from "./SavingsContainer.styles";
 
 type Tool = "forecast" | "deposit";
 
@@ -295,11 +294,11 @@ const SavingsContainer: FC = () => {
             status={goalOutcome.status}
           />
 
-          {/* Below saved figures, the model starts closed and keeps a one-line summary (UX S11). */}
+          {/* Open below the saved figures (Marc, 22 December 2026): the chart needs no button. */}
           {hasOwnAccounts ? (
             <ScenarioZone
               announcement={announcement}
-              collapsible
+              basis={<span className={zoneFigures()}>{zoneBasis(saved.total, saved.monthly)}</span>}
               footer={
                 // Mortgage estimates work from UK lending and tax rules.
                 tool === "deposit" && ukRules ? (
@@ -310,12 +309,6 @@ const SavingsContainer: FC = () => {
               id="forecast"
               isModified={isModified}
               intro={ZONE.intro}
-              showLabel={ZONE.show}
-              summary={
-                <span className={zoneSummary()}>
-                  {savingsZoneSummary(announcement, saved.total, saved.monthly, formatCurrency)}
-                </span>
-              }
               notice={<ProjectionNotice />}
               title={ZONE.title}
               tools={
@@ -329,6 +322,7 @@ const SavingsContainer: FC = () => {
                   panels={{
                     forecast: (
                       <SavingsForecast
+                        hasSavedRate={saved.seedRate !== null}
                         startingBalance={saved.total}
                         values={forecast.values}
                         onChange={(key, value) => forecast.set(key, value)}
@@ -336,7 +330,7 @@ const SavingsContainer: FC = () => {
                     ),
                     deposit: (
                       <DepositTimeline
-                        // The accounts' rate weighted by balance, as "How it could grow" opens on.
+                        // The accounts' rate weighted by balance, as "Balance over time" opens on.
                         annualRate={saved.seedRate}
                         saved={savedDeposit}
                         values={deposit.values}

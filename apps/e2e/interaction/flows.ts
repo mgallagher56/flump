@@ -309,7 +309,6 @@ export const FLOWS: Array<Flow> = [
       const { page } = actor;
       await actor.press(page.getByRole("link", { name: "Your pension" }));
       await expect(page.getByRole("heading", { level: 1, name: "Your pension" })).toBeVisible();
-      await actor.press(page.getByRole("button", { name: "Salary and contributions" }));
       await actor.press(page.getByRole("button", { name: "Edit salary and contributions" }));
       await actor.type(page.getByRole("textbox", { name: "Yearly salary before tax" }), "60000");
       await actor.type(page.getByRole("textbox", { name: "Your contribution (% of salary)" }), "9");

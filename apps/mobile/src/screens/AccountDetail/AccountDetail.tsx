@@ -1,10 +1,10 @@
+import { accountFacts } from "@flump/copy/accountFacts";
 import { ACCOUNT_FORM, CLOSE_ACCOUNT, saveFailedMessage } from "@flump/copy/accountForms";
 import {
   ACCOUNT,
   accountChartSummary,
   accountChartTitle,
   accountMonthNote,
-  accountTypeSubtitle,
   balanceDateLine,
   heroSentences,
   historySummary,
@@ -37,6 +37,7 @@ import { canAccountTakeNewGoal, goalTitle } from "@flump/finance-engine/savings"
 import * as Crypto from "expo-crypto";
 import { useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
+import { View } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { ChartFigure, SAID_BY_CHART } from "../../components/ChartFigure/ChartFigure";
@@ -277,7 +278,6 @@ function Loaded({
     balanceDateLine(detail.current, hero.month),
     detail.childMoney ? ACCOUNT.childMoney : detail.notCounted ? ACCOUNT.notCounted : null,
   );
-  const typeSubtitle = accountTypeSubtitle({ ...account, name: detail.name });
   const jointHistory = describeJointWholeHistory(share, wholeOf);
   const chartSummary = accountChartSummary(
     detail.firstMonth,
@@ -308,21 +308,6 @@ function Loaded({
   );
   return (
     <>
-      {typeSubtitle ? (
-        <Text color="secondary" testID="account-type">
-          {typeSubtitle}
-        </Text>
-      ) : null}
-      {/* Edit under the title, as the prototype's account page. */}
-      {offline || closedOn ? null : (
-        <Button
-          label={ACCOUNT_FORM.edit}
-          variant="outline"
-          style={styles.action}
-          testID="account-edit"
-          onPress={onEdit}
-        />
-      )}
       <HeroFigure
         label={owed ? ACCOUNT.owedLabel : ACCOUNT.balanceLabel}
         value={hero.balance}
@@ -344,37 +329,54 @@ function Loaded({
       {closedOn ? (
         closeControl
       ) : (
-        <QuickBalanceUpdate
-          offline={offline}
-          startsOpen={updating}
-          accountName={detail.name}
-          owed={owed}
-          current={savedShown === "" ? null : Number(savedShown)}
-          hint={describeJointWholeValue(share, wholeOf)}
-          // The edit form's own check of a typed amount, so both say the same.
-          check={(value, text) => {
-            const problem = amountProblem(value, text);
-            return problem ? amountProblemMessage(problem, owed) : null;
-          }}
-          version={account.updatedAt}
-          onSave={async (shown, version) => {
-            // Stored as minus the amount owed for a debt, as the edit form sends it.
-            const balance = Number(accountBalanceStored(account.type, String(shown)));
-            const result = await writes.update(account.id, { balance }, version);
-            // Kept on this phone closes it too; the page says it is kept (`keptHere`).
-            if (result.status === "saved" || result.status === "kept") {
-              return null;
-            }
-            if (result.status === "conflict") {
-              return ACCOUNT_FORM.conflict;
-            }
-            return saveFailedMessage(result.status === "failed" ? result.kind : "client");
-          }}
-        />
+        // The two ways to change the account, together under its figure, as web's.
+        <View style={styles.actions}>
+          <QuickBalanceUpdate
+            offline={offline}
+            startsOpen={updating}
+            accountName={detail.name}
+            owed={owed}
+            current={savedShown === "" ? null : Number(savedShown)}
+            hint={describeJointWholeValue(share, wholeOf)}
+            // The edit form's own check of a typed amount, so both say the same.
+            check={(value, text) => {
+              const problem = amountProblem(value, text);
+              return problem ? amountProblemMessage(problem, owed) : null;
+            }}
+            version={account.updatedAt}
+            onSave={async (shown, version) => {
+              // Stored as minus the amount owed for a debt, as the edit form sends it.
+              const balance = Number(accountBalanceStored(account.type, String(shown)));
+              const result = await writes.update(account.id, { balance }, version);
+              // Kept on this phone closes it too; the page says it is kept (`keptHere`).
+              if (result.status === "saved" || result.status === "kept") {
+                return null;
+              }
+              if (result.status === "conflict") {
+                return ACCOUNT_FORM.conflict;
+              }
+              return saveFailedMessage(result.status === "failed" ? result.kind : "client");
+            }}
+          />
+          {offline ? null : (
+            <Button
+              label={ACCOUNT_FORM.edit}
+              variant="outline"
+              size="sm"
+              style={styles.action}
+              testID="account-edit"
+              onPress={onEdit}
+            />
+          )}
+        </View>
       )}
+      <DataList
+        rows={accountFacts(account).map(({ id, label, value }) => ({ id, label, figure: value }))}
+        testID="account-facts"
+      />
       {detail.hasMonths ? (
-        // With history recorded the section is supplementary (collapsible sections spec): closed to
-        // how many months are recorded, remembered on this phone, as web's.
+        // Open from the start (owner, 22 December 2026) and can be closed to how many months are
+        // recorded, remembered on this phone, as web's.
         <CollapsibleSection
           title={ACCOUNT.historyTitle}
           description={jointHistory ?? ACCOUNT.historyDescription}
@@ -382,6 +384,7 @@ function Loaded({
           tile={HISTORY_TILE}
           // A joint account's sentence is in the chart's spoken name when the chart is drawn.
           descriptionSaidElsewhere={!!jointHistory && detail.series.length >= MIN_ACCOUNT_POINTS}
+          defaultOpen
           persistKey="account.balance-history"
           testID="account-history"
         >

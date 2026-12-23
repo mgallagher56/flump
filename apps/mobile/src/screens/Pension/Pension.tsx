@@ -69,7 +69,7 @@ export interface PensionProps {
   onOpenPayDetails: () => void;
   /** Opens S8's account form to add a pension pot. */
   onAddPot: () => void;
-  /** Opens S8's account form for this pot ("Current pot" or "Past pot"); delete sits inside it. */
+  /** Opens S8's account form for this pot; delete sits inside it. */
   onEditPot: (id: string) => void;
   /** Opens the app's Retirement plan page (S21). */
   onOpenRetirement: () => void;
@@ -80,7 +80,7 @@ export interface PensionProps {
 /**
  * Your pension (E12 S12, plan 9.10e): web's Pension page for the same rows, in its order: the line
  * under the header's title and "Add pension pot", the hero "Total in your pots", the one cell
- * "Going in each month" (or web's prompt, never £0), the retirement line, "Your details" with the
+ * "Going in each month" (or web's prompt, never £0), the retirement line, "Your pots" with the
  * pots and the salary and contributions, "UK pension rules", the contribution what-if closed under
  * them, and the £100,000 line only in the engine's alert band. Every figure and every sentence with
  * a threshold in it comes from the engine. Pots are added and edited through S8's account form; the
@@ -286,7 +286,15 @@ function Ready({
   // RawAccount's index signature widens the spread fields, so the pot is read as the engine's shape.
   const pots = page.pots.flatMap((pot: PensionPagePot & { id?: string; name?: string }) =>
     pot.id
-      ? [{ id: pot.id, name: pot.name ?? "", balance: pot.balance, isCurrent: pot.isCurrent }]
+      ? [
+          {
+            id: pot.id,
+            name: pot.name ?? "",
+            balance: pot.balance,
+            isCurrent: pot.isCurrent,
+            monthlyContribution: pot.monthlyContribution,
+          },
+        ]
       : [],
   );
   const zoneSummary = hasSalary
@@ -364,7 +372,11 @@ function Ready({
         savesLater={savesLater}
         checkSalary={checkSalary}
       >
-        <PotList pots={pots} onEdit={offline ? undefined : onEditPot} />
+        <PotList
+          pots={pots}
+          paysFromSalary={page.paysFromSalary}
+          onEdit={offline ? undefined : onEditPot}
+        />
       </PensionDetails>
       <PensionRules lines={page.rulesLines} />
       {hasSalary ? (

@@ -18,6 +18,7 @@ import {
   resumeIndex,
   selectCheckInPartDone,
   selectRecordedNetWorthSeries,
+  holdPendingMonth,
   selectSavedNetWorthSeries,
   statementPromptFor,
   stepFigure,
@@ -91,6 +92,33 @@ describe("month keys", () => {
     expect(compareCheckInMonths("2025-12", "2026-01")).toBeLessThan(0);
     expect(compareCheckInMonths("2026-01", "2026-01")).toBe(0);
     expect(() => addCheckInMonths("nope", 1)).toThrow();
+  });
+});
+
+const CURRENT_ONLY = [{ id: "a", name: "Current", type: "Current", balance: 300 }];
+const recorded = (m: number, value: number) => ({ accountId: "a", year: 2026, month: m, value });
+const pendingSeries = (rows: Array<ReturnType<typeof recorded>>) =>
+  selectSavedNetWorthSeries(CURRENT_ONLY, rows, "2026-12", DEFAULT_NET_WORTH_BASIS);
+const carried = (points: ReturnType<typeof holdPendingMonth>) =>
+  points.map((p) => [p.month, p.netWorth, p.allCarried]);
+
+describe("holdPendingMonth: this month is recorded once its check-in is done", () => {
+  it("holds only the current month, and keeps its figure", () => {
+    const rows = pendingSeries([recorded(11, 200), recorded(12, 300)]);
+    expect(carried(holdPendingMonth(rows, "2026-12", false))).toEqual([
+      ["2026-11", 200, false],
+      ["2026-12", 300, true],
+    ]);
+    expect(carried(holdPendingMonth(rows, "2026-12", true))).toEqual([
+      ["2026-11", 200, false],
+      ["2026-12", 300, false],
+    ]);
+  });
+
+  it("leaves a first month recorded when no earlier month is", () => {
+    expect(carried(holdPendingMonth(pendingSeries([recorded(12, 300)]), "2026-12", false))).toEqual(
+      [["2026-12", 300, false]],
+    );
   });
 });
 

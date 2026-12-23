@@ -74,7 +74,7 @@ const whatIfAt = (width: number | null, initialTool: SavingsTool = "forecast") =
 const splitStyle = (id: string) => viewStyle(screen.getByTestId(id).props.style);
 
 describe("SavingsWhatIf", () => {
-  it("How it could grow: web's typed fields, the result, the chart and its data", async () => {
+  it("Balance over time: web's typed fields, the result, the chart and its data", async () => {
     // By hand: no interest, £300 a month for 5 years is 300 x 60 = 18,000 on top of 17,600, so
     // 35,600, three significant figures "~£35,600".
     await draw({ ...savingsWhatIfStates.grow, ...grown({ rate: null }) });
@@ -91,8 +91,8 @@ describe("SavingsWhatIf", () => {
     await userEvent.setup().press(screen.getByText("Show data"));
     // You pay in 18,000; each year adds 3,600: 2027 is 21,200 and 2031 is 35,600.
     expect(screen.getByLabelText("You pay in, £18,000")).toBeOnTheScreen();
-    expect(screen.getByLabelText("2027, £21,200")).toBeOnTheScreen();
-    expect(screen.getByLabelText("2031, £35,600")).toBeOnTheScreen();
+    expect(screen.getByLabelText("2027, ~£21,200")).toBeOnTheScreen();
+    expect(screen.getByLabelText("2031, ~£35,600")).toBeOnTheScreen();
   });
 
   it("grows at the AER: one year at 4% on £17,600 with nothing going in", async () => {

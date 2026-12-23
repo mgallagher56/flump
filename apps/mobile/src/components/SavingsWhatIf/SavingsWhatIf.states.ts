@@ -52,7 +52,7 @@ const base = {
 
 /** Named prop sets for the dev gallery and the tests (in place of Storybook stories). */
 export const savingsWhatIfStates = {
-  /** How it could grow, from the saved figures. */
+  /** Balance over time, from the saved figures. */
   grow: base,
   /** With a goal of £30,000. */
   goal: { ...base, ...forecastState({ ...FORECAST, goal: 30_000 }) },

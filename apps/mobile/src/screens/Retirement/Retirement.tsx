@@ -23,6 +23,7 @@ import type {
   RetirementPeriod,
   RetirementPlanSaveBody,
   RetirementScenarioValues,
+  RetirementStatePensionField,
 } from "@flump/finance-engine/retirement";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Linking, View } from "react-native";
@@ -38,6 +39,7 @@ import { MoneyHelperGuidance } from "../../components/MoneyHelperGuidance/MoneyH
 import { OptionList } from "../../components/OptionList/OptionList";
 import type { PressableRef } from "../../components/Pressable/Pressable";
 import { RetirementPlanForm } from "../../components/RetirementPlanForm/RetirementPlanForm";
+import type { RetirementPlanFormProps } from "../../components/RetirementPlanForm/RetirementPlanForm";
 import { retirementWhatIfParts } from "../../components/RetirementWhatIf/RetirementWhatIf";
 import type { RetirementInputKey } from "../../components/RetirementWhatIf/RetirementWhatIf";
 import { RulesDrawer } from "../../components/RulesDrawer/RulesDrawer";
@@ -414,6 +416,18 @@ function Ready({
       focusScreenReader(detailsToggle.current);
     }
   }, [detailsAsked]);
+  // "Add your State Pension forecast" on its card: the form opens with that box ready to type in.
+  // Offline and read only there is no box, so it opens the saved details.
+  const [focusField, setFocusField] = useState<RetirementPlanFormProps["focusField"]>(null);
+  const openStatePensionField = (field: RetirementStatePensionField) => {
+    if (offline && !savesLater) {
+      openDetails();
+      return;
+    }
+    setDetailsOpen(true, false);
+    onShowDetails();
+    setFocusField((was) => ({ field, key: (was?.key ?? 0) + 1 }));
+  };
   const seed = page.scenarioSeed;
   const values = useMemo(() => ({ ...seed, ...edits.values }), [seed, edits.values]);
   const changed = SCENARIO_KEYS.filter(
@@ -492,6 +506,7 @@ function Ready({
     if (offline && !savesLater) {
       return;
     }
+    setFocusField(null);
     setSaving(true);
     setSaveError(null);
     setSaveSuccess(null);
@@ -592,12 +607,21 @@ function Ready({
       {page.strip ? (
         <KpiStrip
           stackAll
-          items={page.strip.map((card) => ({
-            key: card.key,
-            label: card.label,
+          items={page.strip.map(({ key, label, value, subtext, missing }) => ({
+            key,
+            label,
             value: null,
-            text: card.value,
-            caption: card.subtext,
+            caption: subtext,
+            ...(missing
+              ? {
+                  notSetLabel: value,
+                  emptyAction: {
+                    label: missing.label,
+                    onPress: () => openStatePensionField(missing.field),
+                    testID: "retirement-strip-sp-add",
+                  },
+                }
+              : { text: value }),
           }))}
           testID="retirement-strip"
         />
@@ -615,7 +639,10 @@ function Ready({
           summary={planDetailsSummary(data.savedPlan)}
           tile={{ name: "clipboard-list", tone: "neutral" }}
           open={detailsOpen}
-          onOpenChange={(next) => setDetailsOpen(next)}
+          onOpenChange={(next) => {
+            setFocusField(null);
+            setDetailsOpen(next);
+          }}
           toggleRef={detailsToggle}
           testID="retirement-plan-details-section"
         >
@@ -633,6 +660,7 @@ function Ready({
               savesLater={savesLater}
               onSave={(body) => handleSavePlan(body, data.savedPlan.updatedAt)}
               headed={false}
+              focusField={focusField}
               testID="retirement-plan-form"
             />
           )}

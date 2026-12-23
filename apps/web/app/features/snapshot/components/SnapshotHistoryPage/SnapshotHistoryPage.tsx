@@ -32,6 +32,8 @@ import {
   PageBody,
   PageHeader,
   PageSection,
+  PendingReveal,
+  Skeleton,
 } from "@repo/ui";
 import { Suspense, lazy, useMemo, useState } from "react";
 import type { FC, MouseEvent } from "react";
@@ -60,9 +62,9 @@ import {
 import {
   detailsBody,
   detailsStack,
-  downloadRow,
-  flushLink,
   heroPromptLink,
+  holdingsPlaceholder,
+  linksRow,
   sectionStack,
 } from "./SnapshotHistoryPage.styles";
 
@@ -125,8 +127,8 @@ export interface SnapshotHistoryPageProps {
   yourYear?: boolean;
 }
 
-/* The over-time sections too: their drawer starts closed, so their tables load when it is first
-   opened, keeping the page's first load inside its weight budget (W1 G11). */
+/* The over-time sections load after the page, keeping its first load inside its weight budget
+   (W1 G11); debts not until their drawer is first opened. */
 const HoldingsOverTimeSection = lazy(async () => {
   const module = await import("../HoldingsOverTimeSection/HoldingsOverTimeSection");
   return { default: module.HoldingsOverTimeSection };
@@ -142,6 +144,9 @@ const ForecastComparison = lazy(async () => {
   const module = await import("../ForecastComparison/ForecastComparison");
   return { default: module.ForecastComparison };
 });
+
+/** A phone draws at most three charts, one under another: how many to hold space for. */
+const placeholderCharts = (groups: number): 1 | 2 | 3 => (groups <= 1 ? 1 : groups === 2 ? 2 : 3);
 
 /** The page's words: the shared ones, with web's own where they differ. */
 const HISTORY_COPY = {
@@ -173,9 +178,12 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
 }) => {
   const [sheet, setSheet] = useState<CheckInMode | null>(initialSheet);
   const [viewMode, setViewMode] = useState<HouseholdViewMode>("me");
+  // This month counts as recorded only once its check-in is completed (CH-3): one balance saved on
+  // its own, or an account added this month, leaves the prompt in place. Unknown shows it too.
+  const currentMonthRecorded = !!lastCheckInMonth && lastCheckInMonth >= currentMonth;
   const history = useMemo(
-    () => buildSnapshotHistory(accounts, accountDetails, currentMonth, basis),
-    [accounts, accountDetails, currentMonth, basis],
+    () => buildSnapshotHistory(accounts, accountDetails, currentMonth, basis, currentMonthRecorded),
+    [accounts, accountDetails, currentMonth, basis, currentMonthRecorded],
   );
   // History is recomputed under today's choices, scoped by today's accounts (net worth choices).
   const leftOut = useMemo(() => resolveNetWorthScope(accounts, basis).leftOut, [accounts, basis]);
@@ -193,8 +201,8 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
   );
   const enoughForChart = recordedMonths >= MIN_CHART_MONTHS;
   // Where the money is held and what is owed, month by month (E30 v2): the same series as the
-  // chart, so every month adds up to its net worth. Offered with the chart, from 3 recorded months,
-  // behind "Show details".
+  // chart, so every month adds up to its net worth. Offered with the chart, from 3 recorded
+  // months: what is owned under it, what is owed behind "Show details".
   const holdings = useMemo(
     () => selectHoldingsOverTime(series, accounts, leftOut),
     [series, accounts, leftOut],
@@ -205,12 +213,6 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
   );
   const showHoldings = enoughForChart && holdings.groups.length > 0;
   const showDebts = enoughForChart && debts.groups.length > 0;
-  // This month counts as done only once its check-in is completed (CH-3): one balance saved on
-  // its own, or an account added this month, leaves the prompt in place. Unknown shows it too.
-  const currentMonthRecorded = !!lastCheckInMonth && lastCheckInMonth >= currentMonth;
-  // The next check-in date shows only once this month's check-in is done; before that the hero
-  // says it is not done yet, and a December date beside it would contradict it.
-  const thisMonthRecorded = currentMonthRecorded;
   // A real link before hydration (#701: "?checkIn=1" opens the check-in on arrival); once
   // hydrated it opens the sheet in place, as "Start monthly check-in" does.
   const openCheckIn = (e: MouseEvent) => {
@@ -351,26 +353,11 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
             tone="neutral"
           >
             <NetWorthHistoryChart
-              dataActions={
-                <>
-                  {/* Before the chart shows, the one primary button leads the row (P7.4). */}
-                  {enoughForChart ? null : checkInButton}
-                  <Button
-                    className={flushLink()}
-                    data-testid="snapshot-open-backfill"
-                    disabled={!hasAccounts}
-                    id="snapshot-open-backfill"
-                    onClick={() => setSheet("backfill")}
-                    size="sm"
-                    type="button"
-                    variant="link"
-                  >
-                    {HISTORY_COPY.addEarlierMonths}
-                  </Button>
-                </>
-              }
+              // Before the chart shows, the one primary button leads the row (P7.4).
+              dataActions={enoughForChart ? undefined : checkInButton}
               dataNote={
-                thisMonthRecorded
+                // Before then the hero says it is not done yet, which a date would contradict.
+                currentMonthRecorded
                   ? nextCheckInSentence(
                       nextCheckInDate({
                         today: today ?? londonDateIn(currentMonth),
@@ -385,11 +372,10 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
               recordedMonths={recordedMonths}
               summary={summary}
             />
-            {/* Its own row under the chart: beside "Add earlier months" it crowded the "Show data"
-                trigger at 375 px (axe target-size). */}
-            <div className={downloadRow()}>
+            {/* Both links on one row of their own: beside the "Show data" trigger they crowded it at
+                375 px (axe target-size). */}
+            <div className={linksRow()}>
               <Button
-                className={flushLink()}
                 data-testid="snapshot-download-csv"
                 id="snapshot-download-csv"
                 onClick={downloadSpreadsheet}
@@ -399,13 +385,49 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
               >
                 {HISTORY_COPY.downloadSpreadsheet}
               </Button>
+              <Button
+                data-testid="snapshot-open-backfill"
+                disabled={!hasAccounts}
+                id="snapshot-open-backfill"
+                onClick={() => setSheet("backfill")}
+                size="sm"
+                type="button"
+                variant="link"
+              >
+                {HISTORY_COPY.addEarlierMonths}
+              </Button>
             </div>
           </PageSection>
 
-          {/* Everything past the chart sits behind one quiet "Show details" (owner, 22 December
-              2026: it was a stack of three), so the page keeps to its figure budget of 6 while it is
-              closed (P1.3). The charts load when it opens. */}
-          {changes || showHoldings || showDebts || enoughForChart ? (
+          {/* Shown without a button (Marc, 22 December 2026). Its code loads after the page, inside the
+              page's weight budget (W1 G11). */}
+          {showHoldings ? (
+            <Suspense
+              fallback={
+                <PendingReveal
+                  pending
+                  id="snapshot-holdings-loading"
+                  fallback={
+                    <Skeleton
+                      className={holdingsPlaceholder({
+                        charts: placeholderCharts(holdings.groups.length),
+                      })}
+                      shape="block"
+                    />
+                  }
+                >
+                  {null}
+                </PendingReveal>
+              }
+            >
+              <HoldingsOverTimeSection currentMonth={currentMonth} holdings={holdings} />
+            </Suspense>
+          ) : null}
+
+          {/* Everything else sits behind one quiet "Show details" (owner, 22 December 2026: it was a
+              stack of three), so the page keeps to its figure budget of 6 while it is closed (P1.3).
+              The charts load when it opens. */}
+          {changes || showDebts || enoughForChart ? (
             <CollapsibleDrawer
               className={detailsBody()}
               title={HISTORY_COPY.showDetails}
@@ -423,9 +445,6 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
                   </PageSection>
                 ) : null}
                 <Suspense fallback={null}>
-                  {showHoldings ? (
-                    <HoldingsOverTimeSection currentMonth={currentMonth} holdings={holdings} />
-                  ) : null}
                   {showDebts ? (
                     <DebtsOverTimeSection currentMonth={currentMonth} debts={debts} />
                   ) : null}
@@ -438,6 +457,7 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
                       accountDetails={accountDetails}
                       accounts={accounts}
                       basis={basis}
+                      checkedIn={currentMonthRecorded}
                       currentMonth={currentMonth}
                       leftOut={leftOut}
                     />
@@ -450,8 +470,8 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
           {/* One calendar year at a time, on the same months: its own page, never a second copy
               of this one's charts here. */}
           {yourYear ? (
-            <div className={downloadRow()}>
-              <Button asChild className={flushLink()} size="sm" variant="link">
+            <div className={linksRow()}>
+              <Button asChild size="sm" variant="link">
                 <Link id="snapshot-your-year" to="/app/accounts/your-year">
                   {YOUR_YEAR.link}
                 </Link>

@@ -31,7 +31,7 @@ export const accountRowStates = {
     tile: { name: "trending-down", tone: "apricot" },
     onPress: noop,
   },
-  readOnly: { name: "Car loan", typeLine: "Personal loan", balance: 8400 },
+  readOnly: { name: "Car loan", typeLine: "Loan", balance: 8400 },
   noBalance: { name: "Pension", typeLine: null, balance: undefined, onPress: noop },
   /** The Pension list with one pot: its balance is the hero, so the row leaves it out (S12). */
   balanceHidden: {

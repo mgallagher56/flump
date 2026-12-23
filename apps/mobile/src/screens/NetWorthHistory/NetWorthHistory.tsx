@@ -351,25 +351,28 @@ function Loaded({
         </Text>
       )}
       {enoughForChart ? null : checkIn}
-      {/* Web's link on its own row under the chart: the months as a spreadsheet. */}
-      <Button
-        label={OVER_TIME.downloadSpreadsheet}
-        variant="link"
-        testID="history-download-csv"
-        onPress={() => void downloadSpreadsheet()}
-      />
+      {/* Web's two links on one row under the chart: the months as a spreadsheet, and earlier
+          months. They wrap where the words need it. */}
+      <View style={styles.links}>
+        <Button
+          label={OVER_TIME.downloadSpreadsheet}
+          variant="link"
+          testID="history-download-csv"
+          onPress={() => void downloadSpreadsheet()}
+        />
+        <Button
+          label={website(links.addEarlierMonths, HISTORY.addEarlierMonths)}
+          accessibilityLabel={websiteButtonName(links.addEarlierMonths, HISTORY.addEarlierMonths)}
+          variant="link"
+          accessibilityRole="link"
+          testID="history-add-earlier"
+          onPress={open(links.addEarlierMonths)}
+        />
+      </View>
       {shareFailed ? (
         <InlineAlert message={OVER_TIME.downloadFailed} testID="history-download-failed" />
       ) : null}
       <OnWebsite />
-      <Button
-        label={website(links.addEarlierMonths, HISTORY.addEarlierMonths)}
-        accessibilityLabel={websiteButtonName(links.addEarlierMonths, HISTORY.addEarlierMonths)}
-        variant="link"
-        accessibilityRole="link"
-        testID="history-add-earlier"
-        onPress={open(links.addEarlierMonths)}
-      />
       {history.nextCheckIn ? (
         <Text textStyle="body.sm" color="secondary" tabular testID="history-next-check-in">
           {nextCheckInLine(history.nextCheckIn)}
@@ -386,9 +389,16 @@ function Loaded({
           testID="history-months"
         />
       </CollapsibleDrawer>
-      {/* Everything past the chart sits in one quiet "Show details", as on web, so the page keeps
-          its figure budget while it is closed (owner, 22 December 2026: it was a stack of three). */}
-      {changesMonths || showHoldings || showDebts || enoughForChart ? (
+      {/* Shown without a button, as on web (Marc, 22 December 2026). */}
+      {showHoldings ? (
+        <OverTimeSection
+          {...holdingsSection(history.holdings, history.currentMonth)}
+          testID="history-holdings"
+        />
+      ) : null}
+      {/* Everything else sits in one quiet "Show details", as on web, so the page keeps its figure
+          budget while it is closed (owner, 22 December 2026: it was a stack of three). */}
+      {changesMonths || showDebts || enoughForChart ? (
         <CollapsibleDrawer
           label={HISTORY.showDetails}
           openLabel={HISTORY.hideDetails}
@@ -408,12 +418,6 @@ function Loaded({
                   note: c.carried ? HISTORY.carriedForward : historySourceLabel(c.currentSource),
                 }))}
                 testID="history-change-rows"
-              />
-            ) : null}
-            {showHoldings ? (
-              <OverTimeSection
-                {...holdingsSection(history.holdings, history.currentMonth)}
-                testID="history-holdings"
               />
             ) : null}
             {showDebts ? (

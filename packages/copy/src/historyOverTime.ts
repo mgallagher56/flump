@@ -3,8 +3,8 @@
  * and the phone's, so an edit here changes both. Words only one app shows say "Web." or "Phone."
  * on their line.
  *
- * Copy guide rules: plain en-GB, sentence case. A change reads the same whichever way it went and
- * nothing grades the figure (advice policy R1). Every figure comes from the engine's
+ * Copy guide rules: plain en-GB, sentence case. A change says which way it went, up or down,
+ * and nothing grades the figure (advice policy R1). Every figure comes from the engine's
  * `selectHoldingsOverTime` and `selectDebtsOverTime`; these functions only word it.
  */
 import type {
@@ -110,7 +110,7 @@ export function holdingsSummary(holdings: HoldingsOverTime, currentMonth: string
   return [lead, ...carriedSentences(holdings.months, currentMonth)].join(" ");
 }
 
-/** The change since the first month, unsigned, then how carried months show. */
+/** Which way what you owe went since the first month, then how carried months show. */
 export function debtsSummary(debts: DebtsOverTime, currentMonth: string): string {
   const { first, change } = debts;
   if (!first) {
@@ -119,7 +119,9 @@ export function debtsSummary(debts: DebtsOverTime, currentMonth: string): string
   const lead =
     change === null
       ? "What you owe by kind, month by month."
-      : `What you owe changed by ${pounds(Math.abs(change))} since ${formatMonth(first.month)}.`;
+      : change === 0
+        ? `What you owe is the same as in ${formatMonth(first.month)}.`
+        : `What you owe went ${change < 0 ? "down" : "up"} by ${pounds(Math.abs(change))} since ${formatMonth(first.month)}.`;
   return [lead, ...carriedSentences(debts.months, currentMonth)].join(" ");
 }
 

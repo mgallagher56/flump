@@ -1,5 +1,10 @@
 import { formatMonth, pounds, SHOW_DATA } from "@flump/copy/accounts";
-import { differenceSentence, FORECAST_COPY, forecastSummary } from "@flump/copy/historyForecast";
+import {
+  differenceLabel,
+  differenceSentence,
+  FORECAST_COPY,
+  forecastSummary,
+} from "@flump/copy/historyForecast";
 import {
   forecastAddedLaterSentence,
   forecastFlatSentence,
@@ -46,7 +51,7 @@ export function ForecastComparison({ input, testID = "forecast" }: ForecastCompa
   const { latest, months } = forecast;
   const latestName = formatMonth(latest.month);
   const note = [
-    differenceSentence(pounds(latest.size), latest.size, latestName),
+    differenceSentence(pounds(latest.size), latest.difference, latestName),
     forecastFlatSentence(forecast.accountsFlat),
     forecastAddedLaterSentence(forecast.accountsAddedLater),
   ]
@@ -67,7 +72,7 @@ export function ForecastComparison({ input, testID = "forecast" }: ForecastCompa
       <View style={styles.result} testID={`${testID}-result`}>
         <FigureWorking working={latest.working} testID={`${testID}-working`}>
           <Text textStyle="label.md" color="secondary">
-            {FORECAST_COPY.figureLabel}
+            {differenceLabel(latest.difference)}
           </Text>
         </FigureWorking>
         <Money value={latest.size} size="kpi" testID={`${testID}-difference`} />

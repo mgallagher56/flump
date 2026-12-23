@@ -8,6 +8,7 @@ import {
   yearsSummary,
 } from "@flump/copy/yourYear";
 import {
+  holdPendingMonth,
   resolveNetWorthScope,
   selectDebtsOverTime,
   selectHoldingsOverTime,
@@ -70,6 +71,8 @@ export interface YourYearPageProps {
   basis: NetWorthBasis;
   /** The current Europe/London month. */
   currentMonth: MonthKey;
+  /** This month's check-in is completed (CH-3): until then its balances are not recorded. */
+  checkedIn: boolean;
   /** The year asked for; the latest recorded one when null or not a recorded year. */
   year: number | null;
   onYearChange: (year: number) => void;
@@ -117,6 +120,7 @@ export const YourYearPage: FC<YourYearPageProps> = ({
   accountDetails,
   basis,
   currentMonth,
+  checkedIn,
   year,
   onYearChange,
   parts,
@@ -124,9 +128,13 @@ export const YourYearPage: FC<YourYearPageProps> = ({
   const [choosing, setChoosing] = useState(false);
   const { leftOut, series, years } = useMemo(() => {
     const out = resolveNetWorthScope(accounts, basis).leftOut;
-    const all = selectSavedNetWorthSeries(accounts, accountDetails, currentMonth, basis);
+    const all = holdPendingMonth(
+      selectSavedNetWorthSeries(accounts, accountDetails, currentMonth, basis),
+      currentMonth,
+      checkedIn,
+    );
     return { leftOut: out, series: all, years: selectYearSummaries(all, currentMonth, out) };
-  }, [accounts, accountDetails, currentMonth, basis]);
+  }, [accounts, accountDetails, currentMonth, basis, checkedIn]);
   const chosen = years.find((y) => y.year === year) ?? years.at(-1);
   const view = useMemo(() => {
     const history = chosen ? selectYearHistory(series, accounts, years, chosen.year) : null;

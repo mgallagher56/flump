@@ -45,6 +45,7 @@ import {
   selectNetWorth,
   selectNetWorthTrend,
   selectSavedNetWorthSeries,
+  holdPendingMonth,
   snapshotCsvFileName,
 } from "@flump/finance-engine/net-worth";
 import type {
@@ -114,7 +115,7 @@ export interface AccountsList {
    * and today's figure when this month has no check-in yet. Null before the first recorded month.
    */
   trend: NetWorthTrend | null;
-  /** What the basis line says is left out (web's `basisLeftOut`). */
+  /** What the basis line says is left out (the engine's own list). */
   leftOut: ReadonlyArray<NetWorthLeftOut>;
   /** A net worth choice applies to these accounts, so "Change what counts" is offered. */
   choicesAvailable: boolean;
@@ -170,15 +171,13 @@ function buildAccountRows(
 
 /**
  * The accounts list, as web's `AccountsContainer` and `AccountsGroupList` show it; null with no
- * accounts (the empty state, never £0). `homeValue` is the profile's own home estimate, which
- * keeps the home value notice away, as web's `basisLeftOut`.
+ * accounts (the empty state, never £0).
  */
 export function buildAccountsList(
   accounts: ReadonlyArray<AppAccount>,
   details: ReadonlyArray<AppAccountMonth>,
   basis: NetWorthBasis,
   currentMonth: string,
-  homeValue: number | null,
   closed: ReadonlyArray<AppAccount> = [],
 ): AccountsList | null {
   if (accounts.length === 0) {
@@ -202,8 +201,6 @@ export function buildAccountsList(
     })),
     totals.leftOut,
   );
-  const hasHome =
-    rows.some((row) => categorizeAccountType(row.type) === "property") || (homeValue ?? 0) > 0;
   const choices = netWorthChoicesAvailable(rows);
   return {
     netWorth: totals.netWorth,
@@ -215,9 +212,7 @@ export function buildAccountsList(
       selectSavedNetWorthSeries([...accounts, ...closed], details, currentMonth, basis),
       { now: { month: currentMonth, netWorth: totals.netWorth } },
     ),
-    leftOut: hasHome
-      ? totals.leftOut.filter((item) => item !== "homeValueMissing")
-      : totals.leftOut,
+    leftOut: totals.leftOut,
     choicesAvailable: offersAnyNetWorthChoice(choices),
     own,
     owe,
@@ -408,7 +403,12 @@ export function buildNetWorthHistory(input: {
 }): NetWorthHistory {
   const { accounts, details, basis, currentMonth } = input;
   const names = new Map(accounts.map((a) => [a.id.toLowerCase(), a.name ?? ""]));
-  const series = selectSavedNetWorthSeries(accounts, details, currentMonth, basis);
+  const checkedIn = !!input.latestCompletedMonth && input.latestCompletedMonth >= currentMonth;
+  const series = holdPendingMonth(
+    selectSavedNetWorthSeries(accounts, details, currentMonth, basis),
+    currentMonth,
+    checkedIn,
+  );
   const recorded = series.filter((p) => !p.allCarried);
   const latestRecorded = recorded.at(-1) ?? null;
   const previousRecorded = recorded.at(-2) ?? null;
@@ -448,7 +448,6 @@ export function buildNetWorthHistory(input: {
   const fractions = selectChartFractions(series.map((p) => p.netWorth));
   const end = series.at(-1);
   const endCarried = end?.month === currentMonth && end.allCarried;
-  const checkedIn = !!input.latestCompletedMonth && input.latestCompletedMonth >= currentMonth;
   const leftOut = resolveNetWorthScope(accounts, basis).leftOut;
   return {
     hasAccounts: accounts.some((account) => !isClosedAccount(account)),
@@ -480,6 +479,6 @@ export function buildNetWorthHistory(input: {
       fileName: snapshotCsvFileName(input.today),
       content: formatSnapshotHistoryCsv(series, accounts, currentMonth),
     },
-    forecastInput: { accounts, details, currentMonth, basis, leftOut },
+    forecastInput: { accounts, details, currentMonth, checkedIn, basis, leftOut },
   };
 }

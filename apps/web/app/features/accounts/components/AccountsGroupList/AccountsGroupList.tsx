@@ -6,7 +6,6 @@ import {
   typeLine,
 } from "@flump/copy/accounts";
 import {
-  categorizeAccountType,
   netWorthChoicesAvailable,
   offersAnyNetWorthChoice,
   selectAccountGroups,
@@ -74,26 +73,9 @@ export interface AccountsGroupListProps {
    * under net worth, above the two groups (button placement option B).
    */
   pageActions?: ReadonlyArray<PageAction>;
-  /** The home value saved on the profile, if any; with one, the home value notice is not shown. */
-  profileHomeValue?: number | null;
   /** Engine-built workings for net worth, total own and total owe (W5 / G15). */
   workings?: NetWorthWorkings;
 }
-
-/**
- * The home value notice shows only when no Property account is listed and no home value is
- * saved on the profile (P41): a listed home must never sit beside "not counted".
- */
-const basisLeftOut = (
-  rows: ReadonlyArray<AccountRow>,
-  leftOut: ReadonlyArray<NetWorthLeftOut>,
-  profileHomeValue: number | null | undefined,
-): ReadonlyArray<NetWorthLeftOut> => {
-  const hasHome =
-    rows.some((row) => categorizeAccountType(row.type) === "property") ||
-    (profileHomeValue ?? 0) > 0;
-  return hasHome ? leftOut.filter((item) => item !== "homeValueMissing") : leftOut;
-};
 
 const { STUDENT_LOAN } = AccountTypeEnum;
 
@@ -104,7 +86,7 @@ const isIsa = (row: AccountRow) => /\bisas?\b/i.test(row.name);
 
 const toRow = (
   row: AccountRow & { belowZeroToCheck?: true },
-  ukRules: boolean,
+  showsAllowance: boolean,
 ): AccountRowsItem => ({
   id: row.id,
   name: row.name,
@@ -113,12 +95,11 @@ const toRow = (
   note: row.belowZeroToCheck
     ? { id: `below-zero-${row.id}`, text: ACCOUNTS_LIST_COPY.belowZeroToCheck }
     : undefined,
-  extra:
-    ukRules && isIsa(row) && !row.childMoney ? (
-      <Link className={accountExtraLink()} to="/app/savings">
-        See your ISA allowance
-      </Link>
-    ) : undefined,
+  extra: showsAllowance ? (
+    <Link className={accountExtraLink()} to="/app/savings">
+      See your ISA allowance
+    </Link>
+  ) : undefined,
   value: row.balance ?? null,
 });
 
@@ -136,6 +117,8 @@ interface GroupProps {
 
 const Group: FC<GroupProps> = ({ id, title, description, icon, domain, rows, total, footnote }) => {
   const ukRules = useUkRules();
+  // Said once, on the first ISA: every ISA leads to the same allowance (owner, 22 December 2026).
+  const firstIsa = ukRules ? rows.find((row) => isIsa(row) && !row.childMoney)?.id : undefined;
   return (
     <PageSection
       description={description}
@@ -146,7 +129,7 @@ const Group: FC<GroupProps> = ({ id, title, description, icon, domain, rows, tot
       title={title}
       tone={domain ? undefined : "neutral"}
     >
-      <AccountRows label={title} rows={rows.map((row) => toRow(row, ukRules))}>
+      <AccountRows label={title} rows={rows.map((row) => toRow(row, row.id === firstIsa))} showAll>
         {total ? (
           <dl className={totalRow()}>
             <dt className={totalLabel()}>
@@ -180,7 +163,6 @@ export const AccountsGroupList: FC<AccountsGroupListProps> = ({
   leftOut,
   afterNetWorth,
   pageActions,
-  profileHomeValue,
   workings,
 }) => {
   const ukRules = useUkRules();
@@ -219,7 +201,7 @@ export const AccountsGroupList: FC<AccountsGroupListProps> = ({
               alwaysShowLink
               choicesAvailable={offersAnyNetWorthChoice(choices)}
               id="accounts-net-worth-basis"
-              leftOut={basisLeftOut(rows, leftOut, profileHomeValue)}
+              leftOut={leftOut}
             />
             {/* The same inline link style as "Change what counts", on the text edge (P34). */}
             <Link

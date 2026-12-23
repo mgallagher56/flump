@@ -289,7 +289,7 @@ function DetailsForm({
 }
 
 /**
- * "Your details", as web's `PensionDetails` (E12 S12): the sky tile and heading, the pots, then the
+ * "Your pots", as web's `PensionDetails` (E12 S12): the sky tile and heading, the pots, then the
  * saved salary and contributions behind a quiet drawer with the one Edit button, which the form
  * replaces while editing. A rate never answered reads "Not set", never 0 or a stand-in. Reads saved
  * data only; the what-if never writes here. Offline there is no Edit. Only the Pension screen uses

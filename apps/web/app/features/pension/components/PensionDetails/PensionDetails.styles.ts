@@ -2,7 +2,7 @@ import { cva } from "@repo/ui/styled-system/css";
 
 /**
  * Saved facts as a plain section, like "Your accounts" on savings (R2-8): a heading, the pots in
- * one card, then the salary drawer. No outer card, so the section reads lighter than the zone.
+ * one card, then the salary facts. No outer card, so the section reads lighter than the zone.
  */
 export const detailsRoot = cva({
   base: { display: "flex", flexDirection: "column", gap: "16px", minWidth: 0 },
@@ -83,7 +83,16 @@ export const factValue = cva({
   },
 });
 
-/** The one "Edit" for salary and contributions, at the foot of their drawer. */
-export const editRow = cva({
-  base: { display: "flex", justifyContent: "flex-start", mt: "2", ml: "-2" },
+/** The saved salary and contributions, under the pots. */
+export const factsBlock = cva({
+  base: { display: "flex", flexDirection: "column", gap: "1", minWidth: 0, mt: "2" },
+});
+
+/** Their heading, with the one "Edit" for them at its end. */
+export const factsHeader = cva({
+  base: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "3" },
+});
+
+export const factsTitle = cva({
+  base: { margin: 0, textStyle: "heading.sm", color: "text.primary" },
 });

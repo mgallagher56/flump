@@ -5,7 +5,11 @@ import type { AccountShareInput } from "./joint-share.js";
 import { amortiseOneMonth, calculateMonthlyMortgagePayment } from "./mortgage.js";
 import { NET_WORTH_BASIS_WITH_PENSION } from "./net-worth-basis.js";
 import { budgetRowMonthly, SAVINGS_CATEGORY } from "./picture/selectors/budget-totals.js";
-import { calculateRealRate, DEFAULT_RETIREMENT_INFLATION_RATE } from "./real-rate.js";
+import {
+  calculateRealRate,
+  DEFAULT_RETIREMENT_GROWTH_CASES,
+  DEFAULT_RETIREMENT_INFLATION_RATE,
+} from "./real-rate.js";
 import { retirementYearIncomeTax, taxFreeLumpSum, ufplsTaxFreePart } from "./retirement-tax.js";
 import type { RetirementWithdrawalMethod } from "./retirement-tax.js";
 import { selectNetWorthSeries } from "./snapshots.js";
@@ -24,7 +28,7 @@ import type { UkRefusal } from "./uk-tax-year.js";
 import { calculateWorkplacePensionContributions } from "./workplace-pension.js";
 import type { WorkplacePensionContributions, WorkplacePensionInput } from "./workplace-pension.js";
 
-export { calculateRealRate, DEFAULT_RETIREMENT_INFLATION_RATE };
+export { calculateRealRate, DEFAULT_RETIREMENT_GROWTH_CASES, DEFAULT_RETIREMENT_INFLATION_RATE };
 
 /**
  * Retirement plan model in today's prices (E33 Slices S0-S1).
@@ -38,12 +42,6 @@ export { calculateRealRate, DEFAULT_RETIREMENT_INFLATION_RATE };
  * - Output is purely descriptive (estimated yearly income, target yearly income, and their signed
  *   difference `estimated - target`), with no advice, grading or judgement language.
  */
-
-export const DEFAULT_RETIREMENT_GROWTH_CASES = {
-  lower: 0.02,
-  middle: 0.05,
-  higher: 0.08,
-} as const;
 
 export const DEFAULT_REAL_RENT_GROWTH_RATE = 0;
 

@@ -115,9 +115,8 @@ export const WithWorking: Story = {
 export const WithWorkingDark: Story = { ...WithWorking, globals: { theme: "dark" } };
 
 /**
- * A wider spread of accounts (E30 v2): below the net worth chart, behind "Show details" (
- * opened here so visual regression covers it), where the money is held by group and
- * what is owed, both over the same months, with a carried gap and this month's saved balances.
+ * A wider spread of accounts (E30 v2): below the net worth chart, where the money is held by group
+ * and, behind "Show details" (opened here so visual regression covers it), what is owed, both over the same months, with a carried gap and this month's saved balances.
  */
 export const HoldingsAndDebts: Story = {
   args: {
@@ -137,7 +136,7 @@ export const HoldingsAndDebts: Story = {
       await canvas.findByRole("region", { name: "Where your money is held over time" }),
     ).toBeDefined();
     const debts = await canvas.findByRole("region", { name: "Debts over time" });
-    await expect(within(debts).getAllByText(/^What you owe changed by £/)[0]).toBeDefined();
+    await expect(within(debts).getAllByText(/^What you owe went down by £/)[0]).toBeDefined();
   },
 };
 

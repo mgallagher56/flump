@@ -11,9 +11,9 @@ const rowsOf = (h: ReturnType<typeof household>) => ({
   details: h.details as unknown as Array<AppAccountMonth>,
 });
 
-const list = (h: ReturnType<typeof household>, homeValue: number | null = null) => {
+const list = (h: ReturnType<typeof household>) => {
   const { accounts, details } = rowsOf(h);
-  const built = buildAccountsList(accounts, details, BASIS, MONTH, homeValue);
+  const built = buildAccountsList(accounts, details, BASIS, MONTH);
   if (!built) {
     throw new Error("expected a list");
   }
@@ -46,7 +46,7 @@ describe("the accounts list (acceptance 1)", () => {
     expect(bars.at(-1)?.netWorth).toBe(l.netWorth);
     // Never before the first recorded month: the figure shows alone.
     const { accounts } = rowsOf(personaHousehold(HOMEOWNER));
-    expect(buildAccountsList(accounts, [], BASIS, MONTH, null)?.trend).toBeNull();
+    expect(buildAccountsList(accounts, [], BASIS, MONTH)?.trend).toBeNull();
   });
 
   it("the home owner: own £427,000, owe £195,600, net worth £231,400, in web's type order", () => {
@@ -129,16 +129,13 @@ describe("the accounts list (acceptance 1)", () => {
     expect([l.totalOwn, l.totalOwe, l.netWorth]).toEqual([1000, 350, 650]);
   });
 
-  it("a mortgage with no home asks for an estimate, unless the profile holds a home value", () => {
+  it("a mortgage with no home asks for an estimate", () => {
     const h = household([{ name: "Mortgage", type: "Mortgage", balance: -150_000 }]);
     expect(list(h).leftOut).toEqual(["homeValueMissing"]);
-    expect(list(h, 250_000).leftOut).toEqual([]);
-    // Zero is no estimate.
-    expect(list(h, 0).leftOut).toEqual(["homeValueMissing"]);
   });
 
   it("no accounts: no list, never £0", () => {
-    expect(buildAccountsList([], [], BASIS, MONTH, null)).toBeNull();
+    expect(buildAccountsList([], [], BASIS, MONTH)).toBeNull();
   });
 
   it("an unknown account type keeps its name and balance, last in its group", () => {
@@ -146,7 +143,7 @@ describe("the accounts list (acceptance 1)", () => {
       { id: "a1", name: "Premium bonds", type: "Bonds from a later backend", balance: 500 },
       { id: "a2", name: "Current account", type: "Current", balance: 100 },
     ];
-    const l = buildAccountsList(accounts, [], BASIS, MONTH, null);
+    const l = buildAccountsList(accounts, [], BASIS, MONTH);
     expect(l?.own.map((r) => [r.name, r.balance])).toEqual([
       ["Current account", 100],
       ["Premium bonds", 500],

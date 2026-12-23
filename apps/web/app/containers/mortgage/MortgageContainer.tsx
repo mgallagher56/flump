@@ -1239,25 +1239,21 @@ const MortgageContainer: FC = () => {
           {/* The page's one notice: these estimates show before the what-if is opened. */}
           <ProjectionNotice />
         </PageSection>
-      ) : null}
+      ) : (
+        // The page's one notice: the payment above is an estimate, before the what-if is opened.
+        <ProjectionNotice />
+      )}
 
       <ScenarioZone
         announcement={scenarioAnnouncement}
         collapsible
         id={SCENARIO_ZONE_ID}
         isModified={scenario.isModified || (offersBesidePension && besidePension.isModified)}
-        notice={
-          // The pension side works out tax, which the page's other tools do not.
-          <ProjectionNotice
-            lead={
-              shownTool === BESIDE_PENSION_TOOL.value
-                ? DELTA_PANEL_COPY.unverifiedBanner
-                : undefined
-            }
-          />
-        }
-        // A home's notice is under its costs above; the pension tool adds its own, on its tax.
-        showNotice={isBtl || shownTool === BESIDE_PENSION_TOOL.value}
+        // The pension side works out tax, which the page's other tools do not.
+        notice={<ProjectionNotice lead={DELTA_PANEL_COPY.unverifiedBanner} />}
+        // The page's notice is above, where it shows with the zone closed; the pension tool adds its
+        // own, on its tax.
+        showNotice={shownTool === BESIDE_PENSION_TOOL.value}
         open={scenarioOpen}
         intro={ZONE.intro}
         showLabel={ZONE.show}

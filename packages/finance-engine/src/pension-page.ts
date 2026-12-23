@@ -14,11 +14,17 @@ import { moneyFormat } from "@flump/format";
 
 import { MAX_CONTRIBUTION_PERCENT } from "./contribution-phrases.js";
 import type { FigureWorking } from "./figure-working.js";
+import { futureValue } from "./forecast.js";
 import type { ProfileFacts, StoredProfile } from "./picture/input.js";
 import { profileFactsFromProfile, salarySacrificeFromProfile } from "./picture/input.js";
 import { incomeScenarioFromFacts } from "./picture/selectors/income-scenario.js";
 import { PortfolioSnapshot } from "./portfolio.js";
 import type { RawAccount, RawAccountDetail } from "./portfolio.js";
+import {
+  calculateRealRate,
+  DEFAULT_RETIREMENT_GROWTH_CASES,
+  DEFAULT_RETIREMENT_INFLATION_RATE,
+} from "./real-rate.js";
 import type { TaxTrapAnalysis } from "./types.js";
 import { scenarioWithPublishedRates } from "./uk-take-home-core.js";
 import type { UkTakeHomeOptions } from "./uk-take-home-core.js";
@@ -482,6 +488,8 @@ export interface ContributionChangeFigures {
   pensionMonthly: number;
   /** What tax and National Insurance relief covers a month, never below 0. */
   reliefMonthly: number;
+  /** What the change adds to the pot (below 0: takes from it) after `POT_EFFECT_YEARS`. */
+  potChange: number;
   /** The parts that change, in order; the table shows these. */
   rowKeys: Array<ContributionChangeRowKey>;
   method: ContributionChangeMethod;
@@ -548,6 +556,31 @@ export function selectContributionChange(
   };
 }
 
+/** How far ahead the contribution what-if looks at the pot. */
+export const POT_EFFECT_YEARS = 10;
+
+/** The growth the pot estimate assumes, in percent a year: the retirement plan's middle case. */
+export const POT_EFFECT_GROWTH_PERCENT = DEFAULT_RETIREMENT_GROWTH_CASES.middle * 100;
+
+/** The inflation the pot estimate takes off that growth, in percent a year. */
+export const POT_EFFECT_INFLATION_PERCENT = DEFAULT_RETIREMENT_INFLATION_RATE * 100;
+
+/**
+ * What a change in the monthly payment comes to in the pot after `POT_EFFECT_YEARS`, in today's
+ * money: each payment grows at the retirement plan's middle case less its inflation, before
+ * charges. The rest of the pot grows the same either way, so it is left out. Negative for a cut.
+ */
+export function contributionPotChange(pensionMonthly: number): number {
+  const realRate = calculateRealRate(DEFAULT_RETIREMENT_GROWTH_CASES.middle);
+  const size = futureValue(
+    0,
+    Math.abs(pensionMonthly),
+    (1 + realRate) ** (1 / 12) - 1,
+    POT_EFFECT_YEARS * 12,
+  );
+  return pensionMonthly < 0 ? -size : size;
+}
+
 function contributionChangeFigures(
   result: UkWhatIfResult,
   methodAssumed: boolean,
@@ -557,6 +590,7 @@ function contributionChangeFigures(
   return {
     takeHomeMonthly,
     pensionMonthly,
+    potChange: contributionPotChange(pensionMonthly),
     reliefMonthly: Math.max(0, Math.abs(pensionMonthly) - Math.abs(takeHomeMonthly)),
     rowKeys: ROW_ORDER.filter((key) => result.components[key] !== 0),
     method: methodAssumed
@@ -596,6 +630,8 @@ export interface PensionPageFigures<A extends RawAccount> {
   isEmpty: boolean;
   /** The caption names pot payments. */
   includesPotPayments: boolean;
+  /** Contributions also come out of the salary, so a pot with no payment of its own says so. */
+  paysFromSalary: boolean;
   /** With a salary, an unset rate: the prompt asks for the rates. */
   ratesNotSet: boolean;
   /** Paid in a year at the saved figures, or null when unknown. */
@@ -640,6 +676,8 @@ export function selectPensionPage<A extends RawAccount>(
     monthlyWorking: goingIn.working,
     isEmpty: pots.length === 0 && !facts.hasSalary,
     includesPotPayments: facts.hasSalary && potPayments > 0,
+    paysFromSalary:
+      facts.hasSalary && facts.employeePercent + (facts.savedEmployerPercent ?? 0) > 0,
     ratesNotSet: facts.hasSalary && facts.ratesNotSet,
     annualPaidIn,
     rulesLines: pensionRulesLines({

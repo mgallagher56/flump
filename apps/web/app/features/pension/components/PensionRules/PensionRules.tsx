@@ -8,7 +8,7 @@ import { rulesList } from "./PensionRules.styles";
 export interface PensionRulesProps {
   /** Paid in each year at the saved figures (you, your employer and payments into pots). `null` when unknown. */
   annualPaidIn: number | null;
-  /** Saved facts, read only here. They are changed in "Your details". */
+  /** Saved facts, read only here. They are changed in "Your pots". */
   methodSet: boolean;
   isSalarySacrifice: boolean;
   passEmployerNi: boolean;

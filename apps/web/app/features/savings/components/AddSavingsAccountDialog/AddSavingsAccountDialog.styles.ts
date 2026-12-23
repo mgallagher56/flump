@@ -11,17 +11,3 @@ export const fieldRow = cva({
     gap: "12px",
   },
 });
-
-/**
- * The one sheet footer (RC-12, P28): on a phone the primary is full width above Cancel (the DOM
- * keeps Cancel first, so `column-reverse` puts the primary on top); from `sm` one row, right-aligned.
- */
-export const formActions = cva({
-  base: {
-    display: "flex",
-    flexDirection: { base: "column-reverse", sm: "row" },
-    justifyContent: "flex-end",
-    gap: "3",
-    "& > *": { width: { base: "100%", sm: "auto" } },
-  },
-});

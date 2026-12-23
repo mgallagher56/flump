@@ -89,6 +89,7 @@ describe("AddEditAccountsDialog action outcomes", () => {
       (mocks.mockFetcherSubmit.mock.calls[call]?.[0] as Record<string, string> | undefined)
         ?.requestId;
     await user.click(getByText("Add account"));
+    await user.type(getByRole("textbox", { name: "Name" }), "Pot");
     await user.click(getAllByText("Add account").at(-1));
     mocks.fetcher.data = { success: false, error: SERVER_DOWN };
     rerender(ui());
@@ -100,6 +101,7 @@ describe("AddEditAccountsDialog action outcomes", () => {
     mocks.fetcher.data = { success: true };
     rerender(ui());
     await user.click(getByText("Add account"));
+    await user.type(getByRole("textbox", { name: "Name" }), "Pot");
     await user.click(getAllByText("Add account").at(-1));
     expect(sentId(2)).not.toBe(sentId(0));
   });
@@ -112,8 +114,10 @@ describe("AddEditAccountsDialog action outcomes", () => {
         <AddEditAccountsDialogBtn />
       </ToastProvider>
     );
-    const { getByText, getAllByText, queryByRole, findByText, rerender, user } = customRender(ui());
+    const { getByText, getAllByText, getByRole, queryByRole, findByText, rerender, user } =
+      customRender(ui());
     await user.click(getByText("Add account"));
+    await user.type(getByRole("textbox", { name: "Name" }), "Pot");
     await user.click(getAllByText("Add account").at(-1));
     mocks.fetcher.data = { success: true, notice: NOTICE };
     rerender(ui());
@@ -125,6 +129,7 @@ describe("AddEditAccountsDialog action outcomes", () => {
     const ui = () => <AddEditAccountsDialogBtn />;
     const { getByText, getAllByText, getByRole, rerender, user } = customRender(ui());
     await user.click(getByText("Add account"));
+    await user.type(getByRole("textbox", { name: "Name" }), "Pot");
     await user.click(getAllByText("Add account").at(-1));
     expect(mocks.mockFetcherSubmit).toHaveBeenCalledTimes(1);
 
@@ -132,6 +137,18 @@ describe("AddEditAccountsDialog action outcomes", () => {
     rerender(ui());
     expect(getByRole("alert").textContent).toBe(SERVER_DOWN);
     expect(getByRole("dialog")).toBeDefined();
+  });
+
+  test("a save with no name says so, moves to the box and sends nothing", async () => {
+    const { getByText, getAllByText, getByRole, queryByText, user } = customRender(
+      <AddEditAccountsDialogBtn />,
+    );
+    await user.click(getByText("Add account"));
+    expect(queryByText("Enter a name for this account.")).toBeNull();
+    await user.click(getAllByText("Add account").at(-1));
+    expect(getByText("Enter a name for this account.")).toBeDefined();
+    expect(document.activeElement).toBe(getByRole("textbox", { name: "Name" }));
+    expect(mocks.mockFetcherSubmit).not.toHaveBeenCalled();
   });
 
   describe("student loan repayment plan", () => {

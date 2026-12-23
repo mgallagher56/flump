@@ -160,10 +160,10 @@ const periodFigures = (period: RetirementPeriod, formatPounds: PoundsFormatter) 
     signed: (yearly: number) =>
       small(yearly, "+") ?? formatSignedEstimate(share(yearly), formatPounds),
     /** The saved yearly target: by the month, with the figure the person saved beside it. */
-    target: (yearly: number) =>
+    targetAmount: (yearly: number) =>
       monthly
-        ? `Your target: ${whole(yearly)} a month (${retirementWholePounds(yearly)} a year).`
-        : `Your target: ${retirementWholePounds(yearly)} a year.`,
+        ? `${whole(yearly)} a month (${retirementWholePounds(yearly)} a year)`
+        : `${retirementWholePounds(yearly)} a year`,
   };
 };
 
@@ -413,18 +413,21 @@ export function pensionAccessNotes(
 
 export const RETIREMENT_GROWTH_CASES = ["lower", "middle", "higher"] as const;
 
-const CASE_NAMES: Record<RetirementGrowthCase, string> = {
-  lower: "Lower case",
-  middle: "Middle case",
-  higher: "Higher case",
-};
-
-const HOUSING_LABELS: Record<RetirementHousingKind, string> = {
-  "mortgage-ends-before-retirement": "Mortgage ends before retirement",
-  "mortgage-continues": "Mortgage payments continue",
-  "rent-for-life": "Rent for life",
-  "own-outright": "No housing payments",
-  custom: "Your own housing figure",
+/** What the housing figure is, under it: whose payments, and for how long. */
+const housingSubtext = (
+  { kind, mortgageEndAge }: RetirementPlanResult["housing"],
+  per: PeriodFigures,
+): string => {
+  const texts: Record<RetirementHousingKind, string> = {
+    "mortgage-ends-before-retirement": "Your mortgage ends before you retire",
+    "mortgage-continues": `Mortgage payments ${per.each}`,
+    "rent-for-life": `Rent ${per.each}, for life`,
+    "own-outright": "No rent or mortgage payments",
+    custom: `${per.eachStart}, from your own housing figure`,
+  };
+  return kind === "mortgage-continues" && mortgageEndAge !== null
+    ? `${texts[kind]}, until age ${Math.ceil(mortgageEndAge)}`
+    : texts[kind];
 };
 
 // The plan-to-age field label lives in a plain strings file, so web's change review can name the
@@ -468,11 +471,16 @@ export interface RetirementHero {
   emptyAction: RetirementHeroAction | null;
 }
 
+/** The plan form's box that holds what a card is missing. */
+export type RetirementStatePensionField = "statePensionAge" | "forecast";
+
 export interface RetirementStripCard {
   key: "sp" | "pensions" | "isa-savings" | "housing";
   label: string;
   value: string;
   subtext: string;
+  /** What the State Pension card needs, and the box to open; absent once it has a figure. */
+  missing?: { field: RetirementStatePensionField; label: string };
 }
 
 /** The strip's four cards, in order: State Pension, pensions, ISAs and savings, housing. */
@@ -525,7 +533,7 @@ export interface RetirementPage {
   saved: RetirementComputed;
   growthRates: RetirementGrowthBand<number>;
   inflationRate: number;
-  /** "Middle case (5%)": each case with its growth rate. */
+  /** "5% a year": the growth each case assumes, before inflation. */
   caseLabels: Record<RetirementGrowthCase, string>;
   /** "Estimates in today's prices, after income tax." (or "before tax."). */
   subtitle: string;
@@ -550,9 +558,28 @@ export interface RetirementPage {
   budgetLines: Array<RetirementBudgetLineRow>;
 }
 
+/** The State Pension card while the plan leaves it out: what is missing, and where it goes. */
+const statePensionMissing = (
+  hasStatePensionAge: boolean,
+): Pick<RetirementStripCard, "subtext" | "missing"> =>
+  hasStatePensionAge
+    ? {
+        subtext: "Your forecast amount is missing.",
+        missing: { field: "forecast", label: "Add your State Pension forecast" },
+      }
+    : {
+        subtext: "Your State Pension age is missing.",
+        missing: { field: "statePensionAge", label: "Add your State Pension age" },
+      };
+
+/** "if investments grow 5% a year": what the page's own figures assume. */
+const growthWords = (caseLabels: Record<RetirementGrowthCase, string>): string =>
+  `if investments grow ${caseLabels.middle}`;
+
 const stripCards = (
   plan: RetirementPlanResult,
   caseLabels: Record<RetirementGrowthCase, string>,
+  hasStatePensionAge: boolean,
   per: PeriodFigures,
 ): RetirementStrip => {
   // Income tax refused: the same items before tax, said so.
@@ -561,7 +588,7 @@ const stripCards = (
   const housing = plan.housing;
   const sp = plan.statePension;
   const spAge = bySource?.age ?? sp?.statePensionAge ?? plan.retirementAge;
-  const middle = caseLabels.middle.toLowerCase();
+  const growth = growthWords(caseLabels);
   return [
     {
       key: "sp",
@@ -569,9 +596,9 @@ const stripCards = (
       value: sp
         ? per.whole(bySource ? bySource.statePensionGbp : sp.annualAmountGbp)
         : "Not included yet",
-      subtext: sp
-        ? `${per.eachStart} from age ${spAge}, ${taxWord}`
-        : "Add your State Pension details below",
+      ...(sp
+        ? { subtext: `${per.eachStart} from age ${spAge}, ${taxWord}` }
+        : statePensionMissing(hasStatePensionAge)),
     },
     {
       key: "pensions",
@@ -580,32 +607,61 @@ const stripCards = (
         bySource ? bySource.pensionsGbp.middle : plan.annualPensionWithdrawalGbp.middle,
       ),
       subtext: bySource
-        ? `${per.eachStart} from age ${bySource.age} after income tax, ${middle}`
+        ? `${per.eachStart} from age ${bySource.age} after income tax, ${growth}`
         : pensionsJoinInsidePlan(plan)
-          ? `${per.eachStart} from age ${plan.pensionAccess.startAge} before tax, ${middle}`
-          : `${per.eachStart} before tax, ${middle}`,
+          ? `${per.eachStart} from age ${plan.pensionAccess.startAge} before tax, ${growth}`
+          : `${per.eachStart} before tax, ${growth}`,
     },
     {
       key: "isa-savings",
       label: "From ISAs and savings",
       value: per.estimateOrNil(plan.annualOtherPotIncomeGbp.middle),
-      subtext: `${per.eachStart}, ${middle}`,
+      subtext: `${per.eachStart}, ${growth}`,
     },
     {
       key: "housing",
       label: "Housing in retirement",
       value: per.estimateOrNil(housing.annualCostAtRetirementGbp),
-      subtext:
-        housing.kind === "mortgage-continues" && housing.mortgageEndAge !== null
-          ? `${per.eachStart}, until age ${Math.ceil(housing.mortgageEndAge)}`
-          : housing.kind === "rent-for-life"
-            ? `${per.eachStart}, for life`
-            : HOUSING_LABELS[housing.kind],
+      subtext: housingSubtext(housing, per),
     },
   ];
 };
 
-const heroOf = (saved: RetirementComputed, per: PeriodFigures): RetirementHero => {
+/**
+ * Under the headline: the figure is before housing costs, so the target it is compared with has to
+ * include them. A target built from budget lines already does (the engine adds the yearly housing
+ * cost); a typed one is the person's own figure, so it is asked for.
+ */
+const heroSubline = (
+  plan: RetirementPlanResult | null,
+  isTyped: boolean,
+  per: PeriodFigures,
+): string => {
+  const target = plan?.targetYearlyIncome ?? null;
+  const amount = target === null ? null : per.targetAmount(target);
+  if (!plan || plan.housing.annualCostAtRetirementGbp <= 0) {
+    return amount === null ? "No target set yet." : `Your target: ${amount}.`;
+  }
+  if (amount === null) {
+    return "Your housing costs are not taken off. No target set yet.";
+  }
+  // Payments that stop part way are spread over every year by the engine, so the target holds less
+  // than the first year's cost shown on the housing card.
+  const { averageAnnualCostGbp, annualCostAtRetirementGbp } = plan.housing;
+  const averaged = averageAnnualCostGbp !== annualCostAtRetirementGbp;
+  return isTyped
+    ? `Your housing costs are not taken off, so count them in your target of ${amount}.`
+    : `Your housing costs are not taken off. Your target of ${amount} includes them${
+        averaged ? ", averaged over your retirement" : ""
+      }.`;
+};
+
+const heroOf = (
+  saved: RetirementComputed,
+  caseLabels: Record<RetirementGrowthCase, string>,
+  isTypedTarget: boolean,
+  per: PeriodFigures,
+): RetirementHero => {
   const plan = saved.plan;
   const refusal = plan?.tax.refusal ?? null;
   const missing = saved.built.ok === false ? saved.built.missing : [];
@@ -618,7 +674,6 @@ const heroOf = (saved: RetirementComputed, per: PeriodFigures): RetirementHero =
     emptyPrompt =
       "The estimate cannot be worked out from your saved details. Check your plan details below.";
   }
-  const target = plan?.targetYearlyIncome ?? null;
   return {
     label: plan
       ? refusal
@@ -626,8 +681,8 @@ const heroOf = (saved: RetirementComputed, per: PeriodFigures): RetirementHero =
         : `Estimated ${per.adjective} income from age ${plan.retirementAge}`
       : `Estimated ${per.adjective} income in retirement`,
     value: plan ? per.estimateOrNil(retirementHeadlineIncome(plan).middle) : null,
-    subline: target !== null ? per.target(target) : "No target set yet.",
-    explain: `Built from the accounts that count towards retirement, your State Pension details and your housing in retirement, ${refusal ? "before tax" : "after income tax"}, in today's prices, middle growth case.`,
+    subline: heroSubline(plan, isTypedTarget, per),
+    explain: `Built from the accounts that count towards retirement, your State Pension details, ${refusal ? "before tax" : "after income tax"} and before housing costs, in today's prices, ${growthWords(caseLabels)}.`,
     emptyPrompt,
     emptyAction,
   };
@@ -651,9 +706,9 @@ export function selectRetirementPage({
     savedPlan?.inflationRate ??
     DEFAULT_RETIREMENT_INFLATION_RATE;
   const caseLabels = {
-    lower: `${CASE_NAMES.lower} (${retirementRatePercent(growthRates.lower)})`,
-    middle: `${CASE_NAMES.middle} (${retirementRatePercent(growthRates.middle)})`,
-    higher: `${CASE_NAMES.higher} (${retirementRatePercent(growthRates.higher)})`,
+    lower: `${retirementRatePercent(growthRates.lower)} a year`,
+    middle: `${retirementRatePercent(growthRates.middle)} a year`,
+    higher: `${retirementRatePercent(growthRates.higher)} a year`,
   };
   const refusal = plan?.tax.refusal ?? null;
 
@@ -676,11 +731,11 @@ export function selectRetirementPage({
       ? "Estimates in today's prices, before tax."
       : "Estimates in today's prices, after income tax.",
     period,
-    hero: heroOf(saved, per),
+    hero: heroOf(saved, caseLabels, savedPlan?.target?.kind === "typed", per),
     periodNote: plan && period === "month" ? MONTH_NOTE : null,
     pensionAccessLine: plan ? pensionAccessLine(plan, per) : null,
     refusalLine: refusal ? `${refusal.notice} ${BEFORE_TAX_LINE}` : null,
-    strip: plan ? stripCards(plan, caseLabels, per) : null,
+    strip: plan ? stripCards(plan, caseLabels, Boolean(savedPlan?.statePensionAge), per) : null,
     countedLine: latestCounted
       ? `${formatMonthKey(latestCounted.month)}: ${retirementWholePounds(latestCounted.totalCountedGbp)}${latestCounted.hasCarriedForward ? " (includes balances carried forward)" : ""}`
       : null,
@@ -1015,7 +1070,7 @@ const noteOf = (
   const aboveAllowance = result !== null && paidInYearly > annualAllowance;
   const parts = [
     difference !== null && result?.targetYearlyIncome != null
-      ? `${per.target(result.targetYearlyIncome)} Difference: ${per.estimate(difference)} ${per.each}.`
+      ? `Your target: ${per.targetAmount(result.targetYearlyIncome)}. Difference: ${per.estimate(difference)} ${per.each}.`
       : "Add your own yearly target in your plan details to compare.",
   ];
   const accessSentence = result ? pensionAccessSentence(result) : null;

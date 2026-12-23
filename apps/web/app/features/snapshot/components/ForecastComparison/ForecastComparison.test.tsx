@@ -34,6 +34,7 @@ const renderSection = (props: Partial<ForecastComparisonProps> = {}) =>
       accountDetails={details}
       accounts={accounts}
       basis={DEFAULT_NET_WORTH_BASIS}
+      checkedIn
       currentMonth="2026-05"
       leftOut={[]}
       {...props}
@@ -49,7 +50,7 @@ describe("ForecastComparison", () => {
     expect(document.getElementById("snapshot-forecast-difference")?.textContent).toBe("£50");
     expect(
       screen.getByText(
-        "Your recorded net worth was £50 different from the estimate in April 2026. 1 account stays flat because the estimate has no saved rate or payment it can use for it.",
+        "Your recorded net worth was £50 above the estimate in April 2026. 1 account stays flat because the estimate has no saved rate or payment it can use for it.",
       ),
     ).toBeDefined();
     expect(
@@ -63,7 +64,7 @@ describe("ForecastComparison", () => {
     expect(document.querySelector('[data-notice="projection"]')).not.toBeNull();
   });
 
-  it("offers only recorded months with a later recorded month, and words both sides alike", async () => {
+  it("offers only recorded months with a later recorded month, and says which side it is", async () => {
     renderSection();
     const picker = screen.getByLabelText(FORECAST_COPY.startLabel);
     expect(
@@ -72,15 +73,25 @@ describe("ForecastComparison", () => {
         .map((o) => o.textContent),
     ).toEqual(["January 2026", "March 2026"]);
     await userEvent.selectOptions(picker, "2026-03");
-    // From March: 1,300 + £100 = 1,400 plus 500 is 1,900 against 1,850 recorded: £50 the other
-    // way, in the same words (R1).
+    // From March: 1,300 + £100 = 1,400 plus 500 is 1,900 against 1,850 recorded: £50 below.
     expect(document.getElementById("snapshot-forecast-difference")?.textContent).toBe("£50");
     expect(
       screen.getByText(
         "In April 2026 your recorded net worth was £1,850 and the estimate was £1,900.",
       ),
     ).toBeDefined();
-    expect(screen.getByText(/^Your recorded net worth was £50 different/)).toBeDefined();
+    expect(screen.getByText(/^Your recorded net worth was £50 below the estimate/)).toBeDefined();
+    expect(screen.getByText("Below the estimate")).toBeDefined();
+  });
+
+  it("leaves this month out until its check-in is done", () => {
+    renderSection({ checkedIn: false, currentMonth: "2026-04" });
+    // April has balances but no check-in, so March is the last recorded: 1,300 + 500 = 1,800
+    // against 1,000 + 2 x £100 + 500 = 1,700, £100 above.
+    expect(document.getElementById("snapshot-forecast-difference")?.textContent).toBe("£100");
+    expect(
+      screen.getByText(/^Your recorded net worth was £100 above the estimate in March/),
+    ).toBeDefined();
   });
 
   it("explains the figure from the same engine call", async () => {
@@ -121,9 +132,9 @@ describe("ForecastComparison", () => {
 });
 
 describe("forecast wording", () => {
-  it("words a difference the same whichever side is higher, and a match plainly", () => {
+  it("says which side is higher, and a match plainly", () => {
     expect(differenceSentence("£120", 120, "March 2026")).toBe(
-      "Your recorded net worth was £120 different from the estimate in March 2026.",
+      "Your recorded net worth was £120 above the estimate in March 2026.",
     );
     expect(differenceSentence("£0", 0, "March 2026")).toBe(
       "Your recorded net worth was the same as the estimate in March 2026.",

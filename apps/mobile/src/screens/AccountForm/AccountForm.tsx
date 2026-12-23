@@ -1,6 +1,10 @@
-import { ACCOUNT_FORM, DELETE_ACCOUNT, FIX_FIELDS } from "@flump/copy/accountForms";
+import {
+  ACCOUNT_FORM,
+  DELETE_ACCOUNT,
+  FIX_FIELDS,
+  PAST_POT_MONTHLY,
+} from "@flump/copy/accountForms";
 import { ACCOUNT, ACCOUNTS, TYPE_LABEL } from "@flump/copy/accounts";
-import { PAST_POT_MONTHLY } from "@flump/copy/pension";
 import {
   accountFormSections,
   describeJointLiabilityNotice,

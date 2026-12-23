@@ -1,4 +1,4 @@
-import { PAST_POT_MONTHLY } from "@flump/copy/pension";
+import { PAST_POT_MONTHLY } from "@flump/copy/accountForms";
 import { accountFieldSet, POT_STATUS_OPTIONS } from "@flump/finance-engine";
 import {
   Button,
@@ -19,6 +19,7 @@ import { useState } from "react";
 import type { FC, FormEvent, ReactNode } from "react";
 import { useFetcher } from "react-router";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
+import { useFormCheck } from "../../../../hooks/useFormCheck";
 import { accountForm, providerField } from "./AddPensionAccountDialog.styles";
 
 export interface AddPensionAccountDialogProps {
@@ -63,11 +64,14 @@ const PotForm: FC<PotFormProps> = ({ onClose }) => {
   // The labels come from the one field set for a pension, shared with the Accounts dialog.
   const fieldSet = accountFieldSet({ type: "Pension" });
 
-  const canSave = name.trim().length > 0;
+  // The add button stays on, as in every pop-up (RC-12): a missing name is said on press.
+  const { formRef, check, shown } = useFormCheck();
+  const nameMissing = name.trim().length === 0;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!canSave || saveOutcome.pending) {
+    check();
+    if (nameMissing || saveOutcome.pending) {
       return;
     }
     const monthly = isCurrent ? monthlyContribution : null;
@@ -86,8 +90,9 @@ const PotForm: FC<PotFormProps> = ({ onClose }) => {
   };
 
   return (
-    <form className={accountForm()} onSubmit={submit}>
+    <form ref={formRef} className={accountForm()} noValidate onSubmit={submit}>
       <FormField
+        error={shown(nameMissing ? "Enter a name for the pot." : undefined)}
         hint="The workplace pension, personal pension or self-invested personal pension (SIPP) this pot is in."
         label="Pot or provider name"
         required
@@ -176,7 +181,7 @@ const PotForm: FC<PotFormProps> = ({ onClose }) => {
         <Button type="button" variant="ghost" onClick={onClose}>
           Cancel
         </Button>
-        <Button disabled={!canSave || saveOutcome.pending} type="submit">
+        <Button pending={saveOutcome.pending} type="submit">
           Add pot
         </Button>
       </FormActions>

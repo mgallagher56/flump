@@ -46,11 +46,11 @@ describe("OverTimeSection", () => {
     );
   });
 
-  it("words the debts change unsigned since the first month", async () => {
+  it("says which way the debts went since the first month", async () => {
     await show(overTimeSectionStates.debts);
-    // The card went from 900 owed to 600: a change of 300, worded the same either way.
+    // The card went from 900 owed to 600: down 300.
     expect(screen.getByTestId("s-chart").props.accessibilityLabel).toBe(
-      "What you owe by month. What you owe changed by £300 since September 2026. Filled dots mark months with a check-in. Debts, £600 from £900",
+      "What you owe by month. What you owe went down by £300 since September 2026. Filled dots mark months with a check-in. Debts, £600 from £900",
     );
     expect(screen.getByTestId("s-total").props.accessibilityLabel).toBe(
       "What you owe in November 2026: £600",

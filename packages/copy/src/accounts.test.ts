@@ -4,7 +4,6 @@ import {
   accountChartSummary,
   accountChartTitle,
   accountMonthNote,
-  accountTypeSubtitle,
   balanceDateLine,
   basisSentence,
   changeByAccountCaption,
@@ -66,8 +65,6 @@ describe("the accounts list and account page sentences", () => {
     expect(typeLine({ name: "x", type: "Bonds from a later backend" })).toBe(
       "Bonds from a later backend",
     );
-    expect(accountTypeSubtitle({ name: "Barclaycard", type: "Credit Card" })).toBe("Credit card");
-    expect(accountTypeSubtitle({ name: "Residential mortgage", type: "Mortgage" })).toBeNull();
   });
 
   it("dates the hero figure only when it is not a figure recorded this month", () => {

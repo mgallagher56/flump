@@ -26,10 +26,9 @@ export interface DebtsOverTimeSectionProps {
 
 /**
  * Debts over time (E30 v2): what you owe each month as small line charts of debts, mortgages and (when
- * net worth counts them) student loans, with one summary of the change since the first month
- * worded the same whichever way it moved (advice policy R1), and the latest total on its own line
- * with its working. Saved
- * data only; months with a check-in have a dot when some have none.
+ * net worth counts them) student loans, with one summary of which way it went since the
+ * first month, never graded (advice policy R1), and the latest total on its own line with its
+ * working. Saved data only; months with a check-in have a dot when some have none.
  */
 export const DebtsOverTimeSection: FC<DebtsOverTimeSectionProps> = ({ debts, currentMonth }) => {
   const { formatCurrency } = useFormatCurrency();

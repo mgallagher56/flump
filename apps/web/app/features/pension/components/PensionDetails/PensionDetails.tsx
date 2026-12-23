@@ -8,7 +8,6 @@ import { ClipboardList, Pencil } from "@flump/icons/web";
 import {
   Button,
   Checkbox,
-  CollapsibleDrawer,
   CurrencyInput,
   controlProps,
   FormField,
@@ -26,7 +25,9 @@ import {
   checkStack,
   detailsRoot,
   editGrid,
-  editRow,
+  factsBlock,
+  factsHeader,
+  factsTitle,
   factList,
   factRow,
   factValue,
@@ -62,8 +63,8 @@ export interface PensionDetailsProps {
   onSave: (values: PensionDetailsSaveValues) => Promise<void>;
   /** Shown under the saved facts inside the same card (the pots list). */
   children?: ReactNode;
-  /** Opens the "Salary and contributions" drawer on mount, for the #pension-details deep link. */
-  factsOpen?: boolean;
+  /** The quiet "UK pension rules" drawer, at the end of the section. */
+  rules?: ReactNode;
   /** The page's main action, on this section's heading from md (button placement option B). */
   pageActions?: ReadonlyArray<PageAction>;
 }
@@ -205,7 +206,7 @@ const DetailsForm: FC<FormProps> = ({
 };
 
 /**
- * "Your details": the saved salary and contribution facts in one card, and the only place they
+ * "Your pots": the pots, then the saved salary and contribution facts, which are the only place they
  * are edited. Reads saved data only; the scenario zone never writes here. One figure per row.
  */
 export const PensionDetails: FC<PensionDetailsProps> = ({
@@ -220,18 +221,12 @@ export const PensionDetails: FC<PensionDetailsProps> = ({
   onEditingChange,
   onSave,
   children,
-  factsOpen = false,
+  rules,
   pageActions,
 }) => {
   const { formatCurrency } = useFormatCurrency();
   // The saved rates apply to the whole salary; without one the pounds are not known.
   const basis = { annualSalary: hasSalary ? annualSalary : null };
-  // After an edit (saved or cancelled) the drawer comes back open, where the user left it.
-  const [reopenFacts, setReopenFacts] = useState(false);
-  const startEditing = () => {
-    setReopenFacts(true);
-    onEditingChange(true);
-  };
   // A rate that is not set reads "Not set", never a stand-in 5% or 3% or 0%.
   const rateText = (percent: number | null): string =>
     percent === null
@@ -262,8 +257,8 @@ export const PensionDetails: FC<PensionDetailsProps> = ({
     >
       <div className={detailsRoot()}>
         {children}
-        {/* Each thing has one edit button: a pot on its own page, salary and contributions inside
-          their own drawer, which the form replaces while editing. */}
+        {/* Each thing has one edit button: a pot on its own page, salary and contributions beside
+          their own heading, which the form replaces while editing. */}
         {isEditing ? (
           <DetailsForm
             annualSalary={annualSalary}
@@ -275,14 +270,23 @@ export const PensionDetails: FC<PensionDetailsProps> = ({
             onSave={onSave}
           />
         ) : (
-          // The saved facts sit behind a quiet drawer, closed by default, so the first view keeps
-          // to the headline and the strip (E16 P1.1).
-          <CollapsibleDrawer
-            defaultOpen={factsOpen || reopenFacts}
-            key={factsOpen ? "open" : "closed"}
-            title={DETAILS.facts}
-            variant="quiet"
-          >
+          // Always shown: behind a "Show" button, the page hid most of what it is about.
+          <section aria-labelledby="pension-facts-title" className={factsBlock()}>
+            <div className={factsHeader()}>
+              <h3 className={factsTitle()} id="pension-facts-title">
+                {DETAILS.facts}
+              </h3>
+              <Button
+                aria-label={DETAILS.editFacts}
+                size="sm"
+                type="button"
+                variant="ghost"
+                onClick={() => onEditingChange(true)}
+              >
+                <Icon icon={Pencil} size="sm" stamp="small" />
+                {DETAILS.edit}
+              </Button>
+            </div>
             <dl className={factList()}>
               <div className={factRow()}>
                 <dt>{DETAILS.salary}</dt>
@@ -308,20 +312,9 @@ export const PensionDetails: FC<PensionDetailsProps> = ({
               </div>
             </dl>
             {ratesNotSet && <p className={mutedNote()}>{DETAILS.ratesNotSetNote}</p>}
-            <div className={editRow()}>
-              <Button
-                aria-label={DETAILS.editFacts}
-                size="sm"
-                type="button"
-                variant="ghost"
-                onClick={startEditing}
-              >
-                <Icon icon={Pencil} size="sm" stamp="small" />
-                {DETAILS.edit}
-              </Button>
-            </div>
-          </CollapsibleDrawer>
+          </section>
         )}
+        {rules}
       </div>
     </PageSection>
   );

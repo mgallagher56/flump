@@ -15,22 +15,34 @@ const draw = (props: PotListProps) =>
   );
 
 describe("PotList", () => {
-  it("one pot: its name and status, no balance (the hero shows it)", async () => {
+  it("one pot: its name and what goes in, no balance (the hero shows it)", async () => {
     await draw(potListStates.owner);
-    expect(screen.getByRole("header", { name: "Your pots" })).toBeOnTheScreen();
-    expect(screen.getByRole("link", { name: "Workplace pension, Current pot" })).toBeOnTheScreen();
+    expect(
+      screen.getByRole("link", {
+        name: "Workplace pension, Nothing besides what goes in from your salary",
+      }),
+    ).toBeOnTheScreen();
     expect(screen.queryByText("£96,000")).toBeNull();
   });
 
   it("two pots: each with its balance, tabular, and a past pot says so", async () => {
     await draw(potListStates.twoPots);
     expect(
-      screen.getByRole("link", { name: "Workplace pot, Current pot, £150,000" }),
+      screen.getByRole("link", { name: "Workplace pot, £250 a month, £150,000" }),
     ).toBeOnTheScreen();
-    expect(screen.getByRole("link", { name: "Old pot, Past pot, £40,000" })).toBeOnTheScreen();
+    expect(
+      screen.getByRole("link", { name: "Old pot, Past pot, nothing going in, £40,000" }),
+    ).toBeOnTheScreen();
     expect(textStyle(screen.getByText("£40,000").props.style).fontVariant).toEqual([
       "tabular-nums",
     ]);
+  });
+
+  it("a current pot with no payment of its own and no salary contributions says none is set", async () => {
+    await draw({ ...potListStates.owner, paysFromSalary: false });
+    expect(
+      screen.getByRole("link", { name: "Workplace pension, No monthly payment set" }),
+    ).toBeOnTheScreen();
   });
 
   it("each row has the sky tile, the pension's area colour", async () => {
@@ -44,7 +56,7 @@ describe("PotList", () => {
   it("a row opens that pot's edit form, named as web's Edit button", async () => {
     const onEdit = jest.fn();
     await draw({ ...potListStates.twoPots, onEdit });
-    const row = screen.getByRole("link", { name: "Old pot, Past pot, £40,000" });
+    const row = screen.getByRole("link", { name: "Old pot, Past pot, nothing going in, £40,000" });
     expect(row.props.accessibilityHint).toBe("Edit Old pot");
     await userEvent.setup().press(row);
     expect(onEdit).toHaveBeenCalledWith("old");
@@ -53,7 +65,7 @@ describe("PotList", () => {
   it("offline the rows are read-only: no link", async () => {
     await draw(potListStates.offline);
     expect(screen.queryAllByRole("link")).toHaveLength(0);
-    expect(screen.getByLabelText("Old pot, Past pot, £40,000")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Old pot, Past pot, nothing going in, £40,000")).toBeOnTheScreen();
   });
 
   it("past eight pots, the rest wait behind Show all pots", async () => {
@@ -64,7 +76,7 @@ describe("PotList", () => {
   });
 
   it("no pots draws nothing", async () => {
-    await draw({ pots: [] });
+    await draw({ pots: [], paysFromSalary: false });
     expect(screen.queryByTestId("pot-list")).toBeNull();
   });
 

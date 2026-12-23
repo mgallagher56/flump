@@ -100,8 +100,10 @@ export const buttonRecipe = cva({
         _hover: { color: "primary.emphasis", textDecorationThickness: "2px" },
         height: "auto",
         minH: "0",
-        px: "1",
+        // No side padding or border, so its words start on the same line as the text around it.
+        px: "0",
         py: "0",
+        borderWidth: "0",
         [DISABLED]: { bg: "transparent", borderColor: "transparent" },
         // Keeps its inline text size, but a touch screen gets a 44px target through an invisible
         // hit area, as CollapsibleDrawer's quiet button does (phone audit P16).
@@ -155,7 +157,7 @@ export const buttonRecipe = cva({
     ...(["sm", "md", "lg", "icon"] as const).map((size) => ({
       variant: "link" as const,
       size,
-      css: { minH: "0", px: "1", h: "auto", w: "auto" },
+      css: { minH: "0", px: "0", h: "auto", w: "auto" },
     })),
   ],
   defaultVariants: {

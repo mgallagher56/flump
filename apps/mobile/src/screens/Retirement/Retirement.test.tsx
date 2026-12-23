@@ -281,7 +281,7 @@ describe("Retirement", () => {
       // By hand: the £186,000 mortgage has 218 months (18 years 2 months) left; at 44 it ends at
       // about 62, before 65, so nothing is paid for housing in retirement.
       expect(
-        screen.getByLabelText("Housing in retirement, £0, Mortgage ends before retirement"),
+        screen.getByLabelText("Housing in retirement, £0, Your mortgage ends before you retire"),
       ).toBeOnTheScreen();
       expect(screen.getByTestId("retirement-what-if-zone-summary")).toHaveTextContent(
         "Starting from your saved plan: retiring at 65, money lasting until age 90.",
@@ -305,9 +305,9 @@ describe("Retirement", () => {
         ),
       ).toBeOnTheScreen();
       const years = within(screen.getByTestId("retirement-what-if-years"));
-      expect(years.getByText("Lower case (2%)")).toBeOnTheScreen();
-      expect(years.getByText("Middle case (4%)")).toBeOnTheScreen();
-      expect(years.getByText("Higher case (6%)")).toBeOnTheScreen();
+      expect(years.getByText("If investments grow 2% a year")).toBeOnTheScreen();
+      expect(years.getByText("If investments grow 4% a year")).toBeOnTheScreen();
+      expect(years.getByText("If investments grow 6% a year")).toBeOnTheScreen();
     });
 
     it("the renter: a State Pension forecast, rent for life and no target", async () => {
@@ -315,14 +315,14 @@ describe("Retirement", () => {
       const web = webPage(h);
       await retirement(fakeApi(planRoutes(h)));
       expect(await screen.findByLabelText(heroName(web))).toBeOnTheScreen();
-      expect(web.hero.subline).toBe("No target set yet.");
+      expect(web.hero.subline).toBe("Your housing costs are not taken off. No target set yet.");
       for (const i of [0, 1, 2, 3] as const) {
         expect(screen.getByLabelText(cardName(web, i))).toBeOnTheScreen();
       }
       // By hand: rent of £950 a month is 950 x 12 = £11,400 a year, for life, in today's prices;
       // the engine marks it an estimate with "~", as web shows it.
       expect(
-        screen.getByLabelText("Housing in retirement, ~£11,400, A year, for life"),
+        screen.getByLabelText("Housing in retirement, ~£11,400, Rent a year, for life"),
       ).toBeOnTheScreen();
       await openZone();
       await press("retirement-what-if-assumptions-toggle");
@@ -338,9 +338,12 @@ describe("Retirement", () => {
       expect(await screen.findByLabelText(heroName(web))).toBeOnTheScreen();
       expect(
         screen.getByLabelText(
-          "State Pension, Not included yet, Add your State Pension details below",
+          "State Pension, Not included yet, Your State Pension age is missing.",
         ),
       ).toBeOnTheScreen();
+      // Its button opens the closed form with the age box ready to type in.
+      await press("retirement-strip-sp-add");
+      expect(screen.getByTestId("retirement-plan-form-state-pension-age")).toBeOnTheScreen();
       expect(screen.queryByLabelText(/^State Pension, £0/)).toBeNull();
       for (const i of [1, 2, 3] as const) {
         expect(screen.getByLabelText(cardName(web, i))).toBeOnTheScreen();

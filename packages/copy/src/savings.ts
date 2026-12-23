@@ -22,7 +22,7 @@ import {
   formatSavingsYears,
   MAX_PLAUSIBLE_MONTHLY_RETURN,
   MIN_RECORDED_RETURN_MONTHS,
-  savingsZoneSummary,
+  savingsZoneBasis,
   TODAYS_MONEY_INFLATION,
 } from "@flump/finance-engine/savings";
 import { formatCurrency, formatMonthYear } from "@flump/format";
@@ -184,27 +184,29 @@ export const assumedReturnLine = (percent: number) =>
 
 /** The what-if zone and its two tools. */
 export const ZONE = {
-  title: "Estimate a change",
-  /** The invitation under the heading, open or closed. */
-  intro: "See how your savings could grow and how long a goal could take.",
-  show: "Show estimate: grow your savings",
+  title: "How your savings could grow",
+  /** Under the heading. */
+  intro: "Change the figures here to see the difference. Nothing here is saved.",
   tools: "Ways to model your savings",
-  forecast: "How it could grow",
+  forecast: "Balance over time",
   deposit: "Time to a target",
   estimates: "See mortgage estimates",
 } as const;
 
-/** The closed zone's one line, the engine's `savingsZoneSummary` in whole pounds. */
-export const zoneSummary = (announcement: string, total: number, monthly: number | null) =>
-  savingsZoneSummary(announcement, total, monthly, pounds);
+/** What the estimate starts from, the engine's `savingsZoneBasis` in whole pounds. */
+export const zoneBasis = (total: number, monthly: number | null) =>
+  savingsZoneBasis(total, monthly, pounds);
 
-/** "How it could grow". */
+/** "Balance over time". */
 export const FORECAST = {
   prompt: "Add a monthly amount or an interest rate to see how your savings could grow.",
   monthly: "Monthly amount",
   /** Phone: a typed amount in place of web's slider, so the field says a guess will do. */
   monthlyHint: "A ballpark figure is fine.",
   rate: "Rate (AER)",
+  /** Under the rate while the accounts have rates of their own to start from. */
+  rateHint:
+    "This starts at the average rate saved on your accounts, with bigger balances counting for more. It applies to your whole total, investments included.",
   years: "Years ahead",
   yearsSuffix: "years",
   options: "Goal and inflation options",

@@ -17,14 +17,25 @@ export const meta: MetaFunction = () => [{ title: `${YOUR_YEAR.title} | Flump` }
  * the same as net worth history. The area gate closes it until the `yourYear` switch is on.
  */
 export const loader = async (args: LoaderFunctionArgs) => {
-  const { accounts: open, closedAccounts, accountDetails } = await loadWorkspaceSnapshot(args);
-  // Closed accounts keep their months, as on net worth history.
-  const accounts = withClosedAccounts({ accounts: open, closedAccounts });
-  return data({ accounts, accountDetails, currentMonth: londonMonth() });
+  const {
+    accounts: open,
+    closedAccounts,
+    accountDetails,
+    latestCheckInMonth,
+  } = await loadWorkspaceSnapshot(args, { includeCheckIns: true });
+  const currentMonth = londonMonth();
+  return data({
+    // Closed accounts keep their months, as on net worth history.
+    accounts: withClosedAccounts({ accounts: open, closedAccounts }),
+    accountDetails,
+    currentMonth,
+    // As on net worth history: unknown (the call failed) counts as not done.
+    checkedIn: !!latestCheckInMonth && latestCheckInMonth >= currentMonth,
+  });
 };
 
 export default function YourYearRoute(): ReactElement {
-  const { accounts, accountDetails, currentMonth } = useLoaderData<typeof loader>();
+  const { accounts, accountDetails, checkedIn, currentMonth } = useLoaderData<typeof loader>();
   // The saved net worth choices, as Home reads them.
   const profile = useSavedProfile();
   const basis = useMemo(() => netWorthBasisFromProfile(profile), [profile]);
@@ -35,6 +46,7 @@ export default function YourYearRoute(): ReactElement {
       accountDetails={accountDetails}
       accounts={accounts}
       basis={basis}
+      checkedIn={checkedIn}
       currentMonth={currentMonth}
       onYearChange={(next) =>
         setParams(

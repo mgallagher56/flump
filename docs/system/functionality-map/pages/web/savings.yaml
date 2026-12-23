@@ -4,7 +4,7 @@ route: /app/savings
 title: Your savings
 auth: required
 purpose: |-
-  View saved savings and investment balances, open an account's page from its row (where it is edited or deleted), add an account, estimated interest earned over the next year, ISA allowance used, breathing room as Budget shows it with a link to Budget's "How long your money lasts" (only while Budget is on and its area is open; the link opens that section), see how much of the ISA, Personal Savings and dividend allowances the saved figures use this tax year (UK, behind the allowances switch, off by default), set goals for things being saved for (progress, estimated time to reach each and savings with it spent), and test what-if growth (at the #forecast anchor) or the time to a target, with interest added monthly at the accounts' rate weighted by balance, with a link to mortgage estimates.
+  View saved savings and investment balances, open an account's page from its row (where it is edited or deleted), add an account, estimated interest earned over the next year, ISA allowance used, breathing room as Budget shows it with a link to Budget's "How long your money lasts" (only while Budget is on and its area is open; the link opens that section), see how much of the ISA, Personal Savings and dividend allowances the saved figures use this tax year (UK, behind the allowances switch, off by default), set goals for things being saved for (progress, estimated time to reach each and savings with it spent), and test how the savings could grow (a chart always in view, at the #forecast anchor) or the time to a target, with interest added monthly at the accounts' rate weighted by balance, with a link to mortgage estimates.
 route_file: apps/web/app/routes/app.savings.tsx
 
 sections:

@@ -31,6 +31,7 @@ import type {
   BuildRetirementPlanInputArgs,
   RetirementCaseRow,
   RetirementPeriod,
+  RetirementStatePensionField,
   RetirementStripCard,
   RetirementYearRow,
 } from "@flump/finance-engine/retirement";
@@ -103,6 +104,7 @@ import {
   scheduleHeaderCell,
   scheduleTable,
   targetChoice,
+  yearSchedule,
 } from "./RetirementPlanner.styles";
 
 export interface RetirementPlannerProps {
@@ -178,11 +180,18 @@ const CaseTable: FC<{ rows: ReadonlyArray<RetirementCaseRow>; incomeHeading: str
   );
 };
 
-/** Income by age for the chosen case. A schedule: age order until a header sorts it, no filter. */
+/** Law 3: a table over eight rows keeps the rest behind "Show all". */
+const VISIBLE_YEARS = 8;
+
+/**
+ * Income by age for the chosen case. A schedule: age order until a header sorts it, no filter. The
+ * first eight rows show, with the rest behind "Show all 33 years".
+ */
 const YearScheduleTable: FC<{ rows: ReadonlyArray<RetirementYearRow>; taxed: boolean }> = ({
   rows,
   taxed,
 }) => {
+  const [showAll, setShowAll] = useState(false);
   // Income tax refused (Scottish rates not published): before-tax columns only.
   const { sortedRows, getSortProps } = useTableSort({
     rows,
@@ -195,54 +204,93 @@ const YearScheduleTable: FC<{ rows: ReadonlyArray<RetirementYearRow>; taxed: boo
       afterHousing: { value: (r) => r.afterHousingGbp, firstDirection: "desc" },
     },
   });
+  const shown = showAll ? sortedRows : sortedRows.slice(0, VISIBLE_YEARS);
   return (
-    <table className={scheduleTable()}>
-      <thead>
-        <tr>
-          <Th bare className={scheduleHeaderCell()} {...getSortProps("age")}>
-            {ASSUMPTIONS.ageColumn}
-          </Th>
-          <Th bare className={scheduleHeaderCell()} {...getSortProps("beforeTax")}>
-            {ASSUMPTIONS.beforeTax}
-          </Th>
-          {taxed && (
-            <Th bare className={scheduleHeaderCell()} {...getSortProps("tax")}>
-              {ASSUMPTIONS.incomeTax}
+    <div className={yearSchedule()}>
+      <table className={scheduleTable()}>
+        <thead>
+          <tr>
+            <Th bare className={scheduleHeaderCell()} {...getSortProps("age")}>
+              {ASSUMPTIONS.ageColumn}
             </Th>
-          )}
-          {taxed && (
-            <Th bare className={scheduleHeaderCell()} {...getSortProps("afterTax")}>
-              {ASSUMPTIONS.afterTax}
+            <Th bare className={scheduleHeaderCell()} {...getSortProps("beforeTax")}>
+              {ASSUMPTIONS.beforeTax}
             </Th>
-          )}
-          <Th bare className={scheduleHeaderCell()} {...getSortProps("housing")}>
-            {ASSUMPTIONS.housing}
-          </Th>
-          <Th bare className={scheduleHeaderCell()} {...getSortProps("afterHousing")}>
-            {ASSUMPTIONS.afterHousing}
-          </Th>
-        </tr>
-      </thead>
-      <tbody>
-        {sortedRows.map((row) => (
-          <tr key={row.age}>
-            <td className={scheduleCell()}>{row.age}</td>
-            <td className={scheduleCell()}>{row.beforeTax}</td>
-            {taxed && <td className={scheduleCell()}>{row.tax}</td>}
-            {taxed && <td className={scheduleCell()}>{row.afterTax}</td>}
-            <td className={scheduleCell()}>{row.housing}</td>
-            <td className={scheduleCell()}>{row.afterHousing}</td>
+            {taxed && (
+              <Th bare className={scheduleHeaderCell()} {...getSortProps("tax")}>
+                {ASSUMPTIONS.incomeTax}
+              </Th>
+            )}
+            {taxed && (
+              <Th bare className={scheduleHeaderCell()} {...getSortProps("afterTax")}>
+                {ASSUMPTIONS.afterTax}
+              </Th>
+            )}
+            <Th bare className={scheduleHeaderCell()} {...getSortProps("housing")}>
+              {ASSUMPTIONS.housing}
+            </Th>
+            <Th bare className={scheduleHeaderCell()} {...getSortProps("afterHousing")}>
+              {ASSUMPTIONS.afterHousing}
+            </Th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {shown.map((row) => (
+            <tr key={row.age}>
+              <td className={scheduleCell()}>{row.age}</td>
+              <td className={scheduleCell()}>{row.beforeTax}</td>
+              {taxed && <td className={scheduleCell()}>{row.tax}</td>}
+              {taxed && <td className={scheduleCell()}>{row.afterTax}</td>}
+              <td className={scheduleCell()}>{row.housing}</td>
+              <td className={scheduleCell()}>{row.afterHousing}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {rows.length > VISIBLE_YEARS ? (
+        <Button
+          aria-expanded={showAll}
+          size="sm"
+          type="button"
+          variant="outline"
+          onClick={() => setShowAll((was) => !was)}
+        >
+          {showAll ? ASSUMPTIONS.showFewerYears : ASSUMPTIONS.showAllYears(rows.length)}
+        </Button>
+      ) : null}
+    </div>
   );
 };
 
-/** One card of the strip, as the engine words it. */
-const kpiCard = (card: RetirementStripCard) => (
-  <KpiCard key={card.key} label={card.label} value={card.value} subtext={card.subtext} />
-);
+/** The plan form's box for each part of the State Pension. */
+const STATE_PENSION_INPUT_IDS = {
+  statePensionAge: "sp-age-input",
+  forecast: "sp-forecast-input",
+} as const satisfies Record<RetirementStatePensionField, string>;
+
+/** One card of the strip, as the engine words it; a missing part opens the form at its box. */
+const kpiCard = (
+  card: RetirementStripCard,
+  openField: (field: RetirementStatePensionField) => void,
+) => {
+  const { missing } = card;
+  return missing ? (
+    <KpiCard
+      key={card.key}
+      label={card.label}
+      value={null}
+      notSetLabel={card.value}
+      subtext={card.subtext}
+      emptyAction={
+        <Button size="sm" type="button" variant="link" onClick={() => openField(missing.field)}>
+          {missing.label}
+        </Button>
+      }
+    />
+  ) : (
+    <KpiCard key={card.key} label={card.label} value={card.value} subtext={card.subtext} />
+  );
+};
 
 /**
  * Binds a shared numeric input to a text state. A number writes its text; text that does not parse
@@ -383,15 +431,18 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
     PLAN_DETAILS_KEY,
     !savedResult || saveSuccess !== null || saveError !== null,
   );
-  const openDetails = () => {
-    // Opened from the what-if: shown now, not remembered, as a link to the section does.
+  const openDetailsAt = (elementId: string, block: ScrollLogicalPosition) => {
+    // Opened from elsewhere on the page: shown now, not remembered, as a link to the section does.
     setDetailsOpen(true, false);
     window.requestAnimationFrame(() => {
-      const toggle = document.getElementById(PLAN_DETAILS_TOGGLE_ID);
-      toggle?.scrollIntoView?.({ block: "start" });
-      toggle?.focus();
+      const target = document.getElementById(elementId);
+      target?.scrollIntoView?.({ block });
+      target?.focus({ preventScroll: true });
     });
   };
+  const openDetails = () => openDetailsAt(PLAN_DETAILS_TOGGLE_ID, "start");
+  const openStatePensionField = (field: RetirementStatePensionField) =>
+    openDetailsAt(STATE_PENSION_INPUT_IDS[field], "center");
 
   const hero = page.hero;
   const message = retirementFormMessage({ formError, saveError, saveSuccess, dirtyAfterSave });
@@ -469,10 +520,10 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
           {page.strip && (
             <KpiStrip
               items={[
-                kpiCard(page.strip[0]),
-                kpiCard(page.strip[1]),
-                kpiCard(page.strip[2]),
-                kpiCard(page.strip[3]),
+                kpiCard(page.strip[0], openStatePensionField),
+                kpiCard(page.strip[1], openStatePensionField),
+                kpiCard(page.strip[2], openStatePensionField),
+                kpiCard(page.strip[3], openStatePensionField),
               ]}
             />
           )}
@@ -583,7 +634,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                   </div>
                 )}
                 <p className={mutedNote()} id="retirement-target-after-tax-note">
-                  {PLAN_DETAILS.targetNote}
+                  {targetMode === "typed" ? PLAN_DETAILS.targetNote : PLAN_DETAILS.budgetTargetNote}
                 </p>
               </div>
 
@@ -893,50 +944,47 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                         <p className={mutedNote()}>{page.countedLine}</p>
                       </PageSection>
                     )}
-
-                    {scenarioResult && drawer && (
-                      <CollapsibleDrawer
-                        title={ASSUMPTIONS.title}
-                        itemCount={scenarioResult.yearlySchedule.length}
-                        itemNoun={{ one: "year", other: "years" }}
-                      >
-                        <div className={resultsStack()}>
-                          <p className={mutedNote()}>{drawer.growthBandLine}</p>
-                          <p className={mutedNote()}>{ASSUMPTIONS.contributionBasis}</p>
-                          {drawer.incomeTaxNotes.map((line) => (
-                            <p key={line} className={mutedNote()}>
-                              {line}
-                            </p>
-                          ))}
-                          {drawer.pensionAccessNotes.map((line) => (
-                            <p key={line} className={mutedNote()}>
-                              {line}
-                            </p>
-                          ))}
-                          <p className={mutedNote()}>{drawer.statePensionLine}</p>
-                          {drawer.workplaceLine && (
-                            <p className={mutedNote()}>
-                              {drawer.workplaceLine}{" "}
-                              <Link className={promptLink()} to={PENSION_DETAILS_PATH}>
-                                {drawer.workplaceLinkLabel}
-                              </Link>
-                            </p>
-                          )}
-                          {!workplace && workplaceSalaryNotSet ? <WorkplaceSalaryNotSet /> : null}
-                          {drawer.wholeYearNote && (
-                            <p className={mutedNote()}>{drawer.wholeYearNote}</p>
-                          )}
-                          <CaseTable
-                            rows={drawer.caseRows}
-                            incomeHeading={drawer.caseIncomeHeading}
-                          />
-                          <YearScheduleTable rows={drawer.yearRows} taxed={drawer.taxed} />
-                        </div>
-                      </CollapsibleDrawer>
-                    )}
                   </div>
                 }
               />
+
+              {/* Under both columns, at the zone's full width: beside the inputs the tables left an
+                  empty column below them (Marc, 22 December 2026). */}
+              {scenarioResult && drawer && (
+                <CollapsibleDrawer
+                  title={ASSUMPTIONS.title}
+                  itemCount={scenarioResult.yearlySchedule.length}
+                  itemNoun={{ one: "year", other: "years" }}
+                >
+                  <div className={resultsStack()}>
+                    <p className={mutedNote()}>{drawer.growthBandLine}</p>
+                    <p className={mutedNote()}>{ASSUMPTIONS.contributionBasis}</p>
+                    {drawer.incomeTaxNotes.map((line) => (
+                      <p key={line} className={mutedNote()}>
+                        {line}
+                      </p>
+                    ))}
+                    {drawer.pensionAccessNotes.map((line) => (
+                      <p key={line} className={mutedNote()}>
+                        {line}
+                      </p>
+                    ))}
+                    <p className={mutedNote()}>{drawer.statePensionLine}</p>
+                    {drawer.workplaceLine && (
+                      <p className={mutedNote()}>
+                        {drawer.workplaceLine}{" "}
+                        <Link className={promptLink()} to={PENSION_DETAILS_PATH}>
+                          {drawer.workplaceLinkLabel}
+                        </Link>
+                      </p>
+                    )}
+                    {!workplace && workplaceSalaryNotSet ? <WorkplaceSalaryNotSet /> : null}
+                    {drawer.wholeYearNote && <p className={mutedNote()}>{drawer.wholeYearNote}</p>}
+                    <CaseTable rows={drawer.caseRows} incomeHeading={drawer.caseIncomeHeading} />
+                    <YearScheduleTable rows={drawer.yearRows} taxed={drawer.taxed} />
+                  </div>
+                </CollapsibleDrawer>
+              )}
             </ScenarioZone>
           )}
 

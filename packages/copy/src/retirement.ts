@@ -57,7 +57,7 @@ export const ZONE = {
   lowerPayYearly: "Yearly pay before tax from then",
   lowerPayNotOffered:
     "This needs a workplace pension with a salary and contribution rates saved in your pension details.",
-  growthCase: "Growth case",
+  growthCase: "If investments grow",
   taxFreeCash: "Tax-free cash",
   ufpls: "25% of each withdrawal",
   lumpSum: "One lump sum",
@@ -91,7 +91,7 @@ export const ASSUMPTIONS = {
   title: "Assumptions, pots and year by year",
   contributionBasis:
     "Monthly pension contributions are counted as the full amount going into the pension, including tax relief the provider adds.",
-  caseColumn: "Case",
+  caseColumn: "If investments grow",
   potsColumn: "Pots at retirement",
   ageColumn: "Age",
   beforeTax: "Before tax",
@@ -99,6 +99,9 @@ export const ASSUMPTIONS = {
   afterTax: "After tax",
   housing: "Housing",
   afterHousing: "After housing",
+  /** The year by year list's rest: "Show all 33 years", then "Show fewer years". */
+  showAllYears: (count: number) => `Show all ${count} years`,
+  showFewerYears: "Show fewer years",
   addSalary: "Add your salary on the Pension page",
 } as const;
 
@@ -145,7 +148,10 @@ export const PLAN_DETAILS = {
   /** A line whose last month is in the year retirement starts or earlier always stops. */
   endsByRetirement: "Stops: it ends by the year you retire",
   targetNote:
-    "Your target is compared with your estimated income after income tax. If you typed it as a figure before tax, you can change it here.",
+    "Your target is compared with your estimated income after income tax and before housing costs, so count in any rent or mortgage payments you will still have. If you typed it as a figure before tax or without them, you can change it here.",
+  /** The same note while the target comes from Budget lines, where the engine adds housing. */
+  budgetTargetNote:
+    "Your target is compared with your estimated income after income tax and before housing costs. Any rent or mortgage payments you will still have are added to these lines, averaged over your retirement.",
   statePensionAge: "State Pension age",
   statePensionAgeLink: "Check your State Pension age on GOV.UK",
   statePensionAgeUrl: "https://www.gov.uk/state-pension-age",

@@ -63,7 +63,9 @@ export const NoSalary: Story = {
   args: { hasSalary: false },
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).getAllByText(/effect of a change on your take-home pay/)[0],
+      within(canvasElement).getAllByText(
+        /effect of a change on your take-home pay and your pot/,
+      )[0],
     ).toBeDefined();
   },
 };

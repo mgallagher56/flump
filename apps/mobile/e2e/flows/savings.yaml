@@ -56,16 +56,6 @@ appId: app.flump.mobile
     timeout: 15000
 - tapOn:
     id: "savings-hero-working-trigger"
-# Closed, "Estimate a change" ends the page, so it cannot be centred: as Pay's, a plain scroll and
-# one scroll more take the page to its end, where the toggle sits above the tab bar.
-- scrollUntilVisible:
-    element:
-      id: "savings-what-if-toggle"
-    direction: DOWN
-    timeout: 15000
-- scroll
-- tapOn:
-    id: "savings-what-if-toggle"
 - scrollUntilVisible:
     element:
       id: "savings-tools-grow-monthly"

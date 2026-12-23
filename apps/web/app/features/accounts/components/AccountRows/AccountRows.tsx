@@ -98,6 +98,8 @@ export interface AccountRowsProps {
   opens?: boolean;
   /** The page the list is on, so the account's page leads back to it. Left out on Accounts. */
   from?: AccountListPage;
+  /** Shows every row, on the page whose job is the whole list (owner, 22 December 2026). */
+  showAll?: boolean;
   /** Closes the card under the rows, such as the list's total. */
   children?: ReactNode;
 }
@@ -113,6 +115,7 @@ export const AccountRows: FC<AccountRowsProps> = ({
   noun = { one: "account", other: "accounts" },
   opens = true,
   from,
+  showAll = false,
   children,
 }) => {
   const items = rows.map((row): DataListItem => ({
@@ -160,7 +163,7 @@ export const AccountRows: FC<AccountRowsProps> = ({
         interactive={opens}
         items={items}
         label={label}
-        limit={VISIBLE_ROWS}
+        limit={showAll ? rows.length : VISIBLE_ROWS}
         noun={noun}
       />
       {children}

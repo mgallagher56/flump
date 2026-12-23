@@ -42,12 +42,26 @@ export const heroPromptLink = cva({
   },
 });
 
-/** The link button's own inline padding, taken back so it lines up with "Show data". */
-export const flushLink = cva({
-  base: { marginInline: "-1" },
+/** Quiet links on a row: "Download spreadsheet" and "Add earlier months"; "See your history year by year". */
+export const linksRow = cva({
+  base: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: "5",
+    minHeight: "32px",
+    minWidth: 0,
+  },
 });
 
-/** A quiet link on its own row: "Download spreadsheet" and "See your history year by year". */
-export const downloadRow = cva({
-  base: { display: "flex", alignItems: "center", minHeight: "32px", minWidth: 0 },
+/**
+ * Holds the space of "Where your money is held" while its code loads, so nothing under it moves. Its
+ * charts are one row on a wide screen, and one under another on a phone, three at most.
+ */
+export const holdingsPlaceholder = cva({
+  base: { height: { base: "940px", md: "450px" } },
+  variants: {
+    charts: { 1: { height: { base: "540px" } }, 2: { height: { base: "740px" } }, 3: {} },
+  },
+  defaultVariants: { charts: 3 },
 });

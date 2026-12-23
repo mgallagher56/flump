@@ -20,7 +20,7 @@ export const monthPanelsStates = {
   },
   debts: {
     title: "What you owe by month",
-    summary: "What you owe changed by £1,500 since September 2026.",
+    summary: "What you owe went down by £1,500 since September 2026.",
     chart: {
       series: [
         { key: "mortgages", name: "Mortgages", color: "chart.primary" },

@@ -46,6 +46,8 @@ export interface CurrencyInputProps {
    * Off by default: a value from outside replaces the words at once.
    */
   keepTextWhileFocused?: boolean;
+  /** Takes focus on mount and each time this changes: a link elsewhere that opens this field. */
+  focusRequest?: number;
 }
 
 /** Characters a typed amount may carry that are not part of the number, besides the currency symbol. */
@@ -122,6 +124,7 @@ export function CurrencyInput({
   onSubmitEditing,
   holdOnBlur,
   keepTextWhileFocused = false,
+  focusRequest,
 }: CurrencyInputProps) {
   const theme = useTheme();
   const markEdited = useMarkSheetEdited();
@@ -161,6 +164,12 @@ export function CurrencyInput({
     reported.current = value;
     setText(value === null ? "" : display(value));
   }, [value, keepTextWhileFocused]);
+
+  useEffect(() => {
+    if (focusRequest !== undefined) {
+      input.current?.focus();
+    }
+  }, [focusRequest]);
 
   const handleChange = (next: string) => {
     markEdited();

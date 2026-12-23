@@ -14,6 +14,7 @@ const meta: Meta<typeof YourYearPage> = {
     accounts: HOLDINGS_ACCOUNTS,
     accountDetails: YEARS_DETAILS,
     basis: COUNT_ALL,
+    checkedIn: true,
     currentMonth: YEARS_NOW,
     year: 2025,
     onYearChange: fn(),

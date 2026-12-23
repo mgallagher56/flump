@@ -2139,7 +2139,7 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     await screen.findByTestId("pension");
     await userEvent
       .setup()
-      .press(await screen.findByRole("link", { name: "Workplace pension, Current pot" }));
+      .press(await screen.findByRole("link", { name: /^Workplace pension, / }));
     expect(router.getPathname()).toBe(`/accounts/${data.idOf("Workplace pension")}/edit`);
     expect(screen.getByTestId("sidebar-row-pension")).toBeSelected();
     expect(screen.getByTestId("sidebar-row-accounts")).not.toBeSelected();
