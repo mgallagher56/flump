@@ -78,7 +78,7 @@ export const isQuickActionAreaOn = (key: QuickActionKey, features: RolloutFeatur
 
 /**
  * Whether a quick action's page is on for this person: off when its page is switched off in
- * Sections you use or its area is off (rollout flags).
+ * What you use or its area is off (rollout flags).
  */
 export const isQuickActionAvailable = (
   enabledPages: Array<string> | null | undefined,

@@ -173,6 +173,7 @@ describe("moreFooterEntries", () => {
     expect(moreFooterEntries().map((page) => page.key)).toEqual([
       "accounts",
       "settings",
+      "whatYouUse",
       "connectAi",
       "tools",
       "learn",
@@ -202,7 +203,7 @@ describe("moreFooterEntries", () => {
   it("leaves Accounts out when it is a picked tab, as web's drawer footer does", () => {
     expect(
       moreFooterEntries(new Set(["accounts", "budget", "takeHome"])).map((p) => p.key),
-    ).toEqual(["settings", "connectAi", "tools", "learn", "moneyHelp", "imports"]);
+    ).toEqual(["settings", "whatYouUse", "connectAi", "tools", "learn", "moneyHelp", "imports"]);
   });
 
   it("outside the UK leaves the UK-only pages out, never marked as coming soon", () => {

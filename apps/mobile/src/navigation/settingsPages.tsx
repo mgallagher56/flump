@@ -19,6 +19,7 @@ import { SettingsPreferences } from "../screens/SettingsPreferences/SettingsPref
 import type { SettingsPreferencesProps } from "../screens/SettingsPreferences/SettingsPreferences";
 import { SettingsProfile } from "../screens/SettingsProfile/SettingsProfile";
 import { SettingsSecurity } from "../screens/SettingsSecurity/SettingsSecurity";
+import { WhatYouUse } from "../screens/WhatYouUse/WhatYouUse";
 import { useWidgetsAvailable } from "../widgets/useWidgetFiguresSync";
 import { useOpenTab } from "./openTab";
 import {
@@ -53,7 +54,20 @@ export function ProfileSettingsPage({ inPane = false }: { inPane?: boolean }) {
   );
 }
 
-/** Preferences: net worth choices, check-in day and Sections you use, opened at `focus` if given. */
+/** What you use: which features show in the menu and on Home. */
+export function WhatYouUsePage() {
+  const shell = useShell();
+  return (
+    <WhatYouUse
+      offline={shell.offline}
+      onRetry={shell.retry}
+      onSignOut={shell.signOut}
+      marketingOrigin={shell.marketingOrigin}
+    />
+  );
+}
+
+/** Preferences: net worth choices and check-in day, opened at `focus` if given. */
 export function PreferencesSettingsPage({ focus }: Pick<SettingsPreferencesProps, "focus">) {
   const shell = useShell();
   return (

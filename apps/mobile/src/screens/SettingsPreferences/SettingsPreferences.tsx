@@ -1,5 +1,3 @@
-import { isPageEnabled, openSettingsSwitches, sectionSwitchUpdate } from "@flump/api-contract";
-import type { SettingsSwitchKey } from "@flump/api-contract";
 import { DATE_REMINDERS } from "@flump/copy/dateReminders";
 import {
   CHECK_IN_REMINDER,
@@ -30,39 +28,30 @@ import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { CheckInEmailReminder } from "../../components/CheckInEmailReminder/CheckInEmailReminder";
 import { DateReminderRow } from "../../components/DateReminderRow/DateReminderRow";
-import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { FormField } from "../../components/FormField/FormField";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { PhoneTabsSetting } from "../../components/PhoneTabsSetting/PhoneTabsSetting";
 import { QuickActionsSetting } from "../../components/QuickActionsSetting/QuickActionsSetting";
 import { Screen } from "../../components/Screen/Screen";
-import { SectionSwitchList } from "../../components/SectionSwitchList/SectionSwitchList";
 import { SelectField } from "../../components/SelectField/SelectField";
-import { Skeleton } from "../../components/Skeleton/Skeleton";
 import { Switch } from "../../components/Switch/Switch";
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
-import { CHECK_IN } from "../../copy/checkIn";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { useAccounts } from "../../data/checkIn";
 import { useCheckInReminders, useSetCheckInReminders } from "../../data/checkInReminders";
 import { isFeatureOn, useFeatures } from "../../data/features";
 import type { RolloutFeatures } from "../../data/features";
-import { classifyApiError } from "../../data/problems";
-import { profileEmploymentType, useProfile } from "../../data/profile";
+import { profileEmploymentType } from "../../data/profile";
 import type { AppProfile } from "../../data/profile";
-import { useDelayedLoading } from "../../data/useDelayedLoading";
 import type { CheckInReminder, CheckInReminderState } from "../../device/checkInReminder";
 import type { DateReminders } from "../../device/dateReminders";
 import { useToday } from "../../device/useToday";
-import { useShownOnline } from "../../features/offline/useShownOnline";
 import { reminderKinds } from "../../features/reminders/reminderDates";
 import { useDateRemindersState } from "../../features/reminders/useDateReminderSync";
 import { useProfileSaves } from "../../features/settings/useProfileSaves";
 import type { ProfileSaves } from "../../features/settings/useProfileSaves";
-import { NotSetUp } from "../NotSetUp/NotSetUp";
-import { Offline } from "../Offline/Offline";
-import { TermsRequired } from "../TermsRequired/TermsRequired";
+import { ProfileGate } from "../ProfileGate/ProfileGate";
 
 const EDGES = ["right", "bottom", "left"] as const;
 
@@ -104,8 +93,8 @@ const DAY_OPTIONS = CHECK_IN_DAYS.map((day) => ({
 }));
 
 /**
- * Settings, Preferences: how Flump behaves (what counts in your net worth, check-in day and
- * sections you use, saved to your account; the check-in reminder, kept on this phone only). Moved from Profile so Profile holds who you are and
+ * Settings, Preferences: how Flump behaves (what counts in your net worth and check-in day,
+ * saved to your account; the check-in reminder, kept on this phone only). Moved from Profile so Profile holds who you are and
  * Settings holds how Flump behaves.
  */
 export function SettingsPreferences({
@@ -118,66 +107,30 @@ export function SettingsPreferences({
   dateReminders,
   now = systemNow,
 }: SettingsPreferencesProps) {
-  const profile = useProfile({ enabled: !offline });
   const accounts = useAccounts({ enabled: !offline });
-  const loading = !offline && profile.data === undefined && !profile.isError;
-  const skeleton = useDelayedLoading(loading);
-
-  const shownOnline = useShownOnline(offline);
-  if (offline && !shownOnline) {
-    return <Offline onRetry={onRetry} onSignOut={onSignOut} />;
-  }
-  if (profile.isError && profile.data === undefined) {
-    const problem = classifyApiError(profile.error);
-    const retry = () => void profile.refetch();
-    if (problem === "termsNotAccepted") {
-      return (
-        <TermsRequired
-          marketingOrigin={marketingOrigin}
-          onRetry={retry}
-          onSignOut={onSignOut}
-          edges={EDGES}
-        />
-      );
-    }
-    return (
-      <Screen edges={EDGES}>
-        <ErrorState
-          heading={CHECK_IN.loadErrorHeading}
-          body={problem === "outOfStep" ? CHECK_IN.loadErrorOutOfStepBody : CHECK_IN.loadErrorBody}
-          retryLabel={CHECK_IN.tryAgain}
-          testID="settings-preferences-error"
-          retryTestID="settings-preferences-retry"
-          onRetry={retry}
-        />
-      </Screen>
-    );
-  }
-  if (loading || skeleton || profile.data === undefined) {
-    return (
-      <Screen edges={EDGES}>
-        {skeleton ? (
-          <Skeleton label={PROFILE.loading} testID="settings-preferences-loading" />
-        ) : null}
-      </Screen>
-    );
-  }
-  if (profile.data === null || profile.data.onboardingCompleted === false) {
-    return <NotSetUp edges={EDGES} />;
-  }
   // Unknown is not "no": with the accounts unread, both choices are offered (web's rule).
   const choices = accounts.data ? netWorthChoicesAvailable(accounts.data) : null;
   return (
-    <PreferencesForm
-      profile={profile.data}
-      choices={choices}
-      accounts={accounts.data}
-      focus={focus}
+    <ProfileGate
       offline={offline}
-      reminder={reminder}
-      dateReminders={dateReminders}
-      now={now}
-    />
+      onRetry={onRetry}
+      onSignOut={onSignOut}
+      marketingOrigin={marketingOrigin}
+      testID="settings-preferences"
+    >
+      {(profile) => (
+        <PreferencesForm
+          profile={profile}
+          choices={choices}
+          accounts={accounts.data}
+          focus={focus}
+          offline={offline}
+          reminder={reminder}
+          dateReminders={dateReminders}
+          now={now}
+        />
+      )}
+    </ProfileGate>
   );
 }
 
@@ -203,7 +156,6 @@ function PreferencesForm({
   const online = useProfileSaves();
   // The rollout flags: settings for an area not open yet are left out, as on web.
   const features = useFeatures({ enabled: !offline });
-  const sectionSwitches = openSettingsSwitches(features, profile.country);
   const saves: ProfileSaves = offline
     ? { ...online, offline: true, save: async () => false }
     : online;
@@ -263,9 +215,6 @@ function PreferencesForm({
         reminders={dateReminders}
         now={now}
       />
-      {sectionSwitches.length > 0 ? (
-        <Sections profile={profile} saves={saves} switches={sectionSwitches} />
-      ) : null}
     </Screen>
   );
 }
@@ -663,56 +612,5 @@ function EmailReminder({ offline }: { offline: boolean }) {
         }
       }}
     />
-  );
-}
-
-/**
- * Web's "Sections you use" (owner, 16 Dec 2026): the sections not everyone needs, each whose area is
- * open: the tour's last screen's four, and Cards and loans and Pension and retirement, which set-up
- * leaves off when its figures are skipped (owner, 22 Dec 2026). Each saves straight away;
- * switching one never turns the default pages off (`sectionSwitchUpdate`). The Self Assessment and
- * invoicing switches also decide More's Pay group.
- */
-function Sections({
-  profile,
-  saves,
-  switches,
-}: {
-  profile: AppProfile;
-  saves: ProfileSaves;
-  switches: ReadonlyArray<SettingsSwitchKey>;
-}) {
-  const [saving, setSaving] = useState<SettingsSwitchKey | null>(null);
-  const busy = saves.busy.has("sections");
-  const pages = saves.pending.enabledPages ?? profile.enabledPages;
-  const toggle = (key: SettingsSwitchKey, next: boolean) => {
-    // One switch at a time, as web's list waits while a change saves.
-    if (busy) {
-      return;
-    }
-    setSaving(key);
-    void saves.save(
-      "sections",
-      // From the pages as shown, a pending change included, so a quick second switch keeps the first.
-      sectionSwitchUpdate({ ...profile, enabledPages: pages }, { [key]: next }),
-      SAVE.sectionFailed[key],
-    );
-  };
-  return (
-    <Group
-      title={PROFILE.sectionsTitle}
-      description={PROFILE.sectionsDescription}
-      error={saves.errors.sections}
-      testID="settings-sections"
-    >
-      <SectionSwitchList
-        switches={switches}
-        isOn={(key) => isPageEnabled(pages, key)}
-        onChange={toggle}
-        busyKey={busy ? saving : null}
-        disabled={saves.offline}
-        testID="settings-section"
-      />
-    </Group>
   );
 }

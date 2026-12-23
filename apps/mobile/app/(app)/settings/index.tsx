@@ -9,6 +9,7 @@ import {
   PreferencesSettingsPage,
   ProfileSettingsPage,
   SecuritySettingsPage,
+  WhatYouUsePage,
   useHouseholdListed,
 } from "../../../src/navigation/settingsPages";
 import { Settings } from "../../../src/screens/Settings/Settings";
@@ -19,8 +20,8 @@ function openSettings(key: SettingsPageKey) {
     router.push("/profile");
     return;
   }
-  if (key === "connectAi") {
-    router.push({ pathname: "/page/[key]", params: { key: "connectAi" } });
+  if (key === "connectAi" || key === "whatYouUse") {
+    router.push({ pathname: "/page/[key]", params: { key } });
     return;
   }
   router.push(`/settings/${key}`);
@@ -33,6 +34,8 @@ function settingsPane(key: SettingsPaneKey) {
       return <ProfileSettingsPage inPane />;
     case "preferences":
       return <PreferencesSettingsPage />;
+    case "whatYouUse":
+      return <WhatYouUsePage />;
     case "phone":
       return <PhoneSettingsPage />;
     case "security":

@@ -1,7 +1,7 @@
 import { usesUkRules } from "@flump/api-contract";
 import { formatPlans, PAY_DETAILS, STUDENT_LOAN_NOT_SET } from "@flump/copy/pay";
 import { PROFILE, SAVE } from "@flump/copy/settings";
-import { Camera, Landmark, Trash2, UserRound, Users } from "@flump/icons/web";
+import { Camera, Landmark, Trash2, UserRound } from "@flump/icons/web";
 import {
   Button,
   ButtonLink,
@@ -11,7 +11,6 @@ import {
   Icon,
   PageSection,
   Select,
-  Switch,
   TextInput,
   useOptionalToast,
 } from "@repo/ui";
@@ -45,16 +44,15 @@ const ELSEWHERE_LINKS = [
   { href: "/app/take-home", label: "Tax and take-home pay", id: "settings-link-tax" },
   { href: "/app/mortgage", label: "Your mortgage", id: "settings-link-mortgage" },
 ] as const;
-/** The fields the details, tax and Partner mode cards edit. Age and pay save in their own section. */
+/** The fields the details and tax cards edit. Age and pay save in their own section. */
 interface ProfileFormState {
   firstName: string | null;
   lastName: string | null;
   taxRegion: TaxRegion | null;
   studentLoanPlans: Array<string> | null;
-  partnerMode: boolean;
 }
 
-type SaveArea = "details" | "tax" | "partner";
+type SaveArea = "details" | "tax";
 
 export const PROFILE_SAVED_MESSAGE = SAVE.saved;
 export const PROFILE_SAVE_FAILED = SAVE.failed;
@@ -68,7 +66,7 @@ export interface ProfileSectionsProps {
 
 /**
  * The Profile page's sections (R2-9): facts about you. Your details, Your age and pay, How we work
- * out your tax and Partner mode. How the app behaves is in Settings. One save model. Every change saves straight away, as the net worth choices
+ * out your tax. How the app behaves is in Settings. One save model. Every change saves straight away, as the net worth choices
  * already did: a name when the field is left, a list or switch when it changes, a picture when it
  * is chosen. Each save shows the saved value in place and a short "Saved" toast; a failed save puts
  * the saved value back and says so on the card, so the toast is never the only record.
@@ -84,7 +82,6 @@ export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, user }) => 
     lastName: profile.lastName ?? user?.lastName ?? user?.user_metadata?.last_name ?? null,
     taxRegion: profile.taxRegion ?? null,
     studentLoanPlans: profile.studentLoanPlans ?? null,
-    partnerMode: Boolean(profile.partnerMode),
   };
   const [form, setForm] = useState<ProfileFormState>(initial);
   const savedForm = useRef<ProfileFormState>(initial);
@@ -422,26 +419,6 @@ export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, user }) => 
           </Card>
         </PageSection>
       ) : null}
-
-      <PageSection
-        description="For money you share with a partner. Turn it on to say what is sole or joint, and what your share is."
-        headingId="partner-mode-heading"
-        icon={Users}
-        id="profile-partner-mode"
-        title="Partner mode"
-        tone="neutral"
-      >
-        <Card grain="standard" className={sectionCard()}>
-          <Switch
-            checked={form.partnerMode}
-            data-testid="partner-mode-toggle"
-            id="partner-mode-toggle"
-            label="Show joint ownership and your share"
-            onChange={(e) => void saveFields("partner", { partnerMode: e.target.checked })}
-          />
-          {errorLine("partner")}
-        </Card>
-      </PageSection>
     </div>
   );
 };

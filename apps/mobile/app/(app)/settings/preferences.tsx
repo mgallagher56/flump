@@ -4,7 +4,7 @@ import { QUICK_ACTIONS_SETTINGS_FOCUS } from "../../../src/navigation/quickActio
 import { PreferencesSettingsPage } from "../../../src/navigation/settingsPages";
 
 /**
- * Settings, Preferences: net worth choices, check-in day and Sections you use.
+ * Settings, Preferences: net worth choices and check-in day.
  * `?focus=net-worth` opens at the net worth choices (Home's and Accounts' "Change what counts");
  * `?focus=quick-actions` at the quick actions picker (the plus menu's "Choose quick actions").
  */

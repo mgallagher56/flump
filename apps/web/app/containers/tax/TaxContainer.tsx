@@ -88,7 +88,7 @@ import {
 } from "./TaxContainer.styles";
 
 /**
- * Adds "tax" to a stored list exactly as the settings toggle does (SectionsYouUse): the list is kept
+ * Adds "tax" to a stored list exactly as the settings toggle does (WhatYouUseTab): the list is kept
  * as it is, an empty list included, since that is the user's choice. Only an absent list uses the
  * default the toggle sees, the normalised profile default.
  */

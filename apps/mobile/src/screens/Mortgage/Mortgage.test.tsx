@@ -248,7 +248,7 @@ describe("Mortgage", () => {
   });
 
   describe("first-visit intros", () => {
-    it("Property and mortgage first, then Landlord and buy to let, each saved as seen", async () => {
+    it("Home and mortgage first, then Landlord and buy to let, each saved as seen", async () => {
       const h = unseen();
       const api = fakeApi(
         routes(h, { "PATCH /user-profile": (body) => savedFrom(h.profile, body) }),

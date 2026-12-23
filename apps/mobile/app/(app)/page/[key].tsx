@@ -22,6 +22,7 @@ import {
   SelfAssessmentSectionPage,
   useOpenMortgageRateChange,
 } from "../../../src/navigation/sectionPages";
+import { WhatYouUsePage } from "../../../src/navigation/settingsPages";
 import { AI_GUIDE_MARKETING_PATH, useShell } from "../../../src/navigation/shell";
 import { Calculators } from "../../../src/screens/Calculators/Calculators";
 import { ComingSoon } from "../../../src/screens/ComingSoon/ComingSoon";
@@ -175,6 +176,8 @@ function MorePageBody({
       ) : page?.key === "moneyHelp" ? (
         // Public reading like the guides: one fixed list, so no rollout flag and nothing read.
         <MoneyHelp />
+      ) : page?.key === "whatYouUse" ? (
+        <WhatYouUsePage />
       ) : page?.key === "connectAi" ? (
         // Never wrapped in OfflineReading: connection tokens are never cached offline (plan 9.11).
         <ConnectAi

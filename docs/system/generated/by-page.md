@@ -458,6 +458,7 @@ What each page, tool and service writes, reads and shows.
 - Code: `apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx`
 - Writes:
   - [Name and profile picture](by-fact.md#name-and-avatar)
+  - [Partner mode toggle](by-fact.md#partner-mode)
   - [Net worth choices (count the home, count the student loan, count pensions)](by-fact.md#net-worth-choices)
   - [Check-in day of the month](by-fact.md#check-in-day)
   - [Enabled pages and dashboard widgets](by-fact.md#enabled-pages-and-widgets)
@@ -825,7 +826,6 @@ What each page, tool and service writes, reads and shows.
   - [Tax region](by-fact.md#tax-region)
   - [Student loan plan](by-fact.md#student-loan-plan)
   - [Name and profile picture](by-fact.md#name-and-avatar)
-  - [Partner mode toggle](by-fact.md#partner-mode)
 - Reads:
   - [How often pay arrives (monthly, twice a month, every 4 weeks, every 2 weeks or weekly)](by-fact.md#pay-frequency)
   - [Pay before tax typed as the amount for one pay day](by-fact.md#pay-day-amount)
@@ -838,6 +838,7 @@ What each page, tool and service writes, reads and shows.
 - Kind: page, route `/app/settings`
 - Code: `apps/web/app/features/settings/components/SettingsPage/SettingsPage.tsx`
 - Writes:
+  - [Partner mode toggle](by-fact.md#partner-mode)
   - [Net worth choices (count the home, count the student loan, count pensions)](by-fact.md#net-worth-choices)
   - [Check-in day of the month](by-fact.md#check-in-day)
   - [Phone bottom bar middle tabs](by-fact.md#phone-tabs)
@@ -1188,7 +1189,7 @@ W = writes, R = reads. Facts down, pages and tools across.
 | Self-employed invoices (number, status, client details, dates, optional VAT rate and totals) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  | W | R |  |  |  |  | R |  |  |  |  |
 | Retirement plan (ages, target, State Pension inputs, growth cases, excluded accounts) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |
 | Household yearly retirement target |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  | WR |  |
-| Partner mode toggle |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  | R | R | R |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Partner mode toggle |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W | R |  |  |  |  |  | R | R | R |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | Net worth choices (count the home, count the student loan, count pensions) |  |  |  | R |  | R |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  | W |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  | R | R |  |  | R |  |  |  |  |  |  |  |  |  |
 | Breathing room choices (accounts left out, income kept) |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  | R |  |  |  |  |  |  |  |  |  |
 | The person's own Breathing room target, in months of essentials |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |

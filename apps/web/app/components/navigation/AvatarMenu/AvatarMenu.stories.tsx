@@ -23,10 +23,11 @@ export const Open: Story = {
     const trigger = canvas.getByRole("button", { name: /account menu/i });
     await userEvent.click(trigger);
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
-    // Profile, Settings, Connect AI, Calculators, Money guides, the help page, Send feedback and Sign out.
+    // The two account pages, the way to switch features on and off, then the tools and Sign out.
     await expect(canvas.getAllByRole("menuitem").map((el) => el.textContent?.trim())).toEqual([
       "Profile",
       "Settings",
+      "Add or remove features",
       "Connect AI",
       "Calculators",
       "Money guides",

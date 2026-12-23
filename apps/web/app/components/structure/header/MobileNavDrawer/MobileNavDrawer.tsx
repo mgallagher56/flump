@@ -1,4 +1,3 @@
-import { isPageEnabled } from "@flump/api-contract";
 import { LogOut } from "@flump/icons/web";
 import { HomeLogo, IconTile, NavDrawer } from "@repo/ui";
 import type { FC } from "react";
@@ -52,9 +51,9 @@ const isUnder = (pathname: string, route: string) =>
 
 /**
  * Which footer row is the current page: Accounts on any accounts page (the list, an account,
- * net worth history), Calculators under /tools and Money guides under /learn, but for its
- * help page, which has a row of its own. Settings and Connect
- * AI share `/app/settings`, so the tab decides between them; a plain NavLink would mark both.
+ * net worth history), Calculators under /tools and Money guides under /learn, but for its help page,
+ * which has a row of its own. Settings, What you use and Connect AI share `/app/settings`, so the
+ * tab decides between them; a plain NavLink would mark them all.
  * Profile has no row of its own: it is reached through Settings, so it marks Settings.
  */
 export function currentFooterRow(pathname: string, search: string): FooterRowKey | undefined {
@@ -76,7 +75,11 @@ export function currentFooterRow(pathname: string, search: string): FooterRowKey
   if (!isUnder(pathname, SETTINGS_ROUTE)) {
     return undefined;
   }
-  return CONNECT_AI_TABS.has(new URLSearchParams(search).get("tab")) ? "connectAi" : "settings";
+  const tab = new URLSearchParams(search).get("tab");
+  if (tab === "what-you-use") {
+    return "whatYouUse";
+  }
+  return CONNECT_AI_TABS.has(tab) ? "connectAi" : "settings";
 }
 
 /** The routes a bottom bar's tabs open. */

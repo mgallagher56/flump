@@ -12,9 +12,11 @@ import { DataTab } from "~/features/settings/components/DataTab/DataTab";
 import { GeneralTab } from "~/features/settings/components/GeneralTab/GeneralTab";
 import { PlanTab } from "~/features/settings/components/PlanTab/PlanTab";
 import { SecurityTab } from "~/features/settings/components/SecurityTab/SecurityTab";
+import { WhatYouUseTab } from "~/features/settings/components/WhatYouUseTab/WhatYouUseTab";
 import { parseSettingsTab, settingsTabItems } from "~/features/settings/settings-tabs";
 import type { SettingsTab } from "~/features/settings/settings-tabs";
 import { useNavigateOrLoad } from "~/hooks/useNavigateOrLoad";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import { trackAppEvent } from "~/services/analytics";
@@ -66,8 +68,8 @@ export interface SettingsPageProps {
 }
 
 /**
- * Settings (E15 T3.10, E16 PR 9, R2-9): how the app behaves for you, in General, Security,
- * Plan (while the `plus` area is on), Connect AI, Data and (when available) Household tabs, in the standard page width with no hero. Facts
+ * Settings (E15 T3.10, E16 PR 9, R2-9): how the app behaves for you, in General, What you use,
+ * Security, Plan (while the `plus` area is on), Connect AI, Data and (when available) Household tabs, in the standard page width with no hero. Facts
  * about you are on the Profile page, linked beside the heading. The email shows once, on the
  * Security tab. Every change saves straight away, so there is nothing unsaved to guard when
  * switching tabs.
@@ -90,7 +92,8 @@ export const SettingsPage: FC<SettingsPageProps> = ({
     householdAvailable: household !== null,
     planAvailable: plan !== undefined,
   };
-  const { profile } = useUserProfile();
+  const { profile, updateProfile } = useUserProfile();
+  const features = useRolloutFeatures();
   const effectiveProfile = profile.id ? profile : initialProfile;
   const email = accountEmail || user?.email || effectiveProfile.email;
 
@@ -167,6 +170,14 @@ export const SettingsPage: FC<SettingsPageProps> = ({
               netWorthChoices={netWorthChoices}
               checkInReminders={checkInReminders}
               profile={effectiveProfile}
+            />
+          </Tabs.Panel>
+          <Tabs.Panel value="what-you-use">
+            <WhatYouUseTab
+              features={features}
+              key={effectiveProfile.id}
+              profile={effectiveProfile}
+              onSave={(update) => updateProfile(update)}
             />
           </Tabs.Panel>
           <Tabs.Panel value="security">

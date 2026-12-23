@@ -1,14 +1,17 @@
-import type { SettingsSwitchKey } from "@flump/api-contract";
+import type { FeatureSwitchKey } from "@flump/api-contract";
 import { SECTION_SWITCH_COPY } from "@flump/copy/intro";
+import { WHAT_YOU_USE } from "@flump/copy/settings";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { SECTION_SWITCH_TILE } from "../../illustrations/introVisuals";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { IconTile } from "../IconTile/IconTile";
+import { StatusBadge } from "../StatusBadge/StatusBadge";
 import { Switch } from "../Switch/Switch";
+import { Text } from "../Text/Text";
 import { createStyles } from "./SectionSwitchList.styles";
 
-export interface SectionSwitchListProps<K extends SettingsSwitchKey = SettingsSwitchKey> {
+export interface SectionSwitchListProps<K extends FeatureSwitchKey = FeatureSwitchKey> {
   /** The switches to show, in order: those whose area is open (`openSectionSwitches`, `openSettingsSwitches`). */
   switches: ReadonlyArray<K>;
   /** Whether each switch is on. */
@@ -18,21 +21,27 @@ export interface SectionSwitchListProps<K extends SettingsSwitchKey = SettingsSw
   disabled?: boolean;
   /** The switch whose save is on its way: announced as busy, presses ignored. */
   busyKey?: K | null;
+  /** Whether a switch is marked "New" (What you use). */
+  isNew?: (key: K) => boolean;
+  /** What a switch just turned off says, under it (What you use). */
+  noteFor?: (key: K) => string | undefined;
   /** Each switch's testID is `<testID>-<key>`, so the tour and Settings never clash. */
   testID: string;
 }
 
 /**
  * The sections not everyone needs (web's `SectionSwitchList`), each with its stamp, name and one
- * line from the shared copy (SECTION_SWITCH_COPY): the tour's last screen and Settings' Sections you
+ * line from the shared copy (SECTION_SWITCH_COPY): the tour's last screen and Settings' What you
  * use show their switches through it. The stamp is decorative; the switch is named by its label.
  */
-export function SectionSwitchList<K extends SettingsSwitchKey>({
+export function SectionSwitchList<K extends FeatureSwitchKey>({
   switches,
   isOn,
   onChange,
   disabled = false,
   busyKey = null,
+  isNew,
+  noteFor,
   testID,
 }: SectionSwitchListProps<K>) {
   const theme = useTheme();
@@ -42,10 +51,12 @@ export function SectionSwitchList<K extends SettingsSwitchKey>({
       {switches.map((key) => {
         const copy = SECTION_SWITCH_COPY[key];
         const tile = SECTION_SWITCH_TILE[key];
+        const note = noteFor?.(key);
         return (
           <View key={key} style={styles.row}>
             <IconTile name={tile.name} tone={tile.tone} />
             <View style={styles.switch}>
+              {isNew?.(key) ? <StatusBadge label={WHAT_YOU_USE.new} /> : null}
               <Switch
                 label={copy.label}
                 hint={copy.description}
@@ -55,6 +66,13 @@ export function SectionSwitchList<K extends SettingsSwitchKey>({
                 testID={`${testID}-${key}`}
                 onValueChange={(next) => onChange(key, next)}
               />
+              {note ? (
+                <View style={styles.note} testID={`${testID}-${key}-note`}>
+                  <Text textStyle="body.sm" accessibilityLiveRegion="polite">
+                    {note}
+                  </Text>
+                </View>
+              ) : null}
             </View>
           </View>
         );

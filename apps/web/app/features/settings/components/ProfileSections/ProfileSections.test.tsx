@@ -263,9 +263,13 @@ describe("<ProfileSections />", () => {
       "Your details",
       "Your age and pay",
       "How we work out your tax",
-      "Partner mode",
     ]);
-    for (const moved of ["Sections you use", "What counts in your net worth", "Motion"]) {
+    for (const moved of [
+      "What you use",
+      "Partner mode",
+      "What counts in your net worth",
+      "Motion",
+    ]) {
       expect(screen.queryByRole("heading", { name: moved })).toBeNull();
     }
     expect(screen.queryByRole("switch", { name: "Self Assessment" })).toBeNull();
@@ -275,25 +279,6 @@ describe("<ProfileSections />", () => {
     render(<ProfileSections profile={{ ...DEFAULT_PROFILE, housingStatus: "renting" }} />);
     expect(screen.queryByRole("link", { name: "Your mortgage" })).toBeNull();
     expect(screen.getByRole("link", { name: "Your pension" })).toBeDefined();
-  });
-
-  it("saves Partner mode immediately on toggle and reverts on failure", async () => {
-    render(<ProfileSections profile={DEFAULT_PROFILE} />);
-    const toggle = screen.getByTestId("partner-mode-toggle") as HTMLInputElement;
-    expect(toggle.checked).toBe(false);
-    fireEvent.click(toggle);
-    await waitFor(() =>
-      expect(mockUpdateProfile).toHaveBeenCalledWith(
-        expect.objectContaining({ partnerMode: true }),
-      ),
-    );
-    expect(toggle.checked).toBe(true);
-
-    mockUpdateProfile.mockRejectedValueOnce(new Error("boom"));
-    fireEvent.click(toggle);
-    const alert = await screen.findByTestId("profile-partner-error");
-    expect(alert.getAttribute("role")).toBe("alert");
-    expect(toggle.checked).toBe(true);
   });
 });
 

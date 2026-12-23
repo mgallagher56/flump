@@ -436,7 +436,7 @@
 
 - Route: `/app/profile` (auth: `required`, file: `apps/web/app/routes/app.profile.tsx`)
 - Purpose:
-  - Facts about you that the figures use, saved as they change (your name and picture, your age and pay, how we work out your tax, and Partner mode), with a link to Settings.
+  - Facts about you that the figures use, saved as they change (your name and picture, your age and pay, and how we work out your tax), with a link to Settings.
   - Old settings links (/app/profile?tab=security, data, household, ai_connections, profile_security) answer 301 to the matching Settings tab.
 
 | Section | Component | Facts read | Figures |
@@ -445,7 +445,6 @@
 | `profile-details` | `apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx` | `name-and-avatar` | - |
 | `age-and-pay` | `apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx` | `birth-year`, `employment-type`, `salary`, `pension-rates` | - |
 | `tax-basis` | `apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx` | `tax-region`, `student-loan-plan` | - |
-| `partner-mode` | `apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx` | `partner-mode` | - |
 
 ### retirement: Your retirement
 
@@ -554,13 +553,13 @@
 - Route: `/app/settings` (auth: `required`, file: `apps/web/app/routes/app.settings.tsx`)
 - Purpose:
   - How the app behaves for you, with a link back to Profile.
-  - Across General, Security, Plan (while the plus rollout flag is on), Connect AI and Data tabs, choose the phone bar's three middle tabs (Work log offered only to people who work for themselves) and up to four quick actions for the Add button (in the top bar from 768px, the round plus on a phone), switch the optional sections on or off (Cards and loans, Pension and retirement for people in the UK, Self Assessment, Property and mortgage, Landlord and buy to let, Self-employed and business invoicing), net worth choices (property less its mortgage, the student loan, and pensions, which are left out until turned on), monthly check-in day with an "Email me a reminder" switch (GET and PUT /v1/check-in-reminders, shown only while the server can send reminders), reduce motion, sign-in, the plan (Flump or Flump Plus, with Manage subscription for a Stripe plan and an admin-only "Give this account Plus" switch whose state comes from GET /v1/beta/admin/plus and which calls POST /v1/beta/admin/plus, only while the plus rollout flag is on), beta invites and the feedback inbox (admins only), legal change emails (admins only, POST /v1/beta/admin/legal-notices counts on a dry run, then emails one batch about the newest terms or privacy version after a confirm step showing the count), Connect AI tokens (each read only unless the person turns on "Let this connection propose changes for you to review", the write:stage scope) and the summary export, imports, data export (the JSON file, or a spreadsheet without receipt files), privacy and browser storage choices (with the "Count my visits" switch, which stops Flump's own Umami counting in this browser, and the AI answers switch, which turns in-app AI questions on or off and deletes saved answers when turned off, only while the ask rollout flag, Off by default, is on, and the Receipt reading switch, the opt-in for AI to read a receipt, while the receiptReading rollout flag, Off by default, is on or the person still has it turned on), financial data reset or account deletion, and (only when the backend's household switch is on) a household with one other person (two people who use different currencies are told that each sees shared accounts in their own currency; the retirement and Child Benefit sharing switches are then offered only while on).
+  - Across General, What you use, Security, Plan (while the plus rollout flag is on), Connect AI and Data tabs, choose the phone bar's three middle tabs (Work log offered only to people who work for themselves) and up to four quick actions for the Add button (in the top bar from 768px, the round plus on a phone), What you use (every feature a person can switch on and off, in three groups (Your money: Cards and loans, Home and mortgage, and in the UK Pension and retirement; Work and property: Work log and invoicing, and in the UK Self Assessment and Landlord and buy to let; With other people: Group expenses once its area is open, and Partner mode); one just switched off says what is kept, and nothing is deleted), net worth choices (property less its mortgage, the student loan, and pensions, which are left out until turned on), monthly check-in day with an "Email me a reminder" switch (GET and PUT /v1/check-in-reminders, shown only while the server can send reminders), reduce motion, sign-in, the plan (Flump or Flump Plus, with Manage subscription for a Stripe plan and an admin-only "Give this account Plus" switch whose state comes from GET /v1/beta/admin/plus and which calls POST /v1/beta/admin/plus, only while the plus rollout flag is on), beta invites and the feedback inbox (admins only), legal change emails (admins only, POST /v1/beta/admin/legal-notices counts on a dry run, then emails one batch about the newest terms or privacy version after a confirm step showing the count), Connect AI tokens (each read only unless the person turns on "Let this connection propose changes for you to review", the write:stage scope) and the summary export, imports, data export (the JSON file, or a spreadsheet without receipt files), privacy and browser storage choices (with the "Count my visits" switch, which stops Flump's own Umami counting in this browser, and the AI answers switch, which turns in-app AI questions on or off and deletes saved answers when turned off, only while the ask rollout flag, Off by default, is on, and the Receipt reading switch, the opt-in for AI to read a receipt, while the receiptReading rollout flag, Off by default, is on or the person still has it turned on), financial data reset or account deletion, and (only when the backend's household switch is on) a household with one other person (two people who use different currencies are told that each sees shared accounts in their own currency; the retirement and Child Benefit sharing switches are then offered only while on).
   - Outside the UK the Data tab names no tax records and Connect AI names no tax code.
 
 | Section | Component | Facts read | Figures |
 | --- | --- | --- | --- |
 | `header` | `apps/web/app/features/settings/components/SettingsPage/SettingsPage.tsx` | - | - |
-| `sections-you-use` | `apps/web/app/features/settings/components/SectionsYouUse/SectionsYouUse.tsx` | `enabled-pages-and-widgets` | - |
+| `what-you-use` | `apps/web/app/features/settings/components/WhatYouUseTab/WhatYouUseTab.tsx` | `enabled-pages-and-widgets`, `partner-mode` | - |
 | `net-worth-choices` | `apps/web/app/features/settings/components/NetWorthChoices/NetWorthChoices.tsx` | `net-worth-choices` | - |
 | `check-in-day` | `apps/web/app/features/settings/components/CheckInDaySetting/CheckInDaySetting.tsx` | `check-in-day` | - |
 | `check-in-reminder` | `apps/web/app/features/settings/components/CheckInReminderSetting/CheckInReminderSetting.tsx` | `check-in-reminder-consent` | - |
@@ -1267,6 +1266,7 @@
   - Mortgage estimates (mortgage-estimates, S22) has no More row and opens from Mortgage and Savings.
   - Self Assessment (tax, S13) shows web's page for the same records, off until switched on, with the estimated bill, its workings and payment dates (in a sheet), the income sources, the Making Tax Digital notice and the records, added, edited and deleted in a sheet; offline it shows Offline.
   - Connect AI (connectAi, S16) lists, creates (with the same off-by-default choice to let the connection propose changes for review) and revokes AI connection tokens, shows the setup steps, a Review imports button that opens the app's own Imports list (/imports) and copies a summary for any AI assistant; it is never kept offline. flump://page/imports (the Imports row in More, in Connect AI's rollout area) opens that list.
+  - What you use (whatYouUse, the "Add or remove features" row and a Settings row) holds web's switches in web's three groups, each saved at once; one just switched off says what is kept.
   - Calculators (tools, S14) lists web's ten calculators, each opening in the app, and reads nothing.
   - Money guides (learn) lists web's twelve money guides as equal rows, each opening in the app at /learn/:slug; public reading with no rollout flag, and it reads nothing. flump://page/settings opens the Settings list (S9).
   - Where to get help with money (moneyHelp, web's /learn/help) lists UK public bodies and charities by topic, each opening in the browser; the same for every reader, and it reads nothing.
@@ -1330,6 +1330,7 @@
 | `money-help` | `apps/mobile/src/screens/MoneyHelp/MoneyHelp.tsx` | - | - |
 | `placeholder` | `apps/mobile/src/screens/ComingSoon/ComingSoon.tsx` | - | - |
 | `not-found` | `apps/mobile/src/screens/PageNotFound/PageNotFound.tsx` | - | - |
+| `what-you-use` | `apps/mobile/src/screens/WhatYouUse/WhatYouUse.tsx` | `enabled-pages-and-widgets`, `partner-mode` | - |
 
 ### mobile-mortgage: Your mortgage
 
@@ -1459,7 +1460,7 @@
 - Purpose:
   - Standalone Profile page reached from the top row of More and flump://settings/profile.
   - Holds who you are (editable first and last name saved on leaving the field) and your money basics (pay, tax region, year of birth and partner mode).
-  - Pay and tax region open the Income tab's Edit pay details sheet; picture, year of birth and partner mode link to the website; ends with a link to Settings.
+  - Pay and tax region open the Income tab's Edit pay details sheet; picture and year of birth link to the website; Partner mode is changed in What you use; ends with a link to Settings.
   - Offline, the name and pay details still save on a phone that keeps changes, kept on the phone until Flump answers.
 
 | Section | Component | Facts read | Figures |
@@ -1547,7 +1548,7 @@
 - Route: `/settings` (auth: `required`, file: `apps/mobile/app/(app)/settings/index.tsx`)
 - Purpose:
   - Settings on a phone (E12 S9), opened by More's Settings tile, Profile's Settings link and flump://page/settings.
-  - Lists Preferences, This phone, Connect AI, Security and Data, and Household before Data for someone in a household (GET /household, online only; as last read, so a later failed read keeps it).
+  - Lists Profile, Preferences, What you use, This phone, Connect AI, Security and Data, and Household before Data for someone in a household (GET /household, online only; as last read, so a later failed read keeps it).
   - Motion lives in This phone.
   - It reads nothing else from Flump.
 
@@ -1636,7 +1637,7 @@
 - Purpose:
   - Settings, Preferences.
   - Holds how Flump behaves across your account, moved from Profile.
-  - Includes Phone tabs (picking the three middle tabs of the bottom bar, Work log offered only to people who work for themselves, and Use the default tabs), what counts in your net worth (property, the student loan and pensions, pensions left out until turned on; shown only for accounts they change, opened directly from Home's and Accounts' Change what counts via ?focus=net-worth), check-in day (1st to 31st) with a device-only monthly reminder switch (local notifications via expo-notifications, no push tokens) and an "Email me a reminder" switch (GET and PUT /v1/check-in-reminders, shown only while the server can send reminders), and the section switches under Sections you use (Cards and loans, Pension and retirement for people in the UK, Self Assessment, Property and mortgage, Landlord and buy to let, Self-employed and business invoicing; those in an area not open yet are left out).
+  - Includes Phone tabs (picking the three middle tabs of the bottom bar, Work log offered only to people who work for themselves, and Use the default tabs), what counts in your net worth (property, the student loan and pensions, pensions left out until turned on; shown only for accounts they change, opened directly from Home's and Accounts' Change what counts via ?focus=net-worth), and check-in day (1st to 31st) with a device-only monthly reminder switch (local notifications via expo-notifications, no push tokens) and an "Email me a reminder" switch (GET and PUT /v1/check-in-reminders, shown only while the server can send reminders).
   - Behind the dateReminders switch (off by default), Date reminders holds a switch for each kind of date the person has (a fixed mortgage rate ending, a card's 0% deal ending, and in the UK the Self Assessment payment dates), how long before (one week to six months), and the day each reminder comes; the choices and the notifications stay on this phone and work offline.
   - Each profile change saves at once with PATCH /v1/user-profile and If-Match.
 
@@ -1647,7 +1648,6 @@
 | `check-in-day` | `apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx` | `check-in-day` | - |
 | `check-in-email-reminder` | `apps/mobile/src/components/CheckInEmailReminder/CheckInEmailReminder.tsx` | `check-in-reminder-consent` | - |
 | `date-reminders` | `apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx` | `mortgage-term-and-fix-end`, `card-limit-and-zero-percent-end`, `account-type`, `enabled-pages-and-widgets` | - |
-| `sections` | `apps/mobile/src/components/SectionSwitchList/SectionSwitchList.tsx` | `enabled-pages-and-widgets` | - |
 
 ### mobile-settings-profile: Profile
 

@@ -1,11 +1,6 @@
 // @vitest-environment node
 import { fileURLToPath } from "node:url";
-import {
-  FEATURE_KEYS,
-  isPageEnabled,
-  OWN_PAGE_KEYS,
-  SETTINGS_SWITCH_KEYS,
-} from "@flump/api-contract";
+import { FEATURE_KEYS, OWN_PAGE_KEYS, SETTINGS_SWITCH_KEYS } from "@flump/api-contract";
 import type { FeatureKey } from "@flump/api-contract";
 import { Ellipsis, webGlyphs } from "@flump/icons/web";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Minus } from "lucide-react";
@@ -285,7 +280,7 @@ describe("the mobile More list mirrors the phone drawer", () => {
     }
   });
 
-  it("ends with the drawer's footer rows: Accounts, Settings, Connect AI, Calculators, Money guides and the help page", async () => {
+  it("ends with the drawer's footer rows: Accounts, Settings, What you use, Connect AI, Calculators, Money guides and the help page", async () => {
     const { MORE_FOOTER } = await loadMobile();
     expect(MORE_FOOTER.map((p) => ({ ...p, icon: lucideIcon(p.icon) }))).toEqual(
       DRAWER_FOOTER_ROUTES.map((route) => {

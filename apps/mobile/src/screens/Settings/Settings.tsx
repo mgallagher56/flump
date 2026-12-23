@@ -19,6 +19,7 @@ const SETTINGS_PAGES = [
   // First, so someone looking under Settings for their name finds it; Profile links back here.
   { key: "profile", label: SETTINGS.profile, testID: "settings-row-profile" },
   { key: "preferences", label: SETTINGS.preferences, testID: "settings-row-preferences" },
+  { key: "whatYouUse", label: SETTINGS.whatYouUse, testID: "settings-row-what-you-use" },
   // Named for the device ("This iPad" on an iPad), read as the list draws: the device's noun is set
   // as the app starts, after this file loads.
   {
@@ -44,7 +45,7 @@ const isPaneKey = (key: SettingsPageKey): key is SettingsPaneKey => key !== "con
 
 export interface SettingsProps {
   /**
-   * Opens a Settings page (`/settings/<key>`, or Profile or Connect AI): a row on a phone, and the
+   * Opens a Settings page (`/settings/<key>`, or Profile, What you use or Connect AI): a row on a phone, and the
    * picked page when the page narrows under 840, so the person stays on it.
    */
   onOpen: (key: SettingsPageKey) => void;
@@ -58,7 +59,8 @@ export interface SettingsProps {
 }
 
 /**
- * Settings (E12 S9, plan 9.10): Profile (who you are), how Flump behaves (Preferences), choices kept
+ * Settings (E12 S9, plan 9.10): Profile (who you are), how Flump behaves (Preferences), which
+ * features show (What you use), choices kept
  * on this phone (This phone), Connect AI, Security and Data. Motion lives in This phone.
  */
 export function Settings({ onOpen, pane, household = false }: SettingsProps) {

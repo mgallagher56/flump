@@ -409,7 +409,7 @@ describe("Onboarding", () => {
           ifMatch: expect.any(String),
           body: {
             introsSeen: ["tour"],
-            // Nothing stored was the default set: written out, less Property and mortgage.
+            // Nothing stored was the default set: written out, less Home and mortgage.
             enabledPages: ["accounts", "budget", "debt", "savings", "pension"],
           },
         }),

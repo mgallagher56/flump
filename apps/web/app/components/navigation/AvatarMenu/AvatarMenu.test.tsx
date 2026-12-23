@@ -50,7 +50,7 @@ describe("<AvatarMenu />", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("lists Profile, Settings, Connect AI, Calculators, Money guides, the help page, Send feedback and Sign out", () => {
+  it("lists Profile, Settings, Add or remove features, Connect AI, Calculators, Money guides, the help page, Send feedback and Sign out", () => {
     customRender(<AvatarMenu user={{ id: "1" }} />);
     open();
     const links = screen.getAllByRole("menuitem").filter((el) => el.tagName === "A");
@@ -58,12 +58,14 @@ describe("<AvatarMenu />", () => {
       // The test i18n shows the locale keys.
       ["profile", "/app/profile"],
       ["settings", "/app/settings"],
+      ["whatYouUse", "/app/settings"],
       ["connectAi", "/app/settings"],
       ["calculators", "/tools"],
       ["moneyGuides", "/learn"],
       ["moneyHelp", "/learn/help"],
     ]);
-    expect(links[2]?.getAttribute("href")).toBe("/app/settings?tab=connect-ai");
+    expect(links[2]?.getAttribute("href")).toBe("/app/settings?tab=what-you-use");
+    expect(links[3]?.getAttribute("href")).toBe("/app/settings?tab=connect-ai");
     const buttons = screen.getAllByRole("menuitem").filter((el) => el.tagName === "BUTTON");
     expect(buttons.map((b) => b.textContent)).toEqual(["sendFeedback", "logOut"]);
     const logout = buttons.at(-1);
@@ -174,6 +176,11 @@ describe("<AvatarMenu /> outside the UK", () => {
     customRender(<AvatarMenu user={{ id: "1" }} />, { wrapper: OutsideUk });
     open();
     const links = screen.getAllByRole("menuitem").filter((el) => el.tagName === "A");
-    expect(links.map((l) => l.textContent)).toEqual(["profile", "settings", "connectAi"]);
+    expect(links.map((l) => l.textContent)).toEqual([
+      "profile",
+      "settings",
+      "whatYouUse",
+      "connectAi",
+    ]);
   });
 });

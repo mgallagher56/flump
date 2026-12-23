@@ -803,7 +803,7 @@
     "apps/web/app/features/settings/components/FinishDeletionPanel/FinishDeletionPanel.stories.tsx": 1,
     "apps/web/app/features/settings/components/FinishDeletionPanel/FinishDeletionPanel.test.tsx": 2,
     "apps/web/app/features/settings/components/ProfileSections/ProfileSections.stories.tsx": 1,
-    "apps/web/app/features/settings/components/ProfileSections/ProfileSections.test.tsx": 6,
+    "apps/web/app/features/settings/components/ProfileSections/ProfileSections.test.tsx": 5,
     "apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx": 1,
     "apps/web/app/features/snapshot/components/CheckInSheet/CheckInSheet.test.tsx": 15,
     "apps/web/app/features/snapshot/components/CheckInStep/CheckInStep.test.tsx": 1,

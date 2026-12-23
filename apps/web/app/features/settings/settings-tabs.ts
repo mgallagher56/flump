@@ -1,6 +1,14 @@
 import { SETTINGS } from "@flump/copy/settings";
 
-const SETTINGS_TABS = ["general", "security", "plan", "connect-ai", "data", "household"] as const;
+const SETTINGS_TABS = [
+  "general",
+  "what-you-use",
+  "security",
+  "plan",
+  "connect-ai",
+  "data",
+  "household",
+] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 /** The tabs that are there for some people only. */
@@ -20,6 +28,7 @@ export const settingsTabItems = ({
   planAvailable = false,
 }: OptionalSettingsTabs = {}): ReadonlyArray<{ value: SettingsTab; label: string }> => [
   { value: "general", label: "General" },
+  { value: "what-you-use", label: SETTINGS.whatYouUse },
   { value: "security", label: SETTINGS.security },
   ...(planAvailable ? [{ value: "plan" as const, label: "Plan" }] : []),
   { value: "connect-ai", label: SETTINGS.connectAi },
@@ -35,6 +44,7 @@ export const settingsTabItems = ({
  */
 const TAB_NAMES = {
   general: "general",
+  "what-you-use": "what-you-use",
   security: "security",
   profile_security: "security",
   plan: "plan",

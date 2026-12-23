@@ -1,4 +1,3 @@
-import { isPageEnabled } from "@flump/api-contract";
 import { HomeLogo, ThemeToggle, TopBar, topBarOptionalAction, useSlidingMarker } from "@repo/ui";
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { FC, ReactElement } from "react";

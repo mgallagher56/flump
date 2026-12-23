@@ -141,7 +141,7 @@ describe("SettingsProfile", () => {
     });
     await settle();
     expect(screen.getByTestId("settings-profile-on-website")).toHaveTextContent(
-      "You can change your picture, year of birth and partner mode on the Flump website for now.",
+      "You can change your picture and year of birth on the Flump website for now.",
     );
     expect(screen.getByTestId("settings-profile-on-website")).not.toHaveTextContent(
       "deleting your financial data",

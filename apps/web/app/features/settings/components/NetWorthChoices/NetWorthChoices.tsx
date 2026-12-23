@@ -59,7 +59,7 @@ const FIELD = {
 /**
  * The net worth choices (owner rulings): property with its mortgage, the student loan, and
  * pensions (owner, 19 December 2026: off by default).
- * Each switch saves as soon as it changes, like "Sections you use", and goes back if the save
+ * Each switch saves as soon as it changes, like "What you use", and goes back if the save
  * fails. The words state what each choice does and never suggest which is better.
  */
 export const NetWorthChoices: FC<NetWorthChoicesProps> = ({

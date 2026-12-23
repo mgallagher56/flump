@@ -926,7 +926,7 @@ const MortgageContainer: FC = () => {
 
   const header = (
     <>
-      {/* The section intros on first visit, each while its switch is on: Property and mortgage,
+      {/* The section intros on first visit, each while its switch is on: Home and mortgage,
           then Landlord and buy to let. The landlord intro's action adds a buy to let mortgage,
           on the buy to let tab when the page already holds one. */}
       <SectionIntro

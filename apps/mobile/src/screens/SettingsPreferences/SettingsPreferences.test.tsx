@@ -1,10 +1,4 @@
-import {
-  CHECK_IN_REMINDER_CONSENT,
-  FEATURE_KEYS,
-  SETTINGS_SWITCH_KEYS,
-  UpdateCheckInRemindersRequest,
-} from "@flump/api-contract";
-import { SECTION_SWITCH_COPY } from "@flump/copy/intro";
+import { CHECK_IN_REMINDER_CONSENT, UpdateCheckInRemindersRequest } from "@flump/api-contract";
 import { CHECK_IN_REMINDER, PHONE_TABS, QUICK_ACTIONS, SAVE } from "@flump/copy/settings";
 import { durations, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
@@ -71,7 +65,6 @@ beforeAll(async () => {
 const propertySwitch = () =>
   screen.getByRole("switch", { name: "Count property you own, less the mortgage on it" });
 
-const selfAssessmentSwitch = () => screen.getByRole("switch", { name: "Self Assessment" });
 const reminderSwitch = () => screen.getByRole("switch", { name: CHECK_IN_REMINDER.label });
 /** The check-in day's one row, which opens the days in a sheet. */
 const checkInDayRow = () => screen.getByTestId("settings-check-in-day");
@@ -96,7 +89,7 @@ describe("SettingsPreferences", () => {
     jest.restoreAllMocks();
   });
 
-  it("shows Phone tabs, Quick actions, net worth choices, check-in day and Sections you use in order", async () => {
+  it("shows Phone tabs, Quick actions, net worth choices and check-in day in order", async () => {
     await preferencesPage(fakeApi(routes(household(OWNER))));
     await settle();
     expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).toEqual([
@@ -104,7 +97,6 @@ describe("SettingsPreferences", () => {
       "Quick actions",
       "What counts in your net worth",
       "Monthly check-in",
-      "Sections you use",
     ]);
     expect(
       screen.getByText(
@@ -387,9 +379,6 @@ describe("SettingsPreferences", () => {
     expect(
       within(loanSwitch()).queryByTestId("switch-busy", { includeHiddenElements: true }),
     ).not.toBeNull();
-    expect(
-      within(selfAssessmentSwitch()).queryByTestId("switch-busy", { includeHiddenElements: true }),
-    ).toBeNull();
 
     resolvePatch?.({
       ...h.profile,
@@ -552,115 +541,6 @@ describe("SettingsPreferences", () => {
     expect(checkInDayRow().props.accessibilityLabel).toBe("Check-in day, 12th");
   });
 
-  it("Self Assessment writes the page and section lists, keeping the default pages on", async () => {
-    const h = household(OWNER);
-    h.profile.dashboardWidgets = ["budget"];
-    const api = fakeApi(
-      routes(h, { "PATCH /user-profile": (body) => patchProfile(h.profile, body) }),
-    );
-    await preferencesPage(api);
-    await settle();
-    const sa = screen.getByRole("switch", { name: "Self Assessment" });
-    expect(sa.props.accessibilityState.checked).toBe(false);
-    await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).press(sa);
-    await settle();
-    const defaults = ["accounts", "budget", "debt", "savings", "pension", "mortgage", "tax"];
-    expect(patches(api).map((c) => c.body)).toEqual([
-      { enabledPages: defaults, dashboardWidgets: ["budget", "tax"] },
-    ]);
-    expect(
-      screen.getByRole("switch", { name: "Self Assessment" }).props.accessibilityState.checked,
-    ).toBe(true);
-  });
-
-  it("Sections you use shows every switch with the shared words, the default pages on", async () => {
-    await preferencesPage(
-      fakeApi(
-        routes(household(OWNER), { "GET /features": () => ({ features: [...FEATURE_KEYS] }) }),
-      ),
-    );
-    await arrive();
-    const group = within(screen.getByTestId("settings-sections"));
-    const switches = group.getAllByRole("switch");
-    expect(switches.map((node) => stringProp(node, "accessibilityLabel"))).toEqual(
-      SETTINGS_SWITCH_KEYS.map((key) => SECTION_SWITCH_COPY[key].label),
-    );
-    expect(group.getAllByRole("switch", { checked: true })).toEqual([
-      switches[0],
-      switches[1],
-      switches[3],
-    ]);
-    expect(group.getByText(SECTION_SWITCH_COPY.invoicing.description)).toBeOnTheScreen();
-  });
-
-  it("the landlord and invoicing switches save the page list only, keeping the defaults on", async () => {
-    const h = household(OWNER);
-    const api = fakeApi(
-      routes(h, { "PATCH /user-profile": (body) => patchProfile(h.profile, body) }),
-    );
-    await preferencesPage(api);
-    await settle();
-    await userEvent
-      .setup({ advanceTimers: jest.advanceTimersByTime })
-      .press(screen.getByRole("switch", { name: SECTION_SWITCH_COPY.invoicing.label }));
-    await settle();
-    expect(patches(api).map((c) => c.body)).toEqual([
-      {
-        enabledPages: ["accounts", "budget", "debt", "savings", "pension", "mortgage", "invoicing"],
-      },
-    ]);
-  });
-
-  it("switching Property and mortgage off writes the page and Home section lists", async () => {
-    const h = household(OWNER);
-    h.profile.dashboardWidgets = ["budget", "mortgage"];
-    const api = fakeApi(
-      routes(h, { "PATCH /user-profile": (body) => patchProfile(h.profile, body) }),
-    );
-    await preferencesPage(api);
-    await settle();
-    await userEvent
-      .setup({ advanceTimers: jest.advanceTimersByTime })
-      .press(screen.getByRole("switch", { name: SECTION_SWITCH_COPY.mortgage.label }));
-    await settle();
-    const rest = ["accounts", "budget", "debt", "savings", "pension"];
-    expect(patches(api).map((c) => c.body)).toEqual([
-      { enabledPages: rest, dashboardWidgets: ["budget"] },
-    ]);
-  });
-
-  it("a refused switch save names its section", async () => {
-    const h = household(OWNER);
-    const api = fakeApi(routes(h, { "PATCH /user-profile": () => fail("server", 500) }));
-    await preferencesPage(api);
-    await settle();
-    await userEvent
-      .setup({ advanceTimers: jest.advanceTimersByTime })
-      .press(screen.getByRole("switch", { name: SECTION_SWITCH_COPY.landlord.label }));
-    await settle();
-    expect(screen.getByTestId("settings-sections")).toHaveTextContent(
-      new RegExp(SAVE.sectionFailed.landlord),
-    );
-  });
-
-  it("leaves out each switch whose area is closed, and the group when all are", async () => {
-    const h = household(OWNER);
-    await preferencesPage(
-      fakeApi(routes(h, { "GET /features": () => ({ features: ["mortgage", "checkIn"] }) })),
-    );
-    await arrive();
-    expect(
-      within(screen.getByTestId("settings-sections"))
-        .getAllByRole("switch")
-        .map((node) => stringProp(node, "accessibilityLabel")),
-    ).toEqual([SECTION_SWITCH_COPY.mortgage.label, SECTION_SWITCH_COPY.landlord.label]);
-    await preferencesPage(
-      fakeApi(routes(h, { "GET /features": () => ({ features: ["checkIn"] }) })),
-    );
-    await arrive();
-    expect(screen.queryByTestId("settings-sections")).toBeNull();
-  });
-
   it("restored offline: says so and sends no request", async () => {
     const api = fakeApi(routes(household(OWNER)));
     await preferencesPage(api, { offline: true });
@@ -682,9 +562,7 @@ describe("SettingsPreferences", () => {
     expect(screen.getByTestId("settings-preferences-offline")).toHaveTextContent(
       SAVE_NEEDS_CONNECTION,
     );
-    expect(
-      screen.getByRole("switch", { name: "Self Assessment" }).props.accessibilityState,
-    ).toMatchObject({ disabled: true });
+    expect(propertySwitch().props.accessibilityState).toMatchObject({ disabled: true });
     // The day's row takes no press: it opens no sheet and sends nothing.
     expect(checkInDayRow().props.accessibilityState).toMatchObject({ disabled: true });
     expect(checkInDayRow().props.accessibilityLabel).toBe("Check-in day, 1st");
@@ -756,17 +634,13 @@ describe("SettingsPreferences", () => {
     });
     await preferencesPage(api);
     await settle();
-    await userEvent
-      .setup({ advanceTimers: jest.advanceTimersByTime })
-      .press(screen.getByRole("switch", { name: "Self Assessment" }));
+    await chooseDay(userEvent.setup({ advanceTimers: jest.advanceTimersByTime }), "12th");
     await settle();
     expect(patches(api)).toEqual([
       {
         method: "PATCH",
         path: "/user-profile",
-        body: {
-          enabledPages: ["accounts", "budget", "debt", "savings", "pension", "mortgage", "tax"],
-        },
+        body: { checkInDay: 12 },
       },
     ]);
   });
@@ -1101,7 +975,7 @@ describe("SettingsPreferences", () => {
     expect(screen.getByRole("button", { name: "Fourth tab, Mortgage" })).toBeOnTheScreen();
   });
 
-  it("Phone tabs disables pickers and reset when offline mid-session and marks Self Assessment when toggled", async () => {
+  it("Phone tabs disables pickers and reset when offline mid-session and marks a switched-off page", async () => {
     const h = household(OWNER);
     h.profile.phoneTabs = ["tax", "accounts", "budget"];
     const patch = jest.fn((body: unknown) => Object.assign(h.profile, body));
@@ -1110,15 +984,8 @@ describe("SettingsPreferences", () => {
     const { rerender } = await render(ui);
     await settle();
 
-    // Tax is off by default, so its slot carries the note until Self Assessment is switched on.
+    // Tax is off by default, so its slot carries the note until it is switched on in What you use.
     expect(taxSlot().getByText(PHONE_TABS.switchedOffNote)).toBeOnTheScreen();
-    await userEvent
-      .setup({ advanceTimers: jest.advanceTimersByTime })
-      .press(selfAssessmentSwitch());
-    await settle();
-    expect(taxSlot().queryByText(PHONE_TABS.switchedOffNote)).toBeNull();
-
-    patch.mockClear();
     const at = (offline: boolean) =>
       withApi(<SettingsPreferences {...props({ offline })} />, api.client, queryClient).ui;
     await act(async () => rerender(at(true)));
@@ -1306,26 +1173,5 @@ describe("SettingsPreferences", () => {
       SAVE.failed,
     );
     expect(emailSwitch()?.props.accessibilityState.checked).toBe(false);
-  });
-});
-
-describe("SettingsPreferences outside the UK", () => {
-  beforeEach(() => jest.useFakeTimers());
-  afterEach(() => {
-    jest.useRealTimers();
-    jest.restoreAllMocks();
-  });
-
-  it("offers no Self Assessment or landlord switch, and keeps the others", async () => {
-    const h = household(OWNER);
-    await preferencesPage(
-      fakeApi(routes(h, { "GET /user-profile": () => ({ ...h.profile, country: "IE" }) })),
-    );
-    await arrive();
-    expect(screen.queryByRole("switch", { name: "Self Assessment" })).toBeNull();
-    expect(screen.queryByRole("switch", { name: /landlord/i })).toBeNull();
-    expect(
-      screen.getByRole("switch", { name: SECTION_SWITCH_COPY.invoicing.label }),
-    ).toBeOnTheScreen();
   });
 });
