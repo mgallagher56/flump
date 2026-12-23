@@ -1,1 +1,1 @@
-export { redirectSystemPath } from "../src/navigation/nativeIntent";
+export { openSystemPath as redirectSystemPath } from "../src/navigation/nativeIntent";

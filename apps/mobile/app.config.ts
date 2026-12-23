@@ -1,7 +1,12 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ExpoConfig } from "expo/config";
-import { AndroidConfig, withAndroidManifest, withDangerousMod } from "expo/config-plugins";
+import {
+  AndroidConfig,
+  withAndroidManifest,
+  withDangerousMod,
+  withMainActivity,
+} from "expo/config-plugins";
 import type { ExportedConfig } from "expo/config-plugins";
 
 /** The iOS Face ID sentence (E12 S9): neutral en-GB, the same words as `packages/copy/src/accountData.ts`. */
@@ -309,8 +314,74 @@ const withActivity: ExportedConfig = withAndroidManifest(baseConfig, (modConfig)
   return modConfig;
 });
 
-/** Writes `BACKUP_RULE_FILES`, and the widgets' glyphs, into the app's Android resources. */
-const config: ExportedConfig = withDangerousMod(withActivity, [
+/**
+ * MainActivity, told to open a `flump://` link once. Android keeps the link that first started the
+ * app with its task, and hands it over again when it brings back an app it had ended (or one
+ * reopened from the recents list), so the app's own icon opened an old widget's form. An activity
+ * brought back has a saved state, or the history flag, and drops the link. A link that arrives with
+ * it comes separately, before there is any JavaScript to hear it, so it becomes the one read at the
+ * start.
+ */
+export function openLinksOnce(mainActivity: string): string {
+  if (mainActivity.includes("setData(null)")) {
+    return mainActivity;
+  }
+  const create = "    super.onCreate(null)\n  }\n";
+  if (!mainActivity.includes(create) || mainActivity.includes("onNewIntent")) {
+    throw new Error(
+      "Expo's MainActivity has changed: look again at openLinksOnce in app.config.ts",
+    );
+  }
+  return mainActivity
+    .replace(
+      "import android.os.Build\n",
+      "import android.content.Intent\nimport android.os.Build\n",
+    )
+    .replace(
+      create,
+      `    val fromHistory = (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
+    if (savedInstanceState != null || fromHistory) {
+      intent = Intent(intent).setData(null)
+    }
+${create}
+  override fun onNewIntent(intent: Intent) {
+    setIntent(intent)
+    super.onNewIntent(intent)
+  }
+`,
+    );
+}
+
+const withLinksOnce: ExportedConfig = withMainActivity(withActivity, (modConfig) => {
+  modConfig.modResults.contents = openLinksOnce(modConfig.modResults.contents);
+  return modConfig;
+});
+
+/** "FlumpQuickAdd" as expo-widgets names its Android files: "flump_quick_add". */
+export const widgetResource = (name: string) =>
+  name.replaceAll(/(?<=[a-z])(?=[A-Z])/g, "_").toLowerCase();
+
+/** The Android resources behind each widget's picture in the phone's widget list. */
+const WIDGET_RESOURCES = "assets/android-widgets";
+
+/**
+ * A widget's Android description, as expo-widgets writes it, with two things it has no option for:
+ * its picture in the phone's widget list, and a redraw each hour. Android tells no widget that the
+ * phone went dark, so without the redraw it keeps its old colours until Flump is next opened.
+ */
+export function widgetInfo(xml: string, resource: string): string {
+  const never = 'android:updatePeriodMillis="0"';
+  if (!xml.includes(never)) {
+    throw new Error("expo-widgets' description has changed: look again at widgetInfo");
+  }
+  return xml.replace(
+    never,
+    `android:updatePeriodMillis="3600000"\n  android:previewLayout="@layout/${resource}_preview"`,
+  );
+}
+
+/** Writes `BACKUP_RULE_FILES`, and the widgets' glyphs and pictures, into the app's Android resources. */
+const config: ExportedConfig = withDangerousMod(withLinksOnce, [
   "android",
   (modConfig) => {
     const res = join(modConfig.modRequest.platformProjectRoot, "app/src/main/res");
@@ -325,6 +396,14 @@ const config: ExportedConfig = withDangerousMod(withActivity, [
     for (const glyph of HOME_WIDGETS_ON ? WIDGET_GLYPHS : []) {
       const svg = readFileSync(join(glyphs, `${glyph}.svg`), "utf8");
       write("drawable", `flump_widget_${glyph.replaceAll("-", "_")}.xml`, vectorDrawable(svg));
+    }
+    if (HOME_WIDGETS_ON) {
+      cpSync(join(modConfig.modRequest.projectRoot, WIDGET_RESOURCES), res, { recursive: true });
+      for (const { name } of WIDGETS_PLUGIN.widgets) {
+        const resource = widgetResource(name);
+        const file = `${resource}_info.xml`;
+        write("xml", file, widgetInfo(readFileSync(join(res, "xml", file), "utf8"), resource));
+      }
     }
     return modConfig;
   },

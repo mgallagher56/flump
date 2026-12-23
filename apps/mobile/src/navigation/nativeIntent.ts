@@ -1,5 +1,6 @@
 import { isQuickActionKey } from "@flump/api-contract";
 import type { Href } from "expo-router";
+import { closeOpenSheets } from "../components/SheetModal/openSheets";
 import { quickActionPath } from "./quickActions";
 
 /**
@@ -47,6 +48,18 @@ export function redirectSystemPath({
   const quick = QUICK_ACTION.exec(path)?.[1];
   if (quick !== undefined) {
     return isQuickActionKey(quick) ? quickActionPath(quick) : "/";
+  }
+  return path;
+}
+
+/** For Expo Router: with the app open, the page waits until no sheet would cover it. */
+export async function openSystemPath(link: {
+  path: string;
+  initial: boolean;
+}): Promise<string | null> {
+  const path = redirectSystemPath(link);
+  if (path !== null && !link.initial) {
+    await closeOpenSheets();
   }
   return path;
 }

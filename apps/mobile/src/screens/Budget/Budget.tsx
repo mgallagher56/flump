@@ -1029,6 +1029,7 @@ function EntrySheet({
       animationType={reduceMotion ? "none" : "slide"}
       presentationStyle="pageSheet"
       onRequestClose={saving ? undefined : () => (stepBack.current ?? onClose)()}
+      onLinkClose={saving ? undefined : onClose}
     >
       {sheet && initial ? (
         <Screen testID="budget-entry-sheet" keyboardAware sheet ref={sheetScroll}>

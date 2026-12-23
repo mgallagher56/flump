@@ -11,12 +11,15 @@ import config, {
   FONTS,
   PHOTOS_PERMISSION,
   homeWidgetsOn,
+  openLinksOnce,
   ICON_BACKGROUND,
   SPLASH,
   SPLASH_BACKGROUND,
   vectorDrawable,
   WIDGET_GLYPHS,
   WIDGETS_PLUGIN,
+  widgetInfo,
+  widgetResource,
 } from "../app.config";
 import { FIGURE_WIDGETS_COPY, QUICK_ADD_WIDGET_COPY } from "./copy/homeWidgets";
 import { HEADING_FONT } from "./theme/textStyle";
@@ -27,6 +30,9 @@ import { QUICK_ADD_WIDGET } from "./widgets/quickAddResting";
 /** How many pieces a backup rule file falls into at this file's exclude line: one more than its count. */
 const excludeParts = (file: string, name: string) =>
   BACKUP_RULE_FILES[file]?.split(`<exclude domain="sharedpref" path="${name}.xml"/>`).length;
+
+/** The Android files behind the pictures in the phone's widget list. */
+const PICTURES = resolve(__dirname, "../assets/android-widgets");
 
 const options = (name: string) =>
   (config.plugins ?? []).find((plugin) => Array.isArray(plugin) && plugin[0] === name)?.[1];
@@ -322,5 +328,67 @@ describe("app.config home screen widgets (F4)", () => {
       // Only paths are carried over: another shape would be lost from the drawing.
       expect(svg.match(/<(?!\/|svg|path)\w+/)).toBeNull();
     }
+  });
+
+  it("gives each widget its picture in the phone's list and an hourly redraw", () => {
+    const xml = '<appwidget-provider\n  android:updatePeriodMillis="0" />';
+    for (const { name } of WIDGETS_PLUGIN.widgets) {
+      const resource = widgetResource(name);
+      const info = widgetInfo(xml, resource);
+      expect(info).toContain('android:updatePeriodMillis="3600000"');
+      expect(info).toContain(`android:previewLayout="@layout/${resource}_preview"`);
+      expect(existsSync(join(PICTURES, `layout/${resource}_preview.xml`))).toBe(true);
+    }
+    expect(() => widgetInfo("<appwidget-provider />", "flump_x")).toThrow(/look again/);
+  });
+
+  it.each([
+    ["values", light],
+    ["values-night", dark],
+  ])("draws those pictures in the theme's own colours (%s)", (folder, { colors }) => {
+    const xml = readFileSync(join(PICTURES, folder, "flump_widget_preview_colours.xml"), "utf8");
+    const found = [...xml.matchAll(/name="flump_widget_(\w+)">([^<]+)</g)];
+    expect(Object.fromEntries(found.map(([, name, value]) => [name, value]))).toEqual({
+      card: colors["surface.card"],
+      hero: colors["surface.hero"],
+      on_hero: colors["text.onHero"],
+      ink: colors["text.primary"],
+      muted: colors["text.muted"],
+      figure: colors["text.heroFigure"],
+      mark: colors.primary,
+      tile: colors["primary.subtle"],
+      track: colors["surface.tint.teal"],
+      button: colors["primary.solid"],
+      on_button: colors["primary.foreground"],
+    });
+  });
+});
+
+describe("app.config MainActivity (links open once)", () => {
+  // The parts of Expo's template that the change stands on.
+  const TEMPLATE = `package app.flump.mobile
+
+import android.os.Build
+import android.os.Bundle
+
+class MainActivity : ReactActivity() {
+  override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(null)
+  }
+}
+`;
+
+  it("drops the first link when Android brings the app back, and keeps a new one", () => {
+    const changed = openLinksOnce(TEMPLATE);
+    expect(changed).toContain("import android.content.Intent\n");
+    expect(changed.indexOf("setData(null)")).toBeLessThan(changed.indexOf("super.onCreate(null)"));
+    expect(changed).toContain("savedInstanceState != null || fromHistory");
+    expect(changed).toMatch(/onNewIntent\(intent: Intent\) \{\n {4}setIntent\(intent\)/);
+    // A second prebuild over the same folder changes nothing more.
+    expect(openLinksOnce(changed)).toBe(changed);
+  });
+
+  it("stops the build if Expo's own file changes shape", () => {
+    expect(() => openLinksOnce("class MainActivity")).toThrow(/look again/);
   });
 });

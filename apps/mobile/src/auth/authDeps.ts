@@ -10,7 +10,7 @@ import type * as LocalAuthentication from "expo-local-authentication";
 import type * as Network from "expo-network";
 import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
-import { Platform, Settings } from "react-native";
+import { AppState, Platform, Settings } from "react-native";
 import type { AuthConfig, MobileConfig } from "../config";
 import { createAccountCheck } from "../data/account";
 import { createAppApiClient } from "../data/apiClient";
@@ -46,6 +46,7 @@ import {
   createHomeWidgets,
   isFigureWidgetsModule,
   isQuickAddModule,
+  redrawAroundUse,
   showFigureView,
 } from "../widgets/homeWidgets";
 import type { HomeWidgets } from "../widgets/homeWidgets";
@@ -147,10 +148,11 @@ function createDeviceAppLock(screenCapture: ScreenCaptureGuard): AppLock | undef
 function createDeviceHomeWidgets(
   figureDeps: Omit<WidgetFiguresDeps, "show">,
 ): { homeWidgets: HomeWidgets; widgetFigures: WidgetFigures } | undefined {
-  if (
-    process.env.EXPO_PUBLIC_HOME_WIDGETS !== "on" ||
-    !requireOptionalNativeModule("ExpoWidgets")
-  ) {
+  if (process.env.EXPO_PUBLIC_HOME_WIDGETS !== "on") {
+    return undefined;
+  }
+  const native = requireOptionalNativeModule<{ reloadAllWidgets: () => void }>("ExpoWidgets");
+  if (!native) {
     return undefined;
   }
   const isIos = Platform.OS === "ios";
@@ -162,6 +164,9 @@ function createDeviceHomeWidgets(
     : require("../widgets/figureWidgetsAndroid");
   if (!isQuickAddModule(quickAdd) || !isFigureWidgetsModule(figures)) {
     return undefined;
+  }
+  if (!isIos) {
+    redrawAroundUse(() => native.reloadAllWidgets(), AppState);
   }
   return {
     homeWidgets: createHomeWidgets(quickAdd.quickAddWidget),

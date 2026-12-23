@@ -1,4 +1,5 @@
 import type { QuickActionKey } from "@flump/api-contract";
+import type { AppStateStatus } from "react-native";
 import { FIGURES_RESTING } from "./figureResting";
 import type { FigureView, FigureWidget, FigureWidgetProps } from "./figureResting";
 import { quickAddProps } from "./quickAddContent";
@@ -45,6 +46,34 @@ export function createHomeWidgets(quickAdd: WidgetLike): HomeWidgets {
       }
     },
   };
+}
+
+/** The part of React Native's `AppState` that `redrawAroundUse` needs. */
+interface AppStateLike {
+  addEventListener(
+    type: "change",
+    listener: (state: AppStateStatus) => void,
+  ): { remove: () => void };
+}
+
+/**
+ * Android tells no widget that the phone went light or dark, and unchanged words are never sent
+ * again, so every widget is drawn again as the app starts, comes back and is left.
+ */
+export function redrawAroundUse(redraw: () => void, appState: AppStateLike): void {
+  const safely = () => {
+    try {
+      redraw();
+    } catch {
+      // Only the colours are old; the next time tries again.
+    }
+  };
+  safely();
+  appState.addEventListener("change", (state) => {
+    if (state === "active" || state === "background") {
+      safely();
+    }
+  });
 }
 
 type FigureWidgetsLike = Readonly<

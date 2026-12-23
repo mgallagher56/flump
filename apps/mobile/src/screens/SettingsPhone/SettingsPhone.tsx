@@ -1,5 +1,6 @@
 import { MOTION, PHONE, THEME_OPTIONS } from "@flump/copy/settings";
 import { useMemo } from "react";
+import { View } from "react-native";
 import { Card } from "../../components/Card/Card";
 import { HideAmountsSetting } from "../../components/HideAmountsSetting/HideAmountsSetting";
 import { ListRow } from "../../components/ListRow/ListRow";
@@ -62,12 +63,14 @@ export function SettingsPhone({ onOpenWidgets }: SettingsPhoneProps) {
       </Card>
       <AppLockRow />
       {onOpenWidgets ? (
-        <Card padding="sm">
-          <ListRow
-            label={WIDGET_SETTINGS_COPY.title}
-            testID="settings-widgets-row"
-            onPress={onOpenWidgets}
-          />
+        <Card>
+          <View style={styles.row}>
+            <ListRow
+              label={WIDGET_SETTINGS_COPY.title}
+              testID="settings-widgets-row"
+              onPress={onOpenWidgets}
+            />
+          </View>
         </Card>
       ) : null}
     </Screen>

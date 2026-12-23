@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the phone's widget list shows. The words and figures are examples, never a person's. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/flump_widget_preview_hero"
+  android:gravity="center_vertical"
+  android:orientation="vertical"
+  android:padding="12dp">
+  <TextView
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:text="Breathing room"
+    android:textColor="@color/flump_widget_on_hero"
+    android:textSize="12sp" />
+  <TextView
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="4dp"
+    android:text="About 4.5 months"
+    android:textColor="@color/flump_widget_figure"
+    android:textSize="22sp"
+    android:textStyle="bold" />
+  <TextView
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="4dp"
+    android:text="Updated 1 May"
+    android:textColor="@color/flump_widget_on_hero"
+    android:textSize="12sp" />
+</LinearLayout>

@@ -3,6 +3,7 @@ import type { BudgetEntryListResponse } from "@flump/api-contract";
 import { EDITOR } from "@flump/copy/budget";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { Alert, AppState, Keyboard, Linking, ScrollView, StyleSheet } from "react-native";
+import { closeOpenSheets } from "../../components/SheetModal/openSheets";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import type { AppBudgetEntry } from "../../data/budget";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
@@ -26,6 +27,7 @@ import { stringProp } from "../../testing/hostTree";
 import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { pageActionsProbe } from "../../testing/pageActions";
 import { layOutScreen } from "../../testing/pageWidth";
+import { onPlatform } from "../../testing/platformOs";
 import { refreshControl } from "../../testing/refresh";
 import { expectScreenHoldsAtDoubleText } from "../../testing/screenTextScale";
 import { viewStyle } from "../../testing/styles";
@@ -1109,6 +1111,15 @@ describe("Budget", () => {
         expect(
           screen.getByRole("button", { name: "Subscriptions, £25 a month, Ended September 2026." }),
         ).toBeOnTheScreen();
+      });
+
+      it("a link to another page closes the form from its dates step, not back to the form", async () => {
+        await budget(fakeApi(routes(renterHousehold())));
+        await screen.findByLabelText(HERO);
+        await openEntry(/^Rent, £950 a month/);
+        await press("Add dates");
+        await onPlatform("android", () => act(async () => void closeOpenSheets()));
+        expect(screen.queryByTestId("budget-entry-sheet")).toBeNull();
       });
 
       it("sets dates on an entry and sends them with it", async () => {

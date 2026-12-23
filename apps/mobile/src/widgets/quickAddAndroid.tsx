@@ -45,7 +45,7 @@ const QuickAddAndroid = (props: QuickAddProps, environment: WidgetEnvironment) =
           </Text>
         </Column>
       ) : (
-        <Row horizontalArrangement="center" verticalAlignment="center">
+        <Row horizontalArrangement="center" verticalAlignment="top">
           {props.actions.map((action) => (
             <Column
               key={action.key}

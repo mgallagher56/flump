@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the phone's widget list shows. The words and figures are examples, never a person's. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/flump_widget_preview_card"
+  android:gravity="center_vertical"
+  android:orientation="vertical"
+  android:padding="12dp">
+  <TextView
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:text="Work timer"
+    android:textColor="@color/flump_widget_ink"
+    android:textSize="12sp" />
+  <TextView
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="4dp"
+    android:text="Since 9:30 AM"
+    android:textColor="@color/flump_widget_figure"
+    android:textSize="16sp"
+    android:textStyle="bold" />
+  <TextView
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="4dp"
+    android:text="Running from 1 May"
+    android:textColor="@color/flump_widget_muted"
+    android:textSize="12sp" />
+  <TextView
+    android:layout_width="match_parent"
+    android:layout_height="32dp"
+    android:layout_marginTop="8dp"
+    android:background="@drawable/flump_widget_preview_button"
+    android:gravity="center"
+    android:text="Stop"
+    android:textColor="@color/flump_widget_on_button"
+    android:textSize="14sp"
+    android:textStyle="bold" />
+</LinearLayout>

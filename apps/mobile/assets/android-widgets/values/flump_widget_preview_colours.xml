@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The tokens the widgets draw with (appConfig.test.ts holds them to the theme). -->
+<resources>
+  <color name="flump_widget_card">#f8fcfa</color>
+  <color name="flump_widget_hero">#6fd0ba</color>
+  <color name="flump_widget_on_hero">#0f2a2a</color>
+  <color name="flump_widget_ink">#0f2a2a</color>
+  <color name="flump_widget_muted">#476060</color>
+  <color name="flump_widget_mark">#0b6b5d</color>
+  <color name="flump_widget_tile">#cfe9e2</color>
+  <color name="flump_widget_track">#c6e6dc</color>
+  <color name="flump_widget_button">#14171c</color>
+  <color name="flump_widget_on_button">#f8fcfa</color>
+  <color name="flump_widget_figure">#0f2a2a</color>
+</resources>

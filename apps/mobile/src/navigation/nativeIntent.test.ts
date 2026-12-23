@@ -1,4 +1,24 @@
-import { linkedPath, redirectSystemPath } from "./nativeIntent";
+import { closeOpenSheets } from "../components/SheetModal/openSheets";
+import { linkedPath, openSystemPath, redirectSystemPath } from "./nativeIntent";
+
+jest.mock("../components/SheetModal/openSheets", () => ({
+  closeOpenSheets: jest.fn(() => Promise.resolve()),
+}));
+
+describe("openSystemPath, what Expo Router asks", () => {
+  it.each([
+    ["flump://quick/addDebt", false, "/accounts/new?type=Credit%20Card", 1],
+    ["flump://quick/addDebt", true, "/accounts/new?type=Credit%20Card", 0],
+    ["flump://auth/callback?code=1", false, null, 0],
+  ])(
+    "%s (first link: %s) is %s, open sheets closed first: %i",
+    async (path, initial, to, times) => {
+      jest.mocked(closeOpenSheets).mockClear();
+      await expect(openSystemPath({ path, initial })).resolves.toBe(to);
+      expect(closeOpenSheets).toHaveBeenCalledTimes(times);
+    },
+  );
+});
 
 describe("redirectSystemPath", () => {
   it.each([
