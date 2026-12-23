@@ -3,12 +3,12 @@ import { Download } from "@flump/icons/web";
 import { Button, Card, PageSection } from "@repo/ui";
 import { useRef, useState } from "react";
 import type { FC } from "react";
+import { actionWords, sectionCard, statusText } from "~/components/structure/sectionLayout.styles";
 import {
   AccountExportError,
   downloadAccountExport as defaultDownload,
 } from "~/features/settings/accountExport";
 import type { ExportFormat } from "~/features/settings/accountExport";
-import { actionWords, sectionCard, statusText } from "~/features/settings/settings.styles";
 import { exportButtons, exportMessage } from "./DataExportSection.styles";
 
 type ExportState = "idle" | "pending" | "done" | "rate_limited" | "failed";

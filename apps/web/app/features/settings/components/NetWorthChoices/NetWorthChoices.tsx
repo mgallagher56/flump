@@ -5,7 +5,7 @@ import { Card, PageSection, Switch, useFollowed } from "@repo/ui";
 
 import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
-import { sectionCard, statusText } from "~/features/settings/settings.styles";
+import { sectionCard, statusText } from "~/components/structure/sectionLayout.styles";
 import { bareHelper, bareStack, choiceList, choicesAnchor } from "./NetWorthChoices.styles";
 
 /** The anchor the "Change what counts" links point at (/app/settings?tab=general#net-worth). */

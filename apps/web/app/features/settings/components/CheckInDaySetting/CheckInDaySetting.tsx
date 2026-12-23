@@ -14,7 +14,7 @@ import {
 import type { SelectOption } from "@repo/ui";
 import { useState } from "react";
 import type { ChangeEvent, FC, ReactNode } from "react";
-import { sectionCard, statusText } from "~/features/settings/settings.styles";
+import { sectionCard, statusText } from "~/components/structure/sectionLayout.styles";
 import { dayField } from "./CheckInDaySetting.styles";
 
 /** The anchor a link to this setting points at (/app/settings?tab=general#settings-check-in). */

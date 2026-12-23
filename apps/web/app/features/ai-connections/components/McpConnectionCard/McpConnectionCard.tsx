@@ -26,7 +26,7 @@ import { cx } from "@repo/ui/styled-system/css";
 import { Check } from "lucide-react";
 import { useCallback, useState } from "react";
 import type { FC } from "react";
-import { sectionCard, statusText, tabStack } from "~/features/settings/settings.styles";
+import { sectionCard, statusText, tabStack } from "~/components/structure/sectionLayout.styles";
 import { AI_DATA_ACCESS_ANCHOR } from "../AiDataAccessCard/AiDataAccessCard";
 import { LoadFailed } from "../LoadFailed/LoadFailed";
 import {

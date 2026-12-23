@@ -3,8 +3,8 @@ import { KeyRound, ShieldCheck } from "@flump/icons/web";
 import { Button, Card, Icon, PageSection, useOptionalToast } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
+import { actionRow, actionWords, statusText } from "~/components/structure/sectionLayout.styles";
 import { SECURITY_SECTION_ID } from "~/features/settings/securityPath";
-import { actionRow, actionWords, statusText } from "~/features/settings/settings.styles";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import { passwordCard } from "./SecuritySection.styles";
 

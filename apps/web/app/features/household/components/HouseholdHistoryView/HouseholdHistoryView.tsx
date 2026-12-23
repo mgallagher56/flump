@@ -8,9 +8,9 @@ import { Link } from "react-router";
 import {
   MIN_CHART_MONTHS,
   NetWorthHistoryChart,
-} from "~/features/snapshot/components/NetWorthHistoryChart/NetWorthHistoryChart";
-import { formatMonth } from "~/features/snapshot/snapshotModel";
+} from "~/components/charts/NetWorthHistoryChart/NetWorthHistoryChart";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
+import { formatMonth } from "~/utils/londonMonth";
 import type { HouseholdPageViewData } from "../../household";
 import { buildHouseholdHistory } from "../../householdHistory";
 import { HouseholdConversionNote } from "../HouseholdConversionNote/HouseholdConversionNote";

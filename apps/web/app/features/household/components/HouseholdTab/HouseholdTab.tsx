@@ -4,7 +4,7 @@ import { Card, InlineAlert, PageSection } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
 import { useFetcher } from "react-router";
-import { tabStack } from "~/features/settings/settings.styles";
+import { tabStack } from "~/components/structure/sectionLayout.styles";
 import { HOUSEHOLD_INTENT } from "../../household";
 import type { HouseholdActionData, HouseholdFailure, HouseholdSettingsData } from "../../household";
 import { InvitationLinkPanel } from "../InvitationLinkPanel/InvitationLinkPanel";

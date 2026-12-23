@@ -7,8 +7,8 @@ import type { TermsStatusResponse } from "@flump/api-contract";
  */
 export type TermsStatus = TermsStatusResponse;
 
-/** The acceptance page. Mirrors TERMS_ACCEPTANCE_PATH in features/settings/account.ts. */
-export { TERMS_ACCEPTANCE_PATH } from "~/features/settings/account";
+/** The acceptance page. Mirrors TERMS_ACCEPTANCE_PATH in features/sign-in/returnPaths.ts. */
+export { TERMS_ACCEPTANCE_PATH } from "~/features/sign-in/returnPaths";
 
 /** A `YYYY-MM-DD` UK date as "9 December 2026". */
 export function longDate(isoDate: string): string {

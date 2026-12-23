@@ -15,8 +15,8 @@ import {
 } from "@repo/ui";
 import { useMemo, useState } from "react";
 import type { FC, ReactNode } from "react";
+import { sectionCard } from "~/components/structure/sectionLayout.styles";
 import { PlusPrompt } from "~/features/plus/components/PlusPrompt/PlusPrompt";
-import { sectionCard } from "~/features/settings/settings.styles";
 import { setupLink } from "../McpConnectionCard/McpConnectionCard.styles";
 import {
   boxes,

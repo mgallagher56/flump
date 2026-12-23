@@ -33,6 +33,7 @@ import {
 import { useMemo, useState } from "react";
 import type { FC } from "react";
 import { useAlertInView } from "~/hooks/useAlertInView";
+import { useBelowMd } from "~/hooks/useBelowMd";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { buildCheckInSummary } from "../../checkInModel";
 import type { CheckInAccountInput } from "../../checkInModel";
@@ -44,7 +45,6 @@ import {
   formatMonth,
 } from "../../snapshotModel";
 import type { AccountDetailInput, MonthKey } from "../../snapshotModel";
-import { useBelowMd } from "../../useBelowMd";
 import { useCheckIn } from "../../useCheckIn";
 import { useHouseholdCheckIn } from "../../useHouseholdCheckIn";
 import type { SaveSnapshot } from "../../useSaveSnapshot";

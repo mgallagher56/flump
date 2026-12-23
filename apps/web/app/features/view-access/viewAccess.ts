@@ -9,7 +9,7 @@ import type {
 import type { ViewJoinProblem } from "@flump/copy/viewAccess";
 
 /** The giver's page, which is also where a "Sign in again" round trip comes back to. */
-export { VIEW_ACCESS_GIVE_PATH, VIEW_JOIN_PATH } from "~/features/settings/account";
+export { VIEW_ACCESS_GIVE_PATH, VIEW_JOIN_PATH } from "~/features/sign-in/returnPaths";
 
 /** Settings, Data: who can look, and the way to stop it. */
 export const VIEW_ACCESS_SETTINGS_PATH = "/app/settings?tab=data#settings-view-access";

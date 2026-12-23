@@ -4,7 +4,7 @@ import { Button, Card, Dialog, PageSection } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { useState } from "react";
 import type { FC } from "react";
-import { sectionCard } from "~/features/settings/settings.styles";
+import { sectionCard } from "~/components/structure/sectionLayout.styles";
 import { legalHref, useMarketingOrigin } from "~/utils/legalLinks";
 import { AiAnswersSetting } from "../AiAnswersSetting/AiAnswersSetting";
 import { ReceiptReadingSetting } from "../ReceiptReadingSetting/ReceiptReadingSetting";

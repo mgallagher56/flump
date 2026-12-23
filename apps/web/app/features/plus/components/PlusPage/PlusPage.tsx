@@ -9,7 +9,6 @@ import type { FC } from "react";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import { AI_SET_UP_ROUTE } from "~/features/intro/introRoutes";
 import type { BillingOutcome } from "~/features/plus/billing";
-import { PLAN_SETTINGS_PATH } from "~/features/plus/plusCopy";
 import {
   PLUS_FOR_TWO_KEY_TERMS,
   PLUS_KEY_TERMS,
@@ -19,6 +18,7 @@ import {
 } from "~/features/plus/plusKeyTerms";
 import type { PlanPeople } from "~/features/plus/plusPlans";
 import { usePlusForTwoOn, usePlusOn } from "~/features/plus/usePlusOn";
+import { PLAN_SETTINGS_PATH } from "~/features/sign-in/returnPaths";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useCountry } from "~/hooks/useUkRules";
 import { isFeatureOn } from "~/utils/rollout";

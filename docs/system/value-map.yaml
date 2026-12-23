@@ -6156,7 +6156,7 @@ figures:
     shown_on:
       - {
           surface: dashboard,
-          path: apps/web/app/features/dashboard/components/NetWorthTrendBars/NetWorthTrendBars.tsx,
+          path: apps/web/app/components/charts/NetWorthTrendBars/NetWorthTrendBars.tsx,
         }
       - {
           surface: mobile-home,

@@ -5,10 +5,10 @@ import { cx } from "@repo/ui/styled-system/css";
 import { lazy, Suspense } from "react";
 import type { FC } from "react";
 import { Link, useFetcher } from "react-router";
+import { sectionCard } from "~/components/structure/sectionLayout.styles";
 import { LegalNoticeSection } from "~/features/settings/components/LegalNoticeSection/LegalNoticeSection";
 import { LEGAL_NOTICES_INTENT } from "~/features/settings/legalNotices";
 import type { LegalNoticesActionData } from "~/features/settings/legalNotices";
-import { sectionCard } from "~/features/settings/settings.styles";
 import { buttonRow } from "./AdminSections.styles";
 
 const AdvertReportSection = lazy(async () => {

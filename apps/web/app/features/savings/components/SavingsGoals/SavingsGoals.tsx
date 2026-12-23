@@ -6,11 +6,11 @@ import { CalendarCheck, Plus } from "@flump/icons/web";
 import { Button, Icon, PageSection, useFocusWhen } from "@repo/ui";
 import { useRef, useState } from "react";
 import type { FC } from "react";
+import { GoalForm } from "~/features/accounts/components/GoalForm/GoalForm";
+import type { GoalFormValues } from "~/features/accounts/components/GoalForm/GoalForm";
 import type { FetcherOutcomeStatus } from "~/features/feedback/hooks/useFetcherOutcome";
 import { useSaidNotSaved } from "~/hooks/useExample";
 import { GoalCard } from "../GoalCard/GoalCard";
-import { GoalForm } from "../GoalForm/GoalForm";
-import type { GoalFormValues } from "../GoalForm/GoalForm";
 import { goalList, goalsSummary, statusLine } from "./SavingsGoals.styles";
 
 export interface SavingsGoalsProps {

@@ -21,6 +21,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import type { HistoryChartPoint } from "~/components/charts/historyChartPoint";
 import { ChartTooltip } from "~/features/charts/components/ChartTooltip/ChartTooltip";
 import {
   chartCursorProps,
@@ -29,8 +30,7 @@ import {
   chartXAxisProps,
   chartYAxisProps,
 } from "~/features/charts/utils/chartProps";
-import type { HistoryChartPoint } from "~/features/snapshot/snapshotModel";
-import { useBelowMd } from "~/features/snapshot/useBelowMd";
+import { useBelowMd } from "~/hooks/useBelowMd";
 import { chartWrap, directLabel } from "./MonthLinePlot.styles";
 
 interface DirectLabelProps {

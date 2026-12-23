@@ -32,28 +32,15 @@ export {
   type SnapshotPayload,
 } from "@flump/finance-engine";
 
+import type { HistoryChartPoint } from "~/components/charts/historyChartPoint";
+import { MONTH_RE } from "~/utils/londonMonth";
 import type { MonthKey } from "~/utils/londonMonth";
 
-export { londonMonth, type MonthKey } from "~/utils/londonMonth";
-
-const MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
+export { formatMonth, londonMonth, type MonthKey } from "~/utils/londonMonth";
 
 export const addMonths: (month: MonthKey, n: number) => MonthKey = addCheckInMonths;
 
 const compareMonths: (a: MonthKey, b: MonthKey) => number = compareCheckInMonths;
-
-/** "November 2026". */
-export function formatMonth(month: MonthKey): string {
-  const m = MONTH_RE.exec(month);
-  if (!m) {
-    return month;
-  }
-  return new Intl.DateTimeFormat("en-GB", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, 1)));
-}
 
 /** "Nov 26" and "Sep 26" (never "Sept"), for chart axes (copy audit 4.3). */
 function formatMonthShort(month: MonthKey): string {
@@ -217,18 +204,6 @@ export function buildSnapshotHistory(
     accountChanges,
     firstMonth: series[0]?.month ?? null,
   };
-}
-
-/**
- * Chart points: `netWorth` is the plotted value (an account's balance on the account page), and
- * `recorded` is the same value in a month with a check-in, or null in a carried one, so the line can
- * mark which months were checked in.
- */
-export interface HistoryChartPoint {
-  month: MonthKey;
-  label: string;
-  netWorth: number;
-  recorded: number | null;
 }
 
 /** One month on a line chart: its value, and whether it is carried (not recorded). */

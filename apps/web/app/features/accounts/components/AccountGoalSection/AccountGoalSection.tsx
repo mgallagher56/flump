@@ -8,9 +8,9 @@ import {
 import { Button, InlineAlert, useFocusWhen } from "@repo/ui";
 import { useRef, useState } from "react";
 import type { FC } from "react";
+import { GoalForm } from "~/features/accounts/components/GoalForm/GoalForm";
+import type { GoalFormValues } from "~/features/accounts/components/GoalForm/GoalForm";
 import type { FetcherOutcomeStatus } from "~/features/feedback/hooks/useFetcherOutcome";
-import { GoalForm } from "~/features/savings/components/GoalForm/GoalForm";
-import type { GoalFormValues } from "~/features/savings/components/GoalForm/GoalForm";
 import { useSaidNotSaved } from "~/hooks/useExample";
 import {
   goalActionsRow,

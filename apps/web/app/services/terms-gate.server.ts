@@ -1,6 +1,6 @@
 import type { MiddlewareFunction } from "react-router";
 import { redirect } from "react-router";
-import { TERMS_ACCEPTANCE_PATH } from "~/features/settings/account";
+import { TERMS_ACCEPTANCE_PATH } from "~/features/sign-in/returnPaths";
 import { getAuthSession } from "~/utils/auth.server";
 import { isTermsNotAccepted } from "./backend-error";
 import { loadRootProfile } from "./root-profile.server";

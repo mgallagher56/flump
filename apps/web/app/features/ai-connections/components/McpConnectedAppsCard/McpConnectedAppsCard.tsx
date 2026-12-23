@@ -8,7 +8,7 @@ import { Link2 } from "@flump/icons/web";
 import { Button, Card, CollapsibleSection, ConfirmDialog, StatusBadge } from "@repo/ui";
 import { useState } from "react";
 import type { FC, ReactNode } from "react";
-import { sectionCard, statusText } from "~/features/settings/settings.styles";
+import { sectionCard, statusText } from "~/components/structure/sectionLayout.styles";
 import type { McpConnectedApp, McpConnectedAppStatus } from "../../mcpConnectedApp";
 import { useNotify } from "../../useNotify";
 import { AI_DATA_ACCESS_ANCHOR } from "../AiDataAccessCard/AiDataAccessCard";

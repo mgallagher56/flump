@@ -15,7 +15,7 @@ import {
 } from "@repo/ui";
 import { useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
-import { sectionCard, statusText } from "~/features/settings/settings.styles";
+import { sectionCard, statusText } from "~/components/structure/sectionLayout.styles";
 import { useUkRules } from "~/hooks/useUkRules";
 import { isRecentLoginRequired } from "~/services/backend-error";
 import type { AiDataAccessChoice } from "../../useAiDataAccess";

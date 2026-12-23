@@ -4,10 +4,11 @@ import { WalletCards } from "@flump/icons/web";
 import { Button, Card, InlineAlert, PageSection, Switch } from "@repo/ui";
 import type { FC } from "react";
 import type { BillingOutcome } from "~/features/plus/billing";
-import { PLAN_SETTINGS_PATH, PLUS_PAGE_PATH } from "~/features/plus/plusCopy";
+import { PLUS_PAGE_PATH } from "~/features/plus/plusCopy";
 import { usePlusOn } from "~/features/plus/usePlusOn";
 import { RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
 import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
+import { PLAN_SETTINGS_PATH } from "~/features/sign-in/returnPaths";
 import {
   adminPlusDivider,
   planCard,

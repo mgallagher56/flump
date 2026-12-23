@@ -5,6 +5,7 @@ import { ChartFigure, FigureWorking, PageSection } from "@repo/ui";
 import { useMemo } from "react";
 import type { FC } from "react";
 import { ChartDataRow } from "~/components/charts/ChartDataRow/ChartDataRow";
+import { useBelowMd } from "~/hooks/useBelowMd";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import {
   HELD_GROUP_LABELS,
@@ -15,7 +16,6 @@ import {
   holdingsTotalLabel,
 } from "../../holdingsModel";
 import type { MonthKey } from "../../snapshotModel";
-import { useBelowMd } from "../../useBelowMd";
 import { MonthPanels, MonthPanelsTable } from "../MonthPanels/MonthPanels";
 import type { MonthTableRow } from "../MonthPanels/MonthPanels";
 import { sectionStack, totalFigure, totalLine } from "./HoldingsOverTimeSection.styles";

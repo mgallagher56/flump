@@ -1,8 +1,8 @@
 import { CHECK_IN_REMINDER_CONSENT } from "@flump/api-contract";
 import { Switch } from "@repo/ui";
 import type { FC } from "react";
+import { statusText } from "~/components/structure/sectionLayout.styles";
 import { CHECK_IN_DAY_ERROR } from "~/features/settings/components/CheckInDaySetting/CheckInDaySetting";
-import { statusText } from "~/features/settings/settings.styles";
 import { reminderRow } from "./CheckInReminderSetting.styles";
 
 export interface CheckInReminderSettingProps {

@@ -23,6 +23,7 @@ import {
 import { lazy, Suspense, useMemo, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
+import { NetWorthTrendBars } from "~/components/charts/NetWorthTrendBars/NetWorthTrendBars";
 import { SharedFigure } from "~/components/motion/SharedFigure/SharedFigure";
 import { HOME_VALUE_MISSING_TEXT } from "~/features/accounts/components/NetWorthBasisLine/NetWorthBasisLine";
 import { WaitingAppRow } from "~/features/ai-connections/components/WaitingAppRow/WaitingAppRow";
@@ -59,7 +60,6 @@ import { FinishSetupRow } from "../FinishSetupRow/FinishSetupRow";
 import { CHANGE_PAGE_ID, HomeBoard } from "../HomeBoard/HomeBoard";
 import { MortgageWidget } from "../MortgageWidget/MortgageWidget";
 import { NetWorthEditButton, netWorthEditOffered } from "../NetWorthEditButton/NetWorthEditButton";
-import { NetWorthTrendBars } from "../NetWorthTrendBars/NetWorthTrendBars";
 import { PensionWidget } from "../PensionWidget/PensionWidget";
 import { SavingsWidget } from "../SavingsWidget/SavingsWidget";
 import { SetupChecklist } from "../SetupChecklist/SetupChecklist";

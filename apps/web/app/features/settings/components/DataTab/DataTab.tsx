@@ -3,6 +3,13 @@ import { Eraser } from "@flump/icons/web";
 import { Button, Card, ConfirmDialog, PageSection, PendingReveal, Skeleton } from "@repo/ui";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { FC } from "react";
+import {
+  actionRow,
+  actionWords,
+  sectionCard,
+  statusText,
+  tabStack,
+} from "~/components/structure/sectionLayout.styles";
 import { setupStartRoute } from "~/features/intro/introRoutes";
 import { RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
 import { DataExportSection } from "~/features/settings/components/DataExportSection/DataExportSection";
@@ -10,13 +17,6 @@ import { DeleteAccountSection } from "~/features/settings/components/DeleteAccou
 import { PrivacyChoicesSection } from "~/features/settings/components/PrivacyChoicesSection/PrivacyChoicesSection";
 import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
 import { useDeleteAccount } from "~/features/settings/hooks/useDeleteAccount";
-import {
-  actionRow,
-  actionWords,
-  sectionCard,
-  statusText,
-  tabStack,
-} from "~/features/settings/settings.styles";
 import type { ViewAccessState } from "~/features/view-access/viewAccess";
 import { useNavigateOrLoad } from "~/hooks/useNavigateOrLoad";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";

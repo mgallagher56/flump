@@ -1,7 +1,7 @@
 import { configure, getSignInUrl } from "@workos-inc/authkit-react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { redirect } from "react-router";
-import { isAllowedReturnPath } from "~/features/settings/account";
+import { isAllowedReturnPath } from "~/features/sign-in/returnPaths";
 import { isOwnSignInOn, toSignIn } from "~/features/sign-in/signInSwitch.server";
 import { isSplitReturnPath } from "~/features/split-costs/splitCosts";
 import { devSessionSetCookie, isDevSessionEnabled } from "~/utils/devSession.server";

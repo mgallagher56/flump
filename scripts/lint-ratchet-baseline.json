@@ -940,6 +940,7 @@
     "apps/mobile/src/screens/Budget/Budget.test.tsx": 1,
     "apps/mobile/src/theme/ThemeProvider/ThemeProvider.test.tsx": 1,
     "apps/web/app/components/accounts/AccountDetails/AccountDetails.test.tsx": 2,
+    "apps/web/app/components/charts/NetWorthTrendBars/NetWorthTrendBars.stories.tsx": 1,
     "apps/web/app/containers/accounts/accountsContainer/AccountsContainer.test.tsx": 1,
     "apps/web/app/containers/budget/BudgetContainer.test.tsx": 10,
     "apps/web/app/containers/debt/DebtContainer.test.tsx": 9,

@@ -35,8 +35,6 @@ export const PLUS_PROMPT_MESSAGE: Readonly<Record<PlusPromptKind, string>> = {
 /** Where a link to somebody's plan for two is accepted. */
 export const PLUS_JOIN_PATH = "/plus/join";
 
-/** The Plus page and the Settings tab that holds the plan section. */
 export const PLUS_PAGE_PATH = "/app/plus";
 /** Asks the Plus page to open at its order form. A query, because sign-in and the terms page drop a `#`. */
 export const PLUS_ORDER_PATH = `${PLUS_PAGE_PATH}?order=1`;
-export const PLAN_SETTINGS_PATH = "/app/settings?tab=plan";

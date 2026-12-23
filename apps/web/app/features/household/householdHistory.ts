@@ -1,6 +1,6 @@
 import type { HouseholdViewNetWorthMonth } from "@flump/api-contract";
 import { formatMonthTick } from "@repo/ui";
-import type { HistoryChartPoint } from "~/features/snapshot/snapshotModel";
+import type { HistoryChartPoint } from "~/components/charts/historyChartPoint";
 
 export interface HouseholdHistorySeries {
   points: Array<HistoryChartPoint>;

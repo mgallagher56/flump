@@ -22,7 +22,7 @@ sections:
       - net-worth-by-year
 
   - id: net-worth-by-month
-    component: apps/web/app/features/snapshot/components/NetWorthHistoryChart/NetWorthHistoryChart.tsx
+    component: apps/web/app/components/charts/NetWorthHistoryChart/NetWorthHistoryChart.tsx
     facts_read:
       - balance-history
       - account-balance

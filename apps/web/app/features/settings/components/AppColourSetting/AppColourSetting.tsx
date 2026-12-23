@@ -8,9 +8,9 @@ import { Button, Card, PageSection, RadioCardGroup, useOptionalToast } from "@re
 
 import { useCallback, useState } from "react";
 import type { FC } from "react";
+import { sectionCard } from "~/components/structure/sectionLayout.styles";
 import { AppColourSheet } from "~/features/app-colours/components/AppColourSheet/AppColourSheet";
 import { PlusPrompt } from "~/features/plus/components/PlusPrompt/PlusPrompt";
-import { sectionCard } from "~/features/settings/settings.styles";
 import { useCodeOnOpen } from "~/hooks/useCodeOnOpen";
 import { swatch, wheelComing } from "./AppColourSetting.styles";
 

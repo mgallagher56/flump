@@ -2,14 +2,11 @@ import { typePhraseLabel, WEB_FINISH_DELETION } from "@flump/copy/accountData";
 import { Button, Card, FormField, TextInput } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
 import type { FC, FormEvent } from "react";
-import {
-  ACCOUNT_DELETION_PENDING_PATH,
-  DELETE_ACCOUNT_CONFIRMATION,
-  RECENT_LOGIN_MESSAGE,
-} from "~/features/settings/account";
+import { statusText } from "~/components/structure/sectionLayout.styles";
+import { DELETE_ACCOUNT_CONFIRMATION, RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
 import type { DeleteAccountStatus } from "~/features/settings/account";
 import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
-import { statusText } from "~/features/settings/settings.styles";
+import { ACCOUNT_DELETION_PENDING_PATH } from "~/features/sign-in/returnPaths";
 import {
   finishActions,
   finishCard,
