@@ -289,6 +289,6 @@ export function depositOutcomeText(outcome: DepositOutcome): string {
 /** The result's sentence: "Still to save: £2,400.". */
 export const stillToSave = (amount: number) => `Still to save: ${pounds(amount)}.`;
 
-/** Phone: "Sep 2027", a three-letter month (copy guide 4.3). */
+/** "Sep 2027", a three-letter month (copy guide 4.3). */
 export const reachedByLabel = (month: { year: number; month: number }) =>
   formatMonthYear(`${month.year}-${String(month.month).padStart(2, "0")}-01`);

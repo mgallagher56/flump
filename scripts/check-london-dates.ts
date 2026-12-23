@@ -22,19 +22,10 @@ export const LONDON_DATE_SCAN_DIRS = [
   ".claude/skills/verify-flump",
 ];
 
-/**
- * `formatDate` shows an instant in the reader's own zone, as its tests say. It was never scanned;
- * the rest of the package is, now that the London clock lives there.
- */
-const READS_THE_READERS_ZONE = "packages/format/src/date.ts";
-
 const baselinePath = resolve(import.meta.dir, "london-dates-baseline.json");
 const counts: Record<string, number> = {};
 // Tracked files only, so an untracked local file cannot change the result.
 for (const file of collectTrackedFiles(repoRoot, LONDON_DATE_SCAN_DIRS)) {
-  if (file === READS_THE_READERS_ZONE) {
-    continue;
-  }
   const n = countLocalDateReads(readSource(repoRoot, file), file);
   if (n > 0) {
     counts[file] = n;

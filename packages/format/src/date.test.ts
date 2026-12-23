@@ -12,11 +12,19 @@ describe("formatDate", () => {
   it("formats as D Mon YYYY", () => {
     expect(formatDate("2026-11-11")).toBe("11 Nov 2026");
     expect(formatDate("2026-09-01")).toBe("1 Sep 2026");
-    expect(formatDate(new Date(2026, 10, 11, 23, 30))).toBe("11 Nov 2026");
+    expect(formatDate(new Date("2026-11-11T23:30:00Z"))).toBe("11 Nov 2026");
   });
   it("accepts ISO timestamps and epoch millis", () => {
-    expect(formatDate(new Date(2026, 0, 5).getTime())).toBe("5 Jan 2026");
-    expect(formatDate("2026-03-02T10:00:00")).toBe("2 Mar 2026");
+    expect(formatDate(Date.parse("2026-01-05T00:00:00Z"))).toBe("5 Jan 2026");
+    expect(formatDate("2026-03-02T10:00:00Z")).toBe("2 Mar 2026");
+  });
+  it("shows an instant on its UK date, not the UTC one", () => {
+    // 23:30 UTC on 15 July is 00:30 BST on 16 July.
+    expect(formatDate("2026-07-15T23:30:00Z")).toBe("16 Jul 2026");
+    expect(formatDate(new Date("2026-07-15T23:30:00Z"))).toBe("16 Jul 2026");
+    // 23:30 UTC on 31 July is already August in London; in January the two clocks agree.
+    expect(formatMonthYear("2026-07-31T23:30:00Z")).toBe("Aug 2026");
+    expect(formatMonthYear("2026-01-31T23:30:00Z")).toBe("Jan 2026");
   });
   it("returns the placeholder for missing or invalid input", () => {
     expect(formatDate(null)).toBe("Not set");
@@ -109,7 +117,7 @@ describe("formatMonthYear", () => {
   it("formats short and long month names", () => {
     expect(formatMonthYear("2030-03-01")).toBe("Mar 2030");
     expect(formatMonthYear("2030-03-01", { month: "long" })).toBe("March 2030");
-    expect(formatMonthYear(new Date(2026, 8, 30))).toBe("Sep 2026");
+    expect(formatMonthYear(new Date("2026-09-30T10:00:00Z"))).toBe("Sep 2026");
   });
   it("names every month in full with month: long", () => {
     // The first of each month of 2030, January to December.
