@@ -49,6 +49,10 @@ export default defineConfig({
     root: "./",
     environment: "node",
     testTimeout: 15_000,
+    // In CI a run that stops making progress ends itself and names the file.
+    reporters: process.env.GITHUB_ACTIONS
+      ? ["default", "github-actions", "../../scripts/vitest/stuckFileReporter.ts"]
+      : ["default"],
     // Production pins the process to UTC (src/config/timezone.ts); tests run the same way.
     env: { TZ: "UTC" },
     projects: [

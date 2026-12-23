@@ -180,7 +180,9 @@ export default defineConfig(({ mode }) => {
       outputFile: "sonar-report.xml",
       reporters: [
         "vitest-sonar-reporter",
-        ...(process.env.GITHUB_ACTIONS ? ["default", "github-actions"] : ["default"]),
+        ...(process.env.GITHUB_ACTIONS
+          ? ["default", "github-actions", "../../scripts/vitest/stuckFileReporter.ts"]
+          : ["default"]),
       ],
       watchExclude: [
         String.raw`.*\/node_modules\/.*`,

@@ -18,7 +18,8 @@
       "entry": [
         "scripts/backend-laws/check-*.ts",
         "scripts/ops/backup-run.ts",
-        "scripts/test-timings.ts"
+        "scripts/test-timings.ts",
+        "scripts/vitest/stuckFileReporter.ts"
       ],
       "ignoreUnresolved": ["scripts/check-launch-readiness.ts"]
     },
