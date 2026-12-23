@@ -857,7 +857,7 @@ Sign-out, deleting the account and a financial data reset cancel them all.
   A net worth that leaves something out says "Not everything counted"; a figure that needs a page to explain it says "In Flump".
   Must not open before the gate in `docs/legal/legal-pages-review.md`, Follow-ups for engineering.
   A widget's press, like a tapped reminder, first closes a form left open with nothing typed in it; one with something typed stays, and the page opens once the person is done with it.
-  At large text sizes words stop growing where they would no longer fit, and the timer keeps its time and button over its name and note; the smallest sizes can still cut a long figure.
+  At large text sizes words stop growing where they would no longer fit, and the timer keeps its time and button over its name and note, and Android's Overview leaves out the next check-in; the smallest sizes can still cut a long figure.
   On Android the colours follow the phone's light or dark theme when Flump is opened or left, or within about an hour.
   Tried on simulators, 23 December 2026; not yet on a real phone.
 - **App lock**: locks the app with the phone's own unlock on a cold start and after 60 seconds away, and covers it in the app switcher.

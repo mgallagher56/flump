@@ -61,7 +61,12 @@ export function SheetModal({
 
   const sheet = useRef<OpenSheet>({ close: undefined });
   useEffect(() => {
-    sheet.current.close = edited ? undefined : onLinkClose;
+    const it = sheet.current;
+    it.close = edited ? undefined : onLinkClose;
+    // Let go of with the page it belongs to, however long the sheet takes to slide away.
+    return () => {
+      it.close = undefined;
+    };
   }, [edited, onLinkClose]);
   useEffect(() => (visible ? sheetUp(sheet.current) : undefined), [visible]);
   return (

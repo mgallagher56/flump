@@ -19,7 +19,7 @@
     android:layout_marginTop="4dp"
     android:text="£40,000"
     android:textColor="@color/flump_widget_figure"
-    android:textSize="32sp"
+    android:textSize="30sp"
     android:textStyle="bold" />
   <TextView
     android:layout_width="wrap_content"
@@ -49,10 +49,61 @@
     android:textColor="@color/flump_widget_ink"
     android:textSize="16sp"
     android:textStyle="bold" />
-  <TextView
+  <LinearLayout
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:layout_marginTop="12dp"
+    android:orientation="horizontal">
+    <LinearLayout
+      android:layout_width="wrap_content"
+      android:layout_height="48dp"
+      android:layout_marginEnd="8dp"
+      android:background="@drawable/flump_widget_preview_tile"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      android:paddingHorizontal="6dp">
+      <ImageView
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginEnd="4dp"
+        android:contentDescription="@null"
+        android:src="@drawable/flump_widget_briefcase"
+        android:tint="@color/flump_widget_mark" />
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Log work"
+        android:textColor="@color/flump_widget_ink"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+    </LinearLayout>
+    <LinearLayout
+      android:layout_width="wrap_content"
+      android:layout_height="48dp"
+      android:background="@drawable/flump_widget_preview_tile"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      android:paddingHorizontal="6dp">
+      <ImageView
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginEnd="4dp"
+        android:contentDescription="@null"
+        android:src="@drawable/flump_widget_receipt"
+        android:tint="@color/flump_widget_mark" />
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Add expense"
+        android:textColor="@color/flump_widget_ink"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+    </LinearLayout>
+  </LinearLayout>
+  <TextView
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="8dp"
     android:text="Updated 1 May"
     android:textColor="@color/flump_widget_muted"
     android:textSize="12sp" />

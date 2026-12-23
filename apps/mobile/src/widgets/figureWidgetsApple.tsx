@@ -11,6 +11,7 @@ import {
   lineLimit,
   minimumScaleFactor,
   monospacedDigit,
+  multilineTextAlignment,
   padding,
   privacySensitive,
   tint,
@@ -26,7 +27,8 @@ import type { FigureWidgetProps } from "./figureResting";
  * small size takes one press for the whole widget, so the timer's button is drawn, not linked. A
  * phone that is locked can still show widgets (Today View), so what is the person's is marked
  * sensitive and iOS covers it until the phone is unlocked. At the largest text sizes the figure
- * takes its room first and words shrink before they are cut.
+ * takes its room first, then the note under it. Words shrink a little before they are cut: a long
+ * client name on the timer still ends in dots, in letters large enough to read.
  */
 const FigureApple = (props: FigureWidgetProps, environment: WidgetEnvironment) => {
   "widget";
@@ -111,8 +113,9 @@ const FigureApple = (props: FigureWidgetProps, environment: WidgetEnvironment) =
               font({ textStyle: "subheadline", weight: "semibold" }),
               foregroundStyle(colours.ink),
               monospacedDigit(),
-              lineLimit(1),
-              minimumScaleFactor(0.6),
+              lineLimit(2),
+              minimumScaleFactor(0.8),
+              multilineTextAlignment("trailing"),
               privacySensitive(props.personal),
             ]}
           >
@@ -159,7 +162,8 @@ const FigureApple = (props: FigureWidgetProps, environment: WidgetEnvironment) =
           font({ textStyle: "caption" }),
           foregroundStyle(colours.muted),
           lineLimit(2),
-          minimumScaleFactor(0.6),
+          minimumScaleFactor(0.85),
+          layoutPriority(0.5),
           privacySensitive(props.personal),
         ]}
       >
