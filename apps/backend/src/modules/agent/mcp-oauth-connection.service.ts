@@ -91,7 +91,7 @@ const notApprovedConflict = () =>
  * (security review, 21 Dec 2026): the first verified call of a new authorization records the
  * connection as waiting and is refused with a message the AI app shows. Approving records the
  * `ai_access` consent. A connection gets every check a personal access token gets
- * (McpTokenService.findTokenByHash: kill switch, connectAi rollout flag and the MCP allow-list
+ * (McpTokenService.findTokenByHash and authorizeToken: kill switch, connectAi rollout flag and the MCP allow-list
  * ceiling, beta membership, terms, Flump Plus) plus the erasure. A disconnected or waiting
  * connection is reported before the membership, terms and plan checks, so the AI app is told the
  * reason the person can act on.

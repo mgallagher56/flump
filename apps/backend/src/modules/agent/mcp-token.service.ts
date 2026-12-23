@@ -33,7 +33,7 @@ type McpTokenRepo = Pick<
 
 /** Token store adapter for the MCP handler, plus personal access token CRUD. */
 @Injectable()
-export class McpTokenService implements McpTokenStoreAdapter {
+export class McpTokenService implements Required<McpTokenStoreAdapter> {
   private readonly logger = new Logger(McpTokenService.name);
 
   constructor(
@@ -99,13 +99,6 @@ export class McpTokenService implements McpTokenStoreAdapter {
         "Open Flump to read our updated terms or privacy notice. This AI connection will work again once you have.",
       );
     }
-    if (live && (await this.planService.isPlusEnforcedFor(found.userId))) {
-      const entitlement = await this.planService.getEntitlement(found.userId);
-      if (!entitlement.plus) {
-        this.logger.warn(`mcp_token_denied tokenId=${found.id} reason=plus_required`);
-        throw new AuthorizationError("plus_required", "Flump Plus is needed to use Connect AI.");
-      }
-    }
     // S2: a row without an expiry is refused here as well as in the verifier.
     if (!found.expiresAt) {
       this.logger.warn(`mcp_token_denied tokenId=${found.id} reason=no_expiry`);
@@ -120,6 +113,18 @@ export class McpTokenService implements McpTokenStoreAdapter {
       expiresAt: found.expiresAt,
       revokedAt: found.revokedAt,
     };
+  }
+
+  /** Flump Plus, asked of a live token once its rate limit has been applied. */
+  async authorizeToken({ id, userId }: Pick<McpTokenRecord, "id" | "userId">): Promise<void> {
+    if (!(await this.planService.isPlusEnforcedFor(userId))) {
+      return;
+    }
+    const entitlement = await this.planService.getEntitlement(userId);
+    if (!entitlement.plus) {
+      this.logger.warn(`mcp_token_denied tokenId=${id} reason=plus_required`);
+      throw new AuthorizationError("plus_required", "Flump Plus is needed to use Connect AI.");
+    }
   }
 
   async recordRequest(tokenId: string, toolCalls: number): Promise<void> {

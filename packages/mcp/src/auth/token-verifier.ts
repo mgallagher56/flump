@@ -34,7 +34,14 @@ export interface McpTokenRecord {
 }
 
 export interface McpTokenStoreAdapter {
+  /** The token, or null. Every refusal here counts as a guess against the caller's address. */
   findTokenByHash(hash: string): Promise<McpTokenRecord | null>;
+  /**
+   * Refuses a live, genuine token whose owner may not use it now, by throwing AuthorizationError.
+   * Asked after the token's rate limit: such a refusal is not a guess, so a host must throw it
+   * here and not in `findTokenByHash`, where nothing would limit it.
+   */
+  authorizeToken?(record: McpTokenRecord): Promise<void>;
   /** Called by the transport once per authenticated request with the number of `tools/call` messages. */
   recordRequest?(tokenId: string, toolCalls: number): Promise<void>;
 }
@@ -227,8 +234,7 @@ export class TokenVerifier {
 
     // 1. Personal Access Token (PAT)
     if (token.startsWith("flump_pat_")) {
-      const verified = await this.verifyPat(token);
-      return { limitKey: `tok:${verified.tokenId}`, resolve: async () => verified };
+      return this.identifyPat(token);
     }
 
     // 2. Dev token (only when explicitly configured; exact match)
@@ -272,11 +278,12 @@ export class TokenVerifier {
     );
   }
 
-  private async verifyPat(token: string): Promise<VerifiedToken> {
+  private async identifyPat(token: string): Promise<IdentifiedCaller> {
     const hash = hashPatToken(token);
 
-    if (this.tokenStore) {
-      const record = await this.tokenStore.findTokenByHash(hash);
+    const store = this.tokenStore;
+    if (store) {
+      const record = await store.findTokenByHash(hash);
       if (!record) {
         throw new AuthenticationError("This personal access token is not recognised.");
       }
@@ -299,13 +306,19 @@ export class TokenVerifier {
       const scopes = filterKnownScopes(record.scopes ?? ["mcp:read:anonymized"]);
 
       return {
-        userId: record.userId,
-        tokenId: record.id,
-        scopes,
-        // Always anonymised at token level: the stored flag no longer decides anything. The server
-        // sets it per request from the user's AI data access (showPersonalDetails).
-        anonymizeInstitutions: true,
-        type: "pat",
+        limitKey: `tok:${record.id}`,
+        resolve: async () => {
+          await store.authorizeToken?.(record);
+          return {
+            userId: record.userId,
+            tokenId: record.id,
+            scopes,
+            // Always anonymised at token level: the stored flag no longer decides anything. The
+            // server sets it per request from the user's AI data access (showPersonalDetails).
+            anonymizeInstitutions: true,
+            type: "pat",
+          };
+        },
       };
     }
 

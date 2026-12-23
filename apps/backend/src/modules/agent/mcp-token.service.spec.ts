@@ -1,4 +1,4 @@
-import { AuthorizationError } from "@flump/mcp";
+import { AuthorizationError, TokenVerifier } from "@flump/mcp";
 import { Logger } from "@nestjs/common";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Mock } from "vite-plus/test";
@@ -488,7 +488,11 @@ describe("McpTokenService.findTokenByHash terms check (terms acceptance)", () =>
   });
 });
 
-describe("McpTokenService.findTokenByHash Flump Plus check", () => {
+/** What the `/mcp` transport is told about a token of this service, all checks run. */
+const useToken = (service: McpTokenService) =>
+  new TokenVerifier({ tokenStore: service }).verifyAuthorizationHeader("Bearer flump_pat_test");
+
+describe("McpTokenService Flump Plus check", () => {
   it("throws AuthorizationError(plus_required) for a live token when Plus is enforced and user lacks Plus", async () => {
     const planService = allowAllPlanService({
       isPlusEnforcedFor: vi.fn().mockResolvedValue(true),
@@ -498,12 +502,21 @@ describe("McpTokenService.findTokenByHash Flump Plus check", () => {
     });
     const service = withRepo({}, { planService });
     const warnings = await warningsDuring(async () => {
-      await expect(service.findTokenByHash("h")).rejects.toMatchObject({
+      await expect(useToken(service)).rejects.toMatchObject({
         name: AuthorizationError.name,
         code: "plus_required",
       });
     });
     expect(warnings).toEqual(["mcp_token_denied tokenId=tok_1 reason=plus_required"]);
+  });
+
+  it("finds the token before Plus is asked about, so its rate limit applies first", async () => {
+    const isPlusEnforcedFor = vi.fn().mockResolvedValue(true);
+    const service = withRepo({}, { planService: allowAllPlanService({ isPlusEnforcedFor }) });
+    const verifier = new TokenVerifier({ tokenStore: service });
+    const caller = await verifier.identifyAuthorizationHeader("Bearer flump_pat_test");
+    expect(caller.limitKey).toBe("tok:tok_1");
+    expect(isPlusEnforcedFor).not.toHaveBeenCalled();
   });
 
   it("allows a live token when Plus is enforced and user has active Plus", async () => {
@@ -514,7 +527,7 @@ describe("McpTokenService.findTokenByHash Flump Plus check", () => {
         .mockResolvedValue({ plus: true, until: null, source: "stripe", shared: false }),
     });
     const service = withRepo({}, { planService });
-    expect((await service.findTokenByHash("h"))?.id).toBe("tok_1");
+    expect((await useToken(service)).tokenId).toBe("tok_1");
   });
 
   it("allows a live free-user token while Plus enforcement is off for that user", async () => {
@@ -524,7 +537,7 @@ describe("McpTokenService.findTokenByHash Flump Plus check", () => {
       getEntitlement,
     });
     const service = withRepo({}, { planService });
-    expect((await service.findTokenByHash("h"))?.id).toBe("tok_1");
+    expect((await useToken(service)).tokenId).toBe("tok_1");
     expect(getEntitlement).not.toHaveBeenCalled();
   });
 
@@ -538,7 +551,7 @@ describe("McpTokenService.findTokenByHash Flump Plus check", () => {
       { features, planService: allowAllPlanService({ isPlusEnforcedFor }) },
     );
     const warnings = await warningsDuring(async () => {
-      expect(await service.findTokenByHash("h")).toBeNull();
+      await expect(useToken(service)).rejects.toThrow("not recognised");
     });
     expect(warnings).toEqual(["mcp_token_denied tokenId=tok_1 reason=connect_ai_off"]);
     expect(isPlusEnforcedFor).not.toHaveBeenCalled();
@@ -550,7 +563,7 @@ describe("McpTokenService.findTokenByHash Flump Plus check", () => {
       { expiresAt: new Date(Date.now() - 1000) },
       { planService: allowAllPlanService({ isPlusEnforcedFor }) },
     );
-    expect((await service.findTokenByHash("h"))?.id).toBe("tok_1");
+    await expect(useToken(service)).rejects.toThrow("This AI connection token has expired.");
     expect(isPlusEnforcedFor).not.toHaveBeenCalled();
   });
 });
