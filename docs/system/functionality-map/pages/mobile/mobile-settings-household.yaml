@@ -8,7 +8,7 @@ purpose: |-
   Says who the household is with, and Leave household leaves at once and alone after one confirmation (POST /household/leave); the page then says the person has left, and what was read about the household is dropped from the phone.
   It is there whatever the person's country or currency.
   Choosing which accounts to share stays on the website, which the page says.
-  Offline it reads nothing and says it needs a connection; a household that cannot be read is never called none.
+  Offline it reads nothing and says it needs a connection; when the household cannot be read it says so and offers Try again, never that there is none.
 route_file: apps/mobile/app/(app)/settings/household.tsx
 
 sections:

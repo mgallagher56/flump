@@ -186,9 +186,10 @@ describe("AccountDeletionService", () => {
     ];
     expect(f.updates).toEqual([...updates, ...updates]);
     expect(f.ds.transaction).toHaveBeenCalledTimes(2);
-    const leaveStatements = [
+    const erasePass = [
       [expect.stringContaining(`DELETE FROM "households"`), ["user_A"]],
       [expect.stringContaining(`DELETE FROM "household_invitations"`), ["user_A"]],
+      ["SELECT set_config($1, $2, true)", ["flump.audit_delete", "erasure"]],
       // Split costs: the groups are locked, then read. With none, nothing else is run.
       [expect.stringContaining(`FROM "split_groups"`), ["user_A"]],
       [expect.stringContaining(`FROM "split_people" mine`), ["user_A"]],
@@ -200,11 +201,9 @@ describe("AccountDeletionService", () => {
       [DATA_LOCK_WAIT_STATEMENT, ["30000", "35000"]],
       [DATA_LOCK_STATEMENT, ["user-data:user_A"]],
       [DATA_LOCK_WAIT_RESET_STATEMENT],
-      ["SELECT set_config($1, $2, true)", ["flump.audit_delete", "erasure"]],
-      // E34 C3: the household closes (leaveHousehold) after the sweep, before the linked tables.
-      ...leaveStatements,
-      ["SELECT set_config($1, $2, true)", ["flump.audit_delete", "erasure"]],
-      ...leaveStatements,
+      // E34 C3: the household closes (leaveHousehold) before the sweep, as leaving locks it first.
+      ...erasePass,
+      ...erasePass,
     ]);
     expect(identity.deletedUsers).toEqual(["user_A"]);
     expect(revoke).toHaveBeenCalledWith("user_A", [

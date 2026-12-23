@@ -87,15 +87,16 @@ export function HouseholdSettingsPage() {
   return <SettingsHousehold offline={useShell().offline} />;
 }
 
-/** Whether Settings lists Household: online, and in one. Any failed read leaves it out. */
+/** Whether Settings lists Household: online, and in one when last read. */
 export function useHouseholdListed(): boolean {
   const { offline } = useShell();
   const flags = useFeaturesRead({ enabled: !offline });
-  const { membership } = useHouseholdMembership({
+  const { lastInOne } = useHouseholdMembership({
     enabled: !offline && !flags.waiting,
     features: flags.features,
   });
-  return membership !== null;
+  // Kept through a failed read, so the page stays within reach.
+  return lastInOne;
 }
 
 /**

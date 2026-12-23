@@ -30,7 +30,6 @@ import {
   buildHouseholdPicture,
   combineHouseholdRetirement,
   convertHouseholdAccounts,
-  convertHouseholdAmount,
   compareHouseholdAdjustedNetIncome,
   householdIncomeComparisonTaxYear,
   householdRetirementMemberFromPlan,
@@ -39,7 +38,6 @@ import {
   selectHouseholdNetWorthSeries,
 } from "@flump/finance-engine";
 import type { HouseholdRetirementMember, RawAccount } from "@flump/finance-engine";
-import { DEFAULT_CURRENCY } from "@flump/format";
 import {
   BadRequestException,
   ConflictException,

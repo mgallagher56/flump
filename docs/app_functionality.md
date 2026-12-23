@@ -48,7 +48,7 @@ Flump is a personal finance and tax planning app for UK users: you type in your 
 
 - A four-step onboarding (Income, Housing, Savings, Review) with Save and exit. Fields start empty unless an onboarding seed carries a value.
 - Settings: profile, age and pay, tax region and student loan plans, net worth choices, check-in day, which sections are switched on, Partner mode, sign-in security, AI connections and what AI can use, data download, resetting financial data and deleting the account.
-- **Households** (behind a backend switch, off unless switched on): share joint accounts with one other person through an invitation link.
+- **Households** (behind a backend switch, off unless switched on): share accounts you choose, one by one, with one other person through an invitation link. Either person can leave at any time, on the web or the phone.
 
 ### 1.8 Marketing, calculators and AI access
 

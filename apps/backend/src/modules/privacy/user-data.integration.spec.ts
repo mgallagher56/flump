@@ -1959,6 +1959,49 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       }
     });
 
+    it("an erasure waiting for the other member's leave holds nothing the leave needs", async () => {
+      const account = await ds.manager.save(
+        ds.manager.create(Account, {
+          userId: inviter,
+          name: "Shared bills",
+          type: "Current",
+          balance: 812.34,
+          ownership: "joint",
+        }),
+      );
+      const { token } = await households.createInvitation(inviter);
+      await households.acceptInvitation(joiner, token);
+      await households.updateSharedAccount(inviter, account.id, true);
+      // The joiner's leave, stopped once it holds the household row and before it reaches the shares.
+      const leaving = ds.createQueryRunner();
+      await leaving.connect();
+      await leaving.startTransaction();
+      try {
+        await leaving.query(`SELECT id FROM households FOR UPDATE`);
+        const erasure = deletion.deleteAccount(inviter);
+        await expect
+          .poll(async () => {
+            const rows: Array<{ n: number }> = await ds.query(
+              `SELECT count(*)::int AS n FROM pg_stat_activity
+               WHERE datname = current_database() AND wait_event_type = 'Lock'
+                 AND query LIKE 'DELETE FROM "households"%'`,
+            );
+            return rows[0]?.n;
+          })
+          .toBe(1);
+        // With the shares already locked by the erasure this was a deadlock.
+        await leaving.query(`DELETE FROM households`);
+        await leaving.commitTransaction();
+        await expect(erasure).resolves.toEqual({ status: "deleted" });
+      } finally {
+        if (leaving.isTransactionActive) {
+          await leaving.rollbackTransaction();
+        }
+        await leaving.release();
+      }
+      expect(await householdRows()).toEqual({ households: 0, members: 0, invitations: 0 });
+    });
+
     it("an erasure of the joiner leaves the inviter's own data untouched", async () => {
       const m = ds.manager;
       const account = await m.save(

@@ -8,6 +8,7 @@ import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
 import { useFeaturesRead } from "../../data/features";
 import { useHouseholdMembership, useLeaveHousehold } from "../../data/household";
+import { useAnnounceOnIos } from "../../device/announceOnIos";
 
 export interface SettingsHouseholdProps {
   /** Restored without reaching Flump: the household is online only, so nothing is read. */
@@ -22,21 +23,51 @@ export interface SettingsHouseholdProps {
  */
 export function SettingsHousehold({ offline }: SettingsHouseholdProps) {
   const flags = useFeaturesRead({ enabled: !offline });
-  const { membership, waiting } = useHouseholdMembership({
+  const {
+    membership,
+    waiting: reading,
+    failed,
+    refetch,
+  } = useHouseholdMembership({
     enabled: !offline && !flags.waiting,
     features: flags.features,
   });
   const { leave, pending, left, failure } = useLeaveHousehold();
   const [asking, setAsking] = useState(false);
+  const waiting = flags.waiting || reading;
+  useAnnounceOnIos(left ? HOUSEHOLD_LEAVE.left : null);
+
+  // A leave nobody can confirm stays on the page whatever is read later: no membership can also mean
+  // that households are switched off. Trying again sends the leave again, which is safe to repeat.
+  if (!left && !offline && !pending && (failed || (failure !== null && !membership && !waiting))) {
+    return (
+      <Screen edges={["right", "bottom", "left"]} testID="settings-household">
+        <Card>
+          <InlineAlert
+            message={HOUSEHOLD_LEAVE[failure ?? "unread"]}
+            testID="settings-household-error"
+          />
+          <Button
+            label={HOUSEHOLD_LEAVE.tryAgain}
+            variant="secondary"
+            testID="settings-household-retry"
+            onPress={() => (failure ? leave() : void refetch())}
+          />
+        </Card>
+      </Screen>
+    );
+  }
 
   if (left || offline || !membership) {
     const line = left
       ? HOUSEHOLD_LEAVE.left
       : offline
         ? HOUSEHOLD_LEAVE.offline
-        : flags.waiting || waiting
-          ? HOUSEHOLD_LEAVE.loading
-          : HOUSEHOLD_LEAVE.none;
+        : pending
+          ? HOUSEHOLD_LEAVE.leaving
+          : waiting
+            ? HOUSEHOLD_LEAVE.loading
+            : HOUSEHOLD_LEAVE.none;
     return (
       <Screen edges={["right", "bottom", "left"]} testID="settings-household">
         <Card>

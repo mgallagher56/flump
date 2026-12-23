@@ -24,12 +24,12 @@
 \* the model reads rows, so that is the same as at commit. Failures, rollbacks
 \* and the WorkOS step (c), (d) are out of scope.
 \*
-\* Households (E34 C3): the third table is household_members. Steps (b) and (b2)
-\* both clear it (leaveHousehold, between sweep and sweepLinked), so like every
+\* Households (E34 C3): the first table is household_members. Steps (b) and (b2)
+\* both clear it (leaveHousehold, before sweep), so like every
 \* table a row committed there after (b2) would survive. The user's own
 \* join, leave and share are ordinary fenced requests (leave deletes and share
 \* updates the user's existing row, so neither can add one; join inserts and is
-\* RequestLockedWrite on table 3). The one new writer is a partner: another
+\* RequestLockedWrite on table 1). The one new writer is a partner: another
 \* person's request, which passes its own AuthGuard and fence, so this user's
 \* tombstone is checked only by accept's own lockUserDataShared on this user and
 \* its isErasedForWrite(inviter) inside that lock.
@@ -44,10 +44,11 @@ CONSTANTS
     Partners,         \* the other person's in-flight accepts (model values)
     PartnerLocksUser  \* accept locks this user (shared) and rechecks their tombstone (code: TRUE)
 
-Tables == <<"accounts", "profile", "household_members">>   \* USER_DATA_REGISTRY order, then leaveHousehold
+Tables == <<"household_members", "accounts", "profile">>   \* leaveHousehold, then USER_DATA_REGISTRY order
 TableIds == 1..Len(Tables)
-StragglerTables == TableIds   \* (b2) runs sweep, leaveHousehold and sweepLinked again
-HouseholdTable == 3
+StragglerTables == TableIds   \* (b2) runs leaveHousehold, sweep and sweepLinked again
+HouseholdTable == 1
+ProfileTable == 3
 Writers == Requests \cup Partners \cup {"existing", "reset"}
 
 VARIABLES
@@ -220,7 +221,7 @@ ResetCheck ==
 \* profileRepo.save(profile) and commit.
 ResetWrite ==
     /\ sPc = "checked"
-    /\ Commit("reset", 2)
+    /\ Commit("reset", ProfileTable)
     /\ lock' = IF lock = "reset" THEN "none" ELSE lock
     /\ sPc' = "done"
     /\ UNCHANGED <<ePc, eIdx, tombstone, shared, rPc, pPc>>

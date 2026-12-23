@@ -189,7 +189,7 @@ describe("<WhatIShareSection />", () => {
 
 describe("<WhatIShareSection /> outside the UK", () => {
   it("does not offer the retirement or Child Benefit switch, which work from UK rules", () => {
-    render(<WhatIShareSection error={null} sharesRetirementEstimate />, { wrapper: OutsideUk });
+    render(<WhatIShareSection error={null} />, { wrapper: OutsideUk });
     expect(screen.getByText("What I share")).toBeDefined();
     expect(screen.queryByRole("switch", { name: HOUSEHOLD_SHARING.label })).toBeNull();
     expect(screen.queryByText(/State Pension/)).toBeNull();

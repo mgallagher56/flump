@@ -43,9 +43,9 @@ const paneShown = () =>
     .queryAllByTestId(/^settings-pane-/)
     .map((node) => stringProp(node, "testID")?.replace("settings-pane-", ""));
 
-const withHousehold = (household: boolean) => (
+const withHousehold = (household: boolean, onOpen: SettingsProps["onOpen"]) => (
   <ThemeProvider scheme="light">
-    <Settings onOpen={jest.fn()} pane={pane} household={household} />
+    <Settings onOpen={onOpen} pane={pane} household={household} />
   </ThemeProvider>
 );
 
@@ -77,13 +77,18 @@ describe("Settings", () => {
     expect(screen.queryByTestId("settings-row-household")).toBeNull();
     await screen.unmount();
 
-    await render(withHousehold(true));
+    const onOpen = jest.fn();
+    await render(withHousehold(true, onOpen));
     await layOutScreen("settings", 1000);
     await userEvent.setup().press(row("Household"));
     expect(paneShown()).toEqual(["household"]);
     // Left from the pane: the page stays, so it can say that it is done.
-    await screen.rerender(withHousehold(false));
+    await screen.rerender(withHousehold(false, onOpen));
     expect(paneShown()).toEqual(["household"]);
+    // Narrowing then goes to the list: the household's own page would have nothing on it.
+    await layOutScreen("settings", 839);
+    expect(onOpen).not.toHaveBeenCalled();
+    await layOutScreen("settings", 1000);
     await userEvent.setup().press(row("Data"));
     expect(screen.queryByTestId("settings-row-household")).toBeNull();
   });
