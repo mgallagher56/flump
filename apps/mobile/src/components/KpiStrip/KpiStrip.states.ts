@@ -1,3 +1,4 @@
+import { FIGURES as MORTGAGE_FIGURES } from "@flump/copy/mortgage";
 import { samplePage } from "../../features/retirement/retirementSample";
 import type { KpiStripProps } from "./KpiStrip";
 
@@ -146,7 +147,7 @@ export const kpiStripStates = {
         key: "ltv",
         label: "Loan to value",
         value: null,
-        explain: "Your mortgage balance divided by the home value you saved.",
+        explain: MORTGAGE_FIGURES.ltvExplain,
         emptyNote:
           "You have more than one property on Accounts, so we cannot tell which is your home.",
       },

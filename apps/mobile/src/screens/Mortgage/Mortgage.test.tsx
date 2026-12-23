@@ -310,6 +310,17 @@ describe("Mortgage", () => {
       expect(screen.getByText("Saved. Last updated November 2026")).toBeOnTheScreen();
     });
 
+    it("loan to value's tip says how lenders use it, as a general fact", async () => {
+      await mortgage(fakeApi(routes(ownerHousehold())));
+      await screen.findByLabelText(OWNER_HERO);
+      await user().press(screen.getByRole("button", { name: "About Loan to value" }));
+      expect(
+        screen.getByText(
+          "Your mortgage balance divided by the home value you saved. Lenders often group mortgage rates into loan to value bands, and each lender sets its own.",
+        ),
+      ).toBeOnTheScreen();
+    });
+
     it("the renter: web's neutral No mortgage added, which assumes nothing", async () => {
       const props = await mortgage(fakeApi(routes(renterHousehold())));
       expect(await screen.findByText("No mortgage added")).toBeOnTheScreen();
@@ -705,6 +716,17 @@ describe("Mortgage", () => {
   });
 
   describe("buy to let properties and their yields (S22 PR D)", () => {
+    it("loan to value's tip names the property, with the same fact about lenders", async () => {
+      await mortgage(fakeApi(routes(landlord())));
+      await openBtl();
+      await user().press(await screen.findByRole("button", { name: "About Loan to value" }));
+      expect(
+        screen.getByText(
+          "Your buy to let mortgage balance divided by the property value you saved. Lenders often group mortgage rates into loan to value bands, and each lender sets its own.",
+        ),
+      ).toBeOnTheScreen();
+    });
+
     it("online with records: each property with its yield from the linked rent", async () => {
       const props = await mortgage(
         fakeApi(routes(landlord(), { "GET /tax-records": () => [flatRent] })),

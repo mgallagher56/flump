@@ -89,6 +89,13 @@ export function emptyWords(kind: "btl" | "none" | "noAccount"): EmptyWords {
   };
 }
 
+/**
+ * How lenders use loan to value: one general fact, the same for everyone (wording approved by Marc,
+ * 23 Dec 2026). It says nothing about which band the person is in or what they should do.
+ */
+const LTV_BANDS_NOTE =
+  "Lenders often group mortgage rates into loan to value bands, and each lender sets its own.";
+
 /** The figure labels, in the partial state and the strip. */
 export const FIGURES = {
   balance: "Remaining balance",
@@ -99,8 +106,8 @@ export const FIGURES = {
   estimate: "Estimate",
   paymentExplainBtl: "Worked out from your balance and interest rate.",
   paymentExplain: "Worked out from your balance, interest rate and years left.",
-  ltvExplainBtl: "Your buy to let mortgage balance divided by the property value you saved.",
-  ltvExplain: "Your mortgage balance divided by the home value you saved.",
+  ltvExplainBtl: `Your buy to let mortgage balance divided by the property value you saved. ${LTV_BANDS_NOTE}`,
+  ltvExplain: `Your mortgage balance divided by the home value you saved. ${LTV_BANDS_NOTE}`,
   editDetails: "Edit your details",
   addPropertyValue: "Add the property value",
   addHomeValue: "Add your home's value",

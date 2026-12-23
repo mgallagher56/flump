@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  FIGURES,
   accountOption,
   btlPropertyCount,
   emptyWords,
@@ -53,6 +54,15 @@ describe("the Mortgage page's words", () => {
         "Your details say you have a mortgage, but no mortgage account has been added. Add one to see your figures here.",
       action: "Add mortgage account",
     });
+  });
+
+  it("loan to value says what it is, then one general fact about lenders, home or rental", () => {
+    expect(FIGURES.ltvExplain).toBe(
+      "Your mortgage balance divided by the home value you saved. Lenders often group mortgage rates into loan to value bands, and each lender sets its own.",
+    );
+    expect(FIGURES.ltvExplainBtl).toBe(
+      "Your buy to let mortgage balance divided by the property value you saved. Lenders often group mortgage rates into loan to value bands, and each lender sets its own.",
+    );
   });
 
   it("the partial state's labels and prompt", () => {

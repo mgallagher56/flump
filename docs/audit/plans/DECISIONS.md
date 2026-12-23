@@ -782,6 +782,11 @@ The owner approved the design review's item on "Estimate a change" on the Debt p
 
 - **Decision.** `PayExtraTool` sets its slider above its chart instead of beside it. The two-column rule for calculators (`docs/agents/ui-laws.md`, section 3) stands everywhere else, and names this exception.
 
+## One sentence on how lenders use loan to value (23 December 2026)
+
+- **Decision.** The owner approved this sentence for the Mortgage page, for everyone and behind no switch: "Lenders often group mortgage rates into loan to value bands, and each lender sets its own." It sits in the Loan to value tip on web and phone, home and buy to let.
+- **Limits.** It is a general fact. Flump gives no alert about a band, and no view on whether to reach one.
+
 ## Date reminders on the phone (22 December 2026)
 
 The owner said on 22 December 2026 that everything in the feature plan ships before launch, and then "Start all the new feature work in parallel now". This is F2, "Dates that matter". The design below was chosen by the session building it.
