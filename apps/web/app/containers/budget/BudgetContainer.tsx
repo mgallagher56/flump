@@ -55,7 +55,10 @@ import { BreathingRoom } from "~/features/budget/components/BreathingRoom/Breath
 import { BreathingRoomChoicesDialog } from "~/features/budget/components/BreathingRoomChoicesDialog/BreathingRoomChoicesDialog";
 import type { BreathingRoomTargetPartProps } from "~/features/budget/components/BreathingRoomTargetPart/BreathingRoomTargetPart";
 import { BudgetCategoryList } from "~/features/budget/components/BudgetCategoryList/BudgetCategoryList";
-import { BudgetEditor } from "~/features/budget/components/BudgetEditor/BudgetEditor";
+import {
+  fetchBudgetEditor,
+  fetchedBudgetEditor,
+} from "~/features/budget/components/BudgetEditor/budgetEditorFile";
 import { BudgetLinkNotice } from "~/features/budget/components/BudgetLinkNotice/BudgetLinkNotice";
 import { BudgetOverview } from "~/features/budget/components/BudgetOverview/BudgetOverview";
 import {
@@ -354,6 +357,11 @@ const BudgetContainer: FC = () => {
     open: openLateWizard,
     isSlow: isWizardSlow,
   } = useLateComponent(fetchedBudgetSetupWizard, fetchBudgetSetupWizard);
+  const {
+    Late: Editor,
+    open: openLateEditor,
+    isSlow: isEditorSlow,
+  } = useLateComponent(fetchedBudgetEditor, fetchBudgetEditor);
   const openWizard = () => {
     setActionError(null);
     openLateWizard(
@@ -400,6 +408,27 @@ const BudgetContainer: FC = () => {
   // number, so a request made while the editor is already open opens the row too. The other ways
   // into the editor set it back to 0. An empty budget has no editor yet: the wizard opens.
   const [addRequest, setAddRequest] = useState(0);
+  // What to focus once the editor is on the page. In an effect, not on the next frame: when the
+  // editor's file arrives late, a frame can come before React has drawn it.
+  const focusInEditor = useRef<string | null>(null);
+  useEffect(() => {
+    if (view === "editing" && focusInEditor.current !== null) {
+      document.querySelector<HTMLElement>(focusInEditor.current)?.focus({ preventScroll: false });
+      focusInEditor.current = null;
+    }
+  }, [view, choosingEntry]);
+
+  /** Every way into the editor: at once when its file is here, or when it arrives. */
+  const showEditor = (onOpen: () => void) => {
+    setActionError(null);
+    openLateEditor(
+      () => {
+        onOpen();
+        setView("editing");
+      },
+      () => setActionError(WIZARD.openFailed),
+    );
+  };
   // The childcare calculator's cost a month, handed over in memory: its own form opens, filled in.
   const [childcareMonthly, setChildcareMonthly] = useState<number | null>(null);
   // The form's file, fetched when a cost arrives.
@@ -437,9 +466,10 @@ const BudgetContainer: FC = () => {
       openWizard();
       return;
     }
-    setChoosingEntry(false);
-    setAddRequest((request) => request + 1);
-    setView("editing");
+    showEditor(() => {
+      setChoosingEntry(false);
+      setAddRequest((request) => request + 1);
+    });
   });
 
   // The saved entries as of the last write, so adds made one after another (before a re-render)
@@ -618,22 +648,19 @@ const BudgetContainer: FC = () => {
    * first entry's offer, since the button pressed is gone once choosing.
    */
   const chooseEntry = () => {
-    setChoosingEntry(true);
-    setAddRequest(0);
-    setView("editing");
-    requestAnimationFrame(() =>
-      document.querySelector<HTMLElement>('[id^="budget-editor-use-link-"]')?.focus(),
-    );
+    showEditor(() => {
+      setChoosingEntry(true);
+      setAddRequest(0);
+      focusInEditor.current = '[id^="budget-editor-use-link-"]';
+    });
   };
 
   const openEditor = () => {
-    setActionError(null);
-    setChoosingEntry(false);
-    setAddRequest(0);
-    setView("editing");
-    requestAnimationFrame(() =>
-      document.getElementById("budget-editor-heading")?.focus({ preventScroll: false }),
-    );
+    showEditor(() => {
+      setChoosingEntry(false);
+      setAddRequest(0);
+      focusInEditor.current = "#budget-editor-heading";
+    });
   };
 
   const handleAddCategory = async (catName: string) => {
@@ -789,7 +816,7 @@ const BudgetContainer: FC = () => {
 
       {actionError && <InlineAlert tone="danger">{actionError}</InlineAlert>}
 
-      {(isWizardSlow || isCategoryFormSlow) && (
+      {(isWizardSlow || isEditorSlow || isCategoryFormSlow) && (
         <InlineAlert tone="info">{WIZARD.opening}</InlineAlert>
       )}
 
@@ -817,7 +844,7 @@ const BudgetContainer: FC = () => {
         />
       ) : (
         <>
-          {view === "editing" ? (
+          {view === "editing" && Editor ? (
             <>
               {/* Removing or zeroing every entry keeps the editor open until Finish editing. */}
               {!isBudgetEmpty && <BudgetOverview entries={entries} picture={picture} />}
@@ -826,7 +853,7 @@ const BudgetContainer: FC = () => {
                 onAdd={addLinkedEntry}
                 onChooseEntry={choosingEntry ? undefined : chooseEntry}
               />
-              <BudgetEditor
+              <Editor
                 categories={allCategories}
                 partnerMode={Boolean(userProfile?.partnerMode)}
                 entries={entries}

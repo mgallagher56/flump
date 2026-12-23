@@ -9,6 +9,10 @@ import {
   fetchedAddCategoryModal,
 } from "~/features/budget/components/AddCategoryModal/addCategoryModalFile";
 import {
+  fetchBudgetEditor,
+  fetchedBudgetEditor,
+} from "~/features/budget/components/BudgetEditor/budgetEditorFile";
+import {
   fetchBudgetSetupWizard,
   fetchedBudgetSetupWizard,
 } from "~/features/budget/components/BudgetSetupWizard/budgetSetupWizardFile";
@@ -220,6 +224,7 @@ const addInEditor = (slug: string, name: string, amount: string) => {
   fireEvent.click(screen.getByTestId(`budget-editor-add-${slug}`));
 };
 
+const pressEdit = () => fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
 const pressAdd = () => fireEvent.click(screen.getByTestId("add-common-items-btn"));
 
 // The real file, spied on so the tests of a slow or failed fetch can hold it back.
@@ -233,6 +238,17 @@ vi.mock(
     return {
       fetchBudgetSetupWizard: vi.fn(file.fetchBudgetSetupWizard),
       fetchedBudgetSetupWizard: vi.fn(file.fetchedBudgetSetupWizard),
+    };
+  },
+);
+
+vi.mock(
+  import("~/features/budget/components/BudgetEditor/budgetEditorFile"),
+  async (importOriginal) => {
+    const file = await importOriginal();
+    return {
+      fetchBudgetEditor: vi.fn(file.fetchBudgetEditor),
+      fetchedBudgetEditor: vi.fn(file.fetchedBudgetEditor),
     };
   },
 );
@@ -264,6 +280,7 @@ vi.mock(
 beforeAll(async () => {
   await fetchAddCategoryModal();
   await fetchBudgetSetupWizard();
+  await fetchBudgetEditor();
 });
 
 /** The page with these rollout areas on (null: not read), for a person in the UK or outside it. */
@@ -834,6 +851,97 @@ describe("BudgetContainer", () => {
         expect(screen.queryByText("Add budget category")).toBeNull();
         expect(screen.queryByRole("alert")).toBeNull();
       }
+    });
+  });
+
+  describe("when the editor's file has not arrived", () => {
+    const fetches: Array<{ arrive: () => Promise<void>; fail: () => Promise<void> }> = [];
+
+    beforeEach(async () => {
+      const editor = await fetchBudgetEditor();
+      fetches.length = 0;
+      vi.mocked(fetchedBudgetEditor).mockReturnValue(null);
+      vi.mocked(fetchBudgetEditor).mockImplementation(
+        async () =>
+          await new Promise((resolve, reject) => {
+            fetches.push({
+              arrive: async () => await act(async () => resolve(editor)),
+              fail: async () => await act(async () => reject(new Error("offline"))),
+            });
+          }),
+      );
+      mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.mocked(fetchedBudgetEditor).mockReset();
+      vi.mocked(fetchBudgetEditor).mockReset();
+    });
+
+    it("the budget stays on screen until it arrives, then opens with focus on its heading", async () => {
+      vi.useFakeTimers();
+      render(<BudgetContainer />);
+      pressEdit();
+      expect(screen.queryByTestId("finish-editing-btn")).toBeNull();
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(screen.getByText(WIZARD.opening)).toBeDefined();
+      await fetches[1]?.arrive();
+      expect(screen.getByTestId("budget-editor")).toBeDefined();
+      expect(screen.queryByText(WIZARD.opening)).toBeNull();
+      // At once, with no frame run: a frame can come before the late editor is drawn.
+      expect(document.activeElement?.id).toBe("budget-editor-heading");
+    });
+
+    it("a failure is said on the page, and pressing again opens it", async () => {
+      render(<BudgetContainer />);
+      pressEdit();
+      await fetches[1]?.fail();
+      expect(screen.getByRole("alert").textContent).toContain(WIZARD.openFailed);
+      pressEdit();
+      expect(screen.queryByRole("alert")).toBeNull();
+      await fetches[2]?.arrive();
+      expect(screen.getByTestId("finish-editing-btn")).toBeDefined();
+    });
+
+    it("?add=1 opens it with the add row open when it arrives", async () => {
+      mockSearchParams = new URLSearchParams("add=1");
+      render(<BudgetContainer />);
+      expect(screen.queryByTestId("budget-editor")).toBeNull();
+      await fetches[1]?.arrive();
+      const names = document.querySelectorAll('[id^="budget-editor-new-name-"]');
+      expect(names).toHaveLength(1);
+      expect(document.activeElement).toBe(names[0]);
+    });
+
+    it("Replace one of your entries instead opens it on the entry's offer when it arrives", async () => {
+      mockLoaderData = {
+        ...baseLoaderData,
+        budgetEntries: [
+          row({ id: "food", name: "Groceries", category: "food", amount: 300 }),
+          row({ id: "old-rent", name: "Rent", category: "housing", amount: 0 }),
+        ],
+        userProfile: {
+          ...baseLoaderData.userProfile,
+          housingStatus: "renting",
+          monthlyHousingCost: 900,
+        },
+      };
+      render(<BudgetContainer />);
+      fireEvent.click(screen.getByTestId("budget-link-notice-choose"));
+      expect(screen.queryByTestId("budget-editor")).toBeNull();
+      await fetches[1]?.arrive();
+      expect(document.activeElement?.id).toBe("budget-editor-use-link-old-rent");
+    });
+
+    it("pressing Add common budget items drops the wait for it", async () => {
+      render(<BudgetContainer />);
+      pressEdit();
+      pressAdd();
+      await fetches[1]?.arrive();
+      expect(screen.getByText(/Step 1 of/)).toBeDefined();
+      expect(screen.queryByTestId("budget-editor")).toBeNull();
     });
   });
 
