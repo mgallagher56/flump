@@ -48,6 +48,8 @@ export interface IsaAllowanceUse {
   used: number | null;
   /** The same before the cap, in whole pounds. */
   paidIn: number | null;
+  /** An adult ISA was closed this tax year, so `used` is null: it is not known. */
+  closedThisTaxYear: boolean;
   working: FigureWorking;
 }
 
@@ -95,7 +97,10 @@ export interface TaxAllowances {
 }
 
 export interface TaxAllowancesInput {
+  /** The open accounts. */
   accounts: ReadonlyArray<IsaAllowanceAccount & RentalShareAccount>;
+  /** The ones the person closed: they still count towards the tax year they were closed in. */
+  closedAccounts: ReadonlyArray<IsaAllowanceAccount & RentalShareAccount>;
   facts: Pick<
     TaxEstimateFacts,
     "employmentType" | "annualSalary" | "taxRegion" | "isSalarySacrifice"
@@ -154,14 +159,19 @@ const dividendUse = (tax: TaxCalculationResult): IncomeAllowanceKnown =>
 /** The allowances the saved figures use in the tax year `today` is in. UK only: callers hide it elsewhere. */
 export function selectTaxAllowances({
   accounts,
+  closedAccounts,
   facts,
   records,
   today,
 }: TaxAllowancesInput): TaxAllowances {
   const taxYear = resolveUkTaxYear(undefined, today);
   const rules = getUkTaxYearRules(taxYear);
-  const isa = selectIsaAllowanceDetails(accounts, today);
-  const inputs = estimateInputsFor({ ...facts, accounts }, records, taxYear);
+  const isa = selectIsaAllowanceDetails(accounts, today, closedAccounts);
+  const inputs = estimateInputsFor(
+    { ...facts, accounts: [...accounts, ...closedAccounts] },
+    records,
+    taxYear,
+  );
 
   const allowanceOn = (
     category: "savings_interest" | "dividend_income",
@@ -188,6 +198,7 @@ export function selectTaxAllowances({
       allowance: rules.isaAllowance,
       used: isa.used,
       paidIn: isa.paidIn,
+      closedThisTaxYear: isa.closedThisTaxYear,
       working: isa.working,
     },
     savingsInterest: allowanceOn("savings_interest", interestUse),

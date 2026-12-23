@@ -32,7 +32,7 @@ export function useTaxAllowances({
   const ukRules = useUkRules();
   const features = useFeatures({ enabled: !offline });
   const open = ukRules && features?.includes("allowances") === true;
-  const { accounts, profile } = useCheckInQueries();
+  const { accounts, closedAccounts, profile } = useCheckInQueries();
   const records = useTaxRecordsQuery({ enabled: open && !offline });
   const [today] = useState(now);
   const facts = useMemo(
@@ -44,9 +44,15 @@ export function useTaxAllowances({
   const allowances = useMemo(
     () =>
       facts && accounts.data && rows !== undefined
-        ? selectTaxAllowances({ accounts: accounts.data, facts, records: rows, today })
+        ? selectTaxAllowances({
+            accounts: accounts.data,
+            closedAccounts,
+            facts,
+            records: rows,
+            today,
+          })
         : null,
-    [facts, accounts.data, rows, today],
+    [facts, accounts.data, closedAccounts, rows, today],
   );
   if (!facts) {
     return { status: "off" };

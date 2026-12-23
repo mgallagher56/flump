@@ -8,12 +8,18 @@ import { useMemo } from "react";
 import { useCheckInQueries } from "../../data/checkIn";
 import { useCheckInData } from "../check-in/useCheckInData";
 import type { CheckInDataState } from "../check-in/useCheckInData";
-import { buildAccountDetail, buildAccountsList, buildNetWorthHistory } from "./accountsModel";
+import {
+  buildAccountDetail,
+  buildAccountsList,
+  buildClosedRows,
+  buildNetWorthHistory,
+} from "./accountsModel";
 import type {
   AccountDetail,
   AccountsList,
   AppAccount,
   AppAccountMonth,
+  ClosedAccountRow,
   NetWorthHistory,
 } from "./accountsModel";
 import { buildYourYear } from "./yourYearModel";
@@ -25,8 +31,14 @@ type DataState<T> =
   | Extract<CheckInDataState, { status: "error" }>
   | ({ status: "ready" } & T);
 
-/** The list; `list` is null with no accounts yet (the empty state, never £0). */
-export type AccountsListState = DataState<{ list: AccountsList | null }>;
+/**
+ * The list; `list` is null with no open account (the empty state, never £0). `closed` are the ones
+ * the person closed, shown under it.
+ */
+export type AccountsListState = DataState<{
+  list: AccountsList | null;
+  closed: ReadonlyArray<ClosedAccountRow>;
+}>;
 /** One account; `detail` is null when no account has that id. */
 export type AccountDetailState = DataState<{ detail: AccountDetail | null }>;
 export type NetWorthHistoryState = DataState<{ history: NetWorthHistory }>;
@@ -60,12 +72,13 @@ function homeValueOf(profile: unknown): number | null {
 /** The ready inputs, the raw rows and the pull-to-refresh read, for one screen's state. */
 function useReadyRows(now: () => Date) {
   const checkIn = useCheckInData(now);
-  const { accounts, details, profile, refreshAll } = useCheckInQueries();
+  const { accounts, closedAccounts, details, profile, refreshAll } = useCheckInQueries();
   const ready: Ready | null = checkIn.status === "ready" ? checkIn.inputs : null;
   return {
     checkIn,
     ready,
     accounts: accounts.data as ReadonlyArray<AppAccount> | undefined,
+    closed: closedAccounts as ReadonlyArray<AppAccount>,
     details: details.data as ReadonlyArray<AppAccountMonth> | undefined,
     homeValue: homeValueOf(profile.data),
     yourYearHidden: profile.data?.yourYearHidden ?? null,
@@ -83,28 +96,29 @@ type WithRefresh<State> = { state: State; refresh: () => Promise<void> };
 export function useAccountsList(
   now: () => Date = () => new Date(),
 ): WithRefresh<AccountsListState> {
-  const { checkIn, ready, accounts, details, homeValue, refresh } = useReadyRows(now);
+  const { checkIn, ready, accounts, closed, details, homeValue, refresh } = useReadyRows(now);
   const list = useMemo(
     () =>
       ready && accounts && details
-        ? buildAccountsList(accounts, details, ready.basis, ready.month, homeValue)
+        ? buildAccountsList(accounts, details, ready.basis, ready.month, homeValue, closed)
         : null,
-    [ready, accounts, details, homeValue],
+    [ready, accounts, closed, details, homeValue],
   );
-  return { state: notReady(checkIn) ?? { status: "ready", list }, refresh };
+  const closedRows = useMemo(() => buildClosedRows(closed), [closed]);
+  return { state: notReady(checkIn) ?? { status: "ready", list, closed: closedRows }, refresh };
 }
 
 export function useAccountDetail(
   id: string,
   now: () => Date = () => new Date(),
 ): WithRefresh<AccountDetailState> {
-  const { checkIn, ready, accounts, details, refresh } = useReadyRows(now);
+  const { checkIn, ready, accounts, closed, details, refresh } = useReadyRows(now);
   const detail = useMemo(
     () =>
       ready && accounts && details
-        ? buildAccountDetail(id, accounts, details, ready.basis, ready.month)
+        ? buildAccountDetail(id, [...accounts, ...closed], details, ready.basis, ready.month)
         : null,
-    [id, ready, accounts, details],
+    [id, ready, accounts, closed, details],
   );
   return { state: notReady(checkIn) ?? { status: "ready", detail }, refresh };
 }
@@ -112,12 +126,12 @@ export function useAccountDetail(
 export function useNetWorthHistory(
   now: () => Date = () => new Date(),
 ): WithRefresh<NetWorthHistoryState> {
-  const { checkIn, ready, accounts, details, refresh } = useReadyRows(now);
+  const { checkIn, ready, accounts, closed, details, refresh } = useReadyRows(now);
   const history = useMemo(
     () =>
       ready && accounts && details
         ? buildNetWorthHistory({
-            accounts,
+            accounts: [...accounts, ...closed],
             details,
             basis: ready.basis,
             currentMonth: ready.month,
@@ -126,7 +140,7 @@ export function useNetWorthHistory(
             latestCompletedMonth: ready.latestCompletedMonth,
           })
         : null,
-    [ready, accounts, details],
+    [ready, accounts, closed, details],
   );
   const waiting = notReady(checkIn);
   if (waiting) {
@@ -142,19 +156,19 @@ export function useYourYear(
   year: number | null,
   now: () => Date = () => new Date(),
 ): WithRefresh<YourYearState> {
-  const { checkIn, ready, accounts, details, yourYearHidden, refresh } = useReadyRows(now);
+  const { checkIn, ready, accounts, closed, details, yourYearHidden, refresh } = useReadyRows(now);
   const view = useMemo(
     () =>
       ready && accounts && details
         ? buildYourYear({
-            accounts,
+            accounts: [...accounts, ...closed],
             details,
             basis: ready.basis,
             currentMonth: ready.month,
             year,
           })
         : null,
-    [ready, accounts, details, year],
+    [ready, accounts, closed, details, year],
   );
   return {
     state: notReady(checkIn) ?? { status: "ready", view, hidden: yourYearHidden },

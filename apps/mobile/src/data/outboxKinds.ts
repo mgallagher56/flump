@@ -13,6 +13,7 @@ import {
   UpdateWorkLogEntryRequest,
   UpsertRetirementPlanRequest,
 } from "@flump/api-contract";
+import { closedMonthOf } from "@flump/finance-engine/check-in";
 import { calculateWorkLogAmount } from "@flump/finance-engine/invoicing";
 import { payFrequencyFromApi } from "@flump/finance-engine/pay";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
@@ -600,13 +601,18 @@ const checkInSave: EditKindSpec = {
       land: checkInLanded,
     };
   },
-  // An account deleted elsewhere (Flump answers 404 for the whole month): the rest still go.
+  // An account deleted elsewhere (Flump answers 404 for the whole month) or closed by that month
+  // (409): the rest still go.
   async withoutGone(api, edit) {
     const accounts = await api.request("/accounts", {
       schema: AppAccountList,
       query: { details: "none" },
     });
-    return withoutDeleted(edit, accounts);
+    const month = checkInMonthOf(edit.target) ?? "";
+    return withoutDeleted(
+      edit,
+      accounts.filter((account) => month < (closedMonthOf(account) ?? "9999-12")),
+    );
   },
 };
 

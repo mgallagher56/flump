@@ -145,9 +145,12 @@ describe("HouseholdService per-item sharing and the household view (E34 C4)", ()
       expect(sqls[1]).toContain("FOR KEY SHARE OF h");
       const write = query.mock.calls[2] ?? ["", []];
       expect(write[1]).toEqual([VIEWER, ACCOUNT, HOUSEHOLD]);
-      const insert = write[0].slice(write[0].indexOf("INSERT INTO"));
-      expect(insert).toContain(`WHERE a."id" = $2 AND a."user_id" = $1`);
-      expect(insert).toContain(`v."user_id" = a."user_id" AND v."household_id" = $3`);
+      const [own = "", insert = ""] = write[0].split("INSERT INTO");
+      // The caller's own open account, held so that it cannot be closed at the same moment.
+      expect(own).toContain(`WHERE a."id" = $2 AND a."user_id" = $1 AND a."closed_on" IS NULL`);
+      expect(own).toContain("FOR SHARE OF a");
+      expect(insert).toContain("FROM own");
+      expect(insert).toContain(`v."user_id" = own."user_id" AND v."household_id" = $3`);
       expect(sqls).toHaveLength(3);
     });
 

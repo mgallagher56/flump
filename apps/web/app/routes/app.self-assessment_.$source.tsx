@@ -1,4 +1,5 @@
 import { isPageEnabled } from "@flump/api-contract";
+import { withClosedAccounts } from "@flump/finance-engine";
 import type { ReactElement } from "react";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data, Navigate, useLoaderData } from "react-router";
@@ -33,9 +34,12 @@ export const loader = async (args: LoaderFunctionArgs) => {
   if (!isSourcePageSource(source)) {
     throwRouteError(new BackendError("not-found", "/tax-records"));
   }
-  const { taxRecords, userProfile, accounts, user } = await loadWorkspaceSnapshot(args, {
+  const workspace = await loadWorkspaceSnapshot(args, {
     includeTax: true,
   });
+  const { taxRecords, userProfile, user } = workspace;
+  // An account closed since (a property sold, say) still names and shares out the year's records.
+  const accounts = withClosedAccounts(workspace);
   // Self Assessment is opt-in: someone who has not turned it on is sent to the list page's offer.
   // The page does the sending, so the loader never throws on that path (no-browser-token
   // ratchet), and it sends the records and profile only to someone who has turned it on.

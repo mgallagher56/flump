@@ -69,6 +69,23 @@ describe("SavingsSummaryCards", () => {
     expect(container.textContent).not.toMatch(/£0(?![\d,])|0\.00%/);
   });
 
+  it("says what went into ISAs is not known, and why, after one closed this tax year", () => {
+    render(
+      <SavingsSummaryCards
+        accountCount={1}
+        interest={interest(0, 0)}
+        hasIsaAccount
+        isaClosedThisTaxYear
+        isaUsed={null}
+        monthlySaving={250}
+        totalSavingsBalance={5000}
+      />,
+    );
+    expect(screen.getByText("Not known")).toBeDefined();
+    expect(screen.getByText("You closed an ISA this tax year")).toBeDefined();
+    expect(screen.queryByText("None")).toBeNull();
+  });
+
   it("leaves out the ISA card when no account is an ISA, with no caption under the interest", () => {
     const { container } = render(
       <SavingsSummaryCards

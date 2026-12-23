@@ -540,10 +540,13 @@ async function assertLinkable(
   // Scoped to the caller: another user's account is not found, never linked.
   const account = await accounts.findOne({
     where: { id: entry.linkAccountId, userId },
-    select: { id: true, type: true },
+    select: { id: true, type: true, closedOn: true },
   });
   if (!account) {
     throw new NotFoundException("Account not found");
+  }
+  if (account.closedOn) {
+    throw new BadRequestException("This account is closed, so a line cannot use it");
   }
   if (!accountFitsBudgetLink(kind, account.type)) {
     throw new BadRequestException(

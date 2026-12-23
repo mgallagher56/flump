@@ -39,6 +39,8 @@ export const ACCOUNTS = {
   /** The note on an overdrawn account that cannot be overdrawn (`fable-decider`, 27 Nov 2026). */
   belowZeroToCheck: "This balance is below zero. Check the amount or the account type.",
   emptyTitle: "No accounts yet",
+  /** With closed accounts only. */
+  emptyOpenTitle: "No open accounts",
   emptyDescription: "Add a current account, savings or pension and your totals will appear here.",
   /** The page's add button, opening the app's add form (E12 S8). */
   addAccount: "Add account",

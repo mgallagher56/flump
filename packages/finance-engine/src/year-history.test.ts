@@ -139,6 +139,36 @@ describe("selectYearHistory", () => {
   });
 });
 
+describe("an account closed since", () => {
+  // The card is paid off and closed in December 2025.
+  const accounts = ACCOUNTS.map((a) => (a.id === "c" ? { ...a, closedOn: "2025-12-04" } : a));
+  const rows = [...ROWS, row("c", "2025-12", 0)];
+  const { series, years } = build(rows);
+  const listed = (n: number) =>
+    selectYearHistory(series, accounts, years, n)?.accounts.map((a) => [
+      a.accountId,
+      a.previous,
+      a.current,
+      a.effect,
+      a.carried,
+    ]);
+
+  it("is in the year it closed in, down to £0, and in none after", () => {
+    // 2025 runs from November 2024 to December 2025: 400 owed, then nothing.
+    expect(listed(2025)).toContainEqual(["c", 400, 0, 400, false]);
+    expect(listed(2026)?.map(([id]) => id)).toEqual(["i", "s"]);
+  });
+
+  it("is not said to be carried forward when its year ends in a later month", () => {
+    const later = accounts.map((a) => (a.id === "c" ? { ...a, closedOn: "2025-04-10" } : a));
+    const built = build([...ROWS.filter((r) => r.month !== 11), row("c", "2025-04", 0)]);
+    const card = selectYearHistory(built.series, later, built.years, 2025)?.accounts.find(
+      (a) => a.accountId === "c",
+    );
+    expect(card).toMatchObject({ current: 0, carried: false });
+  });
+});
+
 describe("a past year's own and owed months", () => {
   it("says a carried end month shows an earlier balance, never today's saved ones", () => {
     const { series, years } = build();

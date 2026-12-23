@@ -30,7 +30,11 @@ import type {
   NetWorthPoint,
   RecordedMonthComparison,
 } from "@flump/finance-engine/accounts";
-import { countsTowardNetWorth, nextCheckInDate } from "@flump/finance-engine/check-in";
+import {
+  countsTowardNetWorth,
+  isClosedAccount,
+  nextCheckInDate,
+} from "@flump/finance-engine/check-in";
 import type { NetWorthBasis } from "@flump/finance-engine/check-in";
 import type { NetWorthTotals, NetWorthTrend } from "@flump/finance-engine/net-worth";
 import {
@@ -66,6 +70,10 @@ export interface AppAccount {
   promoZeroPercentUntil?: string | null;
   /** The saved version, sent as `If-Match` with a balance update (E12 S8). */
   updatedAt?: string | null;
+  /** The day the person closed it, "YYYY-MM-DD"; null or absent while it is open. */
+  closedOn?: string | null;
+  /** Set on an account a bank feeds, which closing is not offered on. */
+  connectionId?: string | null;
 }
 
 /** A recorded month as the app's loose read holds it. */
@@ -171,6 +179,7 @@ export function buildAccountsList(
   basis: NetWorthBasis,
   currentMonth: string,
   homeValue: number | null,
+  closed: ReadonlyArray<AppAccount> = [],
 ): AccountsList | null {
   if (accounts.length === 0) {
     return null;
@@ -201,9 +210,11 @@ export function buildAccountsList(
     totalOwn: totals.totalAssets,
     totalOwe: totals.totalLiabilities,
     workings: totals.workings,
-    trend: selectNetWorthTrend(selectSavedNetWorthSeries(accounts, details, currentMonth, basis), {
-      now: { month: currentMonth, netWorth: totals.netWorth },
-    }),
+    trend: selectNetWorthTrend(
+      // The closed ones too: the months before they closed keep what they held.
+      selectSavedNetWorthSeries([...accounts, ...closed], details, currentMonth, basis),
+      { now: { month: currentMonth, netWorth: totals.netWorth } },
+    ),
     leftOut: hasHome
       ? totals.leftOut.filter((item) => item !== "homeValueMissing")
       : totals.leftOut,
@@ -218,6 +229,23 @@ export function buildAccountsList(
     leftOutStudentLoan: notCounted.some((row) => row.type === "Student Loan"),
   };
 }
+
+/** One closed account in the list: no figure, since every one of them is £0. */
+export interface ClosedAccountRow {
+  id: string;
+  name: string;
+  type: string;
+  /** "YYYY-MM-DD". */
+  closedOn: string;
+}
+
+export const buildClosedRows = (closed: ReadonlyArray<AppAccount>): Array<ClosedAccountRow> =>
+  closed.map((account) => ({
+    id: account.id,
+    name: account.name ?? "",
+    type: account.type,
+    closedOn: account.closedOn ?? "",
+  }));
 
 /** One point of a drawn line: its height as a fraction of the plot, and whether it is carried. */
 interface ChartPoint {
@@ -241,6 +269,8 @@ export const monthEndsOf = (
 
 export interface AccountDetail {
   account: AppAccount;
+  /** The day it was closed, or null while it is open. */
+  closedOn: string | null;
   name: string;
   /** Mortgages, loans, cards, overdrafts and student loans read "Amount owed". */
   owed: boolean;
@@ -288,6 +318,7 @@ export function buildAccountDetail(
   const first = series[0];
   return {
     account,
+    closedOn: account.closedOn || null,
     name: account.name ?? "",
     owed: isOwedAccountType(account.type),
     hero,
@@ -414,7 +445,7 @@ export function buildNetWorthHistory(input: {
   const checkedIn = !!input.latestCompletedMonth && input.latestCompletedMonth >= currentMonth;
   const leftOut = resolveNetWorthScope(accounts, basis).leftOut;
   return {
-    hasAccounts: accounts.length > 0,
+    hasAccounts: accounts.some((account) => !isClosedAccount(account)),
     series,
     recordedMonths: recorded.length,
     comparison,

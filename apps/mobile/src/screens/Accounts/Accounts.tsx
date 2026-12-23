@@ -6,6 +6,7 @@ import { useWindowDimensions, View } from "react-native";
 import { AccountGroup } from "../../components/AccountGroup/AccountGroup";
 import { AccountRow } from "../../components/AccountRow/AccountRow";
 import { Button } from "../../components/Button/Button";
+import { ClosedAccounts } from "../../components/ClosedAccounts/ClosedAccounts";
 import { DocumentPicture } from "../../components/DocumentPicture/DocumentPicture";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
@@ -216,12 +217,13 @@ function Body({
     ) : null;
   }
   const { list } = state;
+  const closed = <ClosedAccounts accounts={state.closed} onOpenAccount={onOpenAccount} />;
   if (!list) {
     return (
       <>
         <Text color="secondary">{ACCOUNTS.pageDescription}</Text>
         <EmptyState
-          title={ACCOUNTS.emptyTitle}
+          title={state.closed.length > 0 ? ACCOUNTS.emptyOpenTitle : ACCOUNTS.emptyTitle}
           description={ACCOUNTS.emptyDescription}
           actions={
             offline
@@ -239,6 +241,17 @@ function Body({
           illustration={<DocumentPicture scene="empty-accounts" testID="accounts-empty-picture" />}
           testID="accounts-empty"
         />
+        {state.closed.length > 0 ? (
+          <Button
+            label={ACCOUNTS.seeHowItHasChanged}
+            variant="link"
+            size="inline"
+            accessibilityRole="link"
+            testID="accounts-view-history"
+            onPress={onOpenHistory}
+          />
+        ) : null}
+        {closed}
       </>
     );
   }
@@ -400,6 +413,7 @@ function Body({
           </AccountGroup>
         ) : null}
       </PageGrid>
+      {closed}
     </>
   );
 }

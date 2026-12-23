@@ -1,14 +1,18 @@
 import { ACCOUNT_FORM } from "@flump/copy/accountForms";
 import { ACCOUNTS } from "@flump/copy/accounts";
 import type { RawAccountDetail } from "@flump/finance-engine";
-import { DEFAULT_NET_WORTH_BASIS, propertyPrefillFor } from "@flump/finance-engine";
+import {
+  DEFAULT_NET_WORTH_BASIS,
+  propertyPrefillFor,
+  withClosedAccounts,
+} from "@flump/finance-engine";
 import type { MortgageLike } from "@flump/finance-engine";
 import { Plus } from "@flump/icons/web";
 import { Button, EmptyState, PageBody, PageHeader } from "@repo/ui";
 import type { PageAction } from "@repo/ui";
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
-import { useLoaderData, useSearchParams } from "react-router";
+import { Link, useLoaderData, useSearchParams } from "react-router";
 import AddEditAccountsDialogBtn from "~/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog";
 import {
   ADD_ACCOUNT_ROUTE,
@@ -16,8 +20,10 @@ import {
   QUICK_ACTIONS_BUTTON_ID,
 } from "~/components/navigation/quickActions";
 import { buildAccountRows } from "~/features/accounts/accountRows";
-import { AccountsGroupList } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
-import { HouseholdAccountsView } from "~/features/household/components/HouseholdAccountsView/HouseholdAccountsView";
+import {
+  AccountsGroupList,
+  HISTORY_HREF,
+} from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
 import { HouseholdViewSwitch } from "~/features/household/components/HouseholdViewSwitch/HouseholdViewSwitch";
 import type { HouseholdViewMode } from "~/features/household/household";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
@@ -30,15 +36,24 @@ import { useSaveSnapshot } from "~/features/snapshot/useSaveSnapshot";
 import { useSavedProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.accounts._index";
 import { offersBuyToLet } from "~/utils/buyToLetOffers";
-import { emptyWrap } from "./AccountsContainer.styles";
+import { emptyWrap, historyLink } from "./AccountsContainer.styles";
+
+/* Loaded when the switch is first set to the household: most people have none, so its code and
+   currency conversion stay out of the page's first load (W1 G11). */
+const HouseholdAccountsView = lazy(async () => {
+  const module =
+    await import("~/features/household/components/HouseholdAccountsView/HouseholdAccountsView");
+  return { default: module.HouseholdAccountsView };
+});
+
+/* The same for the closed accounts, at the foot of the page: only people who closed one load it. */
+const ClosedAccounts = lazy(async () => {
+  const module = await import("~/features/accounts/components/ClosedAccounts/ClosedAccounts");
+  return { default: module.ClosedAccounts };
+});
 
 const ADD_HREF = ADD_ACCOUNT_ROUTE;
 const CHECK_IN_HREF = CHECK_IN_ROUTE;
-/** The empty list's words. */
-const ACCOUNTS_EMPTY = {
-  title: ACCOUNTS.emptyTitle,
-  description: ACCOUNTS.emptyDescription,
-} as const;
 
 // Opened from "?checkIn=1", the check-in returns focus to the "Start monthly check-in" shown from
 // md, or on a phone to the quick actions button whose menu opened it.
@@ -52,6 +67,7 @@ const RETURN_FOCUS_TO = firstShownElement(["accounts-open-check-in", QUICK_ACTIO
 const AccountsContainer: FC = () => {
   const {
     accounts = [],
+    closedAccounts = [],
     accountDetails = [],
     userProfile = null,
     netWorth = null,
@@ -124,6 +140,22 @@ const AccountsContainer: FC = () => {
     [accounts, accountDetails],
   );
 
+  const closedRows = useMemo(
+    () =>
+      closedAccounts.map((account) => ({
+        id: String(account.id),
+        name: String(account.name ?? ""),
+        type: String(account.type ?? ""),
+        closedOn: String(account.closedOn),
+      })),
+    [closedAccounts],
+  );
+
+  const checkInAccounts = useMemo(
+    () => withClosedAccounts({ accounts, closedAccounts }),
+    [accounts, closedAccounts],
+  );
+
   const hasAccounts = accounts.length > 0;
   const propertyPrefill = useMemo(
     () => propertyPrefillFor(accounts as Array<MortgageLike>),
@@ -154,7 +186,9 @@ const AccountsContainer: FC = () => {
       {householdView ? <HouseholdViewSwitch value={viewMode} onChange={setViewMode} /> : null}
 
       {householdView && viewMode === "household" ? (
-        <HouseholdAccountsView data={householdView} />
+        <Suspense fallback={null}>
+          <HouseholdAccountsView data={householdView} />
+        </Suspense>
       ) : hasAccounts && netWorth ? (
         <AccountsGroupList
           leftOut={netWorth.leftOut}
@@ -190,12 +224,25 @@ const AccountsContainer: FC = () => {
                 </a>
               </Button>
             }
-            description={ACCOUNTS_EMPTY.description}
+            description={ACCOUNTS.emptyDescription}
             headingLevel="h2"
-            title={ACCOUNTS_EMPTY.title}
+            title={closedRows.length > 0 ? ACCOUNTS.emptyOpenTitle : ACCOUNTS.emptyTitle}
           />
         </div>
       )}
+      {/* With only closed accounts there is no net worth card to hold this link. */}
+      {viewMode === "me" && !hasAccounts && closedRows.length > 0 ? (
+        <Button asChild className={historyLink()} size="sm" variant="link">
+          <Link data-testid="accounts-view-history" id="accounts-view-history" to={HISTORY_HREF}>
+            {ACCOUNTS.seeHowItHasChanged}
+          </Link>
+        </Button>
+      ) : null}
+      {viewMode === "me" && closedRows.length > 0 ? (
+        <Suspense fallback={null}>
+          <ClosedAccounts accounts={closedRows} />
+        </Suspense>
+      ) : null}
       {/*
         One add dialog and one check-in for the page, outside the empty and filled branches, so a
         link followed in either state opens them and adding the first account does not remount
@@ -211,7 +258,8 @@ const AccountsContainer: FC = () => {
       />
       <CheckInSheet
         accountDetails={accountDetails as Array<RawAccountDetail>}
-        accounts={accounts}
+        // The closed ones too, so the summary's change on last month counts what they held.
+        accounts={checkInAccounts}
         // Net worth is there whenever accounts are; with none the check-in has no summary to count.
         basis={netWorth?.basis ?? DEFAULT_NET_WORTH_BASIS}
         checkedIn={!!latestCheckInMonth && latestCheckInMonth >= londonMonth()}

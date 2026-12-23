@@ -25,7 +25,7 @@ import type {
 } from "@flump/finance-engine/self-assessment";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { useAccounts } from "../../data/checkIn";
+import { useAccountsWithClosed } from "../../data/checkIn";
 import { parsePayProfile } from "../../data/pay";
 import type { PayProfile } from "../../data/pay";
 import { classifyApiError } from "../../data/problems";
@@ -37,7 +37,7 @@ import { useTaxRecordsQuery } from "../../data/taxRecords";
 import type { AppTaxRecord } from "../../data/taxRecords";
 import { useMtdNoticePositionFromRows } from "./useMtdNoticePosition";
 
-type Accounts = NonNullable<ReturnType<typeof useAccounts>["data"]>;
+type Accounts = NonNullable<ReturnType<typeof useAccountsWithClosed>["data"]>;
 
 /** What both pages read once their reads have answered. */
 interface Base {
@@ -77,7 +77,7 @@ function useBase(online: boolean, now: () => Date): { state: BaseState; today: s
   const p = profile.data;
   const optedIn = p ? isPageEnabled(p.enabledPages ?? null, "tax") : false;
   const records = useTaxRecordsQuery({ enabled: online && optedIn });
-  const accounts = useAccounts({ enabled: online && optedIn });
+  const accounts = useAccountsWithClosed({ enabled: online && optedIn });
   // Read once per screen: a page open across midnight keeps its year and date.
   const [{ rates, today }] = useState(() => {
     const at = now();

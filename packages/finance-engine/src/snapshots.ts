@@ -1,4 +1,5 @@
 import { accountCategory, categorizeAccountType, isLiabilityCategory } from "./account-category.js";
+import { closedMonthOf } from "./closed-accounts.js";
 import { applyAccountShare } from "./joint-share.js";
 import type { AccountShareInput } from "./joint-share.js";
 import { countsTowardNetWorth } from "./net-worth-basis.js";
@@ -27,11 +28,15 @@ export interface SnapshotRow {
 /**
  * An account in the series. `name`, `ownership` and `sharePercent` are optional: when an account
  * is marked joint (E34) every recorded value and saved balance counts at the user's share, as
- * `PortfolioSnapshot` does, so the series matches the net worth on every other page.
+ * `PortfolioSnapshot` does, so the series matches the net worth on every other page. An account
+ * with `closedOn` keeps its months, is £0 in the month it closed and is in no month after it.
  */
 export type SnapshotAccount = Pick<RawAccount, "id" | "type"> &
   Partial<
-    Pick<RawAccount, "name" | "accountSubtype" | "childMoney" | "ownership" | "sharePercent">
+    Pick<
+      RawAccount,
+      "name" | "accountSubtype" | "childMoney" | "closedOn" | "ownership" | "sharePercent"
+    >
   >;
 
 export interface SnapshotAccountValue {
@@ -131,6 +136,7 @@ export function selectNetWorthSeries(
 ): Array<NetWorthPoint> {
   const types = new Map<string, string>();
   const shares = new Map<string, AccountShareInput>();
+  const closedAt = new Map<string, number>();
   for (const a of accounts) {
     if (!a.id) {
       continue;
@@ -140,6 +146,10 @@ export function selectNetWorthSeries(
       continue;
     }
     types.set(String(a.id), type);
+    const closedMonth = parseMonth(closedMonthOf(a) ?? "");
+    if (closedMonth !== null) {
+      closedAt.set(String(a.id), closedMonth);
+    }
     shares.set(String(a.id), {
       type,
       name: a.name,
@@ -171,6 +181,10 @@ export function selectNetWorthSeries(
       continue;
     }
     const idx = key(year, month);
+    // A closed account is in no month after the one it closed in, whatever a later row holds.
+    if (idx > (closedAt.get(id) ?? Number.POSITIVE_INFINITY)) {
+      continue;
+    }
     const m = byAccount.get(id) ?? new Map<number, number>();
     m.set(idx, applyAccountShare(value, shares.get(id)));
     byAccount.set(id, m);
@@ -183,6 +197,9 @@ export function selectNetWorthSeries(
   }
   if (!Number.isFinite(first)) {
     return [];
+  }
+  for (const [id, closing] of closedAt) {
+    byAccount.get(id)?.set(closing, 0);
   }
 
   const through = options.through === undefined ? null : parseMonth(options.through);
@@ -211,6 +228,10 @@ export function selectNetWorthSeries(
     const values: Array<SnapshotAccountValue> = [];
     const added: Array<string> = [];
     for (const id of ids) {
+      const closing = closedAt.get(id);
+      if (closing !== undefined && idx > closing) {
+        continue;
+      }
       const recorded = byAccount.get(id)?.get(idx);
       // `current` holds only numbers, so get() is undefined exactly when has() is false.
       const currentBalance = idx === balancesAt ? current.get(id) : undefined;

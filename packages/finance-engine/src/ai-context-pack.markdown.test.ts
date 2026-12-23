@@ -364,7 +364,7 @@ describe("context pack Markdown: Self Assessment line", () => {
       taxSummary: { ...emptyPack().taxSummary, selfAssessmentLedgerSummary: undefined },
     });
     expect(md).not.toContain("Self Assessment estimate");
-    expect(md.endsWith("(no monthly amount is saved into an ISA)\n")).toBe(true);
+    expect(md.endsWith(", or an ISA was closed this tax year)\n")).toBe(true);
   });
 
   it("falls back to the no-untaxed-income line when no missing fact is named", () => {

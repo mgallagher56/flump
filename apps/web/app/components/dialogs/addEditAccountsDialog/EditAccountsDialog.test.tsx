@@ -77,7 +77,7 @@ describe("<EditAccountDialogBtn", () => {
     expect(getAllByRole("dialog")).toHaveLength(1);
     const dialog = getByRole("dialog", { name: "Delete Monzo Current?" });
     expect(dialog.textContent).toContain(
-      "Its balance history will be deleted too. This cannot be undone.",
+      "Its balance history will be deleted too. This cannot be undone. To keep the history, close the account instead.",
     );
     expect(queryByLabelText("Name")).toBeNull();
     // Cancel first, then the destructive button naming the account; focus starts on Cancel.

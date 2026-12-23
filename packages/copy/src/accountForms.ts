@@ -8,7 +8,7 @@
  * Web's number boxes refuse a figure outside their bounds as it is typed, so web never needs the
  * field errors; the phone's boxes take any text, so its form says what to change under the field.
  */
-import { currencyWords, formatCurrency, zeroAmount } from "@flump/format";
+import { currencyWords, formatCurrency, formatDate, zeroAmount } from "@flump/format";
 import { CONFLICT_MESSAGE } from "./conflict.js";
 
 export const ACCOUNT_FORM = {
@@ -90,10 +90,39 @@ export const saveFailedMessage = (kind: string): string =>
 /** The delete confirmation: the dialog's title, its consequence and its button. */
 export const DELETE_ACCOUNT = {
   title: (name: string) => `Delete ${name}?`,
-  consequence: "Its balance history will be deleted too. This cannot be undone.",
+  consequence:
+    "Its balance history will be deleted too. This cannot be undone. To keep the history, close the account instead.",
   confirm: (name: string) => `Delete ${name}`,
   /** The name used for an account with none. */
   fallbackName: "this account",
+} as const;
+
+/**
+ * Closing an account that is no longer used (a card paid off, a home sold): it leaves today's
+ * figures and keeps its past months. Reopening puts it back.
+ */
+export const CLOSE_ACCOUNT = {
+  open: "Close account",
+  title: (name: string) => `Close ${name}?`,
+  get consequence() {
+    const zero = zeroAmount();
+    return `Its balance and monthly amount go to ${zero} today. Any budget line linked to it goes to ${zero} and is unlinked. Its past months stay in your net worth history. You can reopen it later, starting from ${zero}.`;
+  },
+  confirm: "Close account",
+  closing: "Closing…",
+  /** On the closed account's page, under its figure. */
+  closedLine: (closedOn: string) =>
+    `Closed on ${formatDate(closedOn)}. Its past months stay in your net worth history. To delete it, reopen it first.`,
+  reopen: "Reopen account",
+  reopening: "Reopening…",
+  /** Read out once each is done. */
+  closedDone: "Account closed",
+  reopenedDone: "Account reopened",
+  /** The list of closed accounts, under the open ones. */
+  listTitle: "Closed accounts",
+  listDescription: "Their past months stay in your net worth history.",
+  listSummary: (count: number) => `${count} ${count === 1 ? "account" : "accounts"}`,
+  rowDetail: (closedOn: string) => `Closed on ${formatDate(closedOn)}`,
 } as const;
 
 /** Updating one balance where it is shown. */

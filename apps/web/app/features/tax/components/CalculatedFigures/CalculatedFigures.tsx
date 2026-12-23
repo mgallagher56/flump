@@ -152,7 +152,7 @@ export const CalculatedFigures: FC<CalculatedFiguresProps> = ({
                           {mortgageEstimateLine(offer)}
                         </p>
                         <p className={line()}>
-                          {offer.usesRatePeriods
+                          {offer.usesRatePeriods || offer.closed
                             ? "Only interest on borrowing for the let property counts towards this estimate."
                             : "Only interest on borrowing for the let property counts towards this estimate. If the rate changed during the year, set the dates of each rate."}
                         </p>
@@ -176,7 +176,7 @@ export const CalculatedFigures: FC<CalculatedFiguresProps> = ({
                       <Icon icon={Plus} size="sm" />
                       Add this estimate as a record
                     </Button>
-                    {mortgage && onEditRateDates ? (
+                    {mortgage && onEditRateDates && !offer.closed ? (
                       <RateDatesButton
                         pending={pending}
                         target={offer}

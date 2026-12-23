@@ -10,7 +10,7 @@ import {
   UpdateAccountResponse,
 } from "@flump/api-contract";
 import { ACCOUNT_FORM } from "@flump/copy/accountForms";
-import { accountRequestFrom, selectNetWorthTrend } from "@flump/finance-engine";
+import { accountRequestFrom, selectNetWorthTrend, withClosedAccounts } from "@flump/finance-engine";
 import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data } from "react-router";
@@ -194,6 +194,7 @@ export const shouldRevalidate = revalidateOnConflict;
 export const loader = async (args: LoaderFunctionArgs) => {
   const {
     accounts,
+    closedAccounts,
     accountDetails,
     bankConnections,
     user,
@@ -226,7 +227,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
   const netWorthTrend = netWorthTotals
     ? selectNetWorthTrend(
         buildSnapshotHistory(
-          Array.isArray(accounts) ? accounts : [],
+          // Closed accounts count in the months before they closed.
+          withClosedAccounts({ accounts, closedAccounts }),
           Array.isArray(accountDetails) ? accountDetails : [],
           currentMonth,
           netWorthTotals.basis,
@@ -237,6 +239,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
   // The profile carries the user's own home estimate, which net worth counts (E16 D3).
   return data({
     accounts,
+    closedAccounts,
     accountDetails,
     bankConnections,
     bankConnectionsEnabled,

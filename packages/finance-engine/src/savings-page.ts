@@ -120,13 +120,15 @@ export const interestSubtext = (interest: SavingsInterestEstimate, ukRules = tru
 export type SavingsStripCard =
   | { key: "monthly"; value: number; working: FigureWorking | null }
   | { key: "interest"; value: number; subtext: string; working: FigureWorking | null }
-  /** `value` null reads "None". */
-  | { key: "isa"; value: number | null; working: FigureWorking | null };
+  /** `value` null reads "None", or "Not known" with `notKnown` (an ISA was closed this tax year). */
+  | { key: "isa"; value: number | null; notKnown: boolean; working: FigureWorking | null };
 
 export interface SavingsStripInput {
   monthlySaving: number | null;
   interest: SavingsInterestEstimate | null;
   isaUsed: number | null;
+  /** An adult ISA was closed this tax year: what was paid into ISAs is not known. */
+  isaClosedThisTaxYear?: boolean;
   hasIsaAccount: boolean;
   /** False outside the UK: no ISA card and no tax-free line. Defaults to the UK. */
   ukRules?: boolean;
@@ -146,6 +148,7 @@ export function selectSavingsStrip({
   monthlySaving,
   interest,
   isaUsed,
+  isaClosedThisTaxYear = false,
   hasIsaAccount,
   ukRules = true,
   workings,
@@ -171,8 +174,10 @@ export function selectSavingsStrip({
   if (cards.length > 0 && hasIsaAccount && ukRules) {
     cards.push({
       key: "isa",
-      value: isRealFigure(isaUsed) ? isaUsed : null,
-      working: workings?.isa ?? null,
+      value: !isaClosedThisTaxYear && isRealFigure(isaUsed) ? isaUsed : null,
+      notKnown: isaClosedThisTaxYear,
+      // Nothing was worked out, so there is no working to show.
+      working: isaClosedThisTaxYear ? null : (workings?.isa ?? null),
     });
   }
   return cards;
@@ -189,6 +194,8 @@ export interface SavingsPageInput<A extends RawAccount> {
   savingsBalanceWorking: FigureWorking | null;
   isaAllowanceUsed: number | null;
   isaAllowanceWorking: FigureWorking | null;
+  /** An adult ISA was closed this tax year: what was paid into ISAs is not known. */
+  isaClosedThisTaxYear?: boolean;
   /** False outside the UK, where the ISA rules do not apply. Defaults to the UK. */
   ukRules?: boolean;
 }
@@ -215,7 +222,8 @@ export interface SavingsPageFigures<A extends RawAccount> {
   interest: SavingsInterestEstimate | null;
   isaUsed: number | null;
   isaWorking: FigureWorking | null;
-  /** An account counts towards the adult ISA allowance. */
+  isaClosedThisTaxYear: boolean;
+  /** An account counts towards the adult ISA allowance, or one closed this tax year did. */
   hasIsaAccount: boolean;
   strip: Array<SavingsStripCard>;
 }
@@ -231,7 +239,9 @@ export function selectSavingsPage<A extends RawAccount>(
   const averageRate = balanceWeightedRate(accounts);
   const ukRules = input.ukRules ?? true;
   const interest = estimateSavingsInterestNext12Months(accounts, { ukRules });
-  const hasIsaAccount = ukRules && accounts.some((acc) => isAdultIsaAccount(acc));
+  const hasIsaAccount =
+    ukRules &&
+    (input.isaClosedThisTaxYear === true || accounts.some((acc) => isAdultIsaAccount(acc)));
   return {
     accounts,
     savedAccounts: input.accounts.filter((acc) => isSavingsAccountType(acc.type)),
@@ -247,11 +257,13 @@ export function selectSavingsPage<A extends RawAccount>(
     interest,
     isaUsed: input.isaAllowanceUsed,
     isaWorking: input.isaAllowanceWorking,
+    isaClosedThisTaxYear: input.isaClosedThisTaxYear ?? false,
     hasIsaAccount,
     strip: selectSavingsStrip({
       monthlySaving: monthly,
       interest,
       isaUsed: input.isaAllowanceUsed,
+      isaClosedThisTaxYear: input.isaClosedThisTaxYear,
       hasIsaAccount,
       ukRules,
       workings: {
@@ -266,6 +278,8 @@ export function selectSavingsPage<A extends RawAccount>(
 /** The saved rows the mobile app reads, as the API returns them. */
 export interface SavingsPageRows {
   accounts?: ReadonlyArray<RawAccount> | null;
+  /** Only for the ISA figure: an ISA closed this tax year makes it not known. */
+  closedAccounts?: ReadonlyArray<RawAccount> | null;
   details?: ReadonlyArray<RawAccountDetail> | null;
   /** The date the ISA months and the tax year are read from. */
   today: Date;
@@ -289,7 +303,7 @@ export function selectSavingsPageFromRows(rows: SavingsPageRows): SavingsPage {
   const accounts: ReadonlyArray<RawAccount> = Array.isArray(rows.accounts) ? rows.accounts : [];
   const details: ReadonlyArray<RawAccountDetail> = Array.isArray(rows.details) ? rows.details : [];
   const totals = selectSavingsTotals(new PortfolioSnapshot([...accounts], [...details]));
-  const isa = selectIsaAllowanceDetails(accounts, rows.today);
+  const isa = selectIsaAllowanceDetails(accounts, rows.today, rows.closedAccounts ?? []);
   return {
     ...selectSavingsPage({
       accounts,
@@ -298,6 +312,7 @@ export function selectSavingsPageFromRows(rows: SavingsPageRows): SavingsPage {
       savingsBalanceWorking: totals.working,
       isaAllowanceUsed: isa.used,
       isaAllowanceWorking: isa.working,
+      isaClosedThisTaxYear: isa.closedThisTaxYear,
       ukRules: rows.ukRules,
     }),
     recordedReturns: selectRecordedReturns(accounts, details, rows.currentMonth),

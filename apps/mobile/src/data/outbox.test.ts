@@ -2090,7 +2090,12 @@ function seeded(
  */
 function flumpMonth(
   rows: ReadonlyArray<ReturnType<typeof row>>,
-  options: { accounts?: ReadonlyArray<string>; latestStartedMonth?: string } = {},
+  options: {
+    accounts?: ReadonlyArray<string>;
+    /** Closed on this day: a figure for that month or later is refused (409). */
+    closed?: Readonly<Record<string, string>>;
+    latestStartedMonth?: string;
+  } = {},
 ) {
   const held = [...rows];
   const accounts = options.accounts ?? ACCOUNTS.map((a) => a.id);
@@ -2099,6 +2104,11 @@ function flumpMonth(
       const request = UpsertSnapshotRequest.parse(body);
       if (request.values.some((v) => !accounts.includes(v.accountId))) {
         fail("not-found", 404);
+      }
+      if (
+        request.values.some((v) => MONTH >= (options.closed?.[v.accountId] ?? "9999").slice(0, 7))
+      ) {
+        fail("client", 409, "conflict");
       }
       // This PUT is the latest call.
       const ifMatch = calls.at(-1)?.ifMatch;
@@ -2125,7 +2135,10 @@ function flumpMonth(
       return saved(body);
     },
     "GET /account-details": () => held,
-    "GET /accounts": () => ACCOUNTS.filter((a) => accounts.includes(a.id)),
+    "GET /accounts": () =>
+      ACCOUNTS.flatMap((a) =>
+        accounts.includes(a.id) ? [{ ...a, closedOn: options.closed?.[a.id] ?? null }] : [],
+      ),
     "GET /snapshots/check-ins": () => ({
       latestCompletedMonth: "2026-10",
       latestStartedMonth: options.latestStartedMonth ?? MONTH,
@@ -2464,6 +2477,49 @@ describe("monthly check-ins (11 December 2026)", () => {
     });
     expect(puts[1]?.ifMatch).toBe(`"${V1}"`);
     expect(outbox.getState().edits).toEqual([]);
+  });
+
+  it.each([
+    ["in that month", "2026-11-30"],
+    ["before it", "2026-10-05"],
+  ])("409 for an account closed elsewhere %s: the others are sent", async (_, closedOn) => {
+    const { outbox, api, queryClient } = seeded(flumpMonth(READ, { closed: { [ISA]: closedOn } }));
+    await outbox.update(
+      checkInEdit(
+        queryClient,
+        MONTH,
+        answer([
+          { accountId: CURRENT, value: 1500, source: "manual" },
+          { accountId: ISA, value: 16_000, source: "manual" },
+        ]),
+        STEPS,
+      ),
+    );
+    await outbox.flush();
+    const puts = api.calls.filter((call) => call.method === "PUT");
+    expect(puts).toHaveLength(2);
+    expect(puts[1]?.body).toEqual({
+      values: [{ accountId: CURRENT, value: 1500, source: "manual" }],
+      checkIn: true,
+    });
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
+  it("409 with only the closed account in it: nothing is left, so it asks", async () => {
+    const { outbox, api, queryClient } = seeded(
+      flumpMonth(READ, { closed: { [ISA]: "2026-11-30" } }),
+    );
+    await outbox.update(
+      checkInEdit(
+        queryClient,
+        MONTH,
+        answer([{ accountId: ISA, value: 16_000, source: "manual" }]),
+        STEPS,
+      ),
+    );
+    await outbox.flush();
+    expect(api.calls.filter((call) => call.method === "PUT")).toHaveLength(1);
+    expect(outbox.getState().edits[0]?.check).toMatchObject({ reason: "refused" });
   });
 
   it("404 with every account in it deleted elsewhere: nothing is left, so it asks", async () => {

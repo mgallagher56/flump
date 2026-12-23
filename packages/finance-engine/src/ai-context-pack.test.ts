@@ -1492,12 +1492,12 @@ describe("the pack takes its shared figures from the financial picture (audit sl
     expect(md).toContain("**ISA allowance used this tax year:** £4,000 of £20,000");
   });
 
-  it("reports the ISA allowance as not set, never £20,000 unused, without ISA saving", () => {
+  it("reports the ISA allowance as not known, never £20,000 unused, without ISA saving", () => {
     const pack = build([{ id: "s1", name: "Easy access", type: "Saving", balance: 6000 }]);
     expect(pack.isaAllowance.usedGbp).toBeNull();
     expect(pack.isaAllowance.remainingGbp).toBeNull();
     const md = formatAiContextPackMarkdown(pack);
-    expect(md).toContain("**ISA allowance used this tax year:** Not set");
+    expect(md).toContain("**ISA allowance used this tax year:** Not known");
     expect(md).not.toContain("£20,000 unused");
   });
 

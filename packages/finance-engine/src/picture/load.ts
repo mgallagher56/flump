@@ -1,3 +1,4 @@
+import { splitClosedAccounts } from "../closed-accounts.js";
 import { COUNTRIES, COUNTRY_CODES } from "../countries.js";
 import type { NetWorthBasis } from "../net-worth-basis.js";
 import { PortfolioSnapshot } from "../portfolio.js";
@@ -20,7 +21,7 @@ import type { FinancialPictureInput, ProfileFacts } from "./input.js";
  */
 export interface PictureRowSource<B extends BudgetRowLike = BudgetRowLike> {
   profile(): Promise<Partial<UserProfileData> | null>;
-  /** Current account rows, with the columns the picture needs. */
+  /** The account rows, with the columns the picture needs. Closed ones are split off here. */
   accounts(): Promise<Array<RawAccount>>;
   /**
    * The monthly `account_details` rows. The current picture reads only `account.balance` for
@@ -38,7 +39,10 @@ export interface PictureRowSource<B extends BudgetRowLike = BudgetRowLike> {
 /** What a source returned, for callers that also list rows. */
 export interface LoadedPictureRows<B extends BudgetRowLike = BudgetRowLike> {
   profile: Partial<UserProfileData> | null;
+  /** The open accounts: what every figure and list of today reads. */
   accounts: Array<RawAccount>;
+  /** The closed ones, for the pages that look back at past months. */
+  closedAccounts: Array<RawAccount>;
   accountDetails: Array<RawAccountDetail>;
   budgetEntries: Array<B>;
   taxRecords: Array<TaxRecord>;
@@ -70,9 +74,11 @@ export async function loadFinancialPicture<B extends BudgetRowLike = BudgetRowLi
     source.budgetEntries(),
     source.taxRecords(),
   ]);
+  const { open, closed } = splitClosedAccounts(accounts ?? []);
   const rows: LoadedPictureRows<B> = {
     profile: profile ?? null,
-    accounts: accounts ?? [],
+    accounts: open,
+    closedAccounts: closed,
     accountDetails: accountDetails ?? [],
     budgetEntries: budgetEntries ?? [],
     taxRecords: taxRecords ?? [],

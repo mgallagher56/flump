@@ -209,6 +209,39 @@ describe("finishOnboarding", () => {
     expect(posts.map((c) => bodyField(c.body, "name"))).toEqual(["General living and outgoings"]);
   });
 
+  it("a closed account is not the row: its name and its home are added again", async () => {
+    const closed = { balance: 0, closedOn: "2026-11-02" };
+    const api = backend({
+      "GET /accounts": () => [
+        {
+          id: "00000000-0000-4000-8000-000000000003",
+          name: "Cash and emergency savings",
+          type: "Saving",
+          ...closed,
+        },
+        {
+          id: "00000000-0000-4000-8000-000000000004",
+          name: "My flat",
+          type: "Property",
+          ...closed,
+        },
+      ],
+      "GET /budget-entries": () => [],
+    });
+    const v = values({
+      housingStatus: "own_outright",
+      monthlyHousingCost: null,
+      cashSavings: 5000,
+      propertyValue: 300_000,
+    });
+    await finishOnboarding(api.client, cachedProfile(), input(v), newFinishMemory(), keys());
+    const added = api.calls
+      .filter((c) => c.method === "POST" && c.path === "/accounts")
+      .map((c) => bodyField(c.body, "type"));
+    expect(added).toContain("Saving");
+    expect(added).toContain("Property");
+  });
+
   it("a failed lookup stops before any row is created: nothing on a guess", async () => {
     const api = backend({ "GET /budget-entries": () => fail("server", 500) });
     const result = await finishOnboarding(

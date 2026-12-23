@@ -51,7 +51,9 @@ function isaRow({ isa }: TaxAllowances): AllowanceRow {
     return {
       ...row,
       figure: TAX_ALLOWANCES.notWorkedOut,
-      note: "No monthly saving is set on an adult ISA.",
+      note: isa.closedThisTaxYear
+        ? "You closed an ISA this tax year, so what you paid in is not known."
+        : "No monthly saving is set on an adult ISA.",
     };
   }
   return {

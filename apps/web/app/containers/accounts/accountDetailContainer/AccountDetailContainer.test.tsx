@@ -53,6 +53,8 @@ const payoffGoal = (over: Partial<NonNullable<DetailLoaderData["goals"]>[number]
 
 const mocks = vi.hoisted(() => ({
   mockFetcherSubmit: vi.fn(),
+  /** The last answer of every fetcher on the page; null until one is given. */
+  fetcherAnswer: { data: null } as { data: unknown },
   locationState: null as unknown,
   mockUseRouteLoaderData: vi.fn(() => undefined as unknown),
   mockUseLoaderData: vi.fn((): DetailLoaderData => ({
@@ -198,7 +200,7 @@ vi.mock("react-router", async () => {
     useFetcher: () => ({
       submit: mocks.mockFetcherSubmit,
       state: "idle",
-      data: null,
+      data: mocks.fetcherAnswer.data,
       Form: "form",
     }),
     useNavigate: () => vi.fn(),
@@ -1035,5 +1037,100 @@ describe("ownerPageFor", () => {
     expect(ownerPageFor("Saving")).toBeNull();
     // No longer a type: saved Overdraft accounts became current accounts (10 December 2026).
     expect(ownerPageFor("Overdraft")).toBeNull();
+  });
+});
+
+const shownAccount = (over: { balance?: number; closedOn?: string; connectionId?: string }) =>
+  mocks.mockUseLoaderData.mockReturnValue({
+    account: {
+      id: "s1",
+      name: "Holiday saver",
+      type: "Saving",
+      balance: 500,
+      updatedAt: "2026-12-22T10:00:00.000Z",
+      ...over,
+    },
+    accountDetails: [{ month: 10, year: 2026, value: 500 }],
+    goals: [],
+  });
+
+describe("closing an account", () => {
+  beforeEach(() => {
+    mocks.mockFetcherSubmit.mockClear();
+    mocks.fetcherAnswer.data = null;
+  });
+  afterEach(() => {
+    mocks.fetcherAnswer.data = null;
+  });
+
+  test("an open account can be closed, at the version shown", async () => {
+    shownAccount({});
+    const { getByRole } = customRender(<AccountDetailContainer />);
+    await userEvent.click(getByRole("button", { name: "Close account" }));
+    await userEvent.click(
+      within(getByRole("alertdialog")).getByRole("button", { name: "Close account" }),
+    );
+    expect(mocks.mockFetcherSubmit).toHaveBeenCalledTimes(1);
+    expect(mocks.mockFetcherSubmit).toHaveBeenCalledWith(
+      { intent: "close", accountId: "s1", version: "2026-12-22T10:00:00.000Z" },
+      { method: "POST" },
+    );
+  });
+
+  test("a closed account offers only its history and reopening", async () => {
+    shownAccount({ balance: 0, closedOn: "2026-12-22" });
+    const { getByRole, getByText, queryByRole, getByTestId } = customRender(
+      <AccountDetailContainer />,
+    );
+    expect(getByText(/Closed on 22 Dec 2026/)).toBeDefined();
+    expect(queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(queryByRole("button", { name: "Update balance" })).toBeNull();
+    expect(queryByRole("button", { name: "Close account" })).toBeNull();
+    expect(getByTestId("account-balance-history")).toBeDefined();
+    await userEvent.click(getByRole("button", { name: "Reopen account" }));
+    expect(mocks.mockFetcherSubmit).toHaveBeenCalledWith(
+      { intent: "reopen", accountId: "s1", version: "2026-12-22T10:00:00.000Z" },
+      { method: "POST" },
+    );
+  });
+
+  test("after closing, focus is on the way back and it is said; after reopening, on the balance", async () => {
+    shownAccount({});
+    const { getByRole, getByText, rerender } = customRender(<AccountDetailContainer />);
+    await userEvent.click(getByRole("button", { name: "Close account" }));
+    await userEvent.click(
+      within(getByRole("alertdialog")).getByRole("button", { name: "Close account" }),
+    );
+    mocks.fetcherAnswer.data = { success: true };
+    shownAccount({ balance: 0, closedOn: "2026-12-22" });
+    rerender(<AccountDetailContainer />);
+    await waitFor(() =>
+      expect(document.activeElement).toBe(getByRole("button", { name: "Reopen account" })),
+    );
+    await waitFor(() => expect(getByText("Account closed")).toBeDefined());
+
+    await userEvent.click(getByRole("button", { name: "Reopen account" }));
+    mocks.fetcherAnswer.data = { success: true };
+    shownAccount({ balance: 0 });
+    rerender(<AccountDetailContainer />);
+    await waitFor(() =>
+      expect(document.activeElement).toBe(getByRole("button", { name: "Update balance" })),
+    );
+    await waitFor(() => expect(getByText("Account reopened")).toBeDefined());
+  });
+
+  test("an account closed somewhere else moves no focus and says nothing", () => {
+    shownAccount({});
+    const { getByRole, queryByText, rerender } = customRender(<AccountDetailContainer />);
+    shownAccount({ balance: 0, closedOn: "2026-12-22" });
+    rerender(<AccountDetailContainer />);
+    expect(getByRole("button", { name: "Reopen account" })).not.toBe(document.activeElement);
+    expect(queryByText("Account closed")).toBeNull();
+  });
+
+  test("a bank-connected account is not offered closing, which the backend refuses", () => {
+    shownAccount({ connectionId: "b1" });
+    const { queryByRole } = customRender(<AccountDetailContainer />);
+    expect(queryByRole("button", { name: "Close account" })).toBeNull();
   });
 });

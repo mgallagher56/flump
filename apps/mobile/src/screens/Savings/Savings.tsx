@@ -212,9 +212,9 @@ function stripItem(card: SavingsStripCard, accountCount: number) {
     key: "isa",
     label: SUMMARY.isa,
     value: card.value,
-    // Nothing paid in reads "None", never £0.
-    text: card.value === null ? SUMMARY.isaNone : undefined,
-    caption: SUMMARY.isaCaption,
+    // Nothing paid in reads "None", never £0; an ISA closed this tax year, "Not known".
+    text: card.value === null ? (card.notKnown ? SUMMARY.isaNotKnown : SUMMARY.isaNone) : undefined,
+    caption: card.notKnown ? SUMMARY.isaNotKnownCaption : SUMMARY.isaCaption,
     working: card.working,
   };
 }

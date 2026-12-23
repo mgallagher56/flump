@@ -1,8 +1,9 @@
+import { isClosedAccount } from "../../closed-accounts.js";
 import { formatWorkingPounds } from "../../figure-working.js";
 import type { FigureWorking } from "../../figure-working.js";
 import { FIGURE_WORKINGS_BUILT, OMITTED_FIGURE_WORKING } from "../../figure-workings-switch.js";
 import { ISA_ACCOUNT_SUBTYPES } from "../../joint-share.js";
-import { UnsupportedUkTaxYearError } from "../../uk-tax-year-calendar.js";
+import { getUkCalendarDate, UnsupportedUkTaxYearError } from "../../uk-tax-year-calendar.js";
 import { getUkTaxYearRules, resolveUkTaxYear } from "../../uk-tax-year.js";
 
 /** The account fields the ISA estimate reads. */
@@ -12,6 +13,8 @@ export interface IsaAllowanceAccount {
   /** Savings and investment accounts: marked "This is a child's money". */
   childMoney?: boolean | null;
   monthlyContribution?: number | string | null;
+  /** The day it was closed, "YYYY-MM-DD"; null or absent while it is open. */
+  closedOn?: string | null;
 }
 
 /**
@@ -59,6 +62,24 @@ export function monthsIntoTaxYear(today: Date): number {
   return Math.min(12, Math.max(1, months));
 }
 
+/**
+ * True when the person closed an adult ISA in the tax year containing `today`. What was paid into
+ * it still counts against this year's allowance, and closing it cleared its monthly amount, so the
+ * allowance used is not known until the next 6 April.
+ */
+export function closedAdultIsaThisTaxYear(
+  closedAccounts: ReadonlyArray<IsaAllowanceAccount>,
+  today: Date = new Date(),
+): boolean {
+  // Both days are on the London clock, and "YYYY-MM-DD" days sort as text.
+  const day = getUkCalendarDate(today);
+  const year = Number(day.slice(0, 4));
+  const start = `${day.slice(5) >= "04-06" ? year : year - 1}-04-06`;
+  return closedAccounts.some(
+    (acc) => isClosedAccount(acc) && String(acc.closedOn) >= start && isAdultIsaAccount(acc),
+  );
+}
+
 /** The adult ISA allowance for the tax year containing `asOf`, from the engine's tax year rules. */
 export function isaAllowanceFor(asOf: Date = new Date()): number {
   return getUkTaxYearRules(resolveUkTaxYear(undefined, asOf)).isaAllowance;
@@ -87,16 +108,28 @@ interface IsaAllowanceDetails {
   /** Paid in so far before the cap, in whole pounds; null with `used`. */
   paidIn: number | null;
   working: FigureWorking;
+  /** An adult ISA was closed this tax year, so `used` is null: it is not known. */
+  closedThisTaxYear: boolean;
 }
 
 /**
  * ISA allowance used this tax year together with its working. `used` is null when no adult ISA
- * stores a monthly saving above 0.
+ * stores a monthly saving above 0, and when one of `closedAccounts` is an adult ISA closed this tax
+ * year: an estimate from the others alone would be too low.
  */
 export function selectIsaAllowanceDetails(
   accounts: ReadonlyArray<IsaAllowanceAccount>,
   today: Date = new Date(),
+  closedAccounts: ReadonlyArray<IsaAllowanceAccount> = [],
 ): IsaAllowanceDetails {
+  if (closedAdultIsaThisTaxYear(closedAccounts, today)) {
+    return {
+      used: null,
+      paidIn: null,
+      working: OMITTED_FIGURE_WORKING,
+      closedThisTaxYear: true,
+    };
+  }
   const monthly = accounts
     .filter((acc) => isAdultIsaAccount(acc))
     .reduce((sum, acc) => sum + (Number(acc.monthlyContribution) || 0), 0);
@@ -105,6 +138,7 @@ export function selectIsaAllowanceDetails(
       used: null,
       paidIn: null,
       working: FIGURE_WORKINGS_BUILT ? noIsaSavingWorking(today) : OMITTED_FIGURE_WORKING,
+      closedThisTaxYear: false,
     };
   }
   const allowance = isaAllowanceFor(today);
@@ -117,6 +151,7 @@ export function selectIsaAllowanceDetails(
     working: FIGURE_WORKINGS_BUILT
       ? isaSavingWorking({ monthly, months, raw, allowance, used })
       : OMITTED_FIGURE_WORKING,
+    closedThisTaxYear: false,
   };
 }
 

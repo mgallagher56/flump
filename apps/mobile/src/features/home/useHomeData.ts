@@ -66,7 +66,13 @@ export type HomeDataState =
    * `hero` is null with no accounts yet: an empty prompt, never £0. `strip` is the engine's
    * `selectHomeStrip` over the same rows web's Home reads.
    */
-  | { status: "ready"; hero: NetWorthHero | null; strip: HomeStripState };
+  | {
+      status: "ready";
+      hero: NetWorthHero | null;
+      /** Some accounts are closed: with no open one there is still a history to see. */
+      hasClosed: boolean;
+      strip: HomeStripState;
+    };
 
 type Rows<T> = T extends { data?: infer D } ? NonNullable<D> : never;
 type Accounts = Rows<ReturnType<typeof useCheckInQueries>["accounts"]>;
@@ -75,6 +81,7 @@ type Details = Rows<ReturnType<typeof useCheckInQueries>["details"]>;
 /** The hero from the saved rows, as web's Home loader and `HomeDashboard` build it. */
 function selectNetWorthHero(
   accounts: Accounts,
+  closedAccounts: Accounts,
   details: Details,
   basis: Parameters<typeof selectNetWorth>[1],
   currentMonth: string,
@@ -83,7 +90,12 @@ function selectNetWorthHero(
     return null;
   }
   const totals = selectNetWorth(new PortfolioSnapshot([...accounts], [...details]), basis);
-  const series = selectSavedNetWorthSeries(accounts, details, currentMonth, basis);
+  const series = selectSavedNetWorthSeries(
+    [...accounts, ...closedAccounts],
+    details,
+    currentMonth,
+    basis,
+  );
   return {
     netWorth: totals.netWorth,
     change: selectNetWorthChange(totals.netWorth, series, currentMonth),
@@ -107,7 +119,7 @@ type HomeData = {
 export function useHomeData(now: () => Date = () => new Date()): HomeData {
   const checkIn = useCheckInData(now);
   // The same cached answers the check-in state was built from, typed as the API sends them.
-  const { accounts, details, profile } = useCheckInQueries();
+  const { accounts, closedAccounts, details, profile } = useCheckInQueries();
   const budget = useBudgetEntriesQuery();
   // The date the strip's take-home reads its tax year from, once per screen, as the check-in does.
   const today = useToday(now);
@@ -117,8 +129,9 @@ export function useHomeData(now: () => Date = () => new Date()): HomeData {
   const p = profile.data;
   const b = budget.data;
   const hero = useMemo(
-    () => (ready && a && d ? selectNetWorthHero(a, d, ready.basis, ready.month) : null),
-    [ready, a, d],
+    () =>
+      ready && a && d ? selectNetWorthHero(a, closedAccounts, d, ready.basis, ready.month) : null,
+    [ready, a, closedAccounts, d],
   );
   const queryClient = useQueryClient();
   const strip = useMemo((): HomeStripState | null => {
@@ -163,5 +176,8 @@ export function useHomeData(now: () => Date = () => new Date()): HomeData {
   if (checkIn.status !== "ready" || !strip) {
     return { home: { status: "loading" }, checkIn };
   }
-  return { home: { status: "ready", hero, strip }, checkIn };
+  return {
+    home: { status: "ready", hero, hasClosed: closedAccounts.length > 0, strip },
+    checkIn,
+  };
 }

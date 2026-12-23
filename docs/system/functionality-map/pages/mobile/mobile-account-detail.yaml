@@ -9,6 +9,7 @@ purpose: |-
   The estimated return stays on the website and the page says so.
   An unknown id says so with Back to accounts.
   Restored offline it shows the saved figures with their age; the quick update and Edit keep a change sealed on the phone, marked "Not sent yet" until Flump has it (11 December 2026); a kept new balance shows as this London month's figure, as Flump records it, so the date line and the check-in read it as this month's; goals need a connection.
+  Close an account you no longer have: it asks first, then the balance, monthly amount and any linked budget line go to £0, and its past months stay in net worth. A closed account shows when it closed and its history, takes no change, and can be reopened. Closing and reopening need a connection.
 route_file: apps/mobile/app/(app)/accounts/[id].tsx
 
 sections:
@@ -62,6 +63,12 @@ sections:
     figures_shown:
       - account-balance-series
       - series-change
+
+  - id: close-account
+    component: apps/mobile/src/components/CloseAccount/CloseAccount.tsx
+    facts_read:
+      - account-name
+      - account-closed
 
   - id: owner-page-link
     component: apps/mobile/src/screens/AccountDetail/AccountDetail.tsx

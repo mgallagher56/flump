@@ -4,6 +4,7 @@ import type {
   RetirementPageRows,
   RetirementSavedPlanInput,
 } from "@flump/finance-engine/retirement";
+import { IsNull } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { Account } from "../../entities/account.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
@@ -59,7 +60,7 @@ export async function loadRetirementRows(
     .findOne({ where: { userId }, select: PROFILE_COLUMNS });
   const accounts = await manager
     .getRepository(Account)
-    .find({ where: { userId }, order: { createdAt: "ASC" } });
+    .find({ where: { userId, closedOn: IsNull() }, order: { createdAt: "ASC" } });
   const budgetEntries = await manager
     .getRepository(BudgetEntry)
     .find({ where: { userId }, order: { createdAt: "ASC" } });

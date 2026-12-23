@@ -151,7 +151,7 @@ function projectFields(change: StagedChange, current: JsonObject | null): Array<
 
 /**
  * The account a restored savings or debt line may read again: the user's own account that still
- * exists, still fits the line's kind and is not read by another line; otherwise null, and the
+ * exists, is open, still fits the line's kind and is not read by another line; otherwise null, and the
  * line reads "Not set", as it does when its account is deleted.
  */
 async function restorableAccount(
@@ -166,9 +166,9 @@ async function restorableAccount(
   }
   const account = await em.getRepository(Account).findOne({
     where: { id: snapshot.linkAccountId, userId },
-    select: { id: true, type: true },
+    select: { id: true, type: true, closedOn: true },
   });
-  if (!account || !accountFitsBudgetLink(snapshot.linkKind, account.type)) {
+  if (!account || account.closedOn || !accountFitsBudgetLink(snapshot.linkKind, account.type)) {
     return null;
   }
   const taken = await em.getRepository(BudgetEntry).exists({
@@ -365,7 +365,7 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
       const saved = await updateBudgetEntryIn(em, userId, id, fields, expected);
       return { updatedAt: saved.updatedAt };
     }
-    // The account is gone, no longer fits or is read by another line: the rest goes back through
+    // The account is gone or closed, no longer fits or is read by another line: the rest goes back through
     // the app's update unlinked, then the line takes its kind back with no account ("Not set"),
     // as a restored delete does. A linked line stores sole, no share and amount 0, which the
     // snapshot holds, so the row stays within the table's checks.

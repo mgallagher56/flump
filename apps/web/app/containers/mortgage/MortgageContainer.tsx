@@ -35,6 +35,7 @@ import {
   selectMortgageHistory,
   selectMortgagePage,
   storedMonthlyPayment,
+  isClosedAccount,
 } from "@flump/finance-engine";
 import type { HomeProperty, MortgagePageRow } from "@flump/finance-engine";
 import { selectBtlPropertyYields } from "@flump/finance-engine/self-assessment";
@@ -77,7 +78,7 @@ import { MortgageScenarioInputs } from "~/features/mortgage/components/MortgageS
 import { MortgageSummary } from "~/features/mortgage/components/MortgageSummary/MortgageSummary";
 import { MortgageTracker } from "~/features/mortgage/components/MortgageTracker/MortgageTracker";
 import { OverpaymentSimulator } from "~/features/mortgage/components/OverpaymentSimulator/OverpaymentSimulator";
-import { OverpayVsSaveCompare } from "~/features/mortgage/components/OverpayVsSaveCompare/OverpayVsSaveCompare";
+import { LazyOverpayVsSaveCompare } from "~/features/mortgage/components/OverpayVsSaveCompare/lazyOverpayVsSaveCompare";
 import { RateChangeTool } from "~/features/mortgage/components/RateChangeTool/RateChangeTool";
 import { useAddParam } from "~/hooks/useAddParam";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
@@ -574,7 +575,7 @@ const MortgageContainer: FC = () => {
               schema: AccountListResponse,
             })) as Array<PropertyRow>;
             existing = pickHomeProperty(
-              current.filter((a) => !!a.id),
+              current.filter((a) => !!a.id && !isClosedAccount(a)),
               { forMortgageId: mortgageId },
             );
           }
@@ -1298,15 +1299,17 @@ const MortgageContainer: FC = () => {
               />
             ),
             "overpay-vs-save": (
-              <OverpayVsSaveCompare
-                interestRate={scenarioValues.interestRate}
-                loanAmount={scenarioValues.loanAmount}
-                mortgageType={mortgageType}
-                overpayment={scenarioValues.overpayment}
-                remainingTerm={scenarioValues.remainingTerm}
-                ukRules={ukRules}
-                onOverpaymentChange={(value) => scenario.set("overpayment", value)}
-              />
+              <Suspense fallback={null}>
+                <LazyOverpayVsSaveCompare
+                  interestRate={scenarioValues.interestRate}
+                  loanAmount={scenarioValues.loanAmount}
+                  mortgageType={mortgageType}
+                  overpayment={scenarioValues.overpayment}
+                  remainingTerm={scenarioValues.remainingTerm}
+                  ukRules={ukRules}
+                  onOverpaymentChange={(value) => scenario.set("overpayment", value)}
+                />
+              </Suspense>
             ),
             "beside-pension": offersBesidePension ? (
               <Suspense fallback={null}>

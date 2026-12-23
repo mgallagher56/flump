@@ -71,7 +71,7 @@ export class SnapshotsService {
     // Every rule that reads no row is checked before a transaction opens.
     const checked = checkMonthWrite(monthParam, input, now);
     return this.dataSource.transaction((manager) =>
-      writeMonthIn(manager, userId, checked, options),
+      writeMonthIn(manager, userId, checked, { ...options, skipClosedZeros: true }),
     );
   }
 }

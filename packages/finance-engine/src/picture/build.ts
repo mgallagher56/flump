@@ -1,6 +1,7 @@
 import type { BudgetEntryItem } from "../ai-context-pack.js";
 import { breathingRoomChoicesFromProfile } from "../breathing-room-choices.js";
 import { budgetLinesInMonth } from "../budget-dates.js";
+import { withClosedAccounts } from "../closed-accounts.js";
 import type { FigureWorking } from "../figure-working.js";
 import { FIGURE_WORKINGS_BUILT } from "../figure-workings-switch.js";
 import { buildMortgageBalanceWorking } from "../mortgage.js";
@@ -114,6 +115,8 @@ export interface FinancialPicture {
   consumerDebtTotal: number | null;
   /** ISA allowance used this tax year (an estimate from monthly saving), or null. */
   isaAllowanceUsed: number | null;
+  /** An adult ISA was closed this tax year, so the allowance used is null: it is not known. */
+  isaClosedThisTaxYear: boolean;
   /** Explained-figure working for the ISA allowance used figure. */
   isaAllowanceWorking: FigureWorking;
   /** Explained-figure working for total pension pots. */
@@ -150,7 +153,7 @@ export function buildFinancialPicture(
   // Outside the UK no figure is worked out from UK rules, whatever was saved while in the UK.
   const ukRules = input.profile.ukRules !== false;
   const debt = selectDebtTotals(snapshot, { ukRules });
-  const isa = selectIsaAllowanceDetails(input.accounts, asOf);
+  const isa = selectIsaAllowanceDetails(input.accounts, asOf, input.closedAccounts ?? []);
   const pensionPots = selectPensionPotsTotal(snapshot);
   return {
     takeHome,
@@ -183,7 +186,7 @@ export function buildFinancialPicture(
     estimatedTaxDue: ukRules
       ? selectEstimatedTaxDue(input.profile, input.taxRecords, {
           taxYear: opts.taxYear,
-          accounts: input.accounts,
+          accounts: withClosedAccounts(input),
         })
       : figureUnknown([], "not-set"),
     savings: selectSavingsTotals(snapshot),
@@ -191,6 +194,7 @@ export function buildFinancialPicture(
     consumerDebtTotal: figures.consumerDebtTotal,
     consumerDebtWorking: debt.consumerDebtWorking,
     isaAllowanceUsed: ukRules ? isa.used : null,
+    isaClosedThisTaxYear: ukRules && isa.closedThisTaxYear,
     isaAllowanceWorking: isa.working,
     pensionPotsWorking: pensionPots.working,
     mortgageBalanceWorking: FIGURE_WORKINGS_BUILT ? buildMortgageBalanceWorking(snapshot) : null,
@@ -224,6 +228,7 @@ export function linkedBudgetRowsFor(
 export interface FinancialPictureRows {
   profile?: Partial<UserProfileData> | null;
   accounts?: ReadonlyArray<RawAccount> | null;
+  closedAccounts?: ReadonlyArray<RawAccount> | null;
   accountDetails?: ReadonlyArray<RawAccountDetail> | null;
   budgetEntries?: ReadonlyArray<BudgetRowLike> | null;
   taxRecords?: ReadonlyArray<TaxRecord> | null;
@@ -239,6 +244,7 @@ export function financialPictureInputFromRows(rows: FinancialPictureRows): Finan
     netWorthBasis: netWorthBasisFromProfile(rows.profile),
     breathingRoomChoices: breathingRoomChoicesFromProfile(rows.profile),
     accounts: Array.isArray(rows.accounts) ? [...rows.accounts] : [],
+    closedAccounts: [...(rows.closedAccounts ?? [])],
     details: Array.isArray(rows.accountDetails) ? [...rows.accountDetails] : [],
     budget: Array.isArray(rows.budgetEntries) ? rows.budgetEntries.map(budgetEntryFromRow) : [],
     taxRecords: Array.isArray(rows.taxRecords) ? [...rows.taxRecords] : [],

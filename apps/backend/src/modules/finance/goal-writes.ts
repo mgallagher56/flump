@@ -59,6 +59,16 @@ export function newGoalFields(input: AccountGoalRequest) {
   return fields;
 }
 
+/** A closed account is £0 for good, so no goal on it can be added or changed; one can be deleted. */
+const assertAccountOpen = (account: Pick<Account, "closedOn">): void => {
+  if (account.closedOn) {
+    throw new ConflictException({
+      code: "conflict",
+      message: "This account is closed. Reopen it to set or change a goal.",
+    });
+  }
+};
+
 const goalNotFound = () => new NotFoundException("Goal not found");
 
 /** Whether these fields make a paid-off-by goal's shape: a month and no amount. */
@@ -123,12 +133,13 @@ export async function createGoalIn(
   await lockUserGoals(em, userId);
   const account = await accountRepo.findOne({
     where: { id: accountId, userId },
-    select: { id: true, type: true },
+    select: { id: true, type: true, closedOn: true },
     lock: { mode: "pessimistic_write" },
   });
   if (!account) {
     throw new NotFoundException("Account not found");
   }
+  assertAccountOpen(account);
   const payoff = canAccountTakePayoffGoal(account.type);
   if (!canAccountTakeNewGoal(account.type) && !payoff) {
     throw new BadRequestException({
@@ -192,6 +203,13 @@ export async function updateGoalIn(
   if (!existing) {
     throw goalNotFound();
   }
+  const account = await em.getRepository(Account).findOne({
+    where: { id: existing.accountId, userId },
+    select: { id: true, type: true, closedOn: true },
+  });
+  if (account) {
+    assertAccountOpen(account);
+  }
   const next = {
     targetAmount:
       input.targetAmount !== undefined ? (input.targetAmount ?? null) : existing.targetAmount,
@@ -204,17 +222,11 @@ export async function updateGoalIn(
   // On a debt, a paid-off-by goal stays one (a month and no amount), and an older goal with an
   // amount keeps the rules it was saved under unless it becomes the debt's one paid-off-by goal.
   const wasPayoff = isPayoffShape(existing);
-  if (wasPayoff || isPayoffShape(next)) {
-    const account = await em.getRepository(Account).findOne({
-      where: { id: existing.accountId, userId },
-      select: { id: true, type: true },
-    });
-    if (account && canAccountTakePayoffGoal(account.type)) {
-      if (wasPayoff) {
-        assertPayoffFields(next);
-      } else if ((await countPayoffGoals(em, userId, existing.accountId, existing.id)) > 0) {
-        throw payoffExists();
-      }
+  if ((wasPayoff || isPayoffShape(next)) && account && canAccountTakePayoffGoal(account.type)) {
+    if (wasPayoff) {
+      assertPayoffFields(next);
+    } else if ((await countPayoffGoals(em, userId, existing.accountId, existing.id)) > 0) {
+      throw payoffExists();
     }
   }
 

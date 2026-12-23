@@ -19,6 +19,7 @@ import type { ApiClient, ContractSchema } from "@flump/api-client";
 import { DASHBOARD_SECTION_KEYS } from "@flump/api-contract";
 import type { UpdateProfileRequest } from "@flump/api-contract";
 import { usesUkRules } from "@flump/api-contract";
+import { splitClosedAccounts } from "@flump/finance-engine/accounts";
 import { buildOnboardingSeedJobs, onboardingProfileUpdate } from "@flump/finance-engine/onboarding";
 import type {
   OnboardingPageKey,
@@ -223,10 +224,12 @@ export async function finishOnboarding(
     await writeProfile(queryClient, saved);
 
     const client = need(api);
-    const [accounts, entries] = await Promise.all([
+    const [everyAccount, entries] = await Promise.all([
       fetchAll(client, "/accounts", AppAccountList, { details: "none" }),
       fetchAll(client, "/budget-entries", AppBudgetEntryList),
     ]);
+    // A closed account is no longer held: its name or its home never stands in for today's.
+    const accounts = splitClosedAccounts(everyAccount).open;
     for (const account of accounts) {
       if (typeof account.name === "string") {
         memory.seeded.add(`account:${account.name}`);

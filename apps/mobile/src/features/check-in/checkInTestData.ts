@@ -42,6 +42,8 @@ interface Seed {
   childMoney?: boolean;
   ownership?: "sole" | "joint";
   sharePercent?: number | null;
+  /** The day the person closed it, "YYYY-MM-DD". */
+  closedOn?: string;
 }
 
 /** Saved order, which is not the check-in's order, so the engine's sort shows. */
@@ -112,6 +114,7 @@ export function household(
       ownership: s.ownership ?? "sole",
       sharePercent: s.sharePercent ?? null,
       connectionId: null,
+      closedOn: s.closedOn ?? null,
       createdAt: iso,
       updatedAt: iso,
       details: [],

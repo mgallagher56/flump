@@ -1,5 +1,5 @@
 import { YOUR_YEAR } from "@flump/copy/yourYear";
-import { netWorthBasisFromProfile } from "@flump/finance-engine";
+import { netWorthBasisFromProfile, withClosedAccounts } from "@flump/finance-engine";
 import { useMemo } from "react";
 import type { ReactElement } from "react";
 import { data, useLoaderData, useSearchParams } from "react-router";
@@ -17,7 +17,9 @@ export const meta: MetaFunction = () => [{ title: `${YOUR_YEAR.title} | Flump` }
  * the same as net worth history. The area gate closes it until the `yourYear` switch is on.
  */
 export const loader = async (args: LoaderFunctionArgs) => {
-  const { accounts, accountDetails } = await loadWorkspaceSnapshot(args);
+  const { accounts: open, closedAccounts, accountDetails } = await loadWorkspaceSnapshot(args);
+  // Closed accounts keep their months, as on net worth history.
+  const accounts = withClosedAccounts({ accounts: open, closedAccounts });
   return data({ accounts, accountDetails, currentMonth: londonMonth() });
 };
 

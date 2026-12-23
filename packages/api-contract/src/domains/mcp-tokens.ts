@@ -465,6 +465,9 @@ const McpInputAccount = z.strictObject({
   childMoney: z.literal(true).optional(),
 });
 
+/** An account the user closed: read only for the months up to the one it closed in. */
+const McpInputClosedAccount = McpInputAccount.extend({ closedOn: IsoDate });
+
 /**
  * The saved retirement plan as the engine reads it (`savedPlanInputFromRow`): the plan response
  * without its row id, user id or timestamps. Figures, ids and fixed kinds only, no free text.
@@ -543,6 +546,8 @@ export const McpInputResponse = z.strictObject({
     profileFacts: McpInputProfileFacts,
     netWorthBasis: NetWorthBasisDto,
     accounts: z.array(McpInputAccount),
+    /** Sent only when the user has closed an account. */
+    closedAccounts: z.array(McpInputClosedAccount).optional(),
     accountDetails: z.array(McpInputAccountDetail),
     budgetEntries: z.array(ContextPackBudgetEntry),
     taxRecords: z.array(McpInputTaxRecord),

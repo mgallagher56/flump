@@ -1,5 +1,6 @@
 import { AI_DATA_SETS } from "@flump/api-contract";
 import {
+  closedMonthOf,
   getUkCalendarDate,
   isFigureKnown,
   MCP_NOTICE,
@@ -304,10 +305,16 @@ async function historicalSnapshot(ctx: McpServerContext, asOfMonth: string) {
       hint: "Use a past or the current month, or omit it for current balances.",
     });
   }
-  const [rawAccounts, basis] = await Promise.all([
+  const [openAccounts, closedAccounts, basis] = await Promise.all([
     ctx.dataProvider.getAccounts(ctx.token.userId),
+    ctx.dataProvider.getClosedAccounts(ctx.token.userId),
     ctx.dataProvider.getNetWorthBasis(ctx.token.userId),
   ]);
+  // One closed since that month was still held then; one closed by then is not in it.
+  const rawAccounts = [
+    ...openAccounts,
+    ...closedAccounts.filter((a) => (closedMonthOf(a) ?? "") > asOfMonth),
+  ];
   const m = indexAccounts(ctx, new PortfolioSnapshot(rawAccounts, []).getResolvedAccounts());
   const leftOut = resolveNetWorthScope(rawAccounts, basis).leftOut;
   // Every account's month-end value is read, so the category parts (propertyGbp, mortgageGbp,

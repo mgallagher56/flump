@@ -40,6 +40,7 @@ sections:
       - net-worth-choices
       - balance-history
       - home-value
+      - account-closed
     figures_shown:
       - net-worth
       - net-worth-change

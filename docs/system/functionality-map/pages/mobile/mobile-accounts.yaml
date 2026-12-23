@@ -10,6 +10,7 @@ purpose: |-
   With Hide amounts on, every amount here is the mask.
   A mortgage saved without its property link comes back here with web's notice.
   Restored offline it shows the saved figures with their age and no way to add; a row with a change kept on the phone says "Not sent yet" (11 December 2026).
+  Accounts you closed are listed under the open ones with the day they closed, in no total of today.
 route_file: apps/mobile/app/(app)/(tabs)/accounts.tsx
 
 sections:
@@ -47,6 +48,13 @@ sections:
       - account-groups
       - account-shown-balance
       - total-debts
+
+  - id: closed-accounts
+    component: apps/mobile/src/components/ClosedAccounts/ClosedAccounts.tsx
+    facts_read:
+      - account-name
+      - account-type
+      - account-closed
 
   - id: empty-state
     component: apps/mobile/src/components/EmptyState/EmptyState.tsx

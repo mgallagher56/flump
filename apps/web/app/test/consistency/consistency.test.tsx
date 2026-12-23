@@ -140,6 +140,7 @@ function workspace(fixture: PersonaFixture) {
       enabledPages: ["accounts", "budget", "savings", "pension", "mortgage", "tax", "debt"],
     },
     accounts: fixture.accounts,
+    closedAccounts: [],
     accountDetails: fixture.details,
     budgetEntries: fixture.budget.map((b) => ({
       ...b,

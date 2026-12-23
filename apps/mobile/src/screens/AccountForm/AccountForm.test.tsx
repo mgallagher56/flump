@@ -758,7 +758,9 @@ describe("AccountForm: edit and delete", () => {
     expect(alert).toHaveBeenCalledTimes(1);
     const [title, message, buttons] = alert.mock.calls[0] ?? [];
     expect(title).toBe("Delete Credit card?");
-    expect(message).toBe("Its balance history will be deleted too. This cannot be undone.");
+    expect(message).toBe(
+      "Its balance history will be deleted too. This cannot be undone. To keep the history, close the account instead.",
+    );
     expect(buttons?.map((b) => b.text)).toEqual(["Cancel", "Delete Credit card"]);
     await act(async () => {
       await buttons?.[0]?.onPress?.();
@@ -876,7 +878,9 @@ describe("AccountForm: a home and its mortgage, one form (owner, 10 December 202
     await press("account-form-delete");
     const [title, message, buttons] = alert.mock.calls[0] ?? [];
     expect(title).toBe("Delete Home and Mortgage?");
-    expect(message).toBe("Both balance histories will be deleted too. This cannot be undone.");
+    expect(message).toBe(
+      "Both balance histories will be deleted too. This cannot be undone. To keep them, close the accounts instead.",
+    );
     expect(buttons?.map((b) => b.text)).toEqual(["Cancel", "Delete both"]);
     await act(async () => {
       await buttons?.[1]?.onPress?.();
@@ -929,7 +933,9 @@ describe("AccountForm: a home and its mortgage, one form (owner, 10 December 202
     await press("account-form-delete");
     const [title, message, buttons] = alert.mock.calls[0] ?? [];
     expect(title).toBe("Delete Home, Mortgage and Second charge?");
-    expect(message).toBe("All three balance histories will be deleted too. This cannot be undone.");
+    expect(message).toBe(
+      "All three balance histories will be deleted too. This cannot be undone. To keep them, close the accounts instead.",
+    );
     expect(buttons?.map((b) => b.text)).toEqual(["Cancel", "Delete all three"]);
     await act(async () => {
       await buttons?.[1]?.onPress?.();
@@ -965,7 +971,7 @@ describe("AccountForm: a home and its mortgage, one form (owner, 10 December 202
     const [title, message] = alert.mock.calls[0] ?? [];
     expect(title).toBe("Delete Mortgage?");
     expect(message).toBe(
-      "Its balance history will be deleted too. The property stays. This cannot be undone.",
+      "Its balance history will be deleted too. The property stays. This cannot be undone. To keep the history, close the account instead.",
     );
     const buttons = alert.mock.calls[0]?.[2];
     await act(async () => {

@@ -436,7 +436,7 @@ export const DebtContainer: FC = () => {
       <ConfirmDialog
         scope="single"
         confirmLabel="Delete debt"
-        description="Its history will be deleted too. This cannot be undone."
+        description="Its history will be deleted too. This cannot be undone. To keep the history, close the account instead."
         error={deleteOutcome.error}
         open={debtToDelete !== undefined}
         pending={deleteOutcome.pending}

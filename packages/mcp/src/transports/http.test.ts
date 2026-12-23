@@ -55,6 +55,7 @@ const notUsed = () => Promise.reject(new Error("the data provider is not used by
 const noDataProvider: McpUserDataProvider = {
   getUserFinancialData: notUsed,
   getAccounts: notUsed,
+  getClosedAccounts: notUsed,
   getProfileFacts: notUsed,
   getNetWorthBasis: notUsed,
   getAccountSnapshots: notUsed,

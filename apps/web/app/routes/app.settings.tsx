@@ -4,7 +4,7 @@ import {
   UserEmailResponse,
   UserProfileResponse,
 } from "@flump/api-contract";
-import { netWorthChoicesAvailable } from "@flump/finance-engine";
+import { netWorthChoicesAvailable, splitClosedAccounts } from "@flump/finance-engine";
 import type { NetWorthChoicesAvailable } from "@flump/finance-engine";
 import type { ReactElement } from "react";
 import type {
@@ -71,7 +71,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
       signal: args.request.signal,
       schema: AccountListResponse,
     }).then(
-      (accounts) => accounts,
+      (accounts) => splitClosedAccounts(accounts).open,
       (): null => null,
     );
     const [

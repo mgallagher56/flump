@@ -163,7 +163,12 @@ export const getTaxYearPosition = defineFlumpTool({
     const selfEmployed = isSelfEmployedType(facts.employmentType);
     // As on the Self Assessment page: each rental record at its property's or mortgage's share
     // (decision 6), and Scottish rates on non-savings income for a Scottish taxpayer (decision 7).
-    const accounts = await ctx.dataProvider.getAccounts(ctx.token.userId);
+    // Closed ones too: a rental property sold since still sets the share of its records.
+    const [open, closed] = await Promise.all([
+      ctx.dataProvider.getAccounts(ctx.token.userId),
+      ctx.dataProvider.getClosedAccounts(ctx.token.userId),
+    ]);
+    const accounts = [...open, ...closed];
     const region: "SCOTLAND" | "ENGLAND_NI_WALES" =
       facts.taxRegion === "SCOTLAND" ? "SCOTLAND" : "ENGLAND_NI_WALES";
     const regionAssumed = facts.taxRegion === null;

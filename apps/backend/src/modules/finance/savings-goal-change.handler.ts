@@ -265,7 +265,7 @@ const GoalTypeRow = z.object({
   type: z.string(),
 });
 
-/** The user's goals with their accounts' types, for listIds. */
+/** The user's goals on open accounts, with the accounts' types, for listIds. */
 export async function goalsWithTypes(
   em: EntityManager,
   userId: string,
@@ -280,7 +280,7 @@ export async function goalsWithTypes(
               to_char("g"."target_date", 'YYYY-MM-DD') AS "target_date", "a"."type"
          FROM "account_goals" "g"
          JOIN "accounts" "a" ON "a"."id" = "g"."account_id" AND "a"."user_id" = "g"."user_id"
-        WHERE "g"."user_id" = $1`,
+        WHERE "g"."user_id" = $1 AND "a"."closed_on" IS NULL`,
       [userId],
     ),
   );

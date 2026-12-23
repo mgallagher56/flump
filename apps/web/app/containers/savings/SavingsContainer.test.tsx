@@ -430,6 +430,7 @@ describe("SavingsContainer", () => {
     describe("your tax allowances", () => {
       const allowances = selectTaxAllowances({
         accounts: FILLED,
+        closedAccounts: [],
         facts: {},
         records: [],
         today: new Date("2026-12-22T12:00:00Z"),

@@ -353,7 +353,8 @@ export interface EditKindSpec {
    */
   oneAnswer?: { fields: ReadonlyArray<string>; of(fields: EditFields): string };
   /**
-   * A change to several rows, one of which Flump answered was gone (404): the change without the
+   * A change to several rows, one of which Flump answered was gone (404) or takes no change now
+   * (409, an account closed since): the change without the
    * rows gone, to send again, or null when nothing of it is left. Rejects as `current` does.
    */
   withoutGone?(api: ApiClient, edit: QueuedEdit): Promise<QueuedEdit | null>;
@@ -1230,8 +1231,9 @@ export function createOutbox(deps: {
           current = merged;
           continue;
         }
-        if (failure === "gone" && spec.withoutGone) {
-          // One of several rows is gone: send the rest, and ask only when nothing is left.
+        const conflicted = error instanceof BackendError && error.status === 409;
+        if ((failure === "gone" || conflicted) && spec.withoutGone) {
+          // One of several rows is gone or closed: send the rest, and ask only when nothing is left.
           const left = await partLeft(api, spec, current);
           if (left === "offline") {
             return false;
@@ -1270,8 +1272,8 @@ export function createOutbox(deps: {
   }
 
   /**
-   * A change to several rows refused because one is gone (404): the change without the rows gone,
-   * kept, to send again. Null when nothing is left or nothing was dropped (the 404 was not a row's).
+   * A change to several rows refused because one is gone (404) or closed (409): the change without the rows gone,
+   * kept, to send again. Null when nothing is left or nothing was dropped (the refusal was not a row's).
    */
   async function partLeft(
     api: ApiClient,

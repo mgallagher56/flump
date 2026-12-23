@@ -1,6 +1,10 @@
+import { ConflictException } from "@nestjs/common";
 import type { EntityManager } from "typeorm";
+import { z } from "zod";
+import { parseRows } from "../../common/parse-rows";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { syncBalancesToNewestRecord } from "./balance-rule";
+import { monthKey } from "./london-date";
 import type { YearMonth } from "./london-date";
 
 export interface SnapshotRowWrite {
@@ -35,6 +39,12 @@ export interface SnapshotWriteOptions {
   updatedAt?: Date;
   /** The caller holds every written account's row lock already (see syncBalancesToNewestRecord). */
   accountsLocked?: boolean;
+  /**
+   * `PUT /snapshots/:month` only: a £0 for a closed account, in the month it closed or later, is
+   * what is stored already, so it is left out rather than refused. Phone apps from before accounts
+   * could be closed still ask for it in the check-in, beside the open accounts.
+   */
+  skipClosedZeros?: boolean;
 }
 
 const CHUNK = 1000;
@@ -60,8 +70,9 @@ export async function writeSnapshotRows(
   if (rows.length === 0) {
     return [];
   }
+  const open = await rowsInOpenMonths(manager, userId, rows, opts);
   // Stable lock order for concurrent batches.
-  const sorted = [...rows].sort(byKey);
+  const sorted = open.sort(byKey);
   const written =
     opts.source === "agent"
       ? await writeProtected(manager, userId, sorted, opts)
@@ -72,9 +83,48 @@ export async function writeSnapshotRows(
     manager,
     userId,
     written.map((r) => r.accountId),
-    { locked: opts.accountsLocked === true },
+    { locked: true },
   );
   return written;
+}
+
+const ClosedMonthRow = z.object({ id: z.string(), closed: z.string().nullable() });
+
+/**
+ * A closed account keeps every month before the one it closed in, and those can still be corrected.
+ * From that month on it is £0, so a value there is refused (409) and nothing is written. The
+ * accounts are locked first, in id order (unless the caller holds the locks), so none can be closed
+ * between this read and the write. Returns the rows to write: all of them, or all but the £0 ones
+ * `skipClosedZeros` leaves out.
+ */
+async function rowsInOpenMonths(
+  manager: EntityManager,
+  userId: string,
+  rows: ReadonlyArray<SnapshotRowWrite>,
+  opts: SnapshotWriteOptions,
+): Promise<Array<SnapshotRowWrite>> {
+  const closed = parseRows(
+    "snapshots.closed-months",
+    ClosedMonthRow,
+    await manager.query(
+      `SELECT "id", to_char("closed_on", 'YYYY-MM') AS "closed" FROM "accounts"
+        WHERE "user_id" = $1 AND "id" = ANY($2::uuid[]) ORDER BY "id"${opts.accountsLocked === true ? "" : " FOR UPDATE"}`,
+      [userId, [...new Set(rows.map((r) => r.accountId))]],
+    ),
+  );
+  const closedMonths = new Map(closed.map((row) => [row.id, row.closed]));
+  const inClosedMonth = (r: SnapshotRowWrite) => {
+    const month = closedMonths.get(r.accountId);
+    return month !== null && month !== undefined && monthKey(r) >= month;
+  };
+  if (rows.some((r) => inClosedMonth(r) && !(opts.skipClosedZeros === true && r.value === 0))) {
+    throw new ConflictException({
+      code: "conflict",
+      message:
+        "This account is closed, so only the months before it closed can change. Reopen it to change later ones.",
+    });
+  }
+  return rows.filter((r) => !inClosedMonth(r));
 }
 
 async function writeAll(

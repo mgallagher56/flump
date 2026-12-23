@@ -109,6 +109,8 @@ interface MonthWriteOptions {
    * them: they are not read or locked again. Each row's account must be among them (else 404).
    */
   locked?: ReadonlyArray<MonthWriteAccount>;
+  /** See SnapshotWriteOptions. */
+  skipClosedZeros?: boolean;
 }
 
 /** A month's values checked against every rule that reads no row (see `checkMonthWrite`). */
@@ -255,6 +257,7 @@ export async function writeMonthIn(
       current,
       updatedAt: now,
       accountsLocked: options.locked !== undefined,
+      skipClosedZeros: options.skipClosedZeros,
     },
   );
   if (input.complete === true) {
@@ -673,7 +676,8 @@ export async function restoreBalanceBefore(
   }
   await em.query(
     `UPDATE "accounts" SET "balance" = $3::numeric, "updated_at" = now()
-      WHERE "id" = $1 AND "user_id" = $2 AND "balance" IS DISTINCT FROM $3::numeric`,
+      WHERE "id" = $1 AND "user_id" = $2 AND "closed_on" IS NULL
+        AND "balance" IS DISTINCT FROM $3::numeric`,
     [locked.id, userId, before],
   );
 }
@@ -714,7 +718,7 @@ export async function removeAddedBalanceIn(
   if (!left) {
     await em.query(
       `UPDATE "accounts" SET "balance" = $3::numeric, "updated_at" = now()
-        WHERE "id" = $1 AND "user_id" = $2 AND "balance" = $4::numeric
+        WHERE "id" = $1 AND "user_id" = $2 AND "closed_on" IS NULL AND "balance" = $4::numeric
           AND "balance" IS DISTINCT FROM $3::numeric`,
       [removed.accountId, userId, balanceBefore, removed.value],
     );

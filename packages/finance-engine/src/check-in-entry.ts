@@ -10,6 +10,12 @@ export { isDebtAccountType } from "./account-type-change.js";
 export * from "./check-in.js";
 export * from "./check-in-day.js";
 export {
+  closedMonthOf,
+  isClosedAccount,
+  splitClosedAccounts,
+  withClosedAccounts,
+} from "./closed-accounts.js";
+export {
   countsTowardNetWorth,
   type NetWorthBasis,
   netWorthBasisFromProfile,

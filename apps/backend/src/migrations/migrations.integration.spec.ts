@@ -27,6 +27,10 @@ import {
   AccountTypeCheck1795510100000,
 } from "./AccountTypeCheck1795510100000";
 import { AddAccountChildMoney1798110000000 } from "./AddAccountChildMoney1798110000000";
+import {
+  AddAccountClosedOn1798477000000,
+  CLOSED_ACCOUNTS_DOWN_REFUSAL,
+} from "./AddAccountClosedOn1798477000000";
 import { AddAccountDeletionTombstones1794622492000 } from "./AddAccountDeletionTombstones1794622492000";
 import { AddAccountLinkAndRepaymentType1795470000000 } from "./AddAccountLinkAndRepaymentType1795470000000";
 import { AddAccountStudentLoanPlanAndCurrencyDefault1794355800000 } from "./AddAccountStudentLoanPlanAndCurrencyDefault1794355800000";
@@ -6456,6 +6460,62 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       expect(await columns()).toEqual([]);
       await ds.runMigrations();
       await expect(runUpInTransaction(new AddAccountChildMoney1798110000000())).resolves.toBe(
+        undefined,
+      );
+      expect(await columns()).toHaveLength(1);
+    });
+  });
+
+  const addClosableAccount = (balance: number, closedOn: string | null) =>
+    ds.query(
+      `INSERT INTO "accounts" ("user_id", "name", "type", "balance", "currency", "closed_on")
+       VALUES ('user_closed', 'Old saver', 'Saving', $1, 'GBP', $2)`,
+      [balance, closedOn],
+    );
+  const clearClosableAccounts = () =>
+    ds.query(`DELETE FROM "accounts" WHERE "user_id" = 'user_closed'`);
+
+  describe("AddAccountClosedOn1798477000000 (closed accounts, 22 Dec 2026)", () => {
+    const NAME = "AddAccountClosedOn1798477000000";
+    it("up leaves every account open, and holds a closed one at £0", async () => {
+      await ds.runMigrations();
+      await undoThrough(NAME);
+      await ds.query(
+        `INSERT INTO "accounts" ("user_id", "name", "type", "balance", "currency")
+         VALUES ('user_closed', 'Saver', 'Saving', 100, 'GBP')`,
+      );
+      await ds.runMigrations();
+      expect(
+        await ds.query(
+          `SELECT "closed_on", "balance" FROM "accounts" WHERE "user_id" = 'user_closed'`,
+        ),
+      ).toEqual([{ closed_on: null, balance: "100.00" }]);
+      await addClosableAccount(0, "2026-12-22");
+      await expect(addClosableAccount(0.01, "2026-12-22")).rejects.toThrow(
+        /CHK_accounts_closed_zero/,
+      );
+      await clearClosableAccounts();
+    });
+
+    it("down is refused while an account is closed, and changes nothing", async () => {
+      await ds.runMigrations();
+      await addClosableAccount(0, "2026-12-22");
+      await expect(undoThrough(NAME)).rejects.toThrow(CLOSED_ACCOUNTS_DOWN_REFUSAL);
+      expect(await applied()).toContain(NAME);
+      await clearClosableAccounts();
+    });
+
+    it("down with none closed drops the column, and up runs again and twice", async () => {
+      await ds.runMigrations();
+      await undoThrough(NAME);
+      const columns = () =>
+        ds.query(
+          `SELECT 1 FROM information_schema.columns
+           WHERE table_name = 'accounts' AND column_name = 'closed_on'`,
+        );
+      expect(await columns()).toEqual([]);
+      await ds.runMigrations();
+      await expect(runUpInTransaction(new AddAccountClosedOn1798477000000())).resolves.toBe(
         undefined,
       );
       expect(await columns()).toHaveLength(1);

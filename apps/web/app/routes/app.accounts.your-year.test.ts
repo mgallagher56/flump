@@ -12,9 +12,13 @@ const { loader } = await import("./app.accounts.your-year");
 
 it("gives the page saved balances and the month, nothing else", async () => {
   const accounts = [{ id: "a1", name: "Easy access", type: "Saving", balance: 3000 }];
+  const closedAccounts = [
+    { id: "a2", name: "Old card", type: "Credit Card", balance: 0, closedOn: "2026-10-14" },
+  ];
   const accountDetails = [{ accountId: "a1", year: 2026, month: 10, value: 3000 }];
   loadWorkspaceSnapshot.mockResolvedValue({
     accounts,
+    closedAccounts,
     accountDetails,
     budgetEntries: [],
     userProfile: null,
@@ -28,7 +32,8 @@ it("gives the page saved balances and the month, nothing else", async () => {
     context: new RouterContextProvider(),
   });
   expect(result.data).toEqual({
-    accounts,
+    // The closed ones too: their past months still count.
+    accounts: [...accounts, ...closedAccounts],
     accountDetails,
     currentMonth: expect.stringMatching(/^\d{4}-(0[1-9]|1[0-2])$/),
   });

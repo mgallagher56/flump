@@ -8,7 +8,7 @@ import {
   usesUkRules,
 } from "@flump/api-contract";
 import { SAVE_ERRORS } from "@flump/copy/onboarding";
-import { clearOnboardingSeed } from "@flump/finance-engine";
+import { clearOnboardingSeed, splitClosedAccounts } from "@flump/finance-engine";
 import { onboardingProfileUpdate } from "@flump/finance-engine/onboarding";
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
@@ -150,10 +150,12 @@ export function useFinishOnboarding(
       // backend is also asked what already exists, so a retry after a reload, a crash or a lost
       // response skips records an earlier attempt created. A failed lookup stops here (no guessing).
       const names = (rows: Array<{ name: string }>) => rows.map((row) => row.name);
-      const [existingAccounts, existingEntries] = await Promise.all([
+      const [savedAccounts, existingEntries] = await Promise.all([
         apiFetchAll("/accounts", { schema: AccountListResponse }),
         apiFetchAll("/budget-entries", { schema: BudgetEntryListResponse }),
       ]);
+      // A closed account is not one they have now, so it stands in for nothing they typed.
+      const existingAccounts = splitClosedAccounts(savedAccounts).open;
       for (const name of names(existingAccounts)) {
         seededRef.current.add(`account:${name}`);
       }

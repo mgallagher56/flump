@@ -404,3 +404,52 @@ describe("get_balance_history: notes on the user's choices", () => {
     ).toBe(false);
   });
 });
+
+describe("get_balance_history with an account closed since", () => {
+  const OLD = "33333333-aaaa-4aaa-8aaa-000000000009";
+  let h: TestHarness;
+  beforeAll(async () => {
+    h = await connectTestClient({
+      ...emptyUser,
+      accounts: [{ id: ID.saver, name: "Saver", type: "Saving", balance: 1500 }],
+      closedAccounts: [
+        { id: OLD, name: "Old", type: "Saving", balance: 0, closedOn: "2024-11-20" },
+      ],
+      accountDetails: [
+        row(ID.saver, 2024, 10, 1000),
+        row(OLD, 2024, 10, 400),
+        row(ID.saver, 2024, 11, 1500),
+        row(OLD, 2024, 11, 0),
+      ],
+    });
+  });
+  afterAll(async () => h.close());
+
+  it("counts it in the months before it closed, so past net worth stays as it was", async () => {
+    const e = await callResult(getBalanceHistoryResult, h, "get_balance_history", {
+      from: "2024-10",
+      to: "2024-12",
+    });
+    // October 1,000 + 400; November 1,500 + 0; December 1,500 carried.
+    expect(e.result.series[0]?.points.map((p) => [p.period, p.value])).toEqual([
+      ["2024-10", 1400],
+      ["2024-11", 1500],
+      ["2024-12", 1500],
+    ]);
+  });
+
+  const seriesFrom = async (from: string) => {
+    const e = await callResult(getBalanceHistoryResult, h, "get_balance_history", {
+      from,
+      to: "2024-12",
+      groupBy: "account",
+    });
+    return e.result.series.length;
+  };
+
+  it("names no series for it in a range that starts after it closed", async () => {
+    // The month it closed holds its £0, so it is still there; the next month it is not.
+    expect(await seriesFrom("2024-11")).toBe(2);
+    expect(await seriesFrom("2024-12")).toBe(1);
+  });
+});

@@ -39,7 +39,13 @@ interface ProfileRow {
 
 /** The shared loader's rows with the picture the engine builds from them. */
 const workspace = (profile: ProfileRow, budgetEntries: Array<typeof RENT>) => {
-  const rows = { accounts: ACCOUNTS, accountDetails: [], budgetEntries, taxRecords: [] };
+  const rows = {
+    accounts: ACCOUNTS,
+    closedAccounts: [],
+    accountDetails: [],
+    budgetEntries,
+    taxRecords: [],
+  };
   const picture = buildFinancialPicture(financialPictureInputFromRows({ ...rows, profile }));
   return { ...rows, user: { id: "u1" }, userProfile: profile, picture };
 };
@@ -106,6 +112,17 @@ describe("app.savings loader: the tax year's allowances", () => {
     const sent = await load({ annualSalary: 30_000 });
     expect(sent.taxAllowances?.savingsInterest).toMatchObject({ allowance: 1000, used: 600 });
     expect(sent).not.toHaveProperty("taxRecords");
+  });
+
+  it("counts the accounts closed this tax year, so an ISA's amount is not known", async () => {
+    const closedAccounts = [
+      { id: "old", name: "Old ISA", type: "Saving", balance: 0, closedOn: "2026-10-14" },
+    ];
+    loadWorkspacePicture.mockResolvedValue({ ...workspace({}, []), closedAccounts });
+    expect((await loaded()).taxAllowances?.isa).toMatchObject({
+      used: null,
+      closedThisTaxYear: true,
+    });
   });
 
   it("sends none outside the UK", async () => {

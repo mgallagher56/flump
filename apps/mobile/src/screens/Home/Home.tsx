@@ -392,21 +392,33 @@ function NetWorth({
   const { hero } = home;
   if (!hero) {
     return (
-      <HeroFigure
-        label={HOME.heroLabel}
-        value={null}
-        emptyPrompt={open.accounts ? HOME.emptyPrompt : HOME.emptyPromptAccountsClosed}
-        emptyAction={
-          offline || !open.accounts
-            ? undefined
-            : {
-                label: HOME.addAccount,
-                onPress: onAddAccount,
-                testID: "home-add-account",
-              }
-        }
-        testID="home-empty"
-      />
+      <>
+        <HeroFigure
+          label={HOME.heroLabel}
+          value={null}
+          emptyPrompt={open.accounts ? HOME.emptyPrompt : HOME.emptyPromptAccountsClosed}
+          emptyAction={
+            offline || !open.accounts
+              ? undefined
+              : {
+                  label: HOME.addAccount,
+                  onPress: onAddAccount,
+                  testID: "home-add-account",
+                }
+          }
+          testID="home-empty"
+        />
+        {home.hasClosed && open.history ? (
+          <Button
+            label={ACCOUNTS.seeHowItHasChanged}
+            variant="link"
+            size="inline"
+            accessibilityRole="link"
+            testID="home-view-history"
+            onPress={onOpenHistory}
+          />
+        ) : null}
+      </>
     );
   }
   return (

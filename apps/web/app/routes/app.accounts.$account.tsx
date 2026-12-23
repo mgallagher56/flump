@@ -10,6 +10,7 @@ import {
   accountRequestFrom,
   isSavingsAccountType,
   netWorthBasisFromProfile,
+  splitClosedAccounts,
 } from "@flump/finance-engine";
 import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
@@ -61,6 +62,16 @@ export const action = async (args: ActionFunctionArgs) => {
         ifMatch: ifMatchFromForm(formData),
         // An edit sends only the fields the user changed: a name or type left out stays as saved.
         body: request.kind === "update" ? request.body : {},
+      });
+      return data({ success: true });
+    }
+    if (intent === "close" || intent === "reopen") {
+      await backendFetch(`/accounts/${accountId}`, {
+        accessToken: token,
+        method: "PATCH",
+        schema: UpdateAccountResponse,
+        ifMatch: ifMatchFromForm(formData),
+        body: { closed: intent === "close" },
       });
       return data({ success: true });
     }
@@ -133,7 +144,11 @@ export const loader = async (args: LoaderFunctionArgs) => {
             accessToken,
             signal: args.request.signal,
             schema: AccountListResponse,
-          }).catch((): AccountListResponse => [])
+          }).then(
+            // Never a closed one: it takes no link and holds no savings.
+            (saved): AccountListResponse => splitClosedAccounts(saved).open,
+            (): AccountListResponse => [],
+          )
         : [];
     // Whether this account counts toward net worth follows the user's choices (net worth choices).
     // A profile that loaded but has no choices gets the defaults; a failed fetch stays unknown.

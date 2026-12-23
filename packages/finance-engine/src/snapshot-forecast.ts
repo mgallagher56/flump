@@ -2,6 +2,7 @@ import { accountCategory } from "./account-category.js";
 import type { AccountCategory } from "./account-category.js";
 import { addCheckInMonths, monthsBetween, selectRecordedNetWorthSeries } from "./check-in.js";
 import type { AccountDetailInput, CheckInAccountInput, CheckInMonth } from "./check-in.js";
+import { isClosedAccount } from "./closed-accounts.js";
 import type { FigureWorking, FigureWorkingPart } from "./figure-working.js";
 import { applyAccountShare } from "./joint-share.js";
 import { amortiseOneMonth } from "./mortgage.js";
@@ -238,6 +239,23 @@ export function forecastFlatSentence(count: number): string {
 }
 
 /**
+ * "1 account you have closed stays in the estimate, as its money may now be in another account."
+ * Empty with none.
+ */
+function forecastClosedSentence(count: number): string {
+  return count === 1
+    ? "1 account you have closed stays in the estimate, as its money may now be in another account."
+    : `${count} accounts you have closed stay in the estimate, as their money may now be in other accounts.`;
+}
+
+/** The same for debts, which paying off closes: no money moved to another account. */
+function forecastClosedDebtSentence(count: number): string {
+  return count === 1
+    ? "1 debt you have closed stays in the estimate at what you owed when it started, as its payment is no longer saved."
+    : `${count} debts you have closed stay in the estimate at what you owed when it started, as their payments are no longer saved.`;
+}
+
+/**
  * "Both lines step by an account's balance when it is first recorded, so the difference does not
  * change." Empty with no account first recorded after the start month.
  */
@@ -317,6 +335,15 @@ export function selectSnapshotForecast(input: SnapshotForecastInput): SnapshotFo
   const difference = round2(latestRecorded - latestProjected) || 0;
   const size = Math.abs(difference);
   const name = monthName(lastRecorded);
+  // Kept in, not dropped: its money has most often moved to another account of the person's, and
+  // taking it out would read as net worth lost against the estimate. A debt stays as it started:
+  // closing it cleared the payment the estimate would have made.
+  const closed = accounts.flatMap((a) => {
+    const p = isClosedAccount(a) ? projected.get(String(a.id ?? "").toLowerCase()) : undefined;
+    return p ? [p] : [];
+  });
+  const debtsClosed = closed.filter((p) => p.isLiability).length;
+  const accountsClosed = closed.length - debtsClosed;
   const notes = [
     `The estimate starts from your recorded net worth in ${monthName(startMonth)}. It uses today's saved rates and payments for every month since.`,
   ];
@@ -329,6 +356,12 @@ export function selectSnapshotForecast(input: SnapshotForecastInput): SnapshotFo
         ? "1 account first recorded later joins the estimate at its first balance."
         : `${accountsAddedLater} accounts first recorded later join the estimate at their first balance.`,
     );
+  }
+  if (accountsClosed > 0) {
+    notes.push(forecastClosedSentence(accountsClosed));
+  }
+  if (debtsClosed > 0) {
+    notes.push(forecastClosedDebtSentence(debtsClosed));
   }
   const leftOutNote = netWorthLeftOutNote(leftOut);
   if (leftOutNote) {

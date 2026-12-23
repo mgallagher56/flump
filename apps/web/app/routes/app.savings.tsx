@@ -95,6 +95,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
     savingsBalanceWorking: picture?.savings.working ?? null,
     isaAllowanceUsed: picture?.isaAllowanceUsed ?? null,
     isaAllowanceWorking: picture?.isaAllowanceWorking ?? null,
+    isaClosedThisTaxYear: picture?.isaClosedThisTaxYear ?? false,
     // Breathing room as Budget shows it (owner answer 2C): the same engine figure, worked out with
     // the person's saved breathing room choices. Null while there are no essentials to cover.
     breathingRoomMonths: picture ? (knownOrNull(picture.monthsOfCover)?.months ?? null) : null,
@@ -109,6 +110,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
  */
 function taxAllowancesOf(rows: {
   accounts: TaxAllowancesInput["accounts"];
+  closedAccounts: TaxAllowancesInput["closedAccounts"];
   userProfile: Parameters<typeof profileFactsFromProfile>[0];
   taxRecords: TaxAllowancesInput["records"];
 }) {
@@ -117,6 +119,7 @@ function taxAllowancesOf(rows: {
     ? null
     : selectTaxAllowances({
         accounts: rows.accounts,
+        closedAccounts: rows.closedAccounts,
         facts,
         records: rows.taxRecords,
         today: new Date(),

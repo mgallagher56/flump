@@ -84,6 +84,11 @@ export interface FinancialPictureInput {
   /** What net worth counts (the user's choices; DEFAULT_NET_WORTH_BASIS when unset). */
   netWorthBasis: NetWorthBasis;
   accounts: Array<RawAccount>;
+  /**
+   * The accounts the person closed. Read by the tax estimate alone: a rental record linked to a
+   * property sold since still counts at that property's share. Optional: absent means none.
+   */
+  closedAccounts?: Array<RawAccount>;
   details: Array<RawAccountDetail>;
   budget: Array<BudgetEntryItem>;
   /** Self-assessment records (estimated tax due). Optional: absent means none saved. */

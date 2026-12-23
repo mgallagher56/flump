@@ -215,6 +215,15 @@ export interface AccountWrites {
     body: unknown,
     updatedAt: string | null | undefined,
   ): Promise<AccountWriteResult>;
+  /**
+   * Closes the account, or opens it again. Sent now or not at all, never kept to send later: it
+   * sets the balance, this month's figure and a linked budget line to £0 together on the server.
+   */
+  setClosed(
+    id: string,
+    closed: boolean,
+    updatedAt: string | null | undefined,
+  ): Promise<AccountWriteResult>;
   remove(id: string): Promise<AccountWriteResult>;
   saveHomePair(body: unknown, idempotencyKey: string): Promise<AccountWriteResult>;
   /** Deletes the rows named; `ids` are taken out of the cached reads once it lands. */
@@ -300,6 +309,11 @@ export function useAccountWrites(): AccountWrites {
       createMortgageWithProperty: (body, key) =>
         settle(() => postMortgageWithProperty(api, body, key), queryClient),
       update,
+      setClosed: (id, closed, updatedAt) =>
+        settle(() => patchAccount(api, id, { closed }, updatedAt), queryClient, {
+          // Closing takes a budget line linked to the account to £0 too.
+          landed: () => void queryClient.invalidateQueries({ queryKey: queryKeys.budgetEntries() }),
+        }),
       remove: (id) =>
         settle(() => deleteAccountById(api, id), queryClient, {
           awaitRefresh: false,

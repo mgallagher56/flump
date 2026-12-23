@@ -12,7 +12,7 @@ import {
 } from "@flump/finance-engine/self-assessment";
 import type { MtdIncomeTaxPosition } from "@flump/finance-engine/self-assessment";
 import { useMemo } from "react";
-import { useAccounts } from "../../data/checkIn";
+import { useAccountsWithClosed } from "../../data/checkIn";
 import { profileEmploymentType, useProfile } from "../../data/profile";
 import { useTaxRecordsQuery } from "../../data/taxRecords";
 
@@ -71,7 +71,7 @@ export function useMtdNoticePosition({
   const records = useTaxRecordsQuery({ enabled: online });
   const profile = useProfile({ enabled: online });
   const hasRental = records.data?.some((r) => r.source === "rental") ?? false;
-  const accounts = useAccounts({ enabled: online && hasRental });
+  const accounts = useAccountsWithClosed({ enabled: online && hasRental });
 
   const readyRecords =
     !online ||

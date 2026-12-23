@@ -857,6 +857,8 @@ export interface RetirementPotAccountInput {
    * current accounts, property, and debts do not.
    */
   countsTowardsRetirement?: boolean | null;
+  /** The day it was closed: in the monthly series only up to that month. */
+  closedOn?: string | null;
   /** Joint ownership fields (E34), passed through to the monthly series so it can apply the share. */
   ownership?: AccountShareInput["ownership"];
   sharePercent?: AccountShareInput["sharePercent"];
@@ -1785,6 +1787,7 @@ export function selectRetirementCountedSeries(
             type: String(a.type ?? "Pension"),
             // The name too, so the share resolves as it does for the balance (an ISA cannot be joint).
             ...(a.name !== undefined ? { name: a.name } : {}),
+            closedOn: a.closedOn ?? null,
             ...(a.ownership !== undefined ? { ownership: a.ownership } : {}),
             ...(a.sharePercent !== undefined ? { sharePercent: a.sharePercent } : {}),
           },

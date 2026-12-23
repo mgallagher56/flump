@@ -551,7 +551,7 @@ describe("delete", () => {
       propertyId: "p1",
       mortgageIds: ["m1", "m2", "m3"],
       title: "Delete Home, Nationwide, Barclays and HSBC?",
-      body: "All four balance histories will be deleted too. This cannot be undone.",
+      body: "All four balance histories will be deleted too. This cannot be undone. To keep them, close the accounts instead.",
       confirmLabel: "Delete all four",
     });
   });
@@ -561,7 +561,7 @@ describe("delete", () => {
       propertyId: "p1",
       mortgageIds: ["m1"],
       title: "Delete Home and Nationwide?",
-      body: "Both balance histories will be deleted too. This cannot be undone.",
+      body: "Both balance histories will be deleted too. This cannot be undone. To keep them, close the accounts instead.",
       confirmLabel: "Delete both",
     });
   });
@@ -571,7 +571,7 @@ describe("delete", () => {
       propertyId: "p1",
       mortgageIds: [],
       title: "Delete Home?",
-      body: "Its balance history will be deleted too. This cannot be undone.",
+      body: "Its balance history will be deleted too. This cannot be undone. To keep the history, close the account instead.",
       confirmLabel: "Delete Home",
     });
     expect(homeDeletePlan({ property: null, mortgage })).toMatchObject({

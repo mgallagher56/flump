@@ -1,7 +1,7 @@
 import { BadRequestException } from "@nestjs/common";
 import { describe, expect, it } from "vite-plus/test";
 import type { ImportBatch } from "../../entities/import-batch.entity";
-import { checkAliasMatches, holdsOf, parseStageInput } from "./import-helpers";
+import { checkAliasMatches, classifyRows, holdsOf, parseStageInput } from "./import-helpers";
 import type { StageImportInput } from "./imports.types";
 
 const stage = (
@@ -171,5 +171,26 @@ describe("holdsOf: what an import in the list is about", () => {
     const cleared: Held = { status: "expired", payload: payload([], []), revertData: null };
     expect(holdsOf(cleared, new Map())).toBeNull();
     expect(holdsOf({ ...cleared, status: "staged" }, new Map())).toBeNull();
+  });
+});
+
+describe("classifyRows: a closed account takes only the months before it closed", () => {
+  const NOW = new Date("2027-01-15T12:00:00Z");
+  const balances = ["2026-11", "2026-12", "2027-01"].map((month) => ({
+    accountRef: "old",
+    month,
+    value: 300,
+  }));
+  const statuses = (closedOn: string | null) =>
+    classifyRows(
+      balances,
+      new Map([["old", { id: "acc", type: "Saving", connected: false, closedOn }]]),
+      new Map(),
+      NOW,
+    ).map((row) => row.status);
+
+  it("leaves out the closing month and later, and takes them all while it is open", () => {
+    expect(statuses("2026-12-22")).toEqual(["new", "error", "error"]);
+    expect(statuses(null)).toEqual(["new", "new", "new"]);
   });
 });

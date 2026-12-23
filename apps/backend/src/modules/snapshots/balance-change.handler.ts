@@ -7,7 +7,7 @@ import {
   Uuid,
 } from "@flump/api-contract";
 import { ConflictException } from "@nestjs/common";
-import { In } from "typeorm";
+import { In, IsNull } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
 import type {
@@ -657,10 +657,15 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
   },
 
   async listIds(em, userId) {
+    // Not the balances of closed accounts: an agent is not shown them.
+    const open = await em
+      .getRepository(Account)
+      .find({ where: { userId, closedOn: IsNull() }, select: { id: true } });
+    const openIds = new Set(open.map((row) => row.id));
     const rows = await em
       .getRepository(AccountDetail)
-      .find({ where: { userId }, select: { id: true } });
-    return rows.map((row) => ({ id: String(row.id) }));
+      .find({ where: { userId }, select: { id: true, accountId: true } });
+    return rows.flatMap((row) => (openIds.has(row.accountId) ? [{ id: String(row.id) }] : []));
   },
 
   async loadForStage(em, userId, targetId, scope) {

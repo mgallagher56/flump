@@ -199,7 +199,7 @@ describe("AccountGoalService", () => {
       ]);
       expect(txAccountRepo.findOne).toHaveBeenCalledWith({
         where: { id: "a-1", userId: "u-1" },
-        select: { id: true, type: true },
+        select: { id: true, type: true, closedOn: true },
         lock: { mode: "pessimistic_write" },
       });
       expect(txGoalRepo.create).toHaveBeenCalledWith({

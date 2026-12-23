@@ -136,6 +136,48 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(await ds.query(`SELECT id FROM accounts WHERE user_id = $1`, [OWNER_ID])).toEqual([]);
     });
 
+    it("fills only the months before an account closed, and reverting leaves it closed at £0", async () => {
+      const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
+      const saver = await insertAccount("Old saver", "Saving", 0);
+      await insertManual(saver, 9, 300);
+      await insertManual(saver, 11, 0);
+      await ds.query(`UPDATE accounts SET closed_on = '2026-11-02' WHERE id = $1`, [saver]);
+      const before = await history(saver);
+
+      const staged = await svc.stage(
+        OWNER_ID,
+        {
+          idempotencyKey: "closed-account",
+          accounts: [{ ref: "old", name: "Old saver", type: "Saving" }],
+          balances: [
+            { accountRef: "old", month: "2026-10", value: 350 },
+            { accountRef: "old", month: "2026-11", value: 900 },
+          ],
+        },
+        NOW,
+      );
+      const committed = await svc.commit(
+        OWNER_ID,
+        staged.batchId,
+        { accountMap: { old: saver } },
+        NOW,
+      );
+      expect(committed.counts).toMatchObject({ new: 1, errors: 1 });
+      expect((await history(saver)).map((r) => [r.month, r.value])).toEqual([
+        [9, 300],
+        [10, 350],
+        [11, 0],
+      ]);
+      expect(await balanceOf(saver)).toBe(0);
+
+      await svc.revert(OWNER_ID, staged.batchId);
+      expect(await history(saver)).toEqual(before);
+      expect(await balanceOf(saver)).toBe(0);
+      expect(
+        await ds.query(`SELECT closed_on::text AS day FROM accounts WHERE id = $1`, [saver]),
+      ).toEqual([{ day: "2026-11-02" }]);
+    });
+
     it("restores every overwritten row, and today's balance follows the newest month left", async () => {
       const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
       const current = await insertAccount("Current account", "Current", 500);

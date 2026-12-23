@@ -302,6 +302,31 @@ describe("backend-client.server", () => {
     expect(err.data.endpoint).toBe("/tax-records");
   });
 
+  it("gives closed accounts apart from the open ones, with the months of both", async () => {
+    const CLOSED_ID = "33333333-3333-4333-8333-333333333333";
+    const closed = {
+      ...accountWithDetailsFixture,
+      id: CLOSED_ID,
+      balance: 0,
+      closedOn: "2026-12-22",
+    };
+    globalThis.fetch = vi
+      .fn()
+      .mockImplementation((url: string) =>
+        Promise.resolve(
+          jsonResponse(
+            url.includes("/user-profile") ? profileFixture : [closed, accountWithDetailsFixture],
+          ),
+        ),
+      );
+    const snapshot = await loadWorkspaceSnapshot(loaderArgs());
+    expect(snapshot.accounts.map((a: { id: string }) => a.id)).toEqual([
+      accountWithDetailsFixture.id,
+    ]);
+    expect(snapshot.closedAccounts.map((a) => a.id)).toEqual([CLOSED_ID]);
+    expect(snapshot.accountDetails).toHaveLength(2);
+  });
+
   it("takes account details from the accounts' nested details, with no /account-details call (M24)", async () => {
     const snapshot = await loadWorkspaceSnapshot(loaderArgs());
     expect(snapshot.accountDetails).toEqual([accountDetailFixture]);
@@ -474,6 +499,7 @@ describe("backend-client.server", () => {
     const args = () => loaderArgs();
     const emptyRows = {
       accounts: [],
+      closedAccounts: [],
       accountDetails: [],
       userProfile: null,
       budgetEntries: [],

@@ -1,4 +1,5 @@
 import {
+  closedMonthOf,
   countsTowardNetWorth,
   getUkCalendarDate,
   MCP_NOTICE,
@@ -177,6 +178,7 @@ function buildGrid(
       id: a.id,
       type: a.rawType,
       name: a.name,
+      closedOn: saved.get(a.id)?.closedOn,
       ownership: saved.get(a.id)?.ownership,
       sharePercent: saved.get(a.id)?.sharePercent,
     })),
@@ -295,10 +297,13 @@ export const getBalanceHistory = defineFlumpTool({
     }
     const grid = periods(from, to, input.interval);
 
-    const [rawAccounts, basis] = await Promise.all([
+    const [openAccounts, closedAccounts, basis] = await Promise.all([
       ctx.dataProvider.getAccounts(ctx.token.userId),
+      ctx.dataProvider.getClosedAccounts(ctx.token.userId),
       ctx.dataProvider.getNetWorthBasis(ctx.token.userId),
     ]);
+    // Closed accounts come last, so the labels of the open ones match list_accounts.
+    const rawAccounts = [...openAccounts, ...closedAccounts];
     const snapshot = new PortfolioSnapshot(rawAccounts, []);
     const index = indexAccounts(ctx, snapshot.getResolvedAccounts());
     const saved = new Map(rawAccounts.map((a, i) => [String(a.id || `acc_${i}`), a]));
@@ -328,6 +333,11 @@ export const getBalanceHistory = defineFlumpTool({
       }
       selected = selected.filter((a) => wanted.has(a.id));
     }
+    // An account closed before the range is in no month of it, so it names no series there.
+    selected = selected.filter((a) => {
+      const closed = closedMonthOf(saved.get(a.id) ?? {});
+      return closed === null || (parseMonth(closed) ?? from) >= from;
+    });
     if (input.category) {
       selected = selected.filter((a) => a.category === input.category);
     }

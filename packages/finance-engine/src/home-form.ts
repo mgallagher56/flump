@@ -63,7 +63,7 @@ export const HOME_FORM_COPY = {
     "The property and the mortgage are held in different shares, so each keeps its own. Change either here.",
   deleteMortgage: "Delete the mortgage",
   deleteMortgageBody:
-    "Its balance history will be deleted too. The property stays. This cannot be undone.",
+    "Its balance history will be deleted too. The property stays. This cannot be undone. To keep the history, close the account instead.",
   deleteMortgageConfirm: "Delete mortgage",
   nameRequired: "Enter a name",
 } as const;
@@ -608,7 +608,7 @@ export function homeDeletePlan(pair: HomePair): HomeDeletePlan | null {
         propertyId: property.id,
         mortgageIds: [],
         title: `Delete ${p}?`,
-        body: "Its balance history will be deleted too. This cannot be undone.",
+        body: "Its balance history will be deleted too. This cannot be undone. To keep the history, close the account instead.",
         confirmLabel: `Delete ${p}`,
       };
     }
@@ -619,8 +619,8 @@ export function homeDeletePlan(pair: HomePair): HomeDeletePlan | null {
       title: `Delete ${listOf([p, ...mortgages.map((m) => nameOf(m, "the mortgage"))])}?`,
       body:
         rows === 2
-          ? "Both balance histories will be deleted too. This cannot be undone."
-          : `All ${countWord(rows)} balance histories will be deleted too. This cannot be undone.`,
+          ? "Both balance histories will be deleted too. This cannot be undone. To keep them, close the accounts instead."
+          : `All ${countWord(rows)} balance histories will be deleted too. This cannot be undone. To keep them, close the accounts instead.`,
       confirmLabel: rows === 2 ? "Delete both" : `Delete all ${countWord(rows)}`,
     };
   }
@@ -629,7 +629,7 @@ export function homeDeletePlan(pair: HomePair): HomeDeletePlan | null {
     return {
       mortgageIds: [mortgage.id],
       title: `Delete ${m}?`,
-      body: "Its balance history will be deleted too. This cannot be undone.",
+      body: "Its balance history will be deleted too. This cannot be undone. To keep the history, close the account instead.",
       confirmLabel: `Delete ${m}`,
     };
   }

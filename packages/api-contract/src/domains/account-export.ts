@@ -126,6 +126,8 @@ export const AccountExportAccount = z.strictObject({
   ratePeriods: z.array(RatePeriod).nullish(),
   /** Marked as a child's money. Optional so an older export still parses. */
   childMoney: z.boolean().optional(),
+  /** The day it was closed, or null while open. Optional so an older export still parses. */
+  closedOn: z.string().nullish(),
 });
 
 /** `accountDetails`: the month-end balance history of each account. */

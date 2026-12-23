@@ -50,6 +50,9 @@ vi.mock("~/features/dashboard/components/HomeDashboard/HomeDashboard", () => ({
  * The shared loader's result for these rows: the rows as given and the picture the engine builds
  * from them, as `loadWorkspacePicture` returns it.
  */
+const loaderArgs = (url: string) =>
+  ({ request: new Request(url), params: {}, context: {} }) as never;
+
 function mockWorkspace(rows: any) {
   const picture = rows.user
     ? buildFinancialPicture(
@@ -62,7 +65,11 @@ function mockWorkspace(rows: any) {
         }),
       )
     : null;
-  return vi.mocked(loadWorkspacePicture).mockResolvedValueOnce({ ...rows, picture });
+  return vi.mocked(loadWorkspacePicture).mockResolvedValueOnce({
+    closedAccounts: [],
+    ...rows,
+    picture,
+  });
 }
 
 describe("_index route", () => {
@@ -82,8 +89,7 @@ describe("_index route", () => {
       taxRecords: [],
       userProfile: { onboardingCompleted: true },
     } as any);
-    const request = new Request("http://localhost/?demo=true");
-    const data = (await loader({ request, params: {}, context: {} } as any)) as any;
+    const data = (await loader(loaderArgs("http://localhost/?demo=true"))) as any;
     expect(data.user.email).toBe("real@example.com");
     expect(JSON.stringify(data)).not.toContain("demo@flump.app");
     expect(data).not.toHaveProperty("isDemo");
@@ -220,6 +226,36 @@ describe("_index route", () => {
         context: {},
       } as any)) as any;
       expect(data.netWorthPrior).toEqual({ month: "2026-10", netWorth: 5000 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("counts an account closed since in the month before it closed", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-14T12:00:00Z"));
+    try {
+      mockWorkspace({
+        user: { id: "u1", email: "real@example.com" },
+        accounts: [{ id: "c", name: "Cash", type: "Saving", balance: 5320 }],
+        closedAccounts: [
+          { id: "o", name: "Old", type: "Saving", balance: 0, closedOn: "2026-11-02" },
+        ],
+        // October: 5,000 and 700.
+        accountDetails: [
+          { accountId: "c", year: 2026, month: 10, value: 5000 },
+          { accountId: "o", year: 2026, month: 10, value: 700 },
+          { accountId: "o", year: 2026, month: 11, value: 0 },
+        ],
+        budgetEntries: [],
+        taxRecords: [],
+        userProfile: { onboardingCompleted: true },
+      });
+      const data: unknown = await loader(loaderArgs("http://localhost/"));
+      expect(data).toMatchObject({
+        netWorthPrior: { month: "2026-10", netWorth: 5700 },
+        accountsData: { netWorth: 5320 },
+      });
     } finally {
       vi.useRealTimers();
     }

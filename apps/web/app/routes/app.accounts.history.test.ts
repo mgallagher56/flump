@@ -11,8 +11,10 @@ const loadWorkspaceSnapshot =
     ) => Promise<Partial<WorkspaceSnapshot>>
   >();
 vi.mock("~/services/backend-client.server", () => ({
-  loadWorkspaceSnapshot: (...a: Parameters<typeof loadWorkspaceSnapshot>) =>
-    loadWorkspaceSnapshot(...a),
+  loadWorkspaceSnapshot: async (...a: Parameters<typeof loadWorkspaceSnapshot>) => ({
+    closedAccounts: [],
+    ...(await loadWorkspaceSnapshot(...a)),
+  }),
 }));
 
 const routeArgs = (url: string): LoaderFunctionArgs => {
@@ -48,11 +50,21 @@ describe("app.accounts.history loader", () => {
     const data = await run();
     expect(loadWorkspaceSnapshot).toHaveBeenCalledWith(args, { includeCheckIns: true });
     expect(data.currentMonth).toMatch(/^\d{4}-(0[1-9]|1[0-2])$/);
-    expect(data.accounts).toBe(accounts);
+    expect(data.accounts).toEqual(accounts);
     expect(data.accountDetails).toEqual([{ accountId: "a1", year: 2026, month: 10, value: 3000 }]);
     // Breathing room belongs to Budget now (E16 PR 5).
     expect(data).not.toHaveProperty("monthsOfCover");
     expect(data).not.toHaveProperty("monthlySurplus");
+  });
+
+  it("adds the accounts closed since, after the open ones, so their past months still count", async () => {
+    const closed = { id: "a2", name: "Old", type: "Saving", balance: 0, closedOn: "2026-12-22" };
+    loadWorkspaceSnapshot.mockResolvedValue({
+      accounts,
+      closedAccounts: [closed],
+      accountDetails: [],
+    });
+    expect((await run()).accounts).toEqual([...accounts, closed]);
   });
 
   it("passes the user's net worth choices, and the defaults when the profile has none", async () => {

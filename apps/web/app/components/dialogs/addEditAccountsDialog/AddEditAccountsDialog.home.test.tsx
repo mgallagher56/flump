@@ -282,7 +282,7 @@ describe("editing a home and its mortgage", () => {
     expect(within(dialog).getByText("Delete Nationwide?")).toBeDefined();
     expect(
       getByText(
-        "Its balance history will be deleted too. The property stays. This cannot be undone.",
+        "Its balance history will be deleted too. The property stays. This cannot be undone. To keep the history, close the account instead.",
       ),
     ).toBeDefined();
     await user.click(getByRole("button", { name: "Delete mortgage" }));
@@ -295,7 +295,9 @@ describe("editing a home and its mortgage", () => {
     await user.click(getByRole("button", { name: "Delete" }));
     expect(within(getByRole("dialog")).getByText("Delete Home and Nationwide?")).toBeDefined();
     expect(
-      getByText("Both balance histories will be deleted too. This cannot be undone."),
+      getByText(
+        "Both balance histories will be deleted too. This cannot be undone. To keep them, close the accounts instead.",
+      ),
     ).toBeDefined();
     await user.click(getByRole("button", { name: "Delete both" }));
     expect(submitted()).toEqual({ intent: "deleteHome", propertyId: "p1", mortgageIds: "m1" });
@@ -322,7 +324,9 @@ describe("editing a home and its mortgage", () => {
       within(getByRole("dialog")).getByText("Delete Home, Nationwide and Barclays?"),
     ).toBeDefined();
     expect(
-      getByText("All three balance histories will be deleted too. This cannot be undone."),
+      getByText(
+        "All three balance histories will be deleted too. This cannot be undone. To keep them, close the accounts instead.",
+      ),
     ).toBeDefined();
     await user.click(getByRole("button", { name: "Delete all three" }));
     expect(submitted()).toEqual({ intent: "deleteHome", propertyId: "p1", mortgageIds: "m1,m2" });

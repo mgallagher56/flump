@@ -1,4 +1,4 @@
-import { netWorthBasisFromProfile } from "@flump/finance-engine";
+import { netWorthBasisFromProfile, withClosedAccounts } from "@flump/finance-engine";
 import type { ReactElement } from "react";
 import { data, useLoaderData, useSearchParams } from "react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
@@ -19,7 +19,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
   // Recorded balances only (E16 PR 5): breathing room moved to Budget and the single-month
   // projection went with the chart rule (P10.6), so the budget is no longer loaded here.
   // The latest completed check-in decides whether this month's check-in is done (CH-3).
-  const { accounts, accountDetails, userProfile, latestCheckInMonth, accessToken } =
+  const { accounts, closedAccounts, accountDetails, userProfile, latestCheckInMonth, accessToken } =
     await loadWorkspaceSnapshot(args, { includeCheckIns: true });
   const householdView = accessToken
     ? await loadHouseholdPageView(accessToken, args.request.signal)
@@ -29,7 +29,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
   // The saved check-in day sets the "Next check-in" date (UX Batch E). A day, not a figure.
   const checkInDay = userProfile?.checkInDay ?? null;
   return data({
-    accounts,
+    // Closed accounts keep their months, so past net worth stays as it was. The check-in skips them.
+    accounts: withClosedAccounts({ accounts, closedAccounts }),
     accountDetails,
     basis,
     checkInDay,

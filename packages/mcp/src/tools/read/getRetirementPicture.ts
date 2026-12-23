@@ -8,6 +8,7 @@ import {
   doesAccountCountTowardsRetirement,
   MCP_NOTICE,
   retirementArgsFromContextInput,
+  selectClosedRetirementPots,
   selectRetirementCountedSeries,
   toSnapshotRows,
   UK_PENSION_ACCESS_RULES,
@@ -406,7 +407,16 @@ export const getRetirementPicture = defineFlumpTool({
 
     const snapshotRows = toSnapshotRows(run.m.raw.accountDetails ?? []);
     const series = dataSetOn(ctx, "accounts")
-      ? selectRetirementCountedSeries(run.counted, snapshotRows)
+      ? selectRetirementCountedSeries(
+          [
+            ...run.counted,
+            ...selectClosedRetirementPots(
+              run.m.raw.closedAccounts ?? [],
+              run.m.raw.retirementPlan?.excludedAccountIds,
+            ),
+          ],
+          snapshotRows,
+        )
       : [];
     const monthlySeries = series.slice(-12).map((pt) => ({
       month: pt.month,

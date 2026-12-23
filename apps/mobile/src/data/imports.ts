@@ -26,6 +26,7 @@ import {
   PreviewImportRequest,
   RevertImportRequest,
 } from "@flump/api-contract";
+import { splitClosedAccounts } from "@flump/finance-engine/check-in";
 import { initialAccountMap } from "@flump/finance-engine/imports";
 import type {
   AccountMap,
@@ -46,7 +47,12 @@ export const IMPORT_WRITE_TIMEOUT_MS = 60_000;
 const BatchRow = ImportBatchResponse.loose();
 const BatchPage = BatchRow.array();
 const PreviewBody = ImportPreviewResponse.loose();
-const ExistingAccountPage = AccountWithDetailsDto.pick({ id: true, name: true, type: true })
+const ExistingAccountPage = AccountWithDetailsDto.pick({
+  id: true,
+  name: true,
+  type: true,
+  closedOn: true,
+})
   .loose()
   .array();
 
@@ -148,7 +154,12 @@ async function fetchImportReview(
     readBatch(),
     fetchAllPages(api, "/accounts", ExistingAccountPage, { details: "none" }, signal),
   ]);
-  const existingAccounts = accounts.map((a) => ({ id: a.id, name: a.name, type: a.type }));
+  // Closed accounts take no new balances, so they are not offered.
+  const existingAccounts = splitClosedAccounts(accounts).open.map((a) => ({
+    id: a.id,
+    name: a.name,
+    type: a.type,
+  }));
   if (batch.status !== "staged") {
     return { batch, initialPreview: null, existingAccounts };
   }

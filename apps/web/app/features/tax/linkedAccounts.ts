@@ -1,6 +1,7 @@
 import {
   calculatedMortgageInterest,
   calculatedSavingsInterest,
+  isClosedAccount,
   isIsaAccount,
   isRecordActiveInTaxYear,
   resolveAccountSharePercent,
@@ -34,6 +35,8 @@ export interface TaxAccount {
   ratePeriods?: ReadonlyArray<MortgageRatePeriod> | null;
   /** The account's saved version, sent with a change so a newer one is never overwritten. */
   updatedAt?: string | null;
+  /** The day it was closed; null while it is open. */
+  closedOn?: string | null;
 }
 
 type WithId = TaxAccount & { id: string };
@@ -106,6 +109,8 @@ export interface CalculatedInterestOffer {
   accountRatePct: number | null;
   /** The account's saved version, for a change to its rate periods. */
   accountVersion: string | null;
+  /** The mortgage was closed since: it takes no changes, so no rate dates. */
+  closed?: boolean;
 }
 
 /** A buy-to-let mortgage whose rate dates can be set: what the rate dates dialog needs. */
@@ -196,6 +201,7 @@ export function calculatedInterestOffers({
           usesAccountRate: figure.usesAccountRate,
           accountRatePct: ownRate(account),
           accountVersion: account.updatedAt ?? null,
+          closed: isClosedAccount(account) || undefined,
         });
       }
     } else if (account.type === "Saving" && account.childMoney !== true && !isIsaAccount(account)) {
@@ -233,7 +239,8 @@ export function calculatedInterestOffers({
  * The buy-to-let mortgages with no estimate card this year (owner, 20 Dec 2026: rate start and
  * end dates), so their rate dates can still be set or changed: one with an interest record
  * already linked in the year, and one whose interest cannot be worked out yet. A mortgage with an
- * estimate card is left out, as its card has the button.
+ * estimate card is left out, as its card has the button, and so is a closed one, which takes no
+ * changes.
  */
 export function rateDatesOnlyMortgages({
   accounts,
@@ -250,7 +257,7 @@ export function rateDatesOnlyMortgages({
     calculatedInterestOffers({ accounts, records, taxYear }).map((o) => o.accountId),
   );
   return withIds
-    .filter((a) => isBtlMortgage(a, rentalIds) && !offered.has(a.id))
+    .filter((a) => isBtlMortgage(a, rentalIds) && !offered.has(a.id) && !isClosedAccount(a))
     .map((account) => ({
       accountId: account.id,
       accountName: mortgageName(account),

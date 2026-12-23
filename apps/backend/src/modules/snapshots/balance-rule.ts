@@ -9,6 +9,7 @@ import type { EntityManager } from "typeorm";
  * - A write to a past month moves it only when no newer month is recorded (correcting the latest
  *   month after it ends), and never when a newer month exists.
  * - An account with no history rows keeps its balance.
+ * - A closed account stays at £0, whatever its months hold.
  *
  * A mortgage or loan with a rate and a regular payment is not projected here: the check-in works
  * its figure forward from this newest record ("Calculated", `calculateCheckInBalance`), which it
@@ -46,7 +47,8 @@ export async function syncBalancesToNewestRecord(
                FROM "account_details"
               WHERE "account_id" = ANY($2::uuid[])
               ORDER BY "account_id", "year" DESC, "month" DESC) d
-      WHERE a."id" = d."account_id" AND a."user_id" = $1 AND a."balance" IS DISTINCT FROM d."value"`,
+      WHERE a."id" = d."account_id" AND a."user_id" = $1 AND a."closed_on" IS NULL
+        AND a."balance" IS DISTINCT FROM d."value"`,
     [userId, ids],
   );
 }
@@ -71,6 +73,8 @@ export class BalanceTrail {
   constructor(
     balance: number | string,
     months: Iterable<{ year: number; month: number; value: string }>,
+    /** A closed account stays at £0: no step moves its balance. */
+    private readonly closed = false,
   ) {
     this.balance = moneyText(balance);
     for (const row of months) {
@@ -115,7 +119,7 @@ export class BalanceTrail {
 
   /** Sets the balance, as `SET "balance" = ... WHERE "balance" IS DISTINCT FROM ...` would. */
   setBalance(value: number | string): void {
-    if (Number(value) !== Number(this.balance)) {
+    if (!this.closed && Number(value) !== Number(this.balance)) {
       this.balance = moneyText(value);
       this.moved = true;
     }

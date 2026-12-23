@@ -785,3 +785,27 @@ describe("outside the UK", () => {
     expect(screen.queryByText(/\bISA|tax-free/i)).toBeNull();
   });
 });
+
+describe("Savings after an ISA closed this tax year", () => {
+  const isa = { type: "Saving", monthlyContribution: 100 } as const;
+  const oneClosed = () =>
+    household([
+      { ...isa, name: "Cash ISA", balance: 1000, oct: 900 },
+      { ...isa, name: "Old ISA", balance: 0, oct: 500, nov: 0, closedOn: "2026-11-02" },
+    ]);
+
+  it("says what went into ISAs is not known, and why", async () => {
+    await savings(fakeApi(routes(oneClosed())));
+    expect(await screen.findByText("Not known")).toBeOnTheScreen();
+    expect(screen.getByText("You closed an ISA this tax year")).toBeOnTheScreen();
+  });
+
+  it("says so in the allowances panel too", async () => {
+    await savings(
+      fakeApi(routes(oneClosed(), { "GET /features": everyArea, "GET /tax-records": () => [] })),
+    );
+    expect(await screen.findByTestId("tax-allowances-rows-row-isa")).toHaveAccessibleName(
+      "ISA allowance, Not worked out, You closed an ISA this tax year, so what you paid in is not known.",
+    );
+  });
+});
