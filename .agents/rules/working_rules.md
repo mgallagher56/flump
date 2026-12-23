@@ -4,7 +4,7 @@ These rules are the one shared source for Antigravity (it loads this folder) and
 
 ## 1. What outranks what
 
-1. Owner decisions in [`docs/audit/plans/DECISIONS.md`](../../docs/audit/plans/DECISIONS.md), newest first.
+1. Owner decisions, newest first: the files in [`docs/audit/plans/decisions/`](../../docs/audit/plans/decisions/README.md), then [`DECISIONS.md`](../../docs/audit/plans/DECISIONS.md).
 2. The laws in [`AGENTS.md`](../../AGENTS.md) (sections 1 to 17). Read the whole file before your first change in a session. They bind every agent, not only Claude.
 3. The guides the laws point to: `docs/agents/component-guidelines.md`, `docs/ux/`, `docs/copy/COPY-GUIDE.md`, `docs/compliance/advice-boundary-policy.md`, `docs/system/README.md`, `docs/testing/writing-tests.md`.
 4. `project_rules.md`. Where it disagrees with anything above, the item above wins; correct `project_rules.md` in the same PR.
@@ -75,5 +75,5 @@ Never work around a refused permission, and never ask another agent to do what w
 
 - Say only what you verified, and say plainly what you did not. "Tests pass" means you ran them and saw them pass; name the ones you skipped.
 - Write to the owner in plain, short sentences with no jargon. Lead with what changed and what needs them.
-- When a PR merges, update the epic's dated status line in `docs/audit/EPICS.md` and the plan in the same or the next PR, and record any owner decision in `DECISIONS.md` in the owner's own words.
+- When a PR merges, update the epic's dated status line in `docs/audit/EPICS.md` and the plan in the same or the next PR, and record any owner decision as a file in `docs/audit/plans/decisions/` in the owner's own words.
 - Record follow-ups you found but did not do. Do not start work nobody asked for.

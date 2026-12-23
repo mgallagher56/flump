@@ -86,7 +86,6 @@ export const FM_RULES = {
   unknownValueRef: "unknown-value-ref",
   unmappedRoute: "unmapped-route",
   deadAllowlist: "dead-allowlist",
-  staleViews: "stale-views",
 } as const;
 type FmRule = (typeof FM_RULES)[number extends never ? never : keyof typeof FM_RULES];
 
@@ -562,21 +561,10 @@ function renderByFact(pages: Array<FmPage>): string {
   return out;
 }
 
-/** Renders the generated Markdown views before Oxfmt formatting. */
+/** Renders the generated Markdown views, by file name. */
 export function renderFunctionalityViews(pages: Array<FmPage>): Record<string, string> {
   return {
     "overview.md": renderOverview(pages),
     "by-fact.md": renderByFact(pages),
   };
-}
-
-/** Returns view filenames whose committed content differs from a freshly formatted render. */
-export function staleFunctionalityViews(
-  pages: Array<FmPage>,
-  committed: (name: string) => string | null,
-  format: (name: string, text: string) => string,
-): Array<string> {
-  return Object.entries(renderFunctionalityViews(pages))
-    .filter(([name, text]) => format(name, text) !== committed(name))
-    .map(([name]) => name);
 }

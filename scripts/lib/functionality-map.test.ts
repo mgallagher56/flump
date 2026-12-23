@@ -6,7 +6,6 @@ import {
   parseFmPage,
   parseValueMapRefs,
   renderFunctionalityViews,
-  staleFunctionalityViews,
   validateFunctionalityMap,
 } from "./functionality-map";
 import type { FmIndex, FmPageEntry, FmRepoView, ValueMapRefs } from "./functionality-map";
@@ -378,7 +377,7 @@ sections:
     expect(problems).toEqual([]);
   });
 
-  test("renders overview and by-fact views and detects stale views", () => {
+  test("renders overview and by-fact views", () => {
     const index = parseFmIndex(VALID_INDEX_YAML);
     const page = parseFmPage(VALID_PAGE_YAML);
     const views = renderFunctionalityViews([page]);
@@ -395,19 +394,6 @@ sections:
     expect(views["by-fact.md"]).toContain(
       "| `retirement-income` | `web.retirement.hero` | web/retirement | `/app/retirement` |",
     );
-
-    expect(staleFunctionalityViews([page], (name) => views[name] ?? null, identity)).toEqual([]);
-    expect(
-      staleFunctionalityViews(
-        [page],
-        (name) => (name === "by-fact.md" ? "outdated" : (views[name] ?? null)),
-        identity,
-      ),
-    ).toEqual(["by-fact.md"]);
-    expect(staleFunctionalityViews([page], () => null, identity)).toEqual([
-      "overview.md",
-      "by-fact.md",
-    ]);
   });
 
   test("discovers marketing routes from App.tsx", () => {

@@ -63,6 +63,11 @@ docs/brand/BRAND-BOOK.pdf
 # Temporary config scripts/lint-fix.ts writes and removes
 .oxlintrc.lint-fix.*.json
 
+# views of the value map and the functionality map (bun run value-map, bun run functionality-map):
+# every branch would regenerate them, so every two branches would clash
+docs/system/generated/
+docs/system/functionality-map/generated/
+
 # generated copy map (bun run copy-map)
 copy-map/
 

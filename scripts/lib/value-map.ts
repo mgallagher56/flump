@@ -146,7 +146,6 @@ export const RULES = {
   deadStorageKey: "dead-storage-key",
   noSourceOfTruth: "no-source-of-truth",
   figureOutsideEngine: "figure-outside-engine",
-  staleViews: "stale-views",
 } as const;
 type Rule = (typeof RULES)[keyof typeof RULES];
 
@@ -614,7 +613,7 @@ function connections(map: ValueMap): string {
   return out;
 }
 
-/** The generated views, by file name, before Oxfmt formats them. */
+/** The generated views, by file name. */
 export function renderViews(map: ValueMap): Record<string, string> {
   return {
     "by-fact.md": byFact(map),
@@ -622,18 +621,4 @@ export function renderViews(map: ValueMap): Record<string, string> {
     "links.md": linksView(map),
     "connections.md": connections(map),
   };
-}
-
-/**
- * The views whose committed text differs from a fresh render of the map. `format` is applied to
- * the fresh text first (the check passes Oxfmt, as the generator formats on disk).
- */
-export function staleViews(
-  map: ValueMap,
-  committed: (name: string) => string | null,
-  format: (name: string, text: string) => string,
-): Array<string> {
-  return Object.entries(renderViews(map))
-    .filter(([name, text]) => format(name, text) !== committed(name))
-    .map(([name]) => name);
 }

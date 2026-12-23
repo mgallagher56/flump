@@ -9,8 +9,9 @@
  * - an entry points at a file, function, table or column that no longer exists (dead-path,
  *   dead-symbol, dead-column);
  * - an entry is malformed (unknown verdict or status, duplicate id, missing field), a fact has no
- *   source of truth, or a shared figure is not computed by one engine function;
- * - the generated views in docs/system/generated are stale (stale-views).
+ *   source of truth, or a shared figure is not computed by one engine function.
+ *
+ * The views in docs/system/generated are made on demand and never committed, so none can be stale.
  *
  * Problems known on the day the check was added are in scripts/value-map-baseline.json, each with
  * the audit finding that explains it. The baseline can only shrink: --write-baseline drops entries
@@ -26,11 +27,10 @@
  *
  * How to read and fix each message: docs/system/README.md.
  */
-import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { MOBILE_SCAN_DIRS } from "./lib/scan";
-import { parseValueMap, RULES, staleViews, validateMap } from "./lib/value-map";
+import { parseValueMap, validateMap } from "./lib/value-map";
 import type { RepoView } from "./lib/value-map";
 import {
   checkCoverage,
@@ -57,7 +57,6 @@ import type {
 
 const repoRoot = resolve(import.meta.dir, "..");
 const MAP = "docs/system/value-map.yaml";
-const VIEWS = "docs/system/generated";
 const ENTITIES = "apps/backend/src/entities";
 const REGISTRY = "apps/backend/src/modules/privacy/user-data-registry.ts";
 const FINDINGS = "docs/audit/system-2026-11/FINDINGS.md";
@@ -167,28 +166,6 @@ const problems = [
   ...validateMap(map, repo),
   ...checkCoverage({ map, entities, registry: readRegistry(REGISTRY, read(REGISTRY)), foundKeys }),
 ];
-
-/** Formats a view with Oxfmt (`vp fmt`) through stdin, as the generator formats the files on disk. */
-const formatView = (name: string, text: string): string => {
-  const fmt = spawnSync("bunx", ["vp", "fmt", `--stdin-filepath=${VIEWS}/${name}`], {
-    cwd: repoRoot,
-    input: text,
-    encoding: "utf8",
-  });
-  if (fmt.status !== 0) {
-    console.error(`check-value-map: Oxfmt could not format ${name}.\n${fmt.stderr}`);
-    process.exit(1);
-  }
-  return fmt.stdout;
-};
-const stale = staleViews(map, (name) => repo.read(`${VIEWS}/${name}`), formatView);
-for (const name of stale) {
-  problems.push({
-    rule: RULES.staleViews,
-    subject: name,
-    message: `${VIEWS}/${name} is stale or was edited by hand. Run: bun scripts/generate-value-map.ts, and commit the views with the map`,
-  });
-}
 
 // --- Baseline ----------------------------------------------------------------------------------
 

@@ -94,7 +94,13 @@ function resolveWorkspace(specifier: string): string | null | typeof NOT_EXPORTE
   if (!target && wildcard) {
     const pattern = pkg.exports?.[wildcard];
     const rest = subpath.slice(wildcard.length - 1);
-    target = typeof pattern === "string" ? pattern.replaceAll("*", rest) : undefined;
+    // A pattern may be one path or a path for each condition (`@flump/copy` has the second).
+    target =
+      typeof pattern === "object"
+        ? Object.fromEntries(
+            Object.entries(pattern).map(([condition, to]) => [condition, to.replaceAll("*", rest)]),
+          )
+        : pattern?.replaceAll("*", rest);
   }
   if (!target) {
     return NOT_EXPORTED;
@@ -105,9 +111,10 @@ function resolveWorkspace(specifier: string): string | null | typeof NOT_EXPORTE
     return NOT_EXPORTED;
   }
   // Some packages point their conditions at the built output; walk the source it is built from.
-  return (
-    resolveFile(join(root, path.replace(/^\.\/dist\//, "./src/"))) ?? resolveFile(join(root, path))
-  );
+  const file =
+    resolveFile(join(root, path.replace(/^\.\/dist\//, "./src/"))) ?? resolveFile(join(root, path));
+  // A pattern matches any name, so a mistyped one shows only as a TypeScript path with no file.
+  return file ?? (path.endsWith(".ts") || path.endsWith(".tsx") ? NOT_EXPORTED : null);
 }
 
 function resolveSpecifier(from: string, specifier: string): string | null {

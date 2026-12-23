@@ -8,11 +8,13 @@ Pages are sharded into one YAML file per page under `pages/{web|marketing|mobile
 
 ## Use it
 
-| Question                                      | Open                                             |
-| --------------------------------------------- | ------------------------------------------------ |
-| Which pages and sections exist?               | [generated/overview.md](./generated/overview.md) |
-| Which sections read a fact or show a figure?  | [generated/by-fact.md](./generated/by-fact.md)   |
-| Which routes are excluded (non-UI endpoints)? | [index.yaml](./index.yaml)                       |
+Run `bun run functionality-map` first: Git ignores the views in `generated/`, so a fresh checkout has none.
+
+| Question                                      | Open                       |
+| --------------------------------------------- | -------------------------- |
+| Which pages and sections exist?               | `generated/overview.md`    |
+| Which sections read a fact or show a figure?  | `generated/by-fact.md`     |
+| Which routes are excluded (non-UI endpoints)? | [index.yaml](./index.yaml) |
 
 ## The format
 
@@ -32,10 +34,6 @@ Any other key is rejected, including the retired `entry_points`, `name`, `kind`,
 
 ## Update it
 
-Update the page file (or `excluded_routes` in `index.yaml`) when a route is added or removed, or when a section changes which facts or figures it reads. Then run:
+Update the page file (or `excluded_routes` in `index.yaml`) when a route is added or removed, or when a section changes which facts or figures it reads. There is nothing to regenerate: the page file is the only thing to commit.
 
-```sh
-bun run functionality-map
-```
-
-`bun run check:laws` runs `scripts/check-functionality-map.ts`, which fails on invalid schema, duplicate IDs, dead file paths, unknown `value-map.yaml` fact or figure IDs, stale generated views (`overview.md`, `by-fact.md`) or unmapped routes.
+`bun run check:laws` runs `scripts/check-functionality-map.ts`, which fails on invalid schema, duplicate IDs, dead file paths, unknown `value-map.yaml` fact or figure IDs or unmapped routes.

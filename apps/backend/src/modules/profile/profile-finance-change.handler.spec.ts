@@ -84,15 +84,34 @@ describe("profile_finance schema: a strict pick of the form's own schema", () =>
     const refused = Object.keys(UpdateProfileRequest.shape).filter(
       (key) => !(PROFILE_FINANCE_FIELDS as ReadonlyArray<string>).includes(key),
     );
-    // Hand count: UpdateProfileRequest has 42 keys (profile.ts, the two Breathing room choices
-    // the 38th and 39th, the number of children the 40th, the Breathing room target the 41st, Your
-    // year's hidden parts the 42nd), 18 of them allowed, so 24 refused.
-    expect(refused).toHaveLength(24);
-    expect(refused).toContain("childBenefitChildren");
-    expect(refused).toContain("netWorthCountsPension");
-    expect(refused).toContain("breathingRoomExcludedAccountIds");
-    expect(refused).toContain("breathingRoomKeptIncomeIds");
-    expect(refused).toContain("breathingRoomTargetMonths");
+    // By name, not by count: a new profile field lands here until someone decides that an AI
+    // connection may change it, and two branches that each add one do not both edit one number.
+    expect(refused.sort()).toEqual([
+      "avatarUrl",
+      "breathingRoomExcludedAccountIds",
+      "breathingRoomKeptIncomeIds",
+      "breathingRoomTargetMonths",
+      "checkInDay",
+      "childBenefitChildren",
+      "country",
+      "currency",
+      "customBudgetCategories",
+      "dashboardWidgetOrder",
+      "dashboardWidgets",
+      "enabledPages",
+      "firstName",
+      "introsSeen",
+      "lastName",
+      "mortgageType",
+      "netWorthCountsPension",
+      "netWorthCountsProperty",
+      "netWorthCountsStudentLoan",
+      "onboardingCompleted",
+      "partnerMode",
+      "phoneTabs",
+      "quickActions",
+      "yourYearHidden",
+    ]);
     for (const key of refused) {
       expect(schema?.safeParse({ [key]: null }).error?.issues[0]?.path).toEqual([key]);
     }

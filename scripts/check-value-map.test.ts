@@ -1,14 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  parseValueMap,
-  RULES,
-  renderViews,
-  staleViews,
-  tableRefs,
-  validateMap,
-} from "./lib/value-map";
+import { parseValueMap, RULES, renderViews, tableRefs, validateMap } from "./lib/value-map";
 import type { Problem, RepoView, ValueMap } from "./lib/value-map";
 import {
   checkCoverage,
@@ -395,29 +388,18 @@ describe("browser storage keys", () => {
   });
 });
 
-const same = (_name: string, text: string) => text;
-
-describe("stale-views", () => {
-  const map = freshMap();
-  const views = renderViews(map);
-
-  test("views that match a fresh render pass", () => {
-    expect(staleViews(map, (name) => views[name] ?? null, same)).toEqual([]);
-  });
-
-  test("by-page gives each value its own line, so two PRs on one page do not clash", () => {
-    const lines = defined(views["by-page.md"]).split("\n");
+describe("views", () => {
+  test("by-page lists what a page reads one value to a line, linked to by-fact", () => {
+    const lines = defined(renderViews(freshMap())["by-page.md"]).split("\n");
     expect(lines.filter((line) => line.startsWith("  - [")).length).toBeGreaterThan(1);
     expect(lines.filter((line) => line.split("](by-fact.md#").length > 2)).toEqual([]);
   });
 
-  test("a view edited by hand, or a map changed without regenerating, fails", () => {
-    expect(
-      staleViews(map, (name) => (name === "links.md" ? "edited" : (views[name] ?? null)), same),
-    ).toEqual(["links.md"]);
+  test("by-fact shows the name the map gives a fact now", () => {
     const changed = freshMap();
     defined(changed.facts[1]).name = "Account nickname";
-    expect(staleViews(changed, (name) => views[name] ?? null, same)).toContain("by-fact.md");
+    expect(defined(renderViews(changed)["by-fact.md"])).toContain("### Account nickname\n");
+    expect(defined(renderViews(freshMap())["by-fact.md"])).not.toContain("Account nickname");
   });
 });
 

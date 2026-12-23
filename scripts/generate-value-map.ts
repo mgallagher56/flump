@@ -3,7 +3,8 @@
  *
  * The YAML file is the only thing edited by hand. It lists every stored fact about a user and
  * every derived figure, with where each lives, who writes it and who reads it. This script writes
- * docs/system/generated/*.md from it. The rules that keep the map true are in
+ * docs/system/generated/*.md from it, for reading: Git ignores them, because a file that every
+ * branch regenerates makes every two branches clash. The rules that keep the map true are in
  * scripts/check-value-map.ts (part of check:laws); see docs/system/README.md.
  *
  * Usage: bun scripts/generate-value-map.ts          write the generated views
@@ -46,12 +47,6 @@ mkdirSync(outDir, { recursive: true });
 for (const [name, text] of Object.entries(views)) {
   writeFileSync(join(outDir, name), text);
 }
-// Oxfmt (`vp fmt`) formats every Markdown file in the repo; the check formats the same way before comparing.
-const format = spawnSync("bunx", ["vp", "fmt", outDir], { cwd: root });
-if (format.status !== 0) {
-  console.error(`Value map: Oxfmt could not format the views.\n${format.stderr?.toString() ?? ""}`);
-  process.exit(1);
-}
 console.log(
-  `Value map: wrote ${Object.keys(views).length} views for ${map.facts.length} facts, ${map.figures.length} figures, ${map.links.length} links and ${map.browser_storage.length} browser keys.`,
+  `Value map: wrote ${Object.keys(views).length} views to docs/system/generated for ${map.facts.length} facts, ${map.figures.length} figures, ${map.links.length} links and ${map.browser_storage.length} browser keys.`,
 );

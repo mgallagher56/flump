@@ -4,8 +4,8 @@
 # lives, who writes it, who reads it, which expected links involve it, and the verdict from the
 # last audit. Views in docs/system/generated are built from this file:
 #
-#   bun scripts/generate-value-map.ts          write the views
-#   bun scripts/generate-value-map.ts --check  validate ids and paths, and fail on stale views
+#   bun scripts/generate-value-map.ts          write the views (Git ignores them)
+#   bun scripts/generate-value-map.ts --check  validate ids and paths
 #
 # Rules:
 # - Every path must exist in the repository. A path may end in :line.

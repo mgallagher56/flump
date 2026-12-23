@@ -52,7 +52,7 @@ reviewer's knowledge. So these are **unverified**, and the two conflicts are mar
 
 When every row is ticked (or corrected) and the three conflicts are settled by the independent summary:
 
-- Write the date and what you changed in `docs/audit/plans/DECISIONS.md`, as "E22 D9-A sign-off".
+- Write the date and what you changed in a new file in `docs/audit/plans/decisions/`, as "E22 D9-A sign-off".
 - Tell the agent to load 2027/28 as **provisional** (never verified) with each figure sourced.
 - Then follow `docs/runbooks/tax-year-update.md` for the rest. Vector sign-off is a separate task (`bun run tax:signoff`).
 

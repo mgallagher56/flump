@@ -9,7 +9,7 @@ Audited commit: `f5631d4f0` (`origin/main` on 19 November 2026). This file holds
 - "Confirmed in code" means a reviewer read the code path. It does not mean the behaviour was run.
 - "Confirmed in a browser" means the lead changed a value in a local build and read the result on the pages. Those checks are in [BROWSER-EVIDENCE.md](./BROWSER-EVIDENCE.md).
 - "Inferred, not confirmed" means the claim follows from the code but nobody traced or ran it end to end.
-- The verdict for each expected link is in [the generated links view](../../system/generated/links.md).
+- The verdict for each expected link is in [the generated links view](../../system/README.md#use-it).
 
 Path short forms used in the evidence lines:
 
