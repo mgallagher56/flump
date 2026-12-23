@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
@@ -22,6 +23,19 @@ const BUCKET = {
   AWS_ACCESS_KEY_ID: "id",
   AWS_SECRET_ACCESS_KEY: "secret",
   AWS_S3_BUCKET_NAME: "receipts",
+};
+
+const endpointFrom = (url: string) =>
+  s3OptionsFromEnv({ ...BUCKET, AWS_ENDPOINT_URL: url })?.endpoint;
+
+/**
+ * Where Bun's own client sends an object. The options alone do not show it: Bun ignores `bucket`
+ * beside a virtual-hosted endpoint.
+ */
+const addressFor = (style: string) => {
+  const options = JSON.stringify(s3OptionsFromEnv({ ...BUCKET, AWS_S3_URL_STYLE: style }));
+  const script = `console.log(new Bun.S3Client(${options}).presign("receipts/a"))`;
+  return execFileSync("bun", ["-e", script], { encoding: "utf8" }).split("?")[0];
 };
 
 describe("receipt object keys", () => {
@@ -178,22 +192,35 @@ describe("choosing the store", () => {
     expect(
       s3OptionsFromEnv({ ...BUCKET, AWS_DEFAULT_REGION: "auto", AWS_S3_URL_STYLE: "virtual" }),
     ).toEqual({
-      endpoint: "https://storage.example.invalid",
+      endpoint: "https://receipts.storage.example.invalid",
       accessKeyId: "id",
       secretAccessKey: "secret",
       bucket: "receipts",
       region: "auto",
       virtualHostedStyle: true,
     });
-    expect(s3OptionsFromEnv({ ...BUCKET, AWS_S3_URL_STYLE: "PATH" })?.virtualHostedStyle).toBe(
-      false,
-    );
+    expect(s3OptionsFromEnv({ ...BUCKET, AWS_S3_URL_STYLE: "PATH" })).toMatchObject({
+      endpoint: "https://storage.example.invalid",
+      virtualHostedStyle: false,
+    });
     expect(s3OptionsFromEnv({ ...BUCKET, AWS_S3_BUCKET_NAME: " " })).toBeNull();
     expect(missingBucketVariables({ AWS_ENDPOINT_URL: "x" })).toEqual([
       "AWS_ACCESS_KEY_ID",
       "AWS_SECRET_ACCESS_KEY",
       "AWS_S3_BUCKET_NAME",
     ]);
+  });
+
+  it("puts the bucket in the endpoint's host once, and keeps its port", () => {
+    expect(endpointFrom("https://receipts.storage.example.invalid/")).toBe(
+      "https://receipts.storage.example.invalid",
+    );
+    expect(endpointFrom("http://localhost:9000")).toBe("http://receipts.localhost:9000");
+  });
+
+  it("makes Bun's own client address the bucket, in either style", () => {
+    expect(addressFor("virtual")).toBe("https://receipts.storage.example.invalid/receipts/a");
+    expect(addressFor("path")).toBe("https://storage.example.invalid/receipts/receipts/a");
   });
 
   it("uses the bucket when set, a directory locally, and refuses production or Railway without one", () => {

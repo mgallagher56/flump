@@ -190,20 +190,35 @@ export function missingBucketVariables(env: Env): Array<string> {
   return RECEIPT_BUCKET_VARIABLES.filter((name) => value(env, name) === "");
 }
 
+/**
+ * The endpoint with the bucket as its subdomain, as virtual-hosted requests need. Railway gives the
+ * plain endpoint, and Bun's client uses a given endpoint as it is: in this style it ignores `bucket`.
+ */
+function bucketEndpoint(endpoint: string, bucket: string): string {
+  const url = new URL(endpoint);
+  if (!url.hostname.startsWith(`${bucket}.`)) {
+    url.hostname = `${bucket}.${url.hostname}`;
+  }
+  return url.origin;
+}
+
 /** Bun's S3 client options from Railway's variables, or null when any required one is missing. */
 export function s3OptionsFromEnv(env: Env): S3ClientOptions | null {
   if (missingBucketVariables(env).length > 0) {
     return null;
   }
   const region = value(env, "AWS_DEFAULT_REGION");
+  const endpoint = value(env, "AWS_ENDPOINT_URL");
+  const bucket = value(env, "AWS_S3_BUCKET_NAME");
+  // Railway sets AWS_S3_URL_STYLE=virtual; "path" puts the bucket in the path instead.
+  const virtualHostedStyle = value(env, "AWS_S3_URL_STYLE").toLowerCase() !== "path";
   return {
-    endpoint: value(env, "AWS_ENDPOINT_URL"),
+    endpoint: virtualHostedStyle ? bucketEndpoint(endpoint, bucket) : endpoint,
     accessKeyId: value(env, "AWS_ACCESS_KEY_ID"),
     secretAccessKey: value(env, "AWS_SECRET_ACCESS_KEY"),
-    bucket: value(env, "AWS_S3_BUCKET_NAME"),
+    bucket,
     ...(region && { region }),
-    // Railway sets AWS_S3_URL_STYLE=virtual; "path" puts the bucket in the path instead.
-    virtualHostedStyle: value(env, "AWS_S3_URL_STYLE").toLowerCase() !== "path",
+    virtualHostedStyle,
   };
 }
 
