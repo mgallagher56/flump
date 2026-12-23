@@ -60,7 +60,6 @@ export function IntroPoints({
       <Text
         ref={headingRef}
         textStyle="heading.lg"
-        wholeWords
         accessibilityRole={headingRole === "header" ? "header" : undefined}
         accessibilityElementsHidden={headingRole === "none"}
         importantForAccessibility={headingRole === "none" ? "no-hide-descendants" : undefined}

@@ -185,7 +185,7 @@ export function IntroTour({
           {screen.kind === "welcome" ? (
             <>
               {counter}
-              <Text ref={headingRef} accessibilityRole="header" textStyle="pageTitle" wholeWords>
+              <Text ref={headingRef} accessibilityRole="header" textStyle="pageTitle">
                 {TOUR_COPY.welcome.heading}
               </Text>
               <Text textStyle="heading.sm" color="secondary">
@@ -220,7 +220,7 @@ export function IntroTour({
           {screen.kind === "switches" ? (
             <>
               {counter}
-              <Text ref={headingRef} accessibilityRole="header" textStyle="pageTitle" wholeWords>
+              <Text ref={headingRef} accessibilityRole="header" textStyle="pageTitle">
                 {TOUR_COPY.switches.heading}
               </Text>
               <Text color="secondary">{TOUR_COPY.switches.line}</Text>

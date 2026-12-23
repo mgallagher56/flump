@@ -4,6 +4,7 @@ import type { ReactElement } from "react";
 import { TextInput } from "react-native";
 import { memorySectionOpenStore } from "../../device/sectionOpen";
 import type { SectionOpenStore } from "../../device/sectionOpen";
+import { expectStampLeavesRoom } from "../../testing/stampAtLargeText";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { SectionOpenProvider } from "../../theme/SectionOpenProvider/SectionOpenProvider";
@@ -37,6 +38,13 @@ function Held() {
 }
 
 describe("CollapsibleSection", () => {
+  it("its stamp stops growing at large text, so the heading has the room", async () => {
+    await expectStampLeavesRoom(
+      <CollapsibleSection {...collapsibleSectionStates.closed} />,
+      "collapsible-section-tile",
+    );
+  });
+
   it("starts closed: the title is a button, collapsed, with the summary as its hint and no content", async () => {
     await draw(<CollapsibleSection {...collapsibleSectionStates.closed} />);
     const button = toggle("Balance history");

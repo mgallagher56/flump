@@ -14,6 +14,7 @@ import { OFFLINE_EDITS } from "../../copy/offline";
 import { factGridStyles } from "../../theme/factGrid";
 import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useLargeText } from "../../theme/useTextScale";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
@@ -313,6 +314,8 @@ export function PensionDetails({
 }: PensionDetailsProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  // At large text the stamp keeps its size, so the words have the width (as `ListRow`).
+  const largeText = useLargeText();
   // After an edit (saved or cancelled) the drawer comes back open, where the person left it.
   const [reopen, setReopen] = useState(false);
   // The last save was kept on this phone (offline, or Flump could not be reached): said under the
@@ -348,7 +351,12 @@ export function PensionDetails({
   return (
     <View style={styles.base} testID={testID}>
       <View style={styles.header}>
-        <IconTile name="clipboard-list" tone="sky" testID={`${testID}-tile`} />
+        <IconTile
+          name="clipboard-list"
+          tone="sky"
+          growWithText={!largeText}
+          testID={`${testID}-tile`}
+        />
         <View style={styles.headerText}>
           <Text accessibilityRole="header" textStyle="heading.sm">
             {DETAILS.title}

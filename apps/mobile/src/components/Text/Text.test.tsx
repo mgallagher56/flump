@@ -5,6 +5,7 @@ import type { TextStyle } from "react-native";
 import { callProp } from "../../testing/hostTree";
 import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { expectWholeWords } from "../../testing/wholeWords";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Text } from "./Text";
 import type { TextProps } from "./Text";
@@ -14,6 +15,9 @@ import { breaksInsideWord, wholeWordsFloor } from "./Text.styles";
 const styleOf = (testID: string) => textStyle(screen.getByTestId(testID).props.style);
 
 const title = () => screen.getByTestId("title");
+
+/** All `wholeWordsFloor` reads of a theme: body.sm's 14 points. */
+const theme = { fontSizes: { sm: 14 } } as unknown as Parameters<typeof wholeWordsFloor>[1];
 
 const frame = (fontScale: number) => ({ width: 390, height: 800, scale: 2, fontScale });
 
@@ -144,10 +148,56 @@ describe("Text", () => {
 
   it("wholeWords takes its floor from the size a style draws it at, not the token's (review S6)", () => {
     // A KPI figure in words: numeric.kpi (32) drawn at fontSizes.2xl (24). 14 / 24, not 14 / 32.
-    const theme = { fontSizes: { sm: 14 } } as unknown as Parameters<typeof wholeWordsFloor>[1];
-    expect(wholeWordsFloor("numeric.kpi", theme, 24)).toBeCloseTo(14 / 24, 10);
-    expect(wholeWordsFloor("body.md", theme)).toBe(0.875);
-    expect(wholeWordsFloor("pageTitle", theme)).toBe(0.5);
+    expect(wholeWordsFloor("numeric.kpi", theme, 2, 24)).toBeCloseTo(14 / 24, 10);
+    expect(wholeWordsFloor("body.md", theme, 2)).toBe(0.875);
+    expect(wholeWordsFloor("pageTitle", theme, 2)).toBe(0.5);
+  });
+
+  it("past 200% text a style already at the least size may step down to its size at 200%", () => {
+    // iPhone's largest text, 312%: a drawer's "Assumptions" (label.md, 14) could not shrink at all.
+    expect(wholeWordsFloor("label.md", theme, 1)).toBe(1);
+    expect(wholeWordsFloor("label.md", theme, 2)).toBe(1);
+    expect(wholeWordsFloor("label.md", theme, 3.12)).toBeCloseTo(2 / 3.12, 10);
+    // A heading already allowed to go lower is not held higher, and half is still the least.
+    expect(wholeWordsFloor("pageTitle", theme, 3.12)).toBe(0.5);
+    expect(wholeWordsFloor("label.md", theme, 5)).toBe(0.5);
+  });
+
+  it.each([
+    ["pageTitle", 0.5],
+    ["heading.lg", 14 / 22],
+    ["heading.md", 14 / 18],
+    ["heading.sm", 14 / 16],
+  ] as const)("%s keeps its words whole without being asked", async (style, least) => {
+    // Device check (23 Dec 2026, iPhone's largest text): "Balanc / e history", "compensatio / n".
+    await render(
+      <ThemeProvider scheme="light">
+        <Text testID="title" textStyle={style}>
+          Balance history
+        </Text>
+      </ThemeProvider>,
+    );
+    await expectWholeWords(title, least);
+  });
+
+  it.each([
+    ["a heading told not to", { textStyle: "heading.md", wholeWords: false }, 18],
+    ["a heading with a line limit", { textStyle: "heading.md", lineClamp: 2 }, 18],
+    ["body text", {}, 16],
+  ] as const)("%s keeps its size when a word breaks", async (_name, props, size) => {
+    await render(
+      <ThemeProvider scheme="light">
+        <Text testID="title" {...props}>
+          Balance
+        </Text>
+      </ThemeProvider>,
+    );
+    await act(() => {
+      callProp(title(), "onTextLayout", {
+        nativeEvent: { lines: [{ text: "Balanc" }, { text: "e" }] },
+      });
+    });
+    expect(styleOf("title").fontSize).toBe(size);
   });
 
   it("breaksInsideWord tells a break inside a word from one between words", () => {

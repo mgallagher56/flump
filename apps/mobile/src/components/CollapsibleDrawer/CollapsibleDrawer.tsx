@@ -53,7 +53,7 @@ export function CollapsibleDrawer({
           onOpenChange?.(!open);
         }}
       >
-        <Text textStyle="label.md" style={styles.label}>
+        <Text textStyle="label.md" wholeWords style={styles.label}>
           {open ? openLabel : label}
         </Text>
         {/* The one chevron, turned to point down while closed and up while open. */}

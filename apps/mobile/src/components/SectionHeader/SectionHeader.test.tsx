@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { inkedPaths } from "../../testing/hostTree";
+import { expectStampLeavesRoom } from "../../testing/stampAtLargeText";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -22,6 +23,13 @@ const brush = (hex: string) => ({
 const boxOf = (testID: string) => viewStyle(screen.getByTestId(testID, HIDDEN).props.style);
 
 describe("SectionHeader", () => {
+  it("its stamp stops growing at large text, so the heading has the room", async () => {
+    await expectStampLeavesRoom(
+      <SectionHeader {...sectionHeaderStates.withTile} testID="s" />,
+      "s-tile",
+    );
+  });
+
   it("the title is a heading, with its one line under it", async () => {
     await render(
       <ThemeProvider scheme="light">
@@ -62,8 +70,8 @@ describe("SectionHeader", () => {
     expect(header.children[0]).toBe(tile);
     expect(tile.props.accessibilityElementsHidden).toBe(true);
     expect(screen.queryByTestId("s-tile")).toBeNull();
-    // The tile grows with text up to 200%, and Jest's window may be at any scale: 40 or more.
-    expect(Number(StyleSheet.flatten(tile.props.style).width)).toBeGreaterThanOrEqual(40);
+    // Jest's window is at 200% text, where the stamp keeps its own size.
+    expect(Number(StyleSheet.flatten(tile.props.style).width)).toBe(40);
     // Apricot for debt (chart.series3, copied from native.generated.ts), never rose.
     expect(glyphStroke()).toEqual(brush("#c26a18"));
   });

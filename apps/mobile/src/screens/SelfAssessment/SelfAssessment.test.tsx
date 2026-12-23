@@ -572,6 +572,11 @@ describe("SelfAssessment", () => {
       expect(screen.getByTestId("self-assessment-records-self-employed-counts")).toHaveTextContent(
         "1 income, 1 expense",
       );
+      // Jest's window is at 200% text: the group's stamp keeps its 32 points, so its name has the room.
+      const tile = screen.getByTestId("self-assessment-records-self-employed-tile", {
+        includeHiddenElements: true,
+      });
+      expect(StyleSheet.flatten(tile.props.style)).toMatchObject({ width: 32, height: 32 });
     });
 
     it("adds a record: a POST with web's fields, one idempotency key, no link or receipt", async () => {
