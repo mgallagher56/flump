@@ -37,18 +37,18 @@ A DPIA is needed: a large language model reads a document that can hold details 
 ## 4. Owner decisions
 
 1. Decided 22 December 2026: receipts are read in the US through Anthropic, as built. London through Amazon Bedrock was the other option; it needed an AWS account and Amazon as a new processor.
-2. Confirm with the solicitor the lawful bases, the Article 9 point, and that Anthropic's DPA with the UK Addendum protects data sent to the US to a standard not materially lower than the UK's.
+2. Signed off by the owner for now, 23 December 2026, without a solicitor's answer: the lawful bases, the Article 9 point, and that Anthropic's DPA with the UK Addendum protects data sent to the US to a standard not materially lower than the UK's. The solicitor reviews all three ([`solicitor-questions.md`](./solicitor-questions.md), question 6).
 3. Privacy notice 0.13 describes receipt reading and applies from 5 January 2027. The Connect AI lines that said AI never sees receipts now speak only of connected apps, which still never get them.
 4. Confirm where Anthropic counts tokens (section 2, Location).
 5. Confirm with Anthropic that its retention page covers token counting too.
 6. Done 23 December 2026: approved, below.
 
-Items 2, 4 and 5 stay open. Until they are closed and notice 0.13 is in force, the `receiptReading` key stays `off`, so no one is reached.
+Items 4 and 5 stay open. Until they are closed and notice 0.13 is in force, the `receiptReading` key stays `off`, so no one is reached.
 
 Residual risk: medium (R2, R3). No prior consultation with the ICO is proposed. Flump has no data protection officer and no users yet, so no views were sought.
 
 ## Sign-off
 
-| Role  | Name    | Date             | Decision                             |
-| ----- | ------- | ---------------- | ------------------------------------ |
-| Owner | (owner) | 23 December 2026 | Approved, with items 2, 4 and 5 open |
+| Role  | Name    | Date             | Decision                                                                                |
+| ----- | ------- | ---------------- | --------------------------------------------------------------------------------------- |
+| Owner | (owner) | 23 December 2026 | Approved, with items 4 and 5 open. Item 2 signed off for now, for a solicitor to review |
