@@ -323,6 +323,50 @@ describe("backendFetch retries and shared reads", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(outcome).toBe(reason);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    // The wait itself is dropped too, not left to run out.
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("gives the second reader a bad response when the shared body fails its schema", async () => {
+    // A schema that changes the body, so its own answer no longer passes it.
+    const salaryText: ContractSchema<unknown> = {
+      safeParse: (u: unknown) =>
+        typeof u === "string"
+          ? { success: true, data: Number(u) }
+          : { success: false, error: { issues: [{ path: [] }] } },
+    };
+    fetchMock.mockResolvedValue(json("65000"));
+    await inRequest("req-reparse", async () => {
+      await expect(profileRead("t", salaryText)).resolves.toBe(65_000);
+      const err = await rejection(profileRead("t", salaryText));
+      expect(err.kind).toBe("bad-response");
+      expect(err.endpoint).toBe("/user-profile");
+      expect(err.requestId).toBe("req-reparse");
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a newer caller's shared read when an older one it replaced fails", async () => {
+    const answers: Array<(response: Response) => void> = [];
+    fetchMock.mockImplementation(
+      () =>
+        new Promise<Response>((resolve) => {
+          answers.push(resolve);
+        }),
+    );
+    await inRequest("req-replace-fail", async () => {
+      const a = rejection(profileRead("token-a"));
+      const b = profileRead("token-b");
+      answers[0](new Response("", { status: 404 }));
+      expect((await a).kind).toBe("not-found");
+      const c = profileRead("token-b");
+      for (const answer of answers.slice(1)) {
+        answer(json({ firstName: "Sam" }));
+      }
+      expect(await Promise.all([b, c])).toEqual([{ firstName: "Sam" }, { firstName: "Sam" }]);
+    });
+    // a and b each fetched; c shared b's call, though a's failure came after b began.
+    expect(calledFor("/user-profile")).toBe(2);
   });
 
   it("sends no Idempotency-Key on a POST that opts out", async () => {
@@ -594,6 +638,17 @@ describe("backendFetchAll", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it.each([null, 7, "none"])(
+    "reads a page whose body is %j, no object, as the last page",
+    async (body) => {
+      fetchMock.mockResolvedValueOnce(page(body));
+      await expect(
+        backendFetchAll("/x", { accessToken: "t", schema: anyJson, items: (b) => [b] }),
+      ).resolves.toEqual([body]);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it("gives up as a bad response after 100 pages of a cursor that never ends", async () => {
     fetchMock.mockImplementation(async () => page([], "again"));
     await expect(
@@ -664,5 +719,48 @@ describe("backendFetchAll", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(outcome).toBe(reason);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a caller's cancel reason", () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    vi.useRealTimers();
+  });
+
+  const list: ContractSchema<Array<unknown>> = {
+    safeParse: (u: unknown) => ({ success: true, data: Array.isArray(u) ? u : [] }),
+  };
+  const reads = {
+    "one read": (signal: AbortSignal) =>
+      backendFetch("/x", { schema: anyJson, accessToken: "t", signal }),
+    "a list read": (signal: AbortSignal) =>
+      backendFetchAll("/x", { schema: list, accessToken: "t", signal }),
+  };
+
+  // A reason that reads like a 503 is still the caller's own, never a failure to retry.
+  it.each([
+    ["one read", null],
+    ["one read", { status: 503 }],
+    ["a list read", null],
+    ["a list read", { status: 503 }],
+  ] as const)("comes back from %s at once and unchanged: %j", async (name, reason) => {
+    vi.useFakeTimers();
+    globalThis.fetch = vi.fn<typeof fetch>(
+      (_u: RequestInfo | URL, init?: RequestInit) =>
+        new Promise<Response>((_res, rej) => {
+          init?.signal?.addEventListener("abort", () => rej(init.signal?.reason));
+        }),
+    );
+    const controller = new AbortController();
+    let outcome: unknown = "pending";
+    reads[name](controller.signal).catch((error: unknown) => {
+      outcome = error;
+    });
+    controller.abort(reason);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(outcome).toBe(reason);
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
   });
 });

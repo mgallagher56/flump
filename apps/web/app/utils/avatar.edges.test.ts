@@ -131,11 +131,30 @@ describe("processImageFile scaling", () => {
     await expect(processImageFile(png())).resolves.toBe(RAW);
   });
 
+  it("keeps the raw file when there is no window, though an Image could decode it", async () => {
+    image.width = 200;
+    image.height = 100;
+    vi.stubGlobal("window", undefined);
+    await expect(processImageFile(png())).resolves.toBe(RAW);
+  });
+
   it("accepts a file of exactly 5MB", async () => {
     image.width = 10;
     image.height = 10;
     const file = new File([new Uint8Array(5 * 1024 * 1024)], "five.png", { type: "image/png" });
     await expect(processImageFile(file)).resolves.toBe("scaled:image/png:0.85");
+  });
+
+  it("rejects when the reader finishes without text", async () => {
+    class EmptyReader {
+      result = null;
+      onload: (() => void) | null = null;
+      readAsDataURL() {
+        queueMicrotask(() => this.onload?.());
+      }
+    }
+    vi.stubGlobal("FileReader", EmptyReader);
+    await expect(processImageFile(png())).rejects.toThrow("Failed to read image file.");
   });
 
   it("rejects when the file cannot be read", async () => {

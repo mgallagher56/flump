@@ -110,12 +110,70 @@ describe("getAuthSession with the dev bypass on", () => {
   test("uses a dev session that names a user", async () => {
     vi.stubEnv("AUTH_DEV_BYPASS", "true");
     vi.stubEnv("NODE_ENV", "development");
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    mockAuthkitLoader.mockRejectedValueOnce(new Error("Missing WorkOS config"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    mockAuthkitLoader.mockRejectedValueOnce(new Error("Missing WorkOS config: key 123"));
     const session = await getAuthSession(loaderArgs());
+    // Said out loud, with only the message's leading phrase: what follows a colon can be a secret.
+    expect(warn.mock.calls).toEqual([
+      [expect.stringContaining("dev bypass"), "Error (Missing WorkOS config)"],
+    ]);
     expect(session.user).toBe(DEV_SESSION_USER);
     expect(DEV_SESSION_USER.id).toEqual(expect.any(String));
     expect(DEV_SESSION_USER.email).toContain("@");
     expect(session.accessToken).toBe(DEV_ACCESS_TOKEN);
+  });
+});
+
+describe("getAuthSession when authkit throws something that is not an object", () => {
+  test.each(["boom", null, undefined])("rethrows %s as it is", async (thrown) => {
+    mockAuthkitLoader.mockRejectedValueOnce(thrown);
+    await expect(getAuthSession(loaderArgs())).rejects.toBe(thrown);
+  });
+});
+
+/** Arguments as an older caller could send them; the types ask for a context object. */
+const contextless = (context: unknown) => Object.assign(loaderArgs(), { context });
+
+describe("getAuthSession without a router context", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  test.each([undefined, null, "no-object"])(
+    "loads a session for each call, sharing none, when the context is %s",
+    async (context) => {
+      mockAuthkitLoader.mockImplementationOnce(authkitMerging({ id: "u1" }, "tok-1"));
+      mockAuthkitLoader.mockImplementationOnce(authkitMerging({ id: "u2" }, "tok-2"));
+      const first = await getAuthSession(contextless(context));
+      const second = await getAuthSession(contextless(context));
+      expect([first.user, first.accessToken]).toEqual([{ id: "u1" }, "tok-1"]);
+      expect([second.user, second.accessToken]).toEqual([{ id: "u2" }, "tok-2"]);
+    },
+  );
+
+  test.each([
+    ["development", 1],
+    ["production", 0],
+    ["test", 0],
+  ])("in %s warns %i times that the refresh cookie is lost", async (nodeEnv, warnings) => {
+    vi.stubEnv("NODE_ENV", nodeEnv);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    mockAuthkitLoader.mockImplementationOnce(authkitMerging({ id: "u1" }, "tok"));
+    await getAuthSession(contextless(undefined));
+    expect(warn).toHaveBeenCalledTimes(warnings);
+    expect(warn.mock.calls.flat().join(" ")).toBe(
+      warnings === 0
+        ? ""
+        : "getAuthSession called without a router context; refresh cookie not forwarded",
+    );
+  });
+
+  test("does not warn in development when there is a context", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    mockAuthkitLoader.mockImplementationOnce(authkitMerging({ id: "u1" }, "tok"));
+    await getAuthSession(loaderArgs());
+    expect(warn).not.toHaveBeenCalled();
   });
 });
