@@ -1,35 +1,67 @@
 # Runbook: Flump Plus for two
 
-> **DRAFT, agent-drafted, unreviewed.** Owner checklist. Nothing here has been made in Stripe, RevenueCat or a store. The design is in `docs/audit/plans/plus-for-two-plan.md`.
+> **DRAFT, agent-drafted, unreviewed.** Owner checklist. Made and checked in Stripe's test mode only (section 1, "What was checked"). Nothing here has been made in live Stripe, RevenueCat or a store. The design is in `docs/audit/plans/plus-for-two-plan.md`.
 
 One person pays for two accounts: £7.49 a month or £64.99 a year (owner, 22 December 2026). The rollout flag `plusForTwo` is off until every step below is done.
 
 ## 1. Stripe, in the sandbox first
 
-1. **Prices.** On the Flump Plus product, add two recurring prices in pounds, tax included:
+1. **Prices.** Make a product of its own, Flump Plus for two, with two recurring prices in pounds, tax included. Do not add them to the Flump Plus product: Stripe refuses a portal configuration that offers two prices with the same period on one product.
 
    | Lookup key               | Price  | Every |
    | ------------------------ | ------ | ----- |
    | `flump_plus_two_monthly` | £7.49  | month |
    | `flump_plus_two_annual`  | £64.99 | year  |
 
-2. **A second customer portal configuration**, a copy of the first with one change: customers can switch plans, among the four Flump Plus prices.
+   Stripe shows a product's description to the buyer, so it may name only what Plus has today, as the Plus page lists it. Flump has no bank connections, so never name syncing. The Flump Plus product says "Connect an AI assistant to Flump, with no limits on invoices or tax receipts." The product for two says "Flump Plus for you and one other person, each on their own account." and then the same sentence.
+
+2. **A second customer portal configuration**, a copy of the first with one change: customers can switch plans, among the four prices on the two products.
    - When a change costs more: charge the difference at once.
    - When it costs less, or moves to a shorter period: make the change at the end of the period paid for. The second person keeps Plus until then.
    - Set its id as `STRIPE_PORTAL_FOR_TWO_CONFIG_ID` on the backend.
 
    The first configuration must not offer the two new prices. The backend uses it for everyone the plan for two is not open to.
 
-3. **Check.** Buy the single plan with a test card, move to the plan for two under "Your plan", and check that `entitlement_grants.people` is 2. Move back, and check that it stays 2 until the period ends. Then check three harder cases before going live:
-   - From the monthly plan for two to the annual plan for one (£7.49 to £44.99). The second person must keep Plus until the month ends. If Stripe makes this change at once, leave that move out of the configuration.
-   - A move to the plan for two with a card that declines (Stripe's test card `4000 0000 0000 0341`). `people` must stay 1 until the payment goes through.
-   - A payment that fails for good. In Stripe's subscription settings, the last step after failed retries must be to cancel the subscription, not to leave it past due.
+3. **Failed payments.** In Stripe's subscription settings, the last step after failed retries must be to cancel the subscription, not to leave it past due.
 
-   - What the key terms on the Plus page promise (`PLUS_MOVE_TO_TWO_KEY_TERMS`). A move that keeps the month or the year keeps the payment date and charges the difference at once. A move from monthly to yearly starts a year today and charges £64.99 less the unused part of the month. Stripe's page shows the amount before the person confirms. If any of these is not so, the wording must be signed again.
+4. **A coupon for refunds,** 100% off, once. The refund of a move from monthly to yearly needs it (below).
 
-**A refund after a move.** The key terms give 14 days from the move to change your mind, with a full refund of what was paid for it (owner, 23 December 2026). Nothing does it by itself: refund the move's invoice in Stripe, then switch the subscription back to the plan for one at once, without a new charge.
+5. **Check on every deployed backend,** staging included, before anybody can buy: Stripe's page for the webhook endpoint must show events answered with 200. If they are refused, somebody can pay and never get Plus.
 
-Live prices and the live configuration: the same, only when the owner says so.
+**What was checked in test mode (23 December 2026).** All of these did what the key terms on the Plus page promise (`PLUS_FOR_TWO_KEY_TERMS`, `PLUS_MOVE_TO_TWO_KEY_TERMS`). If Stripe or the configuration changes so that one no longer holds, the wording must be signed again.
+
+- A new plan for two charges £7.49 or £64.99, and the second person joins by the link and has Plus.
+- A move that keeps the month or the year keeps the payment date and charges the difference at once. A move from monthly to yearly starts a year that day and charges £64.99 less the unused part of the month. Stripe's page shows the amount first.
+- A move back to the plan for one, monthly for two to yearly for one included, waits for the end of the period. `entitlement_grants.people` stays 2 until then.
+- A move with a card that declines (`4000 0000 0000 0341`) leaves `people` at 1 until a payment goes through.
+- A renewal that fails for good is cancelled by Stripe on day 14, and Plus ends for both.
+
+### Refunds
+
+The key terms give 14 days to change your mind, with a full refund (owner, 23 December 2026). Nothing does it by itself. A refund alone never ends or changes a plan, so always do both steps.
+
+| What they bought               | Refund in full     | Then, at once                                                                                     |
+| ------------------------------ | ------------------ | ------------------------------------------------------------------------------------------------- |
+| A new plan, for one or for two | its first invoice  | cancel the subscription immediately, without a credit for unused time                             |
+| A move, monthly to monthly     | the move's invoice | switch the price back to `flump_plus_monthly`, with proration off                                 |
+| A move, yearly to yearly       | the move's invoice | switch the price back to `flump_plus_annual`, with proration off                                  |
+| A move from monthly to yearly  | the move's invoice | switch the price back to `flump_plus_monthly`, with proration off **and the coupon**, in one step |
+
+Without the coupon, the last one takes a new £4.99 that day, which the key terms do not allow: changing the length of the period starts a new one, and Stripe charges for it. With it, the invoice is £0.00, their month starts again that day free of charge, and £4.99 is next due a month later. Never use a Stripe trial for this: the backend treats a subscription on trial as ended, so the payer would lose Plus.
+
+The switch with the coupon was checked as one API change, which this command makes. The Dashboard's own editor has not been tried, so try it on a test subscription first:
+
+```bash
+stripe subscriptions update <sub_...> \
+  -d "items[0][id]=<si_...>" \
+  -d "items[0][price]=<price id of flump_plus_monthly>" \
+  -d "proration_behavior=none" \
+  -d "discounts[0][coupon]=<coupon id>"
+```
+
+Afterwards, check that no new charge was made, the subscription is `active` and `people` is 1.
+
+The live product, prices, configuration and coupon: the same, only when the owner says so.
 
 ## 2. App Store and Google Play
 
