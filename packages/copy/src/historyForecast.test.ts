@@ -1,11 +1,19 @@
 import { describe, expect, it } from "vite-plus/test";
-import { differenceSentence, forecastSummary } from "./historyForecast.js";
+import { differenceLabel, differenceSentence, forecastSummary } from "./historyForecast.js";
 
 describe("net worth history's recorded against estimate words", () => {
   it("the difference sentence, either way and at zero", () => {
     expect(differenceSentence("£120", 120, "March 2026")).toBe(
-      "Your recorded net worth was £120 different from the estimate in March 2026.",
+      "Your recorded net worth was £120 above the estimate in March 2026.",
     );
+    expect(differenceSentence("£120", -120, "March 2026")).toBe(
+      "Your recorded net worth was £120 below the estimate in March 2026.",
+    );
+    expect([120, -120, 0].map(differenceLabel)).toEqual([
+      "Above the estimate",
+      "Below the estimate",
+      "Same as the estimate",
+    ]);
     expect(differenceSentence("£0", 0, "March 2026")).toBe(
       "Your recorded net worth was the same as the estimate in March 2026.",
     );

@@ -23,15 +23,11 @@ const signedPounds = (value: number) => {
 /** Shown wherever a pension answer has not been given (owner decision 3). Never 0 or 5%. */
 export const NOT_SET = "Not set";
 
-/** Under a past pot's monthly amount, which takes none. */
-export const PAST_POT_MONTHLY =
-  "Past pots take no regular payments. Their value can still change with investment returns.";
-
 const PROFILE = "Profile";
 const NO_SALARY_BEFORE = "Add your salary in";
-const NO_SALARY_AFTER = "to see the effect of a change on your take-home pay.";
+const NO_SALARY_AFTER = "to see the effect of a change on your take-home pay and your pot.";
 const MISSING_BEFORE = "Add your employment type, salary and pension details in";
-const MISSING_AFTER = "to see the estimated effect on take-home pay.";
+const MISSING_AFTER = "to see the estimated effect on take-home pay and your pot.";
 
 /** The page header and the empty state. */
 export const PENSION = {
@@ -69,13 +65,14 @@ export const RETIREMENT = {
   link: "Open your retirement plan",
 } as const;
 
-/** "Your details": the pots, then the salary and contributions. */
+/** "Your pots": the pots, then the salary and contributions. */
 export const DETAILS = {
-  title: "Your details",
-  description: "Your pots and the salary and contributions you saved.",
+  title: "Your pots",
+  description: "What is paid straight into each pot, then what goes in from your salary.",
   pots: "Your pots",
-  currentPot: "Current pot",
-  pastPot: "Past pot",
+  pastPot: "Past pot, nothing going in",
+  nothingBesidesSalary: "Nothing besides what goes in from your salary",
+  noMonthlyPayment: "No monthly payment set",
   showAllPots: "Show all pots",
   /** Phone: the drawer's words while open, as the Debt list's. */
   hideRestPots: "Hide the rest",
@@ -94,6 +91,23 @@ export const DETAILS = {
 
 /** "Edit Workplace pension": the pot's edit control. */
 export const editPot = (name: string) => `Edit ${name}`;
+
+/**
+ * What goes into one pot each month: "£250 a month". A current pot with no payment of its own says
+ * whether salary contributions are saved; which pot those go into is not known, so none claims them.
+ */
+export const potMonthly = (
+  pot: { isCurrent: boolean; monthlyContribution: number },
+  paysFromSalary: boolean,
+): string => {
+  if (!pot.isCurrent) {
+    return DETAILS.pastPot;
+  }
+  if (pot.monthlyContribution > 0) {
+    return `${pounds(pot.monthlyContribution)} ${TAKE_HOME.perMonth}`;
+  }
+  return paysFromSalary ? DETAILS.nothingBesidesSalary : DETAILS.noMonthlyPayment;
+};
 
 /** "£58,000 a year". */
 export const salaryYearly = (salary: number) => `${pounds(salary)} a year`;
@@ -124,7 +138,7 @@ export const RULES = {
 export const ZONE = {
   title: "Estimate a change",
   /** The invitation under the heading, open or closed. */
-  intro: "See how a different contribution would change your take-home pay.",
+  intro: "See how a different contribution would change your take-home pay and your pot.",
   show: "Show estimate: change your contribution",
   input: "Your contribution",
   noSalary: `${NO_SALARY_BEFORE} ${PROFILE} ${NO_SALARY_AFTER}`,
@@ -151,7 +165,7 @@ export const TAKE_HOME = {
   partColumn: "Part",
   changeColumn: "Change a year",
   noChangeValue: "No change",
-  noChange: "Move your contribution to see the estimated effect on take-home pay.",
+  noChange: "Move your contribution to see the estimated effect on take-home pay and your pot.",
   missing: `${MISSING_BEFORE} ${PROFILE} ${MISSING_AFTER}`,
   /** Web, where "Profile" is a link inside the sentence. */
   missingBefore: MISSING_BEFORE,

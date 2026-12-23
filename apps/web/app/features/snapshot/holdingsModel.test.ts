@@ -131,13 +131,13 @@ const twoMonths = (first: number, last: number) =>
   );
 
 describe("debtsSummary", () => {
-  it("words a fall and a rise the same way (advice policy R1)", () => {
-    // 12,000 to 9,500 and 9,500 to 12,000 are both a change of 2,500, in the same words.
+  it("says which way what you owe went", () => {
+    // 12,000 to 9,500 is down 2,500, and 9,500 to 12,000 is up 2,500.
     expect(debtsSummary(twoMonths(12_000, 9500), "2026-11")).toBe(
-      "What you owe changed by £2,500 since May 2026.",
+      "What you owe went down by £2,500 since May 2026.",
     );
     expect(debtsSummary(twoMonths(9500, 12_000), "2026-11")).toBe(
-      "What you owe changed by £2,500 since May 2026.",
+      "What you owe went up by £2,500 since May 2026.",
     );
     expect(debtsTotalLabel("2026-11")).toBe("What you owe in November 2026:");
   });

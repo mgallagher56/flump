@@ -5,5 +5,6 @@ import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     details: { gap: theme.spacing["page.section"] },
+    links: { flexDirection: "row", flexWrap: "wrap", columnGap: theme.spacing["4"] },
     action: { alignSelf: "flex-start" },
   });

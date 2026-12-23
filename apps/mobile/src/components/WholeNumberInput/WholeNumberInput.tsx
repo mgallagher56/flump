@@ -39,6 +39,8 @@ export interface WholeNumberInputProps {
    * focus leaves. Off by default: a value from outside replaces the words at once.
    */
   keepTextWhileFocused?: boolean;
+  /** Takes focus on mount and each time this changes: a link elsewhere that opens this field. */
+  focusRequest?: number;
 }
 
 const WHOLE = /^\d+$/;
@@ -72,6 +74,7 @@ export function WholeNumberInput({
   onSubmitEditing,
   holdOnBlur,
   keepTextWhileFocused = false,
+  focusRequest,
 }: WholeNumberInputProps) {
   const theme = useTheme();
   const markEdited = useMarkSheetEdited();
@@ -104,6 +107,12 @@ export function WholeNumberInput({
     reported.current = value;
     setText(value === null ? "" : String(value));
   }, [value, keepTextWhileFocused]);
+
+  useEffect(() => {
+    if (focusRequest !== undefined) {
+      input.current?.focus();
+    }
+  }, [focusRequest]);
 
   const handleChange = (next: string) => {
     markEdited();

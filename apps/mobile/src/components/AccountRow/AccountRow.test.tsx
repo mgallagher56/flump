@@ -123,7 +123,7 @@ describe("AccountRow", () => {
   it("with no onPress (offline) it is read-only: one item, no link and no chevron", async () => {
     await render(ui({ ...accountRowStates.readOnly, testID: "r" }));
     expect(screen.queryByRole("link")).toBeNull();
-    expect(screen.getByLabelText("Car loan, Personal loan, £8,400").props.accessible).toBe(true);
+    expect(screen.getByLabelText("Car loan, Loan, £8,400").props.accessible).toBe(true);
     expect(JSON.stringify(screen.toJSON())).not.toContain("m9 18 6-6-6-6");
   });
 
@@ -136,7 +136,7 @@ describe("AccountRow", () => {
       }),
     );
     expect(
-      screen.getByLabelText("Car loan, Personal loan, £8,400, Below zero, check it, Not sent yet"),
+      screen.getByLabelText("Car loan, Loan, £8,400, Below zero, check it, Not sent yet"),
     ).toBeOnTheScreen();
     expect(screen.getByText("Below zero, check it · Not sent yet")).toBeOnTheScreen();
   });

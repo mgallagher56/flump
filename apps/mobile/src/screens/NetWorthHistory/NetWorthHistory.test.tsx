@@ -120,9 +120,9 @@ describe("NetWorthHistory", () => {
     ).toHaveTextContent("£231,400");
     // The months sit behind "Show data", closed until pressed.
     expect(screen.queryByTestId("history-months-row-2026-10")).toBeNull();
-    expect(screen.getByText("Show data")).toBeOnTheScreen();
+    expect(screen.getByTestId("history-data-toggle")).toHaveTextContent("Show data");
     await userEvent.setup().press(screen.getByTestId("history-data-toggle"));
-    expect(screen.getByText("Hide data")).toBeOnTheScreen();
+    expect(screen.getByTestId("history-data-toggle")).toHaveTextContent("Hide data");
     expect(screen.getByTestId("history-months-row-2026-10").props.accessibilityLabel).toBe(
       "October 2026, £228,825, Recorded",
     );
@@ -481,13 +481,16 @@ describe("NetWorthHistory: E30 v2 on the phone", () => {
     );
   });
 
-  it("puts what you own and owe over time in the closed drawer, after the changes by account", async () => {
+  it("shows where money is held under the chart, and what you owe in the closed drawer", async () => {
     await history(fakeApi(routes(personaHousehold(HOMEOWNER))));
     await screen.findByTestId("history-hero");
-    expect(screen.queryByTestId("history-holdings")).toBeNull();
+    expect(screen.getByTestId("history-holdings")).toBeOnTheScreen();
+    expect(screen.queryByTestId("history-debts")).toBeNull();
     await userEvent.setup().press(screen.getByTestId("history-details-toggle"));
     const ids = idsInOrder();
-    expect(ids.indexOf("history-holdings")).toBeGreaterThan(ids.indexOf("history-change-rows"));
+    expect(ids.indexOf("history-holdings")).toBeGreaterThan(ids.indexOf("history-chart"));
+    expect(ids.indexOf("history-change-rows")).toBeGreaterThan(ids.indexOf("history-holdings"));
+    expect(ids.indexOf("history-debts")).toBeGreaterThan(ids.indexOf("history-change-rows"));
     // November's saved balances: home 310,000 of 3,400 + 7,600 + 10,000 + 310,000 + 96,000 =
     // 427,000 owned, 72.6%, so 73%.
     expect(screen.getByTestId("history-holdings-chart").props.accessibilityLabel).toContain(
@@ -507,9 +510,9 @@ describe("NetWorthHistory: E30 v2 on the phone", () => {
       "What you own in November 2026: £427,000",
     );
     // Owed in May: 186,000 + 550 * 6 = 189,300 mortgage, 9,660 car loan, 1,200 + 20 * 6 = 1,320
-    // card, 200,280 in all; November 186,000 + 8,400 + 1,200 = 195,600, a change of 4,680.
+    // card, 200,280 in all; November 186,000 + 8,400 + 1,200 = 195,600, down 4,680.
     expect(screen.getByTestId("history-debts-chart").props.accessibilityLabel).toContain(
-      "What you owe by month. What you owe changed by £4,680 since May 2026. The open dot is this month's saved balances, not yet recorded.",
+      "What you owe by month. What you owe went down by £4,680 since May 2026. The open dot is this month's saved balances, not yet recorded.",
     );
   });
 
@@ -542,9 +545,9 @@ describe("NetWorthHistory: E30 v2 on the phone", () => {
     expect(ids.indexOf("history-forecast-body")).toBeGreaterThan(ids.indexOf("history-debts"));
     // No account has a saved rate or payment, so all 8 stay flat at May (the default start, the
     // earliest within 12 months). May owned 3,160 + 6,280 + 9,190 + 307,000 + 90,600 = 416,230 and
-    // owed 189,300 + 9,660 + 1,320 = 200,280: 215,950. October recorded 228,825: 12,875 apart.
+    // owed 189,300 + 9,660 + 1,320 = 200,280: 215,950. October recorded 228,825: 12,875 above.
     expect(screen.getByTestId("history-forecast-body-note")).toHaveTextContent(
-      "Your recorded net worth was £12,875 different from the estimate in October 2026. 8 accounts stay flat because the estimate has no saved rate or payment it can use for them.",
+      "Your recorded net worth was £12,875 above the estimate in October 2026. 8 accounts stay flat because the estimate has no saved rate or payment it can use for them.",
     );
   });
 });

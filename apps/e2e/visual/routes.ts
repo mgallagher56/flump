@@ -1,5 +1,3 @@
-import { expect } from "@playwright/test";
-import type { Page } from "@playwright/test";
 import { MARKETING_URL } from "../support/env";
 
 export interface VisualRoute {
@@ -9,37 +7,15 @@ export interface VisualRoute {
   url: string;
   /** Needs the seeded dev-session user. */
   signedIn: boolean;
-  /** Runs after the page settles, to reach a state behind a click (for example a later step). */
-  prepare?: (page: Page) => Promise<void>;
   /** HTTP status the page answers with; defaults to any status below 400. */
   expectedStatus?: number;
 }
 
-const web = (
-  name: string,
-  path: string,
-  signedIn = true,
-  prepare?: VisualRoute["prepare"],
-): VisualRoute => ({
+const web = (name: string, path: string, signedIn = true): VisualRoute => ({
   name: `web-${name}`,
   url: path,
   signedIn,
-  prepare,
 });
-
-/**
- * Opens the page's what-if zone (ScenarioZone) by its show label, where a forecaster lives. Open,
- * the toggle reads "Hide estimate".
- */
-const openWhatIf =
-  (showLabel: string): VisualRoute["prepare"] =>
-  async (page) => {
-    await page.getByRole("button", { name: showLabel }).click();
-    await expect(page.getByRole("button", { name: "Hide estimate" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-  };
 
 const marketing = (name: string, path: string): VisualRoute => ({
   name: `marketing-${name}`,
@@ -58,9 +34,6 @@ export const VISUAL_ROUTES: ReadonlyArray<VisualRoute> = [
   web("accounts-history", "/app/accounts/history"),
   web("budget", "/app/budget"),
   web("debt", "/app/debt"),
-  // The Forecast page merged into Savings (E16 F21): /app/forecast only redirects there, so the
-  // view is Savings with its what-if forecaster open, not a second copy of web-savings.
-  web("forecast", "/app/savings", true, openWhatIf("Show estimate: grow your savings")),
   web("mortgage", "/app/mortgage"),
   web("pension", "/app/pension"),
   // Setup is not here: the seeded user has finished it, so /app/onboarding sends them to the

@@ -11,6 +11,7 @@ import {
   CurrencyInput,
   controlProps,
   Dialog,
+  FormActions,
   FormField,
   InfoTip,
   InlineAlert,
@@ -26,7 +27,7 @@ import { JointOwnershipFields } from "~/features/accounts/components/JointOwners
 import { savingsKindGroupsFor, savingsKindFromValue } from "~/features/accounts/savingsKinds";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { useUkRules } from "~/hooks/useUkRules";
-import { accountForm, fieldRow, formActions } from "./AddSavingsAccountDialog.styles";
+import { accountForm, fieldRow } from "./AddSavingsAccountDialog.styles";
 
 export interface AddSavingsAccountDialogProps {
   isOpen: boolean;
@@ -220,14 +221,14 @@ const AccountForm: FC<AccountFormProps> = ({ onClose, partnerMode = false }) => 
 
       {saveOutcome.error ? <InlineAlert tone="danger">{saveOutcome.error}</InlineAlert> : null}
 
-      <div className={formActions()}>
+      <FormActions>
         <Button type="button" variant="ghost" onClick={onClose}>
           Cancel
         </Button>
-        <Button disabled={saveOutcome.pending} type="submit">
+        <Button pending={saveOutcome.pending} type="submit">
           Add account
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 };

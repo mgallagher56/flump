@@ -4,6 +4,7 @@ import {
   contributionInputError,
   editPot,
   inPots,
+  potMonthly,
   pounds,
   reliefSentence,
   salaryYearly,
@@ -27,10 +28,23 @@ describe("the Pension page's words", () => {
 
   it("says the sentences with a Profile link in full", () => {
     expect(ZONE.noSalary).toBe(
-      "Add your salary in Profile to see the effect of a change on your take-home pay.",
+      "Add your salary in Profile to see the effect of a change on your take-home pay and your pot.",
     );
     expect(TAKE_HOME.missing).toBe(
-      "Add your employment type, salary and pension details in Profile to see the estimated effect on take-home pay.",
+      "Add your employment type, salary and pension details in Profile to see the estimated effect on take-home pay and your pot.",
+    );
+  });
+
+  it("says what goes into a pot, and never that a salary contribution goes into it", () => {
+    expect(potMonthly({ isCurrent: true, monthlyContribution: 250 }, true)).toBe("£250 a month");
+    expect(potMonthly({ isCurrent: true, monthlyContribution: 0 }, true)).toBe(
+      "Nothing besides what goes in from your salary",
+    );
+    expect(potMonthly({ isCurrent: true, monthlyContribution: 0 }, false)).toBe(
+      "No monthly payment set",
+    );
+    expect(potMonthly({ isCurrent: false, monthlyContribution: 250 }, true)).toBe(
+      "Past pot, nothing going in",
     );
   });
 

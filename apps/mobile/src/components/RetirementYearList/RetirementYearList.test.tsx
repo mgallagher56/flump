@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react-native";
+import { render, screen, userEvent } from "@testing-library/react-native";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { RetirementYearList } from "./RetirementYearList";
 import type { RetirementYearListProps } from "./RetirementYearList";
@@ -10,7 +10,7 @@ const DRAWER: RetirementYearListProps["drawer"] = {
   caseRows: [
     {
       growthCase: "middle",
-      label: "Middle case (4%)",
+      label: "4% a year",
       incomeGbp: 24_600,
       potGbp: 310_000,
       income: "~£24,600",
@@ -45,7 +45,7 @@ const draw = (props: RetirementYearListProps) =>
 describe("RetirementYearList", () => {
   it("a case as one block: its income and its pots, under the case's name", async () => {
     await draw({ drawer: DRAWER });
-    expect(screen.getByText("Middle case (4%)")).toBeOnTheScreen();
+    expect(screen.getByText("If investments grow 4% a year")).toBeOnTheScreen();
     expect(screen.getByLabelText("Yearly income after tax, ~£24,600")).toBeOnTheScreen();
     expect(screen.getByLabelText("Pots at retirement, ~£310,000")).toBeOnTheScreen();
   });
@@ -71,13 +71,20 @@ describe("RetirementYearList", () => {
     expect(screen.queryByText("After tax")).toBeNull();
   });
 
+  it("shows eight years, then all of them", async () => {
+    const [first] = DRAWER.yearRows;
+    const yearRows = first ? Array.from({ length: 20 }, (_, i) => ({ ...first, age: 65 + i })) : [];
+    await draw({ drawer: { ...DRAWER, yearRows } });
+    expect(screen.getAllByText(/^Age \d\d$/)).toHaveLength(8);
+    await userEvent.setup().press(screen.getByRole("button", { name: "Show all 20 years" }));
+    expect(screen.getAllByText(/^Age \d\d$/)).toHaveLength(20);
+    await userEvent.setup().press(screen.getByRole("button", { name: "Show fewer years" }));
+    expect(screen.getAllByText(/^Age \d\d$/)).toHaveLength(8);
+  });
+
   it("the states are the engine's: three cases in web's order", () => {
     const rows = retirementYearListStates.taxed.drawer.caseRows;
     expect(rows.map((r) => r.growthCase)).toEqual(["lower", "middle", "higher"]);
-    expect(rows.map((r) => r.label)).toEqual([
-      "Lower case (2%)",
-      "Middle case (4%)",
-      "Higher case (6%)",
-    ]);
+    expect(rows.map((r) => r.label)).toEqual(["2% a year", "4% a year", "6% a year"]);
   });
 });

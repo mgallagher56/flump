@@ -424,7 +424,8 @@ Authenticated POST-only resource route action used during onboarding (`useFinish
 
 Component: `AccountsContainer`. Status: Usable.
 
-- **Grouped accounts list**: `AccountsGroupList` showing what you own, what you owe, children's savings when an account is marked as a child's money (own total, in no figure of the person's own), and total net worth from the shared picture (`loadWorkspacePicture`), with Home's trend bars (`NetWorthTrendBars`) beside the figure: net worth at the recorded months and today, each value on hover, tap or focus, shown from the first check-in.
+- **Grouped accounts list**: `AccountsGroupList` showing what you own, what you owe, children's savings when an account is marked as a child's money (own total, in no figure of the person's own), and total **Net worth** from the shared picture (`loadWorkspacePicture`), with Home's trend bars (`NetWorthTrendBars`) beside the figure: net worth at the recorded months and today, each value on hover, tap or focus, shown from the first check-in.
+  Every account is listed, with no "Show all", and the link to the ISA allowance shows once.
 - **Account management**: Add, edit, and delete accounts via `AddEditAccountsDialog` (balances, rates, joint ownership share % gated by Partner mode while keeping already-joint items visible, and one combined "Home or property" form for a home and its mortgage: the two rows stay apart in the list, either opens the same form, and saving or deleting both goes through `POST /accounts/home-pair` and `POST /accounts/home-pair/delete` in one transaction).
 - **Closed accounts** (`ClosedAccounts`): under the open ones, shut to how many there are, each with the day it closed and no figure. Closed accounts are in no total of today, form, goal or check-in question.
 - **Monthly check-in**: Opens `CheckInSheet` (`?checkIn=1`) to record month-end balances across accounts and view the **"Month in brief"** summary (`CheckInSummary`).
@@ -434,16 +435,20 @@ Component: `AccountsContainer`. Status: Usable.
 
 Component: `AccountDetailContainer`. Status: Usable.
 
-- **Account hero**: Current balance (`HeroFigure`) with last-recorded or calculated month note (`balanceDateLine`), joint whole-value note when relevant, and net worth inclusion line.
-- **Quick balance update and goal**: Inline balance entry (`QuickBalanceUpdate`) and the account's goals (`SavingsGoals` on a savings or investment account: add, change, remove, progress, estimated time and savings with it spent; `PayoffGoal` on a card, loan or mortgage: a paid-off-by month and the monthly payment it takes against the saved payment, with a note on overpayment limits for a mortgage; `AccountGoalSection` keeps goals saved earlier on other types), alongside full account details (`AccountDetails`: balance history, collapsible and closed to how many months are recorded once there is history; a month with no balance recorded holds the last one before it on the chart, with no dot, and reads **Carried forward** in the data; a closed account's history ends the month it closed), edit dialog, and delete flow.
-- **Close account** (`CloseAccount`, not on a bank-connected account): asks first, then the balance, the monthly amount and any linked budget line go to £0 and today becomes its closing date. Every month before it stays, so past net worth does not change. It also stops being shared with the household, and a reopened account stays private until its owner shares it again. The page then shows the closing date, the balance history and **Reopen account**, which starts again from £0. A closed mortgage does not stop its property being deleted: it stays, unlinked.
+- **Account hero**: Current balance (`HeroFigure`) with last-recorded or calculated month note (`balanceDateLine`), joint whole-value note when relevant, and net worth inclusion line, with **Update balance** and **Edit** together under it.
+- **Saved details**: `AccountFacts` lists the type, the rate and the monthly amount where the type has them ("Not set" when nothing is saved), a current account's overdraft and your share of a joint account.
+- **Quick balance update and goal**: Inline balance entry (`QuickBalanceUpdate`) and the account's goals (`SavingsGoals` on a savings or investment account: add, change, remove, progress, estimated time and savings with it spent; `PayoffGoal` on a card, loan or mortgage: a paid-off-by month and the monthly payment it takes against the saved payment, with a note on overpayment limits for a mortgage; `AccountGoalSection` keeps goals saved earlier on other types), alongside full account details (`AccountDetails`: balance history, open from the start, and can be closed to how many months are recorded; a month with no balance recorded holds the last one before it on the chart, with no dot, and reads **Carried forward** in the data; a closed account's history ends the month it closed), edit dialog, and delete flow.
+- **Close account** (`CloseAccount`, not on a bank-connected account): asks first, then the balance, the monthly amount and any linked budget line go to £0 and today becomes its closing date. Every month before it stays, so past net worth does not change. It also stops being shared with the household, and a reopened account stays private until its owner shares it again. The page then shows the closing date, the saved details, the balance history and **Reopen account**, which starts again from £0. A closed mortgage does not stop its property being deleted: it stays, unlinked.
 
 #### `/app/accounts/history`
 
 Component: `SnapshotHistoryPage`. Status: Usable.
 
 Historical net worth and per-account monthly balances computed under the user's `NetWorthBasis`, plus the monthly check-in sheet (`?checkIn=1`) with **"Month in brief"** (`CheckInSummary`) and next check-in date from `checkInDay`. An account closed since keeps its months up to the one it closed in.
-Under the chart, one "Show details" holds the changes by account, what you own and owe over time, and recorded net worth against the estimate.
+The current month counts as recorded only once its check-in is completed; until then its balances show as an open dot, marked as not recorded, and the changes compare the month before.
+**Download spreadsheet** and **Add earlier months** share a row under the chart, and **Where your money is held** follows without a button.
+One "Show details" holds the changes by account, debts over time, and recorded net worth against the estimate.
+Sentences say which way a figure went ("What you owe went down by £4,680", "above the estimate").
 For household members when the household switch is on, `HouseholdViewSwitch` toggles to `HouseholdHistoryView`, showing the monthly balance series built from `GET /household/view` shared accounts only. Two currencies are converted to the viewer's at today's rate for every month.
 
 #### `/app/accounts/your-year`
@@ -451,10 +456,10 @@ For household members when the household switch is on, `HouseholdViewSwitch` tog
 Component: `YourYearPage`. Closed until the `yourYear` rollout flag is on; the one way in is **See your history year by year** on Net worth history.
 
 - A year picker (every year with a recorded month, this one "so far"), kept in the address as `?year=2025`.
-- The change in net worth over the year, from the last month recorded before it to the last recorded in it, with its working. It always shows.
+- The change in net worth over the year, from the last month recorded before it to the last recorded in it, with its working. It always shows. The current month counts only once its check-in is completed, as on Net worth history.
 - Net worth by month, where the money is held and debts over time, from three recorded months: Net worth history's own charts over one year's months. What you own and owe is one small line chart for each kind of account or debt, on its own scale, with its latest and first amounts; a dot marks each month with a check-in when some have none.
 - **Show each account**: each account at the start and end of the year, and its effect on net worth.
-- Closed accounts count in the months before they closed. One is listed for the year it closed in, down to £0, and in no year after.
+- Closed accounts count in the months before they closed. One is listed for the year it closed in, down to £0, and in no year after; when it closed in the current month, the £0 counts once that month's check-in is completed.
 - Your years side by side: from three recorded years a bar for each with its amount above it, in order (two are given in words), with a table of net worth, change and last month recorded.
 - **Choose what shows here** hides or shows each part. The choice is on the profile, so the phone app shows the same parts.
 
@@ -531,15 +536,15 @@ Component: `SavingsContainer`. Status: Usable.
 
 - **Saved summary**: Total savings balance, monthly contributions, average AER, ISA allowance used (`isaAllowanceUsed` from the shared picture; "Not known" in a tax year an ISA was closed in), interest earned over the next year (`SavingsSummaryCards`), then one quiet line with Breathing room as Budget shows it (the picture's `monthsOfCover` with the saved choices) linking to Budget's "How long your money lasts" (`/app/budget#breathing-room`, which opens that section; `BreathingRoomLine`, owner, 21 December 2026; hidden while Budget is turned off or its rollout area is closed), `SavingsAccountsList` (a second list, "Children's savings", holds accounts marked as a child's money, Junior ISAs included, outside every figure above) and `SavingsGoals` ("Your goals": add a goal on a savings account, its progress, estimated time to reach it and savings with it spent).
 - **Your tax allowances** (`TaxAllowances`, 22 December 2026): behind the `allowances` switch (off by default, UK only), after the account lists and before the goals. One row each for the ISA allowance (monthly saving since 6 April), the Personal Savings Allowance and the dividend allowance (the Self Assessment estimate's own split, for the whole tax year), with what is and is not counted, the working and the unverified notice. A figure that cannot be worked out says why, never £0: with an adult ISA closed this tax year, the ISA row says what was paid in is not known. It states what is used and never what is left; capital gains is a line saying Flump does not record them. While it shows, it replaces the ISA card in the summary. The phone's Savings screen shows the same; offline, the two rows from tax records say they could not be loaded.
-- **Scenario zone**: Collapsible `ScenarioZone` with `Tabs` for **How it could grow** (`SavingsForecast`, with axis lines on its chart) and **Time to a target** (`DepositTimeline`: interest added monthly at the accounts' rate weighted by balance, up to 50 years).
+- **How your savings could grow**: `ScenarioZone`, always open, with `Tabs` for **Balance over time** (`SavingsForecast`, with axis lines on its chart, starting from the balance-weighted average of the saved rates and saying so) and **Time to a target** (`DepositTimeline`: interest added monthly at the accounts' rate weighted by balance, up to 50 years).
   Each result card has an info button.
 
 #### `/app/pension`
 
 Component: `PensionContainer`. Status: Usable.
 
-- **Saved facts**: Total in pension pots (`HeroFigure`), monthly employee and employer contributions, employer NI savings (`PensionSummary`), pension pots list, `PensionDetails`, and `PensionRules` drawer.
-- **Scenario zone**: Collapsible `ScenarioZone` (`PensionContributionScenario`) modelling contribution and salary sacrifice changes on take-home pay, plus a link to `/app/retirement` and the £100,000 threshold factual note when in band.
+- **Saved facts**: Total in pension pots (`HeroFigure`), monthly employee and employer contributions, employer NI savings (`PensionSummary`), **Your pots** (what is paid straight into each one each month), the salary and contributions they are built from (`PensionDetails`, always shown, with Edit beside them), and `PensionRules` drawer.
+- **Scenario zone**: Collapsible `ScenarioZone` (`PensionContributionScenario`) modelling contribution and salary sacrifice changes on take-home pay and on the pot after 10 years (in today's money, investments growing 5% a year before inflation of 2%), plus a link to `/app/retirement` and the £100,000 threshold factual note when in band.
 
 #### `/app/retirement`
 
@@ -548,6 +553,8 @@ Component: `RetirementPlanner`. Status: Usable.
 Follows Pension's switch (`AREA_PLACE` in `packages/api-contract/src/domains/areas.ts`).
 Shows your retirement target, estimated yearly retirement income in today's prices, counted accounts, budget lines (`From budget lines`), housing assumptions, pot projection chart (`RetirementPotChart`) and year-by-year table, `MoneyHelperGuidance`.
 Pension money is counted from the usual minimum age for taking it (55, or 57 for people born in 1972 or later). When the retirement age is earlier, the first figure leaves pensions out, a line under it says so and gives the estimate from that age, and the what-if adds a row for it.
+Beside the estimate, a line says that housing costs are not taken off it and whether the target includes them (a typed target should count them; one from Budget lines has the saved housing cost added, averaged over retirement), and a State Pension with no forecast amount opens the form at that box.
+The year-by-year table shows its first years, with the rest behind **Show all**.
 Behind the `retirementMonthly` switch (off), a **Show figures** choice of "A year" or "A month" above the first figure shows the saved and what-if income by the month, each a twelfth of the yearly figure after tax. Nothing saves the choice; the tables stay yearly and say so.
 Behind the `retirementLowerPay` switch (off), the what-if takes **Lower pay before retirement**: an age and a yearly pay from then. Workplace contributions are worked out on that pay at the same rates; amounts saved on accounts and the State Pension figure stay as they are, and a line says so. Never saved.
 **Your plan details** (the one place that saves) sit above the what-if, closed to a summary once a plan makes an estimate; the **Estimate a change** what-if stays collapsible and its "Update your details" opens the plan details.
@@ -573,7 +580,7 @@ Component: `MortgageContainer`. Status: Usable.
 - **Saved overview**: Remaining balance, monthly payment, interest rate, years left, loan to value (LTV, its tip saying how it is worked out and, in general, that lenders group rates into bands of their own), `BtlOverview` yield (reading rental income from Self Assessment records), and `MortgageAlerts`.
 - **Scenario zone**: `Tabs` for **Overpay**, **Rate change** (`RateChangeTool`, modelling `+/- N` points projected to fix-end balance via `estimateMortgageAtFixEnd`), and **Overpay or save** (both totals at one size in one fixed order, never which gives more, stopping when the overpaid mortgage would end).
   Behind the `overpayBesidePension` switch (off by default, UK only, residential only), a fourth tool, **Overpay beside a pension** (`MortgageBesidePension`, also on the phone), puts the same amount less take-home pay each month towards the mortgage and into a pension, side by side, with no difference or winner named. Nothing typed is saved.
-- **What your mortgage costs**: `MortgageTracker` (interest and total to the end of the term), always shown between **Your recorded balances** (collapsible, closed by default) and the scenario zone, with the page's one projection notice.
+- **What your mortgage costs**: `MortgageTracker` (interest and total to the end of the term), always shown between **Your recorded balances** (collapsible, closed by default) and the scenario zone, with the page's one projection notice. On **Buy to let**, which has no cost section, that notice shows just above the scenario zone.
 
 #### `/app/mortgage-estimates`
 
@@ -833,7 +840,7 @@ The monthly check-in: one card per account with Update or No change, a one-press
 
 Screen: `AccountDetail`, `AccountForm`.
 
-One account's balance, joint whole and share, balance history chart and every month, with a quick balance update; add, edit and delete with web's fields and rules (a mortgage can add the home's value with it).
+One account's balance, joint whole and share, **Update balance** and **Edit** together, its saved details as web's, balance history chart and every month (open from the start); add, edit and delete with web's fields and rules (a mortgage can add the home's value with it).
 A savings or investment account's goals, with add, change and remove; goals saved earlier on other types can be changed or removed.
 **Close account** and **Reopen account** as on web, with a connection only, and the Accounts tab lists the closed ones under the open ones.
 
@@ -841,7 +848,7 @@ A savings or investment account's goals, with add, change and remove; goals save
 
 Screen: `NetWorthHistory`.
 
-Net worth history: the latest change, the chart, every month, each account's change, the next check-in date, **Download spreadsheet** (web's CSV, made on the phone and handed to the share sheet) and, from three recorded months, **Show details**, one drawer with each account's change, where your money is held and debts over time as a small line chart for each kind (each with its latest total, working and months), and recorded against estimate (a start month, the difference with its working, both lines and every month).
+Net worth history: the latest change, the chart, every month, each account's change, the next check-in date, **Download spreadsheet** (web's CSV, made on the phone and handed to the share sheet) and **Add earlier months** on one row and, from three recorded months, where your money is held as a small line chart for each kind, then **Show details**, one drawer with each account's change, debts over time in the same charts (each with its latest total, working and months), and recorded against estimate (a start month, the difference with its working, both lines and every month).
 
 #### `/accounts/your-year`
 
@@ -860,7 +867,7 @@ Not kept on the phone, so it needs a connection.
 
 Screen: `Savings`, `Pension`.
 
-Web's Savings page (total savings, the strip, accounts, children's savings in their own list, your goals, recorded returns, the growth and target what-if) and Pension page (total in your pots, going in each month, details, UK pension rules, the contribution what-if, and the £100,000 line when it applies).
+Web's Savings page (total savings, the strip, accounts, children's savings in their own list, your goals, recorded returns, how your savings could grow and the time to a target, always in view) and Pension page (total in your pots, going in each month, details, UK pension rules, the contribution what-if for take-home pay and the pot, and the £100,000 line when it applies).
 
 #### `/page/retirement`
 

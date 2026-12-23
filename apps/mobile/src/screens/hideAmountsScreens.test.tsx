@@ -209,7 +209,7 @@ describe("hide amounts on Home and the Accounts list (E12 S18)", () => {
     await screen.findByTestId("accounts-hero");
     await settle();
     expect(amountsIn(everyString(), ACCOUNTS_FIGURES)).toEqual([]);
-    expect(screen.getByLabelText("Total of the accounts listed, Hidden")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Net worth, Hidden")).toBeOnTheScreen();
     expect(screen.getByLabelText("Residential mortgage, Mortgage, Hidden")).toBeOnTheScreen();
     expect(screen.getByTestId("accounts-own-total").props.accessibilityLabel).toBe(
       "Total you own, Hidden",

@@ -21,8 +21,8 @@ export const ACCOUNTS = {
   /** The page title and the line under it. */
   pageTitle: "Your accounts",
   pageDescription: "Everything you own and owe, in one place.",
-  /** The list's hero label: the total of what is listed, under the person's choices. */
-  heroLabel: "Total of the accounts listed",
+  /** The list's hero label: the same figure as Home's, under the person's choices. */
+  heroLabel: "Net worth",
   seeHowItHasChanged: "See how it has changed",
   startCheckIn: "Start monthly check-in",
   ownTitle: "What you own",
@@ -75,23 +75,9 @@ export const TYPE_LABEL: Readonly<Record<string, string>> = {
 };
 
 /** The subtype's label, else the type's, else the type as stored (an unknown type, section 4.9). */
-function typeLabel(row: { type: string; accountSubtype?: string | null }): string {
+export function typeLabel(row: { type: string; accountSubtype?: string | null }): string {
   const subtypeLabel = row.accountSubtype ? ACCOUNT_SUBTYPE_LABEL[row.accountSubtype] : undefined;
   return subtypeLabel || TYPE_LABEL[row.type] || row.type;
-}
-
-/**
- * The account page subline (`typeSubtitle` in `AccountDetailContainer`): the type under the
- * name, unless the name contains it. "Barclaycard" reads "Credit card"; "Residential mortgage"
- * hides "Mortgage". Unlike the list's type line, a name that only contains the type hides it.
- */
-export function accountTypeSubtitle(account: {
-  name: string;
-  type: string;
-  accountSubtype?: string | null;
-}): string | null {
-  const label = typeLabel(account);
-  return account.name.toLowerCase().includes(label.trim().toLowerCase()) ? null : label;
 }
 
 /** What a row's type line reads. `sharePercent` is the engine's `resolveAccountSharePercent`. */
@@ -128,6 +114,7 @@ export const historySummary = (months: number): string =>
   `${months} ${months === 1 ? "month" : "months"} recorded`;
 
 export const ACCOUNT = {
+  notSet: "Not set",
   balanceLabel: "Current balance",
   owedLabel: "Amount owed",
   notCounted: "Not counted in your net worth.",

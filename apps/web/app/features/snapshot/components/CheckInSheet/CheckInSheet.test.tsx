@@ -403,6 +403,18 @@ describe("CheckInSheet", () => {
       });
     });
 
+    it("keeps Save on with no balance entered, and says so on press (RC-12)", async () => {
+      const { onSave } = setup({ mode: "backfill" });
+      for (const box of screen.getAllByRole("textbox")) {
+        await userEvent.clear(box);
+      }
+      await userEvent.click(screen.getByRole("button", { name: "Save balances" }));
+      expect(onSave).not.toHaveBeenCalled();
+      expect(screen.getByText("Enter at least one balance to save.")).toBeDefined();
+      await userEvent.type(field(/Current account: balance/), "100");
+      expect(screen.queryByText("Enter at least one balance to save.")).toBeNull();
+    });
+
     it("offers only months before this one in this year, and every month in an earlier year", () => {
       setup({ mode: "backfill" });
       const month = screen.getByRole("combobox", { name: "Month" }) as HTMLSelectElement;

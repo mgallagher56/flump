@@ -8,7 +8,7 @@ import {
 } from "@flump/copy/savings";
 import { selectSavingsForecast } from "@flump/finance-engine";
 import type { SavingsForecastValues as EngineForecastValues } from "@flump/finance-engine";
-import { moneyFormat } from "@flump/format";
+import { formatCurrency, moneyFormat } from "@flump/format";
 import {
   CHART_AXIS_DEFAULTS,
   ChartFigure,
@@ -20,7 +20,6 @@ import {
   FormField,
   formatAxisCurrency,
   InfoTip,
-  Money,
   pickTicks,
   ResultBlock,
   SimulatorSplitLayout,
@@ -84,6 +83,8 @@ export interface SavingsForecastProps {
     key: K,
     value: SavingsForecastValues[K],
   ) => void;
+  /** Whether the opening rate is the average of the accounts' saved rates, so the field says so. */
+  hasSavedRate?: boolean;
   /** Today's total across the saved accounts. */
   startingBalance: number;
   /** Calendar year of "today", for the chart axis. */
@@ -123,9 +124,9 @@ export function forecastOutcomeText(
 }
 
 /** The year-by-year balances, in year order until a header sorts them. A schedule: no filter. */
-const BalanceByYearTable: FC<{ rows: ReadonlyArray<{ label: string; balance: number }> }> = ({
-  rows,
-}) => {
+const BalanceByYearTable: FC<{
+  rows: ReadonlyArray<{ year: number; label: string; balance: number }>;
+}> = ({ rows }) => {
   const { sortedRows, getSortProps } = useTableSort({
     rows,
     columns: {
@@ -147,8 +148,9 @@ const BalanceByYearTable: FC<{ rows: ReadonlyArray<{ label: string; balance: num
         {sortedRows.map((row) => (
           <tr key={row.label}>
             <Td>{row.label}</Td>
+            {/* The first row is what is saved now, so it is not an estimate. */}
             <Td numeric>
-              <Money size="sm" value={row.balance} />
+              {row.year === 0 ? formatCurrency(row.balance) : formatEstimate(row.balance)}
             </Td>
           </tr>
         ))}
@@ -167,6 +169,7 @@ const BalanceByYearTable: FC<{ rows: ReadonlyArray<{ label: string; balance: num
 export const SavingsForecast: FC<SavingsForecastProps> = ({
   values,
   onChange,
+  hasSavedRate = false,
   startingBalance,
   startYear = new Date().getFullYear(),
 }) => {
@@ -174,7 +177,12 @@ export const SavingsForecast: FC<SavingsForecastProps> = ({
   const result = forecast.projection;
 
   const chartData = useMemo(
-    () => result.points.map((p) => ({ label: String(startYear + p.year), balance: p.balance })),
+    () =>
+      result.points.map((p) => ({
+        year: p.year,
+        label: String(startYear + p.year),
+        balance: p.balance,
+      })),
     [result.points, startYear],
   );
   const ticks = pickTicks(
@@ -204,6 +212,7 @@ export const SavingsForecast: FC<SavingsForecastProps> = ({
         format="percent"
         // Whole rates read "4%", others keep one decimal place: "4.5%".
         fractionDigits={values.rate !== null && Number.isInteger(values.rate) ? 0 : 1}
+        helperText={hasSavedRate ? FORECAST.rateHint : undefined}
         label={FORECAST.rate}
         max={10}
         min={0}

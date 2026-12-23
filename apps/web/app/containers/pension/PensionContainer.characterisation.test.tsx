@@ -192,17 +192,14 @@ function firstView(household: Household) {
   if (rules) {
     fireEvent.click(rules);
   }
-  const details = screen.queryByRole("button", { name: /Salary and contributions/ });
-  if (details?.getAttribute("aria-expanded") === "false") {
-    fireEvent.click(details);
-  }
   return {
     hero: screen.queryByTestId("hero-figure")?.textContent ?? null,
     strip: [...view.container.querySelectorAll("[data-kpi-card], [data-testid='kpi-card']")].map(
       (k) => k.textContent,
     ),
     rows: [...view.container.querySelectorAll("[data-list-row]")].map((r) => r.textContent),
-    details: sectionText("#pension-details"),
+    // The rules drawer sits in this section too; `rules` holds its lines.
+    details: sectionText("#pension-details")?.split("UK pension rules")[0] ?? null,
     rules: [...document.querySelectorAll("#pension-rules li")].map((li) => li.textContent),
     zoneSummary: pageText().match(/Starting from your contribution[^.]*\./)?.[0] ?? null,
     trap: text("#pension-trap-note"),
@@ -234,9 +231,9 @@ describe("the first view", () => {
     expect(firstView(OWNER)).toEqual({
       hero: "Total in your pots£96,000In 1 pension pot",
       strip: ["Going in each month£628You and your employer"],
-      rows: ["Workplace pensionCurrent pot"],
+      rows: ["Workplace pensionNothing besides what goes in from your salary"],
       details:
-        "Your detailsYour pots and the salary and contributions you saved.Your potsWorkplace pensionCurrent potSalary and contributionsSalary£58,000 a yearYou pay8% of salary, about £387 a monthEmployer pays5% of salary, about £242 a monthMethodNo salary sacrificeEdit",
+        "Your potsWhat is paid straight into each pot, then what goes in from your salary.Workplace pensionNothing besides what goes in from your salarySalary and contributionsEditSalary£58,000 a yearYou pay8% of salary, about £387 a monthEmployer pays5% of salary, about £242 a monthMethodNo salary sacrifice",
       rules: rulesFor("£7,540", "Not paid by salary sacrifice, from your details."),
       zoneSummary:
         "Starting from your contribution of 8% of your £58,000 salary, about £387 a month.",
@@ -250,9 +247,9 @@ describe("the first view", () => {
     expect(firstView(RENTER)).toEqual({
       hero: "Total in your pots£9,000In 1 pension pot",
       strip: ["Going in each month£240You and your employer"],
-      rows: ["Workplace pensionCurrent pot"],
+      rows: ["Workplace pensionNothing besides what goes in from your salary"],
       details:
-        "Your detailsYour pots and the salary and contributions you saved.Your potsWorkplace pensionCurrent potSalary and contributionsSalary£32,000 a yearYou pay5% of salary, about £133 a monthEmployer pays4% of salary, about £107 a monthMethodNo salary sacrificeEdit",
+        "Your potsWhat is paid straight into each pot, then what goes in from your salary.Workplace pensionNothing besides what goes in from your salarySalary and contributionsEditSalary£32,000 a yearYou pay5% of salary, about £133 a monthEmployer pays4% of salary, about £107 a monthMethodNo salary sacrifice",
       rules: rulesFor("£2,880", "Not paid by salary sacrifice, from your details."),
       zoneSummary:
         "Starting from your contribution of 5% of your £32,000 salary, about £133 a month.",
@@ -270,9 +267,9 @@ describe("the first view", () => {
     expect(firstView(TAPER)).toEqual({
       hero: "Total in your pots£190,000In 2 pension pots",
       strip: ["Going in each month£1,189You, your employer and payments into your pots"],
-      rows: ["Workplace potCurrent pot£150,000", "Old potPast pot£40,000"],
+      rows: ["Workplace pot£200 a month£150,000", "Old potPast pot, nothing going in£40,000"],
       details:
-        "Your detailsYour pots and the salary and contributions you saved.Your potsWorkplace potCurrent pot£150,000Old potPast pot£40,000Salary and contributionsSalary£112,000 a yearYou pay4% of salary, about £373 a monthEmployer pays6% of salary, about £560 a monthMethodSalary sacrifice, employer adds its National InsuranceEdit",
+        "Your potsWhat is paid straight into each pot, then what goes in from your salary.Workplace pot£200 a month£150,000Old potPast pot, nothing going in£40,000Salary and contributionsEditSalary£112,000 a yearYou pay4% of salary, about £373 a monthEmployer pays6% of salary, about £560 a monthMethodSalary sacrifice, employer adds its National Insurance",
       rules: rulesFor(
         "£14,272",
         "Paid by salary sacrifice, and your employer adds its National Insurance, from your details.",
@@ -306,7 +303,7 @@ describe("the first view", () => {
       strip: [],
       rows: [],
       details:
-        "Your detailsYour pots and the salary and contributions you saved.Salary and contributionsSalary£40,000 a yearYou payNot setEmployer paysNot setMethodNot setAdd your rates from your payslip to see what goes in each month.Edit",
+        "Your potsWhat is paid straight into each pot, then what goes in from your salary.Salary and contributionsEditSalary£40,000 a yearYou payNot setEmployer paysNot setMethodNot setAdd your rates from your payslip to see what goes in each month.",
       rules: rulesFor(null, "Contribution method: not set in your details."),
       zoneSummary:
         "Starting from your contribution of 0% of your £40,000 salary, about £0 a month.",
@@ -320,9 +317,9 @@ describe("the first view", () => {
     expect(firstView(NO_SALARY)).toEqual({
       hero: "Total in your pots£5,000In 1 pension pot",
       strip: ["Going in each month£50You and your employer"],
-      rows: ["PotCurrent pot"],
+      rows: ["Pot£50 a month"],
       details:
-        "Your detailsYour pots and the salary and contributions you saved.Your potsPotCurrent potSalary and contributionsSalaryNot setYou pay5% of salaryEmployer pays3% of salaryMethodSalary sacrificeEdit",
+        "Your potsWhat is paid straight into each pot, then what goes in from your salary.Pot£50 a monthSalary and contributionsEditSalaryNot setYou pay5% of salaryEmployer pays3% of salaryMethodSalary sacrifice",
       rules: rulesFor("£600", "Paid by salary sacrifice, from your details."),
       zoneSummary: null,
       trap: null,
@@ -365,6 +362,13 @@ function whatIf(household: Household, percent: number | null) {
   };
 }
 
+/**
+ * Each pot figure is the monthly change x 139.03: 120 payments growing at 1.05 / 1.02 - 1 = 2.94% a
+ * year, so 0.24186% a month, (1.0294118^10 - 1) / 0.0024186 = 139.03. 96.67 gives 13,440; 120.83
+ * gives 16,799; 53.33 gives 7,415; 746.67 gives 103,812, each to three figures.
+ */
+const BASIS =
+  " The pot figure is in today's money, if investments grow 5% a year before inflation of 2% and before charges.";
 const RESULT = "Change in take-home payAs at tax year 2026/27";
 const DETAILS = "Hide detailsWhere the change in take-home pay comes fromPartChange a year";
 
@@ -374,7 +378,7 @@ describe("the contribution what-if", () => {
     // Take-home -(1,160 - 464) = -696 a year, -58 a month; the pension +1,160 / 12 = +96.67, +£97;
     // relief 96.67 - 58 = 38.67, £39. Pounds at 10%: 5,800 / 12 = 483.33.
     expect(whatIf(OWNER, 10)).toEqual({
-      effect: `${RESULT}-£58 a monthCovered by tax and National Insurance relief: £39 a month.Extra into your pension+£97 a month${DETAILS}Income Tax-£464`,
+      effect: `${RESULT}-£58 a monthCovered by tax and National Insurance relief: £39 a month.${BASIS}Extra into your pension+£97 a monthYour pot after 10 years~£13,400 more${DETAILS}Income Tax-£464`,
       table: ["Income Tax-£464"],
       lead: false,
       max: "40",
@@ -385,7 +389,7 @@ describe("the contribution what-if", () => {
   it("at the saved rate: No change", () => {
     expect(whatIf(OWNER, null)).toEqual({
       effect:
-        "Change in take-home payNo changeMove your contribution to see the estimated effect on take-home pay.",
+        "Change in take-home payNo changeMove your contribution to see the estimated effect on take-home pay and your pot.",
       table: [],
       lead: false,
       max: "40",
@@ -397,7 +401,7 @@ describe("the contribution what-if", () => {
     // Change 58,000 x -2.5% = -1,450 a year; tax +580 (40%). Take-home +870 a year, +72.50 a
     // month shown +£73; the pension -120.83, -£121; relief 120.83 - 72.50 = 48.33, £48.
     expect(whatIf(OWNER, 5.5)).toMatchObject({
-      effect: `${RESULT}+£73 a monthCovered by tax and National Insurance relief: £48 a month.Extra into your pension-£121 a month${DETAILS}Income Tax£580`,
+      effect: `${RESULT}+£73 a monthCovered by tax and National Insurance relief: £48 a month.${BASIS}Extra into your pension-£121 a monthYour pot after 10 years~£16,800 less${DETAILS}Income Tax£580`,
       helper: "About £266 a month. Edited. Not saved.",
     });
   });
@@ -406,7 +410,7 @@ describe("the contribution what-if", () => {
     // Change 32,000 x 2% = 640; tax 640 x 20% = 128. Take-home -512 a year, -42.67 a month (-£43);
     // pension +53.33 (+£53); relief 53.33 - 42.67 = 10.67, £11.
     expect(whatIf(RENTER, 7)).toMatchObject({
-      effect: `${RESULT}-£43 a monthCovered by tax and National Insurance relief: £11 a month.Extra into your pension+£53 a month${DETAILS}Income Tax-£128`,
+      effect: `${RESULT}-£43 a monthCovered by tax and National Insurance relief: £11 a month.${BASIS}Extra into your pension+£53 a monthYour pot after 10 years~£7,420 more${DETAILS}Income Tax-£128`,
       table: ["Income Tax-£128"],
       lead: false,
     });
@@ -418,7 +422,7 @@ describe("the contribution what-if", () => {
     // -(8,960 - 5,088 - 179.20) = -3,692.80, -307.73 a month (-£308); pension +746.67 (+£747);
     // relief 746.67 - 307.73 = 438.93, £439.
     expect(whatIf(TAPER, 12)).toEqual({
-      effect: `${RESULT}-£308 a monthCovered by tax and National Insurance relief: £439 a month.Extra into your pension+£747 a month${DETAILS}Income Tax-£5,088National Insurance-£179`,
+      effect: `${RESULT}-£308 a monthCovered by tax and National Insurance relief: £439 a month.${BASIS}Extra into your pension+£747 a monthYour pot after 10 years~£104,000 more${DETAILS}Income Tax-£5,088National Insurance-£179`,
       table: ["Income Tax-£5,088", "National Insurance-£179"],
       lead: true,
       max: "40",
@@ -428,7 +432,7 @@ describe("the contribution what-if", () => {
 
   it("unanswered rates: the missing facts line in place of a figure", () => {
     expect(whatIf(UNANSWERED, 3).effect).toBe(
-      "Add your employment type, salary and pension details in Profile to see the estimated effect on take-home pay.",
+      "Add your employment type, salary and pension details in Profile to see the estimated effect on take-home pay and your pot.",
     );
   });
 
@@ -436,7 +440,7 @@ describe("the contribution what-if", () => {
     const result = whatIf(NO_SALARY, null);
     expect(result.max).toBeNull();
     expect(pageText()).toContain(
-      "Add your salary in Profile to see the effect of a change on your take-home pay.",
+      "Add your salary in Profile to see the effect of a change on your take-home pay and your pot.",
     );
   });
 
@@ -468,10 +472,6 @@ describe("Model this contribution", () => {
 });
 
 function openEdit() {
-  const drawer = screen.getByRole("button", { name: /Salary and contributions/ });
-  if (drawer.getAttribute("aria-expanded") === "false") {
-    fireEvent.click(drawer);
-  }
   fireEvent.click(screen.getByRole("button", { name: "Edit salary and contributions" }));
 }
 

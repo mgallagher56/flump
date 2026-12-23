@@ -1,4 +1,9 @@
-import { differenceSentence, FORECAST_COPY, forecastSummary } from "@flump/copy/historyForecast";
+import {
+  differenceLabel,
+  differenceSentence,
+  FORECAST_COPY,
+  forecastSummary,
+} from "@flump/copy/historyForecast";
 import {
   forecastAddedLaterSentence,
   forecastFlatSentence,
@@ -67,6 +72,8 @@ export interface ForecastComparisonProps {
   accountDetails: ReadonlyArray<AccountDetailInput>;
   /** The current Europe/London month. */
   currentMonth: MonthKey;
+  /** Whether this month's check-in is completed; until then its month is not recorded. */
+  checkedIn: boolean;
   basis: NetWorthBasis;
   /** What the basis leaves out, for the working's notes. */
   leftOut: ReadonlyArray<NetWorthLeftOut>;
@@ -110,6 +117,7 @@ export const ForecastComparison: FC<ForecastComparisonProps> = ({
   accounts,
   accountDetails,
   currentMonth,
+  checkedIn,
   basis,
   leftOut,
 }) => {
@@ -121,11 +129,12 @@ export const ForecastComparison: FC<ForecastComparisonProps> = ({
         accounts,
         details: accountDetails,
         currentMonth,
+        checkedIn,
         basis,
         leftOut,
         startMonth,
       }),
-    [accounts, accountDetails, currentMonth, basis, leftOut, startMonth],
+    [accounts, accountDetails, currentMonth, checkedIn, basis, leftOut, startMonth],
   );
   if (!forecast) {
     return null;
@@ -169,12 +178,12 @@ export const ForecastComparison: FC<ForecastComparisonProps> = ({
             </span>
           }
           id="snapshot-forecast-result"
-          label={FORECAST_COPY.figureLabel}
+          label={differenceLabel(latest.difference)}
           labelAddon={
             <FigureWorking id="snapshot-forecast-difference-working" working={latest.working} />
           }
           note={sentencesOf(
-            differenceSentence(formatCurrency(latest.size), latest.size, latestName),
+            differenceSentence(formatCurrency(latest.size), latest.difference, latestName),
             forecastFlatSentence(forecast.accountsFlat),
             forecastAddedLaterSentence(forecast.accountsAddedLater),
           )}

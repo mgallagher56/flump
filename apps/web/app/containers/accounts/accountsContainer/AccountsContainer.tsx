@@ -69,7 +69,6 @@ const AccountsContainer: FC = () => {
     accounts = [],
     closedAccounts = [],
     accountDetails = [],
-    userProfile = null,
     netWorth = null,
     netWorthTrend = null,
     latestCheckInMonth = null,
@@ -195,11 +194,6 @@ const AccountsContainer: FC = () => {
           netWorth={netWorth.netWorth}
           netWorthTrend={netWorthTrend}
           pageActions={pageActions}
-          profileHomeValue={
-            (userProfile as { homeValue?: number | string | null } | null)?.homeValue != null
-              ? Number((userProfile as { homeValue?: number | string | null }).homeValue)
-              : null
-          }
           rows={rows}
           totalOwe={netWorth.totalLiabilities}
           totalOwn={netWorth.totalAssets}

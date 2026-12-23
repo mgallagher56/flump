@@ -149,8 +149,6 @@ const restore = () => {
   testProfileData = defaultProfileData;
 };
 
-const openDetails = () =>
-  fireEvent.click(screen.getByRole("button", { name: "Salary and contributions" }));
 const zone = () => screen.getByRole("region", { name: "Estimate a change" });
 /** The zone starts closed below the saved figures. */
 const openZone = () =>
@@ -176,7 +174,6 @@ const save = async () => {
 
 const edit = () => {
   render(<PensionContainer />);
-  openDetails();
   fireEvent.click(screen.getByRole("button", { name: "Edit salary and contributions" }));
 };
 
@@ -236,10 +233,7 @@ describe("PensionContainer", () => {
     it("filled: the details card holds salary, both contributions and method, then the pots", () => {
       useFixture(FILLED);
       render(<PensionContainer />);
-      const details = screen.getByRole("region", { name: "Your details" });
-      // The saved facts start behind a closed drawer, so they stay out of the first view.
-      expect(details.querySelector("dl")).toBeNull();
-      openDetails();
+      const details = screen.getByRole("region", { name: "Your pots" });
       const rows = Array.from(details.querySelectorAll("dl > div")).map((r) => r.textContent);
       expect(rows).toEqual([
         "Salary£58,000 a year",
@@ -329,7 +323,6 @@ describe("PensionContainer", () => {
       userProfile: { ...defaultProfileData, isSalarySacrifice: null },
     });
     render(<PensionContainer />);
-    openDetails();
     fireEvent.click(screen.getByRole("button", { name: "Edit salary and contributions" }));
     // A method never answered is null, so the box starts unticked until the user picks it.
     const sacrifice = screen.getByLabelText(/Paid by salary sacrifice/i) as HTMLInputElement;
@@ -350,7 +343,6 @@ describe("PensionContainer", () => {
   it("editing only the salary never saves the guessed contribution method", async () => {
     mockUpdateProfile.mockClear();
     render(<PensionContainer />);
-    openDetails();
     fireEvent.click(screen.getByRole("button", { name: "Edit salary and contributions" }));
     fireEvent.change(screen.getByLabelText(/Yearly salary before tax/), {
       target: { value: "60000" },
@@ -374,7 +366,6 @@ describe("PensionContainer", () => {
     useFixture({ ...defaultLoaderData, userProfile: chosen });
     mockUpdateProfile.mockClear();
     render(<PensionContainer />);
-    openDetails();
     fireEvent.click(screen.getByRole("button", { name: "Edit salary and contributions" }));
     fireEvent.change(screen.getByLabelText(/Yearly salary before tax/), {
       target: { value: "60000" },
@@ -384,9 +375,8 @@ describe("PensionContainer", () => {
     const stored = { ...chosen, ...mockUpdateProfile.mock.calls[0]?.[0] };
     expect(profileFactsFromProfile(stored).isSalarySacrifice).toBe(true);
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Salary and contributions" })).toBeDefined(),
+      expect(screen.getByRole("heading", { name: "Salary and contributions" })).toBeDefined(),
     );
-    // After saving, the drawer comes back open where the user left it.
     expect(screen.getByText("Method").nextElementSibling?.textContent).toBe("Salary sacrifice");
   });
 
@@ -406,8 +396,7 @@ describe("PensionContainer", () => {
       "Add your contribution rates to see what goes in each month",
     );
     expect(container.querySelector("[data-kpi-strip='cards']")).toBeNull();
-    openDetails();
-    const details = screen.getByRole("region", { name: "Your details" });
+    const details = screen.getByRole("region", { name: "Your pots" });
     expect(within(details).getByText("You pay").nextElementSibling?.textContent).toBe("Not set");
     expect(within(details).getByText("Employer pays").nextElementSibling?.textContent).toBe(
       "Not set",
@@ -418,8 +407,7 @@ describe("PensionContainer", () => {
 
   it("shows a chosen 5% and 3% and salary sacrifice as chosen", () => {
     render(<PensionContainer />);
-    openDetails();
-    const details = screen.getByRole("region", { name: "Your details" });
+    const details = screen.getByRole("region", { name: "Your pots" });
     // £50,000 at 5%: 2,500 / 12 = £208.33, about £208. At 3%: 1,500 / 12 = £125.
     expect(within(details).getByText("You pay").nextElementSibling?.textContent).toBe(
       "5% of salary, about £208 a month",
@@ -439,7 +427,6 @@ describe("PensionContainer", () => {
     });
     mockUpdateProfile.mockClear();
     render(<PensionContainer />);
-    openDetails();
     fireEvent.click(screen.getByRole("button", { name: "Edit salary and contributions" }));
     fireEvent.change(screen.getByLabelText(/Your contribution/), { target: { value: "5" } });
     fireEvent.click(screen.getByRole("button", { name: /Save details/i }));
@@ -489,7 +476,7 @@ describe("PensionContainer", () => {
     expect(strip.textContent).toContain("You, your employer and payments into your pots");
     expect(strip.textContent).not.toContain("Assumed");
     const rows = container.querySelectorAll("[data-list-row]");
-    expect(rows[0]?.textContent).toContain("Current pot");
+    expect(rows[0]?.textContent).toContain("a month");
     expect(rows[1]?.textContent).toContain("Past pot");
   });
 
@@ -499,8 +486,7 @@ describe("PensionContainer", () => {
       userProfile: { ...FILLED.userProfile, pensionPercent: 0, pensionEmployerPercent: 0 },
     });
     render(<PensionContainer />);
-    openDetails();
-    const details = screen.getByRole("region", { name: "Your details" });
+    const details = screen.getByRole("region", { name: "Your pots" });
     expect(within(details).getByText("You pay").nextElementSibling?.textContent).toBe(
       "0% of salary",
     );
@@ -512,7 +498,9 @@ describe("PensionContainer", () => {
       userProfile: { ...FILLED.userProfile, annualSalary: null },
     });
     const { container } = render(<PensionContainer />);
-    expect(screen.getByText(/to see the effect of a change on your take-home pay/)).toBeDefined();
+    expect(
+      screen.getByText(/to see the effect of a change on your take-home pay and your pot/),
+    ).toBeDefined();
     expect(container.querySelector("input[type='range']")).toBeNull();
   });
 
@@ -631,8 +619,7 @@ describe("PensionContainer", () => {
         ],
       });
       render(<PensionContainer />);
-      openDetails();
-      const details = screen.getByRole("region", { name: "Your details" });
+      const details = screen.getByRole("region", { name: "Your pots" });
       const pots = details.querySelectorAll("[data-list-row]");
       expect(pots).toHaveLength(1);
       expect(pots[0]?.textContent).toContain("Workplace pot");
@@ -657,7 +644,6 @@ describe("PensionContainer", () => {
       // You 4,640 + employer 3% of 58,000 = 1,740 + NI 696 = 7,076 a year; 7,076 / 12 = 589.67,
       // shown as £590.
       expect(strip()?.textContent).toContain("Going in each month£590");
-      openDetails();
       expect(screen.getByText("Method").nextElementSibling?.textContent).toContain(
         "Salary sacrifice",
       );
@@ -839,9 +825,8 @@ describe("PensionContainer", () => {
       // 110,000 with nothing sacrificed is inside the £100,000 band, with the saved region.
       expect(document.getElementById("pension-trap-note")).not.toBeNull();
       expect(screen.queryByRole("button", { name: "About Tax region" })).toBeNull();
-      openDetails();
       expect(
-        screen.getByRole("region", { name: "Your details" }).querySelectorAll("[data-list-row]"),
+        screen.getByRole("region", { name: "Your pots" }).querySelectorAll("[data-list-row]"),
       ).toHaveLength(2);
       openZone();
       expect(slider("Your contribution").value).toBe("0");
@@ -896,21 +881,6 @@ describe("PensionContainer", () => {
       await nextFrame();
       expect(scrolled).not.toContain("pension-details");
       expect(document.activeElement?.id).not.toBe("pension-details-title");
-      // The saved facts stay behind their closed drawer.
-      expect(screen.getByRole("region", { name: "Your details" }).querySelector("dl")).toBeNull();
-    });
-
-    it("opens the saved facts for the #pension-details link", () => {
-      mockHash = "#pension-details";
-      try {
-        loadFixture(FILLED);
-        render(<PensionContainer />);
-        expect(
-          screen.getByRole("region", { name: "Your details" }).querySelector("dl"),
-        ).not.toBeNull();
-      } finally {
-        mockHash = "";
-      }
     });
 
     it("scrolls to the details when the link arrives after the page has opened", async () => {
@@ -969,7 +939,7 @@ describe("PensionContainer", () => {
       expect(scrolled.filter((id) => id === "pension-scenario-zone")).toHaveLength(2);
     });
 
-    it("puts Add pension pot on Your details from md, and none in the header", () => {
+    it("puts Add pension pot on Your pots from md, and none in the header", () => {
       useFixture(FILLED);
       render(<PensionContainer />);
       const inSection = within(screen.getByTestId("pension-details-header")).getByRole("button", {

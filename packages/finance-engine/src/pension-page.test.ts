@@ -5,6 +5,7 @@ import {
   contributionInputMax,
   contributionMonthlyHint,
   contributionPercentHint,
+  contributionPotChange,
   contributionRateText,
   contributionSliderHelper,
   pensionDetailsSaveBody,
@@ -348,8 +349,18 @@ describe("the contribution what-if", () => {
     expect(c.figures?.takeHomeMonthly).toBe(-58);
     expect(c.figures?.pensionMonthly).toBeCloseTo(96.667, 3);
     expect(c.figures?.reliefMonthly).toBeCloseTo(38.667, 3);
+    // 96.667 a month x 139.0342 (below).
+    expect(c.figures?.potChange).toBeCloseTo(13_439.97, 1);
     expect(c.figures?.rowKeys).toEqual(["incomeTax"]);
     expect(c.figures?.method).toBe("net-pay");
+  });
+
+  it("what a change comes to in the pot after 10 years, in today's money", () => {
+    // Real growth 1.05 / 1.02 - 1 = 2.94118% a year, 0.241848% a month. 100 at the end of each of
+    // 120 months: 100 x (1.0294118^10 - 1) / 0.00241848 = 13903.42. A cut is the same, taken away.
+    expect(contributionPotChange(100)).toBeCloseTo(13_903.42, 1);
+    expect(contributionPotChange(-100)).toBeCloseTo(-13_903.42, 1);
+    expect(contributionPotChange(0)).toBe(0);
   });
 
   it("by salary sacrifice, both tax and NI rows; with no method saved, salary sacrifice assumed", () => {
@@ -449,6 +460,7 @@ describe("the page", () => {
     expect(page.monthlyWorking).not.toBeNull();
     expect(page.annualPaidIn).toBeCloseTo(14_272, 2);
     expect(page.includesPotPayments).toBe(true);
+    expect(page.paysFromSalary).toBe(true);
     expect(page.ratesNotSet).toBe(false);
     expect(page.isEmpty).toBe(false);
     expect(page.rulesLines[0]).toBe("At your saved figures, £14,272 a year is paid in.");
@@ -478,6 +490,8 @@ describe("the page", () => {
     expect(potOnly.isEmpty).toBe(false);
     expect(potOnly.ratesNotSet).toBe(false);
     expect(potOnly.includesPotPayments).toBe(false);
+    // Rates with no salary pay nothing in.
+    expect(potOnly.paysFromSalary).toBe(false);
     expect(potOnly.monthlyTotal).toBe(50);
   });
 });

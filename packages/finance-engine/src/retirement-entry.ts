@@ -83,6 +83,7 @@ export {
   type RetirementScenarioRow,
   type RetirementScenarioValues,
   type RetirementStrip,
+  type RetirementStatePensionField,
   type RetirementStripCard,
   type RetirementTargetMode,
   retirementWholePounds,

@@ -50,7 +50,7 @@ const TOOLS = [
 export interface SavingsWhatIfProps {
   tool: SavingsTool;
   onToolChange: (tool: SavingsTool) => void;
-  /** "How it could grow"'s inputs: the saved ones until the person types. */
+  /** "Balance over time"'s inputs: the saved ones until the person types. */
   forecastValues: SavingsForecastValues;
   onForecastChange: <K extends keyof SavingsForecastValues>(
     key: K,
@@ -58,6 +58,8 @@ export interface SavingsWhatIfProps {
   ) => void;
   /** The engine's `selectSavingsForecast` for those inputs. */
   forecast: SavingsForecast;
+  /** Whether the opening rate is the average of the accounts' saved rates, so the field says so. */
+  hasSavedRate?: boolean;
   /** The calendar year of "today", for the yearly table's labels. */
   startYear: number;
   /** "Time to a target"'s inputs. */
@@ -76,7 +78,7 @@ export interface SavingsWhatIfProps {
 
 /**
  * The Savings what-if (E12 S12), web's two tools with typed amounts in place of sliders (ruling 5):
- * "How it could grow" (monthly amount, rate and years, with today's money and a goal one step
+ * "Balance over time" (monthly amount, rate and years, with today's money and a goal one step
  * away; the result, a one-series chart and web's outcome sentences, the goal as a sentence only,
  * ruling 4) and "Time to a target". Every figure is the engine's, passed in; it reads and writes
  * scenario state only, never saved data. On a wide page each tool's fields sit in 4 twelfths beside
@@ -123,6 +125,7 @@ function Grow({
   forecastValues: values,
   onForecastChange,
   forecast,
+  hasSavedRate = false,
   startYear,
   testID,
 }: PanelProps) {
@@ -159,6 +162,7 @@ function Grow({
       </FormField>
       <FormField
         label={FORECAST.rate}
+        hint={hasSavedRate ? FORECAST.rateHint : undefined}
         error={unreadable.has("rate") ? unreadableError("percent", 1) : null}
       >
         <PercentInput
@@ -166,6 +170,7 @@ function Grow({
           decimals={1}
           onValueChange={unreadable.read("rate", (value) => onForecastChange("rate", value))}
           accessibilityLabel={FORECAST.rate}
+          accessibilityHint={hasSavedRate ? FORECAST.rateHint : undefined}
           testID={`${testID}-rate`}
         />
       </FormField>
@@ -285,7 +290,8 @@ function Grow({
             rows={result.points.map((p) => ({
               id: String(p.year),
               label: String(startYear + p.year),
-              figure: formatWholePounds(p.balance),
+              // The first row is what is saved now, so it is not an estimate.
+              figure: p.year === 0 ? formatWholePounds(p.balance) : formatEstimate(p.balance),
             }))}
             testID={`${testID}-table`}
           />

@@ -9,7 +9,7 @@ export const emptyWrap = cva({
   base: { display: "flex", justifyContent: "center", minWidth: 0 },
 });
 
-/** The closed zone's one-line summary: its pound figures line up like every other figure. */
-export const zoneSummary = cva({
+/** What the estimate starts from: its pound figures line up like every other figure. */
+export const zoneFigures = cva({
   base: { fontVariantNumeric: "tabular-nums" },
 });

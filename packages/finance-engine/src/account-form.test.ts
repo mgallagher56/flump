@@ -1301,7 +1301,7 @@ describe("accountFormSections", () => {
       accountFormSections({ type: "Current", showsOwnership: true, showsProperty: false }),
     ).toEqual([
       { id: "about", heading: "About the account" },
-      { id: "amount", heading: "What it is worth" },
+      { id: "amount", heading: "Balance" },
       { id: "overdraft", heading: "Overdraft" },
       { id: "ownership", heading: "Who it belongs to" },
     ]);
@@ -1310,13 +1310,14 @@ describe("accountFormSections", () => {
     }
   });
 
-  it("calls the amount what you owe for a debt, what you are owed for money owed to you, and what it is worth otherwise", () => {
+  it("calls the amount what you owe for a debt, what you are owed for money owed to you, a balance for a current account, and what it is worth otherwise", () => {
     for (const type of ["Mortgage", "Loan", "Credit Card", "Student Loan"]) {
       expect(accountFormSections({ type, ...none })[1]?.heading).toBe("What you owe");
     }
-    for (const type of ["Current", "Saving", "Investment", "Pension", "Property"]) {
+    for (const type of ["Saving", "Investment", "Pension", "Property"]) {
       expect(accountFormSections({ type, ...none })[1]?.heading).toBe("What it is worth");
     }
+    expect(accountFormSections({ type: "Current", ...none })[1]?.heading).toBe("Balance");
     expect(accountFormSections({ type: "Owed", ...none })[1]?.heading).toBe("What you are owed");
   });
 

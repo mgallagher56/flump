@@ -52,14 +52,17 @@ describe("AddPensionAccountDialog", () => {
     expect(direct.value).toBe("");
   });
 
-  it("keeps Add pot disabled until named, then submits the create intent and closes once it is saved", () => {
+  it("keeps Add pot on and asks for a missing name (RC-12), then submits the create intent and closes once it is saved", () => {
     const onClose = vi.fn();
     const dialog = () => <AddPensionAccountDialog isOpen={true} onClose={onClose} />;
     const { rerender } = render(dialog());
-    const add = screen.getByRole("button", { name: "Add pot" }) as HTMLButtonElement;
-    expect(add.disabled).toBe(true);
+    const add = screen.getByRole("button", { name: "Add pot" });
+    fireEvent.click(add);
+    expect(mockSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText("Enter a name for the pot.")).toBeDefined();
+    expect(document.activeElement).toBe(screen.getByLabelText(/Pot or provider name/));
     fireEvent.change(screen.getByLabelText(/Pot or provider name/), { target: { value: "Nest" } });
-    expect(add.disabled).toBe(false);
+    expect(screen.queryByText("Enter a name for the pot.")).toBeNull();
     fireEvent.click(add);
     expect(mockSubmit).toHaveBeenCalledWith(
       expect.objectContaining({

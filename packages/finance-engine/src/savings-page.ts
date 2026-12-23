@@ -1,7 +1,7 @@
 /**
  * The Savings page's sums and rules (E12 S12, moved from web's Savings page unchanged): which
  * accounts count and at what share, the strip of up to three saved figures, the zone's starting
- * line, the "How it could grow" forecast, "Time to a target" and the recorded returns. Web's page
+ * line, the "Balance over time" forecast, "Time to a target" and the recorded returns. Web's page
  * and the mobile app's Savings screen both call these, so the two show the same figures from the
  * same call, each with its working.
  */
@@ -323,29 +323,22 @@ export function selectSavingsPageFromRows(rows: SavingsPageRows): SavingsPage {
 // ---------------------------------------------------------------------------------------------
 // The zone's starting line
 
-/** The text with a full stop at the end, unless it already ends with one. */
-export const withFullStop = (text: string): string => (text.endsWith(".") ? text : `${text}.`);
-
 /**
- * The closed zone's one line: the illustration once an input moved (`announcement`), else the
- * saved total and, when one is saved, the monthly amount going in.
+ * What the estimate starts from: the saved total and, when one is saved, the monthly amount going
+ * in.
  */
-export function savingsZoneSummary(
-  announcement: string,
+export function savingsZoneBasis(
   total: number,
   monthly: number | null,
   formatPounds: (value: number) => string,
 ): string {
-  if (announcement) {
-    return `Your illustration: ${withFullStop(announcement)}`;
-  }
   return monthly !== null && monthly > 0
     ? `Starting from your savings of ${formatPounds(total)} and ${formatPounds(monthly)} a month going in.`
     : `Starting from your savings of ${formatPounds(total)}.`;
 }
 
 // ---------------------------------------------------------------------------------------------
-// How it could grow
+// Balance over time
 
 /**
  * Inflation allowed for when the estimate is shown in today's money, in percent. The same figure
@@ -451,7 +444,7 @@ export interface SavingsForecast {
 }
 
 /**
- * "How it could grow": the projection at the typed monthly amount (never below £0: the forecast
+ * "Balance over time": the projection at the typed monthly amount (never below £0: the forecast
  * does not draw the savings down), and the time to the goal on the same rate.
  */
 export function selectSavingsForecast(

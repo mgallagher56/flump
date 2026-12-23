@@ -353,6 +353,8 @@ export interface AccountFormSection {
 export const ACCOUNT_FORM_SECTION_HEADINGS = {
   about: "About the account",
   amountWorth: "What it is worth",
+  /** A current account holds money, it is not worth something (owner, 22 December 2026). */
+  amountBalance: "Balance",
   amountOwed: "What you owe",
   amountOwedToYou: "What you are owed",
   overdraft: "Overdraft",
@@ -384,7 +386,9 @@ export function accountFormSections(input: {
         ? h.amountOwed
         : input.type === "Owed"
           ? h.amountOwedToYou
-          : h.amountWorth,
+          : input.type === "Current"
+            ? h.amountBalance
+            : h.amountWorth,
     },
   ];
   if (fields?.overdraft) {

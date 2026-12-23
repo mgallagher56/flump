@@ -16,8 +16,11 @@ export const homeSection = cva({
 /** The group's heading, the fieldset's legend. */
 export const homeSectionLegend = cva({
   base: {
+    // Laid out under the section's rule, not drawn on it: see the Add account form's legend.
+    float: "left",
+    width: "100%",
     padding: 0,
-    marginBottom: "3",
+    margin: 0,
     textStyle: "heading.sm",
     color: "text.primary",
   },

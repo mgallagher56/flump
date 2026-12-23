@@ -27,4 +27,6 @@ export const retirementLink = css({
   color: "primary",
   fontWeight: "medium",
   textDecoration: "underline",
+  // Its words stay together on one line.
+  whiteSpace: "nowrap",
 });

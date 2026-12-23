@@ -29,7 +29,7 @@ export interface PensionSummaryProps {
 }
 
 const PROFILE_PATH = "/app/profile#settings-age-and-pay";
-/** The page's own "Your details" section, whose drawer opens on this hash. */
+/** The page's own "Your pots" section. */
 const PENSION_DETAILS_PATH = "/app/pension#pension-details";
 
 const promptTo = (label: string, to: string): ReactNode => (

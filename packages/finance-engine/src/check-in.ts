@@ -248,6 +248,23 @@ function toSeriesAccounts(accounts: ReadonlyArray<SnapshotAccountInput>) {
 }
 
 /**
+ * The series with the current month held as not recorded until its check-in is completed. A balance
+ * saved on its own (an edited account, one added this month) writes a row for the month, which made
+ * it count as recorded beside "December check-in not done yet". Its figures stay as they are: only
+ * `allCarried` is set. Left alone when no earlier month is recorded, so a first month still shows.
+ */
+export function holdPendingMonth(
+  series: ReadonlyArray<NetWorthPoint>,
+  currentMonth: CheckInMonth,
+  checkedIn: boolean,
+): Array<NetWorthPoint> {
+  const hasEarlier = series.some((p) => p.month < currentMonth && !p.allCarried);
+  return checkedIn || !hasEarlier
+    ? [...series]
+    : series.map((p) => (p.month === currentMonth ? { ...p, allCarried: true } : p));
+}
+
+/**
  * Net worth under the basis for every month from the first recorded month to `through`. In the
  * `through` month every account without a recorded row shows its saved balance (`account.balance`,
  * D22), so the last point equals the net worth on every other page.

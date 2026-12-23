@@ -363,7 +363,7 @@ describe("Savings", () => {
       expect(probe.actions()).toEqual([]);
       expect(screen.queryByRole("link", { name: /^Cash ISA/ })).toBeNull();
       expect(screen.getByLabelText("Cash ISA, £10,000")).toBeOnTheScreen();
-      expect(screen.getByTestId("savings-what-if-toggle")).toBeOnTheScreen();
+      expect(screen.getByTestId("savings-tools-grow-monthly")).toBeOnTheScreen();
     });
 
     it("offline with no savings: the empty words without Add an account", async () => {
@@ -377,18 +377,16 @@ describe("Savings", () => {
   });
 
   describe("the what-if", () => {
-    it("starts closed; a typed amount sends no request and changes no saved figure", async () => {
+    it("starts open; a typed amount sends no request and changes no saved figure", async () => {
       const api = fakeApi(routes(savingsOwnerHousehold()));
       await savings(api);
       await screen.findByLabelText(OWNER_HERO);
-      // Closed, with web's summary from the saved figures.
+      // Open, with web's line on the saved figures.
       expect(
         screen.getByText("Starting from your savings of £17,600 and £300 a month going in."),
       ).toBeOnTheScreen();
-      expect(screen.queryByTestId("savings-tools-grow-monthly")).toBeNull();
       const sent = api.calls.length;
       const u = user();
-      await u.press(screen.getByRole("button", { name: "Show estimate: grow your savings" }));
       // Seeded from the saved figures: £300 a month and the balance-weighted rate to one place,
       // (7,600 x 4 + 10,000 x 4.2) / 17,600 = 4.11, so 4.1.
       expect(screen.getByTestId("savings-tools-grow-monthly").props.value).toBe("300");
@@ -416,7 +414,6 @@ describe("Savings", () => {
       await savings(fakeApi(routes(savingsOwnerHousehold())));
       await screen.findByLabelText(OWNER_HERO);
       const u = user();
-      await u.press(screen.getByRole("button", { name: "Show estimate: grow your savings" }));
       await u.clear(screen.getByTestId("savings-tools-grow-rate"));
       await u.type(screen.getByTestId("savings-tools-grow-rate"), "0");
       await fireEvent.changeText(screen.getByTestId("savings-tools-grow-monthly"), "abc");
@@ -429,23 +426,10 @@ describe("Savings", () => {
       expect(screen.queryByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeNull();
     });
 
-    it("the closed zone carries the illustration once an input moved", async () => {
-      await savings(fakeApi(routes(savingsOwnerHousehold())));
-      await screen.findByLabelText(OWNER_HERO);
-      const u = user();
-      await u.press(screen.getByRole("button", { name: "Show estimate: grow your savings" }));
-      await u.clear(screen.getByTestId("savings-tools-grow-rate"));
-      await u.type(screen.getByTestId("savings-tools-grow-rate"), "0");
-      await u.press(screen.getByTestId("savings-what-if-toggle"));
-      // By hand: 17,600 + 300 x 60 = 35,600 at no interest.
-      expect(screen.getByText("Your illustration: ~£35,600 in 5 years.")).toBeOnTheScreen();
-    });
-
     it("Time to a target: the saved figures by hand, and mortgage estimates in the app", async () => {
       const props = await savings(fakeApi(routes(savingsOwnerHousehold())));
       await screen.findByLabelText(OWNER_HERO);
       const u = user();
-      await u.press(screen.getByRole("button", { name: "Show estimate: grow your savings" }));
       await u.press(screen.getByRole("radio", { name: "Time to a target" }));
       // By hand: the target opens on 20,000; 2,400 to go at £300 a month is 8 months, so from
       // November 2026 it is reached by July 2027.
@@ -487,7 +471,6 @@ describe("Savings", () => {
       ];
       await savings(fakeApi(routes(h, { "GET /account-goals": () => ({ goals }) })));
       expect(await screen.findByText("Holiday")).toBeOnTheScreen();
-      await user().press(screen.getByRole("button", { name: "Show estimate: grow your savings" }));
       await layOutScreen("savings", 839);
       expect(gridLines("savings-goals-grid")).toHaveLength(0);
       expect(flow("savings-tools-grow")).toBeUndefined();
@@ -508,7 +491,6 @@ describe("Savings", () => {
       await savings(fakeApi(routes(savingsOwnerHousehold())));
       expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
       await layOutScreen("savings", 840);
-      await user().press(screen.getByRole("button", { name: "Show estimate: grow your savings" }));
       const field = screen.getByTestId("savings-tools-grow-monthly");
       await fireEvent.changeText(field, "450");
       await layOutScreen("savings", 839);
@@ -525,7 +507,6 @@ describe("Savings", () => {
       expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
       await layOutScreen("savings", 840);
       const u = user();
-      await u.press(screen.getByRole("button", { name: "Show estimate: grow your savings" }));
       await u.press(screen.getByRole("radio", { name: "Time to a target" }));
       expect(flow("savings-tools-target")).toBe("row");
       expect(

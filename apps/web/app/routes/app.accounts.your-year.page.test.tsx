@@ -21,6 +21,7 @@ it("shows another year without reading anything again, root data included", asyn
   const pageLoader = vi.fn(() => ({
     accounts: HOLDINGS_ACCOUNTS,
     accountDetails: YEARS_DETAILS,
+    checkedIn: true,
     currentMonth: YEARS_NOW,
   }));
   const router = createMemoryRouter(

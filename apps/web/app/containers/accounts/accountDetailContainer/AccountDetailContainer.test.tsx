@@ -9,7 +9,6 @@ import AccountDetailContainer, {
   accountCounts,
   balanceDateLine,
   ownerPageFor,
-  typeSubtitle,
 } from "./AccountDetailContainer";
 
 /** A saved month as the loader passes it; imports can leave the value empty or missing. */
@@ -223,7 +222,7 @@ beforeEach(() => {
 });
 
 describe("<AccountDetailContainer />", () => {
-  test("shows the account name, one hero balance and the type label, with Edit in the header", () => {
+  test("shows the account name, one hero balance and Edit", () => {
     const { getByRole, getByText, queryByRole } = customRender(<AccountDetailContainer />);
     expect(getByRole("heading", { level: 1, name: "My current account" })).toBeDefined();
     expect(getByText("Current balance")).toBeDefined();
@@ -234,19 +233,17 @@ describe("<AccountDetailContainer />", () => {
   test("shows the chart with no tabs, and no owner link for a current account", () => {
     const { getByRole, queryByRole, queryByTestId } = customRender(<AccountDetailContainer />);
     expect(queryByRole("tab")).toBeNull();
-    // Balance history starts closed to its summary (collapsible sections spec, 9 Dec 2026).
-    fireEvent.click(getByRole("button", { name: "Balance history" }));
     expect(getByRole("figure", { name: "My current account balance history" })).toBeDefined();
     expect(queryByTestId("account-owner-link")).toBeNull();
   });
 
-  test("hides the type line when the name already says it", () => {
+  test("says the type once, among the account details", () => {
     mocks.mockUseLoaderData.mockReturnValueOnce({
       account: { id: "m1", name: "Residential mortgage", type: "Mortgage", balance: -180_000 },
       accountDetails: [],
     });
-    const { queryByText, getByRole, getByTestId } = customRender(<AccountDetailContainer />);
-    expect(queryByText("Mortgage", { exact: true })).toBeNull();
+    const { getAllByText, getByRole, getByTestId } = customRender(<AccountDetailContainer />);
+    expect(getAllByText("Mortgage", { exact: true })).toHaveLength(1);
     expect(getByRole("link", { name: "See your mortgage" }).getAttribute("href")).toBe(
       "/app/mortgage",
     );
@@ -980,16 +977,6 @@ describe("balanceDateLine", () => {
   });
 });
 
-describe("typeSubtitle", () => {
-  test("hides the type when the name contains it", () => {
-    expect(typeSubtitle("Residential mortgage", "Mortgage")).toBeUndefined();
-    expect(typeSubtitle("Student loan", "Student loan")).toBeUndefined();
-    expect(typeSubtitle("Halifax", "Mortgage")).toBe("Mortgage");
-    // A label with stray spaces still matches the name.
-    expect(typeSubtitle("Residential mortgage", " Mortgage ")).toBeUndefined();
-  });
-});
-
 describe("accountCounts", () => {
   test("follows the net worth choices", () => {
     expect(accountCounts({ type: "Student Loan" }, undefined)).toBe(false);
@@ -1077,7 +1064,7 @@ describe("closing an account", () => {
     );
   });
 
-  test("a closed account offers only its history and reopening", async () => {
+  test("a closed account shows its saved details and history, and offers only reopening", async () => {
     shownAccount({ balance: 0, closedOn: "2026-12-22" });
     const { getByRole, getByText, queryByRole, getByTestId } = customRender(
       <AccountDetailContainer />,
@@ -1086,12 +1073,21 @@ describe("closing an account", () => {
     expect(queryByRole("button", { name: "Edit" })).toBeNull();
     expect(queryByRole("button", { name: "Update balance" })).toBeNull();
     expect(queryByRole("button", { name: "Close account" })).toBeNull();
+    // An open savings account shows its goals (the test below); a closed one takes none.
+    expect(queryByRole("heading", { name: "Your goals" })).toBeNull();
+    expect(getByTestId("account-facts").textContent).toContain("TypeSavings");
     expect(getByTestId("account-balance-history")).toBeDefined();
     await userEvent.click(getByRole("button", { name: "Reopen account" }));
     expect(mocks.mockFetcherSubmit).toHaveBeenCalledWith(
       { intent: "reopen", accountId: "s1", version: "2026-12-22T10:00:00.000Z" },
       { method: "POST" },
     );
+  });
+
+  test("an open savings account shows its goals", () => {
+    shownAccount({});
+    const { getByRole } = customRender(<AccountDetailContainer />);
+    expect(getByRole("heading", { name: "Your goals" })).toBeDefined();
   });
 
   test("after closing, focus is on the way back and it is said; after reopening, on the balance", async () => {

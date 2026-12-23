@@ -51,24 +51,6 @@ export type YourYearState = DataState<{
 
 type Ready = Extract<CheckInDataState, { status: "ready" }>["inputs"];
 
-/**
- * The profile's own home estimate, read loosely: the profile read keeps fields it does not name,
- * and an older backend may not send it. Only a positive number counts; nothing is worked out.
- */
-function homeValueOf(profile: unknown): number | null {
-  const value =
-    typeof profile === "object" && profile !== null && "homeValue" in profile
-      ? profile.homeValue
-      : undefined;
-  if (typeof value === "number" && Number.isFinite(value)) {
-    return value;
-  }
-  if (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value))) {
-    return Number(value);
-  }
-  return null;
-}
-
 /** The ready inputs, the raw rows and the pull-to-refresh read, for one screen's state. */
 function useReadyRows(now: () => Date) {
   const checkIn = useCheckInData(now);
@@ -80,7 +62,6 @@ function useReadyRows(now: () => Date) {
     accounts: accounts.data as ReadonlyArray<AppAccount> | undefined,
     closed: closedAccounts as ReadonlyArray<AppAccount>,
     details: details.data as ReadonlyArray<AppAccountMonth> | undefined,
-    homeValue: homeValueOf(profile.data),
     yourYearHidden: profile.data?.yourYearHidden ?? null,
     refresh: refreshAll,
   };
@@ -96,13 +77,13 @@ type WithRefresh<State> = { state: State; refresh: () => Promise<void> };
 export function useAccountsList(
   now: () => Date = () => new Date(),
 ): WithRefresh<AccountsListState> {
-  const { checkIn, ready, accounts, closed, details, homeValue, refresh } = useReadyRows(now);
+  const { checkIn, ready, accounts, closed, details, refresh } = useReadyRows(now);
   const list = useMemo(
     () =>
       ready && accounts && details
-        ? buildAccountsList(accounts, details, ready.basis, ready.month, homeValue, closed)
+        ? buildAccountsList(accounts, details, ready.basis, ready.month, closed)
         : null,
-    [ready, accounts, closed, details, homeValue],
+    [ready, accounts, closed, details],
   );
   const closedRows = useMemo(() => buildClosedRows(closed), [closed]);
   return { state: notReady(checkIn) ?? { status: "ready", list, closed: closedRows }, refresh };
@@ -165,6 +146,7 @@ export function useYourYear(
             details,
             basis: ready.basis,
             currentMonth: ready.month,
+            latestCompletedMonth: ready.latestCompletedMonth,
             year,
           })
         : null,

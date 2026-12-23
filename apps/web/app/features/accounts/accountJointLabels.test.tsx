@@ -58,10 +58,6 @@ const renderAccount = (account: Record<string, unknown>, accountDetails: Array<u
 const OCTOBER = [{ month: 10, year: 2025, value: 900 }];
 
 /** Balance history is a collapsible section, closed by default: open it to read its line. */
-const openHistory = async (view: ReturnType<typeof renderAccount>): Promise<void> => {
-  await view.user.click(view.getByRole("button", { name: /^Balance history/ }));
-};
-
 describe("a joint account's page says the whole beside the share", () => {
   beforeEach(() => {
     window.localStorage.removeItem(SECTION_OPEN_STORAGE_KEY);
@@ -100,7 +96,6 @@ describe("a joint account's page says the whole beside the share", () => {
       { name: "Joint saver", type: "Saving", balance: 1000, ownership: "joint", sharePercent: 50 },
       OCTOBER,
     );
-    await openHistory(view);
     const { getByText, queryByText } = view;
     expect(
       getByText("The whole balance each month, as recorded. Your share is 50% of it.").textContent,
@@ -110,7 +105,6 @@ describe("a joint account's page says the whole beside the share", () => {
 
   test("an account held alone shows neither line", async () => {
     const view = renderAccount({ name: "Saver", type: "Saving", balance: 1000 }, OCTOBER);
-    await openHistory(view);
     const { getByTestId, getByText } = view;
     expect(getByTestId("hero-figure").textContent).not.toContain("share");
     expect(getByText("This account's balance each month, as recorded.").textContent).toBe(

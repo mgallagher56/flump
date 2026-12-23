@@ -104,6 +104,25 @@ describe("YourYear", () => {
     ).toBeOnTheScreen();
   });
 
+  it("counts this month only once its check-in is done, as net worth history does", async () => {
+    // November's balances are saved too, the same as October's.
+    const h = twoYears();
+    const november = h.details
+      .filter((d) => d.year === 2026 && d.month === 10)
+      .map((d) => ({ ...d, id: d.id + 1000, month: 11 }));
+    const saved = { ...h, details: [...h.details, ...november] };
+    // The check-in is not completed: the year still runs to October.
+    await open(saved);
+    expect(await screen.findByLabelText(/^Net worth change in 2026 so far/)).toHaveTextContent(
+      /August 2025 to October 2026/,
+    );
+    await screen.unmount();
+    await open({ ...saved, checkIns: { ...h.checkIns, latestCompletedMonth: "2026-11" } });
+    expect(await screen.findByLabelText(/^Net worth change in 2026 so far/)).toHaveTextContent(
+      /August 2025 to November 2026/,
+    );
+  });
+
   it("shows the year picked: its change, charts, accounts and the years in order", async () => {
     await open(twoYears());
     const user = userEvent.setup();

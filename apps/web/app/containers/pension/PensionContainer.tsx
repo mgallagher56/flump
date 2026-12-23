@@ -39,7 +39,7 @@ const RETIREMENT_PATH = "/app/retirement";
 
 /**
  * The pension page (E16 PR 7, decision RD6): saved facts first (hero "Total in your pots", what
- * goes in each month, "Your details" with the pots and the quiet "UK pension rules" drawer), then
+ * goes in each month, "Your pots" with the salary and contributions and the quiet "UK pension rules" drawer), then
  * one ScenarioZone for the effect of a contribution change on take-home pay. Pension projections
  * live on the Retirement page. Headline figures read saved loader data only (ruling D2).
  */
@@ -148,7 +148,7 @@ const PensionContainer: FC = () => {
   const openAddPot = () => setIsAddModalOpen(true);
   // "?add=1" (the phone quick action "Add a pension pot") opens the add dialog.
   useAddParam(openAddPot);
-  // The page's main action, decided once: on "Your details" from md, in the phone quick actions
+  // The page's main action, decided once: on "Your pots" from md, in the phone quick actions
   // menu below md.
   const pageActions: Array<PageAction> = [
     {
@@ -224,7 +224,6 @@ const PensionContainer: FC = () => {
         annualSalary={annualSalary}
         employeePercent={savedEmployeePercent}
         employerPercent={savedEmployerPercent}
-        factsOpen={hash === "#pension-details"}
         hasSalary={hasSalary}
         isEditing={isEditingDetails}
         isSalarySacrifice={isSalarySacrifice}
@@ -233,16 +232,17 @@ const PensionContainer: FC = () => {
         onEditingChange={setIsEditingDetails}
         onSave={handleSaveDetails}
         pageActions={pageActions}
+        rules={
+          <PensionRules
+            annualPaidIn={page.annualPaidIn}
+            isSalarySacrifice={isSalarySacrifice}
+            methodSet={methodSet}
+            passEmployerNi={isSalarySacrificeEmployerNi}
+          />
+        }
       >
-        <PensionAccountsList accounts={page.pots} />
+        <PensionAccountsList accounts={page.pots} paysFromSalary={page.paysFromSalary} />
       </PensionDetails>
-
-      <PensionRules
-        annualPaidIn={page.annualPaidIn}
-        isSalarySacrifice={isSalarySacrifice}
-        methodSet={methodSet}
-        passEmployerNi={isSalarySacrificeEmployerNi}
-      />
 
       <PensionContributionScenario
         hasSalary={hasSalary}

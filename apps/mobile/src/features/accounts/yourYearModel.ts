@@ -6,6 +6,7 @@ import { resolveNetWorthScope, selectChartFractions } from "@flump/finance-engin
 import type { NetWorthLeftOut } from "@flump/finance-engine/accounts";
 import type { NetWorthBasis } from "@flump/finance-engine/check-in";
 import {
+  holdPendingMonth,
   selectDebtsOverTime,
   selectHoldingsOverTime,
   selectSavedNetWorthSeries,
@@ -37,11 +38,17 @@ export function buildYourYear(input: {
   details: ReadonlyArray<AppAccountMonth>;
   basis: NetWorthBasis;
   currentMonth: string;
+  /** The newest month with a completed check-in, or null: this month counts only once it is done. */
+  latestCompletedMonth: string | null;
   year: number | null;
 }): YourYearView | null {
   const { accounts, details, basis, currentMonth } = input;
   const { leftOut } = resolveNetWorthScope(accounts, basis);
-  const series = selectSavedNetWorthSeries(accounts, details, currentMonth, basis);
+  const series = holdPendingMonth(
+    selectSavedNetWorthSeries(accounts, details, currentMonth, basis),
+    currentMonth,
+    !!input.latestCompletedMonth && input.latestCompletedMonth >= currentMonth,
+  );
   const years = selectYearSummaries(series, currentMonth, leftOut);
   const chosen = years.find((y) => y.year === input.year) ?? years.at(-1);
   const history = chosen ? selectYearHistory(series, accounts, years, chosen.year) : null;

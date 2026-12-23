@@ -35,11 +35,17 @@ export const formSection = cva({
   },
 });
 
-/** The section's heading, the fieldset's legend. */
+/**
+ * The section's heading, the fieldset's legend. A browser draws a legend on its fieldset's top
+ * border, which put the section's rule through the heading and its top padding under it. A floated
+ * legend is laid out as the section's first item instead, under the rule and the padding.
+ */
 export const formSectionLegend = cva({
   base: {
+    float: "left",
+    width: "100%",
     padding: 0,
-    marginBottom: "3",
+    margin: 0,
     textStyle: "heading.sm",
     color: "text.primary",
   },
@@ -70,21 +76,6 @@ export const saveError = cva({
     borderStyle: "solid",
     borderColor: "status.danger.border",
     borderRadius: "md",
-  },
-});
-
-/**
- * Cancel and Save. On a phone they stack full width with Save on top (the dialog footer stacks
- * its own children the same way); from `sm` they sit side by side on the right, Save last.
- */
-export const dialogFooterGroup = cva({
-  base: {
-    display: "flex",
-    flexDirection: { base: "column-reverse", sm: "row" },
-    gap: "8px",
-    minWidth: 0,
-    marginLeft: { base: 0, sm: "auto" },
-    "& > *": { width: { base: "100%", sm: "auto" } },
   },
 });
 

@@ -65,14 +65,13 @@ export {
   type SavingsStripInput,
   savingsPageAccounts,
   savingsRowBalance,
-  savingsZoneSummary,
+  savingsZoneBasis,
   selectRecordedReturns,
   selectSavingsForecast,
   selectSavingsPage,
   selectSavingsPageFromRows,
   selectSavingsStrip,
   TODAYS_MONEY_INFLATION,
-  withFullStop,
 } from "./savings-page.js";
 export {
   addGoalMonths,

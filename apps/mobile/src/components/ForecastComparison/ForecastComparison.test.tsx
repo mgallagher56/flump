@@ -19,7 +19,7 @@ describe("ForecastComparison", () => {
     expect(screen.getByTestId("f-start")).toHaveTextContent(/January 2026/);
     expect(screen.getByTestId("f-difference")).toHaveTextContent("£50");
     expect(screen.getByTestId("f-note")).toHaveTextContent(
-      "Your recorded net worth was £50 different from the estimate in April 2026. 1 account stays flat because the estimate has no saved rate or payment it can use for it.",
+      "Your recorded net worth was £50 above the estimate in April 2026. 1 account stays flat because the estimate has no saved rate or payment it can use for it.",
     );
     expect(screen.getByTestId("f-chart-figure").props.accessibilityLabel).toBe(
       "Recorded net worth against the estimate. In April 2026 your recorded net worth was £1,850 and the estimate was £1,800.",
@@ -30,7 +30,7 @@ describe("ForecastComparison", () => {
     expect(screen.getByTestId("f-notice")).toBeOnTheScreen();
   });
 
-  it("offers recorded months with a later one, and words the other side alike", async () => {
+  it("offers recorded months with a later one, and says which side it is", async () => {
     await show();
     const user = userEvent.setup();
     await user.press(screen.getByTestId("f-start"));

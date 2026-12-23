@@ -1,8 +1,9 @@
 import { ASSUMPTIONS } from "@flump/copy/retirement";
 import type { RetirementDrawer } from "@flump/finance-engine/retirement";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
 import { DataList } from "../DataList/DataList";
 import { createStyles } from "./RetirementYearList.styles";
 
@@ -12,6 +13,9 @@ export interface RetirementYearListProps {
   /** Defaults to "retirement-year-list". */
   testID?: string;
 }
+
+/** As web's table: the rest of the years wait behind "Show all 33 years". */
+const VISIBLE_YEARS = 8;
 
 /**
  * Web's two tables in "Assumptions, pots and year by year" (E12 S21, ruling 4) on a phone: each
@@ -25,12 +29,14 @@ export function RetirementYearList({
 }: RetirementYearListProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const [showAll, setShowAll] = useState(false);
+  const years = showAll ? drawer.yearRows : drawer.yearRows.slice(0, VISIBLE_YEARS);
   return (
     <View style={styles.base} testID={testID}>
       {drawer.caseRows.map((row) => (
         <DataList
           key={row.growthCase}
-          caption={row.label}
+          caption={`${ASSUMPTIONS.caseColumn} ${row.label}`}
           rows={[
             { id: "income", label: drawer.caseIncomeHeading, figure: row.income },
             { id: "pot", label: ASSUMPTIONS.potsColumn, figure: row.pot },
@@ -38,7 +44,7 @@ export function RetirementYearList({
           testID={`${testID}-case-${row.growthCase}`}
         />
       ))}
-      {drawer.yearRows.map((row) => (
+      {years.map((row) => (
         <DataList
           key={row.age}
           caption={`${ASSUMPTIONS.ageColumn} ${row.age}`}
@@ -56,6 +62,17 @@ export function RetirementYearList({
           testID={`${testID}-age-${row.age}`}
         />
       ))}
+      {drawer.yearRows.length > VISIBLE_YEARS ? (
+        <Button
+          label={
+            showAll ? ASSUMPTIONS.showFewerYears : ASSUMPTIONS.showAllYears(drawer.yearRows.length)
+          }
+          variant="secondary"
+          size="sm"
+          testID={`${testID}-toggle`}
+          onPress={() => setShowAll((was) => !was)}
+        />
+      ) : null}
     </View>
   );
 }

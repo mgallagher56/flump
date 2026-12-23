@@ -69,7 +69,7 @@ const dashboardData = async (page: Page): Promise<DashboardData> => {
   });
 };
 
-/** The Pension page's saved facts, with the drawer opened by its deep link. */
+/** The Pension page's saved facts, by their deep link. */
 const pensionFacts = async (page: Page) => {
   await page.goto("/app/pension#pension-details");
   const details = page.locator("#pension-details");

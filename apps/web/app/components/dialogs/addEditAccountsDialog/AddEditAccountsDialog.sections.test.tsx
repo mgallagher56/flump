@@ -34,14 +34,14 @@ describe("the form's titled sections", () => {
     const { getByRole } = await openAdd();
     expect(sectionHeadings(formOf(getByRole("dialog")))).toEqual([
       "About the account",
-      "What it is worth",
+      "Balance",
       "Overdraft",
     ]);
     const about = getByRole("group", { name: "About the account" });
     expect(within(about).getByLabelText("Name")).toBeDefined();
     expect(within(about).getByLabelText("Account type")).toBeDefined();
     expect(within(about).queryByLabelText("Balance")).toBeNull();
-    const amount = getByRole("group", { name: "What it is worth" });
+    const amount = getByRole("group", { name: "Balance" });
     expect(within(amount).getByLabelText("Balance")).toBeDefined();
     const overdraft = getByRole("group", { name: "Overdraft" });
     expect(within(overdraft).getByLabelText("Arranged overdraft limit (optional)")).toBeDefined();

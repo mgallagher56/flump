@@ -11,3 +11,8 @@ export const notFound = cva({
 export const ownerLink = cva({
   base: { alignSelf: "flex-start" },
 });
+
+/** "Update balance" and "Edit" on one line; the open balance field wraps Edit under it if need be. */
+export const balanceActions = cva({
+  base: { display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: "12px" },
+});

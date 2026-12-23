@@ -35,7 +35,10 @@ describe("<EditAccountDialogBtn", () => {
     cleanup();
   });
   test("should render edit account dialog when trigger button is clicked", async () => {
-    mocks.mockUseLoaderData.mockReturnValue({ user: mockUser });
+    mocks.mockUseLoaderData.mockReturnValue({
+      user: mockUser,
+      accounts: [{ id: "123456", name: "Monzo", type: "Current", balance: 10 }],
+    });
     const { baseElement, getByText, getAllByText, user } = customRender(
       <AddEditAccountsDialogBtn isEditAccount accountId="123456" />,
     );

@@ -1,10 +1,9 @@
-import { DETAILS, editPot } from "@flump/copy/pension";
+import { DETAILS, editPot, potMonthly } from "@flump/copy/pension";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { AccountRow } from "../AccountRow/AccountRow";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
-import { Text } from "../Text/Text";
 import { createStyles, VISIBLE_ROWS } from "./PotList.styles";
 
 /** One pot as the list shows it: the engine's balance at the person's share and its status. */
@@ -15,10 +14,14 @@ export interface PotListRow {
   balance: number;
   /** Only a saved `isCurrent: false` marks a past pot. */
   isCurrent: boolean;
+  /** Paid straight into the pot each month. */
+  monthlyContribution: number;
 }
 
 export interface PotListProps {
   pots: ReadonlyArray<PotListRow>;
+  /** Contributions also come out of the salary (`selectPensionPage`). */
+  paysFromSalary: boolean;
   /** Opens a pot's edit form (S8's account form, delete inside it). Left out offline. */
   onEdit?: (id: string) => void;
   /** Defaults to "pot-list". */
@@ -27,13 +30,13 @@ export interface PotListProps {
 
 /**
  * "Your pots", as web's `PensionAccountsList` (E12 S12): one row a pot with the sky tile, its name
- * and "Current pot" or "Past pot", and its balance only when there are two or more (one pot's
+ * and what goes into it each month, and its balance only when there are two or more (one pot's
  * balance is the hero). Each row is the one control that opens the pot's edit form; past eight
  * rows the rest sit behind "Show all pots". Offline the rows are read-only. Nothing with no pots:
  * the hero carries the one prompt. Only the Pension screen uses it: Retirement (S21) lists the
  * counted accounts read-only in its plan details instead.
  */
-export function PotList({ pots, onEdit, testID = "pot-list" }: PotListProps) {
+export function PotList({ pots, paysFromSalary, onEdit, testID = "pot-list" }: PotListProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   if (pots.length === 0) {
@@ -44,7 +47,7 @@ export function PotList({ pots, onEdit, testID = "pot-list" }: PotListProps) {
     <AccountRow
       key={pot.id}
       name={pot.name}
-      typeLine={pot.isCurrent ? DETAILS.currentPot : DETAILS.pastPot}
+      typeLine={potMonthly(pot, paysFromSalary)}
       balance={pot.balance}
       showBalance={showBalances}
       tile={{ name: "coins", tone: "sky" }}
@@ -57,10 +60,6 @@ export function PotList({ pots, onEdit, testID = "pot-list" }: PotListProps) {
   const rest = pots.slice(VISIBLE_ROWS);
   return (
     <View style={styles.base} testID={testID}>
-      {/* Web names the list for assistive tech only; the card's heading says what it is. */}
-      <Text accessibilityRole="header" textStyle="label.md" color="secondary">
-        {DETAILS.pots}
-      </Text>
       {pots.slice(0, VISIBLE_ROWS).map(row)}
       {rest.length > 0 ? (
         <CollapsibleDrawer

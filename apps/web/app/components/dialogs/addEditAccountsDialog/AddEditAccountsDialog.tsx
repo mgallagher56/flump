@@ -1,5 +1,9 @@
-import { ACCOUNT_FORM, DELETE_ACCOUNT } from "@flump/copy/accountForms";
-import { PAST_POT_MONTHLY } from "@flump/copy/pension";
+import {
+  ACCOUNT_FORM,
+  DELETE_ACCOUNT,
+  FIELD_ERRORS,
+  PAST_POT_MONTHLY,
+} from "@flump/copy/accountForms";
 import {
   ACCOUNT_FORM_TYPES,
   accountFieldSet,
@@ -75,13 +79,13 @@ import { HomeFormFields } from "~/features/accounts/components/HomeFormFields/Ho
 import { JointOwnershipFields } from "~/features/accounts/components/JointOwnershipFields/JointOwnershipFields";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { HomeEquityLine } from "~/features/mortgage/components/HomeEquityLine/HomeEquityLine";
+import { useFormCheck } from "~/hooks/useFormCheck";
 import { useUkRules } from "~/hooks/useUkRules";
 import type { loader } from "~/routes/app.accounts._index";
 import { versionField } from "~/services/conflict";
 import { kindOptionsFor } from "~/utils/buyToLetOffers";
 import {
   deleteConsequence,
-  dialogFooterGroup,
   fieldPair,
   formSection,
   formSectionLegend,
@@ -281,6 +285,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
   const [modalOpen, setModalOpen] = useState(defaultOpen);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [planError, setPlanError] = useState<string | null>(null);
+  const { formRef, check, shown, reset: resetCheck } = useFormCheck();
   // Add a mortgage only: the property's value, sent as `homeValue` so the action adds the
   // property too, linked to the mortgage.
   const [homeValue, setHomeValue] = useState<number | null>(null);
@@ -384,6 +389,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
       setHomeErrors({});
       setConfirmDeleteMortgage(false);
       setPlanError(null);
+      resetCheck();
       setHomeValue(null);
       setLinkTouched(false);
       setRequestId(newRequestId());
@@ -393,7 +399,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
       setFormInput(state);
       setModalOpen(true);
     },
-    [dismissSave, dismissDelete],
+    [dismissSave, dismissDelete, resetCheck],
   );
 
   // The latest prefill, read when a new open request arrives. The effect is keyed on the request
@@ -464,6 +470,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
     const problems = homeFormProblems(homePair, home);
     setHomeErrors(problems);
     if (Object.keys(problems).length > 0) {
+      check();
       return;
     }
     const request = homeFormRequest({
@@ -482,13 +489,20 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
     );
   };
 
+  // The one thing no account is saved without. An empty balance is left out and saves as none.
+  const nameProblem = formInput.name.trim() === "" ? FIELD_ERRORS.name : undefined;
+
   const onSave = () => {
     if (homeMode) {
       onSaveHome();
       return;
     }
-    if (accountFormNeedsPlan(formInput)) {
+    const needsPlan = accountFormNeedsPlan(formInput);
+    if (needsPlan) {
       setPlanError(ACCOUNT_FORM.planRequired);
+    }
+    if (needsPlan || nameProblem) {
+      check();
       return;
     }
     // An edit sends what changed; an add sends the fields its type shows (the engine's rule).
@@ -721,9 +735,27 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
         </Button>
       )}
       <Dialog
+        footerLeading={
+          isEditAccount && !confirming ? (
+            // Delete as a quiet destructive action (the shared subtle danger button). It opens
+            // the confirmation; it never deletes itself.
+            <Button
+              ref={deleteButtonRef}
+              type="button"
+              variant="dangerSubtle"
+              onClick={(e: React.MouseEvent) => {
+                e.stopPropagation();
+                dismissDelete();
+                setConfirmDeleteOpen(true);
+              }}
+            >
+              {ACCOUNT_FORM.delete}
+            </Button>
+          ) : null
+        }
         footer={
           confirming ? (
-            <div className={dialogFooterGroup()}>
+            <>
               <Button
                 disabled={deleteOutcome.pending}
                 data-testid="account-delete-cancel"
@@ -746,33 +778,15 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
               >
                 {confirmWords.confirm}
               </Button>
-            </div>
+            </>
           ) : (
             <>
-              {isEditAccount ? (
-                // Delete as a quiet destructive action (the shared subtle danger button). It opens
-                // the confirmation; it never deletes itself.
-                <Button
-                  ref={deleteButtonRef}
-                  type="button"
-                  variant="dangerSubtle"
-                  onClick={(e: React.MouseEvent) => {
-                    e.stopPropagation();
-                    dismissDelete();
-                    setConfirmDeleteOpen(true);
-                  }}
-                >
-                  {ACCOUNT_FORM.delete}
-                </Button>
-              ) : null}
-              <div className={dialogFooterGroup()}>
-                <Button type="button" variant="ghost" onClick={handleDismiss}>
-                  {ACCOUNT_FORM.cancel}
-                </Button>
-                <Button disabled={isConfirmDisabled} type="button" onClick={onSave}>
-                  {isEditAccount ? ACCOUNT_FORM.save : ACCOUNT_FORM.addTitle}
-                </Button>
-              </div>
+              <Button type="button" variant="ghost" onClick={handleDismiss}>
+                {ACCOUNT_FORM.cancel}
+              </Button>
+              <Button pending={isConfirmDisabled} type="button" onClick={onSave}>
+                {isEditAccount ? ACCOUNT_FORM.save : ACCOUNT_FORM.addTitle}
+              </Button>
             </>
           )
         }
@@ -807,7 +821,12 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
             ) : null}
           </>
         ) : (
-          <form className={sectionStack()} id={accountId} onSubmit={(e) => e.preventDefault()}>
+          <form
+            className={sectionStack()}
+            id={accountId}
+            ref={formRef}
+            onSubmit={(e) => e.preventDefault()}
+          >
             {homeMode ? (
               <HomeFormFields
                 choices={homeChoices}
@@ -843,7 +862,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                   id="account-form-section-about"
                 >
                   <legend className={formSectionLegend()}>{headingOf("about")}</legend>
-                  <FormField label={ACCOUNT_FORM.name}>
+                  <FormField error={shown(nameProblem)} label={ACCOUNT_FORM.name}>
                     {(field) => (
                       <TextInput
                         {...controlProps(field)}

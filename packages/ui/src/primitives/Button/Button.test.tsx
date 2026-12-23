@@ -63,7 +63,7 @@ describe("Button Primitive", () => {
     expect(link.className).toContain("bg_primary.solid");
   });
 
-  it("link variant keeps no control height or padding at every size", () => {
+  it("link variant keeps no control height, padding or border, so its words sit on the page edge", () => {
     for (const size of ["sm", "md", "lg"] as const) {
       const { unmount } = render(
         <Button size={size} variant="link">
@@ -72,7 +72,7 @@ describe("Button Primitive", () => {
       );
       const cls = screen.getByRole("button", { name: "Learn more" }).className;
       expect(cls).toContain("min-h_0");
-      expect(cls).toContain("px_1");
+      expect(cls).toContain("px_0");
       unmount();
     }
   });

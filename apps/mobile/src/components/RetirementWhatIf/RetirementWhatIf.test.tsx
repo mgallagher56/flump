@@ -133,7 +133,7 @@ describe("RetirementWhatIf", () => {
   it("the growth case and tax-free cash are option lists in web's words and order", async () => {
     const { onChange } = await draw(retirementWhatIfStates.saved);
     const user = userEvent.setup();
-    await user.press(screen.getByRole("radio", { name: "Higher case (6%)" }));
+    await user.press(screen.getByRole("radio", { name: "6% a year" }));
     expect(onChange).toHaveBeenCalledWith("growthCase", "higher");
     await user.press(screen.getByRole("radio", { name: "One lump sum" }));
     expect(onChange).toHaveBeenCalledWith("withdrawalMethod", "lumpSum");

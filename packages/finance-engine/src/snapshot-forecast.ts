@@ -1,6 +1,11 @@
 import { accountCategory } from "./account-category.js";
 import type { AccountCategory } from "./account-category.js";
-import { addCheckInMonths, monthsBetween, selectRecordedNetWorthSeries } from "./check-in.js";
+import {
+  addCheckInMonths,
+  holdPendingMonth,
+  monthsBetween,
+  selectRecordedNetWorthSeries,
+} from "./check-in.js";
 import type { AccountDetailInput, CheckInAccountInput, CheckInMonth } from "./check-in.js";
 import { isClosedAccount } from "./closed-accounts.js";
 import type { FigureWorking, FigureWorkingPart } from "./figure-working.js";
@@ -34,7 +39,8 @@ import type { NetWorthPoint } from "./snapshots.js";
  *   with no row has no recorded figure.
  * - An account first recorded after the start month joins the estimate at its first recorded
  *   value, so both lines step by the same amount and the difference is unaffected.
- * - The difference is recorded minus estimate; its size is worded the same either way (R1).
+ * - The difference is recorded minus estimate; it is worded as above or below the
+ *   estimate, never graded (R1).
  */
 
 export interface SnapshotForecastMonth {
@@ -82,6 +88,8 @@ export interface SnapshotForecastInput {
   /** The current Europe/London month, "YYYY-MM". */
   currentMonth: CheckInMonth;
   basis: NetWorthBasis;
+  /** Whether this month's check-in is completed (`holdPendingMonth`). True when left out. */
+  checkedIn?: boolean;
   /** The month the user picked; the default (`defaultForecastStartMonth`) when not one of the options. */
   startMonth?: CheckInMonth | null;
   /** What the basis leaves out (`resolveNetWorthScope`), named in the working's notes. */
@@ -271,7 +279,11 @@ export function forecastAddedLaterSentence(count: number): string {
  */
 export function selectSnapshotForecast(input: SnapshotForecastInput): SnapshotForecast | null {
   const { accounts, details, currentMonth, basis, leftOut } = input;
-  const series = selectRecordedNetWorthSeries(accounts, details, currentMonth, basis);
+  const series = holdPendingMonth(
+    selectRecordedNetWorthSeries(accounts, details, currentMonth, basis),
+    currentMonth,
+    input.checkedIn ?? true,
+  );
   const upToNow = series.filter((p) => monthsBetween(p.month, currentMonth) >= 0);
   const recorded = upToNow.filter((p) => !p.allCarried).map((p) => p.month);
   const startMonths = recorded.slice(0, -1);

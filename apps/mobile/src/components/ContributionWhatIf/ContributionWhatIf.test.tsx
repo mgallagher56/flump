@@ -52,8 +52,12 @@ describe("ContributionWhatIf", () => {
     expect(screen.getByLabelText("Change in take-home pay, minus £58 a month")).toBeOnTheScreen();
     expect(screen.getByLabelText("Extra into your pension, plus £97 a month")).toBeOnTheScreen();
     expect(
-      screen.getByText("Covered by tax and National Insurance relief: £39 a month."),
+      screen.getByText(
+        /Covered by tax and National Insurance relief: £39 a month\. The pot figure is in today's money, if investments grow 5% a year/,
+      ),
     ).toBeOnTheScreen();
+    // 120 months at 1.05 / 1.02 - 1 a year: the change x 139.03.
+    expect(screen.getByLabelText("Your pot after 10 years, ~£13,400 more")).toBeOnTheScreen();
     expect(screen.getByText("As at tax year 2026/27")).toBeOnTheScreen();
     expect(textStyle(screen.getByText("-£58 a month").props.style).fontVariant).toEqual([
       "tabular-nums",
@@ -79,8 +83,12 @@ describe("ContributionWhatIf", () => {
     expect(screen.getByLabelText("Change in take-home pay, plus £73 a month")).toBeOnTheScreen();
     expect(screen.getByLabelText("Extra into your pension, minus £121 a month")).toBeOnTheScreen();
     expect(
-      screen.getByText("Covered by tax and National Insurance relief: £48 a month."),
+      screen.getByText(
+        /Covered by tax and National Insurance relief: £48 a month\. The pot figure is in today's money, if investments grow 5% a year/,
+      ),
     ).toBeOnTheScreen();
+    // 120 months at 1.05 / 1.02 - 1 a year: the change x 139.03.
+    expect(screen.getByLabelText("Your pot after 10 years, ~£16,800 less")).toBeOnTheScreen();
     await showDetails();
     expect(screen.getByLabelText("Income Tax, Change a year, £580")).toBeOnTheScreen();
   });
@@ -101,7 +109,9 @@ describe("ContributionWhatIf", () => {
       "No change",
     );
     expect(
-      screen.getByText("Move your contribution to see the estimated effect on take-home pay."),
+      screen.getByText(
+        "Move your contribution to see the estimated effect on take-home pay and your pot.",
+      ),
     ).toBeOnTheScreen();
     expect(JSON.stringify(screen.toJSON())).not.toContain("£0");
   });
@@ -114,7 +124,7 @@ describe("ContributionWhatIf", () => {
     });
     expect(
       screen.getByText(
-        "Add your employment type, salary and pension details in Profile to see the estimated effect on take-home pay.",
+        "Add your employment type, salary and pension details in Profile to see the estimated effect on take-home pay and your pot.",
       ),
     ).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("link", { name: "Edit pay details" }));

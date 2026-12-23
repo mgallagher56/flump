@@ -38,9 +38,10 @@ export const ChartWithData: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.queryByRole("tab")).toBeNull();
-    // Balance history starts closed to "12 months recorded" (collapsible sections spec).
+    // Balance history starts open, and closes to how many months are recorded.
     const toggle = canvas.getByRole("button", { name: "Balance history" });
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(toggle);
     await expect(canvas.getByText("12 months recorded")).toBeInTheDocument();
     await userEvent.click(toggle);
     await userEvent.click(canvas.getByRole("button", { name: "Show data" }));

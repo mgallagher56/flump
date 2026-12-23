@@ -152,6 +152,11 @@ export const scheduleTable = cva({
   },
 });
 
+/** The year by year table with its "Show all" button under it, at the table's start. */
+export const yearSchedule = cva({
+  base: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "3" },
+});
+
 export const scheduleCell = cva({
   base: {
     py: "2",

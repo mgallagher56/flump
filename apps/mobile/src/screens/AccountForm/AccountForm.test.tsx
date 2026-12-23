@@ -1153,7 +1153,7 @@ describe("AccountForm: titled sections, as web's", () => {
 
   it("a current account has the account, what it is worth and its overdraft, each a header", async () => {
     await form(fakeApi(routes(household())), { kind: "add" });
-    expect(headings()).toEqual(["About the account", "What it is worth", "Overdraft"]);
+    expect(headings()).toEqual(["About the account", "Balance", "Overdraft"]);
     expect(screen.getByTestId("account-form-section-about")).toBeOnTheScreen();
     expect(screen.getByTestId("account-form-section-amount")).toBeOnTheScreen();
     expect(screen.getByTestId("account-form-section-overdraft")).toBeOnTheScreen();

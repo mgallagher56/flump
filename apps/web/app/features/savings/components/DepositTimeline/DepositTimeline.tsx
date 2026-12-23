@@ -40,7 +40,7 @@ export interface DepositTimelineProps {
   today?: Date;
   /**
    * The accounts' saved rate weighted by balance, as an AER in percent (the page's `seedRate`,
-   * which also opens "How it could grow"); investment accounts count at the growth saved on them.
+   * which also opens "Balance over time"); investment accounts count at the growth saved on them.
    * Null when no account has a rate: no interest is counted.
    */
   annualRate?: number | null;

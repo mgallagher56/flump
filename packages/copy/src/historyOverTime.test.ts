@@ -61,9 +61,15 @@ describe("what you owe over time", () => {
     working: null,
   };
 
-  it("words the change without a sign, or the kinds when there is none", () => {
+  it("says which way it went, or the kinds when there is no change to give", () => {
     expect(debtsSummary({ ...debts, change: -2500 }, "2026-12")).toBe(
-      "What you owe changed by £2,500 since May 2026.",
+      "What you owe went down by £2,500 since May 2026.",
+    );
+    expect(debtsSummary({ ...debts, change: 2500 }, "2026-12")).toBe(
+      "What you owe went up by £2,500 since May 2026.",
+    );
+    expect(debtsSummary({ ...debts, change: 0 }, "2026-12")).toBe(
+      "What you owe is the same as in May 2026.",
     );
     expect(debtsSummary({ ...debts, change: null }, "2026-12")).toBe(
       "What you owe by kind, month by month.",

@@ -309,14 +309,14 @@ describe("the saved figures", () => {
       value: "~£5,000",
       subline: "Your target: £20,000 a year.",
       explain:
-        "Built from the accounts that count towards retirement, your State Pension details and your housing in retirement, after income tax, in today's prices, middle growth case.",
+        "Built from the accounts that count towards retirement, your State Pension details, after income tax and before housing costs, in today's prices, if investments grow 2% a year.",
       emptyPrompt: null,
       emptyAction: null,
     });
     expect(page.caseLabels).toEqual({
-      lower: "Lower case (2%)",
-      middle: "Middle case (2%)",
-      higher: "Higher case (2%)",
+      lower: "2% a year",
+      middle: "2% a year",
+      higher: "2% a year",
     });
     // From 67: £3,750 + £11,000 = £14,750 taxed; (14,750 - 12,570) x 20% = £436. The State
     // Pension alone is under the allowance, so pensions carry it: 5,000 - 436 = 4,564 (~£4,560).
@@ -331,19 +331,19 @@ describe("the saved figures", () => {
         key: "pensions",
         label: "From pensions",
         value: "~£4,560",
-        subtext: "A year from age 67 after income tax, middle case (2%)",
+        subtext: "A year from age 67 after income tax, if investments grow 2% a year",
       },
       {
         key: "isa-savings",
         label: "From ISAs and savings",
         value: "£0",
-        subtext: "A year, middle case (2%)",
+        subtext: "A year, if investments grow 2% a year",
       },
       {
         key: "housing",
         label: "Housing in retirement",
         value: "£0",
-        subtext: "No housing payments",
+        subtext: "No rent or mortgage payments",
       },
     ]);
   });
@@ -358,7 +358,7 @@ describe("the saved figures", () => {
     });
     expect(page.subtitle).toBe("Estimates in today's prices, before tax.");
     expect(page.hero.label).toBe("Estimated yearly income before tax from age 60");
-    expect(page.hero.explain).toContain("housing in retirement, before tax, in today's prices");
+    expect(page.hero.explain).toContain("before tax and before housing costs, in today's prices");
     expect(page.refusalLine).toBe(
       "Scottish Income Tax rates for 2027/28 are not published yet, so there is no estimate for this year. The figures here are before income tax.",
     );
@@ -366,7 +366,7 @@ describe("the saved figures", () => {
     expect(page.strip?.[0]?.subtext).toBe("A year from age 67, before tax");
     expect(page.strip?.[1]).toMatchObject({
       value: "~£5,000",
-      subtext: "A year before tax, middle case (2%)",
+      subtext: "A year before tax, if investments grow 2% a year",
     });
   });
 
@@ -376,8 +376,97 @@ describe("the saved figures", () => {
       key: "sp",
       label: "State Pension",
       value: "Not included yet",
-      subtext: "Add your State Pension details below",
+      subtext: "Your State Pension age is missing.",
+      missing: { field: "statePensionAge", label: "Add your State Pension age" },
     });
+    // The age is saved, so only the amount is asked for.
+    const ageOnly = { ...PLAN, statePensionAge: 67, statePensionAnnualForecastGbp: null };
+    expect(pageOf({ ...ARGS, plan: ageOnly }).strip?.[0]).toMatchObject({
+      value: "Not included yet",
+      subtext: "Your forecast amount is missing.",
+      missing: { field: "forecast", label: "Add your State Pension forecast" },
+    });
+    expect(pageOf().strip?.[0]).not.toHaveProperty("missing");
+  });
+
+  it("says housing is not taken off the headline, and that the target leaves it out", () => {
+    // Rent of £1,000 a month is in the plan, but not in the headline income.
+    const renting = { ...ARGS, housingStatus: "renting" as const, monthlyHousingCostGbp: 1000 };
+    expect(pageOf(renting).hero.subline).toBe(
+      "Your housing costs are not taken off, so count them in your target of £20,000 a year.",
+    );
+    expect(pageOf({ ...renting, plan: { ...PLAN, target: null } }).hero.subline).toBe(
+      "Your housing costs are not taken off. No target set yet.",
+    );
+    expect(pageOf({ ...ARGS, plan: { ...PLAN, target: null } }).hero.subline).toBe(
+      "No target set yet.",
+    );
+  });
+
+  it("a target from budget lines already includes housing", () => {
+    // Food at £500 a month is £6,000 a year, and rent at £1,000 a month adds £12,000.
+    const page = pageOf({
+      ...ARGS,
+      housingStatus: "renting",
+      monthlyHousingCostGbp: 1000,
+      plan: { ...PLAN, target: { kind: "budget", lineSettings: [] } },
+      budgetEntries: [
+        {
+          id: "food",
+          name: "Food",
+          category: "essentials",
+          amount: 500,
+          frequency: "monthly",
+          isIncome: false,
+          isEssential: true,
+        },
+      ],
+    });
+    expect(page.hero.subline).toBe(
+      "Your housing costs are not taken off. Your target of £18,000 a year includes them.",
+    );
+  });
+
+  it("says a budget target averages housing that stops part way through retirement", () => {
+    // Retiring at 62 in 2043 and planning to 90. The mortgage runs 250 months from 2026, so it is
+    // paid for part of retirement only, and the target holds its cost spread over all 28 years.
+    const page = pageOf({
+      ...ARGS,
+      birthYear: 1981,
+      plan: {
+        ...PLAN,
+        retirementAge: 62,
+        planToAge: 90,
+        target: { kind: "budget", lineSettings: [] },
+      },
+      housingStatus: "mortgage",
+      accounts: [
+        ...ARGS.accounts,
+        {
+          id: "home",
+          name: "Home loan",
+          type: "Mortgage",
+          balance: -200_000,
+          termMonths: 250,
+          interestRate: 4,
+          monthlyContribution: 1000,
+        },
+      ],
+      budgetEntries: [
+        {
+          id: "food",
+          name: "Food",
+          category: "essentials",
+          amount: 500,
+          frequency: "monthly",
+          isIncome: false,
+          isEssential: true,
+        },
+      ],
+    });
+    expect(page.hero.subline).toMatch(
+      /^Your housing costs are not taken off\. Your target of £[\d,]+ a year includes them, averaged over your retirement\.$/,
+    );
   });
 
   it("the mortgage end age is rounded up; renting is for life; an early end is named", () => {
@@ -400,16 +489,18 @@ describe("the saved figures", () => {
       ],
     });
     // 45 + 250 / 12 = 65.83, which reads "until age 66".
-    expect(pageOf(mortgaged(250)).strip?.[3]?.subtext).toBe("A year, until age 66");
+    expect(pageOf(mortgaged(250)).strip?.[3]?.subtext).toBe(
+      "Mortgage payments a year, until age 66",
+    );
     // 45 + 120 / 12 = 55, before retirement at 62.
-    expect(pageOf(mortgaged(120)).strip?.[3]?.subtext).toBe("Mortgage ends before retirement");
+    expect(pageOf(mortgaged(120)).strip?.[3]?.subtext).toBe("Your mortgage ends before you retire");
     expect(
       pageOf({ ...ARGS, housingStatus: "renting", monthlyHousingCostGbp: 1000 }).strip?.[3],
-    ).toMatchObject({ value: "~£12,000", subtext: "A year, for life" });
+    ).toMatchObject({ value: "~£12,000", subtext: "Rent a year, for life" });
     expect(
       pageOf({ ...ARGS, housingStatus: "living_with_family", monthlyHousingCostGbp: 300 })
         .strip?.[3]?.subtext,
-    ).toBe("Your own housing figure");
+    ).toBe("A year, from your own housing figure");
   });
 
   it("each missing fact is named, with where to add it", () => {
@@ -545,7 +636,7 @@ describe("the saved figures", () => {
         inflationRate: 0.03,
       },
     });
-    expect(savedOnly.caseLabels.higher).toBe("Higher case (6%)");
+    expect(savedOnly.caseLabels.higher).toBe("6% a year");
     expect(savedOnly.inflationRate).toBe(0.03);
   });
 });
@@ -712,11 +803,7 @@ describe("the drawer", () => {
       "State Pension: £11,000 a year from age 67, at 2026/27 rates.",
     );
     expect(drawer?.caseIncomeHeading).toBe("Yearly income after tax");
-    expect(drawer?.caseRows.map((r) => r.label)).toEqual([
-      "Lower case (2%)",
-      "Middle case (4.5%)",
-      "Higher case (6%)",
-    ]);
+    expect(drawer?.caseRows.map((r) => r.label)).toEqual(["2% a year", "4.5% a year", "6% a year"]);
     expect(
       scenarioOf({ ...ARGS, plan: { ...PLAN, statePensionAge: null } }).drawer?.statePensionLine,
     ).toBe(
@@ -1163,7 +1250,7 @@ describe("the edges each rule turns on", () => {
       ...REFUSED,
       plan: { ...PLAN, statePensionAge: null, statePensionAnnualForecastGbp: null },
     });
-    expect(page.strip?.[0]?.subtext).toBe("Add your State Pension details below");
+    expect(page.strip?.[0]?.subtext).toBe("Your State Pension age is missing.");
   });
 
   it("the difference is after income tax when it is worked out, and before tax when refused", () => {

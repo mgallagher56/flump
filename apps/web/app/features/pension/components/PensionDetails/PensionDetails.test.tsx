@@ -15,18 +15,15 @@ const Harness: FC<{
   employeePercent?: number | null;
   employerPercent?: number | null;
   methodSet?: boolean;
-  factsOpen?: boolean;
 }> = ({
   onSave = vi.fn().mockResolvedValue(undefined),
   employeePercent = 6,
   employerPercent = 4,
   methodSet = true,
-  factsOpen = false,
 }) => {
   const [editing, setEditing] = useState(false);
   return (
     <PensionDetails
-      factsOpen={factsOpen}
       annualSalary={50_000}
       employeePercent={employeePercent}
       employerPercent={employerPercent}
@@ -42,11 +39,12 @@ const Harness: FC<{
 };
 
 describe("<PensionDetails />", () => {
-  it("keeps the saved facts behind a closed drawer, one figure per row when opened", () => {
+  it("shows the saved facts under their own heading, one figure per row", () => {
     render(<Harness />);
-    expect(document.querySelector("dl")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Salary and contributions" }));
-    expect(screen.getByRole("heading", { level: 2, name: "Your details" })).toBeDefined();
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Salary and contributions" }),
+    ).toBeDefined();
+    expect(screen.getByRole("heading", { level: 2, name: "Your pots" })).toBeDefined();
     const rows = Array.from(document.querySelectorAll("dl > div")).map((r) => r.textContent);
     expect(rows).toEqual([
       "Salary£50,000 a year",
@@ -59,7 +57,6 @@ describe("<PensionDetails />", () => {
 
   it("reads a rate that is not set as Not set, never 5%, 3% or 0%", () => {
     render(<Harness employeePercent={null} employerPercent={null} />);
-    fireEvent.click(screen.getByRole("button", { name: "Salary and contributions" }));
     expect(screen.getByText("You pay").nextElementSibling?.textContent).toBe("Not set");
     expect(screen.getByText("Employer pays").nextElementSibling?.textContent).toBe("Not set");
     expect(
@@ -71,7 +68,6 @@ describe("<PensionDetails />", () => {
 
   it("shows a chosen 5% and 3% as chosen, with no note", () => {
     render(<Harness employeePercent={5} employerPercent={3} />);
-    fireEvent.click(screen.getByRole("button", { name: "Salary and contributions" }));
     // £50,000 at 5%: 2,500 ÷ 12 = £208.33, about £208. At 3%: 1,500 ÷ 12 = £125.
     expect(screen.getByText("You pay").nextElementSibling?.textContent).toBe(
       "5% of salary, about £208 a month",
@@ -85,7 +81,6 @@ describe("<PensionDetails />", () => {
   it("starts the form blank for a rate that is not set, and saves a blank as blank", async () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     render(<Harness employeePercent={null} employerPercent={null} onSave={onSave} />);
-    fireEvent.click(screen.getByRole("button", { name: "Salary and contributions" }));
     fireEvent.click(screen.getByRole("button", { name: "Edit salary and contributions" }));
     expect((screen.getByLabelText(/Your contribution/) as HTMLInputElement).value).toBe("");
     fireEvent.click(screen.getByRole("button", { name: "Save details" }));
@@ -98,7 +93,6 @@ describe("<PensionDetails />", () => {
 
   it("reads the contribution method as Not set until the user saves one", () => {
     render(<Harness methodSet={false} />);
-    fireEvent.click(screen.getByRole("button", { name: "Salary and contributions" }));
     expect(screen.getByText("Method").nextElementSibling?.textContent).toBe("Not set");
     expect(screen.queryByText(/^Salary sacrifice$/)).toBeNull();
   });
@@ -106,7 +100,6 @@ describe("<PensionDetails />", () => {
   it("edits and saves the salary sacrifice settings", async () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     render(<Harness onSave={onSave} />);
-    fireEvent.click(screen.getByRole("button", { name: "Salary and contributions" }));
     fireEvent.click(screen.getByRole("button", { name: "Edit salary and contributions" }));
     expect(
       (screen.getByLabelText(/Employer adds its National Insurance/) as HTMLInputElement).checked,
@@ -129,7 +122,6 @@ describe("<PensionDetails />", () => {
   it("marks the method unchanged when only the salary is edited", async () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     render(<Harness onSave={onSave} />);
-    fireEvent.click(screen.getByRole("button", { name: "Salary and contributions" }));
     fireEvent.click(screen.getByRole("button", { name: "Edit salary and contributions" }));
     fireEvent.change(screen.getByLabelText(/Yearly salary before tax/), {
       target: { value: "60000" },
@@ -142,7 +134,6 @@ describe("<PensionDetails />", () => {
 
   it("lets the salary be cleared without snapping back to 0", () => {
     render(<Harness />);
-    fireEvent.click(screen.getByRole("button", { name: "Salary and contributions" }));
     fireEvent.click(screen.getByRole("button", { name: "Edit salary and contributions" }));
     const salary = screen.getByLabelText(/Yearly salary before tax/) as HTMLInputElement;
     fireEvent.change(salary, { target: { value: "" } });
@@ -153,7 +144,6 @@ describe("<PensionDetails />", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const onSave = vi.fn().mockRejectedValue(new Error("nope"));
     render(<Harness onSave={onSave} />);
-    fireEvent.click(screen.getByRole("button", { name: "Salary and contributions" }));
     fireEvent.click(screen.getByRole("button", { name: "Edit salary and contributions" }));
     fireEvent.click(screen.getByRole("button", { name: "Save details" }));
     await waitFor(() => expect(error).toHaveBeenCalled());
@@ -163,12 +153,11 @@ describe("<PensionDetails />", () => {
     error.mockRestore();
   });
 
-  it("has one edit button, inside the drawer, and opens the drawer for the deep link", () => {
-    const { unmount } = render(<Harness />);
+  it("has one edit button, on the facts' own heading", () => {
+    render(<Harness />);
     expect(screen.queryByRole("button", { name: /Edit details/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Edit salary and contributions" })).toBeNull();
-    unmount();
-    render(<Harness factsOpen />);
-    expect(screen.getByRole("button", { name: "Edit salary and contributions" })).toBeDefined();
+    expect(screen.getAllByRole("button", { name: "Edit salary and contributions" })).toHaveLength(
+      1,
+    );
   });
 });

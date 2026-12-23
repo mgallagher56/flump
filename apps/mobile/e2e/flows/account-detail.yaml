@@ -43,23 +43,15 @@ appId: app.flump.mobile
     visible:
       id: "account-detail-hero"
     timeout: 30000
-# Balance history is a collapsible section, closed on a fresh install (the app's state is cleared
-# at launch), so it is opened first.
+# Balance history is open from the start.
 # The chart's spoken name carries its summary and the joint sentence, so the chart is checked,
 # not the text beside it, which a screen reader (and Maestro on Android) skips.
-- scrollUntilVisible:
-    element:
-      id: "account-history-toggle"
-    direction: DOWN
-    timeout: 15000
-- tapOn:
-    id: "account-history-toggle"
 - scrollUntilVisible:
     element:
       id: "account-chart"
     direction: DOWN
     timeout: 15000
-# Edit sits under the title, above the hero (M1), so it is back up from the chart.
+# Edit sits beside Update balance, under the hero, so it is back up from the chart.
 - scrollUntilVisible:
     element:
       id: "account-edit"

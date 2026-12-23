@@ -43,10 +43,6 @@ async function shoot(
     await expect(page).not.toHaveURL(/\/login|\/sandbox/);
   }
   await settle(page);
-  if (route.prepare) {
-    await route.prepare(page);
-    await settle(page);
-  }
 
   // The theme under test is the one the project emulates through prefers-color-scheme.
   const scheme = testInfo.project.use.colorScheme;

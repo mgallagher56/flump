@@ -11,6 +11,10 @@
 import { currencyWords, formatCurrency, formatDate, zeroAmount } from "@flump/format";
 import { CONFLICT_MESSAGE } from "./conflict.js";
 
+/** Under a past pot's monthly amount, which takes none. */
+export const PAST_POT_MONTHLY =
+  "Past pots take no regular payments. Their value can still change with investment returns.";
+
 export const ACCOUNT_FORM = {
   /** The add form's title, its save button and the button that opens it. */
   addTitle: "Add account",

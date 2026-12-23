@@ -30,9 +30,9 @@ const formAt = (width: number | null) => (
 describe("PensionDetails", () => {
   it("web's heading and sentence with the sky tile, the facts behind a closed drawer", async () => {
     await draw(pensionDetailsStates.owner);
-    expect(screen.getByRole("header", { name: "Your details" })).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Your pots" })).toBeOnTheScreen();
     expect(
-      screen.getByText("Your pots and the salary and contributions you saved."),
+      screen.getByText("What is paid straight into each pot, then what goes in from your salary."),
     ).toBeOnTheScreen();
     expect(screen.queryByTestId("pension-details-salary")).toBeNull();
     expect(screen.getByText("Salary and contributions")).toBeOnTheScreen();

@@ -145,7 +145,7 @@ describe("<AccountsContainer />", () => {
     expect(getByRole("list", { name: "What you own" }).textContent).toContain(
       "Home (your estimate)",
     );
-    expect(getAllByText("Total of the accounts listed")).toHaveLength(1);
+    expect(getAllByText("Net worth")).toHaveLength(1);
     expect(container.querySelectorAll('[data-tone="hero"]')).toHaveLength(1);
     expect(container.querySelector('[data-testid="accounts-net-worth"]')?.textContent).toContain(
       "£87,000",
@@ -377,27 +377,6 @@ describe("<AccountsContainer />", () => {
     await waitFor(() => expect(view.getAllByRole("dialog")).toHaveLength(1));
   });
 
-  test("a home value saved on the profile hides the not-counted home notice (P41)", () => {
-    // A mortgage with no Property account: without a saved home value, net worth says the home
-    // is not counted; with one saved on the profile, that notice is not shown.
-    const accounts = [
-      { id: "a1", name: "Current", type: "Current", balance: 5000 },
-      { id: "m1", name: "Mortgage", type: "Mortgage", balance: -150_000 },
-    ];
-    mocks.mockUseLoaderData.mockReturnValue(
-      loaderData({ accounts, accountDetails: [], userProfile: { homeValue: null } }),
-    );
-    const without = customRender(<AccountsContainer />);
-    expect(without.queryByText(/not counted until you add its value/)).not.toBeNull();
-    without.unmount();
-
-    mocks.mockUseLoaderData.mockReturnValue({
-      ...loaderData({ accounts, accountDetails: [], userProfile: { homeValue: null } }),
-      userProfile: { homeValue: 250_000 },
-    });
-    const withHome = customRender(<AccountsContainer />);
-    expect(withHome.queryByText(/not counted until you add its value/)).toBeNull();
-  });
   describe("arrival parameters and the check-in", () => {
     afterEach(() => {
       mocks.searchParams.value = "";

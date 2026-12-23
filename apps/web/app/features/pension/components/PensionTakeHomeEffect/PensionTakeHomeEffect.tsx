@@ -1,4 +1,5 @@
 import { TAKE_HOME } from "@flump/copy/pension";
+import { potChangeBasis, potChangeLabel, potChangeValue } from "@flump/copy/pensionPot";
 import { getUkTaxYearContext } from "@flump/finance-engine";
 import type {
   ContributionChange,
@@ -150,7 +151,7 @@ export const PensionTakeHomeEffect: FC<PensionTakeHomeEffectProps> = ({ effect }
 
   // The monthly figures, the parts that change and the method are the engine's (E12 S12).
   const { before } = result;
-  const { takeHomeMonthly, pensionMonthly, reliefMonthly } = figures;
+  const { takeHomeMonthly, pensionMonthly, potChange, reliefMonthly } = figures;
   const rows = COMPONENT_ROWS.filter(({ key }) => figures.rowKeys.includes(key));
   const methodNote =
     figures.method === "assumed"
@@ -172,7 +173,7 @@ export const PensionTakeHomeEffect: FC<PensionTakeHomeEffectProps> = ({ effect }
         ratesYear={before.ratesYear}
       />
       {/* The zone's one result card (E17 5A): the change in take-home pay, what reaches the
-          pension as its one row, and the relief as its sentence. */}
+          pension and what it could come to in the pot as its rows, and the relief as its sentence. */}
       <ResultBlock
         figure={
           <span data-figure="takeHome.delta">
@@ -194,13 +195,17 @@ export const PensionTakeHomeEffect: FC<PensionTakeHomeEffectProps> = ({ effect }
         }
         note={[
           `${TAKE_HOME.reliefLabel}: ${money(reliefMonthly)} ${TAKE_HOME.perMonth}.`,
+          potChangeBasis,
           // What the change leaves out (a plan with no published threshold) is said beside it.
           ...effect.notes,
         ].join(" ")}
-        row={{
-          label: TAKE_HOME.reachesPension,
-          value: `${signed(pensionMonthly)} ${TAKE_HOME.perMonth}`,
-        }}
+        row={[
+          {
+            label: TAKE_HOME.reachesPension,
+            value: `${signed(pensionMonthly)} ${TAKE_HOME.perMonth}`,
+          },
+          { id: "pension-pot-change", label: potChangeLabel, value: potChangeValue(potChange) },
+        ]}
       />
       {rows.length > 0 ? (
         <CollapsibleDrawer title={TAKE_HOME.showDetails} variant="quiet">

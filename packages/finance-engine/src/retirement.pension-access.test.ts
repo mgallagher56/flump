@@ -283,7 +283,9 @@ describe("the page's words", () => {
     const page = pageOf({ ...refused, birthYear: 1987 });
     expect(page.refusalLine).not.toBeNull();
     expect(page.pensionAccessLine).toContain("Estimate from age 57: ~£20,200 a year.");
-    expect(page.strip?.[1].subtext).toBe("A year from age 57 before tax, middle case (5%)");
+    expect(page.strip?.[1].subtext).toBe(
+      "A year from age 57 before tax, if investments grow 5% a year",
+    );
   });
 
   it("says a plan that ends first includes no pension income", () => {

@@ -5,6 +5,7 @@ import {
   controlProps,
   Dialog,
   FormField,
+  InlineAlert,
   Illustration,
   OrbImage,
   Select,
@@ -13,6 +14,7 @@ import {
 } from "@repo/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FC } from "react";
+import { useAlertInView } from "~/hooks/useAlertInView";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { buildCheckInSummary } from "../../checkInModel";
 import type { CheckInAccountInput } from "../../checkInModel";
@@ -335,6 +337,13 @@ const ListFormSheet: FC<CheckInSheetProps> = ({
   );
   const [values, setValues] = useState<Record<string, number | null>>({});
   const [pending, setPending] = useState(false);
+  // Save stays on, as in every pop-up (RC-12): with no balance entered, pressing it says so.
+  const {
+    alertProps,
+    isShown: nothingEntered,
+    show: showNothingEntered,
+    reset: resetNothingEntered,
+  } = useAlertInView("snapshot-nothing-entered");
 
   // Reseed whenever the sheet opens or the month changes, so the prefill matches the month shown.
   useEffect(() => {
@@ -342,7 +351,8 @@ const ListFormSheet: FC<CheckInSheetProps> = ({
       return;
     }
     setValues(Object.fromEntries(rows.map((r) => [r.accountId, r.prefill])));
-  }, [open, rows]);
+    resetNothingEntered();
+  }, [open, rows, resetNothingEntered]);
 
   // Read when the sheet opens only: saved data reloading under an open sheet must not move the
   // picker the user is looking at.
@@ -382,7 +392,11 @@ const ListFormSheet: FC<CheckInSheetProps> = ({
   };
 
   const handleSave = async () => {
-    if (saved === 0 || pending) {
+    if (pending) {
+      return;
+    }
+    if (saved === 0) {
+      showNothingEntered();
       return;
     }
     setPending(true);
@@ -403,11 +417,10 @@ const ListFormSheet: FC<CheckInSheetProps> = ({
       description={description}
       footer={
         <div className={footerRow()}>
-          <Button onClick={() => onOpenChange(false)} type="button" variant="secondary">
+          <Button onClick={() => onOpenChange(false)} type="button" variant="ghost">
             Cancel
           </Button>
           <Button
-            disabled={saved === 0}
             id="snapshot-save"
             data-testid="snapshot-save"
             onClick={() => void handleSave()}
@@ -501,6 +514,11 @@ const ListFormSheet: FC<CheckInSheetProps> = ({
         </ul>
       )}
 
+      {nothingEntered && saved === 0 ? (
+        <InlineAlert {...alertProps} tone="danger">
+          Enter at least one balance to save.
+        </InlineAlert>
+      ) : null}
       {manualCount > 0 ? (
         <p className={summaryLine()}>
           {skipped === 0

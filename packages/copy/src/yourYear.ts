@@ -2,7 +2,7 @@
  * "Your year" (feature plan F5), read by web and the phone, so an edit here changes both. The
  * owner's ruling (22 December 2026): a stats page for looking at your history year by year, with
  * charts, that the person can customise. So: figures and charts only, years in their own order, a
- * change worded the same whichever way it went, and nothing that grades or praises a year.
+ * change says which way it went, and nothing grades or praises a year.
  *
  * It differs from Net worth history, whose months it charts with the same parts: that page is the
  * latest months and where you check in; this one is one calendar year, and the years side by side.
