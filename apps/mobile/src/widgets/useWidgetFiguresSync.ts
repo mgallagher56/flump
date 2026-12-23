@@ -216,24 +216,26 @@ function openTo(
   };
 }
 
-/** The reads the figures are worked out from; saved copies of them can be days old offline. */
-const FIGURE_READS = [
-  queryKeys.accounts(),
-  queryKeys.accountDetails(),
-  queryKeys.userProfile(),
-  queryKeys.budgetEntries(),
-];
+/** The reads each kind of figure is worked out from; saved copies of them can be days old offline. */
+const SHARED_READS = [queryKeys.accounts(), queryKeys.accountDetails(), queryKeys.userProfile()];
+const FIGURE_READS = [...SHARED_READS, queryKeys.budgetEntries()];
+const GOAL_READS = [...SHARED_READS, queryKeys.accountGoals()];
+const TIMER_READS = [queryKeys.workTimer()];
 
-/** When the oldest of those reads was answered, so a widget never dates old figures as today's. */
-function useOldestRead(): number {
+/**
+ * The day the oldest of these reads was answered, so a widget never dates old figures as today's.
+ * Empty while one has no answer: nothing worked out from it shows then.
+ */
+function useReadDay(reads: ReadonlyArray<ReadonlyArray<string>>): string {
   const queryClient = useQueryClient();
   const subscribe = useCallback(
     (listener: () => void) => queryClient.getQueryCache().subscribe(listener),
     [queryClient],
   );
-  return useSyncExternalStore(subscribe, () =>
-    Math.min(...FIGURE_READS.map((key) => queryClient.getQueryState(key)?.dataUpdatedAt ?? 0)),
+  const oldest = useSyncExternalStore(subscribe, () =>
+    Math.min(...reads.map((key) => queryClient.getQueryState(key)?.dataUpdatedAt ?? 0)),
   );
+  return oldest === 0 ? "" : shortDay(new Date(oldest));
 }
 
 const CLOSED: OpenAreas = { budget: false, debt: false, goals: false, timer: false };
@@ -252,7 +254,9 @@ export function useWidgetFiguresSync(now: () => Date = systemNow): void {
   const { home, checkIn } = useHomeData(now);
   const budget = useBudgetData(now);
   const london = getUkCalendarDate(useToday(now));
-  const readAt = useOldestRead();
+  const figuresDay = useReadDay(FIGURE_READS);
+  const goalsDay = useReadDay(GOAL_READS);
+  const timerDay = useReadDay(TIMER_READS);
   const waiting = money === null;
   const access = useMemo(
     () => (profile && features ? openTo(profile, features) : null),
@@ -263,15 +267,22 @@ export function useWidgetFiguresSync(now: () => Date = systemNow): void {
   const timerRead = useWorkTimer(open && areas.timer);
 
   const inputs = checkIn.status === "ready" ? checkIn.inputs : null;
+  const checkInRead = checkIn.status;
   useEffect(() => {
-    if (access) {
-      const usesCheckIns = access.actions.includes("checkIn");
-      figures?.setDay({
-        actions: access.actions,
-        nextCheckIn: usesCheckIns && inputs ? nextCheckInText(inputs, london) : null,
-      });
+    if (!figures || !access || checkInRead === "loading") {
+      return;
     }
-  }, [access, figures, inputs, london]);
+    let nextCheckIn: string | null = null;
+    if (access.actions.includes("checkIn")) {
+      // A read that failed takes no date away.
+      nextCheckIn = inputs
+        ? nextCheckInText(inputs, london)
+        : checkInRead === "error"
+          ? (figures.getState().day?.nextCheckIn ?? null)
+          : null;
+    }
+    figures.setDay({ actions: access.actions, nextCheckIn });
+  }, [access, checkInRead, figures, inputs, london]);
 
   const texts = useMemo(() => widgetFigureTexts(home, budget, areas), [home, budget, areas]);
   const goalViews = goals.status === "ready" ? goals.figures.goals : null;
@@ -289,9 +300,21 @@ export function useWidgetFiguresSync(now: () => Date = systemNow): void {
       figures: texts,
       goals: areas.goals && goalViews ? goalViews.map(widgetGoal) : null,
       timer: areas.timer ? timerWords(running) : "unknown",
-      updated: shortDay(new Date(readAt)),
+      updated: { figures: figuresDay, goals: goalsDay, timer: timerDay },
     });
-  }, [areas, figures, goalViews, open, readAt, running, settled, texts, waiting]);
+  }, [
+    areas,
+    figures,
+    figuresDay,
+    goalViews,
+    goalsDay,
+    open,
+    running,
+    settled,
+    texts,
+    timerDay,
+    waiting,
+  ]);
 }
 
 /** The running timer by this phone's own clock and way of writing a time. */

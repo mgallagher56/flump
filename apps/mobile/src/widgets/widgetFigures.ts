@@ -171,7 +171,9 @@ export function createWidgetFigures(deps: WidgetFiguresDeps): WidgetFigures {
     }
     // Open with no figures yet: they are on their way, and what shows was allowed when written.
     const waiting = gate === "open" && money === null && !overwrite;
-    if ((ready || unreadable) && !(gate !== "off" && undecided()) && !waiting) {
+    // Something to take off never waits for the guards: on the terms screen nothing reads them.
+    const early = gate !== "off" && undecided() && !overwrite;
+    if ((ready || unreadable) && !early && !waiting) {
       write();
       overwrite = false;
     }

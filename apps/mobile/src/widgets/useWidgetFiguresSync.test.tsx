@@ -7,7 +7,7 @@ import { queryKeys } from "../data/queryKeys";
 import { household, NOW, routes } from "../features/check-in/checkInTestData";
 import { fakeApp } from "../testing/fakeAppSession";
 import { fakeWidgetFigures } from "../testing/fakeWidgetFigures";
-import type { WidgetChoices, WidgetMoney } from "./figureContent";
+import type { WidgetChoices, WidgetDay, WidgetMoney } from "./figureContent";
 import { useWidgetFiguresOn, useWidgetFiguresSync } from "./useWidgetFiguresSync";
 
 function Reader() {
@@ -29,17 +29,23 @@ async function show(
     overrides = {},
     hide = "off",
     before,
+    day,
     readOn,
   }: {
     overrides?: Record<string, FakeRoute>;
     hide?: string;
     /** Figures already on the widgets. */
     before?: WidgetMoney;
+    /** The check-in date and buttons Overview already has. */
+    day?: WidgetDay;
     /** The accounts were read on this day, from the copy kept for reading offline. */
     readOn?: string;
   } = {},
 ) {
   const widgets = await fakeWidgetFigures(choices, hide);
+  if (day) {
+    widgets.figures.setDay(day);
+  }
   if (before) {
     widgets.figures.setMoney(before);
     expect(widgets.shown.get("oneFigure")?.value).toBe("About 4.5 months");
@@ -71,7 +77,7 @@ const SHOWN: WidgetMoney = {
   },
   goals: [],
   timer: "none",
-  updated: "19 Nov",
+  updated: { figures: "19 Nov", goals: "19 Nov", timer: "19 Nov" },
 };
 
 const TIMER = {
@@ -146,5 +152,18 @@ describe("useWidgetFiguresSync (F4)", () => {
   it("figures are dated by the day they were read, not today", async () => {
     const t = await show({ figures: true, oneFigure: "netWorth" }, { readOn: "2026-11-14T12:00Z" });
     await waitFor(() => expect(t.shown.get("oneFigure")?.foot).toMatch(/Updated 14 Nov$/));
+  });
+
+  it("a check-in read that fails keeps the date Overview had, and one still loading adds nothing", async () => {
+    const t = await show(
+      { figures: true },
+      {
+        hide: "on",
+        day: { nextCheckIn: "1 January", actions: [] },
+        overrides: { "GET /accounts": () => Promise.reject(new Error("offline")) },
+      },
+    );
+    await waitFor(() => expect(t.figures.getState().day?.actions).not.toEqual([]));
+    expect(t.figures.getState().day?.nextCheckIn).toBe("1 January");
   });
 });

@@ -18,7 +18,7 @@ const MONEY: WidgetMoney = {
     { id: "g2", name: "Laptop", saved: "£100", target: null, percent: null },
   ],
   timer: { time: "2:10 PM", day: "22 Dec", client: "Acme" },
-  updated: "22 Dec",
+  updated: { figures: "22 Dec", goals: "22 Dec", timer: "22 Dec" },
 };
 
 async function show(choices: Partial<WidgetChoices>, hide = "off") {

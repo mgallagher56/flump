@@ -113,7 +113,7 @@ const MONEY = {
   },
   goals: [{ id: "g1", name: "Lisbon", saved: "£3,200", target: "£5,000", percent: 64 }],
   timer: { time: "2:10 PM", day: "22 Dec", client: null },
-  updated: "22 Dec",
+  updated: { figures: "22 Dec", goals: "22 Dec", timer: "22 Dec" },
 } as const;
 const DAY = { nextCheckIn: "1 January", actions: ["logWork", "addExpense"] } as const;
 const FAMILY: Readonly<Record<FigureWidget, string>> = {
@@ -164,7 +164,27 @@ describe.each(["apple", "android"] as const)("the figure layouts on %s", (platfo
   );
 });
 
-it("iPhone covers what is the person's while the phone is locked, and only that", () => {
-  expect(drawFigure("apple", "oneFigure", "open")).toContain('{"privacySensitive":[true]}');
-  expect(drawFigure("apple", "oneFigure", "hidden")).not.toContain('{"privacySensitive":[true]}');
+const isObject = (value: unknown): value is object => typeof value === "object" && value !== null;
+
+/** The words and bars a drawing leaves uncovered on a locked iPhone. */
+function uncovered(drawn: unknown): Array<string> {
+  if (!isObject(drawn)) {
+    return [];
+  }
+  const { type, modifiers, children } = { type: "", modifiers: [], children: "", ...drawn };
+  const words = type === "Text" ? [String(children)] : type === "ProgressView" ? ["bar"] : [];
+  const covered = JSON.stringify(modifiers).includes('{"privacySensitive":[true]}');
+  return [...(covered ? [] : words), ...Object.values(drawn).flatMap(uncovered)];
+}
+
+it.each([
+  ["oneFigure", []],
+  ["workTimer", ["Stop"]],
+  ["savingsGoal", []],
+  ["overview", ["Log work", "Add expense"]],
+] as const)("a locked iPhone covers all of %s but its buttons", (widget, buttons) => {
+  const open: unknown = JSON.parse(drawFigure("apple", widget, "open"));
+  expect(uncovered(open)).toEqual(buttons);
+  const hidden = drawFigure("apple", widget, "hidden");
+  expect(hidden).not.toContain('{"privacySensitive":[true]}');
 });
