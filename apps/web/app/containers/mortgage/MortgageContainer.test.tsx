@@ -317,6 +317,17 @@ describe("<MortgageContainer />", () => {
   });
 
   describe("complete state", () => {
+    test("loan to value's tip says how lenders use it, as a general fact", async () => {
+      loaderData = loaded();
+      const { getByRole } = customRender(<MortgageContainer />);
+      fireEvent.click(getByRole("button", { name: "About Loan to value" }));
+      expect(
+        await screen.findByText(
+          "Your mortgage balance divided by the home value you saved. Lenders often group mortgage rates into loan to value bands, and each lender sets its own.",
+        ),
+      ).toBeDefined();
+    });
+
     test("hero is the saved balance when no payment is saved; a strip of three", () => {
       loaderData = loaded();
       const { container, getByText } = customRender(<MortgageContainer />);
@@ -443,6 +454,15 @@ describe("<MortgageContainer />", () => {
       fireEvent.click(getByRole("button", { name: "Add your home's value" }));
       expect(await screen.findByLabelText("What your home is worth")).toBeDefined();
       expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    test("loan to value keeps its tip while it is Not set", async () => {
+      loaderData = { ...loaded(), accounts: [account({ interestRate: 4.5, termMonths: 240 })] };
+      const { getByRole } = customRender(<MortgageContainer />);
+      fireEvent.click(getByRole("button", { name: "About Loan to value" }));
+      expect(
+        await screen.findByText(/^Your mortgage balance divided by.*each lender sets its own\.$/),
+      ).toBeDefined();
     });
 
     test("cost details are a quiet drawer, closed at first, and there is no bands drawer", () => {
@@ -773,6 +793,17 @@ describe("<MortgageContainer />", () => {
       expect(getByText("Your buy to let properties")).toBeDefined();
       expect(container.querySelector("[data-tone='hero']")?.textContent).toContain("£150,000");
       expect(container.textContent).not.toMatch(/999,999|111,111/);
+    });
+
+    test("a buy to let mortgage's loan to value tip names the property, with the same fact", async () => {
+      loaderData = { accounts: btlAccounts(), accountDetails: [], userProfile: OLD_BTL_PROFILE };
+      const { getByRole } = customRender(<MortgageContainer />);
+      fireEvent.click(getByRole("button", { name: "About Loan to value" }));
+      expect(
+        await screen.findByText(
+          "Your buy to let mortgage balance divided by the property value you saved. Lenders often group mortgage rates into loan to value bands, and each lender sets its own.",
+        ),
+      ).toBeDefined();
     });
 
     test("the buy to let tab reads the buy-to-let accounts, never the profile copy (HM-4, DB-1)", () => {
