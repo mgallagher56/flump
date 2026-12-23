@@ -37,7 +37,7 @@ const result = z.object({
   /**
    * Month and year the consumer debts clear on minimum payments alone (no extra), as the Debt
    * page and the Dashboard show it. Null when there is no consumer debt, when any APR is not
-   * recorded, when the minimums never clear the debt, or while balances are not shared.
+   * recorded, when the minimums do not pay it off within 30 years, or while balances are not shared.
    */
   debtFreeDateOnMinimums: z.string().nullable(),
   weightedAprPct: z.number().nullable(),
@@ -180,7 +180,7 @@ export const getDebtOverview = defineFlumpTool({
         : []),
       ...(balancesShared && summary?.debtFreeDate === null
         ? [
-            "debtFreeDateOnMinimums is null because an APR is not recorded or the minimum payments do not clear the debt.",
+            "debtFreeDateOnMinimums is null because an APR is not recorded or the minimum payments do not pay off the debt within 30 years.",
           ]
         : []),
     ];

@@ -131,6 +131,15 @@ const debt = (over: Partial<DebtItem>): DebtItem => ({
   ...over,
 });
 
+/** The debt-free date working for a page with one debt. */
+const dateWorking = (over: Partial<DebtItem>) => {
+  const { debtFreeDate } = selectDebtPage({ debts: [debt(over)], accounts: [] }).workings;
+  if (debtFreeDate.kind !== "formula") {
+    throw new Error("expected a formula working");
+  }
+  return debtFreeDate;
+};
+
 describe("selectDebtPage", () => {
   it("sums, counts and flags, and the picture's total wins when given", () => {
     // Balances 1,200 + 300 (stored negative, read as owed) = 1,500. Minimums 100 + 0 (unset) = 100.
@@ -237,6 +246,58 @@ describe("selectDebtPage", () => {
       accounts: [],
     });
     expect(page.payoffAchievable).toBe(false);
+  });
+
+  describe("the debt-free date working says why there is no date", () => {
+    it("a balance that comes down but outlasts 30 years", () => {
+      // 100,000 at 5%: the first month adds 416.67, so 480 brings it down by 63.33. After 360
+      // months: 100,000 g - 480 (g - 1) / i with i = 0.05 / 12 and g = (1 + i)^360 = 4.46774,
+      // about 47,290 still owed.
+      const w = dateWorking({ balance: 100_000, apr: 5, minimumPayment: 480 });
+      expect(w.result?.amount).toBe("Not within 30 years");
+      expect(w.sentence).toBe(
+        "At minimum payments of £480 a month, the debt is not paid off within 30 years, which is as far as this estimate goes. By then, the total owed is coming down, but it is not all paid off.",
+      );
+      expect(w.layoutNotes).toEqual([
+        "After 30 years, the total owed is coming down, but it is not all paid off. This estimate stops there.",
+      ]);
+    });
+
+    it.each([
+      // 30% of 10,000 is 250 a month.
+      ["a balance that grows", { balance: 10_000, apr: 30, minimumPayment: 100 }, "£100"],
+      // 12% of 10,000 is exactly 100 a month: the balance stays where it is.
+      [
+        "payments that only match the interest",
+        { balance: 10_000, apr: 12, minimumPayment: 100 },
+        "£100",
+      ],
+    ])("%s", (_name, over, pounds) => {
+      const w = dateWorking(over);
+      expect(w.result?.amount).toBe("Not within 30 years");
+      expect(w.sentence).toBe(
+        `At minimum payments of ${pounds} a month, the debt is not paid off within 30 years, which is as far as this estimate goes. By then, the interest added each month is at least as much as the payments.`,
+      );
+      expect(w.layoutNotes).toEqual([
+        "After 30 years, the interest added each month is at least as much as these payments.",
+      ]);
+    });
+
+    it("an APR that is not saved: no date, and no assumed rate", () => {
+      const w = dateWorking({
+        balance: 2400,
+        minimumPayment: 50,
+        apr: 0,
+        aprKnown: false,
+        promoAprExpiryDate: "2027-06-30",
+      });
+      expect(w.sentence).toBe(
+        "There is no estimated date, because at least one debt has no APR saved.",
+      );
+      expect(w.layoutNotes).toEqual(["At least one debt has no APR saved."]);
+      expect(w.notes).toBeUndefined();
+      expect(w.result?.amount).toBe("No estimate");
+    });
   });
 });
 

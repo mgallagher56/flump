@@ -6,6 +6,7 @@ import {
   buildDebtMinimumsWorking,
   compareAvalancheAndSnowball,
 } from "./debt-payoff.js";
+import type { DebtFreeDateOutcome } from "./debt-payoff.js";
 import type { FigureWorking } from "./figure-working.js";
 import { isFigureKnown } from "./picture/figure.js";
 import type { Figure } from "./picture/figure.js";
@@ -104,7 +105,7 @@ export interface DebtPageFigures {
   overdrawnCurrentCount: number;
   /** The debt-free date on minimum payments only, an estimate. */
   debtFreeDate: string;
-  /** False when the minimum payments never clear the debts. */
+  /** False when the minimum payments do not pay the debts off within 30 years. */
   payoffAchievable: boolean;
   /** Debts charged the assumed rate after a 0% deal ends in that schedule. */
   promoRevertAssumed: Array<PromoRevertAssumption>;
@@ -151,6 +152,11 @@ export function selectDebtPage({
   const minimumEstimated = debts.some((d) => d.minimumPaymentEstimated === true);
   const payoffAchievable = saved.payoffAchievable !== false;
   const promoRevertAssumed = saved.promoRevertAssumed ?? [];
+  const aprUnknown = missingAprIds.length > 0;
+  const noDateReason = aprUnknown ? "APR_UNKNOWN" : saved.unachievableReason;
+  const outcome: DebtFreeDateOutcome = noDateReason
+    ? { noDateReason }
+    : { debtFreeDate: saved.debtFreeDate };
 
   // Law 16: the working comes only from the calculation that produced `totalDebt`. Without one,
   // no working is shown; the page never rebuilds a sentence from raw accounts or its own debts.
@@ -165,7 +171,7 @@ export function selectDebtPage({
     totalDebt: resolvedTotalDebt,
     monthlyMinimumTotal,
     missingAprIds,
-    aprUnknown: missingAprIds.length > 0,
+    aprUnknown,
     minimumEstimated,
     overdrawnCurrentCount: Array.isArray(accounts)
       ? accounts.filter((a) => a?.type === "Current" && Number(a.balance) < 0).length
@@ -176,8 +182,7 @@ export function selectDebtPage({
     workings: {
       totalDebt: resolvedTotalDebtWorking,
       debtFreeDate: buildDebtFreeDateWorking({
-        payoffAchievable,
-        debtFreeDate: saved.debtFreeDate,
+        outcome,
         monthlyMinimumTotal,
         promoRevertAssumed: promoRevertAssumed.length > 0,
         minimumEstimated,
