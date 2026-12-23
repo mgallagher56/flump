@@ -7,6 +7,7 @@ import {
   isFeatureKey,
   SetFeatureStateRequest,
 } from "@flump/api-contract";
+import type { FeatureKey } from "@flump/api-contract";
 import { getUkCalendarDate } from "@flump/finance-engine";
 import { PageBody, PageHeader } from "@repo/ui";
 import type { ReactElement } from "react";
@@ -14,9 +15,15 @@ import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react
 import { data, useLoaderData } from "react-router";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import { FeatureFlagList } from "~/features/rollout-admin/components/FeatureFlagList/FeatureFlagList";
+import type { BulkStateResult, StateChange } from "~/features/rollout-admin/rolloutAdmin";
 import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
-import { ifMatchFromForm, revalidateOnConflict } from "~/services/conflict";
+import {
+  ifMatchFromForm,
+  isConflict,
+  revalidateOnConflict,
+  versionEtag,
+} from "~/services/conflict";
 import { actionErrorResponse, throwRouteError } from "~/services/route-error.server";
 import { getAuthSession } from "~/utils/auth.server";
 
@@ -50,6 +57,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
 
 export type RolloutActionData =
   | { intent: "setState" | "addReview" | "deleteReview"; success: true }
+  | BulkStateResult
   | { success: false; error: string; conflict?: true };
 
 const UNKNOWN_CHANGE_ERROR =
@@ -62,6 +70,73 @@ const fail = (error: string) => data<RolloutActionData>({ success: false, error 
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
 
+/**
+ * The areas in a change to several, as the page posts them: a JSON list in the `changes` field.
+ * Null when it is not a list of known areas, each named once.
+ */
+function readChanges(form: FormData): Array<StateChange> | null {
+  let posted: unknown;
+  try {
+    posted = JSON.parse(text(form, "changes"));
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(posted) || posted.length === 0) {
+    return null;
+  }
+  const changes = new Map<FeatureKey, StateChange>();
+  for (const item of posted as Array<unknown>) {
+    const { key, version } = (item ?? {}) as { key?: unknown; version?: unknown };
+    if (!isFeatureKey(key) || changes.has(key)) {
+      return null;
+    }
+    changes.set(key, { key, version: typeof version === "string" ? version : null });
+  }
+  return [...changes.values()];
+}
+
+/**
+ * Sets several areas to one state, one save at a time, each with the version the page read. An area
+ * changed elsewhere is skipped and the rest are still saved. Any other failure (the backend is
+ * down, too many requests) would stop the rest too, so it ends there. The answer is a 200 that
+ * names what was and was not saved, so the page always reloads the saved states.
+ */
+async function setStates(form: FormData, accessToken: string) {
+  const parsed = SetFeatureStateRequest.safeParse({ state: form.get("state") });
+  const changes = readChanges(form);
+  if (!parsed.success || !changes) {
+    return fail(UNKNOWN_CHANGE_ERROR);
+  }
+  const changed: Array<FeatureKey> = [];
+  let failure: string | undefined;
+  for (const { key, version } of changes) {
+    try {
+      await backendFetch(`/features/admin/${encodeURIComponent(key)}/state`, {
+        accessToken,
+        method: "PUT",
+        body: parsed.data,
+        ifMatch: versionEtag(version),
+        schema: AdminFeatureDto,
+      });
+      changed.push(key);
+    } catch (error) {
+      failure = actionErrorResponse(error).data.error;
+      if (!isConflict(error)) {
+        break;
+      }
+    }
+  }
+  const saved = new Set(changed);
+  return data<RolloutActionData>({
+    intent: "setStates",
+    success: failure === undefined,
+    state: parsed.data.state,
+    changed,
+    notChanged: changes.map(({ key }) => key).filter((key) => !saved.has(key)),
+    error: failure,
+  });
+}
+
 export const action = async (args: ActionFunctionArgs) => {
   const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
   if (!accessToken) {
@@ -69,6 +144,9 @@ export const action = async (args: ActionFunctionArgs) => {
   }
   const form = await args.request.formData();
   const intent = form.get("intent");
+  if (intent === "setStates") {
+    return setStates(form, accessToken);
+  }
   const rawKey = text(form, "key");
   if (!isFeatureKey(rawKey)) {
     return fail(UNKNOWN_CHANGE_ERROR);
@@ -141,7 +219,7 @@ const RolloutRoute = (): ReactElement => {
       {/* Opened from Settings > Security ("Manage rollout"). */}
       <BackLink to="/app/settings?tab=security">Back to settings</BackLink>
       <PageHeader
-        description="Switch each area of Flump off, on for testers or on for everyone. Only you see this page."
+        description="Choose who can use each area of Flump: nobody, testers or everyone. Only you see this page."
         title="Rollout"
       />
       <FeatureFlagList features={features} today={today} />

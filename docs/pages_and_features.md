@@ -681,12 +681,13 @@ One Save sets the status (New, Accepted, Dismissed), the GitHub issue link and t
 
 #### `/app/features`
 
-Component: `app.features.tsx` (`FeatureFlagList`, `FeatureFlagCard`). Status: Usable.
+Component: `app.features.tsx` (`FeatureFlagList`, `FeatureFlagRow`, `BulkStateBar`). Status: Usable.
 
 Beta admin rollout page (`BETA_ADMIN_USER_IDS` only; non-admins get HTTP 404; under no rollout flag).
-One closed row per area in `FEATURE_KEYS` order, one open at a time: its name, state (Off, Testers or On), whether that is the default, and a state control that sends If-Match (a 412 says it changed elsewhere and reloads).
-The review checklist shows the seven gate steps with their records (who, date, link, note, Delete) and a form records a step.
-The gate is advisory: moving up with steps missing is allowed and the page names them.
+One row per area in `FEATURE_KEYS` order, with its state (Off, Testers or On) on the row: one press saves it, sending If-Match (a 412 says it changed elsewhere and reloads).
+A search by name and a filter by state (with counts) narrow the rows. Ticked rows, or all those shown, are set to one state together from a bar at the foot; ticks stay when the search changes, and an area that could not be saved is named and stays ticked.
+A change to or from On reaches everyone, so it is confirmed first; the question names the review steps not recorded. The gate is advisory, so the change can still go ahead.
+"N of 7 steps" on a row opens its review checklist, one area at a time: the seven gate steps with their records (who, date, link, note, Delete) and a form that records a step.
 Linked from Settings, Security ("Feedback and rollout").
 
 #### `/app/profile`

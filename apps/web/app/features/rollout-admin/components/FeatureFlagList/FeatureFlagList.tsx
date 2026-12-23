@@ -1,8 +1,29 @@
-import type { AdminFeatureDto, FeatureKey } from "@flump/api-contract";
-import { useState } from "react";
+import { FEATURE_STATES } from "@flump/api-contract";
+import type { AdminFeatureDto, FeatureKey, FeatureState } from "@flump/api-contract";
+import { Button, Card, Checkbox, InlineAlert, SegmentedControl, TableToolbar } from "@repo/ui";
+import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
-import { FeatureFlagCard } from "../FeatureFlagCard/FeatureFlagCard";
-import { flagList } from "./FeatureFlagList.styles";
+import { useFetcher } from "react-router";
+import {
+  countAreas,
+  matchesSearch,
+  nameAreas,
+  ROLLOUT_ACTION,
+  STATE_LABEL,
+  versionOf,
+} from "../../rolloutAdmin";
+import type { BulkStateResult, StateChange, StateFilter } from "../../rolloutAdmin";
+import { BulkStateBar } from "../BulkStateBar/BulkStateBar";
+import { FeatureFlagRow } from "../FeatureFlagRow/FeatureFlagRow";
+import {
+  flagEmpty,
+  flagFoot,
+  flagList,
+  flagListHead,
+  flagResult,
+  flagRows,
+  flagShownCount,
+} from "./FeatureFlagList.styles";
 
 export interface FeatureFlagListProps {
   features: ReadonlyArray<AdminFeatureDto>;
@@ -10,23 +31,187 @@ export interface FeatureFlagListProps {
   today: string;
 }
 
+/** A refusal of the whole change carries only its message. */
+type BulkAnswer = BulkStateResult | { success: false; error: string };
+
+/** "3 areas set to Testers." and, when some were not saved, which and why. */
+function resultLines(answer: BulkAnswer): Array<string> {
+  if (!("changed" in answer)) {
+    return [answer.error];
+  }
+  const done =
+    answer.changed.length > 0
+      ? [`${countAreas(answer.changed.length)} set to ${STATE_LABEL[answer.state]}.`]
+      : [];
+  return answer.notChanged.length > 0
+    ? [...done, `Not changed: ${nameAreas(answer.notChanged)}. ${answer.error ?? ""}`.trim()]
+    : done;
+}
+
 /**
- * Every area on the rollout page, one line each. Opening one closes the one before, so the page
- * stays short; what was typed in a closed area is kept.
+ * Every area on the rollout page, one line each, with a search by name and a filter by state.
+ * Ticked areas are set to one state together from the bar at the foot. Ticks stay when the search
+ * or filter changes, so a set can be gathered from several searches.
  */
 export const FeatureFlagList: FC<FeatureFlagListProps> = ({ features, today }) => {
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<StateFilter>("all");
+  // Rows changed by hand since the filter was chosen: they stay, so the next row does not jump up
+  // under the pointer.
+  const [kept, setKept] = useState<ReadonlySet<FeatureKey>>(new Set());
+  const [selected, setSelected] = useState<ReadonlySet<FeatureKey>>(new Set());
   const [openKey, setOpenKey] = useState<FeatureKey | null>(null);
+  const bulk = useFetcher<BulkAnswer>({ key: "rollout-bulk" });
+  const resultRef = useRef<HTMLDivElement>(null);
+
+  const saving = bulk.state !== "idle";
+  const answer = saving ? undefined : bulk.data;
+  // Once a change is saved, its areas are unticked; the ones not saved stay ticked to try again.
+  const [seenAnswer, setSeenAnswer] = useState<BulkAnswer | undefined>(answer);
+  if (answer && answer !== seenAnswer) {
+    setSeenAnswer(answer);
+    if ("changed" in answer) {
+      setSelected(new Set(answer.notChanged));
+    }
+  }
+  // The result shows where the bar was until it is dismissed or the next area is ticked.
+  const [dismissed, setDismissed] = useState<BulkAnswer | undefined>(undefined);
+  const result = answer === dismissed ? undefined : answer;
+  // The button that was pressed has gone: the result takes the focus.
+  useEffect(() => {
+    if (answer) {
+      resultRef.current?.focus({ preventScroll: true });
+    }
+  }, [answer]);
+
+  const shown = features.filter(
+    ({ key, state }) =>
+      matchesSearch(key, search) && (filter === "all" || state === filter || kept.has(key)),
+  );
+  const chosen = features.filter(({ key }) => selected.has(key));
+  const shownChosen = shown.filter(({ key }) => selected.has(key)).length;
+
+  const select = (keys: ReadonlyArray<FeatureKey>, on: boolean) => {
+    const next = new Set(selected);
+    for (const key of keys) {
+      if (on) {
+        next.add(key);
+      } else {
+        next.delete(key);
+      }
+    }
+    setSelected(next);
+    setDismissed(answer);
+  };
+
+  const showState = (next: StateFilter) => {
+    setFilter(next);
+    setKept(new Set());
+  };
+
+  const setStates = (changing: ReadonlyArray<AdminFeatureDto>, state: FeatureState) => {
+    const changes: Array<StateChange> = changing.map((feature) => ({
+      key: feature.key,
+      version: versionOf(feature),
+    }));
+    void bulk.submit(
+      { intent: "setStates", state, changes: JSON.stringify(changes) },
+      { method: "POST", action: ROLLOUT_ACTION },
+    );
+  };
+
+  const countIn = (state: FeatureState) => features.filter((f) => f.state === state).length;
+
   return (
     <div className={flagList()}>
-      {features.map((feature) => (
-        <FeatureFlagCard
-          feature={feature}
-          key={feature.key}
-          open={openKey === feature.key}
-          today={today}
-          onOpenChange={(open) => setOpenKey(open ? feature.key : null)}
+      <TableToolbar searchLabel="Search areas" searchValue={search} onSearchChange={setSearch}>
+        <SegmentedControl<StateFilter>
+          legend="Show"
+          options={[
+            { value: "all", label: `All ${features.length}` },
+            ...FEATURE_STATES.map((state) => ({
+              value: state,
+              label: `${STATE_LABEL[state]} ${countIn(state)}`,
+            })),
+          ]}
+          value={filter}
+          onValueChange={showState}
         />
-      ))}
+      </TableToolbar>
+
+      <Card padding="md">
+        {shown.length > 0 ? (
+          <>
+            <div className={flagListHead()}>
+              <Checkbox
+                checked={shownChosen === shown.length}
+                indeterminate={shownChosen > 0 && shownChosen < shown.length}
+                label={filter === "all" && search.trim() === "" ? "Select all" : "Select all shown"}
+                onChange={(event) =>
+                  select(
+                    shown.map(({ key }) => key),
+                    event.target.checked,
+                  )
+                }
+              />
+              <output className={flagShownCount()}>{countAreas(shown.length)}</output>
+            </div>
+            <ul aria-label="Areas" className={flagRows()}>
+              {shown.map((feature) => (
+                <FeatureFlagRow
+                  busy={saving}
+                  feature={feature}
+                  key={feature.key}
+                  open={openKey === feature.key}
+                  selected={selected.has(feature.key)}
+                  today={today}
+                  onOpenChange={(open) => setOpenKey(open ? feature.key : null)}
+                  onSelectedChange={(on) => select([feature.key], on)}
+                  onStateChange={() => setKept(new Set(kept).add(feature.key))}
+                />
+              ))}
+            </ul>
+          </>
+        ) : (
+          <div className={flagEmpty()}>
+            <output>No areas match.</output>
+            <Button
+              size="sm"
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setSearch("");
+                showState("all");
+              }}
+            >
+              Show all areas
+            </Button>
+          </div>
+        )}
+      </Card>
+
+      <div className={flagFoot()}>
+        {result ? (
+          <div className={flagResult()} ref={resultRef} tabIndex={-1}>
+            <InlineAlert
+              dismissLabel="Close"
+              tone={result.success ? "positive" : "danger"}
+              onDismiss={() => setDismissed(answer)}
+            >
+              {resultLines(result).join(" ")}
+            </InlineAlert>
+          </div>
+        ) : null}
+        {chosen.length > 0 ? (
+          <BulkStateBar
+            hiddenCount={chosen.length - shownChosen}
+            pending={saving}
+            selected={chosen}
+            onClear={() => setSelected(new Set())}
+            onSetState={setStates}
+          />
+        ) : null}
+      </div>
     </div>
   );
 };
