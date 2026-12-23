@@ -13,6 +13,15 @@ import { getFinancialSnapshotResult } from "./getFinancialSnapshot.js";
 import { getRetirementPictureResult } from "./getRetirementPicture.js";
 import { listAccountsResult } from "./listAccounts.js";
 
+// Every answer carries the time it was made. The tests below look for hidden figures such as 519 in
+// the whole answer, so the time is fixed at one that holds none of them.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-10T12:00:00.000Z") });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 /**
  * AI data access, fail closed: a budget line linked to the housing payment, a savings account or a
  * debt reads its figure from another data set. While that set is off the figure goes, with every
