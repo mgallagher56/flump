@@ -31,8 +31,8 @@ const answered = (answer: unknown): ReceiptReadCall => ({
   costMicroUsd: 700,
 });
 
-/** Haiku's worst case: (30,000 x 0.1 + 2,048 x 0.5) x 1.1 = 4,024 x 1.1 = 4,426.4, rounded up. */
-const HOLD = 4427;
+/** Haiku's worst case: (8,000 x 0.1 + 2,048 x 0.5) x 1.1 = 1,824 x 1.1 = 2,006.4, rounded up. */
+const HOLD = 2007;
 
 function setup(over: { off?: ReadonlyArray<string>; optedIn?: boolean; noKey?: boolean } = {}) {
   const store = {
@@ -78,11 +78,11 @@ describe("ReceiptReadService", () => {
         category: "office_costs",
       },
     });
-    expect(read).toHaveBeenCalledWith(
-      "claude-haiku-5-5",
-      { bytes: JPEG, mimeType: "image/jpeg", source: "self-employed" },
-      expect.any(Function),
-    );
+    expect(read).toHaveBeenCalledWith("claude-haiku-5-5", {
+      bytes: JPEG,
+      mimeType: "image/jpeg",
+      source: "self-employed",
+    });
     // Midnight in London on 1 July, one dollar a day across everyone.
     expect(store.reserve).toHaveBeenCalledWith(PERSON, new Date("2026-06-30T23:00:00.000Z"), {
       daily: RECEIPT_READS_A_DAY,
@@ -105,7 +105,6 @@ describe("ReceiptReadService", () => {
     ["refused", "error"],
     ["max_tokens", "error"],
     ["unparsable", "error"],
-    ["too_long", "too_long"],
   ] as const)("a call that ended %s is unread: %s, at its cost", async (outcome, reason) => {
     const { service, store, read } = setup();
     read.mockResolvedValue({ outcome, answer: null, costMicroUsd: 12 });
@@ -120,16 +119,15 @@ describe("ReceiptReadService", () => {
     expect(logged).toEqual(["receipt not read: answered"]);
   });
 
-  it("asks for the opt-in again when the client checks before sending a PDF on", async () => {
+  it("refuses a PDF before anything is held or sent", async () => {
     const { service, store, read } = setup();
-    store.isOptedIn.mockResolvedValueOnce(true).mockResolvedValue(false);
-    read.mockImplementation(async (_model, _file, isStillAllowed) => {
-      expect(await isStillAllowed()).toBe(false);
-      return { outcome: "withdrawn", answer: null, costMicroUsd: 0 };
+    const pdf = { ...UPLOAD, body: Buffer.from("%PDF-1.4"), contentType: "application/pdf" };
+    await expect(service.read(PERSON, pdf, NOW)).rejects.toMatchObject({
+      status: 415,
+      message: "Use a PNG, JPEG or WebP file.",
     });
-    expect(await service.read(PERSON, UPLOAD, NOW)).toEqual({ status: "unread", reason: "error" });
-    expect(store.isOptedIn).toHaveBeenLastCalledWith(PERSON);
-    expect(store.finish).toHaveBeenCalledWith("row", "failed", 0);
+    expect(store.reserve).not.toHaveBeenCalled();
+    expect(read).not.toHaveBeenCalled();
   });
 
   it("an unbilled failure costs nothing; any other keeps its hold and its message stays out of the log", async () => {

@@ -63,10 +63,12 @@ describe("receiptFilledLine", () => {
 });
 
 it("has its own line for each reason a receipt was not read", () => {
-  const { busy, limit, tooLong, error } = RECEIPT_READING.failed;
-  expect(
-    (["busy", "limit", "too_long", "error"] as const).map((reason) => receiptUnreadLine(reason)),
-  ).toEqual([busy, limit, tooLong, error]);
+  const { busy, limit, error } = RECEIPT_READING.failed;
+  expect((["busy", "limit", "error"] as const).map((reason) => receiptUnreadLine(reason))).toEqual([
+    busy,
+    limit,
+    error,
+  ]);
 });
 
 describe("fillFromReceipt", () => {

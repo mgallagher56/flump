@@ -296,7 +296,11 @@ const readingArgs: Story["args"] = {
 
 const readingPlay: Story["play"] = async () => {
   const scope = within(within(document.body).getByRole("dialog"));
-  const till = new File([new Uint8Array(16)], "till.pdf", { type: "application/pdf" });
+  const canvas = document.createElement("canvas");
+  const photo = await new Promise<Blob | null>((resolve) => {
+    canvas.toBlob(resolve, "image/jpeg");
+  });
+  const till = new File(photo ? [photo] : [], "till.jpg", { type: "image/jpeg" });
   await userEvent.upload(scope.getByLabelText("Upload a file"), till);
   await userEvent.click(await scope.findByRole("button", { name: "Fill in from receipt" }));
   await expect(

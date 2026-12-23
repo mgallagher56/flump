@@ -5,7 +5,7 @@ title: Self Assessment
 auth: required
 purpose: |-
   Turn on the opt-in Self Assessment module, then track income and expenses outside PAYE for each tax year, view the estimated tax bill, open how it is worked out from the bill's info button (the PAYE salary, the workings and the payment dates, viewed as payments on account or all at once) in a dialog, add calculated savings figures, copy records from last year, compare years, and manage records and receipts (from a file, a photo or, while the driveReceipts rollout flag is on and the Drive config is set, a copy of a file chosen in Google Drive, with an "Open in Google Drive" link on the saved receipt).
-  While the receiptReading rollout flag, Off by default, is on, a new self-employed or rental expense starts with its receipt, and "Fill in from receipt" has AI fill in the name, amount, date and category for the person to check and save, after a separate opt-in.
+  While the receiptReading rollout flag, Off by default, is on, a new self-employed or rental expense starts with its receipt, and "Fill in from receipt" has AI read a photo of it (not a PDF) and fill in the name, amount, date and category for the person to check and save, after a separate opt-in.
 route_file: apps/web/app/routes/app.self-assessment.tsx
 
 sections:

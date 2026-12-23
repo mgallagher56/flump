@@ -190,8 +190,8 @@ export const PrivacyPage: FC = () => (
       <p>
         To read it, we send the whole receipt to Anthropic, which runs the AI model Claude. We do
         this only when you press &quot;Fill in from receipt&quot;. We also say whether the expense
-        is for self-employment or a rental property. If the receipt is a PDF, Anthropic first counts
-        its length. A PDF that is too long is sent for counting but is not read.
+        is for self-employment or a rental property. This works for photos and other images only. We
+        never send Anthropic a receipt that is a PDF.
       </p>
       <p>
         A receipt can show names and addresses, yours or other people&apos;s, part of a card number
@@ -544,9 +544,8 @@ export const PrivacyPage: FC = () => (
       <p>
         Our servers and database are in the EU, in the Netherlands. All six providers above are
         United States companies. They can handle your data in the United States. Anthropic writes AI
-        answers and reads receipts in the United States. We have not yet confirmed where Anthropic
-        counts a PDF&apos;s length. Stripe also handles data in the United States. So your data
-        leaves the UK.
+        answers and reads receipts in the United States. Stripe also handles data in the United
+        States. So your data leaves the UK.
       </p>
       <p>
         UK law recognises the EU as protecting personal data adequately, so data kept in the
@@ -800,6 +799,9 @@ export const PrivacyPage: FC = () => (
         <li>
           Version 0.14, 23 December 2026: adds Group expenses: what we hold about a group, who can
           see it, how long we keep it, and what someone can do if they were added to a group.
+          Receipt reading now takes photos and other images only, so a PDF is never sent to
+          Anthropic. Removes the line that said we did not know where Anthropic counts a PDF&apos;s
+          length.
         </li>
         <li>
           Version 0.13, 22 December 2026: adds the number of children you get Child Benefit for,

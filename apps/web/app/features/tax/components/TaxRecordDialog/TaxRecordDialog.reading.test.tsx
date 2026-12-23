@@ -6,6 +6,12 @@ import type { ReceiptReadingClient } from "../../receiptReading";
 import { TaxRecordDialog } from "./TaxRecordDialog";
 import type { TaxRecordDialogProps, TaxRecordDraft } from "./TaxRecordDialog";
 
+// jsdom opens no images, so the photo is ready as it is.
+vi.mock(import("~/containers/tax/receipt-file"), async (actual) => ({
+  ...(await actual()),
+  prepareReceiptFile: async (file) => ({ kind: "ready", file }),
+}));
+
 const draft: TaxRecordDraft = {
   name: "",
   source: "self-employed",
@@ -29,7 +35,7 @@ const READING: ReceiptReading = {
   category: "travel_costs",
 };
 const FILL = { name: "Fill in from receipt" };
-const PDF = new File([new Uint8Array(16)], "till.pdf", { type: "application/pdf" });
+const PHOTO = new File([new Uint8Array(16)], "till.jpg", { type: "image/jpeg" });
 
 function setup(props: Partial<TaxRecordDialogProps> = {}) {
   let finish: ((reading: ReceiptReading) => void) | undefined;
@@ -69,10 +75,10 @@ function setup(props: Partial<TaxRecordDialogProps> = {}) {
 describe("TaxRecordDialog, filled in from a receipt", () => {
   it("fills in the form for the person to check, saves nothing itself, and keeps the file", async () => {
     const { client, dialog, onSave, finish } = setup();
-    await userEvent.upload(dialog.getByLabelText("Upload a file"), PDF);
+    await userEvent.upload(dialog.getByLabelText("Upload a file"), PHOTO);
     await userEvent.click(await dialog.findByRole("button", FILL));
     expect(client.read).toHaveBeenCalledExactlyOnceWith(
-      PDF,
+      PHOTO,
       "self-employed",
       expect.any(AbortSignal),
     );
@@ -92,14 +98,25 @@ describe("TaxRecordDialog, filled in from a receipt", () => {
         date: "2026-07-14",
         frequency: "one-off",
         category: "travel_costs",
-        receiptFile: PDF,
+        receiptFile: PHOTO,
       }),
     );
   });
 
+  it("keeps a PDF with the expense, and does not send it to be read", async () => {
+    const { client, dialog, onSave } = setup({ initial: { ...draft, name: "Bill", amount: 25 } });
+    const pdf = new File([new Uint8Array(16)], "bill.pdf", { type: "application/pdf" });
+    await userEvent.upload(dialog.getByLabelText("Upload a file"), pdf);
+    await dialog.findByText("AI reads photos of receipts, not PDFs. Fill in the form yourself.");
+    expect(dialog.queryByRole("button", FILL)).toBeNull();
+    await userEvent.click(dialog.getByRole("button", { name: /^Add (income|expense)$/ }));
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ receiptFile: pdf }));
+    expect(client.read).not.toHaveBeenCalled();
+  });
+
   it("keeps a name typed while the receipt is read", async () => {
     const { dialog, finish } = setup();
-    await userEvent.upload(dialog.getByLabelText("Upload a file"), PDF);
+    await userEvent.upload(dialog.getByLabelText("Upload a file"), PHOTO);
     await userEvent.click(await dialog.findByRole("button", FILL));
     await userEvent.type(dialog.getByLabelText(/^Name/), "Shelves");
     finish();
@@ -109,7 +126,7 @@ describe("TaxRecordDialog, filled in from a receipt", () => {
 
   it("opens Category and notes when the category could not be read, keeping the focus in it", async () => {
     const { dialog, finish } = setup();
-    await userEvent.upload(dialog.getByLabelText("Upload a file"), PDF);
+    await userEvent.upload(dialog.getByLabelText("Upload a file"), PHOTO);
     await userEvent.click(await dialog.findByRole("button", FILL));
     expect(dialog.queryByLabelText("Category")).toBeNull();
     finish({ ...READING, category: null });
@@ -126,7 +143,7 @@ describe("TaxRecordDialog, filled in from a receipt", () => {
 
   it("waits for the read before it saves, and can save again once the receipt is removed", async () => {
     const { client, dialog, onSave } = setup();
-    await userEvent.upload(dialog.getByLabelText("Upload a file"), PDF);
+    await userEvent.upload(dialog.getByLabelText("Upload a file"), PHOTO);
     await userEvent.click(await dialog.findByRole("button", FILL));
     await userEvent.type(dialog.getByLabelText(/^Name/), "Shelves");
     await userEvent.type(dialog.getByLabelText(/^Amount/), "25");
@@ -142,7 +159,7 @@ describe("TaxRecordDialog, filled in from a receipt", () => {
 
   it("clears the errors of the fields it filled in, and leaves the others", async () => {
     const { dialog, finish } = setup();
-    await userEvent.upload(dialog.getByLabelText("Upload a file"), PDF);
+    await userEvent.upload(dialog.getByLabelText("Upload a file"), PHOTO);
     await userEvent.click(dialog.getByRole("button", { name: /^Add (income|expense)$/ }));
     expect(dialog.getByText("Enter a name for this record.")).toBeDefined();
     await userEvent.click(await dialog.findByRole("button", FILL));
@@ -184,8 +201,8 @@ describe("TaxRecordDialog, filled in from a receipt", () => {
     ["a saved record is being edited", { mode: "edit" }],
   ])("offers no reading when %s", async (_why, props) => {
     const { client, dialog } = setup(props);
-    await userEvent.upload(dialog.getByLabelText("Upload a file"), PDF);
-    await waitFor(() => expect(dialog.getByText("till.pdf")).toBeDefined());
+    await userEvent.upload(dialog.getByLabelText("Upload a file"), PHOTO);
+    await waitFor(() => expect(dialog.getByText("till.jpg")).toBeDefined());
     expect(dialog.queryByRole("button", FILL)).toBeNull();
     expect(client.read).not.toHaveBeenCalled();
   });

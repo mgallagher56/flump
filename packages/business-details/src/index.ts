@@ -214,7 +214,7 @@ export const LEGAL_PAGE_LINKS: ReadonlyArray<LegalPageLink> = [
 /** Every version of each legal page, newest first. */
 const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageVersion>>> = {
   privacy: [
-    // 0.14 (Group expenses, round 28 of docs/legal/legal-pages-review.md) was written after 0.13 was
+    // 0.14 (Group expenses, and receipt reading taking images only: rounds 28 and 29 of docs/legal/legal-pages-review.md) was written after 0.13 was
     // released and applies with it, so people are still asked to agree to the notice once. It must be released before 5 January 2027,
     // or it takes a later date of its own.
     {

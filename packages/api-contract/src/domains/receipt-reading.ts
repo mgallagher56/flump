@@ -3,7 +3,7 @@ import { IsoDate, Money } from "../primitives.js";
 
 /**
  * Reading a receipt into an expense draft with AI (owner choice, 22 December 2026: "Read and fill
- * in first"). The person sends one receipt file; the backend has a model read it and answers with
+ * in first"). The person sends one photo of a receipt (not a PDF: owner choice, 23 December 2026); the backend has a model read it and answers with
  * what the expense form can be filled in with. Nothing is saved: the person checks the draft and
  * saves the expense themselves. Behind the `receiptReading` rollout flag (default off) and the
  * RECEIPT_READING_ENABLED switch, and only for a person who has turned receipt reading on.
@@ -36,10 +36,9 @@ export type ReceiptReading = z.infer<typeof ReceiptReading>;
  * Why a receipt was not read, as a code only:
  * - `busy`: the model is overloaded, or today's spend across Flump reached its cap.
  * - `limit`: the person has had the most receipts read allowed in one day.
- * - `too_long`: a PDF with more pages than Flump reads.
  * - `error`: a timeout, a refusal, a cut-off answer or any other failure.
  */
-export const ReceiptUnreadReason = z.enum(["busy", "limit", "too_long", "error"]);
+export const ReceiptUnreadReason = z.enum(["busy", "limit", "error"]);
 export type ReceiptUnreadReason = z.infer<typeof ReceiptUnreadReason>;
 
 /** POST /v1/tax-records/read-receipt answer, by `status`. */

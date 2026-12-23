@@ -33,4 +33,10 @@ export const receiptReaderStates = {
   firstTime: { ...base, client: receiptReaderClient(false) },
   /** Turned on: a press reads the receipt. */
   turnedOn: { ...base, client: receiptReaderClient(true) },
+  /** A PDF is not read. */
+  pdf: {
+    ...base,
+    file: { uri: "file:///cache/bill.pdf", name: "bill.pdf", mimeType: "application/pdf" },
+    client: receiptReaderClient(true),
+  },
 } satisfies Record<string, ReceiptReaderProps>;

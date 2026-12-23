@@ -21,7 +21,7 @@ describe("reading a receipt", () => {
     for (const answer of [
       { status: "read", reading },
       { status: "not_receipt" },
-      { status: "unread", reason: "too_long" },
+      { status: "unread", reason: "limit" },
     ]) {
       expect(ReadReceiptResponse.parse(answer)).toEqual(answer);
     }

@@ -154,14 +154,16 @@ describe("receipt files", () => {
   it("reads the file on each route that takes one", async () => {
     expect(await reads("put", `/tax-records/${id}/receipt`)).toBe(true);
     expect(await reads("put", `/business/payments/${id}/receipt`)).toBe(true);
-    expect(await reads("post", "/tax-records/read-receipt")).toBe(true);
-    expect(await reads("post", "/v1/tax-records/read-receipt")).toBe(true);
+    expect(await reads("post", "/tax-records/read-receipt", "image/jpeg")).toBe(true);
+    expect(await reads("post", "/v1/tax-records/read-receipt", "image/jpeg")).toBe(true);
   });
 
   it("leaves every other route, method and type alone", async () => {
     expect(await reads("post", "/tax-records")).toBe(false);
     expect(await reads("post", "/tax-records/bulk")).toBe(false);
     expect(await reads("patch", `/tax-records/${id}`)).toBe(false);
+    // AI reads photos only.
+    expect(await reads("post", "/tax-records/read-receipt")).toBe(false);
     // The record route takes any id, "read-receipt" included.
     expect(await reads("patch", "/tax-records/read-receipt")).toBe(false);
     expect(await reads("post", `/tax-records/${id}/receipt`)).toBe(false);

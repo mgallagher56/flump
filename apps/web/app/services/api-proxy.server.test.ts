@@ -428,7 +428,6 @@ const sendThrough = async (request: Request) => {
 
 describe("a receipt sent to be read (raw bytes)", () => {
   const READ = "/api/tax-records/read-receipt";
-  const PDF_LIMIT = 4 * 1024 * 1024;
   const IMAGE_LIMIT = 2 * 1024 * 1024;
   const upload = (bytes: number, type: string | null, query = "?source=rental") =>
     new Request(`${ORIGIN}${READ}${query}`, {
@@ -442,19 +441,19 @@ describe("a receipt sent to be read (raw bytes)", () => {
     });
 
   it("forwards the bytes unchanged, with their type and the income source", async () => {
-    const { res, fetchImpl } = await sendThrough(upload(PDF_LIMIT, "application/pdf"));
+    const { res, fetchImpl } = await sendThrough(upload(IMAGE_LIMIT, "image/webp"));
     expect(res.status).toBe(200);
     const [url, init] = fetchImpl.mock.calls[0] ?? [];
     expect(url).toBe("https://backend.test/v1/tax-records/read-receipt?source=rental");
-    expect(new Headers(init?.headers).get("Content-Type")).toBe("application/pdf");
+    expect(new Headers(init?.headers).get("Content-Type")).toBe("image/webp");
     const sent = new Uint8Array(await new Response(init?.body).arrayBuffer());
-    expect(sent.byteLength).toBe(PDF_LIMIT);
-    expect(sent[PDF_LIMIT - 1]).toBe(7);
+    expect(sent.byteLength).toBe(IMAGE_LIMIT);
+    expect(sent[IMAGE_LIMIT - 1]).toBe(7);
   });
 
   it.each([
-    ["a PDF a byte over its limit", PDF_LIMIT + 1, "application/pdf", 413],
-    ["an image a byte over its smaller limit", IMAGE_LIMIT + 1, "image/jpeg", 413],
+    ["a PDF, which is not read", 10, "application/pdf", 415],
+    ["an image a byte over its limit", IMAGE_LIMIT + 1, "image/jpeg", 413],
     ["JSON", 10, "application/json", 415],
     ["another type", 10, "text/html", 415],
     ["a name every object has", 10, "constructor", 415],

@@ -26,15 +26,12 @@ const draw = (receipts: ReadonlyArray<TrialReceipt>): ReadonlyMap<string, TrialF
     stdio: "inherit",
   });
   return new Map(
-    receipts.map(({ id, pdf }) => {
-      const path = join(RECEIPTS, `${id}.${pdf ? "pdf" : "jpg"}`);
+    receipts.map(({ id }) => {
+      const path = join(RECEIPTS, `${id}.jpg`);
       if (!existsSync(path)) {
         throw new Error(`Receipt ${id} was not drawn`);
       }
-      return [
-        id,
-        { bytes: readFileSync(path), mimeType: pdf ? "application/pdf" : "image/jpeg" },
-      ] as const;
+      return [id, { bytes: readFileSync(path), mimeType: "image/jpeg" }] as const;
     }),
   );
 };

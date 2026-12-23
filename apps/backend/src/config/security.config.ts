@@ -3,6 +3,7 @@ import {
   ETAG_HEADER,
   IDEMPOTENT_REPLAYED_HEADER,
   NEXT_CURSOR_HEADER,
+  RECEIPT_IMAGE_MIME_TYPES,
   RECEIPT_MAX_PDF_BYTES,
   RECEIPT_MIME_TYPES,
   RESEND_WEBHOOK_MAX_BYTES,
@@ -68,18 +69,25 @@ export function resolveTrustProxyHops(env: Record<string, string | undefined>): 
   return env.RAILWAY_ENVIRONMENT || env.NODE_ENV === "production" ? 1 : undefined;
 }
 
+/** What the contract's receipt routes take: any receipt, or a photo only. */
+const RECEIPT_BODY_TYPES: ReadonlyArray<ReadonlyArray<string>> = [
+  RECEIPT_MIME_TYPES,
+  RECEIPT_IMAGE_MIME_TYPES,
+];
+
 /**
  * Reads a receipt's bytes on exactly the routes the contract says take one, matched by method and
  * path as the routes themselves are. On any other route the file would reach a check that expects
  * JSON fields and takes each byte for one: 4 MB held the whole server for over 10 seconds.
  */
 function receiptBody(): Router {
-  const parse = raw({ type: [...RECEIPT_MIME_TYPES], limit: RECEIPT_RAW_LIMIT });
   const router = Router();
   for (const { method, path, rawBody } of allRoutes) {
-    if (rawBody?.contentTypes !== RECEIPT_MIME_TYPES) {
+    const types = RECEIPT_BODY_TYPES.find((list) => list === rawBody?.contentTypes);
+    if (!types) {
       continue;
     }
+    const parse = raw({ type: [...types], limit: RECEIPT_RAW_LIMIT });
     const route = router.route(`/${path}`);
     if (method === "PUT") {
       route.put(parse);

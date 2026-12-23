@@ -21,7 +21,7 @@ import { londonDayStart } from "../../billing/plan-windows";
 import { receiptReadingDailySpendCapMicroUsd } from "../../config/receipt-reading.config";
 import { featureDisabledException } from "../../features/feature-gate.interceptor";
 import { FeatureStatesService } from "../../features/feature-states.service";
-import { receiptBytes, validateReceiptUpload } from "../../security/receipt-validation";
+import { receiptBytes, validateReceiptPhoto } from "../../security/receipt-validation";
 import { receiptReadingOf } from "./receipt-read";
 import {
   RECEIPT_READ_SOURCE,
@@ -121,7 +121,7 @@ export class ReceiptReadService {
       throw consentRequiredException();
     }
     const bytes = receiptBytes(upload.body);
-    const mimeType = validateReceiptUpload(bytes, upload.contentType);
+    const mimeType = validateReceiptPhoto(bytes, upload.contentType);
 
     const reader = this.readers.current();
     if (!reader) {
@@ -140,9 +140,7 @@ export class ReceiptReadService {
     }
 
     try {
-      const call = await reader.read(RECEIPT_READING_MODEL, { bytes, mimeType, source }, () =>
-        this.store.isOptedIn(userId),
-      );
+      const call = await reader.read(RECEIPT_READING_MODEL, { bytes, mimeType, source });
       const result =
         call.outcome === "answered"
           ? receiptReadingOf(call.answer, source, getUkCalendarDate(now))
@@ -151,7 +149,7 @@ export class ReceiptReadService {
         await this.settle(reservation.id, "failed", call.costMicroUsd);
         // A code only: never what the receipt says.
         this.logger.log(`receipt not read: ${call.outcome}`);
-        return unread(call.outcome === "too_long" ? "too_long" : "error");
+        return unread("error");
       }
       await this.settle(
         reservation.id,

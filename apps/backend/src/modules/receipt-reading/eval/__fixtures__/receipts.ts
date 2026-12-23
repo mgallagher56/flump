@@ -20,8 +20,6 @@ export interface TrialReceipt {
   id: string;
   source: ReceiptReadingSource;
   look: "till" | "invoice" | "handwritten" | "email";
-  /** A PDF, not a photo. */
-  pdf?: boolean;
   damage?: ReadonlyArray<Damage>;
   /** Hides the foot of the receipt, from the total down. */
   totalCutOff?: boolean;
@@ -125,9 +123,8 @@ const SELF_EMPLOYED: ReadonlyArray<Case> = [
     categories: ["travel_costs"],
   },
   {
-    id: "accountant-invoice-pdf",
+    id: "accountant-invoice",
     look: "invoice",
-    pdf: true,
     shop: "Larkfield Accounting Ltd",
     under: "Invoice LF-2041",
     printedDate: "Invoice date: 31 January 2026",
@@ -317,7 +314,6 @@ const SELF_EMPLOYED: ReadonlyArray<Case> = [
   {
     id: "advert-invoice",
     look: "invoice",
-    pdf: true,
     shop: "Dale and District Gazette",
     printedDate: "Date: 9 October 2026",
     items: [
@@ -437,7 +433,6 @@ const RENTAL: ReadonlyArray<Case> = [
   {
     id: "boiler-repair",
     look: "invoice",
-    pdf: true,
     shop: "Warmwell Heating Ltd",
     printedDate: "Invoice date 18 November 2026",
     items: [
@@ -482,7 +477,6 @@ const RENTAL: ReadonlyArray<Case> = [
   {
     id: "letting-agent",
     look: "invoice",
-    pdf: true,
     shop: "Harcourt Lettings",
     printedDate: "Statement date: 30/04/2026",
     items: [
@@ -565,7 +559,6 @@ const RENTAL: ReadonlyArray<Case> = [
   {
     id: "solicitor",
     look: "invoice",
-    pdf: true,
     shop: "Penhallow Legal LLP",
     printedDate: "Dated 5 May 2026",
     items: [
