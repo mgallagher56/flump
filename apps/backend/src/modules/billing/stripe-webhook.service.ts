@@ -423,11 +423,12 @@ export class StripeWebhookService {
       await manager.query(
         `INSERT INTO "entitlement_grants"
            ("user_id", "source", "plan", "provider_ref", "status", "current_period_end", "ended_reason", "people")
-         VALUES ($1, 'stripe', $2, $3, $4, $5, $6, $7)
+         -- A move up to two people counts once it is paid for, not while the payment is late, also
+         -- when this is the first event to arrive for the subscription.
+         VALUES ($1, 'stripe', $2, $3, $4, $5, $6, CASE WHEN $8 THEN 1 ELSE $7::smallint END)
          ON CONFLICT ("source", "provider_ref") DO UPDATE SET
            "plan" = EXCLUDED."plan",
-           -- A move up to two people counts once it is paid for, not while the payment is late.
-           "people" = CASE WHEN $8 THEN LEAST("entitlement_grants"."people", EXCLUDED."people")
+           "people" = CASE WHEN $8 THEN LEAST("entitlement_grants"."people", $7::smallint)
                            ELSE EXCLUDED."people" END,
            "status" = EXCLUDED."status",
            "current_period_end" = EXCLUDED."current_period_end",

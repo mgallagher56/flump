@@ -165,7 +165,6 @@ describe("RevenueCatWebhookService", () => {
     expect(lock?.params).toEqual(["revenuecat_grant:play:GPA.1234-5678"]);
     const writes = db.grantWrites();
     expect(writes).toHaveLength(1);
-    expect(writes[0]?.sql).toContain("'active'");
     expect(writes[0]?.params).toEqual([
       USER,
       "play",
@@ -174,8 +173,12 @@ describe("RevenueCatWebhookService", () => {
       new Date("2027-01-20T00:00:00.000Z"),
       null,
       1,
+      null,
+      false,
+      null,
+      "active",
+      null,
     ]);
-    expect(writes[0]?.sql).toContain("$6::timestamptz >");
   });
 
   it("answers 200 for a duplicate delivery without opening a transaction", async () => {
@@ -235,7 +238,7 @@ describe("RevenueCatWebhookService", () => {
     expect(db.transactions()).toBe(1);
   });
 
-  it("a refund ends the grant without the stale-period guard; an expiry keeps the guard", async () => {
+  it("a refund ends the grant whatever its period; an expiry keeps the stale-period guard", async () => {
     // 2026-12-21T09:30:00.000Z: the refund moment is stored, not the expiry.
     const refundedMs = Date.UTC(2026, 11, 21, 9, 30);
     const refund = makeDb();
@@ -249,12 +252,19 @@ describe("RevenueCatWebhookService", () => {
       ),
       secret,
     );
-    const refundWrite = refund.grantWrites()[0];
+    // The event is dated, so it says first whose the grant is.
+    const [ownerWrite, refundWrite] = refund.grantWrites();
+    const refundedAt = new Date("2026-12-21T09:30:00.000Z");
+    expect(ownerWrite?.params).toEqual([USER, "play", "GPA.1234-5678", refundedAt]);
     expect(refundWrite?.params.slice(4)).toEqual([
-      new Date("2026-12-21T09:30:00.000Z"),
-      "refunded",
+      refundedAt,
       null,
       1,
+      refundedAt,
+      true,
+      refundedAt,
+      "ended",
+      "refunded",
     ]);
     expect(refundWrite?.sql).not.toContain('EXCLUDED."current_period_end" >');
 
@@ -264,7 +274,16 @@ describe("RevenueCatWebhookService", () => {
       secret,
     );
     const expiryWrite = expiry.grantWrites()[0];
-    expect(expiryWrite?.params.slice(4)).toEqual([new Date(EXPIRES_MS), "expired", null, 1]);
+    expect(expiryWrite?.params.slice(4)).toEqual([
+      new Date(EXPIRES_MS),
+      null,
+      1,
+      null,
+      false,
+      null,
+      "ended",
+      "expired",
+    ]);
     expect(expiryWrite?.sql).toContain('EXCLUDED."current_period_end" >');
   });
 
@@ -279,7 +298,7 @@ describe("RevenueCatWebhookService", () => {
     const writes = db.grantWrites();
     expect(writes).toHaveLength(1);
     expect(writes[0]?.sql).toContain('"source" = ANY($3::varchar[])');
-    expect(writes[0]?.params).toEqual([USER, ["user_old"], ["play"]]);
+    expect(writes[0]?.params).toEqual([USER, ["user_old"], ["play"], expect.any(Date)]);
 
     const unknown = makeDb({ knownUsers: [] });
     await new RevenueCatWebhookService(unknown.ds).handleWebhook(
@@ -349,9 +368,10 @@ describe("RevenueCatWebhookService", () => {
       body(purchase({ type: "REFUND_REVERSED", store: "APP_STORE" })),
       secret,
     );
-    const write = db.grantWrites()[0];
-    expect(write?.sql).toContain("'active'");
-    expect(write?.sql).toContain(`"entitlement_grants"."ended_reason" = 'refunded'`);
+    const [write, remembered] = db.grantWrites();
+    expect(write?.sql).toContain(
+      `NOT ("entitlement_grants"."ended_reason" IS DISTINCT FROM 'refunded')`,
+    );
     expect(write?.params).toEqual([
       USER,
       "app_store",
@@ -360,7 +380,14 @@ describe("RevenueCatWebhookService", () => {
       new Date(EXPIRES_MS),
       null,
       1,
+      expect.any(Date),
+      true,
+      null,
+      "active",
+      null,
     ]);
+    // Kept too for a refund that has yet to arrive.
+    expect(remembered?.sql).toContain('SET "refund_decided_at" = $1');
   });
 
   it("writes two people for the products for two, whatever happened to them", async () => {
@@ -372,7 +399,7 @@ describe("RevenueCatWebhookService", () => {
       );
       const write = db.grantWrites()[0];
       expect(write?.params[2], type).toBe("annual");
-      expect(write?.params.at(-1), type).toBe(2);
+      expect(write?.params[6], type).toBe(2);
     }
   });
 

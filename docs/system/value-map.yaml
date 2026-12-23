@@ -3509,7 +3509,7 @@ facts:
     area: preferences
     source_of_truth:
       {
-        ref: "entitlement_grants (source, plan, people, provider_ref, status, current_period_end, ended_reason, purchased_at)",
+        ref: "entitlement_grants (source, plan, people, provider_ref, status, current_period_end, ended_reason, purchased_at, refund_decided_at, attributed_at)",
         path: apps/backend/src/entities/entitlement-grant.entity.ts,
       }
     other_stores: []

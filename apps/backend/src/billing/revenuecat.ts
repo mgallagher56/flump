@@ -87,10 +87,13 @@ interface GrantTarget {
   /**
    * When the store transaction behind this event was bought. Apple keeps one
    * `original_transaction_id` when the person moves to another product or subscribes again in the
-   * same group, so this says which event is about the plan they hold now, and a grant ended by a
-   * refund is reactivated only by an event bought after the refund.
+   * same group, so this says which purchase an event is about, and so which of two is newer.
    */
   purchasedAt: Date | null;
+  /** When RevenueCat made the event: puts a refund and its reversal, and two owners, in order. */
+  generatedAt: Date | null;
+  /** Whether the event itself names a Flump user, not only an alias of an anonymous id. */
+  namesOwner: boolean;
 }
 
 export type RevenueCatAction =
@@ -101,11 +104,7 @@ export type RevenueCatAction =
     })
   | (GrantTarget & {
       kind: "end";
-      /**
-       * Expiry: `expiration_at_ms`. Refund: the moment of the refund (`event_timestamp_ms`, else
-       * null for "now"), kept so a later purchase on the same `original_transaction_id` can be
-       * told apart from a stale event of the refunded one.
-       */
+      /** Expiry: `expiration_at_ms`. Refund: when its event was made, or null for "now". */
       periodEnd: Date | null;
       endedReason: "refunded" | "expired";
     })
@@ -120,6 +119,7 @@ export type RevenueCatAction =
       toUserId: string;
       /** The store grants that move: the event's store, or both when it names none. */
       sources: Array<StoreSource>;
+      generatedAt: Date | null;
     };
 
 export interface RevenueCatPlanOptions {
@@ -223,10 +223,11 @@ function candidateUserIds(event: RevenueCatEvent): Array<string> {
  *   `CANCELLATION` that is not a refund keep a monthly or annual grant active until
  *   `expiration_at_ms`.
  * - `CANCELLATION` with `cancel_reason` `CUSTOMER_SUPPORT` is a refund: it ends the grant.
- *   Only an event whose `purchased_at_ms` is after the refund reactivates it (Apple keeps
- *   the `original_transaction_id` when the person subscribes again in the same group); a stale
- *   event of the refunded purchase never does.
- * - `REFUND_REVERSED` restores a refunded grant until `expiration_at_ms`.
+ *   Only an event of a later purchase reactivates it (Apple keeps the `original_transaction_id`
+ *   when the person subscribes again in the same group); a stale event of the refunded purchase
+ *   never does.
+ * - `REFUND_REVERSED` restores a refunded grant until `expiration_at_ms`, and outranks the refund
+ *   it reversed when that arrives after it.
  * - `EXPIRATION` ends the grant.
  * - `TRANSFER` moves the `transferred_from` users' grants of the event's store to the
  *   `transferred_to` user.
@@ -312,14 +313,24 @@ function planEvent(event: RevenueCatEvent): RevenueCatAction {
     return ignore("missing_transaction");
   }
   const purchasedAt = dateFromMs(event.purchased_at_ms);
-  const target: GrantTarget = { userIds, source, ...product, providerRef, purchasedAt };
+  const generatedAt = dateFromMs(event.event_timestamp_ms);
+  const namesOwner = ownUserIdFrom(event.app_user_id) !== null;
+  const target: GrantTarget = {
+    userIds,
+    source,
+    ...product,
+    providerRef,
+    purchasedAt,
+    generatedAt,
+    namesOwner,
+  };
   const expiresAt = dateFromMs(event.expiration_at_ms);
 
   if (isRefund) {
     return {
       ...target,
       kind: "end",
-      periodEnd: dateFromMs(event.event_timestamp_ms),
+      periodEnd: generatedAt,
       endedReason: "refunded",
     };
   }
@@ -363,5 +374,11 @@ function planTransfer(event: RevenueCatEvent): RevenueCatAction {
   if (from.length === 0) {
     return ignore("transfer_from_anonymous");
   }
-  return { kind: "transfer", fromUserIds: [...new Set(from)], toUserId, sources };
+  return {
+    kind: "transfer",
+    fromUserIds: [...new Set(from)],
+    toUserId,
+    sources,
+    generatedAt: dateFromMs(event.event_timestamp_ms),
+  };
 }
