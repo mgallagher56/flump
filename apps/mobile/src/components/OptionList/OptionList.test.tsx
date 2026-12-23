@@ -222,6 +222,17 @@ describe("OptionList", () => {
     expect(onChange.mock.calls).toEqual([["btl"]]);
   });
 
+  it("three segments sit closer, and a short label is drawn but the full one read out", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <OptionList {...optionListStates.segmentedThree} />
+      </ThemeProvider>,
+    );
+    const settings = screen.getByRole("radio", { name: "Invoicing settings" });
+    expect(within(settings).getByText("Settings")).toBeOnTheScreen();
+    expect(StyleSheet.flatten(settings.props.style)).toMatchObject({ paddingHorizontal: 8 });
+  });
+
   it.each(Object.entries(optionListStates))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<OptionList {...props} />);
   });

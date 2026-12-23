@@ -76,6 +76,8 @@ async function onPage(props: KpiStripProps, width: number, column: "wide" | "col
 const inStrip = () =>
   screen.getByTestId("kpi-strip").children.map((child) => stringProp(asElement(child), "testID"));
 
+const styleOf = (id: string) => StyleSheet.flatten<ViewStyle>(screen.getByTestId(id).props.style);
+
 describe("KpiStrip", () => {
   beforeEach(() => {
     // A 390 point phone at the normal text size: the cells sit side by side.
@@ -539,8 +541,6 @@ describe("KpiStrip", () => {
 
     it("without stackAll, four figures sit two by two, one row wrapping, and stack at 150% text", async () => {
       const four = { ...kpiStripStates.retirementFigures, stackAll: false };
-      const styleOf = (id: string) =>
-        StyleSheet.flatten<ViewStyle>(screen.getByTestId(id).props.style);
       await strip(four);
       expect(styleOf("kpi-strip")).toMatchObject({ flexDirection: "row", flexWrap: "wrap" });
       for (const item of four.items) {

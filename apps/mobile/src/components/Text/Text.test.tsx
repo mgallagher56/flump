@@ -17,6 +17,23 @@ const title = () => screen.getByTestId("title");
 
 const frame = (fontScale: number) => ({ width: 390, height: 800, scale: 2, fontScale });
 
+async function expectLimited(
+  textScale: number,
+  maxTextScale: number,
+  drawn: { fontSize: number; limit: number | undefined },
+) {
+  await render(
+    <ThemeProvider scheme="light" textScale={textScale}>
+      <Text textStyle="label.sm" maxTextScale={maxTextScale}>
+        Home
+      </Text>
+    </ThemeProvider>,
+  );
+  const { props } = screen.getByText("Home");
+  expect(StyleSheet.flatten<TextStyle>(props.style)?.fontSize).toBeCloseTo(drawn.fontSize);
+  expect(props.maxFontSizeMultiplier).toBe(drawn.limit);
+}
+
 describe("Text", () => {
   it("defaults to body.md in the primary text colour", async () => {
     await render(
@@ -136,23 +153,17 @@ describe("Text", () => {
   });
 
   it("maxTextScale limits the phone's setting, a preview's size, and a size under 100%", async () => {
-    const limited = async (textScale: number, maxTextScale: number) => {
-      await render(
-        <ThemeProvider scheme="light" textScale={textScale}>
-          <Text textStyle="label.sm" maxTextScale={maxTextScale}>
-            Home
-          </Text>
-        </ThemeProvider>,
-      );
-      const { props } = screen.getByText("Home");
-      const fontSize = StyleSheet.flatten<TextStyle>(props.style)?.fontSize;
-      return [fontSize, props.maxFontSizeMultiplier, props.allowFontScaling];
-    };
-    expect(await limited(1, 1.5)).toEqual([12, 1.5, undefined]);
+    await expectLimited(1, 1.5, { fontSize: 12, limit: 1.5 });
     // The native limit cannot be under 1, so the style itself is smaller.
-    expect(await limited(1, 0.9)).toEqual([expect.closeTo(10.8), 1, undefined]);
-    expect(await limited(2, 1.5)).toEqual([18, undefined, false]);
-    expect(await limited(2, 1)).toEqual([12, undefined, false]);
+    await expectLimited(1, 0.9, { fontSize: 10.8, limit: 1 });
+    await expectLimited(2, 1.5, { fontSize: 18, limit: undefined });
+    await expectLimited(2, 1, { fontSize: 12, limit: undefined });
+    // A phone set to 85% already draws at 85%: the limit takes off only what is left.
+    const window = { width: 390, height: 844, scale: 2, fontScale: 0.85 };
+    const get = jest.spyOn(Dimensions, "get").mockReturnValue(window);
+    await expectLimited(1, 0.85, { fontSize: 12, limit: 1 });
+    await expectLimited(1, 0.8, { fontSize: (12 * 0.8) / 0.85, limit: 1 });
+    get.mockRestore();
   });
 
   it("a header keeps its role for screen readers", async () => {

@@ -767,6 +767,27 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     expect(to.getAttribute("aria-describedby")).toContain(line.id);
   });
 
+  it("puts the client under the description, and leaves it out when there is none", () => {
+    const [first, second] = narrowingEntries();
+    if (!first || !second) {
+      throw new Error("expected two entries");
+    }
+    render(
+      <InvoicingWorkspace
+        settings={settingsFixture}
+        settingsEtag='"2026-11-15T10:00:00.000Z"'
+        workLogs={[
+          { ...first, clientName: "Acme Ltd" },
+          { ...second, clientName: null },
+        ]}
+        invoices={[]}
+        todayIso="2026-11-21"
+      />,
+    );
+    expect(screen.getByRole("row", { name: /Aug A/ }).textContent).toContain("Client: Acme Ltd");
+    expect(screen.getByRole("row", { name: /Sep A/ }).textContent).not.toContain("Client:");
+  });
+
   it("edits from the pencil, and deletes from the bin only once the confirm is accepted", () => {
     const onDeleteWorkLog = vi.fn();
     render(
