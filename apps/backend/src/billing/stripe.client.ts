@@ -107,7 +107,12 @@ export interface BillingStripeClient {
   ): Promise<{ id: string; url: string | null }>;
   createPortalSession(input: BillingPortalSessionInput): Promise<{ url: string }>;
   createPlanChangeSession(input: BillingPlanChangeSessionInput): Promise<{ url: string }>;
-  verifyWebhookEvent(rawBody: Buffer, signature: string, webhookSecret: string): BillingStripeEvent;
+  /** The event Stripe signed, or null when the signature is not Stripe's or is too old. */
+  verifyWebhookEvent(
+    rawBody: Buffer,
+    signature: string,
+    webhookSecret: string,
+  ): Promise<BillingStripeEvent | null>;
   retrieveCheckoutSession(sessionId: string): Promise<BillingCheckoutSession>;
   retrieveSubscription(subscriptionId: string): Promise<BillingSubscription>;
   retrieveInvoice(invoiceId: string): Promise<BillingInvoice>;
@@ -215,8 +220,28 @@ export class StripeSdkClient implements BillingStripeClient {
     return { url: session.url };
   }
 
-  verifyWebhookEvent(rawBody: Buffer, signature: string, webhookSecret: string): Stripe.Event {
-    return this.sdk.webhooks.constructEvent(rawBody, signature, webhookSecret);
+  /**
+   * Must stay asynchronous: the deployed backend runs on Bun, where Stripe's library can only check
+   * a signature with `constructEventAsync` and its synchronous twin always throws. Only a bad
+   * signature answers null. Any other fault is thrown, so it cannot pass for a bad signature.
+   */
+  async verifyWebhookEvent(
+    rawBody: Buffer,
+    signature: string,
+    webhookSecret: string,
+  ): Promise<Stripe.Event | null> {
+    // Stripe's library throws a plain TypeError on a part with no value, such as `t=1,v1`.
+    if (!signature.split(",").every((part) => /^[^=]+=./.test(part))) {
+      return null;
+    }
+    try {
+      return await this.sdk.webhooks.constructEventAsync(rawBody, signature, webhookSecret);
+    } catch (error) {
+      if (error instanceof Stripe.errors.StripeSignatureVerificationError) {
+        return null;
+      }
+      throw error;
+    }
   }
 
   async retrieveCheckoutSession(sessionId: string): Promise<Stripe.Checkout.Session> {
