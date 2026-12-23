@@ -1,6 +1,7 @@
 import type {
   AcceptHouseholdInvitationResponse,
   CreateHouseholdInvitationResponse,
+  HouseholdBudgetResponse,
   HouseholdChildBenefitChargeResponse,
   HouseholdDoneResponse,
   HouseholdInvitationPreviewResponse,
@@ -16,6 +17,8 @@ import type {
   UpdateHouseholdRetirementTargetResponse,
   UpdateHouseholdSharedAccountRequest,
   UpdateHouseholdSharedAccountResponse,
+  UpdateHouseholdSharedBudgetLineRequest,
+  UpdateHouseholdSharedBudgetLineResponse,
 } from "@flump/api-contract";
 import { Body, Controller, Delete, Get, HttpCode, Post, Req, UseGuards } from "@nestjs/common";
 import { AuthGuard } from "../../auth/auth.guard";
@@ -142,5 +145,23 @@ export class HouseholdController {
     @Req() req: AuthenticatedRequest,
   ): Promise<HouseholdChildBenefitChargeResponse> {
     return this.households.childBenefitCharge(req.user.id);
+  }
+  /**
+   * The caller's own line only: anyone else's id is the same 404 as a missing one (G2). The body
+   * goes to the service as sent; a `shared` that is not a boolean is a 400 there, never an unshare.
+   */
+  @Post("shared-budget-lines")
+  @HttpCode(200)
+  updateSharedBudgetLine(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: UpdateHouseholdSharedBudgetLineRequest,
+  ): Promise<UpdateHouseholdSharedBudgetLineResponse> {
+    return this.households.updateSharedBudgetLine(req.user.id, body?.line, body?.shared);
+  }
+
+  @Get("budget")
+  @HttpCode(200)
+  budget(@Req() req: AuthenticatedRequest): Promise<HouseholdBudgetResponse> {
+    return this.households.budget(req.user.id);
   }
 }

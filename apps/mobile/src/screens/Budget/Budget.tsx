@@ -20,6 +20,7 @@ import {
   safeToSpendLine,
 } from "@flump/copy/budget";
 import { childcareBudgetNote } from "@flump/copy/childcare";
+import { HOUSEHOLD_SWITCH } from "@flump/copy/household";
 import {
   budgetAmountInMonth,
   breathingRoomPhrase,
@@ -40,6 +41,7 @@ import type {
 } from "@flump/finance-engine/budget";
 import { missingWizardCommonItems } from "@flump/finance-engine/budget";
 import type { LearnSlug } from "@repo/ui/learn";
+import { useQueryClient } from "@tanstack/react-query";
 import * as Crypto from "expo-crypto";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Linking, View } from "react-native";
@@ -68,9 +70,11 @@ import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { FormField } from "../../components/FormField/FormField";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
+import { HouseholdBudget } from "../../components/HouseholdBudget/HouseholdBudget";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
 import { LivingCostsHelp } from "../../components/LivingCostsHelp/LivingCostsHelp";
+import { OptionList } from "../../components/OptionList/OptionList";
 import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
 import { Screen } from "../../components/Screen/Screen";
 import type { ScreenHandle } from "../../components/Screen/Screen";
@@ -91,10 +95,16 @@ import {
 } from "../../data/budget";
 import type { AppBudgetEntry, BudgetWriteResult } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
-import { useFeatures } from "../../data/features";
+import { useFeaturesRead } from "../../data/features";
+import {
+  useHouseholdBudget,
+  useHouseholdBudgetLineSharing,
+  useHouseholdMembership,
+} from "../../data/household";
 import { isLocalRow, PROFILE_ROW } from "../../data/outbox";
 import { useNotSentNote, useOutboxContext, useWaitingRows } from "../../data/OutboxProvider";
 import { useChecklistMutations, useProfile, useSaveProfile } from "../../data/profile";
+import { queryKeys } from "../../data/queryKeys";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
 import {
@@ -113,6 +123,7 @@ import type {
 import { clearChildcareHandOver, peekChildcareHandOver } from "../../navigation/childcareHandOver";
 import { usePageActions, usePlusHeld } from "../../navigation/pageActions";
 import { CHILDCARE_REQUEST_PREFIX } from "../../navigation/quickActions";
+import { useScreenFocused } from "../../navigation/screenFocus";
 import { ShellContext } from "../../navigation/shell";
 import type { WebLink } from "../../navigation/shell";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
@@ -197,7 +208,15 @@ export function Budget({
   const { refreshAll } = useCheckInQueries();
   const budget = useBudgetEntriesQuery();
   // Pull to refresh reads again everything the page shows: the check-in's reads and the budget.
-  const onRefresh = () => Promise.all([refreshAll(), budget.refetch()]).then(() => undefined);
+  // The household's two reads are read again only while they are in use here.
+  const queryClient = useQueryClient();
+  const onRefresh = () =>
+    Promise.all([
+      refreshAll(),
+      budget.refetch(),
+      queryClient.invalidateQueries({ queryKey: queryKeys.household(), exact: true }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.householdBudget() }),
+    ]).then(() => undefined);
   const skeleton = useDelayedLoading(data.status === "loading");
   // "Saved" and a save's error sit in the flow at the top of the page (Toast has no floating), so
   // after a change made far down the editor the page scrolls back to them, as the account form
@@ -399,11 +418,11 @@ function Ready({
   const waiting = useWaitingRows();
   // Setting dates is behind its own area; dates already saved count and show whether it is on.
   // Never read (null) is off here: the server refuses new dates while the area is closed.
-  const features = useFeatures({ enabled: !shellOffline });
-  const canSetDates = features?.includes("budgetDates") === true;
+  const flags = useFeaturesRead({ enabled: !shellOffline });
+  const canSetDates = flags.features?.includes("budgetDates") === true;
   // The person's own Breathing room target is not open yet, so never read hides it. The server still
   // takes one while the area is closed (DECISIONS, 22 Dec 2026).
-  const showsTarget = features?.includes("breathingRoomTarget") === true;
+  const showsTarget = flags.features?.includes("breathingRoomTarget") === true;
   const savedTarget = savedBreathingRoomTarget(useProfile({ enabled: !shellOffline }).data);
   const targetMonths = showsTarget ? savedTarget : null;
   const [chosenView, setView] = useState<PageView>("budget");
@@ -411,6 +430,15 @@ function Ready({
     offline || (shellOffline && (chosenView === "wizardSetup" || chosenView === "wizardAdd"))
       ? "budget"
       : chosenView;
+  // The shared budget (E34 C5): the switch shows only online, to a household member, and only on the
+  // page itself, as the editor and the wizard are the person's own. The probe fails closed.
+  const { membership } = useHouseholdMembership({
+    enabled: !shellOffline && !flags.waiting,
+    features: flags.features,
+  });
+  const [chosenMode, setMode] = useState<ViewMode>("me");
+  const showSwitch = membership !== null && view === "budget";
+  const household = showSwitch && chosenMode === "household" ? membership : null;
   const { markStep } = useChecklistMutations();
   const ukRules = useUkRules();
   // What the wizard matches common items on; a row with no name matches none.
@@ -434,7 +462,7 @@ function Ready({
   // Web's header button "Add common budget items" (only while some common item is missing, never
   // offline) is the page's own action in the quick actions plus menu ("On this page").
   usePageActions(
-    missingCommon && !shellOffline && view === "budget" && !page.isEmpty
+    missingCommon && !shellOffline && view === "budget" && !household && !page.isEmpty
       ? [
           {
             id: "add-common",
@@ -516,6 +544,17 @@ function Ready({
       {ukRules ? <TaxRatesStatusBanner rates={page.ratesContext} /> : null}
       {actionError ? <InlineAlert message={actionError} testID="budget-action-error" /> : null}
       {toast ? <Toast key={toast.count} message={toast.message} testID="budget-toast" /> : null}
+      {showSwitch ? (
+        <OptionList
+          label={HOUSEHOLD_SWITCH.label}
+          labelHidden
+          variant="segmented"
+          options={VIEW_OPTIONS}
+          value={chosenMode}
+          onChange={setMode}
+          testID="budget-view-switch"
+        />
+      ) : null}
       {view === "wizardSetup" || view === "wizardAdd" ? (
         <BudgetSetupWizard
           mode={view === "wizardSetup" ? "setup" : "add"}
@@ -546,6 +585,11 @@ function Ready({
             childCosts={{ entries: savedRows, onAdd: addSuggested, makeKey: Crypto.randomUUID }}
           />
         </>
+      ) : household ? (
+        <HouseholdView
+          withName={household.withName}
+          currenciesDiffer={household.currenciesDiffer}
+        />
       ) : page.isEmpty ? (
         <EmptyState
           title={EMPTY.title}
@@ -629,7 +673,7 @@ function Ready({
       {/* The same note for everyone in the UK, never triggered by their figures (advice policy R3,
           R4); not in the wizard, as on web. */}
       {ukRules &&
-      features?.includes("helpSignposts") &&
+      flags.features?.includes("helpSignposts") &&
       view !== "wizardSetup" &&
       view !== "wizardAdd" ? (
         <LivingCostsHelp onOpenGuide={onOpenGuide} />
@@ -676,6 +720,47 @@ function TargetSection({
       notSent={notSent}
       offline={offline}
       onSave={(breathingRoomTargetMonths) => save({ breathingRoomTargetMonths })}
+    />
+  );
+}
+
+/** Whose budget the page shows: the person's own (today's page) or the shared one. */
+type ViewMode = "me" | "household";
+
+const VIEW_OPTIONS = [
+  { value: "me", label: HOUSEHOLD_SWITCH.me },
+  { value: "household", label: HOUSEHOLD_SWITCH.household },
+] as const satisfies ReadonlyArray<{ value: ViewMode; label: string }>;
+
+/**
+ * The Household view's read and write (E34 C5): `GET /household/budget` only while it is shown, and
+ * the person's own line switches. A read that fails after an earlier one (the household ended, or
+ * the backend's switch went off) drops what was held, the other person's lines included.
+ */
+function HouseholdView({
+  withName,
+  currenciesDiffer,
+}: {
+  withName: string | null;
+  /** The two people use different currencies: no household figure is asked for or shown. */
+  currenciesDiffer: boolean;
+}) {
+  // Read again on coming back to the page, where an account or the rent may have changed.
+  const inFront = useScreenFocused();
+  const read = useHouseholdBudget({ enabled: inFront && !currenciesDiffer });
+  const shared = read.isError ? null : (read.data ?? null);
+  const sharing = useHouseholdBudgetLineSharing(shared?.yours ?? []);
+  return (
+    <HouseholdBudget
+      withName={withName}
+      currenciesDiffer={currenciesDiffer}
+      budget={shared}
+      failed={read.isError}
+      onRetry={read.retry}
+      onLineShareChange={sharing.change}
+      sharePending={sharing.pending}
+      shareFailed={sharing.failure}
+      testID="budget-household"
     />
   );
 }

@@ -36,6 +36,7 @@ type DetailLoaderData = {
     createdAt: string;
     updatedAt: string;
   }>;
+  sharedWithHousehold?: boolean;
 };
 
 /** A goal on the loan l1: a paid-off-by month unless an amount is given. */
@@ -1061,6 +1062,17 @@ describe("closing an account", () => {
     expect(mocks.mockFetcherSubmit).toHaveBeenCalledWith(
       { intent: "close", accountId: "s1", version: "2026-12-22T10:00:00.000Z" },
       { method: "POST" },
+    );
+  });
+
+  test("the question says that sharing with the household ends, when the account is shared", async () => {
+    shownAccount({});
+    const shown = mocks.mockUseLoaderData();
+    mocks.mockUseLoaderData.mockReturnValue({ ...shown, sharedWithHousehold: true });
+    const { getByRole } = customRender(<AccountDetailContainer />);
+    await userEvent.click(getByRole("button", { name: "Close account" }));
+    expect(getByRole("alertdialog").textContent).toContain(
+      "It also stops being shared with your household",
     );
   });
 

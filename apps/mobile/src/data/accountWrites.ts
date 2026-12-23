@@ -311,8 +311,11 @@ export function useAccountWrites(): AccountWrites {
       update,
       setClosed: (id, closed, updatedAt) =>
         settle(() => patchAccount(api, id, { closed }, updatedAt), queryClient, {
-          // Closing takes a budget line linked to the account to £0 too.
-          landed: () => void queryClient.invalidateQueries({ queryKey: queryKeys.budgetEntries() }),
+          // Closing takes a budget line linked to the account to £0 too, and ends its sharing.
+          landed: () => {
+            void queryClient.invalidateQueries({ queryKey: queryKeys.budgetEntries() });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.household() });
+          },
         }),
       remove: (id) =>
         settle(() => deleteAccountById(api, id), queryClient, {

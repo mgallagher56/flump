@@ -21,6 +21,7 @@ import {
   vi,
 } from "vite-plus/test";
 import { Account } from "../../src/entities/account.entity";
+import { BudgetEntry } from "../../src/entities/budget-entry.entity";
 import { HouseholdSharedAccount } from "../../src/entities/household-shared-account.entity";
 import { UserProfile } from "../../src/entities/user-profile.entity";
 import { HouseholdService } from "../../src/modules/household/household.service";
@@ -124,6 +125,13 @@ const ROUTES: Array<RouteCase> = [
     method: "get",
     path: "/household/child-benefit-charge",
   },
+  {
+    key: "POST /household/shared-budget-lines",
+    method: "post",
+    path: "/household/shared-budget-lines",
+    body: { line: MISSING_ID, shared: true },
+  },
+  { key: "GET /household/budget", method: "get", path: "/household/budget" },
 ];
 
 /** Headers that differ per request (ids, timing) and so are not compared. */
@@ -323,6 +331,23 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
     h.call("post", "/household/income-comparison-sharing", token, { shares });
   const childBenefitCharge = (token: string) =>
     h.call("get", "/household/child-benefit-charge", token);
+  const addLine = (userId: string, fields: Partial<BudgetEntry>) =>
+    h.dataSource.getRepository(BudgetEntry).save(
+      h.dataSource.getRepository(BudgetEntry).create({
+        userId,
+        name: "Line",
+        category: "bills",
+        amount: 100,
+        ...fields,
+      }),
+    );
+  const shareLine = (token: string, line: string, shared = true) =>
+    h.call("post", "/household/shared-budget-lines", token, { line, shared });
+  const budget = (token: string) => h.call("get", "/household/budget", token);
+  const sharedLines = (): Promise<Array<{ budget_entry_id: string; user_id: string }>> =>
+    h.dataSource.query(
+      `SELECT budget_entry_id, user_id FROM household_shared_budget_entries ORDER BY user_id`,
+    );
   /** Straight into the table, past the routes that refuse it. */
   const setCountry = (userId: string, country: "GB" | "IE") =>
     h.dataSource.query(
@@ -705,10 +730,10 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
         expect((await view(h.tokens.b)).status).toBe(200);
       });
 
-      it("retirement for two and the Child Benefit comparison stay closed to both", async () => {
+      it("retirement for two, the Child Benefit comparison and the shared budget stay closed to both", async () => {
         await poundsAndEuros();
         for (const token of [h.tokens.a, h.tokens.b]) {
-          for (const read of [retirement, childBenefitCharge]) {
+          for (const read of [retirement, childBenefitCharge, budget]) {
             const res = await read(token);
             expect(res.status).toBe(409);
             expect(res.body).toMatchObject(DIFFER);
@@ -1744,6 +1769,188 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
         { user_id: USER_A, shares_income_comparison: false },
         { user_id: USER_B, shares_income_comparison: false },
       ]);
+    });
+
+    it("POST /household/shared-budget-lines: the caller's own spending line, off by default (G2)", async () => {
+      const mine = await addLine(USER_A, { name: "A water" });
+      await joinAandB();
+      expect(await sharedLines()).toEqual([]);
+      for (let i = 0; i < 2; i++) {
+        const res = await shareLine(h.tokens.a, mine.id);
+        expect(res.status).toBe(200);
+        expect(res.body).toEqual({ line: mine.id, shared: true });
+      }
+      expect(await sharedLines()).toEqual([{ budget_entry_id: mine.id, user_id: USER_A }]);
+      expect((await shareLine(h.tokens.a, mine.id, false)).body).toEqual({
+        line: mine.id,
+        shared: false,
+      });
+      expect(await sharedLines()).toEqual([]);
+      const outsider = await thirdPerson();
+      const theirs = await addLine(outsider.id, { name: "C water" });
+      for (const line of [theirs.id, "housing"]) {
+        const res = await shareLine(outsider.token, line);
+        expect(res.status).toBe(404);
+        expect(res.body.code).toBe("household_not_found");
+      }
+      expect((await budget(outsider.token)).body.code).toBe("household_not_found");
+    });
+
+    it("another person's line and an income line get the missing-id 404; nothing is written (G2, G6)", async () => {
+      const bLine = await addLine(USER_B, { name: "B water" });
+      const aPay = await addLine(USER_A, { name: "A pay", category: "income", isIncome: true });
+      await joinAandB();
+      const missing = await shareLine(h.tokens.a, MISSING_ID);
+      expect(missing.status).toBe(404);
+      for (const [id, shared] of [
+        [bLine.id, true],
+        [bLine.id, false],
+        [aPay.id, true],
+      ] as const) {
+        const res = await shareLine(h.tokens.a, id, shared);
+        expect(res.status, `${id} ${shared}`).toBe(404);
+        expect(sansRequestId(res.body)).toEqual(sansRequestId(missing.body));
+      }
+      expect(await sharedLines()).toEqual([]);
+      expect((await shareLine(h.tokens.b, bLine.id)).status).toBe(200);
+      expect((await shareLine(h.tokens.a, bLine.id, false)).status).toBe(404);
+      expect(await sharedLines()).toEqual([{ budget_entry_id: bLine.id, user_id: USER_B }]);
+      ran("POST /household/shared-budget-lines");
+    });
+
+    it("GET /household/budget: only shared lines, joint at the owner's share, and shared breathing room (G3)", async () => {
+      const water = await addLine(USER_A, { name: "A water", amount: 40 });
+      await addLine(USER_A, { name: "A secret", amount: 987.65 });
+      await addLine(USER_A, { name: "A pay", category: "income", isIncome: true, amount: 4321.09 });
+      const rent = await addLine(USER_B, {
+        name: "B rent",
+        category: "housing",
+        amount: 1200,
+        ownership: "joint",
+        sharePercent: 50,
+        notes: "B note",
+      });
+      await addLine(USER_B, { name: "B secret", amount: 777.77 });
+      const saver = await addAccount(USER_B, { name: "B saver", type: "Saving", balance: 6400 });
+      await addAccount(USER_B, { name: "B hidden", type: "Saving", balance: 5555.55 });
+      await joinAandB();
+      await shareLine(h.tokens.a, water.id);
+      await shareLine(h.tokens.b, rent.id);
+      const before = await budget(h.tokens.a);
+      expect(before.status).toBe(200);
+      expect(before.body.breathingRoom).toBeNull();
+      expect(before.body.breathingRoomMissing).toBe("savings");
+      await shareAccount(h.tokens.b, saver.id);
+
+      const res = await budget(h.tokens.a);
+      // By hand: 40 + 1,200 x 50% = 640. Breathing room: 6,400 / 640 = 10 months.
+      expect(res.body).toMatchObject({
+        lines: [
+          { line: water.id, name: "A water", monthly: 40, joint: false, addedBy: "you" },
+          { line: null, name: "B rent", monthly: 600, joint: true, addedBy: "other" },
+        ],
+        totalMonthly: 640,
+        countsJointLines: true,
+        breathingRoom: { months: 10, moneyToDrawOn: 6400, monthlyEssentials: 640 },
+        breathingRoomMissing: null,
+      });
+      // A's own list has A's unshared line and no pay, and nothing at all of B's.
+      expect(
+        arrayField(res.body, "yours").map((l) => [stringField(l, "name"), objectField({ l }, "l")]),
+      ).toEqual([
+        ["A water", expect.objectContaining({ shared: true, monthly: 40 })],
+        ["A secret", expect.objectContaining({ shared: false, monthly: 987.65 })],
+      ]);
+      for (const hidden of [
+        "B secret",
+        "777.77",
+        "B hidden",
+        "5555.55",
+        "B note",
+        rent.id,
+        USER_B,
+      ]) {
+        expect(res.text, hidden).not.toContain(hidden);
+      }
+      const theirs = await budget(h.tokens.b);
+      expect(theirs.body.totalMonthly).toBe(640);
+      expect(theirs.body.breathingRoom).toEqual(res.body.breathingRoom);
+      for (const hidden of ["A secret", "987.65", "A pay", "4321.09", water.id, USER_A]) {
+        expect(theirs.text, hidden).not.toContain(hidden);
+      }
+      ran("GET /household/budget");
+    });
+
+    it("the added housing line is shared by its own switch, only by its owner (G2, G6)", async () => {
+      const profiles = h.dataSource.getRepository(UserProfile);
+      await profiles.save(
+        profiles.create({ userId: USER_A, housingStatus: "renting", monthlyHousingCost: 950 }),
+      );
+      // Budget adds the housing line once there is a budget: here, one line of pay.
+      await addLine(USER_A, { name: "A pay", category: "income", isIncome: true });
+      await joinAandB();
+      const listed = await budget(h.tokens.a);
+      expect(listed.body.lines).toEqual([]);
+      expect(listed.body.yours).toMatchObject([{ line: "housing", monthly: 950, shared: false }]);
+      // B sharing their own housing line shares nothing of A's.
+      await shareLine(h.tokens.b, "housing");
+      expect((await budget(h.tokens.b)).body.lines).toEqual([]);
+      await shareLine(h.tokens.a, "housing");
+      expect((await budget(h.tokens.b)).body.lines).toMatchObject([
+        { line: null, monthly: 950, addedBy: "other" },
+      ]);
+      await shareLine(h.tokens.a, "housing", false);
+      expect((await budget(h.tokens.b)).body.lines).toEqual([]);
+    });
+
+    it("a line changed to income stops being shown, and a share row cannot leak another's line", async () => {
+      const mine = await addLine(USER_A, { name: "A side" });
+      const bLine = await addLine(USER_B, { name: "B private" });
+      await joinAandB();
+      await shareLine(h.tokens.a, mine.id);
+      expect((await budget(h.tokens.b)).body.lines).toHaveLength(1);
+      await h.dataSource.query(`UPDATE budget_entries SET is_income = true WHERE id = $1`, [
+        mine.id,
+      ]);
+      expect((await budget(h.tokens.b)).body.lines).toEqual([]);
+      // Its share went with the change, so turning it back does not show it again without asking.
+      expect(await sharedLines()).toEqual([]);
+      await h.dataSource.query(`UPDATE budget_entries SET is_income = false WHERE id = $1`, [
+        mine.id,
+      ]);
+      expect((await budget(h.tokens.b)).body.lines).toEqual([]);
+      // Straight into the table: a row by A naming B's line shows it to neither.
+      await h.dataSource.query(
+        `INSERT INTO household_shared_budget_entries (household_id, budget_entry_id, user_id)
+         SELECT household_id, $1, user_id FROM household_members WHERE user_id = $2`,
+        [bLine.id, USER_A],
+      );
+      expect((await budget(h.tokens.a)).body.lines).toEqual([]);
+      expect((await budget(h.tokens.b)).body.lines).toEqual([]);
+    });
+
+    it("after leaving, every shared line is gone and a new household starts with none (G5, G8)", async () => {
+      const aLine = await addLine(USER_A, { name: "A water" });
+      const bLine = await addLine(USER_B, { name: "B water" });
+      await joinAandB();
+      await shareLine(h.tokens.a, aLine.id);
+      await shareLine(h.tokens.a, "housing");
+      await shareLine(h.tokens.b, bLine.id);
+      expect((await h.call("post", "/household/leave", h.tokens.b, {})).status).toBe(200);
+      expect(await sharedLines()).toEqual([]);
+      expect((await budget(h.tokens.a)).status).toBe(404);
+      await joinAandB();
+      for (const token of [h.tokens.a, h.tokens.b]) {
+        const { body } = await budget(token);
+        expect(body.lines).toEqual([]);
+        expect(arrayField(body, "yours").map((l) => objectField({ l }, "l"))).toEqual([
+          expect.objectContaining({ shared: false }),
+        ]);
+      }
+      const housing = await h.dataSource.query(
+        `SELECT 1 FROM household_members WHERE shares_housing_line`,
+      );
+      expect(housing).toEqual([]);
     });
 
     it("rate limits: five previews or accepts an hour per person and per address", async () => {

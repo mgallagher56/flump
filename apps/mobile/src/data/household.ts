@@ -1,7 +1,7 @@
 /**
- * The household on the phone (E34 C7, E33 S9): the reads and writes the Retirement screen's Me /
- * Household switch uses, and the pay rise calculator's Child Benefit answer (E34 C6), the same
- * `/v1` routes web's Retirement page, calculator and Settings use.
+ * The household on the phone (E34 C7, E33 S9): the reads and writes the Retirement and Budget
+ * screens' Me / Household switches use, and the pay rise calculator's Child Benefit answer (E34
+ * C6), the same `/v1` routes web's Retirement and Budget pages, calculator and Settings use.
  *
  * - `GET /household`: the person's own membership, or null. Any failure reads as none (fail closed,
  *   as web's `loadHouseholdRetirement`), except on Settings, Household, which says so: with the backend's household switch off every route here is a
@@ -14,6 +14,8 @@
  * - `POST /household/leave`: the person leaves at once, alone.
  * - `GET /household/child-benefit-charge`: whose saved income is higher, one of three words or null.
  *   Any failure is null too, and the calculator is then as it is for one person.
+ * - `GET /household/budget`: the shared costs, shared breathing room and the person's own lines (E34
+ *   C5). `POST /household/shared-budget-lines`: one of those lines shared or not.
  *
  * Online only. None of these is in the sealed offline cache (`offlineCache.ts` keeps an allow-list):
  * the other member's figures must not sit on the phone. Offline the switch does not show and no
@@ -22,6 +24,7 @@
 import { BackendError } from "@flump/api-client";
 import type { ApiClient } from "@flump/api-client";
 import {
+  HouseholdBudgetResponse,
   HouseholdChildBenefitChargeResponse,
   HouseholdDoneResponse,
   HouseholdResponse,
@@ -32,6 +35,8 @@ import {
   UpdateHouseholdRetirementSharingResponse,
   UpdateHouseholdRetirementTargetRequest,
   UpdateHouseholdRetirementTargetResponse,
+  UpdateHouseholdSharedBudgetLineRequest,
+  UpdateHouseholdSharedBudgetLineResponse,
 } from "@flump/api-contract";
 import type { HouseholdMembershipDto } from "@flump/api-contract";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -380,6 +385,7 @@ export function useLeaveHousehold() {
       await writeAnswer<HouseholdMembershipDto | null>(queryClient, queryKeys.household(), null);
       queryClient.removeQueries({ queryKey: queryKeys.householdRetirement() });
       queryClient.removeQueries({ queryKey: queryKeys.householdHigherIncome() });
+      queryClient.removeQueries({ queryKey: queryKeys.householdBudget() });
     },
   });
   const failure: SharingFailure | null = mutation.isError
@@ -391,6 +397,77 @@ export function useLeaveHousehold() {
     leave: () => mutation.mutate(),
     pending: mutation.isPending,
     left: mutation.isSuccess,
+    failure,
+  };
+}
+
+/**
+ * The shared budget (`GET /household/budget`, E34 C5): the costs each member shares, what they come
+ * to, shared breathing room, and the person's own lines with their switches. `enabled: false`
+ * (offline, the Me view, two currencies) sends nothing.
+ */
+export function useHouseholdBudget({ enabled }: { enabled: boolean }) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: queryKeys.householdBudget(),
+    queryFn: ({ signal }) =>
+      need(api).request("/household/budget", { schema: HouseholdBudgetResponse, signal }),
+    enabled,
+    // Built from both people's budgets and accounts, which change on other screens and other
+    // phones, so it is read again each time the person comes to it.
+    staleTime: 0,
+  });
+  return {
+    data: query.data,
+    isError: query.isError,
+    /** Reads the household itself again too: when it has ended, the view closes. */
+    retry: () => {
+      queryClient
+        .invalidateQueries({ queryKey: queryKeys.household(), exact: true })
+        .catch(() => undefined);
+      query.refetch().catch(() => undefined);
+    },
+  };
+}
+
+/** One budget line's switch, as the person has just set it. */
+interface BudgetLineChoice {
+  line: string;
+  shared: boolean;
+}
+
+/**
+ * Shares or stops sharing one of the person's own budget lines (POST, `{ line, shared }`). The
+ * shared budget is read again whatever the answer, and the switches show only what that read says.
+ *
+ * As `useSharingChoice`: a save with no reply may still have landed, so a failure stands only while
+ * the line reads as it did before, and only a refusal says that nothing has changed.
+ */
+export function useHouseholdBudgetLineSharing(yours: HouseholdBudgetResponse["yours"]) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: ({ line, shared }: BudgetLineChoice) =>
+      need(api).request("/household/shared-budget-lines", {
+        method: "POST",
+        body: UpdateHouseholdSharedBudgetLineRequest.parse({ line, shared }),
+        schema: UpdateHouseholdSharedBudgetLineResponse,
+      }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.householdBudget() }),
+  });
+  const choice = mutation.variables;
+  let failure: SharingFailure | null = null;
+  if (
+    mutation.isError &&
+    choice &&
+    yours.find((own) => own.line === choice.line)?.shared !== choice.shared
+  ) {
+    failure = isRefusal(mutation.error) ? "failed" : "unconfirmed";
+  }
+  return {
+    change: (line: string, shared: boolean) => mutation.mutate({ line, shared }),
+    pending: mutation.isPending,
     failure,
   };
 }

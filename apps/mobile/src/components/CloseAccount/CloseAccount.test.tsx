@@ -47,6 +47,14 @@ describe("CloseAccount", () => {
     expect(onSetClosed.mock.calls).toEqual([[true]]);
   });
 
+  it("says that sharing with the household ends, for an account that is shared", async () => {
+    await draw({ ...closeAccountStates.shared, onSetClosed: write() });
+    await userEvent.setup().press(screen.getByRole("button", { name: "Close account" }));
+    expect(alert.mock.calls[0]?.[1]).toMatch(
+      /starting from £0\. It also stops being shared with your household, and stays private if you reopen it\.$/,
+    );
+  });
+
   it("Cancel closes nothing", async () => {
     const onSetClosed = write();
     await draw({ ...closeAccountStates.open, onSetClosed });

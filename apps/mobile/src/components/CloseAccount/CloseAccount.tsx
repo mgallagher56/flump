@@ -13,6 +13,8 @@ export interface CloseAccountProps {
   accountName: string;
   /** The day it was closed, "YYYY-MM-DD"; null while it is open. */
   closedOn: string | null;
+  /** The person shares it with their household, so the question says that closing ends that. */
+  sharedWithHousehold?: boolean;
   /** False with no connection, where neither button shows: closing is never kept to send later. */
   offered?: boolean;
   /**
@@ -47,6 +49,7 @@ function failedWords(result: AccountWriteResult): string | null {
 export function CloseAccount({
   accountName,
   closedOn,
+  sharedWithHousehold = false,
   offered = true,
   onSetClosed,
   testID = "account-close",
@@ -104,7 +107,7 @@ export function CloseAccount({
       <ConfirmDialog
         visible={asking}
         title={CLOSE_ACCOUNT.title(accountName)}
-        message={CLOSE_ACCOUNT.consequence}
+        message={sharedWithHousehold ? CLOSE_ACCOUNT.sharedConsequence : CLOSE_ACCOUNT.consequence}
         confirmLabel={CLOSE_ACCOUNT.confirm}
         // It can be reopened, so not the red of a delete.
         tone="default"

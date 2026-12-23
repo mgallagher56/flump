@@ -3,6 +3,7 @@ import type {
   UpdateHouseholdRetirementSharingRequest,
   UpdateHouseholdRetirementTargetRequest,
   UpdateHouseholdSharedAccountRequest,
+  UpdateHouseholdSharedBudgetLineRequest,
 } from "@flump/api-contract";
 import { RequestMethod } from "@nestjs/common";
 import { HTTP_CODE_METADATA, METHOD_METADATA, PATH_METADATA } from "@nestjs/common/constants";
@@ -35,6 +36,11 @@ const controllerWith = () => {
       sharesIncomeComparison: shares,
     })),
     childBenefitCharge: vi.fn(async () => ({ higherIncome: null, taxYear: "2026/27" })),
+    updateSharedBudgetLine: vi.fn(async (_u: string, line: unknown, shared: unknown) => ({
+      line,
+      shared,
+    })),
+    budget: vi.fn(async () => ({ lines: [] })),
   };
   const service: HouseholdService = Object.assign(Object.create(null), mocks);
   return {
@@ -188,5 +194,33 @@ describe("HouseholdController the Child Benefit charge for two (E34 C6)", () => 
       taxYear: "2026/27",
     });
     expect(service.childBenefitCharge).toHaveBeenCalledWith("user_caller");
+  });
+});
+
+describe("HouseholdController the shared budget (E34 C5)", () => {
+  it("POST /household/shared-budget-lines answers 200 for the caller, the body passed on as sent", async () => {
+    expect(route("updateSharedBudgetLine")).toEqual({
+      path: "shared-budget-lines",
+      method: RequestMethod.POST,
+      code: 200,
+    });
+    const { controller, service } = controllerWith();
+    await controller.updateSharedBudgetLine(req, { line: "housing", shared: true });
+    const asSent: UpdateHouseholdSharedBudgetLineRequest = Object.assign(Object.create(null), {
+      line: ACCOUNT,
+      shared: "true",
+    });
+    await controller.updateSharedBudgetLine(req, asSent);
+    expect(service.updateSharedBudgetLine.mock.calls).toEqual([
+      ["user_caller", "housing", true],
+      ["user_caller", ACCOUNT, "true"],
+    ]);
+  });
+
+  it("GET /household/budget answers 200 for the signed-in caller", async () => {
+    expect(route("budget")).toEqual({ path: "budget", method: RequestMethod.GET, code: 200 });
+    const { controller, service } = controllerWith();
+    await controller.budget(req);
+    expect(service.budget).toHaveBeenCalledWith("user_caller");
   });
 });

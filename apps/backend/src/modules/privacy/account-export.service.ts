@@ -577,6 +577,7 @@ const HouseholdMemberRow = z.object({
   joined_at: z.date(),
   shares_retirement_estimate: z.boolean(),
   shares_income_comparison: z.boolean(),
+  shares_housing_line: z.boolean(),
   slot: z.number(),
   retirement_target_yearly_gbp: z.string().nullable(),
   income_comparison_higher_slot: z.number().nullable(),
@@ -585,6 +586,7 @@ const HouseholdMemberRow = z.object({
 const POUNDS = () => moneyFormat(2);
 const HouseholdInvitationRow = z.object({ expires_at: z.date() });
 const HouseholdSharedAccountRow = z.object({ account_id: z.string() });
+const HouseholdSharedBudgetEntryRow = z.object({ budget_entry_id: z.string() });
 
 /**
  * The invite-only beta tables (USER_LINKED_TABLES) are not export sections, since the document's
@@ -733,8 +735,8 @@ async function householdNotes(manager: EntityManager, userId: string): Promise<A
     "export.household-members",
     HouseholdMemberRow,
     await manager.query(
-      `SELECT m."joined_at", m."shares_retirement_estimate",
-              m."shares_income_comparison", m."slot", h."retirement_target_yearly_gbp",
+      `SELECT m."joined_at", m."shares_retirement_estimate", m."shares_income_comparison",
+              m."shares_housing_line", m."slot", h."retirement_target_yearly_gbp",
               h."income_comparison_higher_slot", h."income_comparison_worked_out_at"
        FROM "household_members" m
        JOIN "households" h ON h."id" = m."household_id"
@@ -751,6 +753,9 @@ async function householdNotes(manager: EntityManager, userId: string): Promise<A
       m.shares_income_comparison
         ? "Household Child Benefit charge: you let your household compare your income with the other member's."
         : "Household Child Benefit charge: you do not let your household compare your income.",
+      m.shares_housing_line
+        ? "Household budget: you share the housing line Budget adds from your saved rent or mortgage."
+        : "Household budget: you do not share the housing line Budget adds from your saved rent or mortgage.",
     );
     // Whether an answer is stored, never when: the date would show the other member's activity (G4).
     if (m.income_comparison_worked_out_at !== null) {
@@ -793,6 +798,20 @@ async function householdNotes(manager: EntityManager, userId: string): Promise<A
   if (shared.length > 0) {
     notes.push(
       `Household sharing: you share these accounts of yours with your household, by account id: ${shared.map((s) => s.account_id).join(", ")}.`,
+    );
+  }
+  const lines = parseRows(
+    "export.household-shared-budget-entries",
+    HouseholdSharedBudgetEntryRow,
+    await manager.query(
+      `SELECT "budget_entry_id" FROM "household_shared_budget_entries"
+       WHERE "user_id" = $1 ORDER BY "budget_entry_id"`,
+      [userId],
+    ),
+  );
+  if (lines.length > 0) {
+    notes.push(
+      `Household budget: you share these budget lines of yours with your household, by line id: ${lines.map((l) => l.budget_entry_id).join(", ")}.`,
     );
   }
   return notes;

@@ -230,8 +230,13 @@ export function useBudgetWrites(): BudgetWrites {
   const outbox = useOutboxContext();
   const later = outbox?.offline ? outbox.outbox : null;
   const setRows = useCallback(
-    (change: (rows: BudgetEntries) => BudgetEntries) =>
-      writeAnswer<BudgetEntries>(queryClient, key, (rows) => change(rows ?? [])),
+    async (change: (rows: BudgetEntries) => BudgetEntries) => {
+      await writeAnswer<BudgetEntries>(queryClient, key, (rows) => change(rows ?? []));
+      // The household budget is built from these rows on the server: read again if it is showing.
+      queryClient
+        .invalidateQueries({ queryKey: queryKeys.householdBudget() })
+        .catch(() => undefined);
+    },
     [queryClient],
   );
   const add = useCallback(

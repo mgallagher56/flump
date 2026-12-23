@@ -74,3 +74,23 @@ export const WithAccounts: Story = {
 };
 
 export const WithAccountsDark: Story = { ...WithAccounts, globals: { theme: "dark" } };
+
+export const WithBudgetLines: Story = {
+  args: {
+    ...WithAccounts.args,
+    budgetLines: [
+      {
+        line: "housing",
+        name: "Rent",
+        category: "housing",
+        joint: true,
+        monthly: 600,
+        shared: true,
+      },
+      { line: "gym", name: "Gym", category: "expenses", joint: false, monthly: 40, shared: false },
+    ],
+    onBudgetLineShareChange: fn(),
+  },
+};
+
+export const WithBudgetLinesDark: Story = { ...WithBudgetLines, globals: { theme: "dark" } };

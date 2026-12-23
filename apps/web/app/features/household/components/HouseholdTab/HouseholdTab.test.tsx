@@ -12,6 +12,7 @@ import { HouseholdTab } from "./HouseholdTab";
 const NOT_IN_ONE: HouseholdSettingsData = {
   state: { household: null, invitation: null },
   shareableAccounts: null,
+  shareableBudgetLines: null,
 };
 
 const inOne = (
@@ -30,6 +31,7 @@ const inOne = (
     invitation: null,
   },
   shareableAccounts,
+  shareableBudgetLines: [],
 });
 
 /** Renders the tab in a data router whose action records each submission and answers `reply`. */
@@ -237,5 +239,46 @@ describe("<HouseholdTab />", () => {
     renderTab(inOne("Sam"), () => ({ success: false, error: "unused" }));
     await screen.findByTestId("household-with");
     expect(screen.queryByTestId("household-currency-notice")).toBeNull();
+  });
+
+  it("shares one budget line, naming only that line, and shows a refused save", async () => {
+    const data: HouseholdSettingsData = {
+      ...inOne("Sam"),
+      shareableBudgetLines: [
+        {
+          line: "line-1",
+          name: "Water",
+          category: "bills",
+          joint: false,
+          monthly: 30,
+          shared: false,
+        },
+        {
+          line: "housing",
+          name: "Rent",
+          category: "housing",
+          joint: false,
+          monthly: 900,
+          shared: true,
+        },
+      ],
+    };
+    const { submitted } = renderTab(data, () => ({
+      success: false,
+      error: "Could not save that.",
+    }));
+    const water = await screen.findByRole<HTMLInputElement>("switch", { name: "Share Water" });
+    expect(water.checked).toBe(false);
+    expect(screen.getByRole<HTMLInputElement>("switch", { name: "Share Rent" }).checked).toBe(true);
+    fireEvent.click(water);
+    await waitFor(() =>
+      expect(submitted).toEqual([
+        { intent: "household-share-budget-line", line: "line-1", shared: "true" },
+      ]),
+    );
+    expect(await screen.findByText("Could not save that.")).toBeDefined();
+    expect(screen.getByRole<HTMLInputElement>("switch", { name: "Share Water" }).checked).toBe(
+      false,
+    );
   });
 });

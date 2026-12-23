@@ -1,5 +1,6 @@
 // @vitest-environment node
 import type {
+  HouseholdBudgetResponse,
   HouseholdChildBenefitChargeResponse,
   HouseholdResponse,
   HouseholdRetirementResponse,
@@ -11,25 +12,37 @@ const backendFetch =
   vi.fn<
     (
       endpoint: string,
-      opts?: { timeoutMs?: number },
+      opts?: { timeoutMs?: number; retries?: number; method?: string; body?: unknown },
     ) => Promise<
       | HouseholdResponse
       | HouseholdViewResponse
       | HouseholdRetirementResponse
       | HouseholdChildBenefitChargeResponse
+      | HouseholdBudgetResponse
+      | { line: string; shared: boolean }
     >
   >();
 vi.mock("~/services/backend-client.server", () => ({
-  backendFetch: (endpoint: string, opts?: { timeoutMs?: number }) => backendFetch(endpoint, opts),
+  backendFetch: (
+    endpoint: string,
+    opts?: { timeoutMs?: number; retries?: number; method?: string; body?: unknown },
+  ) => backendFetch(endpoint, opts),
 }));
 
 import { BackendError } from "~/services/backend-error";
+import { HOUSEHOLD_INTENT } from "./household";
 import {
+  householdAction,
+  loadAccountShared,
   loadHouseholdHigherIncome,
   loadHouseholdPageView,
+  loadHouseholdBudget,
   loadHouseholdRetirement,
   loadHouseholdSettings,
 } from "./household.server";
+
+/** An extra on a page never holds it up: a short wait, asked once. */
+const ONE_SHORT_TRY = expect.objectContaining({ timeoutMs: 2000, retries: 0 });
 
 describe("loadHouseholdPageView", () => {
   beforeEach(() => {
@@ -161,6 +174,142 @@ describe("loadHouseholdRetirement", () => {
   });
 });
 
+/** A member's household whose budget read answers as given; every other read fails. */
+const memberReads =
+  (membership: HouseholdResponse, budgetAnswer: () => Promise<HouseholdBudgetResponse>) =>
+  (path: string): Promise<HouseholdResponse | HouseholdBudgetResponse> => {
+    if (path === "/household") {
+      return Promise.resolve(membership);
+    }
+    return path === "/household/budget"
+      ? budgetAnswer()
+      : Promise.reject(new BackendError("server", path, 500));
+  };
+
+describe("the shared budget (E34 C5)", () => {
+  const MEMBER: HouseholdResponse = {
+    household: {
+      sharesJointSummary: false,
+      withName: "Sam",
+      sharesRetirementEstimate: false,
+      sharesIncomeComparison: false,
+      currenciesDiffer: false,
+      sharedAccountIds: [],
+    },
+    invitation: null,
+  };
+  const budget: HouseholdBudgetResponse = {
+    lines: [],
+    categories: [],
+    totalMonthly: 0,
+    countsJointLines: false,
+    breathingRoom: null,
+    breathingRoomMissing: "both",
+    yours: [
+      {
+        line: "housing",
+        name: "Rent",
+        category: "housing",
+        joint: false,
+        monthly: 900,
+        shared: false,
+      },
+    ],
+  };
+
+  beforeEach(() => {
+    backendFetch.mockReset();
+  });
+
+  it("is null when the switch is off, the probe fails or there is no household (fail closed)", async () => {
+    for (const status of [404, 500]) {
+      backendFetch.mockRejectedValueOnce(new BackendError("server", "/household", status));
+      expect(await loadHouseholdBudget("token")).toBeNull();
+    }
+    backendFetch.mockResolvedValueOnce({ household: null, invitation: null });
+    expect(await loadHouseholdBudget("token")).toBeNull();
+    expect(backendFetch.mock.calls.map((c) => c[0])).toEqual(Array(3).fill("/household"));
+  });
+
+  it("gives a member the household budget, or budget: null when it could not be read", async () => {
+    backendFetch.mockResolvedValueOnce(MEMBER).mockResolvedValueOnce(budget);
+    expect(await loadHouseholdBudget("token")).toEqual({ withName: "Sam", budget });
+    expect(backendFetch.mock.calls.map((c) => c[0])).toEqual(["/household", "/household/budget"]);
+    // An extra on the person's own page: a slow answer never holds Budget up.
+    expect(backendFetch.mock.calls.map((c) => c[1])).toEqual([ONE_SHORT_TRY, ONE_SHORT_TRY]);
+    backendFetch
+      .mockResolvedValueOnce(MEMBER)
+      .mockRejectedValueOnce(new BackendError("server", "/household/budget", 500));
+    expect(await loadHouseholdBudget("token")).toEqual({ withName: "Sam", budget: null });
+  });
+
+  it("Settings gets the person's own lines only, and still shows when they cannot be read", async () => {
+    backendFetch.mockImplementation(memberReads(MEMBER, () => Promise.resolve(budget)));
+    expect((await loadHouseholdSettings("token"))?.shareableBudgetLines).toEqual(budget.yours);
+    backendFetch.mockImplementation(
+      memberReads(MEMBER, () =>
+        Promise.reject(new BackendError("server", "/household/budget", 500)),
+      ),
+    );
+    expect(await loadHouseholdSettings("token")).toMatchObject({ shareableBudgetLines: null });
+  });
+
+  it("the share intent sends one line and a choice", async () => {
+    backendFetch.mockResolvedValueOnce({ line: "housing", shared: true });
+    const form = new FormData();
+    form.set("line", "housing");
+    form.set("shared", "true");
+    await householdAction(
+      new Request("https://app.flump.example/app/settings", { method: "POST" }),
+      "token",
+      HOUSEHOLD_INTENT.shareBudgetLine,
+      form,
+    );
+    expect(backendFetch.mock.calls[0]?.[0]).toBe("/household/shared-budget-lines");
+    expect(backendFetch.mock.calls[0]?.[1]).toMatchObject({
+      method: "POST",
+      body: { line: "housing", shared: true },
+    });
+  });
+});
+
+/** A member's own answer, sharing these accounts of theirs. */
+const memberSharing = (sharedAccountIds: Array<string> | null): HouseholdResponse => ({
+  household: {
+    sharesJointSummary: false,
+    withName: "Sam",
+    sharesRetirementEstimate: false,
+    sharesIncomeComparison: false,
+    currenciesDiffer: false,
+    sharedAccountIds,
+  },
+  invitation: null,
+});
+
+describe("loadAccountShared", () => {
+  beforeEach(() => {
+    backendFetch.mockReset();
+  });
+
+  it.each([
+    ["shared", memberSharing(["a1", "a2"]), true],
+    ["not shared", memberSharing(["a2"]), false],
+    ["not known", memberSharing(null), false],
+    ["in no household", { household: null, invitation: null }, false],
+  ])("an account that is %s", async (_, state, expected) => {
+    backendFetch.mockResolvedValueOnce(state);
+    expect(await loadAccountShared("token", "a1")).toBe(expected);
+    expect(backendFetch.mock.calls.map((c) => c[1])).toEqual([ONE_SHORT_TRY]);
+  });
+
+  it("is false when the household switch is off (404) or the read fails", async () => {
+    backendFetch.mockRejectedValueOnce(new BackendError("not-found", "/household", 404));
+    expect(await loadAccountShared("token", "a1")).toBe(false);
+    backendFetch.mockRejectedValueOnce(new BackendError("server", "/household", 500));
+    expect(await loadAccountShared("token", "a1")).toBe(false);
+  });
+});
+
 describe("loadHouseholdHigherIncome", () => {
   const MEMBER: HouseholdResponse = {
     household: {
@@ -213,7 +362,7 @@ describe("loadHouseholdHigherIncome", () => {
       .mockResolvedValueOnce(MEMBER)
       .mockResolvedValueOnce({ higherIncome: "you", taxYear: "2026/27" });
     await loadHouseholdHigherIncome("token");
-    expect(backendFetch.mock.calls.map((c) => c[1]?.timeoutMs)).toEqual([2000, 2000]);
+    expect(backendFetch.mock.calls.map((c) => c[1])).toEqual([ONE_SHORT_TRY, ONE_SHORT_TRY]);
   });
 
   it("returns null when GET /household/child-benefit-charge fails", async () => {
@@ -278,6 +427,16 @@ describe("a household in two currencies", () => {
     expect(await loadHouseholdRetirement("token")).toEqual({
       withName: "Sam",
       retirement: null,
+      currenciesDiffer: true,
+    });
+    expect(backendFetch.mock.calls.map((c) => c[0])).toEqual(["/household"]);
+  });
+
+  it("asks for no shared budget and passes the reason on", async () => {
+    answer(["/household", stateWith([])]);
+    expect(await loadHouseholdBudget("token")).toEqual({
+      withName: "Sam",
+      budget: null,
       currenciesDiffer: true,
     });
     expect(backendFetch.mock.calls.map((c) => c[0])).toEqual(["/household"]);

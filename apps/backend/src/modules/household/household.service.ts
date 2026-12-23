@@ -1,6 +1,7 @@
 import {
   AccountSubtype,
   HOUSEHOLD_INVITATION_TTL_HOURS,
+  HouseholdBudgetLineRef,
   HouseholdInvitationToken,
   issuesFromZodError,
   StoredAccountType,
@@ -8,11 +9,13 @@ import {
   UpdateHouseholdRetirementSharingRequest,
   UpdateHouseholdRetirementTargetRequest,
   UpdateHouseholdSharedAccountRequest,
+  UpdateHouseholdSharedBudgetLineRequest,
   Uuid,
 } from "@flump/api-contract";
 import type {
   AcceptHouseholdInvitationResponse,
   CreateHouseholdInvitationResponse,
+  HouseholdBudgetResponse,
   HouseholdChildBenefitChargeResponse,
   HouseholdDoneResponse,
   HouseholdInvitationPreviewResponse,
@@ -24,6 +27,7 @@ import type {
   UpdateHouseholdRetirementSharingResponse,
   UpdateHouseholdRetirementTargetResponse,
   UpdateHouseholdSharedAccountResponse,
+  UpdateHouseholdSharedBudgetLineResponse,
 } from "@flump/api-contract";
 import {
   applyAccountShare,
@@ -31,6 +35,7 @@ import {
   combineHouseholdRetirement,
   convertHouseholdAccounts,
   compareHouseholdAdjustedNetIncome,
+  HOUSEHOLD_HOUSING_LINE,
   householdIncomeComparisonTaxYear,
   householdRetirementMemberFromPlan,
   profileFactsFromProfile,
@@ -57,7 +62,8 @@ import { readName } from "../../security/name-cipher";
 import { ExchangeRatesService } from "../exchange-rates/exchange-rates.service";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
 import { leaveHousehold } from "../privacy/household-leave";
-import { lockUserDataShared } from "../privacy/user-data-lock";
+import { lockUserDataShared, withoutWriteFence } from "../privacy/user-data-lock";
+import { computeHouseholdBudget } from "./household-budget-rows";
 import {
   householdCurrenciesDiffer,
   isMixedCurrencyHousehold,
@@ -66,6 +72,7 @@ import {
 import { loadIncomeComparisonFacts } from "./household-income-comparison-rows";
 import { computeMemberRetirement } from "./household-retirement-rows";
 import {
+  householdBudgetSources,
   householdIncomeComparisonSources,
   householdRetirementSources,
   householdVisibleAccounts,
@@ -107,6 +114,12 @@ const householdNotFound = () =>
  * that does not exist, so it says nothing about anyone else's accounts (G3).
  */
 const accountNotFound = () => new NotFoundException("Account not found");
+
+/**
+ * Not one of the caller's own spending lines: the same answer for another person's line, an income
+ * line and an id that does not exist (G3).
+ */
+const budgetLineNotFound = () => new NotFoundException("Budget line not found");
 
 /**
  * One body field read with the contract's own body schema: anything that fails it is the 400 the
@@ -215,6 +228,42 @@ const UNSHARE_ACCOUNT_SQL = `
   ), del AS (
     DELETE FROM "household_shared_accounts" s
     WHERE s."account_id" = $2 AND s."user_id" = $1 AND s."account_id" IN (SELECT "id" FROM own)
+    RETURNING 1
+  )
+  SELECT EXISTS (SELECT 1 FROM own) AS "owned"`;
+
+/**
+ * Shares one budget line, as SHARE_ACCOUNT_SQL shares an account. The INSERT itself checks that the
+ * line is the caller's own, that it is not income (nobody's pay is ever shared this way), that it is
+ * not the line linked to their saved rent or mortgage (shared as "housing") and that the caller is a
+ * member of the household it names. The line is held (FOR SHARE) until the share is saved, so one
+ * turned into income at the same moment either is seen here or takes this share away with it
+ * (TRG_budget_entries_stop_sharing).
+ */
+const SHARE_BUDGET_LINE_SQL = `
+  WITH own AS (
+    SELECT b."id", b."user_id" FROM "budget_entries" b
+    WHERE b."id" = $2 AND b."user_id" = $1 AND b."is_income" = false
+      AND b."link_kind" IS DISTINCT FROM 'housing'
+    FOR SHARE OF b
+  ), ins AS (
+    INSERT INTO "household_shared_budget_entries" ("household_id", "budget_entry_id", "user_id")
+    SELECT v."household_id", own."id", own."user_id"
+    FROM own
+    JOIN "household_members" v ON v."user_id" = own."user_id" AND v."household_id" = $3
+    ON CONFLICT ("household_id", "budget_entry_id") DO NOTHING
+    RETURNING 1
+  )
+  SELECT EXISTS (SELECT 1 FROM own) AS "owned"`;
+
+/** Stops sharing one line: only the caller's own share of their own line is deleted. */
+const UNSHARE_BUDGET_LINE_SQL = `
+  WITH own AS (
+    SELECT b."id" FROM "budget_entries" b WHERE b."id" = $2 AND b."user_id" = $1
+  ), del AS (
+    DELETE FROM "household_shared_budget_entries" s
+    WHERE s."budget_entry_id" = $2 AND s."user_id" = $1
+      AND s."budget_entry_id" IN (SELECT "id" FROM own)
     RETURNING 1
   )
   SELECT EXISTS (SELECT 1 FROM own) AS "owned"`;
@@ -618,6 +667,8 @@ export class HouseholdService {
     try {
       outcome = await this.dataSource.transaction(async (m) => {
         await lockUserDataShared(m, userId);
+        // One at a time: an "off" never answers while an earlier "on" is still being saved.
+        await this.lockHouseholdState(m, [userId]);
         const households = parseRows(
           "household.shared-accounts.household",
           IdRow,
@@ -962,5 +1013,132 @@ export class HouseholdService {
       throw householdNotFound();
     }
     return { higherIncome: result.higherIncome, taxYear: result.taxYear };
+  }
+  /**
+   * Share one of the caller's own budget lines with their household, or stop (E34 C5). Only the
+   * owner can (G2), and never an income line: another person's line, an income line and an id that
+   * does not exist get the same 404. "housing" is the line that reads a saved rent or mortgage,
+   * added by Budget or linked by the person, kept on the caller's own member row. 404
+   * `household_not_found` when the caller is in no household. The household row is held while the
+   * share is written, as in updateSharedAccount. Nothing is logged or told to the other member (G4).
+   */
+  async updateSharedBudgetLine(
+    userId: string,
+    lineInput: unknown,
+    sharedInput: unknown,
+  ): Promise<UpdateHouseholdSharedBudgetLineResponse> {
+    this.assertEnabled();
+    const shared = parseBodyField(
+      UpdateHouseholdSharedBudgetLineRequest.shape.shared,
+      sharedInput,
+      "shared",
+    );
+    const parsedLine = HouseholdBudgetLineRef.safeParse(lineInput);
+    if (!parsedLine.success) {
+      throw budgetLineNotFound();
+    }
+    const line = parsedLine.data;
+    let outcome: "done" | "no-household" | "not-found";
+    try {
+      outcome = await this.dataSource.transaction(async (m) => {
+        await lockUserDataShared(m, userId);
+        // One at a time: an "off" never answers while an earlier "on" is still being saved.
+        await this.lockHouseholdState(m, [userId]);
+        const households = parseRows(
+          "household.shared-budget-lines.household",
+          IdRow,
+          await m.query(
+            `SELECT h."id" FROM "households" h
+             JOIN "household_members" v ON v."household_id" = h."id"
+             WHERE v."user_id" = $1
+             FOR KEY SHARE OF h`,
+            [userId],
+          ),
+        );
+        const householdId = households[0]?.id;
+        if (!householdId) {
+          return "no-household";
+        }
+        if (line === HOUSEHOLD_HOUSING_LINE) {
+          await m.query(
+            `UPDATE "household_members" SET "shares_housing_line" = $3
+             WHERE "user_id" = $1 AND "household_id" = $2`,
+            [userId, householdId, shared],
+          );
+          return "done";
+        }
+        const rows = parseRows(
+          "household.shared-budget-lines.write",
+          OwnedRow,
+          shared
+            ? await m.query(SHARE_BUDGET_LINE_SQL, [userId, line, householdId])
+            : await m.query(UNSHARE_BUDGET_LINE_SQL, [userId, line]),
+        );
+        return rows[0]?.owned === true ? "done" : "not-found";
+      });
+    } catch (error) {
+      // The line was deleted between the check and the insert: it is no longer the caller's.
+      if (hasPgCode(error, PG_FOREIGN_KEY_VIOLATION)) {
+        throw budgetLineNotFound();
+      }
+      throw error;
+    }
+    if (outcome === "no-household") {
+      throw householdNotFound();
+    }
+    if (outcome === "not-found") {
+      throw budgetLineNotFound();
+    }
+    return { line, shared };
+  }
+
+  /**
+   * The household budget and shared breathing room (E34 C5). What may be read is decided by
+   * householdBudgetSources alone; each member's lines are worked out from their own rows and only
+   * the shared ones are kept (computeHouseholdBudget). The other member's line carries no id. One
+   * snapshot, so nothing changed after its owner stopped sharing it is ever read. 404
+   * `household_not_found` when the caller is in no household.
+   */
+  async budget(userId: string, now: Date = new Date()): Promise<HouseholdBudgetResponse> {
+    this.assertEnabled();
+    // It cannot write, so it takes no write fence, which a snapshot could not honour.
+    const result = await withoutWriteFence(() =>
+      this.dataSource.transaction("REPEATABLE READ", async (m) => {
+        await m.query("SET TRANSACTION READ ONLY");
+        const sources = await householdBudgetSources(m, userId);
+        if (!sources) {
+          return null;
+        }
+        await this.assertOneCurrency(m, userId);
+        return computeHouseholdBudget(m, sources, now);
+      }),
+    );
+    if (!result) {
+      throw householdNotFound();
+    }
+    const { budget, yours } = result;
+    return {
+      lines: budget.lines.map((l) => ({
+        line: l.addedBy === "you" ? HouseholdBudgetLineRef.parse(l.line) : null,
+        name: l.name,
+        category: l.category,
+        joint: l.joint,
+        monthly: l.monthly,
+        addedBy: l.addedBy,
+      })),
+      categories: budget.categories,
+      totalMonthly: budget.totalMonthly,
+      countsJointLines: budget.countsJointLines,
+      breathingRoom: budget.breathingRoom,
+      breathingRoomMissing: budget.breathingRoomMissing,
+      yours: yours.map((l) => ({
+        line: HouseholdBudgetLineRef.parse(l.line),
+        name: l.name,
+        category: l.category,
+        joint: l.joint,
+        monthly: l.monthly,
+        shared: l.shared,
+      })),
+    };
   }
 }

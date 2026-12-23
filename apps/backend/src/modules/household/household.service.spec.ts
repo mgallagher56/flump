@@ -1,4 +1,5 @@
 import {
+  HouseholdBudgetResponse,
   HouseholdChildBenefitChargeResponse,
   HouseholdRetirementResponse,
   HouseholdViewResponse,
@@ -11,10 +12,12 @@ import { z } from "zod";
 import { describeException } from "../../contract/api-exception.filter";
 import type { ExchangeRatesService } from "../exchange-rates/exchange-rates.service";
 import type { AccountDeletionService } from "../privacy/account-deletion.service";
+import { computeHouseholdBudget } from "./household-budget-rows";
 import { loadIncomeComparisonFacts } from "./household-income-comparison-rows";
 import { computeMemberRetirement } from "./household-retirement-rows";
 import { HouseholdService } from "./household.service";
 
+vi.mock("./household-budget-rows", () => ({ computeHouseholdBudget: vi.fn() }));
 vi.mock("./household-retirement-rows", () => ({ computeMemberRetirement: vi.fn() }));
 vi.mock("./household-income-comparison-rows", () => ({ loadIncomeComparisonFacts: vi.fn() }));
 
@@ -32,6 +35,8 @@ const queryOf = (handler: Handler) =>
     sql.includes(`AS "differ"`) ? [{ differ: false }] : handler(sql, params),
   );
 
+type Work<T> = (m: { query: ReturnType<typeof queryOf> }) => Promise<T>;
+
 /** A DataSource whose every query, inside a transaction or not, goes to `handler`. */
 const fakeDataSource = (handler: Handler) => {
   const query = queryOf(handler);
@@ -39,7 +44,10 @@ const fakeDataSource = (handler: Handler) => {
   const dataSource: DataSource = Object.assign(Object.create(null), {
     manager,
     query,
-    transaction: vi.fn(async <T>(fn: (m: typeof manager) => Promise<T>): Promise<T> => fn(manager)),
+    transaction: vi.fn(
+      async <T>(first: string | Work<T>, second?: Work<T>): Promise<T | undefined> =>
+        (typeof first === "string" ? second : first)?.(manager),
+    ),
   });
   return { dataSource, query };
 };
@@ -142,8 +150,9 @@ describe("HouseholdService per-item sharing and the household view (E34 C4)", ()
       const sqls = sqlOf(query);
       // The user-data lock first, then the household row, then the one write.
       expect(sqls[0]).toContain("pg_advisory_xact_lock_shared");
-      expect(sqls[1]).toContain("FOR KEY SHARE OF h");
-      const write = query.mock.calls[2] ?? ["", []];
+      expect(sqls[1]).toContain("pg_advisory_xact_lock($1");
+      expect(sqls[2]).toContain("FOR KEY SHARE OF h");
+      const write = query.mock.calls[3] ?? ["", []];
       expect(write[1]).toEqual([VIEWER, ACCOUNT, HOUSEHOLD]);
       const [own = "", insert = ""] = write[0].split("INSERT INTO");
       // The caller's own open account, held so that it cannot be closed at the same moment.
@@ -151,7 +160,7 @@ describe("HouseholdService per-item sharing and the household view (E34 C4)", ()
       expect(own).toContain("FOR SHARE OF a");
       expect(insert).toContain("FROM own");
       expect(insert).toContain(`v."user_id" = own."user_id" AND v."household_id" = $3`);
-      expect(sqls).toHaveLength(3);
+      expect(sqls).toHaveLength(4);
     });
 
     it("stops sharing: deletes only the caller's own share of their own account", async () => {
@@ -160,7 +169,7 @@ describe("HouseholdService per-item sharing and the household view (E34 C4)", ()
         accountId: ACCOUNT,
         shared: false,
       });
-      const write = query.mock.calls[2] ?? ["", []];
+      const write = query.mock.calls[3] ?? ["", []];
       expect(write[1]).toEqual([VIEWER, ACCOUNT]);
       expect(write[0]).toContain(`DELETE FROM "household_shared_accounts" s`);
       expect(write[0]).toContain(`s."account_id" = $2 AND s."user_id" = $1`);
@@ -1163,6 +1172,253 @@ describe("HouseholdService the Child Benefit charge for two (E34 C6)", () => {
         taxYear: "2026/27",
       });
       expect(sqlOf(query).some((sql) => /^\s*UPDATE/.test(sql))).toBe(false);
+    });
+  });
+});
+
+/** In a household; `owned` is whether the line is the caller's own spending line. */
+const withLine =
+  (owned: boolean): Handler =>
+  (sql) => {
+    if (sql.includes("FOR KEY SHARE OF h")) {
+      return [{ id: HOUSEHOLD }];
+    }
+    return sql.includes(`"household_shared_budget_entries"`) ? [{ owned }] : [];
+  };
+
+/** In a household, and the insert fails with `error`. */
+const failing =
+  (error: Error): Handler =>
+  (sql) => {
+    if (sql.includes(`"household_shared_budget_entries"`)) {
+      throw error;
+    }
+    return sql.includes("FOR KEY SHARE OF h") ? [{ id: HOUSEHOLD }] : [];
+  };
+
+const budgetMembers: Handler = (sql) => {
+  if (sql.includes(`h."id" AS "household_id"`)) {
+    return [{ household_id: HOUSEHOLD }];
+  }
+  if (sql.includes(`m."shares_housing_line"`)) {
+    return [
+      { user_id: VIEWER, shares_housing_line: false },
+      { user_id: OTHER, shares_housing_line: true },
+    ];
+  }
+  return [];
+};
+
+describe("HouseholdService the shared budget (E34 C5)", () => {
+  const LINE = "44444444-4444-4444-8444-444444444444";
+  const NOW = new Date("2026-12-22T12:00:00Z");
+  const saved = process.env.HOUSEHOLD_ENABLED;
+  beforeEach(() => {
+    process.env.HOUSEHOLD_ENABLED = "true";
+    vi.mocked(computeHouseholdBudget).mockReset();
+  });
+  afterEach(() => {
+    if (saved === undefined) {
+      delete process.env.HOUSEHOLD_ENABLED;
+    } else {
+      process.env.HOUSEHOLD_ENABLED = saved;
+    }
+  });
+
+  describe("updateSharedBudgetLine", () => {
+    it("with the switch off, refuses before any query", async () => {
+      delete process.env.HOUSEHOLD_ENABLED;
+      const { service, query } = serviceWith(withLine(true));
+      const error = await caught(service.updateSharedBudgetLine(VIEWER, LINE, true));
+      expect(describeException(error)).toMatchObject({ status: 404, code: "not_found" });
+      expect(query).not.toHaveBeenCalled();
+    });
+
+    it("shares the caller's own spending line: the insert checks owner, income and membership", async () => {
+      const { service, query } = serviceWith(withLine(true));
+      await expect(service.updateSharedBudgetLine(VIEWER, LINE, true)).resolves.toEqual({
+        line: LINE,
+        shared: true,
+      });
+      const sqls = sqlOf(query);
+      expect(sqls[0]).toContain("pg_advisory_xact_lock_shared");
+      expect(sqls[1]).toContain("pg_advisory_xact_lock($1");
+      expect(sqls[2]).toContain("FOR KEY SHARE OF h");
+      const write = query.mock.calls[3] ?? ["", []];
+      expect(write[1]).toEqual([VIEWER, LINE, HOUSEHOLD]);
+      expect(write[0]).toContain(
+        `WHERE b."id" = $2 AND b."user_id" = $1 AND b."is_income" = false`,
+      );
+      // The housing line has its own switch, and the line is held while its share is written.
+      expect(write[0]).toContain(
+        `AND b."link_kind" IS DISTINCT FROM 'housing'\n    FOR SHARE OF b`,
+      );
+      expect(write[0]).toContain(`v."user_id" = own."user_id" AND v."household_id" = $3`);
+      expect(sqls).toHaveLength(4);
+    });
+
+    it("stops sharing: deletes only the caller's own share", async () => {
+      const { service, query } = serviceWith(withLine(true));
+      await expect(service.updateSharedBudgetLine(VIEWER, LINE, false)).resolves.toEqual({
+        line: LINE,
+        shared: false,
+      });
+      const write = query.mock.calls[3] ?? ["", []];
+      expect(write[1]).toEqual([VIEWER, LINE]);
+      expect(write[0]).toContain(`s."budget_entry_id" = $2 AND s."user_id" = $1`);
+      expect(write[0]).not.toContain("INSERT");
+    });
+
+    it("the added housing line is kept on the caller's own member row", async () => {
+      for (const shared of [true, false]) {
+        const { service, query } = serviceWith(withLine(false));
+        await expect(service.updateSharedBudgetLine(VIEWER, "housing", shared)).resolves.toEqual({
+          line: "housing",
+          shared,
+        });
+        const write = query.mock.calls[3] ?? ["", []];
+        expect(write[0]).toContain(`SET "shares_housing_line" = $3`);
+        expect(write[0]).toContain(`WHERE "user_id" = $1 AND "household_id" = $2`);
+        expect(write[1]).toEqual([VIEWER, HOUSEHOLD, shared]);
+        expect(query).toHaveBeenCalledTimes(4);
+      }
+    });
+
+    it("a line that is not the caller's to share and a malformed one get the same 404", async () => {
+      for (const shared of [true, false]) {
+        const { service } = serviceWith(withLine(false));
+        const refused = await caught(service.updateSharedBudgetLine(VIEWER, LINE, shared));
+        expect(describeException(refused)).toEqual({
+          status: 404,
+          code: "not_found",
+          message: "Budget line not found",
+        });
+        const { service: other, query } = serviceWith(withLine(true));
+        const malformed = await caught(other.updateSharedBudgetLine(VIEWER, "income", shared));
+        expect(describeException(malformed)).toEqual(describeException(refused));
+        expect(query).not.toHaveBeenCalled();
+      }
+    });
+
+    it("a `shared` that is not a boolean is a 400 before any query, never an unshare", async () => {
+      for (const shared of ["false", undefined, null, 0]) {
+        const { service, query } = serviceWith(withLine(true));
+        const error = await caught(service.updateSharedBudgetLine(VIEWER, LINE, shared));
+        expect(describeException(error)).toMatchObject({ status: 400, code: "validation_failed" });
+        expect(query).not.toHaveBeenCalled();
+      }
+    });
+
+    it("in no household: household_not_found, and nothing is written, housing line or not", async () => {
+      for (const line of [LINE, "housing"]) {
+        const { service, query } = serviceWith(() => []);
+        const error = await caught(service.updateSharedBudgetLine(VIEWER, line, true));
+        expect(describeException(error)).toMatchObject({
+          status: 404,
+          code: "household_not_found",
+        });
+        expect(query).toHaveBeenCalledTimes(3);
+      }
+    });
+
+    it("a line deleted between the check and the insert is the same 404; other errors show", async () => {
+      const gone = serviceWith(failing(Object.assign(new Error("fk"), { code: "23503" })));
+      expect(
+        describeException(await caught(gone.service.updateSharedBudgetLine(VIEWER, LINE, true))),
+      ).toMatchObject({ status: 404, message: "Budget line not found" });
+      const boom = new Error("boom");
+      await expect(
+        serviceWith(failing(boom)).service.updateSharedBudgetLine(VIEWER, LINE, true),
+      ).rejects.toBe(boom);
+    });
+  });
+
+  describe("budget", () => {
+    it("with the switch off, refuses before any query", async () => {
+      delete process.env.HOUSEHOLD_ENABLED;
+      const { service, query } = serviceWith(budgetMembers);
+      expect(describeException(await caught(service.budget(VIEWER, NOW)))).toMatchObject({
+        status: 404,
+        code: "not_found",
+      });
+      expect(query).not.toHaveBeenCalled();
+    });
+
+    it("in no household: 404 household_not_found, and no one's rows are read", async () => {
+      const { service } = serviceWith(() => []);
+      expect(describeException(await caught(service.budget(VIEWER, NOW)))).toMatchObject({
+        status: 404,
+        code: "household_not_found",
+      });
+      expect(computeHouseholdBudget).not.toHaveBeenCalled();
+    });
+
+    it("sends the other member's line with no id, and the caller's own lines with their switches", async () => {
+      vi.mocked(computeHouseholdBudget).mockResolvedValue({
+        budget: {
+          lines: [
+            {
+              addedBy: "you",
+              line: LINE,
+              name: "Gym",
+              category: "bills",
+              joint: false,
+              monthly: 40,
+            },
+            {
+              addedBy: "other",
+              line: "housing",
+              name: "Rent",
+              category: "housing",
+              joint: false,
+              monthly: 900,
+            },
+          ],
+          categories: [
+            { category: "housing", monthly: 900 },
+            { category: "bills", monthly: 40 },
+          ],
+          totalMonthly: 940,
+          countsJointLines: false,
+          breathingRoom: null,
+          breathingRoomMissing: "savings",
+        },
+        yours: [
+          {
+            line: LINE,
+            name: "Gym",
+            category: "bills",
+            joint: false,
+            monthly: 40,
+            ended: false,
+            row: null,
+            shared: true,
+          },
+        ],
+      });
+      const { service, dataSource, query } = serviceWith(budgetMembers);
+      const body = await service.budget(VIEWER, NOW);
+      expect(vi.mocked(dataSource.transaction).mock.calls[0]?.[0]).toBe("REPEATABLE READ");
+      // It runs outside the write fence, so it must not be able to write (signed exemption).
+      expect(sqlOf(query)[0]).toBe("SET TRANSACTION READ ONLY");
+      expect(HouseholdBudgetResponse.parse(body)).toEqual(body);
+      expect(body.lines.map((l) => [l.addedBy, l.line])).toEqual([
+        ["you", LINE],
+        ["other", null],
+      ]);
+      expect(body.yours).toEqual([
+        { line: LINE, name: "Gym", category: "bills", joint: false, monthly: 40, shared: true },
+      ]);
+      expect(vi.mocked(computeHouseholdBudget).mock.calls).toEqual([
+        [
+          dataSource.manager,
+          [
+            { userId: VIEWER, addedBy: "you", lines: new Set(), accountIds: new Set() },
+            { userId: OTHER, addedBy: "other", lines: new Set(["housing"]), accountIds: new Set() },
+          ],
+          NOW,
+        ],
+      ]);
     });
   });
 });

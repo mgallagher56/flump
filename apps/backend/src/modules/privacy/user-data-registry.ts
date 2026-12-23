@@ -25,6 +25,7 @@ import { FeedbackReport } from "../../entities/feedback-report.entity";
 import { HouseholdInvitation } from "../../entities/household-invitation.entity";
 import { HouseholdMember } from "../../entities/household-member.entity";
 import { HouseholdSharedAccount } from "../../entities/household-shared-account.entity";
+import { HouseholdSharedBudgetEntry } from "../../entities/household-shared-budget-entry.entity";
 import { IdempotencyKey } from "../../entities/idempotency-key.entity";
 import { ImportBatch } from "../../entities/import-batch.entity";
 import { Invoice } from "../../entities/invoice.entity";
@@ -1899,7 +1900,12 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
     erasure: "delete-rows",
     export: {
       via: "the export's notes: that the person is in a household, since when, their own sharing choices, the household's retirement target and its last answer to whose income is higher",
-      columns: ["joinedAt", "sharesRetirementEstimate", "sharesIncomeComparison"],
+      columns: [
+        "joinedAt",
+        "sharesRetirementEstimate",
+        "sharesIncomeComparison",
+        "sharesHousingLine",
+      ],
       excluded: {
         householdId:
           "an internal id that would only link the person to the other member, never exported",
@@ -1911,11 +1917,12 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
     },
     reset: {
       kind: "keep",
-      reason: "a household is not financial data; a reset leaves the person in it",
+      reason:
+        "a household is not financial data; a reset leaves the person in it, and stops sharing their housing line (stopSharingHousing)",
     },
     valueMap: {
       noUserFacts:
-        "who is in which household and whether they share their retirement estimate or an income comparison, not a fact about the person's money",
+        "who is in which household and whether they share their retirement estimate, an income comparison or their housing line, not a fact about the person's money",
       columns: [
         "householdId",
         "userId",
@@ -1923,6 +1930,7 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
         "sharesJointSummary",
         "sharesRetirementEstimate",
         "sharesIncomeComparison",
+        "sharesHousingLine",
         "joinedAt",
       ],
     },
@@ -2012,6 +2020,30 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
     valueMap: {
       noUserFacts: "an open link to a plan for two, not a fact about the person's money",
       columns: ["payerUserId", "tokenHash", "createdAt", "expiresAt"],
+    },
+  }),
+  table({
+    entity: HouseholdSharedBudgetEntry,
+    userColumn: "userId",
+    erasure: "delete-rows",
+    export: {
+      via: "the export's notes: the ids of the person's own budget lines they share with their household",
+      columns: ["budgetEntryId"],
+      excluded: {
+        householdId:
+          "an internal id that would only link the person to the other member, never exported",
+        userId: USER_ID_IN_ENVELOPE,
+      },
+    },
+    reset: {
+      kind: "financial-clear",
+      reason:
+        "a reset deletes the person's budget lines, and each share goes with its line (ON DELETE CASCADE)",
+    },
+    valueMap: {
+      noUserFacts:
+        "which of the person's own budget lines they share with their household, not a fact about the person's money",
+      columns: ["householdId", "budgetEntryId", "userId"],
     },
   }),
   // The groups themselves belong to everyone in them, so this link is the only user column. Erasure

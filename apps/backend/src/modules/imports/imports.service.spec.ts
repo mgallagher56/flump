@@ -394,6 +394,17 @@ describe("ImportsService", () => {
     });
   });
 
+  it("a commit and an undo keep the household open before they touch anything else", async () => {
+    // Deleting shared rows while the other member leaves would leave each waiting for the other.
+    const { ds, m } = managerWith(() => []);
+    const service = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
+    for (const run of ["commit", "revert"] as const) {
+      m.query.mockClear();
+      await service[run](OWNER_ID, BATCH_ID).catch(() => undefined);
+      expect(m.query.mock.calls[0]?.[0], run).toContain("FOR KEY SHARE OF h");
+    }
+  });
+
   describe("listing the caller's batches", () => {
     it("list reads only the caller's 50 newest batches, after marking expired ones", async () => {
       vi.mocked(expireStale).mockClear();

@@ -20,6 +20,7 @@ describe("write-fence exemption law (F1)", () => {
 
   test("the allow-list stays short and every entry names its reason", () => {
     expect(Object.keys(ALLOWED_CALLERS).sort()).toEqual([
+      "apps/backend/src/modules/household/household.service.ts",
       "apps/backend/src/modules/news-emails/news-emails.sync.ts",
       "apps/backend/src/modules/privacy/account-deletion.service.ts",
       "apps/backend/src/modules/privacy/account-export.service.ts",

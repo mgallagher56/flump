@@ -9,6 +9,8 @@ export interface CloseAccountProps {
   accountName: string;
   /** The day it was closed, "YYYY-MM-DD"; null while it is open. */
   closedOn: string | null;
+  /** The person shares it with their household, so the question says that closing ends that. */
+  sharedWithHousehold?: boolean;
   status: FetcherOutcomeStatus;
   error: string | null;
   onClose: () => void;
@@ -25,6 +27,7 @@ export interface CloseAccountProps {
 export const CloseAccount: FC<CloseAccountProps> = ({
   accountName,
   closedOn,
+  sharedWithHousehold = false,
   status,
   error,
   onClose,
@@ -75,7 +78,9 @@ export const CloseAccount: FC<CloseAccountProps> = ({
       </Button>
       <ConfirmDialog
         confirmLabel={CLOSE_ACCOUNT.confirm}
-        description={CLOSE_ACCOUNT.consequence}
+        description={
+          sharedWithHousehold ? CLOSE_ACCOUNT.sharedConsequence : CLOSE_ACCOUNT.consequence
+        }
         error={error}
         id="account-close-dialog"
         keepFocusWhilePending

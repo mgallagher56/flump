@@ -382,6 +382,7 @@ async function leaving(over: Parameters<typeof fakeApi>[0] = {}) {
   await waitFor(() => expect(result.current.probe.membership).toEqual(member));
   queryClient.setQueryData(queryKeys.householdRetirement(), { members: [] });
   queryClient.setQueryData(queryKeys.householdHigherIncome(), "you");
+  queryClient.setQueryData(queryKeys.householdBudget(), { lines: [] });
   await act(async () => result.current.leaving.leave());
   return { result, queryClient };
 }
@@ -393,6 +394,7 @@ describe("useLeaveHousehold (E34)", () => {
     expect(result.current.probe.membership).toBeNull();
     expect(queryClient.getQueryData(queryKeys.householdRetirement())).toBeUndefined();
     expect(queryClient.getQueryData(queryKeys.householdHigherIncome())).toBeUndefined();
+    expect(queryClient.getQueryData(queryKeys.householdBudget())).toBeUndefined();
   });
 
   it("a leave that lands but loses its reply shows as left", async () => {

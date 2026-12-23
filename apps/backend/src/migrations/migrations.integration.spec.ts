@@ -55,6 +55,7 @@ import {
 } from "./AddBudgetEntryLinkKind1795440000000";
 import { AddChildBenefitChildren1798400000000 } from "./AddChildBenefitChildren1798400000000";
 import { AddHouseholdIncomeComparison1797990000000 } from "./AddHouseholdIncomeComparison1797990000000";
+import { AddHouseholdSharedBudget1798481000000 } from "./AddHouseholdSharedBudget1798481000000";
 import { AddLandlordAndInvoicingSwitches1797500100000 } from "./AddLandlordAndInvoicingSwitches1797500100000";
 import { AddLivingWithFamilyHousingStatus1794700000000 } from "./AddLivingWithFamilyHousingStatus1794700000000";
 import {
@@ -316,6 +317,40 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       `INSERT INTO "households" DEFAULT VALUES RETURNING "id"`,
     );
     return must(rows[0], "household").id;
+  };
+
+  const sharedBudgetMember = async (sharesHousing: boolean): Promise<string> => {
+    const household = await newHousehold();
+    await ds.query(
+      `INSERT INTO "household_members" ("household_id", "user_id", "slot", "shares_housing_line")
+       VALUES ($1, 'user_sb_1', 1, $2)`,
+      [household, sharesHousing],
+    );
+    return household;
+  };
+
+  const shareBudgetLine = async (household: string): Promise<string> => {
+    const rows: Array<{ id: string }> = await ds.query(
+      `INSERT INTO "budget_entries" ("user_id", "category", "name", "amount")
+       VALUES ('user_sb_1', 'bills', 'Water', 30) RETURNING "id"`,
+    );
+    const { id } = must(rows[0], "budget line");
+    await ds.query(
+      `INSERT INTO "household_shared_budget_entries" ("household_id", "budget_entry_id", "user_id")
+       VALUES ($1, $2, 'user_sb_1')`,
+      [household, id],
+    );
+    return id;
+  };
+
+  const sharedLineCount = async (): Promise<number> => {
+    const rows: Array<object> = await ds.query(`SELECT 1 FROM "household_shared_budget_entries"`);
+    return rows.length;
+  };
+
+  const clearSharedBudget = async (): Promise<void> => {
+    await ds.query(`DELETE FROM "households"`);
+    await ds.query(`DELETE FROM "budget_entries" WHERE "user_id" = 'user_sb_1'`);
   };
 
   // The columns AddHouseholdIncomeComparison1797990000000 adds.
@@ -6457,6 +6492,78 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       ).toEqual([]);
       await ds.runMigrations();
       await expect(runUpInTransaction(new AddPlusForTwo1798475400000())).resolves.toBe(undefined);
+    });
+  });
+
+  describe("AddHouseholdSharedBudget1798481000000 (E34 C5, shared budget lines)", () => {
+    const NAME = "AddHouseholdSharedBudget1798481000000";
+    const REFUSAL = "household budget lines are shared; reverting would unshare them";
+
+    it("nothing is shared to start with, and a share goes with its line or its household", async () => {
+      await ds.runMigrations();
+      expect(await applied()).toContain(NAME);
+      const household = await newHousehold();
+      await ds.query(
+        `INSERT INTO "household_members" ("household_id", "user_id", "slot") VALUES ($1, 'user_sb_1', 1)`,
+        [household],
+      );
+      expect(await ds.query(`SELECT "shares_housing_line" FROM "household_members"`)).toEqual([
+        { shares_housing_line: false },
+      ]);
+      const line = await shareBudgetLine(household);
+      await ds.query(`DELETE FROM "budget_entries" WHERE "id" = $1`, [line]);
+      expect(await sharedLineCount()).toBe(0);
+      await shareBudgetLine(household);
+      await ds.query(`DELETE FROM "households"`);
+      expect(await sharedLineCount()).toBe(0);
+      await clearSharedBudget();
+    });
+
+    it("a line that becomes income or the saved rent loses its share; other edits keep it", async () => {
+      await ds.runMigrations();
+      const household = await newHousehold();
+      for (const [change, left] of [
+        [`"name" = 'Renamed', "amount" = 12`, 1],
+        [`"is_income" = true`, 0],
+        [`"link_kind" = 'housing', "category" = 'housing', "amount" = 0`, 0],
+      ] as const) {
+        const line = await shareBudgetLine(household);
+        await ds.query(`UPDATE "budget_entries" SET ${change} WHERE "id" = $1`, [line]);
+        expect(await sharedLineCount(), change).toBe(left);
+        await ds.query(`DELETE FROM "budget_entries" WHERE "id" = $1`, [line]);
+      }
+      await clearSharedBudget();
+    });
+
+    it("down is refused while a line or a housing line is shared, and changes nothing", async () => {
+      await ds.runMigrations();
+      await shareBudgetLine(await sharedBudgetMember(false));
+      await expect(undoThrough(NAME)).rejects.toThrow(REFUSAL);
+      expect(await sharedLineCount()).toBe(1);
+      await clearSharedBudget();
+      await sharedBudgetMember(true);
+      await expect(undoThrough(NAME)).rejects.toThrow(REFUSAL);
+      expect(await applied()).toContain(NAME);
+      await clearSharedBudget();
+    });
+
+    it("down with nothing shared drops both, and up is idempotent", async () => {
+      await ds.runMigrations();
+      await sharedBudgetMember(false);
+      await undoThrough(NAME);
+      expect(
+        await ds.query(
+          `SELECT to_regclass('household_shared_budget_entries') AS "table",
+                  EXISTS (SELECT 1 FROM information_schema.columns
+                          WHERE table_name = 'household_members'
+                            AND column_name = 'shares_housing_line') AS "column"`,
+        ),
+      ).toEqual([{ table: null, column: false }]);
+      await ds.runMigrations();
+      await expect(runUpInTransaction(new AddHouseholdSharedBudget1798481000000())).resolves.toBe(
+        undefined,
+      );
+      await clearSharedBudget();
     });
   });
 

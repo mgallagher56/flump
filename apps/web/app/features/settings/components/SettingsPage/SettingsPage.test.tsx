@@ -221,6 +221,7 @@ describe("<SettingsPage />", () => {
               household={{
                 state: { household: null, invitation: null },
                 shareableAccounts: null,
+                shareableBudgetLines: null,
               }}
               initialProfile={profile}
             />
@@ -269,6 +270,7 @@ describe("<SettingsPage />", () => {
                   invitation: null,
                 },
                 shareableAccounts: [],
+                shareableBudgetLines: [],
               }}
               initialProfile={profile}
               initialTab="household"

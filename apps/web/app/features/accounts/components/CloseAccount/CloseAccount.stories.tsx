@@ -4,7 +4,13 @@ import { expect, screen, userEvent, within } from "storybook/test";
 import { CloseAccount } from "./CloseAccount";
 
 /** Closes and reopens straight away, as the page does once the save answers. */
-const Live = ({ startClosed = false }: { startClosed?: boolean }) => {
+const Live = ({
+  startClosed = false,
+  sharedWithHousehold = false,
+}: {
+  startClosed?: boolean;
+  sharedWithHousehold?: boolean;
+}) => {
   const [closedOn, setClosedOn] = useState<string | null>(startClosed ? "2026-12-22" : null);
   return (
     <CloseAccount
@@ -14,6 +20,7 @@ const Live = ({ startClosed = false }: { startClosed?: boolean }) => {
       onClose={() => setClosedOn("2026-12-22")}
       onDismiss={() => undefined}
       onReopen={() => setClosedOn(null)}
+      sharedWithHousehold={sharedWithHousehold}
       status="idle"
     />
   );
@@ -37,6 +44,9 @@ export const Open: Story = {
     ).toBeInTheDocument();
   },
 };
+
+/** Shared with the household: the question says that closing ends the sharing. */
+export const SharedWithHousehold: Story = { ...Open, args: { sharedWithHousehold: true } };
 
 export const Closed: Story = {
   args: { startClosed: true },

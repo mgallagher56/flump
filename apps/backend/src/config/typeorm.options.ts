@@ -30,6 +30,7 @@ import { FeedbackReport } from "../entities/feedback-report.entity";
 import { HouseholdInvitation } from "../entities/household-invitation.entity";
 import { HouseholdMember } from "../entities/household-member.entity";
 import { HouseholdSharedAccount } from "../entities/household-shared-account.entity";
+import { HouseholdSharedBudgetEntry } from "../entities/household-shared-budget-entry.entity";
 import { Household } from "../entities/household.entity";
 import { IdempotencyKey } from "../entities/idempotency-key.entity";
 import { ImportBatch } from "../entities/import-batch.entity";
@@ -118,6 +119,7 @@ export const ENTITIES: Array<abstract new (...args: never) => object> = [
   HouseholdMember,
   HouseholdInvitation,
   HouseholdSharedAccount,
+  HouseholdSharedBudgetEntry,
   ReceiptObjectDeletion,
   FeatureState,
   ExchangeRateDay,

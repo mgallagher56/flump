@@ -17,6 +17,7 @@ import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react
 import { data, redirect } from "react-router";
 import AccountDetailContainer from "~/containers/accounts/accountDetailContainer/AccountDetailContainer";
 import { accountWayBack } from "~/features/accounts/accountWayBack";
+import { loadAccountShared } from "~/features/household/household.server";
 import { isGoalIntent, runGoalIntent } from "~/features/savings/goalActions.server";
 import { backendFetch, backendFetchAll } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
@@ -108,7 +109,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
   }
 
   try {
-    const [account, userProfile, goalsResponse] = await Promise.all([
+    const [account, userProfile, goalsResponse, sharedWithHousehold] = await Promise.all([
       backendFetch(`/accounts/${accountId}`, {
         accessToken,
         signal: args.request.signal,
@@ -127,6 +128,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
         signal: args.request.signal,
         schema: AccountGoalListResponse,
       }).catch((): null => null),
+      loadAccountShared(accessToken, args.params.account ?? "", args.request.signal),
     ]);
     if (!account) {
       throw new BackendError("not-found", `/accounts/${accountId}`);
@@ -154,7 +156,15 @@ export const loader = async (args: LoaderFunctionArgs) => {
     // A profile that loaded but has no choices gets the defaults; a failed fetch stays unknown.
     const basis = userProfile === null ? null : netWorthBasisFromProfile(userProfile);
     const goals = goalsResponse?.goals ?? [];
-    return data({ account, accountDetails, accounts, basis, goals, user });
+    return data({
+      account,
+      accountDetails,
+      accounts,
+      basis,
+      goals,
+      sharedWithHousehold,
+      user,
+    });
   } catch (error) {
     // The backend refuses an id it cannot read with a 400: to the reader that account does not
     // exist, so it gets the not-found page with "Back to accounts", not "Try again" (P18). Other

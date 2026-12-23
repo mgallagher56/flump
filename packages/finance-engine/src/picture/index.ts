@@ -3,6 +3,7 @@ export * from "./build.js";
 export * from "./figure.js";
 export * from "./headline-figures.js";
 export * from "./household.js";
+export * from "./household-budget.js";
 export * from "./input.js";
 export * from "./load.js";
 export * from "./selectors/account-link-offers.js";

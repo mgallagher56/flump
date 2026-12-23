@@ -4,6 +4,7 @@ import { IDEMPOTENCY_EXCLUDED_ROUTES, routes } from "../manifest.js";
 import {
   CreateHouseholdInvitationRequest,
   HOUSEHOLD_INVITATION_TTL_HOURS,
+  HouseholdBudgetResponse,
   HouseholdChildBenefitChargeResponse,
   HouseholdInvitationPreviewResponse,
   HouseholdInvitationToken,
@@ -18,6 +19,7 @@ import {
   UpdateHouseholdRetirementTargetRequest,
   UpdateHouseholdSharedAccountRequest,
   UpdateHouseholdSharedAccountResponse,
+  UpdateHouseholdSharedBudgetLineRequest,
 } from "./household.js";
 
 const token = () => "a".repeat(43);
@@ -105,6 +107,8 @@ describe("household contract (E34 C3)", () => {
         "GET household/retirement",
         "POST household/income-comparison-sharing",
         "GET household/child-benefit-charge",
+        "POST household/shared-budget-lines",
+        "GET household/budget",
       ].sort(),
     );
   });
@@ -419,5 +423,77 @@ describe("household contract, the Child Benefit charge for two (E34 C6)", () => 
     expect(routes.household.childBenefitCharge.feature).toBe("household");
     expect(routes.household.childBenefitCharge.path).toBe("household/child-benefit-charge");
     expect(routes.household.childBenefitCharge.response).toBe(HouseholdChildBenefitChargeResponse);
+  });
+});
+
+describe("household contract, the shared budget (E34 C5)", () => {
+  const entry = "22222222-2222-4222-8222-222222222222";
+  const body = {
+    lines: [
+      {
+        line: null,
+        name: "Rent",
+        category: "housing",
+        joint: true,
+        monthly: 600,
+        addedBy: "other",
+      },
+    ],
+    categories: [{ category: "housing", monthly: 600 }],
+    totalMonthly: 600,
+    countsJointLines: true,
+    breathingRoom: null,
+    breathingRoomMissing: "savings",
+    yours: [],
+  };
+
+  it("G2, G6: a share names one line and a choice, never a person", () => {
+    for (const line of [entry, "housing"]) {
+      expect(UpdateHouseholdSharedBudgetLineRequest.parse({ line, shared: true })).toEqual({
+        line,
+        shared: true,
+      });
+    }
+    for (const refused of [
+      { line: entry, shared: true, userId: "u" },
+      { line: entry, shared: "true" },
+      { line: "income", shared: true },
+      { line: entry },
+      { shared: true },
+    ]) {
+      expect(
+        UpdateHouseholdSharedBudgetLineRequest.safeParse(refused).success,
+        JSON.stringify(refused),
+      ).toBe(false);
+    }
+  });
+
+  it("the share route carries no flag; the budget read carries the household flag", () => {
+    expect(flagOf(routes.household.updateSharedBudgetLine)).toBeUndefined();
+    expect(routes.household.budget.feature).toBe("household");
+  });
+
+  it("has no place for an income, a figure left over, or anything about an unshared line (G3)", () => {
+    expect(HouseholdBudgetResponse.parse(body)).toEqual(body);
+    for (const extra of [
+      { income: 1 },
+      { takeHome: 1 },
+      { leftOver: 1 },
+      { hiddenCount: 2 },
+      { totalFromYou: 1 },
+    ]) {
+      expect(HouseholdBudgetResponse.safeParse({ ...body, ...extra }).success).toBe(false);
+    }
+    for (const extra of [
+      { isIncome: true },
+      { sharePercent: 50 },
+      { notes: "x" },
+      { isEssential: true },
+      { endMonth: "2027-01" },
+      { userId: "u" },
+    ]) {
+      const lines = [{ ...body.lines[0], ...extra }];
+      expect(HouseholdBudgetResponse.safeParse({ ...body, lines }).success).toBe(false);
+    }
   });
 });

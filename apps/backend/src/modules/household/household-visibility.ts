@@ -1,4 +1,5 @@
 import { usesUkRules } from "@flump/api-contract";
+import { HOUSEHOLD_HOUSING_LINE } from "@flump/finance-engine";
 import { DEFAULT_CURRENCY } from "@flump/format";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
@@ -298,4 +299,96 @@ export async function householdIncomeComparisonSources(
       ? { viewerId, otherId: other.user_id, viewerSlot: viewer.slot, otherSlot: other.slot }
       : null,
   };
+}
+
+/** Row shapes of the budget sources queries, as `pg` returns them. */
+const BudgetHouseholdRow = z.object({ household_id: z.string() });
+const BudgetMemberRow = z.object({ user_id: z.string(), shares_housing_line: z.boolean() });
+const SharedLineRow = z.object({ user_id: z.string(), budget_entry_id: z.string() });
+const SharedAccountRow = z.object({ user_id: z.string(), account_id: z.string() });
+
+/** One household member and what they share into the household budget. */
+export interface HouseholdBudgetSourceMember {
+  userId: string;
+  addedBy: "you" | "other";
+  /** Their shared budget entries' ids, and "housing" when they share the added housing line. */
+  lines: ReadonlySet<string>;
+  /** The accounts they share (E34 C4), which breathing room draws on. */
+  accountIds: ReadonlySet<string>;
+}
+
+/**
+ * What the household budget and shared breathing room may read (E34 C5): the one place that decides
+ * it. Null when the viewer is in no household. Otherwise each member of the viewer's own household,
+ * the viewer first, with the lines and accounts they share. A share counts only while its sharer is
+ * a member and still owns the item: a share naming another person's line is never passed on (G2,
+ * G3). An income line is never passed on, and nor is one linked to the saved rent or mortgage: that
+ * is the housing line, shared by its own switch.
+ *
+ * Run it inside the REPEATABLE READ transaction that then reads the members' rows: who shares what
+ * and the items themselves are then one moment's state, so a line unshared and renamed while the
+ * budget is being read never shows its new name. It locks nothing, so it cannot hold up, or
+ * deadlock with, someone leaving, deleting their account or clearing their figures.
+ */
+export async function householdBudgetSources(
+  manager: EntityManager,
+  viewerId: string,
+): Promise<Array<HouseholdBudgetSourceMember> | null> {
+  const household = parseRows(
+    "household.budget.household",
+    BudgetHouseholdRow,
+    await manager.query(
+      `SELECT h."id" AS "household_id"
+       FROM "households" h
+       JOIN "household_members" v ON v."household_id" = h."id"
+       WHERE v."user_id" = $1`,
+      [viewerId],
+    ),
+  )[0];
+  if (!household) {
+    return null;
+  }
+  const members = parseRows(
+    "household.budget.members",
+    BudgetMemberRow,
+    await manager.query(
+      `SELECT m."user_id", m."shares_housing_line"
+       FROM "household_members" m
+       WHERE m."household_id" = $1
+       ORDER BY (m."user_id" = $2) DESC, m."slot"`,
+      [household.household_id, viewerId],
+    ),
+  );
+  const lines = parseRows(
+    "household.budget.lines",
+    SharedLineRow,
+    await manager.query(
+      `SELECT s."user_id", s."budget_entry_id"
+       FROM "household_shared_budget_entries" s
+       JOIN "budget_entries" b ON b."id" = s."budget_entry_id" AND b."user_id" = s."user_id"
+       WHERE s."household_id" = $1 AND b."is_income" = false
+         AND b."link_kind" IS DISTINCT FROM 'housing'`,
+      [household.household_id],
+    ),
+  );
+  const accounts = parseRows(
+    "household.budget.accounts",
+    SharedAccountRow,
+    await manager.query(
+      `SELECT s."user_id", s."account_id"
+       FROM "household_shared_accounts" s
+       JOIN "accounts" a ON a."id" = s."account_id" AND a."user_id" = s."user_id"
+       WHERE s."household_id" = $1`,
+      [household.household_id],
+    ),
+  );
+  return members.map((m) => ({
+    userId: m.user_id,
+    addedBy: m.user_id === viewerId ? "you" : "other",
+    lines: new Set([
+      ...lines.flatMap((l) => (l.user_id === m.user_id ? [l.budget_entry_id] : [])),
+      ...(m.shares_housing_line ? [HOUSEHOLD_HOUSING_LINE] : []),
+    ]),
+    accountIds: new Set(accounts.flatMap((a) => (a.user_id === m.user_id ? [a.account_id] : []))),
+  }));
 }

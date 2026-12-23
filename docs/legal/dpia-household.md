@@ -369,6 +369,50 @@ The combined block carries the two incomes added together per case and a flag th
 - A missing salary empties the answer only when it is next worked out, not within the 30 days.
 - "At once and silent" above means unannounced. Stopping can still be noticed (B2).
 
+## 12C. Addendum: C5 shared budget and shared breathing room (unsigned)
+
+> **Unsigned AI draft, 22 December 2026, written by Claude (an AI model) from the C5 design, [`E34-C5-plan.md`](../audit/plans/E34-C5-plan.md).** Not reviewed by the owner, a solicitor or the specialist charity. The sign-off table in section 12 does not cover this addendum until the owner signs it.
+
+**What is newly stored.** `household_shared_budget_entries` lists which of a person's own budget lines they share with their household. `household_members.shares_housing_line` (off by default) does the same for the line that reads a saved rent or mortgage, whether Budget added it or the person linked it. Both go when the household closes, on leaving or erasure, so a later household starts with nothing shared. A line that becomes income loses its share at once. Clearing financial data (a reset) keeps the household but stops every one of these shares.
+
+**What each member sees.**
+
+| The other member sees, for a line its owner shares                           | The other member never sees                                                                         |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Its name and category                                                        | Any income line, or that one exists. Income lines cannot be shared                                  |
+| Its monthly amount as it counts in the owner's own budget, this month        | The whole amount of a joint line, or the percentage. For a joint line at 50% they can work both out |
+| Whether it is joint                                                          | Its notes, dates, frequency, planned changes or essential mark                                      |
+| That it belongs to the other person ("added by")                             | A line that is not shared, a count of such lines, or a total that includes one (G3)                 |
+| The household total, a subtotal for each category, and shared breathing room | A subtotal for each person, or either person's own total, left over or breathing room               |
+
+**A change shows without notice (G4).** A shared line follows its owner's budget: a new name, category or amount shows the next time the other member looks, with no word of when. A line linked to a savings account or a debt shows that account's monthly amount, even when the account itself is not shared. The switch says so.
+
+**Each person's shared costs can be added up.** No screen gives a subtotal for a person, but every line says who added it, so either member can add up the other's shared lines. That is not hidden and is not a safeguard.
+
+**What breathing room can reveal.** It is worked out only from shared lines and shared accounts. A shared debt account counts through its minimum payment, saved or estimated, which the household view of accounts does not list. The note beside the switches says both. The essential mark is not shown, but because the essential total is, the other member can often work out which lines carry it.
+
+**What the rent or mortgage line can hint at.** Budget adds that line only while the person has no housing line of their own running. If they share it and later add their own, it leaves the household budget, because the new line is not shared. The other member sees only that it has gone, as they would if the saved rent had been cleared, or sharing had stopped.
+
+**Rights.** Each person's export notes the ids of the lines they share and their housing line choice, never the other member's. AI connections read none of it (G9).
+
+**Risks for the owner to weigh.** The help line (G10) was taken off the household screens on 22 December 2026 (DECISIONS), so the control for H10 is missing, and this addendum widens what can be shared under pressure. What replaces it is the owner's to decide before the switch goes on. A budget line's name can say more than an account's ("Solicitor", "Counselling"), so sharing under pressure (H17) could reveal more here than in accounts. Nothing can tell a willing share from a demanded one. Leaving income out limits what can be demanded through this screen. A line's name is free text the other member sees (H19). Stopping and leaving are at once and silent (G5). No new risk ID is added.
+
+## 12D. Addendum: C5 shared check-in (unsigned)
+
+> **Unsigned AI draft, 22 December 2026, written by Claude (an AI model) from the C5 design, [`E34-C5-plan.md`](../audit/plans/E34-C5-plan.md).** Not reviewed by the owner, a solicitor or the specialist charity. The sign-off table in section 12 does not cover this addendum until the owner signs it.
+
+**Not built yet.** This addendum is written ahead of the build, so both parts of C5 can be weighed together.
+
+**What is newly stored.** `household_shared_accounts.share_ref` is a random reference for each shared account, made when it is shared and gone when sharing stops. `household_account_matches` records that a person says one of their own joint accounts is the same as one the other member shares. The match belongs to the person who made it. It ends when the other member stops sharing, when either leaves or is erased, when either account is deleted, or when the person removes it.
+
+**What each member sees.** A person sees the other member's shared joint accounts in a list to match from, by name and type: nothing that the household view does not already show. In their own check-in they are offered the matched account's balance for that month, if the other member's record has one. They choose whether to use it. Nobody's record is changed by the other person (G6).
+
+**An offer says that a balance exists.** When an offer shows, the other member's shared record has a balance for that month. The household view already shows this through the account's monthly history, but an offer makes it easier to notice. No screen says who has or has not checked in, and no date, time or source of the balance is shown (G4). The other member is never told that a match was made or used.
+
+**Rights.** Each person's export notes their own matches, by their own account id only. AI connections read none of it (G9).
+
+**Risks for the owner to weigh.** A person could watch for offers to learn when the other member keeps their records up to date (H4). Matching adds no figure they could not already see. No new risk ID is added.
+
 ## 12E. Addendum: two currencies in one household (unsigned)
 
 > **Unsigned AI draft, 22 December 2026, written by Claude (an AI model) from the code behind the off switch.** Not reviewed by the owner, a solicitor or the specialist charity. The sign-off table in section 12 does not cover this addendum until the owner signs it.

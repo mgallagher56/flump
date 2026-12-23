@@ -105,6 +105,7 @@ import {
   openBudgetWithChildcare,
   peekChildcareHandOver,
 } from "~/features/budget/childcareHandOver";
+import { SIGNED_EXAMPLE } from "~/features/household/components/HouseholdBudgetView/HouseholdBudgetView.fixtures";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { apiFetch, apiFetchAll } from "~/services/api-client";
 import { BackendError, kindFromStatus } from "~/services/backend-error";
@@ -991,6 +992,24 @@ describe("BudgetContainer", () => {
       expect(screen.getByText(/Step 1 of/)).toBeDefined();
       expect(screen.queryByText(WIZARD.opening)).toBeNull();
       expect(screen.queryByRole("button", { name: "Edit budget" })).toBeNull();
+    });
+
+    it("a slow one says so in the Household view too, when the person switches meanwhile", async () => {
+      mockLoaderData = {
+        ...baseLoaderData,
+        budgetEntries: withBudget,
+        householdBudget: { withName: "Sam", budget: SIGNED_EXAMPLE },
+      };
+      render(<BudgetContainer />);
+      await screen.findByRole("tab", { name: "Household" });
+      vi.useFakeTimers();
+      pressAdd();
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      fireEvent.mouseDown(screen.getByRole("tab", { name: "Household" }));
+      expect(screen.queryByRole("button", { name: "Edit budget" })).toBeNull();
+      expect(screen.getByText(WIZARD.opening)).toBeDefined();
     });
 
     it("a failure is said on the page, and pressing again opens it", async () => {
@@ -2816,6 +2835,51 @@ describe("BudgetContainer behaviour around saved data", () => {
       render(<BudgetContainer />);
       expect(screen.getByTestId("budget-link-notice-add-take_home")).toBeDefined();
       expect(screen.queryByTestId("budget-link-notice-choose")).toBeNull();
+    });
+  });
+
+  describe("the shared budget (E34 C5)", () => {
+    const household = { withName: "Sam", budget: SIGNED_EXAMPLE };
+    const own = [
+      {
+        id: "b-1",
+        name: "Groceries",
+        category: "expenses",
+        amount: 300,
+        frequency: "monthly",
+        isIncome: false,
+      },
+    ];
+
+    it("shows no switch to someone in no household", () => {
+      mockLoaderData = { ...baseLoaderData, budgetEntries: own, householdBudget: null };
+      render(<BudgetContainer />);
+      expect(screen.queryByRole("tab", { name: "Household" })).toBeNull();
+    });
+
+    it("opens on the person's own budget; Household shows the shared one only, and Me goes back", async () => {
+      mockLoaderData = { ...baseLoaderData, budgetEntries: own, householdBudget: household };
+      render(<BudgetContainer />);
+      expect(document.getElementById("household-budget-view")).toBeNull();
+      expect(screen.getByRole("button", { name: "Edit budget" })).toBeDefined();
+      const tab = await screen.findByRole("tab", { name: "Household" });
+      tab.focus();
+      fireEvent.mouseDown(tab);
+      expect(await screen.findByTestId("household-budget-view")).toBeDefined();
+      expect(document.activeElement).toBe(tab);
+      expect(screen.getByText("£1,970")).toBeDefined();
+      expect(screen.queryByRole("button", { name: "Edit budget" })).toBeNull();
+      fireEvent.mouseDown(screen.getByRole("tab", { name: "Me" }));
+      expect(document.getElementById("household-budget-view")).toBeNull();
+      expect(screen.getByRole("button", { name: "Edit budget" })).toBeDefined();
+    });
+
+    it("hides the switch while the person edits their own budget", async () => {
+      mockLoaderData = { ...baseLoaderData, budgetEntries: own, householdBudget: household };
+      render(<BudgetContainer />);
+      await screen.findByRole("tab", { name: "Household" });
+      fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+      expect(screen.queryByRole("tab", { name: "Household" })).toBeNull();
     });
   });
 });

@@ -1,8 +1,10 @@
+import type { HouseholdOwnBudgetLine } from "@flump/api-contract";
 import {
   HOUSEHOLD_ACCOUNT_SHARING,
   HOUSEHOLD_INCOME_COMPARISON,
   HOUSEHOLD_SHARING,
 } from "@flump/copy/household";
+import { HOUSEHOLD_BUDGET_SHARING } from "@flump/copy/householdBudget";
 import { Eye } from "@flump/icons/web";
 import { Card, InlineAlert, Money, PageSection, Switch } from "@repo/ui";
 import { useState } from "react";
@@ -10,6 +12,7 @@ import type { FC } from "react";
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
 import { useUkRules } from "~/hooks/useUkRules";
 import type { HouseholdShareableAccount } from "../../household";
+import { BudgetLineSwitches } from "../BudgetLineSwitches/BudgetLineSwitches";
 import {
   shareBalance,
   shareDivider,
@@ -33,6 +36,10 @@ export interface WhatIShareSectionProps {
   currenciesDiffer?: boolean;
   /** The person's own accounts with their C4 share switch state. Null when unreadable. */
   accounts?: ReadonlyArray<HouseholdShareableAccount> | null;
+  /** The person's own budget lines with their C5 share switch state. Null when unreadable. */
+  budgetLines?: ReadonlyArray<HouseholdOwnBudgetLine> | null;
+  /** True while a budget line's share change is being saved. */
+  budgetLinePending?: boolean;
   /** True while a per-account share change is being saved. */
   accountPending?: boolean;
   /** True while the retirement sharing switch is being saved. */
@@ -41,27 +48,31 @@ export interface WhatIShareSectionProps {
   incomeComparisonPending?: boolean;
   error: string | null;
   onAccountShareChange?: (accountId: string, shared: boolean) => void;
+  onBudgetLineShareChange?: (line: string, shared: boolean) => void;
   onRetirementShareChange?: (shares: boolean) => void;
   onIncomeComparisonChange?: (shares: boolean) => void;
 }
 
 /**
- * What I share (E34 C3, C4 and C6): the person's own accounts (each with a share switch, off by
- * default, pensions included), the retirement estimate switch and the income comparison
- * switch for the Child Benefit charge (both off by default). No switch shares several accounts at
- * once: each is its own choice (owner, 22 December 2026). Only the owner can share (G2); stopping takes effect at once
- * with no notice to the other person (G5).
+ * What I share (E34 C3 to C6): the person's own accounts (each with a share switch, off by default,
+ * pensions included), their budget lines, the retirement estimate switch and the income comparison
+ * switch for the Child Benefit charge (all off by default). No switch shares several accounts at
+ * once: each is its own choice (owner, 22 December 2026). Only the owner can share (G2); stopping
+ * takes effect at once with no notice to the other person (G5).
  */
 export const WhatIShareSection: FC<WhatIShareSectionProps> = ({
   sharesRetirementEstimate = false,
   sharesIncomeComparison = false,
   currenciesDiffer = false,
   accounts,
+  budgetLines,
+  budgetLinePending = false,
   accountPending = false,
   retirementPending = false,
   incomeComparisonPending = false,
   error,
   onAccountShareChange,
+  onBudgetLineShareChange,
   onRetirementShareChange,
   onIncomeComparisonChange,
 }) => {
@@ -74,6 +85,7 @@ export const WhatIShareSection: FC<WhatIShareSectionProps> = ({
   const [comparisonWasOn] = useState(sharesIncomeComparison);
   const showRetirement = bothUnderUkRules || sharesRetirementEstimate || retirementWasOn;
   const showComparison = bothUnderUkRules || sharesIncomeComparison || comparisonWasOn;
+  const aboveUkRules = accounts !== undefined || budgetLines !== undefined;
   const hasPension = accounts?.some((a) => a.type === "Pension") ?? false;
 
   return (
@@ -97,6 +109,7 @@ export const WhatIShareSection: FC<WhatIShareSectionProps> = ({
             <>
               <p className={shareHeading()}>Your accounts</p>
               <p className={shareNote()}>{HOUSEHOLD_ACCOUNT_SHARING.pastBalances}</p>
+              <p className={shareNote()}>{HOUSEHOLD_BUDGET_SHARING.accountsHint}</p>
               <ul aria-label="Accounts you can share" className={shareList()}>
                 {accounts.map((account) => {
                   const typeLabel = TYPE_LABEL[account.type] ?? account.type;
@@ -136,8 +149,18 @@ export const WhatIShareSection: FC<WhatIShareSectionProps> = ({
           )
         ) : null}
 
-        {showRetirement ? (
+        {budgetLines === undefined ? null : (
           <div className={accounts !== undefined ? shareDivider() : undefined}>
+            <BudgetLineSwitches
+              lines={budgetLines}
+              pending={budgetLinePending}
+              onChange={onBudgetLineShareChange}
+            />
+          </div>
+        )}
+
+        {showRetirement ? (
+          <div className={aboveUkRules ? shareDivider() : undefined}>
             <Switch
               checked={sharesRetirementEstimate}
               disabled={retirementPending || !onRetirementShareChange}
@@ -149,7 +172,7 @@ export const WhatIShareSection: FC<WhatIShareSectionProps> = ({
           </div>
         ) : null}
         {showComparison ? (
-          <div className={showRetirement || accounts !== undefined ? shareDivider() : undefined}>
+          <div className={showRetirement || aboveUkRules ? shareDivider() : undefined}>
             <Switch
               checked={sharesIncomeComparison}
               disabled={incomeComparisonPending || !onIncomeComparisonChange}
