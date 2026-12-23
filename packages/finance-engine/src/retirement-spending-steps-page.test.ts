@@ -221,7 +221,8 @@ describe("the form's spending changes", () => {
   });
 
   it("asks for ages inside the plan, each later than the one before", () => {
-    const outside = "Enter an age after your retirement age and before the age your plan ends.";
+    const outside =
+      "Change 1: enter an age after your retirement age and before the age your plan ends.";
     expect(errorOf({ spendingSteps: [row("67", "20000")] })).toBe(outside);
     expect(errorOf({ spendingSteps: [row("87", "20000")] })).toBe(outside);
     // Outside what the API takes, with no ages in the plan to hold it to.
@@ -233,20 +234,37 @@ describe("the form's spending changes", () => {
     expect(errorOf({ spendingSteps: [row("68", "20000"), row("86", "9000", 1)] })).toBeNull();
     for (const second of ["75", "70"]) {
       expect(errorOf({ spendingSteps: [row("75", "20000"), row(second, "9000", 1)] })).toBe(
-        "Enter each change at a later age than the one before.",
+        "Change 2: enter a later age than the change before it.",
       );
     }
   });
 
   it("asks for both figures, above nothing, and a target to change from", () => {
-    const both = "Enter an age and an amount above £0 for each change in spending.";
-    for (const bad of [row("75", ""), row("", "20000"), row("75", "0"), row("7.5", "20000")]) {
-      expect(errorOf({ spendingSteps: [bad] })).toBe(both);
+    for (const bad of [row("75", ""), row("75", "0")]) {
+      expect(errorOf({ spendingSteps: [bad] })).toBe("Change 1: enter a yearly amount above £0.");
+    }
+    for (const bad of [row("", "20000"), row("7.5", "20000")]) {
+      expect(errorOf({ spendingSteps: [bad] })).toBe(
+        "Change 1: enter the age this change starts from, as a whole number.",
+      );
     }
     const noTarget = "Enter a yearly target above £0 to use spending that changes with age.";
     expect(errorOf({ typedTarget: "" })).toBe(noTarget);
     expect(errorOf({ typedTarget: "0" })).toBe(noTarget);
     expect(errorOf({ typedTarget: "", targetMode: "budget" })).toBeNull();
+  });
+
+  it("names the change at fault by its place in the form, and marks its field", () => {
+    const rows = [row("75", "20000", 4), row("", "", 5), row("95", "9000", 6)];
+    expect(save({ spendingSteps: rows })).toEqual({
+      ok: false,
+      error: "Change 3: enter an age after your retirement age and before the age your plan ends.",
+      row: {
+        key: 6,
+        field: "fromAge",
+        error: "Enter an age after your retirement age and before the age your plan ends.",
+      },
+    });
   });
 
   it("adds rows up to the most a plan holds", () => {

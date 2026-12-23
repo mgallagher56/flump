@@ -332,14 +332,35 @@ describe("RetirementPlanner", () => {
       await user.type(second.getByLabelText(PLAN_DETAILS.spendingFromAge), "65");
       await user.type(second.getByLabelText(PLAN_DETAILS.spendingYearly), "18000");
       save();
-      expect(screen.getByRole("alert").textContent).toBe(
-        "Enter each change at a later age than the one before.",
-      );
+      expect(
+        screen.getByText("Change 2: enter a later age than the change before it."),
+      ).toBeTruthy();
+      expect(second.getByText("Enter a later age than the change before it.")).toBeTruthy();
+      expect(document.activeElement).toBe(second.getByLabelText(PLAN_DETAILS.spendingFromAge));
       expect(onSavePlan).not.toHaveBeenCalled();
       await user.click(screen.getByRole("button", { name: "Remove change 1" }));
       expect(document.activeElement).toBe(
         screen.getByRole("button", { name: PLAN_DETAILS.addSpendingStep }),
       );
+      // "Change 2" is now "Change 1", so the message about it goes.
+      expect(screen.queryByRole("alert")).toBeNull();
+      // An amount is marked on its own field, and a plan age put right clears the mark.
+      await user.click(screen.getByRole("button", { name: PLAN_DETAILS.addSpendingStep }));
+      const added = within(screen.getByRole("group", { name: "Change 2" }));
+      await user.type(added.getByLabelText(PLAN_DETAILS.spendingFromAge), "80");
+      save();
+      expect(document.activeElement).toBe(added.getByLabelText(PLAN_DETAILS.spendingYearly));
+      expect(added.getByText("Enter a yearly amount above £0.")).toBeTruthy();
+      await user.type(added.getByLabelText(PLAN_DETAILS.spendingYearly), "9000");
+      const lastAge = screen.getByLabelText(PLAN_TO_AGE_LABEL);
+      await user.clear(lastAge);
+      await user.type(lastAge, "80");
+      save();
+      expect(added.getByRole("alert")).toBeTruthy();
+      await user.clear(lastAge);
+      await user.type(lastAge, "90");
+      expect(screen.queryByRole("alert")).toBeNull();
+      await user.click(screen.getByRole("button", { name: "Remove change 2" }));
       // The change left keeps what was typed in it.
       save();
       expect(onSavePlan.mock.calls[0]?.[0].spendingSteps).toEqual([
@@ -1095,10 +1116,10 @@ describe("RetirementPlanner", () => {
 
     it("states the estimated income tax and the difference after tax in the outcome", () => {
       renderPlanner({ planArgs: taxedArgs });
-      // 19,514 - 20,000 = -486, shown as an estimate.
+      // 19,514 shows as ~£19,500, and 19,500 - 20,000 = -500: the figures on the page add up.
       expect(
         screen.getByText(
-          /Your target: £20,000 a year\. Difference: ~?[−-]~?£486 a year\. Estimated income tax: ~£486 a year\./,
+          /Your target: £20,000 a year\. Difference: ~?[−-]~?£500 a year\. Estimated income tax: ~£486 a year\./,
         ),
       ).toBeTruthy();
     });

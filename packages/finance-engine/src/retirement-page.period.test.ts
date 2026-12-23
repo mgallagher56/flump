@@ -51,6 +51,9 @@ const scenarioOf = (
   });
 };
 
+const monthlyNoteFor = (yearlyAmount: number) =>
+  scenarioOf(args({ target: { kind: "typed", yearlyAmount } }), "month").note;
+
 describe("the retirement page by the month", () => {
   it("shows a twelfth of each yearly figure, rounded after dividing", () => {
     const page = pageOf(args(), "month");
@@ -89,9 +92,9 @@ describe("the retirement page by the month", () => {
     // 30,423.64 / 12 = 2,535.30.
     expect(view.pensionRow?.value).toBe("~£1,680 a month");
     expect(view.row?.value).toBe("~£2,540 a month");
-    // (4,580.91 - 20,000) / 12 = -1,284.92, never 382 - 1,667; 216.97 / 12 = 18.08.
+    // As shown, so the figures add up: 382 - 1,667 = -1,285 and 1,680 - 1,667 = 13.
     expect(view.note).toBe(
-      "Your target: £1,667 a month (£20,000 a year). Difference: −~£1,280 a month. Difference from age 57: ~£18 a month. Pensions are counted from age 57. Estimated income tax: £0 a month at age 50 and £0 a month at age 57.",
+      "Your target: £1,667 a month (£20,000 a year). Difference: −~£1,285 a month. Difference from age 57: ~£13 a month. Pensions are counted from age 57. Estimated income tax: £0 a month at age 50 and £0 a month at age 57.",
     );
     expect(view.drawer?.wholeYearNote).toBe(
       "The figures by growth case and by age are for a whole year.",
@@ -100,6 +103,15 @@ describe("the retirement page by the month", () => {
     expect(view.drawer?.caseRows).toEqual(scenarioOf(args(), "year").drawer?.caseRows);
     expect(view.drawer?.yearRows).toEqual(scenarioOf(args(), "year").drawer?.yearRows);
     expect(view.drawer?.statePensionLine).toContain("£12,548 a year");
+  });
+
+  it("compares the monthly figures shown, half pounds and all", () => {
+    // 20,010 / 12 = 1,667.50, shown as £1,668 in both sums: 382 - 1,668 and 1,680 - 1,668.
+    expect(monthlyNoteFor(20_010)).toContain(
+      "Your target: £1,668 a month (£20,010 a year). Difference: \u2212~£1,286 a month. Difference from age 57: ~£12 a month.",
+    );
+    // 4,580.91 and 4,584 a year are both £382 a month.
+    expect(monthlyNoteFor(4584)).toContain(" Difference: too small to show once rounded.");
   });
 
   it("writes the changes by the month, and leaves the lump sum whole", () => {

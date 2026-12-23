@@ -56,7 +56,7 @@ import type {
   RetirementPlanResult,
   RetirementSpendingStep,
 } from "./retirement.js";
-import { formatEstimate, roundEstimate } from "./round-estimate.js";
+import { estimateStep, formatEstimate, roundEstimate } from "./round-estimate.js";
 import { isLifetimeIsa, UK_LIFETIME_ISA_RULES } from "./uk-lifetime-isa.js";
 import { pensionAccessChangeNote, UK_PENSION_ACCESS_RULES } from "./uk-pension-access.js";
 import { arePensionInheritanceRulesInForce } from "./uk-pension-death-rules.js";
@@ -151,6 +151,9 @@ const periodFigures = (period: RetirementPeriod, formatPounds: PoundsFormatter) 
       ? `${yearly < 0 ? "\u2212" : plus}under ${retirementWholePounds(1)}`
       : null;
   const whole = (yearly: number) => small(yearly) ?? retirementWholePounds(share(yearly));
+  /** The number a figure shows once `round` is applied; one that reads "under £1" stays as it is. */
+  const shown = (yearly: number, round: (amount: number) => number) =>
+    small(yearly) === null ? round(share(yearly)) : share(yearly);
   return {
     adjective: monthly ? "monthly" : "yearly",
     each: monthly ? "a month" : "a year",
@@ -161,6 +164,22 @@ const periodFigures = (period: RetirementPeriod, formatPounds: PoundsFormatter) 
     estimate: (yearly: number) => small(yearly) ?? formatEstimate(share(yearly), formatPounds),
     estimateOrNil: (yearly: number) =>
       small(yearly) ?? formatEstimateOrNil(share(yearly), formatPounds),
+    /**
+     * An estimate less an exact amount, both as the page shows them, so the three figures add up.
+     * Never rounded again. One within the estimate's own rounding could have either sign, so words
+     * take its place.
+     */
+    difference: (estimate: number, exact: number) => {
+      const apart = shown(estimate, roundEstimate) - shown(exact, Math.round);
+      const rounding = small(estimate) === null ? estimateStep(share(estimate)) / 2 : 0;
+      const isNil = Math.round(estimate) === 0;
+      if (apart === 0 || (!isNil && Math.abs(apart) <= rounding)) {
+        return "too small to show once rounded";
+      }
+      const size = Math.abs(Math.round(apart));
+      const words = size === 0 ? `under ${retirementWholePounds(1)}` : `~${formatPounds(size)}`;
+      return `${apart < 0 ? "\u2212" : ""}${words} ${monthly ? "a month" : "a year"}`;
+    },
     signed: (yearly: number) =>
       small(yearly, "+") ?? formatSignedEstimate(share(yearly), formatPounds),
     /** The saved yearly target: by the month, with the figure the person saved beside it. */
@@ -807,7 +826,7 @@ function spendingLines(
     }
     const income = (year.yearlyIncomeAfterTax ?? year.grossYearlyIncome)[growthCase];
     return [
-      `At age ${fromAge}: estimate ${per.estimateOrNil(income)} ${per.each}. Your target from age ${fromAge}: ${per.whole(yearlyAmount)} ${per.each}. Difference at age ${fromAge}: ${per.estimate(income - yearlyAmount)} ${per.each}.`,
+      `At age ${fromAge}: estimate ${per.estimateOrNil(income)} ${per.each}. Your target from age ${fromAge}: ${per.whole(yearlyAmount)} ${per.each}. Difference at age ${fromAge}: ${per.difference(income, yearlyAmount)}.`,
     ];
   });
   // Of the changes at or before the retirement age only the latest counts.
@@ -1207,8 +1226,6 @@ const noteOf = (
   // After income tax, or before tax when income tax is refused (the notice says so).
   const taxed = result?.tax.refusal === null;
   const income = result ? retirementHeadlineIncome(result)[growthCase] : null;
-  const difference =
-    (taxed ? result?.differenceYearlyAfterTax : result?.differenceYearly)?.[growthCase] ?? null;
   const tax = result?.estimatedIncomeTaxYearlyGbp?.[growthCase] ?? null;
   const lumpSum = result?.tax.taxFreeLumpSumGbp?.[growthCase] ?? null;
   // Against the saved plan in the same growth case, so only the moved inputs count; hidden while
@@ -1238,8 +1255,8 @@ const noteOf = (
   const paidInYearly = result?.pensionPaidInYearlyGbp ?? 0;
   const aboveAllowance = result !== null && paidInYearly > annualAllowance;
   const parts = [
-    difference !== null && result?.targetYearlyIncome != null
-      ? `Your target: ${per.targetAmount(result.targetYearlyIncome)}. Difference: ${per.estimate(difference)} ${per.each}.`
+    income !== null && result?.targetYearlyIncome != null
+      ? `Your target: ${per.targetAmount(result.targetYearlyIncome)}. Difference: ${per.difference(income, result.targetYearlyIncome)}.`
       : "Add your own yearly target in your plan details to compare.",
   ];
   const accessSentence = result ? pensionAccessSentence(result) : null;
@@ -1249,9 +1266,12 @@ const noteOf = (
       : result?.differenceFromPensionAccessAgeYearly
     )?.[growthCase] ?? null;
   if (result && accessSentence !== null) {
-    if (laterDifference !== null) {
+    const laterIncome = incomeWithPensions(result)?.[growthCase] ?? null;
+    if (laterDifference !== null && laterIncome !== null) {
+      // The target in use at that age: a change in spending can have replaced the first one.
+      const laterTarget = Math.round((laterIncome - laterDifference) * 100) / 100;
       parts.push(
-        ` Difference ${fromOrAt(result)} age ${result.pensionAccess.startAge}: ${per.estimate(laterDifference)} ${per.each}.`,
+        ` Difference ${fromOrAt(result)} age ${result.pensionAccess.startAge}: ${per.difference(laterIncome, laterTarget)}.`,
       );
     }
     // The row above the note holds the figure from that age, so the note only says why.
@@ -1784,9 +1804,33 @@ export interface RetirementPlanSaveBody {
     | null;
 }
 
+/** The row and field a check failed on, with the words for beside that field. */
+export interface RetirementFormRowError {
+  key: number;
+  field: "fromAge" | "yearlyAmount";
+  error: string;
+}
+
+/** A failed check, in words that stand alone; `row` where one row of the form is at fault. */
+export interface RetirementFormFailure {
+  ok: false;
+  error: string;
+  row?: RetirementFormRowError;
+}
+
 export type RetirementPlanSaveResult =
   | { ok: true; body: RetirementPlanSaveBody }
-  | { ok: false; error: string };
+  | RetirementFormFailure;
+
+/** "Change 2: enter a later age...": by Save, far from the row, so it names the one at fault. */
+const rowFailure = (name: string, row: RetirementFormRowError): RetirementFormFailure => ({
+  ok: false,
+  error: `${name}: ${row.error.charAt(0).toLowerCase()}${row.error.slice(1)}`,
+  row,
+});
+
+/** Each spending change's name, by its place in the form. */
+export const retirementSpendingStepName = (index: number): string => `Change ${index + 1}`;
 
 /**
  * The typed spending changes, or what is wrong with them: an empty row is left out, each age is
@@ -1796,9 +1840,11 @@ function spendingStepsOf(
   form: RetirementPlanForm,
   retirementAge: number | null,
   planToAge: number | null,
-): { ok: true; steps: Array<RetirementSpendingStep> } | { ok: false; error: string } {
+): { ok: true; steps: Array<RetirementSpendingStep> } | RetirementFormFailure {
   const steps: Array<RetirementSpendingStep> = [];
-  for (const row of form.spendingSteps) {
+  for (const [index, row] of form.spendingSteps.entries()) {
+    const failed = (field: RetirementFormRowError["field"], error: string) =>
+      rowFailure(retirementSpendingStepName(index), { key: row.key, field, error });
     const fromAge = parseRetirementWhole(row.fromAge);
     // To the penny, as the API takes it.
     const typed = parseRetirementAmount(row.yearlyAmount);
@@ -1806,11 +1852,11 @@ function spendingStepsOf(
     if (fromAge === null && yearlyAmount === null) {
       continue;
     }
-    if (fromAge === null || yearlyAmount === null || !(fromAge > 0 && yearlyAmount > 0)) {
-      return {
-        ok: false,
-        error: `Enter an age and an amount above ${rulePounds(0)} for each change in spending.`,
-      };
+    if (fromAge === null || !(fromAge > 0)) {
+      return failed("fromAge", "Enter the age this change starts from, as a whole number.");
+    }
+    if (yearlyAmount === null || !(yearlyAmount > 0)) {
+      return failed("yearlyAmount", `Enter a yearly amount above ${rulePounds(0)}.`);
     }
     if (
       fromAge < SPENDING_STEP_AGES.min ||
@@ -1818,13 +1864,13 @@ function spendingStepsOf(
       (retirementAge !== null && fromAge <= retirementAge) ||
       (planToAge !== null && fromAge >= planToAge)
     ) {
-      return {
-        ok: false,
-        error: "Enter an age after your retirement age and before the age your plan ends.",
-      };
+      return failed(
+        "fromAge",
+        "Enter an age after your retirement age and before the age your plan ends.",
+      );
     }
     if (fromAge <= (steps.at(-1)?.fromAge ?? 0)) {
-      return { ok: false, error: "Enter each change at a later age than the one before." };
+      return failed("fromAge", "Enter a later age than the change before it.");
     }
     steps.push({ fromAge, yearlyAmount });
   }

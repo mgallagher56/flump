@@ -4,6 +4,7 @@ import {
   retirementFormMessage,
   retirementPlanFormSeed,
   retirementPlanSaveBody,
+  retirementSpendingStepName,
   withSpendingStepAdded,
 } from "@flump/finance-engine/retirement";
 import type {
@@ -12,6 +13,7 @@ import type {
   RetirementPlanForm as PlanFormValues,
   RetirementPlanSaveBody,
   RetirementSavedPlanInput,
+  RetirementFormRowError,
   RetirementSpendingStepForm,
   RetirementStatePensionField,
   RetirementTargetMode,
@@ -35,6 +37,16 @@ import { WholeNumberInput, parseWholeNumberInput } from "../WholeNumberInput/Who
 import { createStyles } from "./RetirementPlanForm.styles";
 
 type LineChoice = "continues" | "stops" | "";
+
+/**
+ * An edit to one of these can move a row or put it right: the message names a row by its place, and
+ * its age is checked against the plan's own ages.
+ */
+const ROW_CHECK_FIELDS: ReadonlySet<keyof PlanFormValues> = new Set([
+  "retirementAge",
+  "planToAge",
+  "spendingSteps",
+]);
 
 export interface RetirementPlanFormProps {
   /** The saved plan that seeds every field when the form mounts (or restarts after a 412). */
@@ -96,6 +108,10 @@ export function RetirementPlanForm({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [form, setForm] = useState<PlanFormValues>(() => retirementPlanFormSeed(savedPlan));
   const [formError, setFormError] = useState<string | null>(null);
+  /** The change the last save was refused for; `attempt` moves focus to it each time. */
+  const [rowError, setRowError] = useState<(RetirementFormRowError & { attempt: number }) | null>(
+    null,
+  );
   const saveKey = `${saving}:${saveSuccess ?? ""}`;
   const [dirtyForKey, setDirtyForKey] = useState<string | null>(null);
   const dirtyAfterSave = dirtyForKey === saveKey;
@@ -106,6 +122,10 @@ export function RetirementPlanForm({
   }, [saving]);
 
   const updateField = <K extends keyof PlanFormValues>(key: K, value: PlanFormValues[K]) => {
+    if (rowError && ROW_CHECK_FIELDS.has(key)) {
+      setRowError(null);
+      setFormError(null);
+    }
     setForm((prev) => ({ ...prev, [key]: value }));
     setDirtyForKey(saveKey);
   };
@@ -157,10 +177,14 @@ export function RetirementPlanForm({
       offersSpendingSteps,
     );
     if (!result.ok) {
+      const row = result.row;
       setFormError(result.error);
+      // Save is far below the change at fault, so the person is taken to it.
+      setRowError((prev) => (row ? { ...row, attempt: (prev?.attempt ?? 0) + 1 } : null));
       return;
     }
     setFormError(null);
+    setRowError(null);
     setDirtyForKey(null);
     savingRef.current = true;
     const pending = onSave(result.body);
@@ -344,27 +368,33 @@ export function RetirementPlanForm({
               : PLAN_DETAILS.spendingStepsHelper}
           </Text>
           {form.spendingSteps.map((step, index) => {
-            const name = PLAN_DETAILS.spendingStepName(index + 1);
+            const name = retirementSpendingStepName(index);
+            const wrong = rowError?.key === step.key ? rowError : null;
+            const wrongAge = wrong?.field === "fromAge" ? wrong : null;
+            const wrongAmount = wrong?.field === "yearlyAmount" ? wrong : null;
             const id = `${testID}-spending-step-${index + 1}`;
             return (
               <View key={step.key} style={styles.spendingStep} testID={id}>
-                <FormField label={PLAN_DETAILS.spendingFromAge}>
+                <Text textStyle="label.md">{name}</Text>
+                <FormField label={PLAN_DETAILS.spendingFromAge} error={wrongAge?.error}>
                   <WholeNumberInput
                     value={parseWholeNumberInput(step.fromAge)}
                     onValueChange={(value, text) =>
                       editStep(step.key, { fromAge: value === null ? text : String(value) })
                     }
                     accessibilityLabel={`${name}, ${PLAN_DETAILS.spendingFromAge}`}
+                    focusRequest={wrongAge?.attempt}
                     testID={`${id}-age`}
                   />
                 </FormField>
-                <FormField label={PLAN_DETAILS.spendingYearly}>
+                <FormField label={PLAN_DETAILS.spendingYearly} error={wrongAmount?.error}>
                   <CurrencyInput
                     value={parseMoneyInput(step.yearlyAmount)}
                     onValueChange={(value, text) =>
                       editStep(step.key, { yearlyAmount: value === null ? text : String(value) })
                     }
                     accessibilityLabel={`${name}, ${PLAN_DETAILS.spendingYearly}`}
+                    focusRequest={wrongAmount?.attempt}
                     testID={`${id}-amount`}
                   />
                 </FormField>

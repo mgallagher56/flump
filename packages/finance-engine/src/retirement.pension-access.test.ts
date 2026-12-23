@@ -264,10 +264,43 @@ describe("the page's words", () => {
     expect(view.row?.label).toBe("From State Pension age (67)");
     // The tax at 57 is the hand-worked figure in the schedule test above.
     expect(view.note).toBe(
-      "Your target: £20,000 a year. Difference: −~£15,400 a year. Difference from age 57: ~£217 a year. Pensions are counted from age 57. Estimated income tax: £0 a year at age 50 and £0 a year at age 57.",
+      "Your target: £20,000 a year. Difference: −~£15,420 a year. Difference from age 57: ~£200 a year. Pensions are counted from age 57. Estimated income tax: £0 a year at age 50 and £0 a year at age 57.",
     );
     expect(view.drawer?.caseIncomeHeading).toBe("Yearly income after tax from age 50");
     expect(view.drawer?.pensionAccessNotes[0]).toContain("This estimate uses 57");
+  });
+
+  it("takes each difference from the figures shown, and gives none inside their rounding", () => {
+    // 4,580.91 shows as ~£4,580, so a target up to £5 away could be on either side of it.
+    for (const [yearlyAmount, words] of [
+      [4570, "~£10 a year"],
+      [4574, "~£6 a year"],
+      [4575, "too small to show once rounded"],
+      [4580, "too small to show once rounded"],
+      [4585, "too small to show once rounded"],
+      [4586, "\u2212~£6 a year"],
+      [3456, "~£1,124 a year"],
+    ] as const) {
+      const view = scenarioOf(args({ target: { kind: "typed", yearlyAmount } }));
+      expect(view.resultFigure).toBe("~£4,580");
+      expect(view.note).toContain(` Difference: ${words}.`);
+    }
+  });
+
+  it("compares the later age with the change in spending that applies from it", () => {
+    const planArgs = {
+      ...args({
+        target: { kind: "typed", yearlyAmount: 20_000 },
+        spendingSteps: [{ fromAge: 57, yearlyAmount: 12_345 }],
+      }),
+      countSpendingSteps: true,
+    };
+    const view = scenarioOf(planArgs);
+    const shown = Number(view.pensionRow?.value.replaceAll(/\D/g, ""));
+    expect(shown).toBeGreaterThan(12_345);
+    expect(view.note).toContain(
+      ` Difference at age 57: ~£${(shown - 12_345).toLocaleString("en-GB")} a year.`,
+    );
   });
 
   it("dates the lump sum to when pensions join", () => {

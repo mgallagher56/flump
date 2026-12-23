@@ -160,8 +160,6 @@ export const PLAN_DETAILS = {
   spendingYearly: "Yearly spending after tax",
   addSpendingStep: "Add a change",
   removeSpendingStep: "Remove",
-  /** Each change's own name, read out with its fields and its Remove button. */
-  spendingStepName: (n: number) => `Change ${n}`,
   statePensionAge: "State Pension age",
   statePensionAgeLink: "Check your State Pension age on GOV.UK",
   statePensionAgeUrl: "https://www.gov.uk/state-pension-age",

@@ -11,7 +11,11 @@ export const createStyles = (theme: Theme) =>
     accountsList: { gap: theme.spacing["1"] },
     spendingStep: {
       gap: theme.spacing["3"],
-      paddingTop: theme.spacing["2"],
+      marginTop: theme.spacing["2"],
+      padding: theme.spacing["3"],
+      borderRadius: theme.radii.md,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors["border.subtle"],
     },
     link: { alignSelf: "flex-start" },
   });

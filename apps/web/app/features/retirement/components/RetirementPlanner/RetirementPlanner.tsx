@@ -21,6 +21,7 @@ import {
   retirementFormMessage,
   retirementPlanFormSeed,
   retirementPlanSaveBody,
+  retirementSpendingStepName,
   retirementWholePounds,
   selectRetirementPage,
   selectRetirementScenario,
@@ -33,6 +34,7 @@ import type {
   BuildRetirementPlanInputArgs,
   RetirementCaseRow,
   RetirementPeriod,
+  RetirementFormRowError,
   RetirementSpendingStepForm,
   RetirementStatePensionField,
   RetirementStripCard,
@@ -66,7 +68,6 @@ import {
   Th,
   useRememberedOpen,
   useTableSort,
-  VisuallyHidden,
   WholeNumberInput,
 } from "@repo/ui";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -110,6 +111,7 @@ import {
   groupAction,
   scheduleTable,
   spendingStep,
+  spendingStepName,
   targetChoice,
   yearSchedule,
 } from "./RetirementPlanner.styles";
@@ -336,15 +338,20 @@ const typedFigure = (id: string, value: number | null): number | null => {
 };
 
 const ADD_SPENDING_STEP_ID = "retirement-add-spending-step";
-const spendingAgeId = (key: number) => `retirement-spending-step-${key}-age`;
+const spendingFieldId = (key: number, field: RetirementFormRowError["field"]) =>
+  `retirement-spending-step-${key}-${field === "fromAge" ? "age" : "amount"}`;
 
 /** "Spending that changes with age" in the plan details: up to three ages, each with an amount. */
 const SpendingSteps: FC<{
   steps: ReadonlyArray<RetirementSpendingStepForm>;
   /** The target is built from budget lines, which count housing apart. */
   fromBudget: boolean;
+  /** The change the last save was refused for. */
+  rowError: RetirementFormRowError | null;
   onChange: (steps: Array<RetirementSpendingStepForm>) => void;
-}> = ({ steps, fromBudget, onChange }) => {
+}> = ({ steps, fromBudget, rowError, onChange }) => {
+  const errorOf = (key: number, field: RetirementFormRowError["field"]) =>
+    rowError?.key === key && rowError.field === field ? rowError.error : undefined;
   // The control to focus once it is on the page: a new change's age, or "Add a change" after one is
   // taken out, so focus never falls to the page (as the Budget dates dialog does).
   const focusNext = useRef<string | null>(null);
@@ -356,7 +363,7 @@ const SpendingSteps: FC<{
   }, [steps]);
   const add = () => {
     const next = withSpendingStepAdded(steps);
-    focusNext.current = spendingAgeId(next.at(-1)?.key ?? 0);
+    focusNext.current = spendingFieldId(next.at(-1)?.key ?? 0, "fromAge");
     onChange(next);
   };
   const remove = (key: number) => {
@@ -374,10 +381,12 @@ const SpendingSteps: FC<{
       </p>
       {steps.map((step, index) => (
         <fieldset key={step.key} className={spendingStep()}>
-          <legend>
-            <VisuallyHidden>{PLAN_DETAILS.spendingStepName(index + 1)}</VisuallyHidden>
-          </legend>
-          <FormField id={spendingAgeId(step.key)} label={PLAN_DETAILS.spendingFromAge}>
+          <legend className={spendingStepName()}>{retirementSpendingStepName(index)}</legend>
+          <FormField
+            id={spendingFieldId(step.key, "fromAge")}
+            label={PLAN_DETAILS.spendingFromAge}
+            error={errorOf(step.key, "fromAge")}
+          >
             {(field) => (
               <WholeNumberInput
                 {...controlProps(field)}
@@ -386,7 +395,11 @@ const SpendingSteps: FC<{
               />
             )}
           </FormField>
-          <FormField label={PLAN_DETAILS.spendingYearly}>
+          <FormField
+            id={spendingFieldId(step.key, "yearlyAmount")}
+            label={PLAN_DETAILS.spendingYearly}
+            error={errorOf(step.key, "yearlyAmount")}
+          >
             {(field) => (
               <CurrencyInput
                 {...controlProps(field)}
@@ -401,7 +414,7 @@ const SpendingSteps: FC<{
             size="sm"
             variant="ghost"
             className={groupAction()}
-            aria-label={`${PLAN_DETAILS.removeSpendingStep} ${PLAN_DETAILS.spendingStepName(index + 1).toLowerCase()}`}
+            aria-label={`${PLAN_DETAILS.removeSpendingStep} ${retirementSpendingStepName(index).toLowerCase()}`}
             onClick={() => remove(step.key)}
           >
             {PLAN_DETAILS.removeSpendingStep}
@@ -508,11 +521,23 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
   const [excluded, setExcluded] = useState<Set<string>>(() => new Set(seed.excludedAccountIds));
   const [spendingSteps, setSpendingSteps] = useState(seed.spendingSteps);
   const [formError, setFormError] = useState<string | null>(null);
+  const [rowError, setRowError] = useState<RetirementFormRowError | null>(null);
   const [dirtyAfterSave, setDirtyAfterSave] = useState(false);
 
   useEffect(() => {
     setDirtyAfterSave(false);
   }, [saveSuccess, isSaving]);
+
+  /**
+   * After an edit that can move a row or put it right: the message names a row by its place, and
+   * its age is checked against the plan's own ages.
+   */
+  const clearRowError = () => {
+    if (rowError) {
+      setRowError(null);
+      setFormError(null);
+    }
+  };
 
   const handleSave = () => {
     if (!onSavePlan) {
@@ -538,7 +563,12 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
       page.budgetLines.map(({ line }) => line),
       offersSpendingSteps,
     );
+    setRowError("row" in result ? (result.row ?? null) : null);
     if ("error" in result) {
+      if (result.row) {
+        // Save is far below the change at fault, so the person is taken to it.
+        document.getElementById(spendingFieldId(result.row.key, result.row.field))?.focus();
+      }
       return setFormError(result.error);
     }
     setFormError(null);
@@ -682,7 +712,10 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                   <WholeNumberInput
                     id="ret-age-input"
                     value={parseRetirementWhole(retirementAgeInput)}
-                    {...bindNumber(setRetirementAgeInput)}
+                    {...bindNumber((age) => {
+                      setRetirementAgeInput(age);
+                      clearRowError();
+                    })}
                   />
                 </div>
                 <div className={fieldGroup()}>
@@ -694,7 +727,10 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                     aria-label={`${PLAN_TO_AGE_LABEL} ${UNTIL_AGE_PREFIX}`}
                     prefix={UNTIL_AGE_PREFIX}
                     value={parseRetirementWhole(planToAgeInput)}
-                    {...bindNumber(setPlanToAgeInput)}
+                    {...bindNumber((age) => {
+                      setPlanToAgeInput(age);
+                      clearRowError();
+                    })}
                   />
                 </div>
               </div>
@@ -774,7 +810,9 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                 <SpendingSteps
                   steps={spendingSteps}
                   fromBudget={targetMode === "budget"}
+                  rowError={rowError}
                   onChange={(steps) => {
+                    clearRowError();
                     setSpendingSteps(steps);
                     setDirtyAfterSave(true);
                   }}

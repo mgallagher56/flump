@@ -113,6 +113,17 @@ export const spendingStep = cva({
   },
 });
 
+/** A change's name, inside its box: floated, a legend no longer sits across the border. */
+export const spendingStepName = cva({
+  base: {
+    float: "left",
+    padding: 0,
+    fontSize: "sm",
+    fontWeight: "semibold",
+    color: "text.primary",
+  },
+});
+
 /** A group's one button, as wide as its words. */
 export const groupAction = cva({
   base: { alignSelf: "flex-start", marginTop: "2" },

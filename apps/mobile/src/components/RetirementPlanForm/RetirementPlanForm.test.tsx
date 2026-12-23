@@ -2,7 +2,7 @@ import { PLAN_DETAILS } from "@flump/copy/retirement";
 import { RETIREMENT_PLAN_SAVED } from "@flump/finance-engine/retirement";
 import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
-import { Linking, StyleSheet } from "react-native";
+import { Linking, StyleSheet, TextInput } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { RetirementPlanForm } from "./RetirementPlanForm";
@@ -117,16 +117,29 @@ describe("RetirementPlanForm", () => {
     const { onSave, ui } = renderForm(retirementPlanFormStates.spendingByAge);
     await render(ui());
     const user = userEvent.setup();
+    const focus = jest.spyOn(TextInput.prototype, "focus").mockImplementation(() => {});
     await user.press(formId("add-spending-step"));
     expect(screen.queryByTestId("retirement-plan-form-add-spending-step")).toBeNull();
     await fireEvent.changeText(formId("spending-step-3-age"), "80");
     await fireEvent.changeText(formId("spending-step-3-amount"), "18000");
     await user.press(formId("save"));
     expect(formId("alert")).toHaveTextContent(
-      "Enter each change at a later age than the one before.",
+      "Change 3: enter a later age than the change before it.",
     );
     expect(onSave).not.toHaveBeenCalled();
+    const third = within(formId("spending-step-3"));
+    expect(third.getByText("Change 3")).toBeTruthy();
+    expect(third.getByText("Enter a later age than the change before it.")).toBeTruthy();
+    // The person is taken to the field, and again when the save is refused again.
+    expect(focus).toHaveBeenCalledTimes(1);
+    await user.press(formId("save"));
+    expect(focus).toHaveBeenCalledTimes(2);
+    focus.mockRestore();
+    // A plan age is part of the check, so changing it clears the mark.
+    await fireEvent.changeText(formId("plan-to-age"), "91");
+    expect(screen.queryByTestId("retirement-plan-form-alert")).toBeNull();
     await user.press(screen.getByRole("button", { name: "Remove change 2" }));
+    expect(screen.queryByTestId("retirement-plan-form-alert")).toBeNull();
     await user.press(formId("save"));
     expect(onSave.mock.calls[0]?.[0].spendingSteps).toEqual([
       { fromAge: 75, yearlyAmount: 24_000 },
