@@ -845,7 +845,7 @@ Sign-out, deleting the account and a financial data reset cancel them all.
   Each button opens that form in the app (`flump://quick/<key>`), after sign-in and App lock like any link.
   Signed out, or with no quick actions, it only opens Flump.
   Status: Closed twice over: the `homeWidget` rollout flag is off, and a build holds the widget only when made with `EXPO_PUBLIC_HOME_WIDGETS=on`, because a flag cannot hide it from the phone's own widget list.
-  Not yet tried on a phone or simulator.
+  Tried on simulators, 23 December 2026; not yet on a real phone.
 - **Figure widgets** (23 December 2026): four more home screen widgets, closed and built in as Quick add is.
   One figure (breathing room, net worth, left over or short each month, or what you owe), Work timer (since when it has run), Savings goal (saved towards one goal) and Overview (two figures, the next check-in and two quick actions).
   Figures are off until switched on in Settings, This phone, Home screen, which also holds each widget's choices and a preview.
@@ -856,7 +856,9 @@ Sign-out, deleting the account and a financial data reset cancel them all.
   On iPhone, what is the person's is marked to be covered while the phone is locked.
   A net worth that leaves something out says "Not everything counted"; a figure that needs a page to explain it says "In Flump".
   Must not open before the gate in `docs/legal/legal-pages-review.md`, Follow-ups for engineering.
-  Not yet tried on a phone or simulator.
+  A widget's press, like a tapped reminder, first closes a form left open with nothing typed in it; one with something typed stays in front.
+  On Android the colours follow the phone's light or dark theme when Flump is opened or left, or within about an hour.
+  Tried on simulators, 23 December 2026; not yet on a real phone.
 - **App lock**: locks the app with the phone's own unlock on a cold start and after 60 seconds away, and covers it in the app switcher.
   On iOS the switcher snapshot is always covered.
   On Android, screenshots and the recents card are blocked while app lock or Hide amounts is on, or while a new AI connection token is on screen.

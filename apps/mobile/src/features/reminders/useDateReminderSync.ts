@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { AppState } from "react-native";
 import { useDateReminders, useSession } from "../../auth/SessionProvider";
+import { closeOpenSheets } from "../../components/SheetModal/openSheets";
 import { useAccounts } from "../../data/checkIn";
 import { useFeatures } from "../../data/features";
 import { useProfile } from "../../data/profile";
@@ -62,16 +63,17 @@ export function useDateReminderSync(now: () => Date = systemNow): void {
     if (!reminders) {
       return;
     }
-    const open = (route: string) => {
+    const open = async (route: string) => {
       if (isDateReminderRoute(route)) {
+        await closeOpenSheets();
         router.push(route);
       }
     };
     void reminders.start().catch(() => undefined);
-    const unsubscribe = reminders.subscribeToTap(open);
+    const unsubscribe = reminders.subscribeToTap((route) => void open(route));
     void reminders
       .consumeLastTap()
-      .then((route) => route && open(route))
+      .then((route) => (route ? open(route) : undefined))
       .catch(() => undefined);
     return unsubscribe;
   }, [reminders]);

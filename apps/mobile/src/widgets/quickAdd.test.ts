@@ -1,8 +1,9 @@
 import { QUICK_ACTION_KEYS } from "@flump/api-contract";
 import { APP_NAME } from "@flump/copy/brand";
 import { dark, light } from "@flump/tokens/native";
+import type { AppStateStatus } from "react-native";
 import { QUICK_ADD_WIDGET_COPY } from "../copy/homeWidgets";
-import { createHomeWidgets } from "./homeWidgets";
+import { createHomeWidgets, redrawAroundUse } from "./homeWidgets";
 import { quickAddProps } from "./quickAddContent";
 import { QUICK_ADD_RESTING } from "./quickAddResting";
 
@@ -47,5 +48,24 @@ describe("the app's side of the widgets", () => {
       throw new Error("refused");
     });
     await expect(createHomeWidgets({ updateSnapshot }).clear()).resolves.toBeUndefined();
+  });
+
+  it("Android's are drawn again at the start, on coming back and on leaving, for light and dark", () => {
+    const listeners: Array<(state: AppStateStatus) => void> = [];
+    const appState = {
+      addEventListener: (_type: "change", listener: (state: AppStateStatus) => void) => {
+        listeners.push(listener);
+        return { remove: jest.fn() };
+      },
+    };
+    const redraw = jest.fn(() => {
+      throw new Error("refused");
+    });
+    redrawAroundUse(redraw, appState);
+    expect(redraw).toHaveBeenCalledTimes(1);
+    for (const state of ["inactive", "background", "active"] as const) {
+      listeners[0]?.(state);
+    }
+    expect(redraw).toHaveBeenCalledTimes(3);
   });
 });

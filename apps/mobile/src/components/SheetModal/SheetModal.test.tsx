@@ -1,13 +1,15 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react-native";
+import { useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { View } from "react-native";
 import { SwitcherCoverContext } from "../../navigation/switcherCover";
-import { callProp } from "../../testing/hostTree";
+import { callProp, propHandler } from "../../testing/hostTree";
 import { onPlatform } from "../../testing/platformOs";
 import { pageLayoutFor, PageLayoutContext, usePageLayout } from "../../theme/pageColumn";
 import { ThemeProvider, useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
 import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
 import { DateField } from "../DateField/DateField";
 import { OptionList } from "../OptionList/OptionList";
@@ -17,6 +19,7 @@ import { Text } from "../Text/Text";
 import { TextField } from "../TextField/TextField";
 import { TickBox } from "../TickBox/TickBox";
 import { WholeNumberInput } from "../WholeNumberInput/WholeNumberInput";
+import { closeOpenSheets } from "./openSheets";
 import { SheetModal } from "./SheetModal";
 import { sheetModalStates } from "./SheetModal.states";
 import { createStyles } from "./SheetModal.styles";
@@ -47,6 +50,39 @@ const type = (testID = "field") =>
   act(async () => fireEvent.changeText(screen.getByTestId(testID), "12"));
 const press = (testID = "field") => act(async () => fireEvent.press(screen.getByTestId(testID)));
 
+const after = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
+
+/** A page's form with a list opened from it, as Budget's category list. */
+function Page({ onClosed, stays = false }: { onClosed: (name: string) => void; stays?: boolean }) {
+  const [form, setForm] = useState(true);
+  const [list, setList] = useState(false);
+  return (
+    <ThemeProvider scheme="light">
+      <SheetModal
+        visible={form}
+        testID="probe-sheet"
+        onRequestClose={() => onClosed("stepped back")}
+        onLinkClose={() => {
+          setForm(false);
+          onClosed("form");
+        }}
+      >
+        <Button label="Open list" onPress={() => setList(true)} testID="open-list" />
+        <SheetModal
+          visible={list}
+          testID="list-sheet"
+          onRequestClose={() => {
+            onClosed("list");
+            setList(stays);
+          }}
+        >
+          <Text>List</Text>
+        </SheetModal>
+      </SheetModal>
+    </ThemeProvider>
+  );
+}
+
 describe("SheetModal", () => {
   it("lays out what it holds as one column, even over a wide page (tablet plan, piece 3)", async () => {
     await render(
@@ -62,6 +98,81 @@ describe("SheetModal", () => {
     const [page, sheetContent] = screen.getAllByTestId("wide-probe");
     expect(page?.props.children).toBe("true");
     expect(sheetContent?.props.children).toBe("false");
+  });
+
+  describe("a link or a reminder opens another page", () => {
+    const closed = jest.fn<undefined, [string]>();
+    const opened = jest.fn();
+    const link = () => act(async () => void closeOpenSheets().then(opened));
+    beforeEach(() => {
+      jest.useFakeTimers();
+      closed.mockClear();
+      opened.mockClear();
+    });
+    afterEach(() => jest.useRealTimers());
+
+    it("closes the top sheet, then the one under it, and only then goes on (iOS)", async () => {
+      await render(<Page onClosed={closed} />);
+      await press("open-list");
+      const listGone = propHandler(screen.getByTestId("list-sheet"), "onDismiss");
+      const formGone = propHandler(modal(), "onDismiss");
+      await link();
+      expect(closed.mock.calls).toEqual([["list"]]);
+      await act(async () => listGone());
+      expect(closed.mock.calls).toEqual([["list"], ["form"]]);
+      expect(opened).not.toHaveBeenCalled();
+      await act(async () => formGone());
+      expect(opened).toHaveBeenCalledTimes(1);
+    });
+
+    it("goes on after a second each, should iOS never say a sheet has gone", async () => {
+      await render(<Page onClosed={closed} />);
+      await press("open-list");
+      await link();
+      await after(1000);
+      expect(closed.mock.calls).toEqual([["list"], ["form"]]);
+      expect(opened).not.toHaveBeenCalled();
+      await after(1000);
+      expect(opened).toHaveBeenCalledTimes(1);
+    });
+
+    it("on Android waits only until they are hidden", async () => {
+      await onPlatform("android", async () => {
+        await render(<Page onClosed={closed} />);
+        await press("open-list");
+        await link();
+        await after(0);
+        expect(closed.mock.calls).toEqual([["list"], ["form"]]);
+        expect(opened).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    it("leaves the sheet under one that would not close", async () => {
+      await render(<Page onClosed={closed} stays />);
+      await press("open-list");
+      await link();
+      await after(1000);
+      expect(closed.mock.calls).toEqual([["list"]]);
+      expect(opened).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps one with something typed or chosen in it, and one with a save on its way", async () => {
+      await render(
+        <ThemeProvider scheme="light">
+          <SheetModal visible testID="probe-sheet" onRequestClose={() => closed("form")}>
+            <Switch label="Essential" value={false} onValueChange={jest.fn()} testID="switch" />
+          </SheetModal>
+        </ThemeProvider>,
+      );
+      await press("switch");
+      await link();
+      expect(opened).toHaveBeenCalledTimes(1);
+      // No way to close it: what the forms pass while they save.
+      await sheet(null);
+      await link();
+      expect(opened).toHaveBeenCalledTimes(2);
+      expect(closed).not.toHaveBeenCalled();
+    });
   });
 
   describe("pulled down (iOS)", () => {

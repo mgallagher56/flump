@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the phone's widget list shows. The words and figures are examples, never a person's. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/flump_widget_preview_card"
+  android:gravity="center_vertical"
+  android:orientation="vertical"
+  android:padding="12dp">
+  <TextView
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:text="Savings goal"
+    android:textColor="@color/flump_widget_ink"
+    android:textSize="12sp" />
+  <TextView
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="4dp"
+    android:text="£3,200 of £5,000"
+    android:textColor="@color/flump_widget_figure"
+    android:textSize="22sp"
+    android:textStyle="bold" />
+  <ProgressBar
+    style="@android:style/Widget.ProgressBar.Horizontal"
+    android:layout_width="match_parent"
+    android:layout_height="10dp"
+    android:layout_marginTop="8dp"
+    android:max="100"
+    android:progress="64"
+    android:progressDrawable="@drawable/flump_widget_preview_bar" />
+  <TextView
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="8dp"
+    android:text="Updated 1 May"
+    android:textColor="@color/flump_widget_muted"
+    android:textSize="12sp" />
+</LinearLayout>

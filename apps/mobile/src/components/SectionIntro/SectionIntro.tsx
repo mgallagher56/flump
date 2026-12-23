@@ -51,12 +51,14 @@ export function SectionIntro({
   const reduceMotion = motion.system !== false || motion.chosen;
   // Closed here: the saved list catches up when the profile is read again.
   const [closed, setClosed] = useState<ReadonlyArray<SectionSwitchKey>>([]);
+  // Closed by a link to another page, not by the person: not saved, so it shows on a later visit.
+  const [left, setLeft] = useState(false);
   const [acted, setActed] = useState<SectionSwitchKey | null>(null);
   // The action waiting for the sheet to go, read when it has (a ref: the callback may be an older render's).
   const pending = useRef<SectionSwitchKey | null>(null);
   const seen = new Set<string>([...(introsSeen ?? []), ...closed]);
   const due =
-    acted === null
+    acted === null && !left
       ? sections.find((key) => isPageEnabled(enabledPages, key) && !seen.has(key))
       : undefined;
   // The last intro shown stays drawn while its sheet slides away.
@@ -110,6 +112,7 @@ export function SectionIntro({
       animationType={reduceMotion ? "none" : "slide"}
       presentationStyle="pageSheet"
       onRequestClose={() => close()}
+      onLinkClose={() => setLeft(true)}
       onDismiss={runAction}
       testID="section-intro-sheet"
     >

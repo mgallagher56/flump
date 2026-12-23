@@ -4,6 +4,7 @@ import { callProp, propHandler } from "../../testing/hostTree";
 import { onPlatform } from "../../testing/platformOs";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { closeOpenSheets } from "../SheetModal/openSheets";
 import { SectionIntro } from "./SectionIntro";
 import type { SectionIntroProps } from "./SectionIntro";
 import { sectionIntroStates } from "./SectionIntro.states";
@@ -61,6 +62,16 @@ describe("SectionIntro", () => {
     await draw({ ...sectionIntroStates.tax, onSeen });
     await act(() => callProp(sheet(), "onRequestClose"));
     expect(onSeen).toHaveBeenCalledWith(["tour", "tax"]);
+  });
+
+  it("a link to another page closes it unsaved, and no second intro takes its place", async () => {
+    await onPlatform("android", async () => {
+      const onSeen = jest.fn();
+      await draw({ ...sectionIntroStates.mortgageThenLandlord, onSeen });
+      await act(async () => void closeOpenSheets());
+      expect(noSheet()).toBeNull();
+      expect(onSeen).not.toHaveBeenCalled();
+    });
   });
 
   it("on iOS the action saves it as seen and runs once the sheet has finished closing", async () => {

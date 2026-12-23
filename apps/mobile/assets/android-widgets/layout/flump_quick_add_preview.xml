@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the phone's widget list shows. The words and figures are examples, never a person's. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/flump_widget_preview_card"
+  android:gravity="center"
+  android:orientation="horizontal"
+  android:padding="12dp">
+  <LinearLayout
+    android:layout_width="60dp"
+    android:layout_height="wrap_content"
+    android:gravity="center_horizontal"
+    android:orientation="vertical">
+    <FrameLayout
+      android:layout_width="48dp"
+      android:layout_height="48dp"
+      android:background="@drawable/flump_widget_preview_tile">
+      <ImageView
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_gravity="center"
+        android:contentDescription="@null"
+        android:src="@drawable/flump_widget_briefcase"
+        android:tint="@color/flump_widget_mark" />
+    </FrameLayout>
+    <TextView
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="6dp"
+      android:text="Log work"
+      android:textColor="@color/flump_widget_ink"
+      android:textSize="12sp"
+      android:gravity="center" />
+  </LinearLayout>
+  <LinearLayout
+    android:layout_width="60dp"
+    android:layout_height="wrap_content"
+    android:gravity="center_horizontal"
+    android:orientation="vertical">
+    <FrameLayout
+      android:layout_width="48dp"
+      android:layout_height="48dp"
+      android:background="@drawable/flump_widget_preview_tile">
+      <ImageView
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_gravity="center"
+        android:contentDescription="@null"
+        android:src="@drawable/flump_widget_receipt"
+        android:tint="@color/flump_widget_mark" />
+    </FrameLayout>
+    <TextView
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="6dp"
+      android:text="Add expense"
+      android:textColor="@color/flump_widget_ink"
+      android:textSize="12sp"
+      android:gravity="center" />
+  </LinearLayout>
+  <LinearLayout
+    android:layout_width="60dp"
+    android:layout_height="wrap_content"
+    android:gravity="center_horizontal"
+    android:orientation="vertical">
+    <FrameLayout
+      android:layout_width="48dp"
+      android:layout_height="48dp"
+      android:background="@drawable/flump_widget_preview_tile">
+      <ImageView
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_gravity="center"
+        android:contentDescription="@null"
+        android:src="@drawable/flump_widget_landmark"
+        android:tint="@color/flump_widget_mark" />
+    </FrameLayout>
+    <TextView
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="6dp"
+      android:text="Add account"
+      android:textColor="@color/flump_widget_ink"
+      android:textSize="12sp"
+      android:gravity="center" />
+  </LinearLayout>
+  <LinearLayout
+    android:layout_width="60dp"
+    android:layout_height="wrap_content"
+    android:gravity="center_horizontal"
+    android:orientation="vertical">
+    <FrameLayout
+      android:layout_width="48dp"
+      android:layout_height="48dp"
+      android:background="@drawable/flump_widget_preview_tile">
+      <ImageView
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_gravity="center"
+        android:contentDescription="@null"
+        android:src="@drawable/flump_widget_calendar_check"
+        android:tint="@color/flump_widget_mark" />
+    </FrameLayout>
+    <TextView
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="6dp"
+      android:text="Check-in"
+      android:textColor="@color/flump_widget_ink"
+      android:textSize="12sp"
+      android:gravity="center" />
+  </LinearLayout>
+</LinearLayout>
