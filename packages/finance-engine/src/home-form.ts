@@ -222,12 +222,10 @@ export function homePairChoose(
 }
 
 /** Whether a save of this form adds a row to a saved one, or links two. */
-const addsOrLinks = (pair: HomePair, current: HomeFormState): boolean =>
-  (!pair.mortgage && current.hasMortgage) ||
-  (!pair.property && valueAboveZero(current.value) !== null) ||
-  (pair.property !== null &&
-    pair.mortgage !== null &&
-    pair.mortgage.linkedAccountId !== pair.property.id);
+const addsOrLinks = ({ property, mortgage }: HomePair, current: HomeFormState): boolean =>
+  (!mortgage && current.hasMortgage) ||
+  (!property && valueAboveZero(current.value) !== null) ||
+  (property !== null && mortgage !== null && mortgage.linkedAccountId !== property.id);
 
 /**
  * The rows the next save is sent with, or null when the form has to be opened again
