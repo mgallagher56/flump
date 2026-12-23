@@ -1,5 +1,5 @@
 import { LEGAL_PAGES } from "@flump/business-details";
-import { DATA_PAGE, WEB_DELETE, WEB_EXPORT, WEB_RESET } from "@flump/copy/accountData";
+import { DATA_PAGE, WEB_DELETE, WEB_RESET } from "@flump/copy/accountData";
 import { fireEvent, screen } from "@testing-library/react-native";
 import { Linking } from "react-native";
 import { Text } from "../../components/Text/Text";
@@ -68,7 +68,7 @@ describe("DataSettings", () => {
       fakeApp({ status: "restoredOffline" }),
     );
     expect(screen.getByText(DATA_PAGE.offline)).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: WEB_EXPORT.button })).toBeDisabled();
+    expect(screen.getByTestId("export-data-button")).toBeDisabled();
     expect(screen.getByRole("button", { name: WEB_DELETE.trigger })).toBeDisabled();
     expect(screen.getByRole("button", { name: WEB_RESET.trigger })).toBeDisabled();
     expect(screen.getByRole("link", { name: LEGAL_PAGES[0]?.title ?? "" })).toBeEnabled();

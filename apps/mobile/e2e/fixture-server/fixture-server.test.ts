@@ -16,6 +16,7 @@ import {
   SnapshotCheckInsResponse,
   UpsertSnapshotResponse,
   AcceptTermsResponse,
+  LegalDocumentResponse,
   TermsStatusResponse,
   UserProfileResponse,
 } from "@flump/api-contract";
@@ -187,6 +188,15 @@ describe("canned /v1", () => {
       schema: TermsStatusResponse,
     });
     expect(shown).toMatchObject({ required: true, firstTime: true });
+    // Both documents can be read before agreeing, at the versions the person is asked about.
+    for (const key of ["terms", "privacy"]) {
+      await expect(
+        client.request(`/user-profile/legal-documents/${key}`, { schema: LegalDocumentResponse }),
+      ).resolves.toMatchObject({ version: shown.terms.version });
+    }
+    await expect(
+      client.request("/user-profile/legal-documents/other", { schema: LegalDocumentResponse }),
+    ).rejects.toMatchObject({ status: 404 });
     const agree = (termsVersion: string) =>
       client.request("/user-profile/terms-acceptance", {
         method: "POST",

@@ -20,6 +20,7 @@ export const SHOTS = [
   "check-in-summary",
   "check-in-backend-down",
   "terms-required",
+  "terms-reader",
   "older-backend",
   "signed-in-again",
   "sign-out-confirm",

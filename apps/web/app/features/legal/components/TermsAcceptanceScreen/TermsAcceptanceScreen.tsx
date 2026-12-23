@@ -43,6 +43,8 @@ interface TermsAcceptanceWords {
   readonly ask: "agree" | "read-privacy";
   readonly heading: string;
   readonly button: string;
+  /** After the sentence above the button: the day the terms start, when that is still to come. */
+  readonly starts: string | null;
   /** The way out for a person who can still download their data. */
   readonly wayOut: string;
   /** What went wrong with the last submit. */
@@ -111,6 +113,8 @@ export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
   const privacyHref = `${origin}${status.privacyNotice.path}`;
   const { ask } = words;
   const upcoming = isUpcoming(status);
+  // An early offer already gives its dates above.
+  const starts = upcoming ? null : words.starts;
   // The later of the two dates (`YYYY-MM-DD` strings sort as dates).
   const [effectiveFrom] = [status.terms.effectiveFrom, status.privacyNotice.effectiveFrom]
     .sort()
@@ -171,7 +175,7 @@ export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
             {ask === "agree" ? (
               <p className={copy()}>
                 By selecting Agree and continue, you agree to the{" "}
-                <LegalLink href={termsHref}>terms of use</LegalLink>.
+                <LegalLink href={termsHref}>terms of use</LegalLink>.{starts ? ` ${starts}` : null}
               </p>
             ) : (
               // Only the privacy notice is new to them: the agreement recorded is to the terms they

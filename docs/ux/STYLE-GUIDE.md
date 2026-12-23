@@ -748,7 +748,7 @@ Decider: the owner's approved redesign specification (plan rows A5, A6, A11 to A
 
 - Document card pictures take the place of flat scenes in web `EmptyState` (mapped by `OrbAreaProvider`, settling once per visit via `useSceneSettle` with two quiet corner orbs on desktop) and on `RouteErrorState` (`not-found-app` with Home and Accounts tabs, one still sky orb and zero motion).
 - Document spacing (`DOCUMENT_SPACING` in `Illustration.documents.ts`, rule G9) increases breathing room by growing card canvases rather than shrinking text below 12px; framing panels never crop a picture.
-- The legal terms screen gains a decorative `aria-hidden` welcome panel with the `onboarding` picture, four full still orbs and compact quiet download and delete rows underneath the unchanged terms card.
+- The legal terms screen gains a decorative `aria-hidden` welcome panel with the `onboarding` picture, four full still orbs and compact quiet download and delete rows underneath the unchanged terms card. Since 23 December 2026 the phone has no picture there: four still orbs over a page heading, then rows (CROSS-PLATFORM, exceptions from M2).
 - Onboarding gains an `aria-hidden` art panel beside the form from 1120px (or an uncropped band above on smaller screens, and since 22 December 2026 a stamp and the step's name on a phone), per-step document pictures and titles checked against copy rules (R11), setup progress inside a grained card, and a 280ms step entrance disabled under reduced motion (G12).
 
 ### 3 December 2026: Budget ledger, check-in, Settings and the menu (slice W4)

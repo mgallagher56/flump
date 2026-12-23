@@ -412,8 +412,8 @@
         },
         {
           "kind": "present",
-          "pattern": "<h3>Notes you send from the app</h3>",
-          "paths": ["apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx"]
+          "pattern": "heading\\(\"Notes you send from the app\"\\)",
+          "paths": ["packages/copy/src/legalPrivacy.ts"]
         }
       ]
     },

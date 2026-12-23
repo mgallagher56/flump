@@ -133,6 +133,11 @@ export const section = cva({
   },
 });
 
+/** A page's version history: quieter than the text above it. */
+export const versionHistory = cva({
+  base: { "&&": { color: "text.muted", listStyleType: "none", pl: "0" } },
+});
+
 export const sectionHeading = cva({
   base: { textStyle: "heading.md", color: "text.primary", margin: 0 },
 });

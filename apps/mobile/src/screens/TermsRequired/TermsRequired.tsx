@@ -1,36 +1,42 @@
-import type { TermsStatusResponse } from "@flump/api-contract";
-import { legalPage } from "@flump/business-details";
+import type { LegalDocumentKey, TermsStatusResponse } from "@flump/api-contract";
+import { legalPage, ukDate } from "@flump/business-details";
 import {
   TERMS_BUTTON,
   TERMS_ERRORS,
   TERMS_PHONE,
-  TERMS_WAY_OUT,
+  TERMS_ROWS,
   termsAsk,
   termsHeading,
   termsLines,
+  termsStart,
 } from "@flump/copy/terms";
-import { useEffect, useRef } from "react";
-import { Linking } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { View } from "react-native";
 import type { Edge } from "react-native-safe-area-context";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
-import { DocumentPicture } from "../../components/DocumentPicture/DocumentPicture";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
+import { LegalReaderSheet } from "../../components/LegalReaderSheet/LegalReaderSheet";
+import { ListRow } from "../../components/ListRow/ListRow";
+import { OrbBand } from "../../components/OrbBand/OrbBand";
+import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
 import type { TextRef } from "../../components/Text/Text";
-import { SIGN_OUT, TRY_AGAIN } from "../../copy/auth";
+import { TRY_AGAIN } from "../../copy/auth";
 import { useAnnounceOnIos } from "../../device/announceOnIos";
 import { focusScreenReader } from "../../device/focusScreenReader";
-import { sitePage } from "../../navigation/sitePage";
-import { AccountDataActions } from "../AccountDataActions/AccountDataActions";
-import { StatusMessage } from "../StatusMessage/StatusMessage";
-import { styles } from "./TermsRequired.styles";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { createStyles } from "./TermsRequired.styles";
+import { TermsWayOut } from "./TermsWayOut";
 import { useTermsAcceptance } from "./useTermsAcceptance";
 
 export interface TermsRequiredProps {
-  /** The website, which holds the terms and the privacy notice. */
+  /** The website, for the pages the app does not hold. */
   marketingOrigin: string;
-  /** Carries on, once the person has agreed: the refused read or check is sent again. */
+  /**
+   * Carries on, once the person has agreed here or elsewhere: the refused read or check is sent
+   * again. It must take this screen away: until then the screen stays in its wait, with no way out.
+   */
   onRetry: () => void;
   /** Left out where the screen shows inside a signed-in screen that has its own way out. */
   onSignOut?: () => void;
@@ -40,62 +46,58 @@ export interface TermsRequiredProps {
   edges?: ReadonlyArray<Edge>;
 }
 
-/**
- * The welcome panel above the terms card (A6): the onboarding picture on a quiet panel, with no
- * words of its own. Decorative, so screen readers skip it and go straight to the card.
- */
-function WelcomePanel() {
-  return (
-    <Card
-      surface="subtle"
-      padding="sm"
-      style={[styles.welcome, styles.welcomePanel]}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      testID="terms-welcome-panel"
-    >
-      <DocumentPicture scene="onboarding" size="sm" testID="terms-welcome-picture" />
-    </Card>
-  );
-}
+type Styles = ReturnType<typeof createStyles>;
 
-/** The sentences, the links to the two documents, and the one button, as web's terms page. */
+/** The documents to read as rows, and the one button, saying what web's terms page says. */
 function TermsForm({
   status,
-  marketingOrigin,
   saving,
   error,
+  styles,
+  onRead,
   onAccept,
 }: {
   status: TermsStatusResponse;
-  marketingOrigin: string;
   saving: boolean;
   error: keyof typeof TERMS_ERRORS | null;
+  styles: Styles;
+  onRead: (document: LegalDocumentKey) => void;
   onAccept: () => void;
 }) {
   const ask = termsAsk(status);
-  const lines = termsLines(status);
-  const read = (label: string, path: string, testID: string) => (
-    <Button
-      label={label}
-      variant="link"
-      accessibilityRole="link"
-      testID={testID}
-      onPress={() => void Linking.openURL(sitePage(marketingOrigin, path))}
-    />
-  );
+  const [today] = useState(() => ukDate(new Date()));
+  const starts = termsStart(status, today);
   return (
-    <>
-      {lines.terms ? (
-        <>
-          <Text color="secondary">{lines.terms}</Text>
-          {read(legalPage("terms").title, status.terms.path, "terms-read-terms")}
-        </>
-      ) : null}
-      <Text color="secondary">{lines.privacy}</Text>
-      {read(legalPage("privacy").title, status.privacyNotice.path, "terms-read-privacy")}
+    <View style={styles.group}>
+      <Card padding="none">
+        {ask === "agree" ? (
+          <ListRow
+            label={legalPage("terms").title}
+            details={[TERMS_ROWS.terms, TERMS_ROWS.version(status.terms)]}
+            tile={{ name: "file-text", tone: "teal" }}
+            accessibilityRole="button"
+            end="chevron-right"
+            testID="terms-read-terms"
+            onPress={() => onRead("terms")}
+          />
+        ) : null}
+        <View style={ask === "agree" ? styles.ruled : null}>
+          <ListRow
+            label={legalPage("privacy").title}
+            details={[TERMS_ROWS.privacy, TERMS_ROWS.version(status.privacyNotice)]}
+            tile={{ name: "shield-check", tone: "sky" }}
+            accessibilityRole="button"
+            end="chevron-right"
+            testID="terms-read-privacy"
+            onPress={() => onRead("privacy")}
+          />
+        </View>
+      </Card>
       {error ? <InlineAlert message={TERMS_ERRORS[error]} testID="terms-error" /> : null}
-      <Text color="secondary">{lines.button}</Text>
+      <Text textStyle="body.sm" color="secondary">
+        {termsLines(status).button}
+        {starts ? ` ${starts}` : null}
+      </Text>
       <Button
         label={TERMS_BUTTON[ask]}
         size="lg"
@@ -103,17 +105,15 @@ function TermsForm({
         testID="terms-accept"
         onPress={onAccept}
       />
-      <Text color="secondary">{TERMS_WAY_OUT[ask]}</Text>
-    </>
+    </View>
   );
 }
 
 /**
  * Signed in, but the API answers 403 `terms_not_accepted` (PR #939) until the terms in force are
- * agreed. The person reads both documents on the website and agrees here, as on web's terms page:
- * both stores refuse an app that a new person cannot use without going elsewhere first. A plain way
- * on, not an error. A welcome panel sits above the terms card, and the data rights are quiet rows
- * under it with the way out (A6).
+ * agreed. The person reads both documents and agrees without leaving the app (owner, 23 December
+ * 2026); both stores also refuse an app that sends a new person elsewhere first. A plain way on,
+ * not an error. The way out sits under it as quiet rows.
  */
 export function TermsRequired({
   marketingOrigin,
@@ -122,8 +122,11 @@ export function TermsRequired({
   onDeleteAccount,
   edges,
 }: TermsRequiredProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const { status, loadFailed, saving, error, reload, accept } = useTermsAcceptance(onRetry);
-  // The card changes in place, and the button a person pressed to load it again goes with it: a
+  const [reading, setReading] = useState<LegalDocumentKey | null>(null);
+  // The page changes in place, and the button a person pressed to load it again goes with it: a
   // screen reader hears the wait, then starts from the heading that came.
   const loading = status === null && !loadFailed;
   const heading = useRef<TextRef>(null);
@@ -137,43 +140,50 @@ export function TermsRequired({
       focusScreenReader(heading.current);
     }
   }, [loading]);
-  const after =
-    onDeleteAccount || onSignOut ? (
-      <>
-        {onDeleteAccount ? (
-          <AccountDataActions layout="quiet" onOpenDelete={onDeleteAccount} />
-        ) : null}
-        {onSignOut ? <Button label={SIGN_OUT} variant="ghost" onPress={onSignOut} /> : null}
-      </>
-    ) : undefined;
   return (
-    <StatusMessage
-      headingRef={heading}
-      heading={status ? termsHeading(status) : TERMS_PHONE.heading}
-      edges={edges}
-      illustration={null}
-      before={<WelcomePanel />}
-      after={after}
-      testID="terms-required"
-    >
-      {status ? (
-        <TermsForm
-          status={status}
-          marketingOrigin={marketingOrigin}
-          saving={saving}
-          error={error}
-          onAccept={accept}
+    <Screen edges={edges} testID="terms-required">
+      <View style={styles.column} testID="terms-column">
+        <View style={styles.top}>
+          <OrbBand testID="terms-orbs" />
+          <Text ref={heading} accessibilityRole="header" textStyle="pageTitle">
+            {status ? termsHeading(status) : TERMS_PHONE.heading}
+          </Text>
+        </View>
+        {status ? (
+          <TermsForm
+            status={status}
+            saving={saving}
+            error={error}
+            styles={styles}
+            onRead={setReading}
+            onAccept={accept}
+          />
+        ) : loadFailed ? (
+          <View style={styles.group}>
+            <InlineAlert
+              haptic={false}
+              message={TERMS_PHONE.loadFailed}
+              testID="terms-load-failed"
+            />
+            <Button label={TRY_AGAIN} variant="secondary" testID="terms-retry" onPress={reload} />
+          </View>
+        ) : (
+          <Text color="secondary" accessibilityLiveRegion="polite" testID="terms-loading">
+            {TERMS_PHONE.loading}
+          </Text>
+        )}
+        <TermsWayOut
+          ask={status && termsAsk(status)}
+          waiting={loading}
+          onSignOut={onSignOut}
+          onDeleteAccount={onDeleteAccount}
         />
-      ) : loadFailed ? (
-        <>
-          <InlineAlert haptic={false} message={TERMS_PHONE.loadFailed} testID="terms-load-failed" />
-          <Button label={TRY_AGAIN} variant="secondary" testID="terms-retry" onPress={reload} />
-        </>
-      ) : (
-        <Text color="secondary" accessibilityLiveRegion="polite" testID="terms-loading">
-          {TERMS_PHONE.loading}
-        </Text>
-      )}
-    </StatusMessage>
+      </View>
+      <LegalReaderSheet
+        document={reading}
+        marketingOrigin={marketingOrigin}
+        onClose={() => setReading(null)}
+      />
+    </Screen>
   );
 }

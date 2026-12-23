@@ -1,5 +1,5 @@
 import { NEWS_EMAIL_CONSENT } from "@flump/api-contract";
-import { termsLines, termsScreenWords } from "@flump/copy/terms";
+import { termsLines, termsScreenWords, termsStart } from "@flump/copy/terms";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createRoutesStub } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -19,6 +19,7 @@ const page = (version: string, path: string, changed = false) => ({
   changed,
 });
 
+const TODAY = "2026-12-25";
 const firstTime: TermsStatus = {
   required: true,
   agreed: false,
@@ -35,7 +36,7 @@ function Screen() {
   return (
     <TermsAcceptanceScreen
       status={firstTime}
-      words={termsScreenWords(screenProps.status ?? firstTime)}
+      words={termsScreenWords(screenProps.status ?? firstTime, TODAY)}
       marketingOrigin="https://flump.example/"
       next="/app"
       download={download}
@@ -146,6 +147,20 @@ describe("<TermsAcceptanceScreen />", () => {
     }
   });
 
+  it("says when the terms start to someone who must agree before that day", async () => {
+    const terms = { ...page("0.8", "/terms", true), effectiveFrom: "2027-01-12" };
+    const status = { ...firstTime, firstTime: false, terms };
+    setup({ status });
+    await screen.findByTestId("terms-acceptance");
+    expect(said()).toContain(
+      `${termsLines(status).button} ${termsStart(status, TODAY) ?? "missing"}`,
+    );
+    cleanup();
+    setup({ status, words: termsScreenWords(status, "2027-01-12") });
+    await screen.findByTestId("terms-acceptance");
+    expect(said()).not.toContain("They apply from");
+  });
+
   it("posts the versions it showed and where to go next", async () => {
     const { posted } = setup({ next: "/app/budget" });
     fireEvent.click(await screen.findByRole("button", { name: "Agree and continue" }));
@@ -202,7 +217,7 @@ describe("<TermsAcceptanceScreen />", () => {
   });
 
   // 11 December 2026: privacy notice 0.7 applies at once, terms 0.2 only from 25 December. The
-  // backend lists the terms in force (0.1, unchanged for this person) while they must agree.
+  // backend lists the terms this person already agreed to (0.1), as those still stand.
   const privacyOnly: TermsStatus = {
     required: true,
     agreed: false,
@@ -215,7 +230,7 @@ describe("<TermsAcceptanceScreen />", () => {
     },
   };
 
-  it("on a privacy notice change alone, asks to read it and carry on under the terms in force", async () => {
+  it("on a privacy notice change alone, asks to read it and carry on under the terms they agreed to", async () => {
     const { posted } = setup({ status: privacyOnly, next: "/app" });
     expect(
       await screen.findByRole("heading", { level: 1, name: "Our privacy notice has changed" }),
@@ -306,7 +321,7 @@ describe("<TermsAcceptanceScreen />", () => {
   });
 
   it("explains a version that changed while reading", async () => {
-    setup({ words: termsScreenWords(firstTime, "changed") });
+    setup({ words: termsScreenWords(firstTime, TODAY, "changed") });
     expect((await screen.findByRole("alert")).textContent).toContain(
       "The terms or privacy notice changed while you were reading. Read the new versions.",
     );

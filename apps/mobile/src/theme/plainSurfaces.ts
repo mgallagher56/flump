@@ -26,11 +26,7 @@ const isPlain = (s: Settings) =>
 
 function update(setting: Setting, on: boolean) {
   settings = { ...settings, [setting]: on };
-  const next = isPlain(settings);
-  if (next === plain) {
-    return;
-  }
-  plain = next;
+  plain = isPlain(settings);
   for (const subscriber of subscribers) {
     subscriber();
   }
@@ -91,8 +87,21 @@ function subscribe(subscriber: () => void): () => void {
 }
 
 const read = () => plain;
+/** One setting on already decides it; otherwise every answer is needed. */
+const readUnanswered = () => {
+  const answers = Object.values(settings);
+  return answers.includes(null) && !answers.includes(true);
+};
 
 /** True while the grain and orbs should not draw (see above). */
 export function usePlainSurfaces(): boolean {
   return useSyncExternalStore(subscribe, read);
+}
+
+/**
+ * True until the phone has answered. A surface that takes room in the page (`OrbBand`) keeps that
+ * room while this is true, or the page would move down when the answer comes.
+ */
+export function usePlainSurfacesUnanswered(): boolean {
+  return useSyncExternalStore(subscribe, readUnanswered);
 }

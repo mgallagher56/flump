@@ -1,6 +1,14 @@
 import type { TermsStatusResponse } from "@flump/api-contract";
 import { describe, expect, it } from "vite-plus/test";
-import { TERMS_BUTTON, TERMS_WAY_OUT, termsAsk, termsHeading, termsLines } from "./terms.js";
+import {
+  TERMS_BUTTON,
+  TERMS_WAY_OUT,
+  TERMS_WAY_OUT_SECTION,
+  termsAsk,
+  termsHeading,
+  termsLines,
+  termsStart,
+} from "./terms.js";
 
 const page = (version: string, changed = false) => ({
   version,
@@ -55,6 +63,21 @@ describe("agreeing the terms", () => {
     expect(lines.privacy).toMatch(/^Read our privacy notice \(version 0\.3\)\./);
   });
 
+  it("says when the terms start only to someone who agreed before and is asked early", () => {
+    const terms = { ...page("0.8", true), effectiveFrom: "2027-01-12" };
+    expect(termsStart(status({ terms }), "2027-01-11")).toBe("They apply from 12 January 2027.");
+    // A new person's terms apply from when they create an account.
+    expect(termsStart(status({ firstTime: true, terms }), "2026-12-25")).toBeNull();
+    expect(termsStart(status({ terms }), "2027-01-12")).toBeNull();
+    // Only the privacy notice is new: nothing is agreed, so there is no start to state.
+    expect(
+      termsStart(
+        status({ terms: { ...terms, changed: false }, privacyNotice: page("0.3", true) }),
+        "2027-01-11",
+      ),
+    ).toBeNull();
+  });
+
   it("the sentence above the button names the button's own words", () => {
     for (const [ask, over] of [
       ["agree", { firstTime: true }],
@@ -62,6 +85,9 @@ describe("agreeing the terms", () => {
     ] as const) {
       expect(termsLines(status(over)).button).toContain(`By selecting ${TERMS_BUTTON[ask]},`);
       expect(TERMS_WAY_OUT[ask]).toContain("delete your account");
+      // The phone's heading and line say what web's sentences say.
+      const { heading, body } = TERMS_WAY_OUT_SECTION[ask];
+      expect(`${heading}, ${body}`.toLowerCase()).toBe(TERMS_WAY_OUT[ask].toLowerCase());
     }
   });
 });

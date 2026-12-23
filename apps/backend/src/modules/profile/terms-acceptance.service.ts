@@ -82,11 +82,11 @@ export class TermsVersionMismatchError extends Error {
  * (`@flump/business-details`), the one home of the legal pages' versions.
  *
  * The two pages change on their own dates: a new privacy notice applies when published, a new
- * terms version 14 days later (the notice the terms promise). So a person who agreed before and
- * must agree again is asked for the pair in force, never for terms not yet in force. Once they
- * have agreed to that, a newer pair is offered early. A person agreeing for the first time is
- * shown the newest pair, the text the legal pages carry. An early agreement counts: someone who
- * agreed early is not asked again when it comes into force.
+ * terms version 14 days later (the notice the terms promise). When a person must agree is decided
+ * by the pair in force; what they are shown and agree to is the newest text, the only text the
+ * legal pages carry (owner, 24 December 2026). An early agreement counts: someone who agreed early
+ * is not asked again when it comes into force. Someone whose terms still stand is never asked to
+ * agree to newer ones because the privacy notice changed.
  *
  * The AuthGuard asks whether a person has agreed on every authenticated request, through the
  * AuthGate (`termsLookup`, one clause of its single statement, served by the table's primary key).
@@ -169,14 +169,11 @@ export class TermsAcceptanceService {
 
   /**
    * What the acceptance screen shows this person now, and so the pair an agreement records.
-   * - Not required (they have agreed to the pair in force): the newest versions, which they may
-   *   agree to early.
-   * - First time (no agreement recorded): the newest versions. The legal pages carry only the
-   *   newest text, so that is what they can read; it satisfies the pair in force (agreed early).
-   * - Required, having agreed before: for each page, the newest version they have already agreed
-   *   to (or been shown) that satisfies the one in force, otherwise the one in force. Never terms
-   *   not yet in force that they have not agreed to: a new privacy notice applies at once, so they
-   *   read it and carry on under the terms they agreed to, and new terms wait for their date.
+   * The newest versions: the legal pages carry only the newest text, so any other version would
+   * record words the person was not shown. They satisfy the pair in force (agreed early).
+   *
+   * One exception, where nothing new is agreed: a person who must only read a new privacy notice,
+   * because they have agreed to terms that satisfy the ones in force, carries on under those terms.
    */
   private async offer(
     userId: string,
@@ -192,31 +189,25 @@ export class TermsAcceptanceService {
       order: { acceptedAt: "DESC" },
     });
     const required = !(await this.hasAgreedToTermsInForce(userId, now));
-    const shown = (key: AcceptanceDocument, recorded: ReadonlyArray<string>): LegalPageVersion => {
-      const history = pageIn(this.pages, key).history;
-      const satisfying = versionsAtLeastInEffect(key, now, this.pages);
-      const version =
-        required && rows.length > 0
-          ? (satisfying.find((candidate) => recorded.includes(candidate)) ?? satisfying.at(-1))
-          : history[0]?.version;
-      const entry = history.find((candidate) => candidate.version === version);
-      if (!entry) {
-        throw new Error(`Legal page ${key} has no version`);
-      }
-      return entry;
-    };
+    const satisfying = versionsAtLeastInEffect("terms", now, this.pages);
+    const standing = required
+      ? satisfying.find((version) => rows.some((row) => row.termsVersionAgreed === version))
+      : undefined;
+    const newest = newestPair(this.pages);
     return {
       rows,
       required,
-      terms: shown(
-        "terms",
-        rows.map((row) => row.termsVersionAgreed),
-      ),
-      privacy: shown(
-        "privacy",
-        rows.map((row) => row.privacyNoticeVersionShown),
-      ),
+      terms: this.version("terms", standing ?? newest.termsVersion),
+      privacy: this.version("privacy", newest.privacyNoticeVersion),
     };
+  }
+
+  private version(key: AcceptanceDocument, version: string): LegalPageVersion {
+    const entry = pageIn(this.pages, key).history.find((one) => one.version === version);
+    if (!entry) {
+      throw new Error(`Legal page ${key} has no version ${version}`);
+    }
+    return entry;
   }
 
   /**
@@ -255,9 +246,8 @@ export class TermsAcceptanceService {
   /**
    * Records an agreement to the pair sent, only if it is the pair the acceptance screen shows this
    * person now (`offer`), by the server's date. Anything else throws `TermsVersionMismatchError`
-   * and writes nothing: a version no longer or not yet offered, a mixed pair, the pair in force
-   * from someone shown a newer one, or terms not yet in force from someone required to agree to
-   * the terms in force (each records what they were not shown).
+   * and writes nothing: a version no longer or not yet offered, a mixed pair, or the pair in
+   * force from someone shown a newer one (each records what they were not shown).
    *
    * Idempotent: the primary key is the user and the pair, so a repeat (or a concurrent double
    * submit) writes nothing. The insert runs in a transaction, inside the user-data write fence like

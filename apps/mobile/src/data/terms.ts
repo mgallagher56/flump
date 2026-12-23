@@ -5,7 +5,13 @@
  */
 import type { ApiClient } from "@flump/api-client";
 import { BackendError } from "@flump/api-client";
-import { AcceptTermsResponse, LegalDocumentStatus, TermsStatusResponse } from "@flump/api-contract";
+import {
+  AcceptTermsResponse,
+  LegalDocumentResponse,
+  LegalDocumentStatus,
+  TermsStatusResponse,
+} from "@flump/api-contract";
+import type { LegalDocumentKey } from "@flump/api-contract";
 
 /**
  * The contract's answers read loosely: this screen stands in front of the whole app, so a field a
@@ -22,6 +28,34 @@ export async function fetchTermsStatus(
   signal?: AbortSignal,
 ): Promise<TermsStatusResponse> {
   return api.request("/user-profile/terms-acceptance", { schema: TermsStatusAnswer, signal });
+}
+
+/** Read as loosely as the status; a kind of block this app does not know is read as paragraphs. */
+const SectionShape = LegalDocumentResponse.shape.sections.element;
+const BlockShape = SectionShape.shape.blocks.element;
+const LegalDocumentAnswer = LegalDocumentResponse.extend({
+  sections: SectionShape.extend({
+    blocks: BlockShape.extend({
+      kind: BlockShape.shape.kind.catch("paragraph"),
+      lines: BlockShape.shape.lines.element.element.loose().array().array(),
+    })
+      .loose()
+      .array(),
+  })
+    .loose()
+    .array(),
+}).loose();
+
+/** The words of the terms of use or the privacy notice, to read in the app. */
+export async function fetchLegalDocument(
+  api: ApiClient,
+  document: LegalDocumentKey,
+  signal?: AbortSignal,
+): Promise<LegalDocumentResponse> {
+  return api.request(`/user-profile/legal-documents/${document}`, {
+    schema: LegalDocumentAnswer,
+    signal,
+  });
 }
 
 /** `changed`: a newer version came out while the person read, so nothing was recorded. */

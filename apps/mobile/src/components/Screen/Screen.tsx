@@ -69,6 +69,11 @@ import { createStyles, stickySlotStyle } from "./Screen.styles";
 
 export interface ScreenHandle {
   scrollToTop(): void;
+  /**
+   * Scrolls to a place in the content, tried again for a few frames: Android stops at the old end
+   * while content just laid out has not reached the scroll view.
+   */
+  scrollTo(y: number): void;
 }
 
 export interface ScreenProps {
@@ -592,7 +597,6 @@ export function Screen({
     }
     own.current?.scrollTo({ y: 0, animated: false });
   }, [stopFollowing, reportFold]);
-  useImperativeHandle(ref, () => ({ scrollToTop }), [scrollToTop]);
   const scrollUntilThere = useCallback(
     (to: number) => {
       stopFollowing();
@@ -618,6 +622,10 @@ export function Screen({
     },
     [stopFollowing],
   );
+  useImperativeHandle(ref, () => ({ scrollToTop, scrollTo: scrollUntilThere }), [
+    scrollToTop,
+    scrollUntilThere,
+  ]);
   useEffect(() => stopFollowing, [stopFollowing]);
   // The frame (`FormField`) of the field that last gained focus, kept with that field so every
   // later try (the keyboard opening, a content-size change as its error line appears) brings the

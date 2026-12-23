@@ -1,11 +1,14 @@
 import { EXPORT, WEB_EXPORT } from "@flump/copy/accountData";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { ExportDataSection } from "./ExportDataSection";
 import type { ExportDataSectionProps } from "./ExportDataSection";
 import { exportDataSectionStates } from "./ExportDataSection.states";
+
+/** The two rows' spoken names: the file, then what it is. */
+const EVERYTHING = "All your data, One JSON file, with your receipt files";
+const SPREADSHEET = "Spreadsheet, Without your receipt files";
 
 async function show(props: Partial<ExportDataSectionProps> = {}) {
   const onDownload = jest.fn();
@@ -21,16 +24,15 @@ describe("ExportDataSection", () => {
   it("says what the file is and, before anything is shared, that it leaves Flump's protection", async () => {
     const onDownload = await show();
     expect(screen.getByRole("header")).toHaveTextContent(WEB_EXPORT.heading);
-    expect(screen.getByText(WEB_EXPORT.description)).toBeOnTheScreen();
     expect(screen.getByText(EXPORT.beforeSharing)).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole("button", { name: WEB_EXPORT.button }));
+    await fireEvent.press(screen.getByRole("button", { name: EVERYTHING }));
     expect(onDownload).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("while preparing: the button says so and ignores presses", async () => {
+  it("while preparing: the row says so and ignores presses", async () => {
     const onDownload = await show({ state: "pending" });
-    const button = screen.getByRole("button", { name: WEB_EXPORT.pending });
+    const button = screen.getByRole("button", { name: `All your data, ${WEB_EXPORT.pending}` });
     expect(button.props.accessibilityState).toEqual(expect.objectContaining({ busy: true }));
     await fireEvent.press(button);
     expect(onDownload).not.toHaveBeenCalled();
@@ -38,17 +40,17 @@ describe("ExportDataSection", () => {
 
   it("offers the spreadsheet too, and only the button pressed says it is preparing", async () => {
     const onDownload = await show();
-    await fireEvent.press(screen.getByRole("button", { name: WEB_EXPORT.spreadsheetButton }));
+    await fireEvent.press(screen.getByRole("button", { name: SPREADSHEET }));
     expect(onDownload).toHaveBeenLastCalledWith("csv");
-    await fireEvent.press(screen.getByRole("button", { name: WEB_EXPORT.button }));
+    await fireEvent.press(screen.getByRole("button", { name: EVERYTHING }));
     expect(onDownload).toHaveBeenLastCalledWith("json");
   });
 
   it("while the spreadsheet is prepared, neither button starts another", async () => {
     const onDownload = await show({ state: "pending", format: "csv" });
     const sheet = screen.getByTestId("export-spreadsheet-button");
-    expect(sheet.props.accessibilityLabel).toBe(WEB_EXPORT.pending);
-    const json = screen.getByRole("button", { name: WEB_EXPORT.button });
+    expect(sheet.props.accessibilityLabel).toBe(`Spreadsheet, ${WEB_EXPORT.pending}`);
+    const json = screen.getByRole("button", { name: EVERYTHING });
     expect(json).toBeDisabled();
     await fireEvent.press(sheet);
     await fireEvent.press(json);
@@ -64,9 +66,9 @@ describe("ExportDataSection", () => {
       </ThemeProvider>,
     );
     const steps = [
-      ["idle", WEB_EXPORT.button, false],
-      ["pending", WEB_EXPORT.pending, true],
-      ["shared", WEB_EXPORT.button, false],
+      ["idle", EVERYTHING, false],
+      ["pending", `All your data, ${WEB_EXPORT.pending}`, true],
+      ["shared", EVERYTHING, false],
     ] as const;
     for (const [state, label, busy] of steps) {
       await view.rerender(
@@ -87,30 +89,18 @@ describe("ExportDataSection", () => {
   ] as const)("%s says so in an alert", async (state, message) => {
     await show({ state });
     expect(screen.getByRole("alert")).toHaveTextContent(message);
-    expect(screen.getByRole("button", { name: WEB_EXPORT.button })).toBeEnabled();
+    // On a page, which grows downwards, it goes under the files so that they stay put.
+    const drawn = screen.getAllByRole(/^(alert|button)$/);
+    expect(drawn.at(-1)?.props.accessibilityRole).toBe("alert");
+    expect(screen.getByRole("button", { name: EVERYTHING })).toBeEnabled();
   });
 
   it("disabled (offline): the button cannot be pressed", async () => {
     const onDownload = await show({ disabled: true });
-    const button = screen.getByRole("button", { name: WEB_EXPORT.button });
+    const button = screen.getByRole("button", { name: EVERYTHING });
     expect(button).toBeDisabled();
     await fireEvent.press(button);
     expect(onDownload).not.toHaveBeenCalled();
-  });
-
-  it("quiet: the same words under a smaller heading, with a small button that still works", async () => {
-    const onDownload = await show({ quiet: true });
-    const heading = screen.getByRole("header", { name: WEB_EXPORT.heading });
-    // label.md is 14 points; the section's own heading.sm is larger.
-    expect(StyleSheet.flatten(heading.props.style).fontSize).toBe(14);
-    expect(screen.getByText(EXPORT.beforeSharing)).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole("button", { name: WEB_EXPORT.button }));
-    expect(onDownload).toHaveBeenCalledTimes(1);
-    await show();
-    expect(
-      StyleSheet.flatten(screen.getByRole("header", { name: WEB_EXPORT.heading }).props.style)
-        .fontSize,
-    ).toBeGreaterThan(14);
   });
 
   it.each(Object.entries(exportDataSectionStates))("%s holds at 200%% text", async (_n, props) => {

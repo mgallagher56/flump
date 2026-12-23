@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@flump/api-contract": "workspace:*",
+    "@flump/business-details": "workspace:*",
     "@flump/finance-engine": "workspace:*",
     "@flump/format": "workspace:*"
   },

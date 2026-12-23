@@ -93,10 +93,12 @@ describe.each([["termsRequired", "Please check our terms and privacy notice"]] a
       const app = fakeApp({ status });
       await gate(app);
       expect(screen.getByRole("header", { name: heading })).toBeOnTheScreen();
-      await fireEvent.press(screen.getByRole("button", { name: WEB_EXPORT.button }));
+      await fireEvent.press(screen.getByRole("button", { name: WEB_EXPORT.heading }));
+      await fireEvent.press(screen.getByTestId("export-data-button"));
       expect(app.accountData.exportData).toHaveBeenCalledTimes(1);
+      await fireEvent.press(screen.getByTestId("download-data-close"));
 
-      await fireEvent.press(screen.getByRole("button", { name: WEB_DELETE.trigger }));
+      await fireEvent.press(screen.getByRole("button", { name: WEB_DELETE.heading }));
       expect(screen.getByRole("header", { name: WEB_DELETE.confirmTitle })).toBeOnTheScreen();
       await fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
       expect(screen.getByRole("header", { name: heading })).toBeOnTheScreen();
@@ -105,7 +107,7 @@ describe.each([["termsRequired", "Please check our terms and privacy notice"]] a
     it("a deletion from there wipes and confirms", async () => {
       const app = fakeApp({ status });
       await gate(app);
-      await fireEvent.press(screen.getByRole("button", { name: WEB_DELETE.trigger }));
+      await fireEvent.press(screen.getByRole("button", { name: WEB_DELETE.heading }));
       await fireEvent.changeText(screen.getByLabelText("Type DELETE to confirm"), "DELETE");
       await fireEvent.press(screen.getByRole("button", { name: WEB_DELETE.confirm }));
       expect(app.session.accountDeleted).toHaveBeenCalledTimes(1);

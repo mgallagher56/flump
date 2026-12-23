@@ -4,16 +4,16 @@
  * (`TermsAcceptanceScreen`, whose test holds them to these); the phone draws its links under them.
  */
 import type { TermsStatusResponse } from "@flump/api-contract";
+import { longDate } from "./longDate.js";
 
 /** What the screen asks for: agreement to the terms, or only to read a changed privacy notice. */
 export type TermsAsk = "agree" | "read-privacy";
 
 /**
  * The terms need agreeing to when the person has never agreed or the terms version is new to them;
- * otherwise only the privacy notice changed, which is shown, never agreed to. While a person who
- * agreed before must agree again, the backend lists the terms in force, so a privacy notice that
- * applies at once never asks them to agree to terms not yet in force. A first-time person is
- * shown the newest terms, the text the terms page carries.
+ * otherwise only the privacy notice changed, which is shown, never agreed to: the backend then
+ * lists the terms the person agreed to before. Everyone asked to agree is shown the newest terms,
+ * the text the terms page carries.
  */
 export function termsAsk(status: TermsStatusResponse): TermsAsk {
   return status.firstTime || status.terms.changed ? "agree" : "read-privacy";
@@ -53,6 +53,18 @@ export function termsLines(status: TermsStatusResponse): {
   };
 }
 
+/**
+ * After the sentence above the button, when a person who agreed before is asked for terms that have
+ * not started yet: the day they do. Not on a first visit: the terms apply to a new person when they
+ * create an account, so a later date would say nothing covers them until then. `today` is the UK date, `YYYY-MM-DD`; the start date is the version's own.
+ */
+export function termsStart(status: TermsStatusResponse, today: string): string | null {
+  const { effectiveFrom } = status.terms;
+  return !status.firstTime && status.terms.changed && effectiveFrom > today
+    ? `They apply from ${longDate(effectiveFrom)}.`
+    : null;
+}
+
 export const TERMS_BUTTON: Readonly<Record<TermsAsk, string>> = {
   agree: "Agree and continue",
   "read-privacy": "Continue",
@@ -73,9 +85,10 @@ export const TERMS_ERRORS: Readonly<Record<TermsAcceptanceError, string>> = {
   failed: "We could not save that. Try again.",
 };
 
-/** Everything web's screen is handed for this status and the last submit's failure. */
+/** Everything web's screen is handed for this status, UK date and the last submit's failure. */
 export function termsScreenWords(
   status: TermsStatusResponse,
+  today: string,
   error: TermsAcceptanceError | null = null,
 ) {
   const ask = termsAsk(status);
@@ -83,10 +96,51 @@ export function termsScreenWords(
     ask,
     heading: termsHeading(status),
     button: TERMS_BUTTON[ask],
+    starts: termsStart(status, today),
     wayOut: TERMS_WAY_OUT[ask],
     error: error === null ? null : TERMS_ERRORS[error],
   };
 }
+
+/** Phone. The two documents as rows, each opening its words in the app. */
+export const TERMS_ROWS = {
+  terms: "Your agreement with Flump",
+  privacy: "What we hold about you and why. You do not need to agree to it.",
+  version: (document: { readonly version: string; readonly updated: string }) =>
+    `Version ${document.version}, ${document.updated}`,
+} as const;
+
+/**
+ * Phone. `TERMS_WAY_OUT` as a heading and a line, over the rows that do it. `alone` is for a place
+ * without those rows, where it must not offer them.
+ */
+export const TERMS_WAY_OUT_SECTION: Readonly<
+  Record<
+    TermsAsk,
+    { readonly heading: string; readonly body: string; readonly alone: string | null }
+  >
+> = {
+  agree: {
+    heading: "If you do not agree",
+    body: "You cannot use Flump. You can still download your data or delete your account.",
+    alone: "You cannot use Flump.",
+  },
+  "read-privacy": {
+    heading: "If you would rather not continue",
+    body: "You can still download your data or delete your account.",
+    alone: null,
+  },
+};
+
+/** Phone. The page that shows one document. */
+export const LEGAL_READER = {
+  close: "Close",
+  done: "Done",
+  loading: "Loading…",
+  loadFailed: "We could not load this page. Try again, or read it on the website.",
+  /** Also the way to read it when this app is newer than our servers. */
+  website: "Read it on the website",
+} as const;
 
 /** Phone. Before the versions are read, and when they cannot be. */
 export const TERMS_PHONE = {

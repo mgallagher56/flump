@@ -121,6 +121,9 @@ export const EXPORT = {
   /** Said before the file is shared (decided by the coordinator, 27 November 2026). */
   beforeSharing:
     "The file holds all your figures. Once you share it, Flump can no longer protect it.",
+  /** The two files, as rows. */
+  spreadsheet: { label: "Spreadsheet", detail: "Without your receipt files" },
+  everything: { label: "All your data", detail: "One JSON file, with your receipt files" },
   get shared() {
     return `Flump has removed its copy of the file from ${thisDevice()}.`;
   },

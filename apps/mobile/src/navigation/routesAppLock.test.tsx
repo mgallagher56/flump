@@ -1,4 +1,4 @@
-import { EXPORT, LOCKED, WEB_EXPORT } from "@flump/copy/accountData";
+import { EXPORT, LOCKED } from "@flump/copy/accountData";
 import { router as appRouter, Stack } from "expo-router";
 import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
 import { AppState, Dimensions, Linking } from "react-native";
@@ -180,7 +180,7 @@ describe("app lock with the signed-in routes", () => {
           share = resolve;
         }),
     );
-    await act(async () => fireEvent.press(screen.getByRole("button", { name: WEB_EXPORT.button })));
+    await act(async () => fireEvent.press(screen.getByTestId("export-data-button")));
     // The share sheet is up: the app leaves the foreground, then comes back when it closes.
     for (const next of trip) {
       await appState(next);

@@ -158,9 +158,8 @@ const PRIVACY_AI_CHANGES_EFFECTIVE_FROM = "2026-12-11";
 
 /**
  * When terms 0.2 (AI connections can propose changes) applies: 14 days after it was published, as
- * the terms promise. Until then terms 0.1 stays in force and the terms acceptance gate asks people
- * to agree only to the terms in force, offering 0.2 early. The terms page's version line states
- * this date too.
+ * the terms promise. Until then terms 0.1 stays in force. The terms page's version line states this
+ * date too.
  */
 const TERMS_AI_CHANGES_EFFECTIVE_FROM = "2026-12-25";
 
@@ -177,9 +176,8 @@ const TERMS_PLUS_EFFECTIVE_FROM = "2027-01-03";
  * December 2026). Terms 0.4 was written on 21 December 2026, so this gives the 14 days' notice the
  * terms promise. The privacy notice applies on the same day, so the two new versions ask a person
  * to agree again once, together, not on two separate days. Until then terms 0.3 (from 3 January)
- * or earlier and privacy 0.9 stay in force, and people may agree to the new pair early. Someone who
- * must agree to terms 0.3 on 3 January and does not take the new pair early is asked again on 5
- * January. The terms page's version line states this date too.
+ * or earlier and privacy 0.9 stay in force, and people may agree to the new pair early. The terms
+ * page's version line states this date too.
  */
 const AI_ANSWERS_EFFECTIVE_FROM = "2027-01-05";
 

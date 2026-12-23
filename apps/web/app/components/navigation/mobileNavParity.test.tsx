@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { FEATURE_KEYS, OWN_PAGE_KEYS, SETTINGS_SWITCH_KEYS } from "@flump/api-contract";
 import type { FeatureKey } from "@flump/api-contract";
 import { Ellipsis, webGlyphs } from "@flump/icons/web";
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Minus } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Minus, X } from "lucide-react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
@@ -320,6 +320,7 @@ const LUCIDE_DIRECTION = [
   ["arrow-up", ArrowUp],
   ["arrow-down", ArrowDown],
   ["minus", Minus],
+  ["x", X],
 ] as const;
 
 describe("the mobile direction glyphs are lucide's", () => {

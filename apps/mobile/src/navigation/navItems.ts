@@ -69,17 +69,22 @@ export type StampIconName =
   | "lightbulb"
   | "list-checks"
   | "sprout"
-  | "key-round";
+  | "key-round"
+  | "download"
+  | "table-2"
+  | "braces";
 
 /**
- * A direction glyph (spec 3.5): these stay lucide's line shapes, as on web (`directionShapes.ts`).
+ * A direction glyph (spec 3.5) or the close mark: these stay lucide's line shapes, as on web
+ * (`directionShapes.ts`).
  */
 export type DirectionIconName =
   | "chevron-right"
   | "chevron-left"
   | "arrow-up"
   | "arrow-down"
-  | "minus";
+  | "minus"
+  | "x";
 
 /** Any glyph the app draws. */
 export type IconName = StampIconName | DirectionIconName;

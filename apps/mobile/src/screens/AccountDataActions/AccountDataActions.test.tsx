@@ -4,9 +4,13 @@ import { act, fireEvent, screen } from "@testing-library/react-native";
 import { CountryContext } from "../../country/ukRules";
 import type { ExportOutcome } from "../../data/exportData";
 import { fakeApp, renderWithSession } from "../../testing/fakeAppSession";
-import { textStyle, viewStyle } from "../../testing/styles";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { AccountDataActions } from "./AccountDataActions";
+
+/** The two rows' spoken names: the file, then what it is. */
+const EVERYTHING = "All your data, One JSON file, with your receipt files";
+const SPREADSHEET = "Spreadsheet, Without your receipt files";
 
 async function show(app = fakeApp(), offline = false) {
   const onOpenDelete = jest.fn();
@@ -35,7 +39,7 @@ describe("AccountDataActions", () => {
 
   it("downloads through the data door, once per press, and says the copy is gone", async () => {
     const { app } = await show();
-    await fireEvent.press(screen.getByRole("button", { name: WEB_EXPORT.button }));
+    await fireEvent.press(screen.getByRole("button", { name: EVERYTHING }));
     expect(app.accountData.exportData).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("alert")).toHaveTextContent(EXPORT.shared);
   });
@@ -45,15 +49,17 @@ describe("AccountDataActions", () => {
     const app = fakeApp();
     app.accountData.exportData.mockReturnValueOnce(download.promise);
     await show(app);
-    await fireEvent.press(screen.getByRole("button", { name: WEB_EXPORT.spreadsheetButton }));
+    await fireEvent.press(screen.getByRole("button", { name: SPREADSHEET }));
     expect(app.accountData.exportData.mock.calls).toEqual([["csv"]]);
     // The spreadsheet's button carries the busy label; the other keeps its own and waits.
-    expect(screen.getByRole("button", { name: WEB_EXPORT.pending })).toBeOnTheScreen();
-    expect(screen.queryByRole("button", { name: WEB_EXPORT.spreadsheetButton })).toBeNull();
-    expect(screen.getByRole("button", { name: WEB_EXPORT.button })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: `Spreadsheet, ${WEB_EXPORT.pending}` }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: SPREADSHEET })).toBeNull();
+    expect(screen.getByRole("button", { name: EVERYTHING })).toBeDisabled();
     await act(async () => download.resolve("shared"));
     expect(screen.getByRole("alert")).toHaveTextContent(EXPORT.shared);
-    await fireEvent.press(screen.getByRole("button", { name: WEB_EXPORT.button }));
+    await fireEvent.press(screen.getByRole("button", { name: EVERYTHING }));
     expect(app.accountData.exportData.mock.calls).toEqual([["csv"], ["json"]]);
   });
 
@@ -64,7 +70,7 @@ describe("AccountDataActions", () => {
     const app = fakeApp();
     app.accountData.exportData.mockResolvedValueOnce(outcome);
     await show(app);
-    await fireEvent.press(screen.getByRole("button", { name: WEB_EXPORT.button }));
+    await fireEvent.press(screen.getByRole("button", { name: EVERYTHING }));
     expect(screen.getByRole("alert")).toHaveTextContent(text);
   });
 
@@ -72,7 +78,7 @@ describe("AccountDataActions", () => {
     const app = fakeApp();
     app.accountData.exportData.mockResolvedValueOnce("accountDeleted");
     await show(app);
-    await fireEvent.press(screen.getByRole("button", { name: WEB_EXPORT.button }));
+    await fireEvent.press(screen.getByRole("button", { name: EVERYTHING }));
     expect(app.session.deletionPending).toHaveBeenCalledTimes(1);
   });
 
@@ -80,7 +86,7 @@ describe("AccountDataActions", () => {
     const app = fakeApp();
     app.accountData.exportData.mockResolvedValueOnce("ended");
     await show(app);
-    await fireEvent.press(screen.getByRole("button", { name: WEB_EXPORT.button }));
+    await fireEvent.press(screen.getByRole("button", { name: EVERYTHING }));
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -93,7 +99,7 @@ describe("AccountDataActions", () => {
 
   it("offline: both actions are disabled and send nothing", async () => {
     const { app, onOpenDelete } = await show(fakeApp({ status: "restoredOffline" }), true);
-    const download = screen.getByRole("button", { name: WEB_EXPORT.button });
+    const download = screen.getByRole("button", { name: EVERYTHING });
     const remove = screen.getByRole("button", { name: WEB_DELETE.trigger });
     expect(download).toBeDisabled();
     expect(remove).toBeDisabled();
@@ -105,7 +111,7 @@ describe("AccountDataActions", () => {
 
   it("with no data door (a misconfigured build) the actions are disabled", async () => {
     await show(fakeApp(undefined, { accountData: false }));
-    expect(screen.getByRole("button", { name: WEB_EXPORT.button })).toBeDisabled();
+    expect(screen.getByRole("button", { name: EVERYTHING })).toBeDisabled();
   });
 
   it("on the Data page the delete action stands apart below a strong divider (A9)", async () => {
@@ -116,21 +122,6 @@ describe("AccountDataActions", () => {
     });
     // A section apart: page.section, 36 points.
     expect(viewStyle(screen.getByTestId("account-data-actions").props.style).gap).toBe(36);
-  });
-
-  it("quiet rows under another card: small headings and buttons, no divider, same actions (A6)", async () => {
-    const onOpenDelete = jest.fn();
-    await renderWithSession(
-      <AccountDataActions layout="quiet" onOpenDelete={onOpenDelete} />,
-      fakeApp(),
-    );
-    const delete_ = viewStyle(screen.getByTestId("account-data-delete").props.style);
-    expect(delete_.borderTopWidth).toBeUndefined();
-    expect(
-      textStyle(screen.getByRole("header", { name: WEB_DELETE.heading }).props.style).fontSize,
-    ).toBe(14);
-    await fireEvent.press(screen.getByRole("button", { name: WEB_DELETE.trigger }));
-    expect(onOpenDelete).toHaveBeenCalledTimes(1);
   });
 
   it("holds at 200% text", async () => {

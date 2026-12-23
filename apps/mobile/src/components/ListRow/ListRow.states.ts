@@ -22,6 +22,24 @@ export const listRowStates = {
     tile: { name: "coins", tone: "teal", size: 24 },
     onPress: noop,
   },
+  /** A document to read: what it is and its version under its name. */
+  details: {
+    label: "Terms of use",
+    tile: { name: "file-text", tone: "teal" },
+    details: ["Your agreement with Flump", "Version 0.8, 23 December 2026"],
+    onPress: noop,
+    accessibilityRole: "button",
+    end: "chevron-right",
+  },
+  danger: {
+    label: "Delete your account",
+    icon: "trash-2",
+    tone: "danger",
+    onPress: noop,
+    accessibilityRole: "button",
+    end: "chevron-right",
+  },
+  busy: { label: "Spreadsheet", details: ["Preparing your file"], busy: true, onPress: noop },
   /** A page the person chose whose area is not open yet (rollout flags). */
   comingSoon: { label: "Savings", icon: "piggy-bank", onPress: noop, badge: "Coming soon" },
 } satisfies Record<string, ListRowProps>;

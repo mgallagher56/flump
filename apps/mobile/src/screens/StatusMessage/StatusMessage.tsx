@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { ReactNode, Ref } from "react";
+import type { ReactNode } from "react";
 import { Image, View } from "react-native";
 import type { Edge } from "react-native-safe-area-context";
 import { Card } from "../../components/Card/Card";
@@ -7,15 +7,12 @@ import { FlumpLogo } from "../../components/FlumpLogo/FlumpLogo";
 import { ORB_IMAGES } from "../../components/OrbGroup/OrbGroup.styles";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
-import type { TextRef } from "../../components/Text/Text";
 import { usePlainSurfaces } from "../../theme/plainSurfaces";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./StatusMessage.styles";
 
 export interface StatusMessageProps {
   heading: string;
-  /** Takes the heading, so a screen reader can be moved to it when the card changes in place. */
-  headingRef?: Ref<TextRef>;
   body?: string;
   /** The way on: one or two buttons, inside the card. */
   children?: ReactNode;
@@ -29,8 +26,6 @@ export interface StatusMessageProps {
    * logo); `null` heads the card with its words alone. Decorative.
    */
   illustration?: ReactNode;
-  /** Above the card: a decorative panel (the terms screen's welcome panel). */
-  before?: ReactNode;
   testID?: string;
 }
 
@@ -62,13 +57,11 @@ function StillOrb() {
  */
 export function StatusMessage({
   heading,
-  headingRef,
   body,
   children,
   after,
   edges,
   illustration,
-  before,
   testID,
 }: StatusMessageProps) {
   const theme = useTheme();
@@ -76,17 +69,11 @@ export function StatusMessage({
   return (
     <Screen centred edges={edges} testID={testID}>
       <View style={styles.stack}>
-        {before}
         <Card style={styles.card} testID="status-card">
           <StillOrb />
           <View style={styles.content}>
             {illustration === undefined ? <FlumpLogo size="md" /> : illustration}
-            <Text
-              accessibilityRole="header"
-              textStyle="heading.lg"
-              style={styles.heading}
-              ref={headingRef}
-            >
+            <Text accessibilityRole="header" textStyle="heading.lg" style={styles.heading}>
               {heading}
             </Text>
             {body ? (
