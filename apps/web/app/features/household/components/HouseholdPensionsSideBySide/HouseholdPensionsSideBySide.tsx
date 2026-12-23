@@ -2,7 +2,9 @@ import type { HouseholdViewAccount } from "@flump/api-contract";
 import { ShieldCheck } from "@flump/icons/web";
 import { Card, Money, PageSection } from "@repo/ui";
 import type { FC } from "react";
+import { ConvertedFrom } from "../ConvertedFrom/ConvertedFrom";
 import {
+  pensionAmounts,
   pensionBalance,
   pensionColumn,
   pensionColumnTitle,
@@ -62,12 +64,15 @@ export const HouseholdPensionsSideBySide: FC<HouseholdPensionsSideBySideProps> =
                   key={pension.accountId ?? `you-${pension.name}-${index}`}
                 >
                   <p className={pensionName()}>{pension.name}</p>
-                  <Money
-                    className={pensionBalance()}
-                    fractionDigits={0}
-                    size="sm"
-                    value={pension.wholeBalance}
-                  />
+                  <div className={pensionAmounts()}>
+                    <Money
+                      className={pensionBalance()}
+                      fractionDigits={0}
+                      size="sm"
+                      value={pension.wholeBalance}
+                    />
+                    <ConvertedFrom fractionDigits={0} original={pension.original} />
+                  </div>
                 </li>
               ))}
             </ul>
@@ -90,12 +95,15 @@ export const HouseholdPensionsSideBySide: FC<HouseholdPensionsSideBySideProps> =
               {theirs.map((pension, index) => (
                 <li className={pensionRow()} key={`other-${pension.name}-${index}`}>
                   <p className={pensionName()}>{pension.name}</p>
-                  <Money
-                    className={pensionBalance()}
-                    fractionDigits={0}
-                    size="sm"
-                    value={pension.wholeBalance}
-                  />
+                  <div className={pensionAmounts()}>
+                    <Money
+                      className={pensionBalance()}
+                      fractionDigits={0}
+                      size="sm"
+                      value={pension.wholeBalance}
+                    />
+                    <ConvertedFrom fractionDigits={0} original={pension.original} />
+                  </div>
                 </li>
               ))}
             </ul>

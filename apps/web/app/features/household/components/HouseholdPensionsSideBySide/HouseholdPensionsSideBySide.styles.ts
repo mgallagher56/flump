@@ -44,6 +44,11 @@ export const pensionName = cva({
   base: { textStyle: "body.md", color: "text.primary", margin: 0 },
 });
 
+/** The balance and, under it, what it was converted from, both to the right edge. */
+export const pensionAmounts = cva({
+  base: { display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "0.5" },
+});
+
 export const pensionBalance = cva({
   base: { fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 });

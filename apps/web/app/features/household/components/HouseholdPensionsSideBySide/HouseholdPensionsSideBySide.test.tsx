@@ -17,6 +17,7 @@ const pension = (
   ownership: "sole",
   myShare: null,
   history: [],
+  original: null,
   ...overrides,
 });
 
@@ -35,9 +36,14 @@ describe("<HouseholdPensionsSideBySide />", () => {
       <HouseholdPensionsSideBySide
         otherName="Sam"
         pensions={[
-          pension({ name: "Workplace pension", wholeBalance: 40_000, addedBy: "you" }),
-          pension({ name: "Old pension", wholeBalance: 10_000, addedBy: "you" }),
-          pension({ name: "Sam SIPP", wholeBalance: 35_000, addedBy: "other" }),
+          pension({
+            name: "Workplace pension",
+            wholeBalance: 40_000,
+            addedBy: "you",
+            original: null,
+          }),
+          pension({ name: "Old pension", wholeBalance: 10_000, addedBy: "you", original: null }),
+          pension({ name: "Sam SIPP", wholeBalance: 35_000, addedBy: "other", original: null }),
         ]}
       />,
     );
@@ -48,11 +54,38 @@ describe("<HouseholdPensionsSideBySide />", () => {
     expect(screen.queryByText("£85,000")).toBeNull();
   });
 
+  it("shows a converted pension with its original amount, and adds up the converted ones", () => {
+    render(
+      <HouseholdPensionsSideBySide
+        otherName="Sam"
+        pensions={[
+          pension({
+            name: "Dublin pension",
+            wholeBalance: 8000,
+            addedBy: "other",
+            original: { amount: 10_000, currency: "EUR" },
+          }),
+          pension({ name: "Sam SIPP", wholeBalance: 35_000, addedBy: "other" }),
+        ]}
+      />,
+    );
+    expect(screen.getByText("£8,000")).toBeDefined();
+    expect(screen.getByText(/€10,000/)).toBeDefined();
+    expect(screen.getByText("£43,000")).toBeDefined();
+  });
+
   it("omits the other person's column when they have no shared pensions, without hinting (G3)", () => {
     render(
       <HouseholdPensionsSideBySide
         otherName="Sam"
-        pensions={[pension({ name: "Workplace pension", wholeBalance: 40_000, addedBy: "you" })]}
+        pensions={[
+          pension({
+            name: "Workplace pension",
+            wholeBalance: 40_000,
+            addedBy: "you",
+            original: null,
+          }),
+        ]}
       />,
     );
     expect(screen.getByText("Your pensions")).toBeDefined();

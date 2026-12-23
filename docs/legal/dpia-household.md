@@ -74,7 +74,7 @@ Not stored, by design: a log of who signed in when, an edit history by person, w
 - **Me view:** my items and my share of joint items. As today.
 - **Household view:** joint items in full, plus items each member has chosen to share. There is no view of the other person alone.
 - **Never visible to the other member:** an unshared item, its existence, a count of unshared items, or a total that reveals one (G3).
-- **Whether the two currencies differ.** A household works in one currency (owner, 22 December 2026). Someone holding a working invitation link is told when the inviter uses a different currency, and the message never names it or a country. While Flump has only pounds and euros, "different" tells them which. The inviter is not told. A member changing country is refused when it would split the household. If a household is in two currencies all the same, both members are told that, and no figure is shown.
+- **That the two currencies differ.** Two people who use different currencies can share a household (owner, 22 December 2026). Neither the invitation page nor joining says anything about currency. After joining, both see that the currencies differ, and section 12E covers what that shows.
 - **Editing:** an item's owner only; either member for a joint item.
 - **Flump staff:** the owner is the only person with database access. Unchanged.
 - **Processors:** Railway (hosting), WorkOS (sign-in), Sentry (errors), as in `ropa.md`. No new processor. WorkOS holds no household data: Flump stores its own invitation (CD3).
@@ -353,9 +353,29 @@ The combined block carries the two incomes added together per case and a flag th
 
 **Clarifications, 22 December 2026, added after the approval and not part of it.**
 
-- The two countries Flump knows, the UK and Ireland, use different currencies, and a member must leave the household before moving to a country with the other currency. So, in practice, an answer that turns empty within 30 days tells the other member that this member switched the comparison off (B2, B5).
+- A member can move to a country with the other currency without leaving the household (12E). So an answer that turns empty within 30 days means that this member switched the comparison off or moved, and the household pages show a move, so the other member can tell which (B2).
 - A missing salary empties the answer only when it is next worked out, not within the 30 days.
 - "At once and silent" above means unannounced. Stopping can still be noticed (B2).
+
+## 12E. Addendum: two currencies in one household (unsigned)
+
+> **Unsigned AI draft, 22 December 2026, written by Claude (an AI model) from the code behind the off switch.** Not reviewed by the owner, a solicitor or the specialist charity. The sign-off table in section 12 does not cover this addendum until the owner signs it.
+
+**What changes.** Two people who use different currencies can share a household. Each sees the accounts shared in it, and household net worth, in their own currency. Flump converts them at the day's public exchange rate and shows the original amount, the rate and its date.
+
+**What is newly stored.** Nothing about a person. No converted amount is kept: each is worked out when the page is opened. The exchange rates are the ones Group expenses already keeps (`exchange_rate_days`): a day and the rates, the same for everyone.
+
+**What leaves Flump.** Flump's server asks Frankfurter (`api.frankfurter.dev`) for a date and a fixed list of every currency Flump knows. It sends the same request whoever is asking, so it shows nothing about a person, a household or which currencies are in use. A person's browser or phone never contacts Frankfurter.
+
+**What the other member learns.** That the two currencies differ, on joining, even if neither person shares anything. While Flump has only pounds and euros, that tells them which currency the other uses, and so probably which country they live in. A shared account also shows the currency it is held in. Before this change, someone holding an invitation link was told that the currencies differed before joining. Now that shows only to a member.
+
+**A move can show (G4).** A person who changes country changes currency, and the household pages then change for the other member too. Accounts the person typed in change currency with them. Flump sends no message and records nothing about it, but the other member can see that the two currencies now differ, even if nothing is shared, and the new currency on any account that is. While Flump has only pounds and euros, that probably tells them the new country. This matters most for a person who has moved away from the other without telling them. Leaving the household first avoids it. No country can be changed in either app yet, so a warning beside that choice is for whoever builds it.
+
+**Accuracy.** Converted amounts are marked approximate, with the rate's date. Past months use the same rate as today. With no recent rate no figure is shown, rather than a total that leaves an account out.
+
+**Rights and control.** Each person can stop sharing an account, or leave, whether or not there is a rate. The list of a person's own shared accounts goes only to that person. A person's export is unchanged, and holds no converted amount. AI connections read none of it (G9).
+
+**Risks for the owner to weigh.** Currency as a sign of where someone lives, and a move showing without a message (H14, H17). Refusing mixed households, as before, avoided the second but told anyone holding a link about the first. No new risk ID is added.
 
 ## 13. Sources read on 25 November 2026
 

@@ -22,8 +22,8 @@ const errorOf = (result: HouseholdActionData | undefined, idle: boolean): string
 /**
  * Settings, Household tab (E34 C3). In a household it opens on who the household is with and how
  * to leave, then the person's one sharing switch and the read-only summary. Not in one, it offers
- * a link to pass on. With two currencies nothing shared is shown, so a notice takes the place of the
- * sharing switches and the summary. Every action is the person's own; nothing here acts on the other person.
+ * a link to pass on. With two currencies a notice says that shared
+ * amounts are converted. Every action is the person's own; nothing here acts on the other person.
  */
 export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
   const linkFetcher = useFetcher<HouseholdActionData>();
@@ -84,10 +84,10 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
             {household.currenciesDiffer ? (
               <InlineAlert
                 id="household-currency-notice"
-                title={HOUSEHOLD_CURRENCY.mixedTitle}
+                title={HOUSEHOLD_CURRENCY.settingsTitle}
                 tone="info"
               >
-                {HOUSEHOLD_CURRENCY.mixedDescription(household.withName)}
+                {HOUSEHOLD_CURRENCY.settingsDescription(household.withName)}
               </InlineAlert>
             ) : null}
             <LeaveHouseholdSection
@@ -97,47 +97,49 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
             />
           </Card>
         </PageSection>
-        {household.currenciesDiffer ? null : (
-          <>
-            <WhatIShareSection
-              accountPending={accountShareFetcher.state !== "idle"}
-              accounts={shareableAccounts}
-              error={shareError}
-              incomeComparisonPending={incomeComparisonFetcher.state !== "idle"}
-              pending={shareFetcher.state !== "idle"}
-              retirementPending={retirementShareFetcher.state !== "idle"}
-              sharesJointSummary={sharesJointSummary}
-              sharesIncomeComparison={sharesIncomeComparison}
-              sharesRetirementEstimate={sharesRetirementEstimate}
-              onAccountShareChange={(accountId, shared) =>
-                void submit(accountShareFetcher, {
-                  intent: HOUSEHOLD_INTENT.shareAccount,
-                  accountId,
-                  shared: String(shared),
-                })
-              }
-              onChange={(next) =>
-                void submit(shareFetcher, {
-                  intent: HOUSEHOLD_INTENT.sharing,
-                  sharesJointSummary: String(next),
-                })
-              }
-              onIncomeComparisonChange={(shares) =>
-                void submit(incomeComparisonFetcher, {
-                  intent: HOUSEHOLD_INTENT.incomeComparisonSharing,
-                  shares: String(shares),
-                })
-              }
-              onRetirementShareChange={(shares) =>
-                void submit(retirementShareFetcher, {
-                  intent: HOUSEHOLD_INTENT.retirementSharing,
-                  shares: String(shares),
-                })
-              }
-            />
-            <JointSummaryList items={data.jointSummary} otherName={household.withName} />
-          </>
-        )}
+        <WhatIShareSection
+          accountPending={accountShareFetcher.state !== "idle"}
+          accounts={shareableAccounts}
+          currenciesDiffer={household.currenciesDiffer}
+          error={shareError}
+          incomeComparisonPending={incomeComparisonFetcher.state !== "idle"}
+          pending={shareFetcher.state !== "idle"}
+          retirementPending={retirementShareFetcher.state !== "idle"}
+          sharesJointSummary={sharesJointSummary}
+          sharesIncomeComparison={sharesIncomeComparison}
+          sharesRetirementEstimate={sharesRetirementEstimate}
+          onAccountShareChange={(accountId, shared) =>
+            void submit(accountShareFetcher, {
+              intent: HOUSEHOLD_INTENT.shareAccount,
+              accountId,
+              shared: String(shared),
+            })
+          }
+          onChange={(next) =>
+            void submit(shareFetcher, {
+              intent: HOUSEHOLD_INTENT.sharing,
+              sharesJointSummary: String(next),
+            })
+          }
+          onIncomeComparisonChange={(shares) =>
+            void submit(incomeComparisonFetcher, {
+              intent: HOUSEHOLD_INTENT.incomeComparisonSharing,
+              shares: String(shares),
+            })
+          }
+          onRetirementShareChange={(shares) =>
+            void submit(retirementShareFetcher, {
+              intent: HOUSEHOLD_INTENT.retirementSharing,
+              shares: String(shares),
+            })
+          }
+        />
+        <JointSummaryList
+          conversion={data.jointSummaryConversion}
+          items={data.jointSummary}
+          otherName={household.withName}
+          ratesUnavailable={data.ratesUnavailable}
+        />
       </div>
     );
   }

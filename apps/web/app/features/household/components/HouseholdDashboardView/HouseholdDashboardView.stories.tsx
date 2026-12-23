@@ -16,6 +16,7 @@ const SAMPLE_VIEW = {
         wholeBalance: 2400,
         myShare: 1200,
         addedBy: "you" as const,
+        original: null,
         history: [],
       },
       {
@@ -28,6 +29,7 @@ const SAMPLE_VIEW = {
         wholeBalance: 5000,
         myShare: null,
         addedBy: "other" as const,
+        original: null,
         history: [],
       },
       {
@@ -40,6 +42,7 @@ const SAMPLE_VIEW = {
         wholeBalance: 45_000,
         myShare: null,
         addedBy: "you" as const,
+        original: null,
         history: [],
       },
       {
@@ -52,6 +55,7 @@ const SAMPLE_VIEW = {
         wholeBalance: 38_000,
         myShare: null,
         addedBy: "other" as const,
+        original: null,
         history: [],
       },
     ],
@@ -61,6 +65,7 @@ const SAMPLE_VIEW = {
       totalLiabilities: 0,
     },
     netWorthHistory: [],
+    conversion: null,
   },
 };
 
@@ -92,9 +97,35 @@ export const Empty: Story = {
         accounts: [],
         netWorth: { netWorth: 0, totalAssets: 0, totalLiabilities: 0 },
         netWorthHistory: [],
+        conversion: null,
       },
     },
   },
 };
 
 export const EmptyDark: Story = { ...Empty, globals: { theme: "dark" } };
+
+/** Sam uses euros: £2,400 at a half share, £4,352 from €5,000, and the two pensions left out. */
+export const Converted: Story = {
+  args: {
+    data: {
+      ...SAMPLE_VIEW,
+      view: {
+        ...SAMPLE_VIEW.view,
+        accounts: SAMPLE_VIEW.view.accounts.map((account) =>
+          account.name === "Holiday pot"
+            ? { ...account, wholeBalance: 4352, original: { amount: 5000, currency: "EUR" } }
+            : account,
+        ),
+        netWorth: { netWorth: 5552, totalAssets: 5552, totalLiabilities: 0 },
+        conversion: {
+          currency: "GBP",
+          rateDate: "2026-12-22",
+          rates: [{ currency: "EUR", rate: 0.8704 }],
+        },
+      },
+    },
+  },
+};
+
+export const ConvertedDark: Story = { ...Converted, globals: { theme: "dark" } };

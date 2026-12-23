@@ -110,7 +110,7 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
   if (data.currenciesDiffer) {
     return (
       <div className={retirementViewStack()} data-testid="household-retirement-view">
-        <HouseholdCurrencyNotice otherName={data.withName} />
+        <HouseholdCurrencyNotice otherName={data.withName} reason="ukOnly" />
       </div>
     );
   }

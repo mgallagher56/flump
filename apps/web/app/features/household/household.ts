@@ -1,5 +1,6 @@
 import type {
   AccountOwnership,
+  HouseholdConversion,
   HouseholdJointSummaryItem,
   HouseholdResponse,
   HouseholdRetirementResponse,
@@ -21,6 +22,8 @@ export interface HouseholdShareableAccount {
   type: HouseholdViewAccount["type"];
   ownership: AccountOwnership;
   balance: number;
+  /** The currency it is kept in, which a bank account keeps when its owner changes country. */
+  currency: string | null;
   /** Off by default; true only when the person chose to share this account. */
   shared: boolean;
 }
@@ -30,6 +33,10 @@ export interface HouseholdSettingsData {
   state: HouseholdResponse;
   /** The read-only joint summary; null when the person is in no household or it could not be read. */
   jointSummary: Array<HouseholdJointSummaryItem> | null;
+  /** How the summary's converted balances were converted; null when none was. */
+  jointSummaryConversion?: HouseholdConversion | null;
+  /** The summary needs an exchange rate and there is no recent one. */
+  ratesUnavailable?: boolean;
   /** The person's own accounts with their share state; null when not in one or unreadable. */
   shareableAccounts: Array<HouseholdShareableAccount> | null;
 }
@@ -43,8 +50,8 @@ export interface HouseholdPageViewData {
   withName: string | null;
   /** From GET /household/view; null when the view could not be read while in a household. */
   view: HouseholdViewResponse | null;
-  /** The two people use different currencies: a notice shows in place of the figures. */
-  currenciesDiffer?: boolean;
+  /** An amount needs converting and there is no recent rate: a notice shows in place of the figures. */
+  ratesUnavailable?: boolean;
 }
 
 /**
@@ -55,7 +62,7 @@ export interface HouseholdRetirementViewData {
   withName: string | null;
   /** From GET /household/retirement; null when it could not be read while in a household. */
   retirement: HouseholdRetirementResponse | null;
-  /** The two people use different currencies: a notice shows in place of the figures. */
+  /** The two people use different currencies: a notice shows, as retirement for two is UK only. */
   currenciesDiffer?: boolean;
 }
 

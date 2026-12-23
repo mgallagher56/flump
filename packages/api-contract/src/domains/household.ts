@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { IsoDateTime, MoneyNonNegative, ResponseMoney, Uuid } from "../primitives.js";
+import {
+  Currency,
+  IsoDate,
+  IsoDateTime,
+  MoneyNonNegative,
+  ResponseMoney,
+  Uuid,
+} from "../primitives.js";
 import { AccountOwnership, AccountSubtype, StoredAccountType } from "./accounts.js";
 
 /**
@@ -55,12 +62,19 @@ export const HouseholdMembershipDto = z.strictObject({
    */
   sharesIncomeComparison: z.boolean().default(false),
   /**
-   * Whether the two people use different currencies. Joining and a change of country refuse that,
-   * so it is a safeguard: while true, every household figure answers 409
+   * Whether the two people use different currencies. Each then sees shared accounts and the household
+   * net worth in their own currency, converted (`HouseholdConversion`). Retirement for two and the
+   * Child Benefit comparison work from UK rules, so for these two people they answer 409
    * `household_currencies_differ`. False from a backend that does not send it, which is the true
    * state there: no country outside the UK was open.
    */
   currenciesDiffer: z.boolean().default(false),
+  /**
+   * The caller's own accounts that they share, so they can always see and stop their own sharing,
+   * even while the household figures cannot be worked out. Null from a backend that does not send it:
+   * not known, which is never the same as none.
+   */
+  sharedAccountIds: z.array(Uuid).nullable().default(null),
 });
 export type HouseholdMembershipDto = z.infer<typeof HouseholdMembershipDto>;
 
@@ -100,8 +114,7 @@ export type HouseholdInvitationTokenRequest = z.infer<typeof HouseholdInvitation
 /**
  * POST /household/invitations/preview: what joining shares, which is nothing (G8). No inviter
  * name and no figure. Any unusable link (expired, used, cancelled, unknown, your own) is one 410
- * `invite_unusable` that does not say which. 409 `household_currencies_differ` when the link works
- * but the two people use different currencies: a household works in one.
+ * `invite_unusable` that does not say which.
  */
 export const HouseholdInvitationPreviewResponse = z.strictObject({
   shares: z.array(z.never()).length(0),
@@ -110,8 +123,7 @@ export type HouseholdInvitationPreviewResponse = z.infer<typeof HouseholdInvitat
 
 /**
  * POST /household/invitations/accept. 410 `invite_unusable` for any unusable link; 409
- * `already_in_household` when the caller is already in one (their own state, checked first); 409
- * `household_currencies_differ` as in the preview, and the link is not used up.
+ * `already_in_household` when the caller is already in one (their own state, checked first).
  */
 export const AcceptHouseholdInvitationResponse = z.strictObject({
   status: z.literal("joined"),
@@ -142,6 +154,28 @@ export const HouseholdDoneResponse = z.strictObject({
 });
 export type HouseholdDoneResponse = z.infer<typeof HouseholdDoneResponse>;
 
+/** An amount as its owner keeps it, before it was converted. */
+export const HouseholdOriginalAmount = z.strictObject({
+  amount: ResponseMoney,
+  currency: Currency,
+});
+export type HouseholdOriginalAmount = z.infer<typeof HouseholdOriginalAmount>;
+
+/**
+ * How the amounts kept in another currency were converted into the caller's own (owner, 22 December
+ * 2026). One day's rates for the whole answer, past months included, so converted amounts are
+ * approximate and the screens say so, with the date.
+ */
+export const HouseholdConversion = z.strictObject({
+  /** The caller's own currency: every amount in the answer is in it, except each `original`. */
+  currency: Currency,
+  /** The day the rates are for. */
+  rateDate: IsoDate,
+  /** How much of `currency` one unit of each other currency buys. */
+  rates: z.array(z.strictObject({ currency: Currency, rate: z.number().finite().positive() })),
+});
+export type HouseholdConversion = z.infer<typeof HouseholdConversion>;
+
 /**
  * One joint account in the read-only household summary. The whole balance as its owner holds it;
  * no share and no percentage. `addedBy` says whose record it is, so an account both people added
@@ -152,16 +186,21 @@ export const HouseholdJointSummaryItem = z.strictObject({
   type: StoredAccountType,
   wholeBalance: ResponseMoney,
   addedBy: z.enum(["you", "other"]),
+  /** What `wholeBalance` was converted from; null when it was not. */
+  original: HouseholdOriginalAmount.nullable().default(null),
 });
 export type HouseholdJointSummaryItem = z.infer<typeof HouseholdJointSummaryItem>;
 
 /**
  * GET /household/joint-summary: the joint accounts of each member who shares them, the caller
  * included. No total, count or placeholder for anything not shared (G3); 404 when the caller is in
- * no household.
+ * no household. 503 `household_rates_unavailable` when an amount needs converting and there is no
+ * recent rate for it.
  */
 export const HouseholdJointSummaryResponse = z.strictObject({
   items: z.array(HouseholdJointSummaryItem),
+  /** Null when every amount was already in the caller's currency. */
+  conversion: HouseholdConversion.nullable().default(null),
 });
 export type HouseholdJointSummaryResponse = z.infer<typeof HouseholdJointSummaryResponse>;
 
@@ -216,6 +255,8 @@ export const HouseholdViewAccount = z.strictObject({
   addedBy: z.enum(["you", "other"]),
   /** The account's saved monthly values, oldest first. Months with no value are not filled in. */
   history: z.array(HouseholdViewMonth).default([]),
+  /** What `wholeBalance` was converted from; null when it was not. */
+  original: HouseholdOriginalAmount.nullable().default(null),
 });
 export type HouseholdViewAccount = z.infer<typeof HouseholdViewAccount>;
 
@@ -247,7 +288,9 @@ export type HouseholdViewNetWorthMonth = z.infer<typeof HouseholdViewNetWorthMon
  * member's, and the household net worth over them. No count, placeholder or total that reveals an
  * account that is not shared (G3), and no view of the other member alone. A joint account both
  * people added may appear twice (no link between the two copies is stored yet). 404
- * `household_not_found` when the caller is in no household.
+ * `household_not_found` when the caller is in no household. Every amount is in the caller's own
+ * currency; 503 `household_rates_unavailable` when one needs converting and there is no recent rate
+ * for it, never a total that leaves an account out or adds two currencies.
  */
 export const HouseholdViewResponse = z.strictObject({
   accounts: z.array(HouseholdViewAccount),
@@ -257,6 +300,8 @@ export const HouseholdViewResponse = z.strictObject({
    * that does not send it, so History shows no line rather than a wrong one.
    */
   netWorthHistory: z.array(HouseholdViewNetWorthMonth).default([]),
+  /** Null when every amount was already in the caller's currency. */
+  conversion: HouseholdConversion.nullable().default(null),
 });
 export type HouseholdViewResponse = z.infer<typeof HouseholdViewResponse>;
 

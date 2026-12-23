@@ -28,6 +28,7 @@ const inOne = (
       sharesRetirementEstimate: false,
       sharesIncomeComparison: false,
       currenciesDiffer: false,
+      sharedAccountIds: null,
     },
     invitation: null,
   },
@@ -138,6 +139,7 @@ describe("<HouseholdTab />", () => {
           type: "Pension",
           ownership: "sole",
           balance: 40_000,
+          currency: "GBP",
           shared: false,
         },
       ]),
@@ -226,7 +228,7 @@ describe("<HouseholdTab />", () => {
     expect(submitted[1]).toEqual({ intent: "household-cancel-link" });
   });
 
-  it("with two currencies, says why, offers leaving, and hides sharing and the summary", async () => {
+  it("with two currencies, says amounts are converted, and keeps leaving, sharing and the summary", async () => {
     const data = inOne("Sam");
     if (!data.state.household) {
       throw new Error("expected a household");
@@ -234,11 +236,11 @@ describe("<HouseholdTab />", () => {
     data.state.household.currenciesDiffer = true;
     renderTab(data, () => ({ success: false, error: "unused" }));
     expect((await screen.findByTestId("household-currency-notice")).textContent).toContain(
-      "You and Sam use different currencies",
+      "You and Sam each see shared accounts in your own currency. Converted amounts are approximate.",
     );
     expect(screen.getAllByRole("button", { name: "Leave household" })).toHaveLength(1);
-    expect(screen.queryByRole("switch")).toBeNull();
-    expect(screen.queryByText("Household summary")).toBeNull();
+    expect(screen.getAllByRole("switch", { name: SHARE_SWITCH_LABEL })).toHaveLength(1);
+    expect(screen.getAllByText("Household summary")).toHaveLength(1);
   });
 
   it("with one currency, shows no currency notice", async () => {

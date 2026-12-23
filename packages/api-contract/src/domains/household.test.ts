@@ -171,6 +171,7 @@ describe("household contract, per-item sharing and the view (E34 C4)", () => {
     wholeBalance: -4000,
     myShare: null,
     addedBy: "other",
+    original: null,
     history: [{ year: 2026, month: 11, value: -4100 }],
   };
 
@@ -186,7 +187,7 @@ describe("household contract, per-item sharing and the view (E34 C4)", () => {
         { month: "2026-11", netWorth: 1, totalAssets: 1, totalLiabilities: 0, allCarried: false },
       ],
     };
-    expect(HouseholdViewResponse.parse(view)).toEqual(view);
+    expect(HouseholdViewResponse.parse(view)).toEqual({ ...view, conversion: null });
     for (const extra of [{ hiddenCount: 2 }, { unsharedTotal: 10 }, { other: { name: "Sam" } }]) {
       expect(HouseholdViewResponse.safeParse({ ...view, ...extra }).success).toBe(false);
     }
@@ -209,6 +210,7 @@ describe("household contract, per-item sharing and the view (E34 C4)", () => {
       childMoney: false,
       ownership: "sole",
       myShare: null,
+      original: null,
       history: [],
     });
   });
@@ -228,6 +230,7 @@ describe("household contract, per-item sharing and the view (E34 C4)", () => {
       accounts: [],
       netWorth,
       netWorthHistory: [],
+      conversion: null,
     });
     const valid = (month: string) =>
       HouseholdViewResponse.safeParse({

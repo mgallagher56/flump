@@ -35,7 +35,7 @@ import { createStyles } from "./HouseholdRetirement.styles";
 export interface HouseholdRetirementProps {
   /** The other member's first name, else null ("The other person"). */
   withName: string | null;
-  /** The two people use different currencies: a notice shows in place of everything here. */
+  /** The two people use different currencies: a notice shows, as retirement for two is UK only. */
   currenciesDiffer?: boolean;
   /** `GET /household/retirement`; null while it loads or when it failed (`failed`). */
   retirement: HouseholdRetirementResponse | null;
@@ -82,6 +82,8 @@ export function HouseholdRetirement({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { wide } = usePageLayout();
+  // So the switch does not vanish from under a screen reader once it is turned off.
+  const [sharedAtFirst] = useState(sharesRetirementEstimate);
 
   const sharing = (
     <View style={styles.section} testID={`${testID}-sharing`}>
@@ -107,10 +109,12 @@ export function HouseholdRetirement({
     return (
       <View style={styles.base} testID={testID}>
         <EmptyState
-          title={HOUSEHOLD_CURRENCY.mixedTitle}
-          description={`${HOUSEHOLD_CURRENCY.mixedDescription(withName)} ${HOUSEHOLD_CURRENCY.leaveOnWebsite}`}
+          title={HOUSEHOLD_CURRENCY.ukOnlyTitle}
+          description={HOUSEHOLD_CURRENCY.ukOnlyDescription(withName)}
           testID={`${testID}-currency`}
         />
+        {/* Nothing is shared while the currencies differ, but a choice made before can be undone. */}
+        {sharesRetirementEstimate || sharedAtFirst || shareFailed ? sharing : null}
       </View>
     );
   }

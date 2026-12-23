@@ -11,6 +11,7 @@ import { formatMonth } from "~/features/snapshot/snapshotModel";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import type { HouseholdPageViewData } from "../../household";
 import { buildHouseholdHistory } from "../../householdHistory";
+import { HouseholdConversionNote } from "../HouseholdConversionNote/HouseholdConversionNote";
 import { HouseholdCurrencyNotice } from "../HouseholdCurrencyNotice/HouseholdCurrencyNotice";
 import { DUPLICATE_NOTE } from "../JointSummaryList/JointSummaryList";
 import { historyNote, historyViewStack } from "./HouseholdHistoryView.styles";
@@ -31,10 +32,10 @@ export const HouseholdHistoryView: FC<HouseholdHistoryViewProps> = ({ data }) =>
     [data.view],
   );
 
-  if (data.currenciesDiffer) {
+  if (data.ratesUnavailable) {
     return (
       <div className={historyViewStack()} data-testid="household-history-view">
-        <HouseholdCurrencyNotice otherName={data.withName} />
+        <HouseholdCurrencyNotice reason="noRates" />
       </div>
     );
   }
@@ -111,6 +112,8 @@ export const HouseholdHistoryView: FC<HouseholdHistoryViewProps> = ({ data }) =>
           summary={summary}
         />
       </PageSection>
+
+      <HouseholdConversionNote conversion={data.view.conversion} history />
 
       {hasJoint ? <p className={historyNote()}>{DUPLICATE_NOTE}</p> : null}
     </div>

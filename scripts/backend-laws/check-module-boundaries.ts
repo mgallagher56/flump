@@ -33,11 +33,11 @@ export const MODULE_DEPENDENCIES: Readonly<Record<string, ReadonlyArray<string>>
   imports: ["snapshots", "finance"],
   finance: ["banking", "snapshots"],
   privacy: ["banking"],
-  // household: whether a change of currency would split the person's household, a yes or no only.
-  profile: ["banking", "household", "privacy", "snapshots"],
+  profile: ["banking", "privacy", "snapshots"],
   retirement: ["privacy"],
   // privacy: the user-data lock, the erased-account check and the one leave function (E34 C3).
-  household: ["privacy"],
+  // exchange-rates: a day's public rates, for two people who use different currencies.
+  household: ["exchange-rates", "privacy"],
   // What a person lets AI read (owner, 20 Dec 2026): read by every AI feature, imports nothing.
   "ai-data-access": [],
   // privacy: /mcp writes run as the token's user under the user-data write fence (finding F1).

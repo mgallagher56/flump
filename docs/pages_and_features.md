@@ -287,7 +287,7 @@ Someone who does not agree can download their data (when there is something to e
 
 Component: `household.join._index.tsx`, `household.join.$token.tsx`. Status: Behind a switch.
 
-`/household/join/:token` keeps the invitation in a cookie and redirects to `/household/join`, which says joining shares nothing and accepts the invitation (refused, with the reason, when the two people use different currencies), then opens `/app/settings?tab=household`.
+`/household/join/:token` keeps the invitation in a cookie and redirects to `/household/join`, which says joining shares nothing and accepts the invitation (two people who use different currencies can join, and nothing is said about currency), then opens `/app/settings?tab=household`.
 The ordinary 404 while the backend's household switch is off.
 
 ### 3.2 Signed-out calculator routes in `apps/web`
@@ -353,7 +353,7 @@ Signed-in users see, top to bottom (owner, 20 December 2026):
 - **Show, hide, and order**: "Choose what shows here" at the end of the cards opens `WidgetVisibilityPanel`, which persists visible sections and order to the user profile.
 - No left over and what you owe strip (owner, 21 December 2026): Budget shows the left over, the Cards and loans card what is owed, and the Pension card always shows the pots total.
 - No Log work row (the phone's quick action menu has Log work) and no Your accounts or Net worth history text links.
-- **Me / Household switch** (E34 C4, household members only when the household switch is on): `HouseholdViewSwitch` toggles between today's Me view and `HouseholdDashboardView`, which reads only `GET /household/view` (household net worth, owned and owed totals, shared accounts, and shared pensions shown side by side, never merged).
+- **Me / Household switch** (E34 C4, household members only when the household switch is on): `HouseholdViewSwitch` toggles between today's Me view and `HouseholdDashboardView`, which reads only `GET /household/view` (household net worth, owned and owed totals, shared accounts, and shared pensions shown side by side, never merged). When the two people use different currencies, each sees it in their own, converted at today's rate, with the original amounts, the rate and its date.
 
 #### `/app`
 
@@ -396,7 +396,7 @@ Component: `AccountsContainer`. Status: Usable.
 - **Grouped accounts list**: `AccountsGroupList` showing what you own, what you owe, children's savings when an account is marked as a child's money (own total, in no figure of the person's own), and total net worth from the shared picture (`loadWorkspacePicture`), with Home's trend bars (`NetWorthTrendBars`) beside the figure: net worth at the recorded months and today, each value on hover, tap or focus, shown from the first check-in.
 - **Account management**: Add, edit, and delete accounts via `AddEditAccountsDialog` (balances, rates, joint ownership share % gated by Partner mode while keeping already-joint items visible, and one combined "Home or property" form for a home and its mortgage: the two rows stay apart in the list, either opens the same form, and saving or deleting both goes through `POST /accounts/home-pair` and `POST /accounts/home-pair/delete` in one transaction).
 - **Monthly check-in**: Opens `CheckInSheet` (`?checkIn=1`) to record month-end balances across accounts and view the **"Month in brief"** summary (`CheckInSummary`).
-- **Me / Household switch** (E34 C4, household members only when the household switch is on): `HouseholdViewSwitch` toggles between Me and `HouseholdAccountsView` (`GET /household/view` only, grouping shared accounts into what is owned and what is owed, with shared pensions shown side by side, never merged).
+- **Me / Household switch** (E34 C4, household members only when the household switch is on): `HouseholdViewSwitch` toggles between Me and `HouseholdAccountsView` (`GET /household/view` only, grouping shared accounts into what is owned and what is owed, with shared pensions shown side by side, never merged). When the two people use different currencies, each sees it in their own, converted at today's rate, with the original amounts, the rate and its date.
 
 #### `/app/accounts/:account`
 
@@ -411,7 +411,7 @@ Component: `SnapshotHistoryPage`. Status: Usable.
 
 Historical net worth and per-account monthly balances computed under the user's `NetWorthBasis`, plus the monthly check-in sheet (`?checkIn=1`) with **"Month in brief"** (`CheckInSummary`) and next check-in date from `checkInDay`.
 Under the chart, one "Show details" holds the changes by account, what you own and owe over time, and recorded net worth against the estimate.
-For household members when the household switch is on, `HouseholdViewSwitch` toggles to `HouseholdHistoryView`, showing the monthly balance series built from `GET /household/view` shared accounts only.
+For household members when the household switch is on, `HouseholdViewSwitch` toggles to `HouseholdHistoryView`, showing the monthly balance series built from `GET /household/view` shared accounts only. Two currencies are converted to the viewer's at today's rate for every month.
 
 #### `/app/budget`
 
@@ -967,7 +967,7 @@ Sign-out, deleting the account and a financial data reset cancel them all.
   Every area is open today.
   The admins (`BETA_ADMIN_USER_IDS`) set each area's state and keep its review records (the seven gate steps, in `feature_reviews`) through `features/admin` (the web page `/app/features`), which answers anyone else as an unknown route; the gate is advisory, so the server never refuses a state change for a missing step.
   `GET /features/public` needs no sign-in and lists only the areas on for everyone whose older switch is open to all, for the marketing site.
-- **Country and the areas it opens (owner, 21 December 2026)**: each person has one country (`country` on the profile, `COUNTRIES` in `@flump/api-contract`), and their currency follows from it (GB is GBP, IE is EUR; one currency per person, never converted).
+- **Country and the areas it opens (owner, 21 December 2026)**: each person has one country (`country` on the profile, `COUNTRIES` in `@flump/api-contract`), and their currency follows from it (GB is GBP, IE is EUR; one currency per person; their own amounts are never converted, and only a household in two currencies converts what is shared).
   Everyone is GB until the owner opens another country with `OPEN_COUNTRIES`; a profile save refuses a country that is not open and a currency that is not the country's, and Settings never resends either.
   Outside the UK the backend closes the areas built on UK rules (`UK_ONLY_FEATURES`: Calculators, Mortgage estimates, Pension, Retirement plan, Self Assessment, Parental leave pay, Fill in from a receipt, Connected banks, Help with living costs, and AI questions until the eval, the solicitor view and the DPIA cover the country; never Flump Plus, whose closed state lifts the free limits) in `GET /features` and on their routes, whatever their rollout state; their data is kept.
   Outside the UK the budget wizard does not offer council tax, and "Overpay or save" offers no UK tax rates and shows savings interest before tax.

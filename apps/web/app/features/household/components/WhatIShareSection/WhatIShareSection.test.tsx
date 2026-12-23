@@ -144,6 +144,7 @@ describe("<WhatIShareSection />", () => {
             type: "Current",
             ownership: "sole",
             balance: 1200.5,
+            currency: "GBP",
             shared: false,
           },
           {
@@ -152,6 +153,7 @@ describe("<WhatIShareSection />", () => {
             type: "Pension",
             ownership: "sole",
             balance: 34_000,
+            currency: "GBP",
             shared: false,
           },
         ]}
@@ -212,7 +214,6 @@ describe("<WhatIShareSection /> outside the UK", () => {
         error={null}
         pending={false}
         sharesJointSummary={false}
-        sharesRetirementEstimate
         onChange={vi.fn()}
       />,
       { wrapper: OutsideUk },
@@ -222,5 +223,80 @@ describe("<WhatIShareSection /> outside the UK", () => {
     expect(screen.queryByText(/State Pension/)).toBeNull();
     expect(screen.queryByRole("switch", { name: HOUSEHOLD_INCOME_COMPARISON.label })).toBeNull();
     expect(screen.queryByText(/Child Benefit/)).toBeNull();
+  });
+
+  it("keeps a switch left on from before the move, so it can be switched off", () => {
+    const onRetirementShareChange = vi.fn();
+    const onIncomeComparisonChange = vi.fn();
+    render(
+      <WhatIShareSection
+        error={null}
+        pending={false}
+        sharesIncomeComparison
+        sharesJointSummary={false}
+        sharesRetirementEstimate
+        onChange={vi.fn()}
+        onIncomeComparisonChange={onIncomeComparisonChange}
+        onRetirementShareChange={onRetirementShareChange}
+      />,
+      { wrapper: OutsideUk },
+    );
+    fireEvent.click(screen.getByRole("switch", { name: HOUSEHOLD_SHARING.label }));
+    fireEvent.click(screen.getByRole("switch", { name: HOUSEHOLD_INCOME_COMPARISON.label }));
+    expect(onRetirementShareChange.mock.calls).toEqual([[false]]);
+    expect(onIncomeComparisonChange.mock.calls).toEqual([[false]]);
+  });
+});
+
+const besideEuros = (shares: boolean) => (
+  <WhatIShareSection
+    currenciesDiffer
+    error={null}
+    pending={false}
+    sharesIncomeComparison={shares}
+    sharesJointSummary={false}
+    sharesRetirementEstimate={shares}
+    onChange={vi.fn()}
+  />
+);
+const ukSwitches = () =>
+  [HOUSEHOLD_SHARING.label, HOUSEHOLD_INCOME_COMPARISON.label].filter(
+    (name) => screen.queryByRole("switch", { name }) !== null,
+  );
+
+describe("<WhatIShareSection /> beside someone in another currency", () => {
+  it("does not offer the two switches that work from UK rules, even in the UK", () => {
+    render(besideEuros(false));
+    expect(ukSwitches()).toEqual([]);
+  });
+
+  it("keeps them while on, and after they are turned off, so focus stays put", () => {
+    const { rerender } = render(besideEuros(true));
+    expect(ukSwitches()).toHaveLength(2);
+    rerender(besideEuros(false));
+    expect(ukSwitches()).toHaveLength(2);
+  });
+
+  it("shows an account's balance in the currency it is kept in", () => {
+    render(
+      <WhatIShareSection
+        accounts={[
+          {
+            id: "11111111-1111-4111-8111-111111111111",
+            name: "Dublin account",
+            type: "Current",
+            ownership: "sole",
+            balance: 1000,
+            currency: "EUR",
+            shared: false,
+          },
+        ]}
+        error={null}
+        pending={false}
+        sharesJointSummary={false}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("€1,000.00")).toBeDefined();
   });
 });

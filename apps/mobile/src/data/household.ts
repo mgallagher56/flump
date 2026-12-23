@@ -33,6 +33,7 @@ import {
 } from "@flump/api-contract";
 import type { HouseholdMembershipDto } from "@flump/api-contract";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { useApi } from "./ApiProvider";
 import { isFeatureOn, useFeaturesRead } from "./features";
 import type { RolloutFeatures } from "./features";
@@ -220,18 +221,25 @@ export function useHouseholdChildBenefit({ enabled }: { enabled: boolean }): Hou
     enabled: enabled && !flags.waiting,
     features: flags.features,
   });
-  // Two currencies: household figures are not compared, and web's Settings shows no sharing switches.
-  const member = membership?.currenciesDiffer ? null : membership;
-  const shares = member?.sharesIncomeComparison ?? false;
+  // Two currencies: the comparison works from UK rules, so it is neither asked for nor offered. A
+  // switch left on from before stays, so the person can always switch it off here.
+  const shares = membership?.sharesIncomeComparison ?? false;
+  const compared = shares && membership?.currenciesDiffer !== true;
+  // Once turned off it stays until the screen closes, so it never goes from under a screen reader.
+  const [wasOn, setWasOn] = useState(shares);
+  if (shares && !wasOn) {
+    setWasOn(true);
+  }
+  const member = membership?.currenciesDiffer && !shares && !wasOn ? null : membership;
   const query = useQuery({
     queryKey: queryKeys.householdHigherIncome(),
     queryFn: ({ signal }) => fetchHouseholdHigherIncome(api, signal),
-    enabled: shares,
+    enabled: compared,
   });
   const sharing = useHouseholdIncomeComparisonSharing(shares);
   return {
-    higherIncome: shares ? (query.data ?? null) : null,
-    waiting: flags.waiting || waiting || (shares && query.isPending),
+    higherIncome: compared ? (query.data ?? null) : null,
+    waiting: flags.waiting || waiting || (compared && query.isPending),
     sharing: member
       ? {
           shares,

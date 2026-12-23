@@ -54,6 +54,7 @@ export const WithAccounts: Story = {
         type: "Current",
         ownership: "joint",
         balance: 1450.25,
+        currency: "GBP",
         shared: true,
       },
       {
@@ -62,6 +63,7 @@ export const WithAccounts: Story = {
         type: "Pension",
         ownership: "sole",
         balance: 42_500,
+        currency: "GBP",
         shared: false,
       },
     ],

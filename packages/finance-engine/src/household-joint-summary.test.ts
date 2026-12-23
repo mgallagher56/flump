@@ -35,7 +35,15 @@ describe("selectJointSummaryItems (E34 C3)", () => {
           accounts: [joint("House bills", "Current", 1234.56), sole("My saver", "Saving", 900)],
         },
       ]),
-    ).toEqual([{ name: "House bills", type: "Current", wholeBalance: 1234.56, addedBy: "you" }]);
+    ).toEqual([
+      {
+        name: "House bills",
+        type: "Current",
+        wholeBalance: 1234.56,
+        addedBy: "you",
+        original: null,
+      },
+    ]);
   });
 
   it("keeps a negative balance as stored (a joint mortgage is a debt)", () => {
@@ -48,7 +56,28 @@ describe("selectJointSummaryItems (E34 C3)", () => {
           accounts: [joint("Home loan", "Mortgage", -180_000)],
         },
       ]),
-    ).toEqual([{ name: "Home loan", type: "Mortgage", wholeBalance: -180_000, addedBy: "other" }]);
+    ).toEqual([
+      {
+        name: "Home loan",
+        type: "Mortgage",
+        wholeBalance: -180_000,
+        addedBy: "other",
+        original: null,
+      },
+    ]);
+  });
+
+  it("passes on what a converted balance was", () => {
+    const original = { amount: 1000, currency: "EUR" };
+    expect(
+      selectJointSummaryItems([
+        {
+          addedBy: "other",
+          sharesJointSummary: true,
+          accounts: [{ ...joint("Bills", "Current", 870), original }],
+        },
+      ]),
+    ).toEqual([{ name: "Bills", type: "Current", wholeBalance: 870, addedBy: "other", original }]);
   });
 
   it("never shows an ISA or a pension, even when stored as joint", () => {
@@ -64,7 +93,9 @@ describe("selectJointSummaryItems (E34 C3)", () => {
           ],
         },
       ]),
-    ).toEqual([{ name: "Joint saver", type: "Saving", wholeBalance: 750, addedBy: "you" }]);
+    ).toEqual([
+      { name: "Joint saver", type: "Saving", wholeBalance: 750, addedBy: "you", original: null },
+    ]);
   });
 
   it("shows nothing of a member who does not share, the same as one with no joint accounts (G3)", () => {
@@ -81,7 +112,9 @@ describe("selectJointSummaryItems (E34 C3)", () => {
       mine,
       { addedBy: "other", sharesJointSummary: true, accounts: [sole("Car", "Loan", -4000)] },
     ]);
-    const expected = [{ name: "Bills", type: "Current", wholeBalance: 300, addedBy: "you" }];
+    const expected = [
+      { name: "Bills", type: "Current", wholeBalance: 300, addedBy: "you", original: null },
+    ];
     expect(notSharing).toEqual(expected);
     expect(sharingNone).toEqual(expected);
   });
@@ -92,7 +125,9 @@ describe("selectJointSummaryItems (E34 C3)", () => {
         { addedBy: "you", sharesJointSummary: false, accounts: [joint("Bills", "Current", 300)] },
         { addedBy: "other", sharesJointSummary: true, accounts: [joint("Car", "Loan", -4000)] },
       ]),
-    ).toEqual([{ name: "Car", type: "Loan", wholeBalance: -4000, addedBy: "other" }]);
+    ).toEqual([
+      { name: "Car", type: "Loan", wholeBalance: -4000, addedBy: "other", original: null },
+    ]);
   });
 
   it("orders by name, then type, mixing both people's items (never grouped by person)", () => {
@@ -134,10 +169,10 @@ describe("selectJointSummaryItems (E34 C3)", () => {
     // Current before Saving; within Current 60 before 70; within Saving both 50, so "other" before
     // "you" (o < y).
     expect(items).toEqual([
-      { name: "Bills", type: "Current", wholeBalance: 60, addedBy: "other" },
-      { name: "Bills", type: "Current", wholeBalance: 70, addedBy: "you" },
-      { name: "Bills", type: "Saving", wholeBalance: 50, addedBy: "other" },
-      { name: "Bills", type: "Saving", wholeBalance: 50, addedBy: "you" },
+      { name: "Bills", type: "Current", wholeBalance: 60, addedBy: "other", original: null },
+      { name: "Bills", type: "Current", wholeBalance: 70, addedBy: "you", original: null },
+      { name: "Bills", type: "Saving", wholeBalance: 50, addedBy: "other", original: null },
+      { name: "Bills", type: "Saving", wholeBalance: 50, addedBy: "you", original: null },
     ]);
   });
 
@@ -147,8 +182,8 @@ describe("selectJointSummaryItems (E34 C3)", () => {
       { addedBy: "other", sharesJointSummary: true, accounts: [joint("Bills", "Current", 412.5)] },
     ]);
     expect(items).toEqual([
-      { name: "Bills", type: "Current", wholeBalance: 412.5, addedBy: "other" },
-      { name: "Bills", type: "Current", wholeBalance: 412.5, addedBy: "you" },
+      { name: "Bills", type: "Current", wholeBalance: 412.5, addedBy: "other", original: null },
+      { name: "Bills", type: "Current", wholeBalance: 412.5, addedBy: "you", original: null },
     ]);
   });
 });

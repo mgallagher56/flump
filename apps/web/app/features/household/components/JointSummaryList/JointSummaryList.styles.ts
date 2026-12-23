@@ -26,6 +26,11 @@ export const summaryMeta = cva({
   base: { textStyle: "body.sm", color: "text.secondary", margin: 0 },
 });
 
+/** The balance and, under it, what it was converted from, both to the right edge. */
+export const summaryAmounts = cva({
+  base: { display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "0.5" },
+});
+
 /** Balances: tabular figures, en-GB money from `Money`, no colour for good or bad. */
 export const summaryBalance = cva({
   base: { fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },

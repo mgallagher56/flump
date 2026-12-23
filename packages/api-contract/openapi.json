@@ -14429,6 +14429,22 @@
                               "default": false,
                               "type": "boolean"
                             },
+                            "sharedAccountIds": {
+                              "anyOf": [
+                                {
+                                  "items": {
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "default": null
+                            },
                             "sharesIncomeComparison": {
                               "default": false,
                               "type": "boolean"
@@ -14449,7 +14465,8 @@
                             "withName",
                             "sharesRetirementEstimate",
                             "sharesIncomeComparison",
-                            "currenciesDiffer"
+                            "currenciesDiffer",
+                            "sharedAccountIds"
                           ],
                           "type": "object"
                         },
@@ -15238,6 +15255,46 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "conversion": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "currency": {
+                              "pattern": "^[A-Z]{3}$",
+                              "type": "string"
+                            },
+                            "rateDate": {
+                              "type": "string"
+                            },
+                            "rates": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "currency": {
+                                    "pattern": "^[A-Z]{3}$",
+                                    "type": "string"
+                                  },
+                                  "rate": {
+                                    "exclusiveMinimum": 0,
+                                    "type": "number"
+                                  }
+                                },
+                                "required": ["currency", "rate"],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "required": ["currency", "rateDate", "rates"],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "items": {
                       "items": {
                         "additionalProperties": false,
@@ -15248,6 +15305,29 @@
                           },
                           "name": {
                             "type": "string"
+                          },
+                          "original": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "amount": {
+                                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                    "type": "number"
+                                  },
+                                  "currency": {
+                                    "pattern": "^[A-Z]{3}$",
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["amount", "currency"],
+                                "type": "object"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "default": null
                           },
                           "type": {
                             "enum": [
@@ -15270,13 +15350,13 @@
                             "type": "number"
                           }
                         },
-                        "required": ["name", "type", "wholeBalance", "addedBy"],
+                        "required": ["name", "type", "wholeBalance", "addedBy", "original"],
                         "type": "object"
                       },
                       "type": "array"
                     }
                   },
-                  "required": ["items"],
+                  "required": ["items", "conversion"],
                   "type": "object"
                 }
               }
@@ -16353,6 +16433,29 @@
                           "name": {
                             "type": "string"
                           },
+                          "original": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "amount": {
+                                    "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                    "type": "number"
+                                  },
+                                  "currency": {
+                                    "pattern": "^[A-Z]{3}$",
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["amount", "currency"],
+                                "type": "object"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "default": null
+                          },
                           "ownership": {
                             "default": "sole",
                             "enum": ["sole", "joint"],
@@ -16389,11 +16492,52 @@
                           "wholeBalance",
                           "myShare",
                           "addedBy",
-                          "history"
+                          "history",
+                          "original"
                         ],
                         "type": "object"
                       },
                       "type": "array"
+                    },
+                    "conversion": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "currency": {
+                              "pattern": "^[A-Z]{3}$",
+                              "type": "string"
+                            },
+                            "rateDate": {
+                              "type": "string"
+                            },
+                            "rates": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "currency": {
+                                    "pattern": "^[A-Z]{3}$",
+                                    "type": "string"
+                                  },
+                                  "rate": {
+                                    "exclusiveMinimum": 0,
+                                    "type": "number"
+                                  }
+                                },
+                                "required": ["currency", "rate"],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "required": ["currency", "rateDate", "rates"],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
                     },
                     "netWorth": {
                       "additionalProperties": false,
@@ -16451,7 +16595,7 @@
                       "type": "array"
                     }
                   },
-                  "required": ["accounts", "netWorth", "netWorthHistory"],
+                  "required": ["accounts", "netWorth", "netWorthHistory", "conversion"],
                   "type": "object"
                 }
               }

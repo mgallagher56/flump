@@ -19,6 +19,7 @@ const meta: Meta<typeof HouseholdPensionsSideBySide> = {
         wholeBalance: 45_000,
         myShare: null,
         addedBy: "you",
+        original: null,
         history: [],
       },
       {
@@ -31,6 +32,7 @@ const meta: Meta<typeof HouseholdPensionsSideBySide> = {
         wholeBalance: 38_000,
         myShare: null,
         addedBy: "other",
+        original: null,
         history: [],
       },
     ],
@@ -49,3 +51,27 @@ export const SideBySide: Story = {
 };
 
 export const SideBySideDark: Story = { globals: { theme: "dark" } };
+
+/** Sam uses euros: the second pension is converted, with what it was converted from under it. */
+export const Converted: Story = {
+  args: {
+    pensions: [
+      ...(meta.args?.pensions ?? []),
+      {
+        accountId: null,
+        name: "Dublin pension",
+        type: "Pension",
+        accountSubtype: null,
+        childMoney: false,
+        ownership: "sole",
+        wholeBalance: 8704,
+        myShare: null,
+        addedBy: "other",
+        original: { amount: 10_000, currency: "EUR" },
+        history: [],
+      },
+    ],
+  },
+};
+
+export const ConvertedDark: Story = { ...Converted, globals: { theme: "dark" } };

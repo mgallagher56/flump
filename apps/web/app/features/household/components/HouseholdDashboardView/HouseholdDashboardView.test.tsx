@@ -24,6 +24,7 @@ describe("<HouseholdDashboardView />", () => {
         accounts: [],
         netWorth: { netWorth: 0, totalAssets: 0, totalLiabilities: 0 },
         netWorthHistory: [],
+        conversion: null,
       },
     });
     expect(screen.getByText("No shared accounts yet")).toBeDefined();
@@ -45,6 +46,7 @@ describe("<HouseholdDashboardView />", () => {
             wholeBalance: 2400,
             myShare: 1200,
             addedBy: "you",
+            original: null,
             history: [],
           },
           {
@@ -57,11 +59,13 @@ describe("<HouseholdDashboardView />", () => {
             wholeBalance: 38_000,
             myShare: null,
             addedBy: "other",
+            original: null,
             history: [],
           },
         ],
         netWorth: { netWorth: 40_400, totalAssets: 40_400, totalLiabilities: 0 },
         netWorthHistory: [],
+        conversion: null,
       },
     });
     expect(screen.getByText("Household net worth")).toBeDefined();
@@ -77,6 +81,7 @@ describe("<HouseholdDashboardView />", () => {
       ownership: "sole" as const,
       myShare: null,
       addedBy: "other" as const,
+      original: null,
       history: [],
     };
     renderView({
@@ -88,6 +93,7 @@ describe("<HouseholdDashboardView />", () => {
         ],
         netWorth: { netWorth: 500, totalAssets: 500, totalLiabilities: 0 },
         netWorthHistory: [],
+        conversion: null,
       },
     });
     const rows = screen.getAllByRole("listitem").map((row) => row.textContent);
@@ -95,15 +101,55 @@ describe("<HouseholdDashboardView />", () => {
     expect(rows[1]).not.toContain("child's money");
   });
 
-  it("says why no figures show when the two people use different currencies, not that a load failed", () => {
-    renderView({ withName: "Sam", view: null, currenciesDiffer: true });
+  it("says why no figures show when there is no exchange rate to convert with, not that a load failed", () => {
+    renderView({ withName: "Sam", view: null, ratesUnavailable: true });
     expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual([
-      "Household figures are not shown",
+      "Exchange rates are not available",
     ]);
     expect(
-      screen.getAllByText(/You and Sam use different currencies, so your amounts cannot be added/),
+      screen.getAllByText(
+        /Some shared accounts are in another currency, and there is no recent exchange rate/,
+      ),
     ).toHaveLength(1);
     expect(screen.getAllByText("Manage your household")).toHaveLength(1);
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("says converted figures are approximate, with the rate and its day", () => {
+    renderView({
+      withName: "Sam",
+      view: {
+        accounts: [
+          {
+            accountId: null,
+            name: "Sam's current",
+            type: "Current",
+            accountSubtype: null,
+            childMoney: false,
+            ownership: "joint",
+            wholeBalance: 870,
+            myShare: null,
+            addedBy: "other",
+            history: [],
+            original: { amount: 1000, currency: "EUR" },
+          },
+        ],
+        // 1,000 euros at 0.87.
+        netWorth: { netWorth: 870, totalAssets: 870, totalLiabilities: 0 },
+        netWorthHistory: [],
+        conversion: {
+          currency: "GBP",
+          rateDate: "2026-12-22",
+          rates: [{ currency: "EUR", rate: 0.87 }],
+        },
+      },
+    });
+    const note = screen.getByTestId("household-conversion-note").textContent;
+    expect(note).toMatch(
+      /^Converted amounts are approximate\. €1 is £0\.87, the rate for 22 Dec 2026\./,
+    );
+    expect(screen.getAllByText("Converted from", { exact: false }).at(-1)?.textContent).toBe(
+      "Converted from €1,000",
+    );
   });
 });

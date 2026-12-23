@@ -6,14 +6,16 @@ import { HouseholdRetirement } from "./HouseholdRetirement";
 import type { HouseholdRetirementProps } from "./HouseholdRetirement";
 import { BOTH_SHARING, householdRetirementStates } from "./HouseholdRetirement.states";
 
+const inPage = (props: HouseholdRetirementProps, wide = false) => (
+  <ThemeProvider scheme="light">
+    <PageLayoutContext.Provider value={{ wide, contentWidth: wide ? 900 : 360, columns: 1 }}>
+      <HouseholdRetirement {...props} />
+    </PageLayoutContext.Provider>
+  </ThemeProvider>
+);
+
 async function show(props: HouseholdRetirementProps, wide = false) {
-  await render(
-    <ThemeProvider scheme="light">
-      <PageLayoutContext.Provider value={{ wide, contentWidth: wide ? 900 : 360, columns: 1 }}>
-        <HouseholdRetirement {...props} />
-      </PageLayoutContext.Provider>
-    </ThemeProvider>,
-  );
+  await render(inPage(props, wide));
 }
 
 const card = (who: "you" | "other") => screen.getByTestId(`household-retirement-member-${who}`);
@@ -229,12 +231,22 @@ describe("HouseholdRetirement (E34 C7)", () => {
   it("with two currencies, says why and where to leave, with no figure, target or switch", async () => {
     await show(householdRetirementStates.twoCurrencies);
     expect(screen.getByTestId("household-retirement-currency")).toBeOnTheScreen();
-    expect(screen.getByText("Household figures are not shown")).toBeOnTheScreen();
+    expect(screen.getByText("Household retirement is not shown")).toBeOnTheScreen();
     expect(
-      screen.getByText(/You and Sam use different currencies.*leave the household in Settings/),
+      screen.getByText(/You and Sam use different currencies\. Retirement for two works only when/),
     ).toBeOnTheScreen();
     expect(screen.queryByTestId("household-retirement-loading")).toBeNull();
     expect(screen.queryByTestId("household-retirement-target")).toBeNull();
+    // The switch was left on, so it can be switched off here.
+    expect(screen.getAllByRole("switch")).toHaveLength(1);
+    // Turned off, it stays put for the rest of the visit.
+    await screen.rerender(
+      inPage({ ...householdRetirementStates.twoCurrencies, sharesRetirementEstimate: false }),
+    );
+    expect(screen.getAllByRole("switch")).toHaveLength(1);
+    await screen.unmount();
+    // Off from the start, it is not offered.
+    await show({ ...householdRetirementStates.twoCurrencies, sharesRetirementEstimate: false });
     expect(screen.queryByRole("switch")).toBeNull();
   });
 });

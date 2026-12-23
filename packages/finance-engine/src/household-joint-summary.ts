@@ -1,3 +1,4 @@
+import type { OriginalAmount } from "./household-currency.js";
 import { resolveAccountOwnership } from "./joint-share.js";
 import type { AccountShareInput } from "./joint-share.js";
 
@@ -21,6 +22,8 @@ export interface JointSummaryAccount extends AccountShareInput {
   name: string;
   type: string;
   balance: number;
+  /** What `balance` was converted from, when it was (convertHouseholdAmount). */
+  original?: OriginalAmount | null;
 }
 
 /** One household member's accounts and their own sharing choice. */
@@ -36,6 +39,7 @@ export interface JointSummaryItem {
   type: string;
   wholeBalance: number;
   addedBy: "you" | "other";
+  original: OriginalAmount | null;
 }
 
 const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
@@ -68,6 +72,7 @@ export function selectJointSummaryItems(
         type: account.type,
         wholeBalance: account.balance,
         addedBy: source.addedBy,
+        original: account.original ?? null,
       });
     }
   }

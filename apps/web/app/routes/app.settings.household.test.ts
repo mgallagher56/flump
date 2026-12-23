@@ -94,7 +94,7 @@ describe("settings loader: the household probe (fail closed)", () => {
   it("in a household, passes the state, joint summary and shareable accounts", async () => {
     answer({
       "/household": IN_HOUSEHOLD,
-      "/household/joint-summary": { items: ITEMS },
+      "/household/joint-summary": { items: ITEMS, conversion: null },
       "/household/view": {
         accounts: [],
         netWorth: { netWorth: 0, totalAssets: 0, totalLiabilities: 0 },
@@ -103,6 +103,8 @@ describe("settings loader: the household probe (fail closed)", () => {
     expect(await runLoader()).toEqual({
       state: IN_HOUSEHOLD,
       jointSummary: ITEMS,
+      jointSummaryConversion: null,
+      ratesUnavailable: false,
       shareableAccounts: [],
     });
   });
@@ -116,6 +118,8 @@ describe("settings loader: the household probe (fail closed)", () => {
     expect(await runLoader()).toEqual({
       state: IN_HOUSEHOLD,
       jointSummary: null,
+      jointSummaryConversion: null,
+      ratesUnavailable: false,
       shareableAccounts: null,
     });
   });

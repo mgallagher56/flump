@@ -2,6 +2,7 @@ import type { HouseholdRetirementMember } from "@flump/api-contract";
 import { describe, expect, it } from "vite-plus/test";
 import {
   HOUSEHOLD_CURRENCY,
+  householdConversionLine,
   currentTargetLine,
   HOUSEHOLD_CASES,
   HOUSEHOLD_INCOME_COMPARISON,
@@ -168,10 +169,38 @@ describe("household words", () => {
     expect(currentTargetLine(null)).toBe("Current target: Not set");
   });
 
-  it("names the other person in the two-currency notice, or says 'the other person'", () => {
-    expect(HOUSEHOLD_CURRENCY.mixedDescription("Sam")).toBe(
-      "You and Sam use different currencies, so your amounts cannot be added together. Your own figures stay as they are.",
+  it("names the other person in each two-currency line, or says 'the other person'", () => {
+    for (const line of [
+      HOUSEHOLD_CURRENCY.settingsDescription,
+      HOUSEHOLD_CURRENCY.ukOnlyDescription,
+    ]) {
+      expect(line("Sam")).toMatch(/^You and Sam /);
+      expect(line(null)).toMatch(/^You and the other person /);
+    }
+  });
+
+  it("says a converted figure is approximate, with the rate and its day", () => {
+    expect(
+      householdConversionLine({
+        currency: "GBP",
+        rateDate: "2026-12-22",
+        rates: [{ currency: "EUR", rate: 0.8704 }],
+      }),
+    ).toBe("Converted amounts are approximate. €1 is £0.8704, the rate for 22 Dec 2026.");
+  });
+
+  it("names every rate used when there are several", () => {
+    expect(
+      householdConversionLine({
+        currency: "EUR",
+        rateDate: "2026-12-22",
+        rates: [
+          { currency: "GBP", rate: 1.15 },
+          { currency: "USD", rate: 0.9 },
+        ],
+      }),
+    ).toBe(
+      "Converted amounts are approximate. £1 is €1.15, US$1 is €0.90, the rates for 22 Dec 2026.",
     );
-    expect(HOUSEHOLD_CURRENCY.mixedDescription(null)).toContain("You and the other person use");
   });
 });
