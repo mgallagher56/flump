@@ -18,11 +18,15 @@ const CLIENT = `Verify Client ${SUFFIX}`;
 const HOURS = "3";
 const RATE = "65";
 const TOTAL = "£195";
-// The browser's local date, as the date fields show it (yyyy-mm-dd).
 // The app fills dates on the London clock, so compare with London, not this machine's zone.
 const pounds = (text: string) =>
   Number(/£([\d,]+)/.exec(text)?.[1]?.replaceAll(",", "") ?? Number.NaN);
-const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date());
+const today = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/London",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+}).format(new Date());
 
 await journey("invoicing", async ({ page, step, save }) => {
   const invoicesTab = () => page.getByRole("tab", { name: /^Invoices \(\d+\)$/ });
@@ -36,24 +40,28 @@ await journey("invoicing", async ({ page, step, save }) => {
   });
 
   await step("log 3 hours of billable work at £65", async () => {
-    const panel = page.getByRole("tabpanel", { name: "Work log" });
-    await panel.getByRole("textbox", { name: "Work description" }).fill(WORK);
-    await panel.getByRole("textbox", { name: "Client name (optional)" }).fill(CLIENT);
-    await panel.getByRole("textbox", { name: "Hours worked" }).fill(HOURS);
-    await panel.getByRole("textbox", { name: "Hourly rate (£)" }).fill(RATE);
-    await panel.getByRole("button", { name: "Add work entry" }).click();
-    const entries = page.getByRole("region", { name: "Recorded work log entries" });
+    await page.getByRole("button", { name: "Log work" }).click();
+    const dialog = page.getByRole("dialog", { name: "Log work" });
+    await dialog.getByRole("textbox", { name: "Work description" }).fill(WORK);
+    await dialog.getByRole("textbox", { name: "Client name (optional)" }).fill(CLIENT);
+    await dialog.getByRole("textbox", { name: "Hours worked" }).fill(HOURS);
+    await dialog.getByRole("textbox", { name: "Hourly rate (£)" }).fill(RATE);
+    await dialog.getByRole("button", { name: "Add work entry" }).click();
+    await expect(dialog).toHaveCount(0);
+    const entries = page.getByRole("region", { name: "Work log" });
     await expect(entries).toContainText(WORK);
     await expect(entries).toContainText(TOTAL);
   });
 
-  await step("select the entry and create a draft invoice", async () => {
-    await page.getByRole("checkbox", { name: `Select ${WORK} for draft invoice` }).check();
-    await page.getByRole("textbox", { name: "Client name", exact: true }).fill(CLIENT);
-    await page.getByRole("button", { name: "Create draft invoice from selected" }).click();
-    await expect(
-      page.getByRole("checkbox", { name: `Select ${WORK} for draft invoice` }),
-    ).toHaveCount(0);
+  await step("Create invoice starts on the client's work, ticked and named", async () => {
+    await page.getByRole("button", { name: "Create invoice" }).click();
+    const dialog = page.getByRole("dialog", { name: /^Create invoice / });
+    await expect(dialog.getByRole("checkbox", { name: WORK })).toBeChecked();
+    await expect(dialog.getByRole("textbox", { name: "Client name", exact: true })).toHaveValue(
+      CLIENT,
+    );
+    await dialog.getByRole("button", { name: "Create draft invoice" }).click();
+    await expect(dialog).toHaveCount(0);
   });
 
   await step("the invoice is a draft for £195", async () => {
@@ -75,6 +83,10 @@ await journey("invoicing", async ({ page, step, save }) => {
 
   await step("mark the invoice paid", async () => {
     await card.getByRole("button", { name: "Mark as paid" }).click();
+    const dialog = page.getByRole("dialog", { name: /^Mark .+ as paid\?$/ });
+    // Added on its own later, so the estimate can be read before and after.
+    await dialog.getByRole("checkbox", { name: "Add to Self Assessment" }).uncheck();
+    await dialog.getByRole("button", { name: "Mark as paid" }).click();
     await expect(card.getByRole("button", { name: "Add to Self Assessment" })).toBeVisible();
     await expect(card).toContainText("Paid");
     save("paid-card.txt", (await card.textContent()) ?? "");
@@ -82,9 +94,7 @@ await journey("invoicing", async ({ page, step, save }) => {
 
   await step("reload: the invoice is still paid and the entry billed", async () => {
     await page.reload();
-    await expect(page.getByRole("region", { name: "Recorded work log entries" })).toContainText(
-      "Billed",
-    );
+    await expect(page.getByRole("region", { name: "Work log" })).toContainText("Billed");
     await invoicesTab().click();
     await expect(card).toContainText("Paid");
     await expect(card).toContainText(TOTAL);

@@ -201,9 +201,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
     openCreateInvoice();
     expect(screen.getByRole("dialog", { name: "Create invoice INV-0003" })).toBeTruthy();
 
-    fireEvent.click(screen.getByLabelText("Entry one"));
-    fireEvent.click(screen.getByLabelText("Entry two"));
-
+    // Both entries are the newest client's, so both start ticked.
     const totalsBox = screen.getByTestId("draft-invoice-totals");
     const vatInput = screen.getByLabelText<HTMLInputElement>("VAT rate (%)");
 
@@ -428,7 +426,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
     expect(kpiValues("Unbilled hours").getByText("2 unbilled entries")).toBeTruthy();
 
     expect(kpiValues("Unbilled amount").getByText("£212.50")).toBeTruthy();
-    expect(kpiValues("Unbilled amount").getByText("Ready to add to a draft invoice")).toBeTruthy();
+    expect(kpiValues("Unbilled amount").getByText("Plus £300 on 1 draft invoice")).toBeTruthy();
 
     expect(kpiValues("Outstanding invoices").getByText("£600")).toBeTruthy();
     expect(kpiValues("Outstanding invoices").getByText("1 issued")).toBeTruthy();
@@ -439,7 +437,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
     // Draft card actions & notes fallback
     const draftCard = screen.getByTestId("invoice-card-33333333-3333-4333-8333-333333333301");
     expect(draftCard.textContent).toContain(
-      "Issued 6 Nov 2026 · Due 6 Dec 2026 · Tax year 2026/27",
+      "Issue date 6 Nov 2026 · Due 6 Dec 2026 · Tax year 2026/27",
     );
     expect(draftCard.textContent).not.toContain("· Paid ");
     expect(within(draftCard).getByText("No payment notes added.")).toBeTruthy();
@@ -447,13 +445,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
       within(draftCard)
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual([
-      "Edit draft",
-      "Issue invoice",
-      "Void invoice",
-      "Delete draft",
-      "Print / Save as PDF",
-    ]);
+    ).toEqual(["Edit draft", "Issue invoice", "Delete draft", "Print / Save as PDF"]);
 
     // Issued card actions & notes
     const issuedCard = screen.getByTestId("invoice-card-33333333-3333-4333-8333-333333333302");
@@ -594,6 +586,8 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
     // 3. Create invoice: invalid without selected entries or blank clientName; VAT > 100 blocks submit with a field line; valid empty VAT sends null
     openCreateInvoice();
     fireEvent.change(screen.getByLabelText("Client name"), { target: { value: "  Client X  " } });
+    // The client's one entry starts ticked, so clear it first.
+    fireEvent.click(screen.getByLabelText("Original description"));
     fireEvent.submit(screen.getByTestId("create-draft-invoice-form"));
     expect(onCreateInvoice).not.toHaveBeenCalled();
 

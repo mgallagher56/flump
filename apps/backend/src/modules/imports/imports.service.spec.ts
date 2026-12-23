@@ -69,6 +69,19 @@ const baseBatch = (overrides: Partial<ImportBatch>): ImportBatch =>
     ...overrides,
   }) as unknown as ImportBatch;
 
+/** A query builder that records each call and answers with itself, for the paged list. */
+const pageQueryStub = () => {
+  const calls: Array<[string, Array<unknown>]> = [];
+  const qb: Record<string, unknown> = {};
+  for (const name of ["where", "andWhere", "addSelect", "orderBy", "addOrderBy", "limit"]) {
+    qb[name] = (...args: Array<unknown>) => {
+      calls.push([name, args]);
+      return qb;
+    };
+  }
+  return { qb, calls };
+};
+
 /** A manager whose `save` gives each new account an id, and whose `query` answers by SQL. */
 const managerWith = (answer: (sql: string) => unknown, currency = "GBP") => {
   const saved: Array<unknown> = [];
@@ -400,14 +413,7 @@ describe("ImportsService", () => {
     });
 
     it("listPage filters by the caller, newest first with the id as tiebreak, and takes our cursor", async () => {
-      const calls: Array<[string, Array<unknown>]> = [];
-      const qb: Record<string, unknown> = {};
-      for (const name of ["where", "andWhere", "addSelect", "orderBy", "addOrderBy", "limit"]) {
-        qb[name] = (...args: Array<unknown>) => {
-          calls.push([name, args]);
-          return qb;
-        };
-      }
+      const { qb, calls } = pageQueryStub();
       qb.getRawAndEntities = async () => ({ entities: [baseBatch({})], raw: [] });
       const { ds, m } = managerWith(() => []);
       (m as Record<string, unknown>).createQueryBuilder = () => qb;
@@ -425,6 +431,31 @@ describe("ImportsService", () => {
       expect(calls).toContainEqual(["addOrderBy", ['"b"."id"', "DESC"]]);
       expect(page.items.map((v) => v.batchId)).toEqual([BATCH_ID]);
       expect(page.nextCursor).toBeNull();
+    });
+
+    it("listPage names a saved import's accounts, read only from the caller's own", async () => {
+      const { qb } = pageQueryStub();
+      const row = { accountId: uuid(1), year: 2026, month: 10, written: 5, prior: null };
+      const saved = baseBatch({
+        status: "committed",
+        revertData: { rows: [row], createdAccountIds: [], balances: [], skippedManual: [] },
+      });
+      qb.getRawAndEntities = async () => ({ entities: [saved], raw: [] });
+      const { ds, m } = managerWith(() => []);
+      const find = vi.fn(async (..._args: Array<unknown>) => [{ id: uuid(1), name: "House ISA" }]);
+      Object.assign(m, { createQueryBuilder: () => qb, find });
+      const page = await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).listPage(
+        OWNER_ID,
+        { limit: 10 },
+        NOW,
+      );
+      expect(page.items[0]?.holds).toEqual({
+        accounts: ["House ISA"],
+        accountCount: 1,
+        from: "2026-10",
+        to: "2026-10",
+      });
+      expect(find.mock.calls[0]?.[1]).toMatchObject({ where: { userId: OWNER_ID } });
     });
   });
 

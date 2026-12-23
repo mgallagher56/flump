@@ -2,6 +2,7 @@ import "reflect-metadata";
 import {
   CreateAccountResponse,
   CreateMcpTokenResponse,
+  ImportBatchListResponse,
   ImportBatchResponse,
 } from "@flump/api-contract";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -147,7 +148,7 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
     expect(await batches().count()).toBe(0);
   });
 
-  it("a minted MCP token gets 401 on preview, commit and revert of its owner's batch", async () => {
+  it("a minted MCP token gets 401 on the list, preview, commit and revert of its owner's batch", async () => {
     const minted = await h.call("post", "/mcp-tokens", h.tokens.a, {
       name: "agent",
       expiryDays: 30,
@@ -158,6 +159,7 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
     expect(staged.status).toBe(201);
     const batchId = staged.body.batchId;
 
+    expect((await list(pat)).status).toBe(401);
     expect((await preview(pat, batchId)).status).toBe(401);
     expect((await commit(pat, batchId)).status).toBe(401);
     expect((await revert(pat, batchId)).status).toBe(401);
@@ -268,18 +270,33 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
     expect((await batches().findOneByOrFail({ id: a.body.batchId })).status).toBe("staged");
   });
 
-  it("list returns only the caller's batches, newest first, with no names", async () => {
+  // The list names each import's accounts (owner, 22 December 2026), so two can be told apart. Only
+  // this session route does: the views the AI connection shares carry none.
+  it("list returns only the caller's batches, newest first, naming only their own accounts", async () => {
     const first = await stage(h.tokens.a, simple());
     const second = await stage(h.tokens.a, simple());
-    await stage(h.tokens.b, simple());
+    const other = simple({
+      accounts: [{ ref: "isa", name: "Other person's ISA", type: "Saving" }],
+    });
+    await stage(h.tokens.b, other);
     const res = await list(h.tokens.a);
     expect(res.status).toBe(200);
-    expect(res.body.map((b: { batchId: string }) => b.batchId)).toEqual([
-      second.body.batchId,
-      first.body.batchId,
-    ]);
-    expect(JSON.stringify(res.body)).not.toContain("Secret ISA name");
-    expect((await list(h.tokens.b)).body).toHaveLength(1);
+    const listed = parseBody(ImportBatchListResponse, res.body);
+    expect(listed.map((b) => b.batchId)).toEqual([second.body.batchId, first.body.batchId]);
+    const holds = {
+      accounts: ["Secret ISA name"],
+      accountCount: 1,
+      from: "2020-01",
+      to: "2020-02",
+    };
+    expect(listed.map((b) => b.holds)).toEqual([holds, holds]);
+    expect(JSON.stringify(res.body)).not.toContain("Other person's ISA");
+    const theirs = (await list(h.tokens.b)).body;
+    expect(theirs).toHaveLength(1);
+    expect(JSON.stringify(theirs)).not.toContain("Secret ISA name");
+    const one = await getBatch(h.tokens.a, first.body.batchId);
+    expect(one.status).toBe(200);
+    expect(JSON.stringify(one.body)).not.toContain("Secret ISA name");
   });
 
   it("list marks a batch past its expiry as expired", async () => {
@@ -288,7 +305,28 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
       `UPDATE "import_batches" SET "expires_at" = '2000-01-01' WHERE "id" = $1`,
       [res.body.batchId],
     );
-    expect((await list(h.tokens.a)).body[0]).toMatchObject({ status: "expired" });
+    expect((await list(h.tokens.a)).body[0]).toMatchObject({ status: "expired", holds: null });
+  });
+
+  it("list names a saved import's own account, and never another person's id stored on it", async () => {
+    const staged = await stage(h.tokens.a, simple());
+    const saved = await commit(h.tokens.a, staged.body.batchId, { accountMap: { isa: accountA } });
+    expect(saved.status).toBe(200);
+    const holds = async () =>
+      parseBody(ImportBatchListResponse, (await list(h.tokens.a)).body)[0]?.holds;
+    expect(await holds()).toEqual({
+      accounts: ["A Saver"],
+      accountCount: 1,
+      from: "2020-01",
+      to: "2020-02",
+    });
+    // No write can store this; the lookup must refuse it all the same.
+    await h.dataSource.query(
+      `UPDATE "import_batches"
+       SET "revert_data" = replace("revert_data"::text, $1, $2)::jsonb WHERE "id" = $3`,
+      [accountA, accountB, staged.body.batchId],
+    );
+    expect(await holds()).toBeNull();
   });
 
   it("preview still suggests the account by name when names are stored encrypted (E36 H4)", async () => {

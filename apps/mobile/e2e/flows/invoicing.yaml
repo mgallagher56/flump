@@ -1,6 +1,6 @@
 # E12 S23: Work log and invoicing for the `self-employed` household (invoicing settings saved with
 # a £60 default rate, its section switched on, no work log and no invoices yet), opened from More.
-# The first-visit intro is closed. "Log billable work" adds a one-hour entry at the saved rate
+# The first-visit intro is closed. "Log work" adds a one-hour entry at the saved rate
 # (£60); the entry is selected and a draft invoice made for it (INV-0001); the draft is issued,
 # marked as paid (through the paid-date sheet, which starts on today in London and names the tax
 # year it counts in) and added to Self Assessment. Then the strip: nothing outstanding, and £60
@@ -33,9 +33,10 @@ appId: app.flump.mobile
     file: ../subflows/close-section-intro.yaml
     env:
       SECTION: "invoicing"
+# No figures strip yet: nothing is recorded.
 - extendedWaitUntil:
     visible:
-      id: "invoicing-strip"
+      id: "invoicing-sections"
     timeout: 30000
 # Add a work entry: today, one hour at the saved £60 rate; only the description is typed.
 - scrollUntilVisible:

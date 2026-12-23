@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   listWorkLogClients,
+  newestEntryClient,
+  sharedEntryClient,
   toggleAllShownWorkLogSelection,
   WORK_LOG_ALL_CLIENTS,
   WORK_LOG_NO_CLIENT,
@@ -434,11 +436,11 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
   describe("invoices: actions, meta line, notes, KPI items", () => {
     it("resolves actions for draft, issued, paid (unsynced/synced), and void statuses", () => {
       expect(invoiceCardActions({ status: "draft", taxRecordId: null })).toEqual({
-        actions: ["edit-draft", "issue", "void", "delete-draft", "print"],
+        actions: ["edit-draft", "issue", "delete-draft", "print"],
         canEditDraft: true,
         canIssue: true,
         canMarkPaid: false,
-        canVoid: true,
+        canVoid: false,
         canDeleteDraft: true,
         canRestoreDraft: false,
         canSyncToTax: false,
@@ -502,13 +504,14 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
     it("builds invoice meta line parts with and without paidDate and resolves notes", () => {
       expect(
         invoiceMetaParts({
+          status: "draft",
           issueDate: "2026-11-06",
           dueDate: "2026-12-06",
           taxYear: "2026/27",
           paidDate: null,
         }),
       ).toEqual([
-        { kind: "issued", date: "2026-11-06" },
+        { kind: "issue-date", date: "2026-11-06" },
         { kind: "due", date: "2026-12-06" },
         { kind: "tax-year", taxYear: "2026/27" },
       ]);
@@ -519,6 +522,7 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
           dueDate: "2026-12-06",
           taxYear: "2026/27",
           paidDate: "2026-11-20",
+          status: "paid",
         }),
       ).toEqual([
         { kind: "issued", date: "2026-11-06" },
@@ -541,6 +545,8 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
         unbilledEntryCount: 2,
         unbilledHours: 3.75,
         unbilledAmount: 212.5,
+        draftInvoiceCount: 1,
+        draftAmount: 337.5,
         outstandingInvoiceCount: 1,
         outstandingAmount: 600,
         paidInTaxYearCount: 2,
@@ -551,7 +557,14 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
 
       expect(items).toEqual([
         { key: "unbilled-hours", hours: 3.75, hoursFormatted: "3.75", entryCount: 2 },
-        { key: "unbilled-amount", amount: 212.5, fractionDigits: 2 },
+        {
+          key: "unbilled-amount",
+          amount: 212.5,
+          fractionDigits: 2,
+          draftAmount: 337.5,
+          draftFractionDigits: 2,
+          draftCount: 1,
+        },
         { key: "outstanding-invoices", amount: 600, fractionDigits: 0, issuedCount: 1 },
         {
           key: "paid-in-tax-year",
@@ -690,6 +703,32 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
           clients: ["Zed"],
           hasNoClient: false,
         });
+      });
+
+      it("starts a new invoice with the client of the newest entry that names one", () => {
+        // The two newest rows name no client, so 1 September's is the newest that does.
+        expect(newestEntryClient(rows)).toBe("Beta");
+        expect(newestEntryClient([...rows].reverse())).toBe("Beta");
+        expect(newestEntryClient(rows.slice(0, 2))).toBe("acme");
+        // Two on one day: the first in the list stays.
+        expect(
+          newestEntryClient([row("x", "2026-01-01", "Zed"), row("y", "2026-01-01", "Yan")]),
+        ).toBe("Zed");
+        expect(newestEntryClient(rows.slice(3))).toBeNull();
+        expect(newestEntryClient([])).toBeNull();
+      });
+
+      it("gives the one client the entries share, and none when they differ", () => {
+        expect(
+          sharedEntryClient([row("x", "2026-01-01", "Zed"), row("y", "2026-02-01", " Zed ")]),
+        ).toBe("Zed");
+        expect(
+          sharedEntryClient([row("x", "2026-01-01", "Zed"), row("y", "2026-02-01", "Yan")]),
+        ).toBeNull();
+        expect(
+          sharedEntryClient([row("x", "2026-01-01", "Zed"), row("y", "2026-02-01", null)]),
+        ).toBeNull();
+        expect(sharedEntryClient([])).toBeNull();
       });
 
       it("narrows to one client by its trimmed name, or to entries with none", () => {
@@ -1630,7 +1669,14 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
       expect(saved.invoiceNumberById.get("inv-2")).toBe("INV-0002");
       expect(saved.kpiItems).toEqual([
         { key: "unbilled-hours", hours: 3.75, hoursFormatted: "3.75", entryCount: 2 },
-        { key: "unbilled-amount", amount: 212.5, fractionDigits: 2 },
+        {
+          key: "unbilled-amount",
+          amount: 212.5,
+          fractionDigits: 2,
+          draftAmount: 0,
+          draftFractionDigits: 0,
+          draftCount: 0,
+        },
         { key: "outstanding-invoices", amount: 600, fractionDigits: 0, issuedCount: 1 },
         {
           key: "paid-in-tax-year",

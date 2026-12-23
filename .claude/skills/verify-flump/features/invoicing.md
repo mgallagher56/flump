@@ -21,7 +21,7 @@ Preconditions:
 
 - Any persona with no invoices; `selfemployed` fits (`V seed selfemployed <run-id>`). Shipped journey: `V drive invoicing <run-id>`.
 
-- **Log work.** In tabpanel `Work log`, fill textboxes `Work description`, `Client name (optional)`, `Hours worked` (3) and `Hourly rate (£)` (65), then choose `Add work entry`. Region `Recorded work log entries` shows the entry and `£195`.
+- **Log work.** In tabpanel `Work log`, fill textboxes `Work description`, `Client name (optional)`, `Hours worked` (3) and `Hourly rate (£)` (65), then choose `Add work entry`. Region `Work log` shows the entry and `£195`.
 - **Draft.** Check checkbox `Select <description> for draft invoice`, fill textbox `Client name` (exact) and choose `Create draft invoice from selected`. The tab reads `Invoices (1)`.
 - **Issue.** Choose tab `Invoices (1)`. In the `article` with the client name, `Draft` and `£195` show; choose `Issue invoice`. `Issued` and button `Mark as paid` show.
 - **Paid.** Choose `Mark as paid`. `Paid` and button `Add to Self Assessment` show.

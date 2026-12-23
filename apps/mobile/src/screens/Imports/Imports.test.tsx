@@ -37,12 +37,14 @@ describe("Imports", () => {
     await waitFor(() => expect(screen.getByTestId("imports-list")).toBeOnTheScreen());
     expect(
       screen.getByRole("link", {
-        name: "Review import received 14 Nov 2026. Ready to review. 6 monthly balances to review. This import expires in 3 days.",
+        name: "Review import received 14 Nov 2026. Easy access saver and Stocks ISA, August 2026 to October 2026. Ready to review. 6 monthly balances to review. This import expires in 3 days.",
       }),
     ).toBeOnTheScreen();
     // 3 new + 1 overwrite saved: 4.
     expect(
-      screen.getByRole("link", { name: "View import received 13 Nov 2026. Saved. 4 saved." }),
+      screen.getByRole("link", {
+        name: "View import received 13 Nov 2026. Stocks ISA, October 2026. Saved. 4 saved.",
+      }),
     ).toBeOnTheScreen();
     expect(
       screen.getByRole("link", {

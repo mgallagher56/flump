@@ -214,7 +214,6 @@ describe("ImportReview, accounts and balances", () => {
       "3 new balances saved, 1 replaced, 1 unchanged, 1 skipped.",
     );
     expect(screen.getByTestId("import-when")).toHaveTextContent("Saved on 13 Nov 2026.");
-    expect(screen.getByLabelText("New balances: 3")).toBeOnTheScreen();
     expect(screen.queryByTestId("import-list")).toBeNull();
   });
 

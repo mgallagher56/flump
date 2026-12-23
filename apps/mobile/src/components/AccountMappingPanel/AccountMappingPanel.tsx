@@ -1,3 +1,4 @@
+import { listedInFile } from "@flump/copy/imports";
 import { takenAccountIds } from "@flump/finance-engine/imports";
 import type { AccountMap, ExistingAccount, PreviewAccount } from "@flump/finance-engine/imports";
 import { useMemo } from "react";
@@ -64,7 +65,7 @@ export function AccountMappingPanel({
             <View key={account.ref} style={styles.account}>
               <FormField
                 label={account.name}
-                hint={MAPPING.stagedType(account.type)}
+                hint={listedInFile(account.type)}
                 testID={`${testID}-${account.ref}-field`}
               >
                 <SelectField

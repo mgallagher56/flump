@@ -16746,6 +16746,41 @@
                       "expiresAt": {
                         "type": "string"
                       },
+                      "holds": {
+                        "anyOf": [
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "accountCount": {
+                                "maximum": 9007199254740991,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "accounts": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "maxItems": 3,
+                                "type": "array"
+                              },
+                              "from": {
+                                "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+                                "type": "string"
+                              },
+                              "to": {
+                                "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+                                "type": "string"
+                              }
+                            },
+                            "required": ["accounts", "accountCount", "from", "to"],
+                            "type": "object"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null
+                      },
                       "mode": {
                         "default": "import",
                         "enum": ["import", "changes"],
@@ -16841,7 +16876,8 @@
                       "createdAt",
                       "expiresAt",
                       "committedAt",
-                      "revertedAt"
+                      "revertedAt",
+                      "holds"
                     ],
                     "type": "object"
                   },

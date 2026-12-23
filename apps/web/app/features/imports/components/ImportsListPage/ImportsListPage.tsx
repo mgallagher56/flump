@@ -1,3 +1,4 @@
+import { importHoldsLine } from "@flump/copy/imports";
 import type { ImportBatch } from "@flump/finance-engine/imports";
 import {
   Button,
@@ -33,7 +34,7 @@ import {
   STATUS_TONE,
 } from "../../importCopy";
 import { MAX_OPEN_ROWS } from "../ImportDiffTable/ImportDiffTable";
-import { tableCard } from "./ImportsListPage.styles";
+import { holdsLine, tableCard } from "./ImportsListPage.styles";
 
 export interface ImportsListPageProps {
   batches: ReadonlyArray<ImportBatch>;
@@ -102,7 +103,12 @@ export const ImportsListPage: FC<ImportsListPageProps> = ({ batches }) => {
         <TBody>
           {sortedRows.map((b) => (
             <Tr key={b.batchId}>
-              <Th scope="row">{formatDate(b.createdAt)}</Th>
+              <Th scope="row">
+                {formatDate(b.createdAt)}
+                {importHoldsLine(b.holds) === null ? null : (
+                  <span className={holdsLine()}>{importHoldsLine(b.holds)}</span>
+                )}
+              </Th>
               <Td label="Status">
                 <StatusBadge size="sm" variant={STATUS_TONE[b.status]}>
                   {STATUS_LABEL[b.status]}
@@ -114,7 +120,7 @@ export const ImportsListPage: FC<ImportsListPageProps> = ({ batches }) => {
                     something to do, a link where there is only something to read. */}
                 <Button asChild size="sm" variant={b.status === "staged" ? "outline" : "link"}>
                   <Link
-                    aria-label={`${b.status === "staged" ? "Review" : "View"} import received ${formatDate(b.createdAt)}`}
+                    aria-label={`${b.status === "staged" ? "Review" : "View"} import received ${[formatDate(b.createdAt), importHoldsLine(b.holds)].filter(Boolean).join(": ")}`}
                     data-testid={`import-open-${b.batchId}`}
                     id={`import-open-${b.batchId}`}
                     to={`/app/imports/${b.batchId}`}

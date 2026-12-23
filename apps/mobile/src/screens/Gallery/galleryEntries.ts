@@ -69,8 +69,6 @@ import type { ConfirmDialogProps } from "../../components/ConfirmDialog/ConfirmD
 import { confirmDialogStates } from "../../components/ConfirmDialog/ConfirmDialog.states";
 import { ContributionWhatIf } from "../../components/ContributionWhatIf/ContributionWhatIf";
 import { contributionWhatIfStates } from "../../components/ContributionWhatIf/ContributionWhatIf.states";
-import { CountStrip } from "../../components/CountStrip/CountStrip";
-import { countStripStates } from "../../components/CountStrip/CountStrip.states";
 import { CurrencyFields } from "../../components/CurrencyFields/CurrencyFields";
 import { currencyFieldsStates } from "../../components/CurrencyFields/CurrencyFields.states";
 import { usePrice } from "../../components/CurrencyFields/usePrice";
@@ -950,7 +948,6 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("ImportDiffRow", ImportDiffRow, importDiffRowStates),
   entry("ImportListRow", ImportListRow, importListRowStates),
   entry("CommitBar", CommitBar, commitBarStates),
-  entry("CountStrip", CountStrip, countStripStates),
   entry("WarningSheet", WarningSheetPreview, warningSheetStates),
   entry("DeleteChangesSheet", DeleteChangesSheetPreview, deleteChangesSheetStates),
   entry("BusinessDetailsSheet", BusinessDetailsSheetPreview, businessDetailsSheetStates),

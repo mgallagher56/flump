@@ -32,6 +32,7 @@ import {
   INVOICING_SECTIONS,
   INVOICING_SETTINGS_FORM,
   INVOICING_STRIP,
+  issueDateOf,
   issuedCountCaption,
   issuedOn,
   lineAmountLabel,
@@ -48,6 +49,7 @@ import {
   selectionFullLine,
   showAllWorkLogEntries,
   taxYearOf,
+  unbilledAmountCaption,
   unbilledEntriesCaption,
   WORK_LOG_FILTER_OPTIONS,
   WORK_LOG_FORM,
@@ -70,6 +72,7 @@ import {
   isWorkLogEntryLocked,
   isWorkLogSelectionFull,
   listWorkLogClients,
+  newestEntryClient,
   MAX_INVOICE_ENTRIES,
   previewDraftInvoiceTotals,
   previewWorkLogAmount,
@@ -170,8 +173,6 @@ import {
   pickerSection,
   lockedNote,
   numericValue,
-  primaryButton,
-  secondaryButton,
   sectionCard,
   sectionHeaderRow,
   rowButtons,
@@ -182,7 +183,6 @@ import {
   statusPill,
   dialogForm,
   textAreaStyle,
-  textInputStyle,
   totalsGrid,
   totalsPanel,
   totalsRow,
@@ -227,7 +227,7 @@ export interface InvoicingWorkspaceProps {
    * note with a link to the Plus page, never an error. The invoice stays a draft.
    */
   plusPrompt?: PlusPromptKind | null;
-  /** One quiet notice under the figures, such as the Making Tax Digital notice (E28). */
+  /** One quiet notice at the end of the page, such as the Making Tax Digital notice (E28). */
   notice?: ReactNode;
   /**
    * False outside the UK: no UK tax year on the figures, the invoices and "Mark as paid". Defaults
@@ -251,6 +251,8 @@ function formatDisplayDate(iso: string): string {
 
 function formatMetaPart(part: InvoiceMetaPart): string {
   switch (part.kind) {
+    case "issue-date":
+      return issueDateOf(formatDisplayDate(part.date));
     case "issued":
       return issuedOn(formatDisplayDate(part.date));
     case "due":
@@ -562,22 +564,47 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   };
 
   /**
-   * Sets the dialog's client filter. While the client name was filled from it (or is still empty),
-   * the name follows the filter; a name the person typed is never overwritten.
+   * Sets the dialog's client filter. One client's work is ticked as it is chosen, as an invoice is
+   * for one client. While the client name was filled from the filter (or is still empty), the name
+   * follows it; a name the person typed is never overwritten.
    */
-  const handlePickClient = (next: string) => {
+  const handlePickClient = (next: string, range = { fromDate: pickFrom, toDate: pickTo }) => {
     setPickClient(next);
+    const client = workLogClientFilterValue(next, pickClientChoices);
+    if (namedClient(client) !== "") {
+      const work = filterWorkLogEntries(workLogs, "unbilled", "", { client, ...range });
+      setSelectedEntryIds(
+        toggleAllShownWorkLogSelection(
+          [],
+          work.map((entry) => entry.id),
+        ),
+      );
+    }
     if (!clientNameAutoFilled && newClientName.trim() !== "") {
       return;
     }
-    const name = namedClient(workLogClientFilterValue(next, pickClientChoices));
+    const name = namedClient(client);
     setNewClientName(name);
     setClientNameAutoFilled(name !== "");
   };
 
-  /** Opens Create invoice narrowed as the list is, with the client filled from it when empty. */
+  /**
+   * Opens Create invoice narrowed as the list is. With no client chosen there, it starts on the
+   * client of the newest work still to bill.
+   */
   const handleOpenCreateInvoice = () => {
-    handlePickClient(listClient);
+    const range = { fromDate, toDate };
+    const toBill = filterWorkLogEntries(workLogs, "unbilled", "", {
+      client: WORK_LOG_ALL_CLIENTS,
+      ...range,
+    });
+    // A client with nothing left to bill is no choice here, so it counts as none chosen.
+    const chosen = workLogClientFilterValue(listClient, pickClientChoices);
+    const start =
+      chosen === WORK_LOG_ALL_CLIENTS
+        ? (newestEntryClient(toBill) ?? WORK_LOG_ALL_CLIENTS)
+        : chosen;
+    handlePickClient(start, range);
     setPickFrom(fromDate);
     setPickTo(toDate);
     setCreateInvoiceErrors({});
@@ -591,10 +618,14 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     setPickClient(WORK_LOG_ALL_CLIENTS);
     setPickFrom("");
     setPickTo("");
-    if (clientNameAutoFilled) {
-      setNewClientName("");
-      setClientNameAutoFilled(false);
-    }
+    // Everything typed goes too: the next opening may start on another client's work.
+    setNewClientName("");
+    setClientNameAutoFilled(false);
+    setNewClientEmail("");
+    setNewClientAddress("");
+    setNewIssueDate(todayIso);
+    setNewVatRateText("");
+    setNewNotes("");
   };
 
   // The Log work add settles: closed and cleared once the request has run with no action error,
@@ -700,12 +731,6 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     setCreateInvoiceErrors({});
     onCreateInvoice?.(payload);
     handleCloseCreateInvoice();
-    setNewClientName("");
-    setClientNameAutoFilled(false);
-    setNewClientEmail("");
-    setNewClientAddress("");
-    setNewVatRateText("");
-    setNewNotes("");
     setActiveTab("invoices");
   };
 
@@ -803,16 +828,15 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                         <span aria-hidden="true" className={fieldLabel()}>
                           {WORK_LOG_LIST.descriptionHeading}
                         </span>
-                        <input
+                        <TextInput
                           type="text"
                           aria-label="Edit work description"
-                          aria-invalid={editWorkLogErrors.description ? true : undefined}
+                          invalid={Boolean(editWorkLogErrors.description)}
                           aria-describedby={
                             editWorkLogErrors.description
                               ? `edit-work-log-description-error-${entry.id}`
                               : undefined
                           }
-                          className={textInputStyle()}
                           value={editDescription}
                           onChange={(e) => {
                             setEditDescription(e.target.value);
@@ -838,17 +862,16 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                         <span aria-hidden="true" className={fieldLabel()}>
                           {WORK_LOG_LIST.hoursHeading}
                         </span>
-                        <input
+                        <TextInput
                           type="text"
                           inputMode="decimal"
                           aria-label="Edit hours worked"
-                          aria-invalid={editWorkLogErrors.hours ? true : undefined}
+                          invalid={Boolean(editWorkLogErrors.hours)}
                           aria-describedby={
                             editWorkLogErrors.hours
                               ? `edit-work-log-hours-error-${entry.id}`
                               : undefined
                           }
-                          className={textInputStyle()}
                           value={editHours}
                           onChange={(e) => {
                             setEditHours(e.target.value);
@@ -874,17 +897,16 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                         <span aria-hidden="true" className={fieldLabel()}>
                           {WORK_LOG_LIST.rateHeading}
                         </span>
-                        <input
+                        <TextInput
                           type="text"
                           inputMode="decimal"
                           aria-label="Edit hourly rate"
-                          aria-invalid={editWorkLogErrors.rate ? true : undefined}
+                          invalid={Boolean(editWorkLogErrors.rate)}
                           aria-describedby={
                             editWorkLogErrors.rate
                               ? `edit-work-log-rate-error-${entry.id}`
                               : undefined
                           }
-                          className={textInputStyle()}
                           value={editRate}
                           onChange={(e) => {
                             setEditRate(e.target.value);
@@ -943,23 +965,19 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                       </div>
                     </div>
                     <div className={buttonGroup()}>
-                      <button
-                        type="button"
-                        className={primaryButton()}
-                        onClick={() => handleSaveEditWorkLog(entry)}
-                      >
+                      <Button type="button" onClick={() => handleSaveEditWorkLog(entry)}>
                         {WORK_LOG_FORM.saveEdit}
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
-                        className={secondaryButton()}
+                        variant="secondary"
                         onClick={() => {
                           setEditingEntryId(null);
                           setEditWorkLogErrors({});
                         }}
                       >
                         {WORK_LOG_FORM.cancel}
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 </Td>
@@ -1066,7 +1084,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
               id="invoice-pick-client"
               value={effectivePickClient}
               choices={pickClientChoices}
-              onChange={handlePickClient}
+              onChange={(next) => handlePickClient(next)}
             />
             <DateRangeFields
               idPrefix="invoice-pick"
@@ -1578,95 +1596,94 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
         <div className={sectionHeaderRow()}>
           <h2 className={sectionTitle()}>{WORK_LOG_LIST.title}</h2>
           <div className={sectionActions()}>
-            <button
+            <Button
               type="button"
               id="log-work-btn"
               data-testid="log-work-btn"
-              className={primaryButton()}
               disabled={isSubmitting}
               onClick={() => handleLogWorkOpenChange(true)}
             >
               <Icon icon={Plus} size="sm" />
               Log work
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               id="create-invoice-btn"
               data-testid="create-invoice-btn"
-              className={secondaryButton()}
+              variant="secondary"
               disabled={savedPage.kpis.unbilledEntryCount === 0 || isSubmitting}
               onClick={handleOpenCreateInvoice}
             >
               Create invoice
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               id="export-work-logs-csv-btn"
               data-testid="export-work-logs-csv-btn"
-              className={secondaryButton()}
+              variant="secondary"
               disabled={filteredWorkLogs.length === 0}
               onClick={handleExportWorkLogsCsv}
             >
               {INVOICING_EXPORT.workLogCsv}
-            </button>
+            </Button>
           </div>
         </div>
-        <div className={filterBar()}>
-          <FormField id="work-log-filter-status" label={WORK_LOG_LIST.filterLabel}>
-            {(field) => (
-              <Select
-                id={field.id}
-                data-testid="work-log-filter-status"
-                value={billedFilter}
-                onChange={(e) => {
-                  const filter = oneOf(WORK_LOG_BILLED_FILTERS, e.target.value);
-                  if (filter) {
-                    setBilledFilter(filter);
-                  }
-                }}
-              >
-                {WORK_LOG_FILTER_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </FormField>
+        {workLogs.length === 0 ? null : (
+          <div className={filterBar()}>
+            <FormField id="work-log-filter-status" label={WORK_LOG_LIST.filterLabel}>
+              {(field) => (
+                <Select
+                  id={field.id}
+                  data-testid="work-log-filter-status"
+                  value={billedFilter}
+                  onChange={(e) => {
+                    const filter = oneOf(WORK_LOG_BILLED_FILTERS, e.target.value);
+                    if (filter) {
+                      setBilledFilter(filter);
+                    }
+                  }}
+                >
+                  {WORK_LOG_FILTER_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </FormField>
 
-          <FormField id="work-log-search" label={WORK_LOG_LIST.searchLabel}>
-            {(field) => (
-              <TextInput
-                id={field.id}
-                data-testid="work-log-search"
-                type="text"
-                placeholder={WORK_LOG_LIST.searchHint}
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-              />
-            )}
-          </FormField>
+            <FormField id="work-log-search" label={WORK_LOG_LIST.searchLabel}>
+              {(field) => (
+                <TextInput
+                  id={field.id}
+                  data-testid="work-log-search"
+                  type="text"
+                  placeholder={WORK_LOG_LIST.searchHint}
+                  value={searchText}
+                  onChange={(e) => setSearchText(e.target.value)}
+                />
+              )}
+            </FormField>
 
-          <ClientFilterField
-            id="work-log-filter-client"
-            value={listClient}
-            choices={clientChoices}
-            onChange={setClientFilter}
-          />
-          <DateRangeFields
-            idPrefix="work-log-filter"
-            from={fromDate}
-            onFrom={setFromDate}
-            to={toDate}
-            onTo={setToDate}
-          />
-        </div>
+            <ClientFilterField
+              id="work-log-filter-client"
+              value={listClient}
+              choices={clientChoices}
+              onChange={setClientFilter}
+            />
+            <DateRangeFields
+              idPrefix="work-log-filter"
+              from={fromDate}
+              onFrom={setFromDate}
+              to={toDate}
+              onTo={setToDate}
+            />
+          </div>
+        )}
 
         {workLogSplit.totalCount === 0 ? (
           <div className={emptyBox()}>
-            {workLogs.length === 0
-              ? "No work logged yet. Add your first billable entry with Log work."
-              : WORK_LOG_LIST.empty}
+            {workLogs.length === 0 ? WORK_LOG_LIST.nothingYet : WORK_LOG_LIST.empty}
           </div>
         ) : workLogSplit.hasOverflow ? (
           <>
@@ -1692,16 +1709,16 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           <h2 className={sectionTitle()}>{INVOICING_SECTIONS.invoicesTitle}</h2>
           <p className={sectionSubtitle()}>{INVOICING_SECTIONS.invoicesSubtitle}</p>
         </div>
-        <button
+        <Button
           type="button"
           id="export-invoices-csv-btn"
           data-testid="export-invoices-csv-btn"
-          className={secondaryButton()}
+          variant="secondary"
           disabled={invoices.length === 0}
           onClick={handleExportInvoicesCsv}
         >
           {INVOICING_EXPORT.invoicesCsv}
-        </button>
+        </Button>
       </div>
 
       {savedPage.invoiceCount === 0 ? (
@@ -1789,13 +1806,12 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                       error={editInvoiceErrors.clientName}
                     >
                       {(field) => (
-                        <input
+                        <TextInput
                           id={field.id}
                           data-testid={`edit-invoice-client-${invoice.id}`}
                           type="text"
-                          aria-invalid={field.invalid || undefined}
+                          invalid={field.invalid}
                           aria-describedby={field.describedBy}
-                          className={textInputStyle()}
                           value={editInvoiceClientName}
                           onChange={(e) => {
                             setEditInvoiceClientName(e.target.value);
@@ -1816,14 +1832,13 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                       error={editInvoiceErrors.vatRate}
                     >
                       {(field) => (
-                        <input
+                        <TextInput
                           id={field.id}
                           data-testid={`edit-invoice-vat-${invoice.id}`}
                           type="text"
                           inputMode="decimal"
-                          aria-invalid={field.invalid || undefined}
+                          invalid={field.invalid}
                           aria-describedby={field.describedBy}
-                          className={textInputStyle()}
                           value={editInvoiceVatRateText}
                           onChange={(e) => {
                             setEditInvoiceVatRateText(e.target.value);
@@ -1843,13 +1858,12 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                       error={editInvoiceErrors.notes}
                     >
                       {(field) => (
-                        <input
+                        <TextInput
                           id={field.id}
                           data-testid={`edit-invoice-notes-${invoice.id}`}
                           type="text"
-                          aria-invalid={field.invalid || undefined}
+                          invalid={field.invalid}
                           aria-describedby={field.describedBy}
-                          className={textInputStyle()}
                           value={editInvoiceNotes}
                           onChange={(e) => {
                             setEditInvoiceNotes(e.target.value);
@@ -1874,51 +1888,45 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                     {actions.canEditDraft ? (
                       isEditing ? (
                         <>
-                          <button
-                            type="button"
-                            className={primaryButton()}
-                            onClick={() => handleSaveEditInvoice(invoice)}
-                          >
+                          <Button type="button" onClick={() => handleSaveEditInvoice(invoice)}>
                             {INVOICE_EDIT_FORM.save}
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
-                            className={secondaryButton()}
+                            variant="secondary"
                             onClick={() => {
                               setEditingInvoiceId(null);
                               setEditInvoiceErrors({});
                             }}
                           >
                             {INVOICE_EDIT_FORM.cancel}
-                          </button>
+                          </Button>
                         </>
                       ) : (
-                        <button
+                        <Button
                           type="button"
-                          className={secondaryButton()}
+                          variant="secondary"
                           onClick={() => handleStartEditInvoice(invoice)}
                         >
                           {INVOICE_CARD.editDraft}
-                        </button>
+                        </Button>
                       )
                     ) : null}
-                    {actions.canIssue ? (
-                      <button
+                    {actions.canIssue && !isEditing ? (
+                      <Button
                         type="button"
                         id={`issue-invoice-${invoice.id}`}
                         data-testid={`issue-invoice-${invoice.id}`}
-                        className={primaryButton()}
                         onClick={() => onIssueInvoice?.(invoice.id, invoiceIfMatch)}
                       >
                         {INVOICE_CARD.issue}
-                      </button>
+                      </Button>
                     ) : null}
                     {actions.canMarkPaid ? (
-                      <button
+                      <Button
                         type="button"
                         id={`mark-paid-${invoice.id}`}
                         data-testid={`mark-paid-${invoice.id}`}
-                        className={primaryButton()}
                         disabled={isSubmitting}
                         onClick={() => {
                           setMarkPaidTarget(invoice);
@@ -1927,27 +1935,27 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                         }}
                       >
                         {INVOICE_CARD.markPaid}
-                      </button>
+                      </Button>
                     ) : null}
                     {actions.canVoid ? (
-                      <button
+                      <Button
                         type="button"
                         id={actions.canMarkPaid ? `void-invoice-${invoice.id}` : undefined}
                         data-testid={actions.canMarkPaid ? `void-invoice-${invoice.id}` : undefined}
-                        className={secondaryButton()}
+                        variant="secondary"
                         onClick={() => onVoidInvoice?.(invoice.id, invoiceIfMatch)}
                       >
                         {INVOICE_CARD.void}
-                      </button>
+                      </Button>
                     ) : null}
                     {actions.canDeleteDraft ? (
-                      <button
+                      <Button
                         type="button"
-                        className={secondaryButton()}
+                        variant="dangerSubtle"
                         onClick={() => onDeleteInvoice?.(invoice.id)}
                       >
                         {INVOICE_CARD.deleteDraft}
-                      </button>
+                      </Button>
                     ) : null}
 
                     {selfAssessmentOn && invoice.status === "paid" ? (
@@ -1960,42 +1968,42 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                           >
                             {INVOICE_CARD.synced}
                           </span>
-                          <a
-                            id={`view-self-assessment-${invoice.id}`}
-                            data-testid={`view-self-assessment-${invoice.id}`}
-                            href="/app/self-assessment"
-                            className={secondaryButton()}
-                          >
-                            {INVOICE_CARD.viewSelfAssessment}
-                          </a>
+                          <Button asChild variant="secondary">
+                            <a
+                              id={`view-self-assessment-${invoice.id}`}
+                              data-testid={`view-self-assessment-${invoice.id}`}
+                              href="/app/self-assessment"
+                            >
+                              {INVOICE_CARD.viewSelfAssessment}
+                            </a>
+                          </Button>
                         </>
                       ) : (
                         <>
-                          <button
+                          <Button
                             type="button"
                             id={`sync-to-tax-${invoice.id}`}
                             data-testid={`sync-to-tax-${invoice.id}`}
-                            className={primaryButton()}
                             disabled={isSubmitting}
                             onClick={() => onSyncInvoiceToTax?.(invoice.id, invoiceIfMatch)}
                           >
                             {INVOICE_CARD.syncToTax}
-                          </button>
+                          </Button>
                           <span className={fieldHelper()}>{INVOICE_CARD.syncHelper}</span>
                         </>
                       )
                     ) : null}
 
                     {actions.canPrint ? (
-                      <button
+                      <Button
                         type="button"
                         id={`print-invoice-${invoice.id}`}
                         data-testid={`print-invoice-${invoice.id}`}
-                        className={secondaryButton()}
+                        variant="secondary"
                         onClick={() => handleOpenPrintView(invoice.id)}
                       >
                         Print / Save as PDF
-                      </button>
+                      </Button>
                     ) : null}
                   </div>
                 </div>
@@ -2029,14 +2037,13 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           error={settingsErrors.defaultHourlyRate}
         >
           {(field) => (
-            <input
+            <TextInput
               id={field.id}
               data-testid="settings-default-rate"
               type="text"
               inputMode="decimal"
-              aria-invalid={field.invalid || undefined}
+              invalid={field.invalid}
               aria-describedby={field.describedBy}
-              className={textInputStyle()}
               value={settingsRateText}
               onChange={(e) => {
                 setSettingsRateText(e.target.value);
@@ -2052,13 +2059,12 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           error={settingsErrors.businessName}
         >
           {(field) => (
-            <input
+            <TextInput
               id={field.id}
               data-testid="settings-business-name"
               type="text"
-              aria-invalid={field.invalid || undefined}
+              invalid={field.invalid}
               aria-describedby={field.describedBy}
-              className={textInputStyle()}
               value={settingsBusinessName}
               onChange={(e) => {
                 setSettingsBusinessName(e.target.value);
@@ -2074,13 +2080,12 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           error={settingsErrors.businessEmail}
         >
           {(field) => (
-            <input
+            <TextInput
               id={field.id}
               data-testid="settings-business-email"
               type="email"
-              aria-invalid={field.invalid || undefined}
+              invalid={field.invalid}
               aria-describedby={field.describedBy}
-              className={textInputStyle()}
               value={settingsBusinessEmail}
               onChange={(e) => {
                 setSettingsBusinessEmail(e.target.value);
@@ -2096,13 +2101,12 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           error={settingsErrors.businessAddress}
         >
           {(field) => (
-            <input
+            <TextInput
               id={field.id}
               data-testid="settings-business-address"
               type="text"
-              aria-invalid={field.invalid || undefined}
+              invalid={field.invalid}
               aria-describedby={field.describedBy}
-              className={textInputStyle()}
               value={settingsBusinessAddress}
               onChange={(e) => {
                 setSettingsBusinessAddress(e.target.value);
@@ -2118,13 +2122,12 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           error={settingsErrors.vatNumber}
         >
           {(field) => (
-            <input
+            <TextInput
               id={field.id}
               data-testid="settings-vat-number"
               type="text"
-              aria-invalid={field.invalid || undefined}
+              invalid={field.invalid}
               aria-describedby={field.describedBy}
-              className={textInputStyle()}
               value={settingsVatNumber}
               onChange={(e) => {
                 setSettingsVatNumber(e.target.value);
@@ -2140,13 +2143,12 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           error={settingsErrors.invoicePrefix}
         >
           {(field) => (
-            <input
+            <TextInput
               id={field.id}
               data-testid="settings-invoice-prefix"
               type="text"
-              aria-invalid={field.invalid || undefined}
+              invalid={field.invalid}
               aria-describedby={field.describedBy}
-              className={textInputStyle()}
               value={settingsPrefix}
               onChange={(e) => {
                 setSettingsPrefix(e.target.value);
@@ -2162,14 +2164,13 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           error={settingsErrors.nextInvoiceSequence}
         >
           {(field) => (
-            <input
+            <TextInput
               id={field.id}
               data-testid="settings-next-sequence"
               type="text"
               inputMode="numeric"
-              aria-invalid={field.invalid || undefined}
+              invalid={field.invalid}
               aria-describedby={field.describedBy}
-              className={textInputStyle()}
               value={settingsSequenceText}
               onChange={(e) => {
                 setSettingsSequenceText(e.target.value);
@@ -2185,14 +2186,13 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           error={settingsErrors.defaultPaymentTermsDays}
         >
           {(field) => (
-            <input
+            <TextInput
               id={field.id}
               data-testid="settings-payment-terms"
               type="text"
               inputMode="numeric"
-              aria-invalid={field.invalid || undefined}
+              invalid={field.invalid}
               aria-describedby={field.describedBy}
-              className={textInputStyle()}
               value={settingsTermsText}
               onChange={(e) => {
                 setSettingsTermsText(e.target.value);
@@ -2205,18 +2205,20 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
       <div className={actionRow()}>
         <span className={fieldHelper()}>{nextInvoiceFormatLine(nextInvoiceNumberPreview)}</span>
-        <button
+        <Button
           type="submit"
           id="save-invoicing-settings-btn"
           data-testid="save-invoicing-settings-btn"
-          className={primaryButton()}
           disabled={isSubmitting}
         >
           {INVOICING_SETTINGS_FORM.save}
-        </button>
+        </Button>
       </div>
     </form>
   );
+
+  // Someone new sees no strip of zeros: it appears with the first entry or invoice.
+  const nothingYet = workLogs.length === 0 && invoices.length === 0;
 
   return (
     <PageBody>
@@ -2233,56 +2235,56 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           subtitle={INVOICING_PAGE.description}
         />
 
-        <KpiStrip columns={ukRules ? 4 : 3}>
-          {savedPage.kpiItems
-            .filter((item) => ukRules || item.key !== "paid-in-tax-year")
-            .map((item) => {
-              switch (item.key) {
-                case "unbilled-hours":
-                  return (
-                    <KpiCard
-                      key={item.key}
-                      label={INVOICING_STRIP.unbilledHours}
-                      value={hoursText(item.hoursFormatted)}
-                      subtext={unbilledEntriesCaption(item.entryCount)}
-                    />
-                  );
-                case "unbilled-amount":
-                  return (
-                    <KpiCard
-                      key={item.key}
-                      label={INVOICING_STRIP.unbilledAmount}
-                      value={money(item.amount)}
-                      subtext={INVOICING_STRIP.unbilledAmountCaption}
-                    />
-                  );
-                case "outstanding-invoices":
-                  return (
-                    <KpiCard
-                      key={item.key}
-                      label={INVOICING_STRIP.outstandingInvoices}
-                      value={money(item.amount)}
-                      subtext={issuedCountCaption(item.issuedCount)}
-                    />
-                  );
-                case "paid-in-tax-year":
-                  return (
-                    <KpiCard
-                      key={item.key}
-                      label={paidInTaxYearLabel(item.taxYear)}
-                      value={money(item.amount)}
-                      subtext={paidInTaxYearCaption(money(item.subtotal), item.paidCount)}
-                    />
-                  );
-                default: {
-                  const exhaustive: never = item;
-                  return exhaustive;
+        {nothingYet ? null : (
+          <KpiStrip columns={ukRules ? 4 : 3}>
+            {savedPage.kpiItems
+              .filter((item) => ukRules || item.key !== "paid-in-tax-year")
+              .map((item) => {
+                switch (item.key) {
+                  case "unbilled-hours":
+                    return (
+                      <KpiCard
+                        key={item.key}
+                        label={INVOICING_STRIP.unbilledHours}
+                        value={hoursText(item.hoursFormatted)}
+                        subtext={unbilledEntriesCaption(item.entryCount)}
+                      />
+                    );
+                  case "unbilled-amount":
+                    return (
+                      <KpiCard
+                        key={item.key}
+                        label={INVOICING_STRIP.unbilledAmount}
+                        value={money(item.amount)}
+                        subtext={unbilledAmountCaption(money(item.draftAmount), item.draftCount)}
+                      />
+                    );
+                  case "outstanding-invoices":
+                    return (
+                      <KpiCard
+                        key={item.key}
+                        label={INVOICING_STRIP.outstandingInvoices}
+                        value={money(item.amount)}
+                        subtext={issuedCountCaption(item.issuedCount)}
+                      />
+                    );
+                  case "paid-in-tax-year":
+                    return (
+                      <KpiCard
+                        key={item.key}
+                        label={paidInTaxYearLabel(item.taxYear)}
+                        value={money(item.amount)}
+                        subtext={paidInTaxYearCaption(money(item.subtotal), item.paidCount)}
+                      />
+                    );
+                  default: {
+                    const exhaustive: never = item;
+                    return exhaustive;
+                  }
                 }
-              }
-            })}
-        </KpiStrip>
-
-        {notice}
+              })}
+          </KpiStrip>
+        )}
 
         {actionError ? (
           <InlineAlert
@@ -2352,6 +2354,8 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             settings: settingsPanel,
           }}
         />
+
+        {notice}
       </div>
     </PageBody>
   );

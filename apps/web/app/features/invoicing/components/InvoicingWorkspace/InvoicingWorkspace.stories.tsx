@@ -192,7 +192,7 @@ export const LogWorkDialog: Story = {
   play: async ({ canvasElement }) => {
     // The dialog renders in a portal, outside the canvas.
     const dialog = within(canvasElement.ownerDocument.body).getByRole("dialog", {
-      name: "Log billable work",
+      name: "Log work",
     });
     await expect(within(dialog).getByLabelText("Work description")).toHaveFocus();
     await expect(
@@ -219,7 +219,9 @@ export const CreateInvoiceDialog: Story = {
       name: /^Create invoice /,
     });
     await expect(within(dialog).getByText("Leave empty for no VAT.")).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByLabelText("Design system token audit"));
+    // It starts on the client of the newest work, with the name filled in and that work ticked.
+    await expect(within(dialog).getByLabelText("Design system token audit")).toBeChecked();
+    await expect(within(dialog).getByLabelText("Client name")).not.toHaveValue("");
     await userEvent.type(within(dialog).getByLabelText("VAT rate (%)"), "20");
     await expect(within(dialog).getByText("VAT (20%)")).toBeInTheDocument();
   },
@@ -265,10 +267,12 @@ export const CreateInvoiceLongList: Story = {
     const dialog = within(canvasElement.ownerDocument.body).getByRole("dialog", {
       name: /^Create invoice /,
     });
+    await userEvent.selectOptions(within(dialog).getByLabelText("Client"), "All clients");
     const list = within(dialog).getByRole("list", { name: "Unbilled work log entries" });
     await expect(within(list).getAllByRole("checkbox")).toHaveLength(10);
+    // The newest client's six start ticked; this makes seven.
     await userEvent.click(within(dialog).getByLabelText("Release support"));
-    await expect(within(dialog).getByTestId("invoice-pick-count")).toHaveTextContent("1 selected");
+    await expect(within(dialog).getByTestId("invoice-pick-count")).toHaveTextContent("7 selected");
   },
 };
 
@@ -290,6 +294,17 @@ export const DeleteWorkEntry: Story = {
     await expect(args.onDeleteWorkLog).not.toHaveBeenCalled();
     await userEvent.click(within(confirm).getByRole("button", { name: "Delete work entry" }));
     await expect(args.onDeleteWorkLog).toHaveBeenCalledTimes(1);
+  },
+};
+
+/** Someone new: no figures or filters until there is an entry or an invoice. */
+export const NothingYet: Story = {
+  args: { ...baseArgs, workLogs: [], invoices: [] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("button", { name: "Log work" })).toBeInTheDocument();
+    await expect(canvas.queryByText("Unbilled hours")).toBeNull();
+    await expect(canvas.queryByLabelText("Client")).toBeNull();
   },
 };
 
@@ -320,7 +335,7 @@ export const FieldErrors: Story = {
   args: { ...baseArgs, startLogging: true, onCreateWorkLog: fn() },
   play: async ({ args, canvasElement }) => {
     const canvas = within(
-      within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Log billable work" }),
+      within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Log work" }),
     );
     const hours = canvas.getByLabelText("Hours worked");
     const rate = canvas.getByLabelText("Hourly rate (£)");
@@ -351,7 +366,7 @@ export const NoDefaultRate: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(
-      within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Log billable work" }),
+      within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Log work" }),
     );
     await expect(canvas.getByTestId("live-entry-amount")).toHaveTextContent("Line amount: Not set");
     await expect(canvas.getByText("Default rate: Not set.")).toBeInTheDocument();

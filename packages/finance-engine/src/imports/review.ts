@@ -43,6 +43,8 @@ export interface ImportBatch {
   rows: number;
   skippedManual: Array<string>;
   revert?: { restored: number; removed: number; kept: number } | null;
+  /** The list only: the accounts and months it is about, while they are known. */
+  holds?: { accounts: Array<string>; accountCount: number; from: string; to: string } | null;
   createdAt: string;
   expiresAt: string;
   committedAt?: string | null;

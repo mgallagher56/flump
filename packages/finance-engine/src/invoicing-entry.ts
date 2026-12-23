@@ -56,6 +56,8 @@ export {
   FALLBACK_WORK_LOG_HOURLY_RATE_TEXT,
   filterWorkLogEntries,
   listWorkLogClients,
+  newestEntryClient,
+  sharedEntryClient,
   toggleAllShownWorkLogSelection,
   WORK_LOG_ALL_CLIENTS,
   WORK_LOG_NO_CLIENT,

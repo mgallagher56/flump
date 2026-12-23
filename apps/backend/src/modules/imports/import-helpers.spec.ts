@@ -1,6 +1,7 @@
 import { BadRequestException } from "@nestjs/common";
 import { describe, expect, it } from "vite-plus/test";
-import { checkAliasMatches, parseStageInput } from "./import-helpers";
+import type { ImportBatch } from "../../entities/import-batch.entity";
+import { checkAliasMatches, holdsOf, parseStageInput } from "./import-helpers";
 import type { StageImportInput } from "./imports.types";
 
 const stage = (
@@ -100,5 +101,75 @@ describe("checkAliasMatches: a staged overdraft matches only a current account",
     const plain = [{ ref: "od", name: "Everyday", type: "Current" }];
     expect(() => checkAliasMatches(plain, toAccount, new Map([[ACCOUNT, "Saving"]]))).not.toThrow();
     expect(() => checkAliasMatches(overdraft, new Map([["od", null]]), new Map())).not.toThrow();
+  });
+});
+
+type Held = Pick<ImportBatch, "status" | "payload" | "revertData">;
+const payload = (
+  accounts: ImportBatch["payload"]["accounts"],
+  balances: ImportBatch["payload"]["balances"],
+) => ({ accounts, balances, chunkKeys: [] });
+const revertRow = (accountId: string, month: number) => ({
+  accountId,
+  year: 2026,
+  month,
+  written: 10,
+  prior: null,
+});
+describe("holdsOf: what an import in the list is about", () => {
+  const committed: Held = {
+    status: "committed",
+    payload: payload([], []),
+    revertData: {
+      rows: [revertRow("id-1", 12), revertRow("id-1", 9), revertRow("gone", 1)],
+      createdAccountIds: [],
+      balances: [],
+      skippedManual: [],
+    },
+  };
+
+  it("names up to three staged accounts, counts them all, and gives the first and last month", () => {
+    const refs = ["a", "b", "c", "d"];
+    const batch: Held = {
+      status: "staged",
+      payload: payload(
+        refs.map((ref) => ({ ref, name: `Account ${ref}`, type: "Saving" })),
+        refs.map((accountRef, i) => ({ accountRef, month: `2026-0${9 - i}`, value: 1 })),
+      ),
+      revertData: null,
+    };
+    expect(holdsOf(batch, new Map())).toEqual({
+      accounts: ["Account a", "Account b", "Account c"],
+      accountCount: 4,
+      from: "2026-06",
+      to: "2026-09",
+    });
+  });
+
+  it("names a saved import's accounts as they are called now, leaving out a deleted one and its months", () => {
+    expect(holdsOf(committed, new Map([["id-1", "House ISA"]]))).toEqual({
+      accounts: ["House ISA"],
+      accountCount: 1,
+      from: "2026-09",
+      to: "2026-12",
+    });
+  });
+
+  it("counts two accounts that share a name", () => {
+    const same = new Map([
+      ["id-1", "House ISA"],
+      ["gone", "House ISA"],
+    ]);
+    expect(holdsOf(committed, same)).toMatchObject({
+      accounts: ["House ISA", "House ISA"],
+      accountCount: 2,
+    });
+  });
+
+  it("is null once undone or expired, and on a change set", () => {
+    expect(holdsOf({ ...committed, status: "reverted" }, new Map())).toBeNull();
+    const cleared: Held = { status: "expired", payload: payload([], []), revertData: null };
+    expect(holdsOf(cleared, new Map())).toBeNull();
+    expect(holdsOf({ ...cleared, status: "staged" }, new Map())).toBeNull();
   });
 });

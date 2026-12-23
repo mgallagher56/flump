@@ -1,5 +1,5 @@
-import { ChangeValidationCode } from "@flump/api-contract";
-import type { ImportMode } from "@flump/api-contract";
+import { ChangeValidationCode, MAX_LISTED_IMPORT_ACCOUNTS } from "@flump/api-contract";
+import type { ImportHolds, ImportMode } from "@flump/api-contract";
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import { In } from "typeorm";
 import type { EntityManager } from "typeorm";
@@ -298,6 +298,45 @@ export function toView(
     expiresAt: batch.expiresAt.toISOString(),
     committedAt: batch.committedAt?.toISOString() ?? null,
     revertedAt: batch.revertedAt?.toISOString() ?? null,
+  };
+}
+
+/** The account and month of each balance a saved import wrote; none once it is undone. */
+export const savedMonths = (batch: Pick<ImportBatch, "status" | "revertData">) =>
+  batch.status === "committed" ? (batch.revertData?.rows ?? []) : [];
+
+/**
+ * What an accounts and balances import is about: from the staged rows while it waits, and from what
+ * it wrote once saved, with each account's name today (`names`, by id). Rows of an account since
+ * deleted are left out, months included. Null when nothing is left to name.
+ */
+export function holdsOf(
+  batch: Pick<ImportBatch, "status" | "payload" | "revertData">,
+  names: ReadonlyMap<string, string>,
+): ImportHolds | null {
+  const staged = batch.status === "staged";
+  const known = staged ? new Map(batch.payload.accounts.map((a) => [a.ref, a.name])) : names;
+  const rows = (
+    staged
+      ? batch.payload.balances.map((b) => ({ account: b.accountRef, month: b.month }))
+      : savedMonths(batch).map((r) => ({
+          account: r.accountId,
+          month: `${r.year}-${String(r.month).padStart(2, "0")}`,
+        }))
+  ).filter((r) => known.has(r.account));
+  const months = rows.map((r) => r.month).sort();
+  const from = months[0];
+  const to = months.at(-1);
+  if (from === undefined || to === undefined) {
+    return null;
+  }
+  // Counted by account, as two may share a name.
+  const accounts = [...new Set(rows.map((r) => r.account))];
+  return {
+    accounts: accounts.slice(0, MAX_LISTED_IMPORT_ACCOUNTS).flatMap((a) => known.get(a) ?? []),
+    accountCount: accounts.length,
+    from,
+    to,
   };
 }
 

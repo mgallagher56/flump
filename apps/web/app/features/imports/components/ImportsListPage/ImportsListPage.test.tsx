@@ -28,6 +28,11 @@ describe("ImportsListPage", () => {
     const review = screen.getByTestId(`import-open-${BATCH_LIST[0]?.batchId}`);
     expect(review.getAttribute("href")).toBe(`/app/imports/${BATCH_LIST[0]?.batchId}`);
     expect(review.textContent).toBe("Review");
+    // Each names what it is about, in the row and in its link, so two alike can be told apart.
+    expect(
+      screen.getByText("Easy access saver and Stocks ISA, August 2026 to October 2026"),
+    ).toBeDefined();
+    expect(screen.getByRole("link", { name: /Stocks ISA, October 2026$/ })).toBeDefined();
   });
 
   it("counts a change set by its changes, not by balances", () => {

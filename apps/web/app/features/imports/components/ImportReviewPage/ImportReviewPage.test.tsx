@@ -52,7 +52,9 @@ describe("ImportReviewPage", () => {
     const actions = renderPage();
     expect(screen.getByRole("heading", { name: "Review import" })).toBeDefined();
     expect(screen.getByText(/6 monthly balances for 2 accounts/)).toBeDefined();
-    expect(screen.getByText("This import expires in 6 days.")).toBeDefined();
+    expect(screen.getByTestId("import-status").textContent).toMatch(
+      /new balance.* unchanged.* This import expires in 6 days\.$/,
+    );
     const tick = screen.getByTestId("import-tick-saver:2026-09") as HTMLInputElement;
     expect(tick.checked).toBe(false);
     expect(screen.getByTestId("import-plan").textContent).toBe(
@@ -86,6 +88,20 @@ describe("ImportReviewPage", () => {
         { saver: EXISTING_ACCOUNTS[1]?.id, isa: EXISTING_ACCOUNTS[0]?.id },
         expect.any(AbortSignal),
       ),
+    );
+  });
+
+  it("says it is updating, not the old counts, while the dry run is running again", async () => {
+    const user = userEvent.setup();
+    const { promise, resolve } = Promise.withResolvers<typeof PREVIEW>();
+    renderPage({ actions: makeActions({ preview: vi.fn(() => promise) }) });
+    await user.selectOptions(screen.getByTestId("import-map-isa"), EXISTING_ACCOUNTS[0]?.id);
+    expect(screen.getByTestId("import-status").textContent).toBe(
+      "Updating changes… This import expires in 6 days.",
+    );
+    resolve(PREVIEW);
+    await waitFor(() =>
+      expect(screen.getByTestId("import-status").textContent).toMatch(/^3 new balances/),
     );
   });
 

@@ -22,7 +22,6 @@ import { Button } from "../../components/Button/Button";
 import { ChangeReviewRow } from "../../components/ChangeReviewRow/ChangeReviewRow";
 import { CommitBar } from "../../components/CommitBar/CommitBar";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
-import { CountStrip } from "../../components/CountStrip/CountStrip";
 import { DeleteChangesSheet } from "../../components/DeleteChangesSheet/DeleteChangesSheet";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
@@ -30,7 +29,6 @@ import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
 import {
   ACTION_HEADING,
-  CHANGES,
   CHANGES_COMMIT_ERROR,
   CHANGES_EXPIRED_BODY,
   CHANGES_EXPIRED_TITLE,
@@ -65,7 +63,6 @@ import { ReviewHeading, useAnnounceAfterAction } from "./ReviewParts";
 
 type Item =
   | { kind: "intro" }
-  | { kind: "counts" }
   | { kind: "notice" }
   | { kind: "section"; changeKind: string }
   | { kind: "group"; changeKind: string; action: ChangeAction }
@@ -125,7 +122,7 @@ export function ChangeSetReview({ batch, initialPreview, actions, now }: ReviewP
   const users = useMemo(() => usedBy(changes), [changes]);
 
   const items = useMemo<Array<Item>>(() => {
-    const list: Array<Item> = [{ kind: "intro" }, { kind: "counts" }];
+    const list: Array<Item> = [{ kind: "intro" }];
     if (notice || (preview?.totals.errors ?? 0) > 0) {
       list.push({ kind: "notice" });
     }
@@ -293,12 +290,6 @@ export function ChangeSetReview({ batch, initialPreview, actions, now }: ReviewP
             {reverted ? REVIEW.undoneOn(formatDate(when)) : REVIEW.savedOn(formatDate(when))}
           </Text>
         ) : null}
-        <CountStrip
-          items={[
-            { key: "saved", label: CHANGES.saved, value: saved },
-            { key: "skipped", label: CHANGES.skipped, value: skipped },
-          ]}
-        />
         <Text accessibilityLiveRegion="polite" testID="import-result">
           {resultSentence}
         </Text>
@@ -357,17 +348,6 @@ export function ChangeSetReview({ batch, initialPreview, actions, now }: ReviewP
               {changesExpiryLine(daysLeft(p.expiresAt, now))}
             </Text>
           </View>
-        );
-      case "counts":
-        return (
-          <CountStrip
-            items={[
-              { key: "add", label: CHANGES.toAdd, value: plan.add },
-              { key: "edit", label: CHANGES.toEdit, value: plan.edit },
-              { key: "delete", label: CHANGES.toDelete, value: plan.delete },
-              { key: "skipped", label: CHANGES.skipped, value: plan.skipped },
-            ]}
-          />
         );
       case "notice":
         return notice ? (

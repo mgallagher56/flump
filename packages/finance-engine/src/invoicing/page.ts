@@ -331,6 +331,32 @@ export function listWorkLogClients(
 }
 
 /**
+ * The client a new invoice starts with: the one on the newest entry that names a client, or null
+ * when none does. Given the unbilled entries on show, it is the client last worked for.
+ */
+export function newestEntryClient(
+  entries: ReadonlyArray<Pick<InvoicingPageWorkLogEntry, "clientName" | "date">>,
+): string | null {
+  let newest: { client: string; date: string } | null = null;
+  for (const entry of entries) {
+    const client = workLogClientKey(entry.clientName);
+    if (client !== WORK_LOG_NO_CLIENT && (newest === null || entry.date > newest.date)) {
+      newest = { client, date: entry.date };
+    }
+  }
+  return newest?.client ?? null;
+}
+
+/** The one client every entry names, or null when they name several, or any names none. */
+export function sharedEntryClient(
+  entries: ReadonlyArray<Pick<InvoicingPageWorkLogEntry, "clientName">>,
+): string | null {
+  const { clients, hasNoClient } = listWorkLogClients(entries);
+  const [only, another] = clients;
+  return only !== undefined && another === undefined && !hasNoClient ? only : null;
+}
+
+/**
  * The client filter's value to apply: `value` while `choices` still offers it, otherwise every
  * client. A client whose entries were all deleted or billed leaves the filter, so a filter set to
  * it falls back to all clients instead of keeping a value with no matching choice.
@@ -516,7 +542,7 @@ export function invoiceCardActions(
   const actions: Array<InvoiceActionKind> = [];
   const isVoid = invoice.status === "void";
   if (isDraft) {
-    actions.push("edit-draft", "issue", "void", "delete-draft");
+    actions.push("edit-draft", "issue", "delete-draft");
   } else if (isIssued) {
     actions.push("mark-paid", "void", "restore-draft");
   } else if (isVoid) {
@@ -531,7 +557,8 @@ export function invoiceCardActions(
     canEditDraft: isDraft,
     canIssue: isDraft,
     canMarkPaid: isIssued,
-    canVoid: isDraft || isIssued,
+    // A draft was never sent, so it is deleted, not voided (owner, 22 December 2026).
+    canVoid: isIssued,
     canDeleteDraft: isDraft,
     canRestoreDraft: isIssued || isVoid,
     canSyncToTax,
@@ -541,6 +568,7 @@ export function invoiceCardActions(
 }
 
 export type InvoiceMetaPart =
+  | { kind: "issue-date"; date: string }
   | { kind: "issued"; date: string }
   | { kind: "due"; date: string }
   | { kind: "tax-year"; taxYear: string }
@@ -548,10 +576,10 @@ export type InvoiceMetaPart =
 
 /** Returns the ordered parts of an invoice card's metadata line. */
 export function invoiceMetaParts(
-  invoice: Pick<InvoicingPageInvoice, "issueDate" | "dueDate" | "taxYear" | "paidDate">,
+  invoice: Pick<InvoicingPageInvoice, "status" | "issueDate" | "dueDate" | "taxYear" | "paidDate">,
 ): Array<InvoiceMetaPart> {
   const parts: Array<InvoiceMetaPart> = [
-    { kind: "issued", date: invoice.issueDate },
+    { kind: invoice.status === "draft" ? "issue-date" : "issued", date: invoice.issueDate },
     { kind: "due", date: invoice.dueDate },
     { kind: "tax-year", taxYear: invoice.taxYear },
   ];
@@ -581,6 +609,10 @@ export type InvoicingKpiItem =
       key: "unbilled-amount";
       amount: number;
       fractionDigits: 0 | 2;
+      /** Work already on a draft, before VAT as the amount above is: not in it, and not yet sent. */
+      draftAmount: number;
+      draftFractionDigits: 0 | 2;
+      draftCount: number;
     }
   | {
       key: "outstanding-invoices";
@@ -618,6 +650,9 @@ export function buildInvoicingKpiItems(kpis: InvoicingKpiSummary): InvoicingKpiI
       key: "unbilled-amount",
       amount: kpis.unbilledAmount,
       fractionDigits: invoicingMoneyFractionDigits(kpis.unbilledAmount),
+      draftAmount: kpis.draftAmount,
+      draftFractionDigits: invoicingMoneyFractionDigits(kpis.draftAmount),
+      draftCount: kpis.draftInvoiceCount,
     },
     {
       key: "outstanding-invoices",

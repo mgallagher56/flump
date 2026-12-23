@@ -20,7 +20,6 @@ import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { CommitBar } from "../../components/CommitBar/CommitBar";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
-import { CountStrip } from "../../components/CountStrip/CountStrip";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ImportDiffRow } from "../../components/ImportDiffRow/ImportDiffRow";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
@@ -69,7 +68,6 @@ export interface ReviewProps {
 
 type Item =
   | { kind: "intro" }
-  | { kind: "counts" }
   | { kind: "invalid" }
   | { kind: "mapping" }
   | { kind: "flaggedHead" }
@@ -151,7 +149,7 @@ export function BalancesReview({
       return [];
     }
     const flagged = preview.rows.filter((r) => r.needsTick);
-    const list: Array<Item> = [{ kind: "intro" }, { kind: "counts" }];
+    const list: Array<Item> = [{ kind: "intro" }];
     if (preview.totals.errors > 0) {
       list.push({ kind: "invalid" });
     }
@@ -225,14 +223,6 @@ export function BalancesReview({
             {reverted ? REVIEW.undoneOn(formatDate(when)) : REVIEW.savedOn(formatDate(when))}
           </Text>
         ) : null}
-        <CountStrip
-          items={[
-            { key: "new", label: REVIEW.newBalances, value: batch.counts.new ?? 0 },
-            { key: "overwrite", label: REVIEW.replaced, value: batch.counts.overwrite ?? 0 },
-            { key: "unchanged", label: REVIEW.unchanged, value: batch.counts.unchanged ?? 0 },
-            { key: "skipped", label: REVIEW.skipped, value: batch.counts.skipped ?? 0 },
-          ]}
-        />
         <Text accessibilityLiveRegion="polite" testID="import-result">
           {resultSentence}
         </Text>
@@ -285,17 +275,6 @@ export function BalancesReview({
             </Text>
           </View>
         );
-      case "counts":
-        return plan ? (
-          <CountStrip
-            items={[
-              { key: "new", label: REVIEW.newBalances, value: plan.new },
-              { key: "overwrite", label: REVIEW.replaced, value: plan.overwrite },
-              { key: "unchanged", label: REVIEW.unchanged, value: plan.unchanged },
-              { key: "kept", label: REVIEW.skipped, value: plan.kept },
-            ]}
-          />
-        ) : null;
       case "invalid":
         return (
           <InlineAlert

@@ -17,12 +17,17 @@ const draw = (props: ImportListRowProps, scheme: "light" | "dark" = "light") =>
   );
 
 describe("ImportListRow", () => {
-  it("is one link, at least 48 high, named by the date, status, outcome and expiry", async () => {
+  it("is one link, at least 48 high, named by the date, what it is about, status, outcome and expiry", async () => {
     await draw(importListRowStates.readyToReview);
     const row = screen.getByRole("link", {
-      name: "Review import received 20 Dec 2026. Ready to review. 12 monthly balances to review. This import expires in 3 days.",
+      name: "Review import received 20 Dec 2026. Easy access saver, December 2026. Ready to review. 12 monthly balances to review. This import expires in 3 days.",
     });
     expect(StyleSheet.flatten(row.props.style)).toMatchObject({ minHeight: 48 });
+  });
+
+  it("shows the accounts and months it is about", async () => {
+    await draw(importListRowStates.readyToReview);
+    expect(screen.getByText("Easy access saver, December 2026")).toBeOnTheScreen();
   });
 
   it("an import that is not open is viewed, not reviewed", async () => {

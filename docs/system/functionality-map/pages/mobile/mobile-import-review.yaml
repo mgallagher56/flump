@@ -17,9 +17,6 @@ sections:
   - id: header
     component: apps/mobile/src/screens/ImportReview/ReviewParts.tsx
 
-  - id: summary-counts
-    component: apps/mobile/src/components/CountStrip/CountStrip.tsx
-
   - id: expired-state
     component: apps/mobile/src/screens/ImportReview/ImportReview.tsx
 

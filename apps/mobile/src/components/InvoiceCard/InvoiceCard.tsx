@@ -8,6 +8,7 @@ import {
   invoiceNotesText,
   invoiceTitle,
   invoiceVatLabel,
+  issueDateOf,
   issuedOn,
   META_SEPARATOR,
   paidOn,
@@ -101,6 +102,8 @@ const displayDate = (iso: string) => formatDate(iso, { placeholder: iso });
 
 function metaPartText(part: InvoiceMetaPart): string {
   switch (part.kind) {
+    case "issue-date":
+      return issueDateOf(displayDate(part.date));
     case "issued":
       return issuedOn(displayDate(part.date));
     case "due":
@@ -218,7 +221,7 @@ export function InvoiceCard<I extends InvoicingPageInvoice = InvoicingPageInvoic
             key={kind}
             label={INVOICE_CARD.deleteDraft}
             accessibilityLabel={`${INVOICE_CARD.deleteDraft} ${number}`}
-            variant="secondary"
+            variant="dangerSubtle"
             size="sm"
             disabled={busy}
             testID={`${id}-delete`}

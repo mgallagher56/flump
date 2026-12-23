@@ -52,13 +52,18 @@ export const INVOICING_STRIP = {
 
 export const hoursText = (formattedHours: string) => `${formattedHours} hrs`;
 export const unbilledEntriesCaption = (count: number) => `${count} unbilled entries`;
+/** Under the unbilled amount: what is ready to bill, or the work already on drafts. */
+export const unbilledAmountCaption = (draftAmount: string, draftCount: number) =>
+  draftCount === 0
+    ? INVOICING_STRIP.unbilledAmountCaption
+    : `Plus ${draftAmount} on ${draftCount === 1 ? "1 draft invoice" : `${draftCount} draft invoices`}`;
 export const issuedCountCaption = (count: number) => `${count} issued`;
 export const paidInTaxYearLabel = (taxYear: string) => `Paid in ${taxYear}`;
 export const paidInTaxYearCaption = (subtotalFormatted: string, count: number) =>
   `${subtotalFormatted} before VAT across ${count} paid`;
 
 export const WORK_LOG_FORM = {
-  title: "Log billable work",
+  title: "Log work",
   subtitle: "Record self-employed hours and calculate the line amount at your hourly rate.",
   dateLabel: "Date worked",
   descriptionLabel: "Work description",
@@ -119,11 +124,12 @@ export const deleteWorkLogTitle = (description: string) =>
   `Delete ${description.trim() || "this work entry"}?`;
 
 export const WORK_LOG_LIST = {
-  title: "Recorded work log entries",
+  title: "Work log",
   filterLabel: "Filter entries",
   searchLabel: "Search description or client",
   searchHint: "Filter by keyword",
   empty: "No work log entries match these filters.",
+  nothingYet: "No work logged yet. Add your first billable entry with Log work.",
   billed: "Billed",
   unbilled: "Unbilled",
   lockedOnInvoice: "Locked on invoice",
@@ -160,8 +166,10 @@ export const editEntryLabel = (description: string) => `Edit ${description}`;
 export const deleteEntryLabel = (description: string) => `Delete ${description}`;
 
 export const DRAFT_INVOICE_FORM = {
-  /** Phone. The phone picks entries in the list above the sheet (web picks in its dialog). */
-  subtitle: "Select unbilled work log entries above and enter the client details for this invoice.",
+  /** Phone. Over the button that opens the sheet; web picks entries in its dialog. */
+  startHint: "Starts with your latest client's unbilled work, unless you select entries above.",
+  /** Phone. Under the sheet's title. */
+  subtitle: "Enter the client details for the selected work log entries.",
   clientNameLabel: "Client name",
   clientNameHint: "Client company name",
   clientEmailLabel: "Client email (optional)",
@@ -266,6 +274,8 @@ export const subtotalWithHours = (formattedHours: string) => `Subtotal (${format
 
 export const invoiceTitle = (invoiceNumber: string, clientName: string) =>
   `${invoiceNumber}: ${clientName}`;
+/** A draft's: it has not been issued yet. */
+export const issueDateOf = (formattedDate: string) => `Issue date ${formattedDate}`;
 export const issuedOn = (formattedDate: string) => `Issued ${formattedDate}`;
 export const dueOn = (formattedDate: string) => `Due ${formattedDate}`;
 export const taxYearOf = (taxYear: string) => `Tax year ${taxYear}`;

@@ -104,27 +104,6 @@ export const fieldError = cva({
   },
 });
 
-export const textInputStyle = cva({
-  base: {
-    width: "full",
-    px: "3",
-    py: "2",
-    borderRadius: "md",
-    bg: "surface.canvas",
-    color: "text.primary",
-    borderWidth: "1px",
-    borderStyle: "solid",
-    borderColor: "border.input",
-    fontSize: "sm",
-    fontVariantNumeric: "tabular-nums",
-    _focusVisible: {
-      outline: "2px solid",
-      outlineColor: "border.focusRing",
-      outlineOffset: "1px",
-    },
-  },
-});
-
 /**
  * The extra detail box: a text input that grows downwards for a few lines. Drawn as the shared
  * TextInput (fill, border, radius, body text and focus ring), which has no multi-line form.
@@ -275,70 +254,6 @@ export const buttonGroup = cva({
     flexWrap: "wrap",
     alignItems: "center",
     gap: "2",
-  },
-});
-
-export const primaryButton = cva({
-  base: {
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "2",
-    px: "4",
-    py: "2",
-    borderRadius: "md",
-    bg: "primary.solid",
-    color: "primary.foreground",
-    fontSize: "sm",
-    fontWeight: "semibold",
-    cursor: "pointer",
-    borderWidth: "1px",
-    borderStyle: "solid",
-    borderColor: "primary.border",
-    _hover: {
-      bg: "primary.hover",
-    },
-    _disabled: {
-      opacity: 0.5,
-      cursor: "not-allowed",
-    },
-    _focusVisible: {
-      outline: "2px solid",
-      outlineColor: "border.focusRing",
-      outlineOffset: "2px",
-    },
-  },
-});
-
-export const secondaryButton = cva({
-  base: {
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "2",
-    px: "3",
-    py: "1.5",
-    borderRadius: "md",
-    bg: "surface.subtle",
-    color: "text.primary",
-    fontSize: "sm",
-    fontWeight: "medium",
-    cursor: "pointer",
-    borderWidth: "1px",
-    borderStyle: "solid",
-    borderColor: "border.subtle",
-    _hover: {
-      bg: "surface.sunken",
-    },
-    _disabled: {
-      opacity: 0.5,
-      cursor: "not-allowed",
-    },
-    _focusVisible: {
-      outline: "2px solid",
-      outlineColor: "border.focusRing",
-      outlineOffset: "2px",
-    },
   },
 });
 

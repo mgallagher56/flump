@@ -326,7 +326,8 @@ const NO_CHANGE_COUNTS = {
 };
 
 // --- Responses (E21) ---
-// Refs, row keys and counts only: never account names or values.
+// Refs, row keys and counts only: never account names or values, but for the list's `holds` and the
+// review's preview, which only the signed-in person reads.
 
 /** Every import route returns the batch in this shape. */
 export const ImportBatchResponse = z.strictObject({
@@ -389,8 +390,30 @@ export const ImportBatchResponse = z.strictObject({
 });
 export type ImportBatchResponse = z.infer<typeof ImportBatchResponse>;
 
-/** GET /imports: the caller's batches, newest first, at most 50. */
-export const ImportBatchListResponse = z.array(ImportBatchResponse);
+/** Account names a batch in the list carries; `accountCount` says how many there are in all. */
+export const MAX_LISTED_IMPORT_ACCOUNTS = 3;
+
+/**
+ * What an accounts and balances import is about, so two in the list can be told apart. Null once
+ * its names are cleared (expired or undone), when a commit wrote nothing, and on a change set.
+ */
+export const ImportHolds = z.strictObject({
+  accounts: z.array(z.string()).max(MAX_LISTED_IMPORT_ACCOUNTS),
+  accountCount: Count,
+  /** The first and last month with a balance; the same month twice when there is one. */
+  from: SnapshotMonth,
+  to: SnapshotMonth,
+});
+export type ImportHolds = z.infer<typeof ImportHolds>;
+
+/**
+ * GET /imports: the caller's batches, newest first, at most 50. Session auth only: the MCP server
+ * reads a batch without `holds`.
+ */
+export const ImportBatchListResponse = z.array(
+  // Defaults to null: an older backend does not send it.
+  ImportBatchResponse.extend({ holds: ImportHolds.nullable().default(null) }),
+);
 export type ImportBatchListResponse = z.infer<typeof ImportBatchListResponse>;
 
 const ImportMonth = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);

@@ -355,6 +355,7 @@ describe("Invoicing screen (S23 PR B2)", () => {
      * By hand:
      * - Unbilled hours: 10 + 5.5 = 15.50 hrs across 2 unbilled entries
      * - Unbilled amount: (10 * 62.5) + (5.5 * 80) = 625 + 440 = £1,065
+     * - On drafts, before VAT: £333.33 on 1 draft invoice
      * - Outstanding invoices (issued only, excluding draft £333.33, paid £1,200, void £500): £480 (1 issued)
      * - Paid in 2026/27 (paid invoice INV-0003): £1,200 total, £1,000 before VAT across 1 paid
      * - Void invoice INV-0004 unlinks entries (entries: []), does not enter outstanding or paid KPIs
@@ -363,7 +364,14 @@ describe("Invoicing screen (S23 PR B2)", () => {
     const expected = selectInvoicingPage(SETTINGS, WORK_LOGS, INVOICES, TODAY_ISO);
     expect(expected.kpiItems).toEqual([
       { key: "unbilled-hours", hours: 15.5, hoursFormatted: "15.50", entryCount: 2 },
-      { key: "unbilled-amount", amount: 1065, fractionDigits: 0 },
+      {
+        key: "unbilled-amount",
+        amount: 1065,
+        fractionDigits: 0,
+        draftAmount: 333.33,
+        draftFractionDigits: 2,
+        draftCount: 1,
+      },
       { key: "outstanding-invoices", amount: 480, fractionDigits: 0, issuedCount: 1 },
       {
         key: "paid-in-tax-year",
@@ -388,7 +396,7 @@ describe("Invoicing screen (S23 PR B2)", () => {
         screen.getByLabelText("Unbilled hours, 15.50 hrs, 2 unbilled entries"),
       ).toBeOnTheScreen();
       expect(
-        screen.getByLabelText("Unbilled amount, £1,065, Ready to add to a draft invoice"),
+        screen.getByLabelText("Unbilled amount, £1,065, Plus £333.33 on 1 draft invoice"),
       ).toBeOnTheScreen();
       expect(screen.getByLabelText("Outstanding invoices, £480, 1 issued")).toBeOnTheScreen();
       expect(
@@ -550,7 +558,10 @@ describe("Invoicing screen (S23 PR B2)", () => {
       screen.getByTestId("section-intro-sheet", { includeHiddenElements: true }),
       "onDismiss",
     );
-    await user().press(screen.getByRole("button", { name: SECTION_INTRO_COPY.invoicing.action }));
+    const intro = within(
+      screen.getByTestId("section-intro-sheet", { includeHiddenElements: true }),
+    );
+    await user().press(intro.getByRole("button", { name: SECTION_INTRO_COPY.invoicing.action }));
     await act(async () => finishedClosing());
     expect(await screen.findByTestId("work-log-sheet")).toBeOnTheScreen();
     expect(api.calls.filter((c) => c.method === "PATCH").map((c) => c.body)).toEqual([
@@ -988,14 +999,14 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
      *   paid 20 Nov 2026
      * - INV-0004 void: voiding unlinks the entries, so 0 items and 0.00 hrs, with the stored
      *   subtotal £500 and total £500
-     * Actions (web's InvoicingWorkspace): draft Edit draft, Issue invoice, Void invoice, Delete
+     * Actions (web's InvoicingWorkspace): draft Edit draft, Issue invoice, Delete
      * draft; issued Mark as paid, Void invoice; paid Add to Self Assessment; void none; issued and
      * void also offer restore to draft (an icon beside the status); each card also offers Share as
      * PDF (S23 follow-ups ruling 3).
      */
     const page = selectInvoicingPage(SETTINGS, WORK_LOGS, INVOICES, TODAY_ISO);
     expect(page.invoices.map((c) => c.actions.actions)).toEqual([
-      ["edit-draft", "issue", "void", "delete-draft", "print"],
+      ["edit-draft", "issue", "delete-draft", "print"],
       ["mark-paid", "void", "restore-draft", "print"],
       ["sync-to-tax", "print"],
       ["restore-draft", "print"],
@@ -1006,13 +1017,15 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
 
     const draft = within(screen.getByTestId(card(DRAFT)));
     expect(draft.getByText("INV-0001: Draft Client Co")).toBeOnTheScreen();
-    expect(draft.getByText("Issued 15 Nov 2026 · Due 15 Dec 2026 · Tax year 2026/27")).toBeTruthy();
+    expect(
+      draft.getByText("Issue date 15 Nov 2026 · Due 15 Dec 2026 · Tax year 2026/27"),
+    ).toBeTruthy();
     expect(draft.getByText("Draft")).toBeOnTheScreen();
     expect(draft.getByLabelText("Hours (1 item), 3.33 hrs")).toBeOnTheScreen();
     expect(draft.getByLabelText("Subtotal, £333.33")).toBeOnTheScreen();
     expect(draft.getByLabelText("Total, £333.33")).toBeOnTheScreen();
     expect(draft.getByText("No payment notes added.")).toBeOnTheScreen();
-    for (const label of ["Edit draft", "Issue invoice", "Void invoice", "Delete draft"]) {
+    for (const label of ["Edit draft", "Issue invoice", "Delete draft"]) {
       expect(draft.getByText(label)).toBeOnTheScreen();
     }
 
@@ -1122,10 +1135,9 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
     await renderInvoicing(api);
     await screen.findByTestId("invoicing-strip");
 
-    // Nothing selected: the draft card says so and cannot open.
+    // Nothing selected: the draft card says so.
     expect(screen.getByText("Create invoice INV-0005")).toBeOnTheScreen();
     expect(screen.getByText("0 selected (0.00 hrs)")).toBeOnTheScreen();
-    expect(screen.getByTestId("invoicing-open-draft")).toBeDisabled();
     // A billed row has no checkbox.
     expect(screen.queryByTestId(`work-log-list-select-${ENTRY_BILLED_3.id}`)).toBeNull();
 
@@ -1192,6 +1204,59 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
     );
   });
 
+  it("starts a draft on the newest client's unbilled work when nothing is selected", async () => {
+    await renderInvoicing(fakeApi(routesFor({ workLogs: [ENTRY_UNBILLED_1, ENTRY_UNBILLED_2] })));
+    await screen.findByTestId("invoicing-strip");
+    expect(screen.getByText("0 selected (0.00 hrs)")).toBeOnTheScreen();
+
+    await user().press(screen.getByTestId("invoicing-open-draft"));
+    expect(await screen.findByTestId("draft-invoice-sheet")).toBeOnTheScreen();
+    // The newest entry names no client, so it is the newest that does: Britannia's 10 hours, £625.
+    expect(screen.getByTestId("draft-invoice-form-client-name").props.value).toBe(
+      "Britannia Media Ltd",
+    );
+    expect(screen.getByTestId("draft-invoice-form-total")).toHaveTextContent("£625");
+
+    // Cancelled, the entries it chose are not left ticked for the next draft.
+    await user().press(screen.getByTestId("draft-invoice-form-cancel"));
+    expect(screen.getByText("0 selected (0.00 hrs)")).toBeOnTheScreen();
+  });
+
+  it("keeps the entries the person ticked when the draft is cancelled", async () => {
+    await renderInvoicing(fakeApi(routesFor({ workLogs: [ENTRY_UNBILLED_1, ENTRY_UNBILLED_2] })));
+    await screen.findByTestId("invoicing-strip");
+    await selectBySearch(ENTRY_UNBILLED_1);
+    expect(screen.getByText("1 selected (10.00 hrs)")).toBeOnTheScreen();
+    await user().press(screen.getByTestId("invoicing-open-draft"));
+    await user().press(await screen.findByTestId("draft-invoice-form-cancel"));
+    expect(screen.getByText("1 selected (10.00 hrs)")).toBeOnTheScreen();
+  });
+
+  it("starts a draft on all the unbilled work when no entry names a client", async () => {
+    const noClient = { ...ENTRY_UNBILLED_1, clientName: null };
+    await renderInvoicing(fakeApi(routesFor({ workLogs: [noClient, ENTRY_UNBILLED_2] })));
+    await screen.findByTestId("invoicing-strip");
+    await user().press(screen.getByTestId("invoicing-open-draft"));
+    // By hand: £625 + £440 = £1,065.
+    expect(await screen.findByTestId("draft-invoice-form-total")).toHaveTextContent("£1,065");
+    expect(screen.getByTestId("draft-invoice-form-client-name").props.value).toBe("");
+  });
+
+  it("offers no draft when nothing is unbilled", async () => {
+    await renderInvoicing(fakeApi(routesFor({ workLogs: [ENTRY_BILLED_3] })));
+    await screen.findByTestId("invoicing-strip");
+    expect(screen.getByTestId("invoicing-open-draft")).toBeDisabled();
+  });
+
+  it("shows no figures strip or filters before any work or invoice is recorded", async () => {
+    await renderInvoicing(fakeApi(routesFor({ workLogs: [], invoices: [] })));
+    expect(
+      await screen.findByText("No work logged yet. Add your first billable entry with Log work."),
+    ).toBeOnTheScreen();
+    expect(screen.queryByTestId("invoicing-strip")).toBeNull();
+    expect(screen.queryByTestId("work-log-list-search")).toBeNull();
+  });
+
   it("stops the selection at the engine's 200 entries", async () => {
     const many: Array<WorkLogEntryDto> = Array.from({ length: 201 }, (_, i) => ({
       ...ENTRY_UNBILLED_2,
@@ -1215,7 +1280,7 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
     expect(screen.getByText("200 selected (1100.00 hrs)")).toBeOnTheScreen();
   }, 60_000);
 
-  it("Void and Delete draft wait for ConfirmDialog, Mark as paid for its sheet; each sends If-Match only when confirmed", async () => {
+  it("Delete draft waits for ConfirmDialog, Mark as paid for its sheet; each sends If-Match only when confirmed", async () => {
     const live = liveInvoices();
     const api = fakeApi(
       routesFor({
@@ -1227,8 +1292,6 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
               paidDate: MarkInvoicePaidRequest.parse(body).paidDate,
               updatedAt: "2026-11-21T12:00:00.000Z",
             }),
-          [`POST /invoices/${DRAFT.id}/void`]: () =>
-            live.set(DRAFT.id, { status: "void", updatedAt: "2026-11-21T12:00:00.000Z" }),
           [`DELETE /invoices/${DRAFT.id}`]: () => live.remove(DRAFT.id),
         },
       }),
@@ -1286,18 +1349,6 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
     ]);
     expect(screen.getByText("Invoice marked as paid")).toBeOnTheScreen();
 
-    // Void: Cancel sends nothing; confirm sends If-Match.
-    answerAlert(alertSpy, 0);
-    await user().press(screen.getByTestId(`${card(DRAFT)}-void`));
-    await settle();
-    expect(alertSpy).toHaveBeenLastCalledWith(
-      "Void INV-0001?",
-      INVOICE_ACTIONS.voidConfirmMessage,
-      expect.anything(),
-      expect.anything(),
-    );
-    expect(writes()).toHaveLength(1);
-
     // Delete draft: Cancel sends nothing; confirm sends DELETE with If-Match.
     answerAlert(alertSpy, 0);
     await user().press(screen.getByTestId(`${card(DRAFT)}-delete`));
@@ -1321,7 +1372,7 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
     expect(screen.queryByTestId(card(DRAFT))).toBeNull();
   });
 
-  it("void confirmed sends If-Match and reads entries, invoices and settings again", async () => {
+  it("void waits for ConfirmDialog, then sends If-Match and reads entries, invoices and settings again", async () => {
     const live = liveInvoices();
     const api = fakeApi(
       routesFor({
@@ -1337,6 +1388,19 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
     await openInvoices();
     const reads = (path: string) => api.calls.filter((c) => c.path === path).length;
     const before = { logs: reads("/work-logs"), settings: reads("/invoicing/settings") };
+
+    // A draft is deleted, never voided.
+    expect(screen.queryByTestId(`${card(DRAFT)}-void`)).toBeNull();
+    answerAlert(alertSpy, 0);
+    await user().press(screen.getByTestId(`${card(ISSUED)}-void`));
+    await settle();
+    expect(alertSpy).toHaveBeenLastCalledWith(
+      "Void INV-0002?",
+      INVOICE_ACTIONS.voidConfirmMessage,
+      expect.anything(),
+      expect.anything(),
+    );
+    expect(api.calls.filter((c) => c.method === "POST")).toEqual([]);
 
     answerAlert(alertSpy, 1);
     await user().press(screen.getByTestId(`${card(ISSUED)}-void`));

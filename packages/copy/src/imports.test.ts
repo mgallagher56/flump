@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vite-plus/test";
+import { importHoldsLine, listedInFile } from "./imports.js";
+
+describe("importHoldsLine", () => {
+  const one = { accounts: ["Easy saver"], accountCount: 1, from: "2026-12", to: "2026-12" };
+
+  it("names the account and the month", () => {
+    expect(importHoldsLine(one)).toBe("Easy saver, December 2026");
+  });
+
+  it("names up to three accounts, counts the rest, and gives both ends of the months", () => {
+    expect(
+      importHoldsLine({
+        ...one,
+        accounts: ["Easy saver", "House ISA"],
+        accountCount: 2,
+        from: "2026-01",
+      }),
+    ).toBe("Easy saver and House ISA, January 2026 to December 2026");
+    expect(
+      importHoldsLine({
+        ...one,
+        accounts: ["Easy saver", "House ISA", "Everyday"],
+        accountCount: 5,
+      }),
+    ).toBe("Easy saver, House ISA, Everyday and 2 more, December 2026");
+  });
+
+  it("says nothing when nothing is known", () => {
+    expect(importHoldsLine(null)).toBeNull();
+    expect(importHoldsLine(undefined)).toBeNull();
+  });
+});
+
+it("says what an account was listed as in the file", () => {
+  expect(listedInFile("Investment")).toBe("Listed as an investment in the file");
+  expect(listedInFile("Credit Card")).toBe("Listed as a credit card in the file");
+  expect(listedInFile("Bond")).toBe("Listed as Bond in the file");
+});

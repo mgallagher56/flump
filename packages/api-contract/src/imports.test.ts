@@ -137,6 +137,15 @@ describe("import contract (E17 PR C)", () => {
     };
     expect(checkAgainst(ImportBatchResponse, committed).ok).toBe(true);
   });
+
+  it("lets only the list name accounts and months, three at most, and none from an older backend", () => {
+    const holds = { accounts: ["Easy saver"], accountCount: 1, from: "2026-10", to: "2026-12" };
+    expect(checkAgainst(ImportBatchResponse, { ...view, holds }).ok).toBe(false);
+    expect(checkAgainst(ImportBatchListResponse, [{ ...view, holds }]).ok).toBe(true);
+    const four = { ...holds, accounts: ["a", "b", "c", "d"] };
+    expect(checkAgainst(ImportBatchListResponse, [{ ...view, holds: four }]).ok).toBe(false);
+    expect(ImportBatchListResponse.parse([view])[0]?.holds).toBeNull();
+  });
 });
 
 const refs = (n: number) => Array.from({ length: n }, (_, i) => `r${i}`);
