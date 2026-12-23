@@ -35,6 +35,17 @@ describe("pageDocument", () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
+  it("holds the first paint for the home hero, on the page that has it and no other", () => {
+    const hold = '<link rel="expect" href="#home-hero-end" blocking="render">';
+    const home = pageDocument(
+      input({
+        rendered: { html: '<section>Hero<span id="home-hero-end"></span></section>', helmet: null },
+      }),
+    );
+    expect(home.slice(0, home.indexOf("</head>"))).toContain(hold);
+    expect(pageDocument(input())).not.toContain('rel="expect"');
+  });
+
   it("stamps the server's nonce on both inline scripts", () => {
     const html = pageDocument(input({ nonceAttr: ' nonce="n1"' }));
     expect(html).toContain('<script nonce="n1">window.__FLUMP_APP_URL__=');

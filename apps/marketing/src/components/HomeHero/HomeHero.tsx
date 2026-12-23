@@ -324,6 +324,8 @@ export const HomeHero: FC = () => {
           <StoreBadges data-testid="hero-store-badges-narrow" size="compact" />
         </div>
       </div>
+      {/* The first paint waits for this, so the hero is never drawn half arrived (renderPage.ts). */}
+      <span hidden id="home-hero-end" />
     </section>
   );
 };

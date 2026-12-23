@@ -27,6 +27,22 @@ export interface PageDocumentInput {
   umamiScript?: string;
 }
 
+/** The empty marker that closes the home hero (HomeHero.tsx). */
+const HERO_END_ID = "home-hero-end";
+
+/**
+ * Holds the first paint until the home hero's HTML has all arrived. The hero ends over 100 KB into
+ * the document, so a browser could paint with its dashboard half parsed; the dashboard then grew as
+ * the rest came in and, being centred beside the copy, moved up (29px at 1440px). The browser stops
+ * waiting when the document ends, and one without `rel="expect"` (Firefox) paints as before. It
+ * waits for a marker after the hero, not the hero itself: Chromium 159 stops at an element's start
+ * tag. Only for a page that has the hero: the others have nothing to wait for.
+ */
+const firstPaintHold = (appHtml: string): string =>
+  appHtml.includes(` id="${HERO_END_ID}"`)
+    ? `<link rel="expect" href="#${HERO_END_ID}" blocking="render">`
+    : "";
+
 /**
  * The full HTML document for one page: the rendered app, its head tags and the two inline scripts
  * (the app address and the pre-paint theme script). The server builds it per request (server.ts)
@@ -58,7 +74,10 @@ export function pageDocument({
   return injectThemeNonce(
     template
       .replace(`<!--app-html-->`, appHtml)
-      .replace(`<!--head-meta-->`, fontPreload + helmetMeta + pagePreload + umamiScript),
+      .replace(
+        `<!--head-meta-->`,
+        fontPreload + firstPaintHold(appHtml) + helmetMeta + pagePreload + umamiScript,
+      ),
     nonceAttr,
   );
 }
