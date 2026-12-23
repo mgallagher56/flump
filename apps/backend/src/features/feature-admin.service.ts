@@ -15,7 +15,7 @@ import type {
   FeatureReviewDto,
   ValidationIssue,
 } from "@flump/api-contract";
-import { getUkCalendarDate } from "@flump/finance-engine";
+import { getUkCalendarDate } from "@flump/format";
 import { BadRequestException, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { z } from "zod";

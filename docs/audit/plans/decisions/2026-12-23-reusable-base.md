@@ -1,6 +1,6 @@
 # A base that other products can use (23 December 2026)
 
-The owner asked for "a plan to make the repo as generic as possible and maintain it like this going forward, so it's a template that can be used for similar applications in the future", naming Flump for Business and Flump for IFAs, and later a separate app such as a task manager.
+The owner asked for "a plan to make the repo as generic as possible and maintain it like this going forward, so it's a template that can be used for similar applications in the future". They named Flump for Business and Flump for IFAs, and later a separate app such as a task manager.
 
 Asked whether to start, the owner chose "Yes, stages 1 and 2 now".
 

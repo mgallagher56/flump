@@ -168,4 +168,10 @@ An app installed last month must work against a newer backend, and a newer app a
 
 ## 21. LAYER LAW
 
-The repo is kept ready to hold more than one product, so every folder is `base` (what any product needs), `money` (finance parts any money product could use) or `product` (Flump itself), and imports only point down: product may use money and base, money may use base, base uses only base. Base code also never names the product or assumes pounds, a UK locale, the London clock or HMRC. The labels are in `scripts/lib/layer-map.ts` and `bun scripts/check-layers.ts` (in `check:laws`) holds both rules as ratchets. A new folder needs a label. Move code down a layer when a second product needs it or it is plainly plumbing, not before. How to choose: [`docs/agents/layers.md`](./docs/agents/layers.md).
+The repo is kept ready to hold more than one product, so every folder has one of three labels:
+
+- `base`: what any product needs. It imports only base.
+- `money`: finance parts any money product could use. It imports money and base.
+- `product`: Flump itself. It may import anything.
+
+Base code never names the product, and never assumes pounds, a UK locale, the London clock or HMRC. Money code never names the product. The labels are in `scripts/lib/layer-map.ts`. `bun scripts/check-layers.ts` (in `check:laws`) holds both rules as ratchets, and says when a new folder needs a label. Move code down a layer when a second product needs it or it is plainly plumbing, not before. How to choose: [`docs/agents/layers.md`](./docs/agents/layers.md).

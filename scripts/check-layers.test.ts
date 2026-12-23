@@ -112,6 +112,48 @@ describe("findCrossings", () => {
     ]);
   });
 
+  test("an app's own alias leads to the file, in that app only", () => {
+    const repo = {
+      "apps/web/app/thing.ts": "export const thing = 1;",
+      "apps/marketing/src/page.ts": "export const page = 1;",
+      "apps/web/app/shared/a.ts": 'import { thing } from "~/thing"; import { page } from "@/page";',
+      "apps/marketing/src/shared/b.ts": 'import { page } from "@/page";',
+    };
+    const files = new Set(Object.keys(repo));
+    const read = (file: string) => new Map(Object.entries(repo)).get(file) ?? "";
+    const layers = makeLayerOf({
+      base: ["apps/marketing/src/shared", "apps/web/app/shared"],
+      money: [],
+      product: ["apps/marketing", "apps/web"],
+    });
+    expect(findCrossings({ files, read }, layers).map((c) => `${c.from} -> ${c.to}`)).toEqual([
+      "apps/marketing/src/shared/b.ts -> apps/marketing/src/page.ts",
+      "apps/web/app/shared/a.ts -> apps/web/app/thing.ts",
+    ]);
+  });
+
+  test("a folder import leads to its index.ts or index.tsx", () => {
+    expect(
+      crossingsIn({
+        "packages/ui/src/a.ts": [
+          'import { Tax } from "./calculators";',
+          'import { Pay } from "./calculators/pay";',
+        ].join("\n"),
+        "packages/ui/src/calculators/index.ts": "export const Tax = 1;",
+        "packages/ui/src/calculators/pay/index.tsx": "export const Pay = () => <b />;",
+      }),
+    ).toEqual([
+      "packages/ui/src/a.ts -> packages/ui/src/calculators/index.ts",
+      "packages/ui/src/a.ts -> packages/ui/src/calculators/pay/index.tsx",
+    ]);
+  });
+
+  test("a name the module does not export counts against the module itself", () => {
+    expect(
+      crossingsIn({ ...target, "packages/ui/src/a.ts": 'import { gone } from "@flump/engine";' }),
+    ).toEqual(["packages/ui/src/a.ts -> packages/engine/src/index.ts"]);
+  });
+
   test("a circle of barrels ends", () => {
     expect(
       crossingsIn({
@@ -248,4 +290,9 @@ test("shipped source is covered; tests, samples and old migrations are not", () 
   expect(isCovered("apps/backend/src/migrations/AddThing1.ts")).toBe(false);
   expect(isCovered("apps/mobile/src/components/Card/Card.states.ts")).toBe(false);
   expect(isCovered("packages/ui/package.json")).toBe(false);
+});
+
+test("a server's settings file is covered; a tool's at the top of a package is not", () => {
+  expect(isCovered("apps/backend/src/mail/mail.config.ts")).toBe(true);
+  expect(isCovered("packages/ui/vitest.config.ts")).toBe(false);
 });

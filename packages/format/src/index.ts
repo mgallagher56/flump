@@ -1,3 +1,4 @@
 export * from "./currency.js";
 export * from "./date.js";
 export { DEFAULT_CURRENCY, displayCurrency, setDisplayCurrency } from "./displayCurrency.js";
+export * from "./ukClock.js";

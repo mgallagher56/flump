@@ -6,9 +6,12 @@ import { stripComments } from "./style-literals";
 
 const RANK: Readonly<Record<Layer, number>> = { base: 0, money: 1, product: 2 };
 
-/** Not shipped, or history: tests, samples, fixtures, generated code and old migrations. */
+/**
+ * Not shipped, or history: tests, samples, fixtures, generated code, old migrations and the tools'
+ * own settings at the top of a package. A `*.config.ts` inside `src` ships, so it is covered.
+ */
 const NOT_COVERED =
-  /\.(?:test|spec|stories|states)\.tsx?$|\.d\.ts$|\.generated\.ts$|TestData\.tsx?$|\.config\.ts$|\/(?:__fixtures__|__tests__|evals|fixtures|foundations|migrations|staged-migrations|styled-system|test|testing|testUtils|test-vectors)\//;
+  /\.(?:test|spec|stories|states)\.tsx?$|\.d\.ts$|\.generated\.ts$|TestData\.tsx?$|^(?:apps|packages)\/[^/]+\/[^/]+\.config\.ts$|\/(?:__fixtures__|__tests__|evals|fixtures|foundations|migrations|staged-migrations|styled-system|test|testing|testUtils|test-vectors)\//;
 
 export function isCovered(file: string): boolean {
   return /\.tsx?$/.test(file) && !NOT_COVERED.test(file);

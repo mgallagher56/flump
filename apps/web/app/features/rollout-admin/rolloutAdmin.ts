@@ -6,7 +6,7 @@ import type {
   FeatureReviewStep,
   FeatureState,
 } from "@flump/api-contract";
-import { getUkCalendarDate } from "@flump/finance-engine";
+import { getUkCalendarDate } from "@flump/format";
 
 /** The rollout page route, whose action sets a state and keeps the review records. */
 export const ROLLOUT_ACTION = "/app/features";

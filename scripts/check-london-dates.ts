@@ -51,7 +51,7 @@ for (const r of vsMain.raises) {
 }
 for (const f of failures) {
   console.error(
-    `FAIL ${f.replace("violation(s)", "local-clock date read(s)")}: read UK dates with getUkCalendarDate from @repo/finance-engine (${LONDON_DATE_HOME}), or londonMonth in apps/web/app/utils/londonMonth.ts, never getMonth/getFullYear/getDate, toISOString().slice, toLocaleDateString without timeZone, or a new Europe/London formatter.`,
+    `FAIL ${f.replace("violation(s)", "local-clock date read(s)")}: read UK dates with getUkCalendarDate from @flump/format (${LONDON_DATE_HOME}), or londonMonth in apps/web/app/utils/londonMonth.ts, never getMonth/getFullYear/getDate, toISOString().slice, toLocaleDateString without timeZone, or a new Europe/London formatter.`,
   );
 }
 for (const s of stale) {
