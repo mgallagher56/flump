@@ -62,6 +62,7 @@ describe("PrivacyPage", () => {
       "Accounts and costs you share with someone",
       "The AI connection (preview)",
       "AI answers (preview)",
+      "Receipt reading (preview)",
       "Security records",
       "Server logs and error reports",
       "Invites",
@@ -79,8 +80,8 @@ describe("PrivacyPage", () => {
     // feedback" notes came in privacy notice 0.8, Flump Plus and payments in 0.9 (one basis for
     // Stripe plans and one for phone purchases) with the emails about changes; AI answers in 0.10
     // (one sentence naming consent, contract and legitimate interest); counting visits in 0.11;
-    // news and offers by email in 0.13.
-    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(15);
+    // news and offers by email, and receipt reading, in 0.13.
+    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(16);
     // The emails about changes give two bases, one for the terms and one for this notice.
     expect(what.textContent).toContain(
       "Lawful basis for emails about our terms: our contract with you",
@@ -166,7 +167,7 @@ describe("PrivacyPage", () => {
     );
     const rights = sectionText("Your rights");
     expect(rights).toContain(
-      "invite records, notes you send from the app, counting visits, the cost part of the log of AI questions, emails about this notice, the record of news emails you have stopped and the one-way code for a website sign-up.",
+      "invite records, notes you send from the app, counting visits, the cost part of the log of AI questions, the log of receipts read, emails about this notice, the record of news emails you have stopped and the one-way code for a website sign-up.",
     );
   });
 
@@ -188,7 +189,7 @@ describe("PrivacyPage", () => {
       "All six providers above are United States companies.",
     );
     expect(sectionText("Where your data is kept")).toContain(
-      "Anthropic writes AI answers in the United States.",
+      "Anthropic writes AI answers and reads receipts in the United States. We have not yet confirmed where Anthropic counts a PDF's length.",
     );
     const where = sectionText("Where your data is kept");
     // Railway region europe-west4-drams3a (EU West, Amsterdam), checked 21 December 2026.
@@ -287,7 +288,7 @@ describe("PrivacyPage", () => {
     const [newest13, newest12, newest11, newest, previous, older] =
       within(changes).getAllByRole("listitem");
     expect(newest13?.textContent).toBe(
-      "Version 0.13, 22 December 2026: adds the number of children you get Child Benefit for, which you can choose to save. We never ask for names or ages. Adds news and offers by email, which we send only if you ask. Resend holds that list.",
+      "Version 0.13, 22 December 2026: adds the number of children you get Child Benefit for, which you can choose to save. We never ask for names or ages. Adds news and offers by email, which we send only if you ask. Resend holds that list. Adds receipt reading, which sends a receipt to Anthropic only if you turn it on and ask.",
     );
     expect(newest12?.textContent).toBe(
       "Version 0.12, 22 December 2026: names the company that runs Flump, Flump Tech Ltd, and its address. Our phone app gives RevenueCat your account reference only when you choose to see the plans or restore purchases, no longer when you open Security in Settings. This replaces version 0.11's line about prices. No longer mentions a lifetime plan, because Flump Plus is now monthly or annual only.",
@@ -378,7 +379,7 @@ describe("PrivacyPage", () => {
     );
     expect(what).toContain("Anthropic deletes it within 30 days");
     expect(sectionText("Who we share data with")).toContain(
-      "It does not use them to train its AI models.",
+      "It does not use either to train its AI models.",
     );
     // ask_answers: deleted on opt-out, a financial reset and erasure; ask_usage: 13 months
     // (retention.ts), kept on a financial reset.
@@ -391,14 +392,54 @@ describe("PrivacyPage", () => {
     );
     const rights = sectionText("Your rights");
     expect(rights).toContain(
-      "The file includes your saved AI answers and the log of AI questions.",
+      "The file includes your saved AI answers, the log of AI questions and the log of receipts read.",
     );
     expect(rights).toContain(
       "Turn off AI answers in Settings and we stop sending your figures and delete your saved answers.",
     );
     expect(rights).toContain(
-      "notes you send from the app, counting visits, the cost part of the log of AI questions, emails about this notice, the record of news emails you have stopped and the one-way code for a website sign-up",
+      "notes you send from the app, counting visits, the cost part of the log of AI questions, the log of receipts read, emails about this notice, the record of news emails you have stopped and the one-way code for a website sign-up",
     );
+  });
+
+  it("says what receipt reading sends Anthropic, what Flump keeps and how to turn it off", () => {
+    renderPage();
+    const what = sectionText("What we hold and why");
+    // apps/backend/src/modules/receipt-reading: the file goes whole, with the kind of expense and
+    // nothing else; receipt_reads holds the time, the outcome and the cost.
+    for (const fact of [
+      'we send the whole receipt to Anthropic, which runs the AI model Claude. We do this only when you press "Fill in from receipt".',
+      "A PDF that is too long is sent for counting but is not read.",
+      "What was bought can point to health or other sensitive details.",
+      "We do not add your name, your email address or the file's name.",
+      "The log does not hold the receipt or anything read from it.",
+      "Lawful basis: your consent for sending the receipt to Anthropic. Our legitimate interest in limiting cost and misuse for the log.",
+      "Deleting your financial data does not turn it off.",
+    ]) {
+      expect(what).toContain(fact);
+    }
+    expect(sectionText("Who we share data with")).toContain(
+      "For receipt reading it receives the whole receipt you chose.",
+    );
+    // receipt_reads: 13 months (retention.ts), kept on a financial reset, deleted on erasure.
+    expect(sectionText("How long we keep it")).toContain(
+      "The log of receipts read: 13 months, or until you delete your account if that is sooner. Deleting your financial data does not delete it.",
+    );
+    expect(sectionText("Your rights")).toContain(
+      "Turn off receipt reading in Settings and we stop sending receipts.",
+    );
+  });
+
+  it("gives Anthropic's longer keeping times wherever it says 30 days", () => {
+    renderPage();
+    const text = screen.getByRole("main").textContent ?? "";
+    // Twice for AI answers and twice for receipts (Anthropic's retention page, 22 December 2026).
+    expect(
+      text.split(
+        "Anthropic deletes it within 30 days. It can keep it for up to 2 years if its safety checks flag it, or longer if the law requires.",
+      ),
+    ).toHaveLength(5);
+    expect(text.split("Anthropic deletes it within 30 days")).toHaveLength(5);
   });
 
   it("says what Flump keeps for Flump Plus, that Stripe holds the card, and Stripe's roles", () => {

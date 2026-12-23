@@ -139,8 +139,41 @@ export const PrivacyPage: FC = () => (
       </p>
       <p>
         You can turn AI answers off in Settings at any time. Your saved answers are deleted at once.
-        We cannot take back what was already sent, but Anthropic deletes it within 30 days, unless
-        the law or its safety rules make it keep it longer.
+        We cannot take back what was already sent, but Anthropic deletes it within 30 days. It can
+        keep it for up to 2 years if its safety checks flag it, or longer if the law requires.
+      </p>
+
+      <h3>Receipt reading (preview)</h3>
+      <p>
+        If you turn on receipt reading, you can ask Flump to fill in an expense from its receipt.
+        You check what it filled in, and nothing is saved until you save it.
+      </p>
+      <p>
+        To read it, we send the whole receipt to Anthropic, which runs the AI model Claude. We do
+        this only when you press &quot;Fill in from receipt&quot;. We also say whether the expense
+        is for self-employment or a rental property. If the receipt is a PDF, Anthropic first counts
+        its length. A PDF that is too long is sent for counting but is not read.
+      </p>
+      <p>
+        A receipt can show names and addresses, yours or other people&apos;s, part of a card number
+        and what was bought. What was bought can point to health or other sensitive details. We do
+        not hide any of that, so do not send a receipt you want to keep private. We do not add your
+        name, your email address or the file&apos;s name.
+      </p>
+      <p>
+        We keep a log of each receipt read: when, how it ended, and its cost to us. The log does not
+        hold the receipt or anything read from it. If you save the expense and its receipt, we keep
+        them with your other tax records.
+      </p>
+      <p>
+        Lawful basis: your consent for sending the receipt to Anthropic. Our legitimate interest in
+        limiting cost and misuse for the log.
+      </p>
+      <p>
+        You can turn receipt reading off in Settings at any time. Deleting your financial data does
+        not turn it off. We cannot take back what was already sent, but Anthropic deletes it within
+        30 days. It can keep it for up to 2 years if its safety checks flag it, or longer if the law
+        requires.
       </p>
 
       <h3>Security records</h3>
@@ -384,9 +417,10 @@ export const PrivacyPage: FC = () => (
           figures.
         </li>
         <li>
-          <strong>Anthropic</strong> (Anthropic, PBC, a US company) writes AI answers, if you turn
-          them on. It receives the rounded figures and labels described above, never your name or
-          email address. It does not use them to train its AI models.
+          <strong>Anthropic</strong> (Anthropic, PBC, a US company) writes AI answers and reads
+          receipts, if you turn them on. For AI answers it receives the rounded figures and labels
+          described above, never your name or email address. For receipt reading it receives the
+          whole receipt you chose. It does not use either to train its AI models.
         </li>
       </ul>
       <p>
@@ -421,7 +455,8 @@ export const PrivacyPage: FC = () => (
       <p>
         Our servers and database are in the EU, in the Netherlands. All six providers above are
         United States companies. They can handle your data in the United States. Anthropic writes AI
-        answers in the United States. Stripe also handles data in the United States. So your data
+        answers and reads receipts in the United States. We have not yet confirmed where Anthropic
+        counts a PDF&apos;s length. Stripe also handles data in the United States. So your data
         leaves the UK.
       </p>
       <p>
@@ -496,7 +531,17 @@ export const PrivacyPage: FC = () => (
         </li>
         <li>
           <strong>What we send Anthropic for an AI answer:</strong> Anthropic deletes it within 30
-          days, unless the law or its safety rules make it keep it longer.
+          days. It can keep it for up to 2 years if its safety checks flag it, or longer if the law
+          requires.
+        </li>
+        <li>
+          <strong>The log of receipts read:</strong> 13 months, or until you delete your account if
+          that is sooner. Deleting your financial data does not delete it.
+        </li>
+        <li>
+          <strong>What we send Anthropic to read a receipt:</strong> Anthropic deletes it within 30
+          days. It can keep it for up to 2 years if its safety checks flag it, or longer if the law
+          requires.
         </li>
         <li>
           <strong>Your record of permissions:</strong> until you delete your account.
@@ -557,8 +602,8 @@ export const PrivacyPage: FC = () => (
           then &quot;Download your data&quot;. You get one file with the data in your account. Your
           sign-in details are held by WorkOS and are not in the file, so email us for those. The
           file includes your Flump Plus records. Your card details are held by Stripe, Apple or
-          Google and are not in the file. The file includes your saved AI answers and the log of AI
-          questions.
+          Google and are not in the file. The file includes your saved AI answers, the log of AI
+          questions and the log of receipts read.
         </li>
         <li>
           <strong>Correct it.</strong> Change any figure or detail in Flump, or ask us.
@@ -578,16 +623,18 @@ export const PrivacyPage: FC = () => (
         <li>
           <strong>Withdraw a permission.</strong> Remove an AI connection in Settings and it stops
           working at once. Turn off AI answers in Settings and we stop sending your figures and
-          delete your saved answers. Turn off news and offers by email in Settings, or use the link
-          in any of those emails, and they stop at once.
+          delete your saved answers. Turn off receipt reading in Settings and we stop sending
+          receipts. Turn off news and offers by email in Settings, or use the link in any of those
+          emails, and they stop at once.
         </li>
       </ul>
       <p>
         <strong>
           You can object to any use that rests on our legitimate interest. That covers security
           records, logs, error reports, invite records, notes you send from the app, counting
-          visits, the cost part of the log of AI questions, emails about this notice, the record of
-          news emails you have stopped and the one-way code for a website sign-up.
+          visits, the cost part of the log of AI questions, the log of receipts read, emails about
+          this notice, the record of news emails you have stopped and the one-way code for a website
+          sign-up.
         </strong>{" "}
         Tell us why it affects you. We will stop unless we have a strong reason to carry on, such as
         keeping other people&apos;s accounts secure.
@@ -647,7 +694,8 @@ export const PrivacyPage: FC = () => (
         <li>
           Version 0.13, 22 December 2026: adds the number of children you get Child Benefit for,
           which you can choose to save. We never ask for names or ages. Adds news and offers by
-          email, which we send only if you ask. Resend holds that list.
+          email, which we send only if you ask. Resend holds that list. Adds receipt reading, which
+          sends a receipt to Anthropic only if you turn it on and ask.
         </li>
         <li>
           Version 0.12, 22 December 2026: names the company that runs Flump, Flump Tech Ltd, and its

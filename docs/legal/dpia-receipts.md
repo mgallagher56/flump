@@ -38,12 +38,12 @@ A DPIA is needed: a large language model reads a document that can hold details 
 
 1. Decided 22 December 2026: receipts are read in the US through Anthropic, as built. London through Amazon Bedrock was the other option; it needed an AWS account and Amazon as a new processor.
 2. Confirm with the solicitor the lawful bases, the Article 9 point, and that Anthropic's DPA with the UK Addendum protects data sent to the US to a standard not materially lower than the UK's.
-3. Approve a privacy notice version that describes receipt reading. The Connect AI lines that said AI never sees receipts now speak only of connected apps, which still never get them.
+3. Privacy notice 0.13 describes receipt reading and applies from 5 January 2027. The Connect AI lines that said AI never sees receipts now speak only of connected apps, which still never get them.
 4. Confirm where Anthropic counts tokens (section 2, Location).
 5. Confirm with Anthropic that its retention page covers token counting too.
 6. Done 23 December 2026: approved, below.
 
-Items 2, 4 and 5 stay open. Until they are closed, the `receiptReading` key stays `off`, so no one is reached.
+Items 2, 4 and 5 stay open. Until they are closed and notice 0.13 is in force, the `receiptReading` key stays `off`, so no one is reached.
 
 Residual risk: medium (R2, R3). No prior consultation with the ICO is proposed. Flump has no data protection officer and no users yet, so no views were sought.
 

@@ -215,7 +215,7 @@ export const LEGAL_PAGE_LINKS: ReadonlyArray<LegalPageLink> = [
 const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageVersion>>> = {
   privacy: [
     // 0.13 (the number of children Child Benefit is paid for, saved by choice; news and offers by
-    // email, round 25 of docs/legal/legal-pages-review.md) applies with 0.10 to 0.12, so people are still asked to agree to the notice once, on 5 January 2027.
+    // email, and receipt reading, rounds 25 and 26 of docs/legal/legal-pages-review.md) applies with 0.10 to 0.12, so people are still asked to agree to the notice once, on 5 January 2027.
     {
       version: "0.13",
       updated: "22 December 2026",
