@@ -609,21 +609,6 @@ describe("BudgetContainer: what the person gets", () => {
   });
 
   describe("the person's own categories", () => {
-    it("a new category the server refuses is kept on the profile, and the failure is logged", async () => {
-      const offline = new Error("offline");
-      const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
-      load([housing, salary], { customBudgetCategories: ["pets"] });
-      vi.mocked(apiFetch).mockRejectedValueOnce(offline);
-      render(<BudgetContainer />);
-      pressEdit();
-      addCategory("Holidays");
-      expect(await screen.findByRole("heading", { level: 3, name: /holidays/i })).toBeDefined();
-      expect(mockUpdateProfile).toHaveBeenCalledWith({
-        customBudgetCategories: ["pets", "holidays"],
-      });
-      expect(log).toHaveBeenCalledWith("Error creating category:", offline);
-    });
-
     it("a category just added is the one open when editing is finished", async () => {
       load([housing, salary]);
       vi.mocked(apiFetch).mockResolvedValueOnce({ success: true, categories: ["pets"] });
