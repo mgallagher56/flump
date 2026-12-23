@@ -28,21 +28,5 @@ export const accountIcon = cva({
   },
 });
 
-export const accountLabel = cva({
-  base: { textStyle: "label.sm", color: "text.muted", margin: 0 },
-});
-
-export const accountEmail = cva({
-  base: {
-    display: "flex",
-    alignItems: "center",
-    flexWrap: "wrap",
-    gap: "2",
-    textStyle: "label.md",
-    color: "text.primary",
-    overflowWrap: "anywhere",
-  },
-});
-
 /** Two links in one card, side by side where they fit. */
 export const buttonRow = cva({ base: { flexDirection: "row", flexWrap: "wrap" } });

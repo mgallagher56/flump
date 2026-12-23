@@ -192,7 +192,7 @@ export class UserProfileService implements ProfileLifecycle {
   }
 
   /**
-   * Resolves the caller's sign-in email for Settings > Security: uses the token's `email` claim
+   * Resolves the caller's sign-in email for Profile and Settings > Security: uses the token's `email` claim
    * when present, otherwise queries WorkOS bounded by `EMAIL_LOOKUP_TIMEOUT_MS`. Any failure,
    * timeout, missing client or missing user returns `null` (never throws); failures log class/code
    * only, never the address or user id.

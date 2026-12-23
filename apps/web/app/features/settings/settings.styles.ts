@@ -26,6 +26,38 @@ export const tabGrid = cva({
 });
 
 /**
+ * Sections side by side from lg, with their headings on the same rows: each section takes two of
+ * the grid's rows (heading, then content), so a description that wraps to a second line in one
+ * column moves the rule and the card in the other column too. Each section would otherwise size its
+ * heading alone. For a grid whose children are all `PageSection`s; used with the grid's own recipe.
+ */
+export const sharedHeadingRows = cva({
+  base: {
+    "& > section": {
+      lg: {
+        display: "grid",
+        gridTemplateColumns: "minmax(0, 1fr)",
+        gridTemplateRows: "subgrid",
+        gridRow: "span 2",
+        // The heading and its content keep PageSection's own gap, not the grid's.
+        rowGap: "5",
+      },
+    },
+    // A section given more rows, beside a stack of others, uses them all for its content.
+    "& > section > :last-child": { lg: { gridRow: "2 / -1" } },
+  },
+});
+
+/** The account email's label and the address itself, on Profile and on Settings, Security. */
+export const accountLabel = cva({
+  base: { textStyle: "label.sm", color: "text.muted", margin: 0 },
+});
+
+export const accountEmail = cva({
+  base: { textStyle: "label.md", color: "text.primary", margin: 0, overflowWrap: "anywhere" },
+});
+
+/**
  * A card for one action (design review, 22 Dec 2026): the words on the left and the button on the
  * right, across the whole card, so it reads as a card and not as a frame around a button. Under
  * `sm` the button sits below its words.

@@ -1,6 +1,6 @@
 import { usesUkRules } from "@flump/api-contract";
 import { TAX_REGION_OPTIONS } from "@flump/copy/pay";
-import { PROFILE, PROFILE_BASICS, SETTINGS } from "@flump/copy/settings";
+import { PROFILE, PROFILE_BASICS, SECURITY, SETTINGS } from "@flump/copy/settings";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Linking, View } from "react-native";
@@ -23,7 +23,7 @@ import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { useOutboxContext } from "../../data/OutboxProvider";
 import { classifyApiError } from "../../data/problems";
-import { parseProfileSummary, useProfile } from "../../data/profile";
+import { parseProfileSummary, useAccountEmail, useProfile } from "../../data/profile";
 import type { AppProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useShownOnline } from "../../features/offline/useShownOnline";
@@ -54,7 +54,7 @@ export interface SettingsProfileProps {
 }
 
 /**
- * Profile: who you are and your money basics (name, pay, tax region, year of birth and partner
+ * Profile: who you are and your money basics (name, sign-in email, pay, tax region, year of birth and partner
  * mode). Name saves on leaving the field; pay and tax region open Pay's Edit pay details sheet;
  * what the app cannot edit yet opens the website; ends with a link to Settings.
  */
@@ -173,7 +173,7 @@ function ProfileForm({
           testID="settings-profile-offline"
         />
       ) : null}
-      <Details profile={profile} saves={saves} />
+      <Details profile={profile} saves={saves} offline={offline} />
       <MoneyBasics
         profile={profile}
         offline={offline && !savesLater}
@@ -291,7 +291,16 @@ function NameField({
   );
 }
 
-function Details({ profile, saves }: { profile: AppProfile; saves: ProfileSaves }) {
+function Details({
+  profile,
+  saves,
+  offline,
+}: {
+  profile: AppProfile;
+  saves: ProfileSaves;
+  offline: boolean;
+}) {
+  const { email, loading } = useAccountEmail({ enabled: !offline });
   return (
     <Group title={PROFILE.detailsTitle} error={saves.errors.details} testID="settings-details">
       <NameField
@@ -308,6 +317,14 @@ function Details({ profile, saves }: { profile: AppProfile; saves: ProfileSaves 
         profile={profile}
         saves={saves}
       />
+      <View>
+        <Text textStyle="label.md" color="secondary">
+          {SECURITY.email}
+        </Text>
+        <Text color={loading ? "secondary" : "primary"} testID="settings-profile-email">
+          {loading ? SECURITY.emailLoading : email || SECURITY.emailNotSet}
+        </Text>
+      </View>
     </Group>
   );
 }

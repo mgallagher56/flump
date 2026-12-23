@@ -1,6 +1,7 @@
 import { WEB_RESET } from "@flump/copy/accountData";
 import { Eraser } from "@flump/icons/web";
 import { Button, Card, ConfirmDialog, PageSection } from "@repo/ui";
+import { cx } from "@repo/ui/styled-system/css";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import { RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
@@ -13,6 +14,7 @@ import {
   actionRow,
   actionWords,
   sectionCard,
+  sharedHeadingRows,
   statusText,
 } from "~/features/settings/settings.styles";
 import { useNavigateOrLoad } from "~/hooks/useNavigateOrLoad";
@@ -90,7 +92,11 @@ export const DataTab: FC = () => {
   };
 
   return (
-    <div className={dataGrid()} id="settings-data-tab" data-testid="settings-data-tab">
+    <div
+      className={cx(sharedHeadingRows(), dataGrid())}
+      id="settings-data-tab"
+      data-testid="settings-data-tab"
+    >
       <DataExportSection />
 
       <PrivacyChoicesSection />

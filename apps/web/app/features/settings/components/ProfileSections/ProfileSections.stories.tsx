@@ -8,6 +8,7 @@ const meta: Meta<typeof ProfileSections> = {
   component: ProfileSections,
   parameters: { layout: "padded" },
   args: {
+    email: "jane.doe@example.com",
     profile: { ...DEFAULT_PROFILE, firstName: "Jane", lastName: "Doe", taxRegion: "ENGLAND" },
   },
 };
@@ -34,5 +35,8 @@ export const NoPicture: Story = {
     await expect(canvas.queryByRole("button", { name: "Delete picture" })).toBeNull();
   },
 };
+
+/** The email could not be read: the page says so and everything else still works. */
+export const EmailUnavailable: Story = { args: { email: null } };
 
 export const Dark: Story = { globals: { theme: "dark" } };

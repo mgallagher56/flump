@@ -102,6 +102,40 @@ describe("SettingsProfile", () => {
     expect(onOpenSettings).toHaveBeenCalledTimes(1);
   });
 
+  it("shows the email from GET /user-profile/email under the names, as text", async () => {
+    const h = household(OWNER);
+    const email = ["person", "example.com"].join("@");
+    const api = fakeApi(
+      routes(h, {
+        "GET /user-profile": () => ({ ...h.profile, email: null }),
+        "GET /user-profile/email": () => ({ email }),
+      }),
+    );
+    await profilePage(api);
+    await settle();
+    // The email is read once the profile has answered.
+    await settle();
+    expect(screen.getByText("Account email")).toBeOnTheScreen();
+    expect(screen.getByTestId("settings-profile-email")).toHaveTextContent(email);
+  });
+
+  it("says the email cannot be shown when neither read has one", async () => {
+    const h = household(OWNER);
+    const api = fakeApi(
+      routes(h, {
+        "GET /user-profile": () => ({ ...h.profile, email: null }),
+        "GET /user-profile/email": () => ({ email: null }),
+      }),
+    );
+    await profilePage(api);
+    await settle();
+    // The email is read once the profile has answered.
+    await settle();
+    expect(screen.getByTestId("settings-profile-email")).toHaveTextContent(
+      "Your email cannot be shown here right now.",
+    );
+  });
+
   it("shows monthly take-home when no salary is saved, and Not set / Off for missing basics", async () => {
     const h = household(OWNER);
     const api = fakeApi(

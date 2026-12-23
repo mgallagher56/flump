@@ -6,6 +6,7 @@ import { ProfilePage } from "~/features/settings/components/ProfilePage/ProfileP
 import type { ProfilePageProps } from "~/features/settings/components/ProfilePage/ProfilePage";
 import { settingsRedirectForProfileUrl } from "~/features/settings/settings-tabs";
 import type { UserProfile } from "~/hooks/useUserProfile";
+import { readAccountEmail } from "~/services/account-email.server";
 import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { throwRouteError } from "~/services/route-error.server";
@@ -36,6 +37,12 @@ const signInNames = (user: unknown): ProfilePageProps["user"] => {
   };
 };
 
+/** The email in the session's untyped user, or null when it has none. */
+const sessionEmail = (user: unknown): string | null =>
+  (typeof user === "object" && user !== null && "email" in user
+    ? text(user.email)?.trim()
+    : undefined) || null;
+
 /**
  * The Profile page: facts about you (your details, age and pay and tax basis). The
  * settings tabs this page used to hold moved to `/app/settings`, so an old link such as
@@ -54,20 +61,23 @@ export const loader = async (args: LoaderFunctionArgs) => {
     throwRouteError(new BackendError("unauthorised", "/user-profile"));
   }
   try {
-    const userProfile = (await backendFetch("/user-profile", {
-      accessToken,
-      signal: args.request.signal,
-      schema: UserProfileResponse,
-    })) as UserProfile;
-    return data({ userProfile, user: signInNames(session.user) });
+    const [userProfile, email] = await Promise.all([
+      backendFetch("/user-profile", {
+        accessToken,
+        signal: args.request.signal,
+        schema: UserProfileResponse,
+      }) as Promise<UserProfile>,
+      sessionEmail(session.user) ?? readAccountEmail(accessToken, args.request.signal),
+    ]);
+    return data({ userProfile, email, user: signInNames(session.user) });
   } catch (error) {
     throwRouteError(error);
   }
 };
 
 const ProfileRoute = (): ReactElement => {
-  const { userProfile, user } = useLoaderData<typeof loader>();
-  return <ProfilePage initialProfile={userProfile} user={user} />;
+  const { userProfile, email, user } = useLoaderData<typeof loader>();
+  return <ProfilePage email={email} initialProfile={userProfile} user={user} />;
 };
 
 export default ProfileRoute;

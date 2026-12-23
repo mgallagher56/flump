@@ -1,6 +1,6 @@
 import { usesUkRules } from "@flump/api-contract";
 import { formatPlans, PAY_DETAILS, STUDENT_LOAN_NOT_SET } from "@flump/copy/pay";
-import { PROFILE, SAVE } from "@flump/copy/settings";
+import { PROFILE, SAVE, SECURITY } from "@flump/copy/settings";
 import { Camera, Landmark, Trash2, UserRound } from "@flump/icons/web";
 import {
   Button,
@@ -14,11 +14,19 @@ import {
   TextInput,
   useOptionalToast,
 } from "@repo/ui";
+import { cx } from "@repo/ui/styled-system/css";
 import { useRef, useState } from "react";
 import type { ChangeEvent, FC, MouseEvent } from "react";
 import UserAvatar from "~/components/navigation/UserAvatar";
 import { AgeAndPaySection } from "~/features/settings/components/AgeAndPaySection/AgeAndPaySection";
-import { fieldGrid, sectionCard, statusText } from "~/features/settings/settings.styles";
+import {
+  accountEmail,
+  accountLabel,
+  fieldGrid,
+  sectionCard,
+  sharedHeadingRows,
+  statusText,
+} from "~/features/settings/settings.styles";
 import { useNavigateOrLoad } from "~/hooks/useNavigateOrLoad";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { TaxRegion, UserProfile, UserProfileUpdate } from "~/hooks/useUserProfile";
@@ -60,6 +68,8 @@ export const PROFILE_SAVE_FAILED = SAVE.failed;
 export interface ProfileSectionsProps {
   /** The current profile (the loader copy until the shared atom is seeded). */
   profile: UserProfile;
+  /** The email the person signs in with; null when it could not be read. */
+  email?: string | null;
   /** The signed-in auth user, used for name and avatar fallbacks. */
   user?: { firstName?: string; lastName?: string; user_metadata?: Record<string, string> } | null;
 }
@@ -71,7 +81,7 @@ export interface ProfileSectionsProps {
  * is chosen. Each save shows the saved value in place and a short "Saved" toast; a failed save puts
  * the saved value back and says so on the card, so the toast is never the only record.
  */
-export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, user }) => {
+export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, email, user }) => {
   const { updateProfile } = useUserProfile();
   const toast = useOptionalToast()?.toast;
 
@@ -222,9 +232,13 @@ export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, user }) => 
   };
 
   return (
-    <div className={profileGrid()} id="profile-sections" data-testid="profile-sections">
+    <div
+      className={cx(sharedHeadingRows(), profileGrid())}
+      id="profile-sections"
+      data-testid="profile-sections"
+    >
       <PageSection
-        description="Your name and profile picture."
+        description="Your name, picture and the email you sign in with."
         headingId="your-details-heading"
         icon={UserRound}
         id="settings-your-details"
@@ -317,6 +331,12 @@ export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, user }) => 
                 />
               )}
             </FormField>
+          </div>
+          <div>
+            <p className={accountLabel()}>{SECURITY.email}</p>
+            <p className={accountEmail()} data-testid="profile-email" id="profile-email">
+              {email || SECURITY.emailNotSet}
+            </p>
           </div>
           {errorLine("details")}
         </Card>

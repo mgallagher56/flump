@@ -3492,7 +3492,7 @@ facts:
       }
     other_stores: []
     verdict: not-checked
-    note: "Held only by WorkOS; Flump stores no copy. Read for the password reset and, since PR 976, by GET /v1/user-profile/email for Settings > Security (the token claim when present, else WorkOS, 2 s timeout, 30 a minute per user). Passed to the web page (no-store) and the mobile app's in-memory query; not stored, not logged, not in the mobile offline cache. Since 20 Dec 2026 also read by LegalNoticesService to send the legal change email (Resend), never stored or logged."
+    note: "Held only by WorkOS; Flump stores no copy. Read for the password reset and, since PR 976, by GET /v1/user-profile/email for Profile and Settings > Security (the token claim when present, else WorkOS, 2 s timeout, 30 a minute per user). Passed to the web page (no-store) and the mobile app's in-memory query; not stored, not logged, not in the mobile offline cache. Since 20 Dec 2026 also read by LegalNoticesService to send the legal change email (Resend), never stored or logged."
   - id: billing-customer
     name: Billing Stripe customer id
     area: preferences

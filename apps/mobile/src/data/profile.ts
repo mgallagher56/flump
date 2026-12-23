@@ -274,7 +274,8 @@ export function useProfile({ enabled = true }: { enabled?: boolean } = {}) {
 }
 
 /**
- * `GET /user-profile/email`: resolves the sign-in email on demand for Settings > Security.
+ * `GET /user-profile/email`: resolves the sign-in email on demand for Profile and Settings >
+ * Security.
  * Never cached offline (`CACHED_READS`).
  */
 export async function fetchUserEmail(
@@ -288,7 +289,7 @@ export async function fetchUserEmail(
   return result.email;
 }
 
-/** Account email query for `SettingsSecurity` only. `enabled: false` (offline) sends nothing. */
+/** The account email query, read through `useAccountEmail`. `enabled: false` (offline) sends nothing. */
 export function useUserEmail({ enabled = true }: { enabled?: boolean } = {}) {
   const api = useApi();
   return useQuery({
@@ -296,6 +297,20 @@ export function useUserEmail({ enabled = true }: { enabled?: boolean } = {}) {
     queryFn: ({ signal }) => fetchUserEmail(api, signal),
     enabled,
   });
+}
+
+/**
+ * The email the person signs in with, for Profile and Security: the read above, else the one the
+ * profile carries. `loading` is true only while neither has answered; offline nothing is read.
+ */
+export function useAccountEmail({ enabled = true }: { enabled?: boolean } = {}): {
+  email: string | null;
+  loading: boolean;
+} {
+  const profile = useProfile({ enabled });
+  const userEmail = useUserEmail({ enabled });
+  const email = userEmail.data || profile.data?.email || null;
+  return { email, loading: enabled && !email && (userEmail.isPending || profile.isPending) };
 }
 
 /**

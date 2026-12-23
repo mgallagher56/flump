@@ -14,7 +14,7 @@ import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { useEntitlements } from "../../data/entitlements";
 import { isFeatureOn, isPlusForTwoOn, useFeaturesRead } from "../../data/features";
 import { usePlusSharing, usePlusSharingWrites } from "../../data/plusSharing";
-import { useProfile, useUserEmail } from "../../data/profile";
+import { useAccountEmail, useProfile } from "../../data/profile";
 import type { WebLink } from "../../navigation/shell";
 
 export interface SettingsSecurityProps {
@@ -63,9 +63,7 @@ export function SettingsSecurity({
         ? { kind: "unavailable" }
         : { kind: "loading" };
   const profile = useProfile({ enabled: !offline });
-  const userEmail = useUserEmail({ enabled: !offline });
-  const email = userEmail.data || profile.data?.email || null;
-  const emailLoading = !offline && !email && (userEmail.isPending || profile.isPending);
+  const { email, loading: emailLoading } = useAccountEmail({ enabled: !offline });
   const showEmailRow = !offline || profile.data !== undefined;
   return (
     <Screen edges={["right", "bottom", "left"]} testID="settings-security">
