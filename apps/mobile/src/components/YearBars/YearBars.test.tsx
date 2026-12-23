@@ -1,4 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
+import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { YearBars } from "./YearBars";
 import { yearBarsStates } from "./YearBars.states";
@@ -51,6 +53,28 @@ describe("YearBars", () => {
     await draw(yearBarsStates.eitherSideOfZero, 210);
     expect(screen.queryByTestId("y-value-2025", hidden)).toBeNull();
     expect(screen.getByTestId("y-value-2026", hidden)).toHaveTextContent("£3,000");
+  });
+
+  it("gives each label its slot's whole width, so no figure wraps in a box shrunk to it", async () => {
+    await draw(yearBarsStates.eitherSideOfZero, 390);
+    for (const id of ["y-year-2025", "y-value-2025"]) {
+      expect(StyleSheet.flatten(drawn(id).style).textAlign).toBe("center");
+      const box = screen.getByTestId(id, hidden).parent;
+      expect(StyleSheet.flatten(box?.props.style).alignItems).toBeUndefined();
+    }
+  });
+
+  it("puts one end's amount under the other where large text leaves no room side by side", async () => {
+    const direction = () => viewStyle(drawn("y-labels").style).flexDirection;
+    // At twice the usual size "£11,250" needs (7 * 8 + 4) * 2 = 120 points in each half, so 248
+    // with the 8 between them.
+    await draw(yearBarsStates.manyYears, 248);
+    expect(direction()).toBe("row");
+    await screen.unmount();
+    await draw(yearBarsStates.manyYears, 246);
+    expect(direction()).toBeUndefined();
+    expect(StyleSheet.flatten(drawn("y-value-2026").style).textAlign).toBe("right");
+    expect(screen.getByTestId("y-value-2026", hidden)).toHaveTextContent("£11,250");
   });
 
   it("is one image to a screen reader, and names only the ends of a long run", async () => {

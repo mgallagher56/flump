@@ -1,17 +1,19 @@
 import { pounds } from "@flump/copy/accounts";
-import { yearBarAmounts, yearBarNote } from "@flump/copy/yourYear";
+import { wholeAmountsFit, yearBarAmounts, yearBarNote } from "@flump/copy/yourYear";
 import { selectZeroBars } from "@flump/finance-engine/net-worth";
 import type { YearSummary } from "@flump/finance-engine/net-worth";
 import { useMemo, useState } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { View } from "react-native";
 import type { LayoutChangeEvent } from "react-native";
 import Svg, { Line, Rect } from "react-native-svg";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useTextScale } from "../../theme/useTextScale";
 import { Text } from "../Text/Text";
 import {
   BAR_GAP_SHARE,
   BARS_HEIGHT,
   createStyles,
+  ENDS_GAP,
   MAX_BAR_WIDTH,
   MAX_YEAR_LABELS,
   VALUE_ROOM,
@@ -36,7 +38,7 @@ export interface YearBarsProps {
 export function YearBars({ years, title, summary, testID = "year-bars" }: YearBarsProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const { fontScale } = useWindowDimensions();
+  const textScale = useTextScale();
   const [width, setWidth] = useState(0);
   const onLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
   const { zero, bars } = useMemo(() => selectZeroBars(years.map((y) => y.netWorth)), [years]);
@@ -49,13 +51,22 @@ export function YearBars({ years, title, summary, testID = "year-bars" }: YearBa
     years.length <= MAX_YEAR_LABELS
       ? yearBarAmounts(
           years.map((y) => y.netWorth),
-          slot / fontScale,
+          slot / textScale,
         )
       : null;
   const few = amounts !== null;
   const labelled = few ? years : years.filter((_, i) => i === 0 || i === years.length - 1);
+  // The two ends' whole amounts are side by side only while each half holds one; until the width is
+  // known they are drawn that way.
+  const stacked =
+    !few &&
+    width > 0 &&
+    !wholeAmountsFit(
+      labelled.map((y) => y.netWorth),
+      (width - theme.spacing[ENDS_GAP]) / 2 / textScale,
+    );
   // The amounts grow with the phone's text size, so the room for them does too.
-  const room = few ? VALUE_ROOM * fontScale : 0;
+  const room = few ? VALUE_ROOM * textScale : 0;
   return (
     <View
       accessible
@@ -110,7 +121,12 @@ export function YearBars({ years, title, summary, testID = "year-bars" }: YearBa
                           : { bottom: bar.top * BARS_HEIGHT },
                       ]}
                     >
-                      <Text textStyle="label.md" tabular testID={`${testID}-value-${year.year}`}>
+                      <Text
+                        textStyle="label.md"
+                        tabular
+                        style={styles.centred}
+                        testID={`${testID}-value-${year.year}`}
+                      >
                         {amounts?.[i]}
                       </Text>
                     </View>
@@ -120,24 +136,36 @@ export function YearBars({ years, title, summary, testID = "year-bars" }: YearBa
           </>
         ) : null}
       </View>
-      <View style={few ? styles.years : styles.ends}>
+      <View
+        style={few ? styles.years : stacked ? styles.endsStacked : styles.ends}
+        testID={`${testID}-labels`}
+      >
         {labelled.map((y, i) => {
           const note = yearBarNote(y);
+          const align = few ? styles.centred : i > 0 ? styles.right : undefined;
           return (
-            <View
-              key={y.year}
-              style={few ? styles.year : [styles.end, i > 0 ? styles.lastEnd : undefined]}
-            >
-              <Text textStyle="body.sm" color="secondary" tabular>
+            <View key={y.year} style={few ? styles.year : stacked ? undefined : styles.end}>
+              <Text
+                textStyle="body.sm"
+                color="secondary"
+                tabular
+                style={align}
+                testID={`${testID}-year-${y.year}`}
+              >
                 {String(y.year)}
               </Text>
               {note ? (
-                <Text textStyle="body.sm" color="secondary">
+                <Text textStyle="body.sm" color="secondary" style={align}>
                   {note}
                 </Text>
               ) : null}
               {few ? null : (
-                <Text textStyle="label.md" tabular testID={`${testID}-value-${y.year}`}>
+                <Text
+                  textStyle="label.md"
+                  tabular
+                  style={align}
+                  testID={`${testID}-value-${y.year}`}
+                >
                   {pounds(y.netWorth)}
                 </Text>
               )}
