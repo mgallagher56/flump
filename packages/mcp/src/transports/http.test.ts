@@ -1148,7 +1148,8 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
       dataProvider: dp,
       failedAuthLimiter: plusLimiter.limiter,
       tokenStore: {
-        findTokenByHash: async () => {
+        findTokenByHash: async () => tokenRecord(),
+        authorizeToken: async () => {
           throw new AuthorizationError("plus_required", "Flump Plus is needed to use Connect AI.");
         },
       },
@@ -1160,6 +1161,25 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
       message: "Flump Plus is needed to use Connect AI.",
     });
     expect(plusLimiter.forgive).toHaveBeenCalledTimes(1);
+  });
+
+  it("limits a genuine token whose owner may not use it, on both paths", async () => {
+    for (const call of [callWeb, callExpress]) {
+      const authorizeToken = vi.fn(async () => {
+        throw new AuthorizationError("plus_required", "Flump Plus is needed to use Connect AI.");
+      });
+      const handler = new HttpMcpHandler({
+        dataProvider: noDataProvider,
+        rateLimiter: new McpRateLimiter(2, 100),
+        tokenStore: { findTokenByHash: async () => tokenRecord(), authorizeToken },
+      });
+      const statuses: Array<number> = [];
+      for (let i = 0; i < 3; i++) {
+        statuses.push((await call(handler, `Bearer ${pat}`)).status);
+      }
+      expect(statuses).toEqual([403, 403, 429]);
+      expect(authorizeToken).toHaveBeenCalledTimes(2);
+    }
   });
 
   it("web: keys the failed-attempt limiter on the trimmed rightmost forwarded address", async () => {
