@@ -38,8 +38,9 @@ import {
 } from "./workplace-pension.js";
 
 /**
- * The Pay sweep and the budget property test each take 14 to 17 seconds on a CI runner (run
- * 47247434731), well past the 5 second default. Their full coverage stays; they get more time.
+ * Room for a busy machine. The Pay sweep and the budget property test took 14 to 17 seconds each
+ * on a CI runner (run 47247434731) before `expectSame`; on a laptop they now take
+ * about a third of the time they did.
  */
 const SWEEP_TIMEOUT_MS = 60_000;
 
@@ -84,12 +85,22 @@ function parsePounds(token: string): number {
   return (negative ? -1 : 1) * Number(clean);
 }
 
+/**
+ * The same check as `expect(actual).toBe(expected)`, building the assertion only on a mismatch.
+ * The two sweeps below check hundreds of thousands of values, and most of their time went on
+ * building assertions that passed (profiled 23 December 2026).
+ */
+function expectSame(actual: unknown, expected: unknown, what: string): void {
+  if (!Object.is(actual, expected)) {
+    expect(actual, what).toBe(expected);
+  }
+}
+
+/** An em dash, an en dash, "!", "&", or a hyphen used as a minus before an amount. */
+const UNCLEAN_COPY = /[\u2014\u2013!&]|-\s*£/;
+
 function assertCleanCopy(text: string): void {
-  expect(text).not.toContain("\u2014");
-  expect(text).not.toContain("\u2013");
-  expect(text).not.toContain("!");
-  expect(text).not.toContain("&");
-  expect(text).not.toMatch(/-\s*£/);
+  expectSame(UNCLEAN_COPY.exec(text)?.[0], undefined, `Unclean copy in: ${text}`);
 }
 
 interface DisplayedSumEquation {
@@ -99,14 +110,14 @@ interface DisplayedSumEquation {
 
 function parseDisplayedSumEquation(text: string): DisplayedSumEquation {
   const eqIdx = text.indexOf(" = ");
-  expect(eqIdx).toBeGreaterThan(0);
+  expectSame(eqIdx > 0, true, `No sum shown in: ${text}`);
   const lhs = text.slice(0, eqIdx);
   const rhsMatch = /^([+\u2212]?£[\d,]+(?:\.\d{2})?)/.exec(text.slice(eqIdx + 3));
-  expect(rhsMatch?.[1]).toBeDefined();
+  expectSame(rhsMatch === null, false, `No total shown in: ${text}`);
   const rhsTotal = parsePounds(rhsMatch?.[1] ?? "0");
 
   const firstMatch = /^([+\u2212]?£[\d,]+(?:\.\d{2})?)/.exec(lhs);
-  expect(firstMatch?.[1]).toBeDefined();
+  expectSame(firstMatch === null, false, `No first part shown in: ${text}`);
   const terms: Array<number> = [parsePounds(firstMatch?.[1] ?? "0")];
   const rest = lhs.slice((firstMatch?.[0] ?? "").length);
   for (const m of rest.matchAll(/ ([+\u2212]) ([+\u2212]?£[\d,]+(?:\.\d{2})?)/g)) {
@@ -121,26 +132,29 @@ function expectSumMatches(
   w: FigureWorking | null | undefined,
   expectedFigure?: number,
 ): FormattedFigureWorking {
-  expect(w).toBeDefined();
   if (!w) {
     throw new Error("Expected working to be defined");
   }
-  expect(w.kind).toBe("sum");
   if (w.kind !== "sum") {
-    throw new Error("Expected sum working");
+    throw new Error(`Expected sum working, got ${w.kind}`);
   }
-  expect(Math.abs(sumWorkingParts(w.parts) - w.total)).toBeLessThan(0.015);
+  const partsTotal = sumWorkingParts(w.parts);
+  expectSame(
+    Math.abs(partsTotal - w.total) < 0.015,
+    true,
+    `Parts add up to ${partsTotal}, not the total ${w.total}`,
+  );
   const f = formatFigureWorking(w);
   assertCleanCopy(f.text);
 
   if (w.parts.length > 0) {
     const { lhsSum, rhsTotal } = parseDisplayedSumEquation(f.text);
-    expect(Math.round(lhsSum * 100)).toBe(Math.round(rhsTotal * 100));
+    expectSame(Math.round(lhsSum * 100), Math.round(rhsTotal * 100), `Shown sum: ${f.text}`);
     if (expectedFigure !== undefined) {
       const expectedDisplayed = f.showPence
         ? Math.round(expectedFigure * 100) / 100
         : Math.round(Math.abs(expectedFigure)) * (expectedFigure < 0 ? -1 : 1) || 0;
-      expect(rhsTotal).toBe(expectedDisplayed);
+      expectSame(rhsTotal, expectedDisplayed, `Shown total: ${f.text}`);
     }
   }
   return f;
@@ -155,8 +169,8 @@ function assertPayFormulaArithmetic(text: string, expectedMonthly: number): void
   if (divided?.[1] && divided[2]) {
     const annual = parsePounds(divided[1]);
     const monthly = parsePounds(divided[2]);
-    expect(Math.round(annual / 12)).toBe(monthly);
-    expect(monthly).toBe(expectedMonthly);
+    expectSame(Math.round(annual / 12), monthly, `A twelfth of the year: ${text}`);
+    expectSame(monthly, expectedMonthly, `The month shown: ${text}`);
     return;
   }
 
@@ -164,18 +178,17 @@ function assertPayFormulaArithmetic(text: string, expectedMonthly: number): void
     /([+\u2212]?£[\d,]+(?:\.\d{2})?) a year\)? is ([+\u2212]?£[\d,]+(?:\.\d{2})?) a month ([+\u2212]) ([+\u2212]?£[\d,]+(?:\.\d{2})?) rounding = ([+\u2212]?£[\d,]+(?:\.\d{2})?) a month\./.exec(
       text,
     );
-  expect(rounded, `Unexpected pay formula sentence: ${text}`).not.toBeNull();
   if (!rounded?.[1] || !rounded[2] || !rounded[3] || !rounded[4] || !rounded[5]) {
-    return;
+    throw new Error(`Unexpected pay formula sentence: ${text}`);
   }
   const annual = parsePounds(rounded[1]);
   const directMonthly = parsePounds(rounded[2]);
   const op = rounded[3];
   const delta = parsePounds(rounded[4]);
   const finalMonthly = parsePounds(rounded[5]);
-  expect(Math.round(annual / 12)).toBe(directMonthly);
-  expect(directMonthly + (op === "+" ? delta : -delta)).toBe(finalMonthly);
-  expect(finalMonthly).toBe(expectedMonthly);
+  expectSame(Math.round(annual / 12), directMonthly, `A twelfth of the year: ${text}`);
+  expectSame(directMonthly + (op === "+" ? delta : -delta), finalMonthly, `Rounding: ${text}`);
+  expectSame(finalMonthly, expectedMonthly, `The month shown: ${text}`);
 }
 
 describe("all FigureWorking builders beside real engine functions", () => {
@@ -755,7 +768,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
             },
             { taxYear: "2026/27" },
           );
-          expect(isFigureKnown(res)).toBe(true);
+          expectSame(isFigureKnown(res), true, `Take-home for £${annualSalary}`);
           if (!isFigureKnown(res) || res.value.basis !== "worked-out") {
             continue;
           }
