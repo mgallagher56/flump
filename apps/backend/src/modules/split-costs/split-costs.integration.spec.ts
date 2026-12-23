@@ -1,6 +1,10 @@
 import "reflect-metadata";
 import { randomUUID } from "node:crypto";
-import { NAME_CIPHERTEXT_PATTERN, SPLIT_COSTS_LIMITS } from "@flump/api-contract";
+import {
+  DEFAULT_ENABLED_PAGES,
+  NAME_CIPHERTEXT_PATTERN,
+  SPLIT_COSTS_LIMITS,
+} from "@flump/api-contract";
 import type { AddSplitCostRequest, SplitGroupResponse } from "@flump/api-contract";
 import { groupBalances, settleUp } from "@flump/finance-engine/split-costs";
 import { DataSource } from "typeorm";
@@ -1018,6 +1022,31 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("split costs (real Po
       });
       expect(await joined.join).toMatchObject([{ status: "rejected", reason: { status: 404 } }]);
       expect((await service.get(SAM, id)).people.filter((p) => p.hasFlump)).toHaveLength(1);
+    });
+
+    it("switches the area on for whoever joins, and leaves their other pages as they were", async () => {
+      const { id, priya, tom } = await lisbon();
+      const token = await linkOf(id);
+      const profiles = ds.getRepository(UserProfile);
+      const pages = async (userId: string) =>
+        (await profiles.findOneByOrFail({ userId })).enabledPages;
+      await profiles.save({ userId: PRIYA, enabledPages: ["accounts", "tax"], currency: "EUR" });
+      await service.join(PRIYA, { token, personId: priya });
+      expect(await pages(PRIYA)).toEqual(["accounts", "tax", "splitCosts"]);
+      // An account so new that it has no profile yet starts with the usual pages.
+      await service.join(STRANGER, { token, personId: tom });
+      expect(await pages(STRANGER)).toEqual([...DEFAULT_ENABLED_PAGES, "splitCosts"]);
+      // Switched off since: opening the link again joins nothing, so it stays off.
+      await profiles.update({ userId: PRIYA }, { enabledPages: ["accounts"] });
+      await service.join(PRIYA, { token, personId: priya });
+      expect(await pages(PRIYA)).toEqual(["accounts"]);
+    });
+
+    it("switches nothing on for somebody who could not join", async () => {
+      const { id, sam } = await lisbon();
+      const token = await linkOf(id);
+      await expect(service.join(PRIYA, { token, personId: sam })).rejects.toThrow();
+      expect(await ds.getRepository(UserProfile).countBy({ userId: PRIYA })).toBe(0);
     });
 
     it("gives one place to one of two people asking at once", async () => {

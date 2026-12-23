@@ -599,7 +599,7 @@
 
 - Route: `/split/join` (auth: `required`, file: `apps/web/app/routes/split.join.tsx`)
 - Purpose:
-  - Confirm joining a shared Split costs group under the name chosen on the shared page, then open the group.
+  - Confirm joining a shared Split costs group under the name chosen on the shared page, then open the group. Joining also switches Group expenses on for that person, as in Settings.
   - It refuses a name that somebody with an account already has.
   - Works only while the splitCosts rollout flag is on for the person.
 
