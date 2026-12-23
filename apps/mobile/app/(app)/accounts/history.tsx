@@ -17,6 +17,13 @@ export default function NetWorthHistoryRoute() {
       <NetWorthHistory
         onSignOut={shell.signOut}
         marketingOrigin={shell.marketingOrigin}
+        onOpenYourYear={() =>
+          router.push(
+            from
+              ? { pathname: "/accounts/your-year", params: { [OPENER_PARAM]: from } }
+              : "/accounts/your-year",
+          )
+        }
         onOpenCheckIn={() => router.push("/check-in")}
         onAddAccount={() =>
           router.push(

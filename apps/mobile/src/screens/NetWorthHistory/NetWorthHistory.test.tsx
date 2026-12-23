@@ -55,7 +55,12 @@ const chartAt = (width: number) =>
   });
 
 async function history(api: ReturnType<typeof fakeApi>, links = LINKS, csvShare?: CsvShareDeps) {
-  const props = { onSignOut: jest.fn(), onOpenCheckIn: jest.fn(), onAddAccount: jest.fn() };
+  const props = {
+    onSignOut: jest.fn(),
+    onOpenCheckIn: jest.fn(),
+    onAddAccount: jest.fn(),
+    onOpenYourYear: jest.fn(),
+  };
   const { ui } = withApi(
     <NetWorthHistory
       {...props}
@@ -104,11 +109,11 @@ describe("NetWorthHistory", () => {
     expect(
       screen.getByTestId("history-chart-summary", { includeHiddenElements: true }),
     ).toHaveTextContent(
-      "Up £15,450 since May 2026. The dashed end is this month's saved balances, not yet recorded.",
+      "Up £15,450 since May 2026. The open dot is this month's saved balances, not yet recorded.",
     );
     // One image named as web's figure: its title, then its summary; the end labelled as web's.
     expect(screen.getByTestId("history-chart").props.accessibilityLabel).toBe(
-      "Net worth over time. Up £15,450 since May 2026. The dashed end is this month's saved balances, not yet recorded.",
+      "Net worth over time. Up £15,450 since May 2026. The open dot is this month's saved balances, not yet recorded.",
     );
     expect(
       screen.getByTestId("history-chart-end-label", { includeHiddenElements: true }),
@@ -125,6 +130,18 @@ describe("NetWorthHistory", () => {
       "November 2026, £231,400, Carried forward",
     );
     expect(screen.queryByTestId("history-few-months")).toBeNull();
+  });
+
+  it("links to Your year only while its area is open", async () => {
+    const h = routes(personaHousehold(HOMEOWNER));
+    const props = await history(fakeApi(h));
+    await userEvent.setup().press(await screen.findByTestId("history-your-year"));
+    expect(props.onOpenYourYear).toHaveBeenCalledTimes(1);
+    await screen.unmount();
+    await history(fakeApi({ ...h, "GET /features": () => ({ features: ["accountsList"] }) }));
+    await screen.findByTestId("history-hero");
+    await settle();
+    expect(screen.queryByTestId("history-your-year")).toBeNull();
   });
 
   it("explains the change with its working (W5)", async () => {
@@ -188,7 +205,7 @@ describe("NetWorthHistory", () => {
     expect(
       screen.getByTestId("history-chart-summary", { includeHiddenElements: true }),
     ).toHaveTextContent(
-      "Up £2,790 since May 2026. The dashed end is this month's saved balances, not yet recorded.",
+      "Up £2,790 since May 2026. The open dot is this month's saved balances, not yet recorded.",
     );
     const user = userEvent.setup();
     // November is not checked in yet: the prompt opens the check-in.
@@ -412,7 +429,8 @@ describe("NetWorthHistory", () => {
     await act(async () => {
       await refreshControl()?.onRefresh();
     });
-    expect(api.request).toHaveBeenCalledTimes(8);
+    // The page's four reads twice; the area switches, read once for the link, are not its figures.
+    expect(api.calls.filter((c) => c.path !== "/features")).toHaveLength(8);
     expect(screen.getByTestId("history-hero")).toBeOnTheScreen();
   });
 
@@ -424,11 +442,11 @@ describe("NetWorthHistory", () => {
     // The line draws in once per visit.
     expect(screen.getByTestId("history-chart-draw", { includeHiddenElements: true })).toBeTruthy();
     // A quarter of its width, at most 200.
-    expect(styleOf("history-chart").height).toBe(200);
+    expect(styleOf("history-chart-drawing").height).toBe(200);
     // Under 840 (an iPad in portrait's 696 column), the phone's 120 whatever the width.
     await layOutScreen("net-worth-history", 839);
     await chartAt(696);
-    expect(styleOf("history-chart").height).toBe(120);
+    expect(styleOf("history-chart-drawing").height).toBe(120);
   });
 });
 
@@ -472,20 +490,26 @@ describe("NetWorthHistory: E30 v2 on the phone", () => {
     expect(ids.indexOf("history-holdings")).toBeGreaterThan(ids.indexOf("history-change-rows"));
     // November's saved balances: home 310,000 of 3,400 + 7,600 + 10,000 + 310,000 + 96,000 =
     // 427,000 owned, 72.6%, so 73%.
-    expect(screen.getByTestId("history-holdings-chart-figure").props.accessibilityLabel).toBe(
-      "What you own by month. The largest share is in property (73%). The dashed end is this month's saved balances, not yet recorded.",
+    expect(screen.getByTestId("history-holdings-chart").props.accessibilityLabel).toContain(
+      "What you own by month. The largest share is in property (73%). The open dot is this month's saved balances, not yet recorded. Property, £310,000 from ",
     );
-    // Four groups on a phone of at most 3 series: the two largest, then the rest folded.
-    expect(screen.getByTestId("history-holdings-chart-key").props.accessibilityLabel).toBe(
-      "What you own: chart key: Pensions, Property, Everything else",
+    // Four groups on a phone of at most 3 panels: the two largest, then the rest folded, 3,400 +
+    // 7,600 + 10,000 = 21,000.
+    expect(ids.filter((id) => /^history-holdings-chart-[a-z]+$/.test(id))).toEqual([
+      "history-holdings-chart-property",
+      "history-holdings-chart-pensions",
+      "history-holdings-chart-rest",
+    ]);
+    expect(screen.getByTestId("history-holdings-chart").props.accessibilityLabel).toContain(
+      "Everything else, £21,000 from ",
     );
     expect(screen.getByTestId("history-holdings-total").props.accessibilityLabel).toBe(
       "What you own in November 2026: £427,000",
     );
     // Owed in May: 186,000 + 550 * 6 = 189,300 mortgage, 9,660 car loan, 1,200 + 20 * 6 = 1,320
     // card, 200,280 in all; November 186,000 + 8,400 + 1,200 = 195,600, a change of 4,680.
-    expect(screen.getByTestId("history-debts-chart-figure").props.accessibilityLabel).toBe(
-      "What you owe by month. What you owe changed by £4,680 since May 2026. The dashed end is this month's saved balances, not yet recorded.",
+    expect(screen.getByTestId("history-debts-chart").props.accessibilityLabel).toContain(
+      "What you owe by month. What you owe changed by £4,680 since May 2026. The open dot is this month's saved balances, not yet recorded.",
     );
   });
 

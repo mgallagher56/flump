@@ -190,6 +190,7 @@ function toContractProfile(p: PersonaFixture) {
     dashboardWidgetOrder: [],
     phoneTabs: null,
     quickActions: null,
+    yourYearHidden: null,
     hasResetFinancialData: false,
     onboardingCompleted: true,
     taxRegion: f.taxRegion,

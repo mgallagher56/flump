@@ -248,6 +248,10 @@ beforeAll(async () => {
   await screen.unmount();
 }, 30_000);
 
+/** A drawing's height; charts are hidden from a screen reader inside their one image. */
+const heightOf = (id: string) =>
+  viewStyle(screen.getByTestId(id, { includeHiddenElements: true }).props.style).height;
+
 describe("Retirement", () => {
   beforeEach(() => {
     jest.useFakeTimers();
@@ -1519,10 +1523,10 @@ describe("Retirement", () => {
         });
       await layOutScreen("retirement", 1376);
       await layOutChart();
-      expect(viewStyle(screen.getByTestId(figure).props.style).height).toBe(167);
+      expect(heightOf(`${figure}-drawing`)).toBe(167);
       await layOutScreen("retirement", 839);
       await layOutChart();
-      expect(viewStyle(screen.getByTestId(figure).props.style).height).toBe(120);
+      expect(heightOf(`${figure}-drawing`)).toBe(120);
     });
 
     it("on a wide page Update your details still scrolls to the plan details and moves focus", async () => {

@@ -197,7 +197,7 @@ describe("buildSnapshotHistory with saved balances", () => {
 });
 
 describe("toChartPoints", () => {
-  it("draws recorded months solid and bridges carried months with a dashed series", () => {
+  it("marks which months had a check-in, and keeps every month on one line", () => {
     const h = buildSnapshotHistory(
       historyOnly,
       [row(CURRENT, 2026, 6, 1000), row(CURRENT, 2026, 7, 1100), row(CURRENT, 2026, 9, 1300)],
@@ -205,19 +205,20 @@ describe("toChartPoints", () => {
     );
     const points = toChartPoints(h.series);
     expect(points.map((p) => p.recorded)).toEqual([1000, 1100, null, 1300]);
-    expect(points.map((p) => p.carried)).toEqual([null, 1100, 1100, 1300]);
+    // August carries July: on the line at 1,100, with no recorded value.
+    expect(points.map((p) => p.netWorth)).toEqual([1000, 1100, 1100, 1300]);
   });
 });
 
 describe("toLinePoints", () => {
-  it("dashes the last segment when the end month is carried", () => {
+  it("has no recorded value at the end when the end month is carried", () => {
     const points = toLinePoints([
       { month: "2026-09", value: 100, carried: false },
       { month: "2026-10", value: 200, carried: false },
       { month: "2026-11", value: 250, carried: true },
     ]);
     expect(points.map((p) => p.recorded)).toEqual([100, 200, null]);
-    expect(points.map((p) => p.carried)).toEqual([null, 200, 250]);
+    expect(points.map((p) => p.netWorth)).toEqual([100, 200, 250]);
     expect(points.map((p) => p.label)).toEqual(["Sep 26", "Oct 26", "Nov 26"]);
   });
 });

@@ -107,12 +107,21 @@ describe("<HouseholdHistoryView />", () => {
             totalLiabilities: 0,
             allCarried: false,
           },
+          {
+            month: "2026-11",
+            netWorth: 1500,
+            totalAssets: 1500,
+            totalLiabilities: 0,
+            allCarried: true,
+          },
         ],
       },
     });
     expect(screen.getByText("Household net worth")).toBeDefined();
     expect(screen.getByText("Household net worth over time")).toBeDefined();
     expect(screen.getByText("£1,500")).toBeDefined();
+    // November has no check-in, so the summary says what its open dot is.
+    expect(screen.getByText(/The open dot is a month with no check-in\.$/)).toBeDefined();
   });
 
   it("says why no figures show when there is no exchange rate to convert with, not that a load failed", () => {

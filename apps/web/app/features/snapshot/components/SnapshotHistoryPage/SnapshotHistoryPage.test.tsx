@@ -121,21 +121,21 @@ describe("chartSummary", () => {
     );
   });
 
-  it("says the dashed end is this month's saved balances only when this month is not recorded", () => {
+  it("says the open dot is this month's saved balances only when this month is not recorded", () => {
     expect(
       chartSummary(
         [point("2026-09", 1000), point("2026-10", 1000), point("2026-11", 1500, true)],
         "2026-11",
       ),
     ).toBe(
-      "Up £500 since September 2026. The dashed end is this month's saved balances, not yet recorded.",
+      "Up £500 since September 2026. The open dot is this month's saved balances, not yet recorded.",
     );
     expect(
       chartSummary(
         [point("2026-08", 1000), point("2026-09", 1000, true), point("2026-10", 1000)],
         "2026-11",
       ),
-    ).toBe("No change since August 2026. Months with no check-in show as a dashed line.");
+    ).toBe("No change since August 2026. Filled dots mark months with a check-in.");
   });
 });
 
@@ -347,11 +347,11 @@ describe("SnapshotHistoryPage", () => {
       "August to October 2026. November check-in not done yet.",
     );
     expect(screen.getByTestId("net-worth-history-chart")).toBeDefined();
-    // The takeaway, then the dashed months in words (no legend): September has no check-in, and
+    // The takeaway, then what the dots mean in words (no legend): September has no check-in, and
     // November is this month's saved balances.
     expect(
       screen.getByText(
-        "Down £100 since July 2026. Months with no check-in show as a dashed line. The dashed end is this month's saved balances, not yet recorded.",
+        "Down £100 since July 2026. Filled dots mark months with a check-in. The open dot is this month's saved balances, not yet recorded.",
       ),
     ).toBeDefined();
     expect(screen.queryByText(/The chart appears after/)).toBeNull();
@@ -609,5 +609,20 @@ describe("SnapshotHistoryPage", () => {
         within(tablist).getByRole("tab", { name: "Household" }).getAttribute("aria-selected"),
       ).toBe("false");
     });
+  });
+});
+
+const yourYearLink = () => screen.queryByRole("link", { name: "See your history year by year" });
+
+describe("the link to Your year", () => {
+  it("shows only when it is offered and a month is recorded", () => {
+    const { unmount } = renderPage({ accountDetails: TREND, yourYear: true });
+    expect(yourYearLink()?.getAttribute("href")).toBe("/app/accounts/your-year");
+    unmount();
+    const closed = renderPage({ accountDetails: TREND });
+    expect(yourYearLink()).toBeNull();
+    closed.unmount();
+    renderPage({ accountDetails: [], yourYear: true });
+    expect(yourYearLink()).toBeNull();
   });
 });

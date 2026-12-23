@@ -53,6 +53,12 @@
       "import": "./dist/business.js",
       "default": "./src/business.ts"
     },
+    "./yourYear": {
+      "types": "./dist/yourYear.d.ts",
+      "bun": "./src/yourYear.ts",
+      "import": "./dist/yourYear.js",
+      "default": "./src/yourYear.ts"
+    },
     "./splitCosts": {
       "types": "./dist/splitCosts.d.ts",
       "bun": "./src/splitCosts.ts",

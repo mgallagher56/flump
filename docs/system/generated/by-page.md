@@ -188,6 +188,27 @@ What each page, tool and service writes, reads and shows.
   - [Partner mode toggle](by-fact.md#partner-mode)
 - Shows figures: none
 
+## Your year
+
+- Kind: page, route `/app/accounts/your-year`
+- Code: `apps/web/app/routes/app.accounts.your-year.tsx`
+- Writes:
+  - [The parts of Your year the person hid](by-fact.md#your-year-parts)
+- Reads:
+  - [The parts of Your year the person hid](by-fact.md#your-year-parts)
+- Shows figures:
+  - [Net worth at the end of each year, and its change over the year](by-fact.md#net-worth-by-year)
+
+## Mobile app Your year
+
+- Kind: page
+- Code: `apps/mobile/src/screens/YourYear/YourYear.tsx`
+- Writes:
+  - [The parts of Your year the person hid](by-fact.md#your-year-parts)
+- Reads: none
+- Shows figures:
+  - [Net worth at the end of each year, and its change over the year](by-fact.md#net-worth-by-year)
+
 ## Mobile app Net worth history
 
 - Kind: page
@@ -1064,6 +1085,7 @@ What each page, tool and service writes, reads and shows.
   - [Household yearly retirement target](by-fact.md#household-retirement-target)
   - [Phone bottom bar middle tabs](by-fact.md#phone-tabs)
   - [Phone quick actions](by-fact.md#quick-actions)
+  - [The parts of Your year the person hid](by-fact.md#your-year-parts)
 - Shows figures:
   - [Whose saved income is higher in a household, for the Child Benefit charge](by-fact.md#household-income-comparison)
 
@@ -1113,77 +1135,78 @@ What each page, tool and service writes, reads and shows.
 
 W = writes, R = reads. Facts down, pages and tools across.
 
-| Fact | Onboarding | Welcome tour | Dashboard | Mobile app Home | Mobile app Onboarding | Mobile app Accounts | Mobile app Account page | Mobile app Add or edit account | Mobile app Net worth history | Mobile app Monthly check-in | Mobile app Budget | Mobile calculators | Mobile app Cards and loans | Mobile app Mortgage | Mobile app Mortgage estimates | Mobile app Savings | Mobile app Pension | Mobile app Retirement | Mobile app Pay | Mobile app Self Assessment | Mobile app Settings (Profile) | Accounts | Account page | History | Monthly check-in | Mortgage | Mortgage estimates | Budget | Savings | Debt | Pension | Retirement plan | Take-home | Self Assessment | Self Assessment source page | Invoicing and work log | Profile | Settings | App navigation (header | Engine picture (headline figures) | Backend account service | Backend snapshot writer | Staged import | AI read tools | AI write tools (stage an import) | AI context pack | Public calculators | Business (rollout area | Data export and erasure | Reset financial data | Backend household view (GET /household/view) | Backend household retirement (GET /household/retirement) | Backend household Child Benefit income comparison (GET /household/child-benefit-charge) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Salary (yearly pay before tax) | W |  | R | R | WR |  |  |  |  |  | R |  |  |  | R |  | WR | R | WR | R |  |  |  |  |  |  |  |  |  |  | WR | R | R | WR |  |  | W |  |  | R |  |  |  | R |  | R |  |  |  |  |  |  |  |
-| How often pay arrives (monthly, twice a month, every 4 weeks, every 2 weeks or weekly) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  | WR |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |
-| Pay before tax typed as the amount for one pay day |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  | R | W |  |  |  |  |  |  |  |  |
-| Hourly pay (pay basis, hourly rate and usual hours a week) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  | R |  |  |  |  | W |  |  |  |  |  |  |  |  |
-| Hours log for hourly pay (weeks or months of hours worked) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  | R |  |  |  | R |  |  |  |  | R |  |  |  |  |
-| Monthly take-home pay as typed in onboarding | W |  |  | R | W |  |  |  |  |  | R |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  | R |  |  |  |  |  |  |  |
-| Employment type | W |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  | WR | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Workplace pension rates and how the pension is paid | W |  | R | R | W |  |  |  |  |  |  |  |  |  |  |  | WR | R | WR | R |  |  |  |  |  |  |  |  |  |  | WR | R |  | R | R |  | W |  |  | R |  |  |  | R |  | R |  |  |  | W |  |  |  |
-| Year of birth | W |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  | W |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |
-| Tax region | W |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  | R |  | WR | R |  |  |  |  |  |  |  |  |  |  | R | R |  | R |  |  | W |  |  | R |  |  |  | R |  |  |  |  |  |  |  |  |  |
-| Student loan plan | W |  |  | R | W |  |  | W |  |  |  |  |  |  |  |  |  |  | WR |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Second income and rental income on the profile |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  | R |  |  |  |  |  |  |  |
-| Account balance today | W |  | R | R | W | R | WR | W |  | W |  |  | R | R |  | R | R | R |  |  |  | WR | W | R | W | WR |  |  | WR | WR | WR | R |  |  |  |  |  |  |  | R |  |  | W | R | W | R |  |  | R |  | R |  |  |
-| Balance for each past month | W |  | R | R |  |  | R |  | R | W |  |  |  | R |  |  |  |  |  |  |  |  | R | R | W |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  | W |  | W | R | W | R |  |  |  |  | R |  |  |
-| What an AI connection or import proposed, waiting for review, and the undo data of what was saved |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  | W |  |  |  | R |  |  |  |  |
-| Whether a month's check-in was started or finished |  |  | R | R |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |
-| Optional user-set goals on an account (several per account), such as a holiday or a purchase |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  | R | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |
-| Joint ownership and the user's share of an account |  |  |  |  |  | R |  | W |  |  |  |  |  | R |  | R |  |  |  |  |  | WR |  |  |  | R |  |  | R |  |  |  |  |  |  |  |  |  |  | R | W |  |  | R |  |  |  |  |  |  |  |  |  |
-| Interest rate on an account |  |  |  |  |  |  |  | W |  | R |  |  | R | R |  | R |  |  |  |  |  | W |  | R | R | WR |  |  | WR | WR | W |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |
-| Monthly amount on an account (saving, pot payment, debt payment, mortgage payment) |  |  |  |  |  |  |  | W |  | R | R |  | R | R |  | R | R | R |  |  |  | W |  | R | R | W |  |  | WR | WR | WR | R |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Credit limit (or arranged overdraft limit) and 0% end date |  |  |  |  |  |  |  | W |  |  |  |  | R |  |  |  |  |  |  |  | R | W |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  | R |  |  |  |  |  |  |  |
-| Mortgage term left and fix end date |  |  |  |  |  |  |  | W |  |  |  |  |  | R |  |  |  | R |  |  | R | W |  |  | R | WR |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |
-| Value of a property | W |  | R | R | W | R |  | W |  | W |  |  |  | R |  |  |  |  |  |  |  | WR |  |  | W | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Whether a property is the home or a rental |  |  |  |  |  |  |  | W |  |  |  |  |  | R |  |  |  |  |  |  |  | W |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  | R | WR |  |  |  |  |  |  |  |  |  |  |  |  |
-| Which property a mortgage is on |  |  |  |  |  |  |  | W |  |  |  |  |  | R |  |  |  |  |  |  |  | W |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | R | W |  |  |  |  |  |  |  |  |  |  |  |  |
-| How a mortgage is repaid |  |  |  |  |  |  |  | W |  |  |  |  |  | R |  |  |  |  |  |  |  | W |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Mortgage rates between dates |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Buy-to-let mortgage balance, rate and type |  |  | R |  |  |  |  | W |  |  |  |  |  | R |  |  |  |  |  |  |  | W |  |  |  | WR |  |  |  |  |  |  |  | R |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Rent received on a rental property |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  | R |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Housing status, has a mortgage, and mortgage type | W |  |  |  | W |  |  |  |  |  | R |  |  |  | R |  |  | R |  |  |  |  |  |  |  | WR |  | WR |  |  |  | R |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Monthly housing cost (rent or mortgage payment) | W |  |  | R | W |  |  |  |  |  | R |  |  |  | R |  |  | R |  |  |  |  |  |  |  | W |  | WR |  |  |  | R |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Account type and kind |  |  |  |  |  | R |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  | W | W | W |  |  |  |  |  |  |  |  | R | WR |  | W | R |  |  |  |  |  |  |  |  |  |
-| Savings kept for a child |  |  |  |  |  | R |  | W |  |  |  |  |  |  |  | R |  |  |  |  |  | W |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  | R | W |  |  | R |  |  |  |  |  |  |  |  |  |
-| Estimated yearly return on an investment account |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  | R |  |  |  |  |  | W |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Name and profile picture |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Budget categories the user added |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Budget lines | W |  | R | R | W |  |  |  |  |  | WR |  | R |  | R |  |  | R |  |  |  |  |  |  |  |  |  | WR |  | R |  |  |  |  |  |  |  |  |  | R |  |  | W | R |  | R |  |  |  |  |  |  |  |
-| Which saved fact a budget line is linked to |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  | R |  | R |  |  | R |  |  |  |  |
-| The months a budget line counts, and its later amounts |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  | R |  |  |  |  |  |  |  | R |  |  |  | R |  |  |  |  | R |  |  |  |  |
-| Which account a savings or debt budget line reads |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  | R |  |  |  |  | R |  |  |  |  |
-| Other monthly outgoings as typed in onboarding | W |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Self Assessment income and expense records |  |  | R | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  | R |  |  | W | R |  | R |  |  | R |  |  |  |  |
-| Share of a rental property, as used for tax |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  | R |  | W |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  | R |  |  |  | R |  | R |  |  |  |  |  |  |  |
-| Self-employed invoicing settings (default hourly rate, business details, VAT number, invoice prefix and sequence) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  | W | R |  |  |  |  | R |  |  |  |  |
-| Self-employed billable work log entries |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  | W |  |  |  |  |  | R |  |  |  |  |
-| The company a person keeps costs for (its name) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W | R |  |  |  |  |
-| What the company pays for (name, who it is paid to, amount, price in another currency, how often, status, due date, business share, notes) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR | R |  |  |  |  |
-| Running work timer (one per person; start time, task, client, rate and the entry it adds to) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  | R |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |
-| Self-employed invoices (number, status, client details, dates, optional VAT rate and totals) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  | W | R |  |  |  |  | R |  |  |  |  |
-| Retirement plan (ages, target, State Pension inputs, growth cases, excluded accounts) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |
-| Household yearly retirement target |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  | WR |  |
-| Partner mode toggle |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  | R | R | R |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Net worth choices (count the home, count the student loan, count pensions) |  |  |  | R |  | R |  |  | R |  |  |  |  |  |  |  |  |  |  |  | W |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  | R | R |  |  | R |  |  |  |  |  |  |  |  |  |
-| Breathing room choices (accounts left out, income kept) |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  | R |  |  |  |  |  |  |  |  |  |
-| The person's own Breathing room target, in months of essentials |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Check-in day of the month |  |  | R | R |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Number of children Child Benefit is paid for |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Phone bottom bar middle tabs |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR | R |  |  |  |  |  |  |  |  |  | R |  |  |  |  |
-| Phone quick actions |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR | R |  |  |  |  |  |  |  |  |  | R |  |  |  |  |
-| Enabled pages and dashboard widgets | W | W | WR | R | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W | W |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Setup checklist progress |  |  | WR | WR |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Account name |  |  |  |  |  | R |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W | R | W |  |  |  |  |  |  |  |  |
-| Account transactions |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Currency and country |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Who is signed in |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Sign-in email address |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Billing Stripe customer id |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Flump Plus entitlement grants |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Legal change emails sent |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Check-in reminder email consent |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| News and offers by email consent |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Check-in reminder emails sent |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Fact | Onboarding | Welcome tour | Dashboard | Mobile app Home | Mobile app Onboarding | Mobile app Accounts | Mobile app Account page | Mobile app Add or edit account | Your year | Mobile app Your year | Mobile app Net worth history | Mobile app Monthly check-in | Mobile app Budget | Mobile calculators | Mobile app Cards and loans | Mobile app Mortgage | Mobile app Mortgage estimates | Mobile app Savings | Mobile app Pension | Mobile app Retirement | Mobile app Pay | Mobile app Self Assessment | Mobile app Settings (Profile) | Accounts | Account page | History | Monthly check-in | Mortgage | Mortgage estimates | Budget | Savings | Debt | Pension | Retirement plan | Take-home | Self Assessment | Self Assessment source page | Invoicing and work log | Profile | Settings | App navigation (header | Engine picture (headline figures) | Backend account service | Backend snapshot writer | Staged import | AI read tools | AI write tools (stage an import) | AI context pack | Public calculators | Business (rollout area | Data export and erasure | Reset financial data | Backend household view (GET /household/view) | Backend household retirement (GET /household/retirement) | Backend household Child Benefit income comparison (GET /household/child-benefit-charge) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Salary (yearly pay before tax) | W |  | R | R | WR |  |  |  |  |  |  |  | R |  |  |  | R |  | WR | R | WR | R |  |  |  |  |  |  |  |  |  |  | WR | R | R | WR |  |  | W |  |  | R |  |  |  | R |  | R |  |  |  |  |  |  |  |
+| How often pay arrives (monthly, twice a month, every 4 weeks, every 2 weeks or weekly) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  | WR |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |
+| Pay before tax typed as the amount for one pay day |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  | R | W |  |  |  |  |  |  |  |  |
+| Hourly pay (pay basis, hourly rate and usual hours a week) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  | R |  |  |  |  | W |  |  |  |  |  |  |  |  |
+| Hours log for hourly pay (weeks or months of hours worked) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  | R |  |  |  | R |  |  |  |  | R |  |  |  |  |
+| Monthly take-home pay as typed in onboarding | W |  |  | R | W |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  | R |  |  |  |  |  |  |  |
+| Employment type | W |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Workplace pension rates and how the pension is paid | W |  | R | R | W |  |  |  |  |  |  |  |  |  |  |  |  |  | WR | R | WR | R |  |  |  |  |  |  |  |  |  |  | WR | R |  | R | R |  | W |  |  | R |  |  |  | R |  | R |  |  |  | W |  |  |  |
+| Year of birth | W |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  | W |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |
+| Tax region | W |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  | WR | R |  |  |  |  |  |  |  |  |  |  | R | R |  | R |  |  | W |  |  | R |  |  |  | R |  |  |  |  |  |  |  |  |  |
+| Student loan plan | W |  |  | R | W |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Second income and rental income on the profile |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  | R |  |  |  |  |  |  |  |
+| Account balance today | W |  | R | R | W | R | WR | W |  |  |  | W |  |  | R | R |  | R | R | R |  |  |  | WR | W | R | W | WR |  |  | WR | WR | WR | R |  |  |  |  |  |  |  | R |  |  | W | R | W | R |  |  | R |  | R |  |  |
+| Balance for each past month | W |  | R | R |  |  | R |  |  |  | R | W |  |  |  | R |  |  |  |  |  |  |  |  | R | R | W |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  | W |  | W | R | W | R |  |  |  |  | R |  |  |
+| What an AI connection or import proposed, waiting for review, and the undo data of what was saved |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  | W |  |  |  | R |  |  |  |  |
+| Whether a month's check-in was started or finished |  |  | R | R |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |
+| Optional user-set goals on an account (several per account), such as a holiday or a purchase |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  | R | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |
+| Joint ownership and the user's share of an account |  |  |  |  |  | R |  | W |  |  |  |  |  |  |  | R |  | R |  |  |  |  |  | WR |  |  |  | R |  |  | R |  |  |  |  |  |  |  |  |  |  | R | W |  |  | R |  |  |  |  |  |  |  |  |  |
+| Interest rate on an account |  |  |  |  |  |  |  | W |  |  |  | R |  |  | R | R |  | R |  |  |  |  |  | W |  | R | R | WR |  |  | WR | WR | W |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |
+| Monthly amount on an account (saving, pot payment, debt payment, mortgage payment) |  |  |  |  |  |  |  | W |  |  |  | R | R |  | R | R |  | R | R | R |  |  |  | W |  | R | R | W |  |  | WR | WR | WR | R |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Credit limit (or arranged overdraft limit) and 0% end date |  |  |  |  |  |  |  | W |  |  |  |  |  |  | R |  |  |  |  |  |  |  | R | W |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  | R |  |  |  |  |  |  |  |
+| Mortgage term left and fix end date |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  | R |  |  |  | R |  |  | R | W |  |  | R | WR |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |
+| Value of a property | W |  | R | R | W | R |  | W |  |  |  | W |  |  |  | R |  |  |  |  |  |  |  | WR |  |  | W | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Whether a property is the home or a rental |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  | W |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  | R | WR |  |  |  |  |  |  |  |  |  |  |  |  |
+| Which property a mortgage is on |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  | W |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | R | W |  |  |  |  |  |  |  |  |  |  |  |  |
+| How a mortgage is repaid |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  | W |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Mortgage rates between dates |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Buy-to-let mortgage balance, rate and type |  |  | R |  |  |  |  | W |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  | W |  |  |  | WR |  |  |  |  |  |  |  | R |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Rent received on a rental property |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  | R |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Housing status, has a mortgage, and mortgage type | W |  |  |  | W |  |  |  |  |  |  |  | R |  |  |  | R |  |  | R |  |  |  |  |  |  |  | WR |  | WR |  |  |  | R |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Monthly housing cost (rent or mortgage payment) | W |  |  | R | W |  |  |  |  |  |  |  | R |  |  |  | R |  |  | R |  |  |  |  |  |  |  | W |  | WR |  |  |  | R |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Account type and kind |  |  |  |  |  | R |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  | W | W | W |  |  |  |  |  |  |  |  | R | WR |  | W | R |  |  |  |  |  |  |  |  |  |
+| Savings kept for a child |  |  |  |  |  | R |  | W |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  | W |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  | R | W |  |  | R |  |  |  |  |  |  |  |  |  |
+| Estimated yearly return on an investment account |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  | W |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Name and profile picture |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Budget categories the user added |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Budget lines | W |  | R | R | W |  |  |  |  |  |  |  | WR |  | R |  | R |  |  | R |  |  |  |  |  |  |  |  |  | WR |  | R |  |  |  |  |  |  |  |  |  | R |  |  | W | R |  | R |  |  |  |  |  |  |  |
+| Which saved fact a budget line is linked to |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  | R |  | R |  |  | R |  |  |  |  |
+| The months a budget line counts, and its later amounts |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  | R |  |  |  |  |  |  |  | R |  |  |  | R |  |  |  |  | R |  |  |  |  |
+| Which account a savings or debt budget line reads |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  | R |  |  |  |  | R |  |  |  |  |
+| Other monthly outgoings as typed in onboarding | W |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Self Assessment income and expense records |  |  | R | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  | R |  |  | W | R |  | R |  |  | R |  |  |  |  |
+| Share of a rental property, as used for tax |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  | W |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  | R |  |  |  | R |  | R |  |  |  |  |  |  |  |
+| Self-employed invoicing settings (default hourly rate, business details, VAT number, invoice prefix and sequence) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  | W | R |  |  |  |  | R |  |  |  |  |
+| Self-employed billable work log entries |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  | W |  |  |  |  |  | R |  |  |  |  |
+| The company a person keeps costs for (its name) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W | R |  |  |  |  |
+| What the company pays for (name, who it is paid to, amount, price in another currency, how often, status, due date, business share, notes) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR | R |  |  |  |  |
+| Running work timer (one per person; start time, task, client, rate and the entry it adds to) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  | R |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |
+| Self-employed invoices (number, status, client details, dates, optional VAT rate and totals) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  | W | R |  |  |  |  | R |  |  |  |  |
+| Retirement plan (ages, target, State Pension inputs, growth cases, excluded accounts) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |
+| Household yearly retirement target |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  | WR |  |
+| Partner mode toggle |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  | R | R | R |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Net worth choices (count the home, count the student loan, count pensions) |  |  |  | R |  | R |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  | W |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  | R | R |  |  | R |  |  |  |  |  |  |  |  |  |
+| Breathing room choices (accounts left out, income kept) |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  | R |  |  |  |  |  |  |  |  |  |
+| The person's own Breathing room target, in months of essentials |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Check-in day of the month |  |  | R | R |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Number of children Child Benefit is paid for |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Phone bottom bar middle tabs |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR | R |  |  |  |  |  |  |  |  |  | R |  |  |  |  |
+| Phone quick actions |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR | R |  |  |  |  |  |  |  |  |  | R |  |  |  |  |
+| The parts of Your year the person hid |  |  |  |  |  |  |  |  | WR | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |
+| Enabled pages and dashboard widgets | W | W | WR | R | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W | W |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Setup checklist progress |  |  | WR | WR |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Account name |  |  |  |  |  | R |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W | R | W |  |  |  |  |  |  |  |  |
+| Account transactions |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Currency and country |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Who is signed in |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Sign-in email address |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Billing Stripe customer id |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Flump Plus entitlement grants |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Legal change emails sent |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Check-in reminder email consent |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | R |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| News and offers by email consent |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | WR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Check-in reminder emails sent |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | W |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |

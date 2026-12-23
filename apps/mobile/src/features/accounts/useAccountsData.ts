@@ -16,6 +16,8 @@ import type {
   AppAccountMonth,
   NetWorthHistory,
 } from "./accountsModel";
+import { buildYourYear } from "./yourYearModel";
+import type { YourYearView } from "./yourYearModel";
 
 type DataState<T> =
   | { status: "loading" }
@@ -28,6 +30,12 @@ export type AccountsListState = DataState<{ list: AccountsList | null }>;
 /** One account; `detail` is null when no account has that id. */
 export type AccountDetailState = DataState<{ detail: AccountDetail | null }>;
 export type NetWorthHistoryState = DataState<{ history: NetWorthHistory }>;
+
+/** "Your year"; `view` is null with no month recorded yet. */
+export type YourYearState = DataState<{
+  view: YourYearView | null;
+  hidden: ReadonlyArray<string> | null;
+}>;
 
 type Ready = Extract<CheckInDataState, { status: "ready" }>["inputs"];
 
@@ -60,6 +68,7 @@ function useReadyRows(now: () => Date) {
     accounts: accounts.data as ReadonlyArray<AppAccount> | undefined,
     details: details.data as ReadonlyArray<AppAccountMonth> | undefined,
     homeValue: homeValueOf(profile.data),
+    yourYearHidden: profile.data?.yourYearHidden ?? null,
     refresh: refreshAll,
   };
 }
@@ -126,4 +135,29 @@ export function useNetWorthHistory(
   return history
     ? { state: { status: "ready", history }, refresh }
     : { state: { status: "loading" }, refresh };
+}
+
+/** One calendar year (the latest recorded for null) and the parts of the page the person hid. */
+export function useYourYear(
+  year: number | null,
+  now: () => Date = () => new Date(),
+): WithRefresh<YourYearState> {
+  const { checkIn, ready, accounts, details, yourYearHidden, refresh } = useReadyRows(now);
+  const view = useMemo(
+    () =>
+      ready && accounts && details
+        ? buildYourYear({
+            accounts,
+            details,
+            basis: ready.basis,
+            currentMonth: ready.month,
+            year,
+          })
+        : null,
+    [ready, accounts, details, year],
+  );
+  return {
+    state: notReady(checkIn) ?? { status: "ready", view, hidden: yourYearHidden },
+    refresh,
+  };
 }

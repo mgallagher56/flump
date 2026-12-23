@@ -10,8 +10,15 @@ import { OFFLINE_EDITS } from "../../copy/offline";
 import { useSaveProfile } from "../../data/profile";
 import type { ProfileUpdate } from "../../data/profile";
 
-/** The Profile page's groups, each with its own error line. */
-type ProfileGroup = "details" | "netWorth" | "checkIn" | "sections" | "phoneTabs" | "quickActions";
+/** What is saved together, each group with its own error line; `yourYear` is that page's own. */
+type ProfileGroup =
+  | "details"
+  | "netWorth"
+  | "checkIn"
+  | "sections"
+  | "phoneTabs"
+  | "quickActions"
+  | "yourYear";
 
 export interface ProfileSaves {
   /** The values being saved, shown in place of the saved ones until the save ends. */

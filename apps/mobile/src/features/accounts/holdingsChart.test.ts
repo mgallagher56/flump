@@ -35,13 +35,13 @@ const values = { cash: 1000, isa: 2000, fund: 500, pension: 9000, card: 400, mor
 const SERIES = [point("2026-10", values), point("2026-11", values, true)];
 
 describe("holdingsSection", () => {
-  it("folds four groups into the two largest and Everything else, in web's colours", () => {
+  it("folds four groups into the two largest, largest first, and Everything else, in web's colours", () => {
     const { chart } = holdingsSection(selectHoldingsOverTime(SERIES, ACCOUNTS), "2026-11");
     // November: pensions 9,000 and savings 2,000 are the largest two; cash 1,000 and
     // investments 500 fold into Everything else, 1,500.
     expect(chart.series).toEqual([
-      { key: "savings", name: "Savings", color: "chart.wealth" },
       { key: "pensions", name: "Pensions", color: "chart.series6" },
+      { key: "savings", name: "Savings", color: "chart.wealth" },
       { key: "rest", name: "Everything else", color: "chart.series8" },
     ]);
     expect(chart.months).toEqual([
@@ -54,9 +54,9 @@ describe("holdingsSection", () => {
     const three = [point("2026-11", { cash: 1000, isa: 2000, pension: 9000 })];
     const { chart } = holdingsSection(selectHoldingsOverTime(three, ACCOUNTS), "2026-11");
     expect(chart.series.map((s) => [s.key, s.color])).toEqual([
-      ["cash", "chart.series4"],
-      ["savings", "chart.wealth"],
       ["pensions", "chart.series6"],
+      ["savings", "chart.wealth"],
+      ["cash", "chart.series4"],
     ]);
   });
 
@@ -80,8 +80,8 @@ describe("debtsSection", () => {
   it("draws debts apricot and mortgages in primary, with the months' totals", () => {
     const section = debtsSection(selectDebtsOverTime(SERIES, ACCOUNTS), "2026-11");
     expect(section.chart.series).toEqual([
-      { key: "debts", name: "Debts", color: "chart.debt" },
       { key: "mortgages", name: "Mortgages", color: "chart.primary" },
+      { key: "debts", name: "Debts", color: "chart.debt" },
     ]);
     // 400 + 100,000 = 100,400 owed.
     expect(section.months[0]?.total).toEqual({ label: "What you owe", figure: "£100,400" });

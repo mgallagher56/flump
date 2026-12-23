@@ -24,7 +24,7 @@ export function AtPageWidth({ width, children }: { width: number | null; childre
 
 /** The flattened style of the view with this test id. */
 export function styleOf(testID: string): ViewStyle {
-  const style: unknown = screen.getByTestId(testID).props.style;
+  const style: unknown = screen.getByTestId(testID, { includeHiddenElements: true }).props.style;
   if (!isStyle(style)) {
     throw new Error(`expected a style on ${testID}`);
   }

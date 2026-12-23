@@ -27,6 +27,7 @@ import NotFoundRoute from "../../app/(app)/+not-found";
 import * as signedInLayout from "../../app/(app)/_layout";
 import AccountDetailRoute from "../../app/(app)/accounts/[id]";
 import NetWorthHistoryRoute from "../../app/(app)/accounts/history";
+import YourYearRoute from "../../app/(app)/accounts/your-year";
 import CalculatorRoute from "../../app/(app)/calculators/[slug]";
 import ImportReviewRoute from "../../app/(app)/imports/[id]";
 import ImportsRoute from "../../app/(app)/imports/index";
@@ -184,6 +185,7 @@ async function openApp(
       "(app)/(tabs)/more": MoreTab,
       "(app)/accounts/[id]": AccountDetailRoute,
       "(app)/accounts/history": NetWorthHistoryRoute,
+      "(app)/accounts/your-year": YourYearRoute,
       // The signed-in stack declares the account form's two screens, so the map has them too.
       "(app)/accounts/new": () => <Text>Add account stand-in</Text>,
       "(app)/accounts/[id]/edit": () => <Text>Edit account stand-in</Text>,
@@ -625,6 +627,16 @@ describe("the signed-in routes", () => {
       expect(reads.count).toBe(0);
     },
   );
+
+  it("flump://accounts/your-year says it is coming soon while closed", async () => {
+    await openApp("/accounts/your-year", { status: "signedIn" }, data, undefined, {
+      "GET /features": () => ({ features: ["pay", "accountsList"] }),
+    });
+    expect(
+      await screen.findByRole("header", { name: "Your year is coming soon" }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByTestId("your-year")).toBeNull();
+  });
 
   it("/budget?setup=common while Budget is not open yet drops the request, so the wizard never opens later", async () => {
     const { router } = await openApp(
@@ -1316,6 +1328,13 @@ describe("the signed-in routes", () => {
       const { router } = await openApp("/accounts/history");
       expect(router.getPathname()).toBe("/accounts/history");
       expect(await screen.findByTestId("history-hero")).toBeOnTheScreen();
+      expect(testRouter.canGoBack()).toBe(true);
+    });
+
+    it("flump://accounts/your-year opens Your year cold", async () => {
+      const { router } = await openApp("/accounts/your-year");
+      expect(router.getPathname()).toBe("/accounts/your-year");
+      expect(await screen.findByTestId("your-year")).toBeOnTheScreen();
       expect(testRouter.canGoBack()).toBe(true);
     });
 

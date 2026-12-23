@@ -14,7 +14,7 @@ import type { NetWorthPoint } from "./snapshots.js";
  *   value (E30 D5: carried values are never presented as recorded). The net worth row carries the
  *   last recorded balance forward, as the chart does, and the closing note says so.
  * - The current month is the exception: there the series holds each unrecorded account's saved
- *   balance (D22), which the page draws as the dashed end, so the column shows it and a second
+ *   balance (D22), which the page draws as an open dot, so the column shows it and a second
  *   note says so. Pass `currentMonth` to mark that column. An account with no saved balance
  *   carries its last recorded value there, which stays blank like any other carried value.
  * - What is owed is negative, so a column's account rows add up to its net worth row.

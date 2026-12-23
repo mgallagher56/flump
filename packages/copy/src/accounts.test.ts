@@ -93,10 +93,10 @@ describe("the accounts list and account page sentences", () => {
     expect(accountMonthNote({ source: "manual" })).toBe("Recorded");
   });
 
-  it("names the chart and words the change and the dashed end", () => {
+  it("names the chart and words the change and the open dot", () => {
     expect(accountChartTitle("")).toBe("Account balance history");
     expect(accountChartSummary("2026-05", -300, true)).toBe(
-      "Down £300 since May 2026. The dashed end is this month's saved balance, not yet recorded.",
+      "Down £300 since May 2026. The open dot is this month's saved balance, not yet recorded.",
     );
     expect(accountChartSummary("2026-05", 0, false)).toBe("No change since May 2026.");
     expect(accountChartSummary(null, null, false)).toBe("");
@@ -147,7 +147,7 @@ describe("the net worth history sentences", () => {
       "Up £100 since July 2026. Next.",
     );
     expect(historyChartSummary("2026-05", 15_450, true, true)).toBe(
-      "Up £15,450 since May 2026. Months with no check-in show as a dashed line. The dashed end is this month's saved balances, not yet recorded.",
+      "Up £15,450 since May 2026. Filled dots mark months with a check-in. The open dot is this month's saved balances, not yet recorded.",
     );
     expect(historyChartSummary("2026-05", -1200, false, false)).toBe("Down £1,200 since May 2026.");
     expect(recordedForSentence("2026-10", 800)).toBe("Net worth recorded for October 2026: £800.");

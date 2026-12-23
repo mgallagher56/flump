@@ -196,8 +196,8 @@ import { Money } from "../../components/Money/Money";
 import { moneyStates } from "../../components/Money/Money.states";
 import { MoneyHelperGuidance } from "../../components/MoneyHelperGuidance/MoneyHelperGuidance";
 import { moneyHelperGuidanceStates } from "../../components/MoneyHelperGuidance/MoneyHelperGuidance.states";
-import { MonthStackedBars } from "../../components/MonthStackedBars/MonthStackedBars";
-import { monthStackedBarsStates } from "../../components/MonthStackedBars/MonthStackedBars.states";
+import { MonthPanels } from "../../components/MonthPanels/MonthPanels";
+import { monthPanelsStates } from "../../components/MonthPanels/MonthPanels.states";
 import { MortgageBesidePension } from "../../components/MortgageBesidePension/MortgageBesidePension";
 import { mortgageBesidePensionStates } from "../../components/MortgageBesidePension/MortgageBesidePension.states";
 import { MortgageDetails } from "../../components/MortgageDetails/MortgageDetails";
@@ -415,6 +415,10 @@ import type { WorkLogListProps } from "../../components/WorkLogList/WorkLogList"
 import { workLogListStates } from "../../components/WorkLogList/WorkLogList.states";
 import { WorkTimerCard } from "../../components/WorkTimerCard/WorkTimerCard";
 import { workTimerCardStates } from "../../components/WorkTimerCard/WorkTimerCard.states";
+import { YearBars } from "../../components/YearBars/YearBars";
+import { yearBarsStates } from "../../components/YearBars/YearBars.states";
+import { YearPartsChooser } from "../../components/YearPartsChooser/YearPartsChooser";
+import { yearPartsChooserStates } from "../../components/YearPartsChooser/YearPartsChooser.states";
 import {
   PAGE_GRID_THREE_FROM,
   pageLayoutFor,
@@ -810,8 +814,10 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("SectionHeader", SectionHeader, sectionHeaderStates),
   entry("DataList", DataList, dataListStates),
   entry("ChartFigure", ChartFigure, chartFigureStates),
-  entry("MonthStackedBars", MonthStackedBars, monthStackedBarsStates),
+  entry("MonthPanels", MonthPanels, monthPanelsStates),
   entry("OverTimeSection", OverTimeSection, overTimeSectionStates),
+  entry("YearBars", YearBars, yearBarsStates),
+  entry("YearPartsChooser", YearPartsChooser, yearPartsChooserStates),
   entry("ForecastChart", ForecastChart, forecastChartStates),
   entry("ForecastComparison", ForecastComparison, forecastComparisonStates),
   entry("MortgageRecordedHistory", MortgageRecordedHistory, mortgageRecordedHistoryStates),

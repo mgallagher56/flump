@@ -7,13 +7,14 @@ Helpers live in `packages/ui/src/charts/` (plain TypeScript, no recharts), the p
 The same rules are exported as `CHART_RULES` from `@repo/ui`.
 
 1. **Legend for two or more series.** Or a direct label on every series.
-2. **Never colour alone.** Each series also gets a dash, a marker or a direct label. Forecast lines (`chart.projection`) are always dashed.
+2. **Never colour alone.** Each series also gets a dash, a marker or a direct label. Forecast lines (`chart.projection`) are always dashed, and nothing else is: on a chart of months a filled dot is a month with a check-in, a carried month has none, and an open dot at the end is a last month with no check-in (this month's saved balances, not yet recorded).
 3. **Gradients stay faint.** Area fills reach at most 0.15 opacity at their strongest point, and fade to transparent. Confidence bands use `chart.band`, a fill behind lines, never a line.
 4. **Donut and pie: at most 5 slices.** Group the tail into "Other" with `capSeriesWithOther(items)`, which defaults to `CHART_RULES.donutMaxSlices` (the result has at most 5 slices including "Other"). The cap was 6 until the owner ruling of 2026-11-14 (UX assessment decision U6), which follows UK Government Analysis Function guidance. No donut where a ranked list already shows the split (P10.8).
 5. **Colour identifies the entity, not the outcome.** An account, asset or scenario keeps its colour wherever it appears. Good or bad is shown by text, icon and the `status.*` tokens, not by switching a bar from one series colour to another. Liabilities use amber (`chart.debt`), never red; red is reserved for errors.
 6. **Unknown is "Not set".** Never plot or print `0`, `NaN` or an empty cell for a missing figure.
 7. **Honour reduced motion.** `ChartFigure` draws the marks in once a visit (`useDrawOnce`), never under reduced motion or while a slider moves. Keep `isAnimationActive={false}` on every Recharts mark.
-8. **Text alternative.** Give each chart a `role="img"` and `aria-label` summary, or a data table in a `CollapsibleDrawer` (K-05).
+8. **Different sizes, separate panels.** Groups that differ widely in size (a home beside a cash account) are drawn as one small line panel each (`MonthPanels`), never stacked on one scale. Each has its own scale, spanning at least 5% of its largest amount (`selectPanelRange`) so a small move is not a cliff, and writes its latest and first amounts.
+9. **Text alternative.** Give each chart a `role="img"` and `aria-label` summary, or a data table in a `CollapsibleDrawer` (K-05).
 
 ## Colour in code
 

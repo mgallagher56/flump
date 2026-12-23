@@ -18,7 +18,7 @@ import type {
   HoldingsOverTime,
   OwedGroup,
 } from "@flump/finance-engine";
-import { holdingsRestAmount } from "@flump/finance-engine";
+import { holdingsRestAmount, selectDebtsChartGroups } from "@flump/finance-engine";
 import type { ChartColorRole } from "@repo/ui";
 import { formatMonthTick } from "@repo/ui";
 import type { MonthKey } from "./snapshotModel";
@@ -42,7 +42,7 @@ export { HELD_GROUP_LABELS, OWED_GROUP_LABELS };
  *
  * Cash is violet (`series4`), the one chart series allowed outside orb-like elements for this
  * chart (MC1 allow-list, owner, 4 Dec 2026), so each named group keeps its own colour wherever it is
- * drawn. Apricot stays for what you owe. Every segment is also named in words (C3, C4).
+ * drawn. Apricot stays for what you owe. Every panel is also named in words (C3, C4).
  */
 const HELD_COLOURS: Record<HeldGroup, ChartColorRole> = {
   cash: "series4",
@@ -65,25 +65,17 @@ const OWED_COLOURS: Record<OwedGroup, ChartColorRole> = {
   studentLoans: "series6",
 };
 
-/**
- * Whether a stacked chart has a key: whenever it stacks two or more series, so the two charts on
- * the page are read the same way and every colour is named (design review, 22 Dec 2026). The end
- * labels alone named the last month's segments only.
- */
-export const needsLegend = (series: ReadonlyArray<Pick<StackedSeries, "key">>): boolean =>
-  series.length > 1;
-
 /** The key a chart and its rows use for the folded series. */
 const REST_KEY = "rest";
 
-export interface StackedSeries {
+export interface PanelSeries {
   key: string;
   name: string;
   color: ChartColorRole;
 }
 
-/** One month in a stacked bar chart: its axis label, whether it is carried, and each series. */
-export interface StackedMonthRow {
+/** One month in the panels: its axis label, whether it is carried, and each series. */
+export interface PanelMonthRow {
   month: MonthKey;
   label: string;
   carried: boolean;
@@ -92,8 +84,8 @@ export interface StackedMonthRow {
 
 const shortMonth = (month: MonthKey): string => formatMonthTick(month, "2-digit");
 
-/** The series a chart of what you own draws, in stack order, with "Everything else" last. */
-export function holdingsSeries(groups: HoldingsChartGroups): Array<StackedSeries> {
+/** The series a chart of what you own draws, largest first, with "Everything else" last. */
+export function holdingsSeries(groups: HoldingsChartGroups): Array<PanelSeries> {
   const shown = groups.shown.map((g) => ({
     key: g,
     name: HELD_GROUP_LABELS[g],
@@ -107,7 +99,7 @@ export function holdingsSeries(groups: HoldingsChartGroups): Array<StackedSeries
 export function holdingsRows(
   holdings: HoldingsOverTime,
   groups: HoldingsChartGroups,
-): Array<StackedMonthRow> {
+): Array<PanelMonthRow> {
   return holdings.months.map((m) => {
     const values: Record<string, number> = {};
     for (const g of groups.shown) {
@@ -120,11 +112,15 @@ export function holdingsRows(
   });
 }
 
-export function debtsSeries(debts: DebtsOverTime): Array<StackedSeries> {
-  return debts.groups.map((g) => ({ key: g, name: OWED_GROUP_LABELS[g], color: OWED_COLOURS[g] }));
+export function debtsSeries(debts: DebtsOverTime): Array<PanelSeries> {
+  return selectDebtsChartGroups(debts).map((g) => ({
+    key: g,
+    name: OWED_GROUP_LABELS[g],
+    color: OWED_COLOURS[g],
+  }));
 }
 
-export function debtsRows(debts: DebtsOverTime): Array<StackedMonthRow> {
+export function debtsRows(debts: DebtsOverTime): Array<PanelMonthRow> {
   return debts.months.map((m) => {
     const values: Record<string, number> = {};
     for (const g of debts.groups) {

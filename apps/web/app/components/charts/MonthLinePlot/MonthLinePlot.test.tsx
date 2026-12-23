@@ -1,7 +1,16 @@
-import { ChartFigure } from "@repo/ui";
+import { CHART_INK, chartColor, ChartFigure } from "@repo/ui";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { endLabelDy, MonthLinePlot, monthTicks, yTicks } from "./MonthLinePlot";
+import {
+  endDotProps,
+  endLabelDy,
+  MonthDot,
+  monthDots,
+  MonthLinePlot,
+  monthTicks,
+  plotMonthTitle,
+  yTicks,
+} from "./MonthLinePlot";
 
 vi.mock("recharts", async () => {
   const actual = await vi.importActual("recharts");
@@ -14,9 +23,9 @@ vi.mock("recharts", async () => {
 });
 
 const points = [
-  { month: "2026-08", label: "Aug 26", netWorth: 1000, recorded: 1000, carried: null },
-  { month: "2026-09", label: "Sep 26", netWorth: 1100, recorded: 1100, carried: 1100 },
-  { month: "2026-10", label: "Oct 26", netWorth: 1300, recorded: null, carried: 1300 },
+  { month: "2026-08", label: "Aug 26", netWorth: 1000, recorded: 1000 },
+  { month: "2026-09", label: "Sep 26", netWorth: 1100, recorded: 1100 },
+  { month: "2026-10", label: "Oct 26", netWorth: 1300, recorded: null },
 ];
 
 describe("MonthLinePlot", () => {
@@ -81,5 +90,58 @@ describe("endLabelDy", () => {
     expect(endLabelDy(dot, [{ x: 400, y: 60 }, dot], 80, -14, 110)).toBeCloseTo(-40);
     const line = [{ x: 300, y: 100 }, { x: 440, y: 50 }, dot];
     expect(endLabelDy(dot, line, 100, -14, 110)).toBe(-58);
+  });
+});
+
+/** Months of which only the second had no check-in. */
+const months = (count: number) =>
+  Array.from({ length: count }, (_, i) => ({ recorded: i === 1 ? null : i }));
+
+/** How many dots one month draws. */
+const dots = (recorded: number | null) =>
+  render(
+    <svg aria-hidden="true">
+      <MonthDot cx={10} cy={20} payload={{ recorded }} color="primary" radius={4} />
+    </svg>,
+  ).container.querySelectorAll("circle").length;
+
+describe("monthDots", () => {
+  it("draws no dots when every month had a check-in, so there is nothing to tell apart", () => {
+    expect(monthDots([{ recorded: 1 }, { recorded: 2 }], "primary", 4)).toBe(false);
+    // Only the last month is not recorded: its own open dot says so.
+    expect(monthDots([{ recorded: 1 }, { recorded: null }], "primary", 4)).toBe(false);
+  });
+
+  it("halves the dots past two years of months", () => {
+    expect(monthDots(months(24), "primary", 4)).toMatchObject({ props: { radius: 4 } });
+    expect(monthDots(months(25), "primary", 4)).toMatchObject({ props: { radius: 2 } });
+  });
+});
+
+describe("MonthDot", () => {
+  it("marks a month with a check-in, at £0 too, and not a carried one", () => {
+    expect(dots(1)).toBe(1);
+    expect(dots(0)).toBe(1);
+    expect(dots(null)).toBe(0);
+  });
+});
+
+describe("endDotProps", () => {
+  it("is filled for a recorded month and open for one that is not", () => {
+    expect(endDotProps(true, "primary")).toMatchObject({
+      fill: chartColor("primary"),
+      stroke: CHART_INK.surface,
+    });
+    expect(endDotProps(false, "primary")).toMatchObject({
+      fill: CHART_INK.surface,
+      stroke: chartColor("primary"),
+    });
+  });
+});
+
+describe("plotMonthTitle", () => {
+  it("says when a month was carried forward", () => {
+    expect(plotMonthTitle(points, "Aug 26")).toBe("Aug 26");
+    expect(plotMonthTitle(points, "Oct 26")).toBe("Oct 26, carried forward");
   });
 });

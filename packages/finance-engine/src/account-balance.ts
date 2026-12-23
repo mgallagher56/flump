@@ -272,7 +272,7 @@ export interface AccountSeriesPoint {
   value: number;
   /** How a recorded figure was given ("calculated", "confirmed", or typed). */
   source?: string | null;
-  /** This month's saved balance, not recorded yet: the dashed end of the line. */
+  /** This month's saved balance, not recorded yet: the open dot at the line's end. */
   carried?: true;
 }
 

@@ -67,6 +67,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Number of children Child Benefit is paid for](#child-benefit-children) | fact | pay | Holds |
 | [Phone bottom bar middle tabs](#phone-tabs) | fact | preferences | Holds |
 | [Phone quick actions](#quick-actions) | fact | preferences | Holds |
+| [The parts of Your year the person hid](#your-year-parts) | fact | preferences | Holds |
 | [Enabled pages and dashboard widgets](#enabled-pages-and-widgets) | fact | preferences | Holds |
 | [Setup checklist progress](#setup-checklist) | fact | preferences | Holds |
 | [Account name](#account-name) | fact | accounts | Not checked |
@@ -82,6 +83,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Check-in reminder emails sent](#check-in-reminder-sent) | fact | preferences | Holds |
 | [Net worth today](#net-worth) | figure | accounts | Holds |
 | [Net worth over time](#net-worth-over-time) | figure | accounts | Holds |
+| [Net worth at the end of each year, and its change over the year](#net-worth-by-year) | figure | accounts | Holds |
 | [Where your money is held each month, by group and share](#holdings-over-time) | figure | accounts | Holds |
 | [What you owe each month, by debts, mortgages and student loans](#debts-over-time) | figure | accounts | Holds |
 | [Recorded net worth against the estimate from saved rates](#net-worth-against-estimate) | figure | accounts | Holds |
@@ -1164,6 +1166,25 @@ Shown on:
 - Mobile app Net worth history: `apps/mobile/src/features/accounts/accountsModel.ts` (buildNetWorthHistory)
 - Mobile app Home: `apps/mobile/src/features/home/useHomeData.ts` (the net worth hero)
 
+### Net worth at the end of each year, and its change over the year
+
+<a id="net-worth-by-year"></a>
+
+- Id: `net-worth-by-year` (derived figure)
+- Verdict: Holds. Findings: none. Links: L74.
+- Computed by: `selectYearSummaries` in `packages/finance-engine/src/year-history.ts`
+- Built from: `balance-history`, `account-balance`, `ownership-share`, `net-worth-choices`
+- Note: Between recorded months only, over net worth history's own series (selectSavedNetWorthSeries), so the two pages agree.
+
+Other code paths that compute it:
+
+- `selectYearHistory` [wrapper] in `packages/finance-engine/src/year-history.ts` (one year of it: the months to chart and each account's change, whose effects add up to the year's change)
+
+Shown on:
+
+- Your year: `apps/web/app/features/your-year/components/YourYearPage/YourYearPage.tsx`
+- Mobile app Your year: `apps/mobile/src/features/accounts/yourYearModel.ts` (buildYourYear)
+
 ### Where your money is held each month, by group and share
 
 <a id="holdings-over-time"></a>
@@ -2141,6 +2162,29 @@ Read by:
 - App navigation (header: `apps/web/app/components/navigation/quickActions.ts` (quickActionsFor: the web phone plus button's Your quick actions, from the saved profile)
 - App navigation (header: `apps/mobile/src/navigation/quickActions.ts` (resolveMobileQuickActions: the mobile plus menu's Your quick actions, from the live or cached profile, less switched-off pages)
 - App navigation (header: `apps/mobile/src/widgets/useHomeWidgetSync.ts` (the Quick add home screen widget's buttons (homeWidget switch, off; in no build yet): the same list as the plus menu, copied to the phone's own widget storage, unsealed and with no figures; emptied on sign-out, session end and deletion)
+- Data export and erasure: `apps/backend/src/modules/privacy/user-data-registry.ts`
+
+### The parts of Your year the person hid
+
+<a id="your-year-parts"></a>
+
+- Id: `your-year-parts` (stored fact)
+- Verdict: Holds. Findings: none. Links: none.
+- Source of truth: `user_profiles.your_year_hidden` in `apps/backend/src/entities/user-profile.entity.ts`
+- Note: Owner, 22 Dec 2026. Distinct part keys, or null for none hidden. Hidden ones are saved, so a part added later shows. Saved through PATCH /user-profile, never by an AI connection.
+
+Other stores:
+
+- none
+
+Entered or changed by:
+
+- Your year: `apps/web/app/features/your-year/useYourYearParts.ts` (Choose what shows here: a tick for each part, saved at once)
+- Mobile app Your year: `apps/mobile/src/components/YearPartsChooser/YearPartsChooser.tsx` (the same ticks, opened in place)
+
+Read by:
+
+- Your year: `packages/api-contract/src/domains/your-year.ts` (shownYourYearParts: the parts to show, in page order; web and the mobile app call it)
 - Data export and erasure: `apps/backend/src/modules/privacy/user-data-registry.ts`
 
 ### Enabled pages and dashboard widgets

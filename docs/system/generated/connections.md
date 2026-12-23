@@ -275,6 +275,8 @@ flowchart LR
   s_mobile_accounts["Mobile app Accounts"]
   s_mobile_account_detail["Mobile app Account page"]
   s_mobile_account_form["Mobile app Add or edit account"]
+  s_your_year["Your year"]
+  s_mobile_your_year["Mobile app Your year"]
   s_mobile_history["Mobile app Net worth history"]
   s_mobile_check_in["Mobile app Monthly check-in"]
   s_mobile_budget["Mobile app Budget"]
@@ -495,6 +497,13 @@ flowchart LR
   g_net_worth_over_time -.-> s_context_pack
   g_net_worth_over_time -.-> s_mobile_history
   g_net_worth_over_time -.-> s_mobile_home
+  g_net_worth_by_year{{"Net worth at the end of each year, and its change over the year"}}
+  f_balance_history ==> g_net_worth_by_year
+  f_account_balance ==> g_net_worth_by_year
+  f_ownership_share ==> g_net_worth_by_year
+  f_net_worth_choices ==> g_net_worth_by_year
+  g_net_worth_by_year -.-> s_your_year
+  g_net_worth_by_year -.-> s_mobile_your_year
   g_holdings_over_time{{"Where your money is held each month, by group and share"}}
   f_balance_history ==> g_holdings_over_time
   f_account_balance ==> g_holdings_over_time
@@ -839,6 +848,8 @@ flowchart LR
   s_mobile_onboarding["Mobile app Onboarding"]
   s_mobile_accounts["Mobile app Accounts"]
   s_mobile_account_form["Mobile app Add or edit account"]
+  s_your_year["Your year"]
+  s_mobile_your_year["Mobile app Your year"]
   s_mobile_history["Mobile app Net worth history"]
   s_mobile_budget["Mobile app Budget"]
   s_mobile_self_assessment["Mobile app Self Assessment"]
@@ -905,6 +916,11 @@ flowchart LR
   f_quick_actions -.-> s_settings
   f_quick_actions -.-> s_navigation
   f_quick_actions -.-> s_export
+  f_your_year_parts(["The parts of Your year the person hid"])
+  s_your_year --> f_your_year_parts
+  s_mobile_your_year --> f_your_year_parts
+  f_your_year_parts -.-> s_your_year
+  f_your_year_parts -.-> s_export
   f_enabled_pages_and_widgets(["Enabled pages and dashboard widgets"])
   s_settings --> f_enabled_pages_and_widgets
   s_onboarding --> f_enabled_pages_and_widgets

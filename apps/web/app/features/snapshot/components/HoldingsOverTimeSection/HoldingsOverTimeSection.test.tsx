@@ -44,22 +44,23 @@ describe("HoldingsOverTimeSection", () => {
     // 4,000 / 10,500 = 38.1%, shown as 38%.
     expect(
       screen.getAllByText(
-        "The largest share is in pensions (38%). The dashed end is this month's saved balances, not yet recorded.",
+        "The largest share is in pensions (38%). The open dot is this month's saved balances, not yet recorded.",
       ).length,
     ).toBeGreaterThan(0);
     expect(document.getElementById("holdings-total")?.textContent).toBe("£10,500");
   });
 
-  it("draws at most four series on a wide screen, folding the smallest into Everything else", () => {
+  it("draws at most four panels on a wide screen, largest first, folding the smallest into Everything else", () => {
     render(<HoldingsOverTimeSection currentMonth="2026-11" holdings={holdings} />);
-    const legend = screen.getByTestId("snapshot-holdings-legend");
+    const chart = screen.getByTestId("snapshot-holdings-chart");
     // Named groups by November size: pensions 4,000, savings 3,000, investments 2,000, cash
-    // 1,000. Three kept (in group order), cash and other folded.
-    expect(
-      within(legend)
-        .getAllByRole("listitem")
-        .map((li) => li.textContent),
-    ).toEqual(["Savings", "Investments", "Pensions", "Everything else"]);
+    // 1,000. Three kept, cash and other folded: 1,000 + 500 = 1,500 now, 800 + 500 = 1,300 at first.
+    expect([...chart.children].map((panel) => panel.textContent)).toEqual([
+      "Pensions£4,000from £3,800",
+      "Savings£3,000from £2,800",
+      "Investments£2,000from £1,900",
+      "Everything else£1,500from £1,300",
+    ]);
   });
 
   it("lists every group in the data table, and explains the total", () => {

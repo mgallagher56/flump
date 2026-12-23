@@ -105,9 +105,9 @@ const NetWorthMonthTable: FC<{
 };
 
 /**
- * Net worth over time from saved monthly snapshots. Recorded months are a solid line; a month with
- * no check-in shows the carried-forward value as a dashed line (never colour alone), and the caller's
- * summary says so in words. The end point is labelled with net worth (P10.2, P10.3). With fewer than 3 recorded months no line is drawn:
+ * Net worth over time from saved monthly snapshots, one solid line. When some months have no check-in,
+ * the months with one carry a dot and this month's saved balances an open one, and the caller's summary
+ * says so in words. The end point is labelled with net worth (P10.2, P10.3). With fewer than 3 recorded months no line is drawn:
  * the summary and a one-line prompt show instead (P10.6).
  */
 export const NetWorthHistoryChart: FC<NetWorthHistoryChartProps> = ({
@@ -129,8 +129,8 @@ export const NetWorthHistoryChart: FC<NetWorthHistoryChartProps> = ({
         directLabels
         headingLevel="h2"
         hideTitle
-        // One series, named by the title, so no legend. The dashed months are named in the summary
-        // and the data table's Source column, so the dash is never the only cue.
+        // One series, named by the title, so no legend. What the dots mean is said in the
+        // summary, and the data table's Source column names every carried month.
         minPoints={MIN_CHART_MONTHS}
         notEnoughDataText={notEnoughDataText}
         pointCount={recordedMonths}

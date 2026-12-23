@@ -111,6 +111,8 @@ export interface UserProfile {
    * and each section's first-visit intro. Saved whole on each change.
    */
   introsSeen?: Array<string>;
+  /** "Your year": the parts the person hid; null for none. */
+  yourYearHidden?: Array<string> | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -154,6 +156,7 @@ export const DEFAULT_PROFILE: UserProfile = {
   hasResetFinancialData: false,
   onboardingCompleted: false,
   introsSeen: [],
+  yourYearHidden: null,
   createdAt: "",
   updatedAt: "",
 };
@@ -248,6 +251,7 @@ export const normalizeProfile = (p: Partial<UserProfile>): UserProfile => ({
   phoneTabs: Array.isArray(p.phoneTabs) ? p.phoneTabs : null,
   quickActions: Array.isArray(p.quickActions) ? p.quickActions : null,
   introsSeen: Array.isArray(p.introsSeen) ? p.introsSeen : [],
+  yourYearHidden: Array.isArray(p.yourYearHidden) ? p.yourYearHidden : null,
 });
 
 function messageFrom(err: unknown, fallback: string): Error {

@@ -21,10 +21,13 @@ async function draw(props: Parameters<typeof ChartFigure>[0], width = 212) {
 }
 
 /** The chart's drawn height. */
-const rootHeight = () => viewStyle(screen.getByTestId("c").props.style).height;
+const rootHeight = () =>
+  viewStyle(screen.getByTestId("c-drawing", { includeHiddenElements: true }).props.style).height;
 
 const segment = (i: number) =>
   screen.getByTestId(`c-segment-${i}`, { includeHiddenElements: true }).props;
+
+const dot = (id: string) => screen.queryByTestId(id, { includeHiddenElements: true });
 
 describe("ChartFigure", () => {
   it("draws its line in only where it is named, with the end figure there from the start", async () => {
@@ -42,7 +45,7 @@ describe("ChartFigure", () => {
     expect(root.props.accessible).toBe(true);
     expect(root.props.accessibilityRole).toBe("image");
     expect(root.props.accessibilityLabel).toBe(
-      "Residential mortgage balance history. Down £3,300 since May 2026. The dashed end is this month's saved balance, not yet recorded.",
+      "Residential mortgage balance history. Down £3,300 since May 2026. The open dot is this month's saved balance, not yet recorded.",
     );
     // The drawing and its end label inside are not read on their own.
     const drawing = screen.getByTestId("c-drawing", { includeHiddenElements: true });
@@ -58,7 +61,7 @@ describe("ChartFigure", () => {
     expect(style.fontVariant).toEqual(["tabular-nums"]);
   });
 
-  it("places points evenly across and at the engine's heights, in the text colour", async () => {
+  it("places points evenly across and at the engine's heights, in the chart colour", async () => {
     await draw({
       title: "t",
       summary: "s",
@@ -73,16 +76,41 @@ describe("ChartFigure", () => {
     expect([segment(0).x1, segment(0).y1, segment(0).x2, segment(0).y2]).toEqual([6, 114, 106, 6]);
     expect([segment(1).x2, segment(1).y2]).toEqual([206, 60]);
     // The native drawing holds the colour as a number.
-    expect(segment(0).stroke.payload).toBe(processColor(light.colors["text.primary"]));
+    expect(segment(0).stroke.payload).toBe(processColor(light.colors["chart.primary"]));
   });
 
-  it("dashes a segment to or from a carried month, and only those", async () => {
+  it("dots the months with a check-in, on one solid line, when another month has none", async () => {
     await draw(chartFigureStates.withGap);
-    expect([segment(0), segment(1), segment(2)].map((s) => s.strokeDasharray)).toEqual([
-      undefined,
-      ["4", "4"],
-      ["4", "4"],
-    ]);
+    // Months 0 and 1 were recorded, 2 carried, 3 the latest (its own dot).
+    expect([0, 1, 2].map((i) => dot(`c-dot-${i}`) !== null)).toEqual([true, true, false]);
+    expect(dot("c-segment-1")?.props.strokeDasharray).toBeUndefined();
+    expect(dot("c-forecast")).toBeNull();
+    expect(dot("c-latest")?.props.fill.payload).toBe(processColor(light.colors["chart.primary"]));
+  });
+
+  it("leaves the last dot open when its balance is not recorded yet", async () => {
+    await draw(chartFigureStates.falling);
+    expect(dot("c-latest")?.props.fill.payload).toBe(processColor(light.colors["surface.card"]));
+    expect(dot("c-latest")?.props.stroke.payload).toBe(processColor(light.colors["chart.primary"]));
+  });
+
+  it("draws a forecast as one dashed line, so its dashes never bunch, and nothing else dashed", async () => {
+    await draw({ ...chartFigureStates.growing, grow: false });
+    expect(dot("c-forecast")?.props.strokeDasharray).toEqual(["6", "4"]);
+    expect(dot("c-segment-0")).toBeNull();
+  });
+
+  it("dots only the last month when every month was recorded", async () => {
+    await draw(chartFigureStates.flat);
+    expect(dot("c-dot-0")).toBeNull();
+    expect(dot("c-latest")).not.toBeNull();
+  });
+
+  it("names the first and last month under the line, unread, as the summary says them", async () => {
+    await draw(chartFigureStates.withGap);
+    expect(screen.queryByText("Aug")).toBeNull();
+    expect(screen.getByText("Aug", { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.getByText("Nov", { includeHiddenElements: true })).toBeOnTheScreen();
   });
 
   it("draws no line below two points", async () => {

@@ -23,8 +23,8 @@ describe("buildHouseholdHistory", () => {
     const result = buildHouseholdHistory([month("2026-09", 3000), month("2026-10", 5500)]);
     expect(result).toEqual({
       points: [
-        { month: "2026-09", label: "Sep 26", netWorth: 3000, recorded: 3000, carried: null },
-        { month: "2026-10", label: "Oct 26", netWorth: 5500, recorded: 5500, carried: null },
+        { month: "2026-09", label: "Sep 26", netWorth: 3000, recorded: 3000 },
+        { month: "2026-10", label: "Oct 26", netWorth: 5500, recorded: 5500 },
       ],
       recordedMonths: 2,
     });
@@ -33,9 +33,7 @@ describe("buildHouseholdHistory", () => {
   it("puts an all-carried month on the carried line only", () => {
     const result = buildHouseholdHistory([month("2026-11", -250.5, true)]);
     expect(result).toEqual({
-      points: [
-        { month: "2026-11", label: "Nov 26", netWorth: -250.5, recorded: null, carried: -250.5 },
-      ],
+      points: [{ month: "2026-11", label: "Nov 26", netWorth: -250.5, recorded: null }],
       recordedMonths: 0,
     });
   });

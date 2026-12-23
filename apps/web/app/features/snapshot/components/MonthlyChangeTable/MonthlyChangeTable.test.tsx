@@ -15,7 +15,6 @@ describe("MonthlyChangeTable", () => {
             isLiability: true,
             previous: 186_550,
             current: 185_999.56,
-            change: -550.44,
             effect: 550.44,
             carried: false,
             currentSource: "calculated",
@@ -26,7 +25,6 @@ describe("MonthlyChangeTable", () => {
             isLiability: false,
             previous: 9000,
             current: 9000,
-            change: 0,
             effect: 0,
             carried: false,
             currentSource: "confirmed",
@@ -38,6 +36,29 @@ describe("MonthlyChangeTable", () => {
     // "Confirmed", not "No change": a confirmed figure can sit beside a non-zero change.
     expect(screen.getByText("Confirmed")).toBeDefined();
     expect(screen.queryByText("No change")).toBeNull();
+  });
+
+  it("says an account had nothing recorded by the earlier month, never £0", () => {
+    render(
+      <MonthlyChangeTable
+        month="2025-12"
+        previousMonth="2024-12"
+        rows={[
+          {
+            accountId: "i",
+            name: "ISA",
+            isLiability: false,
+            previous: null,
+            current: 5000,
+            effect: 5000,
+            carried: false,
+          },
+        ]}
+      />,
+    );
+    const row = screen.getByRole("rowheader", { name: "ISA" }).closest("tr");
+    expect(row?.textContent).toContain("Not recorded");
+    expect(row?.textContent).not.toContain("£0");
   });
 
   it("shows each account's effect on net worth: a debt that falls is a positive effect", () => {
@@ -52,7 +73,6 @@ describe("MonthlyChangeTable", () => {
             isLiability: true,
             previous: 150_000,
             current: 149_500,
-            change: -500,
             effect: 500,
             carried: false,
           },
@@ -62,7 +82,6 @@ describe("MonthlyChangeTable", () => {
             isLiability: false,
             previous: 2000,
             current: 2300,
-            change: 300,
             effect: 300,
             carried: true,
           },

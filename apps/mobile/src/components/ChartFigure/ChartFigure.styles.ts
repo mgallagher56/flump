@@ -23,13 +23,16 @@ export function chartHeight(width: number, grow: boolean): number {
 export const CHART_INSET = 6;
 export const STROKE = 2;
 export const POINT_RADIUS = 4;
-/** Web's dashed carried segments. */
-export const DASH = "4 4";
+/** The ring round a dot, in the surface colour, or an open dot's edge. */
+export const DOT_RING = 2;
+/** A forecast's line, dashed as web's. */
+export const FORECAST_DASH = "6 4";
 
-export const createStyles = (_theme: Theme) =>
+export const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    root: { alignSelf: "stretch", height: CHART_HEIGHT },
-    drawing: { flex: 1 },
+    root: { alignSelf: "stretch", gap: theme.spacing["1"] },
+    drawing: { alignSelf: "stretch" },
+    ends: { flexDirection: "row", justifyContent: "space-between" },
     /**
      * The end figure sits in the right-hand corner away from the end point (top when the line
      * ends low, bottom when it ends high), so it never covers the line's end at any text size.

@@ -44,6 +44,10 @@ const SNAPSHOT_FEATURES_DIR = path.resolve(
   __dirname,
   "../../../../apps/web/app/features/snapshot/components",
 );
+const YOUR_YEAR_FEATURES_DIR = path.resolve(
+  __dirname,
+  "../../../../apps/web/app/features/your-year/components",
+);
 const INTRO_FEATURES_DIR = path.resolve(
   __dirname,
   "../../../../apps/web/app/features/intro/components",
@@ -307,6 +311,14 @@ describe("Architecture & Design System Laws", () => {
       expect(snapshotComponents).toContain("CheckInSheet");
       for (const comp of snapshotComponents) {
         verifyColocatedStructure(SNAPSHOT_FEATURES_DIR, comp);
+      }
+    });
+
+    it("enforces colocated structure for every features/your-year component (F5)", () => {
+      const yearComponents = getSubdirectories(YOUR_YEAR_FEATURES_DIR);
+      expect(yearComponents).toContain("YearPartsSheet");
+      for (const comp of yearComponents) {
+        verifyColocatedStructure(YOUR_YEAR_FEATURES_DIR, comp);
       }
     });
 

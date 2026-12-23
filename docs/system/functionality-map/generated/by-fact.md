@@ -67,6 +67,10 @@
 | `account-balance` | `mobile.mobile-savings.hero-and-kpis` | mobile/mobile-savings | `/savings` |
 | `account-balance` | `mobile.mobile-savings.savings-goals` | mobile/mobile-savings | `/savings` |
 | `account-balance` | `mobile.mobile-savings.scenario-zone` | mobile/mobile-savings | `/savings` |
+| `account-balance` | `mobile.mobile-your-year.debts-by-month` | mobile/mobile-your-year | `/accounts/your-year` |
+| `account-balance` | `mobile.mobile-your-year.hero` | mobile/mobile-your-year | `/accounts/your-year` |
+| `account-balance` | `mobile.mobile-your-year.holdings-by-month` | mobile/mobile-your-year | `/accounts/your-year` |
+| `account-balance` | `mobile.mobile-your-year.net-worth-by-month` | mobile/mobile-your-year | `/accounts/your-year` |
 | `account-balance` | `mobile.sign-in.hero` | mobile/sign-in | `/` |
 | `account-balance` | `mobile.sign-in.kpis` | mobile/sign-in | `/` |
 | `account-balance` | `web.account-detail.balance-history` | web/account-detail | `/app/accounts/:account` |
@@ -128,6 +132,10 @@
 | `account-balance` | `web.self-assessment.calculated-figures` | web/self-assessment | `/app/self-assessment` |
 | `account-balance` | `web.self-assessment.sources-panel` | web/self-assessment | `/app/self-assessment` |
 | `account-balance` | `web.settings.household-what-i-share` | web/settings | `/app/settings` |
+| `account-balance` | `web.your-year.debts-by-month` | web/your-year | `/app/accounts/your-year` |
+| `account-balance` | `web.your-year.hero` | web/your-year | `/app/accounts/your-year` |
+| `account-balance` | `web.your-year.holdings-by-month` | web/your-year | `/app/accounts/your-year` |
+| `account-balance` | `web.your-year.net-worth-by-month` | web/your-year | `/app/accounts/your-year` |
 | `account-child-money` | `mobile.check-in.cards` | mobile/check-in | `/check-in` |
 | `account-child-money` | `mobile.mobile-account-add.add-account-form` | mobile/mobile-account-add | `/accounts/new` |
 | `account-child-money` | `mobile.mobile-account-detail.hero` | mobile/mobile-account-detail | `/accounts/:id` |
@@ -229,6 +237,7 @@
 | `account-name` | `mobile.mobile-retirement.plan-details` | mobile/mobile-retirement | `/retirement` |
 | `account-name` | `mobile.mobile-savings.accounts-list` | mobile/mobile-savings | `/savings` |
 | `account-name` | `mobile.mobile-savings.savings-goals` | mobile/mobile-savings | `/savings` |
+| `account-name` | `mobile.mobile-your-year.each-account` | mobile/mobile-your-year | `/accounts/your-year` |
 | `account-name` | `web.account-detail.edit-account-dialog` | web/account-detail | `/app/accounts/:account` |
 | `account-name` | `web.account-detail.hero` | web/account-detail | `/app/accounts/:account` |
 | `account-name` | `web.accounts.accounts-lists` | web/accounts | `/app/accounts` |
@@ -252,6 +261,7 @@
 | `account-name` | `web.savings.savings-goals` | web/savings | `/app/savings` |
 | `account-name` | `web.self-assessment.sources-panel` | web/self-assessment | `/app/self-assessment` |
 | `account-name` | `web.settings.household-what-i-share` | web/settings | `/app/settings` |
+| `account-name` | `web.your-year.each-account` | web/your-year | `/app/accounts/your-year` |
 | `account-rate` | `mobile.mobile-account-add.add-account-form` | mobile/mobile-account-add | `/accounts/new` |
 | `account-rate` | `mobile.mobile-account-detail.payoff-goal` | mobile/mobile-account-detail | `/accounts/:id` |
 | `account-rate` | `mobile.mobile-account-detail.savings-goals` | mobile/mobile-account-detail | `/accounts/:id` |
@@ -329,6 +339,9 @@
 | `account-type` | `mobile.mobile-savings.tax-allowances` | mobile/mobile-savings | `/savings` |
 | `account-type` | `mobile.mobile-settings-preferences.date-reminders` | mobile/mobile-settings-preferences | `/settings/preferences` |
 | `account-type` | `mobile.mobile-settings-preferences.net-worth-choices` | mobile/mobile-settings-preferences | `/settings/preferences` |
+| `account-type` | `mobile.mobile-your-year.debts-by-month` | mobile/mobile-your-year | `/accounts/your-year` |
+| `account-type` | `mobile.mobile-your-year.each-account` | mobile/mobile-your-year | `/accounts/your-year` |
+| `account-type` | `mobile.mobile-your-year.holdings-by-month` | mobile/mobile-your-year | `/accounts/your-year` |
 | `account-type` | `mobile.sign-in.net-worth-basis` | mobile/sign-in | `/` |
 | `account-type` | `mobile.sign-in.setup-checklist` | mobile/sign-in | `/` |
 | `account-type` | `web.account-detail.edit-account-dialog` | web/account-detail | `/app/accounts/:account` |
@@ -357,6 +370,9 @@
 | `account-type` | `web.savings.tax-allowances` | web/savings | `/app/savings` |
 | `account-type` | `web.self-assessment.sources-panel` | web/self-assessment | `/app/self-assessment` |
 | `account-type` | `web.settings.household-what-i-share` | web/settings | `/app/settings` |
+| `account-type` | `web.your-year.debts-by-month` | web/your-year | `/app/accounts/your-year` |
+| `account-type` | `web.your-year.each-account` | web/your-year | `/app/accounts/your-year` |
+| `account-type` | `web.your-year.holdings-by-month` | web/your-year | `/app/accounts/your-year` |
 | `balance-history` | `mobile.check-in.cards` | mobile/check-in | `/check-in` |
 | `balance-history` | `mobile.check-in.summary` | mobile/check-in | `/check-in` |
 | `balance-history` | `mobile.mobile-account-detail.balance-history` | mobile/mobile-account-detail | `/accounts/:id` |
@@ -375,6 +391,12 @@
 | `balance-history` | `mobile.mobile-net-worth-history.holdings-over-time` | mobile/mobile-net-worth-history | `/accounts/history` |
 | `balance-history` | `mobile.mobile-retirement.scenario-zone` | mobile/mobile-retirement | `/retirement` |
 | `balance-history` | `mobile.mobile-savings.recorded-returns` | mobile/mobile-savings | `/savings` |
+| `balance-history` | `mobile.mobile-your-year.debts-by-month` | mobile/mobile-your-year | `/accounts/your-year` |
+| `balance-history` | `mobile.mobile-your-year.each-account` | mobile/mobile-your-year | `/accounts/your-year` |
+| `balance-history` | `mobile.mobile-your-year.hero` | mobile/mobile-your-year | `/accounts/your-year` |
+| `balance-history` | `mobile.mobile-your-year.holdings-by-month` | mobile/mobile-your-year | `/accounts/your-year` |
+| `balance-history` | `mobile.mobile-your-year.net-worth-by-month` | mobile/mobile-your-year | `/accounts/your-year` |
+| `balance-history` | `mobile.mobile-your-year.years-side-by-side` | mobile/mobile-your-year | `/accounts/your-year` |
 | `balance-history` | `mobile.sign-in.check-in-row` | mobile/sign-in | `/` |
 | `balance-history` | `mobile.sign-in.hero` | mobile/sign-in | `/` |
 | `balance-history` | `web.account-detail.balance-history` | web/account-detail | `/app/accounts/:account` |
@@ -397,6 +419,12 @@
 | `balance-history` | `web.mortgage.recorded-history` | web/mortgage | `/app/mortgage` |
 | `balance-history` | `web.retirement.counted-towards-retirement` | web/retirement | `/app/retirement` |
 | `balance-history` | `web.retirement.what-if-zone` | web/retirement | `/app/retirement` |
+| `balance-history` | `web.your-year.debts-by-month` | web/your-year | `/app/accounts/your-year` |
+| `balance-history` | `web.your-year.each-account` | web/your-year | `/app/accounts/your-year` |
+| `balance-history` | `web.your-year.hero` | web/your-year | `/app/accounts/your-year` |
+| `balance-history` | `web.your-year.holdings-by-month` | web/your-year | `/app/accounts/your-year` |
+| `balance-history` | `web.your-year.net-worth-by-month` | web/your-year | `/app/accounts/your-year` |
+| `balance-history` | `web.your-year.years-side-by-side` | web/your-year | `/app/accounts/your-year` |
 | `birth-year` | `mobile.mobile-more-page.retirement-hero-and-kpis` | mobile/mobile-more-page | `/page/:key` |
 | `birth-year` | `mobile.mobile-onboarding.step-income` | mobile/mobile-onboarding | `/onboarding` |
 | `birth-year` | `mobile.mobile-onboarding.step-review` | mobile/mobile-onboarding | `/onboarding` |
@@ -690,6 +718,11 @@
 | `net-worth-choices` | `mobile.mobile-net-worth-history.hero` | mobile/mobile-net-worth-history | `/accounts/history` |
 | `net-worth-choices` | `mobile.mobile-net-worth-history.holdings-over-time` | mobile/mobile-net-worth-history | `/accounts/history` |
 | `net-worth-choices` | `mobile.mobile-settings-preferences.net-worth-choices` | mobile/mobile-settings-preferences | `/settings/preferences` |
+| `net-worth-choices` | `mobile.mobile-your-year.debts-by-month` | mobile/mobile-your-year | `/accounts/your-year` |
+| `net-worth-choices` | `mobile.mobile-your-year.hero` | mobile/mobile-your-year | `/accounts/your-year` |
+| `net-worth-choices` | `mobile.mobile-your-year.holdings-by-month` | mobile/mobile-your-year | `/accounts/your-year` |
+| `net-worth-choices` | `mobile.mobile-your-year.net-worth-by-month` | mobile/mobile-your-year | `/accounts/your-year` |
+| `net-worth-choices` | `mobile.mobile-your-year.years-side-by-side` | mobile/mobile-your-year | `/accounts/your-year` |
 | `net-worth-choices` | `mobile.sign-in.hero` | mobile/sign-in | `/` |
 | `net-worth-choices` | `mobile.sign-in.net-worth-basis` | mobile/sign-in | `/` |
 | `net-worth-choices` | `web.account-detail.hero` | web/account-detail | `/app/accounts/:account` |
@@ -704,6 +737,11 @@
 | `net-worth-choices` | `web.history.history-chart` | web/history | `/app/accounts/history` |
 | `net-worth-choices` | `web.history.holdings-over-time` | web/history | `/app/accounts/history` |
 | `net-worth-choices` | `web.settings.net-worth-choices` | web/settings | `/app/settings` |
+| `net-worth-choices` | `web.your-year.debts-by-month` | web/your-year | `/app/accounts/your-year` |
+| `net-worth-choices` | `web.your-year.hero` | web/your-year | `/app/accounts/your-year` |
+| `net-worth-choices` | `web.your-year.holdings-by-month` | web/your-year | `/app/accounts/your-year` |
+| `net-worth-choices` | `web.your-year.net-worth-by-month` | web/your-year | `/app/accounts/your-year` |
+| `net-worth-choices` | `web.your-year.years-side-by-side` | web/your-year | `/app/accounts/your-year` |
 | `other-outgoings` | `mobile.mobile-more-page.mortgage-estimates-housing-room-details` | mobile/mobile-more-page | `/page/:key` |
 | `other-outgoings` | `mobile.mobile-onboarding.step-housing` | mobile/mobile-onboarding | `/onboarding` |
 | `other-outgoings` | `mobile.mobile-onboarding.step-review` | mobile/mobile-onboarding | `/onboarding` |
@@ -734,6 +772,8 @@
 | `ownership-share` | `mobile.mobile-savings.accounts-list` | mobile/mobile-savings | `/savings` |
 | `ownership-share` | `mobile.mobile-savings.hero-and-kpis` | mobile/mobile-savings | `/savings` |
 | `ownership-share` | `mobile.mobile-savings.savings-goals` | mobile/mobile-savings | `/savings` |
+| `ownership-share` | `mobile.mobile-your-year.debts-by-month` | mobile/mobile-your-year | `/accounts/your-year` |
+| `ownership-share` | `mobile.mobile-your-year.holdings-by-month` | mobile/mobile-your-year | `/accounts/your-year` |
 | `ownership-share` | `mobile.sign-in.hero` | mobile/sign-in | `/` |
 | `ownership-share` | `mobile.sign-in.kpis` | mobile/sign-in | `/` |
 | `ownership-share` | `web.account-detail.balance-history` | web/account-detail | `/app/accounts/:account` |
@@ -764,6 +804,8 @@
 | `ownership-share` | `web.savings.hero-and-kpis` | web/savings | `/app/savings` |
 | `ownership-share` | `web.savings.savings-goals` | web/savings | `/app/savings` |
 | `ownership-share` | `web.settings.household-what-i-share` | web/settings | `/app/settings` |
+| `ownership-share` | `web.your-year.debts-by-month` | web/your-year | `/app/accounts/your-year` |
+| `ownership-share` | `web.your-year.holdings-by-month` | web/your-year | `/app/accounts/your-year` |
 | `partner-mode` | `mobile.mobile-account-add.add-account-form` | mobile/mobile-account-add | `/accounts/new` |
 | `partner-mode` | `mobile.mobile-account-edit.edit-account-form` | mobile/mobile-account-edit | `/accounts/:id/edit` |
 | `partner-mode` | `mobile.mobile-profile.money-basics` | mobile/mobile-profile | `/profile` |
@@ -1071,6 +1113,8 @@
 | `work-log-entries` | `web.invoicing.print-sheet` | web/invoicing | `/app/invoicing` |
 | `work-log-entries` | `web.invoicing.work-log-panel` | web/invoicing | `/app/invoicing` |
 | `work-timer` | `mobile.mobile-settings-home-screen.previews` | mobile/mobile-settings-home-screen | `/settings/widgets` |
+| `your-year-parts` | `mobile.mobile-your-year.choose-what-shows` | mobile/mobile-your-year | `/accounts/your-year` |
+| `your-year-parts` | `web.your-year.choose-what-shows` | web/your-year | `/app/accounts/your-year` |
 
 ## Figures
 
@@ -1105,7 +1149,9 @@
 | `debt-payoff-goal` | `mobile.mobile-account-detail.payoff-goal` | mobile/mobile-account-detail | `/accounts/:id` |
 | `debt-payoff-goal` | `web.account-detail.payoff-goal` | web/account-detail | `/app/accounts/:account` |
 | `debts-over-time` | `mobile.mobile-net-worth-history.debts-over-time` | mobile/mobile-net-worth-history | `/accounts/history` |
+| `debts-over-time` | `mobile.mobile-your-year.debts-by-month` | mobile/mobile-your-year | `/accounts/your-year` |
 | `debts-over-time` | `web.history.debts-over-time` | web/history | `/app/accounts/history` |
+| `debts-over-time` | `web.your-year.debts-by-month` | web/your-year | `/app/accounts/your-year` |
 | `estimated-tax` | `mobile.mobile-more-page.self-assessment-calculation-sheet` | mobile/mobile-more-page | `/page/:key` |
 | `estimated-tax` | `mobile.mobile-more-page.self-assessment-headline-or-empty` | mobile/mobile-more-page | `/page/:key` |
 | `estimated-tax` | `mobile.mobile-more-page.self-assessment-payment-dates` | mobile/mobile-more-page | `/page/:key` |
@@ -1124,7 +1170,9 @@
 | `finance-costs-carried-forward` | `mobile.mobile-tax.headline-or-empty` | mobile/mobile-tax | `/tax` |
 | `finance-costs-carried-forward` | `web.self-assessment.calculation-dialog` | web/self-assessment | `/app/self-assessment` |
 | `holdings-over-time` | `mobile.mobile-net-worth-history.holdings-over-time` | mobile/mobile-net-worth-history | `/accounts/history` |
+| `holdings-over-time` | `mobile.mobile-your-year.holdings-by-month` | mobile/mobile-your-year | `/accounts/your-year` |
 | `holdings-over-time` | `web.history.holdings-over-time` | web/history | `/app/accounts/history` |
+| `holdings-over-time` | `web.your-year.holdings-by-month` | web/your-year | `/app/accounts/your-year` |
 | `home-equity` | `mobile.mobile-more-page.mortgage-details` | mobile/mobile-more-page | `/page/:key` |
 | `home-equity` | `mobile.mobile-mortgage.details` | mobile/mobile-mortgage | `/mortgage` |
 | `home-equity` | `mobile.mobile-onboarding.step-housing` | mobile/mobile-onboarding | `/onboarding` |
@@ -1219,17 +1267,25 @@
 | `net-worth` | `web.history.check-in-sheet` | web/history | `/app/accounts/history` |
 | `net-worth-against-estimate` | `mobile.mobile-net-worth-history.forecast-drawer` | mobile/mobile-net-worth-history | `/accounts/history` |
 | `net-worth-against-estimate` | `web.history.forecast-drawer` | web/history | `/app/accounts/history` |
+| `net-worth-by-year` | `mobile.mobile-your-year.each-account` | mobile/mobile-your-year | `/accounts/your-year` |
+| `net-worth-by-year` | `mobile.mobile-your-year.hero` | mobile/mobile-your-year | `/accounts/your-year` |
+| `net-worth-by-year` | `mobile.mobile-your-year.years-side-by-side` | mobile/mobile-your-year | `/accounts/your-year` |
+| `net-worth-by-year` | `web.your-year.each-account` | web/your-year | `/app/accounts/your-year` |
+| `net-worth-by-year` | `web.your-year.hero` | web/your-year | `/app/accounts/your-year` |
+| `net-worth-by-year` | `web.your-year.years-side-by-side` | web/your-year | `/app/accounts/your-year` |
 | `net-worth-change` | `mobile.sign-in.hero` | mobile/sign-in | `/` |
 | `net-worth-change` | `web.dashboard.hero` | web/dashboard | `/` |
 | `net-worth-over-time` | `mobile.mobile-net-worth-history.download-spreadsheet` | mobile/mobile-net-worth-history | `/accounts/history` |
 | `net-worth-over-time` | `mobile.mobile-net-worth-history.hero` | mobile/mobile-net-worth-history | `/accounts/history` |
 | `net-worth-over-time` | `mobile.mobile-net-worth-history.history-chart` | mobile/mobile-net-worth-history | `/accounts/history` |
+| `net-worth-over-time` | `mobile.mobile-your-year.net-worth-by-month` | mobile/mobile-your-year | `/accounts/your-year` |
 | `net-worth-over-time` | `mobile.sign-in.hero` | mobile/sign-in | `/` |
 | `net-worth-over-time` | `web.dashboard.hero` | web/dashboard | `/` |
 | `net-worth-over-time` | `web.history.account-changes-drawer` | web/history | `/app/accounts/history` |
 | `net-worth-over-time` | `web.history.csv-download` | web/history | `/app/accounts/history` |
 | `net-worth-over-time` | `web.history.hero` | web/history | `/app/accounts/history` |
 | `net-worth-over-time` | `web.history.history-chart` | web/history | `/app/accounts/history` |
+| `net-worth-over-time` | `web.your-year.net-worth-by-month` | web/your-year | `/app/accounts/your-year` |
 | `net-worth-trend` | `mobile.mobile-accounts.net-worth-summary` | mobile/mobile-accounts | `/accounts` |
 | `net-worth-trend` | `web.accounts.net-worth-summary` | web/accounts | `/app/accounts` |
 | `parental-leave-plan` | `mobile.mobile-pay.parental-leave` | mobile/mobile-pay | `/pay` |

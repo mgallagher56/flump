@@ -5,8 +5,9 @@ export const chartFigureStates = {
   falling: {
     title: "Residential mortgage balance history",
     summary:
-      "Down £3,300 since May 2026. The dashed end is this month's saved balance, not yet recorded.",
+      "Down £3,300 since May 2026. The open dot is this month's saved balance, not yet recorded.",
     endLabel: "£186,000",
+    ends: ["May", "Nov"],
     points: [
       { fraction: 1, carried: false },
       { fraction: 0.8333, carried: false },
@@ -19,8 +20,9 @@ export const chartFigureStates = {
   },
   withGap: {
     title: "Net worth over time",
-    summary: "Up £500 since August 2026. Months with no check-in show as a dashed line.",
+    summary: "Up £500 since August 2026. Filled dots mark months with a check-in.",
     endLabel: "£1,500",
+    ends: ["Aug", "Nov"],
     points: [
       { fraction: 0, carried: false },
       { fraction: 0.4, carried: false },
@@ -43,6 +45,7 @@ export const chartFigureStates = {
     summary: "From £40,000 at 45 to an estimated £310,000 at 67.",
     endLabel: "£310,000",
     grow: true,
+    forecast: true,
     points: [
       { fraction: 0, carried: false },
       { fraction: 0.3, carried: false },

@@ -14,7 +14,6 @@ import {
   holdingsSummary,
   holdingsTotalLabel,
   monthSource,
-  needsLegend,
 } from "./holdingsModel";
 
 const value = (accountId: string, v: number, isLiability = false): SnapshotAccountValue => ({
@@ -56,18 +55,18 @@ describe("carriedSentences", () => {
   it("names earlier carried months once", () => {
     expect(
       carriedSentences([m("2026-08", false), m("2026-09", true), m("2026-10", false)], "2026-10"),
-    ).toEqual(["Months with no check-in show as dashed bars."]);
+    ).toEqual(["Filled dots mark months with a check-in."]);
   });
 
   it("calls a carried current month this month's saved balances, not an earlier gap", () => {
     expect(carriedSentences([m("2026-10", false), m("2026-11", true)], "2026-11")).toEqual([
-      "The dashed end is this month's saved balances, not yet recorded.",
+      "The open dot is this month's saved balances, not yet recorded.",
     ]);
   });
 
-  it("counts a carried last month that is not the current month as an earlier gap", () => {
+  it("calls a carried last month that is not the current month one with no check-in", () => {
     expect(carriedSentences([m("2026-10", false), m("2026-11", true)], "2026-12")).toEqual([
-      "Months with no check-in show as dashed bars.",
+      "The open dot is a month with no check-in.",
     ]);
   });
 
@@ -75,15 +74,15 @@ describe("carriedSentences", () => {
     expect(
       carriedSentences([m("2026-09", true), m("2026-10", false), m("2026-11", true)], "2026-11"),
     ).toEqual([
-      "Months with no check-in show as dashed bars.",
-      "The dashed end is this month's saved balances, not yet recorded.",
+      "Filled dots mark months with a check-in.",
+      "The open dot is this month's saved balances, not yet recorded.",
     ]);
   });
 
   it("says a recorded current month includes saved balances, and never an earlier month", () => {
     // November has a check-in for some accounts and saved balances for the rest.
     expect(carriedSentences([m("2026-10", false), m("2026-11", false, true)], "2026-11")).toEqual([
-      "This month's bar includes saved balances, not yet recorded.",
+      "This month includes saved balances, not yet recorded.",
     ]);
     // A partly carried October is not this month: no sentence.
     expect(carriedSentences([m("2026-10", false, true), m("2026-11", false)], "2026-11")).toEqual(
@@ -116,7 +115,7 @@ describe("holdingsSummary", () => {
       ACCOUNTS,
     );
     expect(holdingsSummary(holdings, "2026-11")).toBe(
-      "What you own by group, month by month. The dashed end is this month's saved balances, not yet recorded.",
+      "What you own by group, month by month. The open dot is this month's saved balances, not yet recorded.",
     );
   });
 
@@ -149,8 +148,6 @@ describe("debtsSummary", () => {
     expect(debtsSummary(selectDebtsOverTime([], ACCOUNTS), "2026-11")).toBe("");
   });
 });
-
-const row = (values: Record<string, number>) => ({ values });
 
 describe("chart series and rows", () => {
   it("gives each group one fixed colour whichever groups are drawn, the rest in grey", () => {
@@ -185,12 +182,6 @@ describe("chart series and rows", () => {
     expect(new Set(all).size).toBe(all.length);
   });
 
-  it("has a key whenever two or more series are stacked", () => {
-    expect(needsLegend([{ key: "a" }])).toBe(false);
-    expect(needsLegend([{ key: "a" }, { key: "b" }])).toBe(true);
-    expect(needsLegend([{ key: "a" }, { key: "b" }, { key: "c" }, { key: "d" }])).toBe(true);
-  });
-
   it("puts the folded groups' sum in the rest column", () => {
     // October: savings 2,900 is drawn; cash 900 + pension 5,900 = 6,800 is the rest.
     const holdings = selectHoldingsOverTime(
@@ -216,8 +207,9 @@ describe("chart series and rows", () => {
       ACCOUNTS,
     );
     expect(debtsSeries(debts)).toEqual([
-      { key: "debts", name: "Debts", color: "debt" },
+      // Largest first: 90,000 then 400.
       { key: "mortgages", name: "Mortgages", color: "primary" },
+      { key: "debts", name: "Debts", color: "debt" },
     ]);
     const withLoan = selectDebtsOverTime(
       [point("2026-10", [value("m", 90_000, true), value("l", 20_000, true)])],

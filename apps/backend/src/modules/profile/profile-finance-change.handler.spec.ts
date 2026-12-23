@@ -60,6 +60,7 @@ describe("profile_finance schema: a strict pick of the form's own schema", () =>
     ["dashboardWidgets", ["debt"]],
     ["phoneTabs", ["budget", "debt", "tax"]],
     ["quickActions", []],
+    ["yourYearHidden", ["years"]],
     ["checkInDay", 3],
     ["childBenefitChildren", 2],
     ["breathingRoomTargetMonths", 6],
@@ -83,10 +84,10 @@ describe("profile_finance schema: a strict pick of the form's own schema", () =>
     const refused = Object.keys(UpdateProfileRequest.shape).filter(
       (key) => !(PROFILE_FINANCE_FIELDS as ReadonlyArray<string>).includes(key),
     );
-    // Hand count: UpdateProfileRequest has 41 keys (profile.ts, the two Breathing room choices
-    // the 38th and 39th, the number of children the 40th, the Breathing room target the 41st), 18 of
-    // them allowed, so 23 refused.
-    expect(refused).toHaveLength(23);
+    // Hand count: UpdateProfileRequest has 42 keys (profile.ts, the two Breathing room choices
+    // the 38th and 39th, the number of children the 40th, the Breathing room target the 41st, Your
+    // year's hidden parts the 42nd), 18 of them allowed, so 24 refused.
+    expect(refused).toHaveLength(24);
     expect(refused).toContain("childBenefitChildren");
     expect(refused).toContain("netWorthCountsPension");
     expect(refused).toContain("breathingRoomExcludedAccountIds");

@@ -253,6 +253,7 @@ function Grow({
       </View>
       <ChartFigure
         points={fractions.map((fraction) => ({ fraction, carried: false }))}
+        forecast
         title={FORECAST.chartTitle}
         summary={forecastChartSummary(values.todaysMoney)}
         endLabel={inYears(values.years)}

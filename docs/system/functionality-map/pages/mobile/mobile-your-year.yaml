@@ -1,0 +1,76 @@
+id: mobile-your-year
+app: mobile
+route: /accounts/your-year
+title: Your year
+auth: required
+purpose: |-
+  Look at recorded balances one calendar year at a time, this one so far included: the change in net worth, net worth by month, what is owned and owed by month, each account at the start and end, and every year side by side.
+  Choose what shows here hides or shows each part, saved on the profile and shared by web and phone; the change always shows.
+  Saved balances only: no goals, check-in counts, projection or ranking of years.
+  It differs from Net worth history, whose series and charts it uses: that page is the latest months, all time, and the check-in; this one is one year, and the years together.
+  Reached by a link on Net worth history, and closed until the yourYear rollout flag is on.
+  Offline it shows the saved figures, and what shows cannot be changed.
+route_file: apps/mobile/app/(app)/accounts/your-year.tsx
+
+sections:
+  - id: hero
+    component: apps/mobile/src/screens/YourYear/YourYear.tsx
+    facts_read:
+      - balance-history
+      - account-balance
+      - net-worth-choices
+    figures_shown:
+      - net-worth-by-year
+
+  - id: net-worth-by-month
+    component: apps/mobile/src/components/ChartFigure/ChartFigure.tsx
+    facts_read:
+      - balance-history
+      - account-balance
+      - net-worth-choices
+    figures_shown:
+      - net-worth-over-time
+
+  - id: holdings-by-month
+    component: apps/mobile/src/components/OverTimeSection/OverTimeSection.tsx
+    facts_read:
+      - balance-history
+      - account-balance
+      - account-type
+      - ownership-share
+      - net-worth-choices
+    figures_shown:
+      - holdings-over-time
+
+  - id: debts-by-month
+    component: apps/mobile/src/components/OverTimeSection/OverTimeSection.tsx
+    facts_read:
+      - balance-history
+      - account-balance
+      - account-type
+      - ownership-share
+      - net-worth-choices
+    figures_shown:
+      - debts-over-time
+
+  - id: each-account
+    component: apps/mobile/src/components/DataList/DataList.tsx
+    facts_read:
+      - balance-history
+      - account-name
+      - account-type
+    figures_shown:
+      - net-worth-by-year
+
+  - id: years-side-by-side
+    component: apps/mobile/src/components/YearBars/YearBars.tsx
+    facts_read:
+      - balance-history
+      - net-worth-choices
+    figures_shown:
+      - net-worth-by-year
+
+  - id: choose-what-shows
+    component: apps/mobile/src/components/YearPartsChooser/YearPartsChooser.tsx
+    facts_read:
+      - your-year-parts

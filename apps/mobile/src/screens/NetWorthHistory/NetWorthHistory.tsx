@@ -19,6 +19,7 @@ import {
 } from "@flump/copy/accounts";
 import { FORECAST_COPY } from "@flump/copy/historyForecast";
 import { OVER_TIME } from "@flump/copy/historyOverTime";
+import { YOUR_YEAR } from "@flump/copy/yourYear";
 import { useContext, useMemo, useState } from "react";
 import { Linking, View } from "react-native";
 import { Button } from "../../components/Button/Button";
@@ -36,10 +37,11 @@ import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
 import { Text } from "../../components/Text/Text";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
+import { useFeatures } from "../../data/features";
 import { useCsvShare } from "../../data/invoicingExport";
 import type { CsvShareDeps } from "../../data/invoicingExport";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
-import { MIN_CHART_MONTHS } from "../../features/accounts/accountsModel";
+import { MIN_CHART_MONTHS, monthEndsOf } from "../../features/accounts/accountsModel";
 import type { NetWorthHistory as History } from "../../features/accounts/accountsModel";
 import { CHART_TILE } from "../../features/accounts/accountTiles";
 import { debtsSection, holdingsSection } from "../../features/accounts/holdingsChart";
@@ -68,6 +70,8 @@ export interface NetWorthHistoryProps {
   onOpenCheckIn: () => void;
   /** Opens the app's add form, with no accounts yet (E12 S8). */
   onAddAccount: () => void;
+  /** Opens "Your year", offered while its area is open. */
+  onOpenYourYear: () => void;
   /** Injected clock for tests. */
   now?: () => Date;
   /** The spreadsheet's file and share sheet; the phone's own when left out (tests replace them). */
@@ -88,6 +92,7 @@ export function NetWorthHistory({
   links,
   onOpenCheckIn,
   onAddAccount,
+  onOpenYourYear,
   now = () => new Date(),
   csvShare,
 }: NetWorthHistoryProps) {
@@ -116,6 +121,7 @@ export function NetWorthHistory({
         links={links}
         onOpenCheckIn={onOpenCheckIn}
         onAddAccount={onAddAccount}
+        onOpenYourYear={onOpenYourYear}
         csvShare={csvShare}
       />
     </Screen>
@@ -127,10 +133,14 @@ function Body({
   links,
   onOpenCheckIn,
   onAddAccount,
+  onOpenYourYear,
   csvShare,
 }: {
   state: Exclude<NetWorthHistoryState, { status: "notSetUp" }>;
-} & Pick<NetWorthHistoryProps, "links" | "onOpenCheckIn" | "onAddAccount" | "csvShare">) {
+} & Pick<
+  NetWorthHistoryProps,
+  "links" | "onOpenCheckIn" | "onAddAccount" | "onOpenYourYear" | "csvShare"
+>) {
   // Saved figures shown offline (E12 S7): adding writes, so no way in is offered.
   const offline = useContext(ShellContext)?.offline ?? false;
   const skeleton = useDelayedLoading(state.status === "loading");
@@ -203,7 +213,13 @@ function Body({
     );
   }
   return (
-    <Loaded history={history} links={links} onOpenCheckIn={onOpenCheckIn} csvShare={csvShare} />
+    <Loaded
+      history={history}
+      links={links}
+      onOpenCheckIn={onOpenCheckIn}
+      onOpenYourYear={onOpenYourYear}
+      csvShare={csvShare}
+    />
   );
 }
 
@@ -220,8 +236,15 @@ function Loaded({
   history,
   links,
   onOpenCheckIn,
+  onOpenYourYear,
   csvShare,
-}: { history: History } & Pick<NetWorthHistoryProps, "links" | "onOpenCheckIn" | "csvShare">) {
+}: { history: History } & Pick<
+  NetWorthHistoryProps,
+  "links" | "onOpenCheckIn" | "onOpenYourYear" | "csvShare"
+>) {
+  // Offered only when the flags were read and it is on: unknown never opens an unopened page.
+  const offline = useContext(ShellContext)?.offline ?? false;
+  const yourYear = useFeatures({ enabled: !offline })?.includes("yourYear") === true;
   const theme = useTheme();
   const shareCsv = useCsvShare(csvShare);
   const [shareFailed, setShareFailed] = useState(false);
@@ -308,6 +331,7 @@ function Loaded({
           title={HISTORY.chartTitle}
           summary={summary}
           endLabel={lastPoint ? pounds(lastPoint.netWorth) : undefined}
+          ends={monthEndsOf(history.series)}
           // On a wide page, taller as it widens (up to 200), as web's chart fills its column; under
           // 840 the phone's 120, as before.
           grow={wide}
@@ -405,6 +429,15 @@ function Loaded({
             ) : null}
           </View>
         </CollapsibleDrawer>
+      ) : null}
+      {yourYear ? (
+        <Button
+          label={YOUR_YEAR.link}
+          variant="link"
+          accessibilityRole="link"
+          testID="history-your-year"
+          onPress={onOpenYourYear}
+        />
       ) : null}
     </>
   );

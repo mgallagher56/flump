@@ -3,7 +3,9 @@ app: web
 route: /app/accounts/history
 title: Net worth history
 auth: required
-purpose: View net worth over time across recorded monthly balances, where the money is held and what is owed each month, inspect month-by-month and account-by-account changes, set recorded net worth against an estimate from saved rates, download the recorded history as a CSV spreadsheet, complete the monthly check-in, and back-fill earlier months.
+purpose: |-
+  View net worth over time across recorded monthly balances, where the money is held and what is owed each month, inspect month-by-month and account-by-account changes, set recorded net worth against an estimate from saved rates, download the recorded history as a CSV spreadsheet, complete the monthly check-in, and back-fill earlier months.
+  Links to Your year (one calendar year at a time) while its rollout flag is on.
 route_file: apps/web/app/routes/app.accounts.history.tsx
 
 sections:

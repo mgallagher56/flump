@@ -71,7 +71,7 @@ The E17 design decisions reached main on 15 November (`docs/design/e17-options/`
 - **Tests:** W pass. N1, N2 pass. N3 pass only if a passed date or an unreached goal changes nothing on screen: no message, no colour, no "missed". N4 pass: the reached line states the fact, with no adjective, and is the same for £50 and £50,000. N5 pass: a goal to pay off a card and a goal to save are worded alike.
 - **Data:** a goals table (figure, optional date, account), in export and deletion.
 - **Turning it off:** goals are optional. Nothing prompts a user to set one, and Flump never suggests a goal, an amount or a date (R2, R4).
-- **Risks:** a goal not reached is felt even in silence. A list of reached goals could become a tally, so there is no count and no "year in review".
+- **Risks:** a goal not reached is felt even in silence. A list of reached goals could become a tally, so there is no count of goals or check-ins and no look back at what the person did or reached. A page of the person's own recorded balances by year ("Your year", owner, 22 December 2026) is not one: it shows figures and charts only, with no goals, no check-in counts and no praise.
 
 ### Set 3. A calmer month, and shared goals (fuller)
 

@@ -75,6 +75,7 @@ export const AccountExportProfile = z.strictObject({
   phoneTabs: TextList.default(null),
   quickActions: TextList.default(null),
   introsSeen: z.array(z.string()).default([]),
+  yourYearHidden: TextList.default(null),
   studentLoanPlans: TextList,
   housingStatus: NullableText,
   monthlyHousingCost: NullableNumber,

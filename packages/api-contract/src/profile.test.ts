@@ -25,6 +25,20 @@ import { ERROR_CODES } from "./errors.js";
 
 const parsePhoneTabs = (phoneTabs: unknown) =>
   UpdateProfileRequest.safeParse({ phoneTabs }).success;
+const acceptsHidden = (yourYearHidden: unknown) =>
+  UpdateProfileRequest.safeParse({ yourYearHidden }).success;
+
+describe("yourYearHidden", () => {
+  it("accepts known parts once each, none and null, and refuses anything else", () => {
+    for (const hidden of [null, [], ["own", "years"]]) {
+      expect(acceptsHidden(hidden)).toBe(true);
+    }
+    for (const hidden of [["own", "own"], ["goals"], "own"]) {
+      expect(acceptsHidden(hidden)).toBe(false);
+    }
+  });
+});
+
 const parseQuickActions = (quickActions: unknown) =>
   UpdateProfileRequest.safeParse({ quickActions }).success;
 import { routes } from "./manifest.js";

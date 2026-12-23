@@ -13,7 +13,7 @@ import type {
   HoldingsOverTime,
   OwedGroup,
 } from "@flump/finance-engine/net-worth";
-import { formatMonth, pounds } from "./accounts.js";
+import { formatMonth, HISTORY, pounds } from "./accounts.js";
 
 export const OVER_TIME = {
   /** The link under the chart. */
@@ -73,9 +73,8 @@ export const monthSource = (m: { carried: boolean }): string =>
   m.carried ? "Carried forward" : "Recorded";
 
 /**
- * How the chart marks months with no check-in, in words. Earlier carried
- * months once, a carried end month as this month's saved balances, and a recorded month that holds
- * some saved balances.
+ * What the dots on a chart of months mean, matching when they are drawn: filled ones only when some
+ * month before the last had no check-in, and an open one at the end when the last had none.
  */
 export function carriedSentences(
   months: ReadonlyArray<{ month: string; carried: boolean; someCarried?: boolean }>,
@@ -83,13 +82,12 @@ export function carriedSentences(
 ): Array<string> {
   const end = months.at(-1);
   const endIsCurrent = end?.month === currentMonth;
-  const endCarried = endIsCurrent && end.carried;
+  const openDot = endIsCurrent ? HISTORY.endCarried : HISTORY.endNoCheckIn;
   const endPartly = endIsCurrent && !end.carried && end.someCarried === true;
-  const earlier = months.slice(0, endCarried ? -1 : undefined).some((m) => m.carried);
   return [
-    earlier ? "Months with no check-in show as dashed bars." : "",
-    endCarried ? "The dashed end is this month's saved balances, not yet recorded." : "",
-    endPartly ? "This month's bar includes saved balances, not yet recorded." : "",
+    months.slice(0, -1).some((m) => m.carried) ? HISTORY.earlierCarried : "",
+    end?.carried ? openDot : "",
+    endPartly ? "This month includes saved balances, not yet recorded." : "",
   ].filter(Boolean);
 }
 
@@ -132,5 +130,13 @@ export const holdingsTotalLabel = (month: string): string =>
 /** "What you owe in November 2026:". */
 export const debtsTotalLabel = (month: string): string => `What you owe in ${formatMonth(month)}:`;
 
-/** A chart key's name for a screen reader: "What you own: chart key", as its legend. */
-export const chartKeyLabel = (total: string): string => `${total}: chart key`;
+/** The first and last month under a chart: "Jan" and "Dec" in one year, "Sep 25" and "Nov 26" across two. */
+export const monthEnds = (first: string, last: string): [string, string] => {
+  const oneYear = first.slice(0, 4) === last.slice(0, 4);
+  const short = (month: string) =>
+    `${formatMonth(month).slice(0, 3)}${oneYear ? "" : ` ${month.slice(2, 4)}`}`;
+  return [short(first), short(last)];
+};
+
+/** A small chart's second line, under its latest amount: "from £281,000", its first month's. */
+export const panelStart = (start: number): string => `from ${pounds(start)}`;

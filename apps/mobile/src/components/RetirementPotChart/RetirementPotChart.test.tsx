@@ -61,9 +61,10 @@ describe("RetirementPotChart", () => {
     await act(async () => {
       await fireEvent(figure, "layout", { nativeEvent: { layout: { width: 800, height: 120 } } });
     });
-    expect(viewStyle(screen.getByTestId("retirement-pot-chart-figure").props.style).height).toBe(
-      height,
-    );
+    const drawing = screen.getByTestId("retirement-pot-chart-figure-drawing", {
+      includeHiddenElements: true,
+    });
+    expect(viewStyle(drawing.props.style).height).toBe(height);
   });
 
   it("the states are the engine's pot for the sample household", () => {

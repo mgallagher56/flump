@@ -38,6 +38,7 @@ Web application (apps/web)
 ├── /app/accounts                   # Accounts list (what you own, what you owe, net worth) and monthly check-in sheet
 ├── /app/accounts/:account          # Single account details, quick balance update, goals, and monthly history
 ├── /app/accounts/history           # Net worth history across months and monthly check-in sheet
+├── /app/accounts/your-year         # Recorded balances one calendar year at a time (yourYear flag, off)
 ├── /app/budget                     # Budget overview, breathing room, housing cost link, categories, and setup wizard
 ├── /app/take-home                  # Income: UK take-home pay and a change in pay what-if (always on under Income)
 ├── /app/self-assessment            # Self Assessment overview, tax years, records by source, and tax bill estimate (opt-in)
@@ -69,7 +70,7 @@ Web application (apps/web)
 Mobile app (apps/mobile, Expo Router; see section 4)
 ├── Signed out: /, /tools, /tools/:slug    # Sign in or create account, and the ten calculators with no account
 ├── Tabs: Home, Accounts, Budget, Income, More
-├── /accounts/:id, /accounts/:id/edit, /accounts/new, /accounts/history, /check-in
+├── /accounts/:id, /accounts/:id/edit, /accounts/new, /accounts/history, /accounts/your-year, /check-in
 ├── /page/:key                      # Pages under /page/:key: Self Assessment, Savings, Pension, Retirement, Cards and loans, Mortgage, Connect AI, Calculators from More; Mortgage estimates from Mortgage and Savings
 ├── /self-assessment/:source, /calculators/:slug, /onboarding
 └── /settings, /settings/profile, /settings/phone, /settings/widgets, /settings/security, /settings/data, /settings/reset-data, /settings/delete-account
@@ -412,6 +413,17 @@ Component: `SnapshotHistoryPage`. Status: Usable.
 Historical net worth and per-account monthly balances computed under the user's `NetWorthBasis`, plus the monthly check-in sheet (`?checkIn=1`) with **"Month in brief"** (`CheckInSummary`) and next check-in date from `checkInDay`.
 Under the chart, one "Show details" holds the changes by account, what you own and owe over time, and recorded net worth against the estimate.
 For household members when the household switch is on, `HouseholdViewSwitch` toggles to `HouseholdHistoryView`, showing the monthly balance series built from `GET /household/view` shared accounts only. Two currencies are converted to the viewer's at today's rate for every month.
+
+#### `/app/accounts/your-year`
+
+Component: `YourYearPage`. Closed until the `yourYear` rollout flag is on; the one way in is **See your history year by year** on Net worth history.
+
+- A year picker (every year with a recorded month, this one "so far"), kept in the address as `?year=2025`.
+- The change in net worth over the year, from the last month recorded before it to the last recorded in it, with its working. It always shows.
+- Net worth by month, where the money is held and debts over time, from three recorded months: Net worth history's own charts over one year's months. What you own and owe is one small line chart for each kind of account or debt, on its own scale, with its latest and first amounts; a dot marks each month with a check-in when some have none.
+- **Show each account**: each account at the start and end of the year, and its effect on net worth.
+- Your years side by side: from three recorded years a bar for each with its amount above it, in order (two are given in words), with a table of net worth, change and last month recorded.
+- **Choose what shows here** hides or shows each part. The choice is on the profile, so the phone app shows the same parts.
 
 #### `/app/budget`
 
@@ -786,7 +798,13 @@ A savings or investment account's goals, with add, change and remove; goals save
 
 Screen: `NetWorthHistory`.
 
-Net worth history: the latest change, the chart, every month, each account's change, the next check-in date, **Download spreadsheet** (web's CSV, made on the phone and handed to the share sheet) and, from three recorded months, **Show details**, one drawer with each account's change, where your money is held and debts over time as stacked bars (each with its latest total, working and months), and recorded against estimate (a start month, the difference with its working, both lines and every month).
+Net worth history: the latest change, the chart, every month, each account's change, the next check-in date, **Download spreadsheet** (web's CSV, made on the phone and handed to the share sheet) and, from three recorded months, **Show details**, one drawer with each account's change, where your money is held and debts over time as a small line chart for each kind (each with its latest total, working and months), and recorded against estimate (a start month, the difference with its working, both lines and every month).
+
+#### `/accounts/your-year`
+
+Screen: `YourYear`.
+
+Your year, as web's `/app/accounts/your-year` and closed by the same flag: the year picker, the year's change, net worth by month, what is owned and owed by month, each account, the years side by side, and **Choose what shows here** (opened in place, at the end of the page). Opened from Net worth history.
 
 #### `/page/tax`, `/self-assessment/:source`
 

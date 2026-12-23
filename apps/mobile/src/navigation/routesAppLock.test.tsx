@@ -99,6 +99,7 @@ async function openLocked(initialUrl: string) {
       "(app)/check-in": () => null,
       "(app)/onboarding": () => null,
       "(app)/accounts/history": () => null,
+      "(app)/accounts/your-year": () => null,
       "(app)/accounts/[id]": () => null,
       "(app)/accounts/new": () => null,
       "(app)/accounts/[id]/edit": () => null,

@@ -113,6 +113,7 @@ describe("useSignedInStackOptions Back beside the sidebar", () => {
     ["settings/data", undefined],
     ["calculators/[slug]", undefined],
     ["accounts/history", undefined],
+    ["accounts/your-year", undefined],
   ])("%s sits under a place: it keeps Back to it", async (name, key) => {
     expect((await headerAt(true, name, key)).props.onBack).toBeDefined();
   });

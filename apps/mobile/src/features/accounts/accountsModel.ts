@@ -5,6 +5,7 @@
  * engine selector web calls too; this file picks rows, sorts and counts, and adds, subtracts,
  * flips and shares nothing.
  */
+import { monthEnds } from "@flump/copy/historyOverTime";
 import {
   accountCategory,
   categorizeAccountType,
@@ -224,6 +225,19 @@ interface ChartPoint {
   fraction: number;
   carried: boolean;
 }
+
+/** "YYYY-MM", whether a point holds it whole or as a year and a month number. */
+const monthKeyOf = (p: { month: string } | { year: number; month: number }): string =>
+  "year" in p ? `${p.year}-${String(p.month).padStart(2, "0")}` : p.month;
+
+/** The first and last month's short names, under a line's two ends; none with no months. */
+export const monthEndsOf = (
+  series: ReadonlyArray<{ month: string } | { year: number; month: number }>,
+): [string, string] | undefined => {
+  const first = series[0];
+  const last = series.at(-1);
+  return first && last ? monthEnds(monthKeyOf(first), monthKeyOf(last)) : undefined;
+};
 
 export interface AccountDetail {
   account: AppAccount;

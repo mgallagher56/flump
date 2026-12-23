@@ -1,6 +1,7 @@
 import {
   DASHBOARD_SECTION_KEYS,
   isIntroKey,
+  isYourYearPart,
   isPhoneTabKey,
   MAX_BREATHING_ROOM_CHOICE_IDS,
   isQuickActionKey,
@@ -159,6 +160,20 @@ export function quickActionsOrNull(value: unknown): Array<string> | null {
 }
 
 /**
+ * The parts of "Your year" the person hid: known part keys, each once. Null shows every part.
+ * Anything else is a 400.
+ */
+export function yourYearHiddenOrNull(value: unknown): Array<string> | null {
+  if (value === null) {
+    return null;
+  }
+  if (Array.isArray(value) && value.every(isYourYearPart) && new Set(value).size === value.length) {
+    return [...value];
+  }
+  throw new BadRequestException("yourYearHidden must be different known part keys or null");
+}
+
+/**
  * The intros the person has seen: known intro keys, each once. Anything else is a 400. The list
  * replaces the saved one (the request is conditional on If-Match like every profile update).
  */
@@ -241,6 +256,7 @@ export function formatProfileRow(profile: UserProfile) {
     phoneTabs: Array.isArray(profile.phoneTabs) ? profile.phoneTabs : null,
     quickActions: Array.isArray(profile.quickActions) ? profile.quickActions : null,
     introsSeen: Array.isArray(profile.introsSeen) ? profile.introsSeen : [],
+    yourYearHidden: Array.isArray(profile.yourYearHidden) ? profile.yourYearHidden : null,
     studentLoanPlans: profile.studentLoanPlans ?? null,
     housingStatus: profile.housingStatus ?? null,
     monthlyHousingCost: profile.monthlyHousingCost ?? null,
