@@ -13,9 +13,8 @@ import { AccountOwnership, AccountSubtype, StoredAccountType } from "./accounts.
  * Households for couples (E34 slice C3, plan docs/audit/plans/E34-shared-finances-research.md).
  *
  * Built and switched off: with the server's household switch off, every route here answers like a
- * route that does not exist (Nest's unknown-route 404). Only the owner turns it on, once the
- * specialist charity's review (CD7), the signed household DPIA and the approved help line wording
- * (CD10) all exist.
+ * route that does not exist (Nest's unknown-route 404). Only the owner turns it on, once the launch
+ * conditions in apps/backend/src/config/household-gate.ts are met.
  *
  * Two equal people and no administrator (CD4, G6): there is no route to remove the other person,
  * change their settings or delete their data. Either person leaves at once, alone, and Flump tells

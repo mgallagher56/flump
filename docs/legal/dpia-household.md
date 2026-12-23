@@ -15,7 +15,7 @@ Decisions: H1 to H4, H6 and H7 answered by the owner on 22 December 2026 (sectio
 | Prepared                | 2026-11-25, AI draft; corrected against the code 2026-12-23                                                                           |
 | Owner sign-off          | This document: not signed. Addenda 12A and 12B: approved on 22 December 2026 (section 12)                                             |
 | Solicitor review        | Not done. Questions are in [`legal-pages-review.md`](./legal-pages-review.md), "E34 households"                                       |
-| Specialist charity view | Not sought yet. The pack is [`E34-safety-review-pack.md`](../audit/plans/E34-safety-review-pack.md)                                   |
+| Specialist charity view | None. The owner decided on 23 December 2026 not to ask for one (section 10)                                                           |
 | Evidence base           | The code behind the off switch, checked on 22 and 23 December 2026. Files are named by path, without line numbers, because lines move |
 
 What people can use today (slice C1): one person can mark an account, a debt or a budget entry as joint and record their own share. No second person is identified, linked or invited (`data-map.md`, "Joint items" row). Slice C2 is engine functions only and stores nothing. This DPIA covers what changes when a second person can join: C3 (household, invitation, leaving, "What I share") and C4 (sharing account by account and the "Me / Household" switch). Retirement for two, the income comparison and later slices each have an addendum after section 12. Section 7 covers a partner's AI connection (C7) because the plan asks this DPIA to settle the rule before anything is built.
@@ -91,7 +91,7 @@ Not stored, by design: a log of who signed in when, an edit history by person, w
 ### 2.5 Flows
 
 1. **Invite.** A makes a link. The household itself exists only once B accepts. A passes it on outside Flump. Flump sends nothing.
-2. **Join.** B signs in with their own account and sees a screen saying that joining shares nothing, that either person can stop sharing or leave at any time and Flump does not tell the other, and to accept only a link given to them directly. They accept or close the page. During the closed beta B must also have beta access. The screen does not say who made the link: showing a name would show it to whoever holds the link. Once B accepts, each sees the other's first name. Whether B should see a name before accepting is a question in the charity pack.
+2. **Join.** B signs in with their own account and sees a screen saying that joining shares nothing, that either person can stop sharing or leave at any time and Flump does not tell the other, and to accept only a link given to them directly. They accept or close the page. During the closed beta B must also have beta access. The screen does not say who made the link: showing a name would show it to whoever holds the link. Once B accepts, each sees the other's first name. Whether B should see a name before accepting is not settled.
 3. **Share.** Each person turns sharing on, account by account, on a "What I share" screen on the website.
 4. **Stop sharing.** The owner turns it off. The account, with its past balances, leaves the other person's view at once. No message is sent.
 5. **Leave.** Either person leaves from Settings, on the website or the phone, alone, with no approval step and no message to the other (CD6). The household closes and both people's sharing choices go with it. Each person's accounts were always their own, so nothing is copied, moved or lost (G7).
@@ -172,7 +172,7 @@ Flump tells nobody when a member leaves or stops sharing (CD6, G5). This is a de
 
 - It is fair because **both people are told in advance.** The joining screen says, before anyone joins, that either person can stop sharing or leave at any time and that Flump does not tell the other (`apps/web/app/routes/household.join._index.tsx`). The person who makes the link reads the same line beside the button that makes it. The privacy notice must say it too before the switch is turned on (section 10, item 5).
 - The remaining member loses no data of their own. Only the other person's items leave their view.
-- **Silent is not invisible.** The remaining member will see that items have gone, or that the "Me / Household" switch has gone, the next time they look. This draft does not claim otherwise and the product must never say "they will not know". Whether a slower or softer disappearance would be safer is a question for the specialist charity.
+- **Silent is not invisible.** The remaining member will see that items have gone, or that the "Me / Household" switch has gone, the next time they look. This draft does not claim otherwise and the product must never say "they will not know". Whether a slower or softer disappearance would be safer is not settled, and no specialist has been asked.
 
 ### 5.6 Retention (accepted by the owner, section 11, H2)
 
@@ -235,25 +235,25 @@ Likelihood and severity are the AI drafter's estimate on a low, medium, high sca
 | H7  | Leaving costs a person their records                                                                       | Low        | Medium   | **G7** each person's accounts are their own throughout, so leaving changes none of them                                                              | Low                                                                                               |
 | H8  | Joining is coerced or uninformed; an invitation leaks figures                                              | Medium     | High     | **G8** the invitation carries no figures; the join screen says exactly what joining shares (nothing at first); an unanswered invitation just expires | Medium. Flump cannot tell a willing join from a demanded one                                      |
 | H9  | A person's items reach a third party through the partner's AI connection                                   | Low        | High     | **G9** nothing of a household reaches any AI connection; if C7 is built, off by default and the item owner's switch (section 7)                      | Low today. Medium if C7 is built and switched on: sent data cannot be recalled                    |
-| H10 | A person subject to economic abuse finds no route to help, or the route itself exposes them                | Medium     | High     | **None.** The help line (G10) was removed by the owner on 22 December 2026 and nothing replaces it. A question in the charity pack                   | **Not reduced**                                                                                   |
+| H10 | A person subject to economic abuse finds no route to help, or the route itself exposes them                | Medium     | High     | **None.** The help line (G10) was removed by the owner on 22 December 2026 and nothing replaces it                                                   | **Not reduced**                                                                                   |
 | H11 | One member edits or deletes a joint item and the other loses a record they rely on                         | Low        | Medium   | Does not arise: only an account's owner can edit or delete it. If shared editing is built, the other member keeps a copy (H1)                        | Low                                                                                               |
 | H12 | A wrong visibility rule shows one member's unshared data to the other                                      | Low        | High     | Section 6: one function per kind of shared data, tests against a real database, a law on who may read membership, totals from readable accounts only | Low to medium. The code is public and has one developer                                           |
 | H13 | The owner answers an access request with the other person's data                                           | Low        | High     | Section 5.2 table; export is the standard answer; solicitor before anything else                                                                     | Low                                                                                               |
-| H14 | A person with the other's unlocked phone sees everything, including the "What I share" screen              | Medium     | High     | None in Flump's power beyond normal session expiry                                                                                                   | **Not reduced.** Stated to the charity as an open question                                        |
+| H14 | A person with the other's unlocked phone sees everything, including the "What I share" screen              | Medium     | High     | None in Flump's power beyond normal session expiry                                                                                                   | **Not reduced**                                                                                   |
 | H15 | A backup restore brings back a membership or sharing choice that was ended                                 | Low        | High     | Restore runbook step that closes every household (5.6). Not yet practised in a drill                                                                 | Low                                                                                               |
 | H16 | The household link reveals more than a member wants (relationship, orientation)                            | Low        | Medium   | The link is seen only by the two members and the owner; no gender stored; there is no household name                                                 | Low                                                                                               |
 | H17 | Coerced sharing: a person is made to share everything                                                      | Medium     | High     | No technical control removes this. G2 to G5 make refusing and undoing quiet. There is no help line                                                   | **High for the people it affects.** This is the plan's own strongest argument against the feature |
 | H18 | Joining exposes items a person marked "joint" before the household existed, perhaps held with someone else | Medium     | High     | Joining shares nothing, joint accounts included; each account has its own switch (section 2.3)                                                       | Low                                                                                               |
-| H19 | Free text (a shared account's name) is used to send unwanted messages to the other member                  | Low        | Medium   | Only the owner can name an account, and sharing it can be stopped only by them. No other control. A question in the charity pack                     | Medium                                                                                            |
+| H19 | Free text (a shared account's name) is used to send unwanted messages to the other member                  | Low        | Medium   | Only the owner can name an account, and sharing it can be stopped only by them. No other control                                                     | Medium                                                                                            |
 | H20 | After someone leaves, the other person invites them again and again                                        | Low        | Medium   | An invitation is only a link the inviter sends themselves; Flump shows the invited person nothing until they open it                                 | Low inside Flump; the pressure happens outside it                                                 |
 | H21 | Nothing is logged, so a complaint or a leak between members cannot be investigated                         | Medium     | Medium   | Section 2.3: joining and leaving on the trail of the person who did it (H6)                                                                          | Medium. Accepted as the price of G4                                                               |
 | H22 | Sharing an account shows more of the past than its owner expects                                           | Medium     | Medium   | The account switches say that saved monthly balances, including those from before joining, are shared                                                | Low                                                                                               |
 
 ## 10. What must exist before the switch is turned on
 
-1. The specialist charity's view on the safety pack (CD7), and the changes it leads to, recorded in the pack.
+1. Not a condition: a specialist charity's view (CD7). The owner dropped it on 23 December 2026 ("let's not do the charity review"; [decision](../audit/plans/decisions/2026-12-23-household-charity-review.md)). So nobody who works with people in this position has checked the controls in section 9, and the open questions stay open: H10, H14, H17 and H19, section 5.5, and whether the join page should show a name (section 2.5).
 2. **Open.** The owner's approval of the help line wording and the policy amendment (CD10): [`E34-help-line-wording.md`](../audit/plans/E34-help-line-wording.md). The owner removed the line on 22 December 2026, so this condition cannot be met as written. The owner has still to say what replaces it. It stands in `household-gate.ts` until then.
-3. Not a condition: the solicitor's answers to the E34 questions. The owner chose on 22 December 2026 to open without waiting for them (H4); the page the owner answered from recommended waiting. The questions stay on the list in `legal-pages-review.md`, and an answer that arrives later may mean a change or turning the switch off.
+3. Not a condition: the solicitor's answers to the E34 questions. The owner chose on 22 December 2026 to open without waiting for them (H4); the page the owner answered from recommended waiting. That answer was given while the charity review was still planned. The questions stay on the list in `legal-pages-review.md`, and an answer that arrives later may mean a change or turning the switch off.
 4. The owner's decisions in section 11. H5 is open.
 5. Privacy notice and terms updated for households (two data subjects, what the other person can see, silent leaving, the access request limits in 5.2), with a version bump and a review round.
 6. `data-map.md`, `ropa.md`, `USER_DATA_REGISTRY` and the value map kept in step with what is built. Done to 23 December 2026.
@@ -271,21 +271,20 @@ The owner answered H1 to H4, H6 and H7 in the Flump project on 22 December 2026,
 | H2  | Retention in section 5.6: delete membership and household rows on leaving, keeping no "former member" record                             | Yes                                                                                                                                    | **Yes**                                                                       |
 | H3  | Does a joint item the other member entered reach my AI connection without their opt-in?                                                  | No (section 7). This changes one line of the plan's page table                                                                         | **No**                                                                        |
 | H4  | Turn the switch on before the solicitor has answered, once the charity review, the signed DPIA and the approved help line wording exist? | The owner's call; CD9 says C3 onward comes after launch and the solicitor's view. The page the owner answered from recommended waiting | **"Open without waiting"**                                                    |
-| H5  | Accept the residual risks in section 9, in particular H10, H14 and H17, which no control removes                                         | The owner's call, after the charity's view                                                                                             | Open                                                                          |
+| H5  | Accept the residual risks in section 9, in particular H10, H14 and H17, which no control removes                                         | The owner's call. It no longer waits for a charity's view                                                                              | Open                                                                          |
 | H6  | Are household actions written to the audit trail (section 2.3)?                                                                          | Joining and leaving on the actor's own trail, naming nobody else; sharing switches not at all                                          | **As recommended**                                                            |
 | H7  | Does an item marked "joint" before or outside the household become visible on joining?                                                   | No. Joining shares nothing; each item is chosen on its own                                                                             | **No**                                                                        |
 
 ## 12. Residual risk and sign-off
 
-**Residual risk (AI drafter's view):** medium overall, and high for a person who is being coerced (H17), whose device is in someone else's hands (H14), or who needs a route to help (H10). The controls make the feature much safer than full mutual visibility, and they make refusing, undoing and leaving quiet. They do not make it safe for everyone. If the owner judges that the risk stays high after the charity's advice is applied, asking the ICO before going ahead must be considered with the solicitor.
+**Residual risk (AI drafter's view):** medium overall, and high for a person who is being coerced (H17), whose device is in someone else's hands (H14), or who needs a route to help (H10). The controls make the feature much safer than full mutual visibility, and they make refusing, undoing and leaving quiet. They do not make it safe for everyone. No specialist has reviewed this design (section 10). If the owner judges that the risk stays high, asking the ICO before going ahead must be considered with the solicitor.
 
 ### Sign-off
 
-| Role                                              | Name | Decision                              | Date | Notes |
-| ------------------------------------------------- | ---- | ------------------------------------- | ---- | ----- |
-| Owner, for Flump Tech Ltd (controller)            |      | Accept / Accept with changes / Reject |      |       |
-| Solicitor                                         |      |                                       |      |       |
-| Specialist charity (view on the safety pack, CD7) |      |                                       |      |       |
+| Role                                   | Name | Decision                              | Date | Notes |
+| -------------------------------------- | ---- | ------------------------------------- | ---- | ----- |
+| Owner, for Flump Tech Ltd (controller) |      | Accept / Accept with changes / Reject |      |       |
+| Solicitor                              |      |                                       |      |       |
 
 ### Addenda
 
@@ -310,7 +309,7 @@ An AI review is not a legal opinion and does not stand in for any row of the sig
 
 ## 12A. Addendum: C6 retirement estimate sharing and the household target (approved by the owner)
 
-> **AI draft, 20 December 2026, written by Claude (an AI model) from the C6 backend code behind the off switch. Approved by the owner on 22 December 2026 with corrections A1 to A4 below (section 12, "Addenda").** Not reviewed by a solicitor or the specialist charity. The approval covers this addendum only, not the rest of this document.
+> **AI draft, 20 December 2026, written by Claude (an AI model) from the C6 backend code behind the off switch. Approved by the owner on 22 December 2026 with corrections A1 to A4 below (section 12, "Addenda").** Not reviewed by a solicitor or any specialist charity. The approval covers this addendum only, not the rest of this document.
 
 **What is newly stored.** `household_members.shares_retirement_estimate` (off by default) records whether a person shares their own retirement estimate with their household. `households.retirement_target_yearly_gbp` holds one yearly retirement income target for the household, which either member can set or clear. Who set it is not stored (G4). Both go when the household closes, on leaving or erasure, so a later household starts with nothing shared.
 
@@ -340,7 +339,7 @@ The combined block carries the two incomes added together per case and a flag th
 
 ## 12B. Addendum: C6 income comparison for the Child Benefit charge (approved by the owner)
 
-> **AI draft, 21 December 2026, written by Claude (an AI model) from the C6 backend code behind the off switch. Approved by the owner on 22 December 2026 with corrections B1 to B6 below (section 12, "Addenda").** Not reviewed by a solicitor or the specialist charity. The approval covers this addendum only, not the rest of this document.
+> **AI draft, 21 December 2026, written by Claude (an AI model) from the C6 backend code behind the off switch. Approved by the owner on 22 December 2026 with corrections B1 to B6 below (section 12, "Addenda").** Not reviewed by a solicitor or any specialist charity. The approval covers this addendum only, not the rest of this document.
 
 **What is newly stored.** `household_members.shares_income_comparison` (off by default) records whether a person lets their household compare their income for the High Income Child Benefit Charge. It goes with the member row when the household closes, on leaving or erasure, so a later household starts with it off. The household row keeps the last answer, so it is worked out at most once every 30 days (owner, 21 December 2026): `households.income_comparison_higher_slot` (which of the two members' places, 1 or 2, had the higher income, empty for equal; never a user id or an amount) and `households.income_comparison_worked_out_at` (when). It goes with the household on leaving or erasure; switching the comparison off and on again keeps it. Nothing else is stored: not an income, the children or who claims Child Benefit. The claimant stays in the person's own browser session (DECISIONS E25 D4). Since 22 December 2026 a person may save the number of children they get Child Benefit for on their own profile (DECISIONS, "Child Benefit on Income"); it is never read for the household or shown to the other member.
 
@@ -371,7 +370,7 @@ The combined block carries the two incomes added together per case and a flag th
 
 ## 12C. Addendum: C5 shared budget and shared breathing room (unsigned)
 
-> **Unsigned AI draft, 22 December 2026, written by Claude (an AI model) from the C5 design, [`E34-C5-plan.md`](../audit/plans/E34-C5-plan.md).** Not reviewed by the owner, a solicitor or the specialist charity. The sign-off table in section 12 does not cover this addendum until the owner signs it.
+> **Unsigned AI draft, 22 December 2026, written by Claude (an AI model) from the C5 design, [`E34-C5-plan.md`](../audit/plans/E34-C5-plan.md).** Not reviewed by the owner, a solicitor or any specialist charity. The sign-off table in section 12 does not cover this addendum until the owner signs it.
 
 **What is newly stored.** `household_shared_budget_entries` lists which of a person's own budget lines they share with their household. `household_members.shares_housing_line` (off by default) does the same for the line that reads a saved rent or mortgage, whether Budget added it or the person linked it. Both go when the household closes, on leaving or erasure, so a later household starts with nothing shared. A line that becomes income loses its share at once. Clearing financial data (a reset) keeps the household but stops every one of these shares.
 
@@ -399,7 +398,7 @@ The combined block carries the two incomes added together per case and a flag th
 
 ## 12D. Addendum: C5 shared check-in (unsigned)
 
-> **Unsigned AI draft, 22 December 2026, written by Claude (an AI model) from the C5 design, [`E34-C5-plan.md`](../audit/plans/E34-C5-plan.md).** Not reviewed by the owner, a solicitor or the specialist charity. The sign-off table in section 12 does not cover this addendum until the owner signs it.
+> **Unsigned AI draft, 22 December 2026, written by Claude (an AI model) from the C5 design, [`E34-C5-plan.md`](../audit/plans/E34-C5-plan.md).** Not reviewed by the owner, a solicitor or any specialist charity. The sign-off table in section 12 does not cover this addendum until the owner signs it.
 
 **Not built yet.** This addendum is written ahead of the build, so both parts of C5 can be weighed together.
 
@@ -415,7 +414,7 @@ The combined block carries the two incomes added together per case and a flag th
 
 ## 12E. Addendum: two currencies in one household (unsigned)
 
-> **Unsigned AI draft, 22 December 2026, written by Claude (an AI model) from the code behind the off switch.** Not reviewed by the owner, a solicitor or the specialist charity. The sign-off table in section 12 does not cover this addendum until the owner signs it.
+> **Unsigned AI draft, 22 December 2026, written by Claude (an AI model) from the code behind the off switch.** Not reviewed by the owner, a solicitor or any specialist charity. The sign-off table in section 12 does not cover this addendum until the owner signs it.
 
 **What changes.** Two people who use different currencies can share a household. Each sees the accounts shared in it, and household net worth, in their own currency. Flump converts them at the day's public exchange rate and shows the original amount, the rate and its date.
 

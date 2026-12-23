@@ -2,6 +2,8 @@
 
 Decisions: open, except where the text says the owner has decided. This pack asks questions.
 
+> **Set aside on 23 December 2026: the owner decided not to ask for this review ([decision](decisions/2026-12-23-household-charity-review.md)). Do not send it. Kept as the record of the open questions.**
+>
 > **Status: draft, 25 November 2026, corrected on 23 December 2026 to match what is built. Not sent to anyone.** Written by Claude Fable (an AI model) from the plan [`E34-shared-finances-research.md`](E34-shared-finances-research.md). No charity has seen or reviewed it. Choosing whom to ask, and making contact, is the owner's alone. On 25 November 2026 the owner chose "Build it gated now": it is built behind a switch that is off by default, and stays off until this review, the owner's signature on the privacy assessment, and an owner decision on the third launch condition (which asked for approved help line wording; that wording has since been taken out of the app) all exist. Only the owner turns it on. Nobody can use any of it.
 
 **Who this is for.** A specialist in economic abuse who has agreed to look at a feature before anyone can use it. It needs no knowledge of the code. Reading time is about ten minutes.

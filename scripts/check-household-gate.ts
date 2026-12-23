@@ -3,7 +3,7 @@
  * Fails when:
  * - `isHouseholdEnabled` reads an unset, empty or non-`true` variable as on;
  * - `HOUSEHOLD_LAUNCH_CONDITIONS_MET` is true (only the owner flips it, in a PR that also changes
- *   this check, once the charity review, the signed DPIA and the approved help line wording exist);
+ *   this check, once the launch conditions in household-gate.ts are met);
  * - any checked-in file other than a test turns `HOUSEHOLD_ENABLED` on (an env example, a Docker,
  *   CI or Railway file, a script or app code).
  *   bun scripts/check-household-gate.ts
@@ -50,7 +50,7 @@ for (const file of files) {
 
 if (failures.length) {
   console.error(
-    `The household switch must stay off by default:\n${failures.join("\n")}\nOnly the owner turns households on, once the CD7 charity review, the signed household DPIA and the CD10 help line wording all exist (apps/backend/src/config/household-gate.ts).`,
+    `The household switch must stay off by default:\n${failures.join("\n")}\nOnly the owner turns households on, once the launch conditions in apps/backend/src/config/household-gate.ts are met.`,
   );
   process.exit(1);
 }

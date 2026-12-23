@@ -45,7 +45,7 @@ export class BankLaunchGateError extends Error {
 }
 
 /**
- * `HOUSEHOLD_ENABLED=true` in a production-like process before the owner has recorded the three
+ * `HOUSEHOLD_ENABLED=true` in a production-like process before the owner has recorded the
  * launch conditions (E34 C3, config/household-gate.ts). Only the owner turns households on.
  */
 export class HouseholdGateError extends Error {

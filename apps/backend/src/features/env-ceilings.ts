@@ -13,7 +13,7 @@ type Env = Record<string, string | undefined>;
  * who sees the area but never open it past its switch:
  * - `bankSync`: BANK_CONNECTIONS_ENABLED and its allow-list (bank-connections.access.ts), closed in
  *   production until the bank launch gate passes.
- * - `household`: HOUSEHOLD_ENABLED, off until the three launch conditions (household-gate.ts).
+ * - `household`: HOUSEHOLD_ENABLED, off until the launch conditions (household-gate.ts).
  * - `connectAi` and `imports`: the MCP allow-list and MCP_OPEN_ACCESS (mcp-access.ts). Imports
  *   shared that allow-list before the flags (its own guard, now replaced by the flag).
  * - `ask`: ASK_ENABLED, and an ANTHROPIC_API_KEY to call the model with (ask.config.ts).

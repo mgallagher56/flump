@@ -50,7 +50,7 @@ Only one UK product was checked today, and it is a bank, so this table shows pat
 | G9 | A person's shared items never reach the other person's AI connection unless the owner switches that on for the household | Disclosure to a third party through a partner |
 | G10 | One neutral line on the sharing screen, the same for everyone, naming one service for help with economic abuse (proposed: Surviving Economic Abuse), with an external-link cue | Never triggered by data (R4). Policy R3 allows one named service on the debt page only, so this needs decision CD10 |
 
-These reduce risk; they do not remove it. A person can still be made to share, or to hand over a phone. The plan should be shown to a specialist charity before the invitation slice ships (decision CD7).
+These reduce risk; they do not remove it. A person can still be made to share, or to hand over a phone. The plan should be shown to a specialist charity before the invitation slice ships (decision CD7; dropped by the owner, [23 December 2026](decisions/2026-12-23-household-charity-review.md)).
 
 **UK GDPR.** Each person is a data subject in their own right, and Flump is the controller for both. Points to settle in a new DPIA (alongside `docs/legal/dpia-mcp.md`) and with the solicitor:
 
@@ -121,7 +121,7 @@ During the closed beta the invited person must also be on the allowlist (`apps/b
 | C0 | Owner decisions; DPIA; questions for the solicitor | None |
 | C1 | **Joint marker and share on accounts, budget entries and housing, for one user.** Net worth, debt, mortgage and Breathing room count my share. No second login | C0 |
 | C2 | Engine: combine two person pictures; two-person HICBC; per-person tax test vectors | C1 |
-| C3 | Household, invitation (I2), membership, leave, "What I share", the help line. The only shared screen is a read-only summary of joint items | C2; safety review |
+| C3 | Household, invitation (I2), membership, leave, "What I share", the help line. The only shared screen is a read-only summary of joint items | C2 |
 | C4 | Per-item sharing and the Me / Household switch on Dashboard, Accounts and History | C3 |
 | C5 | Shared budget, Breathing room and check-in for joint items | C4 |
 | C6 | Retirement for two (E33 S9); the Child Benefit charge for two incomes | C4; E33 |
@@ -130,10 +130,10 @@ During the closed beta the invited person must also be on the allowlist (`apps/b
 **C3 as built (25 November 2026), behind the off-by-default `HOUSEHOLD_ENABLED` switch** (owner: "Build it gated now"; coordinator answers the same day):
 
 - An invitation link lasts 48 hours, not seven days: a link that grants a shared view should not wait long, and the inviter can make a new one at any time.
-- The invited person sees nothing about the inviter before accepting; once accepted, the screen says at once who the household is with (their first name, else their display name, or "the other person") and how to leave. Open point for the charity review: is not seeing who you would join safer or less safe?
+- The invited person sees nothing about the inviter before accepting; once accepted, the screen says at once who the household is with (their first name, else their display name, or "the other person") and how to leave. Open point: is not seeing who you would join safer or less safe?
 - The shared summary is joint accounts only, with no household total until C2 can pair the two people's copies of one account; until then an account both people added can appear twice, and the screen says so plainly.
 - No household name. The help line shows option A from `E34-help-line-wording.md`, marked in code and on screen as not yet approved by the owner.
-- The switch stays off until the charity review (CD7), the owner's signature on the household DPIA and the approved help line wording (CD10) exist. Only the owner turns it on, first by setting `HOUSEHOLD_LAUNCH_CONDITIONS_MET` in `apps/backend/src/config/household-gate.ts` to true in a PR of their own.
+- The switch stays off until the charity review (CD7; dropped by the owner on 23 December 2026), the owner's signature on the household DPIA and the approved help line wording (CD10) exist. Only the owner turns it on, first by setting `HOUSEHOLD_LAUNCH_CONDITIONS_MET` in `apps/backend/src/config/household-gate.ts` to true in a PR of their own.
 
 **First slice: C1.** It is useful alone: a person with a joint mortgage sees figures that match their life, with no invitation and no new way to be watched. It also lays the ownership field every later slice needs.
 
@@ -153,7 +153,7 @@ Any sharing feature can be coerced, and Flump cannot tell a willing share from a
 | CD4 | Roles | Equal members; an owner who invites and removes | **Equal members** |
 | CD5 | Size | Two people; up to six | **Two** for now; the schema allows more |
 | CD6 | Leaving | Instant and unannounced; with a notice to the other person | **Instant and unannounced** |
-| CD7 | Safety review | Ask a specialist charity to review before C3; rely on published guidance | **Ask for a review** |
+| CD7 | Safety review | Ask a specialist charity to review before C3; rely on published guidance | **Ask for a review** (dropped by the owner, [23 December 2026](decisions/2026-12-23-household-charity-review.md)) |
 | CD8 | AI connections | Shared items never reach a partner's token; allowed when the owner opts in | **Opt in, off by default** |
 | CD9 | When | Slice C1 now and C3 onward after launch and the solicitor's view; or all of it after launch | **C1 now, the rest after launch** |
 | CD10 | Help line on the sharing screen (G10) | Amend the policy's R3 exception to allow one named service there, wording owner-approved; or no named service | **Amend the exception** |
