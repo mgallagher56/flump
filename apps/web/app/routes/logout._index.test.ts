@@ -48,6 +48,7 @@ const responseOf = (value: unknown): Response => {
 
 const CLEAR_COOKIE = "flump_has_session=; Path=/; SameSite=Lax; Max-Age=0";
 const CLEAR_LINK = "flump_split_link=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0";
+const CLEAR_AGAIN = "flump_sign_in_again=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0";
 // Added by the shared `sessionClearCookies` when authkit's response did not clear the session itself.
 const SESSION_CLEAR = "wos-session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax";
 
@@ -77,22 +78,36 @@ describe("logout action", () => {
     expect(mocks.order).toEqual(["ensure", "signOut"]);
   });
 
-  it("sends a 'Sign in again' sign-out to /login with the settings Data tab return path", async () => {
+  // WorkOS compares the whole address with its list, so a path or a query would lose the person.
+  it.each([
+    ["/app/settings?tab=data", "%2Fapp%2Fsettings%3Ftab%3Ddata"],
+    ["/terms-acceptance", "%2Fterms-acceptance"],
+    ["/account-deleted?state=pending", "%2Faccount-deleted%3Fstate%3Dpending"],
+  ])("signs out of WorkOS to the bare app address, keeping %s in a cookie", async (next, kept) => {
     vi.stubEnv("WORKOS_REDIRECT_URI", "https://web.example.test/callback");
-    const body = new URLSearchParams({ next: "/app/settings?tab=data" });
-    await action(argsFor(new Request("https://web.example.test/logout", { method: "POST", body })));
-    expect(mocks.signOut.mock.calls[0][1]).toEqual({
-      returnTo: "https://web.example.test/login?returnTo=%2Fapp%2Fsettings%3Ftab%3Ddata",
-    });
+    const body = new URLSearchParams({ next });
+    const res = responseOf(
+      await action(
+        argsFor(new Request("https://web.example.test/logout", { method: "POST", body })),
+      ),
+    );
+    expect(mocks.signOut.mock.calls[0][1]).toEqual({ returnTo: "https://web.example.test" });
+    const again = res.headers.getSetCookie().filter((c) => c.startsWith("flump_sign_in_again="));
+    expect(again).toEqual([
+      `flump_sign_in_again=${kept}; Path=/; HttpOnly; SameSite=Lax; Max-Age=600; Secure`,
+    ]);
   });
 
-  it("also accepts the account deletion page as the return path", async () => {
-    vi.stubEnv("WORKOS_REDIRECT_URI", "https://web.example.test/callback");
-    const body = new URLSearchParams({ next: "/account-deleted?state=pending" });
+  it("forgets an unfinished way back on an ordinary sign-out", async () => {
+    const res = responseOf(await action(makeArgs("http://localhost:3000/logout", "POST")));
+    expect(res.headers.getSetCookie()).toContain(CLEAR_AGAIN);
+  });
+
+  it("names no return address to WorkOS when no app origin is configured", async () => {
+    vi.stubEnv("WORKOS_REDIRECT_URI", "");
+    const body = new URLSearchParams({ next: "/app/settings?tab=data" });
     await action(argsFor(new Request("https://web.example.test/logout", { method: "POST", body })));
-    expect(mocks.signOut.mock.calls[0][1]).toEqual({
-      returnTo: "https://web.example.test/login?returnTo=%2Faccount-deleted%3Fstate%3Dpending",
-    });
+    expect(mocks.signOut.mock.calls[0][1]).toStrictEqual({ returnTo: undefined });
   });
 
   it("builds the return URL from configuration, never from forwarded host headers", async () => {
@@ -107,9 +122,7 @@ describe("logout action", () => {
         }),
       ),
     );
-    expect(mocks.signOut.mock.calls[0][1].returnTo).toBe(
-      "https://web.example.test/login?returnTo=%2Fapp%2Fsettings%3Ftab%3Ddata",
-    );
+    expect(mocks.signOut.mock.calls[0][1].returnTo).toBe("https://web.example.test");
   });
 
   it("falls back to a relative return path when no app origin is configured", async () => {
@@ -156,7 +169,12 @@ describe("logout action", () => {
 
   it("clears the presence cookie host-only (no Domain) on localhost", async () => {
     const res = responseOf(await action(makeArgs("http://localhost:3000/logout", "POST")));
-    expect(res.headers.getSetCookie()).toEqual([SESSION_CLEAR, CLEAR_COOKIE, CLEAR_LINK]);
+    expect(res.headers.getSetCookie()).toEqual([
+      SESSION_CLEAR,
+      CLEAR_COOKIE,
+      CLEAR_LINK,
+      CLEAR_AGAIN,
+    ]);
   });
 
   it("appends the legacy wos-session clear without clobbering authkit cookies in production", async () => {
@@ -173,6 +191,7 @@ describe("logout action", () => {
       "__Host-wos-session=; Max-Age=0; Path=/",
       `${CLEAR_COOKIE}; Secure`,
       `${CLEAR_LINK}; Secure`,
+      `${CLEAR_AGAIN}; Secure`,
       "wos-session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax",
     ]);
   });
@@ -185,6 +204,7 @@ describe("logout action", () => {
       "wos-session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax",
       `${CLEAR_COOKIE}; Secure`,
       `${CLEAR_LINK}; Secure`,
+      `${CLEAR_AGAIN}; Secure`,
     ]);
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("WORKOS_COOKIE_NAME", "__Host-wos-session");
@@ -193,6 +213,7 @@ describe("logout action", () => {
       "__Host-wos-session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax",
       `${CLEAR_COOKIE}; Secure`,
       `${CLEAR_LINK}; Secure`,
+      `${CLEAR_AGAIN}; Secure`,
     ]);
   });
 
@@ -202,6 +223,7 @@ describe("logout action", () => {
       SESSION_CLEAR,
       `${CLEAR_COOKIE}; Secure`,
       `${CLEAR_LINK}; Secure`,
+      `${CLEAR_AGAIN}; Secure`,
     ]);
   });
 
@@ -218,6 +240,7 @@ describe("logout action", () => {
       "wos-session=; Max-Age=0; Path=/",
       CLEAR_COOKIE,
       CLEAR_LINK,
+      CLEAR_AGAIN,
     ]);
   });
 
@@ -237,6 +260,7 @@ describe("logout action", () => {
       SESSION_CLEAR,
       `${CLEAR_COOKIE}; Secure`,
       `${CLEAR_LINK}; Secure`,
+      `${CLEAR_AGAIN}; Secure`,
     ]);
   });
 
@@ -246,7 +270,12 @@ describe("logout action", () => {
         makeArgs("http://localhost:3000/logout", "POST", { "x-forwarded-proto": "http" }),
       ),
     );
-    expect(res.headers.getSetCookie()).toEqual([SESSION_CLEAR, CLEAR_COOKIE, CLEAR_LINK]);
+    expect(res.headers.getSetCookie()).toEqual([
+      SESSION_CLEAR,
+      CLEAR_COOKIE,
+      CLEAR_LINK,
+      CLEAR_AGAIN,
+    ]);
   });
 });
 
@@ -264,6 +293,7 @@ describe("logout action without a usable session", () => {
       PROD_SESSION_CLEAR,
       `${CLEAR_COOKIE}; Secure`,
       `${CLEAR_LINK}; Secure`,
+      `${CLEAR_AGAIN}; Secure`,
       LEGACY_CLEAR,
     ]);
   };
@@ -307,6 +337,7 @@ describe("logout action without a usable session", () => {
       "__Host-wos-session=; Max-Age=0; Path=/",
       `${CLEAR_COOKIE}; Secure`,
       `${CLEAR_LINK}; Secure`,
+      `${CLEAR_AGAIN}; Secure`,
       LEGACY_CLEAR,
     ]);
   });
@@ -322,6 +353,7 @@ describe("logout action without a usable session", () => {
       "wos-session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax",
       CLEAR_COOKIE,
       CLEAR_LINK,
+      CLEAR_AGAIN,
     ]);
   });
 
@@ -340,6 +372,7 @@ describe("logout action without a usable session", () => {
       PROD_SESSION_CLEAR,
       `${CLEAR_COOKIE}; Secure`,
       `${CLEAR_LINK}; Secure`,
+      `${CLEAR_AGAIN}; Secure`,
       LEGACY_CLEAR,
     ]);
     expect(warn.mock.calls.flat().join(" ")).toContain("TypeError");

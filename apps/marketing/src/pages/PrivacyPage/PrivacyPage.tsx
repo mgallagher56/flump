@@ -865,7 +865,9 @@ export const PrivacyPage: FC = () => (
       <ul className={versionHistory()}>
         <li>
           Version 0.16, 23 December 2026: adds changing the email address you sign in with, and the
-          email we send to the old address when you do. Adds Flump&apos;s own sign-in page: what we give WorkOS, the check by Cloudflare, the counts of sign-in tries and the pass your browser or phone keeps. This page can be in use from the day this version is published.
+          email we send to the old address when you do. Adds Flump&apos;s own sign-in page: what we
+          give WorkOS, the check by Cloudflare, the counts of sign-in tries and the pass your
+          browser or phone keeps. This page can be in use from the day this version is published.
         </li>
         <li>
           Version 0.15, 23 December 2026: adds Flump Plus for two: what we keep when one person pays

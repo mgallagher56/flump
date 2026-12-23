@@ -265,7 +265,7 @@ Completes WorkOS AuthKit callback, sets host-only `flump_has_session=1`, clears 
 
 Component: `logout._index.tsx`. Status: Usable.
 
-POST-only sign-out that clears session cookies and redirects to the marketing site (or `/login?returnTo=...` for recent-sign-in prompts).
+POST-only sign-out that clears session cookies and redirects to the marketing site. For "Sign in again" it keeps the page in a short-lived cookie, and the way back is WorkOS, `/`, then `/login?returnTo=...`.
 GET requests redirect to `/`.
 
 #### `/invite`, `/invite/:token`

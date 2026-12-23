@@ -5651,6 +5651,13 @@ browser_storage:
       note: "the raw household invitation token from /household/join/<token> (E34 C3, behind the household switch), held until the person accepts on /household/join; Path=/household, HttpOnly, SameSite=Lax, Max-Age 3600; cleared on accepting or when the link cannot be used; only its SHA-256 hash is stored, in household_invitations.token_hash",
     }
   - {
+      key: flump_sign_in_again,
+      storage: cookie,
+      user_data: false,
+      path: apps/web/app/features/settings/sign-in-again-cookie.server.ts,
+      note: 'the page to come back to after "Sign in again", one of three fixed paths, because WorkOS returns people only to the bare app address; written by /logout, read and cleared by the home page, and cleared by any other sign-out; Path=/, HttpOnly, SameSite=Lax, Max-Age 600',
+    }
+  - {
       key: flump_split_link,
       storage: cookie,
       user_data: false,

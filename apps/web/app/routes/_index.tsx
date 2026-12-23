@@ -21,6 +21,10 @@ import { priorNetWorth } from "~/features/dashboard/netWorthDelta";
 import { loadHouseholdPageView } from "~/features/household/household.server";
 import { setupRouteFor } from "~/features/intro/introRoutes";
 import { pickResidentialMortgage } from "~/features/mortgage/residentialMortgage";
+import {
+  clearSignInAgainCookie,
+  readSignInAgainCookie,
+} from "~/features/settings/sign-in-again-cookie.server";
 import { buildSnapshotHistory, londonDate, londonMonth } from "~/features/snapshot/snapshotModel";
 import { loadWorkspacePicture } from "~/services/backend-client.server";
 import { knownOrNull } from "~/utils/financialPicture";
@@ -72,6 +76,13 @@ export const loader = async (args: LoaderFunctionArgs) => {
   } = await loadWorkspacePicture(args, { ensureSignedIn: false, includeCheckIns: true });
 
   if (!user || !picture) {
+    // Back from WorkOS half way through "Sign in again": on to signing in, then to where they were.
+    const signInAgain = user ? null : readSignInAgainCookie(args.request);
+    if (signInAgain) {
+      return redirect(`/login?returnTo=${encodeURIComponent(signInAgain)}`, {
+        headers: { "Set-Cookie": clearSignInAgainCookie(args.request) },
+      });
+    }
     // The signed-out home lives on the marketing site; the app has no public landing page.
     return redirect(getMarketingUrl(args.request.url));
   }

@@ -350,6 +350,7 @@ describe("limits", () => {
       200,
     ],
   ])("counts %s", async (_name, spellings, last) => {
+    world.accounts = new Set(spellings);
     const statuses = [];
     for (const email of spellings) {
       statuses.push((await send(email)).status);
