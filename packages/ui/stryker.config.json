@@ -7,6 +7,7 @@
     "related": true
   },
   "inPlace": true,
+  "mutate_comment": "Page templates that only Storybook shows and drawing data are left out (owner, 23 December 2026: docs/audit/plans/decisions/2026-12-23-mutation-score-exclusions.md). PageTemplates.pageBody.tsx stays in: app pages use it.",
   "mutate": [
     "src/**/*.{ts,tsx}",
     "!src/**/*.{test,spec}.{ts,tsx}",
@@ -16,7 +17,12 @@
     "!src/testing/**",
     "!src/tokens/**",
     "!src/fonts/**",
-    "!src/foundations/**"
+    "!src/foundations/**",
+    "!src/templates/PageTemplates/PageTemplates.tsx",
+    "!src/primitives/Illustration/Illustration.documents.ts",
+    "!src/primitives/Illustration/Illustration.documentShapes.tsx",
+    "!src/primitives/Illustration/Illustration.scenes.tsx",
+    "!src/primitives/FlumpLogo/FlumpLogo.art.ts"
   ],
   "mutator": {
     "excludedMutations": ["StringLiteral"]

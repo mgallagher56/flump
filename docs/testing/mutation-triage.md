@@ -3325,6 +3325,8 @@ Faults are the `Survived` and `NoCoverage` entries for `src/primitives/**` in th
 
 #### `src/primitives/Illustration/Illustration.scenes.tsx`
 
+Left out of the score since 23 December 2026 ([decision](../audit/plans/decisions/2026-12-23-mutation-score-exclusions.md)); the rows are history.
+
 | Line | Fault                                                                                                                                                                     | Class             | Reason                                                                                                                     |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | 52   | ObjectLiteral `{ ...` -> `{}`                                                                                                                                             | Not worth killing | Decorative, aria-hidden SVG scene data and shape grouping; a change only alters the artwork, covered by visual regression. |
@@ -3891,6 +3893,8 @@ L5 (`getClientSnapshot` returning undefined) is killed by the new client-mount t
 | L80; L94; L96 | ArrayDeclaration `["Stryker was here"]` (2); `[]`           | Equivalent        | Constant dependency lists act like `[]`, and `setPreference` is itself stable.                                                                                  |
 
 #### `src/templates/PageTemplates/PageTemplates.tsx`
+
+Left out of the score since 23 December 2026 ([decision](../audit/plans/decisions/2026-12-23-mutation-score-exclusions.md)); the rows are history.
 
 | Line         | Fault                                                                                  | Class             | Reason                                                                                                                                                                                                                                                                                               |
 | ------------ | -------------------------------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
