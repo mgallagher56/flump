@@ -333,6 +333,8 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
     clearReminders: housekeeping.clearReminders,
     clearCache: async () => {
       await offlineCache?.wipe();
+      // Its figures too: while new terms wait to be accepted, no screen shows any.
+      await widgets?.widgetFigures.forget();
     },
     clearEdits: async () => {
       await outboxStore?.wipe();

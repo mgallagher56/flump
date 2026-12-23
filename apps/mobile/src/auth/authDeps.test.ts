@@ -6,7 +6,7 @@ import { createAppSession } from "./authDeps";
  * the session or of the widget alone can show.
  */
 const mockClear = jest.fn(async () => {});
-const mockShow = jest.fn();
+const mockShow = jest.fn<undefined, [widget: string, view: unknown]>();
 jest.mock("../widgets/homeWidgets", () => ({
   isQuickAddModule: () => true,
   createHomeWidgets: () => ({ showQuickActions: jest.fn(), clear: mockClear }),
@@ -45,7 +45,10 @@ it("a launch with nobody signed in clears a widget left by an earlier run", asyn
   expect(session.getState().status).toBe("signedOut");
   expect(mockClear).toHaveBeenCalledTimes(1);
   // The four figure widgets too, each back to "Off".
-  expect(mockShow).toHaveBeenCalledTimes(4);
+  expect(new Set(mockShow.mock.calls.map(([widget]) => widget)).size).toBe(4);
+  for (const [, view] of mockShow.mock.calls) {
+    expect(view).toMatchObject({ value: "Off", personal: false });
+  }
 });
 
 it("a build made without the switch has no widgets", () => {

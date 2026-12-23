@@ -89,7 +89,13 @@ const FigureApple = (props: FigureWidgetProps, environment: WidgetEnvironment) =
       )}
       {props.rows.map((row) => (
         <HStack key={row.label} spacing={8}>
-          <Text modifiers={[font({ textStyle: "subheadline" }), foregroundStyle(colours.muted)]}>
+          <Text
+            modifiers={[
+              font({ textStyle: "subheadline" }),
+              foregroundStyle(colours.muted),
+              privacySensitive(props.personal),
+            ]}
+          >
             {row.label}
           </Text>
           <Spacer />
@@ -144,7 +150,7 @@ const FigureApple = (props: FigureWidgetProps, environment: WidgetEnvironment) =
         modifiers={[
           font({ textStyle: "caption" }),
           foregroundStyle(colours.muted),
-          lineLimit(1),
+          lineLimit(2),
           minimumScaleFactor(0.8),
           privacySensitive(props.personal),
         ]}

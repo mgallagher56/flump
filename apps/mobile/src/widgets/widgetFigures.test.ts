@@ -5,6 +5,7 @@ import { DEFAULT_WIDGET_CHOICES, overviewButtons } from "./figureContent";
 import type { WidgetDay, WidgetMoney } from "./figureContent";
 import type { FigureView, FigureWidget } from "./figureResting";
 import { createWidgetFigures, parseWidgetChoices } from "./widgetFigures";
+import type { WidgetFigures } from "./widgetFigures";
 
 /** Everything here is the person's, and must be gone whenever the figures may not show. */
 const PRIVATE = ["£40,000", "4.5 months", "£307", "£3,200", "£5,000", "Lisbon", "2:10", "Acme"];
@@ -162,6 +163,75 @@ describe("figures on the home screen widgets (owner, 23 December 2026)", () => {
     await t.figures.start();
     t.figures.setMoney({ ...MONEY, timer });
     expect(t.on("workTimer")).toMatchObject({ value, button });
+  });
+
+  it("turning a name off takes it off at once, though no figures have been read this run", async () => {
+    const t = setUp({ saved: ON });
+    await t.figures.start();
+    // What an earlier run wrote is left alone at launch, then replaced by the change.
+    expect(t.show).not.toHaveBeenCalled();
+    await t.figures.choose({ clientName: false });
+    expect(t.on("workTimer")).toMatchObject({ value: "In Flump", personal: false });
+    expect(t.on("oneFigure")?.value).toBe("In Flump");
+  });
+
+  it("choices that cannot be read show Off, and are read again later", async () => {
+    const t = setUp({ saved: ON });
+    jest.spyOn(t.store, "getItemAsync").mockRejectedValueOnce(new Error("locked"));
+    await t.figures.start();
+    expect(t.on("oneFigure")?.value).toBe("Off");
+    await t.figures.start();
+    t.figures.setMoney(MONEY);
+    expect(t.on("oneFigure")?.value).toBe("About 4.5 months");
+  });
+
+  it.each([
+    ["turning figures off", (f: WidgetFigures) => f.choose({ figures: false })],
+    ["a wipe", (f: WidgetFigures) => f.clear()],
+  ])("%s stays off next time, though the phone refuses to remove the choices", async (_, act) => {
+    const t = setUp({ saved: { figures: true } });
+    await t.figures.start();
+    jest.spyOn(t.store, "deleteItemAsync").mockRejectedValue(new Error("refused"));
+    await act(t.figures);
+    const saved = await t.store.getItemAsync(WIDGET_CHOICES_KEY, { keychainAccessible: 1 });
+    expect(parseWidgetChoices(saved).figures).toBe(false);
+  });
+
+  it("a quick on then off is stored in that order", async () => {
+    const t = setUp();
+    await Promise.all([t.figures.choose({ figures: true }), t.figures.choose({ figures: false })]);
+    expect(await t.store.getItemAsync(WIDGET_CHOICES_KEY, { keychainAccessible: 1 })).toBeNull();
+  });
+
+  it("forget blanks what shows and keeps the choices, before they were even read", async () => {
+    const t = setUp({ saved: ON, hide: "checking" });
+    await t.figures.forget();
+    expect(t.show).not.toHaveBeenCalled();
+    t.hideAmounts.set("off");
+    expect(t.on("oneFigure")?.value).toBe("In Flump");
+    expect(t.figures.getState().choices.figures).toBe(true);
+  });
+
+  it("a real second figure is the person's, though the main one is not set", async () => {
+    const t = setUp({ saved: { ...ON, overviewMain: "owed", overviewSecond: "leftOver" } });
+    await t.figures.start();
+    t.figures.setMoney(MONEY);
+    expect(t.on("overview")).toMatchObject({ value: "Not set", personal: true });
+  });
+
+  it("a figure that leaves something out says so, in either place on Overview", async () => {
+    const t = setUp({ saved: { ...ON, overviewMain: "leftOver", overviewSecond: "netWorth" } });
+    await t.figures.start();
+    const netWorth = { label: "Net worth", value: "£40,000", partial: true };
+    t.figures.setMoney({ ...MONEY, figures: { ...MONEY.figures, netWorth } });
+    expect(t.on("overview")?.foot).toBe("Not everything counted. Updated 22 Dec");
+  });
+
+  it("a picked goal since deleted gives way to the first, without its name", async () => {
+    const t = setUp({ saved: { ...ON, goalId: "gone" } });
+    await t.figures.start();
+    t.figures.setMoney(MONEY);
+    expect(t.on("savingsGoal")).toMatchObject({ title: "Savings goal", value: "£3,200" });
   });
 
   it("a write the phone refuses is tried again, and a repeated one is not sent", async () => {

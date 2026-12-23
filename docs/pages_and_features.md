@@ -850,8 +850,10 @@ Sign-out, deleting the account and a financial data reset cancel them all.
   While App lock or Hide amounts is on they say "Hidden", written the moment either goes on; Overview keeps its check-in date and buttons.
   A goal's name and a client's name each have their own switch, off at first.
   They show the pages' own figures with the day they were read ("Updated 22 Dec"), renewed whenever the signed-in app reads them; Start and Stop on the timer open the Work log.
-  Sign-out, session end and deletion put every widget back to "Off" and forget the choices.
-  On iPhone, what is the person's is covered while the phone is locked.
+  Sign-out, session end, deletion and a financial reset put every widget back to "Off" and forget the choices.
+  On iPhone, what is the person's is marked to be covered while the phone is locked.
+  A net worth that leaves something out says "Not everything counted"; a figure that needs a page to explain it says "In Flump".
+  Must not open before the gate in `docs/legal/legal-pages-review.md`, Follow-ups for engineering.
   Not yet tried on a phone or simulator.
 - **App lock**: locks the app with the phone's own unlock on a cold start and after 60 seconds away, and covers it in the app switcher.
   On iOS the switcher snapshot is always covered.

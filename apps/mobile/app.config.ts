@@ -92,7 +92,8 @@ export const BACKUP_RULE_FILES: Readonly<Record<string, string>> = {
 };
 
 /**
- * The home screen widgets (F4), off until launch. A phone lists every widget a build holds in its
+ * The home screen widgets (F4), off until launch, and not before the gate in
+ * docs/legal/legal-pages-review.md, "Follow-ups for engineering". A phone lists every widget a build holds in its
  * own picker, where the rollout flag cannot hide one, so a build has them only when this is set.
  * src/auth/authDeps.ts reads the same switch. On iPhone they also need an App Group on the
  * app's identifier, which the owner adds with the signing values (OS2, OS3).
@@ -102,9 +103,9 @@ export const homeWidgetsOn = (env: Readonly<Record<string, string | undefined>>)
 
 /** Each size on iPhone, and the cells it starts at on Android: 2 by 2, 4 by 2 and 4 by 4. */
 const WIDGET_SIZES = {
-  small: { family: "systemSmall", minWidth: 110, minHeight: 110, columns: 2, rows: 2 },
+  small: { family: "systemSmall", minWidth: 110, minHeight: 120, columns: 2, rows: 2 },
   medium: { family: "systemMedium", minWidth: 250, minHeight: 110, columns: 4, rows: 2 },
-  large: { family: "systemLarge", minWidth: 250, minHeight: 250, columns: 4, rows: 4 },
+  large: { family: "systemLarge", minWidth: 250, minHeight: 280, columns: 4, rows: 4 },
 } as const;
 
 /** A widget that can show figures: the four share one layout file on each platform. */

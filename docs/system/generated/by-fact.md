@@ -1129,6 +1129,7 @@ Other code paths that compute it:
 
 Shown on:
 
+- Settings: `apps/mobile/src/widgets/useWidgetFiguresSync.ts` (the home screen widgets and their settings page (homeWidget area, off; in no build yet): copied to the phone's own widget storage, unsealed, only once figures are switched on, and overwritten while App lock or Hide amounts is on)
 - Dashboard: `apps/web/app/routes/_index.tsx`
 - Accounts: `apps/web/app/containers/accounts/accountsContainer`
 - History: `apps/web/app/features/snapshot/snapshotModel.ts`
@@ -1422,6 +1423,7 @@ Other code paths that compute it:
 
 Shown on:
 
+- Settings: `apps/mobile/src/widgets/useWidgetFiguresSync.ts` (the home screen widgets and their settings page (homeWidget area, off; in no build yet): copied to the phone's own widget storage, unsealed, only once figures are switched on, and overwritten while App lock or Hide amounts is on)
 - Savings: `apps/web/app/containers/savings/SavingsContainer.tsx`
 - Account page: `apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.tsx`
 
@@ -2541,6 +2543,7 @@ Other code paths that compute it:
 
 Shown on:
 
+- Settings: `apps/mobile/src/widgets/useWidgetFiguresSync.ts` (the home screen widgets and their settings page (homeWidget area, off; in no build yet): copied to the phone's own widget storage, unsealed, only once figures are switched on, and overwritten while App lock or Hide amounts is on)
 - Dashboard: `apps/web/app/routes/_index.tsx`
 - Budget: `apps/web/app/features/budget/components/BudgetOverview/BudgetOverview.tsx`
 - Debt: `apps/web/app/features/debt/utils/debtInputs.ts`
@@ -2586,6 +2589,7 @@ Other code paths that compute it:
 
 Shown on:
 
+- Settings: `apps/mobile/src/widgets/useWidgetFiguresSync.ts` (the home screen widgets and their settings page (homeWidget area, off; in no build yet): copied to the phone's own widget storage, unsealed, only once figures are switched on, and overwritten while App lock or Hide amounts is on)
 - Dashboard: `apps/web/app/routes/_index.tsx`
 - Budget: `apps/web/app/containers/budget/BudgetContainer.tsx`
 - Savings: `apps/web/app/routes/app.savings.tsx` (one line under the Savings figures linking to Budget's section (owner answer 2C, 21 Dec 2026), from the loader's picture with the saved choices)
@@ -2716,6 +2720,7 @@ Entered or changed by:
 
 Read by:
 
+- Settings: `apps/mobile/src/widgets/useWidgetFiguresSync.ts` (the home screen widgets and their settings page (homeWidget area, off; in no build yet): copied to the phone's own widget storage, unsealed, only once figures are switched on, and overwritten while App lock or Hide amounts is on; the start time, and the client's name only by its own switch)
 - Invoicing and work log: `apps/backend/src/modules/invoicing/work-timer.service.ts` (a stop turns the timer into work_log_entries hours (workTimerHours in packages/finance-engine/src/invoicing/index.ts) and deletes the row)
 - Data export and erasure: `apps/backend/src/modules/privacy/user-data-registry.ts`
 
@@ -3306,6 +3311,7 @@ Every key the browser code writes. A key that holds user data names the fact it 
 | `flump.plus-customer` | secureStore | yes | [sign-in-identity](#sign-in-identity) | `apps/mobile/src/device/plusCustomerMark.ts` | mobile app (Flump Plus): a SHA-256 (base64url) of the WorkOS sub once that person has pressed See plans or Restore purchases under Your plan, never the raw sub; pseudonymous personal data; makes the app log them in to RevenueCat again at each launch; cleared on sign-out, session end, account deletion and by the iOS reinstall wipe |
 | `flump.check-in-reminder` | secureStore | no | none | `apps/mobile/src/device/storageKeys.ts` | mobile app: "on" while the monthly check-in day reminder is switched on on this phone, absent otherwise; cleared on sign-out, session end, account deletion, financial data reset and a reinstall |
 | `flump.check-in-reminder-id` | secureStore | no | none | `apps/mobile/src/device/storageKeys.ts` | mobile app: legacy scheduled notification identifier from an earlier build of the device check-in reminder; read once to cancel that reminder, then removed (the reminder now uses fixed identifiers); also cleared on sign-out, session end, account deletion, financial data reset and a reinstall |
+| `flump.widget-choices` | secureStore | yes | [account-goal](#account-goal) | `apps/mobile/src/device/storageKeys.ts` | mobile app (home screen widgets, behind the homeWidget area, off, and in no build yet): a JSON map of whether figures may show on the home screen and the picks for each widget, by fixed names, with at most one savings goal's id; absent while all are the defaults; never a name or an amount; cleared on sign-out, session end, account deletion, financial data reset and a reinstall |
 | `flump.date-reminders` | secureStore | no | none | `apps/mobile/src/device/storageKeys.ts` | mobile app (Date reminders, behind the dateReminders area, off by default): a JSON map of which reminders are on and how long before each, by fixed names ("fixedRate" to "3m"), absent while none is on; never a date, an account or an amount; cleared on sign-out, session end, account deletion, financial data reset and a reinstall |
 | `flump.auth.cache-owner` | secureStore | yes | [sign-in-identity](#sign-in-identity) | `apps/mobile/src/auth/tokenStore.ts` | mobile app (E12 S7): a SHA-256 (base64url) of the WorkOS sub whose session the refresh token belongs to, never the raw sub; pseudonymous personal data; sealed into the offline cache as associated data so one person's file never opens for another; saved with the refresh token and cleared with it on sign-out, session end, account deletion and the iOS reinstall wipe |
 | `flump.offline-cache-key` | secureStore | no | none | `apps/mobile/src/device/storageKeys.ts` | mobile app (E12 S7): the random AES-256 key that seals the offline cache file; iOS Keychain when unlocked, this device only, Android Keystore-encrypted and out of Auto Backup, so a backup or copied file cannot be read; deleted on sign-out, session end, deletion, every new sign-in, a re-sign-in as someone else, a launch with no session and a reinstall |

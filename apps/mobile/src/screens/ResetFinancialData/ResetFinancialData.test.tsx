@@ -16,6 +16,7 @@ import {
   DATE_REMINDERS_KEY,
 } from "../../device/storageKeys";
 import { fakeApp, renderWithSession } from "../../testing/fakeAppSession";
+import { fakeWidgetFigures } from "../../testing/fakeWidgetFigures";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ResetFinancialData } from "./ResetFinancialData";
 
@@ -173,6 +174,17 @@ describe("ResetFinancialData", () => {
     expect(
       await reminders.store.getItemAsync(DATE_REMINDERS_KEY, { keychainAccessible: 1 }),
     ).toBeNull();
+  });
+
+  it("confirmed reset takes the figures off the home screen widgets", async () => {
+    const { figures, shown } = await fakeWidgetFigures({ figures: true });
+    await open(fakeApp(undefined, { widgetFigures: figures }));
+    expect(shown.get("oneFigure")?.value).not.toBe("Off");
+    await fireEvent.changeText(field(), "RESET");
+    await fireEvent.press(confirmButton());
+    await pressAlert(alert, WEB_RESET.confirm);
+    expect(shown.get("oneFigure")?.value).toBe("Off");
+    expect(figures.getState().choices.figures).toBe(false);
   });
 
   it("an open screen drops the old rows and reads again before the offline copy is wiped", async () => {
