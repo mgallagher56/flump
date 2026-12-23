@@ -692,7 +692,7 @@ describe("backend-client.server", () => {
         const outcome = loadWorkspacePicture(loaderArgs(request)).catch((error: unknown) => error);
         await allAsked.promise;
         controller.abort(reason);
-        await outcome;
+        expect(await outcome).toBe(reason);
         expect(cancelled.toSorted()).toEqual([
           "/v1/accounts",
           "/v1/budget-entries",

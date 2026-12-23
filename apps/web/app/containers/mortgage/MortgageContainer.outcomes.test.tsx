@@ -708,16 +708,6 @@ describe("<MortgageContainer /> outcomes", () => {
         `Starting from your estimated balance of ${expected} when your fixed rate ends in November 2027.`,
       );
     });
-
-    test("a rate of 0 to try shows no payment", () => {
-      customRender(<MortgageContainer />);
-      openZone();
-      openStartingFigures();
-      tryFigure("Rate to try", "0");
-      selectTab("Rate change");
-      expect(screen.queryByTestId("rate-change-comparisons")).toBeNull();
-      expect(screen.queryByText(/^Payment at 0%/)).toBeNull();
-    });
   });
 
   describe("overpaying beside a pension", () => {

@@ -1,8 +1,7 @@
 import { PageActionsProvider, useRegisteredPageActions } from "@repo/ui";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { londonMonth } from "~/features/snapshot/snapshotModel";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { buildWorkspacePicture } from "~/utils/financialPicture";
 import AccountsContainer from "./AccountsContainer";
 
@@ -63,7 +62,13 @@ const household = { withName: "Sam", view: { accounts: [] } };
 const NOTHING_SHARED = "No shared accounts yet";
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-06-15T12:00:00Z"));
   router.params = new URLSearchParams();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("AccountsContainer: what the person gets", () => {
@@ -107,18 +112,17 @@ describe("AccountsContainer: what the person gets", () => {
     [{}, "£5,000"],
     [{ netWorthCountsPension: true }, "£45,000"],
   ])("finishes the check-in with net worth as the choices %o count it", (userProfile, total) => {
-    const [year, month] = londonMonth().split("-").map(Number);
     router.params = new URLSearchParams("checkIn=1");
     load(
       {
         accounts: [current, pension],
         accountDetails: [
-          { accountId: "a1", year, month, value: 5000 },
-          { accountId: "p1", year, month, value: 40_000 },
+          { accountId: "a1", year: 2026, month: 6, value: 5000 },
+          { accountId: "p1", year: 2026, month: 6, value: 40_000 },
         ],
         userProfile,
       },
-      { latestCheckInMonth: londonMonth() },
+      { latestCheckInMonth: "2026-06" },
     );
     show();
     expect(screen.getByTestId("checkin-summary").textContent).toContain(`Net worth${total}`);

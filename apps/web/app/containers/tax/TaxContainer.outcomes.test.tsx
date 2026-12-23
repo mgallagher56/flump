@@ -215,6 +215,7 @@ describe("TaxContainer: the records drawer", () => {
 describe("TaxContainer: this year and other years", () => {
   it("shares its bill with the Home card for the current year only", () => {
     const { container } = show([rent, record({ id: "r0", date: "2025-05-01" })]);
+    // The link that carries the figure across pages has no text, so only its marker can be read.
     const shared = () => container.querySelectorAll('[data-shared-figure="tax-due"]').length;
     expect(shared()).toBe(1);
     fireEvent.change(screen.getByLabelText("Tax year"), { target: { value: "2025/26" } });
