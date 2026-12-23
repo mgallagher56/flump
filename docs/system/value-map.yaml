@@ -5714,6 +5714,13 @@ browser_storage:
       note: "mobile app (collapsible sections, owner decision A, 9 Dec 2026): a JSON map of fixed collapsible section names to open or closed, as web's flump.section-open, written only when the person opens or closes one and only for a change from the section's default, removed once none is left; kept through sign-out, cleared by the reinstall wipe",
     }
   - {
+      key: flump.split-link,
+      storage: secureStore,
+      user_data: false,
+      path: apps/mobile/src/device/splitLink.ts,
+      note: "mobile app: the Group expenses share link last opened, as web's flump_split_link cookie: a JSON object of its secret, the id of the person the reader chose and when it was opened, so the group can be opened again after signing in or closing the app; never in a route, a query key or a counted visit; removed after a week, once the link no longer works, on joining, sign-out, session end, deletion and by the reinstall wipe",
+    }
+  - {
       key: flump.device-lock,
       storage: secureStore,
       user_data: false,

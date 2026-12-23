@@ -48,7 +48,7 @@ export function orbAreaFor(name: string, key?: string): OrbArea {
     return "settings";
   }
   // Group expenses is in the Budget menu, as web's areaFor has it.
-  if (name.startsWith("split-costs/")) {
+  if (name === "split" || name.startsWith("split-costs/")) {
     return "budget";
   }
   // Business is in the Income menu, as web's areaFor has it.

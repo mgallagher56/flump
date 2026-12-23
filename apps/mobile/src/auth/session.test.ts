@@ -608,3 +608,51 @@ describe("sign-out", () => {
     expect(session.getState()).toEqual({ status: "signedOut", notice: null });
   });
 });
+
+function watched(h: Harness) {
+  const cleared = jest.fn<void, [boolean]>();
+  const session = createSession({ ...h.deps, clearSplitLink: cleared });
+  /** How many clears had run as each state was heard. */
+  const heard: Array<[string, number]> = [];
+  session.subscribe((state) => heard.push([state.status, cleared.mock.calls.length]));
+  return { session, cleared, heard };
+}
+
+describe("the Group expenses link", () => {
+  it("goes before a session that ends is heard of, so its group never shows in between", async () => {
+    const h = harness({ stored: "r" });
+    const { session, cleared, heard } = watched(h);
+    await session.restore();
+    expect(cleared).not.toHaveBeenCalled();
+    h.workos.refresh.mockResolvedValue({ ok: false, reason: "rejected" });
+    await session.refresh();
+    expect(cleared.mock.calls).toEqual([[false]]);
+    expect(heard.at(-1)).toEqual(["sessionEnded", 1]);
+  });
+
+  it("a session found to be over as the app starts keeps the link that opened it", async () => {
+    const h = harness({ stored: "r", refresh: async () => ({ ok: false, reason: "rejected" }) });
+    const { session, cleared } = watched(h);
+    await session.restore();
+    expect(session.getState()).toEqual({ status: "sessionEnded" });
+    expect(cleared.mock.calls).toEqual([[true]]);
+  });
+
+  it("goes first at sign-out and on deletion, and stays on a launch with nobody signed in", async () => {
+    const out = watched(harness({ stored: "r" }));
+    await out.session.restore();
+    await out.session.signOut();
+    expect(out.cleared.mock.calls).toEqual([[false]]);
+    expect(out.heard).toContainEqual(["signingOut", 1]);
+
+    const deleted = watched(harness({ stored: "r" }));
+    await deleted.session.restore();
+    await deleted.session.accountDeleted();
+    expect(deleted.cleared.mock.calls).toEqual([[false]]);
+    expect(deleted.heard).toContainEqual(["accountDeleted", 1]);
+
+    const nobody = watched(harness());
+    await nobody.session.restore();
+    expect(nobody.cleared).not.toHaveBeenCalled();
+  });
+});

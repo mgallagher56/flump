@@ -3,6 +3,7 @@ import { router, Stack } from "expo-router";
 import { AreaGate } from "../../../src/navigation/areaGate";
 import { FocusedScreen } from "../../../src/navigation/screenFocus";
 import { SplitCostsReading } from "../../../src/navigation/sectionPages";
+import { useOpenSharedGroup } from "../../../src/navigation/sharedGroupPages";
 import { useShell } from "../../../src/navigation/shell";
 import { SplitCosts } from "../../../src/screens/SplitCosts/SplitCosts";
 
@@ -12,6 +13,7 @@ import { SplitCosts } from "../../../src/screens/SplitCosts/SplitCosts";
  */
 export default function SplitCostsRoute() {
   const shell = useShell();
+  const openShared = useOpenSharedGroup();
   return (
     <AreaGate pageKey="splitCosts" stacked>
       <Stack.Screen options={{ title: SPLIT_COSTS_PAGE.title }} />
@@ -21,6 +23,7 @@ export default function SplitCostsRoute() {
             offline={shell.offline}
             onRetry={shell.retry}
             onSignOut={shell.signOut}
+            onOpenShared={openShared}
             onOpenGroup={(id) => router.push({ pathname: "/split-costs/[id]", params: { id } })}
           />
         </SplitCostsReading>

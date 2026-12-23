@@ -6,7 +6,7 @@ import {
   SharedSplitGroupResponse,
   SplitLinkToken,
 } from "@flump/api-contract";
-import { SPLIT_JOIN } from "@flump/copy/splitCosts";
+import { joinRefusedLine } from "@flump/copy/splitCosts";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { data, redirect } from "react-router";
 import { apiConfig } from "~/config.server";
@@ -160,15 +160,6 @@ export async function loadJoinGroup(args: LoaderFunctionArgs) {
   return data({ group: group.name, name: me.name ?? "" }, { headers: NO_STORE });
 }
 
-/** Why joining was refused. */
-function refusal(status: number, error: unknown): string {
-  if (status === 409) {
-    const isFull = error instanceof BackendError && error.code === "split_group_limit";
-    return isFull ? SPLIT_JOIN.full : SPLIT_JOIN.taken;
-  }
-  return status === 429 || status === 503 ? SPLIT_JOIN.busy : SPLIT_JOIN.refused;
-}
-
 /** Joins as the person in the address, then goes straight to the group. */
 export async function joinGroupAction(args: ActionFunctionArgs) {
   const { request, url } = args;
@@ -196,6 +187,7 @@ export async function joinGroupAction(args: ActionFunctionArgs) {
     if (![404, 409, 429, 503].includes(status)) {
       return throwRouteError(error);
     }
-    return data({ error: refusal(status, error) }, { status, headers: NO_STORE });
+    const code = error instanceof BackendError ? error.code : undefined;
+    return data({ error: joinRefusedLine(status, code) }, { status, headers: NO_STORE });
   }
 }

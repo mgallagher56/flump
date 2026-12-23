@@ -7,6 +7,7 @@ purpose: |-
   See every group you share costs with and your balance in each, with settled groups apart, and start a new group from a name and the people in it.
   Free for everyone.
   With no signal it lists the groups as last read, with any cost not sent yet counted in; a new group needs a connection.
+  While the phone holds a share link the person has not joined by, it also leads back to that group.
   Listed under Budget in More once the splitCosts rollout flag is on and the person switches Group expenses on in Settings; its link opens it either way.
 route_file: apps/mobile/app/(app)/split-costs/index.tsx
 

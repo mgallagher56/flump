@@ -94,6 +94,14 @@ export const PLUS_CUSTOMER_KEY = "flump.plus-customer";
 export const SIGN_IN_DEVICE_KEY = "flump.sign-in-device";
 
 /**
+ * The Group expenses link last opened on this phone (`device/splitLink.ts`): a JSON object of its
+ * secret, the name the person chose and when it was opened. Whoever holds the secret can look at the
+ * group, so it is here and never in a route. Removed after a week, once the link stops working, on
+ * joining, sign-out, session end and deletion, and by the reinstall wipe.
+ */
+export const SPLIT_LINK_KEY = "flump.split-link";
+
+/**
  * What the home screen widgets may show (`widgets/widgetFigures.ts`, F4): a JSON map of whether
  * figures are on and the picks for each widget, removed when it holds nothing but the defaults. The
  * one id in it is the picked savings goal's. Never a name or an amount. Cleared with the widgets, on

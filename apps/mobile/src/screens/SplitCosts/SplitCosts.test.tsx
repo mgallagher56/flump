@@ -20,9 +20,19 @@ const SKIING = summary(2, { name: "Skiing", yourBalance: 0, allSettled: true });
 const EVEN = summary(3, { name: "Walking club", yourBalance: 0, costCount: 1, peopleCount: 1 });
 const NEW = summary(4, { name: "Rome", yourBalance: 0, costCount: 0 });
 
-async function show(routes: Parameters<typeof fakeApi>[0], offline = false) {
+async function show(
+  routes: Parameters<typeof fakeApi>[0],
+  offline = false,
+  over: { onOpenShared?: () => void } = {},
+) {
   const api = fakeApi({ "GET /user-profile": () => ({ firstName: "Sam" }), ...routes });
-  const props = { offline, onRetry: jest.fn(), onSignOut: jest.fn(), onOpenGroup: jest.fn() };
+  const props = {
+    offline,
+    onRetry: jest.fn(),
+    onSignOut: jest.fn(),
+    onOpenGroup: jest.fn(),
+    ...over,
+  };
   await render(withApi(<SplitCosts {...props} />, api.client).ui);
   return { api, props, user: userEvent.setup() };
 }
@@ -51,6 +61,17 @@ describe("SplitCosts", () => {
     expect(screen.getByText("Skiing")).toBeOnTheScreen();
     await user.press(lisbon);
     expect(props.onOpenGroup).toHaveBeenCalledWith(LISBON_SUMMARY.id);
+  });
+
+  it("leads to a group they were sent, only while the phone holds its link", async () => {
+    const onOpenShared = jest.fn();
+    const { user } = await show({ "GET /split-groups": () => ({ groups: [] }) }, false, {
+      onOpenShared,
+    });
+    await user.press(await screen.findByRole("button", { name: "Open the group you were sent" }));
+    expect(onOpenShared).toHaveBeenCalledTimes(1);
+    await show({ "GET /split-groups": () => ({ groups: [] }) });
+    expect(screen.queryByTestId("split-open-shared")).toBeNull();
   });
 
   it("reads a newer backend's extra fields as if they were not there", async () => {

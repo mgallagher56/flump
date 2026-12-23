@@ -12,6 +12,7 @@ import { useOutboxState } from "../../data/OutboxProvider";
 import type { OwnSignInMode, SignInCodes } from "../../data/signInCodes";
 import { useSavedFigures } from "../../features/offline/useSavedFigures";
 import { linkedPath } from "../../navigation/nativeIntent";
+import type { SharedGroupPage, SharedGroupWithoutAccount } from "../../navigation/sharedGroupPages";
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
 import { SwitcherCoverContext } from "../../navigation/switcherCover";
@@ -43,7 +44,13 @@ import { TermsRequired } from "../TermsRequired/TermsRequired";
  */
 const noReconnect = () => Promise.resolve();
 
-export function SessionGate({ children }: { children?: ReactNode }) {
+export interface SessionGateProps {
+  /** A Group expenses group somebody was sent a link to, which needs no account to look at. */
+  sharedGroup?: SharedGroupWithoutAccount;
+  children?: ReactNode;
+}
+
+export function SessionGate({ sharedGroup, children }: SessionGateProps) {
   const app = useSession();
   const problem = useStartProblem();
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
@@ -172,16 +179,30 @@ export function SessionGate({ children }: { children?: ReactNode }) {
     // An open sheet (`SheetModal`) is a window above the shell, so it draws this same cover too.
     // `accessibilityViewIsModal`: VoiceOver reads only the cover, never the mounted shell beside it.
     // The cover is iOS only (`useAppLock`), so Android's `importantForAccessibility` is not needed.
-    const cover = lock.switcherCover ? (
-      <View style={StyleSheet.absoluteFill} accessibilityViewIsModal testID="app-switcher-cover">
-        <Locked phase="checking" onUnlock={() => undefined} onSignOut={signOut} />
-      </View>
-    ) : null;
+    const cover = switcherCover();
     return (
       <SwitcherCoverContext.Provider value={cover}>
         <ShellContext.Provider value={shell}>{children}</ShellContext.Provider>
         {cover}
       </SwitcherCoverContext.Provider>
+    );
+  }
+
+  function switcherCover(): ReactElement | null {
+    return lock.switcherCover ? (
+      <View style={StyleSheet.absoluteFill} accessibilityViewIsModal testID="app-switcher-cover">
+        <Locked phase="checking" onUnlock={() => undefined} onSignOut={signOut} />
+      </View>
+    ) : null;
+  }
+
+  /** A shared group names people and what they owe, so it has the app switcher's cover too. */
+  function sharedGroupPage(page: SharedGroupPage): ReactElement {
+    return (
+      <>
+        {page({ isAsking, signIn: (otherwise) => void openSignIn(otherwise) })}
+        {switcherCover()}
+      </>
     );
   }
 
@@ -217,6 +238,9 @@ export function SessionGate({ children }: { children?: ReactNode }) {
         if (ownMode && app?.signInCodes) {
           return ownSignIn(ownMode, app.signInCodes);
         }
+        if (sharedGroup?.page) {
+          return sharedGroupPage(sharedGroup.page);
+        }
         return (
           <SignIn
             notice={state.status === "signedOut" ? state.notice : null}
@@ -224,6 +248,7 @@ export function SessionGate({ children }: { children?: ReactNode }) {
             onSignIn={() => void openSignIn("sign-in")}
             onCreateAccount={() => void openSignIn("sign-up")}
             onOpenCalculators={() => router.push("/tools")}
+            onOpenSharedGroup={sharedGroup?.onOpen}
             marketingOrigin={marketingOrigin}
           />
         );
@@ -231,10 +256,16 @@ export function SessionGate({ children }: { children?: ReactNode }) {
       case "restoredOffline":
         return signedInShell();
       case "sessionEnded":
-        return ownMode && app?.signInCodes ? (
-          ownSignIn(ownMode, app.signInCodes)
+        if (ownMode && app?.signInCodes) {
+          return ownSignIn(ownMode, app.signInCodes);
+        }
+        return sharedGroup?.page ? (
+          sharedGroupPage(sharedGroup.page)
         ) : (
-          <SessionEnded onSignIn={() => void openSignIn("sign-in")} />
+          <SessionEnded
+            onSignIn={() => void openSignIn("sign-in")}
+            onOpenSharedGroup={sharedGroup?.onOpen}
+          />
         );
       case "termsRequired":
         if (deletingInPlace) {

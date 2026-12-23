@@ -53,6 +53,8 @@ function preferences() {
   return prefs;
 }
 
+const noSplitLink = { clearSaved: async () => true };
+
 describe("the hide amounts flag is wiped with the app lock flag (E12 S18)", () => {
   it("the device wipe (sign-out, session end, deletion) clears it and turns hiding off", async () => {
     const store = memoryStore({ [HIDE_AMOUNTS_KEY]: "on" });
@@ -105,7 +107,7 @@ describe("the hide amounts flag is wiped with the app lock flag (E12 S18)", () =
   it("the reinstall wipe clears it after the S9 keys", async () => {
     const store = memoryStore({ [HIDE_AMOUNTS_KEY]: "on", [THEME_KEY]: "dark" });
     const prefs = preferences();
-    await wipeAfterReinstall(prefs, { clear: async () => true }, deviceKeys(store, 7));
+    await wipeAfterReinstall(prefs, { clear: async () => true }, deviceKeys(store, 7, noSplitLink));
     expect(store.deleteItemAsync.mock.calls).toEqual([
       [THEME_KEY, { keychainAccessible: 7 }],
       [MOTION_KEY, { keychainAccessible: 7 }],
@@ -133,7 +135,7 @@ describe("the hide amounts flag is wiped with the app lock flag (E12 S18)", () =
       }
     });
     const prefs = preferences();
-    await wipeAfterReinstall(prefs, { clear: async () => true }, deviceKeys(store, 7));
+    await wipeAfterReinstall(prefs, { clear: async () => true }, deviceKeys(store, 7, noSplitLink));
     expect(prefs.values.has(INSTALL_MARKER_KEY)).toBe(false);
   });
 });

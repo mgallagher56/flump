@@ -104,6 +104,13 @@ export interface SessionDeps {
   clearReminders?(): Promise<void>;
   /** Forgets this phone's sign-in pass, once the account it belonged to is deleted. */
   clearSignInPass?(): Promise<void>;
+  /**
+   * Forgets the Group expenses link last opened (`device/splitLink.ts`), whose group shows with
+   * nobody signed in. Runs before the session leaves signedIn, so the group is never on show in
+   * between. `starting`: the stored session turned out to be over as the app started, so a link that
+   * opened the app just now is kept. Must not throw.
+   */
+  clearSplitLink?(starting: boolean): void;
 }
 
 export interface Session {
@@ -168,6 +175,8 @@ export function createSession(deps: SessionDeps): Session {
    * after it must not put an access token back while offline: only a reconnect's account check may.
    */
   let drops = 0;
+  /** Still on the first loading screen: nothing has been shown to anybody yet. */
+  let starting = true;
   const listeners = new Set<(state: SessionState) => void>();
 
   function dispatch(event: SessionEvent) {
@@ -176,6 +185,7 @@ export function createSession(deps: SessionDeps): Session {
       return;
     }
     state = next;
+    starting = false;
     for (const listener of listeners) {
       listener(state);
     }
@@ -232,6 +242,7 @@ export function createSession(deps: SessionDeps): Session {
    * shell, unlocked and capturable, until the event came.
    */
   async function endSession() {
+    deps.clearSplitLink?.(starting);
     await clearDevice();
     dispatch({ type: "SESSION_ENDED" });
     await wipeRest();
@@ -508,6 +519,7 @@ export function createSession(deps: SessionDeps): Session {
     }
     // Held in local variables only, for the server call after the device is clear.
     const heldAccess = accessToken;
+    deps.clearSplitLink?.(false);
     dispatch({ type: "SIGN_OUT_STARTED" });
     // Re-read: dispatch may have moved it (TypeScript still holds the earlier narrowing).
     if ((state as SessionState).status !== "signingOut") {
@@ -534,6 +546,7 @@ export function createSession(deps: SessionDeps): Session {
     if (status !== "signedIn" && status !== "termsRequired" && status !== "deletionPending") {
       return;
     }
+    deps.clearSplitLink?.(false);
     await clearDevice();
     // Out of signedIn before the wipe switches the lock off, as in `endSession`.
     dispatch({ type: "ACCOUNT_DELETED" });

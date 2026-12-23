@@ -412,6 +412,13 @@ export const SPLIT_JOIN = {
   /** The name or the link has gone. */
   refused: "We could not add you to this group. Choose your name again.",
 } as const;
+/** Why joining was refused, by the answer's status and code. */
+export function joinRefusedLine(status: number | undefined, code: string | undefined): string {
+  if (status === 409) {
+    return code === "split_group_limit" ? SPLIT_JOIN.full : SPLIT_JOIN.taken;
+  }
+  return status === 429 || status === 503 ? SPLIT_JOIN.busy : SPLIT_JOIN.refused;
+}
 export const joinGroupTitle = (group: string, name: string) => `Join ${group} as ${name}?`;
 
 /** Each names the thing it is about, as the dialog can cover it. */
@@ -467,6 +474,10 @@ export const SPLIT_PHONE = {
   loadingGroup: "Loading this group",
   groupErrorTitle: "We could not load this group",
   loadErrorBody: "Nothing has changed. Check your connection and try again.",
+  /** At a shared group's address with no link held: joined already, or never opened here. */
+  noLinkTitle: "No shared group open",
+  noLinkBody:
+    "A group you have joined is in Group expenses. To look at another, open its link from your message.",
   goneTitle: "This group is not here",
   goneBody: "It may have been deleted, or you may no longer be in it.",
   /** No clear answer. Sending the same thing again never adds it twice. */
@@ -484,6 +495,8 @@ export const SPLIT_PHONE = {
   linkError:
     "We could not check whether this group has a link. Check your connection and try again.",
   linkMade: "Link made",
+  /** Back to a group opened by its link, which the phone holds for a week. */
+  openShared: "Open the group you were sent",
 } as const;
 
 /** Why a save was refused, in words that fit what was being done. */

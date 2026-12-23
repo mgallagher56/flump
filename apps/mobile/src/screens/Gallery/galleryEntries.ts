@@ -356,6 +356,10 @@ import { SendFeedbackForm } from "../../components/SendFeedbackForm/SendFeedback
 import { sendFeedbackFormStates } from "../../components/SendFeedbackForm/SendFeedbackForm.states";
 import { SetupChecklist } from "../../components/SetupChecklist/SetupChecklist";
 import { setupChecklistStates } from "../../components/SetupChecklist/SetupChecklist.states";
+import { SharedGroupDetails } from "../../components/SharedGroupDetails/SharedGroupDetails";
+import { sharedGroupDetailsStates } from "../../components/SharedGroupDetails/SharedGroupDetails.states";
+import { SharedGroupOffer } from "../../components/SharedGroupOffer/SharedGroupOffer";
+import { sharedGroupOfferStates } from "../../components/SharedGroupOffer/SharedGroupOffer.states";
 import { SheetModal } from "../../components/SheetModal/SheetModal";
 import type { SheetModalProps } from "../../components/SheetModal/SheetModal";
 import { sheetModalStates } from "../../components/SheetModal/SheetModal.states";
@@ -986,6 +990,8 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("BusinessPaymentForm", BusinessPaymentForm, businessPaymentFormStates),
   entry("BusinessRepayForm", BusinessRepayForm, businessRepayFormStates),
   entry("SplitRow", SplitRow, splitRowStates),
+  entry("SharedGroupDetails", SharedGroupDetails, sharedGroupDetailsStates),
+  entry("SharedGroupOffer", SharedGroupOffer, sharedGroupOfferStates),
   entry("SplitCostForm", SplitCostForm, splitCostFormStates),
   entry("SplitPaymentForm", SplitPaymentForm, splitPaymentFormStates),
   entry("SplitPersonForm", SplitPersonForm, splitPersonFormStates),

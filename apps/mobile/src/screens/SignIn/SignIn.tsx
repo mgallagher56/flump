@@ -1,4 +1,5 @@
 import { APP_NAME, TAGLINE } from "@flump/copy/brand";
+import { SPLIT_PHONE } from "@flump/copy/splitCosts";
 import { useMemo } from "react";
 import { View } from "react-native";
 import type { SignInNotice } from "../../auth/sessionMachine";
@@ -27,6 +28,8 @@ export interface SignInProps {
   onSignIn: () => void;
   onCreateAccount: () => void;
   onOpenCalculators: () => void;
+  /** Back to the Group expenses group last opened by its link, while the phone holds one. */
+  onOpenSharedGroup?: () => void;
   marketingOrigin: string;
 }
 
@@ -40,6 +43,7 @@ export function SignIn({
   onSignIn,
   onCreateAccount,
   onOpenCalculators,
+  onOpenSharedGroup,
   marketingOrigin,
 }: SignInProps) {
   const theme = useTheme();
@@ -72,6 +76,15 @@ export function SignIn({
                 onPress={onCreateAccount}
               />
             </View>
+            {onOpenSharedGroup ? (
+              <Button
+                label={SPLIT_PHONE.openShared}
+                variant="ghost"
+                disabled={pending}
+                testID="sign-in-shared-group"
+                onPress={onOpenSharedGroup}
+              />
+            ) : null}
             <View style={styles.calculators}>
               <Button
                 label={USE_CALCULATORS}

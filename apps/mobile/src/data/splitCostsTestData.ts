@@ -4,6 +4,7 @@ import type {
   SplitCostDto,
   SplitGroupResponse,
   SplitGroupSummaryDto,
+  SharedSplitGroupResponse,
 } from "@flump/api-contract";
 import { DEFAULT_CURRENCY } from "@flump/format";
 import type { QueuedEdit } from "./outbox";
@@ -75,6 +76,23 @@ export const LISBON: SplitGroupResponse = {
   payments: [],
   createdAt: at,
   updatedAt: VERSION,
+};
+
+/** The same group as its share link shows it, with nothing of who has Flump or who added what. */
+export const SHARED_LISBON: SharedSplitGroupResponse = {
+  name: LISBON.name,
+  currency: LISBON.currency,
+  people: LISBON.people.map(({ id: personId, name, hasLeft }) => ({ id: personId, name, hasLeft })),
+  costs: LISBON.costs.map(({ id: costId, what, amount, paidBy, date, original, parts }) => ({
+    id: costId,
+    what,
+    amount,
+    paidBy,
+    date,
+    original,
+    parts: parts.map(({ personId, amount: part }) => ({ personId, amount: part })),
+  })),
+  payments: LISBON.payments,
 };
 
 const line = {
