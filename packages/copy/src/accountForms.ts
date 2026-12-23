@@ -112,6 +112,10 @@ export const CLOSE_ACCOUNT = {
     const zero = zeroAmount();
     return `Its balance and monthly amount go to ${zero} today. Any budget line linked to it goes to ${zero} and is unlinked. Its past months stay in your net worth history. You can reopen it later, starting from ${zero}.`;
   },
+  /** The same, for an account the person shares with their household: closing ends the sharing. */
+  get sharedConsequence(): string {
+    return `${CLOSE_ACCOUNT.consequence} It also stops being shared with your household, and stays private if you reopen it.`;
+  },
   confirm: "Close account",
   closing: "Closing…",
   /** On the closed account's page, under its figure. */

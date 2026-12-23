@@ -118,5 +118,10 @@ sections:
       - account-balance
       - ownership-share
 
+  - id: household-budget-lines
+    component: apps/web/app/features/household/components/BudgetLineSwitches/BudgetLineSwitches.tsx
+    facts_read:
+      - budget-entries
+
   - id: household-leave
     component: apps/web/app/features/household/components/LeaveHouseholdSection/LeaveHouseholdSection.tsx

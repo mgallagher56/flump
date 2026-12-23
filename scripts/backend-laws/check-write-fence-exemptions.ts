@@ -42,6 +42,10 @@ export const ALLOWED_CALLERS: Record<string, { calls: number; reason: string }> 
     reason:
       "kick() starts the shared run for everyone's rows, not a write for the caller: it inserts into no user table, joins a website sign-up to an account (its choice, consent record and contact) only under lockUserDataShared with the tombstone checked, and queues the Resend contact when its row has gone",
   },
+  "apps/backend/src/modules/household/household.service.ts": {
+    calls: 1,
+    reason: "the household budget's transaction is READ ONLY and cannot write",
+  },
 };
 
 export interface FenceExemptionViolation {

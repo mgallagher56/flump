@@ -16,6 +16,8 @@ purpose: |-
   A change also made on another device is merged field by field, and only the same field changed both ways shows in "Changes to check" above the page, online too, with both values.
   Signed in, its page help sheet ends with "Ask about this page" (web's two preset AI ideas questions about the budget's own figures, the consent step, the answer with its fixed footer, the limit and the offline line) only while the ask rollout flag, Off by default, and the budget area are on.
   A question is answered only while every data set its figures come from is on in "What AI can use" (the budget, and the pay, housing, accounts or debts its linked lines read); the server checks before every AI call and before an answer is shown.
+  Online, a household member (GET /household answers; with the backend's household switch off it is a 404 and nothing shows) gets a Me / Household switch, where Household shows GET /household/budget (the costs each person chose to share, their total, what each category comes to and shared breathing room) and the person's own lines with a share switch each (POST /household/shared-budget-lines), never kept offline.
+  When the two people use different currencies, Household says so in place of all of it.
 route_file: apps/mobile/app/(app)/(tabs)/budget.tsx
 
 sections:
@@ -117,3 +119,10 @@ sections:
 
   - id: debt-help
     component: apps/mobile/src/components/DebtHelpLink/DebtHelpLink.tsx
+
+  - id: household-view
+    component: apps/mobile/src/components/HouseholdBudget/HouseholdBudget.tsx
+    facts_read:
+      - budget-entries
+    figures_shown:
+      - household-shared-budget

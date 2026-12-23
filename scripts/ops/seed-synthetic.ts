@@ -36,6 +36,8 @@ export const USER_DATA_TABLES = [
   // E34 C4 per-account household shares (switched off; child of accounts and of households, both
   // ON DELETE CASCADE). Cleared so a reseed starts with nothing shared.
   "household_shared_accounts",
+  // E34 C5 per-line household shares (switched off; child of budget_entries and of households).
+  "household_shared_budget_entries",
   "transactions",
   "snapshot_checkins",
   "account_goals",

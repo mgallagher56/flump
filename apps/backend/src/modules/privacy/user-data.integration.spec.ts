@@ -59,13 +59,16 @@ import { ReceiptCleanup } from "../../receipts/receipt-cleanup";
 import { InMemoryReceiptObjectStore, newReceiptKey } from "../../receipts/receipt-object-store";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { countingRevenueCatCleanup, countingStripeCleanup } from "../../testing/billingDeps";
+import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import { emptyEntityTables } from "../../testing/emptyTables";
+import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { at, must } from "../../testing/must";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";
 import { AccountIntakeService } from "../finance/account-intake.service";
 import { HouseholdService } from "../household/household.service";
+import { ImportsService } from "../imports/imports.service";
 import { UserProfileService } from "../profile/user-profile.service";
 import { AccountDeletionService } from "./account-deletion.service";
 import { AccountExportService, ExportDeadlineError } from "./account-export.service";
@@ -499,15 +502,21 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     await m.query(
       `INSERT INTO household_members
          (household_id, user_id, slot, shares_joint_summary, shares_retirement_estimate,
-          shares_income_comparison, joined_at)
-       VALUES ($1, $2, 1, true, true, true, '2026-11-02T10:00:00Z'),
-              ($1, $3, 2, false, false, false, '2026-11-02T10:00:00Z')`,
+          shares_income_comparison, shares_housing_line, joined_at)
+       VALUES ($1, $2, 1, true, true, true, true, '2026-11-02T10:00:00Z'),
+              ($1, $3, 2, false, false, false, false, '2026-11-02T10:00:00Z')`,
       [household.id, userId, partner],
     );
     // E34 C4: sharing their saver with that household.
     await m.query(
       `INSERT INTO household_shared_accounts (household_id, account_id, user_id) VALUES ($1, $2, $3)`,
       [household.id, account.id, userId],
+    );
+    // E34 C5: sharing one of their budget lines with it.
+    await m.query(
+      `INSERT INTO household_shared_budget_entries (household_id, budget_entry_id, user_id)
+       SELECT $1, b.id, b.user_id FROM budget_entries b WHERE b.user_id = $2 LIMIT 1`,
+      [household.id, userId],
     );
     await m.query(
       `INSERT INTO household_invitations (token_hash, inviter_user_id, expires_at)
@@ -1543,6 +1552,21 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       [USER_B],
     );
     expect(text).not.toContain(bShared.account_id);
+    // E34 C5: the person's own shared budget lines, and never B's.
+    expect(doc.notes).toContain(
+      "Household budget: you share the housing line Budget adds from your saved rent or mortgage.",
+    );
+    const sharedLine = async (userId: string): Promise<string> => {
+      const rows: Array<{ budget_entry_id: string }> = await ds.query(
+        `SELECT budget_entry_id FROM household_shared_budget_entries WHERE user_id = $1`,
+        [userId],
+      );
+      return rows[0]?.budget_entry_id ?? "no shared line";
+    };
+    expect(doc.notes).toContain(
+      `Household budget: you share these budget lines of yours with your household, by line id: ${await sharedLine(USER_A)}.`,
+    );
+    expect(text).not.toContain(await sharedLine(USER_B));
     expect(text).not.toContain(partnerOf("A"));
     expect(text).not.toContain(partnerOf("B"));
 
@@ -1780,6 +1804,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
 
     await service.resetFinancialData(USER_A);
 
+    // E34 C5: the housing line's switch goes off with the rent it read; the rest stay as they were.
+    expect(
+      await ds.query(
+        `SELECT shares_housing_line, shares_retirement_estimate FROM household_members WHERE user_id = $1`,
+        [USER_A],
+      ),
+    ).toEqual([{ shares_housing_line: false, shares_retirement_estimate: true }]);
     const after = await countsFor(USER_A);
     expect(after).toEqual({
       account_details: 0,
@@ -1805,6 +1836,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       household_members: 1,
       // E34 C4: the shares go with the accounts the reset deletes (ON DELETE CASCADE).
       household_shared_accounts: 0,
+      // E34 C5: and with the budget lines.
+      household_shared_budget_entries: 0,
       idempotency_keys: 0,
       consents: 1,
       import_batches: 0,
@@ -2067,6 +2100,36 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     throw new Error(`fewer than ${n} backends waited for the user-data lock`);
   };
 
+  const profileService = () => {
+    const repo = <E extends object>(e: new () => E) => ds.getRepository(e);
+    return new UserProfileService(
+      repo(UserProfile),
+      repo(Account),
+      repo(AccountDetail),
+      repo(BankConnection),
+      identity,
+      ds,
+      new LoggingBankConsentRevoker(),
+      deletion,
+    );
+  };
+
+  /** Waits until `n` statements wait for a row another transaction holds. */
+  const rowLockWaiter = async (n = 1) => {
+    for (let i = 0; i < 300; i++) {
+      const rows: Array<object> = await ds.query(
+        `SELECT 1 FROM pg_locks WHERE locktype = 'transactionid' AND NOT granted`,
+      );
+      if (rows.length >= n) {
+        return;
+      }
+      await new Promise((r) => {
+        setTimeout(r, 10);
+      });
+    }
+    throw new Error("nothing waited for a row lock");
+  };
+
   const householdRows = async () => ({
     households: Number((await ds.query(`SELECT count(*) AS n FROM households`))[0].n),
     members: Number((await ds.query(`SELECT count(*) AS n FROM household_members`))[0].n),
@@ -2183,6 +2246,142 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
         await leaving.release();
       }
       expect(await householdRows()).toEqual({ households: 0, members: 0, invitations: 0 });
+    });
+
+    it("an off waits for an earlier on that is still being saved, so it is the one that stands", async () => {
+      const { token } = await households.createInvitation(inviter);
+      await households.acceptInvitation(joiner, token);
+      const line = await ds.manager.save(
+        ds.manager.create(BudgetEntry, {
+          userId: joiner,
+          name: "Water",
+          category: "bills",
+          amount: 40,
+        }),
+      );
+      // The earlier share, stopped after its row is written and before it commits.
+      const on = ds.createQueryRunner();
+      await on.connect();
+      await on.startTransaction();
+      // The household lock's own key ("HOUS").
+      await on.query("SELECT pg_advisory_xact_lock($1, hashtext($2))", [0x48_4f_55_53, joiner]);
+      await on.query(
+        `INSERT INTO household_shared_budget_entries (household_id, budget_entry_id, user_id)
+         SELECT household_id, $1, user_id FROM household_members WHERE user_id = $2`,
+        [line.id, joiner],
+      );
+      const off = households.updateSharedBudgetLine(joiner, line.id, false);
+      await advisoryLockWaiters(1);
+      await on.commitTransaction();
+      await on.release();
+      await expect(off).resolves.toEqual({ line: line.id, shared: false });
+      expect(await ds.query(`SELECT 1 FROM household_shared_budget_entries`)).toEqual([]);
+    });
+
+    /** Two of the person's accounts, shared in the other order to the one they were added in. */
+    const shareTwoAccounts = async (userId: string) => {
+      const [first, second] = await ds.manager.save(
+        ["Bills", "Holiday"].map((name) =>
+          ds.manager.create(Account, { userId, name, type: "Current", balance: 1 }),
+        ),
+      );
+      const [a, b] = [must(first, "first account"), must(second, "second account")];
+      await households.updateSharedAccount(userId, b.id, true);
+      await households.updateSharedAccount(userId, a.id, true);
+      return [a, b] as const;
+    };
+
+    it("a leave waits for the other person's reset that is deleting two shared accounts, and both finish", async () => {
+      const { token } = await households.createInvitation(inviter);
+      await households.acceptInvitation(joiner, token);
+      const [, b] = await shareTwoAccounts(joiner);
+      // Stops the reset at the second account's share, with the first one's already deleted.
+      const holder = ds.createQueryRunner();
+      await holder.connect();
+      await holder.startTransaction();
+      await holder.query(
+        "SELECT 1 FROM household_shared_accounts WHERE account_id = $1 FOR UPDATE",
+        [b.id],
+      );
+      const reset = profileService().resetFinancialData(joiner);
+      await rowLockWaiter();
+      const leave = households.leave(inviter);
+      await rowLockWaiter(2);
+      await holder.commitTransaction();
+      await holder.release();
+
+      await expect(Promise.all([reset, leave])).resolves.toHaveLength(2);
+      expect(await householdRows()).toEqual({ households: 0, members: 0, invitations: 0 });
+      expect(await ds.query(`SELECT 1 FROM accounts WHERE user_id = $1`, [joiner])).toEqual([]);
+    });
+
+    it("clearing figures or erasing waits for a leave that has begun, and neither deadlocks", async () => {
+      for (const act of [
+        (id: string) => deletion.deleteAccount(id),
+        (id: string) => profileService().resetFinancialData(id),
+      ]) {
+        const { token } = await households.createInvitation(inviter);
+        await households.acceptInvitation(joiner, token);
+        await shareTwoAccounts(joiner);
+        // The other person's leave, stopped between taking the household and closing it.
+        const leave = ds.createQueryRunner();
+        await leave.connect();
+        await leave.startTransaction();
+        await leave.query("SELECT 1 FROM households FOR UPDATE");
+        const waiting = act(joiner);
+        await rowLockWaiter();
+        // Had the action deleted the person's share first, each would now wait for the other.
+        await leave.query("DELETE FROM households");
+        await leave.commitTransaction();
+        await leave.release();
+        await waiting;
+        expect(await householdRows()).toEqual({ households: 0, members: 0, invitations: 0 });
+        joiner = `${joiner}_next`;
+      }
+    });
+
+    it("a leave waits for the other person's change set that is deleting shared lines, and both finish", async () => {
+      const { token } = await households.createInvitation(inviter);
+      await households.acceptInvitation(joiner, token);
+      const [first, second] = await ds.manager.save(
+        ["Water", "Gas"].map((name) =>
+          ds.manager.create(BudgetEntry, { userId: joiner, name, category: "bills", amount: 40 }),
+        ),
+      );
+      const [a, b] = [must(first, "first line"), must(second, "second line")];
+      // Shared in the other order, so the leave reaches the second line's share first.
+      await households.updateSharedBudgetLine(joiner, b.id, true);
+      await households.updateSharedBudgetLine(joiner, a.id, true);
+      const imports = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
+      const staged = await imports.stageChanges(joiner, {
+        idempotencyKey: "delete-shared-lines",
+        changes: [a, b].map((line, i) => ({
+          ref: `line-${i}`,
+          kind: "budget_entry" as const,
+          action: "delete" as const,
+          targetId: line.id,
+        })),
+      });
+      // Stops the change set at the second line, with the first and its share already deleted.
+      const holder = ds.createQueryRunner();
+      await holder.connect();
+      await holder.startTransaction();
+      await holder.query("SELECT 1 FROM budget_entries WHERE id = $1 FOR KEY SHARE", [b.id]);
+      const commit = imports.commit(joiner, staged.batchId, {
+        rows: ["line-0", "line-1"],
+        confirmDeletes: true,
+      });
+      await rowLockWaiter();
+      const leave = households.leave(inviter);
+      await rowLockWaiter(2);
+      await holder.commitTransaction();
+      await holder.release();
+
+      await expect(Promise.all([commit, leave])).resolves.toHaveLength(2);
+      expect(await householdRows()).toEqual({ households: 0, members: 0, invitations: 0 });
+      expect(await ds.query(`SELECT 1 FROM budget_entries WHERE user_id = $1`, [joiner])).toEqual(
+        [],
+      );
     });
 
     it("an erasure of the joiner leaves the inviter's own data untouched", async () => {

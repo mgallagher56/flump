@@ -75,6 +75,9 @@ import { linkedSourceText, pageBudgetEntries } from "~/features/budget/linkedEnt
 import type { LinkableAccount } from "~/features/budget/linkedEntries";
 import { useLateComponent } from "~/features/budget/useLateComponent";
 import { missingWizardCommonItems } from "~/features/budget/wizardCommonItems";
+import type { HouseholdBudgetViewProps } from "~/features/household/components/HouseholdBudgetView/HouseholdBudgetView";
+import type { HouseholdViewSwitchProps } from "~/features/household/components/HouseholdViewSwitch/HouseholdViewSwitch";
+import type { HouseholdViewMode } from "~/features/household/household";
 import {
   HousingDetails,
   housingTenureLabel,
@@ -123,7 +126,7 @@ function writableEntryFields<T extends Partial<BudgetEntry>>(entry: T) {
   return fields;
 }
 
-/* Two parts of the page behind areas that are off by default, so the page's first load carries none
+/* Parts of the page behind areas that are off by default, so the page's first load carries none
    of them (W1 G11). If a file can't be fetched, the page goes without that part. */
 const nothing = { default: () => null };
 const LivingCostsHelp = lazy<FC>(() =>
@@ -139,6 +142,26 @@ const BreathingRoomTargetPart = lazy<FC<BreathingRoomTargetPartProps>>(() =>
   ),
 );
 
+/* The Household view and its switch (E34 C5), only for someone in a household. The switch waits for
+   both files, so it never opens a view that is not here. */
+const householdFiles = () =>
+  Promise.all([
+    import("~/features/household/components/HouseholdViewSwitch/HouseholdViewSwitch"),
+    import("~/features/household/components/HouseholdBudgetView/HouseholdBudgetView"),
+  ]);
+const HouseholdViewSwitch = lazy<FC<HouseholdViewSwitchProps>>(() =>
+  householdFiles().then(
+    ([module]) => ({ default: module.HouseholdViewSwitch }),
+    () => nothing,
+  ),
+);
+const HouseholdBudgetView = lazy<FC<HouseholdBudgetViewProps>>(() =>
+  householdFiles().then(
+    ([, module]) => ({ default: module.HouseholdBudgetView }),
+    () => nothing,
+  ),
+);
+
 /** A stable empty list, so a missing loader value never reads as new rows on every render. */
 const NO_ENTRIES: Array<BudgetEntry> = [];
 
@@ -148,7 +171,9 @@ const BudgetContainer: FC = () => {
     accountDetails = [],
     budgetEntries = NO_ENTRIES,
     userProfile,
+    householdBudget = null,
   } = useLoaderData<typeof loader>();
+  const [whose, setWhose] = useState<HouseholdViewMode>("me");
 
   const { updateProfile, markChecklistStep } = useUserProfile();
   const ukRules = useUkRules();
@@ -790,6 +815,38 @@ const BudgetContainer: FC = () => {
       </Suspense>
     ) : null;
 
+  // In both views: a change or the wizard can still be under way when the person switches.
+  const notices = (
+    <>
+      {actionError && <InlineAlert tone="danger">{actionError}</InlineAlert>}
+      {(isWizardSlow || isEditorSlow || isCategoryFormSlow) && (
+        <InlineAlert tone="info">{WIZARD.opening}</InlineAlert>
+      )}
+    </>
+  );
+
+  // Read only, so it stands in for the page's own view alone: the editor and the wizard stay Me.
+  if (householdBudget && whose === "household" && view === "budget") {
+    return (
+      <PageBody>
+        <PageHeader
+          titleAside={<PageHelp page="budget" />}
+          illustration="onboarding"
+          subtitle={BUDGET.subtitleWeb}
+          title={BUDGET.title}
+        />
+        {/* The same place as in the page's own view, so a switch by keyboard keeps the focus. */}
+        <Suspense fallback={null}>
+          <HouseholdViewSwitch value={whose} onChange={setWhose} />
+        </Suspense>
+        {notices}
+        <Suspense fallback={null}>
+          <HouseholdBudgetView data={householdBudget} />
+        </Suspense>
+      </PageBody>
+    );
+  }
+
   return (
     <PageBody>
       <PageHeader
@@ -812,13 +869,15 @@ const BudgetContainer: FC = () => {
         title={BUDGET.title}
       />
 
+      {householdBudget && view === "budget" ? (
+        <Suspense fallback={null}>
+          <HouseholdViewSwitch value={whose} onChange={setWhose} />
+        </Suspense>
+      ) : null}
+
       {ukRules ? <TaxRatesStatusBanner {...ratesContext} /> : null}
 
-      {actionError && <InlineAlert tone="danger">{actionError}</InlineAlert>}
-
-      {(isWizardSlow || isEditorSlow || isCategoryFormSlow) && (
-        <InlineAlert tone="info">{WIZARD.opening}</InlineAlert>
-      )}
+      {notices}
 
       {view === "wizard" && Wizard ? (
         <Wizard

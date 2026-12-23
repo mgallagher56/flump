@@ -45,6 +45,14 @@ export class HouseholdMember {
   sharesIncomeComparison: boolean;
 
   /**
+   * Whether this person shares the housing line Budget adds from their saved rent or mortgage (E34
+   * C5, AddHouseholdSharedBudget1798481000000). That line has no row of its own, so its share is
+   * kept here. Off by default (G2); goes with this row on leaving.
+   */
+  @Column({ name: "shares_housing_line", type: "boolean", default: false })
+  sharesHousingLine: boolean;
+
+  /**
    * When the household began (both rows are written in one statement, so the same for both). Read
    * only by this person's own export; never returned by the API or shown to the other person (G4).
    */

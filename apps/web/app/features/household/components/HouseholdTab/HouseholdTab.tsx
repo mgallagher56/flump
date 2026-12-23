@@ -27,6 +27,7 @@ const errorOf = (result: HouseholdActionData | undefined, idle: boolean): string
 export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
   const linkFetcher = useFetcher<HouseholdActionData>();
   const accountShareFetcher = useFetcher<HouseholdActionData>();
+  const budgetLineShareFetcher = useFetcher<HouseholdActionData>();
   const retirementShareFetcher = useFetcher<HouseholdActionData>();
   const incomeComparisonFetcher = useFetcher<HouseholdActionData>();
   const leaveFetcher = useFetcher<HouseholdActionData>();
@@ -48,6 +49,12 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
             : account,
         )
       : data.shareableAccounts;
+    const pendingLine = budgetLineShareFetcher.formData?.get("line");
+    const pendingLineShared = budgetLineShareFetcher.formData?.get("shared");
+    const shareableBudgetLines =
+      data.shareableBudgetLines?.map((line) =>
+        line.line === pendingLine ? { ...line, shared: pendingLineShared === "true" } : line,
+      ) ?? null;
     const retirementSharingPending = retirementShareFetcher.formData?.get("shares");
     const sharesRetirementEstimate =
       typeof retirementSharingPending === "string"
@@ -60,6 +67,7 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
         : household.sharesIncomeComparison;
     const shareError =
       errorOf(accountShareFetcher.data, accountShareFetcher.state === "idle") ??
+      errorOf(budgetLineShareFetcher.data, budgetLineShareFetcher.state === "idle") ??
       errorOf(retirementShareFetcher.data, retirementShareFetcher.state === "idle") ??
       errorOf(incomeComparisonFetcher.data, incomeComparisonFetcher.state === "idle");
     return (
@@ -92,6 +100,9 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
         <WhatIShareSection
           accountPending={accountShareFetcher.state !== "idle"}
           accounts={shareableAccounts}
+          // Costs in two currencies are not added up, so there is nothing to share them with yet.
+          budgetLinePending={budgetLineShareFetcher.state !== "idle"}
+          budgetLines={household.currenciesDiffer ? undefined : shareableBudgetLines}
           currenciesDiffer={household.currenciesDiffer}
           error={shareError}
           incomeComparisonPending={incomeComparisonFetcher.state !== "idle"}
@@ -102,6 +113,13 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
             void submit(accountShareFetcher, {
               intent: HOUSEHOLD_INTENT.shareAccount,
               accountId,
+              shared: String(shared),
+            })
+          }
+          onBudgetLineShareChange={(line, shared) =>
+            void submit(budgetLineShareFetcher, {
+              intent: HOUSEHOLD_INTENT.shareBudgetLine,
+              line,
               shared: String(shared),
             })
           }

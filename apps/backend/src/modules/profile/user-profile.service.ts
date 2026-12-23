@@ -17,6 +17,7 @@ import type { UserIdentityAdapter } from "../../identity/identity.adapter";
 import { BANK_CONSENT_REVOKER } from "../banking/bank-consent-revoker";
 import type { BankConsentRevoker } from "../banking/bank-consent-revoker";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
+import { stopSharingHousing } from "../privacy/household-leave";
 import { lockUserData, withoutWriteFence } from "../privacy/user-data-lock";
 import { CASCADE_ONLY_TABLES, USER_DATA_REGISTRY } from "../privacy/user-data-registry";
 
@@ -359,6 +360,7 @@ export class UserProfileService implements ProfileLifecycle {
         if (await this.accountDeletion.isErased(userId, manager)) {
           throw accountDeletedException();
         }
+        await stopSharingHousing(manager, userId);
         const result = await performReset((entity) => manager.getRepository(entity));
         // AI apps connected through Flump sign-in are revoked in place, not deleted: their sign-in
         // stays valid at WorkOS, and a deleted row would be made again on the app's next call.

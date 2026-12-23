@@ -581,8 +581,12 @@ describe("AccountDetail", () => {
     await act(async () => {
       await refreshControl()?.onRefresh();
     });
-    // The four check-in reads and the goals, read once and again on the pull.
-    expect(api.request).toHaveBeenCalledTimes(10);
+    // The four check-in reads and the goals, read once and again on the pull; and, once each, what is
+    // open and the household, for the question before closing the account.
+    expect(api.request).toHaveBeenCalledTimes(12);
+    for (const path of ["/features", "/household"]) {
+      expect(api.calls.filter((c) => c.path === path)).toHaveLength(1);
+    }
     expect(screen.getByTestId("account-detail-hero")).toBeOnTheScreen();
   });
 
@@ -981,6 +985,33 @@ describe("closing an account", () => {
       { closed: true },
       { closed: false },
     ]);
+  });
+
+  it.each([
+    ["shared", true],
+    ["not shared", false],
+  ])("an account %s with the household: the question says so only then", async (_, shared) => {
+    const h = household([{ name: "Holiday saver", type: "Saving", balance: 700, oct: 650 }]);
+    const id = h.idOf("Holiday saver");
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const api = fakeApi(
+      routes(h, {
+        "GET /household": () => ({
+          household: {
+            sharesJointSummary: false,
+            withName: "Sam",
+            sharedAccountIds: [shared ? id : randomUUID()],
+          },
+          invitation: null,
+        }),
+      }),
+    );
+    await detail(api, id);
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await screen.findByRole("button", { name: "Close account" });
+    await settle();
+    await user.press(screen.getByRole("button", { name: "Close account" }));
+    expect(String(alert.mock.calls[0]?.[1]).includes("stops being shared")).toBe(shared);
   });
 
   it("an account a bank feeds is not offered closing, which Flump refuses", async () => {

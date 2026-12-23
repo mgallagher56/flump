@@ -970,6 +970,8 @@ describe("the breathing room illustration", () => {
         budgetDebtPayments: 0,
         debtPaymentRowIds: [],
         debtCommitment: 0,
+        countedMinimumIds: [],
+        countedDebtRowIds: [],
         total: 1500,
         essentialSavings: 0,
       },

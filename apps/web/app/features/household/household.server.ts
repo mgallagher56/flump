@@ -2,6 +2,7 @@ import { callBackend } from "@flump/api-client";
 import {
   AccountOwnership,
   CreateHouseholdInvitationResponse,
+  HouseholdBudgetResponse,
   HouseholdChildBenefitChargeResponse,
   HouseholdDoneResponse,
   HouseholdResponse,
@@ -13,6 +14,7 @@ import {
   UpdateHouseholdRetirementTargetRequest,
   UpdateHouseholdRetirementTargetResponse,
   UpdateHouseholdSharedAccountResponse,
+  UpdateHouseholdSharedBudgetLineResponse,
 } from "@flump/api-contract";
 import { data } from "react-router";
 import { apiConfig } from "~/config.server";
@@ -25,6 +27,7 @@ import { actionErrorResponse } from "~/services/route-error.server";
 import { ALREADY_IN_HOUSEHOLD_MESSAGE, HOUSEHOLD_INTENT } from "./household";
 import type {
   HouseholdActionData,
+  HouseholdBudgetViewData,
   HouseholdIntent,
   HouseholdPageViewData,
   HouseholdRetirementViewData,
@@ -104,8 +107,8 @@ const toShareableAccounts = (
 
 /**
  * The settings loader's household probe. Null for a 404 (the switch is off) and for any other
- * failure too, so the tab never appears unless the backend answered (fail closed). The
- * per-account share state is read only for someone in a household; if that fails the tab still
+ * failure too, so the tab never appears unless the backend answered (fail closed). The per-account
+ * and per-line share state are read only for someone in a household; if either fails the tab still
  * shows, without it.
  */
 export async function loadHouseholdSettings(
@@ -120,16 +123,21 @@ export async function loadHouseholdSettings(
     return null;
   }
   if (!state.household) {
-    return { state, shareableAccounts: null };
+    return { state, shareableAccounts: null, shareableBudgetLines: null };
   }
-  // From the person's own state, so they can always stop sharing, even with no exchange rate to
-  // work the household out with. A backend from before that field says it through the view.
-  const sharedIds =
-    state.household.sharedAccountIds ?? (await ownSharedIdsFromView(accessToken, signal));
+  const { sharedAccountIds, currenciesDiffer } = state.household;
+  const [sharedIds, shareableBudgetLines] = await Promise.all([
+    // From the person's own state, so they can always stop sharing, even with no exchange rate to
+    // work the household out with. A backend from before that field says it through the view.
+    sharedAccountIds ?? ownSharedIdsFromView(accessToken, signal),
+    // The shared budget is not given while the two people use different currencies (409).
+    currenciesDiffer ? null : readOwnBudgetLines(accessToken, signal),
+  ]);
   return {
     state,
     shareableAccounts:
       sharedIds && ownAccounts ? toShareableAccounts(ownAccounts, new Set(sharedIds)) : null,
+    shareableBudgetLines,
   };
 }
 
@@ -143,6 +151,17 @@ const ownSharedIdsFromView = (
       view.accounts.flatMap((a) =>
         a.addedBy === "you" && a.accountId !== null ? [a.accountId] : [],
       ),
+    (): null => null,
+  );
+
+/** The person's own budget lines with their share switches; null when unreadable. */
+const readOwnBudgetLines = (accessToken: string, signal?: AbortSignal) =>
+  backendFetch("/household/budget", {
+    accessToken,
+    signal,
+    schema: HouseholdBudgetResponse,
+  }).then(
+    (result) => result.yours,
     (): null => null,
   );
 
@@ -214,10 +233,73 @@ export async function loadHouseholdRetirement(
 }
 
 /**
- * Each of the two reads behind the pay rise page's household line may take this long. The line is
- * extra on a public page, so a slow backend drops it (fail closed) rather than holding the page.
+ * How long one read of an extra on a page the person came to for something else may take: the pay
+ * rise page's household line and Budget's Household view. A slow backend drops the extra (fail
+ * closed) rather than holding the page, so each read also has no retry, which would double the wait.
  */
-const HIGHER_INCOME_TIMEOUT_MS = 2000;
+const HOUSEHOLD_EXTRA_TIMEOUT_MS = 2000;
+
+/**
+ * Whether the person shares this account of theirs with their household, for the question before
+ * closing it. False when the household switch is off (404), they are in no household, or the read
+ * fails: the question then says nothing about a household.
+ */
+export async function loadAccountShared(
+  accessToken: string,
+  accountId: string,
+  signal?: AbortSignal,
+): Promise<boolean> {
+  try {
+    const { household } = await backendFetch("/household", {
+      accessToken,
+      signal,
+      timeoutMs: HOUSEHOLD_EXTRA_TIMEOUT_MS,
+      retries: 0,
+      schema: HouseholdResponse,
+    });
+    return household?.sharedAccountIds?.includes(accountId) ?? false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Loads the household budget for the Me / Household switch on Budget (E34 C5). Null when the
+ * household switch is off (404), the user is not in a household, or the probe fails (fail closed).
+ * When the person is in a household, reads GET /household/budget only.
+ */
+export async function loadHouseholdBudget(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<HouseholdBudgetViewData | null> {
+  let state: HouseholdResponse;
+  try {
+    state = await backendFetch("/household", {
+      accessToken,
+      signal,
+      timeoutMs: HOUSEHOLD_EXTRA_TIMEOUT_MS,
+      retries: 0,
+      schema: HouseholdResponse,
+    });
+  } catch {
+    return null;
+  }
+  if (!state.household) {
+    return null;
+  }
+  const { withName, currenciesDiffer } = state.household;
+  if (currenciesDiffer) {
+    return { withName, budget: null, currenciesDiffer: true };
+  }
+  const budget = await backendFetch("/household/budget", {
+    accessToken,
+    signal,
+    timeoutMs: HOUSEHOLD_EXTRA_TIMEOUT_MS,
+    retries: 0,
+    schema: HouseholdBudgetResponse,
+  }).catch((): null => null);
+  return { withName, budget };
+}
 
 /**
  * Whose saved income is higher in the person's household, for the Child Benefit charge in the pay
@@ -234,7 +316,8 @@ export async function loadHouseholdHigherIncome(
     state = await backendFetch("/household", {
       accessToken,
       signal,
-      timeoutMs: HIGHER_INCOME_TIMEOUT_MS,
+      timeoutMs: HOUSEHOLD_EXTRA_TIMEOUT_MS,
+      retries: 0,
       schema: HouseholdResponse,
     });
   } catch {
@@ -246,7 +329,8 @@ export async function loadHouseholdHigherIncome(
   return backendFetch("/household/child-benefit-charge", {
     accessToken,
     signal,
-    timeoutMs: HIGHER_INCOME_TIMEOUT_MS,
+    timeoutMs: HOUSEHOLD_EXTRA_TIMEOUT_MS,
+    retries: 0,
     schema: HouseholdChildBenefitChargeResponse,
   }).then(
     (result) => result.higherIncome,
@@ -309,6 +393,16 @@ export async function householdAction(
         accountId: saved.accountId,
         shared: saved.shared,
       });
+    }
+    if (intent === HOUSEHOLD_INTENT.shareBudgetLine) {
+      const saved = await backendFetch("/household/shared-budget-lines", {
+        accessToken,
+        method: "POST",
+        body: { line: String(form.get("line") ?? ""), shared: form.get("shared") === "true" },
+        idempotencyKey: false,
+        schema: UpdateHouseholdSharedBudgetLineResponse,
+      });
+      return data<HouseholdActionData>({ intent, line: saved.line, shared: saved.shared });
     }
     if (intent === HOUSEHOLD_INTENT.retirementSharing) {
       const saved = await backendFetch("/household/retirement-sharing", {

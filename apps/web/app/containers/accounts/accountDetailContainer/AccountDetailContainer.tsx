@@ -118,6 +118,7 @@ const AccountDetailContainer: FC = () => {
     accounts = [],
     basis,
     goals = [],
+    sharedWithHousehold = false,
   } = useLoaderData<typeof loader>();
   const profile = useSavedProfile();
   // The quick balance update posts to this route's own action, as the Edit dialog does.
@@ -247,6 +248,7 @@ const AccountDetailContainer: FC = () => {
       onClose={() => submitClosed("close")}
       onDismiss={closeOutcome.dismiss}
       onReopen={() => submitClosed("reopen")}
+      sharedWithHousehold={sharedWithHousehold}
       status={closeOutcome.status}
     />
   );

@@ -427,3 +427,91 @@ export const HouseholdChildBenefitChargeResponse = z.strictObject({
 export type HouseholdChildBenefitChargeResponse = z.infer<
   typeof HouseholdChildBenefitChargeResponse
 >;
+
+/**
+ * One of the caller's own budget lines, as the sharing switches name it (E34 C5): the budget
+ * entry's id, or "housing" for the housing line Budget adds from a saved rent or mortgage, which
+ * has no entry of its own.
+ */
+export const HouseholdBudgetLineRef = z.union([Uuid, z.literal("housing")]);
+export type HouseholdBudgetLineRef = z.infer<typeof HouseholdBudgetLineRef>;
+
+/**
+ * POST /household/shared-budget-lines (E34 C5): the caller shares one of their own spending,
+ * savings or debt lines with their household, or stops. Off by default (G2). An income line can
+ * never be shared: it answers the same 404 `not_found` as another person's line and an id that
+ * does not exist. 404 `household_not_found` when the caller is in no household.
+ */
+export const UpdateHouseholdSharedBudgetLineRequest = z.strictObject({
+  line: HouseholdBudgetLineRef,
+  shared: z.boolean(),
+});
+export type UpdateHouseholdSharedBudgetLineRequest = z.infer<
+  typeof UpdateHouseholdSharedBudgetLineRequest
+>;
+
+export const UpdateHouseholdSharedBudgetLineResponse = z.strictObject({
+  line: HouseholdBudgetLineRef,
+  shared: z.boolean(),
+});
+export type UpdateHouseholdSharedBudgetLineResponse = z.infer<
+  typeof UpdateHouseholdSharedBudgetLineResponse
+>;
+
+/** One shared line that counts this month. Never its notes, dates, frequency, share or link. */
+export const HouseholdBudgetLine = z.strictObject({
+  /** The caller's own line, so their own screens can match it; null for the other member's. */
+  line: HouseholdBudgetLineRef.nullable().default(null),
+  name: z.string(),
+  category: z.string(),
+  /** A joint cost: `monthly` is its owner's share. */
+  joint: z.boolean(),
+  /** What the line comes to this month, as it counts in its owner's own budget. */
+  monthly: ResponseMoney,
+  addedBy: z.enum(["you", "other"]),
+});
+export type HouseholdBudgetLine = z.infer<typeof HouseholdBudgetLine>;
+
+/** One of the caller's own lines and whether they share it. Only ever the caller's. */
+export const HouseholdOwnBudgetLine = z.strictObject({
+  line: HouseholdBudgetLineRef,
+  name: z.string(),
+  category: z.string(),
+  joint: z.boolean(),
+  /** Null when the line does not count this month or its amount is not set. */
+  monthly: ResponseMoney.nullable(),
+  shared: z.boolean(),
+});
+export type HouseholdOwnBudgetLine = z.infer<typeof HouseholdOwnBudgetLine>;
+
+/** How long the shared savings would cover the shared essential costs (combineHouseholdBudget). */
+export const HouseholdBreathingRoom = z.strictObject({
+  months: z.number().nonnegative(),
+  moneyToDrawOn: ResponseMoney,
+  monthlyEssentials: ResponseMoney,
+  /** A joint item is counted, at its owner's share. */
+  countsJointItems: z.boolean(),
+  /** A shared debt's minimum payment is counted and is an estimate. */
+  usesEstimatedMinimums: z.boolean(),
+});
+export type HouseholdBreathingRoom = z.infer<typeof HouseholdBreathingRoom>;
+
+/**
+ * GET /household/budget (E34 C5): the budget lines each member shares, their total, and the shared
+ * breathing room. No income of either member, and so no "left over" (DECISIONS, 25 November 2026).
+ * Nothing says that an item which is not shared exists (G3): `breathingRoomMissing` names the kind
+ * of item not among those shared, never whose. `yours` is the caller's own lines with their
+ * switches. 404 `household_not_found` when the caller is in no household.
+ */
+export const HouseholdBudgetResponse = z.strictObject({
+  lines: z.array(HouseholdBudgetLine),
+  /** What each category comes to a month, largest first. */
+  categories: z.array(z.strictObject({ category: z.string(), monthly: ResponseMoney })),
+  totalMonthly: ResponseMoney,
+  /** A joint line is in the total, at its owner's share. */
+  countsJointLines: z.boolean(),
+  breathingRoom: HouseholdBreathingRoom.nullable(),
+  breathingRoomMissing: z.enum(["essentials", "savings", "both"]).nullable(),
+  yours: z.array(HouseholdOwnBudgetLine),
+});
+export type HouseholdBudgetResponse = z.infer<typeof HouseholdBudgetResponse>;

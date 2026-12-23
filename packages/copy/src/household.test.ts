@@ -1,6 +1,7 @@
 import type { HouseholdRetirementMember } from "@flump/api-contract";
 import { describe, expect, it } from "vite-plus/test";
 import {
+  addedByLine,
   HOUSEHOLD_CURRENCY,
   householdConversionLine,
   currentTargetLine,
@@ -173,6 +174,7 @@ describe("household words", () => {
     for (const line of [
       HOUSEHOLD_CURRENCY.settingsDescription,
       HOUSEHOLD_CURRENCY.ukOnlyDescription,
+      HOUSEHOLD_CURRENCY.budgetDescription,
     ]) {
       expect(line("Sam")).toMatch(/^You and Sam /);
       expect(line(null)).toMatch(/^You and the other person /);
@@ -202,5 +204,11 @@ describe("household words", () => {
     ).toBe(
       "Converted amounts are approximate. £1 is €1.15, US$1 is €0.90, the rates for 22 Dec 2026.",
     );
+  });
+
+  it("names who added a line", () => {
+    expect(addedByLine("you", "Sam")).toBe("Added by you");
+    expect(addedByLine("other", "Sam")).toBe("Added by Sam");
+    expect(addedByLine("other", null)).toBe("Added by the other person");
   });
 });

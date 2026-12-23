@@ -94,6 +94,7 @@ describe("what the sealed file may hold", () => {
     expect(held).not.toContain(JSON.stringify(queryKeys.household()));
     expect(held).not.toContain(JSON.stringify(queryKeys.householdRetirement()));
     expect(held).not.toContain(JSON.stringify(queryKeys.householdHigherIncome()));
+    expect(held).not.toContain(JSON.stringify(queryKeys.householdBudget()));
     expect(held.some((key) => key.includes("household"))).toBe(false);
   });
 });

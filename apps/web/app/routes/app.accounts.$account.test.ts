@@ -149,6 +149,34 @@ describe("app.accounts.$account loader", () => {
     expect(data.account).toBe(account);
   });
 
+  it.each([
+    ["shared", ["a1"], true],
+    ["not shared", ["a2"], false],
+  ])("says when the account is %s with the household", async (_, sharedAccountIds, expected) => {
+    respond({});
+    const answer = backendFetch.getMockImplementation();
+    backendFetch.mockImplementation(async (endpoint, opts) =>
+      endpoint === "/household"
+        ? { household: { sharedAccountIds } }
+        : ((await answer?.(endpoint, opts)) ?? {}),
+    );
+    expect((await run()).sharedWithHousehold).toBe(expected);
+  });
+
+  it("opens without the household when that cannot be read", async () => {
+    respond({});
+    const answer = backendFetch.getMockImplementation();
+    backendFetch.mockImplementation(async (endpoint, opts) => {
+      if (endpoint === "/household") {
+        throw new BackendError("not-found", "/household", 404);
+      }
+      return (await answer?.(endpoint, opts)) ?? {};
+    });
+    const data = await run();
+    expect(data.sharedWithHousehold).toBe(false);
+    expect(data.account).toBe(account);
+  });
+
   it("reads no accounts list for an account that is not a mortgage", async () => {
     backendFetchAll.mockReset();
     respond({});

@@ -60,6 +60,8 @@ import { OFFLINE_EDITS } from "../../copy/offline";
 import { payoffPounds } from "../../copy/payoffGoal";
 import { useAccountGoalWrites, useRefreshAccountGoals } from "../../data/accountGoals";
 import { useAccountWrites } from "../../data/accountWrites";
+import { useFeaturesRead } from "../../data/features";
+import { useHouseholdMembership } from "../../data/household";
 import { useOutboxContext, useWaitingRows } from "../../data/OutboxProvider";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
@@ -259,6 +261,13 @@ function Loaded({
   const keepsEdits = useOutboxContext() !== null;
   const shellOffline = useContext(ShellContext)?.offline ?? false;
   const offline = shellOffline && !keepsEdits;
+  // The question before closing says so when the account is shared with the household. A failed read
+  // says nothing about a household, as when there is none.
+  const flags = useFeaturesRead({ enabled: !shellOffline });
+  const { membership } = useHouseholdMembership({
+    enabled: !shellOffline && !flags.waiting,
+    features: flags.features,
+  });
   const notSent = useWaitingRows().has(account.id);
   // A change from this phone (quick update or edit form) was kept here, not sent: said once, on
   // this visit, whatever the network, while it still waits ("Not sent yet" stays after).
@@ -292,6 +301,7 @@ function Loaded({
     <CloseAccount
       accountName={detail.name}
       closedOn={closedOn}
+      sharedWithHousehold={membership?.sharedAccountIds?.includes(account.id) ?? false}
       // A change still waiting on this phone is sent first: closing would make it out of date.
       offered={!shellOffline && !notSent}
       onSetClosed={async (closed) => {

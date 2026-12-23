@@ -30,7 +30,9 @@ export const MODULE_DEPENDENCIES: Readonly<Record<string, ReadonlyArray<string>>
   // The caller's own WorkOS session (mobile sign-out, E12 S2b): identity is platform code.
   session: [],
   banking: ["snapshots"],
-  imports: ["snapshots", "finance"],
+  // privacy: commit and undo hold the person's household open (keepHouseholdOpen) before deleting
+  // shared rows.
+  imports: ["snapshots", "finance", "privacy"],
   finance: ["banking", "snapshots"],
   privacy: ["banking"],
   profile: ["banking", "privacy", "snapshots"],

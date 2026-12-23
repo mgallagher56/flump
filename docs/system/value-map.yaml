@@ -348,6 +348,12 @@ surfaces:
       path: apps/backend/src/modules/household/household.service.ts,
     }
   - {
+      id: household-budget,
+      name: Backend shared budget (GET /household/budget),
+      kind: service,
+      path: apps/backend/src/modules/household/household.service.ts,
+    }
+  - {
       id: household-child-benefit,
       name: Backend household Child Benefit income comparison (GET /household/child-benefit-charge),
       kind: service,
@@ -2543,6 +2549,11 @@ facts:
       - {
           surface: mobile-mortgage-estimates,
           path: apps/mobile/src/features/mortgage/useMortgageEstimatesData.ts,
+        }
+      - {
+          surface: household-budget,
+          path: apps/backend/src/modules/household/household-budget-rows.ts,
+          note: "E34 C5: each member's spending lines, of which only the ones they chose to share reach the other member; income never does, behind the household switch",
         }
     links: [L33, L34, L35, L36, L39, L56, L58]
     verdict: broken
@@ -5097,6 +5108,33 @@ figures:
         }
     verdict: not-checked
     note: "E34 C4: each month any shared account has a saved value, each account at its latest saved value on or before that month, through the same combined rows, snapshot and net worth as household-net-worth (buildHouseholdPicture), so a debt saved either sign counts as owed and student loans and pensions are left out by default. When the two people use different currencies, each account is first converted to the viewer's currency at today's rate (convertHouseholdAccounts, packages/finance-engine/src/household-currency.ts), and with no recent rate there is no figure. Every month uses that one rate. The web only charts the figures; it adds nothing up. Not shown to AI connections."
+
+  - id: household-shared-budget
+    name: Shared budget and shared breathing room
+    area: budget
+    computed_by:
+      {
+        function: combineHouseholdBudget,
+        path: packages/finance-engine/src/picture/household-budget.ts,
+      }
+    other_paths: []
+    inputs:
+      [
+        budget-entries,
+        budget-entry-dates,
+        housing-cost,
+        account-balance,
+        account-monthly-amount,
+        ownership-share,
+      ]
+    shown_on:
+      - {
+          surface: household-budget,
+          path: apps/backend/src/modules/household/household.service.ts,
+          note: "GET /household/budget, for the Me / Household switch on Budget, web and phone (E34 C5, behind the household switch)",
+        }
+    verdict: not-checked
+    note: "E34 C5: the costs each household member chose to share (household_shared_budget_entries, and household_members.shares_housing_line for the line Budget adds from saved housing), each at its amount in the person's own budget this month, a joint line at their share. Costs only: no income line can be shared and there is no left over. Shared breathing room divides the money in shared current, savings and investment accounts by the shared essential costs, worked out for each person first and then added; it leaves out income kept and accounts left out, which are personal choices. Whose lines may be read is decided by householdBudgetSources (apps/backend/src/modules/household/household-visibility.ts). The sharing choices hold no fact about the person's money (user-data-registry.ts, noUserFacts). Not shown to AI connections."
 
   - id: household-retirement-income
     name: Household retirement income over shared estimates

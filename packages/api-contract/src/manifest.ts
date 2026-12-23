@@ -79,6 +79,7 @@ import {
   AcceptHouseholdInvitationResponse,
   CreateHouseholdInvitationRequest,
   CreateHouseholdInvitationResponse,
+  HouseholdBudgetResponse,
   HouseholdChildBenefitChargeResponse,
   HouseholdDoneResponse,
   HouseholdInvitationPreviewResponse,
@@ -95,6 +96,8 @@ import {
   UpdateHouseholdRetirementTargetResponse,
   UpdateHouseholdSharedAccountRequest,
   UpdateHouseholdSharedAccountResponse,
+  UpdateHouseholdSharedBudgetLineRequest,
+  UpdateHouseholdSharedBudgetLineResponse,
 } from "./domains/household.js";
 import {
   CommitImportRequest,
@@ -1958,6 +1961,31 @@ export const routes = {
       feature: "household",
       group: "household",
       response: HouseholdChildBenefitChargeResponse,
+    }),
+    /**
+     * Share one of the caller's own budget lines with the household, or stop (E34 C5). Changing
+     * what you share carries no flag, like the other sharing switches.
+     */
+    updateSharedBudgetLine: defineRoute({
+      id: "household.updateSharedBudgetLine",
+      method: "POST",
+      path: "household/shared-budget-lines",
+      auth: "user",
+      ownership: "user",
+      body: UpdateHouseholdSharedBudgetLineRequest,
+      group: "household",
+      response: UpdateHouseholdSharedBudgetLineResponse,
+    }),
+    /** The shared budget lines of both members, their total and shared breathing room (E34 C5). */
+    budget: defineRoute({
+      id: "household.budget",
+      method: "GET",
+      path: "household/budget",
+      auth: "user",
+      ownership: "user",
+      feature: "household",
+      group: "household",
+      response: HouseholdBudgetResponse,
     }),
   },
   workspace: {

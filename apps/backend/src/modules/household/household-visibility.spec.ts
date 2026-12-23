@@ -1,6 +1,7 @@
 import type { EntityManager } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
 import {
+  householdBudgetSources,
   householdIncomeComparisonSources,
   householdRetirementSources,
   householdVisibleAccounts,
@@ -318,5 +319,71 @@ describe("householdIncomeComparisonSources (E34 C6)", () => {
   it("null when the rows do not include the viewer", async () => {
     const { manager } = managerReturning([member(OTHER, true)]);
     expect(await householdIncomeComparisonSources(manager, VIEWER)).toBeNull();
+  });
+});
+
+const managerAnswering = (answers: Array<Array<object>>) => {
+  let call = 0;
+  const query = vi.fn(async (_sql: string, _params: Array<unknown>) => answers[call++] ?? []);
+  const manager: EntityManager = Object.assign(Object.create(null), { query });
+  return { manager, query };
+};
+
+describe("householdBudgetSources (E34 C5)", () => {
+  it("is null when the viewer is in no household, and reads nothing else", async () => {
+    const { manager, query } = managerAnswering([[]]);
+    await expect(householdBudgetSources(manager, VIEWER)).resolves.toBeNull();
+    expect(query).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives each member only their own shares, and drops one naming nobody in the household", async () => {
+    const { manager } = managerAnswering([
+      [{ household_id: HOUSEHOLD }],
+      [
+        { user_id: VIEWER, shares_housing_line: true },
+        { user_id: OTHER, shares_housing_line: false },
+      ],
+      [
+        { user_id: OTHER, budget_entry_id: "line-other" },
+        { user_id: VIEWER, budget_entry_id: "line-viewer" },
+        { user_id: "user_gone", budget_entry_id: "line-gone" },
+      ],
+      [{ user_id: OTHER, account_id: "account-other" }],
+    ]);
+    await expect(householdBudgetSources(manager, VIEWER)).resolves.toEqual([
+      {
+        userId: VIEWER,
+        addedBy: "you",
+        lines: new Set(["line-viewer", "housing"]),
+        accountIds: new Set(),
+      },
+      {
+        userId: OTHER,
+        addedBy: "other",
+        lines: new Set(["line-other"]),
+        accountIds: new Set(["account-other"]),
+      },
+    ]);
+  });
+
+  it("rechecks the owner, income and housing in SQL, and locks nothing", async () => {
+    const { manager, query } = managerAnswering([
+      [{ household_id: HOUSEHOLD }],
+      [{ user_id: VIEWER, shares_housing_line: false }],
+    ]);
+    await householdBudgetSources(manager, VIEWER);
+    const sqls = query.mock.calls.map(([sql]) => sql);
+    expect(sqls).toHaveLength(4);
+    expect(sqls.join()).not.toMatch(/FOR (KEY )?SHARE|FOR UPDATE/);
+    expect(sqls[2]).toContain(`b."user_id" = s."user_id"`);
+    expect(sqls[2]).toContain(`b."is_income" = false`);
+    expect(sqls[2]).toContain(`b."link_kind" IS DISTINCT FROM 'housing'`);
+    expect(sqls[3]).toContain(`a."user_id" = s."user_id"`);
+    expect(query.mock.calls.map(([, params]) => params)).toEqual([
+      [VIEWER],
+      [HOUSEHOLD, VIEWER],
+      [HOUSEHOLD],
+      [HOUSEHOLD],
+    ]);
   });
 });

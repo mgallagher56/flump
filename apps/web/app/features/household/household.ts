@@ -1,5 +1,7 @@
 import type {
   AccountOwnership,
+  HouseholdBudgetResponse,
+  HouseholdOwnBudgetLine,
   HouseholdResponse,
   HouseholdRetirementResponse,
   HouseholdViewAccount,
@@ -31,6 +33,8 @@ export interface HouseholdSettingsData {
   state: HouseholdResponse;
   /** The person's own accounts with their share state; null when not in one or unreadable. */
   shareableAccounts: Array<HouseholdShareableAccount> | null;
+  /** The person's own budget lines with their share state; null when not in one or unreadable. */
+  shareableBudgetLines: Array<HouseholdOwnBudgetLine> | null;
 }
 
 /**
@@ -58,7 +62,19 @@ export interface HouseholdRetirementViewData {
   currenciesDiffer?: boolean;
 }
 
-/** The Me / Household switch choice on Dashboard, Accounts, History and Retirement. */
+/**
+ * What the Budget loader hands the page for the Me / Household switch (E34 C5). Null when the
+ * household switch is off, the user is not in a household, or the probe fails (fail closed).
+ */
+export interface HouseholdBudgetViewData {
+  withName: string | null;
+  /** From GET /household/budget; null when it could not be read while in a household. */
+  budget: HouseholdBudgetResponse | null;
+  /** The two people use different currencies: a notice shows in place of the figures. */
+  currenciesDiffer?: boolean;
+}
+
+/** The Me / Household switch choice on Dashboard, Accounts, History, Budget and Retirement. */
 export type HouseholdViewMode = "me" | "household";
 
 /** The settings and retirement route actions' household intents. */
@@ -66,6 +82,7 @@ export const HOUSEHOLD_INTENT = {
   createLink: "household-create-link",
   cancelLink: "household-cancel-link",
   shareAccount: "household-share-account",
+  shareBudgetLine: "household-share-budget-line",
   retirementSharing: "household-retirement-sharing",
   retirementTarget: "household-retirement-target",
   incomeComparisonSharing: "household-income-comparison-sharing",
@@ -80,6 +97,7 @@ export type HouseholdActionData =
   | { intent: typeof HOUSEHOLD_INTENT.createLink; link: string; expiresAt: string }
   | { intent: typeof HOUSEHOLD_INTENT.cancelLink | typeof HOUSEHOLD_INTENT.leave; success: true }
   | { intent: typeof HOUSEHOLD_INTENT.shareAccount; accountId: string; shared: boolean }
+  | { intent: typeof HOUSEHOLD_INTENT.shareBudgetLine; line: string; shared: boolean }
   | { intent: typeof HOUSEHOLD_INTENT.retirementSharing; sharesRetirementEstimate: boolean }
   | { intent: typeof HOUSEHOLD_INTENT.retirementTarget; yearlyGbp: number | null }
   | { intent: typeof HOUSEHOLD_INTENT.incomeComparisonSharing; sharesIncomeComparison: boolean }

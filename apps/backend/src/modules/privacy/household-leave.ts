@@ -40,3 +40,49 @@ export async function leaveHousehold(
   );
   return { households, invitations };
 }
+
+/**
+ * Holds the household a person is in, if any, until the transaction ends. Taken before anything of
+ * theirs is deleted: closing a household locks it first and its shares after, while deleting a
+ * person's accounts and lines locks their shares first, so without this the two could each wait for
+ * the other. Each share write and the shared budget's switches take the same row first.
+ */
+async function holdHousehold(manager: EntityManager, userId: string): Promise<void> {
+  await manager.query(
+    `SELECT h."id" FROM "households" h
+     JOIN "household_members" v ON v."household_id" = h."id"
+     WHERE v."user_id" = $1
+     FOR UPDATE OF h`,
+    [userId],
+  );
+}
+
+/**
+ * As `holdHousehold`, for a write that removes or changes many of the person's rows at once and
+ * leaves them in the household (a change set, an import or its undo): the household cannot close
+ * until it ends, while the other member's own writes go on.
+ */
+export async function keepHouseholdOpen(manager: EntityManager, userId: string): Promise<void> {
+  await manager.query(
+    `SELECT h."id" FROM "households" h
+     JOIN "household_members" v ON v."household_id" = h."id"
+     WHERE v."user_id" = $1
+     FOR KEY SHARE OF h`,
+    [userId],
+  );
+}
+
+/**
+ * Stops sharing the housing line, for a financial data reset (E34 C5). The rent or mortgage it reads
+ * is cleared, and the shares of saved lines and accounts go with their rows; this one is a switch on
+ * the member row, which a reset keeps, so without this the next rent the person saved would be shared
+ * without them asking (G2). The household is held first, as `holdHousehold` says.
+ */
+export async function stopSharingHousing(manager: EntityManager, userId: string): Promise<void> {
+  await holdHousehold(manager, userId);
+  await manager.query(
+    `UPDATE "household_members" SET "shares_housing_line" = false
+     WHERE "user_id" = $1 AND "shares_housing_line"`,
+    [userId],
+  );
+}

@@ -21,6 +21,12 @@ export interface EssentialCommitments {
    * it never stands for the others' payments; one that fits several is set against those together.
    */
   debtCommitment: number;
+  /**
+   * What `debtCommitment` is made of: the debts whose minimum payment counts, and the budget rows
+   * that count in place of one. The rest are recorded in both places and left out.
+   */
+  countedMinimumIds: ReadonlyArray<string>;
+  countedDebtRowIds: ReadonlyArray<string>;
   /** essentialsExcludingDebt + debtCommitment. Savings rows are never in it. */
   total: number;
   /**
@@ -38,12 +44,14 @@ function round2(n: number): number {
 /** Debts that budget rows name, and what those rows pay between them. */
 interface PaidGroup {
   ids: ReadonlySet<string>;
+  rowIds: ReadonlyArray<string>;
   paid: number;
 }
 
 /** A row's payment, and the debts it may pay (`DebtPaymentMatch`). */
 interface DebtPayment {
   ids: ReadonlyArray<string>;
+  rowId: string;
   paid: number;
 }
 
@@ -56,7 +64,7 @@ interface DebtPayment {
 function paidGroups(payments: ReadonlyArray<DebtPayment>): Array<PaidGroup> {
   const own = new Set(payments.flatMap(({ ids }) => (ids.length === 1 ? ids : [])));
   let groups: Array<PaidGroup> = [];
-  for (const { ids, paid } of payments) {
+  for (const { ids, rowId, paid } of payments) {
     const free = ids.length > 1 ? ids.filter((id) => !own.has(id)) : [];
     const debts = free.length > 0 ? free : ids;
     if (debts.length === 0) {
@@ -68,6 +76,7 @@ function paidGroups(payments: ReadonlyArray<DebtPayment>): Array<PaidGroup> {
       ...groups.filter((group) => !shares(group)),
       {
         ids: new Set([...debts, ...joined.flatMap((group) => [...group.ids])]),
+        rowIds: [...joined.flatMap((group) => group.rowIds), rowId],
         paid: joined.reduce((sum, group) => sum + group.paid, paid),
       },
     ];
@@ -105,7 +114,7 @@ export function essentialCommitments(
     if (debt) {
       debtPaymentRowIds.push(row.id);
       budgetDebtPayments += monthly;
-      debtPayments.push({ ids: debt.accountIds, paid: monthly });
+      debtPayments.push({ ids: debt.accountIds, rowId: row.id, paid: monthly });
     } else if (row.isEssential) {
       essentialsExcludingDebt += monthly;
     }
@@ -114,20 +123,27 @@ export function essentialCommitments(
   const accountMinimums = debts.reduce((sum, d) => sum + (d.minimumPayment ?? 0), 0);
   const minimumsEstimated = debts.some((d) => d.minimumPaymentEstimated === true);
   // Each group takes the larger of its debts' minimums and its rows; the rest are taken together.
-  let namedCommitment = 0;
-  let namedMinimums = 0;
-  let namedRows = 0;
-  for (const { ids, paid } of paidGroups(debtPayments)) {
-    const minimum = debts.reduce(
-      (sum, d) => sum + (ids.has(d.id) ? (d.minimumPayment ?? 0) : 0),
-      0,
-    );
-    namedCommitment += Math.max(minimum, paid);
-    namedMinimums += minimum;
-    namedRows += paid;
+  const groups = paidGroups(debtPayments);
+  const named = new Set(groups.flatMap(({ ids }) => [...ids]));
+  const unnamed = debtPayments.filter(({ ids }) => ids.length === 0);
+  const rest: PaidGroup = {
+    ids: new Set(debts.flatMap((d) => (named.has(d.id) ? [] : [d.id]))),
+    rowIds: unnamed.map(({ rowId }) => rowId),
+    paid: unnamed.reduce((sum, { paid }) => sum + paid, 0),
+  };
+  const countedMinimumIds: Array<string> = [];
+  const countedDebtRowIds: Array<string> = [];
+  let debtCommitment = 0;
+  for (const { ids, rowIds, paid } of [...groups, rest]) {
+    const owed = debts.filter((d) => ids.has(d.id));
+    const minimum = owed.reduce((sum, d) => sum + (d.minimumPayment ?? 0), 0);
+    debtCommitment += Math.max(minimum, paid);
+    if (minimum >= paid) {
+      countedMinimumIds.push(...owed.map((d) => d.id));
+    } else {
+      countedDebtRowIds.push(...rowIds);
+    }
   }
-  const debtCommitment =
-    namedCommitment + Math.max(accountMinimums - namedMinimums, budgetDebtPayments - namedRows);
   return {
     essentialsExcludingDebt: round2(essentialsExcludingDebt),
     accountMinimums: round2(accountMinimums),
@@ -135,6 +151,8 @@ export function essentialCommitments(
     budgetDebtPayments: round2(budgetDebtPayments),
     debtPaymentRowIds,
     debtCommitment: round2(debtCommitment),
+    countedMinimumIds,
+    countedDebtRowIds,
     total: round2(essentialsExcludingDebt + debtCommitment),
     essentialSavings: round2(essentialSavings),
   };

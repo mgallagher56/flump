@@ -27,11 +27,20 @@ describe("CloseAccount", () => {
     expect(dialog.textContent).toContain(
       "Its balance and monthly amount go to £0 today. Any budget line linked to it goes to £0 and is unlinked. Its past months stay in your net worth history. You can reopen it later, starting from £0.",
     );
+    expect(dialog.textContent).not.toContain("household");
     expect(calls.onDismiss).toHaveBeenCalledTimes(1);
     expect(calls.onClose).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole("button", { name: "Close account" }));
     expect(calls.onClose).toHaveBeenCalledTimes(1);
     expect(calls.onReopen).not.toHaveBeenCalled();
+  });
+
+  it("says that sharing with the household ends, for an account that is shared", async () => {
+    setup({ sharedWithHousehold: true });
+    await userEvent.click(screen.getByRole("button", { name: "Close account" }));
+    expect(screen.getByRole("alertdialog").textContent).toContain(
+      "You can reopen it later, starting from £0. It also stops being shared with your household, and stays private if you reopen it.",
+    );
   });
 
   it("Cancel closes the question and nothing else", async () => {

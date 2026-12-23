@@ -39,6 +39,16 @@ const meta: Meta<typeof HouseholdTab> = {
           shared: false,
         },
       ],
+      shareableBudgetLines: [
+        {
+          line: "housing",
+          name: "Rent",
+          category: "housing",
+          joint: true,
+          monthly: 600,
+          shared: true,
+        },
+      ],
     },
   },
 };
@@ -71,6 +81,7 @@ export const TwoCurrencies: Story = {
         invitation: null,
       },
       shareableAccounts: null,
+      shareableBudgetLines: null,
     },
   },
 };
@@ -82,6 +93,7 @@ export const NotInAHousehold: Story = {
     data: {
       state: { household: null, invitation: null },
       shareableAccounts: null,
+      shareableBudgetLines: null,
     },
   },
 };

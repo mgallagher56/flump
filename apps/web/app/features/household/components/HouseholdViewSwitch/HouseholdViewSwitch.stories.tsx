@@ -19,6 +19,11 @@ export const MeSelected: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const householdTab = canvas.getByRole("tab", { name: "Household" });
+    // Both tabs are really in view: a parent that sizes the tabs by content draws them 0px wide.
+    const track = canvas.getByTestId("household-view-switch").querySelector("[data-tabs-scroller]");
+    await expect(track?.clientWidth ?? 0).toBeGreaterThanOrEqual(
+      canvas.getByRole("tablist").getBoundingClientRect().width,
+    );
     await userEvent.click(householdTab);
     await expect(args.onChange).toHaveBeenCalledWith("household");
   },

@@ -224,9 +224,11 @@ describe("useAccountWrites setClosed", () => {
         ifMatch: '"2026-12-22T10:00:00.000Z"',
       },
     ]);
-    // The budget too: closing takes a line linked to the account to nothing.
+    // The budget too: closing takes a line linked to the account to nothing. And the household:
+    // closing ends the account's sharing.
     expect(invalidate.mock.calls.map(([f]) => f?.queryKey)).toEqual([
       queryKeys.budgetEntries(),
+      queryKeys.household(),
       queryKeys.accounts(),
       queryKeys.accountDetails(),
       queryKeys.checkIns(),

@@ -175,7 +175,7 @@ describe("AccountDeletionService", () => {
         t.secondUserColumn ? [t.entity.name, t.entity.name] : [t.entity.name],
       ),
     ];
-    expect(order.slice(-7)).toEqual([
+    expect(order.slice(-8)).toEqual([
       "BetaMember",
       "HouseholdMember",
       "HouseholdInvitation",
@@ -183,6 +183,7 @@ describe("AccountDeletionService", () => {
       "PlusMember",
       "PlusMember",
       "PlusInvitation",
+      "HouseholdSharedBudgetEntry",
     ]);
     expect(f.deletes).toEqual([...order, ...order]);
     const blank = { entity: "BetaInvite", where: { redeemedByUserId: "user_A" } };

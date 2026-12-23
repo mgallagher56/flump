@@ -1,6 +1,7 @@
 import { etagFor } from "@flump/api-contract";
 import type { BudgetEntryListResponse } from "@flump/api-contract";
 import { EDITOR } from "@flump/copy/budget";
+import { HOUSEHOLD_SHARING } from "@flump/copy/household";
 import {
   act,
   cleanup,
@@ -11,6 +12,7 @@ import {
   within,
 } from "@testing-library/react-native";
 import { Alert, AppState, Keyboard, Linking, ScrollView, StyleSheet } from "react-native";
+import { GYM, SIGNED_EXAMPLE } from "../../components/HouseholdBudget/HouseholdBudget.states";
 import { closeOpenSheets } from "../../components/SheetModal/openSheets";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import type { AppBudgetEntry } from "../../data/budget";
@@ -2322,5 +2324,259 @@ describe("outside the UK", () => {
     expect(onAddSalary).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(/salary/i)).toBeNull();
     expect(screen.queryByTestId("debt-help-link")).toBeNull();
+  });
+});
+
+const householdOf = (over: object = {}) => ({
+  household: {
+    withName: "Sam",
+    sharesJointSummary: false,
+    sharesRetirementEstimate: false,
+    sharesIncomeComparison: false,
+    currenciesDiffer: false,
+    ...over,
+  },
+  invitation: null,
+});
+
+/** The signed example with the person's Gym switch as given. */
+const withGym = (shared: boolean) => ({
+  ...SIGNED_EXAMPLE,
+  yours: SIGNED_EXAMPLE.yours.map((own) => (own.line === GYM ? { ...own, shared } : own)),
+});
+
+const calls = (api: Api, method: string, path: string) =>
+  api.calls.filter((c) => c.method === method && c.path === path);
+
+const gym = () => screen.getByRole("switch", { name: "Share Gym" });
+
+const showHousehold = async () => {
+  await fireEvent.press(await screen.findByTestId("budget-view-switch-household"));
+  await settle();
+};
+
+describe("the shared budget: the Me / Household switch (E34 C5)", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("no switch when the backend's household switch is off (404), or in no household", async () => {
+    for (const probe of [
+      () => fail("not-found", 404),
+      () => ({ household: null, invitation: null }),
+    ]) {
+      const api = fakeApi(routes(renterHousehold(), { "GET /household": probe }));
+      const { unmount } = await budget(api);
+      expect(await screen.findByLabelText(HERO)).toBeOnTheScreen();
+      await settle();
+      expect(calls(api, "GET", "/household")).toHaveLength(1);
+      expect(screen.queryByTestId("budget-view-switch")).toBeNull();
+      await unmount();
+    }
+  });
+
+  it("offline: no switch and no household request, even for a member", async () => {
+    const api = fakeApi(routes(renterHousehold(), { "GET /household": () => householdOf() }));
+    const { ui } = withApi(
+      <ShellContext.Provider value={OFFLINE_SHELL}>
+        <Budget
+          onSignOut={jest.fn()}
+          onOpenAccounts={jest.fn()}
+          onOpenMortgage={jest.fn()}
+          onAddSalary={jest.fn()}
+          onOpenGuide={jest.fn()}
+          marketingOrigin="https://m.test.invalid"
+          links={LINKS}
+          now={NOW}
+        />
+      </ShellContext.Provider>,
+      api.client,
+    );
+    await render(ui);
+    expect(await screen.findByLabelText(HERO)).toBeOnTheScreen();
+    await settle();
+    expect(api.calls.filter((c) => c.path.startsWith("/household"))).toHaveLength(0);
+    expect(screen.queryByTestId("budget-view-switch")).toBeNull();
+  });
+
+  it("Me is today's page; Household reads the shared budget only when chosen, and Me goes back", async () => {
+    const api = fakeApi(
+      routes(renterHousehold(), {
+        "GET /household": () => householdOf(),
+        "GET /household/budget": () => SIGNED_EXAMPLE,
+      }),
+    );
+    await budget(api);
+    expect(await screen.findByLabelText(HERO)).toBeOnTheScreen();
+    expect(await screen.findByTestId("budget-view-switch")).toBeOnTheScreen();
+    expect(calls(api, "GET", "/household/budget")).toHaveLength(0);
+
+    await showHousehold();
+    expect(
+      within(await screen.findByTestId("budget-household-total")).getByText("£1,970"),
+    ).toBeOnTheScreen();
+    expect(screen.queryByTestId("budget-hero")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit budget" })).toBeNull();
+
+    await fireEvent.press(screen.getByTestId("budget-view-switch-me"));
+    await settle();
+    expect(screen.getByLabelText(HERO)).toBeOnTheScreen();
+    expect(screen.queryByTestId("budget-household")).toBeNull();
+  });
+
+  it("no switch while the person edits their own budget", async () => {
+    await budget(fakeApi(routes(renterHousehold(), { "GET /household": () => householdOf() })));
+    expect(await screen.findByTestId("budget-view-switch")).toBeOnTheScreen();
+    await press("Edit budget");
+    expect(screen.queryByTestId("budget-view-switch")).toBeNull();
+  });
+
+  it("two currencies: says why, and the shared budget is never asked for", async () => {
+    const api = fakeApi(
+      routes(renterHousehold(), {
+        "GET /household": () => householdOf({ currenciesDiffer: true }),
+      }),
+    );
+    await budget(api);
+    await showHousehold();
+    expect(screen.getByTestId("budget-household-currency")).toBeOnTheScreen();
+    expect(calls(api, "GET", "/household/budget")).toHaveLength(0);
+  });
+
+  it("a line's switch sends that line only, then shows what the server now says", async () => {
+    let shared = true;
+    const api = fakeApi(
+      routes(renterHousehold(), {
+        "GET /household": () => householdOf(),
+        "GET /household/budget": () => withGym(shared),
+        "POST /household/shared-budget-lines": () => {
+          shared = false;
+          return { line: GYM, shared };
+        },
+      }),
+    );
+    await budget(api);
+    await showHousehold();
+    expect(gym()).toBeChecked();
+    await fireEvent.press(gym());
+    await settle();
+    expect(calls(api, "POST", "/household/shared-budget-lines").map((c) => c.body)).toEqual([
+      { line: GYM, shared: false },
+    ]);
+    expect(calls(api, "GET", "/household/budget")).toHaveLength(2);
+    expect(gym()).not.toBeChecked();
+    expect(screen.queryByTestId("budget-household-share-error")).toBeNull();
+  });
+
+  it.each([
+    ["refused", 400, HOUSEHOLD_SHARING.failed],
+    ["with no clear answer", 503, HOUSEHOLD_SHARING.unconfirmed],
+  ] as const)("a save %s keeps the saved choice and says so", async (_name, status, words) => {
+    const api = fakeApi(
+      routes(renterHousehold(), {
+        "GET /household": () => householdOf(),
+        "GET /household/budget": () => withGym(true),
+        "POST /household/shared-budget-lines": () =>
+          fail(status === 400 ? "client" : "unavailable", status),
+      }),
+    );
+    await budget(api);
+    await showHousehold();
+    await fireEvent.press(gym());
+    await settle();
+    expect(gym()).toBeChecked();
+    expect(screen.getByTestId("budget-household-share-error")).toHaveTextContent(words);
+  });
+
+  it("a save that landed but lost its reply is not called a failure", async () => {
+    let shared = true;
+    const api = fakeApi(
+      routes(renterHousehold(), {
+        "GET /household": () => householdOf(),
+        "GET /household/budget": () => withGym(shared),
+        "POST /household/shared-budget-lines": () => {
+          shared = false;
+          return fail("unavailable");
+        },
+      }),
+    );
+    await budget(api);
+    await showHousehold();
+    await fireEvent.press(gym());
+    await settle();
+    expect(gym()).not.toBeChecked();
+    expect(screen.queryByTestId("budget-household-share-error")).toBeNull();
+  });
+
+  it("a read that fails after an earlier one drops what was held, the other person's lines too", async () => {
+    let ended = false;
+    const api = fakeApi(
+      routes(renterHousehold(), {
+        "GET /household": () => householdOf(),
+        "GET /household/budget": () => (ended ? fail("not-found", 404) : SIGNED_EXAMPLE),
+        "POST /household/shared-budget-lines": () => fail("not-found", 404),
+      }),
+    );
+    await budget(api);
+    await showHousehold();
+    expect(screen.getByLabelText("Groceries, £390.00, Added by Sam")).toBeOnTheScreen();
+    ended = true;
+    await fireEvent.press(gym());
+    await settle();
+    await act(async () => jest.advanceTimersByTimeAsync(10_000));
+    expect(screen.getByTestId("budget-household-error")).toBeOnTheScreen();
+    expect(screen.queryByText(/Added by Sam/)).toBeNull();
+    ended = false;
+    await fireEvent.press(screen.getByTestId("budget-household-retry"));
+    await settle();
+    expect(screen.getByLabelText("Groceries, £390.00, Added by Sam")).toBeOnTheScreen();
+  });
+
+  it("when the household has ended, Try again closes the view", async () => {
+    let ended = false;
+    const api = fakeApi(
+      routes(renterHousehold(), {
+        "GET /household": () => (ended ? { household: null, invitation: null } : householdOf()),
+        "GET /household/budget": () => (ended ? fail("not-found", 404) : SIGNED_EXAMPLE),
+        "POST /household/shared-budget-lines": () => fail("not-found", 404),
+      }),
+    );
+    await budget(api);
+    await showHousehold();
+    ended = true;
+    await fireEvent.press(gym());
+    await act(async () => jest.advanceTimersByTimeAsync(10_000));
+    await fireEvent.press(screen.getByTestId("budget-household-retry"));
+    await act(async () => jest.advanceTimersByTimeAsync(10_000));
+    expect(screen.queryByTestId("budget-view-switch")).toBeNull();
+    expect(screen.getByLabelText(HERO)).toBeOnTheScreen();
+  });
+
+  it("reads the shared budget again after a change of the person's own, or on opening it again", async () => {
+    const h = renterHousehold();
+    const api = fakeApi(
+      routes(h, {
+        "GET /household": () => householdOf(),
+        "GET /household/budget": () => SIGNED_EXAMPLE,
+        "POST /budget-entries": (body: unknown) =>
+          answered(h.budgetEntries.at(-1), body, { id: "6f1c2a8e-0000-4000-8000-000000000001" }),
+      }),
+    );
+    // The "Add an expense" quick action opens its sheet over whichever view is showing.
+    await budget(api, NOW, { addRequest: "1" });
+    await showHousehold();
+    expect(calls(api, "GET", "/household/budget")).toHaveLength(1);
+    await user().type(screen.getByLabelText(/^Name/), "Window cleaner");
+    await user().type(screen.getByLabelText(/^Amount/), "12");
+    await press("Save");
+    await settle();
+    expect(calls(api, "POST", "/budget-entries")).toHaveLength(1);
+    expect(calls(api, "GET", "/household/budget")).toHaveLength(2);
+    // Straight there and back, with nothing changed on this phone: the other person's may have.
+    await fireEvent.press(screen.getByTestId("budget-view-switch-me"));
+    await showHousehold();
+    expect(calls(api, "GET", "/household/budget")).toHaveLength(3);
   });
 });

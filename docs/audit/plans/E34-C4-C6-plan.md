@@ -53,7 +53,7 @@ Decided on 2026-12-21 by Claude under the owner's delegation for that evening (t
 
 ## Not in scope
 
-C5 shared budget, Breathing room and check-in. Turning the switch on stays the owner's alone.
+C5 shared budget, Breathing room and check-in, which have their own plan: [E34-C5-plan.md](E34-C5-plan.md). Turning the switch on stays the owner's alone.
 
 ## Phone (C7)
 

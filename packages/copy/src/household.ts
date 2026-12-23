@@ -37,6 +37,10 @@ export const HOUSEHOLD_CURRENCY = {
   ukOnlyTitle: "Household retirement is not shown",
   ukOnlyDescription: (otherName: string | null) =>
     `You and ${otherPerson(otherName)} use different currencies. Retirement for two works only when you both live in the UK. Your own figures stay as they are.`,
+  /** In place of the shared budget, whose costs are not converted. */
+  budgetTitle: "Shared costs are not shown",
+  budgetDescription: (otherName: string | null) =>
+    `You and ${otherPerson(otherName)} use different currencies, so your shared costs cannot be added together. Your own budget stays as it is.`,
   /** Web. In place of the figures when there is no recent rate to convert with. */
   noRatesTitle: "Exchange rates are not available",
   noRatesDescription:
@@ -240,6 +244,10 @@ export const HOUSEHOLD_INCOME_COMPARISON = {
    */
   hint: `Compares your income with the other member of your household, using the pay details each of you has saved, never the figures you try in this calculator. Nothing is compared until you have both switched this on. ${COMPARISON_HINT} You can switch this off at any time.`,
 } as const;
+
+/** "Added by you", "Added by Sam" or "Added by the other person". */
+export const addedByLine = (addedBy: "you" | "other", otherName: string | null): string =>
+  `Added by ${addedBy === "you" ? "you" : (otherName ?? "the other person")}`;
 
 const pounds = (value: number) => formatCurrency(value, undefined, { fractionDigits: 0 });
 

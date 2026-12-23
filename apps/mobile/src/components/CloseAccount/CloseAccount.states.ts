@@ -10,6 +10,8 @@ const base = {
 export const closeAccountStates = {
   /** An open account: the button, which asks first. */
   open: base,
+  /** Shared with the household: the question says that closing ends the sharing. */
+  shared: { ...base, sharedWithHousehold: true },
   /** Closed: when it closed, what is kept, and the way back. */
   closed: { ...base, closedOn: "2026-12-22" },
   /** Pressed: its label says so until the answer comes, which here never does. */

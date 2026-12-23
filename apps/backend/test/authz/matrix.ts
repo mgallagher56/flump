@@ -338,6 +338,10 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   // (one of three words) when both members have switched it on.
   "POST /household/income-comparison-sharing": household,
   "GET /household/child-benefit-charge": household,
+  // E34 C5: the caller's own budget line only, never income (another person's id is the missing-id
+  // 404), and the shared lines with the shared breathing room.
+  "POST /household/shared-budget-lines": household,
+  "GET /household/budget": household,
 
   // The picture's rows in one read (profile, accounts, budget, tax): the caller's own only.
   "GET /workspace": workspace,

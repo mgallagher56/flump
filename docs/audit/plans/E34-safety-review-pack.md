@@ -57,6 +57,8 @@ We know these reduce risk and do not remove it. A person can still be made to sh
 
 **After joining.** The screen says at once who the household is with (their first name, else their display name, or "the other person") and how to leave. There is no household name.
 
+**The shared budget (slice C5, built behind the same switch).** The Budget page gains a "Household" view. Each person chooses, line by line, which of their own costs to share, all off to begin with. The other person then sees that line's name, category, whether it is joint and its monthly amount, read only, with a total and how long the shared savings would cover the shared essential costs. Income can never be shared, and no screen shows what either person has left over. No screen adds up one person's lines, but because each line says who added it, the other person can do that sum. Before sharing, the screen says what the other person will see.
+
 **What the other person can notice.** We send no message, but they can see, next time they look, that items have gone or that the "Household" switch is no longer there. They may also see a shared balance change, without a name or a time.
 
 **Currency can show a country.** Two people who use different currencies can share a household. From joining, each can see that the currencies differ, even if neither shares anything. Flump has only pounds and euros today, so that probably shows which country the other lives in. If a person later changed country, the other could notice the change of currency, though we send no message. Neither app lets a person change country yet.

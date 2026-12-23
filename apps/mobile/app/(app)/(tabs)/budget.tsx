@@ -2,6 +2,7 @@ import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { useCallback, useEffect } from "react";
 import { AreaGate, useAreaClosed } from "../../../src/navigation/areaGate";
 import { learnGuidePath } from "../../../src/navigation/learnItems";
+import { FocusedScreen } from "../../../src/navigation/screenFocus";
 import { BUDGET_WEB_ROUTE, useShell, webLink } from "../../../src/navigation/shell";
 import { Budget } from "../../../src/screens/Budget/Budget";
 import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
@@ -41,23 +42,25 @@ export default function BudgetTab() {
   return (
     <AreaGate pageKey="budget">
       <OfflineReading>
-        <Budget
-          onSignOut={shell.signOut}
-          marketingOrigin={shell.marketingOrigin}
-          onOpenAccounts={() => router.navigate("/accounts")}
-          onOpenMortgage={() =>
-            router.push({ pathname: "/page/[key]", params: { key: "mortgage" } })
-          }
-          onAddSalary={() => router.navigate({ pathname: "/pay", params: { edit: "1" } })}
-          onOpenGuide={(slug) => router.push(learnGuidePath(slug))}
-          openWizard={setup === "common"}
-          onWizardOpened={forgetSetup}
-          addRequest={add}
-          onAddHandled={forgetAdd}
-          links={{
-            budget: webLink(shell, BUDGET_WEB_ROUTE),
-          }}
-        />
+        <FocusedScreen>
+          <Budget
+            onSignOut={shell.signOut}
+            marketingOrigin={shell.marketingOrigin}
+            onOpenAccounts={() => router.navigate("/accounts")}
+            onOpenMortgage={() =>
+              router.push({ pathname: "/page/[key]", params: { key: "mortgage" } })
+            }
+            onAddSalary={() => router.navigate({ pathname: "/pay", params: { edit: "1" } })}
+            onOpenGuide={(slug) => router.push(learnGuidePath(slug))}
+            openWizard={setup === "common"}
+            onWizardOpened={forgetSetup}
+            addRequest={add}
+            onAddHandled={forgetAdd}
+            links={{
+              budget: webLink(shell, BUDGET_WEB_ROUTE),
+            }}
+          />
+        </FocusedScreen>
       </OfflineReading>
     </AreaGate>
   );

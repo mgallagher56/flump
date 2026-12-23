@@ -35,6 +35,7 @@ import type {
 import { assertChangeAreasOn } from "../../features/change-kind-areas";
 import { FeatureStatesService } from "../../features/feature-states.service";
 import { newAccountFields } from "../finance/account-writes";
+import { keepHouseholdOpen } from "../privacy/household-leave";
 import { syncBalancesToNewestRecord } from "../snapshots/balance-rule";
 import { londonYearMonth } from "../snapshots/london-date";
 import { checkSnapshotMonth, isValidSnapshotValue } from "../snapshots/snapshot-rules";
@@ -642,6 +643,8 @@ export class ImportsService {
 
     const result = await this.dataSource.transaction(async (m) => {
       await lockUser(m, userId);
+      // Before any account or budget line goes, with its share: the other member may be leaving.
+      await keepHouseholdOpen(m, userId);
       // The profile before any account, as a profile write locks them.
       const currency = await lockPersonCurrency(m, userId);
       const batch = await findOwned(m, userId, id, true);
@@ -844,6 +847,8 @@ export class ImportsService {
   async revert(userId: string, id: string, now: Date = new Date()): Promise<ImportBatchView> {
     return this.dataSource.transaction(async (m) => {
       await lockUser(m, userId);
+      // Before any account or budget line goes, with its share: the other member may be leaving.
+      await keepHouseholdOpen(m, userId);
       // The profile before any account, as in commit: an undo can put accounts back.
       await lockPersonCurrency(m, userId);
       const batch = await findOwned(m, userId, id, true);

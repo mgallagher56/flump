@@ -7,7 +7,29 @@ export type HouseholdCurrencyNoticeProps =
   /** Dashboard, Accounts and History, when there is no recent rate to convert with. */
   | { reason: "noRates" }
   /** Retirement, which works from UK rules and is not converted. `otherName`: a first name, or null. */
-  | { reason: "ukOnly"; otherName: string | null };
+  | { reason: "ukOnly"; otherName: string | null }
+  /** Budget, whose shared costs are not converted. */
+  | { reason: "budget"; otherName: string | null };
+
+const words = (props: HouseholdCurrencyNoticeProps): { title: string; description: string } => {
+  switch (props.reason) {
+    case "noRates":
+      return {
+        title: HOUSEHOLD_CURRENCY.noRatesTitle,
+        description: HOUSEHOLD_CURRENCY.noRatesDescription,
+      };
+    case "ukOnly":
+      return {
+        title: HOUSEHOLD_CURRENCY.ukOnlyTitle,
+        description: HOUSEHOLD_CURRENCY.ukOnlyDescription(props.otherName),
+      };
+    case "budget":
+      return {
+        title: HOUSEHOLD_CURRENCY.budgetTitle,
+        description: HOUSEHOLD_CURRENCY.budgetDescription(props.otherName),
+      };
+  }
+};
 
 /**
  * Shown in place of household figures that cannot be given because they are in more than one
@@ -20,14 +42,7 @@ export const HouseholdCurrencyNotice: FC<HouseholdCurrencyNoticeProps> = (props)
         <Link to="/app/settings?tab=household">{HOUSEHOLD_CURRENCY.manageHousehold}</Link>
       </Button>
     }
-    description={
-      props.reason === "noRates"
-        ? HOUSEHOLD_CURRENCY.noRatesDescription
-        : HOUSEHOLD_CURRENCY.ukOnlyDescription(props.otherName)
-    }
     id="household-currency-notice"
-    title={
-      props.reason === "noRates" ? HOUSEHOLD_CURRENCY.noRatesTitle : HOUSEHOLD_CURRENCY.ukOnlyTitle
-    }
+    {...words(props)}
   />
 );

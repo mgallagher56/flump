@@ -33,6 +33,10 @@ const IN_HOUSEHOLD = {
 };
 const NOT_IN_ONE = { household: null, invitation: null };
 
+const OWN_LINES = [
+  { line: "housing", name: "Rent", category: "housing", joint: false, monthly: 950, shared: true },
+];
+
 /** Answers by endpoint; a value that is an Error is thrown. */
 const answer = (byEndpoint: Record<string, object>) =>
   backendFetch.mockImplementation(async (endpoint: string) => {
@@ -84,8 +88,10 @@ describe("settings loader: the household probe (fail closed)", () => {
     expect(await runLoader()).toEqual({
       state: NOT_IN_ONE,
       shareableAccounts: null,
+      shareableBudgetLines: null,
     });
     expect(calledEndpoints()).not.toContain("/household/view");
+    expect(calledEndpoints()).not.toContain("/household/budget");
   });
 
   it("in a household, passes the state and shareable accounts", async () => {
@@ -95,21 +101,25 @@ describe("settings loader: the household probe (fail closed)", () => {
         accounts: [],
         netWorth: { netWorth: 0, totalAssets: 0, totalLiabilities: 0 },
       },
+      "/household/budget": { lines: [], yours: OWN_LINES },
     });
     expect(await runLoader()).toEqual({
       state: IN_HOUSEHOLD,
       shareableAccounts: [],
+      shareableBudgetLines: OWN_LINES,
     });
   });
 
-  it("in a household whose view fails, still has the tab, without the accounts", async () => {
+  it("in a household whose view and budget fail, still has the tab, without them", async () => {
     answer({
       "/household": IN_HOUSEHOLD,
       "/household/view": new BackendError("server", "/household/view", 500),
+      "/household/budget": new BackendError("server", "/household/budget", 500),
     });
     expect(await runLoader()).toEqual({
       state: IN_HOUSEHOLD,
       shareableAccounts: null,
+      shareableBudgetLines: null,
     });
   });
 });
