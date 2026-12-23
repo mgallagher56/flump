@@ -42,9 +42,9 @@ export const isBackendStatus = (error: unknown, status: number, code?: string): 
 export const isAlreadyInHousehold = (error: unknown): boolean =>
   isBackendStatus(error, 409, "already_in_household");
 
-/** Joining refused: the two people use different currencies. */
-export const isCurrenciesDiffer = (error: unknown): boolean =>
-  isBackendStatus(error, 409, "household_currencies_differ");
+/** Household figures refused: an amount needs converting and there is no recent rate. */
+const isRatesUnavailable = (error: unknown): boolean =>
+  isBackendStatus(error, 503, "household_rates_unavailable");
 
 /** The web's ordinary unknown-route answer, the same as the catch-all route (`$.tsx`). */
 export const householdNotFound = () =>
@@ -81,6 +81,7 @@ export interface OwnAccountRow {
   type: string;
   ownership?: string | null;
   balance?: number | string | null;
+  currency?: string | null;
 }
 
 const toShareableAccounts = (
@@ -97,6 +98,7 @@ const toShareableAccounts = (
         type: parsedType.success ? parsedType.data : "Current",
         ownership: parsedOwnership.success ? parsedOwnership.data : "sole",
         balance: Number(account.balance ?? 0),
+        currency: account.currency ?? null,
         shared: sharedIds.has(account.id),
       };
     })
@@ -119,40 +121,60 @@ export async function loadHouseholdSettings(
   } catch {
     return null;
   }
-  if (!state.household || state.household.currenciesDiffer) {
+  if (!state.household) {
     return { state, jointSummary: null, shareableAccounts: null };
   }
-  const [jointSummary, view] = await Promise.all([
-    backendFetch("/household/joint-summary", {
-      accessToken,
-      signal,
-      schema: HouseholdJointSummaryResponse,
-    }).then(
-      (summary) => summary.items,
-      (): null => null,
-    ),
-    backendFetch("/household/view", {
-      accessToken,
-      signal,
-      schema: HouseholdViewResponse,
-    }).then(
-      (result) => result,
-      (): null => null,
-    ),
+  const { sharedAccountIds } = state.household;
+  const [summary, sharedIds] = await Promise.all([
+    readJointSummary(accessToken, signal),
+    // From the person's own state, so they can always stop sharing, even with no exchange rate to
+    // work the household out with. A backend from before that field says it through the view.
+    sharedAccountIds ?? ownSharedIdsFromView(accessToken, signal),
   ]);
-  const shareableAccounts =
-    view && ownAccounts
-      ? toShareableAccounts(
-          ownAccounts,
-          new Set(
-            view.accounts.flatMap((a) =>
-              a.addedBy === "you" && a.accountId !== null ? [a.accountId] : [],
-            ),
-          ),
-        )
-      : null;
-  return { state, jointSummary, shareableAccounts };
+  return {
+    state,
+    jointSummary: summary.items,
+    jointSummaryConversion: summary.conversion,
+    ratesUnavailable: summary.ratesUnavailable,
+    shareableAccounts:
+      sharedIds && ownAccounts ? toShareableAccounts(ownAccounts, new Set(sharedIds)) : null,
+  };
 }
+
+/** The joint summary, and whether a missing exchange rate is why there is none. */
+const readJointSummary = (
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<{
+  items: HouseholdJointSummaryResponse["items"] | null;
+  conversion: HouseholdJointSummaryResponse["conversion"];
+  ratesUnavailable: boolean;
+}> =>
+  backendFetch("/household/joint-summary", {
+    accessToken,
+    signal,
+    schema: HouseholdJointSummaryResponse,
+  }).then(
+    ({ items, conversion }) => ({ items, conversion, ratesUnavailable: false }),
+    (error: unknown) => ({
+      items: null,
+      conversion: null,
+      ratesUnavailable: isRatesUnavailable(error),
+    }),
+  );
+
+/** The person's own shared accounts as the household view lists them; null when unreadable. */
+const ownSharedIdsFromView = (
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<Array<string> | null> =>
+  backendFetch("/household/view", { accessToken, signal, schema: HouseholdViewResponse }).then(
+    (view) =>
+      view.accounts.flatMap((a) =>
+        a.addedBy === "you" && a.accountId !== null ? [a.accountId] : [],
+      ),
+    (): null => null,
+  );
 
 /**
  * Loads the household view for the Me / Household switch on Dashboard, Accounts and History (E34
@@ -172,21 +194,18 @@ export async function loadHouseholdPageView(
   if (!state.household) {
     return null;
   }
-  if (state.household.currenciesDiffer) {
-    return { withName: state.household.withName, view: null, currenciesDiffer: true };
-  }
-  const view = await backendFetch("/household/view", {
+  const { withName } = state.household;
+  return backendFetch("/household/view", {
     accessToken,
     signal,
     schema: HouseholdViewResponse,
   }).then(
-    (result) => result,
-    (): null => null,
+    (view): HouseholdPageViewData => ({ withName, view }),
+    (error: unknown): HouseholdPageViewData =>
+      isRatesUnavailable(error)
+        ? { withName, view: null, ratesUnavailable: true }
+        : { withName, view: null },
   );
-  return {
-    withName: state.household.withName,
-    view,
-  };
 }
 
 /**

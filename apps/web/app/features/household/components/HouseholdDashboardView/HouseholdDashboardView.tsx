@@ -17,6 +17,8 @@ import type { FC } from "react";
 import { Link } from "react-router";
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
 import type { HouseholdPageViewData } from "../../household";
+import { ConvertedFrom } from "../ConvertedFrom/ConvertedFrom";
+import { HouseholdConversionNote } from "../HouseholdConversionNote/HouseholdConversionNote";
 import { HouseholdCurrencyNotice } from "../HouseholdCurrencyNotice/HouseholdCurrencyNotice";
 import { HouseholdPensionsSideBySide } from "../HouseholdPensionsSideBySide/HouseholdPensionsSideBySide";
 import { DUPLICATE_NOTE } from "../JointSummaryList/JointSummaryList";
@@ -47,10 +49,10 @@ const addedByLabel = (addedBy: HouseholdViewAccount["addedBy"], otherName: strin
  * merged.
  */
 export const HouseholdDashboardView: FC<HouseholdDashboardViewProps> = ({ data }) => {
-  if (data.currenciesDiffer) {
+  if (data.ratesUnavailable) {
     return (
       <div className={householdViewStack()} data-testid="household-dashboard-view">
-        <HouseholdCurrencyNotice otherName={data.withName} />
+        <HouseholdCurrencyNotice reason="noRates" />
       </div>
     );
   }
@@ -65,7 +67,7 @@ export const HouseholdDashboardView: FC<HouseholdDashboardViewProps> = ({ data }
     );
   }
 
-  const { accounts, netWorth } = data.view;
+  const { accounts, netWorth, conversion } = data.view;
 
   if (accounts.length === 0) {
     return (
@@ -106,6 +108,8 @@ export const HouseholdDashboardView: FC<HouseholdDashboardViewProps> = ({ data }
         />
       </KpiStrip>
 
+      <HouseholdConversionNote conversion={conversion} />
+
       {nonPensions.length > 0 ? (
         <PageSection
           description="Accounts each person chose to share. Read only."
@@ -143,6 +147,7 @@ export const HouseholdDashboardView: FC<HouseholdDashboardViewProps> = ({ data }
                         size="sm"
                         value={account.wholeBalance}
                       />
+                      <ConvertedFrom fractionDigits={0} original={account.original} />
                       {account.myShare !== null ? (
                         <p className={accountShare()}>
                           Your share: <Money fractionDigits={0} size="sm" value={account.myShare} />

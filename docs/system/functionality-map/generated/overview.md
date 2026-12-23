@@ -45,6 +45,7 @@
 | `add-account-dialog` | `apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx` | - | - |
 | `check-in-sheet` | `apps/web/app/features/snapshot/components/CheckInSheet/CheckInSheet.tsx` | `account-balance`, `balance-history`, `check-in-done` | `check-in-calculated-balance`, `net-worth` |
 | `household-currency-notice` | `apps/web/app/features/household/components/HouseholdCurrencyNotice/HouseholdCurrencyNotice.tsx` | - | - |
+| `household-conversion-note` | `apps/web/app/features/household/components/HouseholdConversionNote/HouseholdConversionNote.tsx` | - | - |
 | `household-view` | `apps/web/app/features/household/components/HouseholdAccountsView/HouseholdAccountsView.tsx` | `account-name`, `account-type`, `account-child-money`, `account-balance`, `ownership-share` | `household-net-worth` |
 
 ### budget: Your budget
@@ -115,6 +116,7 @@
 | `sections-grid` | `apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.tsx` | `enabled-pages-and-widgets`, `account-balance`, `budget-entries`, `tax-records` | `net-worth`, `safe-to-spend`, `months-of-cover`, `total-debts`, `debt-free-date`, `savings-total`, `savings-interest`, `estimated-tax` |
 | `visibility-sheet` | `apps/web/app/features/dashboard/components/WidgetVisibilityPanel/WidgetVisibilityPanel.tsx` | `enabled-pages-and-widgets` | - |
 | `household-currency-notice` | `apps/web/app/features/household/components/HouseholdCurrencyNotice/HouseholdCurrencyNotice.tsx` | - | - |
+| `household-conversion-note` | `apps/web/app/features/household/components/HouseholdConversionNote/HouseholdConversionNote.tsx` | - | - |
 | `household-view` | `apps/web/app/features/household/components/HouseholdDashboardView/HouseholdDashboardView.tsx` | `account-name`, `account-type`, `account-balance`, `ownership-share` | `household-net-worth` |
 
 ### debt: Cards and loans
@@ -176,6 +178,7 @@
 | `forecast-drawer` | `apps/web/app/features/snapshot/components/ForecastComparison/ForecastComparison.tsx` | `balance-history`, `account-rate`, `account-monthly-amount`, `ownership-share`, `net-worth-choices` | `net-worth-against-estimate` |
 | `check-in-sheet` | `apps/web/app/features/snapshot/components/CheckInSheet/CheckInSheet.tsx` | `account-balance`, `balance-history`, `check-in-done` | `check-in-calculated-balance`, `net-worth` |
 | `household-currency-notice` | `apps/web/app/features/household/components/HouseholdCurrencyNotice/HouseholdCurrencyNotice.tsx` | - | - |
+| `household-conversion-note` | `apps/web/app/features/household/components/HouseholdConversionNote/HouseholdConversionNote.tsx` | - | - |
 | `household-view` | `apps/web/app/features/household/components/HouseholdHistoryView/HouseholdHistoryView.tsx` | `balance-history`, `ownership-share` | `household-net-worth-over-time` |
 
 ### household-join: Join a household
@@ -183,7 +186,7 @@
 - Route: `/household/join` (auth: `required`, file: `apps/web/app/routes/household.join._index.tsx`)
 - Purpose:
   - Show that joining a household shares nothing, then accept a household invitation link held in the household invitation cookie (E34 C3).
-  - When the two people use different currencies it says a household works in one, and nobody joins.
+  - Two people who use different currencies can join, and the page does not mention currency.
   - The ordinary 404 when the backend's household switch is off.
 
 | Section          | Component                                       | Facts read | Figures |
@@ -531,7 +534,7 @@
 - Route: `/app/settings` (auth: `required`, file: `apps/web/app/routes/app.settings.tsx`)
 - Purpose:
   - How the app behaves for you, with a link back to Profile.
-  - Across General, Security, Plan (while the plus rollout flag is on), Connect AI and Data tabs, choose the phone bar's three middle tabs (Work log offered only to people who work for themselves) and up to four quick actions for the Add button (in the top bar from 768px, the round plus on a phone), switch the optional sections on or off (Cards and loans, Pension and retirement for people in the UK, Self Assessment, Property and mortgage, Landlord and buy to let, Self-employed and business invoicing), net worth choices (property less its mortgage, the student loan, and pensions, which are left out until turned on), monthly check-in day with an "Email me a reminder" switch (GET and PUT /v1/check-in-reminders, shown only while the server can send reminders), reduce motion, sign-in, the plan (Flump or Flump Plus, with Manage subscription for a Stripe plan and an admin-only "Give this account Plus" switch whose state comes from GET /v1/beta/admin/plus and which calls POST /v1/beta/admin/plus, only while the plus rollout flag is on), beta invites and the feedback inbox (admins only), legal change emails (admins only, POST /v1/beta/admin/legal-notices counts on a dry run, then emails one batch about the newest terms or privacy version after a confirm step showing the count), Connect AI tokens (each read only unless the person turns on "Let this connection propose changes for you to review", the write:stage scope) and the summary export, imports, data export (the JSON file, or a spreadsheet without receipt files), privacy and browser storage choices (with the "Count my visits" switch, which stops Flump's own Umami counting in this browser, and the AI answers switch, which turns in-app AI questions on or off and deletes saved answers when turned off, only while the ask rollout flag, Off by default, is on, and the Receipt reading switch, the opt-in for AI to read a receipt, while the receiptReading rollout flag, Off by default, is on or the person still has it turned on), financial data reset or account deletion, and (only when the backend's household switch is on) a household with one other person (in one currency; a change of country that would split it is refused until the person leaves, and a household in two currencies shows a notice and Leave in place of sharing and the summary).
+  - Across General, Security, Plan (while the plus rollout flag is on), Connect AI and Data tabs, choose the phone bar's three middle tabs (Work log offered only to people who work for themselves) and up to four quick actions for the Add button (in the top bar from 768px, the round plus on a phone), switch the optional sections on or off (Cards and loans, Pension and retirement for people in the UK, Self Assessment, Property and mortgage, Landlord and buy to let, Self-employed and business invoicing), net worth choices (property less its mortgage, the student loan, and pensions, which are left out until turned on), monthly check-in day with an "Email me a reminder" switch (GET and PUT /v1/check-in-reminders, shown only while the server can send reminders), reduce motion, sign-in, the plan (Flump or Flump Plus, with Manage subscription for a Stripe plan and an admin-only "Give this account Plus" switch whose state comes from GET /v1/beta/admin/plus and which calls POST /v1/beta/admin/plus, only while the plus rollout flag is on), beta invites and the feedback inbox (admins only), legal change emails (admins only, POST /v1/beta/admin/legal-notices counts on a dry run, then emails one batch about the newest terms or privacy version after a confirm step showing the count), Connect AI tokens (each read only unless the person turns on "Let this connection propose changes for you to review", the write:stage scope) and the summary export, imports, data export (the JSON file, or a spreadsheet without receipt files), privacy and browser storage choices (with the "Count my visits" switch, which stops Flump's own Umami counting in this browser, and the AI answers switch, which turns in-app AI questions on or off and deletes saved answers when turned off, only while the ask rollout flag, Off by default, is on, and the Receipt reading switch, the opt-in for AI to read a receipt, while the receiptReading rollout flag, Off by default, is on or the person still has it turned on), financial data reset or account deletion, and (only when the backend's household switch is on) a household with one other person (two people who use different currencies are told that each sees shared accounts in their own currency; the joint accounts are converted, with the rate and its date; the retirement and Child Benefit sharing switches are then offered only while on).
   - Outside the UK the Data tab names no tax records and Connect AI names no tax code.
 
 | Section | Component | Facts read | Figures |
@@ -560,6 +563,7 @@
 | `household-invitation` | `apps/web/app/features/household/components/InvitationLinkPanel/InvitationLinkPanel.tsx` | - | - |
 | `household-what-i-share` | `apps/web/app/features/household/components/WhatIShareSection/WhatIShareSection.tsx` | `account-name`, `account-type`, `account-balance`, `ownership-share` | - |
 | `household-joint-summary` | `apps/web/app/features/household/components/JointSummaryList/JointSummaryList.tsx` | - | `household-joint-summary` |
+| `household-conversion-note` | `apps/web/app/features/household/components/HouseholdConversionNote/HouseholdConversionNote.tsx` | - | - |
 | `household-leave` | `apps/web/app/features/household/components/LeaveHouseholdSection/LeaveHouseholdSection.tsx` | - | - |
 
 ### split-costs: Group expenses
@@ -1402,7 +1406,7 @@
   - While a change to the plan, or to a profile field the estimate reads (year of birth, housing, employment, salary, pension rates and method, tax region), waits on the phone, the hero says "Not sent yet" and reads it with the estimate.
   - Restored offline, the sealed plan stays in memory for the whole offline spell.
   - Online, a household member (GET /household answers; with the backend's household switch off it is a 404 and nothing shows) gets a Me / Household switch, where Household shows GET /household/retirement (each sharing member's estimate, the combined figure, the household target, set or cleared with POST /household/retirement-target) and the person's own "Share my retirement estimate" switch (POST /household/retirement-sharing), never kept offline.
-  - When the two people use different currencies, Household says so in place of all of it.
+  - When the two people use different currencies, Household says so in place of the figures, and a sharing switch left on stays so it can be turned off.
   - The household view leaves out a member outside the UK.
 
 | Section | Component | Facts read | Figures |

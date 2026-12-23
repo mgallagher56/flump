@@ -4,9 +4,21 @@ import { describe, expect, it } from "vite-plus/test";
 import { DUPLICATE_NOTE, JointSummaryList } from "./JointSummaryList";
 
 const ITEMS: Array<HouseholdJointSummaryItem> = [
-  { name: "Bills account", type: "Current", wholeBalance: 1234.5, addedBy: "you" },
-  { name: "Bills account", type: "Current", wholeBalance: 1234.5, addedBy: "other" },
-  { name: "Joint card", type: "Credit Card", wholeBalance: -310.25, addedBy: "other" },
+  { name: "Bills account", type: "Current", wholeBalance: 1234.5, addedBy: "you", original: null },
+  {
+    name: "Bills account",
+    type: "Current",
+    wholeBalance: 1234.5,
+    addedBy: "other",
+    original: null,
+  },
+  {
+    name: "Joint card",
+    type: "Credit Card",
+    wholeBalance: -310.25,
+    addedBy: "other",
+    original: null,
+  },
 ];
 
 const rows = () =>
@@ -54,5 +66,34 @@ describe("<JointSummaryList />", () => {
       "We could not load the household summary. Reload the page to try again.",
     );
     expect(screen.queryByText(/No accounts are shown/)).toBeNull();
+  });
+
+  it("shows what a converted balance was, and the rate", () => {
+    render(
+      <JointSummaryList
+        conversion={{
+          currency: "GBP",
+          rateDate: "2026-12-22",
+          rates: [{ currency: "EUR", rate: 0.87 }],
+        }}
+        items={[
+          {
+            name: "Bills",
+            type: "Current",
+            wholeBalance: 870,
+            addedBy: "other",
+            original: { amount: 1000, currency: "EUR" },
+          },
+        ]}
+        otherName="Sam"
+      />,
+    );
+    expect(screen.getByRole("listitem").textContent).toContain("£870.00Converted from €1,000.00");
+    expect(screen.getAllByTestId("household-conversion-note")).toHaveLength(1);
+  });
+
+  it("says there is no exchange rate, not that a load failed", () => {
+    render(<JointSummaryList items={null} otherName="Sam" ratesUnavailable />);
+    expect(screen.getByRole("status").textContent).toMatch(/there is no recent exchange rate/);
   });
 });

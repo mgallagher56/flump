@@ -1900,7 +1900,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
 
     beforeEach(() => {
       process.env.HOUSEHOLD_ENABLED = "true";
-      households = new HouseholdService(ds, deletion);
+      households = new HouseholdService(ds, deletion, Object.create(null));
       inviter = `user_hh_inviter_${randomBytes(6).toString("hex")}`;
       joiner = `user_hh_joiner_${randomBytes(6).toString("hex")}`;
     });

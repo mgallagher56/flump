@@ -14,12 +14,28 @@ describe("<HouseholdCurrencyNotice />", () => {
   ])("names the other person when Flump knows their name (%s)", (otherName, words) => {
     render(
       <MemoryRouter>
-        <HouseholdCurrencyNotice otherName={otherName} />
+        <HouseholdCurrencyNotice otherName={otherName} reason="ukOnly" />
       </MemoryRouter>,
     );
     expect(screen.getAllByText(words)).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Manage your household" }).getAttribute("href")).toBe(
       "/app/settings?tab=household",
     );
+  });
+
+  it.each([
+    ["noRates", "Exchange rates are not available"],
+    ["ukOnly", "Household retirement is not shown"],
+  ] as const)("says which figures are missing (%s)", (reason, title) => {
+    render(
+      <MemoryRouter>
+        {reason === "noRates" ? (
+          <HouseholdCurrencyNotice reason={reason} />
+        ) : (
+          <HouseholdCurrencyNotice otherName="Sam" reason={reason} />
+        )}
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual([title]);
   });
 });

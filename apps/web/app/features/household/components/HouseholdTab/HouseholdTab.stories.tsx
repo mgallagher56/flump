@@ -15,12 +15,25 @@ const meta: Meta<typeof HouseholdTab> = {
           sharesRetirementEstimate: false,
           sharesIncomeComparison: false,
           currenciesDiffer: false,
+          sharedAccountIds: null,
         },
         invitation: null,
       },
       jointSummary: [
-        { name: "Bills account", type: "Current", wholeBalance: 1234.5, addedBy: "you" },
-        { name: "Holiday pot", type: "Saving", wholeBalance: 860, addedBy: "other" },
+        {
+          name: "Bills account",
+          type: "Current",
+          wholeBalance: 1234.5,
+          addedBy: "you",
+          original: null,
+        },
+        {
+          name: "Holiday pot",
+          type: "Saving",
+          wholeBalance: 860,
+          addedBy: "other",
+          original: null,
+        },
       ],
       shareableAccounts: [
         {
@@ -29,6 +42,7 @@ const meta: Meta<typeof HouseholdTab> = {
           type: "Current",
           ownership: "joint",
           balance: 1234.5,
+          currency: "GBP",
           shared: true,
         },
         {
@@ -37,6 +51,7 @@ const meta: Meta<typeof HouseholdTab> = {
           type: "Pension",
           ownership: "sole",
           balance: 42_500,
+          currency: "GBP",
           shared: false,
         },
       ],
@@ -67,6 +82,7 @@ export const TwoCurrencies: Story = {
           sharesRetirementEstimate: false,
           sharesIncomeComparison: false,
           currenciesDiffer: true,
+          sharedAccountIds: null,
         },
         invitation: null,
       },

@@ -26,6 +26,7 @@ describe("<HouseholdHistoryView />", () => {
         accounts: [],
         netWorth: { netWorth: 0, totalAssets: 0, totalLiabilities: 0 },
         netWorthHistory: [],
+        conversion: null,
       },
     });
     expect(screen.getByText("No shared accounts yet")).toBeDefined();
@@ -47,11 +48,13 @@ describe("<HouseholdHistoryView />", () => {
             wholeBalance: 1000,
             myShare: null,
             addedBy: "you",
+            original: null,
             history: [],
           },
         ],
         netWorth: { netWorth: 1000, totalAssets: 1000, totalLiabilities: 0 },
         netWorthHistory: [],
+        conversion: null,
       },
     });
     expect(screen.getByText("No monthly balances yet")).toBeDefined();
@@ -72,6 +75,7 @@ describe("<HouseholdHistoryView />", () => {
             wholeBalance: 1500,
             myShare: null,
             addedBy: "you",
+            original: null,
             history: [
               { year: 2026, month: 8, value: 1000 },
               { year: 2026, month: 9, value: 1200 },
@@ -80,6 +84,7 @@ describe("<HouseholdHistoryView />", () => {
           },
         ],
         netWorth: { netWorth: 1500, totalAssets: 1500, totalLiabilities: 0 },
+        conversion: null,
         netWorthHistory: [
           {
             month: "2026-08",
@@ -110,15 +115,61 @@ describe("<HouseholdHistoryView />", () => {
     expect(screen.getByText("£1,500")).toBeDefined();
   });
 
-  it("says why no figures show when the two people use different currencies, not that a load failed", () => {
-    renderView({ withName: "Sam", view: null, currenciesDiffer: true });
+  it("says why no figures show when there is no exchange rate to convert with, not that a load failed", () => {
+    renderView({ withName: "Sam", view: null, ratesUnavailable: true });
     expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual([
-      "Household figures are not shown",
+      "Exchange rates are not available",
     ]);
     expect(
-      screen.getAllByText(/You and Sam use different currencies, so your amounts cannot be added/),
+      screen.getAllByText(
+        /Some shared accounts are in another currency, and there is no recent exchange rate/,
+      ),
     ).toHaveLength(1);
     expect(screen.getAllByText("Manage your household")).toHaveLength(1);
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("says converted figures are approximate, with the rate and its day", () => {
+    renderView({
+      withName: "Sam",
+      view: {
+        accounts: [
+          {
+            accountId: null,
+            name: "Sam's current",
+            type: "Current",
+            accountSubtype: null,
+            childMoney: false,
+            ownership: "joint",
+            wholeBalance: 870,
+            myShare: null,
+            addedBy: "other",
+            history: [],
+            original: { amount: 1000, currency: "EUR" },
+          },
+        ],
+        // 1,000 euros at 0.87.
+        netWorth: { netWorth: 870, totalAssets: 870, totalLiabilities: 0 },
+        netWorthHistory: [
+          {
+            month: "2026-12",
+            netWorth: 870,
+            totalAssets: 870,
+            totalLiabilities: 0,
+            allCarried: false,
+          },
+        ],
+        conversion: {
+          currency: "GBP",
+          rateDate: "2026-12-22",
+          rates: [{ currency: "EUR", rate: 0.87 }],
+        },
+      },
+    });
+    const note = screen.getByTestId("household-conversion-note").textContent;
+    expect(note).toMatch(
+      /^Converted amounts are approximate\. €1 is £0\.87, the rate for 22 Dec 2026\./,
+    );
+    expect(note).toMatch(/Every month uses the same day's rates/);
   });
 });

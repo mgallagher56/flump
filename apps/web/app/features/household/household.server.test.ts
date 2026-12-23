@@ -56,6 +56,7 @@ describe("loadHouseholdPageView", () => {
       accounts: [],
       netWorth: { netWorth: 0, totalAssets: 0, totalLiabilities: 0 },
       netWorthHistory: [],
+      conversion: null,
     };
     backendFetch
       .mockResolvedValueOnce({
@@ -65,6 +66,7 @@ describe("loadHouseholdPageView", () => {
           sharesRetirementEstimate: false,
           sharesIncomeComparison: false,
           currenciesDiffer: false,
+          sharedAccountIds: null,
         },
         invitation: null,
       })
@@ -83,6 +85,7 @@ describe("loadHouseholdPageView", () => {
           sharesRetirementEstimate: false,
           sharesIncomeComparison: false,
           currenciesDiffer: false,
+          sharedAccountIds: null,
         },
         invitation: null,
       })
@@ -126,6 +129,7 @@ describe("loadHouseholdRetirement", () => {
           sharesRetirementEstimate: false,
           sharesIncomeComparison: false,
           currenciesDiffer: false,
+          sharedAccountIds: null,
         },
         invitation: null,
       })
@@ -147,6 +151,7 @@ describe("loadHouseholdRetirement", () => {
           sharesRetirementEstimate: false,
           sharesIncomeComparison: false,
           currenciesDiffer: false,
+          sharedAccountIds: null,
         },
         invitation: null,
       })
@@ -164,6 +169,7 @@ describe("loadHouseholdHigherIncome", () => {
       sharesRetirementEstimate: false,
       sharesIncomeComparison: true,
       currenciesDiffer: false,
+      sharedAccountIds: null,
     },
     invitation: null,
   };
@@ -218,40 +224,80 @@ describe("loadHouseholdHigherIncome", () => {
   });
 });
 
-describe("a household in two currencies", () => {
-  const state: HouseholdResponse = {
-    household: {
-      sharesJointSummary: true,
-      withName: "Sam",
-      sharesRetirementEstimate: true,
-      sharesIncomeComparison: true,
-      currenciesDiffer: true,
-    },
-    invitation: null,
-  };
-  beforeEach(() => {
-    backendFetch.mockReset();
-    backendFetch.mockResolvedValueOnce(state);
+const OWN_ID = "11111111-1111-4111-8111-111111111111";
+const stateWith = (sharedAccountIds: Array<string> | null): HouseholdResponse => ({
+  household: {
+    sharesJointSummary: true,
+    withName: "Sam",
+    sharesRetirementEstimate: true,
+    sharesIncomeComparison: true,
+    currenciesDiffer: true,
+    sharedAccountIds,
+  },
+  invitation: null,
+});
+const noRates = (path: string) =>
+  Object.assign(new BackendError("unavailable", path, 503), {
+    code: "household_rates_unavailable",
+  });
+/** Answers each path as given; an error is thrown. */
+const answer = (...answers: Array<[path: string, value: unknown]>) =>
+  backendFetch.mockImplementation(async (path: string) => {
+    const found = new Map(answers).get(path);
+    if (found instanceof Error) {
+      throw found;
+    }
+    return found;
   });
 
-  it.each([
-    [
-      "the page view",
-      () => loadHouseholdPageView("token"),
-      { withName: "Sam", view: null, currenciesDiffer: true },
-    ],
-    [
-      "retirement",
-      () => loadHouseholdRetirement("token"),
-      { withName: "Sam", retirement: null, currenciesDiffer: true },
-    ],
-    [
-      "settings",
-      () => loadHouseholdSettings("token", undefined, []),
-      { state, jointSummary: null, shareableAccounts: null },
-    ],
-  ])("%s asks for no figures and passes the reason on", async (_name, load, expected) => {
-    expect(await load()).toEqual(expected);
+describe("a household in two currencies", () => {
+  beforeEach(() => backendFetch.mockReset());
+
+  it("reads the household view, which comes converted", async () => {
+    const view = { accounts: [], netWorthHistory: [], conversion: null };
+    answer(["/household", stateWith([])], ["/household/view", view]);
+    expect(await loadHouseholdPageView("token")).toEqual({ withName: "Sam", view });
+  });
+
+  it("says when there is no exchange rate, and only for that refusal", async () => {
+    answer(["/household", stateWith([])], ["/household/view", noRates("/household/view")]);
+    expect(await loadHouseholdPageView("token")).toEqual({
+      withName: "Sam",
+      view: null,
+      ratesUnavailable: true,
+    });
+    answer(
+      ["/household", stateWith([])],
+      ["/household/view", new BackendError("unavailable", "/household/view", 503)],
+    );
+    expect(await loadHouseholdPageView("token")).toEqual({ withName: "Sam", view: null });
+  });
+
+  it("asks for no retirement figures and passes the reason on", async () => {
+    answer(["/household", stateWith([])]);
+    expect(await loadHouseholdRetirement("token")).toEqual({
+      withName: "Sam",
+      retirement: null,
+      currenciesDiffer: true,
+    });
     expect(backendFetch.mock.calls.map((c) => c[0])).toEqual(["/household"]);
+  });
+
+  it("still shows what the person shares when there is no exchange rate, so they can stop", async () => {
+    answer(
+      ["/household", stateWith([OWN_ID])],
+      ["/household/joint-summary", noRates("/household/joint-summary")],
+      ["/household/view", noRates("/household/view")],
+    );
+    const settings = await loadHouseholdSettings("token", undefined, [
+      { id: OWN_ID, name: "Mine", type: "Current", balance: 10 },
+      { id: "other-one", name: "Not shared", type: "Current", balance: 20 },
+    ]);
+    expect(settings?.ratesUnavailable).toBe(true);
+    expect(settings?.jointSummary).toBeNull();
+    expect(settings?.shareableAccounts?.map((a) => [a.name, a.shared])).toEqual([
+      ["Mine", true],
+      ["Not shared", false],
+    ]);
   });
 });

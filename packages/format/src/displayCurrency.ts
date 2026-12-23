@@ -1,5 +1,5 @@
 /**
- * The currency amounts are shown in: one per person, set from their profile and never converted
+ * The currency amounts are shown in: one per person, set from their profile, and nothing here converts
  * (plan "Opening Flump beyond the UK", owner 21 Dec 2026). Every formatter and every piece of copy
  * that names an amount reads it from here at the moment it writes the words, so no caller has to
  * pass it down and none can forget to.

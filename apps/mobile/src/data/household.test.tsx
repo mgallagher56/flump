@@ -15,6 +15,7 @@ const member = {
   sharesRetirementEstimate: true,
   sharesIncomeComparison: false,
   currenciesDiffer: false,
+  sharedAccountIds: null,
 };
 
 describe("fetchHouseholdMembership (E34 C7): fails closed", () => {
@@ -38,6 +39,7 @@ describe("fetchHouseholdMembership (E34 C7): fails closed", () => {
       sharesRetirementEstimate: false,
       sharesIncomeComparison: false,
       currenciesDiffer: false,
+      sharedAccountIds: null,
     });
   });
 
@@ -141,27 +143,47 @@ describe("useHouseholdChildBenefit (E34 C6)", () => {
     expect(asked(CHARGE)).toHaveLength(2);
   });
 
-  it("two currencies in the household: no switch, and the charge is not asked", async () => {
-    const api = fakeApi({
+  it.each([true, false])(
+    "two currencies in the household: the charge is not asked, and only a switch left on is offered (on: %s)",
+    async (on) => {
+      const api = fakeApi({
+        "GET /household": () => ({
+          household: { ...member, sharesIncomeComparison: on, currenciesDiffer: true },
+          invitation: null,
+        }),
+      });
+      const wrapper = ({ children }: { children: ReactNode }) => (
+        <ApiProvider client={api.client} queryClient={queryClient}>
+          {children}
+        </ApiProvider>
+      );
+      const queryClient = testQueryClient();
+      const { result } = await renderHook(() => useHouseholdChildBenefit({ enabled: true }), {
+        wrapper,
+      });
+      // The hook itself, not the cache: the cache has the household before the hook has drawn it.
+      await waitFor(() => {
+        expect(result.current).toMatchObject({ higherIncome: null, waiting: false });
+        expect(result.current.sharing?.shares).toBe(on ? true : undefined);
+      });
+      expect(api.calls.map((c) => c.path)).not.toContain(CHARGE);
+    },
+  );
+
+  it("two currencies: once switched off, the switch stays for the rest of the visit", async () => {
+    let on = true;
+    const { result, change } = await childBenefit(true, {
       "GET /household": () => ({
-        household: { ...member, sharesIncomeComparison: true, currenciesDiffer: true },
+        household: { ...member, sharesIncomeComparison: on, currenciesDiffer: true },
         invitation: null,
       }),
+      [`POST ${SHARING}`]: () => {
+        on = false;
+        return { sharesIncomeComparison: false };
+      },
     });
-    const wrapper = ({ children }: { children: ReactNode }) => (
-      <ApiProvider client={api.client} queryClient={queryClient}>
-        {children}
-      </ApiProvider>
-    );
-    const queryClient = testQueryClient();
-    const { result } = await renderHook(() => useHouseholdChildBenefit({ enabled: true }), {
-      wrapper,
-    });
-    // The hook itself, not the cache: the cache has the household before the hook has drawn it.
-    await waitFor(() =>
-      expect(result.current).toEqual({ higherIncome: null, waiting: false, sharing: null }),
-    );
-    expect(api.calls.map((c) => c.path)).not.toContain(CHARGE);
+    await change(false);
+    await waitFor(() => expect(result.current.sharing?.shares).toBe(false));
   });
 
   it("a refused save keeps the saved choice and says it failed", async () => {

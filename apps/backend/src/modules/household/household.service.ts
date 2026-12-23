@@ -32,6 +32,8 @@ import {
   applyAccountShare,
   buildHouseholdPicture,
   combineHouseholdRetirement,
+  convertHouseholdAccounts,
+  convertHouseholdAmount,
   compareHouseholdAdjustedNetIncome,
   householdIncomeComparisonTaxYear,
   householdRetirementMemberFromPlan,
@@ -41,6 +43,7 @@ import {
   selectJointSummaryItems,
 } from "@flump/finance-engine";
 import type { HouseholdRetirementMember, RawAccount } from "@flump/finance-engine";
+import { DEFAULT_CURRENCY } from "@flump/format";
 import {
   BadRequestException,
   ConflictException,
@@ -56,13 +59,14 @@ import { hashInviteToken, newInviteToken } from "../../beta/invite-token";
 import { parseRows } from "../../common/parse-rows";
 import { isHouseholdEnabled } from "../../config/household-gate";
 import { readName } from "../../security/name-cipher";
+import { ExchangeRatesService } from "../exchange-rates/exchange-rates.service";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
 import { leaveHousehold } from "../privacy/household-leave";
 import { lockUserDataShared } from "../privacy/user-data-lock";
 import {
   householdCurrenciesDiffer,
   isMixedCurrencyHousehold,
-  lockSameCurrency,
+  readWithHouseholdRates,
 } from "./household-currency";
 import { loadIncomeComparisonFacts } from "./household-income-comparison-rows";
 import { computeMemberRetirement } from "./household-retirement-rows";
@@ -137,8 +141,6 @@ const acceptRefusal = (outcome: AcceptRefused["outcome"]) => {
   switch (outcome) {
     case "already-in-household":
       return alreadyInHousehold();
-    case "currencies-differ":
-      return householdCurrenciesDiffer();
     case "unusable":
       return householdInviteUnusable();
   }
@@ -146,7 +148,7 @@ const acceptRefusal = (outcome: AcceptRefused["outcome"]) => {
 
 /** Thrown inside the accept transaction to roll it back, so the link is not used up. */
 class AcceptRefused extends Error {
-  constructor(readonly outcome: "unusable" | "already-in-household" | "currencies-differ") {
+  constructor(readonly outcome: "unusable" | "already-in-household") {
     super(outcome);
   }
 }
@@ -189,6 +191,8 @@ const JointAccountRow = z.object({
   balance: z.string(),
   ownership: z.string(),
   account_subtype: z.string().nullable(),
+  currency: z.string(),
+  viewer_currency: z.string().nullable(),
 });
 
 const PG_UNIQUE_VIOLATION = "23505";
@@ -279,6 +283,7 @@ export class HouseholdService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly deletion: AccountDeletionService,
+    private readonly exchangeRates: ExchangeRatesService,
   ) {}
 
   private assertEnabled(): void {
@@ -297,7 +302,7 @@ export class HouseholdService {
     }
   }
 
-  /** Household figures are in one currency: a mixed household gets a 409, never a mixed total. */
+  /** For the figures worked out from UK rules: two people in different currencies get a 409. */
   private async assertOneCurrency(m: EntityManager | DataSource, userId: string): Promise<void> {
     if (await isMixedCurrencyHousehold(m, userId)) {
       throw householdCurrenciesDiffer();
@@ -352,12 +357,25 @@ export class HouseholdService {
           [member.household_id, userId],
         ),
       );
+      const shared = parseRows(
+        "household.get.shared-accounts",
+        IdRow,
+        await this.dataSource.query(
+          `SELECT s."account_id" AS "id"
+           FROM "household_shared_accounts" s
+           JOIN "accounts" a ON a."id" = s."account_id" AND a."user_id" = s."user_id"
+           WHERE s."household_id" = $1 AND s."user_id" = $2
+           ORDER BY s."account_id"`,
+          [member.household_id, userId],
+        ),
+      );
       household = {
         sharesJointSummary: member.shares_joint_summary === true,
         withName: names[0]?.name ?? null,
         sharesRetirementEstimate: member.shares_retirement_estimate === true,
         sharesIncomeComparison: member.shares_income_comparison === true,
         currenciesDiffer: await isMixedCurrencyHousehold(this.dataSource, userId),
+        sharedAccountIds: shared.map((row) => row.id),
       };
     }
     const invitation = invitations[0];
@@ -447,8 +465,7 @@ export class HouseholdService {
 
   /**
    * What joining shares: nothing (G8). The same checks as accepting, without using the link up.
-   * No inviter name and no figure. A usable link between two people in different currencies is a
-   * 409 `household_currencies_differ`: only someone holding a working link is told that much.
+   * No inviter name and no figure, and nothing about which currency either person uses.
    */
   async previewInvitation(
     userId: string,
@@ -463,20 +480,12 @@ export class HouseholdService {
       this.logger.warn("household_invitation_preview_refused reason=unusable");
       throw householdInviteUnusable();
     }
-    const { inviter, sameCurrency } = await this.dataSource.transaction(async (m) => {
-      const found = await this.usableInviter(m, userId, hashInviteToken(parsedToken.data));
-      return {
-        inviter: found,
-        sameCurrency: found !== null && (await lockSameCurrency(m, [found, userId])),
-      };
-    });
+    const inviter = await this.dataSource.transaction((m) =>
+      this.usableInviter(m, userId, hashInviteToken(parsedToken.data)),
+    );
     if (!inviter) {
       this.logger.warn("household_invitation_preview_refused reason=unusable");
       throw householdInviteUnusable();
-    }
-    if (!sameCurrency) {
-      this.logger.warn("household_invitation_preview_refused reason=currencies-differ");
-      throw householdCurrenciesDiffer();
     }
     return { shares: [] };
   }
@@ -486,8 +495,7 @@ export class HouseholdService {
    * own state is checked first (409), before any token lookup, so the answer is no oracle. Then, in
    * one transaction: the shared user-data lock on both people in sorted order (so an erasure of
    * either serialises with this), the link claimed by one conditional DELETE (so two people racing
-   * for one link cannot both win), the inviter checked (not erased, not in a household), both
-   * people's currencies checked and held (409 `household_currencies_differ` when they differ), the
+   * for one link cannot both win), the inviter checked (not erased, not in a household), the
    * household and both member rows (sharing off for both, G2) written, and the caller's own open
    * link removed. Any refusal or unique violation rolls the whole transaction back, so the link is
    * not used up by a refused attempt.
@@ -545,9 +553,6 @@ export class HouseholdService {
         }
         if (await this.isMember(m, inviter)) {
           throw new AcceptRefused("unusable");
-        }
-        if (!(await lockSameCurrency(m, [inviter, userId]))) {
-          throw new AcceptRefused("currencies-differ");
         }
         const households = parseRows(
           "household.accept.create",
@@ -626,11 +631,55 @@ export class HouseholdService {
    * The read-only joint summary: the joint accounts of each member who shares them, the caller
    * included, whole balances, no total (selectJointSummaryItems). Who may be read is decided by
    * jointSummarySourceUserIds alone; the accounts query rechecks the membership and the sharing
-   * choice in the same statement, so someone who left a moment ago is not read.
+   * choice in the same statement, so someone who left a moment ago is not read. Balances kept in
+   * another currency are converted into the caller's (readWithHouseholdRates).
    */
-  async jointSummary(userId: string): Promise<HouseholdJointSummaryResponse> {
+  async jointSummary(
+    userId: string,
+    now: Date = new Date(),
+  ): Promise<HouseholdJointSummaryResponse> {
     this.assertEnabled();
-    await this.assertOneCurrency(this.dataSource, userId);
+    const { found, rates, conversion } = await readWithHouseholdRates(
+      this.exchangeRates,
+      () => this.readJointSummary(userId),
+      now,
+    );
+    const { members, listed } = found;
+    const items = selectJointSummaryItems(
+      members.map((member) => ({
+        addedBy: member.addedBy,
+        sharesJointSummary: true,
+        accounts: listed.flatMap((a) => {
+          if (a.user_id !== member.userId) {
+            return [];
+          }
+          const kept = { amount: Number(a.balance), currency: a.currency };
+          const balance = convertHouseholdAmount(kept, rates);
+          if (balance === null) {
+            throw new Error("household joint summary: a currency has no loaded rate");
+          }
+          return [
+            {
+              // E36 H4: raw SQL skips the entity subscriber, so decrypt here.
+              name: readName("accounts", "name", a.id, a.name) ?? "",
+              type: a.type,
+              balance,
+              ownership: a.ownership,
+              accountSubtype: a.account_subtype,
+              original: a.currency === rates.currency ? null : kept,
+            },
+          ];
+        }),
+      })),
+    );
+    return {
+      items: items.map((i) => ({ ...i, type: i.type as HouseholdJointSummaryItem["type"] })),
+      conversion,
+    };
+  }
+
+  /** Who shares joint accounts, the accounts listed, and the caller's currency as of that read. */
+  private async readJointSummary(userId: string) {
     const visible = await jointSummarySourceUserIds(this.dataSource.manager, userId);
     if (!visible) {
       throw householdNotFound();
@@ -643,7 +692,8 @@ export class HouseholdService {
             "household.joint-summary.accounts",
             JointAccountRow,
             await this.dataSource.query(
-              `SELECT a."id", a."user_id", a."name", a."type", a."balance", a."ownership", a."account_subtype"
+              `SELECT a."id", a."user_id", a."name", a."type", a."balance", a."ownership", a."account_subtype", a."currency",
+                      (SELECT NULLIF(p."currency", '') FROM "user_profiles" p WHERE p."user_id" = $3) AS "viewer_currency"
                FROM "accounts" a
                WHERE a."user_id" = ANY($1::varchar[]) AND a."ownership" = 'joint'
                  AND EXISTS (
@@ -651,31 +701,18 @@ export class HouseholdService {
                    WHERE m."user_id" = a."user_id" AND m."household_id" = $2
                      AND m."shares_joint_summary" = true
                  )`,
-              [ids, visible.householdId],
+              [ids, visible.householdId, userId],
             ),
           );
-    const items = selectJointSummaryItems(
-      visible.members.map((member) => ({
-        addedBy: member.addedBy,
-        sharesJointSummary: true,
-        accounts: accounts.flatMap((a) =>
-          a.user_id === member.userId
-            ? [
-                {
-                  // E36 H4: raw SQL skips the entity subscriber, so decrypt here.
-                  name: readName("accounts", "name", a.id, a.name) ?? "",
-                  type: a.type,
-                  balance: Number(a.balance),
-                  ownership: a.ownership,
-                  accountSubtype: a.account_subtype,
-                },
-              ]
-            : [],
-        ),
-      })),
+    // An account that cannot be joint (an ISA, a pension) is never listed, so it needs no rate.
+    const listed = accounts.filter(
+      (a) => resolveAccountOwnership({ ...a, accountSubtype: a.account_subtype }) === "joint",
     );
     return {
-      items: items.map((i) => ({ ...i, type: i.type as HouseholdJointSummaryItem["type"] })),
+      members: visible.members,
+      listed,
+      kept: listed.map((a) => a.currency),
+      viewerCurrency: accounts[0]?.viewer_currency ?? DEFAULT_CURRENCY,
     };
   }
 
@@ -747,18 +784,29 @@ export class HouseholdService {
    * member's, and the household net worth over them (buildHouseholdPicture, each person's shared
    * rows as one side). What may be read is decided by householdVisibleAccounts alone; nothing about
    * an account that is not shared is read or returned (G3). No link between two copies of one joint
-   * account is stored yet, so each copy counts at its owner's share. 404 `household_not_found`
-   * when the caller is in no household.
+   * account is stored yet, so each copy counts at its owner's share. Every amount kept in another
+   * currency is converted into the caller's before anything is added (convertHouseholdAccounts). 404
+   * `household_not_found` when the caller is in no household.
    */
-  async view(userId: string): Promise<HouseholdViewResponse> {
+  async view(userId: string, now: Date = new Date()): Promise<HouseholdViewResponse> {
     this.assertEnabled();
-    await this.assertOneCurrency(this.dataSource, userId);
-    const visible = await householdVisibleAccounts(this.dataSource.manager, userId);
-    if (!visible) {
-      throw householdNotFound();
+    const { found, rates, conversion } = await readWithHouseholdRates(
+      this.exchangeRates,
+      async () => {
+        const visible = await householdVisibleAccounts(this.dataSource.manager, userId);
+        if (!visible) {
+          throw householdNotFound();
+        }
+        return { ...visible, kept: visible.accounts.map((a) => a.currency) };
+      },
+      now,
+    );
+    const converted = convertHouseholdAccounts(found.accounts, rates);
+    if (converted === null) {
+      throw new Error("household view: a currency has no loaded rate");
     }
     // E36 H4: raw SQL skips the entity subscriber, so decrypt here.
-    const accounts = visible.accounts.map((a) => ({
+    const accounts = converted.map((a) => ({
       ...a,
       name: readName("accounts", "name", a.id, a.name) ?? "",
     }));
@@ -793,6 +841,7 @@ export class HouseholdService {
           a.addedBy === "you" && ownership === "joint" ? applyAccountShare(a.balance, raw) : null,
         addedBy: a.addedBy,
         history: a.history,
+        original: a.original,
       };
     });
     items.sort(
@@ -809,6 +858,7 @@ export class HouseholdService {
         totalLiabilities: picture.netWorth.totalLiabilities,
       },
       netWorthHistory,
+      conversion,
     };
   }
 

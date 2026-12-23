@@ -1496,7 +1496,7 @@ Shown on:
 - Verdict: Holds. Findings: none. Links: none.
 - Computed by: `selectJointSummaryItems` in `packages/finance-engine/src/household-joint-summary.ts`
 - Built from: `account-balance`, `ownership-share`
-- Note: E34 C3: the joint accounts of each household member who chose to share them, the viewer included; the whole stored balance with no share applied; no total until slice C2 pairs two people's copies of one account. Who may be read is decided by jointSummarySourceUserIds (apps/backend/src/modules/household/household-visibility.ts). Household membership, the sharing choice and open invitation links are tables with no fact about the person's money (user-data-registry.ts, noUserFacts). Not shown to AI connections.
+- Note: E34 C3: the joint accounts of each household member who chose to share them, the viewer included; the whole stored balance with no share applied; no total until slice C2 pairs two people's copies of one account. When the two people use different currencies, each account is first converted to the viewer's currency at today's rate (convertHouseholdAccounts, packages/finance-engine/src/household-currency.ts), and with no recent rate there is no figure. Who may be read is decided by jointSummarySourceUserIds (apps/backend/src/modules/household/household-visibility.ts). Household membership, the sharing choice and open invitation links are tables with no fact about the person's money (user-data-registry.ts, noUserFacts). Not shown to AI connections.
 
 Other code paths that compute it:
 
@@ -1514,7 +1514,7 @@ Shown on:
 - Verdict: Not checked. Findings: none. Links: none.
 - Computed by: `buildHouseholdPicture` in `packages/finance-engine/src/picture/household.ts`
 - Built from: `account-balance`, `ownership-share`
-- Note: E34 C4: net worth, total assets and total liabilities over the accounts each household member chose to share (household_shared_accounts), each person's rows as one side of buildHouseholdPicture, with the default net worth choices (pensions left out). No link between two copies of one joint account is stored yet, so each copy counts at its owner's share. Which accounts may be read is decided by householdVisibleAccounts (apps/backend/src/modules/household/household-visibility.ts). The share table holds no fact about the person's money (user-data-registry.ts, noUserFacts). Not shown to AI connections.
+- Note: E34 C4: net worth, total assets and total liabilities over the accounts each household member chose to share (household_shared_accounts), each person's rows as one side of buildHouseholdPicture, with the default net worth choices (pensions left out). No link between two copies of one joint account is stored yet, so each copy counts at its owner's share. When the two people use different currencies, each account is first converted to the viewer's currency at today's rate (convertHouseholdAccounts, packages/finance-engine/src/household-currency.ts), and with no recent rate there is no figure. Which accounts may be read is decided by householdVisibleAccounts (apps/backend/src/modules/household/household-visibility.ts). The share table holds no fact about the person's money (user-data-registry.ts, noUserFacts). Not shown to AI connections.
 
 Other code paths that compute it:
 
@@ -1532,7 +1532,7 @@ Shown on:
 - Verdict: Not checked. Findings: none. Links: none.
 - Computed by: `selectHouseholdNetWorthSeries` in `packages/finance-engine/src/picture/household.ts`
 - Built from: `balance-history`, `ownership-share`
-- Note: E34 C4: each month any shared account has a saved value, each account at its latest saved value on or before that month, through the same combined rows, snapshot and net worth as household-net-worth (buildHouseholdPicture), so a debt saved either sign counts as owed and student loans and pensions are left out by default. The web only charts the figures; it adds nothing up. Not shown to AI connections.
+- Note: E34 C4: each month any shared account has a saved value, each account at its latest saved value on or before that month, through the same combined rows, snapshot and net worth as household-net-worth (buildHouseholdPicture), so a debt saved either sign counts as owed and student loans and pensions are left out by default. When the two people use different currencies, each account is first converted to the viewer's currency at today's rate (convertHouseholdAccounts, packages/finance-engine/src/household-currency.ts), and with no recent rate there is no figure. Every month uses that one rate. The web only charts the figures; it adds nothing up. Not shown to AI connections.
 
 Other code paths that compute it:
 

@@ -715,10 +715,27 @@ The owner wrote on 20 December 2026 (web app feedback A13): "allow setting the m
 
 ## A household works in one currency (22 December 2026)
 
+> Superseded the same day by "Two currencies in one household" below.
+
 The owner accepted the recommendation to block households whose two people use different currencies, before Ireland opens. Showing the two currencies apart, and converting, were the options not taken.
 
 - **Decision.** Joining is refused when the two profiles' currencies differ (409 `household_currencies_differ`, the link not used up). A change of country that would leave the person's household in two currencies is refused (409 `household_currency_fixed`): they leave first. Moving to the other person's currency is allowed.
 - **Safeguard.** A household that is mixed all the same gets no figures: `GET /household` says `currenciesDiffer`, every household figure answers 409, and web and phone show the reason and how to leave.
+
+## Two currencies in one household (22 December 2026)
+
+The owner asked for Frankfurter's exchange rates to convert between two people who use different currencies, and said "yes" to the scope put to him. It replaces "A household works in one currency".
+
+- **Decision (owner).** Each person sees shared accounts, household net worth and the shared budget in their own currency. Converted amounts are marked approximate, with the date of the rate. Flump's server fetches and keeps the rates (`exchange_rate_days`, shared with Group expenses), and sends nothing about either person. Retirement for two and the Child Benefit charge for two stay for two people in the UK.
+- **Joining and moving country.** Neither is refused any more, and joining says nothing about currency.
+
+The session building it chose the rest:
+
+- **One rate for the whole view.** Today's rate (London) converts every figure, past months included, so net worth over time moves with the accounts and never with exchange rates.
+- **Convert, then add.** Each account is converted to the penny before anything is added, so the rows add up to the total. The original amount stays beside the converted one.
+- **No rate, no figures.** With no recent rate for a currency the whole answer is a 503 (`household_rates_unavailable`), never a total that leaves an account out.
+- **Stopping always works.** `GET /household` lists the accounts the person shares themselves, so they can stop sharing with no rate to hand. The retirement and Child Benefit switches stay in sight, while on, for someone who has left the UK or shares with someone in another currency.
+- **Still to come.** The shared budget is converted once it is built. Until then it gives no figures to a household in two currencies. Before bank sync brings in won, rupiah or dong, `crossRate` needs more decimal places: it gives no rate for them against pounds or euros.
 
 ## Budget lines with dates (22 December 2026)
 

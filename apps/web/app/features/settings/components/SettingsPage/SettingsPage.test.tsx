@@ -258,6 +258,7 @@ describe("<SettingsPage />", () => {
                     sharesRetirementEstimate: false,
                     sharesIncomeComparison: false,
                     currenciesDiffer: false,
+                    sharedAccountIds: null,
                   },
                   invitation: null,
                 },

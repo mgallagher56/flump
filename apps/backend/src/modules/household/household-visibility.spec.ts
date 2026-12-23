@@ -28,6 +28,7 @@ interface ViewRowFields {
 /** One row of the view query as `pg` returns it; an account's fields null on the no-share row. */
 const row = (fields: ViewRowFields = {}) => ({
   household_id: HOUSEHOLD,
+  viewer_currency: "EUR",
   id: null,
   user_id: null,
   name: null,
@@ -67,6 +68,7 @@ describe("householdVisibleAccounts (E34 C4)", () => {
     const { manager } = managerReturning([row()]);
     await expect(householdVisibleAccounts(manager, VIEWER)).resolves.toEqual({
       householdId: HOUSEHOLD,
+      viewerCurrency: "EUR",
       accounts: [],
     });
   });
@@ -76,7 +78,8 @@ describe("householdVisibleAccounts (E34 C4)", () => {
     await householdVisibleAccounts(manager, VIEWER);
     expect(query).toHaveBeenCalledTimes(1);
     const [sql, params] = query.mock.calls[0] ?? ["", []];
-    expect(params).toEqual([VIEWER]);
+    // Pounds until the viewer has a profile.
+    expect(params).toEqual([VIEWER, "GBP"]);
     // The viewer's own membership row is the starting point.
     expect(sql).toMatch(/FROM "household_members" v[\s\S]*WHERE v\."user_id" = \$1/);
     // The sharer must still be a member of the same household.

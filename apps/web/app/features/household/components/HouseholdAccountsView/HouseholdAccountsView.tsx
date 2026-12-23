@@ -9,6 +9,8 @@ import { AccountRows } from "~/features/accounts/components/AccountRows/AccountR
 import type { AccountRowsItem } from "~/features/accounts/components/AccountRows/AccountRows";
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
 import type { HouseholdPageViewData } from "../../household";
+import { ConvertedFrom } from "../ConvertedFrom/ConvertedFrom";
+import { HouseholdConversionNote } from "../HouseholdConversionNote/HouseholdConversionNote";
 import { HouseholdCurrencyNotice } from "../HouseholdCurrencyNotice/HouseholdCurrencyNotice";
 import { HouseholdPensionsSideBySide } from "../HouseholdPensionsSideBySide/HouseholdPensionsSideBySide";
 import { DUPLICATE_NOTE } from "../JointSummaryList/JointSummaryList";
@@ -53,9 +55,14 @@ const toRow = (
     value: account.wholeBalance,
     fractionDigits: 2,
     valueDetail:
-      account.myShare === null ? undefined : (
+      account.myShare === null && account.original === null ? undefined : (
         <>
-          Your share: <Money fractionDigits={2} size="sm" value={account.myShare} />
+          <ConvertedFrom fractionDigits={2} original={account.original} />
+          {account.myShare === null ? null : (
+            <>
+              Your share: <Money fractionDigits={2} size="sm" value={account.myShare} />
+            </>
+          )}
         </>
       ),
   };
@@ -66,10 +73,10 @@ const toRow = (
  * into what is owned and what is owed, and displays shared pensions side by side, never merged.
  */
 export const HouseholdAccountsView: FC<HouseholdAccountsViewProps> = ({ data }) => {
-  if (data.currenciesDiffer) {
+  if (data.ratesUnavailable) {
     return (
       <div className={accountsViewStack()} data-testid="household-accounts-view">
-        <HouseholdCurrencyNotice otherName={data.withName} />
+        <HouseholdCurrencyNotice reason="noRates" />
       </div>
     );
   }
@@ -84,7 +91,7 @@ export const HouseholdAccountsView: FC<HouseholdAccountsViewProps> = ({ data }) 
     );
   }
 
-  const { accounts, netWorth } = data.view;
+  const { accounts, netWorth, conversion } = data.view;
 
   if (accounts.length === 0) {
     return (
@@ -117,6 +124,8 @@ export const HouseholdAccountsView: FC<HouseholdAccountsViewProps> = ({ data }) 
         subline={hasJoint ? DUPLICATE_NOTE : "From shared accounts only."}
         value={netWorth.netWorth}
       />
+
+      <HouseholdConversionNote conversion={conversion} />
 
       {owned.length > 0 || owed.length > 0 ? (
         <div className={groupsGrid()}>

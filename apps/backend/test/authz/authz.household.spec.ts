@@ -5,7 +5,9 @@ import {
   CreateHouseholdInvitationResponse,
   CreateMcpTokenResponse,
   HOUSEHOLD_INVITATION_TTL_HOURS,
+  HouseholdViewResponse,
 } from "@flump/api-contract";
+import { getUkCalendarDate } from "@flump/finance-engine";
 import { Logger } from "@nestjs/common";
 import request from "supertest";
 import {
@@ -318,6 +320,17 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
     );
   const moveTo = (token: string, country: "GB" | "IE") =>
     h.call("patch", "/user-profile", token, { country });
+  const setRates = (day: string, rates: Record<string, number>) =>
+    h.dataSource.query(
+      `INSERT INTO "exchange_rate_days" ("day", "rates", "fetched_at") VALUES ($1, $2, now())
+       ON CONFLICT ("day") DO UPDATE SET "rates" = EXCLUDED."rates"`,
+      [day, rates],
+    );
+  const poundsAndEuros = async () => {
+    await setCountry(USER_A, "GB");
+    await setCountry(USER_B, "IE");
+    await joinAandB();
+  };
   const currencyOf = async (userId: string) => {
     const rows: Array<{ currency: string }> = await h.dataSource.query(
       `SELECT currency FROM user_profiles WHERE user_id = $1`,
@@ -546,6 +559,7 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
         expect(Object.keys(state).sort()).toEqual(["household", "invitation"]);
         expect(Object.keys(state.household).sort()).toEqual([
           "currenciesDiffer",
+          "sharedAccountIds",
           "sharesIncomeComparison",
           "sharesJointSummary",
           "sharesRetirementEstimate",
@@ -558,15 +572,18 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
         expect(state.invitation).toBeNull();
         const s = await summary(token);
         expect(s.status).toBe(200);
-        expect(s.body).toEqual({ items: [] });
+        expect(s.body).toEqual({ items: [], conversion: null });
       }
       ran("POST /household/invitations/accept");
     });
 
-    describe("one currency per household", () => {
+    describe("two currencies in one household", () => {
       const savedCountries = process.env.OPEN_COUNTRIES;
-      beforeEach(() => {
+      const rateDay = getUkCalendarDate(new Date());
+      beforeEach(async () => {
         process.env.OPEN_COUNTRIES = "GB,IE";
+        // One euro is 80p, so one pound is €1.25. Kept already, so nothing asks the source.
+        await setRates(rateDay, { EUR: 1, GBP: 0.8 });
       });
       afterEach(() => {
         if (savedCountries === undefined) {
@@ -576,108 +593,187 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
         }
       });
       const DIFFER = { code: "household_currencies_differ" };
-
-      it("two people in different currencies cannot join, and the link still works after", async () => {
+      const NO_RATES = { code: "household_rates_unavailable" };
+      it("two people in different currencies can join, and joining says nothing about it", async () => {
         await setCountry(USER_A, "GB");
         await setCountry(USER_B, "IE");
         const link = await createLink(h.tokens.a);
-        for (const attempt of [preview, accept]) {
-          const res = await attempt(h.tokens.b, link.token);
-          expect(res.status).toBe(409);
-          expect(res.body).toMatchObject(DIFFER);
-          // Which currency or country the inviter uses is not said.
-          expect(res.text).not.toMatch(/GBP|EUR|pound|euro/i);
-        }
-        expect(await tables()).toEqual({ households: 0, members: 0, invitations: 1 });
-        await setCountry(USER_B, "GB");
+        const previewed = await preview(h.tokens.b, link.token);
+        expect(previewed.status).toBe(200);
+        expect(previewed.body).toEqual({ shares: [] });
         expect((await accept(h.tokens.b, link.token)).status).toBe(200);
-      });
-
-      it("a person with no profile yet counts as pounds", async () => {
-        await setCountry(USER_A, "IE");
-        const link = await createLink(h.tokens.a);
-        const refused = await accept(h.tokens.b, link.token);
-        expect(refused.status).toBe(409);
-        expect(refused.body).toMatchObject(DIFFER);
-      });
-
-      it("two people in euros can join", async () => {
-        await setCountry(USER_A, "IE");
-        await setCountry(USER_B, "IE");
-        await joinAandB();
-        expect((await view(h.tokens.a)).status).toBe(200);
-      });
-
-      it("an unusable link says nothing about currency", async () => {
-        await setCountry(USER_B, "IE");
-        expect((await preview(h.tokens.b, unknownToken())).status).toBe(410);
-      });
-
-      it("a member cannot change to a country with another currency until they leave", async () => {
-        await setCountry(USER_A, "GB");
-        await setCountry(USER_B, "GB");
-        await joinAandB();
-        const account = await addAccount(USER_A, { name: "Mine" });
-        const refused = await moveTo(h.tokens.a, "IE");
-        expect(refused.status).toBe(409);
-        expect(refused.body).toMatchObject({ code: "household_currency_fixed" });
-        expect(await currencyOf(USER_A)).toBe("GBP");
-        expect((await accountsOf(USER_A))[0]).toMatchObject({ id: account.id, currency: "GBP" });
-        // A save that keeps the currency is untouched.
-        expect((await moveTo(h.tokens.a, "GB")).status).toBe(200);
-
-        expect((await h.call("post", "/household/leave", h.tokens.a, {})).status).toBe(200);
-        expect((await moveTo(h.tokens.a, "IE")).status).toBe(200);
-        expect(await currencyOf(USER_A)).toBe("EUR");
-      });
-
-      it("with the household switch off, nobody can leave, so a change of country is not refused", async () => {
-        await setCountry(USER_A, "GB");
-        await joinAandB();
-        off();
-        expect((await moveTo(h.tokens.a, "IE")).status).toBe(200);
-      });
-
-      it("a household already in two currencies gives no figure to either, and can be put right or left", async () => {
-        await setCountry(USER_A, "GB");
-        await setCountry(USER_B, "GB");
-        await joinAandB();
-        const account = await addAccount(USER_A, { name: "Mine", ownership: "joint" });
-        expect((await shareAccount(h.tokens.a, account.id)).status).toBe(200);
-        // Straight into the table: no route allows it.
-        await setCountry(USER_B, "IE");
         for (const token of [h.tokens.a, h.tokens.b]) {
           expect((await getHousehold(token)).household.currenciesDiffer).toBe(true);
-          for (const read of [view, summary, retirement, childBenefitCharge]) {
+        }
+      });
+
+      it("each sees every shared account, the totals and the history in their own currency", async () => {
+        await poundsAndEuros();
+        const pounds = await addAccount(USER_A, { name: "Pounds", balance: 100 });
+        const euros = await addAccount(USER_B, {
+          name: "Euros",
+          balance: 1000,
+          currency: "EUR",
+          ownership: "joint",
+          sharePercent: 50,
+        });
+        await addMonth(pounds.id, USER_A, 5, 40);
+        await addMonth(euros.id, USER_B, 5, 500);
+        expect((await shareAccount(h.tokens.a, pounds.id)).status).toBe(200);
+        expect((await shareAccount(h.tokens.b, euros.id)).status).toBe(200);
+
+        const a = parseBody(HouseholdViewResponse, (await view(h.tokens.a)).body);
+        expect(a.accounts.map((x) => [x.name, x.wholeBalance, x.myShare, x.original])).toEqual([
+          // €1,000 at 0.8.
+          ["Euros", 800, null, { amount: 1000, currency: "EUR" }],
+          ["Pounds", 100, null, null],
+        ]);
+        // 100 + half of 800.
+        expect(a.netWorth.netWorth).toBe(500);
+        // May: 40 + half of 500 x 0.8.
+        expect(a.netWorthHistory.map((m) => m.netWorth)).toEqual([240]);
+        expect(a.conversion).toEqual({
+          currency: "GBP",
+          rateDate: rateDay,
+          rates: [{ currency: "EUR", rate: 0.8 }],
+        });
+
+        const b = parseBody(HouseholdViewResponse, (await view(h.tokens.b)).body);
+        expect(b.accounts.map((x) => [x.name, x.wholeBalance, x.myShare, x.original])).toEqual([
+          ["Euros", 1000, 500, null],
+          // £100 at 1.25.
+          ["Pounds", 125, null, { amount: 100, currency: "GBP" }],
+        ]);
+        // 500 + 125; May: 250 + 50.
+        expect(b.netWorth.netWorth).toBe(625);
+        expect(b.netWorthHistory.map((m) => m.netWorth)).toEqual([300]);
+        expect(b.conversion?.rates).toEqual([{ currency: "GBP", rate: 1.25 }]);
+      });
+
+      it("the joint summary is converted too, and only a listed account needs a rate", async () => {
+        await poundsAndEuros();
+        await addAccount(USER_B, {
+          name: "Bills",
+          balance: 1000,
+          currency: "EUR",
+          ownership: "joint",
+        });
+        // An ISA cannot be joint, so it is not listed, and there is no rate for its currency.
+        await addAccount(USER_B, {
+          name: "ISA",
+          type: "Saving",
+          accountSubtype: "cash_isa",
+          currency: "USD",
+          ownership: "joint",
+        });
+        expect((await share(h.tokens.b, true)).status).toBe(200);
+        const a = await summary(h.tokens.a);
+        expect(a.body.items).toEqual([
+          {
+            name: "Bills",
+            type: "Current",
+            wholeBalance: 800,
+            addedBy: "other",
+            original: { amount: 1000, currency: "EUR" },
+          },
+        ]);
+        expect(a.body.conversion.rates).toEqual([{ currency: "EUR", rate: 0.8 }]);
+        const b = await summary(h.tokens.b);
+        expect(b.body.items[0]).toMatchObject({ wholeBalance: 1000, original: null });
+        expect(b.body.conversion).toBeNull();
+      });
+
+      it("converts a debt, and an account its owner keeps in the other person's currency", async () => {
+        await poundsAndEuros();
+        const loan = await addAccount(USER_B, {
+          name: "Car loan",
+          type: "Loan",
+          balance: -1000,
+          currency: "EUR",
+        });
+        // As a bank account from before a move to Ireland is: still in pounds.
+        const kept = await addAccount(USER_B, { name: "Old UK bank", balance: 100 });
+        await shareAccount(h.tokens.b, loan.id);
+        await shareAccount(h.tokens.b, kept.id);
+        const a = parseBody(HouseholdViewResponse, (await view(h.tokens.a)).body);
+        expect(a.accounts.map((x) => [x.name, x.wholeBalance])).toEqual([
+          ["Car loan", -800],
+          ["Old UK bank", 100],
+        ]);
+        expect(a.netWorth).toEqual({ netWorth: -700, totalAssets: 100, totalLiabilities: 800 });
+        const b = parseBody(HouseholdViewResponse, (await view(h.tokens.b)).body);
+        expect(b.accounts.map((x) => [x.name, x.wholeBalance])).toEqual([
+          ["Car loan", -1000],
+          ["Old UK bank", 125],
+        ]);
+        expect(b.netWorth.netWorth).toBe(-875);
+      });
+
+      it("with no rate for a currency, gives no figure, never a wrong one, and sharing can still be stopped", async () => {
+        await setRates(rateDay, { EUR: 1 });
+        await poundsAndEuros();
+        const mine = await addAccount(USER_A, { name: "Mine", ownership: "joint" });
+        expect((await share(h.tokens.a, true)).status).toBe(200);
+        expect((await shareAccount(h.tokens.a, mine.id)).status).toBe(200);
+        for (const read of [view, summary]) {
+          const res = await read(h.tokens.b);
+          expect(res.status).toBe(503);
+          expect(res.body).toMatchObject(NO_RATES);
+          // Everything is in pounds already, so the other person needs no rate.
+          expect((await read(h.tokens.a)).status).toBe(200);
+        }
+        // Each person's state names only their own shared accounts.
+        expect((await getHousehold(h.tokens.a)).household.sharedAccountIds).toEqual([mine.id]);
+        expect((await getHousehold(h.tokens.b)).household.sharedAccountIds).toEqual([]);
+        expect((await shareAccount(h.tokens.a, mine.id, false)).status).toBe(200);
+        expect((await getHousehold(h.tokens.a)).household.sharedAccountIds).toEqual([]);
+        expect((await view(h.tokens.b)).status).toBe(200);
+      });
+
+      it("retirement for two and the Child Benefit comparison stay closed to both", async () => {
+        await poundsAndEuros();
+        for (const token of [h.tokens.a, h.tokens.b]) {
+          for (const read of [retirement, childBenefitCharge]) {
             const res = await read(token);
             expect(res.status).toBe(409);
             expect(res.body).toMatchObject(DIFFER);
           }
         }
-        // Moving to the other person's currency is what puts it right.
-        expect((await moveTo(h.tokens.b, "GB")).status).toBe(200);
-        expect((await getHousehold(h.tokens.a)).household.currenciesDiffer).toBe(false);
-        expect((await view(h.tokens.a)).body.accounts).toHaveLength(1);
-
-        await setCountry(USER_B, "IE");
-        expect((await h.call("post", "/household/leave", h.tokens.b, {})).status).toBe(200);
-        expect(await tables()).toEqual({ households: 0, members: 0, invitations: 0 });
       });
 
-      it("joining and changing country at the same moment never leaves a mixed household", async () => {
-        for (let i = 0; i < 12; i++) {
-          await h.resetRateLimits();
-          await h.dataSource.query(`DELETE FROM households`);
-          await setCountry(USER_A, "GB");
-          await setCountry(USER_B, "GB");
-          const link = await createLink(h.tokens.a);
-          const [joined, moved] = await Promise.all([
-            accept(h.tokens.b, link.token),
-            moveTo(h.tokens.a, "IE"),
-          ]);
-          // Exactly one of the two wins.
-          expect([joined.status, moved.status].sort((a, b) => a - b)).toEqual([200, 409]);
-        }
+      it("a member can change to a country with another currency, and both views follow", async () => {
+        await setCountry(USER_A, "GB");
+        await setCountry(USER_B, "GB");
+        await joinAandB();
+        const account = await addAccount(USER_A, { name: "Mine", balance: 100 });
+        expect((await shareAccount(h.tokens.a, account.id)).status).toBe(200);
+        expect((await moveTo(h.tokens.a, "IE")).status).toBe(200);
+        expect(await currencyOf(USER_A)).toBe("EUR");
+        // The amount as typed, now euros: €100 to its owner, £80 to the other.
+        expect((await view(h.tokens.a)).body.netWorth.netWorth).toBe(100);
+        expect((await view(h.tokens.b)).body.netWorth.netWorth).toBe(80);
+      });
+
+      it("a person with no profile yet counts as pounds", async () => {
+        await setCountry(USER_A, "IE");
+        await joinAandB();
+        const euros = await addAccount(USER_A, { name: "Euros", balance: 10, currency: "EUR" });
+        expect((await shareAccount(h.tokens.a, euros.id)).status).toBe(200);
+        const seen = (await view(h.tokens.b)).body;
+        expect(seen.conversion.currency).toBe("GBP");
+        expect(seen.netWorth.netWorth).toBe(8);
+      });
+
+      it("two people in euros need no rate", async () => {
+        await h.dataSource.query(`DELETE FROM "exchange_rate_days"`);
+        await setCountry(USER_A, "IE");
+        await setCountry(USER_B, "IE");
+        await joinAandB();
+        const euros = await addAccount(USER_A, { name: "Euros", balance: 10, currency: "EUR" });
+        expect((await shareAccount(h.tokens.a, euros.id)).status).toBe(200);
+        const seen = (await view(h.tokens.b)).body;
+        expect(seen.netWorth.netWorth).toBe(10);
+        expect(seen.conversion).toBeNull();
       });
     });
 
@@ -935,9 +1031,16 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       // Whole balance 1,234.56, not 30% of it; ordered by name ("Car loan" < "House bills").
       expect(fromB.body).toEqual({
         items: [
-          { name: "Car loan", type: "Loan", wholeBalance: -4000, addedBy: "you" },
-          { name: "House bills", type: "Current", wholeBalance: 1234.56, addedBy: "other" },
+          { name: "Car loan", type: "Loan", wholeBalance: -4000, addedBy: "you", original: null },
+          {
+            name: "House bills",
+            type: "Current",
+            wholeBalance: 1234.56,
+            addedBy: "other",
+            original: null,
+          },
         ],
+        conversion: null,
       });
       const fromA = await summary(h.tokens.a);
       expect(fromA.body.items.map((i: { addedBy: string }) => i.addedBy)).toEqual(["other", "you"]);
@@ -967,9 +1070,22 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
         await share(h.tokens.b, true);
         expect((await summary(h.tokens.a)).body).toEqual({
           items: [
-            { name: "Allotment", type: "Current", wholeBalance: 20, addedBy: "other" },
-            { name: "Zebra bills", type: "Current", wholeBalance: 10, addedBy: "you" },
+            {
+              name: "Allotment",
+              type: "Current",
+              wholeBalance: 20,
+              addedBy: "other",
+              original: null,
+            },
+            {
+              name: "Zebra bills",
+              type: "Current",
+              wholeBalance: 10,
+              addedBy: "you",
+              original: null,
+            },
           ],
+          conversion: null,
         });
       } finally {
         vi.unstubAllEnvs();
@@ -990,7 +1106,10 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       expect(notSharing.status).toBe(200);
       expect(notSharing.body).toEqual(sharingNone.body);
       expect(notSharing.body).toEqual({
-        items: [{ name: "B bills", type: "Current", wholeBalance: 70, addedBy: "you" }],
+        items: [
+          { name: "B bills", type: "Current", wholeBalance: 70, addedBy: "you", original: null },
+        ],
+        conversion: null,
       });
     });
 
@@ -1083,6 +1202,7 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
             myShare: null,
             addedBy: "you",
             history: [],
+            original: null,
           },
           {
             accountId: null,
@@ -1098,6 +1218,7 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
               { year: 2026, month: 10, value: -25 },
               { year: 2026, month: 11, value: -40 },
             ],
+            original: null,
           },
         ],
         // By hand: assets 100.00 (A shared); liabilities 40.00 (B's card); 100.00 - 40.00 = 60.00.
@@ -1122,6 +1243,7 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
             allCarried: false,
           },
         ],
+        conversion: null,
       });
       const text = JSON.stringify(fromA.body);
       for (const hidden of ["B secret", "777.77", bSecret.id, bShared.id, USER_B]) {
@@ -1187,6 +1309,7 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
           accounts: [],
           netWorth: { netWorth: 0, totalAssets: 0, totalLiabilities: 0 },
           netWorthHistory: [],
+          conversion: null,
         });
       }
     });

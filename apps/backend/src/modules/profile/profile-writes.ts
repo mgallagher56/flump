@@ -16,14 +16,13 @@ import {
   salaryFromHourlyAnswers,
 } from "@flump/finance-engine";
 import type { PayBasis, PayFrequency } from "@flump/finance-engine";
-import { BadRequestException, ConflictException } from "@nestjs/common";
+import { BadRequestException } from "@nestjs/common";
 import { IsNull } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { openCountries } from "../../config/countries.config";
 import { claimVersion, preconditionFailed } from "../../contract/etag";
 import { Account } from "../../entities/account.entity";
 import { HOUSING_STATUSES, TAX_REGIONS, UserProfile } from "../../entities/user-profile.entity";
-import { wouldSplitHouseholdCurrency } from "../household/household-currency";
 import {
   birthYearOrNull,
   breathingRoomIdsOrNull,
@@ -374,14 +373,6 @@ function hoursAWeekOrNull(value: number | null): number | null {
   return value;
 }
 
-/** A household works in one currency, so a member leaves it before moving to another. */
-const householdCurrencyFixed = () =>
-  new ConflictException({
-    statusCode: 409,
-    error: "household_currency_fixed",
-    message: "Leave your household before you change to a country with a different currency.",
-  });
-
 /** What a versioned profile write saved, and the profile as it was just before it. */
 export interface ProfileWrite {
   /** The row the update was applied to (after the write). */
@@ -422,12 +413,6 @@ export async function updateProfileIn(
   // A shallow copy: the update replaces fields (lists included), never changes one in place.
   const before = Object.assign(new UserProfile(), row);
   const wasOnboarded = applyProfileUpdate(row, body);
-  if (
-    row.currency !== before.currency &&
-    (await wouldSplitHouseholdCurrency(em, userId, row.currency))
-  ) {
-    throw householdCurrencyFixed();
-  }
   const saved = await repository.save(row);
   if (saved.currency !== before.currency) {
     await moveAccountsToCurrency(em, userId, before.currency, saved.currency);

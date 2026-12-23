@@ -9,9 +9,21 @@ const meta: Meta<typeof JointSummaryList> = {
   args: {
     otherName: "Sam",
     items: [
-      { name: "Bills account", type: "Current", wholeBalance: 1234.5, addedBy: "you" },
-      { name: "Bills account", type: "Current", wholeBalance: 1234.5, addedBy: "other" },
-      { name: "Holiday pot", type: "Saving", wholeBalance: 860, addedBy: "other" },
+      {
+        name: "Bills account",
+        type: "Current",
+        wholeBalance: 1234.5,
+        addedBy: "you",
+        original: null,
+      },
+      {
+        name: "Bills account",
+        type: "Current",
+        wholeBalance: 1234.5,
+        addedBy: "other",
+        original: null,
+      },
+      { name: "Holiday pot", type: "Saving", wholeBalance: 860, addedBy: "other", original: null },
     ],
   },
 };
@@ -36,3 +48,36 @@ export const NothingShownDark: Story = { args: { items: [] }, globals: { theme: 
 export const CouldNotLoad: Story = { args: { items: null } };
 
 export const CouldNotLoadDark: Story = { ...CouldNotLoad, globals: { theme: "dark" } };
+
+/** Sam uses euros: converted to pounds, with the original balance, the rate and its day. */
+export const Converted: Story = {
+  args: {
+    items: [
+      {
+        name: "Bills account",
+        type: "Current",
+        wholeBalance: 1234.5,
+        addedBy: "you",
+        original: null,
+      },
+      {
+        name: "Holiday pot",
+        type: "Saving",
+        wholeBalance: 870.4,
+        addedBy: "other",
+        original: { amount: 1000, currency: "EUR" },
+      },
+    ],
+    conversion: {
+      currency: "GBP",
+      rateDate: "2026-12-22",
+      rates: [{ currency: "EUR", rate: 0.8704 }],
+    },
+  },
+};
+
+export const ConvertedDark: Story = { ...Converted, globals: { theme: "dark" } };
+
+export const NoRates: Story = { args: { items: null, ratesUnavailable: true } };
+
+export const NoRatesDark: Story = { ...NoRates, globals: { theme: "dark" } };

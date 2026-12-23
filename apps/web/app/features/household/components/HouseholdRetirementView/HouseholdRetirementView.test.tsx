@@ -465,10 +465,12 @@ describe("<HouseholdRetirementView />", () => {
       </MemoryRouter>,
     );
     expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual([
-      "Household figures are not shown",
+      "Household retirement is not shown",
     ]);
     expect(
-      screen.getAllByText(/You and Sam use different currencies, so your amounts cannot be added/),
+      screen.getAllByText(
+        /You and Sam use different currencies\. Retirement for two works only when/,
+      ),
     ).toHaveLength(1);
     expect(screen.getAllByText("Manage your household")).toHaveLength(1);
     expect(screen.queryByRole("alert")).toBeNull();

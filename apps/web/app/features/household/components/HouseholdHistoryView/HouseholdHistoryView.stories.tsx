@@ -16,6 +16,7 @@ const SAMPLE_DATA = {
         wholeBalance: 2400,
         myShare: 1200,
         addedBy: "you" as const,
+        original: null,
         history: [
           { year: 2026, month: 8, value: 1800 },
           { year: 2026, month: 9, value: 2100 },
@@ -32,6 +33,7 @@ const SAMPLE_DATA = {
         wholeBalance: 3500,
         myShare: null,
         addedBy: "other" as const,
+        original: null,
         history: [
           { year: 2026, month: 8, value: 2500 },
           { year: 2026, month: 9, value: 3000 },
@@ -46,6 +48,7 @@ const SAMPLE_DATA = {
       totalLiabilities: 0,
     },
     // Each month the same way: 900 + 2,500, 1,050 + 3,000, 1,200 + 3,500.
+    conversion: null,
     netWorthHistory: [
       {
         month: "2026-08",
@@ -99,6 +102,7 @@ export const Empty: Story = {
         accounts: [],
         netWorth: { netWorth: 0, totalAssets: 0, totalLiabilities: 0 },
         netWorthHistory: [],
+        conversion: null,
       },
     },
   },

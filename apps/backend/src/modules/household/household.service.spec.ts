@@ -9,6 +9,7 @@ import type { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
 import { describeException } from "../../contract/api-exception.filter";
+import type { ExchangeRatesService } from "../exchange-rates/exchange-rates.service";
 import type { AccountDeletionService } from "../privacy/account-deletion.service";
 import { loadIncomeComparisonFacts } from "./household-income-comparison-rows";
 import { computeMemberRetirement } from "./household-retirement-rows";
@@ -43,10 +44,14 @@ const fakeDataSource = (handler: Handler) => {
   return { dataSource, query };
 };
 
+/** Throws when asked, unless a test gives it an answer: amounts in one currency need no rate. */
+const ratesFor = vi.fn<ExchangeRatesService["ratesFor"]>();
+const exchangeRates: ExchangeRatesService = Object.assign(Object.create(null), { ratesFor });
+
 const serviceWith = (handler: Handler) => {
   const fake = fakeDataSource(handler);
   const deletion: AccountDeletionService = Object.create(null);
-  return { ...fake, service: new HouseholdService(fake.dataSource, deletion) };
+  return { ...fake, service: new HouseholdService(fake.dataSource, deletion, exchangeRates) };
 };
 
 const sqlOf = (query: ReturnType<typeof queryOf>) => query.mock.calls.map(([sql]) => sql);
@@ -87,6 +92,7 @@ interface ViewRowFields {
 
 const viewRow = (fields: ViewRowFields) => ({
   household_id: HOUSEHOLD,
+  viewer_currency: "GBP",
   account_subtype: null,
   child_money: false,
   interest_rate: null,
@@ -259,6 +265,7 @@ describe("HouseholdService per-item sharing and the household view (E34 C4)", ()
         accounts: [],
         netWorth: { netWorth: 0, totalAssets: 0, totalLiabilities: 0 },
         netWorthHistory: [],
+        conversion: null,
       });
       expect(HouseholdViewResponse.parse(body)).toEqual(body);
     });
@@ -308,6 +315,7 @@ describe("HouseholdService per-item sharing and the household view (E34 C4)", ()
           myShare: null,
           addedBy: "other",
           history: [],
+          original: null,
         },
         {
           accountId: ACCOUNT,
@@ -321,6 +329,7 @@ describe("HouseholdService per-item sharing and the household view (E34 C4)", ()
           myShare: 300,
           addedBy: "you",
           history: [{ year: 2026, month: 11, value: 900 }],
+          original: null,
         },
         {
           accountId: ACCOUNT_2,
@@ -333,6 +342,7 @@ describe("HouseholdService per-item sharing and the household view (E34 C4)", ()
           myShare: null,
           addedBy: "you",
           history: [],
+          original: null,
         },
         {
           accountId: null,
@@ -345,6 +355,7 @@ describe("HouseholdService per-item sharing and the household view (E34 C4)", ()
           myShare: null,
           addedBy: "other",
           history: [],
+          original: null,
         },
       ]);
       // Worked by hand, with the default net worth choices (pensions left out):

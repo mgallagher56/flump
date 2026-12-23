@@ -2,7 +2,8 @@ import { DEFAULT_CURRENCY } from "@flump/format";
 
 /**
  * The countries Flump knows (plan "Opening Flump beyond the UK", owner 21 Dec 2026). Each person has
- * one country, and their currency follows from it: one currency per person, never converted.
+ * one country, and their currency follows from it: one currency per person. A person's own
+ * amounts are never converted; only what a household shares is (`household-currency.ts`).
  * Knowing a country does not open it: the backend's OPEN_COUNTRIES says which ones a person may
  * choose (GB always). Ireland is the first country after the UK; it stays closed until the owner
  * opens it after the UK launch.

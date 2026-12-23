@@ -3,25 +3,31 @@ import { Button, EmptyState } from "@repo/ui";
 import type { FC } from "react";
 import { Link } from "react-router";
 
-export interface HouseholdCurrencyNoticeProps {
-  /** The other person's first name, or null. */
-  otherName: string | null;
-}
+export type HouseholdCurrencyNoticeProps =
+  /** Dashboard, Accounts and History, when there is no recent rate to convert with. */
+  | { reason: "noRates" }
+  /** Retirement, which works from UK rules and is not converted. `otherName`: a first name, or null. */
+  | { reason: "ukOnly"; otherName: string | null };
 
 /**
- * Shown in place of the household figures on Dashboard, Accounts, History and Retirement when the
- * two people use different currencies: nothing is added together or converted. Joining and a change
- * of country refuse that, so this is a safeguard. The way on is Settings, where either can leave.
+ * Shown in place of household figures that cannot be given because they are in more than one
+ * currency. The figures are never shown unconverted or with an account left out.
  */
-export const HouseholdCurrencyNotice: FC<HouseholdCurrencyNoticeProps> = ({ otherName }) => (
+export const HouseholdCurrencyNotice: FC<HouseholdCurrencyNoticeProps> = (props) => (
   <EmptyState
     action={
       <Button asChild variant="outline">
         <Link to="/app/settings?tab=household">{HOUSEHOLD_CURRENCY.manageHousehold}</Link>
       </Button>
     }
-    description={HOUSEHOLD_CURRENCY.mixedDescription(otherName)}
+    description={
+      props.reason === "noRates"
+        ? HOUSEHOLD_CURRENCY.noRatesDescription
+        : HOUSEHOLD_CURRENCY.ukOnlyDescription(props.otherName)
+    }
     id="household-currency-notice"
-    title={HOUSEHOLD_CURRENCY.mixedTitle}
+    title={
+      props.reason === "noRates" ? HOUSEHOLD_CURRENCY.noRatesTitle : HOUSEHOLD_CURRENCY.ukOnlyTitle
+    }
   />
 );

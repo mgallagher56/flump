@@ -1,4 +1,5 @@
 import { usesUkRules } from "@flump/api-contract";
+import { DEFAULT_CURRENCY } from "@flump/format";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
 import { parseRows } from "../../common/parse-rows";
@@ -55,6 +56,7 @@ export async function jointSummarySourceUserIds(
 /** Row shape of the household view query, as `pg` returns it (numeric as string, json parsed). */
 const VisibleAccountRow = z.object({
   household_id: z.string(),
+  viewer_currency: z.string(),
   id: z.string().nullable(),
   user_id: z.string().nullable(),
   name: z.string().nullable(),
@@ -135,12 +137,18 @@ const toNumberOrNull = (value: string | null): number | null =>
 export async function householdVisibleAccounts(
   manager: EntityManager,
   viewerId: string,
-): Promise<{ householdId: string; accounts: Array<HouseholdVisibleAccount> } | null> {
+): Promise<{
+  householdId: string;
+  /** The viewer's own currency, read in the same statement as the accounts. */
+  viewerCurrency: string;
+  accounts: Array<HouseholdVisibleAccount>;
+} | null> {
   const rows = parseRows(
     "household.view.accounts",
     VisibleAccountRow,
     await manager.query(
-      `SELECT v."household_id", a."id", a."user_id", a."name", a."type", a."account_subtype", a."child_money",
+      `SELECT v."household_id", COALESCE(NULLIF(vp."currency", ''), $2) AS "viewer_currency",
+              a."id", a."user_id", a."name", a."type", a."account_subtype", a."child_money",
               a."balance", a."interest_rate", a."monthly_contribution", a."credit_limit",
               to_char(a."promo_zero_percent_until", 'YYYY-MM-DD') AS "promo_zero_percent_until",
               a."term_months", to_char(a."fixed_rate_end_date", 'YYYY-MM-DD') AS "fixed_rate_end_date",
@@ -151,6 +159,7 @@ export async function householdVisibleAccounts(
                FROM "account_details" d
                WHERE d."account_id" = a."id" AND d."user_id" = a."user_id") AS "history"
        FROM "household_members" v
+       LEFT JOIN "user_profiles" vp ON vp."user_id" = v."user_id"
        LEFT JOIN (
          "household_shared_accounts" s
          JOIN "household_members" m
@@ -160,7 +169,7 @@ export async function householdVisibleAccounts(
        ) ON s."household_id" = v."household_id"
        WHERE v."user_id" = $1
        ORDER BY a."id"`,
-      [viewerId],
+      [viewerId, DEFAULT_CURRENCY],
     ),
   );
   const first = rows[0];
@@ -173,6 +182,7 @@ export async function householdVisibleAccounts(
   const ids = new Set(visible.map((r) => r.id));
   return {
     householdId: first.household_id,
+    viewerCurrency: first.viewer_currency,
     accounts: visible.map((r) => ({
       id: r.id,
       addedBy: r.user_id === viewerId ? "you" : "other",
@@ -188,7 +198,7 @@ export async function householdVisibleAccounts(
       termMonths: r.term_months,
       fixedRateEndDate: r.fixed_rate_end_date,
       isCurrent: r.is_current !== false,
-      currency: r.currency ?? "GBP",
+      currency: r.currency || DEFAULT_CURRENCY,
       ownership: r.ownership ?? "sole",
       sharePercent: r.share_percent,
       linkedAccountId:

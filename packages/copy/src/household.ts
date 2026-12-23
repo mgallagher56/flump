@@ -1,5 +1,5 @@
 import type { HouseholdRetirementMember } from "@flump/api-contract";
-import { currencyWords, formatCurrency } from "@flump/format";
+import { currencyWords, formatCurrency, formatDate } from "@flump/format";
 
 /**
  * Retirement for two (E34 C7, E33 S9), shown by web and the phone: the Me / Household switch, the
@@ -21,28 +21,70 @@ export const HOUSEHOLD_SWITCH = {
   household: "Household",
 } as const;
 
+const otherPerson = (otherName: string | null) => otherName ?? "the other person";
+
 /**
- * A household works in one currency: the two people's amounts are added together and never
- * converted. Joining across two currencies is refused, and so is a change of country that would
- * split a household. Should a household be mixed all the same, its figures are not shown.
+ * A household whose two people use different currencies. Each sees shared accounts and the household
+ * net worth in their own, converted at one day's rates and said to be approximate. Retirement for
+ * two and the Child Benefit comparison work from UK rules, so they are not shown to these two.
  */
 export const HOUSEHOLD_CURRENCY = {
-  /** Web. Opening or accepting an invitation link; the phone opens these links on the website. */
-  joinTitle: "You use different currencies",
-  joinDescription:
-    "A household works in one currency, and the person who invited you uses a different one. Nothing has been shared, and your own figures stay as they are.",
-  /** A change of country, refused. */
-  countryRefused:
-    "Your household works in one currency. To change to a country with a different one, leave the household first.",
-  /** In place of the figures of a household in two currencies. */
-  mixedTitle: "Household figures are not shown",
-  mixedDescription: (otherName: string | null) =>
-    `You and ${otherName ?? "the other person"} use different currencies, so your amounts cannot be added together. Your own figures stay as they are.`,
+  /** Web, in Settings, above what each person shares. */
+  settingsTitle: "You use different currencies",
+  settingsDescription: (otherName: string | null) =>
+    `You and ${otherPerson(otherName)} each see shared accounts in your own currency. Converted amounts are approximate.`,
+  /** In place of a figure that works from UK rules. */
+  ukOnlyTitle: "Household retirement is not shown",
+  ukOnlyDescription: (otherName: string | null) =>
+    `You and ${otherPerson(otherName)} use different currencies. Retirement for two works only when you both live in the UK. Your own figures stay as they are.`,
+  /** Web. In place of the figures when there is no recent rate to convert with. */
+  noRatesTitle: "Exchange rates are not available",
+  noRatesDescription:
+    "Some shared accounts are in another currency, and there is no recent exchange rate to convert with. Your own figures stay as they are. Try again later.",
   /** Web, on the pages outside Settings. */
   manageHousehold: "Manage your household",
-  /** Phone, which has no household settings. */
-  leaveOnWebsite: "You can leave the household in Settings on the Flump website.",
+  /** Web. After the converted figures on net worth history. */
+  historyRate:
+    "Every month uses the same day's rates, so changes between months do not come from exchange rates.",
 } as const;
+
+/** One converted currency: how much of the person's own one unit of it buys. */
+export interface HouseholdRateLine {
+  currency: string;
+  rate: number;
+}
+
+const RATE_DIGITS = { minimumFractionDigits: 2, maximumFractionDigits: 4 } as const;
+
+const rateWords = (conversion: { currency: string; rates: ReadonlyArray<HouseholdRateLine> }) =>
+  conversion.rates
+    .map(({ currency, rate }) => {
+      const one = new Intl.NumberFormat("en-GB", {
+        style: "currency",
+        currency,
+        maximumFractionDigits: 0,
+      }).format(1);
+      const buys = new Intl.NumberFormat("en-GB", {
+        style: "currency",
+        currency: conversion.currency,
+        ...RATE_DIGITS,
+      }).format(rate);
+      return `${one} is ${buys}`;
+    })
+    .join(", ");
+
+/** "Converted amounts are approximate. €1 is £0.87, the rate for 22 Dec 2026." */
+export function householdConversionLine(conversion: {
+  currency: string;
+  rateDate: string;
+  rates: ReadonlyArray<HouseholdRateLine>;
+}): string {
+  const which = conversion.rates.length === 1 ? "the rate" : "the rates";
+  return `Converted amounts are approximate. ${rateWords(conversion)}, ${which} for ${formatDate(conversion.rateDate)}.`;
+}
+
+/** Before the amount a balance was converted from: "Converted from €1,000.00". */
+export const CONVERTED_FROM = "Converted from";
 
 /** The three growth cases, in order. */
 export const HOUSEHOLD_CASES = [
