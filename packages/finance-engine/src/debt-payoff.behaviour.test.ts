@@ -124,10 +124,10 @@ describe("analyzePromoCliff", () => {
     expect(analyzePromoCliff(promo, 7, REF)?.hasCliffRisk).toBe(true);
   });
 
-  it("uses a floor of 5 a month when the stored minimum is lower", () => {
+  it("uses a stored minimum under 5 a month as it is", () => {
     const lowMin = { ...promo, minimumPaymentGbp: 2 };
-    // 1200 - 5 * 6 = 1170.
-    expect(analyzePromoCliff(lowMin, 6, REF)?.projectedBalanceAtExpiryGbp).toBe(1170);
+    // 1200 - 2 * 6 = 1188.
+    expect(analyzePromoCliff(lowMin, 6, REF)?.projectedBalanceAtExpiryGbp).toBe(1188);
   });
 });
 
@@ -346,7 +346,7 @@ describe("calculateDebtSchedule edges and summary fields", () => {
   });
 
   it("returns the empty result with the extra budget alone when every balance is zero", () => {
-    // The minimum floor of 5 must not be added: the projection invests the 100 extra only.
+    // Only the 100 extra is invested: a paid-off debt adds no payment.
     const res = calculateDebtSchedule([debt("z", "Paid card", 0, 20, 0)], 100, "AVALANCHE", {
       referenceDate: REF,
       expectedIsaAnnualReturnPct: 0,

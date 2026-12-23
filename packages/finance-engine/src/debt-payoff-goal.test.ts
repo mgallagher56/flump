@@ -210,18 +210,30 @@ describe("selectPayoffGoal", () => {
     ).toMatchObject({ monthlyNeeded: 600, interest: 0, revertAssumed: false });
   });
 
-  it("never asks less than the schedule's £5 a month", () => {
-    // £8 over 12 months is 67p a month, but the schedule pays at least £5.
+  it("asks for a payment under £5 when that is enough, rounded up to the pound", () => {
+    // £8 over 12 months is 67p a month.
     expect(
       selectPayoffGoal({ debt: debt({ balance: 8 }), targetDate: "2027-12-01", now: NOW }),
-    ).toMatchObject({ monthlyNeeded: 5 });
+    ).toMatchObject({ monthlyNeeded: 1 });
+  });
+
+  it("dates a saved payment under £5 at that payment", () => {
+    // £100 at £2 a month is 50 months: December 2026 to February 2031.
+    expect(
+      selectPayoffGoal({
+        debt: debt({ balance: 100, monthlyPayment: 2 }),
+        targetDate: "2027-12-01",
+        now: NOW,
+      }),
+    ).toMatchObject({ nowClearsBy: { year: 2031, month: 2 } });
   });
 
   it("works out 50 years ahead and no further", () => {
-    // December 2076 is 600 months after December 2026: £1,200 / 600 = £2 a month, at the £5 floor.
+    // December 2076 is 600 months after December 2026: £1,200 / 600 = £2 a month.
     expect(selectPayoffGoal({ debt: debt(), targetDate: "2076-12-01", now: NOW })).toMatchObject({
       status: "plan",
       months: 600,
+      monthlyNeeded: 2,
     });
     expect(selectPayoffGoal({ debt: debt(), targetDate: "2077-01-01", now: NOW })).toEqual({
       status: "too-far",

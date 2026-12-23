@@ -181,7 +181,7 @@ export function analyzePromoCliff(
   const hasCliffRisk = projectedPayoffMonthIndex > monthsUntilCliff;
 
   // Estimate balance at expiry if paying standard minimums
-  const minimumMonthly = Math.max(5, debt.minimumPaymentGbp);
+  const minimumMonthly = Math.max(0, debt.minimumPaymentGbp);
   const projectedBalanceAtExpiry = Math.max(0, debt.balanceGbp - minimumMonthly * monthsUntilCliff);
 
   const projectedPayoffDate = addUkCalendarMonths(referenceDate, projectedPayoffMonthIndex);
@@ -278,7 +278,7 @@ function simulateSchedule(
     balance: Math.max(0, d.balanceGbp),
     apr: Math.max(0, d.interestRateApr),
     aprKnown: d.aprKnown,
-    minimumPayment: Math.max(5, d.minimumPaymentGbp),
+    minimumPayment: Math.max(0, d.minimumPaymentGbp),
     promoExpiryDate: d.promoAprExpiryDate,
     revertApr: d.revertApr,
   }));

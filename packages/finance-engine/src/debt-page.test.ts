@@ -283,6 +283,13 @@ describe("selectDebtPage", () => {
       ]);
     });
 
+    it("a saved minimum under £5 is the payment the estimate runs on", () => {
+      // 3% of 1,700 is 4.25 a month: more than the 2 paid, though less than 5.
+      const w = dateWorking({ balance: 1700, apr: 3, minimumPayment: 2 });
+      expect(w.sentence).toContain("At minimum payments of £2 a month");
+      expect(w.sentence).toContain("the interest added each month is at least as much");
+    });
+
     it("an APR that is not saved: no date, and no assumed rate", () => {
       const w = dateWorking({
         balance: 2400,
