@@ -3,15 +3,21 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { FeatureFlagList } from "./FeatureFlagList";
 
+interface FakeFetcher {
+  state: string;
+  data?: unknown;
+}
 const router = vi.hoisted(() => {
-  const bulk: { state: string; data?: unknown } = { state: "idle" };
-  return { submit: vi.fn<(...args: Array<unknown>) => void>(), bulk };
+  const fetchers = new Map<string, FakeFetcher>();
+  return { submit: vi.fn<(...args: Array<unknown>) => void>(), fetchers };
 });
 vi.mock("react-router", () => ({
-  useFetcher: ({ key }: { key: string }) =>
-    key === "rollout-bulk"
-      ? { ...router.bulk, submit: router.submit }
-      : { state: "idle", data: undefined, submit: router.submit },
+  useFetcher: ({ key }: { key: string }) => ({
+    state: "idle",
+    ...router.fetchers.get(key),
+    submit: router.submit,
+  }),
+  useFetchers: () => [...router.fetchers].map(([key, fetcher]) => ({ key, ...fetcher })),
 }));
 
 const VERSION = "2026-12-15T09:30:00.123Z";
@@ -37,7 +43,8 @@ const FEATURES = [
 const list = (features = FEATURES) => <FeatureFlagList features={features} today="2026-12-16" />;
 const names = () =>
   within(screen.getByRole("list", { name: "Areas" }))
-    .getAllByRole("checkbox")
+    .queryAllByRole("checkbox")
+    .filter((box) => !box.closest("li")?.hidden)
     .map((box) => box.closest("label")?.textContent);
 const tick = (name: string) => fireEvent.click(screen.getByRole("checkbox", { name }));
 const isTicked = (name: string) => screen.getByRole("checkbox", { name }).matches(":checked");
@@ -50,7 +57,7 @@ const show = (label: string) => fireEvent.click(screen.getByRole("radio", { name
 describe("<FeatureFlagList />", () => {
   beforeEach(() => {
     router.submit.mockClear();
-    router.bulk = { state: "idle" };
+    router.fetchers.clear();
   });
 
   it("opens one area's review steps at a time", () => {
@@ -143,7 +150,7 @@ describe("<FeatureFlagList />", () => {
   it("says what was set, unticks it and closes on the next tick", () => {
     const { rerender } = render(list());
     tick("Debt");
-    router.bulk = {
+    router.fetchers.set("rollout-bulk", {
       state: "idle",
       data: {
         intent: "setStates",
@@ -152,7 +159,7 @@ describe("<FeatureFlagList />", () => {
         changed: ["debt"],
         notChanged: [],
       },
-    };
+    });
     rerender(list());
     const result = screen.getByText("1 area set to Testers.");
     expect(document.activeElement?.contains(result)).toBe(true);
@@ -165,7 +172,7 @@ describe("<FeatureFlagList />", () => {
     const { rerender } = render(list());
     tick("Debt");
     tick("Mortgage estimates");
-    router.bulk = {
+    router.fetchers.set("rollout-bulk", {
       state: "idle",
       data: {
         intent: "setStates",
@@ -175,10 +182,10 @@ describe("<FeatureFlagList />", () => {
         notChanged: ["mortgageEstimates"],
         error: "Try again.",
       },
-    };
+    });
     rerender(list());
     expect(
-      screen.getByText("1 area set to Testers. Not changed: Mortgage estimates. Try again."),
+      screen.getByText("1 area set to Testers. Not saved: Mortgage estimates. Try again."),
     ).toBeTruthy();
     expect([isTicked("Debt"), isTicked("Mortgage estimates")]).toEqual([false, true]);
   });
@@ -186,9 +193,113 @@ describe("<FeatureFlagList />", () => {
   it("keeps every tick when the whole change is refused", () => {
     const { rerender } = render(list());
     tick("Debt");
-    router.bulk = { state: "idle", data: { success: false, error: "That did not work." } };
+    router.fetchers.set("rollout-bulk", {
+      state: "idle",
+      data: { success: false, error: "That did not work." },
+    });
     rerender(list());
     expect(screen.getByText("That did not work.")).toBeTruthy();
     expect(isTicked("Debt")).toBe(true);
+  });
+
+  it("says when areas were changed somewhere else", () => {
+    router.fetchers.set("rollout-bulk", {
+      state: "idle",
+      data: {
+        intent: "setStates",
+        success: false,
+        state: "testers",
+        changed: [],
+        notChanged: ["debt", "budget"],
+        error: "A longer message for one area.",
+        conflict: true,
+      },
+    });
+    render(list());
+    expect(screen.getByText("Changed somewhere else, so not saved: Debt and Budget.")).toBeTruthy();
+  });
+
+  it("keeps an area ticked while a change to others was being saved", () => {
+    const { rerender } = render(list());
+    tick("Debt");
+    router.fetchers.set("rollout-bulk", { state: "submitting" });
+    rerender(list());
+    tick("Mortgage");
+    router.fetchers.set("rollout-bulk", {
+      state: "idle",
+      data: {
+        intent: "setStates",
+        success: true,
+        state: "testers",
+        changed: ["debt"],
+        notChanged: [],
+      },
+    });
+    rerender(list());
+    expect([isTicked("Debt"), isTicked("Mortgage")]).toEqual([false, true]);
+  });
+
+  it("holds a change to several areas until a row's own change is saved", () => {
+    router.fetchers.set("rollout-state-debt", { state: "loading" });
+    const { rerender } = render(list());
+    tick("Debt");
+    const toTesters = () =>
+      fireEvent.click(screen.getByRole("button", { name: "Set the selected areas to Testers" }));
+    toTesters();
+    expect(router.submit).not.toHaveBeenCalled();
+    router.fetchers.set("rollout-state-debt", { state: "idle" });
+    rerender(list());
+    toTesters();
+    expect(router.submit).toHaveBeenCalledOnce();
+  });
+
+  it("shows a row that could not be saved whatever the search, until a change to several", () => {
+    const { rerender } = render(list());
+    search("budget");
+    router.fetchers.set("rollout-state-debt", {
+      state: "idle",
+      data: { success: false, error: "Not saved." },
+    });
+    rerender(list());
+    expect(names()).toEqual(["Budget", "Debt"]);
+    expect(screen.getByText("Not saved.")).toBeTruthy();
+    router.fetchers.set("rollout-bulk", { state: "submitting" });
+    rerender(list());
+    expect(screen.queryByText("Not saved.")).toBeNull();
+    expect(names()).toEqual(["Budget"]);
+  });
+
+  it("keeps a step half typed when the search hides its area", () => {
+    render(list());
+    fireEvent.click(steps("Debt"));
+    fireEvent.change(screen.getByLabelText(/^Checked by/), { target: { value: "Marc" } });
+    search("budget");
+    search("");
+    expect(screen.getByLabelText(/^Checked by/)).toHaveProperty("value", "Marc");
+  });
+
+  it("moves the focus to the areas when the pressed button goes", () => {
+    render(list());
+    const areas = screen.getByRole("region", { name: "Areas and their states" });
+    tick("Debt");
+    fireEvent.click(screen.getByRole("button", { name: "Clear the selection" }));
+    expect(document.activeElement).toBe(areas);
+    areas.blur();
+    search("nothing");
+    fireEvent.click(screen.getByRole("button", { name: "Show all areas" }));
+    expect(document.activeElement).toBe(areas);
+  });
+
+  it("moves the focus to the areas when the result is closed", () => {
+    router.fetchers.set("rollout-bulk", {
+      state: "idle",
+      data: { success: false, error: "That did not work." },
+    });
+    render(list());
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByText("That did not work.")).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("region", { name: "Areas and their states" }),
+    );
   });
 });

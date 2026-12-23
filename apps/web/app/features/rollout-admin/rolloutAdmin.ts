@@ -11,6 +11,9 @@ import { getUkCalendarDate } from "@flump/finance-engine";
 /** The rollout page route, whose action sets a state and keeps the review records. */
 export const ROLLOUT_ACTION = "/app/features";
 
+/** The start of the key of each row's own state fetcher; the area's key follows. */
+export const STATE_FETCHER_PREFIX = "rollout-state-";
+
 export const STATE_LABEL: Readonly<Record<FeatureState, string>> = {
   off: "Off",
   testers: "Testers",
@@ -97,6 +100,8 @@ export interface BulkStateResult {
   notChanged: Array<FeatureKey>;
   /** Why the areas in `notChanged` were not saved, when there are any. */
   error?: string;
+  /** Every one of them was changed somewhere else since the page read it. */
+  conflict?: boolean;
 }
 
 const DATE = new Intl.DateTimeFormat("en-GB", {

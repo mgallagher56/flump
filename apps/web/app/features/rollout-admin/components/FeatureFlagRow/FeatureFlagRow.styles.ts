@@ -5,10 +5,10 @@ export const flagRow = cva({
     display: "flex",
     flexDirection: "column",
     paddingBlock: "2",
-    borderBottomWidth: "1px",
-    borderBottomStyle: "solid",
-    borderBottomColor: "border.subtle",
-    _last: { borderBottomWidth: "0" },
+    borderTopWidth: "1px",
+    borderTopStyle: "solid",
+    borderTopColor: "border.subtle",
+    "&[hidden]": { display: "none" },
   },
 });
 

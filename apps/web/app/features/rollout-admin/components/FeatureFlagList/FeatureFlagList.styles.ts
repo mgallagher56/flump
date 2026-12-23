@@ -31,6 +31,22 @@ export const flagResult = cva({
   },
 });
 
+/**
+ * The areas: a place for the focus to rest when the button that held it goes. While the bar shows
+ * at the foot, a control reached by keyboard scrolls clear of it (WCAG 2.4.11).
+ */
+export const flagAreas = cva({
+  base: { outline: "none" },
+  variants: {
+    clearOfFoot: {
+      true: {
+        "& :is(input, button, select, a)": { scrollMarginBottom: { base: "160px", md: "120px" } },
+      },
+      false: {},
+    },
+  },
+});
+
 export const flagListHead = cva({
   base: {
     display: "flex",
@@ -38,9 +54,6 @@ export const flagListHead = cva({
     justifyContent: "space-between",
     gap: "3",
     paddingBlockEnd: "2",
-    borderBottomWidth: "1px",
-    borderBottomStyle: "solid",
-    borderBottomColor: "border",
   },
 });
 
