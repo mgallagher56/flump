@@ -88,6 +88,7 @@ describe("the accounts list and account page sentences", () => {
 
   it("says how a month's figure was given", () => {
     expect(accountMonthNote({ carried: true })).toBe("Saved balance");
+    expect(accountMonthNote({ filled: true })).toBe("Carried forward");
     expect(accountMonthNote({ source: "calculated" })).toBe("Calculated");
     expect(accountMonthNote({ source: "confirmed" })).toBe("Confirmed");
     expect(accountMonthNote({ source: "manual" })).toBe("Recorded");
@@ -97,6 +98,9 @@ describe("the accounts list and account page sentences", () => {
     expect(accountChartTitle("")).toBe("Account balance history");
     expect(accountChartSummary("2026-05", -300, true)).toBe(
       "Down £300 since May 2026. The open dot is this month's saved balance, not yet recorded.",
+    );
+    expect(accountChartSummary("2026-05", 100, true, true)).toBe(
+      "Up £100 since May 2026. Filled dots mark months with a recorded balance. The open dot is this month's saved balance, not yet recorded.",
     );
     expect(accountChartSummary("2026-05", 0, false)).toBe("No change since May 2026.");
     expect(accountChartSummary(null, null, false)).toBe("");

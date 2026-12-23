@@ -141,6 +141,8 @@ export const ACCOUNT = {
   noHistoryTitle: "No balance history yet",
   noHistoryDescription: "Record this account's balance each month and its history shows here.",
   chartNotEnough: "The chart appears once this account has more monthly balances.",
+  /** The dots on a chart with a missed month in it. */
+  missedMonths: "Filled dots mark months with a recorded balance.",
   carriedEnd: "The open dot is this month's saved balance, not yet recorded.",
   /**
    * Phone. No web equivalent (web does all of these on the page): what the app
@@ -161,6 +163,8 @@ export const ACCOUNT = {
   titleFallback: "Account",
   loading: "Loading this account",
   savedBalance: "Saved balance",
+  /** A month with no balance recorded, which holds the last one before it. */
+  carriedForward: "Carried forward",
   calculated: "Calculated",
   confirmed: "Confirmed",
   /** A month typed by hand, in the "Show data" table and history's month list. */
@@ -240,7 +244,14 @@ export function heroSentences(...parts: Array<string | null>): string | null {
  * How a month's figure was given, beside it in the month list, as the
  * "Show data" table's Source column. A month typed by hand is "Recorded".
  */
-export function accountMonthNote(point: { source?: string | null; carried?: true }): string {
+export function accountMonthNote(point: {
+  source?: string | null;
+  carried?: true;
+  filled?: true;
+}): string {
+  if (point.filled) {
+    return ACCOUNT.carriedForward;
+  }
   if (point.carried) {
     return ACCOUNT.savedBalance;
   }
@@ -276,8 +287,13 @@ export function accountChartSummary(
   firstMonth: string | null,
   change: number | null,
   endCarried: boolean,
+  missedMonths = false,
 ): string {
-  return [changeSinceSentence(firstMonth, change), endCarried ? ACCOUNT.carriedEnd : ""]
+  return [
+    changeSinceSentence(firstMonth, change),
+    missedMonths ? ACCOUNT.missedMonths : "",
+    endCarried ? ACCOUNT.carriedEnd : "",
+  ]
     .filter(Boolean)
     .join(" ");
 }

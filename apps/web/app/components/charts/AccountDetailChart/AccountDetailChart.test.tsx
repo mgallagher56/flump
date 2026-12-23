@@ -41,6 +41,26 @@ describe("<AccountDetailChart />", () => {
     expect(table.textContent).toContain("£12,345");
   });
 
+  test("a missed month is said in the summary and reads Carried forward in Show data", async () => {
+    const { getByRole, getByText, user } = customRender(
+      <AccountDetailChart
+        accountDetails={[
+          { month: 5, year: 2026, value: 12_000 },
+          { month: 6, year: 2026, value: 12_000, filled: true },
+          { month: 7, year: 2026, value: 12_500 },
+        ]}
+        title="Everyday account balance history"
+      />,
+    );
+    expect(
+      getByText("Up £500 since May 2026. Filled dots mark months with a recorded balance."),
+    ).toBeDefined();
+    await user.click(getByRole("button", { name: "Show data" }));
+    expect(getByRole("row", { name: /Jun 2026|June 2026/ }).textContent).toContain(
+      "Carried forward",
+    );
+  });
+
   test("shows a prompt instead of a line with one month", () => {
     const { getByText } = customRender(
       <AccountDetailChart accountDetails={[{ month: 5, year: 2026, value: 12_000 }]} />,
@@ -70,6 +90,9 @@ describe("accountSourceLabel", () => {
       "Confirmed",
     );
     expect(accountSourceLabel({ month: 1, year: 2026, value: 1 })).toBe("Recorded");
+    expect(accountSourceLabel({ month: 1, year: 2026, value: 1, filled: true })).toBe(
+      "Carried forward",
+    );
     expect(accountSourceLabel({ month: 1, year: 2026, value: 1, carried: true })).toBe(
       "Saved balance",
     );

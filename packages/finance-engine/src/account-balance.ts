@@ -1,5 +1,7 @@
 import { accountCategory, categorizeAccountType } from "./account-category.js";
 import type { AccountCategoryInput } from "./account-category.js";
+import { closedMonthOf } from "./closed-accounts.js";
+import type { ClosableAccount } from "./closed-accounts.js";
 import { applyAccountShare } from "./joint-share.js";
 import type { AccountOwnership, AccountShareInput } from "./joint-share.js";
 import type { NetWorthLeftOut } from "./net-worth-basis.js";
@@ -274,19 +276,43 @@ export interface AccountSeriesPoint {
   source?: string | null;
   /** This month's saved balance, not recorded yet: the open dot at the line's end. */
   carried?: true;
+  /** A month between two of the others with no balance recorded: it holds the last one before it. */
+  filled?: true;
+}
+
+/** Every month between two points holds the earlier one's balance, so the months stay evenly spaced. */
+function fillMissedMonths(points: ReadonlyArray<AccountSeriesPoint>): Array<AccountSeriesPoint> {
+  return points.flatMap((point, i) => {
+    const next = points[i + 1];
+    const missed = next ? (next.year - point.year) * 12 + next.month - point.month - 1 : 0;
+    const between = Array.from({ length: Math.max(0, missed) }, (_, n): AccountSeriesPoint => {
+      const month = point.month + n; // The month after `point`, counted from 0.
+      return {
+        month: (month % 12) + 1,
+        year: point.year + Math.floor(month / 12),
+        value: point.value,
+        filled: true,
+      };
+    });
+    return [point, ...between];
+  });
 }
 
 /**
- * The account chart's months: recorded months up to `currentMonth`, oldest first. With this month
- * not recorded yet, the saved balance (D22) is this month's point, marked carried. The values are
- * whole balances: no joint share is applied (as web has always drawn it).
+ * The account chart's months: every month from the first recorded one, oldest first. A missed month
+ * holds the last balance before it, marked filled, as net worth history carries one. With
+ * `currentMonth` not recorded yet, the saved balance (D22) is that month's point, marked carried.
+ * An account the person closed ends at the month it closed, not at this one.
+ * The values are whole balances: no joint share is applied (as web has always drawn it).
  */
 export function selectAccountBalanceSeries(
-  account: Pick<AccountBalanceAccount, "type" | "balance">,
+  account: Pick<AccountBalanceAccount, "type" | "balance"> & ClosableAccount,
   details: ReadonlyArray<AccountMonthRow>,
   currentMonth: string,
 ): Array<AccountSeriesPoint> {
-  const { cy, cm } = parseMonth(currentMonth);
+  const closedMonth = closedMonthOf(account);
+  const lastMonth = closedMonth && closedMonth < currentMonth ? closedMonth : currentMonth;
+  const { cy, cm } = parseMonth(lastMonth);
   const type = account.type ?? undefined;
   const past = details
     .flatMap((detail) => {
@@ -302,12 +328,12 @@ export function selectAccountBalanceSeries(
   const hasCurrent = past.some((d) => d.year === cy && d.month === cm);
   const saved = account.balance;
   if (hasCurrent || saved === undefined || saved === null || past.length === 0) {
-    return past;
+    return fillMissedMonths(past);
   }
-  return [
+  return fillMissedMonths([
     ...past,
     { month: cm, year: cy, value: toShownBalance(type, Number(saved)), carried: true },
-  ];
+  ]);
 }
 
 /**

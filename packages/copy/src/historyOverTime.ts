@@ -13,7 +13,7 @@ import type {
   HoldingsOverTime,
   OwedGroup,
 } from "@flump/finance-engine/net-worth";
-import { formatMonth, HISTORY, pounds } from "./accounts.js";
+import { ACCOUNT, formatMonth, HISTORY, pounds } from "./accounts.js";
 
 export const OVER_TIME = {
   /** The link under the chart. */
@@ -70,7 +70,7 @@ export const OWED_GROUP_LABELS: Record<OwedGroup, string> = {
 
 /** "Recorded" or "Carried forward". */
 export const monthSource = (m: { carried: boolean }): string =>
-  m.carried ? "Carried forward" : "Recorded";
+  m.carried ? ACCOUNT.carriedForward : "Recorded";
 
 /**
  * What the dots on a chart of months mean, matching when they are drawn: filled ones only when some

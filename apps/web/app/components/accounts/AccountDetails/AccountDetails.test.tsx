@@ -187,6 +187,24 @@ describe("<AccountDetails />", () => {
     expect(getByRole("table", { name: "Monzo Current balance history by month" })).toBeDefined();
   });
 
+  test("a closed account's months end the month it closed, and a year with none is carried", async () => {
+    const saved = mocks.account.current;
+    mocks.account.current = { ...saved, balance: 0, closedOn: "2023-12-20" };
+    try {
+      const { getByRole, getAllByRole, user } = customRender(<AccountDetails />);
+      openHistory();
+      await user.click(getByRole("button", { name: "Show data" }));
+      expect(getByRole("table", { name: /balance history by month$/ }).textContent).toContain(
+        "Carried forward",
+      );
+      // 2021 and 2023 are recorded, 2022 is not: 36 months and the header, none after the close.
+      expect(getAllByRole("row")).toHaveLength(37);
+      expect(getAllByRole("row").at(-1)?.textContent).toMatch(/^Dec(ember)? 2023/);
+    } finally {
+      mocks.account.current = saved;
+    }
+  });
+
   test("is read-only: no inputs, delete-year buttons or edit controls", () => {
     const { container, queryByTitle } = customRender(<AccountDetails />);
     expect(container.querySelector("input")).toBeNull();

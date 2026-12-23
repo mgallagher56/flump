@@ -80,17 +80,18 @@ const CollapsibleHistorySection: FC<{
 const AccountDetails: FC = () => {
   const { accountDetails = [], account } = useLoaderData<typeof loader>();
 
-  // The chart's months: recorded months up to now, oldest first, ending on the figure the hero
+  // The chart's months: every month from the first recorded one, oldest first (a missed one holds
+  // the last balance, marked filled so it has no dot), ending on the figure the hero
   // shows. With this month not recorded yet, the saved balance (D22) is this month's point, marked
   // carried so the end dot is open. The engine works them out (E12 S6).
   const rows = useMemo(
     () =>
       selectAccountBalanceSeries(
-        { type: account?.type, balance: account?.balance },
+        { type: account?.type, balance: account?.balance, closedOn: account?.closedOn },
         accountDetails as Array<never>,
         londonMonth(),
       ),
-    [accountDetails, account?.type, account?.balance],
+    [accountDetails, account?.type, account?.balance, account?.closedOn],
   );
   const closedMonth = closedMonthOf(account ?? {});
   const isInvestment = account?.type === "Investment";

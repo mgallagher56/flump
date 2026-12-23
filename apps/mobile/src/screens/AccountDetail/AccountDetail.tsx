@@ -279,7 +279,12 @@ function Loaded({
   );
   const typeSubtitle = accountTypeSubtitle({ ...account, name: detail.name });
   const jointHistory = describeJointWholeHistory(share, wholeOf);
-  const chartSummary = accountChartSummary(detail.firstMonth, detail.change, detail.endCarried);
+  const chartSummary = accountChartSummary(
+    detail.firstMonth,
+    detail.change,
+    detail.endCarried,
+    detail.missedMonths,
+  );
   const lastPoint = detail.series.at(-1);
   const owner = closedOn ? null : ownerLink(account.type);
   // One control in two places: under the figure of a closed account, at the foot of an open one.

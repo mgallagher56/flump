@@ -126,6 +126,24 @@ describe("AccountDetail", () => {
     ).toHaveTextContent("£186,000");
   });
 
+  it("a month with no balance recorded reads Carried forward, and the summary says what the dots mean", async () => {
+    const h = personaHousehold(HOMEOWNER);
+    h.details = h.details.filter((row) => Number(row.month) !== 7);
+    await detail(fakeApi(routes(h)), h.idOf("Residential mortgage"));
+    await screen.findByTestId("account-detail-hero");
+    await openHistory();
+    expect(
+      screen.getByTestId("account-chart-summary", { includeHiddenElements: true }),
+    ).toHaveTextContent(
+      "Down £3,300 since May 2026. Filled dots mark months with a recorded balance. The open dot is this month's saved balance, not yet recorded.",
+    );
+    await userEvent.setup().press(screen.getByTestId("account-data-toggle"));
+    // June's 188,750 stands for July.
+    expect(screen.getByTestId("account-months-row-2026-7").props.accessibilityLabel).toBe(
+      "July 2026, £188,750, Carried forward",
+    );
+  });
+
   it("Edit sits under the title, before the hero, as the prototype's account page", async () => {
     const h = personaHousehold(HOMEOWNER);
     await detail(fakeApi(routes(h)), h.idOf("Residential mortgage"));
