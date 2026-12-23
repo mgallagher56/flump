@@ -375,6 +375,8 @@ export const SPLIT_GUEST = {
   joinTitle: "Add your own costs",
   joinButton: "Join this group",
   madeWith: "Made with Flump, free to use",
+  /** To the privacy notice's part for people named in a group who may not use Flump. */
+  privacy: "How Flump uses these details",
   goneTitle: "This link does not work",
   goneDescription:
     "It may have been turned off, or this page may have been open for a while. Open the link again from your message, or ask someone in the group for a new one.",

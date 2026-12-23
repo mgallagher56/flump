@@ -54,5 +54,13 @@ export function isMailingListOpen(): boolean {
   return openAreas()?.includes("mailingList") ?? false;
 }
 
+/**
+ * Whether Group expenses is on for everyone, so the site may name it. An unread list counts as
+ * closed, as for Flump Plus: the site never promises what nobody can open yet.
+ */
+export function isGroupExpensesOpen(): boolean {
+  return openAreas()?.includes("splitCosts") ?? false;
+}
+
 /** The tag beside an area that is not open yet, in the app's own words. */
 export const COMING_SOON = "Coming soon";

@@ -175,6 +175,41 @@ export const TermsPage: FC = () => (
       </ul>
     </LegalSection>
 
+    <LegalSection id="group-expenses" title="Group expenses (preview)">
+      <ul>
+        <li>
+          Group expenses keeps a list of what a group has spent and works out who owes what. It is
+          free to use on every plan.
+        </li>
+        <li>
+          It is a record only. Flump never holds or moves money. You pay each other yourselves,
+          outside Flump, and marking a payment in Flump does not make one.
+        </li>
+        <li>
+          The list of who pays whom is one way to settle up. How you settle is between the people in
+          the group, and we are not part of any debt between you.
+        </li>
+        <li>
+          Everyone in a group who has a Flump account can add, change and delete its costs, and add
+          and delete its payments, and can turn its link on or off. Check a figure that matters to
+          you.
+        </li>
+        <li>
+          Anyone who has a group&apos;s link can see its names, costs and payments while the link is
+          on. With a Flump account they can also join as one of the names, and then change the
+          group. Share the link only with people the group trusts with that.
+        </li>
+        <li>
+          Add only the names of people who would expect to be there. A first name or nickname is
+          enough. The <LegalLink to="/privacy">privacy notice</LegalLink> says what we do with it.
+        </li>
+        <li>
+          Exchange rates that Flump fills in are the day&apos;s reference rates. Your bank or card
+          may have used another, so you can type your own.
+        </li>
+      </ul>
+    </LegalSection>
+
     <LegalSection id="plus" title="Flump Plus">
       <p>
         Flump is free to use. The free plan lets you issue {FREE_PLAN_LIMITS.invoicesPerMonth}{" "}
@@ -340,6 +375,11 @@ export const TermsPage: FC = () => (
         you can delete your account before it applies.
       </p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.6, 23 December 2026, applying from 12 January 2027: adds Group expenses, a
+          record of what a group spends, which is free to use on every plan. Flump never holds or
+          moves the money.
+        </li>
         <li>
           Version 0.5, 22 December 2026, applying from 12 January 2027: names the company that runs
           Flump, Flump Tech Ltd, and its address. Removes the lifetime option from Flump Plus, which

@@ -9,6 +9,8 @@ import type { LegalPageKey } from "./index.js";
  */
 const SUMMARIES: Partial<Record<LegalPageKey, Readonly<Record<string, string>>>> = {
   privacy: {
+    "0.14":
+      "Adds Group expenses: what we hold about a group, who can see it, how long we keep it, and what someone can do if they were added to a group.",
     "0.13":
       "Adds the number of children you get Child Benefit for, which you can choose to save. We never ask for names or ages. Adds news and offers by email, which we send only if you ask. Adds receipt reading, which sends a receipt to Anthropic only if you turn it on and ask. Adds that you can also download your data as a spreadsheet.",
     "0.12":
@@ -21,6 +23,8 @@ const SUMMARIES: Partial<Record<LegalPageKey, Readonly<Record<string, string>>>>
       "Adds Flump Plus payments through Stripe and our phone app, what we keep about your plan and how long we keep it. Adds Resend and RevenueCat, and the emails we send about changes to our terms or this notice.",
   },
   terms: {
+    "0.6":
+      "Adds Group expenses, a record of what a group spends, which is free to use on every plan. Flump never holds or moves the money.",
     "0.5":
       "Names the company that runs Flump, Flump Tech Ltd, and its address. Removes the lifetime option from Flump Plus, which is now monthly or annual only.",
     "0.4":

@@ -84,6 +84,13 @@ describe("SharedGroupView", () => {
     expect(hrefOf("Made with Flump, free to use")).toBe("https://site.example");
   });
 
+  it("links to what the privacy notice says to someone who was added to a group", () => {
+    show();
+    expect(hrefOf("How Flump uses these details")).toBe(
+      "https://site.example/privacy#expense-groups",
+    );
+  });
+
   it("does not offer the name of somebody whose name has gone", () => {
     const [sam, ...rest] = SHARED_LISBON.people;
     show({ group: { ...SHARED_LISBON, people: [{ ...sam, name: null, hasLeft: true }, ...rest] } });

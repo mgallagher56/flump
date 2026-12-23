@@ -113,6 +113,31 @@ describe("PricingPage (D10 b)", () => {
     }
   });
 
+  it("names Group expenses, always free, only while its area is open to everyone", () => {
+    const line =
+      "Group expenses: keep track of what a group spends and who owes what. Always free to use";
+    // The list was not read, then read with the area closed.
+    const unread = renderPage();
+    expect(unread.container.textContent).not.toMatch(/Group expenses/);
+    unread.unmount();
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay", "plus"]);
+    const closed = renderPage();
+    expect(closed.container.textContent).not.toMatch(/Group expenses/);
+    closed.unmount();
+
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay", "splitCosts"]);
+    const beta = renderPage();
+    expect(within(beta.container).getAllByText(line)).toHaveLength(1);
+    beta.unmount();
+    const { container } = renderPage({ plusOpen: true });
+    const free = within(htmlElement(container.querySelector('[data-plan="free"]')));
+    expect(free.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      ...BETA_FEATURES,
+      line,
+      "Up to 3 invoices a month and 20 receipts a tax year",
+    ]);
+  });
+
   it("has no FCA or Open Banking claim in title or meta", async () => {
     renderPage();
     await waitFor(() => expect(document.title).toContain("Pricing"));

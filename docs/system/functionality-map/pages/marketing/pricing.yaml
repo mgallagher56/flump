@@ -7,6 +7,7 @@ purpose: |-
   Show the plans.
   Until the plus rollout area is on for everyone (read from the public open-areas list at build), one plan, free during the beta, with no price named.
   Once it is, the free plan Flump (its areas plus the limit of 3 invoices a month and 20 receipts a tax year) and Flump Plus (everything in Flump, Connect AI while its area is open, no invoice or receipt limits) with its two prices, the key terms in brief and where to upgrade.
+  The free plan also names Group expenses, always free to use, once the splitCosts area is on for everyone.
   Prices and limits come from packages/business-details.
   The free plan card offers Join the waitlist and the invite sign-in line.
 route_file: apps/marketing/src/pages/PricingPage/PricingPage.tsx

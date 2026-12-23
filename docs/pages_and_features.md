@@ -173,6 +173,7 @@ Component: `PricingPage`. Status: Usable.
 
 Until the `plus` rollout area is on for everyone (public open-areas list, read at build), shows one plan (**Free during the beta**) covering all five areas with your own typed figures, and names no price.
 Once it is, shows **Flump** (free, up to 3 invoices a month and 20 receipts a tax year) then **Flump Plus** (everything in Flump, Connect AI while its area is open, no invoice or receipt limits) at £4.99 a month or £44.99 a year, with the key terms in brief and "upgrade in the web app, Settings, Your plan".
+The free plan also names Group expenses, always free to use, once the `splitCosts` area is on for everyone.
 Prices and limits come from `packages/business-details`.
 The two plans sit side by side from 768px, one above the other on a phone.
 No billing toggle and no buy button.
@@ -604,6 +605,7 @@ Components: `SharedGroupView`, `SharedGroupGone`, `JoinGroupCard`. Status: works
 
 `/split/:token` keeps the link's secret in a cookie for a week and redirects to `/split`, so the secret is never in the address bar.
 `/split` shows the group to anyone with the link, with no account: balances, one way to settle up, costs, people and payments.
+It links to the part of the privacy notice written for people who were added to a group.
 Choosing a name shows where that person stands, and nothing can be changed there.
 A link that was turned off is a 404 that says to ask the group for a new one.
 `/split/join` asks somebody signed in to confirm the name, then opens the group.

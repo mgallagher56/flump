@@ -258,6 +258,18 @@ Conditions: no release or email carries 0.13 before this text does, and the noti
 
 Fable decider sign-off: `fable-decider`, 23 December 2026, signed with changes (applied verbatim). Not legal advice; Fable is not a solicitor.
 
+### Round 28: Group expenses (privacy notice 0.14, terms 0.6 and cookies page 0.6)
+
+People can keep a list of what a group spends, and show it by a link to people without an account ([`dpia-group-expenses.md`](./dpia-group-expenses.md)). It is behind the `splitCosts` key, which is off. First written into 0.13 and 0.5 while neither was in a release. The release of 23 December 2026 took both, so the same words became 0.14 and 0.6. Each applies on the date of the version before it (5 and 12 January 2027), so people are asked once each time. Terms 0.6 must be released by 29 December 2026 for 14 days' notice, or its date moves. Privacy notice 0.14 must be released, and its email sent, before 5 January 2027, or it takes a later date of its own. The cookies page goes from 0.5 to 0.6.
+
+Changed in the notice: a new part, "Group expenses (preview)", under "What we hold and why"; a new section, "If someone added you to an expense group", which the look-only group page links to; people in your groups and Frankfurter under "Who we share data with"; "How long we keep it"; the download and objection lines under "Your rights"; the line on age; the version line; `legalChangeSummaries.ts`. In the terms: a new section, "Group expenses (preview)", and the version line. On the cookies page: `flump_split_link`.
+
+Conditions before the key opens to anyone, testers included: `NAME_ENCRYPTION_MODE` is set, and all three versions are released and in force (the terms last, on 12 January 2027).
+
+The decider found that the first draft said a link only lets people look. Someone with an account can also join by it, under a name nobody has taken, so the notice, the terms and the DPIA addendum now say so. The line "We do not knowingly hold a child's personal data" was older than this change and is now "We do not knowingly let a child have an account", because a group can name a child: the owner should see it.
+
+Fable decider sign-off: `fable-decider`, 23 December 2026, signed with changes (applied verbatim); the new numbers and dates signed the same day by a second one, with one change (applied verbatim). Not legal advice; Fable is not a solicitor.
+
 ## Judgement calls the reviewer made
 
 - **Controller and processor for client details:** the user as controller and Flump as processor is the right split.

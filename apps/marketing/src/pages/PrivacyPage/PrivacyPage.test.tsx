@@ -30,6 +30,7 @@ describe("PrivacyPage", () => {
       "Who is responsible for your data",
       "What we hold and why",
       "Details about your clients",
+      "If someone added you to an expense group",
       "Who we share data with",
       "Where your data is kept",
       "How long we keep it",
@@ -60,6 +61,7 @@ describe("PrivacyPage", () => {
       "Your sign-in",
       "The figures and details you enter",
       "Accounts and costs you share with someone",
+      "Group expenses (preview)",
       "The AI connection (preview)",
       "AI answers (preview)",
       "Receipt reading (preview)",
@@ -80,8 +82,8 @@ describe("PrivacyPage", () => {
     // feedback" notes came in privacy notice 0.8, Flump Plus and payments in 0.9 (one basis for
     // Stripe plans and one for phone purchases) with the emails about changes; AI answers in 0.10
     // (one sentence naming consent, contract and legitimate interest); counting visits in 0.11;
-    // news and offers by email, and receipt reading, in 0.13.
-    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(16);
+    // news and offers by email, and receipt reading, in 0.13; Group expenses in 0.14.
+    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(17);
     // The emails about changes give two bases, one for the terms and one for this notice.
     expect(what.textContent).toContain(
       "Lawful basis for emails about our terms: our contract with you",
@@ -167,7 +169,7 @@ describe("PrivacyPage", () => {
     );
     const rights = sectionText("Your rights");
     expect(rights).toContain(
-      "invite records, notes you send from the app, counting visits, the cost part of the log of AI questions, the log of receipts read, emails about this notice, the record of news emails you have stopped and the one-way code for a website sign-up.",
+      "invite records, notes you send from the app, counting visits, the details of people without an account in an expense group, the cost part of the log of AI questions, the log of receipts read, emails about this notice, the record of news emails you have stopped and the one-way code for a website sign-up.",
     );
   });
 
@@ -280,13 +282,16 @@ describe("PrivacyPage", () => {
     ).toBe("https://ico.org.uk/make-a-complaint/");
   });
 
-  it("lists version 0.13 and 0.12 (22 December 2026), 0.11 and 0.10 (21 December 2026, all from 5 January 2027) above 0.9 (20 December 2026)", () => {
+  it("lists version 0.14 (23 December 2026), 0.13 and 0.12 (22 December 2026), 0.11 and 0.10 (21 December 2026, all from 5 January 2027) above 0.9 (20 December 2026)", () => {
     renderPage();
     const changes = screen.getByRole("region", {
       name: "Changes to this notice",
     });
-    const [newest13, newest12, newest11, newest, previous, older] =
+    const [newest14, newest13, newest12, newest11, newest, previous, older] =
       within(changes).getAllByRole("listitem");
+    expect(newest14?.textContent).toBe(
+      "Version 0.14, 23 December 2026: adds Group expenses: what we hold about a group, who can see it, how long we keep it, and what someone can do if they were added to a group.",
+    );
     expect(newest13?.textContent).toBe(
       "Version 0.13, 22 December 2026: adds the number of children you get Child Benefit for, which you can choose to save. We never ask for names or ages. Adds news and offers by email, which we send only if you ask. Resend holds that list. Adds receipt reading, which sends a receipt to Anthropic only if you turn it on and ask. Adds that you can also download your data as a spreadsheet.",
     );
@@ -306,21 +311,67 @@ describe("PrivacyPage", () => {
     );
     expect(previous?.textContent).not.toContain("applying from");
     expect(older?.textContent).toMatch(/^Version 0\.8, 11 December 2026: adds the notes you send/);
-    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 5)).toEqual([
+    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 6)).toEqual([
+      { version: "0.14", updated: "23 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.13", updated: "22 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.12", updated: "22 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.11", updated: "21 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.10", updated: "21 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.9", updated: "20 December 2026", effectiveFrom: "2026-12-20" },
     ]);
-    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.13, 22 December 2026");
+    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.14, 23 December 2026");
+  });
+
+  it("says who sees an expense group, that a link shows it to anyone, and that groups outlive a data reset", () => {
+    renderPage();
+    const what = sectionText("What we hold and why");
+    expect(what).toContain(
+      "Everyone in the group who has a Flump account can see all of this, and can add, change and delete its costs and payments.",
+    );
+    expect(what).toContain("They never see your other figures or your email address.");
+    expect(what).toContain(
+      "While the link is on, anyone who has it can see the names, costs and payments without an account. Without an account they cannot change anything, and they do not see the list of who changed what. If they sign in to a Flump account, they can join the group under a name that has no account yet.",
+    );
+    const howLong = sectionText("How long we keep it");
+    expect(howLong).toContain(
+      "until the last person in the group who has a Flump account leaves it or deletes their account. Then the whole group is deleted.",
+    );
+    expect(howLong).toContain('which shows "Former member" in its place, and the costs stay.');
+    expect(howLong).toContain("Deleting your financial data does not delete your groups.");
+    expect(sectionText("Who we share data with")).toContain(
+      "We send it a date and a list of currencies, and nothing about you.",
+    );
+  });
+
+  it("tells someone added to an expense group what we hold, why, and what they can do", () => {
+    renderPage();
+    const region = screen.getByRole("region", { name: "If someone added you to an expense group" });
+    // The look-only group page links straight here.
+    expect(document.getElementById("expense-groups")?.contains(region)).toBe(true);
+    const text = region.textContent ?? "";
+    expect(text).toContain("Lawful basis: our legitimate interest, and that of the group");
+    expect(text).toContain("We do not have your email address or phone number");
+    expect(text).toContain("including the right to object");
+    expect(text).toContain("under a name that has no account yet, and yours may be one");
+    // Every link to a part of this page has somewhere to go.
+    const targets = screen
+      .getAllByRole("link")
+      .map((a) => a.getAttribute("href") ?? "")
+      .filter((href) => href.startsWith("/privacy#"));
+    expect(targets).toEqual(["/privacy#expense-groups", "/privacy#rights", "/privacy#complaints"]);
+    for (const href of targets) {
+      expect(document.getElementById(href.replace("/privacy#", ""))).not.toBeNull();
+    }
+    expect(sectionText("Your rights")).toContain(
+      "the details of people without an account in an expense group",
+    );
   });
 
   it("offers a copy as one file or a spreadsheet, and says what the spreadsheet leaves out", () => {
     renderPage();
     const rights = sectionText("Your rights");
     expect(rights).toContain(
-      'You can also choose "Download spreadsheet". It has the same data, apart from your receipt files and any entry too long for one cell. It says where each one was left out.',
+      'You can also choose "Download spreadsheet". It has the same data, apart from your receipt files and any entry too long for one cell. It says where each one was left out. For an expense group, both have your own name, the costs you paid or have a part in and your payments, and no one else\'s name. The list of who changed what is not in it. Ask us.',
     );
     expect(rights).toContain(
       "The download is a JSON file and the spreadsheet is a CSV file. Other software can read both.",
@@ -333,7 +384,7 @@ describe("PrivacyPage", () => {
       "the number of children you get Child Benefit for, if you choose to save it. We never ask for their names or ages",
     );
     expect(sectionText("Other things to know")).toContain(
-      "We do not knowingly hold a child's personal data. The number of children you get Child Benefit for, if you save it, does not name or describe any child.",
+      "We do not knowingly let a child have an account. The number of children you get Child Benefit for, if you save it, does not name or describe any child.",
     );
   });
 
@@ -409,7 +460,7 @@ describe("PrivacyPage", () => {
       "Turn off AI answers in Settings and we stop sending your figures and delete your saved answers.",
     );
     expect(rights).toContain(
-      "notes you send from the app, counting visits, the cost part of the log of AI questions, the log of receipts read, emails about this notice, the record of news emails you have stopped and the one-way code for a website sign-up",
+      "notes you send from the app, counting visits, the details of people without an account in an expense group, the cost part of the log of AI questions, the log of receipts read, emails about this notice, the record of news emails you have stopped and the one-way code for a website sign-up",
     );
   });
 

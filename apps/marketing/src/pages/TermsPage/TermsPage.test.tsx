@@ -36,6 +36,7 @@ describe("TermsPage", () => {
       "Your figures stay yours",
       "The AI connection (preview)",
       "AI answers (preview)",
+      "Group expenses (preview)",
       "Flump Plus",
       "Client details you add for invoicing",
       "What we are responsible for",
@@ -59,6 +60,16 @@ describe("TermsPage", () => {
     renderPage();
     const guidance = screen.getByRole("region", { name: "Guidance, not advice" });
     expect(guidance.querySelector("strong")?.textContent).toBe(PROJECTION_NOTICE);
+  });
+
+  it("says Group expenses is free, a record only, and seen by the group and its link", () => {
+    renderPage();
+    const group = sectionText("Group expenses (preview)");
+    expect(group).toContain("It is free to use on every plan.");
+    expect(group).toContain("Flump never holds or moves money.");
+    expect(group).toContain("add, change and delete its costs, and add and delete its payments");
+    expect(group).toContain("With a Flump account they can also join as one of the names");
+    expect(group).toContain("Anyone who has a group's link can see its names, costs and payments");
   });
 
   it("drops the no-payment promise from the test phase but keeps the invite and faults", () => {
@@ -110,10 +121,13 @@ describe("TermsPage", () => {
     );
   });
 
-  it("dates versions 0.5 and 0.4 from 12 and 5 January 2027, each at least 14 days after it was written", () => {
+  it("dates versions 0.6 and 0.5 from 12 January 2027 and 0.4 from 5 January, each at least 14 days after it was written", () => {
     renderPage();
     const changes = screen.getByRole("region", { name: "Changes to these terms" });
-    const [latest, newest, previous] = within(changes).getAllByRole("listitem").slice(-5);
+    const [groups, latest, newest, previous] = within(changes).getAllByRole("listitem").slice(-6);
+    expect(groups?.textContent).toBe(
+      "Version 0.6, 23 December 2026, applying from 12 January 2027: adds Group expenses, a record of what a group spends, which is free to use on every plan. Flump never holds or moves the money.",
+    );
     expect(latest?.textContent).toBe(
       "Version 0.5, 22 December 2026, applying from 12 January 2027: names the company that runs Flump, Flump Tech Ltd, and its address. Removes the lifetime option from Flump Plus, which is now monthly or annual only.",
     );
@@ -123,10 +137,12 @@ describe("TermsPage", () => {
     expect(previous?.textContent).toMatch(
       /^Version 0\.3, 20 December 2026, applying from 3 January 2027: adds Flump Plus/,
     );
+    // 23 December 2026 + 14 days = 6 January 2027, the earliest for 0.6; it applies with 0.5.
     // 22 December 2026 + 14 days = 5 January 2027, the earliest for 0.5; 12 January leaves a week to release it.
     // 21 December 2026 + 14 days = 4 January 2027, the earliest; the owner chose 5 January.
     // 20 December 2026 + 14 days = 3 January 2027 for 0.3.
-    expect(pageIn(LEGAL_PAGES, "terms").history.slice(0, 3)).toEqual([
+    expect(pageIn(LEGAL_PAGES, "terms").history.slice(0, 4)).toEqual([
+      { version: "0.6", updated: "23 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.5", updated: "22 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.4", updated: "21 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.3", updated: "20 December 2026", effectiveFrom: "2027-01-03" },
