@@ -760,12 +760,30 @@ flowchart LR
   f_housing_cost -.-> s_mobile_retirement
   f_housing_cost -.-> s_mobile_home
   f_housing_cost -.-> s_mobile_mortgage_estimates
-  g_mortgage_page{{"The Mortgage page's saved figures, hero, missing details and rate change"}}
+  g_mortgage_beside_pension{{"Overpaying the mortgage beside paying into a pension (each side's total)"}}
   f_account_balance(["Account balance today"])
-  f_account_balance ==> g_mortgage_page
+  f_account_balance ==> g_mortgage_beside_pension
   f_account_rate(["Interest rate on an account"])
-  f_account_rate ==> g_mortgage_page
+  f_account_rate ==> g_mortgage_beside_pension
   f_account_monthly_amount(["Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)"])
+  f_account_monthly_amount ==> g_mortgage_beside_pension
+  f_mortgage_term_and_fix_end ==> g_mortgage_beside_pension
+  f_repayment_type ==> g_mortgage_beside_pension
+  f_salary(["Salary (yearly pay before tax)"])
+  f_salary ==> g_mortgage_beside_pension
+  f_employment_type(["Employment type"])
+  f_employment_type ==> g_mortgage_beside_pension
+  f_tax_region(["Tax region"])
+  f_tax_region ==> g_mortgage_beside_pension
+  f_student_loan_plan(["Student loan plan"])
+  f_student_loan_plan ==> g_mortgage_beside_pension
+  f_pension_rates(["Workplace pension rates and how the pension is paid"])
+  f_pension_rates ==> g_mortgage_beside_pension
+  g_mortgage_beside_pension -.-> s_mortgage
+  g_mortgage_beside_pension -.-> s_mobile_mortgage
+  g_mortgage_page{{"The Mortgage page's saved figures, hero, missing details and rate change"}}
+  f_account_balance ==> g_mortgage_page
+  f_account_rate ==> g_mortgage_page
   f_account_monthly_amount ==> g_mortgage_page
   f_mortgage_term_and_fix_end ==> g_mortgage_page
   f_home_value ==> g_mortgage_page

@@ -19,6 +19,7 @@ import {
   zoneSummaryModified,
   zoneSummarySaved,
 } from "@flump/copy/mortgage";
+import { TAKE_HOME } from "@flump/copy/pension";
 import {
   calculateMortgageCostSummary,
   fixedRateEndSentence,
@@ -32,6 +33,7 @@ import type {
   MortgagePageFromRows,
   MortgageScenarioValues,
 } from "@flump/finance-engine/mortgage";
+import type { MortgageBesidePensionSaved } from "@flump/finance-engine/mortgage-beside-pension";
 import {
   getUkTaxYearContext,
   selectBtlPropertyYields,
@@ -49,6 +51,10 @@ import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
 import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
 import { formatWholePounds } from "../../components/Money/Money";
+import {
+  BESIDE_PENSION_START,
+  besidePensionInputsChanged,
+} from "../../components/MortgageBesidePension/MortgageBesidePension";
 import { MortgageDetails } from "../../components/MortgageDetails/MortgageDetails";
 import { MortgageRecordedHistory } from "../../components/MortgageRecordedHistory/MortgageRecordedHistory";
 import { MortgageWhatIf } from "../../components/MortgageWhatIf/MortgageWhatIf";
@@ -64,6 +70,7 @@ import { CHECK_IN } from "../../copy/checkIn";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { useUkRules } from "../../country/ukRules";
 import { useCheckInQueries } from "../../data/checkIn";
+import { useFeatures } from "../../data/features";
 import { useTaxRecordsQuery } from "../../data/taxRecords";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useSectionIntroProfile } from "../../features/intro/useSectionIntroProfile";
@@ -332,13 +339,22 @@ function Body({
       />
     ) : null;
   }
-  return <Ready page={data.page} btlTerm={data.btlTerm} history={data.history} {...props} />;
+  return (
+    <Ready
+      page={data.page}
+      btlTerm={data.btlTerm}
+      history={data.history}
+      besidePension={data.besidePension}
+      {...props}
+    />
+  );
 }
 
 function Ready({
   page,
   btlTerm,
   history,
+  besidePension,
   links,
   onOpenOverpayOrSave,
   onAddMortgage,
@@ -351,6 +367,7 @@ function Ready({
   page: MortgagePageFromRows;
   btlTerm: number;
   history: MortgageHistory | null;
+  besidePension: MortgageBesidePensionSaved;
 } & ReadyProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -518,6 +535,7 @@ function Ready({
       <Zone
         page={page}
         btlTerm={btlTerm}
+        besidePension={besidePension}
         btl={
           page.isBtl ? (
             <BtlProperties
@@ -570,6 +588,7 @@ function Ready({
 function Zone({
   page,
   btlTerm,
+  besidePension,
   btl,
   onOpenOverpayOrSave,
   rateChangeAsked,
@@ -579,6 +598,7 @@ function Zone({
 }: {
   page: MortgagePageFromRows;
   btlTerm: number;
+  besidePension: MortgageBesidePensionSaved;
   btl: ReactNode;
   onOpenOverpayOrSave: () => void;
   rateChangeAsked: number;
@@ -602,6 +622,7 @@ function Zone({
       key={`${page.category}-${page.selectedAccountId ?? "none"}`}
       page={page}
       saved={saved}
+      besidePension={besidePension}
       btl={btl}
       onOpenOverpayOrSave={onOpenOverpayOrSave}
       rateChangeAsked={rateChangeAsked}
@@ -615,6 +636,7 @@ function Zone({
 function ZoneFor({
   page,
   saved,
+  besidePension,
   btl,
   onOpenOverpayOrSave,
   rateChangeAsked,
@@ -624,6 +646,7 @@ function ZoneFor({
 }: {
   page: MortgagePageFromRows;
   saved: MortgageScenarioValues;
+  besidePension: MortgageBesidePensionSaved;
   btl: ReactNode;
   onOpenOverpayOrSave: () => void;
   rateChangeAsked: number;
@@ -633,8 +656,16 @@ function ZoneFor({
 }) {
   const [edits, setEdits] = useState<Partial<MortgageScenarioValues>>({});
   const ukRules = useUkRules();
-  const [tool, setTool] = useState<MortgageTool>("overpayment");
+  const offline = useContext(ShellContext)?.offline ?? false;
+  // Off until a solicitor has read it, so flags not known count as off here, unlike an open area.
+  const besidePensionOpen =
+    useFeatures({ enabled: !offline })?.includes("overpayBesidePension") ?? false;
+  const offersBesidePension = besidePensionOpen && ukRules && !page.isBtl;
+  const [chosenTool, setTool] = useState<MortgageTool>("overpayment");
+  // The tool goes with its area; the zone then falls back.
+  const tool = chosenTool === "beside-pension" && !offersBesidePension ? "overpayment" : chosenTool;
   const [delta, setDelta] = useState<number | null>(1);
+  const [pensionInputs, setPensionInputs] = useState(BESIDE_PENSION_START);
   const [zoneOpen, setZoneOpen] = useState(false);
   // A request from Mortgage estimates opens the zone on its rate change tool, once per request.
   // Decided during render ("adjusting state when a prop changes"). It starts from the last request
@@ -654,6 +685,8 @@ function ZoneFor({
     values.interestRate !== saved.interestRate ||
     values.remainingTerm !== saved.remainingTerm ||
     values.overpayment !== saved.overpayment;
+  const resettable =
+    isModified || (offersBesidePension && besidePensionInputsChanged(pensionInputs));
   const matchesSaved =
     values.loanAmount === saved.loanAmount &&
     values.interestRate === saved.interestRate &&
@@ -695,9 +728,14 @@ function ZoneFor({
             ? zoneSummaryModified(announcement)
             : zoneSummarySaved(saved.loanAmount, saved.interestRate, saved.remainingTerm)
         }
-        isModified={isModified}
-        onReset={() => setEdits({})}
+        isModified={resettable}
+        onReset={() => {
+          setEdits({});
+          setPensionInputs(BESIDE_PENSION_START);
+        }}
         announcement={announcement}
+        // The pension side works out tax, which the zone's other tools do not.
+        noticeLead={tool === "beside-pension" ? TAKE_HOME.unverifiedLead : undefined}
         testID="mortgage-what-if-zone"
       >
         <MortgageWhatIf
@@ -714,6 +752,15 @@ function ZoneFor({
           // The calculator compares with an ISA, under UK rules.
           overpayOrSave={
             ukRules ? { label: ZONE.overpayOrSave, onPress: onOpenOverpayOrSave } : undefined
+          }
+          besidePension={
+            offersBesidePension
+              ? {
+                  saved: besidePension,
+                  inputs: pensionInputs,
+                  onInputsChange: (change) => setPensionInputs((was) => ({ ...was, ...change })),
+                }
+              : null
           }
           today={month}
         />

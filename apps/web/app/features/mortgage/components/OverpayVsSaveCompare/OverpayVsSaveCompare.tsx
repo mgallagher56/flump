@@ -1,4 +1,4 @@
-import { endsWithMortgageLine, OVERPAY_CLEARS } from "@flump/copy/mortgage";
+import { endsWithMortgageLine, OVERPAID_MONEY, OVERPAY_CLEARS } from "@flump/copy/mortgage";
 import { compareMortgageOverpayVsSave, rateFractionDigits } from "@flump/finance-engine";
 import { formatDuration } from "@flump/finance-engine/mortgage";
 import {
@@ -284,7 +284,7 @@ export const OverpayVsSaveCompare: FC<OverpayVsSaveCompareProps> = ({
                   ? "What you would owe less, and the lower interest payments along the way, added up with no interest earned on them."
                   : null,
                 ukRules ? "Interest you do not pay on the mortgage is not taxed." : null,
-                "Money overpaid on a mortgage usually cannot be taken back out.",
+                OVERPAID_MONEY,
               ]
                 .filter(Boolean)
                 .join(" ")}

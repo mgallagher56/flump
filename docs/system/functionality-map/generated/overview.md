@@ -301,6 +301,7 @@
 - Route: `/app/mortgage` (auth: `required`, file: `apps/web/app/routes/app.mortgage.tsx`)
 - Purpose:
   - View saved residential or buy-to-let mortgage details, loan-to-value, home equity, fix-end alerts, and model overpayments, rate changes, or overpaying versus saving, with a link to mortgage estimates.
+  - Behind the overpayBesidePension switch (off by default, UK only, residential only), a fourth what-if shows the same amount less take-home pay each month overpaid on the mortgage beside paid into a pension, with no difference or winner; nothing in it is saved.
   - A mortgage, and a home value, are added here in place (?add=1 opens the add form), not on Accounts.
   - With no rental property saved, the buy to let overview adds it on the mortgage's own form ("Add the property you let"); once one is saved it offers Edit on Accounts.
   - With more than one property the mortgage could be on, its own form asks which, and every page then reads that one as the home.
@@ -315,6 +316,7 @@
 | `details-summary` | `apps/web/app/features/mortgage/components/MortgageSummary/MortgageSummary.tsx` | `account-name`, `repayment-type`, `mortgage-term-and-fix-end`, `home-value`, `account-balance`, `ownership-share` | `home-equity` |
 | `recorded-history` | `apps/web/app/features/mortgage/components/MortgageRecordedHistory/MortgageRecordedHistory.tsx` | `balance-history`, `account-balance`, `account-rate`, `account-monthly-amount`, `repayment-type`, `mortgage-property-link`, `ownership-share`, `account-type` | `mortgage-recorded-history` |
 | `scenario-zone` | `apps/web/app/containers/mortgage/MortgageContainer.tsx` | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `repayment-type` | `mortgage-payment`, `mortgage-rate-comparison`, `mortgage-fix-end-estimate` |
+| `beside-pension` | `apps/web/app/features/mortgage/components/MortgageBesidePension/MortgageBesidePension.tsx` | `account-balance`, `account-rate`, `account-monthly-amount`, `mortgage-term-and-fix-end`, `repayment-type`, `salary`, `employment-type`, `tax-region`, `student-loan-plan`, `pension-rates` | `mortgage-beside-pension` |
 | `cost-details-drawer` | `apps/web/app/features/mortgage/components/MortgageTracker/MortgageTracker.tsx` | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `repayment-type` | - |
 | `edit-dialog` | `apps/web/app/features/mortgage/components/MortgageEditDialog/MortgageEditDialog.tsx` | `account-balance`, `account-rate`, `account-monthly-amount`, `mortgage-term-and-fix-end`, `repayment-type`, `home-value` | - |
 | `add-account-dialog` | `apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx` | `account-name`, `account-type`, `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `home-value`, `ownership-share` | - |
@@ -1208,6 +1210,7 @@
 | `mortgage-btl-overview` | `apps/mobile/src/components/BtlOverview/BtlOverview.tsx` | `buy-to-let-mortgage`, `buy-to-let-rent`, `home-value`, `tax-records` | - |
 | `mortgage-details` | `apps/mobile/src/components/MortgageDetails/MortgageDetails.tsx` | `account-name`, `repayment-type`, `mortgage-term-and-fix-end`, `home-value`, `account-balance`, `ownership-share` | `home-equity` |
 | `mortgage-scenario-zone` | `apps/mobile/src/components/MortgageWhatIf/MortgageWhatIf.tsx` | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `repayment-type` | `mortgage-payment`, `mortgage-rate-comparison` |
+| `mortgage-beside-pension` | `apps/mobile/src/components/MortgageBesidePension/MortgageBesidePension.tsx` | `account-balance`, `account-rate`, `account-monthly-amount`, `mortgage-term-and-fix-end`, `repayment-type`, `salary`, `employment-type`, `tax-region`, `student-loan-plan`, `pension-rates` | `mortgage-beside-pension` |
 | `mortgage-cost-details` | `apps/mobile/src/screens/Mortgage/Mortgage.tsx` | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `repayment-type` | - |
 | `savings-hero-and-kpis` | `apps/mobile/src/screens/Savings/Savings.tsx` | `account-balance`, `account-monthly-amount`, `account-rate`, `account-type`, `ownership-share` | `savings-total`, `savings-interest`, `isa-allowance-used` |
 | `savings-accounts-list` | `apps/mobile/src/components/SavingsList/SavingsList.tsx` | `account-name`, `account-balance`, `account-type`, `ownership-share` | - |
@@ -1254,6 +1257,7 @@
 - Route: `/mortgage` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/mortgage.tsx`)
 - Purpose:
   - Your mortgage when shown as a tab in the phone bottom bar, rendering the Mortgage screen with saved balances, buy-to-let overview, details, rate-change what-if and links to Mortgage estimates and Accounts (buy to let Edit on Accounts, once a rental property is saved).
+  - Behind the overpayBesidePension switch (off by default, UK only, residential only), a third what-if shows the same amount less take-home pay each month overpaid on the mortgage beside paid into a pension, with no difference or winner; nothing in it is saved.
   - A home value is added through the mortgage form in place, and so is a buy to let mortgage's first rental property ("Add the property you let").
   - Adding from the Buy to let tab starts the form on a rental.
   - With more than one property the mortgage could be on, its own form asks which, and every page then reads that one as the home.
@@ -1267,6 +1271,7 @@
 | `details` | `apps/mobile/src/components/MortgageDetails/MortgageDetails.tsx` | `account-name`, `repayment-type`, `mortgage-term-and-fix-end`, `home-value`, `account-balance`, `ownership-share` | `home-equity` |
 | `recorded-history` | `apps/mobile/src/components/MortgageRecordedHistory/MortgageRecordedHistory.tsx` | `balance-history`, `account-balance`, `account-rate`, `account-monthly-amount`, `repayment-type`, `mortgage-property-link`, `ownership-share`, `account-type` | `mortgage-recorded-history` |
 | `scenario-zone` | `apps/mobile/src/components/MortgageWhatIf/MortgageWhatIf.tsx` | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `repayment-type` | `mortgage-payment`, `mortgage-rate-comparison` |
+| `beside-pension` | `apps/mobile/src/components/MortgageBesidePension/MortgageBesidePension.tsx` | `account-balance`, `account-rate`, `account-monthly-amount`, `mortgage-term-and-fix-end`, `repayment-type`, `salary`, `employment-type`, `tax-region`, `student-loan-plan`, `pension-rates` | `mortgage-beside-pension` |
 | `cost-details` | `apps/mobile/src/screens/Mortgage/Mortgage.tsx` | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `repayment-type` | - |
 | `section-intro` | `apps/mobile/src/components/SectionIntro/SectionIntro.tsx` | `enabled-pages-and-widgets` | - |
 

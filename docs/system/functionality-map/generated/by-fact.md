@@ -26,6 +26,7 @@
 | `account-balance` | `mobile.mobile-more-page.debt-hero-and-kpis` | mobile/mobile-more-page | `/page/:key` |
 | `account-balance` | `mobile.mobile-more-page.debt-list` | mobile/mobile-more-page | `/page/:key` |
 | `account-balance` | `mobile.mobile-more-page.debt-scenario-zone` | mobile/mobile-more-page | `/page/:key` |
+| `account-balance` | `mobile.mobile-more-page.mortgage-beside-pension` | mobile/mobile-more-page | `/page/:key` |
 | `account-balance` | `mobile.mobile-more-page.mortgage-cost-details` | mobile/mobile-more-page | `/page/:key` |
 | `account-balance` | `mobile.mobile-more-page.mortgage-details` | mobile/mobile-more-page | `/page/:key` |
 | `account-balance` | `mobile.mobile-more-page.mortgage-empty-or-partial-state` | mobile/mobile-more-page | `/page/:key` |
@@ -41,6 +42,7 @@
 | `account-balance` | `mobile.mobile-more-page.savings-accounts-list` | mobile/mobile-more-page | `/page/:key` |
 | `account-balance` | `mobile.mobile-more-page.savings-hero-and-kpis` | mobile/mobile-more-page | `/page/:key` |
 | `account-balance` | `mobile.mobile-more-page.savings-scenario-zone` | mobile/mobile-more-page | `/page/:key` |
+| `account-balance` | `mobile.mobile-mortgage.beside-pension` | mobile/mobile-mortgage | `/mortgage` |
 | `account-balance` | `mobile.mobile-mortgage.cost-details` | mobile/mobile-mortgage | `/mortgage` |
 | `account-balance` | `mobile.mobile-mortgage.details` | mobile/mobile-mortgage | `/mortgage` |
 | `account-balance` | `mobile.mobile-mortgage.empty-or-partial-state` | mobile/mobile-mortgage | `/mortgage` |
@@ -96,6 +98,7 @@
 | `account-balance` | `web.import-review.diff-table` | web/import-review | `/app/imports/:id` |
 | `account-balance` | `web.mortgage-estimates.scenario-zone` | web/mortgage-estimates | `/app/mortgage-estimates` |
 | `account-balance` | `web.mortgage.add-account-dialog` | web/mortgage | `/app/mortgage` |
+| `account-balance` | `web.mortgage.beside-pension` | web/mortgage | `/app/mortgage` |
 | `account-balance` | `web.mortgage.cost-details-drawer` | web/mortgage | `/app/mortgage` |
 | `account-balance` | `web.mortgage.details-summary` | web/mortgage | `/app/mortgage` |
 | `account-balance` | `web.mortgage.edit-dialog` | web/mortgage | `/app/mortgage` |
@@ -157,6 +160,7 @@
 | `account-monthly-amount` | `mobile.mobile-debt.scenario-zone` | mobile/mobile-debt | `/debt` |
 | `account-monthly-amount` | `mobile.mobile-more-page.debt-hero-and-kpis` | mobile/mobile-more-page | `/page/:key` |
 | `account-monthly-amount` | `mobile.mobile-more-page.debt-scenario-zone` | mobile/mobile-more-page | `/page/:key` |
+| `account-monthly-amount` | `mobile.mobile-more-page.mortgage-beside-pension` | mobile/mobile-more-page | `/page/:key` |
 | `account-monthly-amount` | `mobile.mobile-more-page.mortgage-estimates-hero-and-kpis` | mobile/mobile-more-page | `/page/:key` |
 | `account-monthly-amount` | `mobile.mobile-more-page.mortgage-hero-and-kpis` | mobile/mobile-more-page | `/page/:key` |
 | `account-monthly-amount` | `mobile.mobile-more-page.pension-details` | mobile/mobile-more-page | `/page/:key` |
@@ -165,6 +169,7 @@
 | `account-monthly-amount` | `mobile.mobile-more-page.savings-recorded-returns` | mobile/mobile-more-page | `/page/:key` |
 | `account-monthly-amount` | `mobile.mobile-more-page.savings-scenario-zone` | mobile/mobile-more-page | `/page/:key` |
 | `account-monthly-amount` | `mobile.mobile-more-page.savings-tax-allowances` | mobile/mobile-more-page | `/page/:key` |
+| `account-monthly-amount` | `mobile.mobile-mortgage.beside-pension` | mobile/mobile-mortgage | `/mortgage` |
 | `account-monthly-amount` | `mobile.mobile-mortgage.hero-and-kpis` | mobile/mobile-mortgage | `/mortgage` |
 | `account-monthly-amount` | `mobile.mobile-mortgage.recorded-history` | mobile/mobile-mortgage | `/mortgage` |
 | `account-monthly-amount` | `mobile.mobile-net-worth-history.forecast-drawer` | mobile/mobile-net-worth-history | `/accounts/history` |
@@ -187,6 +192,7 @@
 | `account-monthly-amount` | `web.debt.scenario-zone` | web/debt | `/app/debt` |
 | `account-monthly-amount` | `web.history.forecast-drawer` | web/history | `/app/accounts/history` |
 | `account-monthly-amount` | `web.mortgage-estimates.hero-and-kpis` | web/mortgage-estimates | `/app/mortgage-estimates` |
+| `account-monthly-amount` | `web.mortgage.beside-pension` | web/mortgage | `/app/mortgage` |
 | `account-monthly-amount` | `web.mortgage.edit-dialog` | web/mortgage | `/app/mortgage` |
 | `account-monthly-amount` | `web.mortgage.hero-and-kpis` | web/mortgage | `/app/mortgage` |
 | `account-monthly-amount` | `web.mortgage.recorded-history` | web/mortgage | `/app/mortgage` |
@@ -252,6 +258,7 @@
 | `account-rate` | `mobile.mobile-debt.scenario-zone` | mobile/mobile-debt | `/debt` |
 | `account-rate` | `mobile.mobile-more-page.debt-hero-and-kpis` | mobile/mobile-more-page | `/page/:key` |
 | `account-rate` | `mobile.mobile-more-page.debt-scenario-zone` | mobile/mobile-more-page | `/page/:key` |
+| `account-rate` | `mobile.mobile-more-page.mortgage-beside-pension` | mobile/mobile-more-page | `/page/:key` |
 | `account-rate` | `mobile.mobile-more-page.mortgage-cost-details` | mobile/mobile-more-page | `/page/:key` |
 | `account-rate` | `mobile.mobile-more-page.mortgage-empty-or-partial-state` | mobile/mobile-more-page | `/page/:key` |
 | `account-rate` | `mobile.mobile-more-page.mortgage-estimates-scenario-zone` | mobile/mobile-more-page | `/page/:key` |
@@ -260,6 +267,7 @@
 | `account-rate` | `mobile.mobile-more-page.pension-details` | mobile/mobile-more-page | `/page/:key` |
 | `account-rate` | `mobile.mobile-more-page.savings-hero-and-kpis` | mobile/mobile-more-page | `/page/:key` |
 | `account-rate` | `mobile.mobile-more-page.savings-scenario-zone` | mobile/mobile-more-page | `/page/:key` |
+| `account-rate` | `mobile.mobile-mortgage.beside-pension` | mobile/mobile-mortgage | `/mortgage` |
 | `account-rate` | `mobile.mobile-mortgage.cost-details` | mobile/mobile-mortgage | `/mortgage` |
 | `account-rate` | `mobile.mobile-mortgage.empty-or-partial-state` | mobile/mobile-mortgage | `/mortgage` |
 | `account-rate` | `mobile.mobile-mortgage.hero-and-kpis` | mobile/mobile-mortgage | `/mortgage` |
@@ -280,6 +288,7 @@
 | `account-rate` | `web.debt.scenario-zone` | web/debt | `/app/debt` |
 | `account-rate` | `web.history.forecast-drawer` | web/history | `/app/accounts/history` |
 | `account-rate` | `web.mortgage.add-account-dialog` | web/mortgage | `/app/mortgage` |
+| `account-rate` | `web.mortgage.beside-pension` | web/mortgage | `/app/mortgage` |
 | `account-rate` | `web.mortgage.cost-details-drawer` | web/mortgage | `/app/mortgage` |
 | `account-rate` | `web.mortgage.edit-dialog` | web/mortgage | `/app/mortgage` |
 | `account-rate` | `web.mortgage.empty-or-partial-state` | web/mortgage | `/app/mortgage` |
@@ -497,11 +506,13 @@
 | `custom-budget-categories` | `web.budget.category-list` | web/budget | `/app/budget` |
 | `custom-budget-categories` | `web.budget.editor` | web/budget | `/app/budget` |
 | `employment-type` | `mobile.mobile-calculator.inputs` | mobile/mobile-calculator | `/calculators/:slug` |
+| `employment-type` | `mobile.mobile-more-page.mortgage-beside-pension` | mobile/mobile-more-page | `/page/:key` |
 | `employment-type` | `mobile.mobile-more-page.retirement-rules` | mobile/mobile-more-page | `/page/:key` |
 | `employment-type` | `mobile.mobile-more-page.savings-tax-allowances` | mobile/mobile-more-page | `/page/:key` |
 | `employment-type` | `mobile.mobile-more-page.self-assessment-headline-or-empty` | mobile/mobile-more-page | `/page/:key` |
 | `employment-type` | `mobile.mobile-more-page.self-assessment-mtd-notice` | mobile/mobile-more-page | `/page/:key` |
 | `employment-type` | `mobile.mobile-more.list` | mobile/mobile-more | `/more` |
+| `employment-type` | `mobile.mobile-mortgage.beside-pension` | mobile/mobile-mortgage | `/mortgage` |
 | `employment-type` | `mobile.mobile-onboarding.step-income` | mobile/mobile-onboarding | `/onboarding` |
 | `employment-type` | `mobile.mobile-onboarding.step-review` | mobile/mobile-onboarding | `/onboarding` |
 | `employment-type` | `mobile.mobile-pay.child-benefit` | mobile/mobile-pay | `/pay` |
@@ -516,6 +527,7 @@
 | `employment-type` | `mobile.mobile-tax.mtd-notice` | mobile/mobile-tax | `/tax` |
 | `employment-type` | `mobile.sign-in.work-log-row` | mobile/sign-in | `/` |
 | `employment-type` | `web.invoicing.mtd-notice` | web/invoicing | `/app/invoicing` |
+| `employment-type` | `web.mortgage.beside-pension` | web/mortgage | `/app/mortgage` |
 | `employment-type` | `web.onboarding.step-review` | web/onboarding | `/app/onboarding` |
 | `employment-type` | `web.profile.age-and-pay` | web/profile | `/app/profile` |
 | `employment-type` | `web.retirement.self-employed-pensions` | web/retirement | `/app/retirement` |
@@ -628,6 +640,7 @@
 | `mortgage-rate-periods` | `web.self-assessment.calculated-figures` | web/self-assessment | `/app/self-assessment` |
 | `mortgage-term-and-fix-end` | `mobile.mobile-account-add.add-account-form` | mobile/mobile-account-add | `/accounts/new` |
 | `mortgage-term-and-fix-end` | `mobile.mobile-account-edit.edit-account-form` | mobile/mobile-account-edit | `/accounts/:id/edit` |
+| `mortgage-term-and-fix-end` | `mobile.mobile-more-page.mortgage-beside-pension` | mobile/mobile-more-page | `/page/:key` |
 | `mortgage-term-and-fix-end` | `mobile.mobile-more-page.mortgage-cost-details` | mobile/mobile-more-page | `/page/:key` |
 | `mortgage-term-and-fix-end` | `mobile.mobile-more-page.mortgage-details` | mobile/mobile-more-page | `/page/:key` |
 | `mortgage-term-and-fix-end` | `mobile.mobile-more-page.mortgage-empty-or-partial-state` | mobile/mobile-more-page | `/page/:key` |
@@ -635,6 +648,7 @@
 | `mortgage-term-and-fix-end` | `mobile.mobile-more-page.mortgage-hero-and-kpis` | mobile/mobile-more-page | `/page/:key` |
 | `mortgage-term-and-fix-end` | `mobile.mobile-more-page.mortgage-scenario-zone` | mobile/mobile-more-page | `/page/:key` |
 | `mortgage-term-and-fix-end` | `mobile.mobile-more-page.retirement-hero-and-kpis` | mobile/mobile-more-page | `/page/:key` |
+| `mortgage-term-and-fix-end` | `mobile.mobile-mortgage.beside-pension` | mobile/mobile-mortgage | `/mortgage` |
 | `mortgage-term-and-fix-end` | `mobile.mobile-mortgage.cost-details` | mobile/mobile-mortgage | `/mortgage` |
 | `mortgage-term-and-fix-end` | `mobile.mobile-mortgage.details` | mobile/mobile-mortgage | `/mortgage` |
 | `mortgage-term-and-fix-end` | `mobile.mobile-mortgage.empty-or-partial-state` | mobile/mobile-mortgage | `/mortgage` |
@@ -646,6 +660,7 @@
 | `mortgage-term-and-fix-end` | `web.mortgage-estimates.scenario-zone` | web/mortgage-estimates | `/app/mortgage-estimates` |
 | `mortgage-term-and-fix-end` | `web.mortgage.add-account-dialog` | web/mortgage | `/app/mortgage` |
 | `mortgage-term-and-fix-end` | `web.mortgage.alerts` | web/mortgage | `/app/mortgage` |
+| `mortgage-term-and-fix-end` | `web.mortgage.beside-pension` | web/mortgage | `/app/mortgage` |
 | `mortgage-term-and-fix-end` | `web.mortgage.cost-details-drawer` | web/mortgage | `/app/mortgage` |
 | `mortgage-term-and-fix-end` | `web.mortgage.details-summary` | web/mortgage | `/app/mortgage` |
 | `mortgage-term-and-fix-end` | `web.mortgage.edit-dialog` | web/mortgage | `/app/mortgage` |
@@ -746,6 +761,7 @@
 | `partner-mode` | `mobile.mobile-profile.money-basics` | mobile/mobile-profile | `/profile` |
 | `partner-mode` | `web.profile.partner-mode` | web/profile | `/app/profile` |
 | `pension-rates` | `mobile.mobile-calculator.inputs` | mobile/mobile-calculator | `/calculators/:slug` |
+| `pension-rates` | `mobile.mobile-more-page.mortgage-beside-pension` | mobile/mobile-more-page | `/page/:key` |
 | `pension-rates` | `mobile.mobile-more-page.pension-details` | mobile/mobile-more-page | `/page/:key` |
 | `pension-rates` | `mobile.mobile-more-page.pension-hero-and-kpis` | mobile/mobile-more-page | `/page/:key` |
 | `pension-rates` | `mobile.mobile-more-page.pension-rules` | mobile/mobile-more-page | `/page/:key` |
@@ -753,6 +769,7 @@
 | `pension-rates` | `mobile.mobile-more-page.pension-tax-trap-note` | mobile/mobile-more-page | `/page/:key` |
 | `pension-rates` | `mobile.mobile-more-page.retirement-hero-and-kpis` | mobile/mobile-more-page | `/page/:key` |
 | `pension-rates` | `mobile.mobile-more-page.retirement-scenario-zone` | mobile/mobile-more-page | `/page/:key` |
+| `pension-rates` | `mobile.mobile-mortgage.beside-pension` | mobile/mobile-mortgage | `/mortgage` |
 | `pension-rates` | `mobile.mobile-onboarding.step-review` | mobile/mobile-onboarding | `/onboarding` |
 | `pension-rates` | `mobile.mobile-onboarding.step-savings-debt` | mobile/mobile-onboarding | `/onboarding` |
 | `pension-rates` | `mobile.mobile-pay.breakdown` | mobile/mobile-pay | `/pay` |
@@ -772,6 +789,7 @@
 | `pension-rates` | `mobile.mobile-tax.calculation-sheet` | mobile/mobile-tax | `/tax` |
 | `pension-rates` | `mobile.mobile-tax.headline-or-empty` | mobile/mobile-tax | `/tax` |
 | `pension-rates` | `mobile.sign-in.kpis` | mobile/sign-in | `/` |
+| `pension-rates` | `web.mortgage.beside-pension` | web/mortgage | `/app/mortgage` |
 | `pension-rates` | `web.onboarding.step-review` | web/onboarding | `/app/onboarding` |
 | `pension-rates` | `web.pension.hero-and-kpis` | web/pension | `/app/pension` |
 | `pension-rates` | `web.pension.pension-details` | web/pension | `/app/pension` |
@@ -819,16 +837,19 @@
 | `rental-share-for-tax` | `web.self-assessment.mtd-notice` | web/self-assessment | `/app/self-assessment` |
 | `repayment-type` | `mobile.mobile-account-add.add-account-form` | mobile/mobile-account-add | `/accounts/new` |
 | `repayment-type` | `mobile.mobile-account-edit.edit-account-form` | mobile/mobile-account-edit | `/accounts/:id/edit` |
+| `repayment-type` | `mobile.mobile-more-page.mortgage-beside-pension` | mobile/mobile-more-page | `/page/:key` |
 | `repayment-type` | `mobile.mobile-more-page.mortgage-cost-details` | mobile/mobile-more-page | `/page/:key` |
 | `repayment-type` | `mobile.mobile-more-page.mortgage-details` | mobile/mobile-more-page | `/page/:key` |
 | `repayment-type` | `mobile.mobile-more-page.mortgage-hero-and-kpis` | mobile/mobile-more-page | `/page/:key` |
 | `repayment-type` | `mobile.mobile-more-page.mortgage-scenario-zone` | mobile/mobile-more-page | `/page/:key` |
+| `repayment-type` | `mobile.mobile-mortgage.beside-pension` | mobile/mobile-mortgage | `/mortgage` |
 | `repayment-type` | `mobile.mobile-mortgage.cost-details` | mobile/mobile-mortgage | `/mortgage` |
 | `repayment-type` | `mobile.mobile-mortgage.details` | mobile/mobile-mortgage | `/mortgage` |
 | `repayment-type` | `mobile.mobile-mortgage.hero-and-kpis` | mobile/mobile-mortgage | `/mortgage` |
 | `repayment-type` | `mobile.mobile-mortgage.recorded-history` | mobile/mobile-mortgage | `/mortgage` |
 | `repayment-type` | `mobile.mobile-mortgage.scenario-zone` | mobile/mobile-mortgage | `/mortgage` |
 | `repayment-type` | `web.account-detail.edit-account-dialog` | web/account-detail | `/app/accounts/:account` |
+| `repayment-type` | `web.mortgage.beside-pension` | web/mortgage | `/app/mortgage` |
 | `repayment-type` | `web.mortgage.cost-details-drawer` | web/mortgage | `/app/mortgage` |
 | `repayment-type` | `web.mortgage.details-summary` | web/mortgage | `/app/mortgage` |
 | `repayment-type` | `web.mortgage.edit-dialog` | web/mortgage | `/app/mortgage` |
@@ -849,6 +870,7 @@
 | `retirement-plan` | `web.retirement.what-if-zone` | web/retirement | `/app/retirement` |
 | `salary` | `mobile.mobile-budget.overview` | mobile/mobile-budget | `/budget` |
 | `salary` | `mobile.mobile-calculator.inputs` | mobile/mobile-calculator | `/calculators/:slug` |
+| `salary` | `mobile.mobile-more-page.mortgage-beside-pension` | mobile/mobile-more-page | `/page/:key` |
 | `salary` | `mobile.mobile-more-page.mortgage-estimates-hero-and-kpis` | mobile/mobile-more-page | `/page/:key` |
 | `salary` | `mobile.mobile-more-page.mortgage-estimates-scenario-zone` | mobile/mobile-more-page | `/page/:key` |
 | `salary` | `mobile.mobile-more-page.pension-details` | mobile/mobile-more-page | `/page/:key` |
@@ -860,6 +882,7 @@
 | `salary` | `mobile.mobile-more-page.savings-tax-allowances` | mobile/mobile-more-page | `/page/:key` |
 | `salary` | `mobile.mobile-more-page.self-assessment-calculation-sheet` | mobile/mobile-more-page | `/page/:key` |
 | `salary` | `mobile.mobile-more-page.self-assessment-headline-or-empty` | mobile/mobile-more-page | `/page/:key` |
+| `salary` | `mobile.mobile-mortgage.beside-pension` | mobile/mobile-mortgage | `/mortgage` |
 | `salary` | `mobile.mobile-onboarding.step-income` | mobile/mobile-onboarding | `/onboarding` |
 | `salary` | `mobile.mobile-onboarding.step-review` | mobile/mobile-onboarding | `/onboarding` |
 | `salary` | `mobile.mobile-pay.breakdown` | mobile/mobile-pay | `/pay` |
@@ -885,6 +908,7 @@
 | `salary` | `web.budget.setup-wizard` | web/budget | `/app/budget` |
 | `salary` | `web.mortgage-estimates.hero-and-kpis` | web/mortgage-estimates | `/app/mortgage-estimates` |
 | `salary` | `web.mortgage-estimates.scenario-zone` | web/mortgage-estimates | `/app/mortgage-estimates` |
+| `salary` | `web.mortgage.beside-pension` | web/mortgage | `/app/mortgage` |
 | `salary` | `web.onboarding.seed-banner` | web/onboarding | `/app/onboarding` |
 | `salary` | `web.onboarding.step-review` | web/onboarding | `/app/onboarding` |
 | `salary` | `web.pension.hero-and-kpis` | web/pension | `/app/pension` |
@@ -910,7 +934,9 @@
 | `sign-in-email` | `mobile.mobile-settings-security.sign-in` | mobile/mobile-settings-security | `/settings/security` |
 | `sign-in-email` | `web.settings.security-sign-in` | web/settings | `/app/settings` |
 | `student-loan-plan` | `mobile.mobile-calculator.inputs` | mobile/mobile-calculator | `/calculators/:slug` |
+| `student-loan-plan` | `mobile.mobile-more-page.mortgage-beside-pension` | mobile/mobile-more-page | `/page/:key` |
 | `student-loan-plan` | `mobile.mobile-more-page.pension-scenario-zone` | mobile/mobile-more-page | `/page/:key` |
+| `student-loan-plan` | `mobile.mobile-mortgage.beside-pension` | mobile/mobile-mortgage | `/mortgage` |
 | `student-loan-plan` | `mobile.mobile-onboarding.step-income` | mobile/mobile-onboarding | `/onboarding` |
 | `student-loan-plan` | `mobile.mobile-onboarding.step-review` | mobile/mobile-onboarding | `/onboarding` |
 | `student-loan-plan` | `mobile.mobile-pay.breakdown` | mobile/mobile-pay | `/pay` |
@@ -921,6 +947,7 @@
 | `student-loan-plan` | `mobile.mobile-pay.scenario-zone` | mobile/mobile-pay | `/pay` |
 | `student-loan-plan` | `mobile.mobile-pension.scenario-zone` | mobile/mobile-pension | `/pension` |
 | `student-loan-plan` | `mobile.sign-in.kpis` | mobile/sign-in | `/` |
+| `student-loan-plan` | `web.mortgage.beside-pension` | web/mortgage | `/app/mortgage` |
 | `student-loan-plan` | `web.onboarding.step-review` | web/onboarding | `/app/onboarding` |
 | `student-loan-plan` | `web.pension.scenario-zone` | web/pension | `/app/pension` |
 | `student-loan-plan` | `web.profile.tax-basis` | web/profile | `/app/profile` |
@@ -976,12 +1003,14 @@
 | `tax-records` | `web.self-assessment.tax-year-bar` | web/self-assessment | `/app/self-assessment` |
 | `tax-records` | `web.self-assessment.year-by-year-drawer` | web/self-assessment | `/app/self-assessment` |
 | `tax-region` | `mobile.mobile-calculator.inputs` | mobile/mobile-calculator | `/calculators/:slug` |
+| `tax-region` | `mobile.mobile-more-page.mortgage-beside-pension` | mobile/mobile-more-page | `/page/:key` |
 | `tax-region` | `mobile.mobile-more-page.pension-scenario-zone` | mobile/mobile-more-page | `/page/:key` |
 | `tax-region` | `mobile.mobile-more-page.pension-tax-trap-note` | mobile/mobile-more-page | `/page/:key` |
 | `tax-region` | `mobile.mobile-more-page.retirement-hero-and-kpis` | mobile/mobile-more-page | `/page/:key` |
 | `tax-region` | `mobile.mobile-more-page.retirement-scenario-zone` | mobile/mobile-more-page | `/page/:key` |
 | `tax-region` | `mobile.mobile-more-page.savings-tax-allowances` | mobile/mobile-more-page | `/page/:key` |
 | `tax-region` | `mobile.mobile-more-page.self-assessment-headline-or-empty` | mobile/mobile-more-page | `/page/:key` |
+| `tax-region` | `mobile.mobile-mortgage.beside-pension` | mobile/mobile-mortgage | `/mortgage` |
 | `tax-region` | `mobile.mobile-onboarding.step-income` | mobile/mobile-onboarding | `/onboarding` |
 | `tax-region` | `mobile.mobile-onboarding.step-review` | mobile/mobile-onboarding | `/onboarding` |
 | `tax-region` | `mobile.mobile-pay.breakdown` | mobile/mobile-pay | `/pay` |
@@ -999,6 +1028,7 @@
 | `tax-region` | `mobile.mobile-self-assessment-source.estimate-notice` | mobile/mobile-self-assessment-source | `/self-assessment/:source` |
 | `tax-region` | `mobile.mobile-tax.headline-or-empty` | mobile/mobile-tax | `/tax` |
 | `tax-region` | `mobile.sign-in.kpis` | mobile/sign-in | `/` |
+| `tax-region` | `web.mortgage.beside-pension` | web/mortgage | `/app/mortgage` |
 | `tax-region` | `web.onboarding.step-review` | web/onboarding | `/app/onboarding` |
 | `tax-region` | `web.pension.scenario-zone` | web/pension | `/app/pension` |
 | `tax-region` | `web.pension.tax-trap-note` | web/pension | `/app/pension` |
@@ -1139,6 +1169,9 @@
 | `months-of-cover` | `web.budget.runway-calculator` | web/budget | `/app/budget` |
 | `months-of-cover` | `web.dashboard.sections-grid` | web/dashboard | `/` |
 | `months-of-cover` | `web.savings.breathing-room-line` | web/savings | `/app/savings` |
+| `mortgage-beside-pension` | `mobile.mobile-more-page.mortgage-beside-pension` | mobile/mobile-more-page | `/page/:key` |
+| `mortgage-beside-pension` | `mobile.mobile-mortgage.beside-pension` | mobile/mobile-mortgage | `/mortgage` |
+| `mortgage-beside-pension` | `web.mortgage.beside-pension` | web/mortgage | `/app/mortgage` |
 | `mortgage-budget-loan-estimate` | `mobile.mobile-more-page.mortgage-estimates-scenario-zone` | mobile/mobile-more-page | `/page/:key` |
 | `mortgage-budget-loan-estimate` | `web.mortgage-estimates.scenario-zone` | web/mortgage-estimates | `/app/mortgage-estimates` |
 | `mortgage-fix-end-estimate` | `web.mortgage.scenario-zone` | web/mortgage | `/app/mortgage` |

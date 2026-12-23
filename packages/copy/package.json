@@ -125,6 +125,12 @@
       "import": "./dist/mortgage.js",
       "default": "./src/mortgage.ts"
     },
+    "./mortgageBesidePension": {
+      "types": "./dist/mortgageBesidePension.d.ts",
+      "bun": "./src/mortgageBesidePension.ts",
+      "import": "./dist/mortgageBesidePension.js",
+      "default": "./src/mortgageBesidePension.ts"
+    },
     "./mortgageEstimates": {
       "types": "./dist/mortgageEstimates.d.ts",
       "bun": "./src/mortgageEstimates.ts",

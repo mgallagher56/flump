@@ -521,6 +521,7 @@ Component: `MortgageContainer`. Status: Usable.
 - **Property switcher**: Tabs for **Residential** and **Buy to let** when both exist, plus a header link to `/app/mortgage-estimates`.
 - **Saved overview**: Remaining balance, monthly payment, interest rate, years left, loan to value (LTV, its tip saying how it is worked out and, in general, that lenders group rates into bands of their own), `BtlOverview` yield (reading rental income from Self Assessment records), and `MortgageAlerts`.
 - **Scenario zone**: `Tabs` for **Overpay**, **Rate change** (`RateChangeTool`, modelling `+/- N` points projected to fix-end balance via `estimateMortgageAtFixEnd`), and **Overpay or save** (both totals at one size in one fixed order, never which gives more, stopping when the overpaid mortgage would end), plus repayment schedule (`MortgageTracker`) and **Your recorded balances** (collapsible, closed by default).
+  Behind the `overpayBesidePension` switch (off by default, UK only, residential only), a fourth tool, **Overpay beside a pension** (`MortgageBesidePension`, also on the phone), puts the same amount less take-home pay each month towards the mortgage and into a pension, side by side, with no difference or winner named. Nothing typed is saved.
 
 #### `/app/mortgage-estimates`
 

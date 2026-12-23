@@ -92,6 +92,11 @@ function treeText(): string {
   });
 }
 
+const openZone = async () => {
+  await settle();
+  await user().press(screen.getByTestId("mortgage-what-if-zone-toggle"));
+};
+
 function testIdsInOrder(): Array<string> {
   const ids: Array<string> = [];
   const walk = (node: unknown) => {
@@ -229,6 +234,8 @@ const unseen = () => {
     },
   };
 };
+
+const pensionGrowth = () => screen.getByLabelText("Pension growth each year");
 
 describe("Mortgage", () => {
   beforeEach(() => {
@@ -626,6 +633,76 @@ describe("Mortgage", () => {
   });
 
   describe("the what-if", () => {
+    const PENSION_TOOL = "mortgage-what-if-tool-beside-pension";
+    it("overpaying beside a pension opens with its area on, reads the saved pay and says it is unverified", async () => {
+      await mortgage(fakeApi(routes(ownerHousehold())));
+      await openZone();
+      expect(screen.queryByText(/Unverified estimate\./)).toBeNull();
+      await user().press(screen.getByTestId(PENSION_TOOL));
+      expect(screen.getByText(/Unverified estimate\./)).toBeOnTheScreen();
+      // The one amount is the zone's own.
+      await user().type(screen.getByLabelText("Less take-home pay each month"), "200");
+      expect(screen.getByTestId("mortgage-what-if-beside-pension-pension")).toBeOnTheScreen();
+      await user().press(screen.getByTestId("mortgage-what-if-tool-overpayment"));
+      expect(screen.getByTestId("mortgage-what-if-overpay-extra").props.value).toBe("200");
+    });
+
+    it("keeps what was typed when the tool changes and when the zone closes, until Reset", async () => {
+      await mortgage(fakeApi(routes(ownerHousehold())));
+      await openZone();
+      await user().press(screen.getByTestId(PENSION_TOOL));
+      await user().type(screen.getByLabelText("Less take-home pay each month"), "200");
+      await user().clear(pensionGrowth());
+      await user().type(pensionGrowth(), "8");
+      await user().press(screen.getByTestId("mortgage-what-if-tool-rate-change"));
+      await user().press(screen.getByTestId(PENSION_TOOL));
+      expect(pensionGrowth().props.value).toBe("8");
+      await user().press(screen.getByTestId("mortgage-what-if-zone-toggle"));
+      await user().press(screen.getByTestId("mortgage-what-if-zone-toggle"));
+      expect(pensionGrowth().props.value).toBe("8");
+      await user().press(screen.getByText("Reset to saved figures"));
+      expect(pensionGrowth().props.value).toBe("5");
+    });
+
+    it("offers Reset when only the pension tool's own inputs changed", async () => {
+      await mortgage(fakeApi(routes(ownerHousehold())));
+      await openZone();
+      await user().press(screen.getByTestId(PENSION_TOOL));
+      expect(screen.queryByText("Reset to saved figures")).toBeNull();
+      await user().clear(pensionGrowth());
+      await user().type(pensionGrowth(), "8");
+      await user().press(screen.getByText("Reset to saved figures"));
+      expect(pensionGrowth().props.value).toBe("5");
+      expect(screen.queryByText("Reset to saved figures")).toBeNull();
+    });
+
+    it("buy to let has no pension comparison", async () => {
+      await mortgage(fakeApi(routes(landlord())));
+      await openBtl();
+      await openZone();
+      expect(screen.getByTestId("mortgage-what-if-tool-rate-change")).toBeOnTheScreen();
+      expect(screen.queryByTestId(PENSION_TOOL)).toBeNull();
+    });
+
+    it.each([
+      ["its area is off", { "GET /features": () => ({ features: ["mortgage"] }) }],
+      ["the areas cannot be read", { "GET /features": () => fail("server", 500) }],
+    ])("no pension comparison when %s", async (_when, extra) => {
+      await mortgage(fakeApi(routes(ownerHousehold(), extra)));
+      await openZone();
+      expect(screen.getByTestId("mortgage-what-if-tool-rate-change")).toBeOnTheScreen();
+      expect(screen.queryByTestId(PENSION_TOOL)).toBeNull();
+    });
+
+    it("no pension comparison outside the UK", async () => {
+      const h = ownerHousehold();
+      await mortgage(
+        fakeApi(routes(h, { "GET /user-profile": () => ({ ...h.profile, country: "IE" }) })),
+      );
+      await openZone();
+      expect(screen.queryByTestId(PENSION_TOOL)).toBeNull();
+    });
+
     it("starts closed; typed figures send no request and change no saved figure", async () => {
       const api = fakeApi(routes(ownerHousehold()));
       await mortgage(api);

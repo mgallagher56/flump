@@ -126,6 +126,22 @@ sections:
       - mortgage-payment
       - mortgage-rate-comparison
 
+  - id: mortgage-beside-pension
+    component: apps/mobile/src/components/MortgageBesidePension/MortgageBesidePension.tsx
+    facts_read:
+      - account-balance
+      - account-rate
+      - account-monthly-amount
+      - mortgage-term-and-fix-end
+      - repayment-type
+      - salary
+      - employment-type
+      - tax-region
+      - student-loan-plan
+      - pension-rates
+    figures_shown:
+      - mortgage-beside-pension
+
   - id: mortgage-cost-details
     component: apps/mobile/src/screens/Mortgage/Mortgage.tsx
     facts_read:

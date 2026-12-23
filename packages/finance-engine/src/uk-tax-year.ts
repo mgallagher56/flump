@@ -88,6 +88,22 @@ export function reliefAtSourceGrossUp(rules: Pick<UkTaxYearRules, "ewni">): numb
   return 1 / (1 - rules.ewni.basicRate);
 }
 
+/**
+ * The year's Income Tax rates as percentages, lowest first: Scotland's bands, or the basic, higher
+ * and additional rates of the rest of the UK. A year with no Scottish rates gives the latter.
+ */
+export function incomeTaxRatesPct(
+  rules: Pick<UkTaxYearRules, "ewni" | "scotland">,
+  scottish: boolean,
+): Array<number> {
+  const { basicRate, higherRate, additionalRate } = rules.ewni;
+  const rates =
+    scottish && rules.scotland
+      ? rules.scotland.bands.map((band) => band.rate)
+      : [basicRate, higherRate, additionalRate];
+  return rates.map((rate) => Math.round(rate * 1000) / 10);
+}
+
 /** Parses a money value once. null, undefined, blank and non-numeric input give 0. */
 export function toMoney(value: number | string | null | undefined): number {
   if (value === null || value === undefined) {

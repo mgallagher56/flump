@@ -16,6 +16,7 @@ import type {
   MortgageScenarioValues,
   RepaymentType,
 } from "@flump/finance-engine/mortgage";
+import type { MortgageBesidePensionSaved } from "@flump/finance-engine/mortgage-beside-pension";
 import { useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
@@ -27,6 +28,8 @@ import { DataList } from "../DataList/DataList";
 import { FieldResets, FormField } from "../FormField/FormField";
 import { InfoTip } from "../InfoTip/InfoTip";
 import { formatWholePounds } from "../Money/Money";
+import { MortgageBesidePension } from "../MortgageBesidePension/MortgageBesidePension";
+import type { BesidePensionInputs } from "../MortgageBesidePension/MortgageBesidePension";
 import { OptionList } from "../OptionList/OptionList";
 import { PercentInput } from "../PercentInput/PercentInput";
 import { RateChangeTool } from "../RateChangeTool/RateChangeTool";
@@ -36,11 +39,15 @@ import { unreadableError, useUnreadable, withKey } from "../ToolInputs/ToolInput
 import { WholeNumberInput } from "../WholeNumberInput/WholeNumberInput";
 import { createStyles } from "./MortgageWhatIf.styles";
 
-export type MortgageTool = "overpayment" | "rate-change";
+export type MortgageTool = "overpayment" | "rate-change" | "beside-pension";
 
 const TOOLS = [
   { value: "overpayment", label: ZONE.overpay },
   { value: "rate-change", label: ZONE.rateChange },
+] as const;
+const TOOLS_WITH_PENSION = [
+  ...TOOLS,
+  { value: "beside-pension", label: ZONE.besidePension },
 ] as const;
 
 export interface MortgageWhatIfProps {
@@ -61,6 +68,12 @@ export interface MortgageWhatIfProps {
   onDeltaChange: (delta: number | null) => void;
   /** Web's third tool, "Overpay or save": the app's own calculator since S14. Left out outside the UK. */
   overpayOrSave?: { label: string; accessibilityLabel?: string; onPress: () => void };
+  /** What "Overpay beside a pension" reads. Left out while its area is off, outside the UK, and for buy to let. */
+  besidePension?: {
+    saved: MortgageBesidePensionSaved;
+    inputs: BesidePensionInputs;
+    onInputsChange: (change: Partial<BesidePensionInputs>) => void;
+  } | null;
   /** The month the yearly table counts from. */
   today: Date;
   /** Defaults to "mortgage-what-if". */
@@ -92,6 +105,7 @@ export function MortgageWhatIf({
   delta,
   onDeltaChange,
   overpayOrSave,
+  besidePension = null,
   today,
   testID = "mortgage-what-if",
 }: MortgageWhatIfProps) {
@@ -101,7 +115,7 @@ export function MortgageWhatIf({
     <View style={styles.base} testID={testID}>
       <OptionList
         label={ZONE.tools}
-        options={TOOLS}
+        options={besidePension ? TOOLS_WITH_PENSION : TOOLS}
         value={tool}
         onChange={onToolChange}
         testID={`${testID}-tool`}
@@ -117,7 +131,16 @@ export function MortgageWhatIf({
           onPress={overpayOrSave.onPress}
         />
       ) : null}
-      {tool === "overpayment" ? (
+      {tool === "beside-pension" && besidePension ? (
+        <MortgageBesidePension
+          values={values}
+          mortgageType={mortgageType}
+          onOverpaymentChange={(value) => onChange("overpayment", value)}
+          {...besidePension}
+          today={today}
+          testID={`${testID}-beside-pension`}
+        />
+      ) : tool === "overpayment" ? (
         <Overpay
           values={values}
           onChange={onChange}

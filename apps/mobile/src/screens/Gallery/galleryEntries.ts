@@ -198,6 +198,8 @@ import { MoneyHelperGuidance } from "../../components/MoneyHelperGuidance/MoneyH
 import { moneyHelperGuidanceStates } from "../../components/MoneyHelperGuidance/MoneyHelperGuidance.states";
 import { MonthStackedBars } from "../../components/MonthStackedBars/MonthStackedBars";
 import { monthStackedBarsStates } from "../../components/MonthStackedBars/MonthStackedBars.states";
+import { MortgageBesidePension } from "../../components/MortgageBesidePension/MortgageBesidePension";
+import { mortgageBesidePensionStates } from "../../components/MortgageBesidePension/MortgageBesidePension.states";
 import { MortgageDetails } from "../../components/MortgageDetails/MortgageDetails";
 import { mortgageDetailsStates } from "../../components/MortgageDetails/MortgageDetails.states";
 import { MortgageEstimateTools } from "../../components/MortgageEstimateTools/MortgageEstimateTools";
@@ -862,6 +864,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("PayExtraTool", PayExtraTool, payExtraToolStates),
   entry("MortgageDetails", MortgageDetails, mortgageDetailsStates),
   entry("BtlOverview", BtlOverview, btlOverviewStates),
+  entry("MortgageBesidePension", MortgageBesidePension, mortgageBesidePensionStates),
   entry("MortgageWhatIf", MortgageWhatIf, mortgageWhatIfStates),
   entry("HousingRoomDetails", HousingRoomDetails, housingRoomDetailsStates),
   entry("MortgageEstimateTools", MortgageEstimateTools, mortgageEstimateToolsStates),

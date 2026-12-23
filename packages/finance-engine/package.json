@@ -75,6 +75,11 @@
       "import": "./dist/mortgage-entry.js",
       "default": "./src/mortgage-entry.ts"
     },
+    "./mortgage-beside-pension": {
+      "types": "./dist/mortgage-beside-pension-entry.d.ts",
+      "import": "./dist/mortgage-beside-pension-entry.js",
+      "default": "./src/mortgage-beside-pension-entry.ts"
+    },
     "./mortgage-estimates": {
       "types": "./dist/mortgage-estimates-entry.d.ts",
       "import": "./dist/mortgage-estimates-entry.js",

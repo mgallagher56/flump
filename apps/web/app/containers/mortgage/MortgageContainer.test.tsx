@@ -1,3 +1,4 @@
+import type { FeatureKey } from "@flump/api-contract";
 import { firstResidentialFigures, getCurrentUKTaxYear } from "@flump/finance-engine";
 import type { RawAccount, RawAccountDetail, TaxRecord } from "@flump/finance-engine";
 import { SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
@@ -5,6 +6,7 @@ import { countFigures, countNotSet, expectPageRules } from "@repo/ui/testing";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vite-plus/test";
 import type { MockInstance } from "vite-plus/test";
+import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { CountryContext } from "~/hooks/useUkRules";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import {
@@ -24,6 +26,8 @@ vi.mock("~/features/mortgage/components/MortgageTracker/MortgageTracker", () => 
 }));
 
 vi.mock("~/features/mortgage/components/OverpaymentSimulator/OverpaymentSimulator", () => ({
+  // The range the pension comparison's amount shares, which that tool reads from here.
+  OVERPAYMENT_RANGE: { min: 0, max: 10_000, bands: [{ upTo: 10_000, step: 20 }] },
   // The button stands in for the real overpayment slider, so the container's wiring is tested.
   OverpaymentSimulator: ({ onOverpaymentChange }: { onOverpaymentChange: (v: number) => void }) => (
     <div id="mock-simulator">
@@ -52,6 +56,14 @@ vi.mock("~/features/mortgage/components/OverpayVsSaveCompare/OverpayVsSaveCompar
     </div>
   ),
 }));
+
+const withFeatures = (features: Array<FeatureKey> | null, country = "GB") => (
+  <CountryContext.Provider value={country}>
+    <RolloutFeaturesContext.Provider value={features}>
+      <MortgageContainer />
+    </RolloutFeaturesContext.Provider>
+  </CountryContext.Provider>
+);
 
 /** The loader data this page reads; accounts and details are the shapes the finance engine takes. */
 type LoaderData = {
@@ -2601,6 +2613,80 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       selectTab("Overpay or save");
       expect(screen.getByText(expected)).toBeDefined();
     });
+
+    const BESIDE_PENSION_TAB = "Overpay beside a pension";
+
+    test("overpaying beside a pension opens only with its area on, with the unverified notice", async () => {
+      loaderData = loaded();
+      customRender(withFeatures(["mortgage", "overpayBesidePension"]));
+      openZone();
+      expect(screen.queryByText(/^Unverified estimate\./)).toBeNull();
+      selectTab(BESIDE_PENSION_TAB);
+      expect(await screen.findByLabelText("Pension growth each year")).toBeDefined();
+      expect(screen.getByText(/^Unverified estimate\./)).toBeDefined();
+      // One amount for every tool: typed here, it is the zone's overpayment.
+      fireEvent.change(screen.getByLabelText("Less take-home pay each month input"), {
+        target: { value: "200" },
+      });
+      expect(screen.getByRole("region", { name: "Paying into a pension" })).toBeDefined();
+    });
+
+    test("Reset is offered for the pension tool's own inputs and puts them back", async () => {
+      loaderData = loaded();
+      customRender(withFeatures(["mortgage", "overpayBesidePension"]));
+      openZone();
+      selectTab(BESIDE_PENSION_TAB);
+      const growth = await screen.findByLabelText("Pension growth each year");
+      expect(screen.queryByRole("button", { name: "Reset to saved figures" })).toBeNull();
+      fireEvent.change(growth, { target: { value: "8" } });
+      expect(growth).toHaveProperty("value", "8");
+      fireEvent.click(screen.getByRole("button", { name: "Reset to saved figures" }));
+      expect(growth).toHaveProperty("value", "5");
+      expect(screen.queryByRole("button", { name: "Reset to saved figures" })).toBeNull();
+    });
+
+    test("a visit to buy to let puts the pension tool back, and Reset is not offered there", async () => {
+      loaderData = { ...loaded(), accounts: [...loaded().accounts, ...btlAccounts()] };
+      customRender(withFeatures(["mortgage", "overpayBesidePension"]));
+      openZone();
+      selectTab(BESIDE_PENSION_TAB);
+      fireEvent.change(await screen.findByLabelText("Pension growth each year"), {
+        target: { value: "8" },
+      });
+      expect(screen.getByRole("button", { name: "Reset to saved figures" })).toBeDefined();
+      selectTab("Buy to let");
+      expect(screen.queryByRole("button", { name: "Reset to saved figures" })).toBeNull();
+      selectTab("Residential");
+      expect(await screen.findByLabelText("Pension growth each year")).toHaveProperty("value", "5");
+    });
+
+    test("buy to let has no pension comparison", () => {
+      loaderData = loaded({ accountSubtype: "btl_mortgage" });
+      searchParams = new URLSearchParams("tool=beside-pension");
+      customRender(withFeatures(["mortgage", "overpayBesidePension"]));
+      openZone();
+      expect(screen.getByRole("tab", { name: "Rate change" })).toBeDefined();
+      expect(screen.queryByRole("tab", { name: BESIDE_PENSION_TAB })).toBeNull();
+    });
+
+    test.each([
+      ["its area is off", ["mortgage"], "GB"],
+      ["the areas are not known", null, "GB"],
+      ["outside the UK", ["mortgage", "overpayBesidePension"], "IE"],
+    ] satisfies Array<[string, Array<FeatureKey> | null, string]>)(
+      "no pension comparison when %s, even from a link",
+      (_when, features, country) => {
+        loaderData = loaded();
+        searchParams = new URLSearchParams("tool=beside-pension");
+        customRender(withFeatures(features, country));
+        expect(screen.queryByRole("tab", { name: BESIDE_PENSION_TAB })).toBeNull();
+        // The link is not followed at all: the zone stays closed, on its first tool.
+        openZone();
+        expect(screen.getByRole("tab", { name: "Overpay" }).getAttribute("aria-selected")).toBe(
+          "true",
+        );
+      },
+    );
 
     test("a new rate is summed up as the payment alone, and a zero balance sums up nothing", () => {
       loaderData = loaded();

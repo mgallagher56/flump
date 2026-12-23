@@ -5,6 +5,7 @@ title: Your mortgage
 auth: required
 purpose: |-
   View saved residential or buy-to-let mortgage details, loan-to-value, home equity, fix-end alerts, and model overpayments, rate changes, or overpaying versus saving, with a link to mortgage estimates.
+  Behind the overpayBesidePension switch (off by default, UK only, residential only), a fourth what-if shows the same amount less take-home pay each month overpaid on the mortgage beside paid into a pension, with no difference or winner; nothing in it is saved.
   A mortgage, and a home value, are added here in place (?add=1 opens the add form), not on Accounts.
   With no rental property saved, the buy to let overview adds it on the mortgage's own form ("Add the property you let"); once one is saved it offers Edit on Accounts.
   With more than one property the mortgage could be on, its own form asks which, and every page then reads that one as the home.
@@ -90,6 +91,22 @@ sections:
       - mortgage-payment
       - mortgage-rate-comparison
       - mortgage-fix-end-estimate
+
+  - id: beside-pension
+    component: apps/web/app/features/mortgage/components/MortgageBesidePension/MortgageBesidePension.tsx
+    facts_read:
+      - account-balance
+      - account-rate
+      - account-monthly-amount
+      - mortgage-term-and-fix-end
+      - repayment-type
+      - salary
+      - employment-type
+      - tax-region
+      - student-loan-plan
+      - pension-rates
+    figures_shown:
+      - mortgage-beside-pension
 
   - id: cost-details-drawer
     component: apps/web/app/features/mortgage/components/MortgageTracker/MortgageTracker.tsx

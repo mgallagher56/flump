@@ -4153,6 +4153,18 @@ Measured by forced runs of `src/auth/workos-jwt.verifier.ts:68-101` (the `verify
 | L43  | ConditionalExpression: `typeof months === "number"` → true | Equivalent | `Number.isFinite` returns false for anything that is not a number, so the second test alone gives the same answer.         |
 | L28  | ObjectLiteral: `{ maximumFractionDigits: 1 }` emptied      | Equivalent | The figure is rounded to one decimal place before formatting, so the default of three fraction digits shows the same text. |
 
+## Overpaying the mortgage beside a pension (22 December 2026)
+
+Stryker on `packages/finance-engine/src/mortgage-beside-pension.ts`, the whole file, run again on 23 December 2026: 169 of 169 killed. On `pension-for-take-home.ts` (22 December), 3 survivors, all equivalent. The new rule function in `uk-tax-year.ts`: 9 of 9 killed.
+
+### `src/pension-for-take-home.ts`
+
+| Line | Fault                                | Class      | Reason                                                                                                        |
+| ---- | ------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------- |
+| L48  | EqualityOperator `costOf(high) <=`   | Equivalent | Costs are whole pennies and the line sits half a penny below a whole-penny amount, so the two are never equal |
+| L51  | EqualityOperator `i <= STEPS`        | Equivalent | One more halving of a range already far below a penny                                                         |
+| L53  | EqualityOperator `costOf(middle) <=` | Equivalent | As L48                                                                                                        |
+
 ## Debt and Mortgage pages in the engine (E12 S11, 2 December 2026)
 
 `--mutate "src/debt-page.ts,src/mortgage-page.ts"` (whole files, forced), then again after the kills, then `src/mortgage-page.ts:100-125` after the date key cases. `debt-page.ts`: 246 faults, 233 killed, 1 timeout, 11 survivors, 1 not covered (95.12%). `mortgage-page.ts`: 638 faults, 611 killed, 22 survivors, 5 compile errors (96.52%). The kills added a payment of Infinity, an empty account row, no estimated minimum, orders with equal interest and different months, the minimum line past its last row, 0 months with no ended flag, a stored payment beside a row with no id, a property row without an id, a missing mortgage id, two mortgages (loan to value on the chosen one), buy to let beside a home, buy to let with no balance, a rate to three places and the month key roll-over. Several survivors are web's own guards, moved unchanged so that no figure changes.
