@@ -1,5 +1,35 @@
 # Changelog
 
+## [3.0.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v2.3.0...flump/marketing-v3.0.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* remove invites, the member list and the AI account list
+
+### Features ✨
+
+* Flump's own sign-in page on web and the phone, switched off ([1805d7c](https://github.com/mgallagher56/flump/commit/1805d7c2aacb9fc1e62dba8d63b5b37efa8b109f))
+* **marketing:** change "Join the waitlist" to "Get started" ([8ae7694](https://github.com/mgallagher56/flump/commit/8ae7694e53d062a2a0b2011ee80757e7ac103189))
+* **marketing:** give the plain sections cards, stamps and numbered steps ([7b24ef6](https://github.com/mgallagher56/flump/commit/7b24ef68481badd1e82e714b8adcef7aad75328c))
+* **profile:** change the email you sign in with, on web and phone ([b0be6b5](https://github.com/mgallagher56/flump/commit/b0be6b5d9d6fdfaf7a81a370fb26585c64728246))
+* remove invites, the member list and the AI account list ([2616489](https://github.com/mgallagher56/flump/commit/261648923abaec16645415b8e84fff895da12b3d))
+* **web:** menu, account offer and store badges on a shared expense group ([e4ddc08](https://github.com/mgallagher56/flump/commit/e4ddc084a12a33308e6d79de6c055afcac08ce27))
+
+
+### Bug Fixes 🪲
+
+* **marketing:** paint the home hero only once all of it has arrived ([07b3ae5](https://github.com/mgallagher56/flump/commit/07b3ae527c38958437a3c51f9d95c1fc9897c045))
+* **marketing:** the home page keeps its length whatever width letters round to ([2d54c16](https://github.com/mgallagher56/flump/commit/2d54c164eabb87675e925de8a80fefbdcbebbe84))
+* **marketing:** the home page measures its bands instead of trusting written heights ([1d40373](https://github.com/mgallagher56/flump/commit/1d40373018b3893467ccb71163f06033332fd5f3))
+* **marketing:** wait for a home band to hold its height before remembering it ([5250401](https://github.com/mgallagher56/flump/commit/525040146261f546208b4bbe5534f382f8e50a1c))
+* **web:** bring people back to their page after "Sign in again" ([debaa24](https://github.com/mgallagher56/flump/commit/debaa2489942f65829d89092b3889ec687dd171a))
+
+
+### CI 🤖
+
+* re-run a suite when a file it reads outside its workspace changes, and test copy and business-details ([b865b3c](https://github.com/mgallagher56/flump/commit/b865b3c8349e21857cbfe41b070d0febbda6f570))
+
 ## [2.3.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v2.2.0...flump/marketing-v2.3.0) (2026-12-23)
 
 

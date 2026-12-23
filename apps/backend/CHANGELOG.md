@@ -1,5 +1,53 @@
 # Changelog
 
+## [3.0.0](https://github.com/mgallagher56/flump/compare/flump/backend-v2.3.0...flump/backend-v3.0.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* remove invites, the member list and the AI account list
+
+### Features ✨
+
+* Flump's own sign-in page on web and the phone, switched off ([1805d7c](https://github.com/mgallagher56/flump/commit/1805d7c2aacb9fc1e62dba8d63b5b37efa8b109f))
+* **household:** a shared budget and shared breathing room for two ([b91675c](https://github.com/mgallagher56/flump/commit/b91675cae867d578b09595ae6089a52521583f27))
+* **profile:** change the email you sign in with, on web and phone ([b0be6b5](https://github.com/mgallagher56/flump/commit/b0be6b5d9d6fdfaf7a81a370fb26585c64728246))
+* **profile:** show the sign-in email in Profile and level side-by-side headings ([e0cbe3a](https://github.com/mgallagher56/flump/commit/e0cbe3aeccf82bacd7269b4834bda2a72e096d5c))
+* remove invites, the member list and the AI account list ([2616489](https://github.com/mgallagher56/flump/commit/261648923abaec16645415b8e84fff895da12b3d))
+* **retirement:** spending that changes with age, behind a switch that is off ([0eb6bcb](https://github.com/mgallagher56/flump/commit/0eb6bcb99a3c8656648d38e906376632c97a0e9c))
+
+
+### Bug Fixes 🪲
+
+* a home saved after a lost answer is never saved twice ([4bc7fa1](https://github.com/mgallagher56/flump/commit/4bc7fa1d8a86b8bec5cdb06c7d523a477b9e9e69))
+* an add changed to or from a home after a lost answer says so ([b05186e](https://github.com/mgallagher56/flump/commit/b05186e12390a7d87d2992b69606633660b8916c))
+* **backend:** save receipts to Railway's bucket, not to an address without its name ([f0f0241](https://github.com/mgallagher56/flump/commit/f0f0241edb5125b8bea3f7200dec451beff7f930))
+* **mcp:** limit a connected AI app before deciding whether it may continue ([c725b3e](https://github.com/mgallagher56/flump/commit/c725b3e91d3df7100c340fe795608c3e6df1834f))
+* **mcp:** limit an access token refused for lacking Flump Plus ([27e5396](https://github.com/mgallagher56/flump/commit/27e5396a9df70819d498c48e802f05e7221b1103))
+* **mcp:** use saved breathing room choices in the local AI connector ([920b850](https://github.com/mgallagher56/flump/commit/920b850953f2026e0234d14873bcdfa9af896407))
+* no way of adding a mortgage stays open while the Mortgage area is off ([484caa4](https://github.com/mgallagher56/flump/commit/484caa476b26627a921750c3555bb5049e471050))
+* **web:** bring people back to their page after "Sign in again" ([debaa24](https://github.com/mgallagher56/flump/commit/debaa2489942f65829d89092b3889ec687dd171a))
+* **web:** drop the category call from the browser's allow-list ([62484a9](https://github.com/mgallagher56/flump/commit/62484a9b5a68348bc8c84cf4e93b5e0448cd8004))
+
+
+### CI 🤖
+
+* hash the stuck-run reporter the Vitest configs load, and check every script they load ([c40b1b0](https://github.com/mgallagher56/flump/commit/c40b1b010ff91c583d47365c2b168979a7b80c88))
+* re-run a suite when a file it reads outside its workspace changes, and test copy and business-details ([b865b3c](https://github.com/mgallagher56/flump/commit/b865b3c8349e21857cbfe41b070d0febbda6f570))
+* **tests:** end a stuck Vitest run and name the files that were running ([e91d7a0](https://github.com/mgallagher56/flump/commit/e91d7a00185fd56252c33c8d394587625e2be2b2))
+
+
+### Documentation 📙
+
+* **household:** mark every record of the two dropped conditions ([76aa9f0](https://github.com/mgallagher56/flump/commit/76aa9f0dde0b181d31440be9df6edfa2fcbd5d14))
+* **household:** the owner drops the charity review as a launch condition ([1f1c478](https://github.com/mgallagher56/flump/commit/1f1c47822e9a7235b40fbf4abf7c85a4a9090c6b))
+* **household:** the owner drops the help line as a launch condition ([dd95f20](https://github.com/mgallagher56/flump/commit/dd95f204ed688a35ae2d6c860a580fc9ef939e6a))
+
+
+### Performance ⚡️
+
+* **tests:** run web, UI and backend unit tests in VM contexts ([a389dfb](https://github.com/mgallagher56/flump/commit/a389dfb9f5d50fbc9e51ff9ac19b96ca941483ff))
+
 ## [2.3.0](https://github.com/mgallagher56/flump/compare/flump/backend-v2.2.0...flump/backend-v2.3.0) (2026-12-23)
 
 

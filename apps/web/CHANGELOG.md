@@ -1,5 +1,82 @@
 # Changelog
 
+## [2.0.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.74.0...flump/web-v2.0.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* remove invites, the member list and the AI account list
+
+### Features ✨
+
+* Flump's own sign-in page on web and the phone, switched off ([1805d7c](https://github.com/mgallagher56/flump/commit/1805d7c2aacb9fc1e62dba8d63b5b37efa8b109f))
+* **household:** a shared budget and shared breathing room for two ([b91675c](https://github.com/mgallagher56/flump/commit/b91675cae867d578b09595ae6089a52521583f27))
+* **marketing:** change "Join the waitlist" to "Get started" ([8ae7694](https://github.com/mgallagher56/flump/commit/8ae7694e53d062a2a0b2011ee80757e7ac103189))
+* **mobile:** look at a shared expense group with no account, and join it when signed in ([0291df6](https://github.com/mgallagher56/flump/commit/0291df660a9ba007a57f513c8fdc2a4b6f6755db))
+* **profile:** change the email you sign in with, on web and phone ([b0be6b5](https://github.com/mgallagher56/flump/commit/b0be6b5d9d6fdfaf7a81a370fb26585c64728246))
+* **profile:** show the sign-in email in Profile and level side-by-side headings ([e0cbe3a](https://github.com/mgallagher56/flump/commit/e0cbe3aeccf82bacd7269b4834bda2a72e096d5c))
+* remove invites, the member list and the AI account list ([2616489](https://github.com/mgallagher56/flump/commit/261648923abaec16645415b8e84fff895da12b3d))
+* **retirement:** spending that changes with age, behind a switch that is off ([0eb6bcb](https://github.com/mgallagher56/flump/commit/0eb6bcb99a3c8656648d38e906376632c97a0e9c))
+* **web:** menu, account offer and store badges on a shared expense group ([e4ddc08](https://github.com/mgallagher56/flump/commit/e4ddc084a12a33308e6d79de6c055afcac08ce27))
+* **web:** put Settings section headings beside their cards ([2b08348](https://github.com/mgallagher56/flump/commit/2b083484ba0de60d304d2f57ef3df9ef38ce1017))
+* **web:** search, filter and change several areas at once on the rollout page ([d6c108e](https://github.com/mgallagher56/flump/commit/d6c108e5e7dff9c89185d89ccee3c03ddea67904))
+
+
+### Bug Fixes 🪲
+
+* a home saved after a lost answer is never saved twice ([4bc7fa1](https://github.com/mgallagher56/flump/commit/4bc7fa1d8a86b8bec5cdb06c7d523a477b9e9e69))
+* an account whose save timed out is never added twice ([a7a2114](https://github.com/mgallagher56/flump/commit/a7a2114b25ca356bb62d334752ecd55313cf5af4))
+* an add changed to or from a home after a lost answer says so ([b05186e](https://github.com/mgallagher56/flump/commit/b05186e12390a7d87d2992b69606633660b8916c))
+* **mcp:** use saved breathing room choices in the local AI connector ([920b850](https://github.com/mgallagher56/flump/commit/920b850953f2026e0234d14873bcdfa9af896407))
+* no way of adding a mortgage stays open while the Mortgage area is off ([484caa4](https://github.com/mgallagher56/flump/commit/484caa476b26627a921750c3555bb5049e471050))
+* **tax:** the tax pot's saved message takes the focus as it appears ([05136a3](https://github.com/mgallagher56/flump/commit/05136a39a0982bdb7ff7d8b7ca055c0ccce67d84))
+* the home form can save again after a change made elsewhere ([4cdebb6](https://github.com/mgallagher56/flump/commit/4cdebb6eedc216db7236d36aa93c0a1024489bc6))
+* the home form says to open it again when saving again cannot work ([a50a18b](https://github.com/mgallagher56/flump/commit/a50a18be8b33d0dfb03c5d642165d108cd0280c9))
+* the Mortgage and Budget pages follow what is saved ([403c705](https://github.com/mgallagher56/flump/commit/403c705e841b85ad3781bd71369e2d513cbae15b))
+* **web:** a rollout row stays in view while it is tried again ([8bf03ee](https://github.com/mgallagher56/flump/commit/8bf03ee4da822bf93c13c4023f8f5bf4b6ff5b48))
+* **web:** bring people back to their page after "Sign in again" ([debaa24](https://github.com/mgallagher56/flump/commit/debaa2489942f65829d89092b3889ec687dd171a))
+* **web:** drop the category call from the browser's allow-list ([62484a9](https://github.com/mgallagher56/flump/commit/62484a9b5a68348bc8c84cf4e93b5e0448cd8004))
+* **web:** focus clears the rollout result and bar together ([2996e26](https://github.com/mgallagher56/flump/commit/2996e2640b75a20e58656dd033093bccaae55108))
+* **web:** hold the mortgage form while it saves, and send each stored field once ([cb159dc](https://github.com/mgallagher56/flump/commit/cb159dc3113274b72a6e22ad79bfb6e03c600dcc))
+* **web:** keep the focus on the amount, and give it back when the cost form closes ([70246b7](https://github.com/mgallagher56/flump/commit/70246b73d36c752e7bb83017fca1e494a8f03822))
+* **web:** keep the footer at the foot of the screen on short pages ([7664279](https://github.com/mgallagher56/flump/commit/7664279d8b418ae9e137e59b7ab13af96114d27c))
+* **web:** rollout page keeps failed saves, ticks and focus in view ([cd62c88](https://github.com/mgallagher56/flump/commit/cd62c88f9aca72f38c1c8b1bddcef0b6308ee9ac))
+* **web:** size the page body to the visible screen and redraw one baseline ([a4b233f](https://github.com/mgallagher56/flump/commit/a4b233fa2960684d108b7773aa5c11ec71f7f5a7))
+* **web:** the debt form and the household switch follow a reload ([7cb69e6](https://github.com/mgallagher56/flump/commit/7cb69e6705969d00ca233a6bff3ece07c55cf2e2))
+* **web:** the rollout list card names its grain, and CI re-runs the UI laws ([9b791d0](https://github.com/mgallagher56/flump/commit/9b791d02856c6d1c3ba6721c5879c6ebd755472a))
+* **web:** the rollout result and areas show a focus ring ([a1786cc](https://github.com/mgallagher56/flump/commit/a1786cc8cab098b9c28ece188d7277f86a16cf28))
+
+
+### CI 🤖
+
+* hash the scripts the story runs load and the last two files the phone's type check compiles ([7238481](https://github.com/mgallagher56/flump/commit/72384818c342a1fc8427086bae75317b5ce49ad8))
+* hash the stuck-run reporter the Vitest configs load, and check every script they load ([c40b1b0](https://github.com/mgallagher56/flump/commit/c40b1b010ff91c583d47365c2b168979a7b80c88))
+* re-run a suite when a file it reads outside its workspace changes, and test copy and business-details ([b865b3c](https://github.com/mgallagher56/flump/commit/b865b3c8349e21857cbfe41b070d0febbda6f570))
+* **tests:** end a stuck Vitest run and name the files that were running ([e91d7a0](https://github.com/mgallagher56/flump/commit/e91d7a00185fd56252c33c8d394587625e2be2b2))
+
+
+### Performance ⚡️
+
+* **tests:** run web, UI and backend unit tests in VM contexts ([a389dfb](https://github.com/mgallagher56/flump/commit/a389dfb9f5d50fbc9e51ff9ac19b96ca941483ff))
+* **web:** send a page in a few chunks, not thousands ([4cb179e](https://github.com/mgallagher56/flump/commit/4cb179e9cf7dadf3a0ee3af5817e81db06ce37a8))
+* **web:** the Accounts page loads its account form after the page ([1fed4ad](https://github.com/mgallagher56/flump/commit/1fed4add73bc9fd24b105359e055988872f1ae57))
+* **web:** the sign-in card names the legal pages without their version history ([30ab2bb](https://github.com/mgallagher56/flump/commit/30ab2bb6fdb892281db813363fbae5003d56bb86))
+
+
+### Tests 🧪
+
+* put happy-dom's prototypes back after each web and UI test file ([177049d](https://github.com/mgallagher56/flump/commit/177049d814916a9075b789aec222614b5eb6d34e))
+* wait for the hash change itself, and measure one press's scroll ([9d70d01](https://github.com/mgallagher56/flump/commit/9d70d01c63cb8b0dd19f9c516c9d549a508c411f))
+* **web:** check what the Mortgage page shows and sends in the cases a mutation run missed ([5273e10](https://github.com/mgallagher56/flump/commit/5273e109aa77c522bd96233158f1064c09b4fc79))
+* **web:** count what the stream sends, not what a slow reader reads back ([93b3997](https://github.com/mgallagher56/flump/commit/93b3997bb33c7adc9883b090f35e330eebbf9893))
+* **web:** cover budget page failures, reloads, focus and second visits ([2fe291a](https://github.com/mgallagher56/flump/commit/2fe291af92253d5d8c2b55c0112c85a94676b17e))
+* **web:** cover the server gates, access log, session and scroll helpers ([3c3e9a1](https://github.com/mgallagher56/flump/commit/3c3e9a1b386e725bc8af1aa83e9ee26f0db01b8d))
+* **web:** cover what six page containers show and send ([83aa5da](https://github.com/mgallagher56/flump/commit/83aa5dac01b7c2f60c2d50d6efdc5e37a53e6944))
+* **web:** fix the clock and tighten five checks after review ([f181f34](https://github.com/mgallagher56/flump/commit/f181f34c793b95ec440490ac49c985929e180a2b))
+* **web:** load the mortgage page's on-demand parts before its tests ([9d90cc7](https://github.com/mgallagher56/flump/commit/9d90cc72d589095b7af8ba8d6a86245f669ca47b))
+* **web:** read the contract test's readiness body inside its own context ([688eb6a](https://github.com/mgallagher56/flump/commit/688eb6a37ef36f32ead21344abae6ff6cb5d600f))
+* **web:** the Storybook router mock has useFetchers ([094fe6b](https://github.com/mgallagher56/flump/commit/094fe6b1803f69d8d01e6be71f52532eed196218))
+
 ## [1.74.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.73.0...flump/web-v1.74.0) (2026-12-23)
 
 
