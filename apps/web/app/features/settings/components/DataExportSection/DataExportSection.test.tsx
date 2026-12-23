@@ -24,6 +24,23 @@ describe("<DataExportSection />", () => {
     expect(await screen.findByText("Your download has started.")).toBeDefined();
   });
 
+  it("downloads the spreadsheet, and holds the other button until it is ready", async () => {
+    const { promise, resolve: finish } = Promise.withResolvers<void>();
+    const download = vi.fn(() => promise);
+    render(<DataExportSection download={download} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Download spreadsheet" }));
+    expect(download).toHaveBeenCalledWith("csv");
+    expect(screen.getByTestId("export-spreadsheet-button").textContent).toBe("Preparing your file");
+    const json = screen.getByRole("button", { name: "Download your data" });
+    expect(json.hasAttribute("disabled")).toBe(true);
+
+    finish();
+    expect(await screen.findByText("Your download has started.")).toBeDefined();
+    fireEvent.click(json);
+    expect(download).toHaveBeenLastCalledWith("json");
+  });
+
   it("announces a failure", async () => {
     const download = vi.fn().mockRejectedValue(new AccountExportError("failed"));
     render(<DataExportSection download={download} />);
@@ -77,6 +94,35 @@ describe("downloadAccountExport", () => {
     expect(clicked[0]?.download).toBe("flump-export-2026-11-14.json");
     expect(clicked[0]?.href).toBe("blob:export");
     expect(document.querySelector("a[download]")).toBeNull();
+    click.mockRestore();
+    URL.createObjectURL = original.create;
+    URL.revokeObjectURL = original.revoke;
+  });
+
+  it("asks for the spreadsheet and saves it as a CSV file", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response("section,notes", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const original = { create: URL.createObjectURL, revoke: URL.revokeObjectURL };
+    URL.createObjectURL = vi.fn(() => "blob:export");
+    URL.revokeObjectURL = vi.fn();
+    const names: Array<string> = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      names.push(this.download);
+    });
+
+    await downloadAccountExport("csv");
+    fetchMock.mockResolvedValue(
+      new Response("section,notes", {
+        status: 200,
+        headers: { "Content-Disposition": 'attachment; filename="flump-export-2026-11-14.csv"' },
+      }),
+    );
+    await downloadAccountExport("csv");
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/account/export?format=csv");
+    expect(names).toEqual(["flump-export.csv", "flump-export-2026-11-14.csv"]);
     click.mockRestore();
     URL.createObjectURL = original.create;
     URL.revokeObjectURL = original.revoke;

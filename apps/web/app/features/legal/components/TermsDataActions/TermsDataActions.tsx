@@ -1,6 +1,7 @@
 import type { FC } from "react";
 import { TERMS_ACCEPTANCE_PATH } from "~/features/legal/terms";
 import { DataExportSection } from "~/features/settings/components/DataExportSection/DataExportSection";
+import type { DataExportSectionProps } from "~/features/settings/components/DataExportSection/DataExportSection";
 import { DeleteAccountSection } from "~/features/settings/components/DeleteAccountSection/DeleteAccountSection";
 import { useDeleteAccount } from "~/features/settings/hooks/useDeleteAccount";
 
@@ -8,7 +9,7 @@ export interface TermsDataActionsProps {
   /** Whether the account has anything to download (the server's answer). */
   offerDownload: boolean;
   /** Injected for tests and stories; defaults to the real download. */
-  download?: () => Promise<void>;
+  download?: DataExportSectionProps["download"];
 }
 
 /**

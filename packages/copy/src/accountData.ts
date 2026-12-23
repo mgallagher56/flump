@@ -16,8 +16,10 @@ export const DELETE_PHRASE = "DELETE";
 
 export const WEB_EXPORT = {
   heading: "Download your data",
-  description: "Get a copy of your Flump data as one JSON file.",
+  description:
+    "Get a copy of your Flump data as one JSON file, or as a spreadsheet without your receipt files.",
   button: "Download your data",
+  spreadsheetButton: "Download spreadsheet",
   pending: "Preparing your file",
   rateLimited: "You have tried this a few times in a short while. Wait a little, then try again.",
   failed: "We could not prepare your download. Try again.",

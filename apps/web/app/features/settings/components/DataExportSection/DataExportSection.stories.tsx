@@ -22,6 +22,16 @@ export const Default: Story = {
   },
 };
 
+export const Spreadsheet: Story = {
+  args: { download: fn(async () => undefined) },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Download spreadsheet" }));
+    await expect(args.download).toHaveBeenCalledWith("csv");
+    await expect(await canvas.findByText("Your download has started.")).toBeDefined();
+  },
+};
+
 export const Failed: Story = {
   args: {
     download: fn(async () => {

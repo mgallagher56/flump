@@ -7,13 +7,9 @@ import {
   AccountExportError,
   downloadAccountExport as defaultDownload,
 } from "~/features/settings/accountExport";
-import {
-  actionRow,
-  actionWords,
-  sectionCard,
-  statusText,
-} from "~/features/settings/settings.styles";
-import { exportMessage } from "./DataExportSection.styles";
+import type { ExportFormat } from "~/features/settings/accountExport";
+import { actionWords, sectionCard, statusText } from "~/features/settings/settings.styles";
+import { exportButtons, exportMessage } from "./DataExportSection.styles";
 
 type ExportState = "idle" | "pending" | "done" | "rate_limited" | "failed";
 
@@ -25,22 +21,24 @@ const MESSAGES: Partial<Record<ExportState, string>> = {
 
 export interface DataExportSectionProps {
   /** Injected for tests and stories; defaults to the real download. */
-  download?: () => Promise<void>;
+  download?: (format: ExportFormat) => Promise<void>;
 }
 
-/** "Download your data": fetches the export file through the web server. */
+/** "Download your data": fetches the JSON file or the spreadsheet through the web server. */
 export const DataExportSection: FC<DataExportSectionProps> = ({ download = defaultDownload }) => {
   const [state, setState] = useState<ExportState>("idle");
+  const [format, setFormat] = useState<ExportFormat>("json");
   const inFlight = useRef(false);
 
-  const handleDownload = async () => {
+  const handleDownload = async (wanted: ExportFormat) => {
     if (inFlight.current) {
       return;
     }
     inFlight.current = true;
+    setFormat(wanted);
     setState("pending");
     try {
-      await download();
+      await download(wanted);
       setState("done");
     } catch (error) {
       setState(
@@ -65,18 +63,33 @@ export const DataExportSection: FC<DataExportSectionProps> = ({ download = defau
       tone="neutral"
     >
       <Card grain="standard" className={sectionCard()}>
-        <div className={actionRow()}>
-          <p className={actionWords()}>{WEB_EXPORT.description}</p>
+        <p className={actionWords()}>{WEB_EXPORT.description}</p>
+        <div className={exportButtons()}>
           <Button
             id="export-data-button"
             data-testid="export-data-button"
             size="sm"
             type="button"
             variant="outline"
-            pending={state === "pending"}
-            onClick={() => void handleDownload()}
+            pending={state === "pending" && format === "json"}
+            disabled={state === "pending" && format !== "json"}
+            onClick={() => void handleDownload("json")}
           >
-            {state === "pending" ? WEB_EXPORT.pending : WEB_EXPORT.button}
+            {state === "pending" && format === "json" ? WEB_EXPORT.pending : WEB_EXPORT.button}
+          </Button>
+          <Button
+            id="export-spreadsheet-button"
+            data-testid="export-spreadsheet-button"
+            size="sm"
+            type="button"
+            variant="outline"
+            pending={state === "pending" && format === "csv"}
+            disabled={state === "pending" && format !== "csv"}
+            onClick={() => void handleDownload("csv")}
+          >
+            {state === "pending" && format === "csv"
+              ? WEB_EXPORT.pending
+              : WEB_EXPORT.spreadsheetButton}
           </Button>
         </div>
         <div className={exportMessage()}>

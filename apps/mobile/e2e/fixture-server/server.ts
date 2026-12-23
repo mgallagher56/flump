@@ -66,6 +66,7 @@
  *                                           another body is 422 idempotency_key_reused, as the
  *                                           backend's interceptor; counted as `feedbackSent`, replays
  *                                           left out (Send feedback, 12 Dec 2026)
+ *   GET  /v1/user-profile/export/csv         bearer; the same as a small CSV file
  *   GET  /v1/user-profile/export             bearer; the export as an attachment with the backend's
  *                                           file name (S9); open to people not invited or who
  *                                           have not agreed to the terms, as the backend
@@ -909,6 +910,9 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     }
     if (req.method === "GET" && path === "/user-profile/export") {
       return handleExport(req, res);
+    }
+    if (req.method === "GET" && path === "/user-profile/export/csv") {
+      return handleExport(req, res, "csv");
     }
     if (req.method === "DELETE" && path === "/user-profile") {
       return handleDelete(req, res);
@@ -1789,7 +1793,11 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
    * The export (S9): as the backend, open to a person who is not invited or has not agreed to the
    * terms (`@AllowUninvited`, `@AllowWithoutTerms`), but not to an erased account.
    */
-  function handleExport(req: IncomingMessage, res: ServerResponse) {
+  function handleExport(
+    req: IncomingMessage,
+    res: ServerResponse,
+    format: "json" | "csv" = "json",
+  ) {
     const session = sessionFor(req);
     if (!session) {
       return apiError(res, 401, "unauthorized", "Sign in to continue.");
@@ -1809,11 +1817,11 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     };
     res
       .writeHead(200, {
-        "content-type": "application/json; charset=utf-8",
-        "content-disposition": `attachment; filename="flump-export-${today}.json"`,
+        "content-type": `${format === "csv" ? "text/csv" : "application/json"}; charset=utf-8`,
+        "content-disposition": `attachment; filename="flump-export-${today}.${format}"`,
         "cache-control": "no-store",
       })
-      .end(JSON.stringify(body));
+      .end(format === "csv" ? "section,notes\r\n" : JSON.stringify(body));
   }
 
   /**

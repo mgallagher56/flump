@@ -7,6 +7,7 @@ import {
 import { encryptReceiptBytes, encryptReceiptData } from "@flump/banking/server";
 import { Logger } from "@nestjs/common";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { z } from "zod";
 import { arrayField, parseBody, stringField } from "../../../test/support/parse-body";
 import { AuditEvent } from "../../entities/audit-event.entity";
 import { InMemoryReceiptObjectStore } from "../../receipts/receipt-object-store";
@@ -159,6 +160,61 @@ describe("AccountExportService CSV export (E19 portability)", () => {
     expect(csv).toContain("2026-11-16T08:00:00.000Z");
   });
 
+  it("starts the whole spreadsheet with a byte order mark and the JSON document's notes", async () => {
+    const json: Array<string> = [];
+    await exportService(createMockDataSource({}).dataSource).writeExport("user-1", async (c) => {
+      json.push(c);
+    });
+    const notes = z.object({ notes: z.array(z.string()) }).parse(JSON.parse(json.join(""))).notes;
+    const chunks: Array<string> = [];
+    await exportService(createMockDataSource({}).dataSource).writeCsvExport("user-1", async (c) => {
+      chunks.push(c);
+    });
+    const csv = chunks.join("");
+    expect(csv.startsWith("\uFEFFsection,notes\r\n")).toBe(true);
+    const notesPart = csv.slice(0, csv.indexOf("section,profile"));
+    expect(notes.length).toBeGreaterThan(4);
+    for (const note of notes) {
+      expect(notesPart.replaceAll('""', '"')).toContain(note);
+    }
+    expect(notesPart).toContain("This spreadsheet leaves out your receipt files");
+  });
+
+  it("keeps a value that just fits a spreadsheet cell and names one that does not", async () => {
+    // Excel's limit is 32,767 characters in a cell.
+    const fits = "a".repeat(32_767);
+    const tooLong = "b".repeat(32_768);
+    const { dataSource } = createMockDataSource({
+      rowsByEntity: {
+        Transaction: [
+          { id: "tx-1", description: fits },
+          { id: "tx-2", description: tooLong },
+          // One under the limit, until the quote that stops it running as a formula is added.
+          { id: "tx-3", description: `=${"c".repeat(32_766)}` },
+        ],
+        ImportBatch: [
+          { id: "batch-1", payload: ["d".repeat(32_768)] },
+          { id: "batch-2", payload: ["short"] },
+        ],
+      },
+    });
+    const chunks: Array<string> = [];
+    await exportService(dataSource).writeCsvExport("user-1", async (c) => {
+      chunks.push(c);
+    });
+    const rows = chunks.join("").split("\r\n");
+    expect(rows.find((r) => r.startsWith("tx-1"))).toContain(fits);
+    const second = rows.find((r) => r.startsWith("tx-2"));
+    expect(second).toContain("Too long for a spreadsheet. The JSON file has it.");
+    expect(second).not.toContain("bbb");
+    expect(rows.find((r) => r.startsWith("tx-3"))).not.toContain("ccc");
+    // A structured value is measured as the text it is written as.
+    expect(rows.find((r) => r.startsWith("batch-1"))).toContain("Too long for a spreadsheet.");
+    expect(rows.find((r) => r.startsWith("batch-1"))).not.toContain("ddd");
+    expect(rows.find((r) => r.startsWith("batch-2"))).toContain('"[""short""]"');
+    expect(rows.slice(-3)).toEqual(["", "section,end of file", ""]);
+  });
+
   it("writes nothing once the overall deadline has already passed", async () => {
     // The clock is pinned, so a 0 ms deadline is exactly reached (0 ms left) at the first write:
     // that counts as missed, even for a client that would accept the chunk at once.
@@ -218,6 +274,19 @@ describe("AccountExportService receipts (SEC-D, L4)", () => {
     expect(csv).toContain(plaintext);
     expect(csv).not.toContain(ciphertext);
     expect(csv).not.toMatch(/v\d+:[0-9a-f]{24}:/);
+  });
+
+  it("the whole spreadsheet names a receipt but never holds the file", async () => {
+    const { dataSource } = createMockDataSource({ rowsByEntity: { TaxRecord: [taxRow()] } });
+    const chunks: Array<string> = [];
+    await exportService(dataSource).writeCsvExport("user-1", async (chunk) => {
+      chunks.push(chunk);
+    });
+    const csv = chunks.join("");
+    expect(csv).toContain("Receipt file. The JSON file has it.");
+    expect(csv).toContain("r.pdf");
+    expect(csv).not.toContain("base64");
+    expect(csv).not.toContain(ciphertext);
   });
 
   it("shapes JSON and CSV rows the same way", async () => {
@@ -362,6 +431,21 @@ describe("AccountExportService receipts in object storage", () => {
         COUNT + 1,
       );
       expect(events.indexOf("tx:end")).toBeLessThan(events.indexOf("get"));
+    });
+
+    it("lists every stored receipt's record in the whole spreadsheet without fetching a file", async () => {
+      const { service, events } = await setUp();
+      const chunks: Array<string> = [];
+      await service.writeCsvExport("user-1", async (chunk) => {
+        chunks.push(chunk);
+      });
+      const csv = chunks.join("");
+      const taxRows = csv.slice(csv.indexOf("section,taxRecords")).split("\r\n").slice(2, -3);
+      expect(taxRows.map((r) => r.split(",")[0])).toEqual(ids);
+      expect(taxRows.filter((r) => r.includes("Receipt file. The JSON file has it."))).toHaveLength(
+        COUNT,
+      );
+      expect(events).not.toContain("get");
     });
   });
 });

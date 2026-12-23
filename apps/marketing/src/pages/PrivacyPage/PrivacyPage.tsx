@@ -603,7 +603,9 @@ export const PrivacyPage: FC = () => (
           sign-in details are held by WorkOS and are not in the file, so email us for those. The
           file includes your Flump Plus records. Your card details are held by Stripe, Apple or
           Google and are not in the file. The file includes your saved AI answers, the log of AI
-          questions and the log of receipts read.
+          questions and the log of receipts read. You can also choose &quot;Download
+          spreadsheet&quot;. It has the same data, apart from your receipt files and any entry too
+          long for one cell. It says where each one was left out.
         </li>
         <li>
           <strong>Correct it.</strong> Change any figure or detail in Flump, or ask us.
@@ -613,8 +615,8 @@ export const PrivacyPage: FC = () => (
           your financial data or your whole account.
         </li>
         <li>
-          <strong>Take it elsewhere.</strong> The download is a JSON file that other software can
-          read.
+          <strong>Take it elsewhere.</strong> The download is a JSON file and the spreadsheet is a
+          CSV file. Other software can read both.
         </li>
         <li>
           <strong>Limit how we use it.</strong> You can ask us to pause using your data while a
@@ -695,7 +697,8 @@ export const PrivacyPage: FC = () => (
           Version 0.13, 22 December 2026: adds the number of children you get Child Benefit for,
           which you can choose to save. We never ask for names or ages. Adds news and offers by
           email, which we send only if you ask. Resend holds that list. Adds receipt reading, which
-          sends a receipt to Anthropic only if you turn it on and ask.
+          sends a receipt to Anthropic only if you turn it on and ask. Adds that you can also
+          download your data as a spreadsheet.
         </li>
         <li>
           Version 0.12, 22 December 2026: names the company that runs Flump, Flump Tech Ltd, and its

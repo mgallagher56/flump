@@ -248,6 +248,16 @@ Conditions before the key opens: items 2, 4 and 5 of the DPIA addendum are close
 
 Fable decider sign-off: `fable-decider`, 22 December 2026, approved with changes (applied verbatim). Not legal advice; Fable is not a solicitor.
 
+### Round 27: the data download as a spreadsheet (privacy notice 0.13, unreleased)
+
+Settings gains "Download spreadsheet" beside the JSON download (owner, 22 December 2026). 0.13 is in no release, so it is edited in place and its date does not change.
+
+Changed: "Get a copy" and "Take it elsewhere" under "Your rights"; the version line; `legalChangeSummaries.ts`. No new purpose, recipient or period, so the record of processing does not change.
+
+Conditions: no release or email carries 0.13 before this text does, and the notice does not go live before the button.
+
+Fable decider sign-off: `fable-decider`, 23 December 2026, signed with changes (applied verbatim). Not legal advice; Fable is not a solicitor.
+
 ## Judgement calls the reviewer made
 
 - **Controller and processor for client details:** the user as controller and Flump as processor is the right split.

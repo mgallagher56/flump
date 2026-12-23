@@ -125,6 +125,18 @@ describe("GET /v1/user-profile/export", () => {
     expect(server.stats().exports).toBe(1);
   });
 
+  it("answers the spreadsheet as a CSV attachment", async () => {
+    const tokens = await signIn();
+    const res = await fetch(url("/v1/user-profile/export/csv"), {
+      headers: bearer(tokens.access_token),
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("text/csv; charset=utf-8");
+    expect(res.headers.get("content-disposition")).toBe(
+      'attachment; filename="flump-export-2026-11-27.csv"',
+    );
+  });
+
   it("is open to a person not invited or who has not agreed to the terms, as the backend", async () => {
     const tokens = await signIn();
     server.setScenario({ account: "not-invited", terms: "required" });

@@ -1,6 +1,6 @@
 /**
  * "Download your data" (E12 S9, plan 9.10; decided by the coordinator on 27 November 2026): the JSON
- * export, `GET /v1/user-profile/export`, handed to the system share sheet. `@flump/api-client`
+ * export, `GET /v1/user-profile/export`, or the spreadsheet, `.../export/csv`, handed to the system share sheet. `@flump/api-client`
  * parses JSON only and the file can be large, so it is downloaded straight to a file with the
  * bearer token; on a 401 the session's one shared refresh runs and the download is tried once more.
  *
@@ -42,8 +42,21 @@ const RECEIPT_PICKER_FOLDERS = ["ImagePicker", "DocumentPicker", "ImageManipulat
 const SHARE_STAGING_FOLDER = "expo-sharing-tmp";
 
 /** The server's name for the file (`exportFileName` in the backend), checked before it is used. */
-const SERVER_FILE_NAME = /filename="(flump-export-\d{4}-\d{2}-\d{2}\.json)"/i;
-const FALLBACK_FILE_NAME = "flump-export.json";
+const SERVER_FILE_NAME = /filename="(flump-export-\d{4}-\d{2}-\d{2}\.(?:json|csv))"/i;
+
+/** The whole export as one JSON document, or as a CSV spreadsheet. */
+export type ExportFormat = "json" | "csv";
+
+const EXPORT_FILES = {
+  json: { path: "", type: { mimeType: "application/json", UTI: "public.json" } },
+  csv: {
+    path: "/csv",
+    type: { mimeType: "text/csv", UTI: "public.comma-separated-values-text" },
+  },
+} as const satisfies Record<
+  ExportFormat,
+  { path: string; type: { mimeType: string; UTI: string } }
+>;
 
 /** The few file calls the export needs, on URIs in the cache folder. */
 export interface ExportFiles {
@@ -100,9 +113,10 @@ function headerValue(headers: Record<string, string>, name: string): string {
 }
 
 /** The file name the share sheet shows: the server's, or a plain one if it sent anything else. */
-function exportFileName(headers: Record<string, string>): string {
+function exportFileName(headers: Record<string, string>, format: ExportFormat): string {
   return (
-    SERVER_FILE_NAME.exec(headerValue(headers, "Content-Disposition"))?.[1] ?? FALLBACK_FILE_NAME
+    SERVER_FILE_NAME.exec(headerValue(headers, "Content-Disposition"))?.[1] ??
+    `flump-export.${format}`
   );
 }
 
@@ -141,9 +155,11 @@ export async function sweepExports(
 
 let downloads = 0;
 
-export function createExportData(deps: ExportDataDeps): () => Promise<ExportOutcome> {
+export function createExportData(
+  deps: ExportDataDeps,
+): (format?: ExportFormat) => Promise<ExportOutcome> {
   const { files } = deps;
-  const url = `${deps.apiBaseUrl.replace(/\/+$/, "")}/v1/user-profile/export`;
+  const baseUrl = `${deps.apiBaseUrl.replace(/\/+$/, "")}/v1/user-profile/export`;
 
   async function removeQuietly(uri: string) {
     try {
@@ -169,9 +185,9 @@ export function createExportData(deps: ExportDataDeps): () => Promise<ExportOutc
   }
 
   /** One download to a temporary name. Null when nothing came back (no network). */
-  async function attempt(folder: string, token: string) {
+  async function attempt(folder: string, token: string, format: ExportFormat) {
     downloads += 1;
-    const to = `${folder}download-${downloads}.json`;
+    const to = `${folder}download-${downloads}.${format}`;
     // Never kept by the phone's HTTP cache (E12 S7); the server sends no-store as well.
     const headers: Record<string, string> = {
       Authorization: `Bearer ${token}`,
@@ -181,7 +197,7 @@ export function createExportData(deps: ExportDataDeps): () => Promise<ExportOutc
       headers["X-Flump-Client"] = deps.clientHeader;
     }
     try {
-      const answer = await files.download(url, to, headers);
+      const answer = await files.download(`${baseUrl}${EXPORT_FILES[format].path}`, to, headers);
       return { to, ...answer };
     } catch {
       await removeQuietly(to);
@@ -189,7 +205,7 @@ export function createExportData(deps: ExportDataDeps): () => Promise<ExportOutc
     }
   }
 
-  return async () => {
+  return async (format = "json") => {
     const folder = exportFolder(files);
     const token = deps.session.getAccessToken();
     if (!folder || !token) {
@@ -202,7 +218,7 @@ export function createExportData(deps: ExportDataDeps): () => Promise<ExportOutc
     }
 
     let used = token;
-    let answer = await attempt(folder, token);
+    let answer = await attempt(folder, token, format);
     if (answer?.status === 401) {
       await removeQuietly(answer.to);
       const refreshed = await deps.session.refresh();
@@ -214,7 +230,7 @@ export function createExportData(deps: ExportDataDeps): () => Promise<ExportOutc
         return "failed";
       }
       used = fresh;
-      answer = await attempt(folder, fresh);
+      answer = await attempt(folder, fresh, format);
     }
     if (!answer) {
       return "failed";
@@ -238,14 +254,14 @@ export function createExportData(deps: ExportDataDeps): () => Promise<ExportOutc
       return now === null ? "ended" : "failed";
     }
 
-    const shared = `${folder}${exportFileName(answer.headers)}`;
+    const shared = `${folder}${exportFileName(answer.headers, format)}`;
     try {
       await removeQuietly(shared);
       await files.move(answer.to, shared);
       if (!(await deps.share.isAvailable())) {
         return "failed";
       }
-      await deps.share.share(shared, { mimeType: "application/json", UTI: "public.json" });
+      await deps.share.share(shared, EXPORT_FILES[format].type);
       return "shared";
     } catch {
       return "failed";

@@ -613,7 +613,7 @@ Settings page ("Settings") with a link back to Profile and four tabs (`?tab=gene
 - **Security**: Account email, password reset email, and for beta admins only a link to `/app/invites` and a "Feedback and rollout" section linking `/app/feedback` and `/app/features`.
 - **Plan**: `PlanSection`, only while the `plus` rollout flag is on: "Flump" or "Flump Plus" with the London date it is paid until or "No end date"; "Manage subscription" opens the Stripe customer portal for a Stripe plan; Flump links to `/app/plus`; beta admins also get the "Give this account Plus" switch posting `intent=admin-plus` to `POST /v1/beta/admin/plus`, its state read by the loader from `GET /v1/beta/admin/plus` and hidden if that read fails.
 - **Connect AI**: "What AI can use" (`AiDataAccessCard`: a switch for each kind of data, each saved as it changes; the line above says nothing is shared only while every switch is off), `McpConnectionCard` ("Connect AI") for managing scoped `flump_pat_*` tokens (read only unless "Let this connection propose changes for you to review" is turned on, which adds `write:stage`) and viewing connection steps, the summary export, plus a link to `/app/imports` (when a staging token exists).
-- **Data**: JSON export (`/account/export`), permanent financial data reset (type `RESET`), and permanent account deletion (the delete-account and household intents post to this route).
+- **Data**: JSON export (`/account/export`) or the same data as a spreadsheet (`/account/export?format=csv`, receipt files left out), permanent financial data reset (type `RESET`), and permanent account deletion (the delete-account and household intents post to this route).
 
 #### `/app/plus`
 
@@ -637,7 +637,7 @@ Reads the entitlement every 2 seconds for up to 30 seconds, then says "You have 
 
 Component: `account.export.ts`. Status: Usable.
 
-Authenticated resource route streaming the user's JSON data export.
+Authenticated resource route streaming the user's data export: the JSON document, or the CSV spreadsheet with `?format=csv`.
 
 #### `/app/forecast`
 

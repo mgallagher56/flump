@@ -16,7 +16,19 @@ export const DELETE_TIMEOUT_MS = 30_000;
 /** Bound on waiting for the export's response headers; the body then streams without a timer. */
 const EXPORT_HEADERS_TIMEOUT_MS = 15_000;
 
-const EXPORT_FILENAME = /^flump-export-\d{4}-\d{2}-\d{2}\.json$/;
+/** The two files a person can download: where the backend serves each, and what it is. */
+const EXPORT_FILES = {
+  json: {
+    path: "/user-profile/export",
+    contentType: "application/json; charset=utf-8",
+    filename: /^flump-export-\d{4}-\d{2}-\d{2}\.json$/,
+  },
+  csv: {
+    path: "/user-profile/export/csv",
+    contentType: "text/csv; charset=utf-8",
+    filename: /^flump-export-\d{4}-\d{2}-\d{2}\.csv$/,
+  },
+} as const;
 
 const outcome = (value: DeleteAccountActionData["outcome"], status: number) =>
   data<DeleteAccountActionData>(
@@ -91,7 +103,8 @@ const exportFailure = (status: number) =>
     headers: { ...exportHardening, "Content-Type": "application/json" },
   });
 
-const fallbackFilename = (now: Date) => `flump-export-${now.toISOString().slice(0, 10)}.json`;
+const fallbackFilename = (now: Date, format: keyof typeof EXPORT_FILES) =>
+  `flump-export-${now.toISOString().slice(0, 10)}.${format}`;
 
 export interface ExportDeps {
   fetchImpl?: typeof fetch;
@@ -103,7 +116,8 @@ export interface ExportDeps {
  * Streams the signed-in person's export file (`profile.export`) through the web session. The
  * backend body is passed straight through as a stream, never buffered, and never cached. Only
  * same-origin script calls (with the `X-Flump-Request` header the `/api` proxy also requires)
- * are served, so another site cannot start the download.
+ * are served, so another site cannot start the download. `?format=csv` asks for the spreadsheet;
+ * anything else is the JSON document.
  */
 export async function exportAccountData(
   args: LoaderFunctionArgs,
@@ -117,6 +131,9 @@ export async function exportAccountData(
   if (fetchSite !== null && fetchSite !== "same-origin") {
     return exportFailure(403);
   }
+
+  const format = new URL(request.url).searchParams.get("format") === "csv" ? "csv" : "json";
+  const file = EXPORT_FILES[format];
 
   const { accessToken } = await getAuthSession(args, { ensureSignedIn: false });
   if (!accessToken) {
@@ -137,7 +154,7 @@ export async function exportAccountData(
 
   let res: Response;
   try {
-    res = await (deps.fetchImpl ?? fetch)(`${apiConfig.apiBaseUrl}/user-profile/export`, {
+    res = await (deps.fetchImpl ?? fetch)(`${apiConfig.apiBaseUrl}${file.path}`, {
       method: "GET",
       headers: withClientIpHeaders(withRequestIdHeader({ Authorization: `Bearer ${accessToken}` })),
       signal: controller.signal,
@@ -164,15 +181,15 @@ export async function exportAccountData(
   const header = (name: string) => res.headers.get(name);
   const upstreamName = /filename="([^"]+)"/i.exec(header("Content-Disposition") ?? "")?.[1];
   const filename =
-    upstreamName && EXPORT_FILENAME.test(upstreamName)
+    upstreamName && file.filename.test(upstreamName)
       ? upstreamName
-      : fallbackFilename((deps.now ?? (() => new Date()))());
+      : fallbackFilename((deps.now ?? (() => new Date()))(), format);
 
   return new Response(res.body, {
     status: 200,
     headers: {
       ...exportHardening,
-      "Content-Type": "application/json; charset=utf-8",
+      "Content-Type": file.contentType,
       "Content-Disposition": `attachment; filename="${filename}"`,
     },
   });
