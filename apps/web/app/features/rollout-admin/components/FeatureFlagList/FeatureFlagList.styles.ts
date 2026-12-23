@@ -25,6 +25,12 @@ export const flagFoot = cva({
 export const flagResult = cva({
   base: {
     outline: "none",
+    _focusVisible: {
+      outlineWidth: "2px",
+      outlineStyle: "solid",
+      outlineColor: "border.focusRing",
+      outlineOffset: "2px",
+    },
     borderRadius: "lg",
     backgroundColor: "surface.card",
     boxShadow: "raised",
@@ -36,7 +42,16 @@ export const flagResult = cva({
  * holds something, a control reached by keyboard scrolls clear of it (WCAG 2.4.11).
  */
 export const flagAreas = cva({
-  base: { outline: "none" },
+  base: {
+    outline: "none",
+    _focusVisible: {
+      outlineWidth: "2px",
+      outlineStyle: "solid",
+      outlineColor: "border.focusRing",
+      outlineOffset: "2px",
+    },
+    borderRadius: "lg",
+  },
   variants: {
     /** What the foot holds: the bar or the result, or both, the result up to three lines. */
     foot: {
