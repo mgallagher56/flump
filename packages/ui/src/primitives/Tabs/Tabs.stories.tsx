@@ -210,6 +210,25 @@ export const ItemCountsDark: Story = {
   globals: { ...ItemCounts.globals, theme: "dark" },
 };
 
+const flexRow = css({ display: "flex", alignItems: "center", width: "100%" });
+
+/** In a flex row, where a child gets only the width it asks for, the tabs can be seen and pressed. */
+export const InFlexRow: Story = {
+  parameters: { layout: "padded" },
+  render: (args) => (
+    <div className={flexRow}>
+      <Tabs {...args} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const list = within(canvasElement).getByRole("tablist");
+    const scroller = domAs(list.parentElement, HTMLElement);
+    await expect(scroller.getBoundingClientRect().width).toBeGreaterThanOrEqual(
+      Math.min(list.getBoundingClientRect().width, 200),
+    );
+  },
+};
+
 const PageTabs = () => {
   const [value, setValue] = useState("overview");
   return (

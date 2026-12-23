@@ -8,9 +8,13 @@ import { cva } from "../../../styled-system/css";
  */
 const NARROW = "@media screen and (max-width: 399.98px)";
 
-/** The root never grows past its parent, so a long tab list scrolls instead of widening the page. */
+/**
+ * The root never grows past its parent, so a long tab list scrolls instead of widening the page. It
+ * asks for the parent's full width: the scroller below gives its ancestors no width of its own, so
+ * in a flex row an automatic width is 0 and the tabs cannot be seen or pressed.
+ */
 export const tabsRoot = cva({
-  base: { minWidth: "0", maxWidth: "100%" },
+  base: { width: "100%", minWidth: "0", maxWidth: "100%" },
 });
 
 /**
