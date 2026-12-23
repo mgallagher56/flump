@@ -1,1 +1,1 @@
-export { inferModules, MODULE_LABELS } from "@flump/finance-engine/onboarding";
+export { inferModules } from "@flump/finance-engine/onboarding";

@@ -1,47 +1,55 @@
-import type { SectionSwitchKey, TourAreaKey } from "@flump/api-contract";
-import { tourAreaCopy, TOUR_COPY } from "@flump/copy/intro";
+import { openAlwaysNames, setupTourAreas, straightInArea } from "@flump/api-contract";
+import type { FeatureKey, SettingsSwitchKey, SetupPickKey, TourAreaKey } from "@flump/api-contract";
+import { SECTION_SWITCH_COPY, tourAreaCopy, TOUR_COPY } from "@flump/copy/intro";
+import { SETUP_QUESTION } from "@flump/copy/onboarding";
 import { Button, Card, FlumpLogo, InlineAlert, VisuallyHidden } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import { useUkRules } from "~/hooks/useUkRules";
-import { SECTION_SWITCH_TILE, TOUR_AREA_VISUAL } from "../../introVisuals";
+import { TOUR_AREA_VISUAL } from "../../introVisuals";
 import { IntroPicture } from "../IntroPicture/IntroPicture";
 import { IntroPoints } from "../IntroPoints/IntroPoints";
-import { SectionSwitchList } from "../SectionSwitchList/SectionSwitchList";
+import { SetupQuestion } from "../SetupQuestion/SetupQuestion";
 import { introTourRecipe } from "./IntroTour.styles";
 
-/** A screen of the tour: the welcome, one open area, or the section switches. */
+/** A screen of the tour: the welcome, the question, or one area. */
 export type TourScreen =
-  | { readonly kind: "welcome" }
-  | { readonly kind: "area"; readonly area: TourAreaKey }
-  | { readonly kind: "switches" };
+  | { readonly kind: "welcome" | "question" }
+  | { readonly kind: "area"; readonly area: TourAreaKey };
 
 /**
- * The screens shown: the welcome, one per open area in journey order, then the switches while any
- * switch is open. The counter counts these, so a closed area never leaves a gap.
+ * The screens shown: the welcome, the question while it has an answer to offer, then a short look
+ * at Budget and the areas picked. The counter counts these.
  */
 export function tourScreens(
+  offered: ReadonlyArray<SetupPickKey>,
   areas: ReadonlyArray<TourAreaKey>,
-  switches: ReadonlyArray<SectionSwitchKey>,
 ): Array<TourScreen> {
   return [
     { kind: "welcome" },
+    ...(offered.length > 0 ? [{ kind: "question" } as const] : []),
     ...areas.map((area) => ({ kind: "area", area }) as const),
-    ...(switches.length > 0 ? [{ kind: "switches" } as const] : []),
   ];
 }
 
-export type SwitchChoices = Partial<Record<SectionSwitchKey, boolean>>;
-
 export interface IntroTourProps {
-  /** The tour areas open to this person (`openTourAreas`). */
-  areas: ReadonlyArray<TourAreaKey>;
-  /** The section switches open to this person (`openSectionSwitches`). */
-  switches: ReadonlyArray<SectionSwitchKey>;
-  /** "Skip the intro": saves the tour as seen and nothing else. */
-  onSkip: () => void;
-  /** The last screen's start: saves the tour as seen with each offered switch on or off. */
-  onStart: (choices: SwitchChoices) => void;
+  /** The areas open to this person, null while they are not known. */
+  features: ReadonlyArray<FeatureKey> | null;
+  /** The answers offered to this person (`openSetupPicks`). */
+  offered: ReadonlyArray<SetupPickKey>;
+  /** The answers ticked to start with (`startingPicks`). */
+  initialPicks?: ReadonlyArray<SetupPickKey>;
+  /** Skip, or the last screen's start: saves what is picked, then opens the figures. */
+  onFinish: (
+    picks: ReadonlyArray<SetupPickKey>,
+    tickedAtStart: ReadonlyArray<SetupPickKey>,
+  ) => void;
+  /** Saves what is picked, then opens that area with no figures typed. */
+  onGoStraightTo: (
+    area: SettingsSwitchKey,
+    picks: ReadonlyArray<SetupPickKey>,
+    tickedAtStart: ReadonlyArray<SetupPickKey>,
+  ) => void;
   /** While the save is in flight. */
   saving?: boolean;
   /** The save's failure, shown above the buttons. */
@@ -53,25 +61,28 @@ export interface IntroTourProps {
 const HEADING_ID = "intro-tour-heading";
 
 /**
- * The tour before set-up (Marc, 16 Dec 2026): a welcome, a screen for each open area with an
- * example and two points, then switches for the sections not everyone needs. All of them start
- * off. Each screen but the last offers "Skip the intro".
+ * The start of set-up (Marc, 16 and 22 Dec 2026): a welcome, the one question about what Flump
+ * should help with, then one to three area screens with an example and two points. Someone here
+ * only for an area that needs no figures can go straight to it.
  */
 export const IntroTour: FC<IntroTourProps> = ({
-  areas,
-  switches,
-  onSkip,
-  onStart,
+  features,
+  offered,
+  initialPicks = [],
+  onFinish,
+  onGoStraightTo,
   saving = false,
   error = null,
   initialScreen = 0,
 }) => {
   const classes = introTourRecipe();
   const ukRules = useUkRules();
-  const screens = tourScreens(areas, switches);
+  const [tickedAtStart] = useState(initialPicks);
+  const [picks, setPicks] = useState<ReadonlyArray<SetupPickKey>>(initialPicks);
+  const screens = tourScreens(offered, setupTourAreas(features, picks));
   const total = screens.length;
-  const [index, setIndex] = useState(Math.min(Math.max(initialScreen, 0), total - 1));
-  const [choices, setChoices] = useState<SwitchChoices>({});
+  const [stored, setIndex] = useState(Math.max(initialScreen, 0));
+  const index = Math.min(stored, total - 1);
   const headingRef = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
   const screen = screens[index];
@@ -91,10 +102,8 @@ export const IntroTour: FC<IntroTourProps> = ({
     setIndex(next);
   };
 
-  const start = () => {
-    // Every offered switch is saved, on or off: off is the starting place.
-    onStart(Object.fromEntries(switches.map((key) => [key, choices[key] === true])));
-  };
+  const finish = () => onFinish(picks, tickedAtStart);
+  const straightIn = screen.kind === "question" ? straightInArea(picks) : null;
 
   const counter = (
     <p className={classes.counter} data-testid="intro-tour-counter" id="intro-tour-counter">
@@ -116,28 +125,9 @@ export const IntroTour: FC<IntroTourProps> = ({
 
   const nextLabel = (() => {
     if (screen.kind === "welcome") {
-      return TOUR_COPY.welcome.start;
+      return TOUR_COPY.welcome.begin;
     }
     return isLast ? TOUR_COPY.switches.start : TOUR_COPY.next;
-  })();
-
-  const picture = (() => {
-    if (screen.kind === "area") {
-      return <IntroPicture area={screen.area} id="intro-tour-picture" />;
-    }
-    if (screen.kind === "switches") {
-      return (
-        <IntroPicture
-          id="intro-tour-picture"
-          tiles={switches.map((key) => SECTION_SWITCH_TILE[key])}
-        />
-      );
-    }
-    return (
-      <span className={classes.logo}>
-        <FlumpLogo id="intro-tour-picture" size="lg" />
-      </span>
-    );
   })();
 
   return (
@@ -152,28 +142,36 @@ export const IntroTour: FC<IntroTourProps> = ({
           <FlumpLogo size="sm" />
           Flump
         </span>
-        {isLast ? null : (
+        {isLast && screen.kind !== "question" ? null : (
           <Button
             className={classes.skip}
             data-testid="intro-tour-skip"
             disabled={saving}
             id="intro-tour-skip"
-            onClick={onSkip}
+            onClick={finish}
             type="button"
             variant="link"
           >
-            {TOUR_COPY.skip}
+            {SETUP_QUESTION.skip}
           </Button>
         )}
       </div>
-      <div className={classes.body}>
-        <Card
-          aria-hidden={screen.kind === "welcome" ? true : undefined}
-          className={classes.art}
-          grain="standard"
-        >
-          {picture}
-        </Card>
+      <div className={classes.body} data-wide={screen.kind === "question" ? "" : undefined}>
+        {screen.kind === "question" ? null : (
+          <Card
+            aria-hidden={screen.kind === "welcome" ? true : undefined}
+            className={classes.art}
+            grain="standard"
+          >
+            {screen.kind === "area" ? (
+              <IntroPicture area={screen.area} id="intro-tour-picture" />
+            ) : (
+              <span className={classes.logo}>
+                <FlumpLogo id="intro-tour-picture" size="lg" />
+              </span>
+            )}
+          </Card>
+        )}
         <section aria-labelledby={HEADING_ID} className={classes.words} ref={headingRef}>
           {screen.kind === "welcome" ? (
             <>
@@ -184,7 +182,7 @@ export const IntroTour: FC<IntroTourProps> = ({
               <p className={classes.tagline}>{TOUR_COPY.welcome.tagline}</p>
               <p className={classes.line}>{TOUR_COPY.welcome.line}</p>
               <ul className={classes.chips}>
-                {[TOUR_COPY.areaCount(areas.length), ...TOUR_COPY.welcome.chips].map((chip) => (
+                {TOUR_COPY.welcome.chips.map((chip) => (
                   <li className={classes.chip} key={chip}>
                     {chip}
                   </li>
@@ -205,23 +203,21 @@ export const IntroTour: FC<IntroTourProps> = ({
               points={tourAreaCopy(screen.area, ukRules).points}
             />
           ) : null}
-          {screen.kind === "switches" ? (
+          {screen.kind === "question" ? (
             <>
               {counter}
               <h1 className={classes.heading} id={HEADING_ID} tabIndex={-1}>
-                {TOUR_COPY.switches.heading}
+                {SETUP_QUESTION.heading}
               </h1>
-              <p className={classes.line}>{TOUR_COPY.switches.line}</p>
-              <Card className={classes.switches} grain="standard">
-                <SectionSwitchList
-                  disabled={saving}
-                  idPrefix="tour-switch"
-                  isOn={(key) => choices[key] === true}
-                  onChange={(key, on) => setChoices((now) => ({ ...now, [key]: on }))}
-                  switches={switches}
-                />
-              </Card>
-              <p className={classes.note}>{TOUR_COPY.switches.note}</p>
+              <p className={classes.line}>{SETUP_QUESTION.line}</p>
+              <SetupQuestion
+                disabled={saving}
+                labelledBy={HEADING_ID}
+                offered={offered}
+                onChange={setPicks}
+                picks={picks}
+              />
+              <p className={classes.note}>{SETUP_QUESTION.always(openAlwaysNames(features))}</p>
             </>
           ) : null}
           {error ? (
@@ -229,8 +225,19 @@ export const IntroTour: FC<IntroTourProps> = ({
               {error}
             </InlineAlert>
           ) : null}
-          <div className={classes.actions}>
-            {index > 0 ? (
+          <div className={classes.actions} data-stacked={straightIn ? "" : undefined}>
+            {straightIn ? (
+              <Button
+                className={classes.next}
+                data-testid="setup-straight-in"
+                id="setup-straight-in"
+                onClick={() => onGoStraightTo(straightIn, picks, tickedAtStart)}
+                pending={saving}
+                type="button"
+              >
+                {SETUP_QUESTION.goStraightTo(SECTION_SWITCH_COPY[straightIn].label)}
+              </Button>
+            ) : index > 0 ? (
               <Button
                 data-testid="intro-tour-back"
                 disabled={saving}
@@ -245,12 +252,14 @@ export const IntroTour: FC<IntroTourProps> = ({
             <Button
               className={classes.next}
               data-testid="intro-tour-next"
+              disabled={straightIn !== null && saving}
               id="intro-tour-next"
-              onClick={isLast ? start : () => go(index + 1)}
-              pending={isLast && saving}
+              onClick={isLast ? finish : () => go(index + 1)}
+              pending={isLast && !straightIn && saving}
               type="button"
+              variant={straightIn ? "secondary" : undefined}
             >
-              {nextLabel}
+              {straightIn ? SETUP_QUESTION.figuresFirst : nextLabel}
             </Button>
           </div>
         </section>

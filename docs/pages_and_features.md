@@ -33,8 +33,8 @@ Marketing site (apps/marketing)
 Web application (apps/web)
 ├── /                               # Signed in: Home dashboard. Signed out: redirects to the marketing site
 ├── /app                            # Redirects signed-in users to /app/welcome or /app/onboarding (if unfinished) or /, signed-out to /login
-├── /app/welcome                    # Intro tour shown once before setup (areas, then section switches)
-├── /app/onboarding                 # 4-step setup flow (You and income, Housing and spending, Savings and debt, Review)
+├── /app/welcome                    # Intro tour shown once before setup (one question, then the areas picked)
+├── /app/onboarding                 # 4-step setup flow (Income, Housing, Savings, Your Flump)
 ├── /app/accounts                   # Accounts list (what you own, what you owe, net worth) and monthly check-in sheet
 ├── /app/accounts/:account          # Single account details, quick balance update, goals, and monthly history
 ├── /app/accounts/history           # Net worth history across months and monthly check-in sheet
@@ -373,7 +373,7 @@ The phone app has the same page under More (`flump://page/moneyHelp`).
 Component: `_index.tsx` (`HomeDashboard`). Status: Usable.
 
 Signed-out visitors are redirected to the marketing site.
-Incomplete onboarding redirects to `/app/welcome` until the tour is seen (`introsSeen` holds "tour"), then to `/app/onboarding`. Finishing set-up completes it, and so does saving an import that adds a figure or a record. After "Save and exit" (`introsSeen` holds "setup") Home opens too, and its checklist starts with "Finish setting up" until an account or a budget line is added.
+Incomplete onboarding redirects to `/app/welcome` until the tour is seen (`introsSeen` holds "tour"), then to `/app/onboarding`. Finishing set-up completes it, and so does saving an import that adds a figure or a record. After "Save and exit" (`introsSeen` holds "setup") Home opens too, with a "Finish setting up" row in place of the checklist until an account or a budget line is added. Finishing set-up then never adds a figure of a kind the account already holds.
 Signed-in users see, top to bottom (owner, 20 December 2026):
 
 - **Check-in row**: `CheckInRow` first under the page header when a monthly check-in is due or overdue, then `TaxRatesStatusBanner` when one is due and `SetupChecklist`.
@@ -397,8 +397,8 @@ Signed-in redirects, when set-up is due (`isSetUpDue`: not finished, and not lef
 
 Component: `app.onboarding.tsx` (`OnboardingFlow`). Status: Usable.
 
-Focused 4-step setup flow (`You and income`, `Housing and spending`, `Savings and debt`, `Review`; one name for each step everywhere) with no app navigation (`FOCUSED_SHELL_HANDLE`).
-A step left with nothing entered shows as Skipped, by Next as by Skip. On a phone each step has a slim band with its icon in place of the example picture. "Finish and open Home" is the button; "Finish and add common budget items" is a link beside it.
+Focused 4-step setup flow (`Income`, `Housing`, `Savings`, `Your Flump`; one name for each step everywhere) with no app navigation (`FOCUSED_SHELL_HANDLE`).
+A step left with nothing entered shows as Skipped, by Next as by Skip. On a phone each step has a slim band with its icon in place of the example picture. "Finish and open Home" is the one button.
 Hydrates only fields carried by an onboarding seed (reading the onboarding seed cookie first, with `localStorage` fallback), supports "Save and exit", and writes profile settings, accounts, budget rows, and enabled pages before redirecting to `/`.
 Redirects back to `/` once completed.
 
@@ -407,8 +407,8 @@ Redirects back to `/` once completed.
 Component: `app.welcome.tsx` (`IntroTour`). Status: Usable.
 
 Focused intro tour shown once before setup, with no app navigation.
-A welcome, one screen for each area open to the person (Income, Budget, Debt and borrowing, Savings and retirement, Accounts) with an example and two points, then switches for the sections not everyone needs (Self Assessment, Home and mortgage, Landlord and buy to let, Work log and invoicing), all off at first.
-"Skip the intro" (every screen but the last) or "Start setting up" makes one profile save (`introsSeen` gains "tour"; Start also saves the switches into `enabledPages`) and goes to `/app/onboarding`.
+A welcome, one question ("What would you like Flump to help with?", nothing ticked), then one to three screens with an example and two points: Budget, and the picked areas that have one. Skip keeps whatever is ticked. Someone who picks only Group expenses can go straight to it, with no figures typed; Home then opens with a "Finish setting up" row.
+"Skip" (every screen but the last) or "Start setting up" makes one profile save (`introsSeen` gains "tour", and every switch is saved on or off as ticked) and goes to `/app/onboarding`.
 Redirects to `/` once setup is finished and to `/app/onboarding` once the tour is seen.
 Section pages (Self Assessment, Mortgage, Work log and invoicing) show a first-visit intro while their switch is on, and every main page has a "How this page works" help in its header.
 
@@ -949,7 +949,7 @@ The childcare calculator's "Add to budget" opens Budget's add sheet filled in, t
 
 Screen: `Settings`, `SettingsProfile`, `SettingsPhone`, `SettingsWidgets`, `SettingsSecurity`, `SettingsPlan`, `DataSettings`, `ResetFinancialData`, `DeleteAccount`.
 
-Profile (name, sign-in email with **Change email** on its own page, `ChangeEmail`, net worth switches, check-in day, the Self Assessment switch), This phone (theme, **Hide amounts**, **App lock**), Security (account email; Change password opens the website), Plan (only while the `plus` area is on: **Your plan**, Flump or Flump Plus and the date it runs to, and the plan for two under it (`PlusForTwoSection`: make and share a link, remove the other person, leave, or paste a link somebody gave you; buying for two is in "See plans"; new plans and links need `plusForTwo`)), Data (download your data through the share sheet, delete your financial data with the phrase RESET, delete your account with the phrase DELETE, the AI answers switch while the `ask` flag is on, and the legal pages), Household (only for someone in a household: who it is with, and Leave household).
+Profile (name, and sign-in email with **Change email** on its own page, `ChangeEmail`), Preferences (net worth switches, check-in day, date reminders while their area is on, phone tabs, quick actions), What you use (every feature a person can switch on and off, in web's three groups), This phone (theme, **Hide amounts**, **App lock**), Security (account email; Change password opens the website), Plan (only while the `plus` area is on: **Your plan**, Flump or Flump Plus and the date it runs to, and the plan for two under it (`PlusForTwoSection`: make and share a link, remove the other person, leave, or paste a link somebody gave you; buying for two is in "See plans"; new plans and links need `plusForTwo`)), Data (download your data through the share sheet, delete your financial data with the phrase RESET, delete your account with the phrase DELETE, the AI answers switch while the `ask` flag is on, and the legal pages), Household (only for someone in a household: who it is with, and Leave household).
 
 **Date reminders** (Preferences; `dateReminders` rollout area, Off by default; phone only): notifications made on the phone itself, at 9am, before a date already saved in Flump.
 Each kind has its own switch, off until turned on, and a time before (1 or 2 weeks, 1, 3 or 6 months; 1 month to start with): when a fixed mortgage rate ends, when a card's 0% deal ends, and the Self Assessment payment dates of 31 January and 31 July (UK only, while the Self Assessment section is on).
@@ -1028,7 +1028,7 @@ Sign-out, deleting the account and a financial data reset cancel them all.
   An account page, its edit form, the add form or net worth history opened from Home, Savings, Pension, Cards and loans or Mortgage stays under that page in the sidebar; opened from Accounts or by a link, it is under Accounts.
   Words that name the device (sign-out, offline changes, Settings hints, app lock) say "this iPad" on an iPad and "this device" on a large Android screen (a tablet, an unfolded foldable, a Chromebook or a desktop window), where a phone says "this phone"; the Settings page for choices kept on the device is "This iPad" or "This device" there too (16 December 2026), and Phone tabs keeps its name.
   On a tablet the sign-in card, its legal links and the terms screen sit in the middle of the column.
-  Settings is list and detail from 840 points wide (tablet plan, piece 3, PR F, as web's settings page shows one tab beside its tab list): the list sits on the left, 320 points wide, and the picked page (Profile, Preferences, This iPad or This device, Security, Data, or Household for someone in one) fills the rest under its title, each scrolling on its own.
+  Settings is list and detail from 840 points wide (tablet plan, piece 3, PR F, as web's settings page shows one tab beside its tab list): the list sits on the left, 320 points wide, and the picked page (Profile, Preferences, What you use, This iPad or This device, Security, Data, or Household for someone in one) fills the rest under its title, each scrolling on its own.
   Profile shows until a row is picked, then the last one picked; the picked row is marked and announced as selected, and the path stays `/settings`.
   Connect AI, and the pages a pane opens (delete your account, delete your financial data, Connect AI), still open on their own pages, with Back to the list and the same pane.
   A link to `/settings/<page>` opens that page on its own as before.

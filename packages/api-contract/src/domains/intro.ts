@@ -33,7 +33,7 @@ export type SettingsSwitchKey = (typeof SETTINGS_SWITCH_KEYS)[number];
 
 /**
  * The intros a person has seen, saved on the profile as `introsSeen` so web and phone agree:
- * `tour` is the tour before set-up; `setup` is set-up itself, left with "Save and exit"; each
+ * `tour` is the tour before set-up; `setup` is set-up itself, left with "Save and exit" or gone past straight to one area; each
  * section key is that section's first-visit intro.
  */
 export const INTRO_KEYS = ["tour", "setup", ...SECTION_SWITCH_KEYS] as const;

@@ -9,6 +9,7 @@ purpose: |-
   The Cards and loans, Mortgage, Savings and Pension cards draw a small graph of up to 12 recorded months and a dotted estimate for the next 12, with the amount and month at each end.
   Home has no left over and what you owe strip (owner, 21 Dec 2026), as Budget shows the left over and the Cards and loans card what is owed.
   Accounts has no card, as it is the data the areas share.
+  Someone who went straight to Group expenses can open Home before set-up is finished: a "Finish setting up" row then stands in place of the check-in and setup rows.
 route_file: apps/web/app/routes/_index.tsx
 
 sections:
@@ -17,6 +18,10 @@ sections:
 
   - id: waiting-ai-app
     component: apps/web/app/features/ai-connections/components/WaitingAppRow/WaitingAppRow.tsx
+
+  # In place of the check-in and housekeeping rows for someone using Group expenses before set-up.
+  - id: finish-setup-row
+    component: apps/web/app/features/dashboard/components/FinishSetupRow/FinishSetupRow.tsx
 
   - id: check-in-row
     component: apps/web/app/features/dashboard/components/CheckInRow/CheckInRow.tsx

@@ -57,6 +57,20 @@ describe("valuesFromSeed", () => {
     expect(patch.unsecuredDebt).toBeNull();
   });
 
+  it("never fills in an age, cash or a pension pot the seed does not carry", () => {
+    const seed = { inferredModules: [], timestamp: Date.now() };
+    const patch = valuesFromSeed({ ...seed, annualIncome: 60_000 });
+    expect(patch.age).toBeUndefined();
+    expect(patch.cashSavings).toBeUndefined();
+    expect(patch.pensionPot).toBeUndefined();
+    const carried = { age: 41, initialCashSavings: 900, initialInvestments: 7000 };
+    expect(valuesFromSeed({ ...seed, ...carried })).toMatchObject({
+      age: 41,
+      cashSavings: 900,
+      pensionPot: 7000,
+    });
+  });
+
   it("never presumes renting, or a default rent or spending, when the seed has no housing answer", () => {
     const patch = valuesFromSeed({ annualIncome: 60_000, timestamp: Date.now() } as never);
     expect(patch.housingStatus).toBeUndefined();

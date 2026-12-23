@@ -138,7 +138,7 @@ if (GROUP === "onboarding") {
           await p.goto(url(O.new, "/app/onboarding", t));
           await prep(p);
           await shoot(p, "onboarding-1-income", w, h, t);
-          const r1 = p.getByRole("region", { name: "You and income" });
+          const r1 = p.getByRole("region", { name: "Income" });
           await r1.getByRole("textbox", { name: "Your age" }).fill("31");
           await r1.getByRole("textbox", { name: /^Yearly salary before tax/ }).fill("36,000");
           await r1.getByRole("combobox", { name: /^Where do you pay tax/ }).selectOption("England");
@@ -146,7 +146,7 @@ if (GROUP === "onboarding") {
           await p.waitForTimeout(900);
           await p.evaluate(() => scrollTo(0, 0));
           await shoot(p, "onboarding-2-housing", w, h, t);
-          const r2 = p.getByRole("region", { name: "Housing and spending" });
+          const r2 = p.getByRole("region", { name: "Housing" });
           await r2.getByRole("radio", { name: "Renting", exact: true }).check();
           await r2.getByRole("textbox", { name: /^Monthly rent/ }).fill("900");
           await r2.getByRole("textbox", { name: /^Other monthly spending/ }).fill("600");
@@ -155,7 +155,7 @@ if (GROUP === "onboarding") {
           await p.evaluate(() => scrollTo(0, 0));
           await shoot(p, "onboarding-3-savings", w, h, t);
           await p
-            .getByRole("region", { name: "Savings and debt" })
+            .getByRole("region", { name: "Savings" })
             .getByRole("button", { name: "Skip this step" })
             .click();
           await p.waitForTimeout(900);
@@ -293,7 +293,7 @@ if (GROUP === "motion") {
         await p.goto(url(O.new, "/app/onboarding", t, false));
         await prep(p);
         await p.waitForTimeout(1500);
-        const r1 = p.getByRole("region", { name: "You and income" });
+        const r1 = p.getByRole("region", { name: "Income" });
         await r1.getByRole("textbox", { name: "Your age" }).fill("31");
         await r1.getByRole("textbox", { name: /^Yearly salary before tax/ }).fill("36,000");
         await r1.getByRole("combobox", { name: /^Where do you pay tax/ }).selectOption("England");
@@ -424,7 +424,7 @@ if (GROUP === "reduced") {
       async () => {
         await p.goto(url(O.new, "/app/onboarding", t, false));
         await prep(p);
-        const r1 = p.getByRole("region", { name: "You and income" });
+        const r1 = p.getByRole("region", { name: "Income" });
         await r1.getByRole("textbox", { name: "Your age" }).fill("31");
         await r1.getByRole("textbox", { name: /^Yearly salary before tax/ }).fill("36,000");
         await r1.getByRole("combobox", { name: /^Where do you pay tax/ }).selectOption("England");

@@ -1,4 +1,5 @@
-import type { IntroKey } from "@flump/api-contract";
+import { canUseBeforeSetup, isSetUpDue } from "@flump/api-contract";
+import type { FeatureKey, IntroKey } from "@flump/api-contract";
 
 /** The intro for new users: the tour shown once before set-up (Marc, 16 Dec 2026). */
 export const WELCOME_ROUTE = "/app/welcome";
@@ -10,17 +11,15 @@ export interface IntroProfile {
   introsSeen?: ReadonlyArray<string> | null;
 }
 
-/**
- * The intros a profile has seen. Loaders hold the profile loosely typed, so anything that is not a
- * list of strings reads as none seen.
- */
+/** Loaders hold the profile loosely typed, so anything that is not a list of strings reads empty. */
+function stringsIn(list: unknown): Array<string> {
+  return Array.isArray(list) ? list.filter((key): key is string => typeof key === "string") : [];
+}
+
+/** The intros a profile has seen. */
 function introsSeenOf(profile: unknown): Array<string> {
-  if (typeof profile !== "object" || profile === null || !("introsSeen" in profile)) {
-    return [];
-  }
-  const { introsSeen } = profile;
-  return Array.isArray(introsSeen)
-    ? introsSeen.filter((key): key is string => typeof key === "string")
+  return typeof profile === "object" && profile !== null && "introsSeen" in profile
+    ? stringsIn(profile.introsSeen)
     : [];
 }
 
@@ -41,4 +40,38 @@ export function introsSeenWith(profile: unknown, key: IntroKey): Array<string> {
  */
 export function setupRouteFor(profile: unknown): string {
   return hasSeenIntro(profile, "tour") ? ONBOARDING_ROUTE : WELCOME_ROUTE;
+}
+
+/** Whether this profile's set-up was started and never finished. No profile is not unfinished. */
+export function isSetupUnfinished(profile: unknown): profile is object {
+  return (
+    typeof profile === "object" &&
+    profile !== null &&
+    "onboardingCompleted" in profile &&
+    profile.onboardingCompleted === false
+  );
+}
+
+/**
+ * Where Home sends someone whose set-up is due, or null to open it. Home opens once set-up is
+ * finished or left with "Save and exit" (`isSetUpDue`), and for someone using an area that needs no
+ * figures (Marc, 22 Dec 2026), with a way back to set-up on it.
+ * `readFeatures` gives the areas open to them, and is asked only when the answer turns on it.
+ */
+export async function homeRedirectFor(
+  profile: unknown,
+  readFeatures: () => Promise<ReadonlyArray<FeatureKey> | null>,
+): Promise<string | null> {
+  if (!isSetupUnfinished(profile) || !isSetUpDue(profile)) {
+    return null;
+  }
+  if (!hasSeenIntro(profile, "tour")) {
+    return WELCOME_ROUTE;
+  }
+  const enabledPages = "enabledPages" in profile ? stringsIn(profile.enabledPages) : [];
+  const country =
+    "country" in profile && typeof profile.country === "string" ? profile.country : null;
+  return canUseBeforeSetup({ enabledPages, country }, await readFeatures())
+    ? null
+    : ONBOARDING_ROUTE;
 }

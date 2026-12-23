@@ -19,7 +19,9 @@ export function valuesFromSeed(parsed: OnboardingSeedPayload): Partial<Onboardin
   if (parsed.annualIncome || parsed.annualGrossSalary) {
     patch.grossSalary = hydrated.annualGrossSalary;
   }
-  if (hydrated.age) {
+  // The engine stands in an age, cash and a pension pot when a seed has none (`profile.ts`), so each
+  // is read only when the seed carries it: no stand-in reads as the person's own figure.
+  if (parsed.age !== undefined && hydrated.age) {
     patch.age = hydrated.age;
   }
   if (hydrated.employmentStatus === "SELF_EMPLOYED") {
@@ -31,10 +33,12 @@ export function valuesFromSeed(parsed: OnboardingSeedPayload): Partial<Onboardin
   if (parsed.isSalarySacrifice !== undefined || parsed.salarySacrifice !== undefined) {
     patch.isSalarySacrifice = hydrated.isSalarySacrifice;
   }
-  if (hydrated.totalCashSavings > 0) {
+  const carriesCash = parsed.totalCashSavings ?? parsed.initialCashSavings;
+  if (carriesCash !== undefined && hydrated.totalCashSavings > 0) {
     patch.cashSavings = hydrated.totalCashSavings;
   }
-  if (hydrated.totalPensionPot > 0) {
+  const carriesPot = parsed.totalPensionPot ?? parsed.initialInvestments;
+  if (carriesPot !== undefined && hydrated.totalPensionPot > 0) {
     patch.pensionPot = hydrated.totalPensionPot;
   }
   patch.mortgageBalance = hydrated.mortgageBalance > 0 ? hydrated.mortgageBalance : null;
@@ -52,8 +56,7 @@ export function valuesFromSeed(parsed: OnboardingSeedPayload): Partial<Onboardin
     patch.propertyValue = hydrated.propertyValue > 0 ? hydrated.propertyValue : null;
   }
   patch.unsecuredDebt = hydrated.totalUnsecuredDebt > 0 ? hydrated.totalUnsecuredDebt : null;
-  // The engine fills a default housing cost and other spending when a seed has none; only a
-  // figure the seed actually carries is used, so no default reads as the person's own.
+  // As above: the engine stands in a housing cost and other spending too.
   if (parsed.monthlyHousingCost !== undefined && hydrated.monthlyHousingCost > 0) {
     patch.monthlyHousingCost = hydrated.monthlyHousingCost;
   }

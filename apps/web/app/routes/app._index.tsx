@@ -1,9 +1,10 @@
-import { isSetUpDue, UserProfileResponse } from "@flump/api-contract";
+import { UserProfileResponse } from "@flump/api-contract";
 import type { LoaderFunctionArgs } from "react-router";
 import { redirect } from "react-router";
-import { setupRouteFor } from "~/features/intro/introRoutes";
+import { homeRedirectFor } from "~/features/intro/introRoutes";
 import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
+import { loadRootFeatures } from "~/services/root-features.server";
 import { throwRouteError } from "~/services/route-error.server";
 import { getAuthSession } from "~/utils/auth.server";
 
@@ -23,8 +24,11 @@ export const loader = async (args: LoaderFunctionArgs) => {
       schema: UserProfileResponse,
     });
     // Set-up is due (not finished, nor left with "Save and exit"): the tour until it is seen, then set-up.
-    if (isSetUpDue(profile)) {
-      return redirect(setupRouteFor(profile));
+    const setupRoute = await homeRedirectFor(profile, () =>
+      loadRootFeatures(accessToken, args.request.signal),
+    );
+    if (setupRoute) {
+      return redirect(setupRoute);
     }
   } catch (error) {
     throwRouteError(error);

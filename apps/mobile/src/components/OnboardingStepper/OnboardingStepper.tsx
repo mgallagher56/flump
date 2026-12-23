@@ -6,7 +6,7 @@ import { Text } from "../Text/Text";
 import { createStyles } from "./OnboardingStepper.styles";
 
 export interface OnboardingStepperProps {
-  /** The step names, in order (the engine's `STEP_LABELS`). */
+  /** The step names, in order (`STEP_LABELS`). */
   labels: ReadonlyArray<string>;
   /** The current step, counting from 1. */
   current: number;

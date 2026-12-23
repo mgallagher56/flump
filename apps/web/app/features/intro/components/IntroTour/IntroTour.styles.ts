@@ -2,7 +2,7 @@ import { sva } from "@repo/ui/styled-system/css";
 
 /**
  * The tour before set-up (design canvas "Flump intro for new users", 16 Dec 2026): the logo bar
- * with "Skip the intro", then the example picture on a grained card beside the words from md, or
+ * with "Skip", then the example picture on a grained card beside the words from md, or
  * stacked over them on a phone, with the buttons at the foot of the screen.
  */
 export const introTourRecipe = sva({
@@ -24,7 +24,6 @@ export const introTourRecipe = sva({
     "line",
     "chips",
     "chip",
-    "switches",
     "note",
     "error",
     "actions",
@@ -71,6 +70,11 @@ export const introTourRecipe = sva({
       gridTemplateRows: { base: "auto minmax(0, 1fr)", md: "auto" },
       justifyContent: "center",
       alignContent: { md: "start" },
+      // The question has no picture: one column, centred.
+      "&[data-wide]": {
+        gridTemplateColumns: "minmax(0, 46rem)",
+        gridTemplateRows: "minmax(0, 1fr)",
+      },
     },
     art: {
       alignSelf: "start",
@@ -145,7 +149,6 @@ export const introTourRecipe = sva({
       color: "text.primary",
       textStyle: "label.md",
     },
-    switches: { padding: "5" },
     note: { margin: 0, textStyle: "body.sm", color: "text.secondary" },
     error: { margin: 0 },
     actions: {
@@ -153,6 +156,8 @@ export const introTourRecipe = sva({
       gap: "3",
       marginTop: "auto",
       paddingTop: { base: "4", md: "0" },
+      // Two long labels: one under the other on a phone.
+      "&[data-stacked]": { flexDirection: { base: "column", md: "row" } },
     },
     next: { flex: { base: "1 1 auto", md: "none" } },
   },

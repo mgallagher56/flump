@@ -1,4 +1,4 @@
-import { openSectionSwitches, openTourAreas, UserProfileResponse } from "@flump/api-contract";
+import { openSetupPicks, startingPicks, UserProfileResponse } from "@flump/api-contract";
 import { data, redirect } from "react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { IntroTour } from "~/features/intro/components/IntroTour/IntroTour";
@@ -50,15 +50,17 @@ export const loader = async (args: LoaderFunctionArgs) => {
 export default function WelcomeRoute() {
   const features = useRolloutFeatures();
   const { profile } = useUserProfile();
-  const { skip, start, saving, error } = useFinishTour();
+  const { finish, goStraightTo, saving, error } = useFinishTour();
+  const offered = openSetupPicks(features, profile?.country);
   return (
     <IntroTour
-      areas={openTourAreas(features)}
       error={error}
-      onSkip={skip}
-      onStart={start}
+      features={features}
+      initialPicks={startingPicks(profile, offered)}
+      offered={offered}
+      onFinish={finish}
+      onGoStraightTo={goStraightTo}
       saving={saving}
-      switches={openSectionSwitches(features, profile?.country)}
     />
   );
 }

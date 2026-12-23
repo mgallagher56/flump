@@ -39,7 +39,7 @@ export const TakeHomeMode: Story = {
   },
 };
 
-/** Arrived from the review's "Go to You and income": the empty required fields are flagged. */
+/** Arrived from the review's "Go to Income": the empty required fields are flagged. */
 export const ShowMissing: Story = {
   args: { showMissing: true },
   play: async ({ canvasElement }) => {

@@ -42,9 +42,10 @@ export {
   onboardingTakeHomeFacts,
   type OnboardingValues,
   ownsHome,
+  setupReason,
+  type SetupReason,
   REVIEW_STEP,
   STEP_IDS,
-  STEP_LABELS,
   type StepId,
   type StepOutcome,
   stepHasEntries,
@@ -53,6 +54,7 @@ export {
   withoutClosedAreaAnswers,
   withoutUkAnswers,
 } from "./onboarding.js";
+export { heldSeedKeys, isHomeAccount } from "./onboarding-held.js";
 export {
   buildSetupChecklistSteps,
   type ChecklistStep,

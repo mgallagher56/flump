@@ -1,35 +1,47 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { deriveOnboardingSummary } from "../../deriveOnboardingSummary";
-import { inferModules } from "../../inferModules";
 import { INITIAL_VALUES } from "../../types";
 import type { OnboardingValues } from "../../types";
 import { FinishSummary } from "./FinishSummary";
 
 const make = (patch: Partial<OnboardingValues>) => {
   const values = { ...INITIAL_VALUES, ...patch };
-  return { values, summary: deriveOnboardingSummary(values), modules: inferModules(values) };
+  return { values, summary: deriveOnboardingSummary(values) };
 };
 
 const meta: Meta<typeof FinishSummary> = {
   title: "3. Patterns/Onboarding/FinishSummary",
   component: FinishSummary,
   parameters: { layout: "padded" },
-  args: { isSubmitting: false, onBack: fn(), onEdit: fn(), onFinish: fn() },
+  args: {
+    isSubmitting: false,
+    onBack: fn(),
+    onEdit: fn(),
+    onFinish: fn(),
+    onSwitch: fn(),
+    isSwitchOn: () => true,
+    alwaysOn: ["Income", "Budget", "Savings", "Accounts"],
+    switches: [],
+  },
 };
 export default meta;
 type Story = StoryObj<typeof FinishSummary>;
 
 export const Complete: Story = {
-  args: make({
-    grossSalary: 45_000,
-    taxRegion: "ENGLAND",
-    housingStatus: "mortgage",
-    monthlyHousingCost: 900,
-    propertyValue: 300_000,
-    mortgageBalance: 200_000,
-    cashSavings: 5000,
-  }),
+  args: {
+    ...make({
+      grossSalary: 45_000,
+      taxRegion: "ENGLAND",
+      housingStatus: "mortgage",
+      monthlyHousingCost: 900,
+      propertyValue: 300_000,
+      mortgageBalance: 200_000,
+      cashSavings: 5000,
+    }),
+    switches: ["debt", "mortgage", "splitCosts"],
+    picked: ["debt", "splitCosts"],
+  },
   play: async ({ canvasElement, args }) => {
     await userEvent.click(
       within(canvasElement).getByRole("button", { name: /finish and open home/i }),
@@ -38,30 +50,14 @@ export const Complete: Story = {
   },
 };
 
-/** The secondary Finish saves the same way, then opens the budget page's wizard. */
-export const FinishToBudget: Story = {
-  args: make({
-    grossSalary: 45_000,
-    taxRegion: "ENGLAND",
-    housingStatus: "renting",
-    monthlyHousingCost: 900,
-  }),
-  play: async ({ canvasElement, args }) => {
-    await userEvent.click(
-      within(canvasElement).getAllByRole("button", {
-        name: "Finish and add common budget items",
-      })[0],
-    );
-    await expect(args.onFinish).toHaveBeenCalledWith("budget");
-  },
-};
+export const CompleteDark: Story = { ...Complete, globals: { theme: "dark" } };
 
 export const MissingIncome: Story = {
   args: make({}),
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("button", { name: /finish and open home/i })).toBeDisabled();
-    await userEvent.click(canvas.getByRole("button", { name: /^Edit you and income$/ }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Go to Income$/ }));
     await expect(args.onEdit).toHaveBeenCalledWith(1);
   },
 };

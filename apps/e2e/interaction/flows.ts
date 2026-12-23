@@ -344,13 +344,13 @@ export const FLOWS: Array<Flow> = [
       await page.goto("/app/onboarding");
       await waitForHydration(page);
       if (new URL(page.url()).pathname === "/app/welcome") {
-        await page.getByRole("button", { name: "Skip the intro" }).click();
+        await page.getByRole("button", { name: "Skip", exact: true }).click();
         await expect(page).toHaveURL(/\/app\/onboarding/);
       }
     },
     async run(actor) {
       const { page } = actor;
-      const income = page.getByRole("region", { name: "You and income" });
+      const income = page.getByRole("region", { name: "Income" });
       await actor.type(income.getByRole("textbox", { name: "Your age" }), "31");
       await actor.press(income.getByRole("radio", { name: /^Employed/ }));
       await actor.type(income.getByRole("textbox", { name: /^Yearly salary before tax/ }), "36000");
@@ -359,9 +359,9 @@ export const FLOWS: Array<Flow> = [
         "England",
       );
       await actor.press(income.getByRole("button", { name: "Next", exact: true }));
-      const housing = page.getByRole("region", { name: "Housing and spending" });
+      const housing = page.getByRole("region", { name: "Housing" });
       await actor.press(housing.getByRole("button", { name: "Skip this step" }));
-      const savings = page.getByRole("region", { name: "Savings and debt" });
+      const savings = page.getByRole("region", { name: "Savings" });
       await actor.press(savings.getByRole("button", { name: "Skip this step" }));
       await actor.press(page.getByRole("button", { name: "Finish and open Home" }));
       await expect(page).toHaveURL(/\/$/);

@@ -37,6 +37,7 @@ vi.mock("~/hooks/useUserProfile", () => ({
   },
   useUserProfile: () => ({
     updateProfile: mockUpdateProfile,
+    profile: (mockLoaderData as { userProfile?: unknown } | undefined)?.userProfile,
   }),
 }));
 
@@ -101,12 +102,28 @@ const fillAndFinish = (opts: { cash?: string; pot?: string } = { cash: "5000", p
   clickFinish();
 };
 
+const switchDebtOffOnReview = () => {
+  typeInto(/yearly salary before tax/i, "45000");
+  chooseRegion();
+  next();
+  next();
+  next();
+  fireEvent.click(screen.getByTestId("review-switch-debt"));
+};
+
 describe("OnboardingRoute (4-step flow)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     clearOnboardingSeed();
     mockActionData = undefined;
-    mockLoaderData = undefined;
+    // The tour is seen, with Cards and loans and Pension picked, so every figure is asked for.
+    mockLoaderData = {
+      userProfile: {
+        country: "GB",
+        introsSeen: ["tour"],
+        enabledPages: ["accounts", "budget", "savings", "debt", "pension"],
+      },
+    };
     vi.stubGlobal("ENV", { VITE_API_URL: "https://api.example.test" });
     globalThis.fetch = vi.fn<typeof fetch>().mockImplementation(okFetch);
   });
@@ -126,7 +143,7 @@ describe("OnboardingRoute (4-step flow)", () => {
 
   it("renders the income step by default with the stepper and live summary", () => {
     render(<OnboardingRoute />);
-    expect(stepHeading("You and income")).toBeDefined();
+    expect(stepHeading("Income")).toBeDefined();
     expect(screen.getByRole("list", { name: /setup progress/i })).toBeDefined();
     expect(screen.getByLabelText(/your age/i)).toBeDefined();
     expect(screen.getByLabelText(/yearly salary before tax/i)).toBeDefined();
@@ -157,7 +174,7 @@ describe("OnboardingRoute (4-step flow)", () => {
     expect(mockUpdateProfile).toHaveBeenCalledWith({
       annualSalary: 45_000,
       taxRegion: "ENGLAND",
-      introsSeen: ["setup"],
+      introsSeen: ["tour", "setup"],
     });
   });
 
@@ -228,12 +245,12 @@ describe("OnboardingRoute (4-step flow)", () => {
     chooseRegion();
     next();
     next();
-    expect(stepHeading("Savings and debt")).toBeDefined();
+    expect(stepHeading("Savings")).toBeDefined();
     expect(screen.getByLabelText(/cash and isa savings/i)).toBeDefined();
     expect(screen.getByLabelText(/^pension pot/i)).toBeDefined();
     expect(screen.getByLabelText(/owed on credit cards and loans/i)).toBeDefined();
     next();
-    expect(stepHeading(/review what will be saved/i)).toBeDefined();
+    expect(stepHeading("Your Flump")).toBeDefined();
     clickFinish();
 
     await waitFor(() => {
@@ -249,18 +266,37 @@ describe("OnboardingRoute (4-step flow)", () => {
     expect(mockNotify).toHaveBeenCalledWith("Details saved");
   });
 
+  it("saves an area switched off on the last step as off, on Finish and on Save and exit", async () => {
+    const { unmount } = render(<OnboardingRoute />);
+    switchDebtOffOnReview();
+    clickFinish();
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/"));
+    const saved = mockUpdateProfile.mock.calls[0][0];
+    expect(saved.enabledPages).toContain("pension");
+    expect(saved.enabledPages).not.toContain("debt");
+    expect(saved.dashboardWidgets).not.toContain("debt");
+    unmount();
+
+    mockUpdateProfile.mockClear();
+    render(<OnboardingRoute />);
+    switchDebtOffOnReview();
+    fireEvent.click(screen.getByRole("button", { name: "Save and exit" }));
+    await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalled());
+    expect(mockUpdateProfile.mock.calls[0][0].enabledPages).not.toContain("debt");
+  });
+
   it("allows navigating back between steps and jumping to a step", () => {
     render(<OnboardingRoute />);
     next();
     expect(stepHeading(/housing/i)).toBeDefined();
     back();
-    expect(stepHeading("You and income")).toBeDefined();
+    expect(stepHeading("Income")).toBeDefined();
     fireEvent.click(
       within(screen.getByRole("list", { name: /setup progress/i })).getByRole("button", {
         name: /savings/i,
       }),
     );
-    expect(stepHeading("Savings and debt")).toBeDefined();
+    expect(stepHeading("Savings")).toBeDefined();
   });
 
   it("hydrates a pre-loaded seed from tools and allows launching with it", async () => {
@@ -340,7 +376,7 @@ describe("OnboardingRoute (4-step flow)", () => {
     goToReview();
     expect(finishButton().disabled).toBe(true);
     expect(screen.getByTestId("finish-income-hint").textContent).toMatch(/where you pay tax/i);
-    fireEvent.click(screen.getByRole("button", { name: "Edit You and income" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit Income" }));
     chooseRegion("NORTHERN_IRELAND");
     goToReview();
     expect(finishButton().disabled).toBe(false);
@@ -511,7 +547,7 @@ describe("OnboardingRoute (4-step flow)", () => {
     render(<OnboardingRoute />);
     goToReview();
     expect(finishButton().disabled).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Edit You and income" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit Income" }));
     typeInto(/yearly salary before tax/i, "45000");
     chooseRegion();
     goToReview();
@@ -536,15 +572,15 @@ describe("OnboardingRoute (4-step flow)", () => {
       next();
       expect(stepHeading(/housing/i)).toBeDefined();
       skip();
-      expect(stepHeading("Savings and debt")).toBeDefined();
+      expect(stepHeading("Savings")).toBeDefined();
       skip();
-      expect(stepHeading(/review what will be saved/i)).toBeDefined();
+      expect(stepHeading("Your Flump")).toBeDefined();
       expect(finishButton().disabled).toBe(true);
       const hint = screen.getByTestId("finish-income-hint");
       expect(hint.textContent).toMatch(/choose where you pay tax/i);
       expect(finishButton().getAttribute("aria-describedby")).toBe(hint.id);
-      fireEvent.click(screen.getByRole("button", { name: /^Edit you and income$/ }));
-      expect(stepHeading("You and income")).toBeDefined();
+      fireEvent.click(screen.getByRole("button", { name: /^Go to Income$/ }));
+      expect(stepHeading("Income")).toBeDefined();
       // Skipping never erases what was typed.
       expect(
         (screen.getByLabelText(/yearly salary before tax/i) as HTMLInputElement).value,
@@ -560,7 +596,7 @@ describe("OnboardingRoute (4-step flow)", () => {
       typeInto(/monthly rent/i, "900");
       skip();
       skip();
-      fireEvent.click(screen.getByRole("button", { name: "Edit Housing and spending" }));
+      fireEvent.click(screen.getByRole("button", { name: "Edit Housing" }));
       expect((screen.getByLabelText(/monthly rent/i) as HTMLInputElement).value).toBe("900");
       skip();
       skip();
@@ -588,7 +624,7 @@ describe("OnboardingRoute (4-step flow)", () => {
       next();
       next();
       next();
-      expect(stepHeading(/review what will be saved/i)).toBeDefined();
+      expect(stepHeading("Your Flump")).toBeDefined();
       expect(container.textContent).not.toMatch(/bank/i);
       expect(globalThis.fetch).not.toHaveBeenCalled();
     });
@@ -600,20 +636,20 @@ describe("OnboardingRoute (4-step flow)", () => {
       typeInto(/yearly salary before tax/i, "45000");
       chooseRegion();
       goToReview();
-      expect(screen.getByRole("heading", { name: "Review what will be saved" })).toBeDefined();
+      expect(screen.getByRole("heading", { name: "Your Flump" })).toBeDefined();
       expect(screen.queryByTestId("onboarding-saved-note")).toBeNull();
-      expect(screen.getByRole("list", { name: /sections we have set up for you/i })).toBeDefined();
     });
 
-    it("lists the modules that will be switched on", () => {
+    it("lists the areas picked, and those an answer switched on", () => {
       render(<OnboardingRoute />);
       fireEvent.click(screen.getByRole("radio", { name: /self-employed/i }));
       goToReview();
-      const modules =
-        screen.getByRole("list", { name: /sections we have set up for you/i }).textContent ?? "";
-      expect(modules).toContain("Accounts");
-      expect(modules).toContain("Tax");
-      expect(modules).not.toContain("Cards and loans");
+      expect(screen.getAllByRole("switch").map((el) => el.id)).toEqual([
+        "review-switch-debt",
+        "review-switch-pension",
+        "review-switch-tax",
+        "review-switch-invoicing",
+      ]);
     });
   });
 

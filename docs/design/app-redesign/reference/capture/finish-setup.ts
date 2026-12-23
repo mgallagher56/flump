@@ -15,7 +15,7 @@ await journey(
       await expect(page.getByRole("heading", { level: 1, name: "Set up Flump" })).toBeVisible();
     });
     await step("income", async () => {
-      const r = page.getByRole("region", { name: "You and income" });
+      const r = page.getByRole("region", { name: "Income" });
       await r.getByRole("textbox", { name: "Your age" }).fill("31");
       await r.getByRole("radio", { name: /^Employed/ }).check();
       await r.getByRole("textbox", { name: /^Yearly salary before tax/ }).fill("36,000");
@@ -23,7 +23,7 @@ await journey(
       await page.getByRole("button", { name: "Next", exact: true }).click();
     });
     await step("housing", async () => {
-      const r = page.getByRole("region", { name: "Housing and spending" });
+      const r = page.getByRole("region", { name: "Housing" });
       await r.getByRole("radio", { name: "Renting", exact: true }).check();
       await r.getByRole("textbox", { name: /^Monthly rent/ }).fill("900");
       await r.getByRole("textbox", { name: /^Other monthly spending/ }).fill("600");
@@ -31,12 +31,12 @@ await journey(
     });
     await step("skip savings", async () => {
       await page
-        .getByRole("region", { name: "Savings and debt" })
+        .getByRole("region", { name: "Savings" })
         .getByRole("button", { name: "Skip this step" })
         .click();
     });
     await step("finish", async () => {
-      await page.getByRole("button", { name: "Finish and open dashboard" }).click();
+      await page.getByRole("button", { name: "Finish and open Home" }).click();
       await expect(page.getByText("Details saved", { exact: true })).toBeVisible();
     });
   },

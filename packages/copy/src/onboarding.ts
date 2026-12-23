@@ -2,13 +2,69 @@
  * Setup's words (E12 S15, plan 9.10i), read by web's onboarding and the phone's setup screens, so
  * an edit here changes both. Words only one app shows say "Web." or "Phone." on their line. The
  * two differ on purpose where web says "in this browser tab" and the phone says "on this phone".
- * Step names come from the engine (`STEP_LABELS`).
  */
-import type { HousingStatus } from "@flump/finance-engine/onboarding";
+import type { SetupPickKey } from "@flump/api-contract";
+import type { HousingStatus, SetupReason, StepId } from "@flump/finance-engine/onboarding";
 import { thisDevice } from "./device.js";
 
 export { HOME_EQUITY } from "./homeEquity.js";
 export { HOUSING_OPTIONS } from "./pay.js";
+
+const withAnd = (names: ReadonlyArray<string>): string =>
+  names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? "");
+
+/** Each step's one name: in the stepper, beside the picture, on the step and on the review. */
+export const STEP_LABELS: Record<StepId, string> = {
+  income: "Income",
+  housing: "Housing",
+  savings: "Savings",
+  review: "Your Flump",
+};
+
+/**
+ * Set-up's one question, asked after the welcome (mock-ups approved by Marc, 22 Dec 2026). The
+ * answers are never saved, only which switches they turn on.
+ */
+export const SETUP_QUESTION = {
+  heading: "What would you like Flump to help with?",
+  line: "Pick any that fit. You can change these any time.",
+  /** The pages everyone has, by name; with none open yet there is nothing to say. */
+  always: (pages: ReadonlyArray<string>) =>
+    pages.length > 0
+      ? `You always have the ${withAnd(pages)} ${pages.length > 1 ? "pages" : "page"} too.`
+      : "",
+  skip: "Skip",
+  figuresFirst: "Set up my figures first",
+  goStraightTo: (area: string) => `Go straight to ${area}`,
+} as const;
+
+export const SETUP_PICK_LABELS: Readonly<Record<SetupPickKey, string>> = {
+  debt: "Cards and loans",
+  mortgage: "Home and mortgage",
+  pension: "Pension and retirement",
+  selfEmployed: "Working for myself",
+  renting: "Renting out a property",
+  splitCosts: "Splitting costs with others",
+};
+
+/** The last step (mock-ups approved by Marc, 22 Dec 2026). */
+export const SETUP_REVIEW = {
+  line: "Check your figures and what shows in your menu.",
+  switchesTitle: "What you use",
+  always: SETUP_QUESTION.always,
+  more: "There is more to add in Settings, under What you use.",
+} as const;
+
+/** Why an area is on, under its switch on the last step. */
+export const SETUP_REASONS: Readonly<Record<SetupReason, string>> = {
+  picked: "You picked this.",
+  owes: "On because you added what you owe.",
+  pension: "On because you added a pension.",
+  mortgage: "On because you said you have a mortgage.",
+  home: "On because you said you own your home.",
+  selfEmployed: "On because you said you are self-employed.",
+  rents: "On because you have rental income.",
+};
 
 export const HEADER = {
   title: "Set up Flump",
@@ -130,7 +186,6 @@ export const COST_FIELD: Partial<Record<HousingStatus, { label: string; hint: st
 };
 
 export const SAVINGS = {
-  title: "Savings and debt",
   description:
     "Ballpark balances are enough to work out your net worth. Leave a box empty if you do not know the figure.",
   cashLabel: "Cash and ISA savings",
@@ -147,7 +202,6 @@ export const SAVINGS = {
   debtPlaceholder: "For example, 2,000",
 } as const;
 
-/** The page Finish opens is Home on both. */
 const FINISH_LABEL = "Finish and open Home";
 
 /** With "on this phone" for "in this browser tab". */
@@ -159,15 +213,13 @@ export const REVIEW = {
   nothingAdded: "Nothing added yet.",
   skipped: "Skipped",
   missingLine: (missing: string) => `${missing} to finish setting up.`,
-  editIncome: "Edit you and income",
+  editIncome: "Go to Income",
   finish: FINISH_LABEL,
-  /** Beside Finish: the same save, then Budget's list of common items. */
+  /** Phone. */
   finishToBudget: "Finish and add common budget items",
   saving: "Saving…",
   savedNotes: {
     partial: `Some of your details are saved. Select "${FINISH_LABEL}" again to save the rest.`,
-    /** Web. */
-    webPartial: `Some of your details are saved. Select "${FINISH_LABEL}" again to save the rest.`,
     /** Web. */
     webUnconfirmed: `We could not confirm your details were saved. They are still in this browser tab. Select "${FINISH_LABEL}" again.`,
     get unconfirmed() {

@@ -1,4 +1,5 @@
 import { orderSections } from "@flump/api-contract";
+import { FINISH_SETUP } from "@flump/copy/home";
 import { selectNetWorthTrend } from "@flump/finance-engine";
 import { countFigures, expectPageRules } from "@repo/ui/testing";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -294,6 +295,18 @@ describe("HomeDashboard", () => {
     window.localStorage.clear();
     mockUpdateProfile.mockReset();
     mockUpdateProfile.mockResolvedValue(undefined);
+  });
+
+  it("leads back to set-up in place of the check-in and the checklist until it is finished", () => {
+    const due = { currentMonth: "2026-11", lastCheckInMonth: null };
+    const { unmount } = renderDashboard({ ...noDebt, checkIn: due });
+    expect(document.getElementById("monthly-check-in-card")).not.toBeNull();
+    expect(screen.queryByRole("link", { name: FINISH_SETUP.action })).toBeNull();
+    unmount();
+    renderDashboard({ ...noDebt, checkIn: due, setupUnfinished: true });
+    expect(screen.getByRole("link", { name: FINISH_SETUP.action })).toBeDefined();
+    expect(document.getElementById("monthly-check-in-card")).toBeNull();
+    expect(document.getElementById("setup-checklist")).toBeNull();
   });
 
   it("labels the home estimate in the hero, with or without a delta (D3)", () => {

@@ -4,6 +4,7 @@ export const finishSummaryRecipe = sva({
   slots: [
     "root",
     "title",
+    "lead",
     "group",
     "groupHead",
     "groupTitle",
@@ -12,17 +13,17 @@ export const finishSummaryRecipe = sva({
     "rowLabel",
     "rowValue",
     "empty",
-    "modules",
     "missing",
     "saved",
     "savedIcon",
     "error",
     "actions",
-    "finishGroup",
+    "finish",
   ],
   base: {
     root: { display: "flex", flexDirection: "column", gap: "5" },
     title: { textStyle: { base: "heading.md", md: "heading.xl" } },
+    lead: { margin: 0, textStyle: "body.md", color: "text.secondary" },
     group: {
       display: "flex",
       flexDirection: "column",
@@ -58,14 +59,6 @@ export const finishSummaryRecipe = sva({
       margin: 0,
     },
     empty: { textStyle: "body.sm", color: "text.secondary", margin: 0 },
-    modules: {
-      display: "flex",
-      flexWrap: "wrap",
-      gap: "2",
-      listStyle: "none",
-      margin: 0,
-      padding: 0,
-    },
     // Plain body copy beside its action, not a warning box: a missing answer is ordinary (P4).
     missing: {
       display: "flex",
@@ -98,13 +91,7 @@ export const finishSummaryRecipe = sva({
       justifyContent: "space-between",
       gap: "3",
     },
-    // The two Finish buttons stay together on the right, wrapping on a narrow screen.
-    finishGroup: {
-      display: "flex",
-      flexWrap: "wrap",
-      alignItems: "center",
-      justifyContent: "flex-end",
-      gap: "3",
-    },
+    // The one way on: the whole width where it wraps under Back.
+    finish: { flex: { base: "1 1 auto", md: "none" } },
   },
 });

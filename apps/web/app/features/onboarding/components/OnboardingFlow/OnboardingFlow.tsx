@@ -1,3 +1,11 @@
+import {
+  hadHomeBeforeSetup,
+  isPageEnabled,
+  openAlwaysNames,
+  openSettingsSwitches,
+  picksWithLater,
+} from "@flump/api-contract";
+import type { EnabledKey, SettingsSwitchChoices, SettingsSwitchKey } from "@flump/api-contract";
 import { STEPPER } from "@flump/copy/onboarding";
 import { getUkTaxYearContext } from "@flump/finance-engine";
 import { Briefcase, ClipboardList, House, PiggyBank, TriangleAlert } from "@flump/icons/web";
@@ -31,7 +39,11 @@ import {
 } from "../../types";
 import type { OnboardingArea, OnboardingValues } from "../../types";
 import type { StepId } from "../../types";
-import { pagesToSaveOnFinish, useFinishOnboarding } from "../../useFinishOnboarding";
+import {
+  pagesToSaveOnFinish,
+  pickedSwitches,
+  useFinishOnboarding,
+} from "../../useFinishOnboarding";
 import { stepperStates, useOnboardingForm } from "../../useOnboardingForm";
 import { useSaveAndExit } from "../../useSaveAndExit";
 import { useSeedHydration } from "../../useSeedHydration";
@@ -58,6 +70,16 @@ const STEP_SCENES: Record<StepId, DocumentScene> = {
   review: "onboarding",
 };
 
+/** The answers asked for only when their area was picked at the start of set-up. */
+const PICKED_FIELDS = {
+  pensionPot: "pension",
+  unsecuredDebt: "debt",
+} as const satisfies Partial<Record<keyof OnboardingValues, SettingsSwitchKey>>;
+type PickedField = keyof typeof PICKED_FIELDS;
+const PICKED_FIELD_KEYS: ReadonlyArray<PickedField> = ["pensionPot", "unsecuredDebt"];
+const isPickedField = (field: keyof OnboardingValues): field is PickedField =>
+  field in PICKED_FIELDS;
+
 /** The step's stamp: what a phone shows in place of the picture, which is as tall as a step. */
 const STEP_TILES: Record<StepId, { icon: IconComponent; domain: IconTileDomain }> = {
   income: { icon: Briefcase, domain: "pay" },
@@ -77,33 +99,68 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
   // Steps and answers for areas not open yet (rollout flags) are left out: Finish would only save
   // rows that no page could show. Unknown flags (null) count as open.
   const features = useRolloutFeatures();
-  const { steps, isAreaOn } = useMemo(() => {
-    const areaOn = (area: OnboardingArea) => isFeatureOn(features, area);
-    return { steps: onboardingSteps(areaOn), isAreaOn: areaOn };
-  }, [features]);
-  const isShown = (field: keyof OnboardingValues) => isOnboardingFieldShown(field, isAreaOn);
+  const isAreaOn = (area: OnboardingArea) => isFeatureOn(features, area);
+  // The picks when set-up opened, and any made elsewhere since, kept from then on: a Finish that
+  // saves part of the way changes the saved list, and the review must still say why each area is on.
+  const [knownPicks, setKnownPicks] = useState(() => pickedSwitches(savedProfile));
+  const [fromAnswers, setFromAnswers] = useState<ReadonlyArray<EnabledKey>>([]);
+  const picked = picksWithLater(knownPicks, pickedSwitches(savedProfile), fromAnswers);
+  if (picked.length > knownPicks.length) {
+    setKnownPicks(picked);
+  }
+  const [sawHome] = useState(() => hadHomeBeforeSetup(savedProfile));
+  // A pension pot and card or loan balances are asked for only if that area was picked, or if an
+  // answer is there already (a draft, or figures brought from a calculator). Once asked, a question
+  // stays, so clearing its box never takes the box away.
+  const [asked, setAsked] = useState<ReadonlyArray<PickedField>>(() =>
+    PICKED_FIELD_KEYS.filter((field) => picked.includes(PICKED_FIELDS[field])),
+  );
+  const isShown = (field: keyof OnboardingValues) =>
+    isOnboardingFieldShown(field, isAreaOn) && (!isPickedField(field) || asked.includes(field));
+  const steps = onboardingSteps(isAreaOn, isShown);
   const reviewStep = steps.length;
-  // Phones show only the current step (the Stepper's summary).
+  // Short names, so no step wraps; phones show only the current step (the Stepper's summary).
   const stepperSteps = steps.map((id) => ({ id, label: STEP_LABELS[id] }));
   const form = useOnboardingForm(valuesFromProfile(savedProfile), steps);
   const { step } = form;
+  const answered = PICKED_FIELD_KEYS.filter(
+    (field) => form.values[field] !== null && !asked.includes(field),
+  );
+  if (answered.length > 0) {
+    setAsked([...asked, ...answered]);
+  }
   const openValues = withoutClosedAreaAnswers(form.values, isAreaOn);
   // Outside the UK take-home pay is typed and no UK tax question is asked.
   const ukRules = useUkRules();
   const values = ukRules ? openValues : withoutUkAnswers(openValues);
   const summary = deriveOnboardingSummary(values, { ukRules });
-  // What Finish saves: the inferred sections plus the section switches already chosen.
-  const modules = pagesToSaveOnFinish(values, savedProfile ?? null);
+  // What the last step's switches changed. Finish saves it with the figures.
+  const [switches, setSwitches] = useState<SettingsSwitchChoices>({});
+  const pages = pagesToSaveOnFinish(values, savedProfile, {}, picked);
   const { finish, isSubmitting, error, saveState } = useFinishOnboarding(
     values,
     summary,
     isAreaOn("budget"),
+    switches,
+    picked,
+    sawHome,
   );
+  const finishSetup = async () => {
+    // Set before the save, which can bring the new list back first, and undone if nothing was saved.
+    setFromAnswers([
+      ...fromAnswers,
+      ...pages.filter((key) => !picked.some((pick) => pick === key)),
+    ]);
+    if (!(await finish())) {
+      setFromAnswers(fromAnswers);
+    }
+  };
   const seed = useSeedHydration(form.update);
   const exit = useSaveAndExit(
     values,
     form.employmentAnswered,
     isFeatureOn(features, "accountsList"),
+    switches,
   );
   const [hasMoved, setHasMoved] = useState(false);
   const moved =
@@ -228,7 +285,7 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
             hasNumbers={seed.seedHasNumbers}
             isSubmitting={isSubmitting}
             missingForFinish={summary.missingForFinish}
-            onLaunch={() => void finish()}
+            onLaunch={() => void finishSetup()}
             onReview={reviewNumbers}
             salary={ukRules ? (seed.seed.annualIncome ?? seed.seed.annualGrossSalary) : undefined}
           />
@@ -272,18 +329,23 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
             ) : null}
             {stepId === "review" ? (
               <FinishSummary
-                budgetOpen={isAreaOn("budget")}
+                alwaysOn={openAlwaysNames(features)}
                 error={error}
                 isSubmitting={isSubmitting}
-                modules={modules}
+                isSwitchOn={(key) => switches[key] !== false}
                 onBack={back}
                 onEdit={goTo}
-                onFinish={(destination) => void finish(destination)}
+                onFinish={() => void finishSetup()}
                 onFixMissing={goToMissing}
+                onSwitch={(key, on) => setSwitches((now) => ({ ...now, [key]: on }))}
+                picked={picked}
                 saveState={saveState}
                 stepStates={stepperStates(form.outcomes, reviewStep, steps)}
                 steps={steps}
                 summary={summary}
+                switches={openSettingsSwitches(features, savedProfile?.country).filter((key) =>
+                  isPageEnabled(pages, key),
+                )}
                 ukRules={ukRules}
                 values={values}
               />

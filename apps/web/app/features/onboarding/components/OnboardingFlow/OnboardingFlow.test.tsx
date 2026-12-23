@@ -1,3 +1,4 @@
+import { SETUP_REASONS } from "@flump/copy/onboarding";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
@@ -6,6 +7,7 @@ import { OnboardingFlow } from "./OnboardingFlow";
 import { onboardingFlowRecipe } from "./OnboardingFlow.styles";
 
 const seedState = vi.hoisted(() => ({ showBanner: false, dismissBanner: vi.fn() }));
+const updateProfile = vi.hoisted(() => vi.fn());
 
 vi.mock("react-router", () => ({
   useNavigate: () => vi.fn(),
@@ -13,7 +15,11 @@ vi.mock("react-router", () => ({
     <a href={to}>{children}</a>
   ),
 }));
-vi.mock("~/hooks/useUserProfile", () => ({ useUserProfile: () => ({ updateProfile: vi.fn() }) }));
+vi.mock("~/hooks/useUserProfile", () => ({ useUserProfile: () => ({ updateProfile }) }));
+vi.mock("~/services/api-client", async (original) => ({
+  ...(await original<object>()),
+  apiFetchAll: () => Promise.reject(new Error("unavailable")),
+}));
 vi.mock("../../useSeedHydration", () => ({
   useSeedHydration: () => ({
     seed: seedState.showBanner ? { annualIncome: 50_000, timestamp: Date.now() } : null,
@@ -22,6 +28,9 @@ vi.mock("../../useSeedHydration", () => ({
     seedHasNumbers: seedState.showBanner,
   }),
 }));
+
+/** The review's area switches, in the order shown. */
+const switchIds = () => screen.getAllByRole("switch").map((el) => el.id);
 
 const stepButton = (name: RegExp) =>
   within(screen.getByRole("list", { name: /setup progress/i })).getByRole("button", { name });
@@ -52,9 +61,9 @@ describe("<OnboardingFlow />", () => {
     const current = () =>
       screen.getByRole("list", { name: /setup progress/i }).querySelector("[aria-current='step']")
         ?.textContent ?? "";
-    expect(current()).toContain("You and income");
+    expect(current()).toContain("Income");
     fireEvent.click(screen.getByRole("button", { name: /^next/i }));
-    expect(current()).toContain("Housing and spending");
+    expect(current()).toContain("Housing");
     // Nothing was entered, so the step is not ticked (fix 12.1).
     expect(progressItems()[0]?.getAttribute("data-state")).toBe("skipped");
   });
@@ -86,12 +95,7 @@ describe("<OnboardingFlow />", () => {
     const labels = Array.from(
       screen.getByRole("list", { name: /setup progress/i }).querySelectorAll("[data-step-label]"),
     ).map((el) => el.textContent?.replace(/^Step \d of \d: /, ""));
-    expect(labels).toEqual([
-      "You and income",
-      "Housing and spending",
-      "Savings and debt",
-      "Review",
-    ]);
+    expect(labels).toEqual(["Income", "Housing", "Savings", "Your Flump"]);
     expect(screen.queryByRole("navigation", { name: /go to a step/i })).toBeNull();
     expect(screen.queryByRole("navigation")).toBeNull();
   });
@@ -103,7 +107,7 @@ describe("<OnboardingFlow />", () => {
     fireEvent.click(screen.getByRole("button", { name: "Skip this step" }));
     expect(progressItems()[1]?.getAttribute("data-state")).toBe("skipped");
     // Jump past savings without visiting it.
-    fireEvent.click(stepButton(/Step 4 of 4: Review/));
+    fireEvent.click(stepButton(/Step 4 of 4: Your Flump/));
     expect(progressItems()[2]?.getAttribute("data-state")).toBe("skipped");
     expect(
       within(screen.getByRole("list", { name: /setup progress/i })).queryByText("Complete"),
@@ -136,14 +140,14 @@ describe("<OnboardingFlow />", () => {
     for (let i = 0; i < 3; i++) {
       fireEvent.click(screen.getByRole("button", { name: /^next/i }));
     }
-    expect(screen.getByRole("heading", { name: "Review what will be saved" })).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Your Flump" })).toBeDefined();
     expect(screen.getAllByTestId("onboarding-take-home")).toHaveLength(1);
   });
 
   it("marks the missing fields when the review sends the user back", () => {
     render(<OnboardingFlow />);
-    fireEvent.click(stepButton(/Step 4 of 4: Review/));
-    fireEvent.click(screen.getByRole("button", { name: /^Edit you and income$/ }));
+    fireEvent.click(stepButton(/Step 4 of 4: Your Flump/));
+    fireEvent.click(screen.getByRole("button", { name: /^Go to Income$/ }));
     expect(screen.getByText(MISSING_GROSS_ERROR)).toBeDefined();
     expect(
       screen.getByText(MISSING_REGION_ERROR, { ignore: "script, style, option" }),
@@ -157,8 +161,8 @@ describe("<OnboardingFlow />", () => {
 
   it("does not mark missing fields on an ordinary visit to the first step", () => {
     render(<OnboardingFlow />);
-    fireEvent.click(stepButton(/Step 4 of 4: Review/));
-    fireEvent.click(screen.getByRole("button", { name: "Edit You and income" }));
+    fireEvent.click(stepButton(/Step 4 of 4: Your Flump/));
+    fireEvent.click(screen.getByRole("button", { name: "Edit Income" }));
     expect(screen.queryByText(MISSING_GROSS_ERROR)).toBeNull();
   });
 
@@ -218,15 +222,15 @@ describe("<OnboardingFlow />", () => {
     expect(panel.querySelectorAll('[data-orb-emphasis="quiet"]')).toHaveLength(3);
 
     const expectedSteps = [
-      { step: 1, scene: "feature-pay", count: "Step 1 of 4", title: "You and income" },
-      { step: 2, scene: "feature-budget", count: "Step 2 of 4", title: "Housing and spending" },
+      { step: 1, scene: "feature-pay", count: "Step 1 of 4", title: "Income" },
+      { step: 2, scene: "feature-budget", count: "Step 2 of 4", title: "Housing" },
       {
         step: 3,
         scene: "feature-savings-pension",
         count: "Step 3 of 4",
-        title: "Savings and debt",
+        title: "Savings",
       },
-      { step: 4, scene: "onboarding", count: "Step 4 of 4", title: "Review" },
+      { step: 4, scene: "onboarding", count: "Step 4 of 4", title: "Your Flump" },
     ] as const;
 
     for (const item of expectedSteps) {
@@ -281,7 +285,7 @@ describe("<OnboardingFlow />", () => {
   it("keeps the header h1 above the step h2 and the art picture out of the orbs' clipping layer", () => {
     render(<OnboardingFlow />);
     const h1 = screen.getByRole("heading", { level: 1, name: "Set up Flump" });
-    const h2 = screen.getByRole("heading", { level: 2, name: "You and income" });
+    const h2 = screen.getByRole("heading", { level: 2, name: "Income" });
     expect(screen.getAllByRole("heading", { level: 1 })).toEqual([h1]);
     expect(Boolean(h1.compareDocumentPosition(h2) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
     // Only the orbs' layer clips (STYLE-GUIDE 8.3: a framing panel never crops the picture). The
@@ -303,29 +307,125 @@ describe("<OnboardingFlow />", () => {
     const labels = Array.from(
       screen.getByRole("list", { name: /setup progress/i }).querySelectorAll("[data-step-label]"),
     ).map((el) => el.textContent?.replace(/^Step \d of \d: /, ""));
-    expect(labels).toEqual(["You and income", "Housing and spending", "Review"]);
+    expect(labels).toEqual(["Income", "Housing", "Your Flump"]);
     fireEvent.click(stepButton(/Step 2 of 3: Housing/));
     // Budget's answers stay; the home's value and the mortgage wait for Mortgage.
     expect(screen.getByLabelText("Monthly mortgage payment")).toBeDefined();
     expect(screen.queryByLabelText("What your home is worth")).toBeNull();
     expect(screen.queryByLabelText("Mortgage left to pay")).toBeNull();
-    fireEvent.click(stepButton(/Step 3 of 3: Review/));
+    fireEvent.click(stepButton(/Step 3 of 3: Your Flump/));
     const review = screen.getByTestId("onboarding-finish-summary");
-    expect(within(review).queryByRole("heading", { name: "Savings and debt" })).toBeNull();
+    expect(within(review).queryByRole("heading", { name: "Savings" })).toBeNull();
     expect(within(review).queryByText("What your home is worth")).toBeNull();
     fireEvent.click(within(review).getByRole("button", { name: /Edit Housing/ }));
     expect(screen.getByLabelText("Monthly mortgage payment")).toBeDefined();
   });
 
-  it("offers no budget wizard on the review while Budget is not open", () => {
+  it("asks for a pension pot and what is owed only if that area was picked", () => {
+    const { unmount } = render(
+      <OnboardingFlow
+        savedProfile={{ country: "GB", introsSeen: ["tour"], enabledPages: ["accounts", "debt"] }}
+      />,
+    );
+    fireEvent.click(stepButton(/Step 3 of 4: Savings/));
+    expect(screen.getByLabelText(/Owed on credit cards and loans/)).toBeDefined();
+    expect(screen.queryByLabelText("Pension pot")).toBeNull();
+    expect(screen.getByLabelText(/Your pension contribution/)).toBeDefined();
+    unmount();
+    render(<OnboardingFlow savedProfile={{ country: "GB", introsSeen: ["tour"] }} />);
+    fireEvent.click(stepButton(/Step 3 of 4: Savings/));
+    expect(screen.queryByLabelText(/Owed on credit cards and loans/)).toBeNull();
+  });
+
+  it("keeps a figure's box while it is cleared, though its area was not picked", () => {
     render(
-      <RolloutFeaturesContext.Provider value={["pay"]}>
-        <OnboardingFlow />
+      <OnboardingFlow
+        savedProfile={{ country: "GB", introsSeen: ["tour"], enabledPages: ["accounts", "debt"] }}
+      />,
+    );
+    fireEvent.click(stepButton(/Step 3 of 4: Savings/));
+    const box = screen.getByLabelText(/Owed on credit cards and loans/);
+    fireEvent.change(box, { target: { value: "500" } });
+    fireEvent.change(box, { target: { value: "" } });
+    expect(screen.getByLabelText(/Owed on credit cards and loans/)).toBeDefined();
+  });
+
+  it("has no Savings step when nothing on it is asked", () => {
+    render(
+      <RolloutFeaturesContext.Provider value={["pay", "budget", "debt"]}>
+        <OnboardingFlow savedProfile={{ country: "GB", introsSeen: ["tour"] }} />
       </RolloutFeaturesContext.Provider>,
     );
-    fireEvent.click(stepButton(/Step 2 of 2: Review/));
-    const review = screen.getByTestId("onboarding-finish-summary");
-    expect(within(review).queryByRole("heading", { name: "Housing" })).toBeNull();
-    expect(screen.queryByRole("button", { name: /common budget items/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Savings/ })).toBeNull();
+    expect(stepButton(/Step 3 of 3: Your Flump/)).toBeDefined();
+  });
+
+  it("the review lists the areas picked and answered, and keeps one switched off", () => {
+    render(
+      <OnboardingFlow
+        savedProfile={{
+          country: "GB",
+          introsSeen: ["tour"],
+          enabledPages: ["accounts", "debt"],
+          housingStatus: "mortgage",
+        }}
+      />,
+    );
+    fireEvent.click(stepButton(/Step 4 of 4: Your Flump/));
+    expect(switchIds()).toEqual(["review-switch-debt", "review-switch-mortgage"]);
+    fireEvent.click(screen.getByTestId("review-switch-debt"));
+    fireEvent.click(screen.getByRole("button", { name: /Edit Housing/ }));
+    fireEvent.click(stepButton(/Step 4 of 4: Your Flump/));
+    expect(switchIds()).toEqual(["review-switch-debt", "review-switch-mortgage"]);
+    expect(screen.getByTestId<HTMLInputElement>("review-switch-debt").checked).toBe(false);
+    expect(screen.getByTestId<HTMLInputElement>("review-switch-mortgage").checked).toBe(true);
+  });
+
+  it("the review lists an area turned on elsewhere while set-up is open", () => {
+    const profile = { country: "GB", introsSeen: ["tour"], enabledPages: ["accounts", "debt"] };
+    const { rerender } = render(<OnboardingFlow savedProfile={profile} />);
+    rerender(
+      <OnboardingFlow
+        savedProfile={{ ...profile, enabledPages: [...profile.enabledPages, "pension"] }}
+      />,
+    );
+    fireEvent.click(stepButton(/Step 4 of 4: Your Flump/));
+    expect(switchIds()).toEqual(["review-switch-debt", "review-switch-pension"]);
+  });
+
+  describe("after a Finish that did not save everything", () => {
+    const profile = {
+      country: "GB",
+      introsSeen: ["tour"],
+      enabledPages: ["accounts"],
+      monthlyTakeHome: 2900,
+      taxRegion: "SCOTLAND" as const,
+      housingStatus: "mortgage" as const,
+      monthlyHousingCost: 950,
+      monthlyOtherOutgoings: 600,
+    };
+    const withMortgageOn = { ...profile, enabledPages: ["accounts", "mortgage"] };
+    const finishThenReload = async () => {
+      const { rerender } = render(<OnboardingFlow savedProfile={profile} />);
+      fireEvent.click(stepButton(/Step 4 of 4: Your Flump/));
+      for (const button of screen.getAllByRole("button", { name: "Finish and open Home" })) {
+        fireEvent.click(button);
+      }
+      rerender(<OnboardingFlow savedProfile={withMortgageOn} />);
+      await screen.findByTestId("onboarding-finish-error");
+    };
+
+    it("an area on for an answer is still put down to the answer once the profile is saved", async () => {
+      updateProfile.mockResolvedValue({});
+      await finishThenReload();
+      expect(screen.getByText(SETUP_REASONS.mortgage)).toBeDefined();
+      expect(screen.queryByText(SETUP_REASONS.picked)).toBeNull();
+    });
+
+    it("an area found on when nothing was saved was turned on elsewhere, so it is a pick", async () => {
+      updateProfile.mockRejectedValue(new Error("conflict"));
+      await finishThenReload();
+      expect(await screen.findByText(SETUP_REASONS.picked)).toBeDefined();
+    });
   });
 });

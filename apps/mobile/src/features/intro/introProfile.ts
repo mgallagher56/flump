@@ -7,11 +7,18 @@
 import {
   chosenSwitches,
   isIntroKey,
+  isPageEnabled,
   SECTION_SWITCH_KEYS,
+  SETTINGS_SWITCH_KEYS,
   sectionSwitchAllowedInCountry,
   withSectionSwitches,
 } from "@flump/api-contract";
-import type { EnabledKey, IntroKey, SectionSwitchKey } from "@flump/api-contract";
+import type {
+  EnabledKey,
+  IntroKey,
+  SectionSwitchKey,
+  SettingsSwitchChoices,
+} from "@flump/api-contract";
 import { inferModules } from "@flump/finance-engine/onboarding";
 import type { OnboardingValues } from "@flump/finance-engine/onboarding";
 import { isFeatureOn } from "../../data/features";
@@ -71,14 +78,21 @@ export function tourProfileUpdate(
   choices: SwitchChoices | null,
 ) {
   // A switch the person's country does not have was never theirs to answer: it stays as saved.
-  const all = Object.fromEntries(
-    SECTION_SWITCH_KEYS.filter((key) => sectionSwitchAllowedInCountry(key, profile?.country)).map(
-      (key) => [key, choices?.[key] === true],
-    ),
+  // An area that is neither asked about here nor on for everyone at the start, such as Group expenses
+  // joined by a link or Business, stays as saved too.
+  const asked: SettingsSwitchChoices = choices ?? {};
+  const sections: ReadonlyArray<string> = SECTION_SWITCH_KEYS;
+  const chosen = Object.fromEntries(
+    SETTINGS_SWITCH_KEYS.filter(
+      (key) =>
+        (sections.includes(key) || isPageEnabled([], key)) &&
+        sectionSwitchAllowedInCountry(key, profile?.country),
+    ).map((key) => [key, asked[key] === true]),
   );
   return {
     introsSeen: introsSeenWith(profile, "tour"),
-    enabledPages: withSectionSwitches(profile?.enabledPages, all),
+    // One not on the tour's screen is off until the answers in set-up switch it on.
+    enabledPages: withSectionSwitches(profile?.enabledPages, chosen),
   };
 }
 

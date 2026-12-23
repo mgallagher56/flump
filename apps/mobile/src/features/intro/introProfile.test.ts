@@ -59,11 +59,23 @@ describe("tourProfileUpdate", () => {
     ]);
   });
 
+  it("keeps an area it does not ask about that was turned on already", () => {
+    const profile = {
+      introsSeen: [],
+      enabledPages: ["accounts", "debt", "splitCosts", "business"],
+    };
+    expect(tourProfileUpdate(profile, null).enabledPages).toEqual([
+      "accounts",
+      "splitCosts",
+      "business",
+    ]);
+  });
+
   it("Skip saves the tour as seen with every switch off, defaults written out first", () => {
     expect(tourProfileUpdate({ introsSeen: [], enabledPages: [] }, null)).toEqual({
       introsSeen: ["tour"],
-      // The default set less Home and mortgage, which the tour starts off.
-      enabledPages: ["accounts", "budget", "debt", "savings", "pension"],
+      // The default set less the areas nobody has picked yet.
+      enabledPages: ["accounts", "budget", "savings"],
     });
   });
 
