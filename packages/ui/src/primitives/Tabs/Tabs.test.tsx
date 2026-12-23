@@ -1,6 +1,7 @@
 import { materialGradients } from "@flump/tokens";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { renderToString } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { domAs } from "../../testing";
 import { fakeAnimations } from "../../testing/fakeAnimations";
 import {
@@ -481,5 +482,174 @@ describe("Tabs marker", () => {
     expect(animations.played[0]?.options.pseudoElement).toBe("::before");
     box.mockRestore();
     animations.restore();
+  });
+});
+
+const scroller = () => domAs(screen.getByRole("tablist").parentElement, HTMLElement);
+
+/** Stands in for the browser's ResizeObserver, which has nothing to measure here. */
+const fakeResizeObserver = () => {
+  const watched: Array<Element> = [];
+  const resize: Array<() => void> = [];
+  const disconnect = vi.fn();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(callback: () => void) {
+        resize.push(callback);
+      }
+      observe(element: Element) {
+        watched.push(element);
+      }
+      disconnect() {
+        disconnect();
+      }
+    },
+  );
+  return { watched, resize, disconnect };
+};
+
+const tabs = (count: number) =>
+  ["a", "b", "c", "d", "e", "f"].slice(0, count).map((value) => ({ value, label: value }));
+
+const cues = () =>
+  ["start", "end"].filter((edge) => scroller().hasAttribute(`data-overflow-${edge}`));
+
+describe("Tabs: scrolling, resizing and panels in the page", () => {
+  const three = [
+    { value: "a", label: "Monthly" },
+    { value: "b", label: "Yearly" },
+    { value: "c", label: "All time" },
+  ];
+  const view = (value: string, items = three) => (
+    <Tabs items={items} onValueChange={() => {}} value={value} />
+  );
+
+  /** Gives every element these widths. The scroller shows 0 to 300; each tab is 200 wide. */
+  const layOut = (scrollWidth: number) => {
+    vi.spyOn(Element.prototype, "scrollWidth", "get").mockReturnValue(scrollWidth);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(300);
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function box(
+      this: Element,
+    ) {
+      const index = three.findIndex((item) => item.label === this.textContent);
+      if (index < 0) {
+        return rect(0, 300);
+      }
+      const left = index * 200 - scroller().scrollLeft;
+      return rect(left, left + 200);
+    });
+  };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it("brings the chosen tab into view and marks the edges that hide tabs", () => {
+    layOut(600);
+    const { rerender } = render(view("a"));
+    expect(scroller().scrollLeft).toBe(0);
+    expect(cues()).toEqual(["end"]);
+    // The last tab ends at 600 and the list shows 300, so it scrolls by 300, to its end.
+    rerender(view("c"));
+    expect(scroller().scrollLeft).toBe(300);
+    expect(cues()).toEqual(["start"]);
+  });
+
+  it("follows the person scrolling, until it leaves the page", () => {
+    layOut(600);
+    const { unmount } = render(view("a"));
+    const list = scroller();
+    list.scrollLeft = 100;
+    fireEvent.scroll(list);
+    expect(cues()).toEqual(["start", "end"]);
+    unmount();
+    list.scrollLeft = 0;
+    fireEvent.scroll(list);
+    expect(list.hasAttribute("data-overflow-start")).toBe(true);
+  });
+
+  it("measures again when the tabs change", () => {
+    layOut(300);
+    const { rerender } = render(view("a"));
+    expect(cues()).toEqual([]);
+    layOut(600);
+    rerender(view("a", [...three]));
+    expect(cues()).toEqual(["end"]);
+  });
+
+  it("measures again when it or its list is resized, and stops when it leaves the page", () => {
+    const observer = fakeResizeObserver();
+    layOut(300);
+    const { unmount } = render(view("a"));
+    expect(observer.watched).toEqual([scroller(), screen.getByRole("tablist")]);
+    layOut(600);
+    for (const callback of observer.resize) {
+      callback();
+    }
+    expect(cues()).toEqual(["end"]);
+    expect(observer.disconnect).not.toHaveBeenCalled();
+    unmount();
+    expect(observer.disconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it("works in a browser without the observers it uses", () => {
+    vi.stubGlobal("ResizeObserver", undefined);
+    vi.stubGlobal("MutationObserver", undefined);
+    const { unmount } = render(
+      <Tabs items={three} onValueChange={() => {}} panels={{ a: <a href="#x">Go</a> }} value="a" />,
+    );
+    expect(screen.getByRole("tabpanel").hasAttribute("tabindex")).toBe(false);
+    expect(() => unmount()).not.toThrow();
+  });
+
+  it("stops watching a panel's content when the panel leaves the page", () => {
+    const disconnect = vi.spyOn(MutationObserver.prototype, "disconnect");
+    const { rerender } = render(
+      <Tabs items={three} onValueChange={() => {}} panels={{ a: "Text" }} value="a" />,
+    );
+    disconnect.mockClear();
+    rerender(<Tabs items={three} onValueChange={() => {}} value="a" />);
+    expect(disconnect).toHaveBeenCalled();
+  });
+
+  it("has its panel in the tab order in the server's page", () => {
+    const html = renderToString(
+      <Tabs items={three} onValueChange={() => {}} panels={{ a: "Text" }} value="a" />,
+    );
+    const page = document.createElement("div");
+    page.innerHTML = html;
+    expect(page.querySelector("[role=tabpanel]")?.getAttribute("tabindex")).toBe("0");
+  });
+
+  it("hides the empty panel of a tab that is not chosen", () => {
+    render(
+      <Tabs items={three} onValueChange={() => {}} value="a">
+        <Tabs.Panel value="a">First</Tabs.Panel>
+        <Tabs.Panel value="b">Second</Tabs.Panel>
+      </Tabs>,
+    );
+    const target = screen.getByRole("tab", { name: "Yearly" }).getAttribute("aria-controls");
+    expect(document.getElementById(target ?? "")?.hasAttribute("hidden")).toBe(true);
+  });
+
+  it("draws the list itself in the size asked for", () => {
+    const { rerender } = render(view("a"));
+    const usual = screen.getByRole("tablist").className;
+    rerender(<Tabs items={three} onValueChange={() => {}} size="sm" value="a" />);
+    expect(screen.getByRole("tablist").className).not.toBe(usual);
+  });
+
+  it("warns when a fifth tab is added later, but never in a production build", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { rerender } = render(view("a", tabs(4)));
+    expect(warn).not.toHaveBeenCalled();
+    rerender(view("a", tabs(5)));
+    expect(warn).toHaveBeenCalledTimes(1);
+    vi.stubEnv("NODE_ENV", "production");
+    rerender(view("a", tabs(6)));
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 });

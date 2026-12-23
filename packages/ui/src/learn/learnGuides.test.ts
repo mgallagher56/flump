@@ -68,6 +68,28 @@ describe("money guides", () => {
     }
   });
 
+  it("leaves no list empty: every section says something, and every list shown has an entry", () => {
+    for (const guide of LEARN_GUIDES) {
+      expect([guide.slug, guide.sections.length > 0]).toEqual([guide.slug, true]);
+      expect([guide.slug, guide.links?.length === 0]).toEqual([guide.slug, false]);
+      for (const { id, body, points } of guide.sections) {
+        expect([guide.slug, id, body.length > 0]).toEqual([guide.slug, id, true]);
+        expect([guide.slug, id, points?.length === 0]).toEqual([guide.slug, id, false]);
+      }
+    }
+  });
+
+  it("has a calculator for each topic a public calculator works with", () => {
+    expect(LEARN_GUIDES.filter((g) => g.tools.length > 0).map((g) => g.slug)).toEqual([
+      "money-habits",
+      "reading-your-payslip",
+      "costs-that-build-up",
+      "understanding-debt",
+      "understanding-mortgages",
+      "understanding-investing",
+    ]);
+  });
+
   it("links only to calculators that exist and to GOV.UK pages", () => {
     for (const guide of LEARN_GUIDES) {
       for (const tool of guide.tools) {
