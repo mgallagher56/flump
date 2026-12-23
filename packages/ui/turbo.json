@@ -1,9 +1,47 @@
 {
-  "$schema": "https://turbo.build/schema.json",
+  // The law tests in src/tokens read the source of the web app, the marketing site and the phone
+  // app. None of them is a dependency of this package, so their files are declared here: without
+  // them a change in an app replays a cached pass, and the law it breaks is first seen on main
+  // (the rollout page's card with no grain, PR 1596). CI runs `test:coverage` and local runs use
+  // `test`, so both carry the same list; scripts/ci-config.test.ts checks it.
+  "$schema": "https://turborepo.com/schema.json",
   "extends": ["//"],
   "tasks": {
     "test": {
-      "inputs": ["$TURBO_DEFAULT$", "../../apps/web/app/features/**", "../../apps/marketing/src/**"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/web/app/**",
+        "$TURBO_ROOT$/apps/web/public/**",
+        "$TURBO_ROOT$/apps/web/panda.config.ts",
+        "$TURBO_ROOT$/apps/marketing/src/**",
+        "$TURBO_ROOT$/apps/marketing/public/**",
+        "$TURBO_ROOT$/apps/marketing/index.html",
+        "$TURBO_ROOT$/apps/marketing/*.config.ts",
+        "$TURBO_ROOT$/apps/mobile/src/**",
+        "$TURBO_ROOT$/apps/mobile/app/**",
+        "$TURBO_ROOT$/apps/mobile/e2e/**",
+        "$TURBO_ROOT$/apps/mobile/modules/**",
+        "$TURBO_ROOT$/apps/mobile/scripts/**",
+        "$TURBO_ROOT$/apps/mobile/*.{ts,tsx,js,json}"
+      ]
+    },
+    "test:coverage": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/web/app/**",
+        "$TURBO_ROOT$/apps/web/public/**",
+        "$TURBO_ROOT$/apps/web/panda.config.ts",
+        "$TURBO_ROOT$/apps/marketing/src/**",
+        "$TURBO_ROOT$/apps/marketing/public/**",
+        "$TURBO_ROOT$/apps/marketing/index.html",
+        "$TURBO_ROOT$/apps/marketing/*.config.ts",
+        "$TURBO_ROOT$/apps/mobile/src/**",
+        "$TURBO_ROOT$/apps/mobile/app/**",
+        "$TURBO_ROOT$/apps/mobile/e2e/**",
+        "$TURBO_ROOT$/apps/mobile/modules/**",
+        "$TURBO_ROOT$/apps/mobile/scripts/**",
+        "$TURBO_ROOT$/apps/mobile/*.{ts,tsx,js,json}"
+      ]
     }
   }
 }

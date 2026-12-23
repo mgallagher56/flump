@@ -187,7 +187,7 @@ export const FeatureFlagList: FC<FeatureFlagListProps> = ({ features, today }) =
         />
       </TableToolbar>
 
-      <Card padding="md">
+      <Card grain="standard" padding="md">
         <section
           aria-label="Areas and their states"
           className={flagAreas({ foot: footHolds })}

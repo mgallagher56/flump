@@ -28,6 +28,24 @@ function readJson(file: string) {
   return JSON.parse(readFileSync(resolve(repoRoot, file), "utf8"));
 }
 
+interface TurboConfig {
+  tasks: Record<string, { inputs?: Array<string> }>;
+}
+
+function isTurboConfig(value: unknown): value is TurboConfig {
+  return typeof value === "object" && value !== null && "tasks" in value;
+}
+
+/** The files a workspace's turbo.json (JSON with comments) declares for a task. */
+function turboInputs(workspace: string, task: string): Array<string> {
+  const file = `${workspace}/turbo.json`;
+  const config = Bun.JSONC.parse(readFileSync(resolve(repoRoot, file), "utf8"));
+  if (!isTurboConfig(config)) {
+    throw new Error(`${file} has no tasks`);
+  }
+  return config.tasks[task]?.inputs ?? [];
+}
+
 describe("lint configuration", () => {
   test("root lint script never writes", () => {
     const { scripts } = readJson("package.json");
@@ -527,6 +545,48 @@ describe("merge gate (BE-01)", () => {
       }
     }
     expect(problems).toEqual([]);
+  });
+
+  // CI runs `test:coverage`, local runs use `test`, and Turbo replays a pass when no input changed.
+  // packages/ui declared the web app's files on `test` alone, so in CI its law tests replayed a
+  // cached pass over a new card with no grain, and main went red (PR 1596).
+  test("a package's test and test:coverage tasks hash the same files", () => {
+    const workspaces = ["apps", "packages"].flatMap((group) =>
+      readdirSync(resolve(repoRoot, group)).map((name) => `${group}/${name}`),
+    );
+    const problems = workspaces.filter((workspace) => {
+      if (!existsSync(resolve(repoRoot, workspace, "turbo.json"))) {
+        return false;
+      }
+      const { scripts } = readJson(`${workspace}/package.json`);
+      return (
+        scripts["test:coverage"] !== undefined &&
+        turboInputs(workspace, "test").join() !== turboInputs(workspace, "test:coverage").join()
+      );
+    });
+    expect(problems).toEqual([]);
+  });
+
+  test("the app files the packages/ui law tests name are in their Turbo hash", () => {
+    const globs = turboInputs("packages/ui", "test:coverage")
+      .filter((input) => input.startsWith("$TURBO_ROOT$/"))
+      .map((input) => new Bun.Glob(input.slice("$TURBO_ROOT$/".length)));
+    const lawDir = resolve(repoRoot, "packages/ui/src/tokens");
+    const named = new Set<string>();
+    for (const file of readdirSync(lawDir).filter((name) => name.endsWith(".test.ts"))) {
+      const source = readFileSync(resolve(lawDir, file), "utf8");
+      for (const [, path = ""] of source.matchAll(/"(?:\.\.\/)*(apps\/[\w-]+\/[^"\s]+)"/g)) {
+        if (existsSync(resolve(repoRoot, path))) {
+          named.add(path);
+        }
+      }
+    }
+    expect(named.has("apps/web/app")).toBe(true);
+    // A folder is covered when a file inside it is.
+    const missing = [...named].filter(
+      (path) => !globs.some((glob) => glob.match(path) || glob.match(`${path}/file.tsx`)),
+    );
+    expect(missing).toEqual([]);
   });
 
   test("no two jobs across workflows render the same check name", () => {
