@@ -1,7 +1,15 @@
 import { etagFor } from "@flump/api-contract";
 import type { BudgetEntryListResponse } from "@flump/api-contract";
 import { EDITOR } from "@flump/copy/budget";
-import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  userEvent,
+  within,
+} from "@testing-library/react-native";
 import { Alert, AppState, Keyboard, Linking, ScrollView, StyleSheet } from "react-native";
 import { closeOpenSheets } from "../../components/SheetModal/openSheets";
 import { OFFLINE_EDITS } from "../../copy/offline";
@@ -27,7 +35,6 @@ import { stringProp } from "../../testing/hostTree";
 import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { pageActionsProbe } from "../../testing/pageActions";
 import { layOutScreen } from "../../testing/pageWidth";
-import { onPlatform } from "../../testing/platformOs";
 import { refreshControl } from "../../testing/refresh";
 import { expectScreenHoldsAtDoubleText } from "../../testing/screenTextScale";
 import { viewStyle } from "../../testing/styles";
@@ -211,7 +218,10 @@ describe("Budget", () => {
     jest.useFakeTimers();
     jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
   });
-  afterEach(() => {
+  afterEach(async () => {
+    // The page goes and its sheets slide away, so no test's sheet is up in the next.
+    await cleanup();
+    jest.runOnlyPendingTimers();
     jest.useRealTimers();
     jest.restoreAllMocks();
   });
@@ -1118,7 +1128,7 @@ describe("Budget", () => {
         await screen.findByLabelText(HERO);
         await openEntry(/^Rent, £950 a month/);
         await press("Add dates");
-        await onPlatform("android", () => act(async () => void closeOpenSheets()));
+        await act(async () => void closeOpenSheets());
         expect(screen.queryByTestId("budget-entry-sheet")).toBeNull();
       });
 
