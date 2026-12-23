@@ -1,6 +1,6 @@
 // Photographs the made-up receipts of `bun run eval:receipts` (docs/runbooks/receipt-eval.md): each
 // .html file in the folder given becomes a .jpg of 1,500 by 2,000 px, the size and quality the
-// apps upload, or a .pdf when its body is marked data-pdf.
+// apps upload.
 import { execFileSync } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { resolve } from "node:path";
@@ -28,11 +28,7 @@ try {
   for (const file of readdirSync(folder).filter((name) => name.endsWith(".html"))) {
     const path = resolve(folder, file);
     await page.goto(pathToFileURL(path).href);
-    if ((await page.locator("body[data-pdf]").count()) > 0) {
-      await page.pdf({ path: path.replace(/html$/, "pdf"), format: "A4", printBackground: true });
-    } else {
-      await page.screenshot({ path: path.replace(/html$/, "jpg"), type: "jpeg", quality: 82 });
-    }
+    await page.screenshot({ path: path.replace(/html$/, "jpg"), type: "jpeg", quality: 82 });
   }
 } finally {
   await browser.close();

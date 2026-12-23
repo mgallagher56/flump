@@ -1085,18 +1085,19 @@ Sign-out, deleting the account and a financial data reset cancel them all.
 - **Receipt reading backend (`receiptReading` rollout flag, Off by default, UK only)**: reads a receipt with AI (Claude Haiku 5.5) so a self-employed or rental expense form can be filled in for the person to check and save.
   The flag can turn on only when `RECEIPT_READING_ENABLED` is `true` and `ANTHROPIC_API_KEY` is set, and it works only while Self Assessment is on too.
   Signed-in sessions only (a Connect AI token gets 401).
-  `POST /v1/tax-records/read-receipt?source=self-employed|rental` takes the file as the body (the same types and sizes as a receipt upload) and answers `read` (shop, date, amount, currency and category, each blank when it could not be read), `not_receipt`, or `unread` (`busy`, `limit`, `too_long` or `error`); it is 404 while the area is off and 403 `receipt_reading_consent_required` until the person opts in.
+  `POST /v1/tax-records/read-receipt?source=self-employed|rental` takes a photo or other image as the body (PNG, JPEG or WebP up to 2 MiB; a PDF gets 415) and answers `read` (shop, date, amount, currency and category, each blank when it could not be read), `not_receipt`, or `unread` (`busy`, `limit` or `error`); it is 404 while the area is off and 403 `receipt_reading_consent_required` until the person opts in.
   It saves no expense, file or reading.
   `GET /v1/receipt-reading/status` gives whether it is on and the opt-in, and `PUT /v1/me/receipt-reading-consent` with `{enabled}` opts in (only while it is on) or out.
   At most 40 receipts a person a London day and 3 at once, 40 requests an hour, and a daily spend cap for everyone (`RECEIPT_READING_DAILY_SPEND_CAP_USD`).
   The log (`receipt_reads`: time, outcome and cost, kept 13 months) is in the data export and is kept by a financial data reset.
 - **Receipt reading on web (`receiptReading` rollout flag, Off by default)**: while the flag is in the person's rollout list, a new self-employed or rental expense starts with its receipt, and shows "Fill in from receipt" once `GET /v1/receipt-reading/status` says it is open.
+  A PDF can be attached but is not read, and a line says so.
   Nothing is sent until that press; the first one shows what is sent and to whom (Turn on and send, or Not now).
   It fills in the name, amount, date and category, makes the record one-off, opens "Category and notes", and says what it filled in and what it could not read; anything the person entered is kept, saving waits until the read ends, and a total in another currency is never put in the pounds field.
   The person checks the form and saves it, with the file attached as any receipt is.
   Editing a saved record, income and other sources do not offer it.
   Settings, Data, Privacy and browser storage has a "Receipt reading" switch on the same opt-in, with what is sent and to whom; it stays while the area is closed for anyone who has it on.
-  The `/api` proxy forwards the file as raw bytes on that one route (the receipt types and sizes only, waiting up to 45 seconds), and the status and opt-in calls.
+  The `/api` proxy forwards the file as raw bytes on that one route (images only, waiting up to 40 seconds), and the status and opt-in calls.
 - **Receipt reading on the phone (same `receiptReading` flag)**: a new self-employed or rental expense starts with its receipt (from the camera, the photos or the files), and "Fill in from receipt" (`ReceiptReader`) works as on web, with the same words and the same rules for what it fills in and keeps (`@flump/copy/receiptReading`).
   Offline the button is disabled.
   Settings, Data has the same "Receipt reading" switch.

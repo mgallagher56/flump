@@ -192,6 +192,8 @@ import {
 import {
   BulkCreateTaxRecordsRequest,
   CreateTaxRecordRequest,
+  RECEIPT_IMAGE_MIME_TYPES,
+  RECEIPT_MAX_IMAGE_BYTES,
   RECEIPT_MAX_PDF_BYTES,
   RECEIPT_MIME_TYPES,
   UpdateTaxRecordRequest,
@@ -2310,7 +2312,7 @@ export const routes = {
       ownership: "user",
       status: 200,
       query: ReadReceiptQuery,
-      rawBody: { contentTypes: RECEIPT_MIME_TYPES, maxBytes: RECEIPT_MAX_PDF_BYTES },
+      rawBody: { contentTypes: RECEIPT_IMAGE_MIME_TYPES, maxBytes: RECEIPT_MAX_IMAGE_BYTES },
       feature: "receiptReading",
       group: "tax",
       response: ReadReceiptResponse,

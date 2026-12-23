@@ -244,7 +244,7 @@ If a person turns it on and asks, Flump sends a receipt to Anthropic to fill in 
 
 Changed: a new part, "Receipt reading (preview)", under "What we hold and why"; Anthropic's entry; where data is kept; "How long we keep it"; the download, permission and objection lines under "Your rights"; the version line; `legalChangeSummaries.ts`. Both AI features now give Anthropic's longer keeping times in the same words: up to 2 years for a request its safety checks flag, or longer if the law requires.
 
-Conditions before the key opens: items 4 and 5 of the DPIA addendum are closed, and 0.13 is in force. The owner signed off item 2 for now on 23 December 2026; the solicitor reviews it. When Anthropic says where it counts a PDF's length, the sentence "We have not yet confirmed" changes with it.
+Conditions before the key opens: 0.14 (round 29) is in force. The owner signed off item 2 of the DPIA addendum for now on 23 December 2026; the solicitor reviews it.
 
 Fable decider sign-off: `fable-decider`, 22 December 2026, approved with changes (applied verbatim). Not legal advice; Fable is not a solicitor.
 
@@ -269,6 +269,14 @@ Conditions before the key opens to anyone, testers included: `NAME_ENCRYPTION_MO
 The decider found that the first draft said a link only lets people look. Someone with an account can also join by it, under a name nobody has taken, so the notice, the terms and the DPIA addendum now say so. The line "We do not knowingly hold a child's personal data" was older than this change and is now "We do not knowingly let a child have an account", because a group can name a child: the owner should see it.
 
 Fable decider sign-off: `fable-decider`, 23 December 2026, signed with changes (applied verbatim); the new numbers and dates signed the same day by a second one, with one change (applied verbatim). Not legal advice; Fable is not a solicitor.
+
+### Round 29: receipt reading takes images only (privacy notice 0.14)
+
+The owner chose on 23 December 2026 not to read PDFs, so nothing is sent to Anthropic's token counting ([`dpia-receipts.md`](./dpia-receipts.md) items 4 and 5). 0.13 went out in the release of 23 December, so this joins Group expenses (round 28) in 0.14, which is in no release and applies from 5 January 2027. People are asked to agree once.
+
+Changed: the PDF sentences in "Receipt reading (preview)" and in "Where your data is kept"; the version line; `legalChangeSummaries.ts`. It sends less than 0.13 describes: no new data, purpose, recipient or period.
+
+Fable decider sign-off: `fable-decider`, 23 December 2026, signed with changes to the DPIA addendum (applied verbatim); the notice wording is signed as written. The combined 0.14 text (rounds 28 and 29) was confirmed the same day by a second one, as written. Not legal advice; Fable is not a solicitor.
 
 ## Judgement calls the reviewer made
 

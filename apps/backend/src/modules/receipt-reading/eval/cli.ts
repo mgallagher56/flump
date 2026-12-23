@@ -1,4 +1,4 @@
-import type { ReceiptMimeType } from "@flump/api-contract";
+import type { ReceiptImageMimeType } from "@flump/api-contract";
 import { anthropicApiKey } from "../../../config/ask.config";
 import { RECEIPT_PROMPT_VERSION, receiptReadingOf } from "../receipt-read";
 import { RECEIPT_MODELS, receiptReadMaxCostMicroUsd } from "../receipt-read.client";
@@ -18,7 +18,7 @@ const USAGE = "Usage: bun run eval:receipts -- --draw-only | --confirm-spend";
 
 export interface TrialFile {
   bytes: Buffer;
-  mimeType: ReceiptMimeType;
+  mimeType: ReceiptImageMimeType;
 }
 
 export interface TrialDeps {
@@ -41,7 +41,7 @@ const readOne = async (
 ): Promise<TrialRead> => {
   const started = now();
   const call = await client
-    .read(model, { ...file, source: receipt.source }, () => Promise.resolve(true))
+    .read(model, { ...file, source: receipt.source })
     // The error's name only: an API error message can quote the request.
     .catch((error: unknown) => ({
       outcome: `failed: ${error instanceof Error ? error.name : "error"}`,

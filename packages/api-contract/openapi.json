@@ -37421,31 +37421,24 @@
         ],
         "requestBody": {
           "content": {
-            "application/pdf": {
-              "schema": {
-                "format": "binary",
-                "maxLength": 4194304,
-                "type": "string"
-              }
-            },
             "image/jpeg": {
               "schema": {
                 "format": "binary",
-                "maxLength": 4194304,
+                "maxLength": 2097152,
                 "type": "string"
               }
             },
             "image/png": {
               "schema": {
                 "format": "binary",
-                "maxLength": 4194304,
+                "maxLength": 2097152,
                 "type": "string"
               }
             },
             "image/webp": {
               "schema": {
                 "format": "binary",
-                "maxLength": 4194304,
+                "maxLength": 2097152,
                 "type": "string"
               }
             }
@@ -37514,7 +37507,7 @@
                       "additionalProperties": false,
                       "properties": {
                         "reason": {
-                          "enum": ["busy", "limit", "too_long", "error"],
+                          "enum": ["busy", "limit", "error"],
                           "type": "string"
                         },
                         "status": {

@@ -43,7 +43,8 @@ type ReaderView = "ready" | "consent" | "turning-on" | "reading" | "closed";
 /**
  * "Fill in from receipt" (web's `ReceiptReader`): sends the chosen receipt to be read, on a press
  * only, and hands what was read to the form. A first press asks for consent in place, and nothing
- * is sent before it. Shown once the backend says receipt reading is open to this person. Removing
+ * is sent before it. Shown once the backend says receipt reading is open to this person. A PDF is
+ * not read, and a line says so. Removing
  * or replacing the receipt, or closing the form, unmounts this and drops a read on its way.
  */
 export function ReceiptReader({
@@ -71,7 +72,8 @@ export function ReceiptReader({
   const focusNext = useRef<"heading" | "fill" | "line" | null>(null);
 
   const reading = view === "reading";
-  const line = reading ? RECEIPT_READING.reading : message;
+  const isPdf = file.mimeType === "application/pdf";
+  const line = isPdf ? RECEIPT_READING.photosOnly : reading ? RECEIPT_READING.reading : message;
   // Read out on iOS; the line's live region reaches Android only.
   // Not while the focus has just been moved to it, which reads it: it would be heard twice.
   useAnnounceOnIos(status?.enabled && line && !lineFocused ? line : null);
@@ -209,11 +211,26 @@ export function ReceiptReader({
     await read(controller, true);
   };
 
+  if (isPdf) {
+    // There, empty, before the backend answers, so TalkBack hears its text change.
+    return (
+      <View style={styles.base} testID="receipt-reader">
+        <Text
+          textStyle="body.sm"
+          color="secondary"
+          accessibilityLiveRegion="polite"
+          testID="receipt-reader-line"
+        >
+          {status?.enabled ? line : ""}
+        </Text>
+      </View>
+    );
+  }
+
   // Hidden until the backend says it is open: nothing shows that cannot be used.
   if (!status?.enabled) {
     return null;
   }
-
   const { consent } = RECEIPT_READING;
   return (
     <View style={styles.base} testID="receipt-reader">

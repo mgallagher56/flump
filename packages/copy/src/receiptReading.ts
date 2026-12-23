@@ -23,10 +23,11 @@ const WHO_TO =
 
 export const RECEIPT_READING = {
   fill: "Fill in from receipt",
+  photosOnly: "AI reads photos of receipts, not PDFs. Fill in the form yourself.",
   hint: "AI reads this receipt and fills in the form. You check it and save.",
   reading: "Reading your receipt",
   offline: "Needs a connection",
-  notReceipt: "This does not look like a receipt. Fill in the form yourself, or try another file.",
+  notReceipt: "This does not look like a receipt. Fill in the form yourself, or try another photo.",
   consent: {
     heading: "Turn on receipt reading",
     whatLabel: "What is sent",
@@ -40,8 +41,7 @@ export const RECEIPT_READING = {
   failed: {
     busy: "We could not read a receipt just now. Try again in a few minutes.",
     limit: "No more receipts can be read today. Try again tomorrow, or fill in the form yourself.",
-    tooLong: "This PDF is too long to read. Try one of about 5 pages or fewer.",
-    error: "We could not read this receipt. Fill in the form yourself, or try another file.",
+    error: "We could not read this receipt. Fill in the form yourself, or try another photo.",
     rateLimited: "No more receipts can be read just now. Try again in an hour.",
     noReply: "We could not get an answer. Try again.",
     closed: "Receipt reading is not available just now. Fill in the form yourself.",
@@ -61,7 +61,7 @@ export const RECEIPT_READING_SETTING = {
 
 /** Why a receipt was not read, by the server's reason. */
 export function receiptUnreadLine(reason: ReceiptUnreadReason): string {
-  return reason === "too_long" ? RECEIPT_READING.failed.tooLong : RECEIPT_READING.failed[reason];
+  return RECEIPT_READING.failed[reason];
 }
 
 /** The parts of the form a receipt can fill in, in the order the line names them. */

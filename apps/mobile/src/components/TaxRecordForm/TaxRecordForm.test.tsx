@@ -366,6 +366,25 @@ describe("TaxRecordForm", () => {
       expect(screen.getByTestId("tax-record-form-name").props.value).toBe("Bell Hardware");
     });
 
+    it("keeps a PDF with the expense, and does not send it to be read", async () => {
+      const file = {
+        uri: "file:///cache/bill.pdf",
+        name: "bill.pdf",
+        mimeType: "application/pdf",
+      } as const;
+      const { client, onSave, user } = await withReceipt({
+        initial: { ...taxRecordFormStates.addFromReceipt.initial, name: "Bill", amount: 25 },
+        pickReceipt: async () => ({ kind: "ready", file }),
+      });
+      expect(screen.getByTestId("receipt-reader-line")).toHaveTextContent(
+        "AI reads photos of receipts, not PDFs. Fill in the form yourself.",
+      );
+      expect(screen.queryByTestId("receipt-reader-fill")).toBeNull();
+      await user.press(screen.getByTestId("tax-record-form-save"));
+      expect(JSON.stringify(onSave.mock.calls)).toContain("bill.pdf");
+      expect(client.read).not.toHaveBeenCalled();
+    });
+
     it.each([
       ["first on an expense it can fill in", taxRecordFormStates.addFromReceipt, true],
       ["last without reading", taxRecordFormStates.addWithReceipt, false],

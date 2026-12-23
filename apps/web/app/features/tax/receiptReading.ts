@@ -19,7 +19,7 @@ export interface ReceiptReadingClient {
 }
 
 /** A little longer than the proxy waits, so its answer is the one shown. */
-const READ_TIMEOUT_MS = 50_000;
+const READ_TIMEOUT_MS = 45_000;
 
 export const receiptReadingClient: ReceiptReadingClient = {
   status: (signal) =>

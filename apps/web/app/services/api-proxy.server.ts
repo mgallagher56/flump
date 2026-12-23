@@ -8,7 +8,7 @@ import {
   PageCursor,
   parseEtag,
   parseEtagList,
-  RECEIPT_MIME_TYPES,
+  RECEIPT_IMAGE_MIME_TYPES,
   RECEIPT_READING_SOURCES,
   receiptMaxBytes,
 } from "@flump/api-contract";
@@ -97,14 +97,16 @@ export const API_ALLOW_LIST: ReadonlyArray<ProxyRule> = [
   { methods: ["POST"], pattern: "/ask", timeoutMs: 40_000 },
   { methods: ["GET"], pattern: "/ask/status" },
   { methods: ["PUT"], pattern: "/me/ask-consent" },
-  // Reading a receipt into an expense form: the file as raw bytes (the receipt types and sizes
-  // only), then the opt-in. The backend may take 10 seconds to count a PDF and 30 to read it.
+  // Reading a receipt into an expense form: the file as raw bytes (a photo only, within
+  // its size), then the opt-in. The backend may take 30 seconds to read it.
   {
     methods: ["POST"],
     pattern: "/tax-records/read-receipt",
     query: { source: (value) => RECEIPT_READING_SOURCES.some((source) => source === value) },
-    upload: Object.fromEntries(RECEIPT_MIME_TYPES.map((type) => [type, receiptMaxBytes(type)])),
-    timeoutMs: 45_000,
+    upload: Object.fromEntries(
+      RECEIPT_IMAGE_MIME_TYPES.map((type) => [type, receiptMaxBytes(type)]),
+    ),
+    timeoutMs: 40_000,
   },
   { methods: ["GET"], pattern: "/receipt-reading/status" },
   { methods: ["PUT"], pattern: "/me/receipt-reading-consent" },

@@ -29,7 +29,7 @@ const dbMode = resolveDbTestMode(process.env);
 // Built at runtime: a literal assigned to an env variable reads as a secret to the scanner.
 const FAKE_KEY = ["sk", "ant", "authz"].join("-");
 const READ = "/tax-records/read-receipt?source=rental";
-const PDF = Buffer.from("%PDF-1.4\nA private receipt\n");
+const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
 
 describe.skipIf(dbMode === "skip")("authz: receipt reading (real Postgres)", () => {
   let h: AuthzHarness;
@@ -63,7 +63,7 @@ describe.skipIf(dbMode === "skip")("authz: receipt reading (real Postgres)", () 
     h.app.get(FeatureStatesService).forget();
   };
 
-  const send = (token: string | undefined, bytes = PDF, type = "application/pdf") =>
+  const send = (token: string | undefined, bytes = JPEG, type = "image/jpeg") =>
     h.upload(READ, token, bytes, type, undefined, "post");
   const optIn = (token: string, enabled = true) =>
     h.call("put", "/me/receipt-reading-consent", token, { enabled });
@@ -144,8 +144,8 @@ describe.skipIf(dbMode === "skip")("authz: receipt reading (real Postgres)", () 
       },
     });
     expect(read.mock.calls[0]?.[1]).toEqual({
-      bytes: PDF,
-      mimeType: "application/pdf",
+      bytes: JPEG,
+      mimeType: "image/jpeg",
       source: "rental",
     });
     expect(await h.dataSource.query(`SELECT outcome, cost_micro_usd FROM receipt_reads`)).toEqual([
@@ -174,13 +174,16 @@ describe.skipIf(dbMode === "skip")("authz: receipt reading (real Postgres)", () 
     const paye = await h.upload(
       "/tax-records/read-receipt?source=paye",
       h.tokens.a,
-      PDF,
-      "application/pdf",
+      JPEG,
+      "image/jpeg",
       undefined,
       "post",
     );
     expect(paye.status).toBe(400);
-    expect((await send(h.tokens.a, PDF, "image/png")).status).toBe(415);
+    expect((await send(h.tokens.a, JPEG, "image/png")).status).toBe(415);
+    // A receipt can be stored as a PDF, but AI reads photos only.
+    const pdf = await send(h.tokens.a, Buffer.from("%PDF-1.4\n"), "application/pdf");
+    expect(pdf.status).toBe(415);
     // An image may be 2 MiB (2 x 1,024 x 1,024 bytes); this one is a byte more.
     const big = Buffer.alloc(2 * 1024 * 1024 + 1);
     big.set([0xff, 0xd8, 0xff]);

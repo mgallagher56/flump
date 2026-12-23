@@ -15,7 +15,7 @@ describe("legalChangeSummary", () => {
       "Adds AI answers, which are general ideas and not advice, and how many questions each plan includes.",
     );
     expect(legalChangeSummary("privacy", "0.14")).toBe(
-      "Adds Group expenses: what we hold about a group, who can see it, how long we keep it, and what someone can do if they were added to a group.",
+      "Adds Group expenses: what we hold about a group, who can see it, how long we keep it, and what someone can do if they were added to a group. Receipt reading now takes photos and other images only, so a PDF is never sent to Anthropic. Removes the line that said we did not know where Anthropic counts a PDF's length.",
     );
     expect(legalChangeSummary("terms", "0.6")).toBe(
       "Adds Group expenses, a record of what a group spends, which is free to use on every plan. Flump never holds or moves the money.",

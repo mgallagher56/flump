@@ -34,8 +34,8 @@ function need<T>(value: T | null): T {
 }
 
 /**
- * The calls on the app's clients. `slow` waits 60 seconds (the import client): a receipt of up to
- * 4 MB goes up, then the backend waits for the model. Nothing is created, so no key is sent.
+ * The calls on the app's clients. `slow` waits 60 seconds (the import client): a photo of up to
+ * 2 MB goes up, then the backend waits for the model. Nothing is created, so no key is sent.
  */
 export function receiptReadingClientFor(
   api: ApiClient | null,

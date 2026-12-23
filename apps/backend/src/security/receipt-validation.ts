@@ -1,5 +1,10 @@
-import { RECEIPT_ERROR_CODES, RECEIPT_MIME_TYPES, receiptMaxBytes } from "@flump/api-contract";
-import type { ReceiptMimeType } from "@flump/api-contract";
+import {
+  RECEIPT_ERROR_CODES,
+  RECEIPT_IMAGE_MIME_TYPES,
+  RECEIPT_MIME_TYPES,
+  receiptMaxBytes,
+} from "@flump/api-contract";
+import type { ReceiptImageMimeType, ReceiptMimeType } from "@flump/api-contract";
 import {
   BadRequestException,
   PayloadTooLargeException,
@@ -127,19 +132,18 @@ export const receiptBytes = (body: unknown): Buffer =>
     ? Buffer.from(body.buffer, body.byteOffset, body.byteLength)
     : Buffer.alloc(0);
 
-/**
- * Checks an uploaded receipt (`PUT tax-records/:id/receipt`): the declared Content-Type must be an
- * allowed one, the bytes must start like that type, and the size must be within the type's cap.
- * Returns the checked type.
- */
-export const validateReceiptUpload = (bytes: Buffer, contentType: unknown): ReceiptMimeType => {
-  const declared =
-    typeof contentType === "string" ? (contentType.split(";")[0]?.trim().toLowerCase() ?? "") : "";
-  if (!isAllowedMime(declared)) {
-    throw new UnsupportedMediaTypeException({
-      code: "unsupported_media_type",
-      message: "Use a PNG, JPEG, WebP or PDF file.",
-    });
+/** Checks a receipt file against the types a route takes; see its two callers below. */
+const validateFile = <T extends ReceiptMimeType>(
+  bytes: Buffer,
+  contentType: unknown,
+  types: ReadonlyArray<T>,
+  message: string,
+): T => {
+  const value =
+    typeof contentType === "string" ? contentType.split(";")[0]?.trim().toLowerCase() : undefined;
+  const declared = types.find((type) => type === value);
+  if (declared === undefined) {
+    throw new UnsupportedMediaTypeException({ code: "unsupported_media_type", message });
   }
   if (bytes.length === 0) {
     throw new BadRequestException("The receipt file is empty");
@@ -158,3 +162,15 @@ export const validateReceiptUpload = (bytes: Buffer, contentType: unknown): Rece
   }
   return declared;
 };
+
+/**
+ * Checks an uploaded receipt (`PUT tax-records/:id/receipt`): the declared Content-Type must be an
+ * allowed one, the bytes must start like that type, and the size must be within the type's cap.
+ * Returns the checked type.
+ */
+export const validateReceiptUpload = (bytes: Buffer, contentType: unknown): ReceiptMimeType =>
+  validateFile(bytes, contentType, RECEIPT_MIME_TYPES, "Use a PNG, JPEG, WebP or PDF file.");
+
+/** The same checks for a photo AI is to read (`POST tax-records/read-receipt`): no PDF. */
+export const validateReceiptPhoto = (bytes: Buffer, contentType: unknown): ReceiptImageMimeType =>
+  validateFile(bytes, contentType, RECEIPT_IMAGE_MIME_TYPES, "Use a PNG, JPEG or WebP file.");

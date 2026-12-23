@@ -24,6 +24,7 @@ const refusal = (status: number, code?: BackendError["code"]) => {
 function setup(
   over: Partial<ReceiptReadingClient> = {},
   status = { enabled: true, optedIn: true },
+  file = FILE,
 ) {
   const client = {
     status: vi.fn<ReceiptReadingClient["status"]>(async () => status),
@@ -39,7 +40,7 @@ function setup(
   const view = render(
     <ReceiptReader
       client={client}
-      file={FILE}
+      file={file}
       source="rental"
       onRead={onRead}
       onReadingChange={onReadingChange}
@@ -97,6 +98,16 @@ describe("<ReceiptReader />", () => {
     expect(screen.getByRole("button", { name: "Turn on and send" })).toBeDefined();
   });
 
+  it("says a PDF is not read, and offers no button", async () => {
+    const pdf = new File(["receipt"], "till.pdf", { type: "application/pdf" });
+    const { client } = setup({}, { enabled: true, optedIn: false }, pdf);
+    await waitFor(() =>
+      expect(message()).toBe("AI reads photos of receipts, not PDFs. Fill in the form yourself."),
+    );
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(client.read).not.toHaveBeenCalled();
+  });
+
   it("asks again when it was turned off somewhere else", async () => {
     setup({ read: () => Promise.reject(refusal(403, "receipt_reading_consent_required")) });
     await userEvent.click(await screen.findByRole("button", FILL));
@@ -107,12 +118,12 @@ describe("<ReceiptReader />", () => {
     [
       "is not a receipt",
       async () => ({ status: "not_receipt" }),
-      "This does not look like a receipt. Fill in the form yourself, or try another file.",
+      "This does not look like a receipt. Fill in the form yourself, or try another photo.",
     ],
     [
-      "is too long",
-      async () => ({ status: "unread", reason: "too_long" }),
-      "This PDF is too long to read. Try one of about 5 pages or fewer.",
+      "is one too many today",
+      async () => ({ status: "unread", reason: "limit" }),
+      "No more receipts can be read today. Try again tomorrow, or fill in the form yourself.",
     ],
     [
       "is one too many this hour",

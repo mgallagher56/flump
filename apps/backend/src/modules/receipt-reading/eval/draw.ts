@@ -2,8 +2,7 @@ import type { Damage, TrialReceipt } from "./__fixtures__/receipts";
 
 /**
  * A made-up receipt as an HTML page, which `apps/e2e/scripts/draw-receipts.ts` photographs in
- * Chromium at the size the apps upload (long edge 2,000 px). A page whose body is marked
- * `data-pdf` becomes a PDF.
+ * Chromium at the size the apps upload (long edge 2,000 px).
  */
 
 const escape = (text: string): string =>
@@ -60,12 +59,11 @@ export const receiptHtml = (receipt: TrialReceipt): string => {
   return `<!doctype html><html lang="en"><meta charset="utf-8"><style>
 *{box-sizing:border-box;margin:0}
 body{width:750px;height:1000px;overflow:hidden;position:relative;display:grid;place-items:center;background:#8a7766}
-body[data-pdf]{background:#fff}
 .paper{position:relative;width:${WIDTH[receipt.look]}px;padding:36px 32px;background:#fdfcf8;color:#222;font:${FONT[receipt.look]};${damage.map((d) => PAPER_DAMAGE[d]).join("")}}
 h1{font-size:1.4em}.line{display:flex;justify-content:space-between;gap:24px}
 .items{margin:22px 0;padding:14px 0;border:solid #9998;border-width:1px 0}.total{font-weight:700;font-size:1.15em}
 .over{position:absolute;inset:0}
-</style><body${receipt.pdf ? " data-pdf" : ""}><div class="paper"><h1>${escape(receipt.shop)}</h1>
+</style><body><div class="paper"><h1>${escape(receipt.shop)}</h1>
 ${receipt.under ? `<p>${escape(receipt.under)}</p>` : ""}${receipt.printedDate === null ? "" : `<p>${escape(receipt.printedDate)}</p>`}
 <div class="items">${receipt.items.map(line).join("")}</div>${receipt.totalCutOff ? "" : foot}${marks.join("")}</div>
 ${shade.join("")}</body></html>`;

@@ -42,7 +42,8 @@ function failureLine(error: unknown): string {
 /**
  * "Fill in from receipt": sends the chosen receipt to be read, on a press only, and hands what
  * was read to the form. A first press asks for consent in place, and nothing is sent before it.
- * Shown once the backend says receipt reading is open to this person. Removing the receipt, or
+ * Shown once the backend says receipt reading is open to this person. A PDF is not read, and a line
+ * says so. Removing the receipt, or
  * closing the form, unmounts this and drops a read still on its way.
  */
 export const ReceiptReader: FC<ReceiptReaderProps> = ({
@@ -190,6 +191,18 @@ export const ReceiptReader: FC<ReceiptReaderProps> = ({
   // Hidden until the backend says it is open, offline included: nothing shows that cannot be used.
   if (!status?.enabled) {
     return null;
+  }
+  if (file.type === "application/pdf") {
+    return (
+      <div className={classes.root} data-testid="receipt-reader">
+        <LiveRegion
+          announceInitial
+          className={classes.line}
+          debounceMs={0}
+          message={RECEIPT_READING.photosOnly}
+        />
+      </div>
+    );
   }
 
   const { consent } = RECEIPT_READING;

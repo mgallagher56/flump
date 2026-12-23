@@ -65,6 +65,11 @@ describe("route manifest", () => {
       "image/webp",
       "application/pdf",
     ]);
+    // AI reads photos only: no PDF, and an image's 2 MiB (2 x 1,024 x 1,024).
+    expect(raw.find((r) => r.id === "receiptReading.read")?.rawBody).toEqual({
+      contentTypes: ["image/png", "image/jpeg", "image/webp"],
+      maxBytes: 2_097_152,
+    });
     const webhook = raw.find((r) => r.id === "billing.stripeWebhook");
     expect(webhook?.rawBody?.contentTypes).toEqual(["application/json"]);
     const revenueCat = raw.find((r) => r.id === "billing.revenueCatWebhook");
