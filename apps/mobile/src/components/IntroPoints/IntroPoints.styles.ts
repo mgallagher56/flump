@@ -19,6 +19,9 @@ export const createStyles = (theme: Theme) =>
       borderColor: theme.colors["border.subtle"],
       backgroundColor: theme.colors["surface.card"],
     },
+    // Large text: a full round grows with the name's lines until its ends cut across them, so the
+    // corners stop at a fixed size (as the tab bar's pill).
+    chipLarge: { borderRadius: theme.radii.xl },
     chipLabel: { flexShrink: 1 },
     list: { gap: theme.spacing["2"] },
     point: { flexDirection: "row", alignItems: "flex-start", gap: theme.spacing["2"] },

@@ -6,6 +6,7 @@ import { useWindowDimensions, View } from "react-native";
 import { useAmountsHidden } from "../../theme/hideAmounts";
 import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useLargeText } from "../../theme/useTextScale";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
 import { FigureWorking, workingTip } from "../FigureWorking/FigureWorking";
@@ -151,6 +152,7 @@ export function HeroFigure({
 }: HeroFigureProps) {
   const theme = useTheme();
   const { fontScale } = useWindowDimensions();
+  const largeText = useLargeText();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const amountsHidden = useAmountsHidden();
   const beside = asideBeside(theme, usePageLayout(), fontScale);
@@ -298,7 +300,10 @@ export function HeroFigure({
       >
         {tip ? null : labelNode(false)}
         {shownEstimate ? (
-          <View style={styles.estimate} testID={testID ? `${testID}-estimate` : undefined}>
+          <View
+            style={largeText ? [styles.estimate, styles.estimateLarge] : styles.estimate}
+            testID={testID ? `${testID}-estimate` : undefined}
+          >
             <Text textStyle="label.sm" color="onHero">
               {shownEstimate}
             </Text>

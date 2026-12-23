@@ -63,13 +63,27 @@ describe("StatusBadge", () => {
     ).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("is a pill and not a control", async () => {
+  it.each([
+    [1.4, radii.full],
+    [1.5, radii.xl],
+  ])(
+    "at %s times text its corners are %s, never cutting across wrapped words",
+    async (scale, r) => {
+      await render(
+        <ThemeProvider scheme="light" textScale={scale}>
+          <StatusBadge label="Essential, counted" testID="b" />
+        </ThemeProvider>,
+      );
+      expect(boxOf().borderRadius).toBe(r);
+    },
+  );
+
+  it("is not a control", async () => {
     await render(
       <ThemeProvider scheme="light">
         <StatusBadge label="Calculated" testID="b" />
       </ThemeProvider>,
     );
-    expect(boxOf().borderRadius).toBe(radii.full);
     expect(screen.queryByRole("button")).toBeNull();
   });
 

@@ -1,4 +1,4 @@
-import { dark, light, textStyles } from "@flump/tokens/native";
+import { dark, light, radii, textStyles } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { createElement } from "react";
 import { AccessibilityInfo, Dimensions, processColor, StyleSheet } from "react-native";
@@ -829,6 +829,19 @@ describe("HeroFigure workings (W5, G15)", () => {
       expect(boxOf("pay-hero-estimate").borderColor).toBe(theme.colors["text.onHero"]);
     },
   );
+
+  it.each([
+    [1.4, radii.full],
+    [1.5, radii.xl],
+  ])("at %s times text the estimate label's corners are %s", async (scale, radius) => {
+    // A full round on two lines cut across "Unverified estimate" at iOS's largest text.
+    await render(
+      <ThemeProvider scheme="light" textScale={scale}>
+        <HeroFigure {...heroFigureStates.estimate} testID="pay-hero" />
+      </ThemeProvider>,
+    );
+    expect(boxOf("pay-hero-estimate").borderRadius).toBe(radius);
+  });
 
   it("leaves the estimate label out while the figure is unknown", async () => {
     await render(

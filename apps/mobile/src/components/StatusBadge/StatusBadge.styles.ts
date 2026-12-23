@@ -21,6 +21,9 @@ export const createStyles = (theme: Theme) =>
       paddingHorizontal: theme.spacing["2"],
       paddingVertical: theme.spacing["0"],
     },
+    // Large text: a full round grows with the words' lines until its ends cut across them, so the
+    // corners stop at a fixed size (as the tab bar's pill).
+    large: { borderRadius: theme.radii.xl },
     // With a mark: the mark and the words on one line, the mark centred on them.
     withIcon: { flexDirection: "row", alignItems: "center", gap: theme.spacing["1"] },
     // The words take what the mark leaves and wrap between words; never cut off.
