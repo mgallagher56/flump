@@ -27,7 +27,7 @@
     },
     "apps/backend": {
       "name": "backend",
-      "version": "2.3.0",
+      "version": "3.0.0",
       "dependencies": {
         "@anthropic-ai/sdk": "1.20.0",
         "@flump/api-contract": "workspace:*",
@@ -80,7 +80,7 @@
     },
     "apps/marketing": {
       "name": "marketing",
-      "version": "2.3.0",
+      "version": "3.0.0",
       "dependencies": {
         "@flump/api-contract": "workspace:*",
         "@flump/business-details": "workspace:*",
@@ -187,7 +187,7 @@
     },
     "apps/web": {
       "name": "@flump/web",
-      "version": "1.74.0",
+      "version": "2.0.0",
       "dependencies": {
         "@flump/api-client": "workspace:*",
         "@flump/api-contract": "workspace:*",
