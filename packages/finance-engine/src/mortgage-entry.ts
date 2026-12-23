@@ -41,13 +41,10 @@ export {
   type LoanToValueGap,
   ltvFractionDigits,
   type MortgageCategory,
-  type MortgageChoice,
   type MortgageLastUpdated,
   type MortgagePage,
-  type MortgagePageFromRows,
   type MortgagePageInput,
   type MortgagePageRow,
-  type MortgagePageRows,
   type MortgagePartialFigure,
   type MortgageScenarioValues,
   monthlyMortgagePayment,
@@ -65,12 +62,17 @@ export {
   savedMortgageFigures,
   scenarioMonthlyPayment,
   selectMortgagePage,
-  selectMortgagePageFromRows,
   selectOverpayment,
   selectRateChange,
   storedMonthlyPayment,
   withWholeBalances,
 } from "./mortgage-page.js";
+export {
+  type MortgageChoice,
+  type MortgagePageFromRows,
+  type MortgagePageRows,
+  selectMortgagePageFromRows,
+} from "./mortgage-page-rows.js";
 export {
   type AccountFixedRateEnd,
   type FixedRateEndFact,

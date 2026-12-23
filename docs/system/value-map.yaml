@@ -3996,8 +3996,8 @@ figures:
       - {
           function: selectMortgagePageFromRows,
           status: wrapper,
-          path: packages/finance-engine/src/mortgage-page.ts,
-          note: "the same page from the API rows, opened as web opens it; the mobile app's one call",
+          path: packages/finance-engine/src/mortgage-page-rows.ts,
+          note: "the same page from the API rows, for the mortgage chosen; the one call web and the mobile app make",
         }
       - {
           function: selectRateChange,

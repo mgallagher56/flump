@@ -68,7 +68,7 @@ export interface MortgageEditDialogProps {
   saveError: string | null;
   onAddAccount: () => void;
   onSave: () => void;
-  /** True while a save is being sent: Save is disabled so a second click cannot send it twice. */
+  /** True while a save is being sent: the fields, Save and Cancel are held until it settles. */
   saving?: boolean;
   onEditLoanAmountChange: (value: number) => void;
   onEditInterestRateChange: (value: string) => void;
@@ -176,7 +176,7 @@ export const MortgageEditDialog: FC<MortgageEditDialogProps> = ({
     <Dialog
       footer={
         <>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+          <Button disabled={saving} variant="ghost" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
           <Button pending={saving} onClick={onSave}>
@@ -192,7 +192,8 @@ export const MortgageEditDialog: FC<MortgageEditDialogProps> = ({
       }
       onOpenChange={onOpenChange}
     >
-      <div className={dialogBody()}>
+      {/* Held while a save is being sent: a figure typed then would be in neither the save nor a retry. */}
+      <div className={dialogBody()} inert={saving}>
         {errorText ? <InlineAlert tone="danger">{errorText}</InlineAlert> : null}
 
         {mortgageAccounts.length > 0 && onSelectAccount ? (

@@ -1,5 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
+import { selectMortgagePageFromRows } from "./mortgage-page-rows.js";
+import type { MortgageChoice, MortgagePageRows } from "./mortgage-page-rows.js";
 import {
   btlAccountTerm,
   firstResidentialFigures,
@@ -17,17 +19,10 @@ import {
   roundRateChange,
   savedMortgageFigures,
   selectMortgagePage,
-  selectMortgagePageFromRows,
   selectRateChange,
   storedMonthlyPayment,
 } from "./mortgage-page.js";
-import type {
-  MortgageChoice,
-  MortgagePageInput,
-  MortgagePageRow,
-  MortgagePageRows,
-  RateChange,
-} from "./mortgage-page.js";
+import type { MortgagePageInput, MortgagePageRow, RateChange } from "./mortgage-page.js";
 
 /**
  * The Mortgage page's sums and rules (E12 S11). Every expected value is worked out by hand beside

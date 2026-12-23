@@ -18,6 +18,16 @@ const submit = () => fireEvent.click(screen.getByRole("button", { name: "Add deb
 const fill = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(new RegExp(`^${label}`)), { target: { value } });
 
+const saveChanges = () => fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+/** The edit form over the debt as the page holds it now, so a test can reload it behind the form. */
+const dialogFor = (
+  onEditDebt: NonNullable<AddDebtDialogProps["onEditDebt"]>,
+  live: AddDebtDialogProps["debt"],
+) => (
+  <AddDebtDialog debt={live} isOpen onAddDebt={vi.fn()} onClose={vi.fn()} onEditDebt={onEditDebt} />
+);
+
 describe("AddDebtDialog", () => {
   it("renders nothing while closed", () => {
     customRender(<AddDebtDialog isOpen={false} onAddDebt={vi.fn()} onClose={vi.fn()} />);
@@ -291,24 +301,14 @@ describe("AddDebtDialog in edit mode", () => {
   it("a second save after a refused one leaves alone what was saved elsewhere meanwhile", async () => {
     const refused = "This was changed somewhere else.";
     const onEditDebt = vi.fn(() => Promise.resolve<string | null>(refused));
-    const dialog = (live: AddDebtDialogProps["debt"]) => (
-      <AddDebtDialog
-        debt={live}
-        isOpen
-        onAddDebt={vi.fn()}
-        onClose={vi.fn()}
-        onEditDebt={onEditDebt}
-      />
-    );
-    const { rerender } = customRender(dialog({ ...debt, apr: 0, aprKnown: false }));
-    const save = () => fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    const { rerender } = customRender(dialogFor(onEditDebt, { ...debt, apr: 0, aprKnown: false }));
     fill("Name of the debt", "Holiday card");
-    save();
+    saveChanges();
     expect(await screen.findByText(refused)).toBeInstanceOf(HTMLElement);
 
     // The page reloads the debt behind the form, with what another device saved.
     rerender(
-      dialog({
+      dialogFor(onEditDebt, {
         ...debt,
         apr: 24.9,
         aprKnown: true,
@@ -316,24 +316,15 @@ describe("AddDebtDialog in edit mode", () => {
         promoAprExpiryDate: "2027-06-30",
       }),
     );
-    save();
+    saveChanges();
     expect(onEditDebt).toHaveBeenCalledTimes(2);
     expect(onEditDebt).toHaveBeenLastCalledWith("d1", { name: "Holiday card" });
   });
 
   it("does not send back a name nobody touched when it was changed elsewhere", () => {
     const onEditDebt = vi.fn();
-    const dialog = (live: AddDebtDialogProps["debt"]) => (
-      <AddDebtDialog
-        debt={live}
-        isOpen
-        onAddDebt={vi.fn()}
-        onClose={vi.fn()}
-        onEditDebt={onEditDebt}
-      />
-    );
-    const { rerender } = customRender(dialog(debt));
-    rerender(dialog({ ...debt, name: "Renamed card" }));
+    const { rerender } = customRender(dialogFor(onEditDebt, debt));
+    rerender(dialogFor(onEditDebt, { ...debt, name: "Renamed card" }));
     fill("Balance you owe", "850");
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     expect(onEditDebt).toHaveBeenCalledWith("d1", { balance: 850 });
