@@ -137,6 +137,31 @@ describe("a save on the group page", () => {
     expect(new Set(sent.map((cost) => cost.id)).size).toBe(2);
   });
 
+  it("never leaves the focus on the dialog between one cost and the next", async () => {
+    const user = await open();
+    await user.click(screen.getByTestId("split-add-cost"));
+    await typeCost(user, "10", "Taxi");
+    server.act.mockImplementation(saved);
+    const focused: Array<string | null> = [];
+    const note = (event: FocusEvent) =>
+      focused.push(event.target instanceof Element ? event.target.getAttribute("role") : null);
+    await user.click(press("Save and add another"));
+    document.addEventListener("focusin", note);
+    await waitFor(() => expect(field("Amount")).toHaveProperty("value", ""));
+    await waitFor(() => expect(document.activeElement).toBe(field("Amount")));
+    document.removeEventListener("focusin", note);
+    expect(focused).not.toContain("dialog");
+  });
+
+  it("gives the focus back to the button that opened the form", async () => {
+    const user = await open();
+    await user.click(screen.getByTestId("split-add-cost"));
+    expect(document.activeElement).toBe(field("Amount"));
+    await user.click(press("Cancel"));
+    await waitFor(() => expect(costForm()).toBeNull());
+    expect(document.activeElement).toBe(screen.getByTestId("split-add-cost"));
+  });
+
   it("closes the next form as usual after Save and add another was refused", async () => {
     const user = await open();
     await user.click(screen.getByTestId("split-add-cost"));

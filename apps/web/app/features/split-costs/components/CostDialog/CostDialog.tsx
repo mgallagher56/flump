@@ -30,7 +30,7 @@ import {
   TextInput,
   WholeNumberInput,
 } from "@repo/ui";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import type { FC, FormEvent, RefObject } from "react";
 import { PriceFields } from "~/components/dialogs/PriceFields/PriceFields";
 import { fieldPair } from "~/components/dialogs/PriceFields/PriceFields.styles";
@@ -72,11 +72,22 @@ export interface CostDialogProps {
  */
 export const CostDialog: FC<CostDialogProps> = ({ cost, formKey, onCancel, ...form }) => {
   const amountRef = useRef<HTMLInputElement>(null);
+  const isOpen = cost !== null;
+  const shownForm = useRef<string | null>(null);
+  // The dialog puts the focus on the amount when it opens, and remembers where it was. The form after
+  // "Save and add another" is a new one in the same dialog, so it takes the focus here, before the
+  // dialog finds the old form's button gone and takes the focus itself.
+  useLayoutEffect(() => {
+    if (isOpen && shownForm.current !== null) {
+      amountRef.current?.focus();
+    }
+    shownForm.current = isOpen ? formKey : null;
+  }, [isOpen, formKey]);
   return (
     <Dialog
       id="split-cost"
       initialFocus={() => amountRef.current}
-      open={cost !== null}
+      open={isOpen}
       title={cost === "new" ? COPY.addTitle : COPY.editTitle}
       onOpenChange={(next) => {
         if (!next) {
@@ -130,8 +141,6 @@ const CostForm: FC<
     () => new Map(group.people.map((p) => [p.id, draftOf(saved, p)])),
   );
   const { formRef, check, shown } = useFormCheck();
-  // The dialog does this when it opens; the form after "Save and add another" is a new one.
-  useEffect(() => amountRef.current?.focus(), [amountRef]);
 
   const money = moneyIn(group.currency);
   // Saving while the rate is on its way waits for it, unless something changes in between.
