@@ -10,6 +10,7 @@ import {
   PLUS_CUSTOMER_KEY,
   SECTION_OPEN_KEY,
   THEME_KEY,
+  WIDGET_CHOICES_KEY,
 } from "../device/storageKeys";
 import { createDeviceHousekeeping } from "./deviceHousekeeping";
 import { deviceKeys } from "./deviceKeys";
@@ -116,6 +117,7 @@ describe("the hide amounts flag is wiped with the app lock flag (E12 S18)", () =
       [DATE_REMINDERS_KEY, { keychainAccessible: 7 }],
       [SECTION_OPEN_KEY, { keychainAccessible: 7 }],
       [PLUS_CUSTOMER_KEY, { keychainAccessible: 7 }],
+      [WIDGET_CHOICES_KEY, { keychainAccessible: 7 }],
     ]);
     expect(store.values.size).toBe(0);
     expect(prefs.values.get(INSTALL_MARKER_KEY)).toBe(INSTALL_MARKER_VALUE);

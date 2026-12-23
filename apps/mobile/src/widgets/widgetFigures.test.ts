@@ -18,7 +18,7 @@ const MONEY: WidgetMoney = {
   },
   goals: [{ id: "g1", name: "Lisbon", saved: "£3,200", target: "£5,000", percent: 64 }],
   timer: { time: "2:10 PM", day: "22 Dec", client: "Acme" },
-  updated: "22 Dec",
+  updated: { figures: "22 Dec", goals: "22 Dec", timer: "22 Dec" },
 };
 const DAY: WidgetDay = { nextCheckIn: "1 January", actions: ["logWork", "addExpense", "checkIn"] };
 
@@ -206,17 +206,23 @@ describe("figures on the home screen widgets (owner, 23 December 2026)", () => {
   it("forget blanks what shows and keeps the choices, before they were even read", async () => {
     const t = setUp({ saved: ON, hide: "checking" });
     await t.figures.forget();
-    expect(t.show).not.toHaveBeenCalled();
-    t.hideAmounts.set("off");
-    expect(t.on("oneFigure")?.value).toBe("In Flump");
+    // Nobody reads Hide amounts on the terms screen, so this cannot wait for it.
+    expect(t.on("oneFigure")).toMatchObject({ value: "Hidden", personal: false });
     expect(t.figures.getState().choices.figures).toBe(true);
+    t.hideAmounts.set("off");
+    t.figures.setMoney(MONEY);
+    expect(t.on("oneFigure")?.value).toBe("About 4.5 months");
   });
 
   it("a real second figure is the person's, though the main one is not set", async () => {
     const t = setUp({ saved: { ...ON, overviewMain: "owed", overviewSecond: "leftOver" } });
     await t.figures.start();
     t.figures.setMoney(MONEY);
-    expect(t.on("overview")).toMatchObject({ value: "Not set", personal: true });
+    expect(t.on("overview")).toMatchObject({
+      value: "Not set",
+      foot: "Updated 22 Dec",
+      personal: true,
+    });
   });
 
   it("a figure that leaves something out says so, in either place on Overview", async () => {
@@ -225,6 +231,16 @@ describe("figures on the home screen widgets (owner, 23 December 2026)", () => {
     const netWorth = { label: "Net worth", value: "£40,000", partial: true };
     t.figures.setMoney({ ...MONEY, figures: { ...MONEY.figures, netWorth } });
     expect(t.on("overview")?.foot).toBe("Not everything counted. Updated 22 Dec");
+  });
+
+  it("each widget is dated by its own reads", async () => {
+    const t = setUp({ saved: ON });
+    await t.figures.start();
+    const updated = { figures: "22 Dec", goals: "19 Nov", timer: "3 Oct" };
+    t.figures.setMoney({ ...MONEY, timer: "none", updated });
+    expect(t.on("oneFigure")?.foot).toBe("Updated 22 Dec");
+    expect(t.on("savingsGoal")?.foot).toBe("Updated 19 Nov");
+    expect(t.on("workTimer")?.foot).toBe("Updated 3 Oct");
   });
 
   it("a picked goal since deleted gives way to the first, without its name", async () => {

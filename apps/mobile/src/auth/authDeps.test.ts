@@ -1,5 +1,7 @@
 import type { AuthConfig } from "../config";
+import { WIDGET_CHOICES_KEY } from "../device/storageKeys";
 import { createAppSession } from "./authDeps";
+import { REFRESH_TOKEN_KEY } from "./tokenStore";
 
 /**
  * The real session builder with a widget in the build (F4): the wipe reaches it, which no test of
@@ -20,9 +22,22 @@ jest.mock("expo", () => ({
   requireOptionalNativeModule: () => ({}),
 }));
 
+const mockSaved = new Map<string, string>();
+jest.mock("expo-secure-store", () => ({
+  getItemAsync: async (key: string) => mockSaved.get(key) ?? null,
+  setItemAsync: async (key: string, value: string) => void mockSaved.set(key, value),
+  deleteItemAsync: async (key: string) => void mockSaved.delete(key),
+}));
+jest.mock("../data/account", () => ({
+  createAccountCheck: () => async () => "terms-not-accepted",
+}));
+
 const SWITCH = "EXPO_PUBLIC_HOME_WIDGETS";
 const before = process.env[SWITCH];
 afterEach(() => {
+  jest.restoreAllMocks();
+  mockShow.mockClear();
+  mockSaved.clear();
   if (before === undefined) {
     delete process.env[SWITCH];
   } else {
@@ -49,6 +64,27 @@ it("a launch with nobody signed in clears a widget left by an earlier run", asyn
   for (const [, view] of mockShow.mock.calls) {
     expect(view).toMatchObject({ value: "Off", personal: false });
   }
+});
+
+it("new terms to accept take the figures off, though nothing has read Hide amounts", async () => {
+  process.env[SWITCH] = "on";
+  mockSaved.set(REFRESH_TOKEN_KEY, "saved-token");
+  mockSaved.set(WIDGET_CHOICES_KEY, JSON.stringify({ figures: true, goalName: true }));
+  jest
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(async () =>
+      Response.json({ access_token: "access", refresh_token: "next-token" }),
+    );
+  const { session, hideAmounts } = build();
+  await session.restore();
+  expect(session.getState().status).toBe("termsRequired");
+  expect(hideAmounts?.getPhase()).toBe("checking");
+  expect(mockShow).toHaveBeenCalledTimes(4);
+  for (const [, view] of mockShow.mock.calls) {
+    expect(view).toMatchObject({ value: "Hidden", personal: false });
+  }
+  // The choices stay for when the terms are accepted.
+  expect(mockSaved.has(WIDGET_CHOICES_KEY)).toBe(true);
 });
 
 it("a build made without the switch has no widgets", () => {

@@ -95,8 +95,8 @@ export interface WidgetMoney {
   /** Null when goals could not be read, or their area is closed. */
   readonly goals: ReadonlyArray<WidgetGoal> | null;
   readonly timer: WidgetTimer;
-  /** The day these were read: "22 Dec". */
-  readonly updated: string;
+  /** The day each was read: "22 Dec". Empty for what has not been. */
+  readonly updated: { readonly figures: string; readonly goals: string; readonly timer: string };
 }
 
 /** What Overview keeps while figures are hidden: its buttons and the check-in date hold none. */
@@ -165,7 +165,7 @@ function figureView(key: WidgetFigure, money: WidgetMoney): FigureView {
     ...words(
       text.label,
       text.value,
-      text.partial ? partialLine(money.updated) : updatedLine(money.updated),
+      text.partial ? partialLine(money.updated.figures) : updatedLine(money.updated.figures),
       FIGURE_URL[key],
     ),
     personal: true,
@@ -185,7 +185,7 @@ function goalView(choices: WidgetChoices, { goals, updated }: WidgetMoney): Figu
     return noneView(title, GOALS_URL);
   }
   return {
-    ...words(named ? goal.name : title, goal.saved, updatedLine(updated), GOALS_URL),
+    ...words(named ? goal.name : title, goal.saved, updatedLine(updated.goals), GOALS_URL),
     personal: true,
     target: goal.target === null ? "" : goalTarget(goal.target),
     percent: goal.percent ?? -1,
@@ -199,7 +199,10 @@ function timerView(choices: WidgetChoices, { timer, updated }: WidgetMoney): Fig
     return { ...inAppView(title, TIMER_URL), button: copy.open };
   }
   if (timer === "none") {
-    return { ...words(title, copy.idle, updatedLine(updated), TIMER_URL), button: copy.start };
+    return {
+      ...words(title, copy.idle, updatedLine(updated.timer), TIMER_URL),
+      button: copy.start,
+    };
   }
   const foot =
     choices.clientName && timer.client
@@ -224,7 +227,8 @@ function overviewView(
   const nextCheckIn = day?.nextCheckIn ?? null;
   return {
     ...main,
-    foot: isPartial(second) ? second.foot : main.foot,
+    // Dated by whichever is a real figure, and one that leaves something out says so.
+    foot: isPartial(second) || (second.personal && !main.personal) ? second.foot : main.foot,
     // The rows count too: a figure in either place is the person's.
     personal: main.personal || second.personal,
     rows: [
@@ -240,7 +244,7 @@ const UNREAD: WidgetMoney = {
   figures: { breathingRoom: "inApp", netWorth: "inApp", leftOver: "inApp", owed: "inApp" },
   goals: null,
   timer: "unknown",
-  updated: "",
+  updated: { figures: "", goals: "", timer: "" },
 };
 
 /** What every figure widget is handed. Only an open gate shows a figure. */
