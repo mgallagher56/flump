@@ -102,19 +102,43 @@ export function wholeWordsFloor(
   return Math.max(SHRINK_FLOOR, share);
 }
 
-/** How much smaller each step makes a `wholeWords` text that broke inside a word. */
-export const WHOLE_WORDS_STEP = 0.9;
+/**
+ * How much smaller each step makes a `wholeWords` text that broke inside a word. The text ends within
+ * one step of the largest size that fits, so a finer step wastes less of it: at 0.9 "compensation"
+ * was drawn 8% smaller at iPhone's largest text than at the size below it, and at 0.95 it is 3%.
+ */
+export const WHOLE_WORDS_STEP = 0.95;
+
+/** What no line chooses to end on: a mark that belongs to what follows it ("£", "("). */
+const OPENS = /[\p{Sc}\p{Ps}\p{Pi}]/u;
+/** What no line chooses to start on: a mark that belongs to what came before it (":", ")", "%"). */
+const CLOSES = /[\p{Pe}\p{Pf}.,:;!?%'…]/u;
+const ENDS_IN_WORD = /[\p{L}\p{N}'’]/u;
+const STARTS_IN_WORD = /[\p{L}\p{N}]/u;
+/** A mark inside a figure: "£641," / "700". */
+const FIGURE_MARK = /\p{N}[.,:]/u;
 
 /**
- * True when the laid-out lines break inside a word: a line ends on a letter or digit and the next
- * starts on one. A break after a space or a hyphen ("Debt-" / "free") is between words. Both
- * platforms keep the space that ended a line in that line's text.
+ * True when the laid-out lines break inside a word, its punctuation included: "Balanc" / "e", and
+ * "MoneyHelper" / ": pensions" (iPhone's largest text, 23 Dec 2026). A break after a space or a
+ * hyphen ("Debt-" / "free") is between words. Both platforms keep the space that ended a line in
+ * that line's text.
  */
 export function breaksInsideWord(lines: ReadonlyArray<string>): boolean {
-  for (let i = 0; i < lines.length - 1; i += 1) {
-    const end = (lines[i] ?? "").slice(-1);
-    const start = (lines[i + 1] ?? "").slice(0, 1);
-    if (/[\p{L}\p{N}]/u.test(end) && /[\p{L}\p{N}]/u.test(start)) {
+  for (let i = 1; i < lines.length; i += 1) {
+    // Only the characters either side of the break are looked at.
+    const before = lines[i - 1] ?? "";
+    const end = before.slice(-1);
+    const start = (lines[i] ?? "").slice(0, 1);
+    if (end === "" || start === "" || /\s/u.test(end)) {
+      continue;
+    }
+    if (
+      OPENS.test(end) ||
+      CLOSES.test(start) ||
+      (ENDS_IN_WORD.test(end) && STARTS_IN_WORD.test(start)) ||
+      (FIGURE_MARK.test(before.slice(-2)) && /\p{N}/u.test(start))
+    ) {
       return true;
     }
   }

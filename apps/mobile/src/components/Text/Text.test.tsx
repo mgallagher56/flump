@@ -15,6 +15,7 @@ import { breaksInsideWord, wholeWordsFloor } from "./Text.styles";
 const styleOf = (testID: string) => textStyle(screen.getByTestId(testID).props.style);
 
 const title = () => screen.getByTestId("title");
+const sizeOfTitle = () => textStyle(title().props.style).fontSize ?? 0;
 
 /** All `wholeWordsFloor` reads of a theme: body.sm's 14 points. */
 const theme = { fontSizes: { sm: 14 } } as unknown as Parameters<typeof wholeWordsFloor>[1];
@@ -136,9 +137,9 @@ describe("Text", () => {
     // Between words: nothing changes.
     await layout(["Personal ", "current ", "account"]);
     expect(size()).toBe(32);
-    // Inside a word: one step (0.9).
+    // Inside a word: one step (0.95).
     await layout(["Persona", "l current ", "account"]);
-    expect(size()).toBeCloseTo(28.8, 6);
+    expect(size()).toBeCloseTo(30.4, 6);
     // Never below the floor: 14 over 32 is under 0.5, so 0.5, 16 points.
     for (let i = 0; i < 20; i += 1) {
       await layout(["Persona", "l current ", "account"]);
@@ -206,6 +207,48 @@ describe("Text", () => {
     expect(breaksInsideWord(["Personal ", "current account"])).toBe(false);
     expect(breaksInsideWord(["Debt-", "free date"])).toBe(false);
     expect(breaksInsideWord(["One line"])).toBe(false);
+  });
+
+  it.each([
+    // Device check (23 Dec 2026, iPhone's largest text, the help page's link).
+    [["MoneyHelper", ": pensions and ", "retirement"], true],
+    [["Compensation Scheme (FSCS", ")"], true],
+    [["(", "FSCS)"], true],
+    [["account", "'s"], true],
+    [["account’", "s"], true],
+    [["£", "641"], true],
+    [["£641,", "700"], true],
+    [["Middle case (4%", ")"], true],
+    [["(FSCS)", "."], true],
+    [["MoneyHelper: ", "pensions"], false],
+    [["Scheme ", "(FSCS)"], false],
+    [["and/", "or"], false],
+    [["First\n", "(second)"], false],
+    [["2025–", "26"], false],
+    [["Wait… ", "then"], false],
+  ])("breaksInsideWord counts a word's own punctuation: %j is %s", (lines, inside) => {
+    expect(breaksInsideWord(lines)).toBe(inside);
+  });
+
+  it("ends within a twentieth of the largest size that fits", async () => {
+    // "compensation" fits at 88.5% of heading.md at iPhone's largest text; steps of 0.9 went to 81%.
+    await render(
+      <ThemeProvider scheme="light" textScale={3.12}>
+        <Text testID="title" textStyle="heading.md">
+          Scams, complaints and compensation
+        </Text>
+      </ThemeProvider>,
+    );
+    const full = sizeOfTitle();
+    for (let i = 0; i < 10; i += 1) {
+      const lines = sizeOfTitle() > full * 0.885 ? ["compensati", "on"] : ["compensation"];
+      await act(() => {
+        callProp(title(), "onTextLayout", {
+          nativeEvent: { lines: lines.map((text) => ({ text })) },
+        });
+      });
+    }
+    expect(sizeOfTitle() / full).toBeCloseTo(0.95 ** 3, 6);
   });
 
   it("never turns off the system text size", async () => {
