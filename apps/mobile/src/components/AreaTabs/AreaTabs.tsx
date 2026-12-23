@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef } from "react";
 import { ScrollView, View } from "react-native";
 import type { LayoutChangeEvent, ScrollViewInstance } from "react-native";
-import { COMING_SOON_TAG, tabPosition } from "../../copy/navigation";
+import { tabPosition } from "../../copy/navigation";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Pressable } from "../Pressable/Pressable";
 import { Text } from "../Text/Text";
@@ -13,8 +13,6 @@ interface AreaTab {
   readonly label: string;
   /** What the row draws instead, where the name is too long to sit beside its neighbours. */
   readonly shortLabel?: string;
-  /** The page's area is not open to the person yet. */
-  readonly comingSoon?: boolean;
 }
 
 export interface AreaTabsProps {
@@ -79,9 +77,7 @@ export function AreaTabs({ items, activeKey, label, onSelect }: AreaTabsProps) {
               key={item.key}
               accessibilityRole="link"
               accessibilityState={{ selected }}
-              accessibilityLabel={
-                item.comingSoon ? `${item.label}, ${COMING_SOON_TAG}` : item.label
-              }
+              accessibilityLabel={item.label}
               accessibilityHint={`${label}, ${tabPosition(index + 1, items.length)}`}
               testID={`area-tab-${item.key}`}
               style={[styles.tab, selected ? styles.tabCurrent : null]}
@@ -104,11 +100,6 @@ export function AreaTabs({ items, activeKey, label, onSelect }: AreaTabsProps) {
               >
                 {item.shortLabel ?? item.label}
               </Text>
-              {item.comingSoon ? (
-                <Text textStyle="label.sm" style={styles.tag}>
-                  {COMING_SOON_TAG}
-                </Text>
-              ) : null}
             </Pressable>
           );
         })}

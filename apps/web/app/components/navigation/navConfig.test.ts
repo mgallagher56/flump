@@ -4,7 +4,8 @@ import type { FeatureKey } from "@flump/api-contract";
 import { describe, expect, it } from "vite-plus/test";
 import {
   AUTH_NAV_ROUTES,
-  DRAWER_FOOTER_ROUTES,
+  HOME_NAV_ROUTE,
+  MENU_FOOTER_ROUTES,
   isMenuRowInCountry,
   bottomBarTabs,
   DEFAULT_BOTTOM_BAR_TABS,
@@ -12,6 +13,7 @@ import {
   isPhoneTabAreaOn,
   isPhoneTabEnabled,
 } from "./navConfig";
+import type { NavRouteItem } from "./navConfig";
 
 const keys = (routes: ReturnType<typeof filterNavRoutes>) =>
   routes.flatMap((r) => (r.children ? r.children.map((c) => c.key) : [r.key]));
@@ -36,6 +38,17 @@ const incomeWith = (features: ReadonlyArray<FeatureKey> | null, pages: Array<str
 describe("navConfig", () => {
   it("never lists Forecast (it redirects to Savings)", () => {
     expect(keys(AUTH_NAV_ROUTES)).not.toContain("forecast");
+  });
+
+  it("gives every page an icon of its own, as the collapsed side menu shows icons alone", () => {
+    const entries: Array<NavRouteItem> = [
+      HOME_NAV_ROUTE,
+      ...AUTH_NAV_ROUTES,
+      ...MENU_FOOTER_ROUTES,
+    ];
+    const icons = entries.flatMap((entry) => entry.children ?? [entry]).map((page) => page.icon);
+    expect(icons).not.toContain(undefined);
+    expect(new Set(icons).size).toBe(icons.length);
   });
 
   it("orders the top level Budget, Tax and pay, Savings and retirement, Debt and borrowing", () => {
@@ -311,7 +324,7 @@ describe("rollout flags in the navigation", () => {
 });
 
 const rows = (country: string) =>
-  DRAWER_FOOTER_ROUTES.filter((row) => isMenuRowInCountry(row, country)).map((row) => row.key);
+  MENU_FOOTER_ROUTES.filter((row) => isMenuRowInCountry(row, country)).map((row) => row.key);
 
 describe("the navigation by country", () => {
   const allPages = [
@@ -346,7 +359,7 @@ describe("the navigation by country", () => {
 
   it("leaves Calculators, Money guides and the help page out of the rows under the pages", () => {
     const uk = rows("GB");
-    expect(uk).toEqual(DRAWER_FOOTER_ROUTES.map((row) => row.key));
+    expect(uk).toEqual(MENU_FOOTER_ROUTES.map((row) => row.key));
     const abroad: ReadonlyArray<string> = rows("IE");
     expect(uk.filter((key) => !abroad.includes(key)).toSorted()).toEqual([
       "learn",

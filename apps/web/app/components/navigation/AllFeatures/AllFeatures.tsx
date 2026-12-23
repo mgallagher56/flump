@@ -5,11 +5,9 @@ import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useSavedProfile } from "~/hooks/useUserProfile";
-import { ALL_FEATURES_BUTTON_ID } from "../AllFeaturesButton/allFeaturesButtonId";
-import { isUnder, navLabel } from "../buildNavManifest";
+import { isCurrentMenuItem } from "../AppMenu/appMenuEntries";
+import { navLabel } from "../buildNavManifest";
 import ComingSoonTag from "../ComingSoonTag/ComingSoonTag";
-import { currentFooterRow } from "../currentFooterRow";
-import { PROFILE_ROUTE } from "../navConfig";
 import type { NavRouteItem } from "../navConfig";
 import { navPillTile } from "../navPill.styles";
 import {
@@ -18,37 +16,35 @@ import {
   featureTile,
   featureTiles,
 } from "./AllFeatures.styles";
+import { ALL_FEATURES_ID } from "./allFeaturesId";
 import { featureGroups } from "./featureGroups";
 
 export interface AllFeaturesProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Where focus goes on close when the grid opened before it could note its opener. */
+  returnFocusTo?: () => HTMLElement | null;
 }
 
 /**
  * Every page the person can open, as tiles in their areas (owner, 23 December 2026), so any of them
- * is one page load from any other. It fills the screen, and is a window of its own on a very large
+ * is one page load from any other: the top bar's button opens it on wide screens, More on phones. It fills the screen, and is a window of its own on a very large
  * one. The tiles are links, with the current page marked. Focus starts on the current page's tile, as
  * a menu's does on the chosen item, so the pages beside it are the nearest with the keyboard.
  */
-export const AllFeatures: FC<AllFeaturesProps> = ({ open, onOpenChange }) => {
+export const AllFeatures: FC<AllFeaturesProps> = ({ open, onOpenChange, returnFocusTo }) => {
   const { t } = useTranslation();
   const profile = useSavedProfile();
   const features = useRolloutFeatures();
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
   const groups = featureGroups(profile.enabledPages ?? [], { features, country: profile.country });
-  // Profile has a tile of its own here; in the menu it is reached through Settings, so it marks that.
-  const currentRow = isUnder(pathname, PROFILE_ROUTE)
-    ? "profile"
-    : currentFooterRow(pathname, search);
-  const isCurrent = ({ key, route = "" }: NavRouteItem) =>
-    currentRow === undefined ? isUnder(pathname, route) : key === currentRow;
+  const isCurrent = (page: NavRouteItem) => isCurrentMenuItem(page, pathname);
   return (
     <Dialog
-      id="all-features"
+      id={ALL_FEATURES_ID}
       initialFocus={() => document.querySelector<HTMLElement>("#all-features [aria-current]")}
       open={open}
-      returnFocusTo={() => document.getElementById(ALL_FEATURES_BUTTON_ID)}
+      returnFocusTo={returnFocusTo}
       size="screen"
       title={navLabel(t, "allFeatures")}
       onOpenChange={onOpenChange}

@@ -48,7 +48,13 @@ export const AllFeaturesButton: FC = () => {
       >
         <Icon icon={LayoutGrid} size="sm" />
       </button>
-      {grid && <grid.Grid open={open} onOpenChange={setOpen} />}
+      {grid && (
+        <grid.Grid
+          open={open}
+          returnFocusTo={() => document.getElementById(ALL_FEATURES_BUTTON_ID)}
+          onOpenChange={setOpen}
+        />
+      )}
     </>
   );
 };

@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 import AccountsLink from "~/components/navigation/AccountsLink/AccountsLink";
 import { AddButton } from "~/components/navigation/AddButton/AddButton";
+import { ALL_FEATURES_ID } from "~/components/navigation/AllFeatures/allFeaturesId";
 import { AllFeaturesButton } from "~/components/navigation/AllFeaturesButton/AllFeaturesButton";
 import AvatarMenu from "~/components/navigation/AvatarMenu/AvatarMenu";
 import {
@@ -25,6 +26,7 @@ import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
 import { createRenderNavLink } from "~/components/navigation/renderNavLink";
 import UserLogin from "~/components/navigation/UserLogin/UserLogin";
 import { useResponsive } from "~/context/ResponsiveContext";
+import { useCodeOnOpen } from "~/hooks/useCodeOnOpen";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useRootUser } from "~/hooks/useRootUser";
 import { useUserProfile } from "~/hooks/useUserProfile";
@@ -32,9 +34,17 @@ import { useThemeContext } from "~/ThemeContext";
 import { areaFor, hasOrbs } from "~/utils/areaFor";
 import { isFeatureOn } from "~/utils/rollout";
 
-import { compactOnly, wideOnly } from "./Header.styles";
-import MobileNavDrawer from "./MobileNavDrawer/MobileNavDrawer";
+import { compactOnly, notBesideSideMenu, wideOnly } from "./Header.styles";
 import PauseMotionButton from "./PauseMotionButton/PauseMotionButton";
+
+// Closed until a menu button opens them, so their code stays out of every page's first load
+// (`scripts/check-web-weight.ts`). Phones fetch it once the page has drawn, as More is always there.
+const loadGrid = async () => ({
+  Grid: (await import("~/components/navigation/AllFeatures/AllFeatures")).AllFeatures,
+});
+const loadDrawer = async () => ({
+  Drawer: (await import("./MobileNavDrawer/MobileNavDrawer")).default,
+});
 
 interface HeaderProps {
   /** Kept for callers and stories; the header lays itself out with the shared nav conditions. */
@@ -49,9 +59,9 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
   const { profile } = useUserProfile();
   const features = useRolloutFeatures();
   const { pathname } = useLocation();
-  // Below navWide (phones and tablets) the top bar keeps its menu button, beside the phone's bottom
-  // bar where that shows (owner ruling 2026-11-14): both open the same drawer.
-  const { isMobileDrawerOpen, setMobileDrawerOpen } = useResponsive();
+  // On phones the top bar keeps its menu button beside the bottom bar's More (owner ruling
+  // 2026-11-14): both open the same grid of every page.
+  const { isMobile, isMobileDrawerOpen, setMobileDrawerOpen } = useResponsive();
   const [localDrawerOpen, setLocalDrawerOpen] = useState(false);
 
   const drawerOpen = isMobileDrawerOpen || localDrawerOpen;
@@ -83,16 +93,24 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
   const showPause = hasOrbs(areaFor(pathname));
 
   // One open state for both openers (this menu button and the bottom bar's More).
-  const handleToggleDrawer = () => {
-    const next = !drawerOpen;
-    setMobileDrawerOpen(next);
-    setLocalDrawerOpen(next);
-  };
-
-  const handleCloseDrawer = useCallback(() => {
-    setMobileDrawerOpen(false);
-    setLocalDrawerOpen(false);
-  }, [setMobileDrawerOpen]);
+  const handleOpenChange = useCallback(
+    (next: boolean) => {
+      setMobileDrawerOpen(next);
+      setLocalDrawerOpen(next);
+    },
+    [setMobileDrawerOpen],
+  );
+  const handleCloseDrawer = useCallback(() => handleOpenChange(false), [handleOpenChange]);
+  const allFeatures = useCodeOnOpen(loadGrid, {
+    open: Boolean(user) && drawerOpen,
+    ahead: Boolean(user) && isMobile,
+    onFailed: handleCloseDrawer,
+  });
+  const signedOutMenu = useCodeOnOpen(loadDrawer, {
+    open: !user && drawerOpen,
+    ahead: !user && isMobile,
+    onFailed: handleCloseDrawer,
+  });
 
   return (
     <>
@@ -130,23 +148,24 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
         // The logo never marks the current page: the inline "Home" or the phone's bottom bar
         // already does, and a second mark under the logo read as an underline (P46).
         logo={<HomeLogo renderLink={renderHomeLogoLink} />}
-        menuControls="mobile-nav-drawer"
+        menuControls={user ? ALL_FEATURES_ID : "mobile-nav-drawer"}
         menuExpanded={drawerOpen}
-        // One menu at each width, never two (owner, 18 Dec 2026): below navWide the menu button
-        // and its drawer hold every page and the inline links wait for navWide, where every group
-        // fits. Links beside a menu button left the drawer's pages easy to miss, as on marketing (P72).
+        // One menu at each width, never two (owner, 18 Dec 2026): the inline links wait for
+        // navWide, where every group fits. Below it tablets keep the side menu open beside the page
+        // (owner, 23 Dec 2026), and phones, and anyone signed out, have the menu button.
         linksFrom="wide"
         listRef={linksRef}
-        menuBelow="wide"
+        menuBelow={user ? "inline" : "wide"}
         menuLabel="Open navigation menu"
         navLabel="Primary"
         renderLink={renderLink}
-        onMenuClick={handleToggleDrawer}
+        onMenuClick={() => handleOpenChange(!drawerOpen)}
       />
       {/* The area's pages, in place of a menu under its name (owner, 23 Dec 2026). */}
       {areaTabs && (
         <AreaTabs
           activeKey={findActiveNavKey(items, pathname)}
+          className={notBesideSideMenu()}
           items={areaTabs.items}
           // A new area is a new row, so its line does not slide in from the last one's place.
           key={areaTabs.label}
@@ -154,7 +173,12 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
           renderLink={renderLink}
         />
       )}
-      <MobileNavDrawer isOpen={drawerOpen} user={user} onClose={handleCloseDrawer} />
+      {user && allFeatures && (
+        <allFeatures.Grid open={drawerOpen} onOpenChange={handleOpenChange} />
+      )}
+      {!user && signedOutMenu && (
+        <signedOutMenu.Drawer isOpen={drawerOpen} onClose={handleCloseDrawer} />
+      )}
     </>
   );
 };

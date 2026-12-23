@@ -131,16 +131,31 @@ test.describe("the drawer opens from the side of its menu button", () => {
   test.describe("web app", () => {
     test.use({ storageState: AUTH_STATE });
 
-    test("menu button and drawer both on the right", async ({ page }) => {
+    test("the menu button and More are on the right, and open the same grid over the page", async ({
+      page,
+    }) => {
       await page.goto("/app/accounts");
       await waitForHydration(page);
-      await expectRightSide(page, "Open navigation menu");
-      // The bar's More, the other opener, is the last item, also on the right.
-      const more = await page
-        .locator(BAR)
-        .getByRole("button", { name: "More pages" })
-        .boundingBox();
-      expect((more?.x ?? 0) + (more?.width ?? 0)).toBeGreaterThan(375 * 0.75);
+      const grid = page.getByRole("dialog", { name: "All features" });
+      for (const opener of [
+        page.getByRole("button", { name: "Open navigation menu" }),
+        page.locator(BAR).getByRole("button", { name: "More pages" }),
+      ]) {
+        const box = await opener.boundingBox();
+        expect((box?.x ?? 0) + (box?.width ?? 0) / 2).toBeGreaterThan(375 / 2);
+        await opener.tap();
+        await expect
+          .poll(async () => {
+            const { width, height } = (await grid.boundingBox()) ?? {};
+            return [width, height];
+          })
+          .toEqual([375, 812]);
+        // Focus starts on the page the person is on, and goes back to the button on close.
+        await expect(grid.getByRole("link", { name: "Accounts", exact: true })).toBeFocused();
+        await page.keyboard.press("Escape");
+        await expect(grid).toBeHidden();
+        await expect(opener).toBeFocused();
+      }
     });
   });
 

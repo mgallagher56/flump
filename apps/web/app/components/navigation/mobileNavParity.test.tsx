@@ -17,14 +17,13 @@ import {
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
-import { withoutBarPages } from "~/components/structure/header/MobileNavDrawer/MobileNavDrawer";
 import enCommon from "../../../public/locales/en/common.json";
 import { areaTabsFor, buildNavManifest } from "./buildNavManifest";
 import {
   AUTH_NAV_ROUTES,
   DEFAULT_BOTTOM_BAR_TABS,
-  DRAWER_FOOTER_ROUTES,
   filterNavRoutes,
+  MENU_FOOTER_ROUTES,
 } from "./navConfig";
 import type { NavRouteFacts, NavRouteItem } from "./navConfig";
 
@@ -92,14 +91,6 @@ const loadMobile = async () => {
 
 const EN: Record<string, string> = enCommon;
 
-/**
- * Tab icons the app draws differently on purpose, by the app's icon name. Pay: web gives Pay and
- * Calculators the same calculator, which the device check found confusing in the app's More list
- * beside the tab bar (coordinator, 26 November 2026). Web keeps its icon until its phone
- * screenshots are redone.
- */
-const ICON_EXCEPTIONS: Readonly<Record<string, string>> = { taxAndPay: "banknote" };
-
 const pascalOf = (name: string) =>
   name.replaceAll(/(^|-)(\w)/g, (_m, _dash, c: string) => c.toUpperCase());
 
@@ -119,8 +110,7 @@ describe("the mobile tab bar mirrors DEFAULT_BOTTOM_BAR_TABS plus More", () => {
       // The bar shows the locale string for the tab's label key (buildBottomBarItems).
       expect(mobile.label).toBe(EN[tab.labelKey]);
       expect(mobile.webRoute).toBe(tab.to);
-      const exception = ICON_EXCEPTIONS[tab.key];
-      expect(exception ?? lucideIcon(mobile.icon)).toBe(exception ? mobile.icon : tab.icon);
+      expect(lucideIcon(mobile.icon)).toBe(tab.icon);
     });
     const more = TABS.at(-1);
     // buildBottomBarItems: label "more" (no locale entry, so its fallback), the Ellipsis icon.
@@ -170,7 +160,6 @@ const pageOf = (route: NavRouteItem) => ({
 const APP_CATCHING_UP_PAGES: ReadonlySet<string> = new Set(["mortgageEstimates"]);
 const APP_CATCHING_UP_ROUTES = {
   "/app/settings": "/app/profile",
-  "/app/settings?tab=connect-ai": "/app/profile?tab=ai_connections",
 } as const;
 const isCatchingUpRoute = (route: string): route is keyof typeof APP_CATCHING_UP_ROUTES =>
   Object.hasOwn(APP_CATCHING_UP_ROUTES, route);
@@ -180,16 +169,10 @@ const appRouteFor = (webRoute: string | undefined): string | undefined =>
     : webRoute;
 
 /** A page in an area's row, as both apps draw it. */
-const rowPage = (page: {
-  label: string;
-  shortLabel?: string;
-  webRoute: string;
-  comingSoon?: boolean;
-}) => ({
+const rowPage = (page: { label: string; shortLabel?: string; webRoute: string }) => ({
   label: page.label,
   shortLabel: page.shortLabel,
   webRoute: page.webRoute,
-  comingSoon: Boolean(page.comingSoon),
 });
 
 /** `AUTH_NAV_ROUTES` without the pages the app has not taken yet. */
@@ -212,20 +195,38 @@ const openOnly = (routes: Array<NavRouteItem>) =>
         : [route],
   );
 
+/** What the app's More leaves out: the pages on its tab bar, and a group with none left. */
+function withoutRoutes(
+  routes: Array<NavRouteItem>,
+  leaveOut: ReadonlySet<string>,
+): Array<NavRouteItem> {
+  const stays = (item: NavRouteItem) => item.route === undefined || !leaveOut.has(item.route);
+  return routes.flatMap((route) => {
+    if (!route.children) {
+      return stays(route) ? [route] : [];
+    }
+    const children = route.children.filter(stays);
+    return children.length === 0 ? [] : [{ ...route, children }];
+  });
+}
+
+const DEFAULT_BAR_ROUTES = new Set(DEFAULT_BOTTOM_BAR_TABS.map((tab) => tab.to));
+
 /**
- * Web's phone drawer for a stored page list, as `MobileNavDrawer` builds it when signed in, less
- * its closed pages.
+ * Web's pages for a stored page list, less the closed ones and those on the bottom bar, as the
+ * phone app's More lists them.
  */
 const drawerFor = (enabled: Array<string>, facts: NavRouteFacts = {}) =>
-  withoutBarPages(openOnly(filterNavRoutes(routesTheAppHas, enabled, facts))).map((route) =>
-    route.children
-      ? {
-          kind: "group",
-          key: route.key,
-          label: EN[route.key],
-          pages: route.children.map(pageOf),
-        }
-      : { kind: "row", ...pageOf(route) },
+  withoutRoutes(openOnly(filterNavRoutes(routesTheAppHas, enabled, facts)), DEFAULT_BAR_ROUTES).map(
+    (route) =>
+      route.children
+        ? {
+            kind: "group",
+            key: route.key,
+            label: EN[route.key],
+            pages: route.children.map(pageOf),
+          }
+        : { kind: "row", ...pageOf(route) },
   );
 
 describe("the mobile More list mirrors the phone drawer", () => {
@@ -285,7 +286,7 @@ describe("the mobile More list mirrors the phone drawer", () => {
   );
 
   it.each(FACT_CASES)(
-    "lists web's row of pages in every area, for every list (%s)",
+    "lists web's row of pages in every area, less the closed ones, for every list (%s)",
     async (_name, facts) => {
       const { areaPagesFor } = await loadMobile();
       const t = ((key: string) => EN[key] ?? key) as Parameters<typeof areaTabsFor>[0];
@@ -301,13 +302,14 @@ describe("the mobile More list mirrors the phone drawer", () => {
           const web = areaTabsFor(t, items, page.route ?? "");
           const key = page.key === "mortgageEstimates" ? "mortgage-estimates" : page.key;
           const mobile = areaPagesFor(key, list, facts);
+          const open = (web?.items ?? []).filter((item) => item.badge === undefined);
+          // Nothing to choose between with one page left, nor beside a page that is closed.
+          const drawn = open.length > 1 && open.some((item) => item.href === page.route);
           expect([list, key, mobile?.label, mobile?.pages.map(rowPage)]).toEqual([
             list,
             key,
-            web?.label,
-            web?.items.map((item) =>
-              rowPage({ ...item, webRoute: item.href, comingSoon: item.badge !== undefined }),
-            ),
+            drawn ? web?.label : undefined,
+            drawn ? open.map((item) => rowPage({ ...item, webRoute: item.href })) : undefined,
           ]);
         }
       }
@@ -345,10 +347,10 @@ describe("the mobile More list mirrors the phone drawer", () => {
     }
   });
 
-  it("ends with the drawer's footer rows: Accounts, Settings, What you use, Connect AI, Calculators, Money guides and the help page", async () => {
+  it("ends with the drawer's footer rows: Accounts, Calculators, Money guides, the help page and Settings", async () => {
     const { MORE_FOOTER } = await loadMobile();
     expect(MORE_FOOTER.map((p) => ({ ...p, icon: lucideIcon(p.icon) }))).toEqual(
-      DRAWER_FOOTER_ROUTES.map((route) => {
+      MENU_FOOTER_ROUTES.map((route) => {
         const page = pageOf(route);
         return { ...page, webRoute: appRouteFor(page.webRoute) };
       }),

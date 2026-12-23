@@ -96,10 +96,9 @@ describe("rollout flags in the phone's navigation", () => {
     const features = openAllBut("accountsList", "connectAi", "calculators");
     // The phone's own Imports follows Connect AI's area.
     expect(moreFooterEntries(NO_BAR, { features }).map((page) => page.key)).toEqual([
-      "settings",
-      "whatYouUse",
       "learn",
       "moneyHelp",
+      "settings",
     ]);
     expect(isMoreRowListed("accounts", ALL_PAGES, { features })).toBe(false);
     expect(isMoreRowListed("settings", ALL_PAGES, { features })).toBe(true);

@@ -82,12 +82,8 @@ describe("Sidebar", () => {
       "sidebar-group-borrowing",
       // Accounts sits with Settings, not among the areas (owner, 12 Dec 2026).
       "sidebar-row-accounts",
+      "sidebar-group-toolsAndGuides",
       "sidebar-row-settings",
-      "sidebar-row-whatYouUse",
-      "sidebar-row-connectAi",
-      "sidebar-row-tools",
-      "sidebar-row-learn",
-      "sidebar-row-moneyHelp",
       "sidebar-row-profile",
     ]);
     expect(screen.getByTestId("sidebar-row-takeHome")).toHaveTextContent("Income");
@@ -139,7 +135,7 @@ describe("Sidebar", () => {
     }
   });
 
-  it("starts with the group holding the current page open, and opens and closes groups", async () => {
+  it("starts with the group holding the current page open, and opens one group at a time", async () => {
     await sidebar(sidebarStates.everyPage);
     const group = screen.getByTestId("sidebar-group-savingsAndPension");
     expect(group).toBeExpanded();
@@ -151,9 +147,20 @@ describe("Sidebar", () => {
     await userEvent.setup().press(borrowing);
     expect(borrowing).toBeExpanded();
     expect(screen.getByTestId("sidebar-row-debt")).toHaveTextContent("Cards and loans");
-    await userEvent.setup().press(group);
     expect(group).not.toBeExpanded();
     expect(screen.queryByTestId("sidebar-row-pension")).toBeNull();
+    await userEvent.setup().press(borrowing);
+    expect(borrowing).not.toBeExpanded();
+  });
+
+  it("folds the calculators and the guides into one group, open on a page it holds", async () => {
+    await sidebar({ ...sidebarStates.defaultPages, currentKey: "learn" });
+    const group = screen.getByTestId("sidebar-group-toolsAndGuides");
+    expect(group).toHaveTextContent("Tools and guides");
+    expect(group).toBeExpanded();
+    expect(screen.getByTestId("sidebar-row-learn")).toBeSelected();
+    expect(screen.getByTestId("sidebar-row-tools")).toBeOnTheScreen();
+    expect(screen.getByTestId("sidebar-row-moneyHelp")).toBeOnTheScreen();
   });
 
   it("opens the group the current page moves into", async () => {
@@ -175,11 +182,14 @@ describe("Sidebar", () => {
     // Pay is a group here (Self Assessment and Work log are on): open it first.
     await user.press(screen.getByTestId("sidebar-group-taxAndPay"));
     await user.press(screen.getByTestId("sidebar-row-tax"));
+    // Opening Pay folded the group of the current page.
+    await user.press(screen.getByTestId("sidebar-group-savingsAndPension"));
     await user.press(screen.getByTestId("sidebar-row-savings"));
     await user.press(screen.getByTestId("sidebar-row-pension"));
-    await user.press(screen.getByTestId("sidebar-row-connectAi"));
+    await user.press(screen.getByTestId("sidebar-group-toolsAndGuides"));
+    await user.press(screen.getByTestId("sidebar-row-learn"));
     await user.press(screen.getByTestId("sidebar-row-profile"));
-    expect(onOpen.mock.calls).toEqual([["home"], ["tax"], ["savings"], ["connectAi"], ["profile"]]);
+    expect(onOpen.mock.calls).toEqual([["home"], ["tax"], ["savings"], ["learn"], ["profile"]]);
   });
 
   it("on a page under the current row (Accounts' history), a tap on that row opens it", async () => {
@@ -235,7 +245,7 @@ describe("Sidebar", () => {
     expect(screen.getAllByTestId("sidebar-row-profile").at(-1)).toHaveTextContent("Profile");
   });
 
-  it("holds the colour theme switch at the foot, after Money guides and before Profile", async () => {
+  it("holds the colour theme switch at the foot, after Settings and before Profile", async () => {
     // As on a phone's More: the choice is in the menu, not in a strip over the pages.
     await sidebar(sidebarStates.defaultPages);
     // Not `accessible` itself (as OptionList), which would make one element of it on iOS: by id.
@@ -245,9 +255,9 @@ describe("Sidebar", () => {
       "Colour theme",
     ]);
     const order = screen
-      .getAllByTestId(/^(sidebar-row-learn|sidebar-theme|sidebar-row-profile)$/)
+      .getAllByTestId(/^(sidebar-row-settings|sidebar-theme|sidebar-row-profile)$/)
       .map((node) => stringProp(node, "testID"));
-    expect(order).toEqual(["sidebar-row-learn", "sidebar-theme", "sidebar-row-profile"]);
+    expect(order).toEqual(["sidebar-row-settings", "sidebar-theme", "sidebar-row-profile"]);
   });
 
   it("sends feedback and signs out from the foot", async () => {
@@ -398,11 +408,8 @@ describe("Sidebar", () => {
     const list = screen.getByTestId("sidebar-list");
     for (const id of [
       "sidebar-row-accounts",
+      "sidebar-group-toolsAndGuides",
       "sidebar-row-settings",
-      "sidebar-row-whatYouUse",
-      "sidebar-row-connectAi",
-      "sidebar-row-tools",
-      "sidebar-row-learn",
     ]) {
       expect(within(list).getByTestId(id)).toBeOnTheScreen();
     }
@@ -466,10 +473,10 @@ describe("Sidebar", () => {
     }
     expect(
       within(screen.getByTestId("sidebar-list"))
-        .getAllByTestId(/^sidebar-(row-learn|theme|row-profile|send-feedback|sign-out)$/)
+        .getAllByTestId(/^sidebar-(row-settings|theme|row-profile|send-feedback|sign-out)$/)
         .map((node) => stringProp(node, "testID")),
     ).toEqual([
-      "sidebar-row-learn",
+      "sidebar-row-settings",
       "sidebar-theme",
       "sidebar-row-profile",
       "sidebar-send-feedback",

@@ -24,7 +24,7 @@ export const mutedNote = cva({
 export const editGrid = cva({
   base: {
     display: "grid",
-    gridTemplateColumns: { base: "1fr", sm: "repeat(3, minmax(0, 1fr))" },
+    gridTemplateColumns: { base: "1fr", sm: "repeat(3, minmax(0, 1fr))", _besideMenu: "1fr" },
     gap: "12px",
     padding: "16px",
     borderRadius: "lg",

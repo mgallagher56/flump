@@ -14,14 +14,14 @@ export const areaTabsStates = {
       { key: "invoicing", label: "Work log and invoicing", shortLabel: "Work log" },
     ],
   },
-  /** Four pages, one not open yet: wider than a phone, so the row scrolls. */
-  comingSoon: {
+  /** Four pages: wider than a phone, so the row scrolls. */
+  fourPages: {
     label: "Income pages",
     activeKey: "invoicing",
     onSelect: noop,
     items: [
       { key: "takeHome", label: "Income" },
-      { key: "tax", label: "Self Assessment", comingSoon: true },
+      { key: "tax", label: "Self Assessment" },
       { key: "invoicing", label: "Work log and invoicing", shortLabel: "Work log" },
       { key: "business", label: "Business" },
     ],

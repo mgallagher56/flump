@@ -51,7 +51,7 @@ export const websiteButtonName = (link: { exact: boolean }, intended: string): s
   link.exact ? undefined : `${OPEN_FLUMP_WEBSITE}. ${intended}.`;
 
 /**
- * More's last group: Accounts, Settings, Connect AI, Calculators and Sign out (web's drawer has no
+ * More's last group: Accounts, Calculators, the guides, Settings and Sign out (web's drawer has no
  * heading). Accounts joined it on 12 Dec 2026 (owner): the data every area reads, not an area.
  */
 export const MORE_SETTINGS_HEADING = "Accounts, settings and tools";

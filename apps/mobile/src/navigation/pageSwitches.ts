@@ -1,6 +1,6 @@
 /**
  * What More lists for a person (E12 S9, plan 9.10): a mirror of web's phone drawer
- * (`filterNavRoutes`, then `withoutBarPages`). Which pages and switches are on is the contract's one
+ * (`filterNavRoutes`). Which pages and switches are on is the contract's one
  * list, read by web too. Plain data and functions, so web's `mobileNavParity.test.tsx` runs both
  * over every combination of switches and fails when they drift.
  */
@@ -230,8 +230,8 @@ const areaHolds = (group: (typeof MORE_GROUPS)[number], key: string): boolean =>
   (group.key === "borrowing" && key === MORTGAGE_ESTIMATES_PAGE.key);
 
 /**
- * The pages to choose between beside `key`: those of its area the person has on, one not open yet
- * marked. Undefined outside the areas, on a page that is switched off, and with one page left.
+ * The pages to choose between beside `key`: those of its area the person has on, less any not open
+ * yet. Undefined outside the areas, on a page that is switched off, and with one page left.
  */
 export function areaPagesFor(
   key: string,
@@ -279,7 +279,6 @@ export function groupHolding(
 /** The rollout area of each More footer tile that has one; Settings has none and always shows. */
 const FOOTER_AREA = new Map<string, FeatureKey>([
   ["accounts", "accountsList"],
-  ["connectAi", "connectAi"],
   ["imports", "connectAi"],
   ["tools", "calculators"],
 ]);

@@ -2,9 +2,9 @@ import { cva } from "@repo/ui/styled-system/css";
 
 /**
  * The header's Accounts link (owner decision, 12 December 2026): Accounts left the main menu, so
- * the top bar keeps it one click away beside the account menu. From the nav breakpoint only: below
- * it the drawer's footer rows and Home's net worth card reach it, and the phone top bar has no room.
- * A round icon button from the nav breakpoint, as the theme switch is compact there, so the inline
+ * the top bar keeps it one click away beside the account menu. From navWide only: tablets have it in
+ * the side menu, and phones in the menu and on Home's net worth card.
+ * A round icon button from navWide, as the theme switch is compact there, so the inline
  * menu keeps its room beside the pause and theme controls; the pill gains its label from navRoomy.
  * 36px for a mouse and 44px on a touch screen.
  */
@@ -28,7 +28,7 @@ export const accountsLink = cva({
     whiteSpace: "nowrap",
     textDecoration: "none",
     "@media (pointer: coarse)": { minHeight: "touch", minWidth: "touch" },
-    _navInline: { display: "inline-flex" },
+    _navWide: { display: "inline-flex" },
     _navRoomy: { paddingInline: "3" },
     _hover: { backgroundColor: "surface.hover" },
     _focusVisible: {

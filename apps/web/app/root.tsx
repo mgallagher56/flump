@@ -29,6 +29,12 @@ import {
 } from "react-router";
 import { AppBottomBar } from "./components/navigation/AppBottomBar/AppBottomBar";
 import { NavigationProgress } from "./components/navigation/NavigationProgress/NavigationProgress";
+import { SIDE_MENU_INIT_SCRIPT } from "./components/navigation/SideMenu/sideMenuRail";
+import { SideMenuSlot } from "./components/navigation/SideMenu/SideMenuSlot";
+import {
+  besideSideMenu,
+  besideSideMenuPage,
+} from "./components/navigation/SideMenu/SideMenuSlot.styles";
 import { AppFooter } from "./components/structure/footer/AppFooter/AppFooter";
 import Header from "./components/structure/header/Header";
 import { ResponsiveProvider } from "./context/ResponsiveContext";
@@ -56,7 +62,6 @@ import "@repo/ui/orbs.css";
 import "@repo/ui/app-look.css";
 import { TermsStatusResponse } from "@flump/api-contract";
 import { hasUpcomingAcceptanceChange } from "@flump/business-details";
-import { TermsChangeNotice } from "~/features/legal/components/TermsChangeNotice/TermsChangeNotice";
 import { isUpcoming } from "~/features/legal/terms";
 import { backendFetch } from "~/services/backend-client.server";
 import { getMarketingUrl } from "~/utils/marketingUrl";
@@ -227,6 +232,12 @@ const QuickActionsButton = lazy(async () => ({
     .QuickActionsButton,
 }));
 
+/** Only while new terms are published and not yet in force, so its code loads only then. */
+const TermsChangeNotice = lazy(async () => ({
+  default: (await import("~/features/legal/components/TermsChangeNotice/TermsChangeNotice"))
+    .TermsChangeNotice,
+}));
+
 function RouteOutlet() {
   return <Outlet />;
 }
@@ -243,7 +254,8 @@ interface AppShellProps {
  * the normal header (signed in or out) and, on a phone, the bottom bar.
  */
 function AppShell({ user, focused = false, children }: AppShellProps) {
-  const hasBottomBarOffset = Boolean(user) && !focused;
+  // Signed in and not in a focused flow: the phone bar, the tablet side menu and the footer show.
+  const hasAppNav = Boolean(user) && !focused;
   const hydrated = useHydrated();
   // The phone bar's three middle tabs come from the saved profile (Settings, General).
   const profile = useSavedProfile();
@@ -294,14 +306,14 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
             // The TopBar's height at every width: its 50px logo, 8px above and below, 1px border.
             "--app-header-offset": "67px",
             "--app-bottom-bar-offset": {
-              base: hasBottomBarOffset ? "72px" : "0px",
+              base: hasAppNav ? "72px" : "0px",
               _navInline: "0px",
             },
             // The phone quick actions button above the bar: 56px and its 12px gap (spacing token
             // 3), which the footer also reserves so the button never covers the page's end. Drawn
             // below md only, where the section spots are not.
             "--app-quick-actions-offset": {
-              base: hasBottomBarOffset ? "68px" : "0px",
+              base: hasAppNav ? "68px" : "0px",
               md: "0px",
             },
           }),
@@ -311,50 +323,57 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
           <ToastProvider>
             <OrbAreaProvider value={hasOrbs(area) ? area : undefined}>
               {!focused && <Header />}
-              <div
-                className={css({
-                  flex: "1",
-                  display: "flex",
-                  flexDirection: "column",
-                  // Its full column: auto side margins would otherwise shrink a flex item to fit.
-                  width: "100%",
-                  maxWidth: "1536px",
-                  margin: "0 auto",
-                  paddingX: { base: "12px", md: "24px" },
-                })}
-              >
-                <main
-                  data-page-shell="web"
-                  id="main-content"
-                  ref={mainRef}
-                  tabIndex={-1}
-                  className={css({
-                    flex: "1",
-                    // One gap between the sticky header and every page's first block, so no
-                    // page title or banner sits flush against the header.
-                    paddingTop: { base: "4", md: "6" },
-                    // One gap, the section gap, between every page's last block and the footer,
-                    // whether or not the page uses PageBody (which adds none inside this main).
-                    paddingBottom: "page.section",
-                    // A signed-out tool or guide page carries its own footer inside <main>: the
-                    // page fills <main>, with no gap under that footer.
-                    "&:has(> [data-own-footer])": {
+              <div className={besideSideMenu()}>
+                {hasAppNav && <SideMenuSlot />}
+
+                <div
+                  className={cx(
+                    besideSideMenuPage(),
+                    css({
                       display: "flex",
                       flexDirection: "column",
-                      paddingBottom: "0",
-                    },
-                  })}
+                      // Its full column: auto side margins would otherwise shrink a flex item to fit.
+                      width: "100%",
+                      maxWidth: "1536px",
+                      margin: "0 auto",
+                      paddingX: { base: "12px", md: "24px" },
+                    }),
+                  )}
                 >
-                  {children}
-                </main>
-                {!focused && <AppBottomBar profile={profile} user={user} />}
-                {!focused && hydrated && Boolean(user) ? (
-                  <Suspense fallback={null}>
-                    <QuickActionsButton profile={profile} user={user} />
-                  </Suspense>
-                ) : null}
+                  <main
+                    data-page-shell="web"
+                    id="main-content"
+                    ref={mainRef}
+                    tabIndex={-1}
+                    className={css({
+                      flex: "1",
+                      // One gap between the sticky header and every page's first block, so no
+                      // page title or banner sits flush against the header.
+                      paddingTop: { base: "4", md: "6" },
+                      // One gap, the section gap, between every page's last block and the footer,
+                      // whether or not the page uses PageBody (which adds none inside this main).
+                      paddingBottom: "page.section",
+                      // A signed-out tool or guide page carries its own footer inside <main>: the
+                      // page fills <main>, with no gap under that footer.
+                      "&:has(> [data-own-footer])": {
+                        display: "flex",
+                        flexDirection: "column",
+                        paddingBottom: "0",
+                      },
+                    })}
+                  >
+                    {children}
+                  </main>
+                  {!focused && <AppBottomBar profile={profile} user={user} />}
+                  {!focused && hydrated && Boolean(user) ? (
+                    <Suspense fallback={null}>
+                      <QuickActionsButton profile={profile} user={user} />
+                    </Suspense>
+                  ) : null}
+                </div>
               </div>
-              {hasBottomBarOffset && <AppFooter />}
+
+              {hasAppNav && <AppFooter />}
             </OrbAreaProvider>
           </ToastProvider>
         </PageActionsProvider>
@@ -421,6 +440,8 @@ export default function App() {
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         {/* The Pause motion choice, applied before paint so no orb starts moving (G6, R5). */}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: MOTION_INIT_SCRIPT }} />
+        {/* The tablet side menu left collapsed, so the page is drawn once at its width. */}
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: SIDE_MENU_INIT_SCRIPT }} />
         {/* Counting visits, only when configured: Flump's own Umami, deferred (privacy 0.11). */}
         {umamiScript ? <script defer nonce={nonce} {...Object.fromEntries(umamiScript)} /> : null}
       </head>
@@ -444,10 +465,12 @@ export default function App() {
                 <RouteOutlet />
                 {/* Below the page, never above its h1 (UX-GUIDELINES E8). */}
                 {termsUpcoming && !focused ? (
-                  <TermsChangeNotice
-                    {...termsUpcoming}
-                    next={`${location.pathname}${location.search}`}
-                  />
+                  <Suspense fallback={null}>
+                    <TermsChangeNotice
+                      {...termsUpcoming}
+                      next={`${location.pathname}${location.search}`}
+                    />
+                  </Suspense>
                 ) : null}
               </AppShell>
             </ResponsiveProvider>
@@ -503,6 +526,8 @@ function ErrorDocument() {
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         {/* The Pause motion choice, applied before paint so no orb starts moving (G6, R5). */}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: MOTION_INIT_SCRIPT }} />
+        {/* The tablet side menu left collapsed, so the page is drawn once at its width. */}
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: SIDE_MENU_INIT_SCRIPT }} />
       </head>
       <body
         className={css({

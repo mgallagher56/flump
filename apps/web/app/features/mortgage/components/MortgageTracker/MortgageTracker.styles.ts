@@ -13,7 +13,11 @@ export const resultsBody = cva({
 export const costList = cva({
   base: {
     display: "grid",
-    gridTemplateColumns: { base: "minmax(0, 1fr)", sm: "repeat(3, minmax(0, 1fr))" },
+    gridTemplateColumns: {
+      base: "minmax(0, 1fr)",
+      sm: "repeat(3, minmax(0, 1fr))",
+      _besideMenu: "minmax(0, 1fr)",
+    },
     gap: "12px 24px",
     margin: 0,
   },

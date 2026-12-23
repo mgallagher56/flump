@@ -10,7 +10,7 @@ vi.mock("react-router", async () => ({
     const { t } = useTranslation();
     return (
       <main>
-        hello <span id="smoke">{t("dashboard")}</span>
+        hello <span id="smoke">{t("budget")}</span>
       </main>
     );
   },
@@ -59,7 +59,7 @@ describe("entry.server", () => {
       new RouterContextProvider(),
     );
     const html = await response.text();
-    expect(html).toContain(">Dashboard</span>");
-    expect(html).not.toContain(">dashboard</span>");
+    expect(html).toContain(">Budget</span>");
+    expect(html).not.toContain(">budget</span>");
   });
 });

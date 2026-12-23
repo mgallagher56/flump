@@ -1,4 +1,4 @@
-# E12 S16: Connect AI. Opens Connect AI from More, shares one set of data in What AI can use
+# E12 S16: Connect AI. Opens Connect AI from Settings, shares one set of data in What AI can use
 # (nothing is shared by default, so no token can be made until then), verifies the facts, creates an expiring
 # token (shown once), disconnects it through the platform confirmation dialog, and opens How to
 # connect. Checked by test id and exact UI copy.
@@ -15,13 +15,22 @@ appId: app.flump.mobile
     id: "tab-more"
 - scrollUntilVisible:
     element:
-      id: "more-row-connectAi"
+      id: "more-row-settings"
     direction: DOWN
     centerElement: true
     speed: 10
     timeout: 10000
 - tapOn:
-    id: "more-row-connectAi"
+    id: "more-row-settings"
+- scrollUntilVisible:
+    element:
+      id: "settings-row-connect-ai"
+    direction: DOWN
+    centerElement: true
+    speed: 10
+    timeout: 10000
+- tapOn:
+    id: "settings-row-connect-ai"
 - extendedWaitUntil:
     visible:
       id: "ai-data-set-budget"

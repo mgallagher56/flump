@@ -32,7 +32,7 @@ export function useOnBarTab(key: PhoneTabKey): boolean {
     (activeKeys.has(key) ||
       (areaTabPathFor(key, activeKeys) !== undefined &&
         areaPagesFor(key, enabledPages, { features, country })?.pages.some(
-          (page) => page.key === key && !page.comingSoon,
+          (page) => page.key === key,
         ) === true));
   // Whether the page has been shown since it was last focused (set while rendering, from the
   // previous render's facts, so the bar's change and the keep land in the same render).

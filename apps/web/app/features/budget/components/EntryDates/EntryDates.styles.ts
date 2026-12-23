@@ -3,8 +3,8 @@ import { cva } from "@repo/ui/styled-system/css";
 /** The dates in words with their button beside them, on a line of its own under the row. */
 export const entryDates = cva({
   base: {
-    order: { base: 7, md: 0 },
-    flex: { base: "1 1 100%", md: "none" },
+    order: { base: 7, md: 0, _besideMenu: 7 },
+    flex: { base: "1 1 100%", md: "none", _besideMenu: "1 1 100%" },
     gridColumn: { md: "1 / -1" },
     display: "flex",
     flexWrap: "wrap",

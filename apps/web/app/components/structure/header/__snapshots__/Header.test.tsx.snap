@@ -1107,7 +1107,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
               >
                 <svg
                   aria-hidden="true"
-                  class="lucide lucide-calculator d_inline-block flex-sh_0 c_currentColor va_middle w_16px h_16px"
+                  class="lucide lucide-banknote d_inline-block flex-sh_0 c_currentColor va_middle w_16px h_16px"
                   data-form="auto"
                   fill="none"
                   focusable="false"
@@ -1136,7 +1136,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                         transform="translate(12 12) scale(0.92) translate(-12 -12)"
                       >
                         <path
-                          d="M8 6.75h8"
+                          d="M9.25 12a2.75 2.75 0 1 0 5.5 0a2.75 2.75 0 1 0 -5.5 0Z"
                           fill="none"
                           stroke="black"
                           stroke-linecap="round"
@@ -1144,7 +1144,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                           stroke-width="1.75"
                         />
                         <path
-                          d="M8.5 12h.01"
+                          d="M6 12h.01"
                           fill="none"
                           stroke="black"
                           stroke-linecap="round"
@@ -1152,23 +1152,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                           stroke-width="2.2"
                         />
                         <path
-                          d="M15.5 12h.01"
-                          fill="none"
-                          stroke="black"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          stroke-width="2.2"
-                        />
-                        <path
-                          d="M8.5 16.5h.01"
-                          fill="none"
-                          stroke="black"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          stroke-width="2.2"
-                        />
-                        <path
-                          d="M15.5 16.5h.01"
+                          d="M18 12h.01"
                           fill="none"
                           stroke="black"
                           stroke-linecap="round"
@@ -1184,7 +1168,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                         transform="translate(12 12) scale(0.92) translate(-12 -12)"
                       >
                         <path
-                          d="M6.5 2.5h11a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2Z"
+                          d="M4.5 6h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z"
                           fill="currentColor"
                           stroke="currentColor"
                           stroke-linejoin="round"
@@ -1206,22 +1190,16 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                       transform="translate(12 12) scale(0.92) translate(-12 -12)"
                     >
                       <path
-                        d="M6.5 2.5h11a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2Z"
+                        d="M4.5 6h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z"
                       />
                       <path
-                        d="M8 6.75h8"
+                        d="M9.25 12a2.75 2.75 0 1 0 5.5 0a2.75 2.75 0 1 0 -5.5 0Z"
                       />
                       <path
-                        d="M8.5 12h.01"
+                        d="M6 12h.01"
                       />
                       <path
-                        d="M15.5 12h.01"
-                      />
-                      <path
-                        d="M8.5 16.5h.01"
-                      />
-                      <path
-                        d="M15.5 16.5h.01"
+                        d="M18 12h.01"
                       />
                     </g>
                   </g>
@@ -2187,7 +2165,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
           <button
             aria-expanded="false"
             aria-label="Open navigation menu"
-            class="pos_relative d_inline-flex ai_center jc_center gap_2 bdr_xl bd-w_1.5px border-style_solid bd-c_transparent fw_bold cursor_pointer lh_1.25 ta_center td_none py_2 [@media_(pointer:_coarse)]:min-h_touch [@media_(pointer:_coarse)]:min-w_touch motionSafe:trs-prop_background-color,_border-color,_box-shadow,_transform,_opacity motionSafe:trs-dur_fast motionSafe:trs-tmf_standard motionSafe:[@media_(hover:_hover)_and_(pointer:_fine)]:hover:trf_translateY(-2px) motionSafe:active:trf_scale(0.97) [&:is(:disabled,_[disabled])]:bg_transparent [&:is(:disabled,_[disabled])]:c_text.muted [&:is(:disabled,_[disabled])]:bd-c_transparent [&:is(:disabled,_[disabled])]:cursor_not-allowed [&:is(:disabled,_[disabled])]:bx-sh_none [&[aria-busy=true]]:cursor_progress focusVisible:ring_2px_solid focusVisible:ring-c_border.focusRing focusVisible:ring-o_2px bg_transparent c_text.primary hover:bg_surface.subtle h_10 w_10 px_0 d_inline-flex min-w_touch min-h_touch navWide:d_none"
+            class="pos_relative d_inline-flex ai_center jc_center gap_2 bdr_xl bd-w_1.5px border-style_solid bd-c_transparent fw_bold cursor_pointer lh_1.25 ta_center td_none py_2 [@media_(pointer:_coarse)]:min-h_touch [@media_(pointer:_coarse)]:min-w_touch motionSafe:trs-prop_background-color,_border-color,_box-shadow,_transform,_opacity motionSafe:trs-dur_fast motionSafe:trs-tmf_standard motionSafe:[@media_(hover:_hover)_and_(pointer:_fine)]:hover:trf_translateY(-2px) motionSafe:active:trf_scale(0.97) [&:is(:disabled,_[disabled])]:bg_transparent [&:is(:disabled,_[disabled])]:c_text.muted [&:is(:disabled,_[disabled])]:bd-c_transparent [&:is(:disabled,_[disabled])]:cursor_not-allowed [&:is(:disabled,_[disabled])]:bx-sh_none [&[aria-busy=true]]:cursor_progress focusVisible:ring_2px_solid focusVisible:ring-c_border.focusRing focusVisible:ring-o_2px bg_transparent c_text.primary hover:bg_surface.subtle h_10 w_10 px_0 d_inline-flex min-w_touch min-h_touch navInline:d_none"
             data-variant="ghost"
             type="button"
           >

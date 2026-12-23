@@ -82,11 +82,15 @@ export const scenarioZone = sva({
       gap: "4",
       minWidth: "0",
     },
-    /** Inputs then the result: stacked on a phone, 5 to 7 side by side from tablet width. */
+    /** Inputs then the result: stacked on a phone, 5 to 7 side by side from tablet width, except beside the open side menu. */
     split: {
       display: "grid",
-      gridTemplateColumns: { base: "minmax(0, 1fr)", md: "minmax(0, 5fr) minmax(0, 7fr)" },
-      gap: { base: "4", md: "6" },
+      gridTemplateColumns: {
+        base: "minmax(0, 1fr)",
+        md: "minmax(0, 5fr) minmax(0, 7fr)",
+        _besideMenu: "minmax(0, 1fr)",
+      },
+      gap: { base: "4", md: "6", _besideMenu: "4" },
       alignItems: "start",
       minWidth: "0",
     },

@@ -1,0 +1,138 @@
+import { LogOut, UserRound } from "@flump/icons/web";
+import type { IconComponent } from "@flump/icons/web";
+import { Icon, IconTile } from "@repo/ui";
+import { ChevronDown } from "lucide-react";
+import { useId, useState } from "react";
+import type { FC } from "react";
+import { useTranslation } from "react-i18next";
+import { Form, Link, useLocation } from "react-router";
+import { navLabel } from "../buildNavManifest";
+import ComingSoonTag from "../ComingSoonTag/ComingSoonTag";
+import { PROFILE_ROUTE } from "../navConfig";
+import type { NavRouteItem } from "../navConfig";
+import { RailTooltip } from "../RailTooltip/RailTooltip";
+import {
+  menuChevron,
+  menuGroup,
+  menuGroupButton,
+  menuGroupPages,
+  menuList,
+  menuRow,
+  menuSignOut,
+  menuText,
+} from "./AppMenu.styles";
+import { currentMenuRow, isCurrentMenuItem } from "./appMenuEntries";
+
+export interface AppMenuProps {
+  /** `appMenuEntries`. */
+  entries: Array<NavRouteItem>;
+}
+
+const MenuLink: FC<{
+  item: NavRouteItem & { route: string; icon?: IconComponent };
+  current: boolean;
+  inGroup?: boolean;
+}> = ({ item, current, inGroup = false }) => {
+  const { t } = useTranslation();
+  const name = navLabel(t, item.label ?? item.key);
+  return (
+    <RailTooltip label={item.comingSoon ? `${name}: ${navLabel(t, "comingSoon")}` : name}>
+      <Link
+        aria-current={current ? "page" : undefined}
+        className={menuRow({ current, inGroup })}
+        to={item.route}
+      >
+        {item.icon && <IconTile icon={item.icon} size={24} tone="teal" />}
+        <span className={menuText()}>
+          <span>{name}</span>
+          {item.comingSoon && <ComingSoonTag />}
+        </span>
+      </Link>
+    </RailTooltip>
+  );
+};
+
+const hasRoute = (item: NavRouteItem): item is NavRouteItem & { route: string } =>
+  item.route !== undefined;
+
+/**
+ * The rows of the side menu tablets keep open (`SideMenu`), ending with Profile and Sign out.
+ * Areas with more than one page fold, one open at a time, starting with the one that holds the
+ * current page (owner, 23 December 2026). Collapsed to icons, the side menu shows every page's icon
+ * at once and no names, in CSS alone (`_menuRail` in the styles).
+ */
+export const AppMenu: FC<AppMenuProps> = ({ entries }) => {
+  const { t } = useTranslation();
+  const { pathname } = useLocation();
+  const id = useId();
+  const holdsCurrent = (group: NavRouteItem) =>
+    group.children?.some((page) => isCurrentMenuItem(page, pathname)) ?? false;
+  const currentGroup = entries.find(holdsCurrent)?.key ?? null;
+  const [openGroup, setOpenGroup] = useState(currentGroup);
+  // Moving to a page in another group opens that group and folds the last one.
+  const [openedFor, setOpenedFor] = useState(currentGroup);
+  if (openedFor !== currentGroup) {
+    setOpenedFor(currentGroup);
+    setOpenGroup(currentGroup);
+  }
+
+  return (
+    <div className={menuList()}>
+      {entries.map((entry) => {
+        if (!entry.children) {
+          return hasRoute(entry) ? (
+            <MenuLink current={isCurrentMenuItem(entry, pathname)} item={entry} key={entry.key} />
+          ) : null;
+        }
+        const open = openGroup === entry.key;
+        const nameId = `${id}-${entry.key}`;
+        return (
+          <div
+            aria-labelledby={nameId}
+            className={menuGroup()}
+            key={entry.key}
+            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a labelled group of links, not a fieldset or a landmark.
+            role="group"
+          >
+            <button
+              aria-controls={`${nameId}-pages`}
+              aria-current={!open && holdsCurrent(entry) ? "true" : undefined}
+              aria-expanded={open}
+              className={menuGroupButton({ current: !open && holdsCurrent(entry) })}
+              type="button"
+              onClick={() => setOpenGroup(open ? null : entry.key)}
+            >
+              {entry.icon && <IconTile icon={entry.icon} size={24} tone="teal" />}
+              <span className={menuText()} id={nameId}>
+                {navLabel(t, entry.label ?? entry.key)}
+              </span>
+              <Icon className={menuChevron({ open })} icon={ChevronDown} size="sm" />
+            </button>
+            <div className={menuGroupPages({ open })} id={`${nameId}-pages`}>
+              {entry.children.filter(hasRoute).map((page) => (
+                <MenuLink
+                  current={isCurrentMenuItem(page, pathname)}
+                  inGroup
+                  item={page}
+                  key={page.key}
+                />
+              ))}
+            </div>
+          </div>
+        );
+      })}
+      <MenuLink
+        current={currentMenuRow(pathname) === "profile"}
+        item={{ key: "profile", route: PROFILE_ROUTE, icon: UserRound }}
+      />
+      <Form action="/logout" className={menuSignOut()} method="post">
+        <RailTooltip label={navLabel(t, "logOut")}>
+          <button className={menuRow({ current: false })} type="submit">
+            <IconTile icon={LogOut} size={24} tone="neutral" />
+            <span className={menuText()}>{navLabel(t, "logOut")}</span>
+          </button>
+        </RailTooltip>
+      </Form>
+    </div>
+  );
+};

@@ -60,7 +60,11 @@ export const sectionSubtitle = cva({
 export const formGrid = cva({
   base: {
     display: "grid",
-    gridTemplateColumns: { base: "1fr", md: "repeat(3, minmax(0, 1fr))" },
+    gridTemplateColumns: {
+      base: "1fr",
+      md: "repeat(3, minmax(0, 1fr))",
+      _besideMenu: "repeat(2, minmax(0, 1fr))",
+    },
     columnGap: "4",
     rowGap: "5",
     alignItems: "start",
@@ -360,7 +364,11 @@ export const invoiceCard = cva({
 export const totalsGrid = cva({
   base: {
     display: "grid",
-    gridTemplateColumns: { base: "1fr", sm: "repeat(4, minmax(0, 1fr))" },
+    gridTemplateColumns: {
+      base: "1fr",
+      sm: "repeat(4, minmax(0, 1fr))",
+      _besideMenu: "repeat(2, minmax(0, 1fr))",
+    },
     gap: "3",
     p: "3",
     borderRadius: "md",

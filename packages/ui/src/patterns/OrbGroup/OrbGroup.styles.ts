@@ -16,6 +16,8 @@ const orbGroup = {
   height: "56px",
   pointerEvents: "none",
   md: { width: "220px", height: "128px" },
+  // Beside a tablet's open side menu the page has 480px: half size, as on a phone.
+  _besideMenu: { transform: "scale(0.5)", transformOrigin: "top right" },
   _highContrast: { display: "none" },
   _print: { display: "none" },
 };

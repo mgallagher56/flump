@@ -19,7 +19,6 @@ export const createStyles = (theme: Theme, side: number) =>
     tab: {
       flexDirection: "row",
       alignItems: "center",
-      gap: theme.spacing["2"],
       borderBottomWidth: 3,
       borderBottomColor: "transparent",
     },
@@ -27,5 +26,4 @@ export const createStyles = (theme: Theme, side: number) =>
     tabCurrent: { borderBottomColor: theme.colors.primary },
     label: { color: theme.colors["text.secondary"], fontWeight: "600" },
     labelCurrent: { color: theme.colors.primary },
-    tag: { color: theme.colors["text.secondary"] },
   });

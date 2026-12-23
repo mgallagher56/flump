@@ -62,7 +62,11 @@ export const pageHeaderContainer = cva({
   },
   variants: {
     withOrbs: {
-      true: { md: { paddingRight: "240px", minHeight: "128px" } },
+      // Beside the open side menu the orbs are half size (OrbGroup), so the title keeps its line.
+      true: {
+        md: { paddingRight: "240px", minHeight: "128px" },
+        _besideMenu: { paddingRight: "120px" },
+      },
       false: {},
     },
   },

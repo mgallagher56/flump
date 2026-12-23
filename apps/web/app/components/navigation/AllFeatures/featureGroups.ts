@@ -1,16 +1,15 @@
 import { UserRound } from "@flump/icons/web";
 import { isFeatureOn } from "~/utils/rollout";
 import type { RolloutFeatures } from "~/utils/rollout";
-import type { FooterRowKey } from "../currentFooterRow";
 import {
   AUTH_NAV_ROUTES,
-  DRAWER_FOOTER_ROUTES,
+  MENU_FOOTER_ROUTES,
   filterNavRoutes,
   HOME_NAV_ROUTE,
   isMenuRowInCountry,
   PROFILE_ROUTE,
 } from "../navConfig";
-import type { NavRouteItem } from "../navConfig";
+import type { MenuFooterKey, NavRouteItem } from "../navConfig";
 
 export interface FeatureGroup {
   /** The locale key of its heading. */
@@ -18,8 +17,8 @@ export interface FeatureGroup {
   pages: Array<NavRouteItem>;
 }
 
-const TOOLS: ReadonlyArray<FooterRowKey> = ["tools", "learn", "moneyHelp"];
-const ACCOUNT: ReadonlyArray<FooterRowKey> = ["settings", "whatYouUse", "connectAi"];
+const TOOLS: ReadonlyArray<MenuFooterKey> = ["tools", "learn", "moneyHelp"];
+const ACCOUNT: ReadonlyArray<MenuFooterKey> = ["settings"];
 
 /**
  * Everything the person can open, in groups: Home, Accounts and each area left with one page as
@@ -31,8 +30,8 @@ export function featureGroups(
   { features = null, country }: { features?: RolloutFeatures; country?: string | null } = {},
 ): Array<FeatureGroup> {
   const areas = filterNavRoutes(AUTH_NAV_ROUTES, enabledPages, { features, country });
-  const rows = (keys: ReadonlyArray<FooterRowKey>): Array<NavRouteItem> =>
-    DRAWER_FOOTER_ROUTES.filter(
+  const rows = (keys: ReadonlyArray<MenuFooterKey>): Array<NavRouteItem> =>
+    MENU_FOOTER_ROUTES.filter(
       (row) => keys.includes(row.key) && isMenuRowInCountry(row, country),
     ).map((row) => ({
       ...row,

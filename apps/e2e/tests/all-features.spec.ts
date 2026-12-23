@@ -60,6 +60,43 @@ test.describe("the All features grid", () => {
     });
   }
 
+  // The phone's own opener: More in the bottom bar (tests/phone-chrome.spec.ts covers the rest).
+  for (const { width, text, perRow } of [
+    { width: 390, text: "100%", perRow: 3 },
+    { width: 320, text: "100%", perRow: 2 },
+    { width: 390, text: "200%", perRow: 1 },
+  ]) {
+    test(`on a phone ${width}px wide at ${text} text it scrolls down only, with no name cut off`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto("/app/debt");
+      await waitForHydration(page);
+      await page.addStyleTag({ content: `html { font-size: ${text}; }` });
+      await page.getByRole("button", { name: "More pages" }).click();
+      const grid = page.getByRole("dialog", { name: "All features" });
+      await expect.poll(async () => (await grid.boundingBox())?.width).toBe(width);
+      const tiles = await grid.getByRole("link").evaluateAll((links) =>
+        links.map((el) => {
+          const box = el.getBoundingClientRect();
+          return {
+            name: el.textContent,
+            top: Math.round(box.top),
+            right: box.right,
+            big: Math.min(box.width, box.height) >= 44,
+            cut: el.scrollWidth > el.clientWidth,
+          };
+        }),
+      );
+      expect(tiles.filter((tile) => !tile.big || tile.cut || tile.right > width)).toEqual([]);
+      const firstRow = tiles.filter((tile) => tile.top === tiles[0]?.top);
+      expect(firstRow).toHaveLength(perRow);
+      const last = grid.getByRole("link").last();
+      await last.scrollIntoViewIfNeeded();
+      await expect(last).toBeInViewport({ ratio: 1 });
+    });
+  }
+
   test("on a short window the page it starts on is in view", async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 500 });
     await page.goto("/app/settings");
@@ -72,7 +109,7 @@ test.describe("the All features grid", () => {
     await expect(current).toBeInViewport({ ratio: 1 });
   });
 
-  test("is not offered below 1024px, where the menu button lists every page", async ({ page }) => {
+  test("is not offered below 1024px, where the side menu lists every page", async ({ page }) => {
     await page.setViewportSize({ width: 1023, height: 800 });
     await page.goto("/app/debt");
     await waitForHydration(page);

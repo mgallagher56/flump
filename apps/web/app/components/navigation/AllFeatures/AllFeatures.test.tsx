@@ -33,7 +33,7 @@ const marked = () =>
 describe("AllFeatures", () => {
   it.each([
     ["/app/profile", "Profile"],
-    ["/app/settings?tab=connect-ai", "Connect AI"],
+    ["/app/settings?tab=connect-ai", "Settings"],
     ["/app/accounts/history", "Accounts"],
     ["/learn/help", "Where to get help with money"],
     ["/", "Home"],

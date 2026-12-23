@@ -44,6 +44,24 @@ export const navConditions = {
   navInline: `@media screen and (min-width: ${NAV_BREAKPOINT})`,
   navCollapsed: `@media screen and (max-width: calc(${NAV_BREAKPOINT} - 0.02px))`,
   navWide: `@media screen and (min-width: ${NAV_WIDE_BREAKPOINT})`,
+  // Tablets, `navInline` up to `navWide`: where the web app keeps its menu beside the page.
+  navSide: `@media screen and (min-width: ${NAV_BREAKPOINT}) and (max-width: calc(${NAV_WIDE_BREAKPOINT} - 0.02px))`,
+  // The side menu and what is in it, collapsed to icons (`SIDE_MENU_INIT_SCRIPT` puts the attribute
+  // on <html> before first paint). Not the signed-out drawer, which draws the same rows.
+  menuRail: "html[data-side-menu-rail] [data-side-menu-place] &",
+  // A page beside the open side menu there: about 480px, under two thirds of the window, so its
+  // columns follow a phone's layout. Collapsed to icons the menu leaves it room (`SideMenu`).
+  besideMenu: {
+    [`@media screen and (min-width: ${NAV_BREAKPOINT}) and (max-width: calc(${NAV_WIDE_BREAKPOINT} - 0.02px))`]:
+      { "html:not([data-side-menu-rail]) [data-side-menu-place] ~ * &": "@slot" },
+  },
+  // Where that page is also narrower than a 640px window's: from 56rem (896px) up it has
+  // about the room of one, so a figure strip keeps its single row (docs/agents/ui-laws.md, Single-Row KPI Strip).
+  besideMenuNarrow: {
+    [`@media screen and (min-width: ${NAV_BREAKPOINT}) and (max-width: calc(56rem - 0.02px))`]: {
+      "html:not([data-side-menu-rail]) [data-side-menu-place] ~ * &": "@slot",
+    },
+  },
   navRoomy: `@media screen and (min-width: ${NAV_ROOMY_BREAKPOINT})`,
   navSpacious: `@media screen and (min-width: ${NAV_SPACIOUS_BREAKPOINT})`,
   // Between `navWide` and `navSpacious` on a touch screen, where every control is 44px wide.

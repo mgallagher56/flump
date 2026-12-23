@@ -9,12 +9,16 @@ export const accountLinkNotice = sva({
   base: {
     root: {
       display: "grid",
-      gridTemplateColumns: { base: "1fr", md: "minmax(0, 1fr) auto" },
+      gridTemplateColumns: {
+        base: "1fr",
+        md: "minmax(0, 1fr) auto",
+        _besideMenu: "1fr",
+      },
       alignItems: "center",
-      gap: { base: "2", md: "4" },
+      gap: { base: "2", md: "4", _besideMenu: "2" },
       mt: "0",
       mb: "3.5",
-      ml: { base: "0", md: "12" },
+      ml: { base: "0", md: "12", _besideMenu: "0" },
       mr: "0",
       py: "3",
       px: "3.5",
@@ -38,7 +42,7 @@ export const accountLinkNotice = sva({
     // sat cramped under the first.
     actions: {
       display: "flex",
-      flexWrap: { base: "wrap", md: "nowrap" },
+      flexWrap: { base: "wrap", md: "nowrap", _besideMenu: "wrap" },
       alignItems: "center",
       gap: "3",
     },

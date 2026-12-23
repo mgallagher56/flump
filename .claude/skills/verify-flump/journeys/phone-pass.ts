@@ -1,7 +1,7 @@
 /**
  * phone-pass: one pass of the main signed-in pages at phone width (375x812, touch). On each page:
  * no horizontal scroll (document scrollWidth no wider than the viewport), the phone navigation is
- * shown and marks the current page (a bottom-bar tab, or the row in the "More pages" drawer), and
+ * shown and marks the current page (a bottom-bar tab, or the tile in the grid "More pages" opens), and
  * the page's h1 is visible. Measured checks (scroll width, h1) are collected for every page before
  * the journey fails, so one run lists each page that breaks them; a navigation step that throws
  * stops the run at that page. results.json is the second, read-only view of what was measured.
@@ -12,43 +12,43 @@ import { expect, journey, open } from "../scripts/lib.ts";
 
 const VIEWPORT = { width: 375, height: 812 };
 const BAR = 'nav[aria-label="Main navigation"]';
-const DRAWER = '[data-testid="mobile-nav-drawer"]';
+const GRID = '[data-testid="all-features"]';
 
 interface Case {
   name: string;
   path: string;
   /** The bottom-bar tab that must be current, or null when no tab owns the page. */
   bar: string | null;
-  /** The drawer row that must be current, or null when the drawer has no row for the page. */
-  drawer: string | null;
+  /** The tile that must be current, or null when the grid has none for the page. */
+  grid: string | null;
   /** Where the page settles when the path redirects. */
   lands?: string;
 }
 
 // Same ownership as apps/e2e/tests/phone-nav-current.spec.ts. Forecast and Tax are old paths
 // that redirect (Forecast to Savings, Tax to Self Assessment), so they mark their new page's owner.
-// The drawer lists Self Assessment only when that page is switched on, which the homeowner is not.
+// The grid lists Self Assessment only when that page is switched on, which the homeowner is not.
 const PAGES: Array<Case> = [
-  { name: "dashboard", path: "/", bar: "Home", drawer: null },
-  { name: "accounts", path: "/app/accounts", bar: null, drawer: "Accounts" },
-  { name: "budget", path: "/app/budget", bar: "Budget", drawer: null },
-  { name: "history", path: "/app/accounts/history", bar: null, drawer: "Accounts" },
+  { name: "dashboard", path: "/", bar: "Home", grid: "Home" },
+  { name: "accounts", path: "/app/accounts", bar: null, grid: "Accounts" },
+  { name: "budget", path: "/app/budget", bar: "Budget", grid: "Budget" },
+  { name: "history", path: "/app/accounts/history", bar: null, grid: "Accounts" },
   {
     name: "forecast",
     path: "/app/forecast",
     bar: "Savings",
-    drawer: null,
+    grid: "Savings",
     lands: "/app/savings",
   },
-  { name: "debt", path: "/app/debt", bar: null, drawer: "Cards and loans" },
-  { name: "savings", path: "/app/savings", bar: "Savings", drawer: null },
-  { name: "pension", path: "/app/pension", bar: null, drawer: "Pension" },
-  { name: "mortgage", path: "/app/mortgage", bar: null, drawer: "Mortgage" },
-  { name: "retirement", path: "/app/retirement", bar: null, drawer: "Retirement" },
-  { name: "take-home", path: "/app/take-home", bar: "Income", drawer: null },
-  { name: "tax", path: "/app/tax", bar: "Income", drawer: null, lands: "/app/self-assessment" },
-  { name: "profile", path: "/app/profile", bar: null, drawer: "Settings" },
-  { name: "settings", path: "/app/settings", bar: null, drawer: "Settings" },
+  { name: "debt", path: "/app/debt", bar: null, grid: "Cards and loans" },
+  { name: "savings", path: "/app/savings", bar: "Savings", grid: "Savings" },
+  { name: "pension", path: "/app/pension", bar: "Savings", grid: "Pension" },
+  { name: "mortgage", path: "/app/mortgage", bar: null, grid: "Mortgage" },
+  { name: "retirement", path: "/app/retirement", bar: "Savings", grid: "Retirement" },
+  { name: "take-home", path: "/app/take-home", bar: "Income", grid: "Income" },
+  { name: "tax", path: "/app/tax", bar: "Income", grid: null, lands: "/app/self-assessment" },
+  { name: "profile", path: "/app/profile", bar: null, grid: "Profile" },
+  { name: "settings", path: "/app/settings", bar: null, grid: "Settings" },
 ];
 
 const currentLabels = (page: Page, scope: string) =>
@@ -64,7 +64,7 @@ interface Result {
   viewportWidth: number;
   barVisible: boolean;
   barCurrent: Array<string>;
-  drawerCurrent: Array<string>;
+  gridCurrent: Array<string>;
   h1: string | null;
   problems: Array<string>;
 }
@@ -102,7 +102,7 @@ await journey(
         const bar = page.locator(BAR);
         const barVisible = await bar.isVisible();
         let barCurrent: Array<string> = [];
-        let drawerCurrent: Array<string> = [];
+        let gridCurrent: Array<string> = [];
         if (!barVisible) {
           problems.push("phone navigation bar not shown");
         } else {
@@ -115,17 +115,17 @@ await journey(
           }
 
           await bar.getByRole("button", { name: "More pages" }).tap();
-          const drawer = page.locator(DRAWER);
-          await expect(drawer).toBeVisible();
-          drawerCurrent = await currentLabels(page, DRAWER);
-          const wantDrawer = each.drawer ? [each.drawer] : [];
-          if (JSON.stringify(drawerCurrent) !== JSON.stringify(wantDrawer)) {
+          const grid = page.locator(GRID);
+          await expect(grid).toBeVisible();
+          gridCurrent = await currentLabels(page, GRID);
+          const wantGrid = each.grid ? [each.grid] : [];
+          if (JSON.stringify(gridCurrent) !== JSON.stringify(wantGrid)) {
             problems.push(
-              `drawer marks ${JSON.stringify(drawerCurrent)}, expected ${JSON.stringify(wantDrawer)}`,
+              `grid marks ${JSON.stringify(gridCurrent)}, expected ${JSON.stringify(wantGrid)}`,
             );
           }
           await page.keyboard.press("Escape");
-          await expect(drawer).toBeHidden();
+          await expect(grid).toBeHidden();
         }
 
         results.push({
@@ -136,7 +136,7 @@ await journey(
           viewportWidth,
           barVisible,
           barCurrent,
-          drawerCurrent,
+          gridCurrent,
           h1: h1Text,
           problems,
         });
