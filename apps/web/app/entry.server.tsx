@@ -1,5 +1,4 @@
 import { resolve } from "node:path";
-import { PassThrough } from "node:stream";
 import { assertLaunchReady } from "@flump/business-details";
 import { createReadableStreamFromReadable } from "@react-router/node";
 import { createInstance } from "i18next";
@@ -16,6 +15,7 @@ import { nonceContext } from "./security/csp.server";
 import { applyCachePolicy, applySecurityHeaders } from "./security/headers.server";
 import { NonceProvider } from "./security/nonce";
 import { applyRobotsHeader } from "./utils/indexing.server";
+import { JoinedChunks } from "./utils/joinedChunks.server";
 
 // Public launch (indexing allowed) must not boot with placeholder business details.
 assertLaunchReady(process.env);
@@ -69,7 +69,7 @@ export default async function handleRequest(
       {
         nonce,
         [callbackName]: () => {
-          const reactBody = new PassThrough();
+          const reactBody = new JoinedChunks();
 
           responseHeaders.set("Content-Type", "text/html");
           // Covers every HTML document response (including error boundaries). Data
