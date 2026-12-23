@@ -97,6 +97,16 @@ describe("ContactPage", () => {
     ).toBe("/security");
   });
 
+  it("lists what else comes here, what to leave out and the security route beside the email card", () => {
+    renderPage();
+    const notes = within(screen.getByRole("list", { name: "Before you write" }));
+    expect(notes.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "Privacy requests and complaints come here too.",
+      "Please leave out account numbers, balances and other financial details.",
+      "To report a security issue, see Security and privacy.",
+    ]);
+  });
+
   it("makes no response-time promise", () => {
     const { container } = renderPage();
     expect(container.textContent).not.toMatch(

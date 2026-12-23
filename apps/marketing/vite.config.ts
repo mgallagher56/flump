@@ -34,6 +34,7 @@ const PAGE_PARTS = new RegExp(
     "marketing/src/components/(SoftCard|StillHeroOrbs|HeroBand)/",
     "marketing/src/motion/moments/(arrive|bandMoments)",
     "packages/format/(src|dist)/(currency|displayCurrency)",
+    "packages/ui/src/primitives/IconTile/",
     "packages/ui/src/patterns/ProjectionNotice/",
     "packages/ui/src/patterns/TakeHomeDeltaPanel/copy",
   ].join("|"),

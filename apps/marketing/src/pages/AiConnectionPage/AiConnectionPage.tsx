@@ -1,4 +1,16 @@
-import { CollapsibleDrawer, DocumentIllustration, StatusBadge } from "@repo/ui";
+import type { IconComponent } from "@flump/icons/web";
+import { CollapsibleDrawer, DocumentIllustration, IconTile, StatusBadge } from "@repo/ui";
+import {
+  Calculator,
+  ClipboardCopy,
+  EyeOff,
+  KeyRound,
+  Plug,
+  ListChecks,
+  Lock,
+  Unplug,
+  SlidersHorizontal,
+} from "lucide-react";
 import { useRef } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
@@ -13,11 +25,21 @@ import { MarketingPageShell } from "../../components/MarketingPageShell/Marketin
 import { PageHero } from "../../components/PageHero/PageHero";
 import { PageMeta } from "../../components/PageMeta/PageMeta";
 import { SoftCard } from "../../components/SoftCard/SoftCard";
+import { StampList } from "../../components/StampList/StampList";
+import type { StampListItem } from "../../components/StampList/StampList";
+import { StepRail } from "../../components/StepRail/StepRail";
 import { TicketClose } from "../../components/TicketClose/TicketClose";
 import { TiltLight } from "../../components/TiltLight/TiltLight";
 import { arriveMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
-import { AI_TRUST_POINTS, AI_USES } from "../../utils/aiConnection";
+import {
+  AI_SETUP_FIRST,
+  AI_SETUP_WAYS,
+  AI_TECH_FACTS,
+  AI_TRUST_POINTS,
+  AI_USES,
+} from "../../utils/aiConnection";
+import type { AiSetupWayId } from "../../utils/aiConnection";
 import { AI_HERO_TONES } from "../../utils/areaOrbTones";
 import {
   AI_CONNECTION,
@@ -26,6 +48,7 @@ import {
 } from "../../utils/featureAreas";
 import { isComingSoon, isPlusOpen } from "../../utils/openAreas";
 import {
+  access,
   card,
   cardBody,
   cardExample,
@@ -33,20 +56,31 @@ import {
   cardText,
   cardTitle,
   cards,
+  first,
   heroBadge,
   inlineLink,
   mainContent,
   noLeftBubble,
-  prose,
-  setupList,
   setupSection,
   split,
   splitPicture,
-  techBody,
-  techDisclosure,
-  techList,
-  trustList,
+  techCard,
+  techFact,
+  techGrid,
+  techTerm,
+  techText,
+  trustCard,
+  wayCard,
+  wayHead,
+  wayTitle,
+  ways,
 } from "./AiConnectionPage.styles";
+
+const WAY_ICONS: Record<AiSetupWayId, IconComponent> = {
+  connector: Plug,
+  token: KeyRound,
+  summary: ClipboardCopy,
+};
 
 const usesArrive = arriveMoment("[data-arrive-item]", 16);
 const trustArrive = arriveMoment("[data-arrive-item]", 12);
@@ -88,6 +122,21 @@ const Uses: FC = () => {
   );
 };
 
+/** Each control point's stamp. */
+const TRUST_ICONS: Record<(typeof AI_TRUST_POINTS)[number]["id"], IconComponent> = {
+  choose: SlidersHorizontal,
+  hidden: EyeOff,
+  "never-sent": Lock,
+  check: ListChecks,
+  "worked-out": Calculator,
+  disconnect: Unplug,
+};
+
+const TRUST_ITEMS: ReadonlyArray<StampListItem> = AI_TRUST_POINTS.map((point) => ({
+  ...point,
+  icon: TRUST_ICONS[point.id],
+}));
+
 /** "You stay in control": what a person decides, beside one picture (the home tile's question card). */
 const Trust: FC = () => {
   const ref = useRef<HTMLDivElement>(null);
@@ -95,13 +144,9 @@ const Trust: FC = () => {
   return (
     <MarketingBand id="your-control" title="You stay in control" tone="canvas">
       <div className={split} ref={ref}>
-        <ul className={trustList} data-testid="ai-trust-points">
-          {AI_TRUST_POINTS.map((point) => (
-            <li data-arrive-item="" key={point}>
-              {point}
-            </li>
-          ))}
-        </ul>
+        <SoftCard band="canvas" className={trustCard} data-arrive-item="" radius="tray">
+          <StampList data-testid="ai-trust-points" items={TRUST_ITEMS} />
+        </SoftCard>
         <div className={splitPicture} data-arrive-item="">
           <DocumentIllustration palette="orb" scene="feature-ai-connection" size="sm" />
         </div>
@@ -110,11 +155,38 @@ const Trust: FC = () => {
   );
 };
 
+/** The three ways in, each a card of numbered steps. Still: nothing moves near set-up (MK15). */
+const SetupWays: FC = () => (
+  <ul className={ways} data-testid="mcp-setup-ways">
+    {AI_SETUP_WAYS.map((way) => (
+      <SoftCard as="li" className={wayCard} data-way={way.id} key={way.id} radius="tray">
+        <div className={wayHead}>
+          <IconTile colouredIcon icon={WAY_ICONS[way.id]} tone="teal" />
+          <h3 className={wayTitle}>{way.title}</h3>
+        </div>
+        <StepRail steps={way.steps} />
+      </SoftCard>
+    ))}
+  </ul>
+);
+
+/** The technical facts, each under the plain word it answers. */
+const TechnicalDetails: FC = () => (
+  <dl className={techGrid} data-testid="mcp-technical-details">
+    {AI_TECH_FACTS.map((fact) => (
+      <div className={techFact} key={fact.term}>
+        <dt className={techTerm}>{fact.term}</dt>
+        <dd className={techText}>{fact.text}</dd>
+      </div>
+    ))}
+  </dl>
+);
+
 /**
  * The AI connection page (E42 S2b; rewritten for people, not developers, by the owner's decisions of
  * 21 December 2026): the hero with the live orbs (scene level S1) and the Preview label; "What you
- * can do" with the three uses; "You stay in control"; "How to get it" in two short lines and the
- * summary for people without an assistant that connects; a collapsed "Technical details" drawer
+ * can do" with the three uses; "You stay in control"; "How to get it" as three cards of
+ * numbered steps, the last for people without an AI app that connects; a collapsed "Technical details" drawer
  * with no tool list; the five areas; the close. Nothing moves near the setup steps or the technical
  * details (MK15). At `/features/ai-connection` (`/mcp` answers 301 here). Access stays with the
  * accounts the owner switches on, so the hero says how a tester gets it in the decided words and no
@@ -168,61 +240,38 @@ export const AiConnectionPage: FC = () => {
         {/* Version 1 (coordinator, 20 November 2026): promises nothing about who is switched on. Once
             Flump Plus is open to everyone, Connect AI is part of it. */}
         <MarketingBand className={setupSection()} id="setup" title="How to get it" tone="card">
-          <div className={prose}>
-            {plusWithAi ? (
-              <p data-testid="mcp-how-to-get-it">
-                Connect AI is part of Flump Plus.{" "}
-                <Link className={inlineLink()} to="/pricing">
-                  See pricing
-                </Link>
-                .
-              </p>
-            ) : (
-              <p data-testid="mcp-how-to-get-it">
-                While Flump is being tested, Connect AI is switched on one account at a time.{" "}
-                <Link className={inlineLink()} to="/contact">
-                  Ask us
-                </Link>{" "}
-                to switch it on for yours.
-              </p>
-            )}
-            <ul className={setupList} data-testid="mcp-setup-steps">
-              <li>
-                Claude and ChatGPT: add Flump as a connector, sign in with your Flump account, then
-                approve it in Flump.
-              </li>
-              <li>Other AI apps: create a token in Flump, under Settings, then Connect AI.</li>
-            </ul>
-            <p data-testid="mcp-summary-option">
-              No AI app that can connect? Copy a summary of your figures in Flump and paste it into
-              any AI assistant.
+          {plusWithAi ? (
+            <p className={access} data-testid="mcp-how-to-get-it">
+              Connect AI is part of Flump Plus.{" "}
+              <Link className={inlineLink()} to="/pricing">
+                See pricing
+              </Link>
+              .
             </p>
-          </div>
+          ) : (
+            <p className={access} data-testid="mcp-how-to-get-it">
+              While Flump is being tested, Connect AI is switched on one account at a time.{" "}
+              <Link className={inlineLink()} to="/contact">
+                Ask us
+              </Link>{" "}
+              to switch it on for yours.
+            </p>
+          )}
+          <p className={first} data-testid="mcp-setup-first">
+            {AI_SETUP_FIRST}
+          </p>
+          <SetupWays />
         </MarketingBand>
         <MarketingBand id="more-detail" title="More detail when you want it" tone="canvas">
-          <div className={techDisclosure()}>
-            <CollapsibleDrawer title="Show technical details" variant="quiet">
-              <div className={techBody()} data-testid="mcp-technical-details">
-                <ul className={techList()}>
-                  <li>
-                    Connect AI uses the Model Context Protocol (MCP), an open standard that AI apps
-                    use to connect to other services.
-                  </li>
-                  <li>
-                    Claude and ChatGPT connect when you sign in with your Flump account. Other apps
-                    that support MCP connect with a token you create in Flump.
-                  </li>
-                  <li>
-                    {
-                      "Your AI app reads your figures through Flump's tools, which use the same calculation code as the Flump app."
-                    }
-                  </li>
-                  <li>Each connection can make 60 tool calls a minute and 300 an hour.</li>
-                  <li>{"Flump's AI tools have no payment feature."}</li>
-                </ul>
-              </div>
-            </CollapsibleDrawer>
-          </div>
+          <CollapsibleDrawer
+            className={techCard}
+            closedLabel="Show"
+            openLabel="Hide"
+            subtitle="The open standard it uses, how apps sign in, and the limits."
+            title="Technical details"
+          >
+            <TechnicalDetails />
+          </CollapsibleDrawer>
         </MarketingBand>
         <AreaPills tone="card" />
         <TicketClose tone="canvas" />

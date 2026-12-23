@@ -78,7 +78,7 @@ describe("Marketing AI connection page (E42 S2b)", () => {
       expect(within(band).getByText(`For example: "${use.example}"`)).toBeDefined();
     }
     // A small orb on each card (the approved prototype), and no icon tile.
-    expect(screen.getByRole("main").querySelectorAll("li [data-tile-tone]")).toHaveLength(0);
+    expect(band.querySelectorAll("li [data-tile-tone]")).toHaveLength(0);
     expect(
       [...band.querySelectorAll("[data-glass-orb]")].map((orb) =>
         orb.getAttribute("data-orb-tone"),
@@ -102,11 +102,17 @@ describe("Marketing AI connection page (E42 S2b)", () => {
       "You can disconnect an AI app at any time.",
     ]);
     expect(AI_TRUST_POINTS).toHaveLength(6);
+    // One stamp a line, and never the same one twice.
+    const glyphs = [...band.querySelectorAll("li [data-tile-tone] svg")].map(
+      (svg) => svg.innerHTML,
+    );
+    expect(glyphs).toHaveLength(6);
+    expect(new Set(glyphs).size).toBe(6);
   });
 
   it("never suggests reading emails, Slack or messages, and says nothing of the in-app page questions", () => {
     renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "Show technical details" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Technical details/ }));
     const text = document.body.textContent ?? "";
     expect(text).not.toMatch(/e-?mail|slack|messages?\b|inbox|chats?\b|whatsapp|teams/i);
     expect(text).not.toMatch(/ask about this page/i);
@@ -159,23 +165,44 @@ describe("Marketing AI connection page (E42 S2b)", () => {
     );
   });
 
-  it("sets up in two short lines and offers the summary to people without an assistant that connects", () => {
+  it("gives each way in as its own card of numbered steps, the last for apps that cannot connect", () => {
     renderPage();
-    const steps = within(screen.getByTestId("mcp-setup-steps")).getAllByRole("listitem");
-    expect(steps.map((li) => li.textContent)).toEqual([
-      "Claude and ChatGPT: add Flump as a connector, sign in with your Flump account, then approve it in Flump.",
-      "Other AI apps: create a token in Flump, under Settings, then Connect AI.",
-    ]);
-    expect(screen.getByTestId("mcp-summary-option").textContent).toBe(
-      "No AI app that can connect? Copy a summary of your figures in Flump and paste it into any AI assistant.",
+    // The web app withholds the token, the approval and the summary until an item is shared.
+    expect(screen.getByTestId("mcp-setup-first").textContent).toBe(
+      "First, turn on what AI can use, in Settings in Flump. The address for your AI app is there too.",
     );
+    const ways = [...screen.getByTestId("mcp-setup-ways").querySelectorAll("[data-way]")];
+    expect(
+      ways.map((way) => [
+        way.querySelector("h3")?.textContent,
+        ...[...way.querySelectorAll("ol > li")].map((li) => li.textContent),
+      ]),
+    ).toEqual([
+      [
+        "Claude and ChatGPT",
+        "1Add Flump as a connector, at the address in Flump.",
+        "2Sign in with your Flump account.",
+        "3Approve it in Flump.",
+      ],
+      [
+        "Other AI apps",
+        "1Create a token in Flump.",
+        "2Add Flump to your AI app, at the address in Flump.",
+        "3Paste the token when asked.",
+      ],
+      [
+        "No AI app that can connect?",
+        "1Copy a summary of your figures in Flump.",
+        "2Paste it into any AI assistant.",
+      ],
+    ]);
   });
 
   it("keeps the technical details collapsed until asked", () => {
     renderPage();
     expect(screen.queryByTestId("mcp-technical-details")).toBeNull();
     expect(screen.queryByText("get_financial_snapshot")).toBeNull();
-    const toggle = screen.getByRole("button", { name: "Show technical details" });
+    const toggle = screen.getByRole("button", { name: /^Technical details/ });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(toggle);
     expect(screen.getByTestId("mcp-technical-details")).toBeDefined();
@@ -186,13 +213,24 @@ describe("Marketing AI connection page (E42 S2b)", () => {
     expect(screen.getByText("Flump's AI tools have no payment feature.")).toBeDefined();
     // No tool list and none of the old developer lines (owner, 21 December 2026).
     const details = screen.getByTestId("mcp-technical-details");
+    expect([...details.querySelectorAll("dt")].map((dt) => dt.textContent)).toEqual([
+      "Open standard",
+      "Signing in",
+      "Your figures",
+      "Limits",
+      "Payments",
+    ]);
+    expect(details.textContent).toContain(
+      "Other apps that support MCP connect with a token you create in Flump.",
+    );
+    expect(details.textContent).toContain("which use the same calculation code as the Flump app.");
     expect(details.querySelectorAll("code")).toHaveLength(0);
     expect(details.textContent).not.toMatch(/readOnlyHint|local preview|get_[a-z_]+|stage_/);
   });
 
   it("makes no claim it cannot support", () => {
     renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "Show technical details" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Technical details/ }));
     const text = screen.getByRole("main").textContent ?? "";
     expect(text).not.toMatch(/should I|reclaim|escape|optimal|save tax|sample data/i);
     expect(text).not.toMatch(/never move money|strict|oauth-protected-resource|OAuth 2\.1/i);
@@ -204,7 +242,7 @@ describe("Marketing AI connection page (E42 S2b)", () => {
 
   it("uses monospace only on code samples and no all-caps text", () => {
     const { container } = renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "Show technical details" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Technical details/ }));
     const main = htmlElement(container.querySelector("main"));
     for (const el of Array.from(main.querySelectorAll("*"))) {
       if (el.className && /mono/.test(String(el.className))) {

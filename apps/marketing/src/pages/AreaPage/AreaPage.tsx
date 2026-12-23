@@ -243,7 +243,7 @@ const MoreDetail: FC<{ feature: MoneyArea; tone: MarketingSectionTone }> = ({ fe
  * pages cannot drift apart: the hero with the live orbs (scene level S1); "What you see" as cards
  * beside the area's set piece from the home journey, played once on arrival; the working sample
  * where the area has one, kept still; "More detail when you
- * want it" dealt in; "Part of one picture" as five pills; the kept calculators on Pay and Debt and
+ * want it" dealt in; "Part of one picture" as five tiles; the kept calculators on Pay and Debt and
  * borrowing (D9), still; and the close with the getting started ticket. Bands alternate after the
  * canvas hero. Savings and retirement and Debt and borrowing carry the app's fixed MoneyHelper and
  * debt help lines word for word (D10). The server render is the finished, still page.

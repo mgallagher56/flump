@@ -42,10 +42,70 @@ export const AI_USES: readonly [AiUse, AiUse, AiUse] = [
 
 /** What a person controls, in the words of the app's Connect AI settings (owner, 20 and 21 December 2026). */
 export const AI_TRUST_POINTS = [
-  "You choose what AI can use. Each area stays off until you share it.",
-  "Names and details stay hidden unless you turn them on.",
-  "Connected AI apps never get your notes, receipts or client contact details.",
-  "Nothing is saved until you check it and save it in Flump.",
-  "Tax and debt figures are worked out by Flump, not by the AI model.",
-  "You can disconnect an AI app at any time.",
+  { id: "choose", text: "You choose what AI can use. Each area stays off until you share it." },
+  { id: "hidden", text: "Names and details stay hidden unless you turn them on." },
+  {
+    id: "never-sent",
+    text: "Connected AI apps never get your notes, receipts or client contact details.",
+  },
+  { id: "check", text: "Nothing is saved until you check it and save it in Flump." },
+  { id: "worked-out", text: "Tax and debt figures are worked out by Flump, not by the AI model." },
+  { id: "disconnect", text: "You can disconnect an AI app at any time." },
 ] as const;
+
+export type AiSetupWayId = "connector" | "token" | "summary";
+
+interface AiSetupWay {
+  id: AiSetupWayId;
+  title: string;
+  steps: ReadonlyArray<string>;
+}
+
+/** Said once above the three ways: each of them needs it (the web app's `needsData`). */
+export const AI_SETUP_FIRST =
+  "First, turn on what AI can use, in Settings in Flump. The address for your AI app is there too.";
+
+/** "How to get it": the three ways to use an AI app with Flump, each in short steps. */
+export const AI_SETUP_WAYS: ReadonlyArray<AiSetupWay> = [
+  {
+    id: "connector",
+    title: "Claude and ChatGPT",
+    steps: [
+      "Add Flump as a connector, at the address in Flump.",
+      "Sign in with your Flump account.",
+      "Approve it in Flump.",
+    ],
+  },
+  {
+    id: "token",
+    title: "Other AI apps",
+    steps: [
+      "Create a token in Flump.",
+      "Add Flump to your AI app, at the address in Flump.",
+      "Paste the token when asked.",
+    ],
+  },
+  {
+    id: "summary",
+    title: "No AI app that can connect?",
+    steps: ["Copy a summary of your figures in Flump.", "Paste it into any AI assistant."],
+  },
+];
+
+/** The "Technical details" drawer: no tool names or scopes (copy guide 5.16). */
+export const AI_TECH_FACTS: ReadonlyArray<{ term: string; text: string }> = [
+  {
+    term: "Open standard",
+    text: "Connect AI uses the Model Context Protocol (MCP), an open standard that AI apps use to connect to other services.",
+  },
+  {
+    term: "Signing in",
+    text: "Claude and ChatGPT connect when you sign in with your Flump account. Other apps that support MCP connect with a token you create in Flump.",
+  },
+  {
+    term: "Your figures",
+    text: "Your AI app reads your figures through Flump's tools, which use the same calculation code as the Flump app.",
+  },
+  { term: "Limits", text: "Each connection can make 60 tool calls a minute and 300 an hour." },
+  { term: "Payments", text: "Flump's AI tools have no payment feature." },
+];

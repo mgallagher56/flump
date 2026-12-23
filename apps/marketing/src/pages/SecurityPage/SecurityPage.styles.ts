@@ -70,7 +70,6 @@ export const factLink = css({
 
 /** The reporting route in a card: the card is the boundary, so the section has no rule above it. */
 export const reportingCard = css({
-  maxWidth: "46rem",
   p: "clamp(24px, 3vw, 48px)",
   // Its 28px corner is SoftCard's `showcase` radius step.
   color: "text.primary",

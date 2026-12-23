@@ -1,4 +1,5 @@
-import { DELTA_PANEL_COPY, ProjectionNotice } from "@repo/ui";
+import { DELTA_PANEL_COPY, IconTile, ProjectionNotice } from "@repo/ui";
+import { ListChecks, Mail } from "lucide-react";
 import { useRef } from "react";
 import type { FC, ReactNode } from "react";
 import { Footer } from "../../components/Footer/Footer";
@@ -10,6 +11,7 @@ import { MarketingBand } from "../../components/MarketingBand/MarketingBand";
 import { MarketingPageShell } from "../../components/MarketingPageShell/MarketingPageShell";
 import { PageMeta } from "../../components/PageMeta/PageMeta";
 import { SoftCard } from "../../components/SoftCard/SoftCard";
+import { StepNumber } from "../../components/StepRail/StepRail";
 import { StillHeroOrbs } from "../../components/StillHeroOrbs/StillHeroOrbs";
 import type { HeroOrbTones } from "../../components/StillHeroOrbs/StillHeroOrbs";
 import { WorkedExamples } from "../../components/WorkedExamples/WorkedExamples";
@@ -25,6 +27,7 @@ import {
   cardOrb,
   cardText,
   correctionsCard,
+  correctionsPart,
   factGrid,
   mainContent,
   notice,
@@ -137,7 +140,11 @@ const FACTS: ReadonlyArray<FigureFact> = [
 
 const cardsArrive = arriveMoment("[data-arrive-item]", 14);
 
-const FactCard: FC<{ fact: FigureFact; band: "card" | "canvas" }> = ({ fact, band }) => (
+const FactCard: FC<{ fact: FigureFact; band: "card" | "canvas"; number?: number }> = ({
+  fact,
+  band,
+  number,
+}) => (
   <SoftCard
     as="li"
     band={band}
@@ -146,7 +153,11 @@ const FactCard: FC<{ fact: FigureFact; band: "card" | "canvas" }> = ({ fact, ban
     data-fact={fact.id}
     radius="panel"
   >
-    <GlassOrb className={cardOrb} tone={fact.tone} />
+    {number === undefined ? (
+      <GlassOrb className={cardOrb} tone={fact.tone} />
+    ) : (
+      <StepNumber value={number} />
+    )}
     <h3 className={cardHeading}>{fact.title}</h3>
     <div className={cardText}>{typeof fact.body === "string" ? <p>{fact.body}</p> : fact.body}</div>
   </SoftCard>
@@ -158,8 +169,8 @@ const Steps: FC = () => {
   return (
     <MarketingBand id="from-rule-to-figure" title="From the rule to your figure" tone="card">
       <ol className={stepGrid} ref={ref}>
-        {STEPS.map((step) => (
-          <FactCard band="card" fact={step} key={step.id} />
+        {STEPS.map((step, index) => (
+          <FactCard band="card" fact={step} key={step.id} number={index + 1} />
         ))}
       </ol>
     </MarketingBand>
@@ -228,19 +239,25 @@ export const FiguresPage: FC = () => (
       <Facts />
       <MarketingBand id="corrections" title="Corrections" tone="canvas">
         <SoftCard band="canvas" className={correctionsCard} radius="showcase">
-          <p>
-            If we find a mistake in how Flump works out a figure, we fix it and list it here with
-            the date. This list started on 22 December 2026. Nothing is on it yet.
-          </p>
-          <p>
-            If a figure looks wrong, tell us which page it is on and what you expected. Please leave
-            out account numbers and balances.
-          </p>
-          <p>
-            <a className={cardLink} href={mailto(SUPPORT_EMAIL, REPORT_SUBJECT)}>
-              Email us about a figure
-            </a>
-          </p>
+          <div className={correctionsPart}>
+            <IconTile colouredIcon icon={ListChecks} tone="teal" />
+            <p>
+              If we find a mistake in how Flump works out a figure, we fix it and list it here with
+              the date. This list started on 22 December 2026. Nothing is on it yet.
+            </p>
+          </div>
+          <div className={correctionsPart}>
+            <IconTile colouredIcon icon={Mail} tone="teal" />
+            <p>
+              If a figure looks wrong, tell us which page it is on and what you expected. Please
+              leave out account numbers and balances.
+            </p>
+            <p>
+              <a className={cardLink} href={mailto(SUPPORT_EMAIL, REPORT_SUBJECT)}>
+                Email us about a figure
+              </a>
+            </p>
+          </div>
         </SoftCard>
       </MarketingBand>
     </main>
