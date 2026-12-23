@@ -184,6 +184,7 @@ const press = async (id: string) => {
   await fireEvent.press(screen.getByTestId(id));
   await settle();
 };
+const figure = () => String(screen.getByTestId("retirement-what-if-outcome").props.children);
 const openZone = () => press("retirement-what-if-zone-toggle");
 const typeIn = async (id: string, text: string) => {
   await fireEvent.changeText(screen.getByTestId(id), text);
@@ -384,6 +385,44 @@ describe("Retirement", () => {
       await screen.findByTestId("retirement-hero");
       await settle();
       expect(screen.queryByTestId("retirement-period")).toBeNull();
+    });
+
+    it("lower pay before retirement: changes the what-if only, refuses a late age, and resets", async () => {
+      const h = ownerRetirementHousehold();
+      await retirement(
+        fakeApi(
+          planRoutes(h, {
+            "GET /features": () => ({ features: ["retirement", "retirementLowerPay"] }),
+          }),
+        ),
+      );
+      const saved = heroName(webPage(h));
+      await screen.findByLabelText(saved);
+      await openZone();
+      expect(await screen.findByTestId("retirement-what-if-lower-pay")).toBeOnTheScreen();
+      const before = figure();
+      await typeIn("retirement-what-if-lower-pay-age", "60");
+      expect(figure()).toBe(before);
+      await typeIn("retirement-what-if-lower-pay-yearly", "10000");
+      expect(figure()).not.toBe(before);
+      expect(screen.getByLabelText(saved)).toBeOnTheScreen();
+      await typeIn("retirement-what-if-lower-pay-age", "70");
+      expect(screen.getByText(/^Enter an age from \d+ to 64\.$/)).toBeOnTheScreen();
+      expect(screen.queryByTestId("retirement-what-if-outcome")).toBeNull();
+      await typeIn("retirement-what-if-lower-pay-age", "60");
+      expect(figure()).not.toBe(before);
+      expect(screen.getByTestId("retirement-what-if-note")).toHaveTextContent(
+        /Change from your saved plan/,
+      );
+      await typeIn("retirement-what-if-lower-pay-yearly", "10,000.5.5");
+      expect(
+        screen.getByText(/^Enter an amount from £0 to your saved salary of /),
+      ).toBeOnTheScreen();
+      expect(screen.queryByTestId("retirement-what-if-outcome")).toBeNull();
+      await press("retirement-what-if-zone-reset");
+      expect(figure()).toBe(before);
+      expect(screen.getByTestId("retirement-what-if-lower-pay-age")).toHaveDisplayValue("");
+      expect(screen.getByTestId("retirement-what-if-lower-pay-yearly")).toHaveDisplayValue("");
     });
 
     it("a month: the hero, strip, note and what-if as the engine words them, and back", async () => {

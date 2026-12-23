@@ -29,7 +29,13 @@ import { WholeNumberInput } from "../WholeNumberInput/WholeNumberInput";
 import { createStyles } from "./RetirementWhatIf.styles";
 
 /** The what-if's typed inputs (ruling 2: typed in place of web's sliders). */
-export type RetirementInputKey = "retirementAge" | "planToAge" | "employeePercent" | "extraMonthly";
+export type RetirementInputKey =
+  | "retirementAge"
+  | "planToAge"
+  | "employeePercent"
+  | "extraMonthly"
+  | "lowerPayFromAge"
+  | "lowerPayYearly";
 
 /** The what-if's choices: a switch and two option lists. */
 type RetirementChoiceKey = "useQualifyingEarnings" | "growthCase" | "withdrawalMethod";
@@ -52,6 +58,7 @@ export interface RetirementWhatIfProps {
   typed: Record<RetirementInputKey, number | null>;
   /** A typed figure the input cannot take, said under it. While any shows, no result shows. */
   errors: Partial<Record<RetirementInputKey, string>>;
+  /** Null for an empty input; NaN for lower pay words that cannot be read. */
   onType: (key: RetirementInputKey, value: number | null) => void;
   onChange: <K extends RetirementChoiceKey>(key: K, value: RetirementScenarioValues[K]) => void;
   /** "October 2026: £149,000", from saved check-ins; null hides the section. */
@@ -63,6 +70,10 @@ export interface RetirementWhatIfProps {
   /** Defaults to "retirement-what-if". */
   testID?: string;
 }
+
+/** An optional figure as typed: null while empty, NaN for words the input cannot read. */
+const typedFigure = (value: number | null, text: string) =>
+  value === null && text.trim() !== "" ? Number.NaN : value;
 
 /** What the inputs alone take. */
 type InputsProps = Pick<
@@ -165,6 +176,7 @@ function InputFields({
           1,
         )
       : errors[key];
+  const { lowerPay } = scenario;
   const growthOptions = RETIREMENT_GROWTH_CASES.map((c) => ({ value: c, label: caseLabels[c] }));
   return (
     <>
@@ -232,6 +244,46 @@ function InputFields({
           />
         </FormField>
       )}
+      {lowerPay.offered || lowerPay.needsWorkplace ? (
+        <View style={styles.base} testID={`${testID}-lower-pay`}>
+          <Text accessibilityRole="header" textStyle="heading.sm">
+            {ZONE.lowerPay}
+          </Text>
+          {lowerPay.offered ? (
+            <>
+              <FormField label={ZONE.lowerPayFromAge} error={errors.lowerPayFromAge}>
+                <WholeNumberInput
+                  value={typed.lowerPayFromAge}
+                  onValueChange={(value, text) =>
+                    onType("lowerPayFromAge", typedFigure(value, text))
+                  }
+                  accessibilityLabel={ZONE.lowerPayFromAge}
+                  testID={`${testID}-lower-pay-age`}
+                />
+              </FormField>
+              <FormField label={ZONE.lowerPayYearly} error={errors.lowerPayYearly}>
+                <CurrencyInput
+                  value={typed.lowerPayYearly}
+                  onValueChange={(value, text) =>
+                    onType("lowerPayYearly", typedFigure(value, text))
+                  }
+                  accessibilityLabel={ZONE.lowerPayYearly}
+                  testID={`${testID}-lower-pay-yearly`}
+                />
+              </FormField>
+            </>
+          ) : (
+            <Text textStyle="body.sm" color="secondary">
+              {ZONE.lowerPayNotOffered}
+            </Text>
+          )}
+          {lowerPay.notes.map((note) => (
+            <Text key={note} textStyle="body.sm" color="secondary" tabular>
+              {note}
+            </Text>
+          ))}
+        </View>
+      ) : null}
       <OptionList
         label={ZONE.growthCase}
         options={growthOptions}

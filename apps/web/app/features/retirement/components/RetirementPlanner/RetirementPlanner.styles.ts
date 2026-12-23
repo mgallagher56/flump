@@ -71,6 +71,29 @@ export const fieldLabel = cva({
   },
 });
 
+/** The lower pay fields and their notes. A fieldset is as wide as its content until told not to be. */
+export const lowerPayGroup = cva({
+  base: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "1.5",
+    minWidth: 0,
+    margin: 0,
+    padding: 0,
+    borderWidth: 0,
+  },
+});
+
+/** The heading over the what-if's lower pay fields, a step above their own labels. */
+export const lowerPayLegend = cva({
+  base: { padding: 0, marginBottom: "3", textStyle: "heading.sm", color: "text.primary" },
+});
+
+/** The two lower pay fields, one above the other: side by side, a wrapped label splits the boxes. */
+export const lowerPayFields = cva({
+  base: { display: "flex", flexDirection: "column", gap: "4", marginBottom: "1" },
+});
+
 /**
  * The yearly target's "choose one": 12px to the figure or budget lines after it (the field group's
  * 6px gap is for a label and its own control).

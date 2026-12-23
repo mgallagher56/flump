@@ -62,6 +62,7 @@ export {
   type RetirementHero,
   type RetirementHeroAction,
   type RetirementInputBounds,
+  type RetirementLowerPayView,
   type RetirementPage,
   type RetirementPageInput,
   type RetirementPageRows,

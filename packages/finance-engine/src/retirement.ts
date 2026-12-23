@@ -114,6 +114,8 @@ export function resolveRetirementAssumptions(
 export interface RealPotProjectionInput {
   initialBalance: number;
   monthlyContribution?: number;
+  /** Replaces the monthly contribution from the start of a whole year (0 is today). */
+  laterContribution?: { fromYear: number; monthlyContribution: number } | null;
   nominalRate: number;
   inflationRate?: number;
   years: number;
@@ -166,7 +168,8 @@ export function projectRealPotBalance(input: RealPotProjectionInput): RealPotPro
   const yearEndBalances: Array<number> = [];
   const yearEndContributions: Array<number> = [];
 
-  if (monthlyContribution === 0 && Number.isInteger(years)) {
+  const later = input.laterContribution ?? null;
+  if (monthlyContribution === 0 && later === null && Number.isInteger(years)) {
     for (let y = 1; y <= years; y++) {
       yearEndBalances.push(roundPence(initialBalance * (1 + realAnnualRate) ** y));
       yearEndContributions.push(0);
@@ -174,8 +177,12 @@ export function projectRealPotBalance(input: RealPotProjectionInput): RealPotPro
     balance = initialBalance * (1 + realAnnualRate) ** years;
   } else {
     for (let m = 0; m < totalMonths; m++) {
-      balance = balance * (1 + monthlyRealRate) + monthlyContribution;
-      contributed += monthlyContribution;
+      const paidIn =
+        later !== null && m >= later.fromYear * 12
+          ? later.monthlyContribution
+          : monthlyContribution;
+      balance = balance * (1 + monthlyRealRate) + paidIn;
+      contributed += paidIn;
       if ((m + 1) % 12 === 0) {
         yearEndBalances.push(roundPence(balance));
         yearEndContributions.push(roundPence(contributed));
@@ -886,6 +893,12 @@ export function doesAccountCountTowardsRetirement(
   return defaultCountsTowardsRetirement(account.type);
 }
 
+/** Pay before tax from an age before retirement, in today's money. */
+export interface RetirementLowerPay {
+  fromAge: number;
+  annualSalary: number;
+}
+
 export interface RetirementPlanInput {
   currentAge: number;
   retirementAge: number;
@@ -905,6 +918,11 @@ export interface RetirementPlanInput {
    * monthly amounts saved on pension accounts. Null or absent when no salary is saved.
    */
   workplacePension?: WorkplacePensionInput | null;
+  /**
+   * What-if only: lower pay from an age before retirement. The workplace contributions are worked
+   * out on that pay from then, at the same rates. Left out: the saved salary until retirement.
+   */
+  lowerPay?: RetirementLowerPay | null;
   target?: RetirementTargetInput | number | null;
   housing?: Omit<
     RetirementHousingInput,
@@ -1258,11 +1276,13 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
     initialBalance: number,
     monthlyContribution: number,
     target: RetirementGrowthBand<number>,
+    laterContribution: RealPotProjectionInput["laterContribution"] = null,
   ) => {
     for (const c of cases) {
       const projected = projectRealPotBalance({
         initialBalance,
         monthlyContribution,
+        laterContribution,
         nominalRate: assumptions.growthRates[c],
         inflationRate: assumptions.inflationRate,
         years: yearsToRetirement,
@@ -1315,14 +1335,31 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
   const workplacePension = input.workplacePension
     ? calculateWorkplacePensionContributions(input.workplacePension)
     : null;
-  const extraPensionMonthly =
-    Math.max(0, Number(input.additionalMonthlyPensionContributionGbp) || 0) +
-    (workplacePension?.monthlyTotal ?? 0);
+  const ownExtraPensionMonthly = Math.max(
+    0,
+    Number(input.additionalMonthlyPensionContributionGbp) || 0,
+  );
+  const extraPensionMonthly = ownExtraPensionMonthly + (workplacePension?.monthlyTotal ?? 0);
+  const laterPension =
+    input.workplacePension && input.lowerPay
+      ? {
+          fromYear: Math.max(0, input.lowerPay.fromAge - currentAge),
+          monthlyContribution:
+            ownExtraPensionMonthly +
+            calculateWorkplacePensionContributions({
+              ...input.workplacePension,
+              annualSalary: input.lowerPay.annualSalary,
+            }).monthlyTotal,
+        }
+      : null;
   if (extraPensionMonthly > 0) {
-    projectGrowthCases(0, extraPensionMonthly, pensionsAtRetirement);
+    projectGrowthCases(0, extraPensionMonthly, pensionsAtRetirement, laterPension);
   }
+  // Lower pay that starts today is what is paid in now.
+  const extraPensionMonthlyNow =
+    laterPension?.fromYear === 0 ? laterPension.monthlyContribution : extraPensionMonthly;
   const pensionPaidInYearlyGbp = roundPence(
-    (pensionMonthlyFromAccounts + extraPensionMonthly) * 12,
+    (pensionMonthlyFromAccounts + extraPensionMonthlyNow) * 12,
   );
 
   const extraSavingsMonthly = Math.max(

@@ -81,6 +81,7 @@ const CLOSED_HERE: ReadonlyArray<string> = [
   "business",
   "allowances",
   "retirementMonthly",
+  "retirementLowerPay",
 ];
 
 describe.skipIf(dbMode === "skip")("authz: rollout flags (real Postgres)", () => {

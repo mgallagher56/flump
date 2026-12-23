@@ -1,6 +1,6 @@
 import type { BuildRetirementPlanInputArgs } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { RetirementPlanner } from "./RetirementPlanner";
 
@@ -102,11 +102,20 @@ export const BeforePensionAge: Story = {
   },
 };
 
+/** A changed figure fades in. Wait for it, or the accessibility check measures it half faded. */
+const figuresSettled = (el: HTMLElement) =>
+  waitFor(() =>
+    expect(el.getAnimations({ subtree: true }).every((fade) => fade.playState !== "running")).toBe(
+      true,
+    ),
+  );
+
 const byMonthPlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   await userEvent.click(canvas.getByRole("radio", { name: "A month" }));
   await expect(canvas.getByText(/^Estimated monthly income from age/)).toBeInTheDocument();
   await expect(canvas.getByText(/^A month here is one twelfth/)).toBeInTheDocument();
+  await figuresSettled(canvasElement);
 };
 
 /** Figures by the month (the `retirementMonthly` area, off for everyone for now). */
@@ -124,6 +133,41 @@ export const ByMonth: Story = {
 
 export const ByMonthDark: Story = {
   ...ByMonth,
+  parameters: {
+    themes: { themeOverride: "dark" },
+  },
+};
+
+const lowerPayPlay: Story["play"] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  await userEvent.click(canvas.getByRole("button", { name: /Show estimate: change your plan/ }));
+  await userEvent.type(canvas.getByLabelText("Lower pay from age"), "60");
+  await userEvent.type(canvas.getByLabelText("Yearly pay before tax from then"), "20000");
+  await expect(canvas.getByText(/^Your State Pension figure is not changed/)).toBeInTheDocument();
+  await figuresSettled(canvasElement);
+};
+
+/** Lower pay before retirement in the what-if (the `retirementLowerPay` area, off for now). */
+export const LowerPay: Story = {
+  args: {
+    ...baseArgs,
+    planArgs: {
+      ...planArgs,
+      workplacePension: { annualSalary: 42_000, employeePercent: 5, employerPercent: 3 },
+    },
+  },
+  decorators: [
+    (Story) => (
+      <RolloutFeaturesContext.Provider value={["retirement", "retirementLowerPay"]}>
+        <Story />
+      </RolloutFeaturesContext.Provider>
+    ),
+  ],
+  play: lowerPayPlay,
+};
+
+export const LowerPayDark: Story = {
+  ...LowerPay,
   parameters: {
     themes: { themeOverride: "dark" },
   },
