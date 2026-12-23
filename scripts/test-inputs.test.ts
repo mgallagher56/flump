@@ -229,6 +229,10 @@ describe("CI runs every workspace's tests, and re-runs them when a file they rea
     expect(missing).toEqual([]);
   });
 
+  // The phone app may not depend on @repo/ui, so it compiles a few of its files by path
+  // (jest.config.js, tsconfig.json, OrbGroup.styles.ts), and its tests read a few more. They are in
+  // the inputs of its test, check-types and export tasks. Its turbo.json takes no comments
+  // (apps/mobile/typeDeclarations.test.ts reads it as plain JSON), so the reason is here.
   test("every web component file Jest maps for the phone is in its Turbo hash", () => {
     const mapped = [...read("apps/mobile/jest.config.js").matchAll(/packages\/ui\/src\/[\w./-]+/g)];
     expect(mapped.length).toBeGreaterThan(0);
