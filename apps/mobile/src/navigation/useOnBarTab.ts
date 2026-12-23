@@ -1,14 +1,19 @@
 import type { PhoneTabKey } from "@flump/api-contract";
 import { router, useFocusEffect, useIsFocused } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { usePhoneTabs } from "./phoneTabs";
+import { areaPagesFor } from "./pageSwitches";
+import { areaTabPathFor, usePhoneTabs } from "./phoneTabs";
 
 /**
  * Whether one of the seven pickable tab routes (`/debt`, `/tax` and the rest) may show its page.
  * Arriving at one off the bar, switched off or not, the route would open with no tab selected and
  * no Back, so when it is focused the tabs beneath go to Home and the page opens as `/page/<key>` on
  * top, as it does from More. `/page/<key>` sends a key back here only while it is on the bar, so
- * the two cannot loop. Until the profile says which tabs are on the bar, nothing is decided or
+ * the two cannot loop.
+ *
+ * A page counts as on the bar too while its area's first page is, as that tab stands for the area:
+ * the row of the area's pages opens it here (`useOpenAreaPage`), with the bar in view. Only a page
+ * the row lists does, so a switched-off page still opens stacked, with Back. Until the profile says which tabs are on the bar, nothing is decided or
  * drawn.
  *
  * The redirect is for arriving, not for the bar changing under a page already in view: a page
@@ -18,9 +23,17 @@ import { usePhoneTabs } from "./phoneTabs";
  * next arrival off the bar is redirected again.
  */
 export function useOnBarTab(key: PhoneTabKey): boolean {
-  const { activeKeys, waiting } = usePhoneTabs();
+  const { activeKeys, waiting, profile, features } = usePhoneTabs();
   const focused = useIsFocused();
-  const onBar = !waiting && activeKeys.has(key);
+  const enabledPages = profile.data?.enabledPages;
+  const country = profile.data?.country;
+  const onBar =
+    !waiting &&
+    (activeKeys.has(key) ||
+      (areaTabPathFor(key, activeKeys) !== undefined &&
+        areaPagesFor(key, enabledPages, { features, country })?.pages.some(
+          (page) => page.key === key && !page.comingSoon,
+        ) === true));
   // Whether the page has been shown since it was last focused (set while rendering, from the
   // previous render's facts, so the bar's change and the keep land in the same render).
   const [kept, setKept] = useState(false);

@@ -1,5 +1,6 @@
 import { NavigationRouteContext } from "expo-router/react-navigation";
-import { useCallback, useContext, useLayoutEffect, useState } from "react";
+import { createContext, useCallback, useContext, useLayoutEffect, useState } from "react";
+import type { ReactElement } from "react";
 import type { OrbArea } from "../components/OrbGroup/OrbGroup.styles";
 import { InSheetContext } from "../components/SheetModal/inSheet";
 
@@ -9,6 +10,8 @@ export interface ScrollingTitleLook {
   orbArea?: OrbArea;
   /** The header's buttons are right above the title, so it starts with no space of its own. */
   underButtons?: boolean;
+  /** The row of the area's pages (`areaPagesRowFor`), drawn above the title and scrolled with it. */
+  areaPages?: ReactElement;
 }
 
 export interface ScrollingTitle extends ScrollingTitleLook {
@@ -39,7 +42,7 @@ const notify = () => {
 export function setScrollingTitle(
   routeKey: string,
   title: string | null,
-  { orbArea, underButtons = false }: ScrollingTitleLook = {},
+  { orbArea, underButtons = false, areaPages }: ScrollingTitleLook = {},
 ): void {
   const now = titles.get(routeKey);
   if (title === null) {
@@ -48,10 +51,15 @@ export function setScrollingTitle(
     }
     return;
   }
-  if (now?.title === title && now.orbArea === orbArea && now.underButtons === underButtons) {
+  if (
+    now?.title === title &&
+    now.orbArea === orbArea &&
+    now.underButtons === underButtons &&
+    now.areaPages === areaPages
+  ) {
     return;
   }
-  titles.set(routeKey, { title, orbArea, underButtons });
+  titles.set(routeKey, { title, orbArea, underButtons, areaPages });
   notify();
 }
 

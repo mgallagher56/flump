@@ -1,4 +1,11 @@
-import { HomeLogo, ThemeToggle, TopBar, topBarOptionalAction, useSlidingMarker } from "@repo/ui";
+import {
+  AreaTabs,
+  HomeLogo,
+  ThemeToggle,
+  TopBar,
+  topBarOptionalAction,
+  useSlidingMarker,
+} from "@repo/ui";
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { FC, ReactElement } from "react";
 import { useTranslation } from "react-i18next";
@@ -6,7 +13,13 @@ import { useLocation } from "react-router";
 import AccountsLink from "~/components/navigation/AccountsLink/AccountsLink";
 import { AddButton } from "~/components/navigation/AddButton/AddButton";
 import AvatarMenu from "~/components/navigation/AvatarMenu/AvatarMenu";
-import { buildNavManifest, findActiveNavKey } from "~/components/navigation/buildNavManifest";
+import {
+  areaTabsFor,
+  buildNavManifest,
+  findActiveAreaKey,
+  findActiveNavKey,
+  topBarItems,
+} from "~/components/navigation/buildNavManifest";
 import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
 import { createRenderNavLink } from "~/components/navigation/renderNavLink";
 import UserLogin from "~/components/navigation/UserLogin/UserLogin";
@@ -56,7 +69,9 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
     [user, profile.enabledPages, profile.country, features, t],
   );
   const renderLink = useMemo(() => createRenderNavLink(), []);
-  const activeKey = findActiveNavKey(items, pathname);
+  const areas = useMemo(() => topBarItems(items), [items]);
+  const activeKey = findActiveAreaKey(items, pathname);
+  const areaTabs = useMemo(() => areaTabsFor(t, items, pathname), [t, items, pathname]);
   const linksRef = useRef<HTMLUListElement>(null);
   useSlidingMarker(linksRef, {
     selector: ':scope > li > [aria-current="page"]',
@@ -109,7 +124,7 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
           </>
         }
         activeKey={activeKey}
-        items={items}
+        items={areas}
         // The logo never marks the current page: the inline "Home" or the phone's bottom bar
         // already does, and a second mark under the logo read as an underline (P46).
         logo={<HomeLogo renderLink={renderHomeLogoLink} />}
@@ -126,6 +141,17 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
         renderLink={renderLink}
         onMenuClick={handleToggleDrawer}
       />
+      {/* The area's pages, in place of a menu under its name (owner, 23 Dec 2026). */}
+      {areaTabs && (
+        <AreaTabs
+          activeKey={findActiveNavKey(items, pathname)}
+          items={areaTabs.items}
+          // A new area is a new row, so its line does not slide in from the last one's place.
+          key={areaTabs.label}
+          label={`${areaTabs.label} pages`}
+          renderLink={renderLink}
+        />
+      )}
       <MobileNavDrawer isOpen={drawerOpen} user={user} onClose={handleCloseDrawer} />
     </>
   );

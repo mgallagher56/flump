@@ -35,6 +35,9 @@ export const createStyles = (theme: Theme, side: number = theme.spacing["page.gu
       marginBottom:
         theme.spacing["page.top.sm"] + theme.spacing["1"] - theme.spacing["density.gap"],
     },
+    // The row of the area's pages runs edge to edge over the page's gutters. The row keeps its own
+    // room before the title, as it may draw nothing.
+    areaPages: { marginHorizontal: -side },
     // A wide page of panes: the panes keep the top and bottom space, each in its own scroll.
     fill: { flexGrow: 1, flexShrink: 1, paddingVertical: 0 },
     underHeader: { paddingTop: theme.spacing["density.gap"] },

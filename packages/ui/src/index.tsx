@@ -46,6 +46,8 @@ export * from "./hooks/useTiltLight";
 export * from "./patterns/AppShell/AppNav.types";
 export * from "./patterns/AppShell/AppShell";
 export * from "./patterns/AppShell/AppShell.styles";
+export * from "./patterns/AreaTabs/AreaTabs";
+export * from "./patterns/AreaTabs/AreaTabs.styles";
 export * from "./patterns/BreathingRoomPreview/BreathingRoomPreview";
 export * from "./patterns/BreathingRoomPreview/BreathingRoomPreview.wording";
 export * from "./patterns/ChartFigure/ChartFigure";

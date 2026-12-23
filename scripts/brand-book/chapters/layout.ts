@@ -146,6 +146,7 @@ export function renderLayoutChapter(tokens: BrandTokens): string {
             </p>
             <ul class="plain-list">
               <li>Phone navigation switches to a compact top bar at 768 pixels and expands to the full navigation bar at 1024 pixels.</li>
+              <li>The pages of an area, such as Income, Self Assessment and Work log, sit in one row above the page title with a line under the current one. Nothing opens over the page.</li>
               <li>Interactive buttons and links preserve a 44 by 44 pixel minimum tap target even in tighter desktop layouts.</li>
               <li>What-if areas use a dashed border with no background fill so estimates never look like saved balances.</li>
               <li>Decorative orbs never sit behind words. On a phone, a title beside them is given enough height that the line below starts underneath.</li>

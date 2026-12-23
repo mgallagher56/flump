@@ -19,6 +19,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import { withoutBarPages } from "~/components/structure/header/MobileNavDrawer/MobileNavDrawer";
 import enCommon from "../../../public/locales/en/common.json";
+import { areaTabsFor, buildNavManifest } from "./buildNavManifest";
 import {
   AUTH_NAV_ROUTES,
   DEFAULT_BOTTOM_BAR_TABS,
@@ -62,6 +63,11 @@ type MobileEntry =
       pageKey: string;
     };
 interface MobileSwitches {
+  areaPagesFor(
+    key: string,
+    enabledPages: ReadonlyArray<string> | null | undefined,
+    facts?: { features?: ReadonlyArray<string> | null },
+  ): { label: string; pages: ReadonlyArray<MobilePage & { shortLabel?: string }> } | undefined;
   moreEntries(
     enabledPages: ReadonlyArray<string> | null | undefined,
     barPageKeys?: ReadonlySet<string>,
@@ -173,6 +179,19 @@ const appRouteFor = (webRoute: string | undefined): string | undefined =>
     ? APP_CATCHING_UP_ROUTES[webRoute]
     : webRoute;
 
+/** A page in an area's row, as both apps draw it. */
+const rowPage = (page: {
+  label: string;
+  shortLabel?: string;
+  webRoute: string;
+  comingSoon?: boolean;
+}) => ({
+  label: page.label,
+  shortLabel: page.shortLabel,
+  webRoute: page.webRoute,
+  comingSoon: Boolean(page.comingSoon),
+});
+
 /** `AUTH_NAV_ROUTES` without the pages the app has not taken yet. */
 const routesTheAppHas = AUTH_NAV_ROUTES.map((route) =>
   route.children
@@ -262,6 +281,36 @@ describe("the mobile More list mirrors the phone drawer", () => {
       expect(mobileFor(moreEntries(list, undefined, { ...facts, selfEmployed: true }))).toEqual(
         drawerFor(list, facts),
       );
+    },
+  );
+
+  it.each(FACT_CASES)(
+    "lists web's row of pages in every area, for every list (%s)",
+    async (_name, facts) => {
+      const { areaPagesFor } = await loadMobile();
+      const t = ((key: string) => EN[key] ?? key) as Parameters<typeof areaTabsFor>[0];
+      const pages = AUTH_NAV_ROUTES.flatMap((area) => area.children ?? []);
+      for (const list of ALL_LISTS) {
+        const items = buildNavManifest({
+          signedIn: true,
+          t,
+          enabledPages: list,
+          features: facts.features,
+        });
+        for (const page of pages) {
+          const web = areaTabsFor(t, items, page.route ?? "");
+          const key = page.key === "mortgageEstimates" ? "mortgage-estimates" : page.key;
+          const mobile = areaPagesFor(key, list, facts);
+          expect([list, key, mobile?.label, mobile?.pages.map(rowPage)]).toEqual([
+            list,
+            key,
+            web?.label,
+            web?.items.map((item) =>
+              rowPage({ ...item, webRoute: item.href, comingSoon: item.badge !== undefined }),
+            ),
+          ]);
+        }
+      }
     },
   );
 

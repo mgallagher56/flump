@@ -8,7 +8,7 @@ purpose: |-
   A draft is deleted, never voided, and its amount shows under Unbilled amount; the figures and filters appear with the first entry.
   The Add to Self Assessment tick starts off, with the reason, when that tax year already has self-employed income no invoice added; the same warning shows beside the later Add to Self Assessment.
   A void invoice shows the hours it billed, or says they were not kept.
-  Reached from the Income menu (and the phone drawer's Income group) for anyone whose main work is self-employed or who has Self Assessment on, from the Self Assessment self-employed page, and from Home's Log work, which lands at #log-work with the Log work dialog open and its description focused.
+  Reached from the row of Income pages under the top bar (and the phone drawer's Income group) for anyone whose main work is self-employed or who has Self Assessment on, from the Self Assessment self-employed page, and from Home's Log work, which lands at #log-work with the Log work dialog open and its description focused.
 route_file: apps/web/app/routes/app.invoicing.tsx
 
 sections:

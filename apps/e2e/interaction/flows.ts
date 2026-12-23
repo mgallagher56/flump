@@ -68,7 +68,7 @@ async function pressPageAction(actor: Actor, wide: Locator, name: string): Promi
   await actor.press(wide);
 }
 
-/** Opens a page from the app navigation: the phone's More pages drawer, or a desktop group menu. */
+/** Opens a page from the app navigation: the phone's More pages drawer, or on desktop the area and its row of pages. */
 async function openFromNav(actor: Actor, group: string, link: string): Promise<void> {
   const { page } = actor;
   if (actor.mode === "phone-touch") {
@@ -81,10 +81,15 @@ async function openFromNav(actor: Actor, group: string, link: string): Promise<v
     return;
   }
   const nav = page.getByRole("navigation", { name: "Primary" });
-  await actor.press(nav.getByRole("button", { name: group }));
-  // The group menu's links carry a description after the page name, and one page name can begin
-  // another ("Mortgage", "Mortgage estimates"), so match the link holding the exact name.
-  await actor.press(nav.getByRole("link").filter({ has: page.getByText(link, { exact: true }) }));
+  await actor.press(nav.getByRole("link", { name: group, exact: true }));
+  // The area opens on its first page; any other is one more press, in the row under the bar.
+  const tab = page
+    .getByRole("navigation", { name: `${group} pages` })
+    .getByRole("link", { name: link, exact: true });
+  await expect(tab).toBeVisible();
+  if ((await tab.getAttribute("aria-current")) !== "page") {
+    await actor.press(tab);
+  }
 }
 
 export const FLOWS: Array<Flow> = [

@@ -308,7 +308,7 @@ export function renderMotionChapter(tokens: BrandTokens): string {
               <li>Empty-state and check-in document pictures settling once per visit</li>
               <li>Onboarding step entrances (280ms on caption, picture and step form), stopped under reduced motion</li>
               <li>The next page fading in on the web while the bars around it stay ready to tap, and a figure growing from its Home card into the same figure at the head of its page</li>
-              <li>The marker behind the current page, tab or choice gliding to the next one, always at the same speed</li>
+              <li>The marker behind the current page, tab or choice, and the line under the current page in an area, gliding to the next one, always at the same speed</li>
               <li>An estimate fading to its new result, never counting to it, and following a dragged slider at once</li>
               <li>A list opening a space for a new account and folding a deleted one away</li>
               <li>Set-up rings and goal bars filling to a new share when it changes, never on first view</li>

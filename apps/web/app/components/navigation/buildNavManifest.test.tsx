@@ -4,9 +4,12 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   buildBottomBarItems,
   buildNavManifest,
+  areaTabsFor,
+  findActiveAreaKey,
   findActiveBottomBarKey,
   findActiveNavKey,
   MORE_NAV_KEY,
+  topBarItems,
 } from "./buildNavManifest";
 import { bottomBarTabs } from "./navConfig";
 
@@ -166,7 +169,10 @@ describe("active keys", () => {
     ["/app/self-assessment", "taxAndPay"],
     ["/app/invoicing", "taxAndPay"],
     ["/app/savings", "savings"],
-    ["/app/pension", undefined],
+    // The rest of an area marks the tab its first page has (owner, 23 Dec 2026).
+    ["/app/pension", "savings"],
+    ["/app/retirement", "savings"],
+    ["/app/split-costs/abc", "budget"],
     ["/app/debt", undefined],
     ["/app/mortgage", undefined],
     ["/app/profile", undefined],
@@ -264,4 +270,64 @@ describe("a bar with the person's own tabs", () => {
     expect(findActiveBottomBarKey("/app/mortgage", withMortgage)).toBe("mortgage");
     expect(findActiveBottomBarKey("/app/mortgage-estimates", withMortgage)).toBeUndefined();
   });
+});
+
+describe("the top bar and each area's row of pages", () => {
+  const items = buildNavManifest({
+    ...base,
+    signedIn: true,
+    enabledPages: ["budget", "tax", "invoicing", "savings", "pension", "debt"],
+  });
+
+  it("the top bar has one plain link for each area, to its first page", () => {
+    const bar = topBarItems(items);
+    expect(bar.map((item) => item.href)).toEqual([
+      "/",
+      "/app/budget",
+      "/app/take-home",
+      "/app/savings",
+      "/app/debt",
+    ]);
+    expect(bar.flatMap((item) => item.children ?? [])).toEqual([]);
+  });
+
+  it("an area opens its first page that is open to the person, not one coming soon", () => {
+    // Savings is chosen but not open yet; Pension is.
+    const early = buildNavManifest({
+      ...base,
+      signedIn: true,
+      enabledPages: ["savings", "pension"],
+      features: ["pay", "pension"],
+    });
+    const savings = topBarItems(early).find((item) => item.key === "savingsAndPension");
+    expect(savings?.href).toBe("/app/pension");
+  });
+
+  it.each([
+    ["/app/take-home", "taxAndPay"],
+    ["/app/invoicing/abc", "taxAndPay"],
+    ["/app/pension", "savingsAndPension"],
+    ["/app/budget", "budget"],
+    ["/", "home"],
+    ["/app/settings", undefined],
+  ])("%s marks %s in the top bar", (pathname, key) => {
+    expect(findActiveAreaKey(items, pathname)).toBe(key);
+  });
+
+  it("the row lists the pages of the area the page is in, with a short name for a long one", () => {
+    const row = areaTabsFor(t, items, "/app/self-assessment/rental");
+    expect(row?.label).toBe("Income");
+    expect(row?.items.map((page) => [page.href, page.label, page.shortLabel])).toEqual([
+      ["/app/take-home", "Income", undefined],
+      ["/app/self-assessment", "Self Assessment", undefined],
+      ["/app/invoicing", "Work log and invoicing", "Work log"],
+    ]);
+  });
+
+  it.each(["/", "/app/accounts", "/app/settings", "/app/budget"])(
+    "%s has no row: it is in no area, or in one with a single page",
+    (pathname) => {
+      expect(areaTabsFor(t, items, pathname)).toBeUndefined();
+    },
+  );
 });

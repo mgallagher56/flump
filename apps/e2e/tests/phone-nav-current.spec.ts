@@ -5,8 +5,9 @@ import { waitForHydration } from "../support/page";
 
 /**
  * Phone navigation marks the right page (R3 chrome). At 390 wide every signed-in app route marks
- * exactly the bottom-bar tab that owns it, or no tab at all with the drawer item marked instead. No
- * route may mark an unrelated tab or drawer item.
+ * exactly the bottom-bar tab that owns it (the tab of an area's first page owns the whole area), or
+ * no tab at all with the drawer item marked instead. No route may mark an unrelated tab or drawer
+ * item.
  *
  * `bar` is the bottom-bar label that must be current (or null for none). `drawer` is the only drawer
  * row that may be current; when the drawer lists that row it must be current. The drawer leaves out
@@ -30,7 +31,8 @@ const CASES: Array<Case> = [
   // Self Assessment lives under Income; the drawer lists it only when the page is switched on.
   { path: "/app/self-assessment", bar: "Income", drawer: "Self Assessment", optional: true },
   { path: "/app/savings", bar: "Savings", drawer: null },
-  { path: "/app/pension", bar: null, drawer: "Pension" },
+  // Pension lives under Savings, whose tab stands for the area, as Income's does.
+  { path: "/app/pension", bar: "Savings", drawer: "Pension" },
   { path: "/app/debt", bar: null, drawer: "Cards and loans" },
   { path: "/app/mortgage", bar: null, drawer: "Mortgage" },
   { path: "/app/profile", bar: null, drawer: "Settings" },

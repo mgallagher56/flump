@@ -6,7 +6,7 @@ auth: required
 purpose: |-
   See the groups you share costs with and where you stand in each, and start a new group from people's names.
   Free for everyone.
-  Closed until the splitCosts rollout flag is on, then listed in the menu once the person switches Group expenses on in Settings.
+  Closed until the splitCosts rollout flag is on, then listed in the row of Budget pages under the top bar, and in the menu, once the person switches Group expenses on in Settings.
 route_file: apps/web/app/routes/app.split-costs._index.tsx
 
 sections:

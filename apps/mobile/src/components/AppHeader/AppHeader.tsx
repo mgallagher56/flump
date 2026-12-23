@@ -1,7 +1,7 @@
 import type { PageHelpKey } from "@flump/api-contract";
 import { durations } from "@flump/tokens/native";
 import { useLayoutEffect, useMemo, useState } from "react";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { Animated, useWindowDimensions, View } from "react-native";
 import type { LayoutChangeEvent, ViewStyle } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -15,6 +15,7 @@ import { usePlainSurfaces } from "../../theme/plainSurfaces";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { LARGE_TEXT_SCALE, useTextScale } from "../../theme/useTextScale";
 import { useWindowControlsRoom } from "../../theme/windowControls";
+import { AreaTabsSideContext } from "../AreaTabs/AreaTabs";
 import { Icon } from "../Icon/Icon";
 import { orbsFit, showsOrbs } from "../OrbGroup/OrbGroup.styles";
 import type { OrbArea } from "../OrbGroup/OrbGroup.styles";
@@ -51,6 +52,11 @@ export interface AppHeaderProps {
    * the bar's actions that opens the page's help. Only on a page with help copy.
    */
   help?: PageHelpKey;
+  /**
+   * The row of the area's pages, between the buttons and the title (web's row under its top bar).
+   * It goes wherever the title goes, so it scrolls away with it. The same element between renders.
+   */
+  areaPages?: ReactElement;
 }
 
 /**
@@ -113,6 +119,7 @@ export function AppHeader({
   routeKey,
   titleAlwaysScrolls = false,
   help,
+  areaPages,
 }: AppHeaderProps) {
   const theme = useTheme();
   const motion = useMotionPreference();
@@ -153,9 +160,10 @@ export function AppHeader({
       setScrollingTitle(routeKey, titleScrolls ? title : null, {
         orbArea: orbs,
         underButtons: mayFold,
+        areaPages,
       });
     }
-  }, [routeKey, title, titleScrolls, orbs, mayFold]);
+  }, [routeKey, title, titleScrolls, orbs, mayFold, areaPages]);
   useLayoutEffect(
     () => () => {
       if (routeKey !== undefined) {
@@ -239,6 +247,9 @@ export function AppHeader({
         </View>
       ) : null}
       {/* A page with no name (an unknown link) has no heading, not an empty one. */}
+      {titleScrolls || !areaPages ? null : (
+        <AreaTabsSideContext.Provider value={side}>{areaPages}</AreaTabsSideContext.Provider>
+      )}
       {title && !titleScrolls ? (
         <PageTitle
           title={title}

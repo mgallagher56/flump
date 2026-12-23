@@ -1234,10 +1234,8 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
             <li
               class="pos_relative flex-sh_0"
             >
-              <button
-                aria-expanded="false"
-                class="pos_relative d_inline-flex ai_center gap_2 min-h_8 px_3 bdr_full [&_>_svg]:d_none bg-c_transparent bd-w_0 c_text.secondary textStyle_label.md fw_semibold white-space_nowrap td_none cursor_pointer motionSafe:trs-prop_background-color,_color motionSafe:trs-dur_fast motionSafe:trs-tmf_standard hover:bg-c_surface.sunken hover:c_text.primary focusVisible:ring_2px_solid focusVisible:ring-c_border.focusRing focusVisible:ring-o_2px [&[aria-current="page"]]:c_primary [&[aria-current="page"]]:[&,_&:hover]:bg-c_transparent before:pos_absolute before:inset_0 before:z_-1 before:bdr_inherit before:bg-c_primary.subtle [&[aria-current="page"]::before]:content_"""
-                type="button"
+              <a
+                href="/app/savings"
               >
                 <svg
                   aria-hidden="true"
@@ -1255,7 +1253,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                   >
                     <mask
                       height="24"
-                      id="glyph_r_o_"
+                      id="glyph_r_n_"
                       maskUnits="userSpaceOnUse"
                       width="24"
                       x="0"
@@ -1288,7 +1286,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                       </g>
                     </mask>
                     <g
-                      mask="url(#glyph_r_o_)"
+                      mask="url(#glyph_r_n_)"
                     >
                       <g
                         transform="translate(12 12) scale(0.92) translate(-12 -12)"
@@ -1340,38 +1338,13 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                 <span>
                   savingsAndPension
                 </span>
-                <span
-                  aria-hidden="true"
-                  class="d_inline-flex ml_-1 op_0.75 motionSafe:trs-prop_transform motionSafe:trs-dur_fast motionSafe:trs-tmf_standard"
-                >
-                  <svg
-                    aria-hidden="true"
-                    class="lucide lucide-chevron-down d_inline-block flex-sh_0 c_currentColor va_middle w_16px h_16px"
-                    fill="none"
-                    focusable="false"
-                    height="16"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="1.75"
-                    viewBox="0 0 24 24"
-                    width="16"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path
-                      d="m6 9 6 6 6-6"
-                    />
-                  </svg>
-                </span>
-              </button>
+              </a>
             </li>
             <li
               class="pos_relative flex-sh_0"
             >
-              <button
-                aria-expanded="false"
-                class="pos_relative d_inline-flex ai_center gap_2 min-h_8 px_3 bdr_full [&_>_svg]:d_none bg-c_transparent bd-w_0 c_text.secondary textStyle_label.md fw_semibold white-space_nowrap td_none cursor_pointer motionSafe:trs-prop_background-color,_color motionSafe:trs-dur_fast motionSafe:trs-tmf_standard hover:bg-c_surface.sunken hover:c_text.primary focusVisible:ring_2px_solid focusVisible:ring-c_border.focusRing focusVisible:ring-o_2px [&[aria-current="page"]]:c_primary [&[aria-current="page"]]:[&,_&:hover]:bg-c_transparent before:pos_absolute before:inset_0 before:z_-1 before:bdr_inherit before:bg-c_primary.subtle [&[aria-current="page"]::before]:content_"""
-                type="button"
+              <a
+                href="/app/debt"
               >
                 <svg
                   aria-hidden="true"
@@ -1432,30 +1405,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                 <span>
                   borrowing
                 </span>
-                <span
-                  aria-hidden="true"
-                  class="d_inline-flex ml_-1 op_0.75 motionSafe:trs-prop_transform motionSafe:trs-dur_fast motionSafe:trs-tmf_standard"
-                >
-                  <svg
-                    aria-hidden="true"
-                    class="lucide lucide-chevron-down d_inline-block flex-sh_0 c_currentColor va_middle w_16px h_16px"
-                    fill="none"
-                    focusable="false"
-                    height="16"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="1.75"
-                    viewBox="0 0 24 24"
-                    width="16"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path
-                      d="m6 9 6 6 6-6"
-                    />
-                  </svg>
-                </span>
-              </button>
+              </a>
             </li>
           </ul>
         </nav>

@@ -14,7 +14,7 @@ import { useProfile } from "../data/profile";
 import { profileEmploymentType } from "../data/profile";
 import { HOME_TAB_ITEM, MORE_TAB_ITEM, PHONE_TAB_ITEMS, TABS } from "./navItems";
 import type { TabItem } from "./navItems";
-import { isAreaOpen, isPageShown, pageArea } from "./pageSwitches";
+import { areaHomeKey, isAreaOpen, isPageShown, pageArea } from "./pageSwitches";
 import type { MoreNavFacts } from "./pageSwitches";
 import { useShell } from "./shell";
 import { useSidebarNav } from "./sidebarMode";
@@ -72,6 +72,42 @@ export function tabPathFor(key: string, activeKeys: ReadonlySet<PhoneTabKey>): H
     return undefined;
   }
   return isAlwaysTabRoute(key) || activeKeys.has(key) ? TAB_PATH_FOR_KEY[key] : undefined;
+}
+
+/**
+ * The tab route a page opens on from its area's row (`useOpenAreaPage`): its own as above, and also
+ * while the tab of the area's first page is on the bar, so the bar stays in view with that tab
+ * marked. Undefined for a page with no tab route, or of an area with no tab on the bar.
+ */
+export function areaTabPathFor(
+  key: string,
+  activeKeys: ReadonlySet<PhoneTabKey>,
+): Href | undefined {
+  const own = tabPathFor(key, activeKeys);
+  const home = areaHomeKey(key);
+  return own === undefined && isPhoneTabKey(key) && isPhoneTabKey(home) && activeKeys.has(home)
+    ? TAB_PATH_FOR_KEY[key]
+    : own;
+}
+
+/**
+ * The bar's item to mark on a tab route: its own, else the tab of its area's first page, which
+ * stands for the area (web's `findActiveBottomBarKey`): Self Assessment marks Income, Pension marks
+ * Savings. "" when neither is on the bar. `atRoot` is false where the marked tab is not the page
+ * itself, so a tap on it still opens its page.
+ */
+export function barPlaceFor(
+  routeName: string | undefined,
+  items: ReadonlyArray<TabItem>,
+): { readonly key: string; readonly atRoot: boolean } {
+  const own = items.find((item) => item.routeName === routeName);
+  if (own) {
+    return { key: own.key, atRoot: true };
+  }
+  const page = PHONE_TAB_KEYS.find((key) => TAB_ITEMS_BY_KEY[key].routeName === routeName);
+  const home = page === undefined ? undefined : areaHomeKey(page);
+  const tab = isPhoneTabKey(home) ? TAB_ITEMS_BY_KEY[home] : undefined;
+  return { key: items.find((item) => item === tab)?.key ?? "", atRoot: false };
 }
 
 /** Whether this country has a phone tab's page: Self Assessment and Pension are only for the UK. */
