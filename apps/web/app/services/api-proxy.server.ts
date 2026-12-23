@@ -68,7 +68,6 @@ export const API_ALLOW_LIST: ReadonlyArray<ProxyRule> = [
   { methods: ["DELETE"], pattern: `/user-profile/pay-hours/${UUID}` },
   { methods: ["GET", "POST"], pattern: "/budget-entries" },
   { methods: ["PATCH", "DELETE"], pattern: `/budget-entries/${UUID}` },
-  { methods: ["POST"], pattern: "/budget-entries/categories" },
   { methods: ["GET", "POST"], pattern: "/accounts" },
   { methods: ["PATCH"], pattern: `/accounts/${UUID}` },
   // E30 monthly check-in and back-fill: one month (YYYY-MM) per request.
