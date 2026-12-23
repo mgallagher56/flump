@@ -1,0 +1,9 @@
+# Types VALUE into the field whose test id is FIELD, then closes the keyboard.
+appId: app.flump.mobile
+---
+- runFlow:
+    file: press.yaml
+    env:
+      BUTTON: ${FIELD}
+- inputText: ${VALUE}
+- runFlow: ../../../../../apps/mobile/e2e/subflows/hide-keyboard.yaml

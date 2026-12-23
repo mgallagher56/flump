@@ -1,0 +1,13 @@
+# From Home, opens the More row whose test id is ROW and waits for PAGE.
+appId: app.flump.mobile
+---
+- tapOn:
+    id: "tab-more"
+- runFlow:
+    file: press.yaml
+    env:
+      BUTTON: ${ROW}
+- extendedWaitUntil:
+    visible:
+      id: ${PAGE}
+    timeout: 30000

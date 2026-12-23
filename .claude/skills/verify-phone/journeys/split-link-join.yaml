@@ -1,0 +1,44 @@
+# A shared group link, opened by Sam while signed in: Sam joins the group as Sam.
+appId: app.flump.mobile
+---
+- runFlow:
+    file: steps/sign-in-as.yaml
+    env:
+      WHO: "Alex"
+- runFlow: steps/lake-trip.yaml
+- runFlow: steps/share-lake-trip.yaml
+- runFlow:
+    file: steps/sign-in-as.yaml
+    env:
+      WHO: "Sam"
+- openLink: "flump://${output.sharePath}"
+- extendedWaitUntil:
+    visible:
+      id: "shared-group-intro"
+    timeout: 30000
+- tapOn: "Sam"
+- takeScreenshot: shared-link-sam-signed-in
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "shared-group-join"
+- runFlow:
+    file: ../../../../apps/mobile/e2e/subflows/confirm-alert.yaml
+    env:
+      BUTTON: "positive"
+      LABEL: "Join group"
+      TITLE: "Join Lake trip as Sam\\?"
+- extendedWaitUntil:
+    visible:
+      id: "split-group"
+    timeout: 30000
+- assertVisible: ".*£30.00.*"
+- takeScreenshot: split-group-joined-as-sam
+- runScript:
+    file: scripts/read.js
+    env:
+      AS: "sam"
+      READ: "split-groups"
+      SAVE: "sam-groups-after-joining"
+# Sam owes a third of 90.00.
+- assertTrue: ${output.body.groups.length === 1 && output.body.groups[0].yourBalance === -30}

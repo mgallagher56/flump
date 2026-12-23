@@ -1,0 +1,41 @@
+# needs: household. Alex sees who they share a household with, and leaves it.
+appId: app.flump.mobile
+---
+- runFlow:
+    file: steps/sign-in-as.yaml
+    env:
+      WHO: "Alex"
+- runFlow:
+    file: steps/open-from-more.yaml
+    env:
+      ROW: "more-row-settings"
+      PAGE: "settings"
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "settings-row-household"
+- extendedWaitUntil:
+    visible:
+      id: "settings-household-with"
+    timeout: 30000
+- assertVisible: "You share a household with Sam.*"
+- takeScreenshot: household-with-sam
+- tapOn:
+    id: "settings-household-leave"
+- runFlow:
+    file: ../../../../apps/mobile/e2e/subflows/confirm-alert.yaml
+    env:
+      BUTTON: "positive"
+      LABEL: "Leave household"
+      TITLE: "Leave the household\\?"
+- extendedWaitUntil:
+    visible: "You have left the household."
+    timeout: 30000
+- takeScreenshot: household-left
+- runScript:
+    file: scripts/read.js
+    env:
+      AS: "sam"
+      READ: "household"
+      SAVE: "sam-household-after-alex-left"
+- assertTrue: ${output.status === 200 && output.body.household === null}

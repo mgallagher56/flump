@@ -1,0 +1,10 @@
+# Scrolls to the element whose test id is TARGET.
+appId: app.flump.mobile
+---
+- scrollUntilVisible:
+    element:
+      id: ${TARGET}
+    direction: DOWN
+    centerElement: true
+    speed: 10
+    timeout: 30000

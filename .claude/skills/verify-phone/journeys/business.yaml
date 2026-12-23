@@ -1,0 +1,109 @@
+# Business: Alex starts a business, adds a monthly cost, pays one out of their own pocket, and is paid back.
+appId: app.flump.mobile
+---
+- runFlow:
+    file: steps/sign-in-as.yaml
+    env:
+      WHO: "Alex"
+- runFlow:
+    file: steps/open-from-more.yaml
+    env:
+      ROW: "more-row-business"
+      PAGE: "business"
+- extendedWaitUntil:
+    visible:
+      id: "business-start"
+    timeout: 30000
+- takeScreenshot: business-empty
+- tapOn:
+    id: "business-start"
+- runFlow:
+    file: steps/fill.yaml
+    env:
+      FIELD: "business-name-form-name"
+      VALUE: "Alex Studio"
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "business-name-form-submit"
+- extendedWaitUntil:
+    visible:
+      id: "business-add-cost"
+    timeout: 30000
+- tapOn:
+    id: "business-add-cost"
+- runFlow:
+    file: steps/fill.yaml
+    env:
+      FIELD: "business-cost-form-name"
+      VALUE: "Design software"
+- runFlow:
+    file: steps/fill.yaml
+    env:
+      FIELD: "business-cost-form-amount"
+      VALUE: "15"
+- takeScreenshot: business-new-cost
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "business-cost-form-submit"
+- extendedWaitUntil:
+    visible:
+      id: "business-year"
+    timeout: 30000
+# Monthly, so 12 x 15.00 = 180.00 a year.
+- assertVisible: ".*£180.00.*"
+- takeScreenshot: business-year-180
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "business-add-payment"
+- runFlow:
+    file: steps/fill.yaml
+    env:
+      FIELD: "business-payment-form-name"
+      VALUE: "Train to a client"
+- runFlow:
+    file: steps/fill.yaml
+    env:
+      FIELD: "business-payment-form-amount"
+      VALUE: "42.50"
+- takeScreenshot: business-payment-form
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "business-payment-form-paid-by"
+- tapOn: "Me"
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "business-payment-form-submit"
+- runFlow:
+    file: steps/scroll-to.yaml
+    env:
+      TARGET: "business-owed-total"
+# Alex paid the whole 42.50, and the business has not paid any of it back.
+- assertVisible: ".*£42.50.*"
+- takeScreenshot: business-owed-42-50
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "business-repay"
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "business-repay-form-submit"
+- extendedWaitUntil:
+    notVisible:
+      id: "business-owed-total"
+    timeout: 30000
+- takeScreenshot: business-paid-back
+- runScript:
+    file: scripts/read.js
+    env:
+      AS: "alex"
+      READ: "business"
+      SAVE: "business-after-repayment"
+- assertTrue: ${output.body.costs.length === 1 && output.body.costs[0].amount === 15}
+- assertTrue: ${output.body.payments.length === 1 && output.body.payments[0].amount === 42.5}
+- assertTrue: ${output.body.payments[0].paidBy === "owner" && output.body.payments[0].repaidOn !== null}

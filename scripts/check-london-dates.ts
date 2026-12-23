@@ -20,6 +20,7 @@ export const LONDON_DATE_SCAN_DIRS = [
   "packages/mcp/src",
   "apps/backend/src",
   ".claude/skills/verify-flump",
+  ".claude/skills/verify-phone",
 ];
 
 const baselinePath = resolve(import.meta.dir, "london-dates-baseline.json");

@@ -1,0 +1,43 @@
+# Your year: Alex's net worth change this year, the years side by side, and another year chosen.
+appId: app.flump.mobile
+---
+- runFlow:
+    file: steps/sign-in-as.yaml
+    env:
+      WHO: "Alex"
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "home-view-history"
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "history-your-year"
+- extendedWaitUntil:
+    visible:
+      id: "your-year-hero"
+    timeout: 30000
+# 11,000 now, less 4,000 last December, is 7,000 (the balances are in scripts/seed.ts).
+- assertVisible: ".*7,000.*"
+- takeScreenshot: your-year-this-year
+# Last year has a balance for four months, so its charts are drawn.
+- evalScript: ${output.lastYear = String(new Date().getFullYear() - 1)}
+- tapOn:
+    id: "your-year-select"
+- tapOn:
+    id: ${"your-year-select-option-" + output.lastYear}
+# 4,000 less -1,000 the December before is 5,000.
+- extendedWaitUntil:
+    visible: ".*5,000.*"
+    timeout: 10000
+- takeScreenshot: your-year-last-year
+- runFlow:
+    file: steps/scroll-to.yaml
+    env:
+      TARGET: "your-year-chart"
+- takeScreenshot: your-year-chart
+- runFlow:
+    file: steps/scroll-to.yaml
+    env:
+      TARGET: "your-year-bars"
+- takeScreenshot: your-year-side-by-side
