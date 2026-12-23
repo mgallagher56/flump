@@ -13,16 +13,16 @@ The full table from section 19 of [`AGENTS.md`](../../AGENTS.md), moved here wor
 | Visual regression run locally in Docker before pushing a UI change (5) | None (the PR's Tests line) |
 | Every spawn sets its model (6) | `.claude/hooks/require-model.sh` (refuses an Agent, Task or `start_session` call with no model) |
 | RTK prefix (7) | The global RTK hook |
-| PR description: 1000 characters, Tests, Guard changes and Review lines (8, 12, 15, 17) | `scripts/check-pr-body.ts` in the "PR description" workflow (not a required check yet: owner) |
+| PR description: 1000 characters, Tests, Guard changes and Review lines (8, 12, 15, 17) | `scripts/check-pr-body.ts` in the "PR description" workflow (required check) |
 | One task per session, lean reports, no polling, read narrowly (8) | None |
-| No two open PRs add a migration with the same timestamp | `scripts/check-migration-clash.ts` in the "Migration clash" workflow (not a required check yet: owner); `migration-files.spec.ts` for main |
+| No two open PRs add a migration with the same timestamp | `scripts/check-migration-clash.ts` in the "Migration clash" workflow (required check); `migration-files.spec.ts` for main |
 | Files most PRs edit keep a shape that merges: decisions as files, lists in order, no committed views (8) | `scripts/merge-shapes.test.ts`; no running totals in tests or documents: None |
 | One version per dependency across workspaces (9) | `check:laws`: `check-dependency-versions`, `check-workspace-deps` |
 | No dependency newer than 7 days | `bunfig.toml` `minimumReleaseAge`, Renovate `minimumReleaseAge` (owner, 17 Nov: no lockfile-age CI check) |
 | Violet and rose on orb-like elements only (10; STYLE-GUIDE MC1) | `check:laws`: `check-orb-colours` (allow-list in `scripts/lib/orbColours.ts`) |
 | No GSAP or three.js outside `apps/marketing` (10; UX-GUIDELINES AT4) | `check:laws`: `check-motion-imports` (imports and `package.json` declarations; no allow-list) |
-| Marketing page weights within baseline plus budget, per page (UX-GUIDELINES MK12) | `scripts/check-marketing-weight.ts` in the required Build job (`scripts/marketing-weight-baseline.json`); a baseline or budget raise: None |
-| Web app page weights within baseline plus budget, per route (UX-GUIDELINES AT9) | `scripts/check-web-weight.ts` in the required Build job (`scripts/web-weight-baseline.json`); a baseline or budget raise: None |
+| Marketing page weights within baseline plus budget, per page (UX-GUIDELINES MK12) | `scripts/check-marketing-weight.ts` in the required Build job (`scripts/marketing-weight-baseline.json`); a baseline or budget raise: `check-baseline-raises` |
+| Web app page weights within baseline plus budget, per route (UX-GUIDELINES AT9) | `scripts/check-web-weight.ts` in the required Build job (`scripts/web-weight-baseline.json`); a baseline raise: `check-baseline-raises` |
 | Every token and component a web page uses has its styles in the web app's stylesheet | `scripts/check-web-styles.ts` in the required Build job (lists: `apps/web/panda.kept-tokens.ts`, `apps/web/panda.scope.ts`) |
 | UX guidelines; parity file for shared flows (10) | Partly: `check-input-types`, the advisory Accessibility gate; the parity file: None |
 | Copy rules in app strings (11) | `check:laws`: `check-copy` |
@@ -31,11 +31,11 @@ The full table from section 19 of [`AGENTS.md`](../../AGENTS.md), moved here wor
 | Independent review by another agent (12) | The Review line only (`check-pr-body`); the review itself: None |
 | Plan status line `Decisions:` (13) | None |
 | Hand-worked expected values; skipped tests stated (14) | None |
-| Guard changes signed off before the change (15) | Listing: `check-pr-body`; the sign-off: None |
-| Ratchet baselines never rise unsigned (5, 15) | London date, typed currency and em dash baselines: their checks fail on any raise against main; the other ratchets fail on a count rise, a baseline raise: None |
+| Guard changes signed off before the change (15) | Listing: `check-pr-body`, which also fails when the diff adds a suppression the line does not name (required check); the sign-off: None |
+| Ratchet baselines never rise unsigned (5, 15) | `check:laws`: `check-baseline-raises` compares every baseline with main (London date, typed currency and em dash: their own checks do, and refuse any raise). A raise elsewhere needs a signed `Baseline-raise:` line in the commit; whether the named person did sign: None |
 | One home per value; maps updated (16) | `check:laws`: `check-value-map`, `check-functionality-map`; `user-data-registry.spec.ts` |
 | One tax engine; signed tax vectors | `check:laws`: `check-one-tax-engine`, `check-tax-signoff` |
-| Tests fail when the code is wrong; no `.only` (17) | Oxlint `no-only-tests` and `jest/no-focused-tests` (every test file); Stryker locally (`check-mutation-score`); the rest None |
+| Tests fail when the code is wrong; no `.only` (17) | Oxlint `no-only-tests` and `jest/no-focused-tests` (every test file), `flump/no-bare-skip`, and `flump/no-weak-test` (a test whose only assertions pass for almost any value; ratchet); Stryker locally (`check-mutation-score`); the rest None |
 | UK dates on the London clock, one London formatter | `check:laws`: `check-london-dates` (ratchet) |
 | Amounts in the person's currency; no typed currency in shared copy | `check:laws`: `check-typed-currency` (ratchet) |
 | Skills name their sync commit by title, never a hash | `check:laws`: `check-skill-sync-commits` |

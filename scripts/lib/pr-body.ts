@@ -3,6 +3,8 @@
  * scripts/check-pr-body.ts; CI runs it in .github/workflows/pr-description.yml.
  */
 
+import type { Suppression } from "./suppressions";
+
 const PR_BODY_MAX_CHARS = 1000;
 
 /**
@@ -41,6 +43,29 @@ export interface PrBodyInput {
   body: string;
   author?: string;
   headRef?: string;
+  /** The suppressions the PR's diff adds (scripts/lib/suppressions.ts); none when not read. */
+  suppressions?: ReadonlyArray<Suppression>;
+}
+
+const BULLET = /^[ \t]*[-*][ \t]/;
+
+/**
+ * The "Guard changes" text: from its line to the next required heading. A bullet that opens with
+ * a heading's word ("- Reviewed by the owner: ...") is an item of the list, unless the headings
+ * are bullets themselves.
+ */
+function guardChangesText(body: string): string {
+  const lines = body.split("\n");
+  const isHeading = (line: string) => REQUIRED_HEADINGS.some((h) => h.pattern.test(line));
+  const guard = REQUIRED_HEADINGS.find((h) => h.name === "Guard changes")?.pattern;
+  const start = lines.findIndex((line) => guard?.test(line));
+  if (start === -1) {
+    return "";
+  }
+  const bulleted = BULLET.test(lines[start] ?? "");
+  const after = lines.slice(start + 1);
+  const end = after.findIndex((line) => isHeading(line) && (bulleted || !BULLET.test(line)));
+  return [lines[start], ...after.slice(0, end === -1 ? undefined : end)].join("\n");
 }
 
 function isExempt({ author, headRef }: PrBodyInput): boolean {
@@ -74,6 +99,16 @@ export function checkPrBody(input: PrBodyInput): Array<string> {
         `No "${heading.name}" line (AGENTS.md ${heading.law}). Start a line with "**${heading.name}**:" or "## ${heading.name}"${heading.name === "Guard changes" ? ', and write "None" when there are none' : ""}.`,
       );
     }
+  }
+  const guardText = guardChangesText(body).toLowerCase();
+  const undeclared = (input.suppressions ?? []).filter(
+    (s) => !guardText.includes(s.name.toLowerCase()),
+  );
+  for (const name of new Set(undeclared.map((s) => s.name))) {
+    const where = undeclared.filter((s) => s.name === name).map((s) => `${s.file} (${s.text})`);
+    errors.push(
+      `This PR adds ${where.length} ${name} suppression(s) that the "Guard changes" line does not name (AGENTS.md section 15): ${where.join(", ")}. Fix the code instead, or write "${name}" and who signed it off on that line.`,
+    );
   }
   if (body.includes("—")) {
     errors.push(

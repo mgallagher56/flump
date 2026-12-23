@@ -1,7 +1,8 @@
 name: 📝 PR description
 
 # AGENTS.md sections 8, 11, 12, 15 and 17: a PR description is at most 1000 characters, has
-# "Tests", "Guard changes" and review lines, and no em dash. scripts/check-pr-body.ts holds the
+# "Tests", "Guard changes" and review lines, and no em dash, and its "Guard changes" line names
+# every kind of lint, type or scanner suppression the diff adds. scripts/check-pr-body.ts holds the
 # rules. Exempt: Renovate by author, release-please by its release-please-- head branch (its PRs
 # are opened with the owner's token, so the author is a person). Its own workflow so that editing a
 # description re-runs this check alone, not the whole CI Pipeline. The body is read from the event
@@ -29,6 +30,7 @@ jobs:
       - name: ⬇️ Checkout repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0 # the suppressions check needs the merge base with main
           persist-credentials: false
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0

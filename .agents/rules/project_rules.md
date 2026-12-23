@@ -48,7 +48,7 @@ Flump is a monorepo managed with Turborepo (`turbo`) and Bun.
 
 - **Compile-Time Styling**:
   - For **Web & Marketing**: Always use **Panda CSS** tokens, recipes (`cva`), and patterns. Avoid writing runtime style computations or inline CSS that defeats Panda CSS compile-time static analysis.
-  - For **Mobile**: Always use Tailwind utility classes.
+  - For **Mobile** (`apps/mobile`): a `StyleSheet` factory that takes the theme, in `ComponentName.styles.ts` (`AGENTS.md` section 1).
 - **React 19 & React Compiler**:
   - React 19's compiler automatically handles memoization. Avoid manual wrapping with `useMemo` or `useCallback` unless specifically required (e.g., for ref comparisons or dependencies outside React render).
   - Use React 19's built-in Form Actions (`useActionState`, `useFormStatus`, `useOptimistic`) for server-client forms to avoid boilerplate loading/pending state tracking.
@@ -71,7 +71,6 @@ Flump is a monorepo managed with Turborepo (`turbo`) and Bun.
 - **Radix UI & Semantic Elements**: Never attach `onClick` handlers directly to static HTML tags like `div` or `span` for core user actions. Use `@repo/ui` component wrapper primitives (which wrap Radix UI and are keyboard-accessible by default).
 - **Keyboard Fallbacks**: If custom interactive elements are absolutely necessary, you must include a corresponding key event listener (`onKeyDown`/`onKeyUp`) and appropriate `role` and `tabIndex` attributes.
 - **No `autoFocus` Attributes**: Do not use the `autoFocus` prop on `<input>` or other elements, as Oxlint enforces `jsx-a11y/no-autofocus` and will block pre-commit git hooks. Use callback refs (e.g. `ref={(el) => el?.focus()}`) or Radix Dialog focus management instead.
-- **Hover & Flyout Menus**: For flyout/dropdown hover triggers, do not place `onMouseEnter`/`onMouseLeave` on static `div` containers if they trigger Oxlint warnings; attach event listeners cleanly via `useEffect` and container `ref` with a short leave timer (~140ms) to ensure smooth diagonal mouse movement.
 
 ### 5.1 Primary Navigation & Domain Pillars
 
@@ -103,10 +102,10 @@ Flump is a monorepo managed with Turborepo (`turbo`) and Bun.
 ### 9. Modern Design Choices & Visual Taste
 
 - **Premium Aesthetics**: Do not use generic browser styles or standard flat colors. Focus on creating high-end, visual-forward UI designs:
-  - **Color Palettes**: Use cohesive HSL color tokens, rich gradients, and sleek dark modes.
-  - **Glassmorphism**: Utilize backdrop filters, subtle light borders (e.g., `1px solid rgba(255,255,255,0.1)`), and smooth shadows to create depth.
+  - **Color Palettes**: Use the semantic colour tokens only, in light and dark (`docs/ux/STYLE-GUIDE.md`).
+  - **Glassmorphism**: Utilize backdrop filters, subtle borders from the `border.*` tokens, and smooth shadows to create depth.
   - **Typography**: Enforce clean sans-serif typography (e.g., Outfit/Inter) with clear hierarchy, weights, and leading.
-- **Micro-Animations**: All interactive elements (hover, focus, active states) must have smooth CSS transitions (e.g., `transition: all 0.2s ease`).
+- **Micro-Animations**: All interactive elements (hover, focus, active states) must have smooth CSS transitions that use the `durations` and `easings` tokens.
 - **UI States**: Always design and style complete layouts including hover, focus-visible, active, disabled, loading skeletons, and empty states.
 - **Responsive & Dynamic Layouts**: Ensure layouts are fluid and look beautiful on all screen sizes using responsive container queries or grid layouts.
 - **FLPText Responsive Typography**: `FLPTextProps.fontSize` only accepts scalar strings (`string`). To apply responsive typography (e.g. `{ base: "xs", md: "sm" }`), pass responsive font sizes via `className={css({ fontSize: { base: "xs", md: "sm" } })}` rather than directly on the `fontSize` prop.
@@ -147,12 +146,7 @@ Flump is a monorepo managed with Turborepo (`turbo`) and Bun.
 
 ### 14. Financial Calculators & Interactive Controls
 
-- **Inputs Over Sliders**: Prefer compact numeric input fields with clear unit adornments (`£`, `%`, `years`, `/mo`) rather than range sliders or slider cards for user adjustments.
-- **Single-Row Compact Layout**: In calculator cards, scenario forms, and what-if controls, place the title/label and its input on a single horizontal row (`display: flex; justify-content: space-between; align-items: center;`) rather than stacking multi-line cards or wrapping with redundant buttons.
-- **Scenario State Persistence**:
-  - All interactive options (scenario what-if inputs, category toggles, account inclusion/exclusion) must persist across tab changes, route transitions, and browser refreshes using `localStorage` (or global atoms).
-  - Provide immediate visual confirmation of persistence (e.g., auto-saved status indicator) and an explicit reset/clear action.
-  - In unit and component tests, ensure `localStorage.clear()` is called in `beforeEach` to prevent cross-test state pollution.
+- **Sliders and Scenarios**: Use `<SliderField>` for a slider, and keep what-if inputs in a `<ScenarioZone>`, in memory only: never in saved data, `localStorage` or a URL (`docs/agents/ui-laws.md` section 3).
 - **Consistent Colored Toggle Feedback**:
   - In toggle lists where items can be kept, excluded, or selected across categories (e.g., savings pools, retained income, variable expenses), ensure consistent visual state treatment across all categories:
     - Active / kept items: matching category color theme (tinted background, colored border, status icon, kept badge, colored switch).
@@ -176,11 +170,7 @@ Flump is a monorepo managed with Turborepo (`turbo`) and Bun.
   - **No Open Button**: Widgets that summarize data across multiple tools (e.g., Financial Health Summary) must not render an "Open →" route button in their card header.
   - **Collapsible Breakdown by Default**: Comprehensive multi-tab breakdowns inside summary cards must be collapsible and **collapsed by default** with a clean trigger button (`[ View Breakdown & Tips ▼ ]`).
   - **Settings Modal Controls**: Provide configuration options in the widget settings modal to completely hide tabbed sections or toggle collapsibility.
-  - **Scoring Transparency**: Any health or financial score must provide full transparency into how points are awarded:
-    - Only evaluate modules active in the user's profile (`enabledPages`).
-    - Display points earned vs maximum points (`{earned} / {max} pts`).
-    - Clearly document what boosts score (✓) vs what hurts score (✗).
-    - Provide actionable improvement advice with deep-links to the relevant pages.
+  - **No Scores**: Flump never scores, grades or ranks anyone's finances (`docs/ux/UX-GUIDELINES.md` O7).
 
 ### 17. TypeScript 7 & Native Compiler Tooling
 
@@ -208,7 +198,7 @@ Flump is a monorepo managed with Turborepo (`turbo`) and Bun.
 ### 21. Financial Domain Invariants (Pensions & Accounts)
 
 - **Point-in-Time Balances vs. Flows**: `AccountDetail` records represent monthly point-in-time balances. Never sum monthly balances into an "Annual Total"; use Year-End Balance or Net Change, and divide monthly averages by the count of recorded months (`count`), not `12`.
-- **Asset vs. Liability Trend Polarity**: For liability account types (`Mortgage`, `Loan`, `Credit Card`), a decreasing balance is favorable (styled in green / `success.500`) and an increasing balance is unfavorable (`destructive`), while keeping the directional arrow (`↑` / `↓`) accurate to the numeric change.
+- **Asset vs. Liability Trend Polarity**: For liability account types (`Mortgage`, `Loan`, `Credit Card`), a decreasing balance is favorable (`status.positive`) and an increasing balance is neutral, never red (`docs/ux/UX-GUIDELINES.md` T2), while keeping the directional arrow (`↑` / `↓`) accurate to the numeric change.
 - **Current vs. Past Pension Pots**:
   - Pension accounts must distinguish between active pots (`isCurrent: true`) and legacy/past employer pots (`isCurrent: false`).
   - Past pots **must never** have direct or workplace monthly contributions (`monthlyContribution = null` / `0`). Direct regular contributions must be stripped at the API layer and excluded from total monthly inflow calculations.
@@ -222,32 +212,9 @@ Flump is a monorepo managed with Turborepo (`turbo`) and Bun.
 - **No AI Slop or Pseudo-Engineering Jargon**: Avoid melodramatic or speculative buzzwords (`engineered for`, `zero-latency`, `air-gapped`, `cryptographic vault`, `crush your debt`, `defuse promotional cliffs`). Use grounded, pragmatic, and direct language.
 - **Consult & Maintain `docs/copy/COPY-GUIDE.md`**: Whenever copy, routes, or features are introduced or modified, the agent **MUST** consult `docs/copy/COPY-GUIDE.md` and ensure full consistency. If new terms or domain concepts are introduced, update `docs/copy/COPY-GUIDE.md` in the same commit.
 
-### 23. Institutional-Grade Frontend Architecture & Design System Laws
+### 23. Component, Token & Layout Laws
 
-- **Colocated Component Directory Law (Mandatory)**: Never create standalone, flat `.tsx` component files. Every component in `packages/ui` and `apps/web/app/features/*/components` MUST live in its own PascalCase directory with colocated files:
-  - `ComponentName/ComponentName.tsx` (Component implementation)
-  - `ComponentName/ComponentName.styles.ts` (Panda CSS `cva` or `sva` recipes, no inline style soup)
-  - `ComponentName/ComponentName.stories.tsx` (Storybook visual states + `play()` interaction test)
-  - `ComponentName/ComponentName.test.tsx` (Vitest unit test)
-  - `ComponentName/index.ts` (Barrel export)
-- **Zero Raw Hex/RGB or Primitive Token Leaks**: Components may NEVER use hardcoded hex values (`#141A26`) or raw primitive scale tokens (`indigo.600`, `slate.800`, `success.500`, `purple.500`, `cyan.400`). Always use the 6 canonical semantic namespaces:
-  - `surface.*` (`canvas`, `card`, `sunken`, `subtle`, `overlay`, `contrast`)
-  - `text.*` (`primary`, `secondary`, `muted`, `onContrast`)
-  - `border.*` (`DEFAULT`, `subtle`, `strong`, `input`, `focusRing`)
-  - `primary.*` (`DEFAULT`, `hover`, `subtle`, `border`, `foreground`)
-  - `status.{positive|warning|danger|info|neutral}.{text|bg|border|solid}`
-  - `chart.*` (`primary`, `wealth`, `debt`, `warning`, `accentPurple`, `accentCyan`, `grid`, `series1`..`series5`)
-- **Tabular Numbers on All Financial Data**: Every currency value, percentage, date, table cell, and slider badge MUST apply `fontVariantNumeric: 'tabular-nums'` (`tabular-nums`) and format numbers via standard UK formatting (`Intl.NumberFormat('en-GB')` / `useFormatCurrency()`).
-- **Progressive Disclosure & Layout Laws**:
-  - **Single-Row KPI Strip**: Top-level page metrics must use `<KpiStrip>` (`lg:grid-cols-4` or `3`, max 4 items in a single horizontal row, never a tall 2x2 grid).
-  - **2-Column Simulator Split**: Any calculator or forecaster (`/debt`, `/mortgage`, `/pension`, `/forecast`) must use `<SimulatorSplitLayout>` (`lg:col-span-5` or `4` sticky left parameter controls + `lg:col-span-7` or `8` right visual chart & outcome cards). Never stack slider parameters full-width above the chart they control.
-  - **Compact Slider Inputs**: Always use `<SliderField>` (Label top-left, compact editable value pill top-right, slider below). Never render a full-width text input box below a slider.
-  - **No Uncollapsed Raw Schedules**: Any table exceeding 8 rows (Amortisation schedules, 12-month ledgers, multi-year tax tables) must live inside a `<CollapsibleDrawer>` or secondary tab.
-- **Definition of Done for Any UI Change**:
-  1. Follows the colocated directory structure.
-  2. Has a `.stories.tsx` file rendering in both Light and Dark mode with zero `@storybook/addon-a11y` violations.
-  3. Interactive states are covered by a `.test.tsx` or Storybook `play()` test.
-  4. `bun run check-types` and `bun run test` pass with zero errors.
+These are in `AGENTS.md` sections 1 to 4, in full in [`docs/agents/ui-laws.md`](../../docs/agents/ui-laws.md). Read that file before any UI work. They are not repeated here, because the copy fell out of date and contradicted them.
 
 ---
 
@@ -307,4 +274,4 @@ Single-context layout (`GLOSSARY.md` + `docs/adr/` at repo root). See `docs/agen
 
 ### Component creation & editing guidelines
 
-5-file colocated component blueprint, canonical semantic token map, UK copy standards, and testing conventions (`id` + `data-testid` pairing, Radix tab interactions, Storybook `play()` tests). See `docs/agents/component-guidelines.md`.
+The colocated component files, canonical semantic token map, UK copy standards, and testing conventions (`id` + `data-testid` pairing, Radix tab interactions, Storybook `play()` tests). See `docs/agents/component-guidelines.md`.
