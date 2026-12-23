@@ -218,6 +218,7 @@ export default defineConfig(({ mode }) => {
             ],
             setupFiles: [
               "./test/restore-env.setup.ts",
+              "../../scripts/vitest/restore-dom.setup.ts",
               "./test/setup-test-env.ts",
               "./test/vitest.setup.ts",
             ],

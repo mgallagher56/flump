@@ -10,6 +10,7 @@ export default defineConfig({
     pool: "vmForks",
     vmMemoryLimit: "1200MB",
     globals: true,
+    setupFiles: ["../../scripts/vitest/restore-dom.setup.ts"],
     // In CI a run that stops making progress ends itself and names the file.
     reporters: process.env.GITHUB_ACTIONS
       ? ["default", "github-actions", "../../scripts/vitest/stuckFileReporter.ts"]
