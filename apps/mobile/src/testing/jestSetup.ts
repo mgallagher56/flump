@@ -29,6 +29,15 @@ if (typedArray !== null) {
   }
 }
 
+// Nor any part of `Intl` but these four: a file that made an `Intl.ListFormat` as it loaded passed
+// here and stopped 17 pages from opening on Android (22 December 2026). Lint refuses the others too.
+const HERMES_INTL = new Set(["Collator", "DateTimeFormat", "NumberFormat", "getCanonicalLocales"]);
+for (const name of Object.getOwnPropertyNames(Intl)) {
+  if (!HERMES_INTL.has(name)) {
+    Reflect.deleteProperty(Intl, name);
+  }
+}
+
 // The phone's haptics: jest-expo's stub of the native module answers nothing, where the real one
 // answers a promise the app catches. `src/device/haptics.test.ts` checks the calls.
 jest.mock("expo-haptics", () => ({
