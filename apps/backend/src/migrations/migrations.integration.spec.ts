@@ -6574,6 +6574,38 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  describe("OrderStoreEvents1798550000000 (store events in any order, 23 Dec 2026)", () => {
+    it("adds two empty times to a grant, and down takes away only those", async () => {
+      const NAME = "OrderStoreEvents1798550000000";
+      const times = () =>
+        ds.query(
+          `SELECT column_name FROM information_schema.columns
+           WHERE table_name = 'entitlement_grants'
+             AND column_name IN ('refund_decided_at', 'attributed_at') ORDER BY 1`,
+        );
+      await ds.runMigrations();
+      await undoThrough(NAME);
+      expect(await times()).toEqual([]);
+      await addPlusGrant(`, "plan", "current_period_end"`, `, 'annual', '2027-06-01T00:00:00Z'`);
+      await ds.runMigrations();
+      expect(await applied()).toContain(NAME);
+      const grant = () =>
+        ds.query(
+          `SELECT "plan", "refund_decided_at", "attributed_at" FROM "entitlement_grants" WHERE "user_id" = 'user_plus'`,
+        );
+      expect(await grant()).toEqual([
+        { plan: "annual", refund_decided_at: null, attributed_at: null },
+      ]);
+      await undoThrough(NAME);
+      expect(await times()).toEqual([]);
+      expect(
+        await ds.query(`SELECT "plan" FROM "entitlement_grants" WHERE "user_id" = 'user_plus'`),
+      ).toEqual([{ plan: "annual" }]);
+      await clearPlus();
+      await ds.runMigrations();
+    });
+  });
+
   describe("AddHouseholdSharedBudget1798481000000 (E34 C5, shared budget lines)", () => {
     const NAME = "AddHouseholdSharedBudget1798481000000";
     const REFUSAL = "household budget lines are shared; reverting would unshare them";

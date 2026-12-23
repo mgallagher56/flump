@@ -52,11 +52,12 @@ CocoaPods has taken no new versions since 2 December 2026, and 11.1.1 needs `Pur
 
 - A purchase, renewal, uncancellation, extension, billing issue or a cancellation of auto-renew keeps Plus until `expiration_at_ms`.
 - A one-off purchase (`NON_RENEWING_PURCHASE`) changes nothing: Plus is sold only as a subscription.
-- A refund (a `CANCELLATION` with `cancel_reason` `CUSTOMER_SUPPORT`) ends Plus. Apple keeps the same `original_transaction_id` when the person subscribes again in the same subscription group, so only an event whose `purchased_at_ms` is after the refund turns Plus back on; a late event of the refunded purchase never does.
-- A move to another product keeps the store's transaction id. The later purchase wins, by `purchased_at_ms`, whichever ends first; a late event of the plan it replaced, or one of another product with no purchase time, changes nothing.
-- `REFUND_REVERSED` (Apple undid a refund) turns the refunded grant back on until `expiration_at_ms`.
-- `EXPIRATION` ends Plus. `TRANSFER` moves the old accounts' grants from the event's store to the new Flump account. The event names no transaction: RevenueCat moves every purchase of the Apple or Google account that restored, so all of that store's grants move.
+- A refund (a `CANCELLATION` with `cancel_reason` `CUSTOMER_SUPPORT`) ends Plus. Apple keeps the same `original_transaction_id` when the person subscribes again in the same subscription group, so only an event of a later purchase (`purchased_at_ms`) turns Plus back on; a late event of the refunded purchase never does.
+- A move to another product keeps the store's transaction id. The later purchase wins, by `purchased_at_ms`, whichever ends first; a late event of an earlier purchase, of the same product or another, or one of another product with no purchase time, changes nothing.
+- `REFUND_REVERSED` (Apple undid a refund) turns the refunded grant back on until `expiration_at_ms`. A refund and its reversal take effect in the order they were made (`event_timestamp_ms`), however they arrive.
+- `EXPIRATION` ends Plus. `TRANSFER` moves the old accounts' grants from the event's store to the new Flump account. The event names no transaction: RevenueCat moves every purchase of the Apple or Google account that restored, so all of that store's grants move. Every later event names the owner too, and the newest one decides, so a `TRANSFER` that RevenueCat gives up on is put right by the next event of the purchase.
 - Only a known Flump user gets a grant. The app calls `Purchases.logIn` with the Flump user id when the person presses "See plans" or "Restore purchases" under "Your plan" (Settings, Security), and from then on at each launch until they sign out. For a purchase made before that finished (an anonymous RevenueCat id), the backend tries `original_app_user_id` and the `aliases` and uses the first known Flump user; with none, the event is ignored.
+- Events can arrive late, twice and in any order. `.claude/skills/verify-plus-payments` checks every order: run it when any of these rules changes.
 - A sandbox event counts only while `REVENUECAT_ALLOW_SANDBOX` is `true`, or for an account in `REVENUECAT_SANDBOX_USER_IDS`. A sandbox transfer counts only when every account in it is listed.
 - Logs carry the event id, type and environment, never the store transaction id.
 

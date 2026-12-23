@@ -68,6 +68,17 @@ export class EntitlementGrant {
   @Column({ name: "purchased_at", type: "timestamptz", nullable: true })
   purchasedAt: Date | null;
 
+  /**
+   * App Store and Google Play: when the last refund of this purchase, or the reversal of one, was
+   * made, so the two take effect in that order however they arrive.
+   */
+  @Column({ name: "refund_decided_at", type: "timestamptz", nullable: true })
+  refundDecidedAt: Date | null;
+
+  /** App Store and Google Play: when the newest event that named the owner was made. */
+  @Column({ name: "attributed_at", type: "timestamptz", nullable: true })
+  attributedAt: Date | null;
+
   @Column({ name: "ended_reason", type: "varchar", length: 64, nullable: true })
   endedReason: string | null;
 

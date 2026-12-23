@@ -789,6 +789,18 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
       people: 2,
       status: "active",
     });
+    // The same when the late move is the first Flump hears of the subscription.
+    await h.dataSource.query(`DELETE FROM "entitlement_grants" WHERE "provider_ref" = $1`, [
+      nextSubId,
+    ]);
+    expect(await people("past_due", "flump_plus_two_monthly")).toEqual({
+      people: 1,
+      status: "active",
+    });
+    expect(await people("active", "flump_plus_two_monthly")).toEqual({
+      people: 2,
+      status: "active",
+    });
   });
 
   describe("moving a store plan to another product", () => {

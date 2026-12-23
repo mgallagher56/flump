@@ -1628,6 +1628,8 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "endedReason",
         "people",
         "purchasedAt",
+        "refundDecidedAt",
+        "attributedAt",
         "createdAt",
         "updatedAt",
       ],
@@ -1649,6 +1651,8 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         endedReason: "plus-entitlement",
         people: "plus-entitlement",
         purchasedAt: "plus-entitlement",
+        refundDecidedAt: "plus-entitlement",
+        attributedAt: "plus-entitlement",
       },
       notFacts: {
         id: ROW_ID,

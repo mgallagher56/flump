@@ -666,6 +666,10 @@ export const AccountExportEntitlementGrant = z.strictObject({
   people: PlanPeople.default(1),
   /** Added 22 Dec 2026: when an App Store or Google Play purchase was made, else null. */
   purchasedAt: NullableExportTimestamp.default(null),
+  /** Added 23 Dec 2026: when that purchase was last refunded, or a refund of it reversed. */
+  refundDecidedAt: NullableExportTimestamp.default(null),
+  /** Added 23 Dec 2026: when the store last said whose the purchase is. */
+  attributedAt: NullableExportTimestamp.default(null),
   createdAt: ExportTimestamp,
   updatedAt: ExportTimestamp,
 });

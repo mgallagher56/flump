@@ -117,6 +117,8 @@ describe("planRevenueCatEvent", () => {
       providerRef: "1000000001",
       periodEnd: new Date("2027-01-20T00:00:00.000Z"),
       purchasedAt: null,
+      generatedAt: null,
+      namesOwner: true,
     });
   });
 
@@ -163,6 +165,8 @@ describe("planRevenueCatEvent", () => {
       periodEnd: new Date("2026-12-21T09:30:00.000Z"),
       endedReason: "refunded",
       purchasedAt: null,
+      generatedAt: new Date("2026-12-21T09:30:00.000Z"),
+      namesOwner: true,
     });
     // No timestamp: null, and the service writes now.
     expect(plan(event({ type: "CANCELLATION", cancel_reason: "CUSTOMER_SUPPORT" }))).toMatchObject({
@@ -185,6 +189,8 @@ describe("planRevenueCatEvent", () => {
     expect(plan(event({ type: "REFUND_REVERSED" }))).toEqual({
       kind: "restore",
       purchasedAt: null,
+      generatedAt: null,
+      namesOwner: true,
       userIds: [USER],
       source: "app_store",
       plan: "monthly",
@@ -300,7 +306,7 @@ describe("planRevenueCatEvent", () => {
           aliases: ["$RCAnonymousID:abc", USER, "user_other", USER],
         }),
       ),
-    ).toMatchObject({ kind: "activate", userIds: [USER, "user_other"] });
+    ).toMatchObject({ kind: "activate", userIds: [USER, "user_other"], namesOwner: false });
     expect(
       plan(event({ app_user_id: "$RCAnonymousID:abc", original_app_user_id: "user_first" })),
     ).toMatchObject({ kind: "activate", userIds: ["user_first"] });
@@ -384,6 +390,7 @@ describe("planRevenueCatEvent", () => {
       fromUserIds: ["user_old"],
       toUserId: USER,
       sources: ["app_store"],
+      generatedAt: null,
     });
     expect(
       plan(
