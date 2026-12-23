@@ -4,7 +4,7 @@ import { IDLE, LISBON, TODAY } from "../../splitCosts.fixtures";
 import { CostDialog } from "./CostDialog";
 
 const meta: Meta<typeof CostDialog> = {
-  title: "3. Patterns/Split costs/CostDialog",
+  title: "3. Patterns/Group expenses/CostDialog",
   component: CostDialog,
   args: {
     cost: "new",

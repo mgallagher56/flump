@@ -60,7 +60,7 @@ Web application (apps/web)
 ├── /app/settings                   # Settings (General, What you use, Security, Connect AI, Data tabs, plus Plan while the plus area is on and Household when the household switch is on)
 ├── /app/plus, /app/plus/return     # Flump Plus: what it adds, the two ways to pay and Checkout; the page Stripe returns to (plus rollout flag)
 ├── /terms-acceptance               # Agree to the terms of use before using the app, and again when they change
-├── /split, /split/:token, /split/join  # A Split costs group by its share link: look with no account, or join it
+├── /split, /split/:token, /split/join  # An expense group by its share link: look with no account, or join it
 ├── /email/news                     # Ask for news and offers by email, no account needed (404 while the mailingList rollout area is off)
 ├── /email/confirm, /email/unsubscribe  # Public pages the news confirm email and the check-in reminder email link to
 ├── /household/join, /household/join/:token  # Accept a household invitation (404 while the household switch is off)
@@ -603,7 +603,7 @@ Components: `SharedGroupView`, `SharedGroupGone`, `JoinGroupCard`. Status: works
 Choosing a name shows where that person stands, and nothing can be changed there.
 A link that was turned off is a 404 that says to ask the group for a new one.
 `/split/join` asks somebody signed in to confirm the name, then opens the group.
-It is offered only when Split costs is open to the reader and, signed out, when anyone can sign up.
+It is offered only when Group expenses is open to the reader and, signed out, when anyone can sign up.
 
 #### `/app/business`
 

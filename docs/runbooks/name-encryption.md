@@ -1,6 +1,6 @@
 # Name encryption (E36 H4)
 
-Field-level encryption of `accounts.name`, `account_goals.label`, `mcp_tokens.name` and the Split costs text (`split_groups.name`, `split_people.name`, `split_costs.what`, `split_activity.what`, and the share link `split_links.token`) (decision SD5, design `name-encryption-design.md` with its section 6 review fixes). Only the owner runs these steps: they change stored data on staging. The code is safe to deploy before any of this: with `NAME_ENCRYPTION_MODE` unset nothing is encrypted, decrypted or required.
+Field-level encryption of `accounts.name`, `account_goals.label`, `mcp_tokens.name` and the Group expenses text (`split_groups.name`, `split_people.name`, `split_costs.what`, `split_activity.what`, and the share link `split_links.token`) (decision SD5, design `name-encryption-design.md` with its section 6 review fixes). Only the owner runs these steps: they change stored data on staging. The code is safe to deploy before any of this: with `NAME_ENCRYPTION_MODE` unset nothing is encrypted, decrypted or required.
 
 Both data steps are staged in `apps/backend/src/staged-migrations/`, outside the folder boot runs, so merging the code changes no stored data and records no migration:
 

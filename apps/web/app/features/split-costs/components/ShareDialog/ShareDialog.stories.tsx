@@ -4,7 +4,7 @@ import { IDLE, LINK_TOKEN } from "../../splitCosts.fixtures";
 import { ShareDialog } from "./ShareDialog";
 
 const meta: Meta<typeof ShareDialog> = {
-  title: "3. Patterns/Split costs/ShareDialog",
+  title: "3. Patterns/Group expenses/ShareDialog",
   component: ShareDialog,
   args: {
     open: true,
