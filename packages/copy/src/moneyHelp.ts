@@ -1,3 +1,5 @@
+import { MONEY_HELP_TITLE } from "./moneyHelpTitle.js";
+
 /**
  * "Where to get help with money": the one page that names public bodies and charities, read by web
  * (`/learn/help`) and the phone. Fixed wording (copy guide 7.3, advice policy R3): the same for
@@ -192,8 +194,7 @@ const GROUPS: ReadonlyArray<MoneyHelpGroup> = [
 ];
 
 export const MONEY_HELP = {
-  /** The page's one name: its h1, the menu row and every link to it. */
-  title: "Where to get help with money",
+  title: MONEY_HELP_TITLE,
   metaDescription:
     "UK public bodies and charities that give free help with money, listed by topic. Each entry says who runs it and which nations it covers.",
   intro:

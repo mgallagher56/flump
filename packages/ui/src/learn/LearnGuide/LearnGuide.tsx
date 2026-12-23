@@ -1,4 +1,4 @@
-import { MONEY_HELP } from "@flump/copy/moneyHelp";
+import { MONEY_HELP_TITLE } from "@flump/copy/moneyHelpTitle";
 import { ArrowRight, ExternalLink } from "lucide-react";
 import type { FC, ReactNode } from "react";
 import { DebtHelpLink } from "../../patterns/DebtHelpLink/DebtHelpLink";
@@ -128,7 +128,7 @@ export const LearnGuide: FC<LearnGuideProps> = ({
       {guide.help === "debt" && <DebtHelpLink />}
       {guide.help === "pension" && <MoneyHelperGuidance />}
 
-      <p className={learnNotice()}>{renderLink("/learn/help", learnLink(), MONEY_HELP.title)}</p>
+      <p className={learnNotice()}>{renderLink("/learn/help", learnLink(), MONEY_HELP_TITLE)}</p>
 
       <p className={learnNotice()}>{learnGuideNotice(guide.checked)}</p>
     </article>

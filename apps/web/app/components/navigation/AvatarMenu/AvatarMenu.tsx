@@ -1,4 +1,4 @@
-import { MONEY_HELP } from "@flump/copy/moneyHelp";
+import { MONEY_HELP_TITLE } from "@flump/copy/moneyHelpTitle";
 import {
   Bot,
   Calculator,
@@ -161,7 +161,7 @@ const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
             </Link>
             <Link className={item()} role="menuitem" to="/learn/help" onClick={() => close(false)}>
               <Icon icon={Landmark} size="sm" />
-              {t("moneyHelp", MONEY_HELP.title)}
+              {t("moneyHelp", MONEY_HELP_TITLE)}
             </Link>
           </>
         ) : null}

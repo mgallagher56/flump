@@ -281,6 +281,12 @@
       "import": "./dist/moneyHelp.js",
       "default": "./src/moneyHelp.ts"
     },
+    "./moneyHelpTitle": {
+      "types": "./dist/moneyHelpTitle.d.ts",
+      "bun": "./src/moneyHelpTitle.ts",
+      "import": "./dist/moneyHelpTitle.js",
+      "default": "./src/moneyHelpTitle.ts"
+    },
     "./savingsGoals": {
       "types": "./dist/savingsGoals.d.ts",
       "bun": "./src/savingsGoals.ts",

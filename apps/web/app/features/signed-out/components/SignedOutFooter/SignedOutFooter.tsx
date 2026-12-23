@@ -1,5 +1,5 @@
 import { companyLine } from "@flump/business-details";
-import { MONEY_HELP } from "@flump/copy/moneyHelp";
+import { MONEY_HELP_TITLE } from "@flump/copy/moneyHelpTitle";
 import { SiteFooter } from "@repo/ui";
 import type { SiteFooterRenderLink } from "@repo/ui";
 import type { FC } from "react";
@@ -38,7 +38,7 @@ export const SignedOutFooter: FC<SignedOutFooterProps> = ({ className }) => {
           links: [
             { key: "all", label: "All calculators", href: "/tools" },
             { key: "learn", label: "Money guides", href: "/learn" },
-            { key: "help", label: MONEY_HELP.title, href: "/learn/help" },
+            { key: "help", label: MONEY_HELP_TITLE, href: "/learn/help" },
           ],
         },
         {
