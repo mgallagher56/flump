@@ -141,6 +141,7 @@ export function Retirement({
     now,
     period,
     countSpendingSteps: offersSpendingSteps,
+    countLifetimeIsaBonus: flags.features?.includes("retirementLifetimeIsa") === true,
   });
   const { refreshAll } = useCheckInQueries();
   const budget = useBudgetEntriesQuery();
@@ -608,6 +609,11 @@ function Ready({
           {page.pensionAccessLine}
         </Text>
       ) : null}
+      {page.lifetimeIsaLine ? (
+        <Text color="secondary" tabular testID="retirement-lifetime-isa">
+          {page.lifetimeIsaLine}
+        </Text>
+      ) : null}
       {page.spendingLines.length > 0 ? (
         <View style={styles.lines} testID="retirement-spending-lines">
           {page.spendingLines.map((line) => (
@@ -676,6 +682,7 @@ function Ready({
               key={`${data.savedPlan.updatedAt ?? "unsaved"}:${conflictCount}`}
               savedPlan={data.savedPlan}
               accounts={page.accounts}
+              accountsNote={page.lifetimeIsaAccountNote}
               budgetLines={page.budgetLines}
               saving={saving}
               saveError={saveError}
@@ -902,6 +909,9 @@ function PlanDetails({
           testID="retirement-plan-details-accounts"
         />
       )}
+      {page.lifetimeIsaAccountNote ? (
+        <Text color="secondary">{page.lifetimeIsaAccountNote}</Text>
+      ) : null}
     </>
   );
 }

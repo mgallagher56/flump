@@ -74,7 +74,10 @@ export async function loadRetirementRows(
   };
 }
 
-/** The member's own estimate from their saved rows, as their own Retirement page works it out. */
+/**
+ * The member's own estimate from their saved rows, as their own Retirement page works it out, less
+ * two dark areas it leaves out: spending changes and the Lifetime ISA bonus.
+ */
 export async function computeMemberRetirement(
   manager: EntityManager,
   userId: string,

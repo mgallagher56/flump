@@ -415,6 +415,37 @@ describe("Retirement", () => {
       expect(screen.getByLabelText(/^Estimated yearly income at age \d+/)).toBeOnTheScreen();
     });
 
+    it.each([false, true])("a Lifetime ISA from 60, bonus area on: %s", async (on) => {
+      const base = ownerRetirementHousehold();
+      const h = {
+        ...base,
+        accounts: [
+          ...base.accounts,
+          ...base.accounts.slice(0, 1).map((account) => ({
+            ...account,
+            id: "6f0e4d2a-8c1b-4e57-9a43-0d5b7c2e1f98",
+            name: "Lifetime ISA",
+            type: "Saving" as const,
+            accountSubtype: "lifetime_isa" as const,
+            balance: 20_000,
+            monthlyContribution: 200,
+            interestRate: 2,
+          })),
+        ],
+        plan: { ...base.plan, retirementAge: 58 },
+      };
+      const features = on ? ["retirement", "retirementLifetimeIsa"] : ["retirement"];
+      await retirement(fakeApi(planRoutes(h, { "GET /features": () => ({ features }) })));
+      expect(await screen.findByTestId("retirement-lifetime-isa")).toHaveTextContent(
+        /^Your Lifetime ISA is counted from age 60, .* a year from age 60\.$/,
+      );
+      await openZone();
+      await press("retirement-what-if-assumptions-toggle");
+      expect(
+        screen.getByText(on ? /A 25% government bonus/ : /The government bonus is not counted/),
+      ).toBeOnTheScreen();
+    });
+
     it("lower pay before retirement: changes the what-if only, refuses a late age, and resets", async () => {
       const h = ownerRetirementHousehold();
       await retirement(

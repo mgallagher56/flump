@@ -41,6 +41,8 @@ export interface RetirementPlanFormProps {
   savedPlan: RetirementSavedPlanInput;
   /** Every pension, investment and savings account that can count towards retirement. */
   accounts: ReadonlyArray<RetirementAccountRow>;
+  /** Said under the accounts, when one is a Lifetime ISA. */
+  accountsNote?: string | null;
   /** Non-housing spending lines at the person's share, with their share text. */
   budgetLines: ReadonlyArray<RetirementBudgetLineRow>;
   /** A save is running: Save plan says "Saving..." and announces busy. */
@@ -78,6 +80,7 @@ export interface RetirementPlanFormProps {
 export function RetirementPlanForm({
   savedPlan,
   accounts,
+  accountsNote,
   budgetLines,
   saving = false,
   saveError = null,
@@ -469,6 +472,11 @@ export function RetirementPlanForm({
             ))}
           </View>
         )}
+        {accountsNote ? (
+          <Text textStyle="body.sm" color="secondary" testID={`${testID}-accounts-note`}>
+            {accountsNote}
+          </Text>
+        ) : null}
       </CollapsibleDrawer>
 
       {message.alert ? <InlineAlert message={message.alert} testID={`${testID}-alert`} /> : null}

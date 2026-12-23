@@ -25,6 +25,7 @@ import type { BudgetRowLike } from "./picture/budget-rows.js";
 import type { RawAccount } from "./portfolio.js";
 import {
   buildRetirementPlanInput,
+  isPlanListedAccount,
   retirementBudgetLines,
   retirementLineTiming,
 } from "./retirement-input.js";
@@ -50,11 +51,13 @@ import type {
   RetirementGrowthBand,
   RetirementGrowthCase,
   RetirementHousingKind,
+  RetirementLifetimeIsaResult,
   RetirementLowerPay,
   RetirementPlanResult,
   RetirementSpendingStep,
 } from "./retirement.js";
 import { formatEstimate, roundEstimate } from "./round-estimate.js";
+import { isLifetimeIsa, UK_LIFETIME_ISA_RULES } from "./uk-lifetime-isa.js";
 import { pensionAccessChangeNote, UK_PENSION_ACCESS_RULES } from "./uk-pension-access.js";
 import { arePensionInheritanceRulesInForce } from "./uk-pension-death-rules.js";
 import type {
@@ -372,7 +375,7 @@ function pensionAccessSentence(plan: RetirementPlanResult): string | null {
   }
   const age = plan.pensionAccess.startAge;
   return plan.pensionAccess.insidePlan
-    ? `Pensions are counted from age ${age}, the usual minimum age for taking them. Before then, this estimate counts your other savings and investments only.`
+    ? `Pensions are counted from age ${age}, the usual minimum age for taking them. Before then, this estimate counts ${lifetimeIsaJoiningLater(plan) ? "your savings and investments other than your Lifetime ISA" : "your other savings and investments only"}.`
     : `This plan ends before age ${age}, the usual minimum age for taking a pension, so it includes no pension income.`;
 }
 
@@ -412,6 +415,64 @@ export function pensionAccessNotes(
   }
   return lines;
 }
+
+/** A Lifetime ISA that is counted only after the plan starts, or null. */
+const lifetimeIsaJoiningLater = (
+  plan: RetirementPlanResult,
+): RetirementLifetimeIsaResult | null => {
+  const isa = plan.lifetimeIsa;
+  return isa?.startsLater && (isa.yearlyIncomeGbp > 0 || !isa.insidePlan) ? isa : null;
+};
+
+/**
+ * When a Lifetime ISA is counted from and its own income then, or that the plan ends first; null
+ * when it counts from the retirement age. Its own income, where the pension line gives the total.
+ */
+function lifetimeIsaLine(plan: RetirementPlanResult, per: PeriodFigures): string | null {
+  const isa = lifetimeIsaJoiningLater(plan);
+  if (isa === null) {
+    return null;
+  }
+  return isa.insidePlan
+    ? `Your Lifetime ISA is counted from age ${isa.startAge}, when money can be taken out without a charge. From your Lifetime ISA: estimate ${per.estimateOrNil(isa.yearlyIncomeGbp)} ${per.each} ${fromOrAt(plan)} age ${isa.startAge}.`
+    : `Your Lifetime ISA is counted from age ${isa.startAge}. This plan ends by then, so it includes no income from it.`;
+}
+
+/** The Lifetime ISA lines under the assumptions: what is counted as paid in, then the rules used. */
+function lifetimeIsaNotes(plan: RetirementPlanResult): Array<string> {
+  const isa = plan.lifetimeIsa;
+  if (isa === null) {
+    return [];
+  }
+  const { yearlyPaymentLimitGbp, bonusRate, paymentsEndAge, freeAccessAge } = UK_LIFETIME_ISA_RULES;
+  const limit = rulePounds(yearlyPaymentLimitGbp);
+  const lines: Array<string> = [];
+  if (isa.countedYearlyGbp > 0) {
+    const until = isa.paymentsEndAtAgeLimit ? `the year you turn ${paymentsEndAge}` : "you retire";
+    const bonus = isa.bonusCounted
+      ? `A ${bonusRate * 100}% government bonus is added to them, and counts as paid in.`
+      : "The government bonus is not counted.";
+    lines.push(`Payments into your Lifetime ISA are counted until ${until}. ${bonus}`);
+  } else if (isa.enteredYearlyGbp > 0) {
+    lines.push(
+      plan.currentAge >= paymentsEndAge
+        ? `Payments into a Lifetime ISA stop at age ${paymentsEndAge}, so yours are not counted.`
+        : "You retire this year in this plan, so payments into your Lifetime ISA are not counted.",
+    );
+  }
+  if (isa.paymentLimitApplied) {
+    lines.push(
+      `You can pay up to ${limit} a tax year into a Lifetime ISA. This estimate counts ${limit} a year of the ${retirementWholePounds(isa.enteredYearlyGbp)} a year entered.`,
+    );
+  }
+  lines.push(
+    `Money can be taken out of a Lifetime ISA without a charge from age ${freeAccessAge}. This estimate assumes nothing is taken out before then, and that today's rules stay as they are, with the ${limit} limit rising with prices.`,
+  );
+  return lines;
+}
+
+const LIFETIME_ISA_ACCOUNT_NOTE =
+  "A Lifetime ISA can also be used for a first home. You choose here whether it counts.";
 
 // ---------------------------------------------------------------------------------------------
 // The saved figures: header line, hero, refusal, strip, counted line, accounts, budget lines
@@ -548,6 +609,10 @@ export interface RetirementPage {
   periodNote: string | null;
   /** When pensions join, if after the retirement age, and the estimate from then; else null. */
   pensionAccessLine: string | null;
+  /** When a Lifetime ISA joins, if after the retirement age, and its income then; else null. */
+  lifetimeIsaLine: string | null;
+  /** Under the accounts that count, when one is a Lifetime ISA; else null. */
+  lifetimeIsaAccountNote: string | null;
   /** One line for each spending change inside the plan, then what they do to the estimate. */
   spendingLines: Array<string>;
   /** The refusal notice and the before-tax line, or null when income tax is worked out. */
@@ -597,12 +662,20 @@ const stripCards = (
   const spAge = bySource?.age ?? sp?.statePensionAge ?? plan.retirementAge;
   const growth = growthWords(caseLabels);
   const follows = plan.incomeFollowsSpending;
+  // These pots pay a different amount in some years, so their figure names its age.
+  const joiningIsa = lifetimeIsaJoiningLater(plan);
+  const potsDiffer = follows || joiningIsa?.insidePlan === true;
   // The year the pot figures are for when they differ by year: the taxed year while the plan lasts,
   // else the first with pensions (the first of all when the plan ends before they join).
   const taxedYear = bySource && bySource.age < plan.planToAge ? bySource : null;
   const potsAge =
     taxedYear?.age ??
     (plan.pensionAccess.insidePlan ? plan.pensionAccess.startAge : plan.retirementAge);
+  // The savings figure waits for a Lifetime ISA too, so no part of it is missing from "from age N".
+  const savingsAge = joiningIsa?.insidePlan ? Math.max(potsAge, joiningIsa.startAge) : potsAge;
+  const savingsYear = potsDiffer
+    ? plan.yearlySchedule.find((year) => year.age === savingsAge)
+    : undefined;
   return [
     {
       key: "sp",
@@ -630,10 +703,12 @@ const stripCards = (
       key: "isa-savings",
       label: "From ISAs and savings",
       value: per.estimateOrNil(
-        follows && taxedYear ? taxedYear.otherPotsGbp.middle : plan.annualOtherPotIncomeGbp.middle,
+        savingsYear
+          ? savingsYear.potDrawdownYearly.middle - savingsYear.pensionWithdrawalYearly.middle
+          : plan.annualOtherPotIncomeGbp.middle,
       ),
-      subtext: follows
-        ? `${per.eachStart} at age ${potsAge}, ${growth}`
+      subtext: potsDiffer
+        ? `${per.eachStart} ${fromOrAt(plan)} age ${savingsAge}, ${growth}`
         : `${per.eachStart}, ${growth}`,
     },
     {
@@ -813,6 +888,12 @@ export function selectRetirementPage({
     hero: heroOf(saved, caseLabels, targetIsTyped(plan, planArgs), per),
     periodNote: plan && period === "month" ? MONTH_NOTE : null,
     pensionAccessLine: plan ? pensionAccessLine(plan, per) : null,
+    lifetimeIsaLine: plan ? lifetimeIsaLine(plan, per) : null,
+    lifetimeIsaAccountNote: saved.built.accounts.some(
+      (a) => isLifetimeIsa(a) && isPlanListedAccount(a),
+    )
+      ? LIFETIME_ISA_ACCOUNT_NOTE
+      : null,
     spendingLines: plan ? spendingLines(plan, planArgs, "middle", per) : [],
     refusalLine: refusal ? `${refusal.notice} ${BEFORE_TAX_LINE}` : null,
     strip: plan ? stripCards(plan, caseLabels, Boolean(savedPlan?.statePensionAge), per) : null,
@@ -900,6 +981,8 @@ export interface RetirementDrawer {
   incomeTaxNotes: Array<string>;
   /** The usual minimum age for taking a pension, and the age this estimate uses. */
   pensionAccessNotes: Array<string>;
+  /** What is counted as paid into a Lifetime ISA, and the rules used; empty without one. */
+  lifetimeIsaNotes: Array<string>;
   statePensionLine: string;
   /** The workplace pension sentence, with the National Insurance one when it applies. */
   workplaceLine: string | null;
@@ -1059,6 +1142,7 @@ const drawerOf = (
       plan.incomeFollowsSpending,
     ),
     pensionAccessNotes: pensionAccessNotes(plan.pensionAccess.minimumAge, birthYear),
+    lifetimeIsaNotes: lifetimeIsaNotes(plan),
     statePensionLine: sp
       ? `State Pension: ${retirementWholePounds(sp.annualAmountGbp)} a year from age ${sp.statePensionAge}, at ${sp.taxYear} rates.`
       : "State Pension is not included yet. Add your State Pension age and a forecast or qualifying years to include it.",
@@ -1070,8 +1154,8 @@ const drawerOf = (
         ? "Add your rates on the Pension page"
         : "Change them on the Pension page"
       : null,
-    // With a gap before pensions join, the heading says which year the income is for.
-    caseIncomeHeading: `${plan.tax.refusal ? "Yearly income before tax" : "Yearly income after tax"}${plan.incomeFollowsSpending || pensionsJoinLater(plan) ? ` ${fromOrAt(plan)} age ${plan.retirementAge}` : ""}`,
+    // With a gap before pensions or a Lifetime ISA join, the heading says which year the income is for.
+    caseIncomeHeading: `${plan.tax.refusal ? "Yearly income before tax" : "Yearly income after tax"}${plan.incomeFollowsSpending || pensionsJoinLater(plan) || lifetimeIsaJoiningLater(plan) ? ` ${fromOrAt(plan)} age ${plan.retirementAge}` : ""}`,
     caseRows: RETIREMENT_GROWTH_CASES.map((c) => ({
       growthCase: c,
       label: page.caseLabels[c],
@@ -1172,6 +1256,14 @@ const noteOf = (
     }
     // The row above the note holds the figure from that age, so the note only says why.
     parts.push(joins ? ` Pensions are counted from age ${startAge}.` : ` ${accessSentence}`);
+  }
+  const isa = result ? lifetimeIsaJoiningLater(result) : null;
+  if (isa !== null) {
+    parts.push(
+      isa.insidePlan
+        ? ` Lifetime ISA counted from age ${isa.startAge}: estimate ${per.estimateOrNil(isa.yearlyIncomeGbp)} ${per.each}${result?.incomeFollowsSpending ? ` at age ${isa.startAge}` : ""}.`
+        : ` This plan ends by age ${isa.startAge}, so no Lifetime ISA income is included.`,
+    );
   }
   if (tax !== null && result !== null) {
     const firstTax = `${per.estimateOrNil(tax)} ${per.each}`;

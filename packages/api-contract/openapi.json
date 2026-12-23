@@ -14488,6 +14488,7 @@
                           "plus",
                           "plusForTwo",
                           "receiptReading",
+                          "retirementLifetimeIsa",
                           "retirementLowerPay",
                           "retirementMonthly",
                           "retirementSpendingByAge",
@@ -14620,6 +14621,7 @@
                               "plus",
                               "plusForTwo",
                               "receiptReading",
+                              "retirementLifetimeIsa",
                               "retirementLowerPay",
                               "retirementMonthly",
                               "retirementSpendingByAge",
@@ -15229,6 +15231,7 @@
                         "plus",
                         "plusForTwo",
                         "receiptReading",
+                        "retirementLifetimeIsa",
                         "retirementLowerPay",
                         "retirementMonthly",
                         "retirementSpendingByAge",
@@ -15470,6 +15473,7 @@
                           "plus",
                           "plusForTwo",
                           "receiptReading",
+                          "retirementLifetimeIsa",
                           "retirementLowerPay",
                           "retirementMonthly",
                           "retirementSpendingByAge",
@@ -28858,6 +28862,10 @@
                           "items": {
                             "additionalProperties": false,
                             "properties": {
+                              "accountSubtype": {
+                                "const": "lifetime_isa",
+                                "type": "string"
+                              },
                               "balance": {
                                 "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
@@ -29229,6 +29237,10 @@
                           "items": {
                             "additionalProperties": false,
                             "properties": {
+                              "accountSubtype": {
+                                "const": "lifetime_isa",
+                                "type": "string"
+                              },
                               "balance": {
                                 "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
@@ -29323,6 +29335,10 @@
                             "type": "object"
                           },
                           "type": "array"
+                        },
+                        "countLifetimeIsaBonus": {
+                          "const": true,
+                          "type": "boolean"
                         },
                         "netWorthBasis": {
                           "additionalProperties": false,

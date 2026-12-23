@@ -114,6 +114,8 @@ export interface BuildRetirementPlanInputArgs {
    * so a plan that holds some gives the figures it gave without them while the area is off.
    */
   countSpendingSteps?: boolean;
+  /** Add the government bonus to Lifetime ISA payments (`retirementLifetimeIsa`, a dark area). */
+  countLifetimeIsaBonus?: boolean;
   overrides?: RetirementInputOverrides;
 }
 
@@ -211,6 +213,7 @@ function mapAccounts(
       id,
       name: a.name ?? "",
       type: a.type ?? null,
+      accountSubtype: a.accountSubtype ?? null,
       childMoney: a.childMoney ?? null,
       balanceGbp: applyAccountShare(balance, share),
       monthlyContributionGbp: contribution === null ? null : applyAccountShare(contribution, share),
@@ -533,6 +536,7 @@ export function buildRetirementPlanInput(
     planToAge,
     pensionAccessAge: pensionAccessAgeForBirthYear(birthYear),
     accounts,
+    countLifetimeIsaBonus: args.countLifetimeIsaBonus === true,
     additionalMonthlyPensionContributionGbp: overrides.additionalMonthlyPensionContributionGbp,
     workplacePension: args.workplacePension
       ? {
@@ -605,6 +609,7 @@ export function retirementArgsFromContextInput(
     taxRegion: data.profileFacts?.taxRegion ?? null,
     // The backend sends them only while the area is on for the person.
     countSpendingSteps: true,
+    countLifetimeIsaBonus: data.countLifetimeIsaBonus === true,
     overrides,
   };
 }

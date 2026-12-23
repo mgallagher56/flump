@@ -11,6 +11,7 @@ import {
   selectClosedRetirementPots,
   selectRetirementCountedSeries,
   toSnapshotRows,
+  UK_LIFETIME_ISA_RULES,
   UK_PENSION_ACCESS_RULES,
 } from "@flump/finance-engine";
 import type {
@@ -68,6 +69,20 @@ const retirementFiguresSchema = {
    */
   incomeFromPensionAccessAgeGbp: bandSchema.nullable(),
   incomeFromPensionAccessAgeAfterTaxGbp: bandSchema.nullable(),
+  /**
+   * The counted Lifetime ISAs: money from them joins at `startAge` (60, or the retirement age when
+   * later) and `yearlyIncomeGbp` is their own part of the income from then. Null without one.
+   */
+  lifetimeIsa: z
+    .object({
+      startAge: z.number(),
+      insidePlan: z.boolean(),
+      yearlyIncomeGbp: z.number(),
+      countedYearlyPaymentGbp: z.number(),
+      paymentLimitApplied: z.boolean(),
+      bonusCounted: z.boolean(),
+    })
+    .nullable(),
   /** With a tax-free lump sum at retirement (not saved today, so null): the lump sum, outside yearly income. */
   taxFreeLumpSumGbp: bandSchema.nullable(),
   projectedPotAtRetirementGbp: bandSchema.nullable(),
@@ -308,6 +323,16 @@ export async function runRetirementPlan(
       reason: `The usual minimum age for taking a personal or workplace pension, from the birth year: ${UK_PENSION_ACCESS_RULES.ageBefore}, rising to ${UK_PENSION_ACCESS_RULES.ageFrom} on ${formatRuleDate(UK_PENSION_ACCESS_RULES.risesOn)}. Some people can take theirs earlier.${startsLater ? (insidePlan ? ` Income from the retirement age holds no pension money until age ${minimumAge}.` : ` The plan ends before age ${minimumAge}, so it includes no pension income.`) : ""}`,
     });
   }
+  const lifetimeIsa = potsShared ? (plan?.lifetimeIsa ?? null) : null;
+  if (lifetimeIsa) {
+    const { paymentsEndAge, freeAccessAge, yearlyPaymentLimitGbp } = UK_LIFETIME_ISA_RULES;
+    assumptions.push({
+      field: "lifetimeIsa",
+      value: lifetimeIsa.startAge,
+      source: "derived",
+      reason: `Payments into a Lifetime ISA are counted until the year the person turns ${paymentsEndAge}, or retires if sooner, at most ${retirementWholePounds(yearlyPaymentLimitGbp)} a year${lifetimeIsa.bonusCounted ? " before the bonus, with the 25% government bonus added" : ", without the government bonus"}. It is drawn from age ${freeAccessAge}, or the retirement age if later.${lifetimeIsa.insidePlan ? (lifetimeIsa.startsLater ? ` Income before age ${freeAccessAge} holds no money from it.` : "") : " The plan ends by then, so it includes no income from it."} No earlier withdrawal or charge is modelled. This is an estimate, not advice.`,
+    });
+  }
   const spendingSteps = (savedPlan?.spendingSteps ?? []).filter(
     (step) => step.fromAge < (plan?.planToAge ?? 0),
   );
@@ -361,6 +386,14 @@ export async function runRetirementPlan(
     incomeFromPensionAccessAgeAfterTaxGbp: potBand(
       plan?.estimatedYearlyIncomeFromPensionAccessAgeAfterTaxGbp ?? null,
     ),
+    lifetimeIsa: lifetimeIsa && {
+      startAge: lifetimeIsa.startAge,
+      insidePlan: lifetimeIsa.insidePlan,
+      yearlyIncomeGbp: lifetimeIsa.yearlyIncomeGbp,
+      countedYearlyPaymentGbp: lifetimeIsa.countedYearlyGbp,
+      paymentLimitApplied: lifetimeIsa.paymentLimitApplied,
+      bonusCounted: lifetimeIsa.bonusCounted,
+    },
     taxFreeLumpSumGbp: potBand(plan?.tax.taxFreeLumpSumGbp ?? null),
     projectedPotAtRetirementGbp: potBand(plan?.projectedPotAtRetirementGbp ?? null),
     targetYearlyIncomeGbp: target === null ? null : round2(target),

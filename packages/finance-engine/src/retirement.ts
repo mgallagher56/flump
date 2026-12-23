@@ -15,6 +15,7 @@ import type { RetirementWithdrawalMethod } from "./retirement-tax.js";
 import { selectNetWorthSeries } from "./snapshots.js";
 import type { SnapshotRow } from "./snapshots.js";
 import type { UkTaxRegion, UkTaxYear } from "./types.js";
+import { isLifetimeIsa, UK_LIFETIME_ISA_RULES } from "./uk-lifetime-isa.js";
 import { UK_PENSION_ACCESS_RULES } from "./uk-pension-access.js";
 import {
   getUkPensionAllowances,
@@ -843,6 +844,8 @@ export interface RetirementPotAccountInput {
   id?: string;
   name?: string;
   type?: string | null;
+  /** Read for one thing only: whether the account is a Lifetime ISA. */
+  accountSubtype?: string | null;
   /** Savings and investment accounts: marked "This is a child's money". */
   childMoney?: boolean | null;
   balanceGbp: number;
@@ -915,6 +918,11 @@ export interface RetirementPlanInput {
    */
   pensionAccessAge?: number;
   accounts: ReadonlyArray<RetirementPotAccountInput>;
+  /**
+   * Add the 25% government bonus to what is paid into a Lifetime ISA (`retirementLifetimeIsa`, a
+   * dark area). The other Lifetime ISA rules always apply.
+   */
+  countLifetimeIsaBonus?: boolean;
   /** Extra monthly pension contribution (for example workplace salary-based contribution not on an account row). */
   additionalMonthlyPensionContributionGbp?: number;
   /** Extra monthly savings/investment contribution not already attached to an account row. */
@@ -1022,6 +1030,23 @@ export interface RetirementAccumulationPoint {
   paidInGbp: number;
 }
 
+export interface RetirementLifetimeIsaResult {
+  startAge: number;
+  startsLater: boolean;
+  insidePlan: boolean;
+  /** Yearly income from `startAge`, untaxed; 0 when the plan ends first. */
+  yearlyIncomeGbp: number;
+  /** What the person pays in a year now, as saved, before the bonus. */
+  enteredYearlyGbp: number;
+  /** The part of it counted: at most the yearly limit, and 0 from the year they turn 50. */
+  countedYearlyGbp: number;
+  /** True when the limit leaves out £1 a year or more of what is entered. */
+  paymentLimitApplied: boolean;
+  /** True when payments run until the year they turn 50, so before they retire. */
+  paymentsEndAtAgeLimit: boolean;
+  bonusCounted: boolean;
+}
+
 export interface RetirementPlanResult {
   currentAge: number;
   retirementAge: number;
@@ -1050,6 +1075,11 @@ export interface RetirementPlanResult {
     startsLater: boolean;
     insidePlan: boolean;
   };
+  /**
+   * How Lifetime ISAs are counted, or null with none. `startAge` is the later of the retirement age
+   * and 60; `insidePlan` is false when the plan ends first, so no income from them is in it.
+   */
+  lifetimeIsa: RetirementLifetimeIsaResult | null;
   /**
    * Annual income before tax from the pots once pensions have joined: savings and investments
    * drawn evenly in real terms from `retirementAge` to `planToAge`, pensions from
@@ -1351,6 +1381,29 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
   };
   let pensionMonthlyFromAccounts = 0;
 
+  // Lifetime ISAs: paid into until the year the person turns 50, at most the yearly limit across
+  // all of them, and drawn from 60. They grow until then with nothing paid in.
+  const lifetimeIsas = input.accounts.filter(
+    (account) => isLifetimeIsa(account) && doesAccountCountTowardsRetirement(account),
+  );
+  const lifetimeIsaMonthly = lifetimeIsas.reduce(
+    (sum, account) => sum + Math.max(0, Number(account.monthlyContributionGbp) || 0),
+    0,
+  );
+  const lifetimeIsaMonthlyLimit = UK_LIFETIME_ISA_RULES.yearlyPaymentLimitGbp / 12;
+  /** The part of each Lifetime ISA payment that is counted. */
+  const lifetimeIsaCountedShare =
+    lifetimeIsaMonthly > lifetimeIsaMonthlyLimit ? lifetimeIsaMonthlyLimit / lifetimeIsaMonthly : 1;
+  const lifetimeIsaPayYears = Math.max(
+    0,
+    Math.min(retirementAge, UK_LIFETIME_ISA_RULES.paymentsEndAge) - currentAge,
+  );
+  const lifetimeIsaStartAge = Math.max(retirementAge, UK_LIFETIME_ISA_RULES.freeAccessAge);
+  const lifetimeIsaGapYears = lifetimeIsaStartAge - retirementAge;
+  const lifetimeIsaYears = Math.max(0, planToAge - lifetimeIsaStartAge);
+  let lifetimeIsaDrawdownAnnual = 0;
+  let lifetimeIsaPerPoundSpent = 0;
+
   for (const account of input.accounts) {
     if (!doesAccountCountTowardsRetirement(account)) {
       continue;
@@ -1370,14 +1423,46 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
           : typeof account.interestRatePct === "number" && Number.isFinite(account.interestRatePct)
             ? account.interestRatePct / 100
             : 0;
+      const lifetimeIsa = isLifetimeIsa(account);
+      const paidIn = lifetimeIsa
+        ? lifetimeIsaPayYears === 0
+          ? 0
+          : monthly *
+            lifetimeIsaCountedShare *
+            (input.countLifetimeIsaBonus === true ? 1 + UK_LIFETIME_ISA_RULES.bonusRate : 1)
+        : monthly;
       const projected = projectRealPotBalance({
         initialBalance: balance,
-        monthlyContribution: monthly,
+        monthlyContribution: paidIn,
+        laterContribution:
+          lifetimeIsa && paidIn > 0 && lifetimeIsaPayYears < yearsToRetirement
+            ? { fromYear: lifetimeIsaPayYears, monthlyContribution: 0 }
+            : null,
         nominalRate: savedNominalRate,
         inflationRate: assumptions.inflationRate,
         years: yearsToRetirement,
       });
       savingsAtRetirement += projected.endBalance;
+      addToPath(projected, cases, true);
+      if (lifetimeIsa) {
+        const potAtStart = projectRealPotBalance({
+          initialBalance: projected.endBalance,
+          nominalRate: savedNominalRate,
+          inflationRate: assumptions.inflationRate,
+          years: lifetimeIsaGapYears,
+        }).endBalance;
+        lifetimeIsaDrawdownAnnual += calculateEvenRealDrawdown(
+          potAtStart,
+          projected.realAnnualRate,
+          lifetimeIsaYears,
+        );
+        lifetimeIsaPerPoundSpent += calculateDrawdownPerPoundSpent(
+          potAtStart,
+          projected.realAnnualRate,
+          spendingByYear.slice(lifetimeIsaGapYears),
+        );
+        continue;
+      }
       savingsDrawdownAnnual += calculateEvenRealDrawdown(
         projected.endBalance,
         projected.realAnnualRate,
@@ -1388,7 +1473,6 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
         projected.realAnnualRate,
         spendingByYear,
       );
-      addToPath(projected, cases, true);
     } else {
       const target = category === "pensions" ? pensionsAtRetirement : investmentsAtRetirement;
       projectGrowthCases(balance, monthly, target);
@@ -1535,15 +1619,8 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
   const evenPensionWithdrawal = mapBand((c) =>
     roundPence(drawdown(pensionPotAtStart[c] - (taxFreeLumpSumGbp?.[c] ?? 0), c, pensionYears)),
   );
-  const evenPotIncome = mapBand((c) =>
-    roundPence(
-      evenPensionWithdrawal[c] +
-        drawdown(projectedPotByGroupGbp.investments[c], c, yearsInRetirement) +
-        savingsDrawdownAnnual,
-    ),
-  );
-  const evenOtherPotIncome = mapBand((c) =>
-    roundPence(evenPotIncome[c] - evenPensionWithdrawal[c]),
+  const evenInvestmentIncome = mapBand((c) =>
+    drawdown(projectedPotByGroupGbp.investments[c], c, yearsInRetirement),
   );
 
   // Spending that changes with age: every pot is drawn in proportion to it over its own years.
@@ -1574,23 +1651,31 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
       ? mapBand((c) => roundPence(pensionPerPoundSpent[c] * spendingInYear(i)))
       : evenPensionWithdrawal;
   };
+  /** What Lifetime ISAs pay in year `i` of retirement: nothing before 60. */
+  const lifetimeIsaInYear = (i: number) => {
+    if (i < lifetimeIsaGapYears) {
+      return 0;
+    }
+    return incomeFollowsSpending
+      ? lifetimeIsaPerPoundSpent * spendingInYear(i)
+      : lifetimeIsaDrawdownAnnual;
+  };
   /** What every pot pays in year `i` of retirement. */
   const potIncomeInYear = (i: number) => {
-    if (incomeFollowsSpending) {
-      const pension = pensionInYear(i);
-      return mapBand((c) =>
-        roundPence(
-          pension[c] + (investmentsPerPoundSpent[c] + savingsPerPoundSpent) * spendingInYear(i),
-        ),
-      );
-    }
-    return i >= pensionGapYears ? evenPotIncome : evenOtherPotIncome;
+    const pension = pensionInYear(i);
+    const lifetimeIsaIncome = lifetimeIsaInYear(i);
+    return mapBand((c) =>
+      roundPence(
+        pension[c] +
+          (incomeFollowsSpending
+            ? (investmentsPerPoundSpent[c] + savingsPerPoundSpent) * spendingInYear(i)
+            : evenInvestmentIncome[c] + savingsDrawdownAnnual) +
+          lifetimeIsaIncome,
+      ),
+    );
   };
   /** What ISAs, investments and savings pay in year `i` of retirement. */
   const otherPotIncomeInYear = (i: number) => {
-    if (!incomeFollowsSpending) {
-      return evenOtherPotIncome;
-    }
     const all = potIncomeInYear(i);
     const pension = pensionInYear(i);
     return mapBand((c) => roundPence(all[c] - pension[c]));
@@ -1807,6 +1892,26 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
       startsLater: pensionGapYears > 0,
       insidePlan: pensionYears > 0,
     },
+    lifetimeIsa:
+      lifetimeIsas.length === 0
+        ? null
+        : {
+            startAge: lifetimeIsaStartAge,
+            startsLater: lifetimeIsaGapYears > 0,
+            insidePlan: lifetimeIsaYears > 0,
+            yearlyIncomeGbp:
+              lifetimeIsaYears > 0 ? roundPence(lifetimeIsaInYear(lifetimeIsaGapYears)) : 0,
+            enteredYearlyGbp: roundPence(lifetimeIsaMonthly * 12),
+            countedYearlyGbp:
+              lifetimeIsaPayYears > 0
+                ? roundPence(lifetimeIsaMonthly * lifetimeIsaCountedShare * 12)
+                : 0,
+            paymentLimitApplied:
+              lifetimeIsaPayYears > 0 &&
+              Math.round(lifetimeIsaMonthly * 12) > UK_LIFETIME_ISA_RULES.yearlyPaymentLimitGbp,
+            paymentsEndAtAgeLimit: retirementAge > UK_LIFETIME_ISA_RULES.paymentsEndAge,
+            bonusCounted: input.countLifetimeIsaBonus === true,
+          },
     annualPotIncomeGbp,
     annualPensionWithdrawalGbp,
     annualOtherPotIncomeGbp,

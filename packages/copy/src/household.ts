@@ -166,7 +166,7 @@ export const HOUSEHOLD_RETIREMENT = {
   perPersonTaxNote:
     "State Pension and income tax are worked out per person, not on a combined income.",
   pensionAccessNote:
-    "Each person's pensions are counted only from the usual minimum age for taking them.",
+    "Each person's pensions are counted only from the usual minimum age for taking them, and any Lifetime ISA only from age 60.",
   laterRetirementNote:
     "You retire in different years. The combined figure starts from the later retirement age.",
   combinedTitle: "Combined estimate",

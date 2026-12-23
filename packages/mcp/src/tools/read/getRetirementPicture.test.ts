@@ -154,6 +154,46 @@ describe("get_retirement_picture: the saved plan", () => {
     );
   });
 
+  it("counts a Lifetime ISA from 60 and says what it counts", async () => {
+    // Signed case C: £400 a month entered, £4,000 a year counted. Without the bonus
+    // 20,000 + 40,000 = 60,000 over 25 years is £2,400; with it 70,000 is £2,800.
+    const isa = {
+      id: "lisa",
+      name: "Lifetime ISA",
+      type: "Saving",
+      accountSubtype: "lifetime_isa",
+      balance: 20_000,
+      monthlyContribution: 400,
+      interestRate: 2,
+    };
+    const plan = { ...saver.retirementPlan, inflationRate: 0.02 };
+    const base = {
+      ...saver,
+      birthYear: birthYear + 20,
+      accounts: [isa],
+      retirementPlan: { ...plan, retirementAge: 65, planToAge: 90 },
+    };
+    const off = await picture(base);
+    expect(off.result.lifetimeIsa).toEqual({
+      startAge: 65,
+      insidePlan: true,
+      yearlyIncomeGbp: 2400,
+      countedYearlyPaymentGbp: 4000,
+      paymentLimitApplied: true,
+      bonusCounted: false,
+    });
+    const on = await picture({ ...base, countLifetimeIsaBonus: true });
+    expect(on.result.lifetimeIsa?.yearlyIncomeGbp).toBe(2800);
+    const early = await picture({
+      ...base,
+      retirementPlan: { ...plan, retirementAge: 55, planToAge: 58 },
+    });
+    expect(early.assumptions.find((a) => a.field === "lifetimeIsa")?.reason).toContain(
+      "The plan ends by then, so it includes no income from it.",
+    );
+    expect((await picture(saver)).result.lifetimeIsa).toBeNull();
+  });
+
   it("holds pension money back until the minimum age and says so", async () => {
     // Age 40 this year, so 57 long after April 2028. Retiring at 50 with a pension and nothing else.
     const young = { ...saver, birthYear: birthYear + 20 };

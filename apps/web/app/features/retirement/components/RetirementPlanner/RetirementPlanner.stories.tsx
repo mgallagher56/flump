@@ -210,6 +210,42 @@ export const SpendingByAgeDark: Story = {
   },
 };
 
+/** A Lifetime ISA that joins at 60, with its bonus counted (`retirementLifetimeIsa`, off for now). */
+export const LifetimeIsa: Story = {
+  args: {
+    ...baseArgs,
+    planArgs: {
+      ...planArgs,
+      accounts: [
+        ...planArgs.accounts,
+        {
+          id: "lifetime-isa",
+          name: "Lifetime ISA",
+          type: "Saving",
+          accountSubtype: "lifetime_isa",
+          balance: 20_000,
+          monthlyContribution: 400,
+          interestRate: 4,
+        },
+      ],
+      plan: planArgs.plan && { ...planArgs.plan, retirementAge: 58 },
+    },
+  },
+  decorators: [
+    (Story) => (
+      <RolloutFeaturesContext.Provider value={["retirement", "retirementLifetimeIsa"]}>
+        <Story />
+      </RolloutFeaturesContext.Provider>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByText(/^Your Lifetime ISA is counted from age 60, .* a year from age 60\.$/),
+    ).toBeInTheDocument();
+  },
+};
+
 export const Dark: Story = {
   args: baseArgs,
   parameters: {

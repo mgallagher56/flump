@@ -2,6 +2,7 @@ import { IsoDate } from "@flump/api-contract";
 import {
   breathingRoomChoicesFromProfile,
   budgetEntryFromRow,
+  isLifetimeIsa,
   netWorthBasisFromProfile,
   profileFactsFromProfile,
   userProfileToSavedBaseline,
@@ -987,6 +988,9 @@ export class AgentDataService implements McpUserDataProvider {
       retirementPlan: planRow ? await this.planForTools(userId, planRow) : null,
       workplacePension: workplacePensionFromProfile(profile),
       birthYear: birthYearOf(profile.birthYear),
+      countLifetimeIsaBonus:
+        accounts.some(isLifetimeIsa) &&
+        (await this.features.isEnabled("retirementLifetimeIsa", userId)),
       picture: loaded.picture,
     };
   }

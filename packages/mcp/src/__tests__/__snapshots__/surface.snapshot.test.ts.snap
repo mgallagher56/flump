@@ -4982,6 +4982,45 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                 "null",
               ],
             },
+            "lifetimeIsa": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "bonusCounted": {
+                      "type": "boolean",
+                    },
+                    "countedYearlyPaymentGbp": {
+                      "type": "number",
+                    },
+                    "insidePlan": {
+                      "type": "boolean",
+                    },
+                    "paymentLimitApplied": {
+                      "type": "boolean",
+                    },
+                    "startAge": {
+                      "type": "number",
+                    },
+                    "yearlyIncomeGbp": {
+                      "type": "number",
+                    },
+                  },
+                  "required": [
+                    "startAge",
+                    "insidePlan",
+                    "yearlyIncomeGbp",
+                    "countedYearlyPaymentGbp",
+                    "paymentLimitApplied",
+                    "bonusCounted",
+                  ],
+                  "type": "object",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+            },
             "monthlySeries": {
               "items": {
                 "additionalProperties": false,
@@ -5127,6 +5166,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
             "pensionAccessAge",
             "incomeFromPensionAccessAgeGbp",
             "incomeFromPensionAccessAgeAfterTaxGbp",
+            "lifetimeIsa",
             "taxFreeLumpSumGbp",
             "projectedPotAtRetirementGbp",
             "targetYearlyIncomeGbp",

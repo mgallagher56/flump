@@ -445,9 +445,14 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
   // Dark areas, so unknown flags count as off.
   const features = useRolloutFeatures();
   const offersSpendingSteps = features?.includes("retirementSpendingByAge") === true;
+  const countsLifetimeIsaBonus = features?.includes("retirementLifetimeIsa") === true;
   const planArgs = useMemo(
-    () => ({ ...savedArgs, countSpendingSteps: offersSpendingSteps }),
-    [savedArgs, offersSpendingSteps],
+    () => ({
+      ...savedArgs,
+      countSpendingSteps: offersSpendingSteps,
+      countLifetimeIsaBonus: countsLifetimeIsaBonus,
+    }),
+    [savedArgs, offersSpendingSteps, countsLifetimeIsaBonus],
   );
   // A view only: nothing saves it, and each visit starts with the yearly figures.
   const offersMonths = features?.includes("retirementMonthly") === true;
@@ -616,6 +621,12 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
             {page.pensionAccessLine && (
               <p className={mutedNote()} id="retirement-pension-access">
                 {page.pensionAccessLine}
+              </p>
+            )}
+
+            {page.lifetimeIsaLine && (
+              <p className={mutedNote()} id="retirement-lifetime-isa">
+                {page.lifetimeIsaLine}
               </p>
             )}
 
@@ -875,6 +886,9 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                     ))}
                   </div>
                 )}
+                {page.lifetimeIsaAccountNote && (
+                  <p className={mutedNote()}>{page.lifetimeIsaAccountNote}</p>
+                )}
               </CollapsibleDrawer>
 
               {message.alert && (
@@ -1110,7 +1124,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                         {line}
                       </p>
                     ))}
-                    {drawer.pensionAccessNotes.map((line) => (
+                    {[...drawer.pensionAccessNotes, ...drawer.lifetimeIsaNotes].map((line) => (
                       <p key={line} className={mutedNote()}>
                         {line}
                       </p>

@@ -10,6 +10,7 @@ purpose: |-
   Behind the retirementMonthly switch (off), the income figures can be shown by the month instead of the year.
   Behind the retirementLowerPay switch (off), the what-if can take lower pay from an age before retirement, which lowers workplace pension contributions from then.
   Behind the retirementSpendingByAge switch (off), the plan details can hold up to three changes in yearly spending from later ages, and savings and pensions are drawn in line with them.
+  A Lifetime ISA is counted from age 60, with payments until the year someone turns 50 and at most £4,000 a year. Its 25% bonus is counted only behind the retirementLifetimeIsa switch (off).
   Offline, the plan details still save on a phone that keeps changes; only the fields changed are kept until Flump answers.
   While a change to the plan, or to a profile field the estimate reads (year of birth, housing, employment, salary, pension rates and method, tax region), waits on the phone, the hero says "Not sent yet" and reads it with the estimate.
   Restored offline, the sealed plan stays in memory for the whole offline spell.

@@ -59,6 +59,7 @@ export function useRetirementData({
   now = () => new Date(),
   period = "year",
   countSpendingSteps = false,
+  countLifetimeIsaBonus = false,
 }: {
   /** Restored without reaching Flump: with no sealed plan, this page alone shows `Offline`. */
   offline: boolean;
@@ -67,6 +68,8 @@ export function useRetirementData({
   period?: RetirementPeriod;
   /** Count the plan's spending changes (`retirementSpendingByAge`). Off when left out. */
   countSpendingSteps?: boolean;
+  /** Add the bonus to Lifetime ISA payments (`retirementLifetimeIsa`). Off when left out. */
+  countLifetimeIsaBonus?: boolean;
 }): RetirementDataState {
   const checkIn = useCheckInData(now);
   const { accounts, details, profile } = useCheckInQueries();
@@ -94,6 +97,7 @@ export function useRetirementData({
         today,
       ),
       countSpendingSteps,
+      countLifetimeIsaBonus,
     };
     return {
       planArgs,
@@ -104,7 +108,7 @@ export function useRetirementData({
         period,
       }),
     };
-  }, [facts, a, d, b, savedPlan, today, period, countSpendingSteps]);
+  }, [facts, a, d, b, savedPlan, today, period, countSpendingSteps, countLifetimeIsaBonus]);
 
   if (checkIn.status === "notSetUp" || checkIn.status === "error") {
     return checkIn;

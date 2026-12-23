@@ -416,6 +416,7 @@ function Outcome({
               ASSUMPTIONS.contributionBasis,
               ...drawer.incomeTaxNotes,
               ...drawer.pensionAccessNotes,
+              ...drawer.lifetimeIsaNotes,
             ].map((line) => (
               <Text key={line} textStyle="body.sm" color="secondary" tabular>
                 {line}

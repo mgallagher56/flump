@@ -131,6 +131,7 @@ export const AREA_PLACE: Readonly<Record<FeatureKey, AreaPlace>> = {
   retirementMonthly: within("pension"),
   retirementLowerPay: within("pension"),
   retirementSpendingByAge: within("pension"),
+  retirementLifetimeIsa: within("pension"),
   selfAssessment: own("tax"),
   workLog: own("invoicing"),
   imports: always,
