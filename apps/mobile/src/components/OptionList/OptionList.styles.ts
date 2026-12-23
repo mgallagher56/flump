@@ -64,6 +64,8 @@ export const createStyles = (theme: Theme) =>
       paddingVertical: theme.spacing["2"],
       borderRadius: theme.radii.lg,
     },
+    // Three or more: less room either side, so they keep one row on a narrow phone.
+    segmentOfMany: { paddingHorizontal: theme.spacing["2"] },
     // The chosen segment raised out of the track on the card colour (tabCurrent).
     segmentChosen: {
       backgroundColor: theme.colors["surface.card"],

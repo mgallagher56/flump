@@ -1,6 +1,7 @@
 import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Dimensions, StyleSheet } from "react-native";
+import type { ViewStyle } from "react-native";
 import { asElement, stringProp } from "../../testing/hostTree";
 import { AtPageWidth } from "../../testing/pageLayout";
 import { textStyle, viewStyle } from "../../testing/styles";
@@ -536,9 +537,20 @@ describe("KpiStrip", () => {
       announce.mockClear();
     });
 
-    it("without stackAll, four figures put the first two side by side", async () => {
-      await strip({ ...kpiStripStates.retirementFigures, stackAll: false });
-      expect(screen.getByTestId("kpi-strip-row")).toBeTruthy();
+    it("without stackAll, four figures sit two by two, one row wrapping, and stack at 150% text", async () => {
+      const four = { ...kpiStripStates.retirementFigures, stackAll: false };
+      const styleOf = (id: string) =>
+        StyleSheet.flatten<ViewStyle>(screen.getByTestId(id).props.style);
+      await strip(four);
+      expect(styleOf("kpi-strip")).toMatchObject({ flexDirection: "row", flexWrap: "wrap" });
+      for (const item of four.items) {
+        // Two at 40% share a line; a third cannot join them.
+        expect(styleOf(`kpi-strip-${item.key}`)).toMatchObject({ flexBasis: "40%", flexGrow: 1 });
+      }
+      windowSize(390, 1.5);
+      await strip(four);
+      expect(styleOf("kpi-strip")).toMatchObject({ flexDirection: "column" });
+      expect(styleOf("kpi-strip")?.flexWrap).toBeUndefined();
     });
 
     it("three figures at 150% text: all stacked, no row", async () => {

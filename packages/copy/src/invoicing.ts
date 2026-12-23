@@ -35,6 +35,8 @@ export const INVOICING_SECTIONS = {
   invoicesTitle: "Invoices",
   invoicesSubtitle: "Manage draft invoices, issue finalised bills, and record client payments.",
   settings: "Invoicing settings",
+  /** Phone. The same section where the three names share one row. */
+  settingsShort: "Settings",
   settingsSubtitle:
     "Set your default hourly rate, business details, VAT number, and invoice numbering.",
 } as const;

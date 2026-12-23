@@ -1,6 +1,7 @@
 import { dark, light, textStyles } from "@flump/tokens/native";
 import { act, render, screen } from "@testing-library/react-native";
-import { Dimensions, Platform } from "react-native";
+import { Dimensions, Platform, StyleSheet } from "react-native";
+import type { TextStyle } from "react-native";
 import { callProp } from "../../testing/hostTree";
 import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
@@ -132,6 +133,26 @@ describe("Text", () => {
       </ThemeProvider>,
     );
     expect(screen.getByTestId("t").props.allowFontScaling).not.toBe(false);
+  });
+
+  it("maxTextScale limits the phone's setting, a preview's size, and a size under 100%", async () => {
+    const limited = async (textScale: number, maxTextScale: number) => {
+      await render(
+        <ThemeProvider scheme="light" textScale={textScale}>
+          <Text textStyle="label.sm" maxTextScale={maxTextScale}>
+            Home
+          </Text>
+        </ThemeProvider>,
+      );
+      const { props } = screen.getByText("Home");
+      const fontSize = StyleSheet.flatten<TextStyle>(props.style)?.fontSize;
+      return [fontSize, props.maxFontSizeMultiplier, props.allowFontScaling];
+    };
+    expect(await limited(1, 1.5)).toEqual([12, 1.5, undefined]);
+    // The native limit cannot be under 1, so the style itself is smaller.
+    expect(await limited(1, 0.9)).toEqual([expect.closeTo(10.8), 1, undefined]);
+    expect(await limited(2, 1.5)).toEqual([18, undefined, false]);
+    expect(await limited(2, 1)).toEqual([12, undefined, false]);
   });
 
   it("a header keeps its role for screen readers", async () => {

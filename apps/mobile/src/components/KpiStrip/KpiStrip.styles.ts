@@ -40,6 +40,10 @@ export const createStyles = (theme: Theme) =>
     column: { alignSelf: "stretch", flexDirection: "column", gap: theme.spacing["3"] },
     // Side by side the cells share the width evenly; stacked each takes the full width.
     cellInRow: { flex: 1, flexBasis: 0 },
+    // Four on a phone: the row wraps after two. Two at 40% share a line and grow to fill it; a third
+    // does not fit.
+    wrap: { flexWrap: "wrap" },
+    cellHalf: { flexGrow: 1, flexShrink: 1, flexBasis: "40%" },
     cellStacked: { alignSelf: "stretch" },
     // Web's KpiCard: content from the top, and the group takes the card's spare height so the
     // caption sits at the bottom and captions line up across the strip (kpiFoot, kpiSubtext mt auto).

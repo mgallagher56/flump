@@ -77,7 +77,7 @@ export interface KpiStripProps {
   onAddSpending?: () => void;
   /**
    * With `items`: every figure on its own line at any text size, as web's strip of four stacks on a
-   * phone (the Retirement screen, S21). Off by default: two sit side by side. It applies on a phone
+   * phone (the Retirement screen, S21). Off by default: two sit side by side, and four two by two. It applies on a phone
    * or a narrow page only: on a wide page up to four figures share one row, as web's strip from `sm`.
    */
   stackAll?: boolean;
@@ -110,6 +110,8 @@ interface KpiCardProps {
   /** The group's test id, naming what the card shows ("kpi-strip-pension"). */
   groupTestID: string;
   stacked: boolean;
+  /** Two by two: half the strip's width, so the row wraps after two. */
+  half?: boolean;
   styles: Styles;
 }
 
@@ -168,6 +170,7 @@ function KpiCard({
   testID,
   groupTestID,
   stacked,
+  half = false,
   styles,
 }: KpiCardProps) {
   // A known figure's working replaces the free-text explanation (G15); unknown figures have none.
@@ -231,7 +234,11 @@ function KpiCard({
     </Text>
   );
   return (
-    <Card testID={testID} grain="figure" style={stacked ? styles.cellStacked : styles.cellInRow}>
+    <Card
+      testID={testID}
+      grain="figure"
+      style={stacked ? styles.cellStacked : half ? styles.cellHalf : styles.cellInRow}
+    >
       {shownWorking
         ? levelled(
             <FigureWorking working={shownWorking} testID={`${testID}-working`}>
@@ -420,7 +427,7 @@ export function KpiStrip({
         </Card>
       ) : null;
     }
-    const card = (item: KpiItem, inRow: boolean) => {
+    const card = (item: KpiItem, inRow: boolean, half = false) => {
       const unknown = item.text === undefined && item.value === null;
       const action = unknown ? item.emptyAction : undefined;
       return (
@@ -447,26 +454,31 @@ export function KpiStrip({
           testID={`${testID}-${item.key}`}
           groupTestID={`${testID}-${item.key}-group`}
           stacked={!inRow}
+          half={half}
           styles={styles}
         />
       );
     };
     // On a wide page (tablet plan, piece 3) two to four figures sit in one row, as web's strip from
     // `sm`, `stackAll` or not; from 150% text they still stack. Otherwise two figures sit side by
-    // side and a third goes full width underneath (the approved Mortgage capture, S11), and with
-    // `stackAll`, one figure or 150% text every figure stacks.
+    // side, a third goes full width underneath (the approved Mortgage capture, S11), four sit two by
+    // two (Work log and invoicing), and with `stackAll`, one figure or 150% text every figure stacks.
     const inRow = wide && !stacked && items.length > 1 && items.length <= ONE_ROW_MOST;
     // The row and the stack are one view restyled, so a `stackAll` strip turning across 840 keeps
     // its cards and an open explanation or working ("How this is worked out") stays open. Two
-    // figures keep theirs too: their row below is the same view. Three or four without `stackAll`
+    // figures keep theirs too, and four: two by two is that one row wrapping. Three without `stackAll`
     // are not kept: under 840 the first two sit in a row of their own (`-row`) inside the strip, so
     // crossing 840 moves them to another parent and draws the cards afresh; keeping them would mean
     // one wrapping row on a phone in place of the nested one, a phone change this does not make. A
-    // phone crossing 150% text does the same with those three or four.
-    if (inRow || stacked || stackAll || items.length === 1) {
+    // phone crossing 150% text does the same with those three.
+    const twoByTwo = !inRow && !stacked && !stackAll && items.length === 4;
+    if (inRow || twoByTwo || stacked || stackAll || items.length === 1) {
       return (
-        <LevelRow style={inRow ? styles.row : styles.column} testID={testID}>
-          {items.map((item) => card(item, inRow))}
+        <LevelRow
+          style={[inRow || twoByTwo ? styles.row : styles.column, twoByTwo ? styles.wrap : null]}
+          testID={testID}
+        >
+          {items.map((item) => card(item, inRow || twoByTwo, twoByTwo))}
         </LevelRow>
       );
     }

@@ -35,6 +35,12 @@ export interface TextProps extends Omit<
    * so nothing is cut off. The person's text size still applies.
    */
   wholeWords?: boolean;
+  /**
+   * The largest multiple of the design size this text is drawn at, whatever the phone's text size
+   * asks for. Only for words with no room to grow that can also be read at the person's own size
+   * another way (a tab's label, shown full size while the tab is held). Anything else wraps.
+   */
+  maxTextScale?: number;
   /** For moving screen reader focus to a heading. */
   ref?: Ref<TextRef>;
 }
@@ -43,7 +49,8 @@ export interface TextProps extends Omit<
 export type TextRef = ComponentRef<typeof NativeText>;
 
 /**
- * All text in the app. Sizes follow the phone's text size setting, which cannot be turned off here.
+ * All text in the app. Sizes follow the phone's text size setting, which cannot be turned off here;
+ * `maxTextScale` limits how far a tab's label follows it.
  * Mirrors the web `Text` (CROSS-PLATFORM section 3): the same style, colour and tabular names.
  */
 export function Text({
@@ -53,15 +60,25 @@ export function Text({
   truncate,
   lineClamp,
   wholeWords,
+  maxTextScale,
   style,
   ...props
 }: TextProps) {
-  const theme = useTheme();
+  const current = useTheme();
+  // A limit under the size the style is drawn at (a gallery preview, or under 100%) sizes the style
+  // itself; above it, the phone's own setting is limited on the native text below.
+  const theme = useMemo(
+    () =>
+      maxTextScale === undefined || maxTextScale >= current.textScale
+        ? current
+        : { ...current, textScale: maxTextScale },
+    [current, maxTextScale],
+  );
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { fontScale } = useWindowDimensions();
   const lines = truncate ? 1 : lineClamp;
   // A gallery preview draws the scale itself, so the phone's setting must not multiply it again.
-  const preview = theme.textScale !== 1;
+  const preview = current.textScale !== 1;
   const base = StyleSheet.flatten([scaledTextStyle(textStyle, theme), style]) as TextStyle;
   // A style's own size (KpiStrip's words at 24) sets the floor's share, before the preview scale.
   const ownSize = (StyleSheet.flatten(style) as TextStyle | undefined)?.fontSize;
@@ -99,6 +116,9 @@ export function Text({
         }
       }}
       {...(preview ? { allowFontScaling: false } : {})}
+      {...(maxTextScale === undefined || preview
+        ? {}
+        : { maxFontSizeMultiplier: Math.max(1, maxTextScale) })}
       style={[
         scaledTextStyle(textStyle, theme),
         styles[color],

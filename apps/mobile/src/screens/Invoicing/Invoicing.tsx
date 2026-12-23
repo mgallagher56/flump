@@ -251,7 +251,7 @@ function formatKpiItem(item: InvoicingKpiItem) {
  * - No HeroFigure (ruling 2)
  * - Four-card KPI strip from `buildInvoicingKpiItems`
  * - Soft-failing Making Tax Digital notice
- * - Three-section OptionList (Work log, Invoices (n), Invoicing settings)
+ * - Three sections in a segmented OptionList (Work log, Invoices (n), Settings)
  * - Work log add/edit in a native sheet, delete through ConfirmDialog, filter and search
  * - Selecting unbilled entries (stopping at the engine's limit) and creating a draft invoice in a
  *   sheet; after a save the Invoices section opens (ruling 12)
@@ -789,7 +789,11 @@ function Ready({
     () => [
       { value: "work-log" as const, label: INVOICING_SECTIONS.workLog },
       { value: "invoices" as const, label: invoicesSectionLabel(savedPage.invoiceCount) },
-      { value: "settings" as const, label: INVOICING_SECTIONS.settings },
+      {
+        value: "settings" as const,
+        label: INVOICING_SECTIONS.settings,
+        shortLabel: INVOICING_SECTIONS.settingsShort,
+      },
     ],
     [savedPage.invoiceCount],
   );
@@ -1055,8 +1059,8 @@ function Ready({
   return (
     <>
       {toast ? <Toast key={toast.count} message={toast.message} testID="invoicing-toast" /> : null}
-      {/* From 840 the four figures sit in one row, as web's strip of four (KpiStrip's wide rule). */}
-      <KpiStrip items={kpiItems} stackAll testID="invoicing-strip" />
+      {/* Two by two on a phone; from 840 in one row, as web's strip of four (KpiStrip's wide rule). */}
+      <KpiStrip items={kpiItems} testID="invoicing-strip" />
       {ukRules ? (
         <MtdNotice
           copy={mtdNoticeCopy(mtdPosition)}
@@ -1067,6 +1071,7 @@ function Ready({
       <OptionList
         label={INVOICING_PAGE.sectionsLabel}
         labelHidden
+        variant="segmented"
         options={sectionOptions}
         value={section}
         onChange={setSection}
