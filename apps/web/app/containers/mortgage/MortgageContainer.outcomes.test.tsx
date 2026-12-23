@@ -2,6 +2,10 @@ import type { RawAccount, RawAccountDetail } from "@flump/finance-engine";
 import { SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vite-plus/test";
+// The page loads these two when they are first asked for, which on a busy machine takes longer than
+// a `findBy` waits. Loaded here, they are ready.
+import "~/features/mortgage/components/MortgageBesidePension/MortgageBesidePension";
+import "~/features/mortgage/components/MortgageEditDialog/MortgageEditDialog";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { CountryContext } from "~/hooks/useUkRules";
 import type { UserProfile } from "~/hooks/useUserProfile";
