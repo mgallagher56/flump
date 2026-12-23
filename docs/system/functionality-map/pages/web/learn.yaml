@@ -6,7 +6,7 @@ auth: public
 purpose: |-
   Browse the twelve money guides (everyday habits, reading your payslip, help with living costs, costs that build up, spotting scams, debt, renting, mortgages, savings, investing, pensions, working for yourself) as equal tiles and open any guide.
   General guidance, not advice, the same for every reader.
-  Linked from the account menu, the phone drawer's footer rows, the signed-out footer and the marketing footer.
+  Linked from the signed-out menu, the account menu, the phone drawer's footer rows, the signed-out footer and the marketing footer.
   The phone app lists the same guides under More.
 route_file: apps/web/app/routes/learn._index.tsx
 

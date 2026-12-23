@@ -152,7 +152,9 @@ describe("Flump's own sign-in page", () => {
       status: 200,
       body: { accessToken: "access", refreshToken: "refresh", user: USER, device: "known" },
     };
-    const signedIn = redirected(await post({ intent: "check", code: "123 456" }, step));
+    const signedIn = redirected(
+      await post({ intent: "check", code: "123 456", returnTo: "/app/budget" }, step),
+    );
     expect(asked.at(-1)).toEqual({
       path: "/v1/sign-in/session",
       body: { ticket: "the-ticket", code: "123456" },
@@ -171,6 +173,19 @@ describe("Flump's own sign-in page", () => {
     await askForCode(cookies);
     expect(asked.at(-1)?.body).toMatchObject({ device: "known" });
     expect(await get("/sign-in", cookies)).toMatchObject({ data: { email: null } });
+  });
+
+  it("goes where the page now says, not where the code was first asked for from", async () => {
+    const step = cookiesOf(await askForCode());
+    answer = {
+      status: 200,
+      body: { accessToken: "access", refreshToken: "refresh", user: USER, device: "known" },
+    };
+    const check = { intent: "check", code: "123456" };
+    const next = async (returnTo: string) =>
+      redirected(await post({ ...check, returnTo }, step)).headers.get("Location");
+    expect(await next("/split")).toBe("/split");
+    expect(await next("https://evil.test/split")).toBe("/app");
   });
 
   it("sends no code without a step, or one that is not six digits", async () => {

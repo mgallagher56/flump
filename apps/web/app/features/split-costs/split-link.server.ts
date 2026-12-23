@@ -24,6 +24,7 @@ import {
   splitLinkCookie,
 } from "./split-link-cookie.server";
 import { SPLIT_COSTS_ROUTE, SPLIT_LINK_ROUTE } from "./splitCosts";
+import type { SharedGroupOffer } from "./splitCosts";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 const TIMEOUT_MS = 5000;
@@ -79,16 +80,8 @@ async function sharedGroup(request: Request): Promise<SharedSplitGroupResponse |
 const personIn = (group: SharedSplitGroupResponse, url: URL) =>
   group.people.find((p) => p.id === url.searchParams.get("me") && p.name !== null);
 
-/**
- * Whether joining can work for this reader: Split costs is open to them or, signed out, to
- * everyone. Never offered when it is not known.
- */
-async function canJoin(args: LoaderFunctionArgs): Promise<boolean> {
-  const { request } = args;
-  const { accessToken } = await getAuthSession(args, { ensureSignedIn: false });
-  if (accessToken) {
-    return (await loadRootFeatures(accessToken, request.signal))?.includes("splitCosts") ?? false;
-  }
+/** Whether Group expenses is open to everyone. When it is not known, it is not. */
+async function openToEveryone(request: Request): Promise<boolean> {
   try {
     const { data: open } = await callBackend(asGuest(request), "/features/public", {
       schema: PublicFeatureListResponse,
@@ -101,12 +94,30 @@ async function canJoin(args: LoaderFunctionArgs): Promise<boolean> {
   }
 }
 
+/**
+ * What the page can offer this reader. Signed in: joining, when Group expenses is open to them, or
+ * nothing. Signed out: an account. `groups` keeps the page from promising group expenses to an
+ * account without them.
+ */
+async function offerFor(args: LoaderFunctionArgs): Promise<SharedGroupOffer | null> {
+  const { request } = args;
+  const { accessToken } = await getAuthSession(args, { ensureSignedIn: false });
+  if (accessToken) {
+    // A new account has not agreed to the terms yet, so its own list is refused. Joining asks for
+    // that first, so what everyone has says whether to offer it.
+    const features = await loadRootFeatures(accessToken, request.signal);
+    const open = features?.includes("splitCosts") ?? (await openToEveryone(request));
+    return open ? { kind: "join", groups: true } : null;
+  }
+  return { kind: "account", groups: await openToEveryone(request) };
+}
+
 /** What `/split` draws. */
 interface SharedGroupPage {
   group: SharedSplitGroupResponse;
   /** Which of the people the reader says they are, or null until they choose. */
   me: string | null;
-  joinable: boolean;
+  offer: SharedGroupOffer | null;
   marketingUrl: string;
 }
 
@@ -119,7 +130,7 @@ const gone = (request: Request) =>
 /** `/split`: the shared group, to look at, with or without an account. */
 export async function loadSharedGroup(args: LoaderFunctionArgs) {
   const { request, url } = args;
-  const [group, joinable] = await Promise.all([sharedGroup(request), canJoin(args)]);
+  const [group, offer] = await Promise.all([sharedGroup(request), offerFor(args)]);
   if (!group) {
     return gone(request);
   }
@@ -128,7 +139,7 @@ export async function loadSharedGroup(args: LoaderFunctionArgs) {
       shared: {
         group,
         me: personIn(group, url)?.id ?? null,
-        joinable,
+        offer,
         marketingUrl: getMarketingUrl(request.url),
       },
     },

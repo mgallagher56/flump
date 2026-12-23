@@ -374,6 +374,19 @@ export const SPLIT_GUEST = {
   noCostsDescription: "Nobody has added a cost.",
   joinTitle: "Add your own costs",
   joinButton: "Join this group",
+  /** For somebody with no account: what one lets them do, here and in the rest of Flump. */
+  accountLine: "With a Flump account you can add and change costs here yourself. You can also:",
+  benefitsLabel: "With a Flump account",
+  /** Not said while Group expenses is not open to everyone: a new account would not have it. */
+  accountGroupBenefit: "Start a group of your own",
+  accountBenefits: [
+    "Plan a monthly budget and see what is left",
+    "See your savings, debts and net worth together",
+  ],
+  otherTitle: "What else Flump does",
+  otherLine: "With a Flump account you can:",
+  accountButton: "Get started",
+  signInButton: "Sign in",
   madeWith: "Made with Flump, free to use",
   /** To the privacy notice's part for people named in a group who may not use Flump. */
   privacy: "How Flump uses these details",

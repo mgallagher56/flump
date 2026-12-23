@@ -287,9 +287,11 @@ describe("<MobileNavDrawer /> modal behaviour", () => {
 });
 
 describe("<MobileNavDrawer /> signed out", () => {
-  test("lists Home and no app pages, none of them disabled", () => {
+  test("lists Home, Calculators and Money guides, and no app pages", () => {
     customRender(<MobileNavDrawer isOpen={true} user={null} onClose={vi.fn()} />);
     expect(screen.getByRole("link", { name: /home/i }).getAttribute("href")).toBe("/");
+    expect(screen.getByRole("link", { name: /calculators/i }).getAttribute("href")).toBe("/tools");
+    expect(screen.getByRole("link", { name: /guides/i }).getAttribute("href")).toBe("/learn");
     expect(screen.queryByRole("link", { name: /debt/i })).toBeNull();
     expect(screen.queryByTestId("nav-disabled-debt")).toBeNull();
   });

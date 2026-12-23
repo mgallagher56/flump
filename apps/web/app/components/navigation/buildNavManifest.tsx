@@ -11,6 +11,7 @@ import {
   filterNavRoutes,
   HOME_NAV_ROUTE,
   PHONE_TABS,
+  SIGNED_OUT_NAV_ROUTES,
 } from "./navConfig";
 import type { BottomBarTab, NavRouteItem } from "./navConfig";
 
@@ -63,7 +64,7 @@ const toItem = (t: Translate, route: NavRouteItem): AppNavItem => {
 };
 
 export interface NavManifestOptions {
-  /** Signed in. Signed-out visitors only get Home. */
+  /** Signed in. Signed-out visitors get Home and the pages that need no account. */
   signedIn: boolean;
   enabledPages: Array<string>;
   /** The areas on for this person (rollout flags); null shows every area. */
@@ -82,13 +83,12 @@ export function buildNavManifest({
   t,
 }: NavManifestOptions): Array<AppNavItem> {
   // "Home" is a real nav item at every width (owner ruling): inline wherever links are inline (from
-  // navWide), in the drawer on tablets and in the phone bottom bar. Signed out it is the only item.
-  const home = toItem(t, HOME_NAV_ROUTE);
+  // navWide), in the drawer on tablets and in the phone bottom bar.
   if (!signedIn) {
-    return [home];
+    return SIGNED_OUT_NAV_ROUTES.map((route) => toItem(t, route));
   }
   const routes = filterNavRoutes(AUTH_NAV_ROUTES, enabledPages, { features, country });
-  return [home, ...routes.map((route) => toItem(t, route))];
+  return [HOME_NAV_ROUTE, ...routes].map((route) => toItem(t, route));
 }
 
 const matches = (pathname: string, href: string): boolean =>

@@ -1,4 +1,5 @@
 import { BUSINESS_DETAILS, companyLine, LEGAL_PAGES } from "@flump/business-details";
+import { STORE_TRADEMARKS } from "@flump/copy/appStores";
 import { TAGLINE } from "@flump/copy/brand";
 import { MONEY_HELP_TITLE } from "@flump/copy/moneyHelpTitle";
 import { SiteFooter, siteFooterLink } from "@repo/ui";
@@ -48,7 +49,7 @@ export const Footer: FC = () => {
           </div>
           {/* The stores' trademark credit for the App Store and Google Play badges, in the small
               print of every page rather than under the badges (owner, 20 Dec 2026). */}
-          <p className={footerTrademarks()}>{MOBILE_APP.trademarks}</p>
+          <p className={footerTrademarks()}>{STORE_TRADEMARKS}</p>
         </div>
       }
       className={footerSpacing()}

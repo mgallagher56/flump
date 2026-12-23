@@ -70,7 +70,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   }
   const isCheck = text("intent") === "check";
   const result = isCheck
-    ? await checkCode(request, text("code"))
+    ? await checkCode(request, text("code"), returnTo)
     : await sendCode(request, {
         email: text("email"),
         humanCheck: text(HUMAN_CHECK_FIELD),

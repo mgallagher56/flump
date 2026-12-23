@@ -2,7 +2,6 @@ import type { SharedSplitGroupResponse } from "@flump/api-contract";
 import {
   BALANCE_WORDS,
   groupTotalLine,
-  guestJoinLine,
   lookingAsLine,
   moneyIn,
   NOT_IN_IT,
@@ -25,7 +24,6 @@ import {
   DataList,
   EmptyState,
   formatDate,
-  Heading,
   HeroFigure,
   LiveRegion,
   Money,
@@ -37,25 +35,22 @@ import { useEffect, useRef } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
 import { legalHref } from "~/utils/legalLinks";
-import { SPLIT_JOIN_ROUTE, SPLIT_LINK_ROUTE } from "../../splitCosts";
-import { figure, joinOffer, joinOfferText, madeWith, nameList } from "./SharedGroupView.styles";
+import { SPLIT_LINK_ROUTE } from "../../splitCosts";
+import type { SharedGroupOffer } from "../../splitCosts";
+import { AccountOffer } from "../AccountOffer/AccountOffer";
+import { figure, madeWith, nameList } from "./SharedGroupView.styles";
 
 export interface SharedGroupViewProps {
   group: SharedSplitGroupResponse;
   /** Which of the people the reader says they are, or null until they choose. */
   me: string | null;
-  /** Whether the reader could join: the area is open to them, or to everyone and so is sign-up. */
-  joinable: boolean;
+  /** What the page can offer the reader, or null for nothing. */
+  offer: SharedGroupOffer | null;
   marketingUrl: string;
 }
 
 /** `/split`: a group for somebody who was sent its link. To look at only, so nothing here saves. */
-export const SharedGroupView: FC<SharedGroupViewProps> = ({
-  group,
-  me,
-  joinable,
-  marketingUrl,
-}) => {
+export const SharedGroupView: FC<SharedGroupViewProps> = ({ group, me, offer, marketingUrl }) => {
   const byId = new Map(group.people.map((p) => [p.id, p]));
   const name = (id: string) => nameOf(byId.get(id));
   const reader = me === null ? undefined : byId.get(me);
@@ -157,6 +152,9 @@ export const SharedGroupView: FC<SharedGroupViewProps> = ({
           ) : null}
         </PageSection>
       ) : null}
+      {offer === null ? null : (
+        <AccountOffer me={reader?.id ?? null} name={reader?.name ?? null} offer={offer} />
+      )}
       <PageSection
         description={group.costs.length > 0 ? groupTotalLine(money(standing.total)) : undefined}
         domain="pay"
@@ -250,17 +248,6 @@ export const SharedGroupView: FC<SharedGroupViewProps> = ({
             />
           </Card>
         </PageSection>
-      ) : null}
-      {joinable && reader ? (
-        <Card className={joinOffer()} grain="standard" id="split-join">
-          <Heading as="h2" size="md">
-            {COPY.joinTitle}
-          </Heading>
-          <p className={joinOfferText()}>{guestJoinLine(nameOf(reader))}</p>
-          <Button asChild>
-            <Link to={`${SPLIT_JOIN_ROUTE}?me=${reader.id}`}>{COPY.joinButton}</Link>
-          </Button>
-        </Card>
       ) : null}
       <p className={madeWith()}>
         <ButtonLink href={marketingUrl} size="sm" variant="ghost">

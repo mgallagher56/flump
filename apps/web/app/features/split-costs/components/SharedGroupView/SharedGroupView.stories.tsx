@@ -7,7 +7,12 @@ const meta: Meta<typeof SharedGroupView> = {
   title: "3. Patterns/Group expenses/SharedGroupView",
   component: SharedGroupView,
   tags: ["visual"],
-  args: { group: SHARED_LISBON, me: null, joinable: true, marketingUrl: "https://flump.example" },
+  args: {
+    group: SHARED_LISBON,
+    me: null,
+    offer: { kind: "account", groups: true },
+    marketingUrl: "https://flump.example",
+  },
   decorators: [
     (Story) => (
       <MemoryRouter>
@@ -22,6 +27,12 @@ type Story = StoryObj<typeof SharedGroupView>;
 
 export const Default: Story = {};
 
-export const NameChosen: Story = { args: { me: TOM } };
+export const NameChosen: Story = { args: { me: TOM, offer: { kind: "join", groups: true } } };
 
-export const NameChosenDark: Story = { args: { me: TOM }, globals: { theme: "dark" } };
+/** While Group expenses is not open to everyone. */
+export const GroupsClosed: Story = { args: { offer: { kind: "account", groups: false } } };
+
+export const NameChosenDark: Story = {
+  args: { me: TOM, offer: { kind: "join", groups: true } },
+  globals: { theme: "dark" },
+};

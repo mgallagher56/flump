@@ -1,5 +1,6 @@
 /** What Flump's own sign-in page and its server share. */
 import { isAllowedReturnPath } from "~/features/settings/account";
+import { isSplitReturnPath } from "~/features/split-costs/splitCosts";
 
 export const SIGN_IN_PATH = "/sign-in";
 
@@ -23,7 +24,8 @@ export function returnPathOr(value: unknown): string {
     pathname === "/app" ||
     pathname.startsWith("/app/") ||
     RETURN_PAGES.has(pathname) ||
-    isAllowedReturnPath(`${pathname}${search}`);
+    isAllowedReturnPath(`${pathname}${search}`) ||
+    isSplitReturnPath(`${pathname}${search}`);
   return origin === "https://flump.invalid" && known ? `${pathname}${search}` : "/app";
 }
 

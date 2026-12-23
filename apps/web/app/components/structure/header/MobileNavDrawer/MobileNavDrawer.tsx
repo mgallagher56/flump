@@ -16,6 +16,7 @@ import {
   HOME_NAV_ROUTE,
   PROFILE_ROUTE,
   SETTINGS_ROUTE,
+  SIGNED_OUT_NAV_ROUTES,
 } from "~/components/navigation/navConfig";
 import type { BottomBarTab, NavRouteItem } from "~/components/navigation/navConfig";
 import NavMenu from "~/components/navigation/NavMenu/NavMenu";
@@ -172,7 +173,7 @@ const MobileNavDrawer: FC<MobileNavDrawerProps> = ({ isOpen, onClose, user }) =>
   const features = useRolloutFeatures();
   const enabled = profile.enabledPages || [];
   const barRoutes = barRoutesOf(bottomBarTabs(profile, features));
-  // Signed in, the bar shows the person's phone tabs. Signed out the drawer lists Home only.
+  // Signed in, the bar shows the person's phone tabs. Signed out the drawer lists the pages that need no account.
   const signedInDrawer = user
     ? drawerLayout(
         filterNavRoutes(AUTH_NAV_ROUTES, enabled, {
@@ -232,7 +233,7 @@ const MobileNavDrawer: FC<MobileNavDrawerProps> = ({ isOpen, onClose, user }) =>
         isMobile
         routes={
           // The bottom bar shows only when signed in; signed out the drawer is the only nav.
-          signedInDrawer ? signedInDrawer.routes : [HOME_NAV_ROUTE]
+          signedInDrawer ? signedInDrawer.routes : SIGNED_OUT_NAV_ROUTES
         }
         // Signed in, the drawer leaves out what the phone bar shows, on phones only.
         hideAt={signedInDrawer?.hideAt}

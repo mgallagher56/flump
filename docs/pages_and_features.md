@@ -250,6 +250,7 @@ Component: `signup._index.tsx`. Status: Usable.
 
 Permanent 301 redirect from legacy `/signUp` casing to `/signup`.
 Initiates WorkOS AuthKit sign-up, or opens Flump's own page while `OWN_SIGN_IN` is on.
+Comes back to a shared expense group given as `returnTo`, or else opens `/app`.
 
 #### `/callback`
 
@@ -614,7 +615,7 @@ Balances are a record only: nothing here counts towards net worth, the budget or
 
 #### `/split`, `/split/:token`, `/split/join`
 
-Components: `SharedGroupView`, `SharedGroupGone`, `JoinGroupCard`. Status: works while the `splitCosts` flag is open to somebody in the group.
+Components: `SharedGroupView`, `AccountOffer`, `SharedGroupGone`, `JoinGroupCard`. Status: works while the `splitCosts` flag is open to somebody in the group.
 
 `/split/:token` keeps the link's secret in a cookie for a week and redirects to `/split`, so the secret is never in the address bar.
 `/split` shows the group to anyone with the link, with no account: balances, one way to settle up, costs, people and payments.
@@ -622,7 +623,12 @@ It links to the part of the privacy notice written for people who were added to 
 Choosing a name shows where that person stands, and nothing can be changed there.
 A link that was turned off is a 404 that says to ask the group for a new one.
 `/split/join` asks somebody signed in to confirm the name, then opens the group.
-It is offered only when Group expenses is open to the reader and, signed out, when anyone can sign up.
+It is offered only when Group expenses is open to the reader.
+Signed out, the same card (`AccountOffer`) offers an account ("Get started"), with other things Flump does and the store badges (`StoreBadgeList`, "Coming soon to both stores").
+What an account could do in the group is said only while the area is open to everyone.
+Signing up or in from the card comes back to the group, or to joining as the chosen name.
+The page has the site's menu and, signed out, the public calculators' footer.
+Signed out, the menu on every page is Home, Calculators and Money guides.
 
 #### `/app/business`
 

@@ -130,7 +130,12 @@ const sessionUser = (user: CheckSignInCodeResponse["user"]): SessionUser => ({
   metadata: {},
 });
 
-export async function checkCode(request: Request, typed: string): Promise<Result> {
+/** `returnTo` is the page's own, which can be newer than the one the code was asked for from. */
+export async function checkCode(
+  request: Request,
+  typed: string,
+  returnTo: string,
+): Promise<Result> {
   const step = await readStep(request);
   const code = typed.replaceAll(/\s/g, "");
   if (!step || !/^\d{6}$/.test(code)) {
@@ -152,7 +157,7 @@ export async function checkCode(request: Request, typed: string): Promise<Result
     const legacy = legacySessionCookieClear(process.env);
     return {
       ok: true,
-      next: returnPathOr(step.returnTo),
+      next: returnPathOr(returnTo),
       cookies: [
         headers["Set-Cookie"] ?? "",
         sessionPresenceCookie(request),
