@@ -702,6 +702,7 @@
         "apps/mobile/src/auth/authDeps.ts",
         "apps/mobile/src/data/deviceFiles.ts",
         "apps/mobile/src/device/themePreference.ts",
+        "apps/mobile/src/screens/SignInCode/LazySignInCode.tsx",
         "apps/mobile/src/screens/SignInCheck/SignInCheck.tsx",
         "apps/mobile/src/components/GrainLayer/GrainLayer.styles.ts",
         "apps/mobile/src/components/OrbGroup/OrbGroup.styles.ts"

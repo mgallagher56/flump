@@ -18,6 +18,7 @@ import { NewInviteLink } from "~/features/invites/components/NewInviteLink/NewIn
 import { expectedOrigin } from "~/security/csrf.server";
 import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
+import { isInviteOnly } from "~/services/beta-mode.server";
 import { actionErrorResponse, throwRouteError } from "~/services/route-error.server";
 import { getAuthSession } from "~/utils/auth.server";
 
@@ -25,12 +26,16 @@ export const meta: MetaFunction = () => [{ title: "Invites | Flump" }];
 
 /**
  * The owner's invite page (admins in `BETA_ADMIN_USER_IDS` only). Everyone else gets the backend's
- * 404, shown as "We cannot find that page", so the page gives nothing away.
+ * 404, shown as "We cannot find that page", so the page gives nothing away. An admin gets the same
+ * while anyone may sign up: there is nothing to invite people to.
  */
 export const loader = async (args: LoaderFunctionArgs) => {
   const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
   if (!accessToken) {
     throwRouteError(new BackendError("unauthorised", "/beta/admin"));
+  }
+  if (!(await isInviteOnly())) {
+    throwRouteError(new BackendError("not-found", "/beta/admin"));
   }
   try {
     const [invites, members] = await Promise.all([
@@ -60,6 +65,9 @@ export const action = async (args: ActionFunctionArgs) => {
   const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
   if (!accessToken) {
     throwRouteError(new BackendError("unauthorised", "/beta/admin"));
+  }
+  if (!(await isInviteOnly())) {
+    throwRouteError(new BackendError("not-found", "/beta/admin"));
   }
   const form = await args.request.formData();
   const intent = form.get("intent");

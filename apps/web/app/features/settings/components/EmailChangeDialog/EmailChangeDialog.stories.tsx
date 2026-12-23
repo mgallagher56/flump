@@ -1,6 +1,6 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/react";
 import { createRoutesStub } from "react-router";
-import { expect, fn, screen, userEvent } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 import type { EmailChangeActionData } from "~/features/settings/emailChange";
 import { EmailChangeDialog } from "./EmailChangeDialog";
 
@@ -43,7 +43,9 @@ export const AddressMissing: Story = {
   tags: ["!visual"],
   play: async () => {
     await userEvent.click(await screen.findByRole("button", { name: "Send code" }));
-    await expect(await screen.findByText(/Enter a full email address/)).toBeVisible();
+    const message = await screen.findByText(/Enter a full email address/);
+    // It fades in.
+    await waitFor(() => expect(message).toBeVisible());
   },
 };
 
@@ -60,6 +62,7 @@ export const WrongCode: Story = {
     await sendCode();
     await userEvent.type(screen.getByLabelText(/Code from the email/), "000000");
     await userEvent.click(screen.getByRole("button", { name: "Change email" }));
-    await expect(await screen.findByText(/That code did not work/)).toBeVisible();
+    const message = await screen.findByText(/That code did not work/);
+    await waitFor(() => expect(message).toBeVisible());
   },
 };

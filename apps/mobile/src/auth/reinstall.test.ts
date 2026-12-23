@@ -9,6 +9,7 @@ import {
   OUTBOX_KEY,
   PLUS_CUSTOMER_KEY,
   SECTION_OPEN_KEY,
+  SIGN_IN_DEVICE_KEY,
   THEME_KEY,
   WIDGET_CHOICES_KEY,
 } from "../device/storageKeys";
@@ -130,6 +131,7 @@ describe("the device keys after a reinstall (E12 S9)", () => {
       [DATE_REMINDERS_KEY, { keychainAccessible: 7 }],
       [SECTION_OPEN_KEY, { keychainAccessible: 7 }],
       [PLUS_CUSTOMER_KEY, { keychainAccessible: 7 }],
+      [SIGN_IN_DEVICE_KEY, { keychainAccessible: 7 }],
       [WIDGET_CHOICES_KEY, { keychainAccessible: 7 }],
     ]);
     expect(prefs.values[INSTALL_MARKER_KEY]).toBe(INSTALL_MARKER_VALUE);

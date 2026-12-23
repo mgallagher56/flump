@@ -84,6 +84,11 @@ export function isBetaUserAllowedByEnv(env: Env, user: AuthenticatedUser): boole
   if (isBetaUserIdAllowedByEnv(env, user.id)) {
     return true;
   }
-  const email = user.email?.trim().toLowerCase();
+  return isBetaEmailAllowedByEnv(env, user.email);
+}
+
+/** On `BETA_ALLOWED_EMAILS`. */
+export function isBetaEmailAllowedByEnv(env: Env, address: string | undefined): boolean {
+  const email = address?.trim().toLowerCase();
   return !!email && parseList(env.BETA_ALLOWED_EMAILS, true).includes(email);
 }

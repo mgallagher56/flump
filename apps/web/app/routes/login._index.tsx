@@ -2,6 +2,7 @@ import { configure, getSignInUrl } from "@workos-inc/authkit-react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { redirect } from "react-router";
 import { isAllowedReturnPath } from "~/features/settings/account";
+import { isOwnSignInOn, toSignIn } from "~/features/sign-in/signInSwitch.server";
 import { devSessionSetCookie, isDevSessionEnabled } from "~/utils/devSession.server";
 
 export const loader = async ({ request, url: reqUrl }: LoaderFunctionArgs) => {
@@ -11,6 +12,10 @@ export const loader = async ({ request, url: reqUrl }: LoaderFunctionArgs) => {
   if (isDevSessionEnabled(process.env)) {
     // Test-only: no WorkOS round trip, just the dev session cookie.
     return redirect(returnTo, { headers: { "Set-Cookie": devSessionSetCookie } });
+  }
+  // Flump's own page, which links back here with `with=workos` for WorkOS's page.
+  if (isOwnSignInOn(process.env) && reqUrl.searchParams.get("with") !== "workos") {
+    return toSignIn(requested ?? "/app");
   }
   if (
     process.env.NODE_ENV === "development" &&

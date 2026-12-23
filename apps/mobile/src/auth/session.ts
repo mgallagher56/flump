@@ -104,6 +104,8 @@ export interface SessionDeps {
    * a wipe was cut short.
    */
   clearReminders?(): Promise<void>;
+  /** Forgets this phone's sign-in pass, once the account it belonged to is deleted. */
+  clearSignInPass?(): Promise<void>;
 }
 
 export interface Session {
@@ -134,6 +136,8 @@ export interface Session {
    */
   cacheOwner(): Promise<CacheOwner>;
   signIn(screen?: AuthorizeScreen): Promise<void>;
+  /** Signs in with the tokens Flump's server got for an emailed code. */
+  signInWithTokens(result: Extract<TokenResult, { ok: true }>): Promise<void>;
   signOut(): Promise<void>;
   /** For the API client: the access token in memory. */
   getAccessToken(): string | null;
@@ -431,6 +435,24 @@ export function createSession(deps: SessionDeps): Session {
     }
   }
 
+  async function signInWithTokens(result: Extract<TokenResult, { ok: true }>) {
+    if (state.status !== "signedOut" && state.status !== "sessionEnded") {
+      return;
+    }
+    dispatch({ type: "SIGN_IN_STARTED" });
+    await clearCache();
+    await clearEdits();
+    const startedAt = epoch;
+    try {
+      if (await adopt(result, startedAt)) {
+        await settle();
+      }
+    } catch {
+      await clearDevice();
+      dispatch({ type: "SIGN_IN_FAILED", notice: "failed" });
+    }
+  }
+
   let reconnecting: Promise<void> | null = null;
 
   function reconnect(): Promise<void> {
@@ -524,6 +546,7 @@ export function createSession(deps: SessionDeps): Session {
     await clearDevice();
     // Out of signedIn before the wipe switches the lock off, as in `endSession`.
     dispatch({ type: "ACCOUNT_DELETED" });
+    await deps.clearSignInPass?.();
     await wipeRest();
   }
 
@@ -686,6 +709,7 @@ export function createSession(deps: SessionDeps): Session {
       }
     },
     signIn,
+    signInWithTokens,
     signOut,
     getAccessToken: () => accessToken,
     refresh,

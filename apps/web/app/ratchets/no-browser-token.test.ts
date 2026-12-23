@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { inspect } from "node:util";
+import { RouterContextProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { contractFetch } from "~/test/fixtures/contractResponses";
 
@@ -32,6 +33,7 @@ vi.mock("~/utils/auth.server", async (importOriginal) => ({
 vi.mock("@workos-inc/authkit-react-router", () => ({
   authLoader: () => async () => new Response(null, { status: 302, headers: { Location: "/app" } }),
   configure: vi.fn(),
+  getConfig: () => "k".repeat(32),
   // The real functions resolve to the URL and the PKCE cookie headers for the redirect.
   getSignInUrl: async () => ({ url: "https://auth.example.test/sign-in", headers: new Headers() }),
   getSignUpUrl: async () => ({ url: "https://auth.example.test/sign-up", headers: new Headers() }),
@@ -187,7 +189,7 @@ async function runLoader(
       group: "b0000000-0000-4000-8000-000000000001",
       "*": "accounts",
     },
-    context: {},
+    context: new RouterContextProvider(),
   };
   try {
     return { serialised: await serialise(await loader(args)), threw: false };
@@ -216,6 +218,8 @@ const urlFor = (key: string) => {
 describe("loader data never contains the access token", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Its pages answer 404 while it is off.
+    vi.stubEnv("OWN_SIGN_IN", "true");
     getAuthSession.mockResolvedValue({
       user: { id: "u1", email: "u@example.test" },
       accessToken: SENTINEL,

@@ -1,3 +1,5 @@
+import { createElement } from "react";
+import { ProviderMark } from "../ProviderMark/ProviderMark";
 import type { ButtonProps } from "./Button";
 
 /** Named prop sets for the dev gallery and the tests (in place of Storybook stories). */
@@ -22,6 +24,12 @@ export const buttonStates = {
   choiceDisabled: { label: "Update", variant: "choiceStrong", disabled: true },
   small: { label: "Edit", size: "sm" },
   large: { label: "Start your check-in", size: "lg" },
+  /** A company's mark before the words. */
+  leading: {
+    label: "Continue with Google",
+    variant: "secondary",
+    leading: createElement(ProviderMark, { provider: "google" }),
+  },
   pending: { label: "Saving", pending: true },
   disabled: { label: "Save", disabled: true },
 } satisfies Record<string, ButtonProps>;

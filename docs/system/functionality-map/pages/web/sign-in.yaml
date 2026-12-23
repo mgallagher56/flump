@@ -1,0 +1,15 @@
+id: sign-in
+app: web
+route: /sign-in
+title: Sign in to Flump
+auth: public
+purpose: |-
+  Flump's own sign-in page, built and switched off (OWN_SIGN_IN); while off the route answers 404 and people sign in on WorkOS's page.
+  A person asks for a six-digit code by email and types it in, or goes straight to Google, Microsoft or Apple, or opens WorkOS's page for a passkey or password.
+  Cloudflare's human check runs unseen unless it needs the person.
+  The page looks the same whether or not the address has an account.
+route_file: apps/web/app/routes/sign-in._index.tsx
+
+sections:
+  - id: sign-in-card
+    component: apps/web/app/features/sign-in/components/SignInCard/SignInCard.tsx

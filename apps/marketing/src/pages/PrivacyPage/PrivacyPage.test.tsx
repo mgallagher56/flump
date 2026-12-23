@@ -184,12 +184,13 @@ describe("PrivacyPage", () => {
       "Resend, Inc.",
       "RevenueCat, Inc.",
       "Anthropic, PBC",
+      "Cloudflare, Inc.",
     ]) {
       expect(sharing).toContain(provider);
     }
-    expect((sharing.match(/a US company/g) ?? []).length).toBe(6);
+    expect((sharing.match(/a US company/g) ?? []).length).toBe(7);
     expect(sectionText("Where your data is kept")).toContain(
-      "All six providers above are United States companies.",
+      "All seven providers above are United States companies.",
     );
     expect(sectionText("Where your data is kept")).toContain(
       "Anthropic writes AI answers and reads receipts in the United States.",
@@ -291,7 +292,7 @@ describe("PrivacyPage", () => {
     const [newest16, newest15, newest14, newest13, newest12, newest11, newest, previous, older] =
       within(changes).getAllByRole("listitem");
     expect(newest16?.textContent).toBe(
-      "Version 0.16, 23 December 2026: adds changing the email address you sign in with, and the email we send to the old address when you do.",
+      "Version 0.16, 23 December 2026: adds changing the email address you sign in with, and the email we send to the old address when you do. Adds Flump's own sign-in page: what we give WorkOS, the check by Cloudflare, the counts of sign-in tries and the pass your browser or phone keeps. This page can be in use from the day this version is published.",
     );
     expect(newest15?.textContent).toBe(
       "Version 0.15, 23 December 2026: adds Flump Plus for two: what we keep when one person pays for another, what each of you can see, and how long we keep it.",

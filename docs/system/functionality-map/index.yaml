@@ -46,13 +46,15 @@ excluded_routes:
   - route_file: apps/web/app/routes/invite.$token.tsx
     reason: Pure redirect route storing the invite token in an HttpOnly cookie and redirecting to /invite.
   - route_file: apps/web/app/routes/login._index.tsx
-    reason: Pure redirect route sending the browser to WorkOS sign-in (or setting the dev session cookie in tests).
+    reason: Pure redirect route sending the browser to WorkOS sign-in, or to Flump's own page at /sign-in while OWN_SIGN_IN is on (or setting the dev session cookie in tests).
   - route_file: apps/web/app/routes/logout._index.tsx
     reason: POST-only sign-out handler clearing session cookies and redirecting (GET redirects to /).
   - route_file: apps/web/app/routes/ping.tsx
     reason: Health/ping endpoint returning HTTP 200 with Cache-Control no-store on GET.
   - route_file: apps/web/app/routes/robots[.]txt.ts
     reason: Resource route serving plain-text /robots.txt; no UI.
+  - route_file: apps/web/app/routes/sign-in.check.tsx
+    reason: The human check alone, for the small web view on the phone app's own sign-in screen (OWN_SIGN_IN, off); nobody is sent here.
   - route_file: apps/web/app/routes/signup._index.tsx
     reason: Pure redirect route sending the browser to WorkOS sign-up (or /login when invite-only).
   - route_file: apps/web/app/routes/split.$token.tsx

@@ -1,12 +1,12 @@
-import { legalPage } from "@flump/business-details";
 import { APP_NAME, TAGLINE } from "@flump/copy/brand";
 import { useMemo } from "react";
-import { Linking, View } from "react-native";
+import { View } from "react-native";
 import type { SignInNotice } from "../../auth/sessionMachine";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { FlumpLogo } from "../../components/FlumpLogo/FlumpLogo";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
+import { LegalLinks } from "../../components/LegalLinks/LegalLinks";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
 import {
@@ -29,8 +29,6 @@ export interface SignInProps {
   onOpenCalculators: () => void;
   marketingOrigin: string;
 }
-
-const LEGAL_LINKS = ["privacy", "terms"] as const;
 
 /**
  * The first screen when signed out (plan section 9.5, S2b acceptance 1 and 2). Web signs in on the
@@ -95,18 +93,7 @@ export function SignIn({
           </View>
         </Card>
         <View style={styles.after}>
-          {LEGAL_LINKS.map((key) => {
-            const page = legalPage(key);
-            return (
-              <Button
-                key={key}
-                variant="link"
-                accessibilityRole="link"
-                label={page.title}
-                onPress={() => void Linking.openURL(`${marketingOrigin}${page.path}`)}
-              />
-            );
-          })}
+          <LegalLinks marketingOrigin={marketingOrigin} />
           <DevLinks />
         </View>
       </View>

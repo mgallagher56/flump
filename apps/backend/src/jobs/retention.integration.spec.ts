@@ -104,6 +104,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         "feedback_reports",
         "rate_limit_buckets",
         "retention_runs",
+        "sign_in_codes",
       ]);
     });
 
@@ -423,6 +424,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
            VALUES ($1, ${ago("1 day")}, 1, ${expiry})`,
           [key],
         );
+        // Emailed sign-in codes go by the same rule.
+        await ds.query(
+          `INSERT INTO sign_in_codes (ticket_id, digest, expires_at) VALUES ($1, 'd', ${expiry})`,
+          [key],
+        );
       }
     }
 
@@ -466,6 +472,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           budget_entry_share_backfill: 1,
           invoice_tax_record_category_backfill: 1,
           rate_limit_buckets_expired: 1,
+          sign_in_codes_expired: 1,
         },
         inactiveAccountsDue: 1,
       });

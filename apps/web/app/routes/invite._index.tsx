@@ -4,6 +4,8 @@ import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data, Link, redirect, useLoaderData } from "react-router";
 import { clearInviteCookie, readInviteCookie } from "~/features/invites/invite-cookie.server";
 import { redeemInvite } from "~/features/invites/redeem-invite.server";
+import { isOwnSignInOn, toSignIn } from "~/features/sign-in/signInSwitch.server";
+import { isInviteOnly } from "~/services/beta-mode.server";
 import { throwRouteError } from "~/services/route-error.server";
 import { getAuthSession } from "~/utils/auth.server";
 import { isDevSessionEnabled } from "~/utils/devSession.server";
@@ -14,6 +16,8 @@ type InviteOutcome = "already-member" | "unusable" | "busy";
 
 /**
  * Where an invite link lands once its token is in the cookie (`invite.$token.tsx`).
+ * - While anyone may sign up there is nothing to redeem: on to the app, which asks a signed-out
+ *   person to sign in. The link stays unused.
  * - Signed out: off to sign-up (the one way to sign-up while the beta is invite-only), coming back
  *   here once signed in. Someone with an account can switch to sign-in on that screen.
  * - Signed in: the backend redeems the invite as this person, the cookie is cleared, and the app
@@ -24,6 +28,9 @@ export const loader = async (args: LoaderFunctionArgs) => {
   const { request } = args;
   const token = readInviteCookie(request);
   const headers = { "Set-Cookie": clearInviteCookie(request), "Cache-Control": "no-store" };
+  if (!(await isInviteOnly())) {
+    return redirect("/app", { headers });
+  }
   if (!token) {
     return data({ outcome: "unusable" as InviteOutcome }, { headers });
   }
@@ -33,6 +40,9 @@ export const loader = async (args: LoaderFunctionArgs) => {
     // Keep the cookie: it is needed again when sign-up comes back here.
     if (isDevSessionEnabled(process.env)) {
       return redirect("/login");
+    }
+    if (isOwnSignInOn(process.env)) {
+      return toSignIn("/invite");
     }
     const url = new URL(request.url);
     if (

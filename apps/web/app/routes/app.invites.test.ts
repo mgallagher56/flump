@@ -4,8 +4,10 @@ import { RouterContextProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
+vi.mock("~/services/beta-mode.server", () => ({ isInviteOnly: vi.fn(async () => true) }));
 vi.mock("~/utils/auth.server", () => ({ getAuthSession: vi.fn() }));
 
+import { isInviteOnly } from "~/services/beta-mode.server";
 import { getAuthSession } from "~/utils/auth.server";
 import { action, loader } from "./app.invites";
 
@@ -57,6 +59,15 @@ describe("/app/invites", () => {
     expect(thrown).toMatchObject({ init: { status: 404 }, data: { kind: "not-found" } });
   });
 
+  it("shows even an admin the not-found page while anyone may sign up", async () => {
+    vi.mocked(isInviteOnly).mockResolvedValueOnce(false);
+    globalThis.fetch = vi.fn(async () => json(200, { invites: [], members: [] })) as typeof fetch;
+    const thrown: unknown = await loader(
+      routeArgs(new Request("http://localhost/app/invites")),
+    ).catch((error: unknown) => error);
+    expect(thrown).toMatchObject({ init: { status: 404 }, data: { kind: "not-found" } });
+  });
+
   it("loads the invites and the people with access for an admin", async () => {
     globalThis.fetch = vi.fn(async (input: RequestInfo | URL) =>
       String(input).endsWith("/invites") ? json(200, { invites: [] }) : json(200, { members: [] }),
@@ -85,6 +96,14 @@ describe("/app/invites", () => {
     const [, init] = vi.mocked(globalThis.fetch).mock.calls[0];
     expect(JSON.parse(String(init?.body))).toEqual({ label: "Sam" });
     expect(new Headers(init?.headers).has("Idempotency-Key")).toBe(false);
+  });
+
+  it("makes no link from a page left open since anyone could sign up", async () => {
+    vi.mocked(isInviteOnly).mockResolvedValueOnce(false);
+    globalThis.fetch = vi.fn() as typeof fetch;
+    const thrown: unknown = await post({ intent: "create" }).catch((error: unknown) => error);
+    expect(thrown).toMatchObject({ init: { status: 404 }, data: { kind: "not-found" } });
+    expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
   it("refuses a label over 60 characters without calling the backend", async () => {

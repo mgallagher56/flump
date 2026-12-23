@@ -1,0 +1,230 @@
+// @vitest-environment node
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+const saveSession = vi.hoisted(() =>
+  vi.fn(async (_session: { accessToken: string }) => ({
+    headers: { "Set-Cookie": "wos-session=sealed" },
+  })),
+);
+vi.mock("@workos-inc/authkit-react-router", () => ({
+  configure: vi.fn(),
+  getConfig: () => "p".repeat(40),
+  getSignInUrl: vi.fn(async () => ({
+    url: "https://api.workos.com/user_management/authorize?provider=authkit&screen_hint=sign-in&state=s",
+    headers: { "Set-Cookie": "pkce=1" },
+  })),
+  saveSession,
+}));
+vi.mock("~/services/beta-mode.server", () => ({ isInviteOnly: async () => true }));
+vi.mock("~/utils/auth.server", () => ({ ensureSessionStorage: vi.fn() }));
+
+import { RouterContextProvider } from "react-router";
+import type { LoaderFunctionArgs } from "react-router";
+import { action, loader } from "./sign-in._index";
+
+const ORIGIN = "https://app.flump.test";
+const INVITE = "i".repeat(43);
+const USER = {
+  object: "user",
+  id: "user_1",
+  email: "me@example.com",
+  emailVerified: true,
+  profilePictureUrl: null,
+  firstName: null,
+  lastName: null,
+  lastSignInAt: null,
+  createdAt: "2026-12-23T00:00:00.000Z",
+  updatedAt: "2026-12-23T00:00:00.000Z",
+  externalId: null,
+};
+
+let asked: Array<{ path: string; body: unknown }>;
+let answer: { status: number; body: unknown };
+
+const args = (path: string, init?: RequestInit): LoaderFunctionArgs => {
+  const request = new Request(`${ORIGIN}${path}`, init);
+  return {
+    request,
+    url: new URL(request.url),
+    pattern: "/sign-in",
+    params: {},
+    context: new RouterContextProvider(),
+  };
+};
+const post = (fields: Record<string, string>, cookie = "") =>
+  action(
+    args("/sign-in", { method: "POST", body: new URLSearchParams(fields), headers: { cookie } }),
+  );
+const get = (path: string, cookie = "") => loader(args(path, { headers: { cookie } }));
+
+function redirected(result: unknown): Response {
+  if (!(result instanceof Response)) {
+    throw new TypeError("expected a redirect");
+  }
+  return result;
+}
+/** The browser's Cookie header after a response. */
+const cookiesOf = (result: unknown): string => {
+  return redirected(result)
+    .headers.getSetCookie()
+    .map((cookie) => cookie.split(";")[0])
+    .join("; ");
+};
+const problemOf = (result: Awaited<ReturnType<typeof action>>) =>
+  result instanceof Response ? null : result.data.problem;
+
+const SEND = { intent: "send", email: " me@example.com ", humanCheck: "human" };
+const askForCode = async (cookie = "", returnTo = "/app/budget") => {
+  answer = { status: 200, body: { ticket: "the-ticket" } };
+  return post({ ...SEND, returnTo }, cookie);
+};
+
+beforeEach(() => {
+  asked = [];
+  answer = { status: 200, body: {} };
+  vi.stubEnv("OWN_SIGN_IN", "true");
+  vi.stubEnv("TURNSTILE_SITE_KEY", "public-key");
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      asked.push({
+        path: new URL(String(input)).pathname,
+        body: JSON.parse(String(init?.body)),
+      });
+      return Response.json(answer.body, { status: answer.status });
+    }),
+  );
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
+
+describe("Flump's own sign-in page", () => {
+  it("does not exist while the switch is off", async () => {
+    vi.stubEnv("OWN_SIGN_IN", "");
+    await expect(get("/sign-in")).rejects.toMatchObject({ init: { status: 404 } });
+    await expect(post(SEND)).rejects.toMatchObject({ init: { status: 404 } });
+    expect(asked).toEqual([]);
+  });
+
+  it("asks the backend for a code, then shows the code step in this browser only", async () => {
+    const sent = await askForCode(`flump_invite=${INVITE}`);
+    expect(asked).toEqual([
+      {
+        path: "/v1/sign-in/code",
+        body: { email: "me@example.com", humanCheck: "human", invite: INVITE },
+      },
+    ]);
+    const [cookie] = redirected(sent).headers.getSetCookie();
+    expect(cookie).toMatch(/^__Host-flump_sign_in=/);
+    expect(cookie).toMatch(/HttpOnly/);
+    expect(cookie).toMatch(/Secure/);
+    const page = await get("/sign-in", cookiesOf(sent));
+    expect(page).toMatchObject({
+      data: { email: "me@example.com", returnTo: "/app/budget", siteKey: "public-key" },
+    });
+    expect(await get("/sign-in")).toMatchObject({ data: { email: null } });
+  });
+
+  it("knows a second code to the same address from a first to another", async () => {
+    const step = cookiesOf(await askForCode());
+    expect(await get("/sign-in", step)).toMatchObject({ data: { isSentAgain: false } });
+    const again = cookiesOf(await askForCode(step));
+    expect(await get("/sign-in", again)).toMatchObject({ data: { isSentAgain: true } });
+    const other = cookiesOf(
+      await post({ ...SEND, email: "you@example.com", returnTo: "/app" }, step),
+    );
+    expect(await get("/sign-in", other)).toMatchObject({ data: { isSentAgain: false } });
+  });
+
+  it.each([
+    [{ ...SEND, email: "not an address" }, "email"],
+    [{ ...SEND, humanCheck: "" }, "human_check"],
+  ])("asks for nothing when the form is not complete", async (form, problem) => {
+    expect(problemOf(await post(form))).toBe(problem);
+    expect(asked).toEqual([]);
+  });
+
+  it("signs in with the ticket and the code, then knows this browser next time", async () => {
+    const step = cookiesOf(await askForCode());
+    answer = {
+      status: 200,
+      body: { accessToken: "access", refreshToken: "refresh", user: USER, device: "known" },
+    };
+    const signedIn = redirected(await post({ intent: "check", code: "123 456" }, step));
+    expect(asked.at(-1)).toEqual({
+      path: "/v1/sign-in/session",
+      body: { ticket: "the-ticket", code: "123456" },
+    });
+    expect(signedIn.headers.get("Location")).toBe("/app/budget");
+    // A new document, so the app does not run under this page's wider security policy.
+    expect(signedIn.headers.get("X-Remix-Reload-Document")).toBe("true");
+    expect(saveSession.mock.calls[0]?.[0]).toMatchObject({
+      accessToken: "access",
+      refreshToken: "refresh",
+      user: { id: "user_1", createdAt: "2026-12-23T00:00:00.000Z" },
+    });
+    const cookies = cookiesOf(signedIn);
+    expect(cookies).toContain("wos-session=sealed");
+    expect(cookies).toContain("flump_has_session=1");
+    await askForCode(cookies);
+    expect(asked.at(-1)?.body).toMatchObject({ device: "known" });
+    expect(await get("/sign-in", cookies)).toMatchObject({ data: { email: null } });
+  });
+
+  it("sends no code without a step, or one that is not six digits", async () => {
+    expect(problemOf(await post({ intent: "check", code: "123456" }))).toBe("code_refused");
+    const step = cookiesOf(await askForCode());
+    expect(problemOf(await post({ intent: "check", code: "12345" }, step))).toBe("code_refused");
+    expect(asked.map((call) => call.path)).toEqual(["/v1/sign-in/code"]);
+  });
+
+  it.each([
+    [429, { code: "too_many" }, "too_many"],
+    [403, { code: "other_page" }, "other_page"],
+    [404, { code: "not_found" }, "unavailable"],
+  ])("says what a %s refusal means and makes no session", async (status, body, problem) => {
+    const step = cookiesOf(await askForCode());
+    answer = { status, body: { message: "no", ...body } };
+    expect(problemOf(await post({ intent: "check", code: "123456" }, step))).toBe(problem);
+    expect(saveSession).not.toHaveBeenCalled();
+  });
+
+  it("never comes back to another site", async () => {
+    const sent = redirected(await askForCode("", "https://evil.test/app"));
+    expect(sent.headers.get("Location")).toBe("/sign-in?returnTo=%2Fapp");
+  });
+
+  it("asks for nothing once deployed when the proxy gives no address to count", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubEnv("RAILWAY_ENVIRONMENT", "production");
+    vi.stubEnv("WEB_CLIENT_IP_HMAC_KEY", "k".repeat(32));
+    expect(await askForCode()).toMatchObject({ data: { problem: "unavailable" } });
+    expect(asked).toEqual([]);
+  });
+
+  it("starts again with another address", async () => {
+    const step = cookiesOf(await askForCode());
+    const restarted = await post({ intent: "restart", returnTo: "/app" }, step);
+    expect(await get("/sign-in", cookiesOf(restarted))).toMatchObject({ data: { email: null } });
+  });
+
+  it.each([
+    ["google", "GoogleOAuth"],
+    ["microsoft", "MicrosoftOAuth"],
+    ["apple", "AppleOAuth"],
+  ])("goes straight to %s through WorkOS, with its cookie", async (name, provider) => {
+    const response = redirected(await get(`/sign-in?with=${name}&returnTo=%2Fapp`));
+    const to = new URL(response.headers.get("Location") ?? "");
+    expect([to.host, to.searchParams.get("provider")]).toEqual(["api.workos.com", provider]);
+    expect(to.searchParams.has("screen_hint")).toBe(false);
+    expect(response.headers.get("Set-Cookie")).toBe("pkce=1");
+  });
+
+  it("shows the page for a company it does not offer", async () => {
+    expect(await get("/sign-in?with=toString")).toMatchObject({ data: { email: null } });
+  });
+});

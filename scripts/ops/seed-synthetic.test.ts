@@ -263,6 +263,9 @@ describe.skipIf(!DB_TESTS_ENABLED)("seed-synthetic (real Postgres, all migration
         if (table === "account_deletion_tombstones") {
           continue;
         } // a keyed hash, no user_id
+        if (table === "sign_in_codes") {
+          continue;
+        } // codes by ticket, no user_id; emptied
         if (table === "rate_limit_buckets") {
           continue;
         } // counters by key, no user_id; emptied

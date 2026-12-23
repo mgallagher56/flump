@@ -7,6 +7,7 @@ import {
   ContractModeNotEnforcedError,
   HouseholdGateError,
   OpenBetaNotConfirmedError,
+  OwnSignInConfigError,
   ReceiptStorageNotConfiguredError,
   validateBootEnv,
 } from "./boot-guards";
@@ -36,6 +37,38 @@ const PROD = {
   RECEIPT_ENCRYPTION_KEY: "r".repeat(64),
   BETA_ALLOWED_USER_IDS: "user_01",
 };
+
+describe("Flump's own sign-in guard", () => {
+  const ON = {
+    ...PROD,
+    OWN_SIGN_IN: "true",
+    TURNSTILE_SECRET_KEY: "0x4-test",
+    WEB_ORIGIN: "https://app.example.invalid",
+  };
+
+  it("needs nothing while the switch is off", () => {
+    expect(() => assertBootGuards({ ...PROD, OWN_SIGN_IN: "false" })).not.toThrow();
+    expect(() => assertBootGuards(ON)).not.toThrow();
+  });
+
+  it.each([
+    "TURNSTILE_SECRET_KEY",
+    "WEB_CLIENT_IP_HMAC_KEY",
+    "WEB_ORIGIN",
+    "WORKOS_API_KEY",
+    "WORKOS_CLIENT_ID",
+  ])("refuses the switch without %s, on any machine", (name) => {
+    const boot = () => assertBootGuards({ ...ON, NODE_ENV: "development", [name]: " " });
+    expect(boot).toThrow(OwnSignInConfigError);
+    expect(boot).toThrow(name);
+  });
+
+  it("refuses Cloudflare's test key on a deployment only", () => {
+    const testKey = { ...ON, TURNSTILE_SECRET_KEY: `1x${"0".repeat(31)}AA` };
+    expect(() => assertBootGuards(testKey)).toThrow(OwnSignInConfigError);
+    expect(() => assertBootGuards({ ...testKey, NODE_ENV: "development" })).not.toThrow();
+  });
+});
 
 describe("open beta guard (M12, D8)", () => {
   it("refuses production with neither allow-list, no beta admin and no BETA_OPEN", () => {

@@ -213,7 +213,7 @@ We follow each platform's conventions for chrome and input, because people bring
 - **The terms welcome panel always shows, with no words.** The phone cannot tell a first agreement from a changed one (it reads only 403 `terms_not_accepted`), so it shows the picture alone, without web's first-time or changed-terms line.
 - **The More footer keeps a "Settings and tools" heading** over its two-column set, so a screen reader hears the group named as the groups above it are.
 - **Send feedback on More carries the inbox stamp** (basics sweep, 9 December 2026). Web's avatar menu uses lucide's message square; the app's stamp set has no such glyph, and drawing a new stamp is design work, so the row uses the inbox stamp. Same words and the same email as web.
-- **The sign-in screen takes the way-in card.** Web signs in on WorkOS's hosted page, so mobile's own sign-in screen uses the card of its other way-in screens, words and buttons unchanged.
+- **The sign-in screen takes the way-in card.** Web signs in on WorkOS's hosted page, so mobile's own sign-in screen uses the card of its other way-in screens, words and buttons unchanged. Flump's own sign-in page (built, off until `OWN_SIGN_IN` is set) is one design on both: the logo over one card, an emailed code first, then the three companies, then a link to WorkOS's page.
 
 **Exception: Connect AI summary file downloads (E12 S16, 6 December 2026).** Mobile copies the AI summary to the clipboard via `expo-clipboard` and leaves "Download as Markdown" and "Download as JSON" on the Flump website, avoiding persistent downloads of summary files on the phone.
 

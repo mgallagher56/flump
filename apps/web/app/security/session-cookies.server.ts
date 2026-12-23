@@ -1,6 +1,10 @@
 import { clearSplitLinkCookie } from "~/features/split-costs/split-link-cookie.server";
 import { devSessionClearCookie, isDevSessionEnabled } from "~/utils/devSession.server";
-import { legacySessionCookieClear, sessionCookieClear } from "~/utils/sessionPolicy.server";
+import {
+  legacySessionCookieClear,
+  MAX_SESSION_COOKIE_AGE_SECONDS,
+  sessionCookieClear,
+} from "~/utils/sessionPolicy.server";
 
 /**
  * Refreshed-session cookie forwarding (E20-N2). `authkitLoader` refreshes an expired access token
@@ -87,6 +91,12 @@ function isHttpsRequest(request: Request): boolean {
     return true;
   }
   return request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase() === "https";
+}
+
+/** The marker cookie, set wherever a web session starts and lasting as long as one. */
+export function sessionPresenceCookie(request: Request): string {
+  const secure = isHttpsRequest(request) ? "; Secure" : "";
+  return `${PRESENCE_COOKIE_NAME}=1; Path=/; SameSite=Lax; Max-Age=${MAX_SESSION_COOKIE_AGE_SECONDS}${secure}`;
 }
 
 /**

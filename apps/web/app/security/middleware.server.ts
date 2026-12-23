@@ -5,6 +5,7 @@ import {
   applyFullCsp,
   formActionOrigins,
   generateNonce,
+  humanCheckContext,
   nonceContext,
   sentryConnectOrigin,
   umamiOrigin,
@@ -52,5 +53,6 @@ export const securityMiddleware: MiddlewareFunction<Response> = async (
     upgradeInsecureRequests: process.env.NODE_ENV === "production",
     // Google's Picker origins only while the Drive config is set (see GOOGLE_DRIVE_PICKER_SOURCES).
     googleDrivePicker: driveReceiptsConfig(process.env) !== null,
+    humanCheck: context.get(humanCheckContext) && response.status < 500,
   });
 };

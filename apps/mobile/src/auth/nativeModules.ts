@@ -5,6 +5,7 @@
  * 'ExpoCrypto'"). The app checks first and, if any is missing, says so instead of signing in.
  */
 import { requireOptionalNativeModule } from "expo";
+import { TurboModuleRegistry } from "react-native";
 
 export const SIGN_IN_NATIVE_MODULES = ["ExpoCrypto", "ExpoSecureStore", "ExpoWebBrowser"] as const;
 
@@ -23,4 +24,12 @@ export class MissingNativeModulesError extends Error {
   constructor(readonly missing: ReadonlyArray<string>) {
     super(`Not in this app binary: ${missing.join(", ")}`);
   }
+}
+
+/**
+ * Whether this app binary carries react-native-webview. It is not an Expo module, so React Native's
+ * own registry is asked, and only looked at: loading the package without it throws.
+ */
+export function hasNativeWebView(): boolean {
+  return TurboModuleRegistry.get("RNCWebViewModule") !== null;
 }

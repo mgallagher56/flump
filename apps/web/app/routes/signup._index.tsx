@@ -1,6 +1,7 @@
 import { configure, getSignUpUrl } from "@workos-inc/authkit-react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { redirect } from "react-router";
+import { isOwnSignInOn, toSignIn } from "~/features/sign-in/signInSwitch.server";
 import { isInviteOnly } from "~/services/beta-mode.server";
 
 export const loader = async ({ request, url: reqUrl }: LoaderFunctionArgs) => {
@@ -13,6 +14,10 @@ export const loader = async ({ request, url: reqUrl }: LoaderFunctionArgs) => {
   // Invite-only: never open the provider's sign-up screen; an invited person signs in instead.
   if (await isInviteOnly()) {
     return redirect("/login");
+  }
+  // A code makes the account too, so there is one page for both.
+  if (isOwnSignInOn(process.env)) {
+    return toSignIn("/app");
   }
   if (
     process.env.NODE_ENV === "development" &&

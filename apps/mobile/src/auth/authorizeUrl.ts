@@ -3,9 +3,12 @@
  * that comes back (plan section 5.2; workos.com/docs/reference/authkit). Query strings are built and
  * read by hand: React Native's URL has no full `searchParams`.
  */
+import { SIGN_IN_PROVIDERS } from "@flump/api-contract";
+import type { SignInProvider } from "@flump/api-contract";
 import type { AuthConfig } from "../config";
 
-export type AuthorizeScreen = "sign-in" | "sign-up";
+/** WorkOS's own page, for signing in or up, or straight to one company's sign-in. */
+export type AuthorizeScreen = "sign-in" | "sign-up" | SignInProvider;
 
 export type CallbackResult =
   | { kind: "code"; code: string }
@@ -32,7 +35,7 @@ export function buildAuthorizeUrl(
     code_challenge: pkce.challenge,
     code_challenge_method: "S256",
     state: pkce.state,
-    provider: "authkit",
+    provider: screen === "sign-in" || screen === "sign-up" ? "authkit" : SIGN_IN_PROVIDERS[screen],
     // Always a fresh sign-in: a WorkOS session left in the browser (Android's Custom Tab shares
     // Chrome's cookies) never signs anyone in without asking. iOS's private sheet has none anyway.
     // "A value of 0 forces the user to re-authenticate" (get-authorization-url, read 26 Nov 2026).

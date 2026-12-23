@@ -32,6 +32,8 @@ import type { ReceiptDevice } from "../data/receiptFiles";
 import { RECEIPT_UPLOAD_TIMEOUT_MS } from "../data/receiptFiles";
 import { createResetFinancialData } from "../data/resetFinancialData";
 import { createServerSignOut } from "../data/serverSignOut";
+import { createSignInCodes } from "../data/signInCodes";
+import type { SignInCodes } from "../data/signInCodes";
 import { createWorkosClient } from "../data/workos";
 import { appVersion } from "../device/appVersion";
 import { deviceCheckInReminder } from "../device/checkInReminder";
@@ -42,6 +44,7 @@ import { createDateReminders } from "../device/dateReminders";
 import type { DateReminders } from "../device/dateReminders";
 import { createExpoNotificationsAdapter } from "../device/localNotifications";
 import type { ExpoNotificationsModule } from "../device/localNotifications";
+import { createSignInDevicePass } from "../device/signInDevicePass";
 import type { AccountDataActions } from "../features/account-data/useAccountData";
 import {
   createHomeWidgets,
@@ -61,6 +64,7 @@ import type { AppLock } from "./deviceLock";
 import { createHideAmounts } from "./hideAmounts";
 import type { HideAmounts } from "./hideAmounts";
 import { monotonicNow } from "./nativeClock";
+import { hasNativeWebView } from "./nativeModules";
 import { createNativeScreenCapture } from "./nativeScreenCapture";
 import { offlineAwareAccessToken } from "./offlineAccess";
 import { wipeAfterReinstall } from "./reinstall";
@@ -198,6 +202,7 @@ function createDeviceHomeWidgets(
 
 type AppSessionParts = {
   session: Session;
+  signInCodes: SignInCodes | undefined;
   api: ApiClient;
   importWriteApi: ApiClient;
   checkForUpdate: UpdateCheck;
@@ -344,6 +349,7 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
         ? () => wipeAfterReinstall(Settings, tokens, deviceKeys(SecureStore, accessible))
         : undefined,
   });
+  const signInPass = createSignInDevicePass(SecureStore, accessible);
   const session = createSession({
     config: config.auth,
     crypto: pkceCrypto,
@@ -355,6 +361,7 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
     beforeFirstRestore: housekeeping.onLaunch,
     wipeDevice: housekeeping.wipe,
     clearReminders: housekeeping.clearReminders,
+    clearSignInPass: () => signInPass.clear(),
     clearCache: async () => {
       await offlineCache?.wipe();
       // Its figures too: while new terms wait to be accepted, no screen shows any.
@@ -395,6 +402,10 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
   });
   return {
     session,
+    // Its human check needs a web view, which a build from before it does not carry.
+    signInCodes: hasNativeWebView()
+      ? createSignInCodes(config.api.apiBaseUrl, signInPass)
+      : undefined,
     api,
     importWriteApi,
     checkForUpdate: createUpdateCheck(api, version),

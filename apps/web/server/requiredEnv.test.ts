@@ -18,6 +18,19 @@ describe("assertProductionEnv (SEC-A)", () => {
     ).toThrow("WEB_CLIENT_IP_HMAC_KEY is required in production.");
   });
 
+  it("needs both keys while Flump's own sign-in is on, wherever it runs", () => {
+    const on = { NODE_ENV: "development", [CLIENT_IP_KEY_ENV]: key(32), OWN_SIGN_IN: "true" };
+    expect(() => assertProductionEnv(on)).toThrow("TURNSTILE_SITE_KEY");
+    expect(() => assertProductionEnv({ ...on, TURNSTILE_SITE_KEY: "public" })).not.toThrow();
+    expect(() =>
+      assertProductionEnv({ OWN_SIGN_IN: "true", TURNSTILE_SITE_KEY: "public" }),
+    ).toThrow(CLIENT_IP_KEY_ENV);
+    expect(() =>
+      assertProductionEnv({ ...on, TURNSTILE_SITE_KEY: "public", [CLIENT_IP_KEY_ENV]: key(31) }),
+    ).toThrow("at least 32");
+    expect(() => assertProductionEnv({ ...on, OWN_SIGN_IN: "false" })).not.toThrow();
+  });
+
   it("treats a padded NODE_ENV as production, as the backend does", () => {
     expect(() => assertProductionEnv({ NODE_ENV: " production " })).toThrow(
       "WEB_CLIENT_IP_HMAC_KEY is required in production.",

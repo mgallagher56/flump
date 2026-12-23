@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 vi.mock("~/utils/auth.server", () => ({ getAuthSession: vi.fn() }));
+vi.mock("~/services/beta-mode.server", () => ({ isInviteOnly: vi.fn(async () => true) }));
 vi.mock("@workos-inc/authkit-react-router", () => ({
   configure: vi.fn(),
   getSignUpUrl: vi.fn(async (returnTo: string) => ({
@@ -14,6 +15,7 @@ vi.mock("@workos-inc/authkit-react-router", () => ({
 }));
 
 import { getSignUpUrl } from "@workos-inc/authkit-react-router";
+import { isInviteOnly } from "~/services/beta-mode.server";
 import { getAuthSession } from "~/utils/auth.server";
 import { loader as tokenLoader } from "./invite.$token";
 import { loader as inviteLoader } from "./invite._index";
@@ -113,6 +115,15 @@ describe("/invite", () => {
   afterEach(() => {
     globalThis.fetch = realFetch;
     vi.clearAllMocks();
+  });
+
+  it("goes on to the app without using the link while anyone may sign up", async () => {
+    vi.mocked(isInviteOnly).mockResolvedValueOnce(false);
+    backendAnswers(200, { status: "joined" });
+    const response = responseOf(await callInvite(`flump_invite=${TOKEN}`));
+    expect(response.headers.get("Location")).toBe("/app");
+    expect(response.headers.get("Set-Cookie")).toContain("Max-Age=0");
+    expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
   it("with no cookie, says the link cannot be used and calls nothing", async () => {

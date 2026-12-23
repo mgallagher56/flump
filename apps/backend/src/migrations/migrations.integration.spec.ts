@@ -200,9 +200,10 @@ let MIGRATIONS: Array<MigrationClass> = [];
 // before-image (rental_share_onto_property_backfill, RentalShareOntoPropertyAccounts1795550100000),
 // and the invoice tax record category before-image (invoice_tax_record_category_backfill,
 // InvoiceTaxRecordCategory1795640000000), and the retention purge's last-run record
-// (retention_runs, RetentionRuns1795660000000).
+// (retention_runs, RetentionRuns1795660000000) and the emailed sign-in codes
+// (sign_in_codes, AddSignInCodes1798530000000).
 const MIGRATION_ONLY_TABLES =
-  "'migrations', 'liability_sign_backfill', 'rate_limit_buckets', 'pension_rates_backfill', 'student_loan_plan_backfill', 'paye_salary_record_backfill', 'account_home_backfill', 'rent_share_backfill', 'mortgage_repayment_type_backfill', 'profile_column_drop_backfill', 'take_home_salary_backfill', 'reset_pension_zeros_backfill', 'rental_share_onto_property_backfill', 'budget_entry_share_backfill', 'invoice_tax_record_category_backfill', 'retention_runs'";
+  "'migrations', 'liability_sign_backfill', 'rate_limit_buckets', 'pension_rates_backfill', 'student_loan_plan_backfill', 'paye_salary_record_backfill', 'account_home_backfill', 'rent_share_backfill', 'mortgage_repayment_type_backfill', 'profile_column_drop_backfill', 'take_home_salary_backfill', 'reset_pension_zeros_backfill', 'rental_share_onto_property_backfill', 'budget_entry_share_backfill', 'invoice_tax_record_category_backfill', 'retention_runs', 'sign_in_codes'";
 
 /**
  * For the three slowest tests here (measured times on each). Like every test for an old migration,

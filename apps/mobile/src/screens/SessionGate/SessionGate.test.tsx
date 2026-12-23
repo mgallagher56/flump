@@ -7,6 +7,7 @@ import { Button } from "../../components/Button/Button";
 import { Text } from "../../components/Text/Text";
 import { ApiProvider } from "../../data/ApiProvider";
 import { testQueryClient } from "../../data/fakeApi";
+import type { SignInCodes } from "../../data/signInCodes";
 import { useShell } from "../../navigation/shell";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { SessionGate } from "./SessionGate";
@@ -64,7 +65,12 @@ function fakeSession(initial: SessionState) {
   return { session: session as unknown as Session & typeof session, set };
 }
 
-async function gate(app: ReturnType<typeof fakeSession> | null) {
+jest.mock("react-native-webview", () => {
+  const { View } = jest.requireActual("react-native");
+  return { WebView: View };
+});
+
+async function gate(app: ReturnType<typeof fakeSession> | null, signInCodes?: SignInCodes) {
   await render(
     <ThemeProvider scheme="light">
       <SessionProvider
@@ -72,6 +78,7 @@ async function gate(app: ReturnType<typeof fakeSession> | null) {
           app
             ? {
                 session: app.session,
+                signInCodes,
                 marketingOrigin: "https://s.test.invalid",
                 webAppOrigin: "https://app.test.invalid",
               }
@@ -88,6 +95,12 @@ async function gate(app: ReturnType<typeof fakeSession> | null) {
     </ThemeProvider>,
   );
 }
+
+const codes = (url: string | null): SignInCodes => ({
+  mode: async () => (url ? { checkUrl: url, isOpen: false } : null),
+  sendCode: jest.fn(),
+  checkCode: jest.fn(),
+});
 
 /** The platform alert's answer: presses the named button of the last alert shown. */
 function answerAlert(alert: jest.SpyInstance<void, Parameters<typeof Alert.alert>>, label: string) {
@@ -209,6 +222,32 @@ describe("SessionGate", () => {
     await act(async () => app.set({ status: "sessionEnded" }));
     expect(screen.queryByTestId("shell")).toBeNull();
     expect(screen.getByRole("header", { name: "You have been signed out" })).toBeOnTheScreen();
+  });
+
+  describe("Flump's own sign-in screen", () => {
+    const CHECK = "https://app.test.invalid/sign-in/check";
+
+    it("opens while the server has it on, goes back, and hands Google to the browser", async () => {
+      const app = fakeSession({ status: "signedOut", notice: null });
+      await gate(app, codes(CHECK));
+      const user = userEvent.setup();
+      await user.press(screen.getByRole("button", { name: "Sign in" }));
+      expect(await screen.findByRole("header", { name: "Sign in to Flump" })).toBeOnTheScreen();
+      expect(app.session.signIn).not.toHaveBeenCalled();
+      await user.press(screen.getByRole("button", { name: "Continue with Google" }));
+      expect(app.session.signIn).toHaveBeenLastCalledWith("google");
+      await user.press(screen.getByRole("link", { name: "Use a passkey or password" }));
+      expect(app.session.signIn).toHaveBeenLastCalledWith("sign-in");
+      await user.press(screen.getByRole("button", { name: "Back" }));
+      expect(screen.getByRole("button", { name: "Create account" })).toBeOnTheScreen();
+    });
+
+    it("is not shown while the server has it off: the browser opens, as before", async () => {
+      const app = fakeSession({ status: "sessionEnded" });
+      await gate(app, codes(null));
+      await userEvent.setup().press(screen.getByRole("button", { name: "Sign in" }));
+      expect(app.session.signIn).toHaveBeenCalledWith("sign-in");
+    });
   });
 
   it("terms not agreed: Try again and Sign out reach the session", async () => {

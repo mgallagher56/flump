@@ -113,6 +113,16 @@ describe("sessionClearCookies", () => {
   });
 });
 
+/**
+ * Deletion also forgets that this browser has signed in before; signing out keeps it, so the
+ * person's next code is not held up by a stranger's tries.
+ */
+const DEVICE = "__Host-flump_sign_in_device";
+const splitDevice = (cookies: Array<string>) => ({
+  device: cookies.filter((cookie) => cookie.startsWith(`${DEVICE}=`)),
+  rest: cookies.filter((cookie) => !cookie.startsWith(`${DEVICE}=`)),
+});
+
 describe("/logout and account deletion clear the same cookie set", () => {
   it.each([
     ["test", {}],
@@ -124,7 +134,10 @@ describe("/logout and account deletion clear the same cookie set", () => {
       vi.stubEnv("WORKOS_COOKIE_NAME", "__Host-wos-session");
     }
     const fromLogout = (await logout(headers)).headers.getSetCookie();
-    const fromDelete = (await deleteAccount(headers)).headers.getSetCookie();
+    const { device, rest: fromDelete } = splitDevice(
+      (await deleteAccount(headers)).headers.getSetCookie(),
+    );
+    expect(device).toEqual([expect.stringMatching(/=; .*Max-Age=0/)]);
     expect(fromLogout.length).toBeGreaterThan(1);
     expect(fromDelete.sort()).toEqual(fromLogout.sort());
     expect(fromLogout.sort()).toEqual(
@@ -139,7 +152,10 @@ describe("/logout and account deletion clear the same cookie set", () => {
     vi.stubEnv("WORKOS_API_KEY", "");
     vi.stubEnv("RAILWAY_ENVIRONMENT", "");
     const fromLogout = (await logout()).headers.getSetCookie();
-    const fromDelete = (await deleteAccount()).headers.getSetCookie();
+    const { device, rest: fromDelete } = splitDevice(
+      (await deleteAccount()).headers.getSetCookie(),
+    );
+    expect(device).toEqual([expect.stringMatching(/=; .*Max-Age=0/)]);
     expect(fromDelete.sort()).toEqual(fromLogout.sort());
     expect(fromLogout.map(cookieName).sort()).toEqual([
       "flump_dev_session",
@@ -157,7 +173,10 @@ describe("/logout and account deletion clear the same cookie set", () => {
       }),
     );
     const fromLogout = (await logout()).headers.getSetCookie();
-    const fromDelete = (await deleteAccount()).headers.getSetCookie();
+    const { device, rest: fromDelete } = splitDevice(
+      (await deleteAccount()).headers.getSetCookie(),
+    );
+    expect(device).toEqual([expect.stringMatching(/=; .*Max-Age=0/)]);
     expect(fromLogout.map(cookieName).sort()).toEqual(fromDelete.map(cookieName).sort());
   });
 });

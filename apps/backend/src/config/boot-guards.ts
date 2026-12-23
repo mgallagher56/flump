@@ -10,6 +10,7 @@ import {
   isHouseholdEnabled,
 } from "./household-gate";
 import { BANK_LAUNCH_GATE_PASSED } from "./launch-gate";
+import { isTurnstileTestSecret, missingSignInVariables, signInConfig } from "./sign-in.config";
 
 type Raw = Record<string, string | undefined>;
 
@@ -84,6 +85,14 @@ export class BillingConfigIncompleteError extends Error {
   }
 }
 
+/**
+ * `OWN_SIGN_IN=true` without what it needs, or on a deployment with Cloudflare's published test key,
+ * which lets every bot through.
+ */
+export class OwnSignInConfigError extends Error {
+  override readonly name = "OwnSignInConfigError";
+}
+
 export interface BootGuardOptions {
   /** Injected so tests can prove the gate opens; production always uses the constant. */
   bankLaunchGatePassed?: boolean;
@@ -112,6 +121,13 @@ export function assertBootGuards(env: Raw, options: BootGuardOptions = {}): void
   }
   if (isProductionLike(env) && isBillingPartiallyConfigured(env)) {
     throw new BillingConfigIncompleteError(missingBillingVariables(env));
+  }
+  const missingSignIn = missingSignInVariables(env);
+  if (missingSignIn.length > 0) {
+    throw new OwnSignInConfigError(`OWN_SIGN_IN=true also needs ${missingSignIn.join(", ")}`);
+  }
+  if (isProductionLike(env) && isTurnstileTestSecret(signInConfig(env)?.turnstileSecret ?? "")) {
+    throw new OwnSignInConfigError("TURNSTILE_SECRET_KEY must not be Cloudflare's test key");
   }
   if (!isProduction(env)) {
     return;

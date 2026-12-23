@@ -3,10 +3,8 @@ import { css } from "@repo/ui/styled-system/css";
 import { authLoader, configure } from "@workos-inc/authkit-react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { redirect, useLoaderData } from "react-router";
-import {
-  legacySessionCookieClear,
-  MAX_SESSION_COOKIE_AGE_SECONDS,
-} from "~/utils/sessionPolicy.server";
+import { sessionPresenceCookie } from "~/security/session-cookies.server";
+import { legacySessionCookieClear } from "~/utils/sessionPolicy.server";
 import { APP_VERSION, feedbackMailto } from "~/utils/support";
 
 const callbackRoot = css({
@@ -48,14 +46,9 @@ export const loader = async (args: LoaderFunctionArgs) => {
   }
 
   const response = await workosLoader(args);
-  const behindHttpsProxy =
-    request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase() === "https";
-  const secure = url.protocol === "https:" || behindHttpsProxy ? "; Secure" : "";
-  const sessionPresenceCookie = `flump_has_session=1; Path=/; SameSite=Lax; Max-Age=${MAX_SESSION_COOKIE_AGE_SECONDS}${secure}`;
-
   if (response instanceof Response) {
     const headers = new Headers(response.headers);
-    headers.append("Set-Cookie", sessionPresenceCookie);
+    headers.append("Set-Cookie", sessionPresenceCookie(request));
     const legacyClear = legacySessionCookieClear(process.env);
     if (legacyClear) {
       headers.append("Set-Cookie", legacyClear);

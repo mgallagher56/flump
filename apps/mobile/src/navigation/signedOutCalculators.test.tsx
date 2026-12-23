@@ -49,6 +49,7 @@ function fakeSignedOutSession(): Session {
     getState: () => state,
     subscribe: () => () => undefined,
     restore: jest.fn(async () => {}),
+    signInWithTokens: jest.fn(async () => {}),
     retry: jest.fn(async () => {}),
     reconnect: jest.fn(async () => {}),
     connectionLost: jest.fn(),

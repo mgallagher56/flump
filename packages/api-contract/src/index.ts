@@ -28,6 +28,8 @@ export * from "./domains/profile.js";
 export * from "./domains/account-export.js";
 export * from "./domains/quick-actions.js";
 export * from "./domains/retirement.js";
+export * from "./domains/sign-in.js";
+export * from "./domains/sign-in-providers.js";
 export * from "./domains/snapshots.js";
 export * from "./domains/split-costs.js";
 export * from "./domains/exchange-rates.js";

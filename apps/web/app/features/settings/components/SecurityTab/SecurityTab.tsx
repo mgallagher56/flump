@@ -22,15 +22,22 @@ import { accountIcon, accountIdentity, accountRow, buttonRow } from "./SecurityT
 export interface SecurityTabProps {
   /** The sign-in email shown to the person. */
   email?: string | null;
-  /** True for a beta admin: sections link to the invites, feedback and rollout pages. */
+  /** True for a beta admin: sections link to the invites (while the beta is invite-only), feedback
+   * and rollout pages. */
   isBetaAdmin?: boolean;
+  /** False while anyone may sign up, when there is nothing to invite people to. */
+  isInviteOnly?: boolean;
 }
 
 /**
  * How you sign in (password reset by email) and, for a beta admin, three sections nobody else sees:
  * invites, the feedback inbox and rollout, and the legal change emails.
  */
-export const SecurityTab: FC<SecurityTabProps> = ({ email, isBetaAdmin = false }) => {
+export const SecurityTab: FC<SecurityTabProps> = ({
+  email,
+  isBetaAdmin = false,
+  isInviteOnly = true,
+}) => {
   const { sendPasswordResetEmail } = useUserProfile();
   // A toast as well as the status line; a no-op when rendered without a ToastProvider.
   const toast = useOptionalToast()?.toast;
@@ -121,7 +128,7 @@ export const SecurityTab: FC<SecurityTabProps> = ({ email, isBetaAdmin = false }
         </Card>
       </PageSection>
 
-      {isBetaAdmin ? (
+      {isBetaAdmin && isInviteOnly ? (
         <PageSection
           description="Create invite links and choose who can use Flump during the private test."
           icon={UserPlus}

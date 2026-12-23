@@ -2,6 +2,7 @@ import { DeleteUserResponse as DeleteUserResponseSchema } from "@flump/api-contr
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { data, redirectDocument } from "react-router";
 import { apiConfig } from "~/config.server";
+import { clearDevice } from "~/features/sign-in/signInCookies.server";
 import { withRequestIdHeader } from "~/security/request-id.server";
 import { appendSessionClearCookies } from "~/security/session-cookies.server";
 import { backendFetch } from "~/services/backend-client.server";
@@ -87,6 +88,7 @@ export async function deleteAccountAction(args: ActionFunctionArgs, formData: Fo
     new Headers({ "Cache-Control": "no-store" }),
     args.request,
   );
+  headers.append("Set-Cookie", await clearDevice(args.request));
   return redirectDocument(ACCOUNT_DELETED_PATH, { headers });
 }
 

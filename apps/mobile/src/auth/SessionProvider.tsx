@@ -6,6 +6,7 @@ import type { UpdateCheck } from "../data/clientPolicy";
 import type { OfflineCache } from "../data/offlineCache";
 import type { EditsDevice } from "../data/outbox";
 import type { ReceiptDevice } from "../data/receiptFiles";
+import type { SignInCodes } from "../data/signInCodes";
 import type { CheckInReminder } from "../device/checkInReminder";
 import type { Connectivity } from "../device/connectivity";
 import type { DateReminders } from "../device/dateReminders";
@@ -22,6 +23,8 @@ import { watchConnection } from "./watchConnection";
 
 export interface AppSession {
   session: Session;
+  /** Signing in on Flump's own screen; absent in a build without a web view for its human check. */
+  signInCodes?: SignInCodes;
   /** The marketing site, for the legal links on the sign-in screen. */
   marketingOrigin: string;
   /** The web app, for pages the app does not have yet (S4); null links them to the marketing site. */

@@ -6,6 +6,7 @@ auth: public
 purpose: |-
   First route of the Expo app.
   Signed out, the session gate shows the sign-in screen (E12 S2a) with the name, the tagline, Sign in and Create account (WorkOS AuthKit in the system browser sheet, PKCE), a quieter way to the signed-out calculators (/tools, E12 S17) and the privacy and terms links.
+  While Flump signs people in itself (OWN_SIGN_IN on the backend, off) and the build has a web view, Sign in and Create account open the app's own screen instead: an emailed code, Google, Microsoft or Apple, or WorkOS's page.
   Signed in, it is the Home tab inside the tab bar (E12 S5, S5b, S15, S18), as web's Home, with the rates banner, the net worth hero with its change, a Your accounts link (Accounts is not a default tab, owner 12 Dec 2026), trend bars with a link to net worth history and the line saying what the figure leaves out (Change what counts opens Settings, Profile), the two-figure strip, the setup checklist, the monthly check-in row when one is due and, for people who work for themselves, a Log work row that opens Work log and invoicing at its add sheet.
   With Hide amounts on, every amount on Home is the mask.
   A person not set up sees the way into setup.
@@ -17,6 +18,8 @@ sections:
     component: apps/mobile/src/screens/SessionGate/SessionGate.tsx
   - id: sign-in
     component: apps/mobile/src/screens/SignIn/SignIn.tsx
+  - id: own-sign-in
+    component: apps/mobile/src/screens/SignInCode/SignInCode.tsx
   - id: app-lock
     component: apps/mobile/src/screens/Locked/Locked.tsx
   - id: tax-rates-banner

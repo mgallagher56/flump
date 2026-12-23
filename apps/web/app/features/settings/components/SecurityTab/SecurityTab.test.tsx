@@ -24,6 +24,7 @@ vi.mock("~/hooks/useUserProfile", async () => {
 });
 
 /** An admin's Security tab inside a data router. */
+const AdminOpenSecurityTab = () => <SecurityTab isBetaAdmin isInviteOnly={false} />;
 function AdminSecurityTab() {
   return <SecurityTab email="sam@example.com" isBetaAdmin />;
 }
@@ -100,6 +101,11 @@ describe("<SecurityTab />", () => {
       "/app/features",
     );
     unmount();
+    const Open = createRoutesStub([{ path: "/", Component: AdminOpenSecurityTab }]);
+    const open = render(<Open initialEntries={["/"]} />);
+    expect(await screen.findByRole("link", { name: "Manage rollout" })).toBeDefined();
+    expect(screen.queryByRole("link", { name: "Manage invites" })).toBeNull();
+    open.unmount();
     render(<SecurityTab email="sam@example.com" />);
     expect(screen.queryByRole("link", { name: "Manage invites" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Open feedback inbox" })).toBeNull();

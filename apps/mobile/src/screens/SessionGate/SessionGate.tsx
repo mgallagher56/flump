@@ -9,6 +9,7 @@ import { isLinkWaiting } from "../../components/SheetModal/openSheets";
 import { SIGN_OUT, SIGN_OUT_CONFIRM_TITLE, signOutConfirmMessage } from "../../copy/auth";
 import { signOutWithWaiting } from "../../copy/offline";
 import { useOutboxState } from "../../data/OutboxProvider";
+import type { OwnSignInMode, SignInCodes } from "../../data/signInCodes";
 import { useSavedFigures } from "../../features/offline/useSavedFigures";
 import { linkedPath } from "../../navigation/nativeIntent";
 import { ShellContext } from "../../navigation/shell";
@@ -23,6 +24,7 @@ import { Misconfigured } from "../Misconfigured/Misconfigured";
 import { NotInvited } from "../NotInvited/NotInvited";
 import { SessionEnded } from "../SessionEnded/SessionEnded";
 import { SignIn } from "../SignIn/SignIn";
+import { LazySignInCode } from "../SignInCode/LazySignInCode";
 import { SignInUnavailable } from "../SignInUnavailable/SignInUnavailable";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
 
@@ -47,9 +49,16 @@ export function SessionGate({ children }: { children?: ReactNode }) {
   const problem = useStartProblem();
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const [deletingInPlace, setDeletingInPlace] = useState(false);
+  /** Set while Flump's own sign-in screen shows. */
+  const [ownMode, setOwnMode] = useState<OwnSignInMode | null>(null);
+  const [isAsking, setIsAsking] = useState(false);
   const waitingEdits = useOutboxState().edits.length;
   const lock = useAppLock(app?.appLock);
   const status = app?.state.status;
+  const isSigningIn = status === "signedOut" || status === "signingIn" || status === "sessionEnded";
+  if (ownMode && !isSigningIn) {
+    setOwnMode(null);
+  }
   useReturnAfterUnlock(status === "signedIn" || status === "restoredOffline", lock.locked);
   // The sealed cache is read only while the shell itself shows: never behind the lock or the iOS
   // app switcher cover (E12 S7).
@@ -108,6 +117,17 @@ export function SessionGate({ children }: { children?: ReactNode }) {
   }
   const { session, state, marketingOrigin } = app;
   const signIn = () => void session.signIn("sign-in");
+  /** Flump's own screen while the server has it on; the browser otherwise. */
+  const openSignIn = async (otherwise: "sign-in" | "sign-up") => {
+    setIsAsking(true);
+    const mode = (await app.signInCodes?.mode()) ?? null;
+    setIsAsking(false);
+    if (mode) {
+      setOwnMode(mode);
+    } else {
+      await session.signIn(otherwise);
+    }
+  };
   const signOut = () => setConfirmingSignOut(true);
   const screen = gateScreen();
   return (
@@ -171,6 +191,23 @@ export function SessionGate({ children }: { children?: ReactNode }) {
     return <DeleteAccount onCancel={() => setDeletingInPlace(false)} />;
   }
 
+  /** Flump's own sign-in screen, in place of the first screen or the signed-out notice. */
+  function ownSignIn(mode: OwnSignInMode, codes: SignInCodes): ReactElement {
+    return (
+      <LazySignInCode
+        mode={mode}
+        marketingOrigin={marketingOrigin}
+        codes={codes}
+        notice={state.status === "signedOut" ? state.notice : null}
+        pending={state.status === "signingIn"}
+        onBack={() => setOwnMode(null)}
+        onOtherPage={signIn}
+        onProvider={(provider) => void session.signIn(provider)}
+        onSignedIn={(result) => void session.signInWithTokens(result)}
+      />
+    );
+  }
+
   function gateScreen(): ReactElement {
     switch (state.status) {
       case "loading":
@@ -178,12 +215,15 @@ export function SessionGate({ children }: { children?: ReactNode }) {
         return <Loading />;
       case "signedOut":
       case "signingIn":
+        if (ownMode && app?.signInCodes) {
+          return ownSignIn(ownMode, app.signInCodes);
+        }
         return (
           <SignIn
             notice={state.status === "signedOut" ? state.notice : null}
-            pending={state.status === "signingIn"}
-            onSignIn={signIn}
-            onCreateAccount={() => void session.signIn("sign-up")}
+            pending={state.status === "signingIn" || isAsking}
+            onSignIn={() => void openSignIn("sign-in")}
+            onCreateAccount={() => void openSignIn("sign-up")}
             onOpenCalculators={() => router.push("/tools")}
             marketingOrigin={marketingOrigin}
           />
@@ -192,7 +232,11 @@ export function SessionGate({ children }: { children?: ReactNode }) {
       case "restoredOffline":
         return signedInShell();
       case "sessionEnded":
-        return <SessionEnded onSignIn={signIn} />;
+        return ownMode && app?.signInCodes ? (
+          ownSignIn(ownMode, app.signInCodes)
+        ) : (
+          <SessionEnded onSignIn={() => void openSignIn("sign-in")} />
+        );
       case "notInvited":
         if (deletingInPlace) {
           return deleteInPlace();
